@@ -404,16 +404,16 @@ export default function AccountPageClient({
 
   return (
     <div data-sce-account className="mx-auto grid min-w-0 w-full grid-cols-1 max-w-4xl [overflow-wrap:anywhere] items-start gap-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
-      <nav aria-label="Kontoeinstellungen" className="grid min-w-0 grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-sm lg:grid-cols-1 lg:p-2">
+      <nav aria-label="Kontoeinstellungen" className="grid min-w-0 grid-cols-1 min-[420px]:grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-sm lg:grid-cols-1 lg:p-2">
         {areas.map(({ label, Icon }) => (
-          <button key={label} type="button" aria-pressed={area === label} onClick={() => { if (area !== label) { setEmailOpen(false); setPasswordOpen(false); setArea(label); } }}
-            className={`flex min-w-0 min-h-11 flex-col items-center justify-center gap-1 rounded-xl [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] px-1 py-2 text-xs font-medium sm:flex-row sm:gap-2 sm:text-sm lg:justify-start lg:px-3 ${area === label ? "bg-[var(--sce-sand)] text-[var(--sce-ink-on-sand)] font-semibold" : "text-[var(--muted)] hover:bg-[var(--surface-2)]"}`}>
+          <button key={label} type="button" aria-controls={`konto-${label}`} aria-pressed={area === label} onClick={() => { if (area !== label) { setEmailOpen(false); setPasswordOpen(false); setArea(label); } }}
+            className={`flex min-w-0 min-h-11 flex-row min-[420px]:flex-col items-center justify-start min-[420px]:justify-center gap-2 rounded-xl [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] px-3 min-[420px]:px-1 py-2 text-sm font-medium sm:flex-row sm:gap-2 sm:text-sm lg:justify-start lg:px-3 ${area === label ? "bg-[var(--sce-sand)] text-[var(--sce-ink-on-sand)] font-semibold" : "text-[var(--muted)] hover:bg-[var(--surface-2)]"}`}>
             <Icon size={17} aria-hidden />{label}
           </button>
         ))}
       </nav>
       <div className="min-w-0">
-        <div hidden={area !== "Profil"} className="space-y-5">
+        <div id="konto-Profil" hidden={area !== "Profil"} className="space-y-5">
           <Card>
             {linkedPerson ? (
               <ProfilePhoto key={linkedPerson.id} initialUrl={linkedPerson.imageUrl}
@@ -538,13 +538,13 @@ export default function AccountPageClient({
             </form>
           </Card>
         </div>
-        <div hidden={area !== "Sicherheit"} className="space-y-5">
+        <div id="konto-Sicherheit" hidden={area !== "Sicherheit"} className="space-y-5">
           <Card title="Anmeldung"><LoginEmail email={user.email} open={emailOpen} onOpenChange={setEmailOpen} /></Card>
           {area === "Sicherheit" && (
             <Card title="Sicherheit"><PasswordChangeForm startOpen={passwordOpen} /></Card>
           )}
         </div>
-        <div hidden={area !== "Mitteilungen"} className="space-y-5">
+        <div id="konto-Mitteilungen" hidden={area !== "Mitteilungen"} className="space-y-5">
           {tenantName && <ReadOnlyField icon={OrgUnitSceIcon} label="Aktueller Verein" value={tenantName} />}
           {communicationPreferences.length > 0 && (
             <CommunicationPreferencesSection initialPreferences={communicationPreferences} />

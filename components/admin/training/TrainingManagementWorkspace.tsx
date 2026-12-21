@@ -178,8 +178,8 @@ export default function TrainingManagementWorkspace({
                   archived={filters.archived}
                 />
               </Suspense>
-              <div className="flex flex-wrap items-center gap-3 lg:justify-end">
-                <p className="text-sm text-[var(--text-2)]" data-testid="training-result-count">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:justify-end">
+                <p role="status" className="shrink-0 text-sm font-semibold tabular-nums text-[var(--foreground)]" data-testid="training-result-count">
                   {pagination.totalCount}{" "}
                   {pagination.totalCount === 1 ? "Training" : "Trainings"}
                 </p>
@@ -188,7 +188,7 @@ export default function TrainingManagementWorkspace({
                 </Suspense>
                 <Link
                   href={wochenplanerHref}
-                  className="text-sm font-medium text-[var(--sce-primary)] hover:underline"
+                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
                   data-testid="training-toolbar-wochenplaner"
                 >
                   Wochenplaner
@@ -216,7 +216,7 @@ export default function TrainingManagementWorkspace({
                   <>
                     <p className="text-sm font-medium text-[var(--foreground)]">Keine Trainings gefunden</p>
                     <p className="mt-1 text-sm text-[var(--muted)]">Passe Suche oder Filter an.</p>
-                    <Link href={resetFiltersHref} className="mt-3 inline-block text-sm text-[var(--sce-primary)] hover:underline">
+                    <Link href={resetFiltersHref} className="mt-2 inline-flex min-h-11 items-center rounded-lg font-semibold focus-visible:outline-2 text-sm text-[var(--sce-primary)] hover:underline">
                       Filter zurücksetzen
                     </Link>
                   </>

@@ -58,6 +58,7 @@ jobs:
         with:
           name: copper-white-synthetic
           path: |
+            test-results/copper-white/modules-*.png
             test-results/copper-white/sponsor-*.png
             test-results/copper-white/dashboard-*.png
             test-results/copper-white/website-*.png

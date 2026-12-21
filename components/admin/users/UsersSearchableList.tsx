@@ -62,36 +62,36 @@ export default function UsersSearchableList({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className={cn(SCE_KPI_CARD_SURFACE, "p-4")}>
-          <p className="sce-data-label">Benutzer</p>
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
+        <div className={cn(SCE_KPI_CARD_SURFACE, "min-w-0 [overflow-wrap:anywhere] p-2 sm:p-4")}>
+          <p className="text-xs font-semibold text-[var(--text-2)] sm:text-sm">Benutzer</p>
           <p
-            className="mt-1.5 text-2xl font-bold text-[var(--foreground)]"
+            className="mt-1.5 text-xl sm:text-2xl tabular-nums font-bold text-[var(--foreground)]"
             style={{ fontFamily: "var(--font-display)" }}
           >
             {initialUsers.length}
           </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">Total</p>
+          <p className="mt-1 hidden text-xs text-[var(--muted)] sm:block">Total</p>
         </div>
-        <div className={cn(SCE_KPI_CARD_SURFACE, "p-4")}>
-          <p className="sce-data-label">Aktiv</p>
+        <div className={cn(SCE_KPI_CARD_SURFACE, "min-w-0 [overflow-wrap:anywhere] p-2 sm:p-4")}>
+          <p className="text-xs font-semibold text-[var(--text-2)] sm:text-sm">Aktiv</p>
           <p
-            className="mt-1.5 text-2xl font-bold text-emerald-600"
+            className="mt-1.5 text-xl sm:text-2xl tabular-nums font-bold text-emerald-600"
             style={{ fontFamily: "var(--font-display)" }}
           >
             {activeCount}
           </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">aktive Konten</p>
+          <p className="mt-1 hidden text-xs text-[var(--muted)] sm:block">aktive Konten</p>
         </div>
-        <div className={cn(SCE_KPI_CARD_SURFACE, "p-4")}>
-          <p className="sce-data-label">Mit Rollen</p>
+        <div className={cn(SCE_KPI_CARD_SURFACE, "min-w-0 [overflow-wrap:anywhere] p-2 sm:p-4")}>
+          <p className="text-xs font-semibold text-[var(--text-2)] sm:text-sm">Mit Rollen</p>
           <p
-            className="mt-1.5 text-2xl font-bold text-[var(--blue)]"
+            className="mt-1.5 text-xl sm:text-2xl tabular-nums font-bold text-[var(--blue)]"
             style={{ fontFamily: "var(--font-display)" }}
           >
             {withRolesCount}
           </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">mit Zuweisung</p>
+          <p className="mt-1 hidden text-xs text-[var(--muted)] sm:block">mit Zuweisung</p>
         </div>
       </div>
 
@@ -125,7 +125,7 @@ export default function UsersSearchableList({
           <SceEmptyState
             variant="FILTERED_NO_RESULTS"
             title="Keine Treffer"
-            description={`Für „${query}" wurden keine Benutzer gefunden.`}
+            description={`Für „${query}“ wurden keine Benutzer gefunden.`}
           />
         ) : (
           <SceDenseList aria-label="Plattform-Benutzer">

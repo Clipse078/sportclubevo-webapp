@@ -1057,7 +1057,7 @@ export function InvoiceWorkspace({
                   <Search size={17} />
                   <input
                     type="search"
-                    placeholder="Suchen …"
+                    placeholder="Name, Lauf oder Referenz"
                     title="Name, Lauf oder Referenz"
                     aria-label="Rechnungen suchen"
                     value={query}
@@ -1133,8 +1133,8 @@ export function InvoiceWorkspace({
               )}
               {chosen.length > 0 && (
                 <div className={styles.note}>
-                  <h2>
-                    {chosen.length} ausgewählt · {money(sum(chosen))}
+                  <h2 className={styles.selectionTotal} aria-live="polite" aria-atomic="true">
+                    <span>{chosen.length} ausgewählt</span><span>{money(sum(chosen))}</span>
                   </h2>
                   {operation ? (
                     <>

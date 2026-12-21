@@ -1,9 +1,10 @@
 .desk { display:grid; grid-template-columns:minmax(0,1fr); max-width:100rem; margin:auto; color:var(--foreground); scroll-margin-top:5rem; }
-.links,.tools { display:flex; align-items:center; gap:4px; }
+.links,.tools { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 .links { position:sticky; top:var(--header-height,64px); z-index:12; padding:5px; background:var(--surface-2,#f8fafc); border:1px solid var(--border); border-radius:16px; margin-bottom:12px; }
-.links button,.tools button { min-height:44px; border-radius:11px; padding:0 14px; font-size:14px; font-weight:600; }
+.links button,.tools button { min-width:0; max-width:100%; overflow-wrap:anywhere; min-height:44px; border-radius:11px; padding:0 14px; font-size:14px; font-weight:600; }
 .links button:hover,.links button[aria-current] { background:var(--surface); color:var(--sce-primary); box-shadow:0 1px 5px #38200812; }
-.tools { flex-wrap:wrap; margin-bottom:8px; }
+.tools { margin-bottom:8px; }
+.tools button[aria-pressed=true] { box-shadow: inset 0 -2px var(--sce-primary); font-weight:700; }
 .tools button { font-size:13px; color:var(--text-2); }
 .tools button:hover,.tools button[aria-pressed=true] { background:var(--surface); color:var(--sce-primary); }
 .links button:focus-visible,.tools button:focus-visible { outline:2px solid var(--sce-primary); outline-offset:-3px; }
@@ -12,10 +13,12 @@
 .head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:var(--surface); border-radius:20px 20px 0 0; padding:15px 22px; }
 .head h2 { display:flex; gap:9px; align-items:center; font:600 18px/1.3 var(--font-sans,system-ui); text-transform:none; letter-spacing:-.02em; }
 .head svg { color:var(--sce-primary); }
+.head h2,.detail {min-width:0;overflow-wrap:anywhere}
+.head svg {flex:none}
 .detail { font-size:13px; color:var(--text-2); }
 .content { padding:18px 22px; border-top:1px solid var(--border); min-width:0; }
 @media(max-width:720px){
-  .links {top:56px; gap:0; padding:3px; margin-bottom:4px}
+  .links {position:relative;top:auto; gap:0; padding:3px; margin-bottom:4px}
   .links button,.tools button { flex:1 1 auto; font-size:12px; padding:0 6px; line-height:1.25; }
   .head { padding:12px; gap:4px; }
   .head h2 {font-size:16px}

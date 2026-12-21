@@ -318,7 +318,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
 
       <nav
         aria-label="Turniere-Bereiche"
-        className="flex flex-wrap gap-x-5 gap-y-2 border-b border-[var(--border)]/70"
+        className="flex flex-wrap items-stretch gap-x-3 gap-y-1 sm:gap-x-5 border-b border-[var(--border)]/70"
         data-testid="turniere-domain-tabs"
       >
         {domainTabs.map((tab) => {
@@ -330,7 +330,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
               aria-current={isActive ? "page" : undefined}
               data-testid={`turniere-tab-${tab.key.toLowerCase()}`}
               className={cn(
-                "border-b-2 pb-2.5 text-sm font-semibold transition-colors",
+                "inline-flex min-h-11 items-center border-b-2 py-2 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]",
                 isActive
                   ? "border-[var(--sce-primary)] text-[var(--foreground)]"
                   : "border-transparent text-[var(--muted)] hover:text-[var(--text-2)]",
@@ -341,14 +341,14 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
           );
         })}
         <span
-          className="cursor-not-allowed border-b-2 border-transparent pb-2.5 text-sm font-medium text-[var(--muted)]/60"
+          className="inline-flex min-h-11 items-center cursor-not-allowed border-b-2 border-transparent py-2 text-sm font-medium text-[var(--text-2)]"
           aria-disabled="true"
           data-testid="turniere-tab-kalender-disabled"
         >
           Kalender
         </span>
         <span
-          className="cursor-not-allowed border-b-2 border-transparent pb-2.5 text-sm font-medium text-[var(--muted)]/60"
+          className="inline-flex min-h-11 items-center cursor-not-allowed border-b-2 border-transparent py-2 text-sm font-medium text-[var(--text-2)]"
           aria-disabled="true"
           data-testid="turniere-tab-statistiken-disabled"
         >
@@ -421,10 +421,11 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
                 <section key={groupBlock.key} className="space-y-2">
                   {groupBlock.heading ? (
                     <h2
-                      className="text-xs font-bold uppercase tracking-wide text-[var(--muted)]"
+                      className="flex flex-wrap items-baseline gap-2 text-base font-semibold text-[var(--foreground)]"
                       data-testid={`turniere-month-${groupBlock.key}`}
                     >
                       {groupBlock.heading}
+                      <span className="text-sm font-medium tabular-nums text-[var(--text-2)]">({groupBlock.rows.length})</span>
                     </h2>
                   ) : null}
                   <div className={cn("overflow-hidden", SCE_SURFACE_STANDARD_PANEL)}>
