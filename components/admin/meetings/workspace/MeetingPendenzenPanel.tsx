@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import ContextRelatedTasksPanelView from "@/components/admin/aufgaben/contextual/ContextRelatedTasksPanelView";
 import { pendenzReference } from "@/lib/meetings/pendenz-reference";
 
@@ -82,10 +83,10 @@ const TaskPendenzRow = memo(function TaskPendenzRow({ item, dateFormat }: { item
           <span className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
             Aufgabe
           </span>
-          <span className={`text-xs ${statusClass}`}>
+          <span data-sce-status-tone={sceStatusTone(item.statusLabel)} className={`text-xs ${statusClass}`}>
             {item.statusLabel}
-            {item.isOverdue ? " · Überfällig" : ""}
-          </span>
+            </span>
+          {item.isOverdue && <span data-sce-status-tone={sceStatusTone("Überfällig")}>Überfällig</span>}
           {item.ownerLabel ? <span className="text-xs text-[var(--text-2)]">{item.ownerLabel}</span> : null}
           <span className="text-xs text-[var(--text-2)]">
             Fällig: {item.deadline ? dateFormat.format(item.deadline) : "—"}

@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import {useMemo,useState} from "react";
@@ -184,12 +185,12 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
        {!docs.length&&<p>Noch keine Rechnungen.</p>}
        {docs.map(r=><div className={s.doc} key={r.id}>
         <div><b>{r.title}</b><small>{r.number} · {dateLabel(r.issuedOn)} · Fällig {dateLabel(r.dueOn)}</small></div>
-        <div className={s.right}><b>{amount(r.amountMinor,"currency" in r?r.currency:"CHF")}</b><small data-late={late(r)}>{late(r)?"Überfällig · ":""}{status[r.status]}</small></div>
+        <div className={s.right}><b>{amount(r.amountMinor,"currency" in r?r.currency:"CHF")}</b><small data-late={late(r)}>{late(r) && <span data-sce-status-tone={sceStatusTone("Überfällig")}>Überfällig · </span>}<span data-sce-status-tone={sceStatusTone(status[r.status])}>{status[r.status]}</span></small></div>
         {"supplierName" in r ? <>
           <details><summary>Verlauf & Beleg</summary><p>{r.supplierName} · Erfasst {dayLabel(r.createdAt)}</p>
             {r.evidence&&<p>Belegreferenz · {r.evidence}</p>}
             {r.approvedAt&&<p>Freigegeben {dayLabel(r.approvedAt)}</p>}
-            {r.closedAt&&<p>{status[r.status]} · {r.paidOn?dateLabel(r.paidOn):dayLabel(r.closedAt)} · {r.note}</p>}
+            {r.closedAt&&<p><span data-sce-status-tone={sceStatusTone(status[r.status])}>{status[r.status]}</span> · {r.paidOn?dateLabel(r.paidOn):dayLabel(r.closedAt)} · {r.note}</p>}
           </details>
           {open(r)&&<div className={s.tools}>
             {r.status==="PENDING"?(r.canApprove?<button onClick={()=>navigate(selected,"approve",r.id)}>Freigeben</button>:<small>Freigabe durch zweite berechtigte Person</small>):

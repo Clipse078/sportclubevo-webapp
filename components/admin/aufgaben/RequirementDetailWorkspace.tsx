@@ -403,7 +403,7 @@ export default function RequirementDetailWorkspace({
                   <span className="font-semibold tabular-nums text-[var(--foreground)]">
                     {aggregate.openCount}
                   </span>{" "}
-                  <span className="text-[var(--muted)]">Offen</span>
+                  <span className="text-[var(--muted)]" data-sce-status-tone={sceStatusTone("Offen")}>Offen</span>
                 </p>
                 <p>
                   <span className="font-semibold tabular-nums text-red-600 dark:text-red-400">

@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import BillingWorkspaceTabs from "@/components/admin/billing/shell/BillingWorkspaceTabs";
 import { PageShell } from "@/components/ui/page";
@@ -305,7 +306,7 @@ export default async function NativeBillingInvoiceDetailPage({ params }: PagePro
               <dd className="tabular-nums">{paidFormatted}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-[var(--muted)]">Offen</dt>
+              <dt className="text-[var(--muted)]"><span data-sce-status-tone={sceStatusTone("Offen")}>Offen</span></dt>
               <dd className="tabular-nums font-semibold">{outstandingFormatted}</dd>
             </div>
           </dl>

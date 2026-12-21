@@ -103,7 +103,7 @@ function SpieleManagementMatchPreparationReadOnly({
                 <span className="mt-0.5 block font-medium text-[var(--text-2)]">{item.value}</span>
               ) : null}
               {!item.ready ? (
-                <span className="mt-0.5 block font-medium text-[var(--text-2)]">Offen</span>
+                <span className="mt-0.5 block font-medium text-[var(--text-2)]" data-sce-status-tone={sceStatusTone("Offen")}>Offen</span>
               ) : null}
             </span>
           </li>

@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition, type FormEventHandler } from "react";
 import type { InitiativeMilestoneStatus } from "@prisma/client";
@@ -101,7 +102,7 @@ export default function InitiativeMilestonesSection({ initiativeId, canManage }:
             <li key={m.id} className="px-3 py-2.5">
               <p className="text-sm font-medium text-[var(--foreground)]">{m.title}</p>
               <p className="text-xs text-[var(--muted)]">
-                {STATUS_LABELS[m.status]}
+                <span data-sce-status-tone={sceStatusTone(STATUS_LABELS[m.status])}>{STATUS_LABELS[m.status]}</span>
                 {m.targetDate
                   ? ` · Ziel ${new Intl.DateTimeFormat("de-CH").format(new Date(m.targetDate))}`
                   : ""}

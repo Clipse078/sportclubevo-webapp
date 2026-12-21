@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import BillingStatusBadge from "@/components/admin/billing/BillingStatusBadge";
@@ -185,7 +186,7 @@ export default function NativeBillingInvoiceSettlementsSection({
           <dd className="font-semibold tabular-nums">{summary.paidTotalFormatted}</dd>
         </div>
         <div>
-          <dt className="text-[0.8125rem] text-[var(--text-2)]">Offen</dt>
+          <dt className="text-[0.8125rem] text-[var(--text-2)]"><span data-sce-status-tone={sceStatusTone("Offen")}>Offen</span></dt>
           <dd className="font-semibold tabular-nums">{summary.outstandingFormatted}</dd>
         </div>
       </dl>

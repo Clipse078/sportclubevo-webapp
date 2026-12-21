@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import {
   derivePlannerOperationalStatus,
   plannerOperationalConflictDetailMessages,
@@ -67,7 +68,7 @@ export default function PlannerOperationalStatusSection({
 
       {openLines.length > 0 && status.conflictCount === 0 && status.incompleteCount === 0 ? (
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-[var(--foreground)]">Offen</p>
+          <p className="text-xs font-semibold text-[var(--foreground)]"><span data-sce-status-tone={sceStatusTone("Offen")}>Offen</span></p>
           <ul className="list-inside list-disc space-y-0.5 text-[11px] leading-snug text-[var(--foreground)]">
             {openLines.map((line) => (
               <li key={line}>{line}</li>

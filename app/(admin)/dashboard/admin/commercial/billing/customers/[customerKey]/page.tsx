@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BillingPanel from "@/components/admin/billing/shell/BillingPanel";
@@ -100,7 +101,7 @@ export default async function NativeBillingCustomerDetailPage({ params }: PagePr
       >
         <div className="grid gap-4 rounded-[var(--radius-lg)] bg-[color-mix(in_srgb,var(--card)_90%,transparent)] px-5 py-4 ring-1 ring-[color-mix(in_srgb,var(--border)_50%,transparent)] sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <p className="text-[0.8125rem] text-[var(--text-2)]">Offen</p>
+            <p className="text-[0.8125rem] text-[var(--text-2)]"><span data-sce-status-tone={sceStatusTone("Offen")}>Offen</span></p>
             <p className="mt-1 text-lg font-semibold tabular-nums">
               {formatBillingMoney(balance?.openBalanceMinor ?? 0, currency)}
             </p>

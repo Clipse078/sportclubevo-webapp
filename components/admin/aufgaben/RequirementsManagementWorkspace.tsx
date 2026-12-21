@@ -158,9 +158,7 @@ export default function RequirementsManagementWorkspace({
                       </div>
                     </td>
                     <td className="hidden px-3 py-2.5 md:table-cell">
-                      <span className="inline-flex rounded-full border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--text-2)]">
-                        <span data-sce-status-tone={sceStatusTone(confirmationAggregate ?? REQUIREMENT_STATUS_LABELS[req.status])}>{confirmationAggregate ?? REQUIREMENT_STATUS_LABELS[req.status]}</span>
-                      </span>
+                      <span data-sce-status-tone={sceStatusTone(confirmationAggregate ?? REQUIREMENT_STATUS_LABELS[req.status])} className="inline-flex rounded-full border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--text-2)]">{confirmationAggregate ?? REQUIREMENT_STATUS_LABELS[req.status]}</span>
                       {req.status !== "DRAFT" && item.isOverdue ? (
                         <span className="ml-2 text-xs font-semibold text-[var(--sce-danger)]">Überfällig</span>
                       ) : null}

@@ -69,6 +69,7 @@ export function FinanceCommitmentLifecycleBadge({
   const label = t(financeCommitmentLifecycleLabelKey(status));
   return (
     <Badge
+      data-sce-status-tone={sceStatusTone(label)}
       variant={financeCommitmentLifecycleBadgeVariant(status)}
       size={size}
       className={cn("max-w-full", className)}
@@ -76,7 +77,7 @@ export function FinanceCommitmentLifecycleBadge({
       data-status={status}
     >
       <LifecycleIcon status={status} />
-      <span data-sce-status-tone={sceStatusTone(label)} className="truncate">{label}</span>
+      <span className="truncate">{label}</span>
     </Badge>
   );
 }
@@ -99,6 +100,7 @@ export function FinanceCommitmentApprovalBadge({
   const label = t(financeCommitmentApprovalLabelKey(status));
   return (
     <Badge
+      data-sce-status-tone={sceStatusTone(label)}
       variant={variant}
       size={size}
       className={cn("max-w-full", className)}
@@ -106,7 +108,7 @@ export function FinanceCommitmentApprovalBadge({
       data-status={status}
     >
       <ApprovalIcon status={status} />
-      <span data-sce-status-tone={sceStatusTone(label)} className="truncate">{label}</span>
+      <span className="truncate">{label}</span>
     </Badge>
   );
 }
