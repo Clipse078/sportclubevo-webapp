@@ -3,6 +3,9 @@ import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { WebsiteContentTable, WebsiteContentRow } from "@/components/admin/pages/WebsiteContentTable";
+import { AuthShell, AuthTitle, BackToLogin, PasswordInput } from "@/components/auth/AuthShell";
+import { AdminHubView } from "@/components/admin/admin-hub/AdminHubView";
+import BrandingPreviewCard from "@/components/admin/branding/BrandingPreviewCard";
 import BillingPanel from "@/components/admin/billing/shell/BillingPanel";
 import BillingMetricTile from "@/components/admin/billing/shell/BillingMetricTile";
 import BillingPageHeader from "@/components/admin/billing/shell/BillingPageHeader";
@@ -27,7 +30,7 @@ const meeting = {
 
 function fixture() {
   return renderToStaticMarkup(
-    <main lang="de" className="sce-warm-layout space-y-4" data-sce-theme="white" style={{maxWidth:1180,padding:16,margin:"auto"}}>
+    <div lang="de" className="sce-warm-layout space-y-4" data-sce-theme="white" style={{maxWidth:1180,padding:16,margin:"auto"}}>
       <WebsiteContentTable label="Seiten" showActions>
         <WebsiteContentRow title={reference} slug={"beispiel".repeat(10)} status="Veröffentlicht" published="21.12.2026" updated="21.12.2026">
           {["Builder","Bearbeiten","Veröffentlichung","Löschen"].map(action => (
@@ -58,7 +61,21 @@ function fixture() {
       <SceClubDevelopmentSectionShell title={"Sitzung".repeat(12)} href="/all" linkLabel="Alle anzeigen">
         <p>Keine weiteren Einträge</p>
       </SceClubDevelopmentSectionShell>
-    </main>
+      <AdminHubView groups={[{id:"club",title:"Verein",cards:[{
+        key:"branding", title:"Vereinsauftritt", description:reference, groupId:"club",
+        permissionKeys:[], href:"/dashboard/admin/branding",
+      }]}]} />
+      <BrandingPreviewCard tenantName={"Musterverein".repeat(6)} logoUrl={null}
+        primaryColor="#185287" secondaryColor="#905508" />
+      <div data-testid="auth-shell" className="sce-auth-canvas sce-theme-white" data-sce-theme="white">
+        <AuthShell>
+          <AuthTitle>Passwort zurücksetzen</AuthTitle>
+          <label className="sce-login-label" htmlFor="blank">Passwort</label>
+          <PasswordInput id="blank" fieldName="Passwort" readOnly />
+          <BackToLogin />
+        </AuthShell>
+      </div>
+    </div>
   );
 }
 
@@ -72,6 +89,16 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
     await page.addStyleTag({content:css});
     for (const width of [320,390,768,1024,1440,2560]) {
       await page.setViewportSize({width,height:900});
+      const club = page.getByText("Musterverein".repeat(6),{exact:true});
+      expect(await club.evaluate(el => getComputedStyle(el).color)).toBe("rgb(24, 82, 135)");
+      expect(await page.getByRole("link",{name:"Vereinsauftritt öffnen"}).getAttribute("href")).toBe("/dashboard/admin/branding");
+      const shell = page.getByTestId("auth-shell");
+      const password = shell.getByLabel("Passwort",{exact:true});
+      expect(await password.getAttribute("type")).toBe("password");
+      expect(await password.inputValue()).toBe("");
+      const show = shell.getByRole("button",{name:"Passwort anzeigen"});
+      expect(await show.evaluate(el => el.clientWidth >= 44 && el.clientHeight >= 44)).toBe(true);
+      expect(await shell.getByRole("link").getAttribute("href")).toBe("/login");
       const content = page.getByRole("table",{name:"Seiten"});
       expect(await content.getByRole("columnheader").count()).toBe(5);
       expect(await content.getByRole("button").evaluateAll(els => els.length === 4 && els.every(el =>
@@ -83,7 +110,7 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
         .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent)), "clipped at "+width).toEqual([]);
       expect(await page.getByText("CHF 12’345’678.90",{exact:true}).count()).toBe(4);
       expect(await page.getByText(meeting.title,{exact:true}).isVisible()).toBe(true);
-      expect(await page.getByRole("link").evaluateAll(links => links.length >= 4 &&
+      expect(await page.getByRole("link").evaluateAll(links => links.length >= 6 &&
         links.every(el => el.getBoundingClientRect().height >= 44))).toBe(true);
     }
   } finally {

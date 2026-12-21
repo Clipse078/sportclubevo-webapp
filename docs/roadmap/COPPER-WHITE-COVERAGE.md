@@ -6,7 +6,9 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
-- Member and organisation editors now associate visible labels with native inputs. Administration checks use long synthetic member and tenant names and restrict the tenant table to read-only actions. Server permissions and form submissions remain outside the fixture.
+- Sign-in and recovery use the same responsive shell. An isolated, blank password field checks the reveal target, default masking and return link. Authentication, reset and delivery handlers are excluded. The admin hub, account labels and branding preview also receive a presentation pass. A synthetic club colour checks tenant branding. Image requests are blocked.
+
+- Member and organisation editors now associate visible labels with native inputs. Administration checks use long synthetic member and tenant names and restrict the tenant table to read-only actions. The six-width render passed on `c7b99b90c` (job 156472682739). Server permissions and form submissions remain outside the fixture.
 
 - Website administration uses the shared tab component on 17 pages. The website and news lists use a single responsive table with a narrow card layout. The component fixture includes an action row and a read-only row. On `e9115d749` job 156471480054 passed the grid versus table layout, 44 px action sizes, action-free news cells and long slug checks. Editor label associations, media search, review and publishing are presentation changes only. No publishing operation is exercised.
 
@@ -33,10 +35,10 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/admin` | ListPagePattern | Inventory | Pending |
 | `/anliegen` | Redirect | Inventory | Pending |
 | `/dashboard` | SceWorkspaceChrome | Agenda and shortcuts | Pending |
-| `/dashboard/account` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/account` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/activity/event/[eventId]` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/activity/training-session/[sessionId]` | DetailPagePattern | Inventory | Pending |
-| `/dashboard/admin/branding` | FormPagePattern | Inventory | Pending |
+| `/dashboard/admin/branding` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/admin/commercial/billing/contracts/[contractKey]` | DetailPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
 | `/dashboard/admin/commercial/billing/contracts/new` | FormPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
 | `/dashboard/admin/commercial/billing/contracts` | ListPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
@@ -57,7 +59,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/admin/facilities` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/admin/integrations` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/admin/integrations/sfv` | FormPagePattern | Inventory | Pending |
-| `/dashboard/admin` | ListPagePattern | Inventory | Pending |
+| `/dashboard/admin` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/admin/people-access/new` | FormPagePattern | Inventory | Pending |
 | `/dashboard/admin/people-access` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/admin/tenants/[tenantSlug]` | DetailPagePattern | Inventory | Pending |
@@ -292,9 +294,9 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/vereinsleitung/templates` | ListPagePattern | Inventory | Pending |
 | `/vereinsleitung/vorhaben-und-umsetzung` | ListPagePattern | Inventory | Pending |
 | `/vereinsleitung/vorhaben` | Redirect | Inventory | Pending |
-| `/forgot-password` | Other or delegated | Inventory | Pending |
-| `/login` | Other or delegated | Inventory | Pending |
-| `/reset-password` | Other or delegated | Inventory | Pending |
+| `/forgot-password` | Other or delegated | Component changes | Route review pending |
+| `/login` | Other or delegated | Component changes | Route review pending |
+| `/reset-password` | Other or delegated | Component changes | Route review pending |
 | `/tournaments/[tournamentId]/spielplan/print/master` | Other or delegated | Inventory | Pending |
 | `/tournaments/[tournamentId]/spielplan/print/team/[participantId]` | Other or delegated | Inventory | Pending |
 | `/vereinsleitung/meetings/[slug]/protokoll` | Other or delegated | Inventory | Pending |

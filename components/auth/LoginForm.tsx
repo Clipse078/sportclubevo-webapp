@@ -100,13 +100,13 @@ export default function LoginForm({ invitation }: { invitation?: string | null }
         </div>
 
         <div>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 [&>label]:mb-0">
             <label htmlFor="password" className="sce-login-label">
               Passwort
             </label>
             <a
               href="/forgot-password"
-              className="sce-link-primary inline-flex min-h-6 items-center text-[0.8125rem] font-medium hover:underline focus-visible:underline"
+              className="sce-link-primary inline-flex min-h-11 items-center rounded-md text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
             >
               Passwort vergessen?
             </a>

@@ -53,7 +53,7 @@ export default function BrandingPreviewCard({
   return (
     <div className="sce-detail-section">
       <div className="sce-detail-section-header">
-        <p className="text-[0.72rem] font-semibold uppercase tracking-[0.10em] text-[var(--muted)]">
+        <p className="text-base font-semibold tracking-tight text-[var(--foreground)]">
           Branding-Vorschau
         </p>
       </div>
@@ -61,18 +61,18 @@ export default function BrandingPreviewCard({
 
         {/* Preview canvas */}
         <div
-          className="rounded-[var(--radius-xl)] border border-[var(--border)] p-5 space-y-4"
+          className="min-w-0 rounded-2xl border border-[var(--border)] p-3 sm:p-4 space-y-4 [overflow-wrap:anywhere]"
           style={{ background: "var(--surface-2)" }}
         >
           {/* Logo + tenant name row */}
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3 [&>div]:min-w-0">
             <TenantLogo logoUrl={logoUrl} size={40} alt={`${tenantName} logo`} />
             <div>
               <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
                 SportClubEvo
               </p>
               <p
-                className="text-[0.95rem] font-bold leading-tight tracking-tight"
+                className="text-lg font-bold leading-tight tracking-tight [overflow-wrap:anywhere]"
                 style={{ color: resolved.primaryColor }}
               >
                 {tenantName}
@@ -89,7 +89,7 @@ export default function BrandingPreviewCard({
                 title={`Primary: ${resolved.primaryColor}`}
               />
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Primärfarbe</p>
+                <p className="text-xs font-semibold text-[var(--text-2)]">Primärfarbe</p>
                 <p className="font-mono text-xs text-[var(--foreground)]">{resolved.primaryColor}</p>
               </div>
             </div>
@@ -100,7 +100,7 @@ export default function BrandingPreviewCard({
                 title={`Secondary: ${resolved.secondaryColor}`}
               />
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Sekundärfarbe</p>
+                <p className="text-xs font-semibold text-[var(--text-2)]">Sekundärfarbe</p>
                 <p className="font-mono text-xs text-[var(--foreground)]">{resolved.secondaryColor}</p>
               </div>
             </div>
@@ -114,7 +114,7 @@ export default function BrandingPreviewCard({
                 title="Accent: auto-derived from primary"
               />
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Akzentfarbe</p>
+                <p className="text-xs font-semibold text-[var(--text-2)]">Akzentfarbe</p>
                 <p className="text-xs text-[var(--muted)] italic">auto (10% primary)</p>
               </div>
             </div>
