@@ -86,3 +86,29 @@ export async function applyConsentCsvRoutingBatch(expectedTenantId:string,select
   return {ok:true,rows:result.rows.map(row=>row.eligibility==="CSV_ROUTE_PENDING"?{...row,eligibility:"ROUTE_HELD" as const}:row)};
  }catch{return {ok:false,reason:"RETRY"};}
 }
+
+/** Count-only inventory for the approved retention proposal. No row content,
+ * deletion, policy switch or provider request. Audit-view access is required.
+ */
+export async function readConsentRetentionInventory(expectedTenantId:string){
+ try{
+  const authorized=await access(expectedTenantId);if(!authorized)return null;
+  const {tenantId}=authorized;
+  const audit=await resolveRequestAnyPermission([PERMISSIONS.CONSENT_AUDIT_VIEW],tenantId);
+  if(audit.kind!=="granted")return null;
+  const now=new Date();
+  const [expiredUnverifiedChallenges,expiredRateBuckets,expiredSyntheticDeliveries,receipts,decisions,deliveryRecords,unresolvedDeliveries,authorityDeclarations,authorityReviews,auditEvents]=await prisma.$transaction([
+   prisma.personConsentEmailChallenge.count({where:{tenantId,expiresAt:{lte:now},verifiedAt:null,OR:[{sessionExpiresAt:null},{sessionExpiresAt:{lte:now}}]}}),
+   prisma.personConsentRateBucket.count({where:{tenantId,expiresAt:{lte:now}}}),
+   prisma.personConsentSyntheticDelivery.count({where:{tenantId,expiresAt:{lte:now}}}),
+   prisma.personConsentReceipt.count({where:{tenantId}}),
+   prisma.personConsentDecision.count({where:{tenantId}}),
+   prisma.consentInvitationDelivery.count({where:{tenantId}}),
+   prisma.consentInvitationDelivery.count({where:{tenantId,state:{notIn:["SENT","CANCELLED","EXPIRED"]}}}),
+   prisma.personConsentAuthorityDeclaration.count({where:{tenantId}}),
+   prisma.personConsentAuthorityReview.count({where:{tenantId}}),
+   prisma.consentCampaignAuditEvent.count({where:{tenantId}})
+  ],{isolationLevel:"RepeatableRead"});
+  return {expiredUnverifiedChallenges,expiredRateBuckets,expiredSyntheticDeliveries,receipts,decisions,deliveryRecords,unresolvedDeliveries,authorityDeclarations,authorityReviews,auditEvents};
+ }catch{return null;}
+}

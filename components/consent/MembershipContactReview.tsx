@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 import {Button} from "@/components/ui/Button";
 import {contactSelection,contactSummary,runContactReview,type ContactBatchRow,type ContactRunState} from "@/lib/consent/bulk-contact-review";
-import {reviewConsentContactBatch,applyConsentCsvRoutingBatch} from "@/app/(admin)/dashboard/persons/consent-contact-review-actions";
+import {reviewConsentContactBatch,applyConsentCsvRoutingBatch,readConsentRetentionInventory} from "@/app/(admin)/dashboard/persons/consent-contact-review-actions";
 import s from "./MemberPrivacy.module.css";
 
 type Entry={id:string;name:string;group:string;review:boolean};
@@ -11,6 +11,7 @@ export function MembershipContactReview({entries,tenantId,canBulkReview=false}:{
  const [filter,setFilter]=useState(""),[search,setSearch]=useState(""),[page,setPage]=useState(0);
  const [limit,setLimit]=useState<"25"|"100"|"250"|"all">("all");
  const [selection,setSelection]=useState<string[]>([]),[checked,setChecked]=useState<ContactBatchRow[]>([]);
+ const [inventory,setInventory]=useState<Awaited<ReturnType<typeof readConsentRetentionInventory>>>(null),[inventoryBusy,setInventoryBusy]=useState(false),[inventoryError,setInventoryError]=useState(false);
  const [mode,setMode]=useState<"read"|"bind">("read");
  const [state,setState]=useState<ContactRunState|null>(null),[busy,setBusy]=useState(false),[stopping,setStopping]=useState(false);
  const flight=useRef(false),stop=useRef(false),mounted=useRef(true);
@@ -94,6 +95,27 @@ export function MembershipContactReview({entries,tenantId,canBulkReview=false}:{
     </>}
    </div>}
   </div>}
+  {canBulkReview&&tenantId&&<details className="rounded-xl border border-[var(--border)] p-4">
+   <summary className="font-semibold">Aufbewahrung · Bestandsprüfung</summary>
+   <p className="mt-3">Reine Anzahlprüfung. Es werden keine personenbezogenen Inhalte angezeigt und keine Daten gelöscht.</p>
+   <Button type="button" variant="secondary" disabled={inventoryBusy||busy} onClick={async()=>{setInventoryBusy(true);setInventoryError(false);try{const result=await readConsentRetentionInventory(tenantId);setInventory(result);setInventoryError(!result);}catch{setInventoryError(true)}finally{setInventoryBusy(false)}}}>{inventoryBusy?"Bestand wird geprüft …":"Bestand zählen"}</Button>
+   {inventoryError&&<p role="alert">Bestand nicht verfügbar. Bitte Berechtigung und Verbindung prüfen.</p>}
+   {inventory&&!inventoryError&&<div className="grid gap-3 sm:grid-cols-2">
+    <div><h3 className="font-semibold">Mögliche Prüfkandidaten</h3><dl>
+     <dt>Abgelaufene, unbestätigte Codes</dt><dd>{inventory.expiredUnverifiedChallenges}</dd>
+     <dt>Abgelaufene Rate-Limit-Fenster</dt><dd>{inventory.expiredRateBuckets}</dd>
+     <dt>Abgelaufene synthetische Zustellungen</dt><dd>{inventory.expiredSyntheticDeliveries}</dd>
+    </dl><p className="text-sm">Keine Löschfreigabe; Abhängigkeiten und Aufbewahrungspflichten zuerst klären.</p></div>
+    <div><h3 className="font-semibold">Geschützter Bestand</h3><dl>
+     <dt>Einwilligungsbelege</dt><dd>{inventory.receipts}</dd>
+     <dt>Entscheidungen</dt><dd>{inventory.decisions}</dd>
+     <dt>Zustelldatensätze</dt><dd>{inventory.deliveryRecords}</dd>
+     <dt>Davon nicht abgeschlossen</dt><dd>{inventory.unresolvedDeliveries}</dd>
+     <dt>Berechtigungserklärungen und Prüfungen</dt><dd>{inventory.authorityDeclarations} / {inventory.authorityReviews}</dd>
+     <dt>Versand-Auditereignisse</dt><dd>{inventory.auditEvents}</dd>
+    </dl></div>
+   </div>}
+  </details>}
   <ul>{visible.slice(index*25,index*25+25).map(e=><li key={e.id}>
    <Link prefetch={false} className={s.person} href={"/dashboard/persons/"+encodeURIComponent(e.id)}>
     <strong>{e.name}</strong>

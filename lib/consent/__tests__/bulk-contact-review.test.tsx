@@ -3,7 +3,7 @@ import {afterEach,it,expect,vi} from "vitest";
 import {render,screen,fireEvent,cleanup,waitFor} from "@testing-library/react";
 import {MembershipContactReview} from "@/components/consent/MembershipContactReview";
 import {reviewConsentContactBatch,applyConsentCsvRoutingBatch} from "@/app/(admin)/dashboard/persons/consent-contact-review-actions";
-vi.mock("@/app/(admin)/dashboard/persons/consent-contact-review-actions",()=>({reviewConsentContactBatch:vi.fn(),applyConsentCsvRoutingBatch:vi.fn()}));
+vi.mock("@/app/(admin)/dashboard/persons/consent-contact-review-actions",()=>({reviewConsentContactBatch:vi.fn(),applyConsentCsvRoutingBatch:vi.fn(),readConsentRetentionInventory:vi.fn()}));
 const entries=Array.from({length:51},(_,i)=>({id:"fixture-"+i,name:"Beispiel "+i,group:"Eigene E-Mail vorhanden",review:false}));
 const response=(ids:string[])=>({ok:true as const,rows:ids.map(id=>({id,group:id==="fixture-50"?"Eigene E-Mail fehlt":"Eigene E-Mail vorhanden",review:id==="fixture-50",eligibility:"IMPORT_ONLY" as const}))});
 afterEach(()=>{cleanup();vi.resetAllMocks()});
