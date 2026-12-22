@@ -1,5 +1,10 @@
 # SCE product backlog
 
+## 22 December 2026 — People profile overview and internal collaboration
+
+Owner requests richer Übersicht (including explicitly supplied gender) and internal @mentions. Nullable gender field, optional generic CSV mapping and manual editing, no inference from names, salutation or team, no rewriting of existing imported records. Summary surfaces identity/contact (permission-gated), membership and assignments; internal comments reuse the communication framework with a staff-only PERSON anchor, same-tenant active accounts plus people.view and people.manage; email/inbound paths explicitly deny PERSON, mention notification is in-app only and has no comment excerpt or profile name. Bounded recent history (50 + one cursor) and mention candidates, no invitation, consent, role or distribution changes.
+Baseline: `60b0633de8e61925a5a66fe9d45449bff35644fa`. Target ≤1 s useful tab and API completion, ≤100 ms input feedback, 50 comments/read (plus one cursor), bounded candidate lookup. Pending exact-head CI, controlled additive STAGE migration with guarded runner, signed-in visual review and synthetic create/edit/mention validation; responsive and comparative performance scores unverified.
+
 ## 22 December 2026 — CI correction for split member/parent consent (D05 / D29 / D30)
 
 Exact revision `b042d371b1cc49108a1c06225df6b8502c7892e0`: Vercel Preview and three governance workflows passed. Clubcorner import verification reported 222/224 Vitest tests passing; two test assertions were outdated: a secure-mail test rejected every image, including the new trusted SCE wordmark, while the editor test matched both the textarea and visible preview. Tighten the image assertion to exactly one same-origin static platform logo and reject injected markup or unauthorized remote images; scope the team-photo assertion to the visible member or parent preview, testing both. No runtime code, authorization, policy, data, provider or sending configuration changes in this correction.

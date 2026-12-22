@@ -61,7 +61,7 @@ import type {
   PersonSquadMembership,
   PersonTrainerMembership,
 } from "@/lib/people/queries";
-import type { PersonDetail } from "@/lib/people/queries";
+import type { PersonDetail, PersonMembershipRecord } from "@/lib/people/queries";
 import { getPersonFunctionLabel } from "@/lib/people/functions";
 import { buildPersonOverviewAssignmentProjection } from "@/lib/people/person-overview-assignment-projection";
 import {
@@ -97,6 +97,9 @@ type PersonOverviewTabProps = {
    * Controls visibility of removal affordances.
    */
   canManage?: boolean;
+  canViewContact?: boolean;
+  memberships?: PersonMembershipRecord[];
+  internalComments?: React.ReactNode;
 };
 
 function formatDate(date: Date | string): string {
@@ -316,9 +319,9 @@ function IncompleteAssignmentCard({
 /** Info row for the identity section */
 function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-2 text-sm">
-      <span className="shrink-0 text-[var(--muted)]">{label}</span>
-      <span className="text-right font-medium text-[var(--foreground)]">
+    <div className="flex min-w-0 flex-col gap-1 px-4 py-3 text-sm">
+      <span className="text-xs text-[var(--muted)]">{label}</span>
+      <span className="min-w-0 font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">
         {value || <span className="italic text-[var(--muted)]">Nicht erfasst</span>}
       </span>
     </div>
@@ -349,7 +352,7 @@ function CapacitiesRow({ person }: { person: PersonOverviewTabProps["person"] })
   return (
     <div className="flex items-start justify-between gap-4 py-2 text-sm">
       <span className="shrink-0 text-[var(--muted)]">Profile</span>
-      <div className="flex flex-wrap justify-end gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {standardCapacities.map((c) => (
           <PersonSemanticPill key={c} label={c} />
         ))}
@@ -394,6 +397,9 @@ export default function PersonWorkspaceOverviewTab({
   onNavigateToTab,
   documentCount = null,
   canManage = false,
+  canViewContact = false,
+  memberships = [],
+  internalComments,
 }: PersonOverviewTabProps) {
   const router = useRouter();
 
@@ -495,6 +501,9 @@ export default function PersonWorkspaceOverviewTab({
   }, [removalTarget, person.id, router]);
 
   const personFirstName = person.firstName;
+  const latestMembership = memberships.find(m => m.status === "ACTIVE") ?? memberships[0];
+  const membershipLabels: Record<string,string> = { ACTIVE_MEMBER: "Aktivmitglied", PASSIVE_MEMBER: "Passivmitglied", HONORARY_MEMBER: "Ehrenmitglied", OTHER: "Sonstige" };
+  const membershipStatuses: Record<string,string> = { ACTIVE: "Aktiv", INACTIVE: "Inaktiv", ENDED: "Beendet" };
 
   return (
     <div className="space-y-8">
@@ -534,7 +543,7 @@ export default function PersonWorkspaceOverviewTab({
       {/* ── Identity & Status ─────────────────────────────────────── */}
       <div>
         <SectionHeader label="Identität & Status" />
-        <div className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4">
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--border)] sm:grid-cols-2 xl:grid-cols-3 [&>div]:bg-[var(--surface)]">
           <InfoRow
             label="Status"
             value={person.isActive ? "Aktiv" : "Inaktiv"}
@@ -545,6 +554,7 @@ export default function PersonWorkspaceOverviewTab({
               value={`${formatDate(person.dateOfBirth)} (${calculateAge(person.dateOfBirth)} Jahre)`}
             />
           ) : null}
+          <InfoRow label="Geschlecht" value={person.gender} />
           <CapacitiesRow person={person} />
           {activeTeamNames.length > 0 ? (
             <InfoRow label="Aktuelle Teams" value={activeTeamNames.join(", ")} />
@@ -552,11 +562,32 @@ export default function PersonWorkspaceOverviewTab({
           {orgUnitNames.length > 0 ? (
             <InfoRow label="Organisationseinheiten" value={orgUnitNames.join(", ")} />
           ) : null}
-          {activeSeason ? (
-            <InfoRow label="Aktuelle Saison" value={activeSeason.name} />
-          ) : null}
+          {activeSeason ? <InfoRow label="Aktuelle Saison" value={activeSeason.name} /> : null}
         </div>
       </div>
+
+      {canViewContact ? <section aria-label="Kontakt & Adresse">
+        <SectionHeader label="Kontakt & Adresse" />
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--border)] sm:grid-cols-2 [&>div]:bg-[var(--surface)]">
+          <InfoRow label="E-Mail" value={person.email} />
+          <InfoRow label="Telefon" value={person.phone} />
+          <InfoRow label="Adresse" value={[person.street, person.houseNumber].filter(Boolean).join(" ")} />
+          <InfoRow label="Wohnort" value={[person.postalCode, person.city, person.country].filter(Boolean).join(" ")} />
+        </div>
+      </section> : null}
+
+      {latestMembership ? <section aria-label="Mitgliedschaft">
+        <SectionHeader label="Mitgliedschaft" />
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--border)] sm:grid-cols-2 xl:grid-cols-3 [&>div]:bg-[var(--surface)]">
+          <InfoRow label="Mitgliedschaft" value={membershipLabels[latestMembership.membershipType]} />
+          <InfoRow label="Status" value={membershipStatuses[latestMembership.status]} />
+          <InfoRow label="Mitgliedsnummer" value={latestMembership.memberNumber} />
+          <InfoRow label="Eintritt" value={latestMembership.startsAt ? formatDate(latestMembership.startsAt) : null} />
+          {latestMembership.endsAt ? <InfoRow label="Austritt" value={formatDate(latestMembership.endsAt)} /> : null}
+        </div>
+      </section> : null}
+
+      {internalComments}
 
       {/* ── Aktuelle Funktionen ──────────────────────────────────────
        * PERSON-UX-07 UX-ACCEPTANCE: three states per capacity.

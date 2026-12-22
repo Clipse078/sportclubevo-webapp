@@ -2579,6 +2579,8 @@ model Person {
   email       String?
   phone       String?
   dateOfBirth DateTime?
+  /// Optional self-reported or explicitly imported gender; never inferred.
+  gender      String? @db.VarChar(80)
   notes       String?
   isActive    Boolean   @default(true)
   isPlayer    Boolean   @default(false)

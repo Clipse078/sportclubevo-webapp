@@ -12,6 +12,7 @@ import {
 import { loadEffectivePreferencesForUsers } from "@/lib/notifications/preference-service";
 import { createNotificationIdempotent } from "@/lib/notifications/notification-service";
 import { prisma } from "@/lib/db/prisma";
+import { canUserAccessPersonInternalComments, requirePersonInternalCommentTarget } from "@/lib/communication/person-internal-comment-access";
 import { canUserViewSponsorInternalComments } from "@/lib/communication/sponsor-internal-comment-mentions";
 
 export type InternalCommentMentionNotificationInput = {
@@ -42,6 +43,10 @@ async function filterEligibleRecipients(input: InternalCommentMentionNotificatio
   ];
   if (recipients.length === 0) return [];
 
+  if (input.targetType === "PERSON") {
+    await requirePersonInternalCommentTarget(input.tenantId, input.targetId);
+    return (await Promise.all(recipients.map(async id => await canUserAccessPersonInternalComments(input.tenantId, id) ? id : null))).filter((id): id is string => id !== null);
+  }
   if (input.targetType === "SPONSOR_ORGANISATION") {
     const eligible: string[] = [];
     for (const userId of recipients) {
@@ -117,8 +122,10 @@ export async function emitInternalCommentMentionNotifications(
       NotificationType.INTERNAL_COMMENT_MENTION,
     );
 
-    const title = `${authorDisplayName} erwähnt Sie bei ${targetLabel}`;
-    const body = mentionExcerpt(input.commentExcerpt);
+    const personInternal = input.targetType === "PERSON";
+    // No profile name or comment content in notifications that may outlive staff access.
+    const title = personInternal ? "Sie wurden in einem internen Personenkommentar erwähnt" : `${authorDisplayName} erwähnt Sie bei ${targetLabel}`;
+    const body = personInternal ? "Öffnen Sie das Personenprofil, um den Kommentar zu lesen." : mentionExcerpt(input.commentExcerpt);
     const href = internalCommentTargetHref(input.targetType, input.targetId);
 
     for (const recipientUserId of eligible) {
@@ -138,7 +145,7 @@ export async function emitInternalCommentMentionNotifications(
           commentId: input.commentId,
           recipientUserId,
         }),
-        preferences: pref,
+        preferences: personInternal ? { ...pref, emailEnabled: false, pushEnabled: false } : pref,
       });
     }
   } catch (error) {
