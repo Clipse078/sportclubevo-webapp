@@ -1,3 +1,4 @@
+import { nationalityLabel } from "@/lib/people/person-nationality";
 import { normalizePersonGender } from "@/lib/people/person-gender";
 import { membershipMediaDecision } from "@/app/(admin)/dashboard/mitglieder/media-status";
 import {ConsentAuthorityReviewPanel} from "@/components/consent/ConsentAuthorityReviewPanel";
@@ -110,7 +111,15 @@ export default async function PersonDetailPage({ params }: PageProps) {
     ? await getPersonDocuments(id, tenantId)
     : [];
 
-  const mediaStatus = await membershipMediaDecision(person.id).catch(() => "Status nicht verfügbar");
+  const [mediaStatus, federationIds] = await Promise.all([
+    membershipMediaDecision(person.id).catch(() => "Status nicht verfügbar"),
+    domainPermissions.canViewContact ? prisma.personExternalIdentity.findMany({
+      where: { tenantId, personId: person.id, source: { startsWith: "CLUBCORNER:" }, passNumber: { not: null } },
+      select: { passNumber: true },
+    }) : [],
+  ]);
+  const sfvNumbers = [...new Set(federationIds.map(row => row.passNumber?.trim()).filter(Boolean))];
+  const nationality = nationalityLabel(person.nationality);
   const mediaLabel = mediaStatus === "Zugestimmt" ? "Ja"
     : mediaStatus === "Nicht zugestimmt" ? "Nein"
     : mediaStatus === "Widerrufen" ? "Nein (widerrufen)"
@@ -151,11 +160,12 @@ export default async function PersonDetailPage({ params }: PageProps) {
   ]);
   // Positions belong to the tenant's roster entry, not the person or a global sport list.
   const positionsByTeam = new Map<string, Set<string>>();
-  for (const { teamSeason, positionLabel } of currentPlayers) {
+  for (const { teamSeason, positionLabel, shirtNumber } of currentPlayers) {
     const position = normalizeOptionalPresentationLabel(positionLabel);
-    if (!position) continue;
+    if (!position && shirtNumber == null) continue;
     const positions = positionsByTeam.get(teamSeason.team.id) ?? new Set<string>();
-    positions.add(position);
+    if (position) positions.add(position);
+    if (shirtNumber != null) positions.add(`#${shirtNumber}`);
     positionsByTeam.set(teamSeason.team.id, positions);
   }
   const headerTeams = teams.filter(team => teamIds.has(team.id));
@@ -259,6 +269,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted)]">
               {person.dateOfBirth?<span className="flex items-center gap-1.5"><Calendar className="h-4 w-4" aria-hidden/>{calculateAge(person.dateOfBirth)} Jahre</span>:null}
               {gender && <PersonSemanticPill label={gender} size="sm" tone="neutral" className="min-w-0 max-w-full" />}
+              {nationality && <span title="Nationalität" className="min-w-0">{nationality}</span>}
               {domainPermissions.canViewContact&&person.city?<span>{person.city}</span>:null}
               {domainPermissions.canViewContact&&person.email?<a href={`mailto:${person.email}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><ProductDomainSceIcon name="communication" size={16}/><span className="min-w-0 break-all">{person.email}</span></a>:null}
               {domainPermissions.canViewContact&&person.phone?<a href={`tel:${person.phone}`} className="flex items-center gap-1.5 hover:underline"><Phone className="h-4 w-4" aria-hidden/>{person.phone}</a>:null}
@@ -277,6 +288,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
                   </Link>
                 ) : <span key={team.id}>{pill}</span>;
               })}
+              {sfvNumbers.map(number => <PersonSemanticPill key={`sfv-${number}`} label={`SFV-Nr. ${number}`} tone="neutral" size="sm" className="normal-case" />)}
               {membershipLabels.map(label => <PersonSemanticPill key={label} label={label} tone="neutral" size="sm" />)}
               {since.length > 0 && <PersonSemanticPill label={`Mitglied seit ${Math.min(...since)}`} tone="neutral" size="sm" />}
               {mediaStatus && (

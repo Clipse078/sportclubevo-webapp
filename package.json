@@ -10,6 +10,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "dev": "next dev --turbopack",
+    "postbuild": "tsx scripts/stage-person-nationality.ts",
     "build": "prisma generate && npm run deployment:preflight && NODE_OPTIONS=--max-old-space-size=12288 next build --turbopack",
     "deployment:preflight": "tsx scripts/deployment-preflight.ts",
     "db:migrate:deploy-if-enabled": "tsx scripts/deploy-migrations-if-enabled.ts",
