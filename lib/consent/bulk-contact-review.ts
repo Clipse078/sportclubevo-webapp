@@ -1,5 +1,5 @@
 export const CONTACT_REVIEW_BATCH_SIZE=25;
-export type ContactEligibility="IMPORT_ONLY"|"ROUTE_READY"|"ROUTE_HELD"|"POLICY_UNAVAILABLE";
+export type ContactEligibility="IMPORT_ONLY"|"CSV_ROUTE_PENDING"|"ROUTE_READY"|"ROUTE_HELD"|"POLICY_UNAVAILABLE";
 export type ContactBatchRow={id:string;group:string;review:boolean;eligibility:ContactEligibility};
 export type ContactBatchResponse={ok:true;rows:ContactBatchRow[]}|{ok:false;reason:"DENIED"|"RETRY"};
 export type ContactRunState="COMPLETE"|"PAUSED"|"FAILED"|"DENIED";
@@ -12,7 +12,7 @@ export function contactSelection(ids:readonly string[],limit:"25"|"100"|"250"|"a
 export function contactSummary(rows:readonly ContactBatchRow[]){
  return rows.reduce((stats,row)=>{
   if(row.review)stats.exceptions++;
-  else if(row.group.endsWith("Zuordnung offen"))stats.open++;
+  else if(row.eligibility==="CSV_ROUTE_PENDING")stats.open++;
   else stats.available++;
   if(row.eligibility==="IMPORT_ONLY")stats.importOnly++;
   if(row.eligibility==="ROUTE_READY")stats.routeReady++;
@@ -22,7 +22,7 @@ export function contactSummary(rows:readonly ContactBatchRow[]){
  },{available:0,exceptions:0,open:0,importOnly:0,routeReady:0,routeHeld:0,policyUnavailable:0});
 }
 
-/** Sequential, read-only work. An incomplete/mismatched response never counts as processed. */
+/** Sequential, bounded and resumable work. An incomplete/mismatched response never counts as processed. */
 export async function runContactReview(
  selection:readonly string[],completed:readonly ContactBatchRow[],
  execute:(ids:string[])=>Promise<ContactBatchResponse>,

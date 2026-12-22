@@ -1,3 +1,4 @@
+import {csvMemberScope} from "@/lib/consent/csv-recipient-routing";
 import {classifyContactReview, type ContactReviewSource} from "@/lib/consent/contact-review-classifier";
 import {dispatchReport} from "@/lib/consent/dispatch-report";
 import {MembershipContactReview} from "@/components/consent/MembershipContactReview";
@@ -61,7 +62,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
        {externalIdentities:{some:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]}}}
       ]},
       select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,dateOfBirth:true,email:true,createdAt:true,personMemberships:{where:{tenantId:tenant.id,status:"ACTIVE",startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]},select:{startsAt:true},orderBy:{startsAt:"desc"},take:1},
-       guardianRelationshipsAsChild:{where:{tenantId:tenant.id,guardianPerson:{tenantId:tenant.id,isActive:true,email:{not:null}}},select:{guardianPerson:{select:{email:true}}},take:5},externalIdentities:{where:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]},select:{source:true,externalPersonId:true}}},
+       guardianRelationshipsAsChild:{where:{tenantId:tenant.id,guardianPerson:{tenantId:tenant.id,isActive:true,email:{not:null}}},select:{guardianPerson:{select:{email:true}}},take:5},externalIdentities:{where:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]},select:{source:true,externalPersonId:true}},importContactSnapshots:{where:{tenantId:tenant.id,sourceRecordKind:"MEMBER_DIRECTORY",OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]},select:{personId:true,source:true,externalPersonId:true,sourceRecordKind:true},take:37}},
       orderBy:[{lastName:"asc"},{firstName:"asc"},{id:"asc"}],
     }),
     campaignAccess?resolveRequestAnyPermission([PERMISSIONS.CONSENT_AUDIT_VIEW],tenant.id):null,
@@ -91,7 +92,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
      const birthday=birth?String(Number(birth.slice(0,4))+18)+birth.slice(4):"";
      const joined=(profile.personMemberships[0]?.startsAt??profile.createdAt).toISOString().slice(0,10);
      const adulthood=age==="ADULT"&&!!data?.events.some(e=>e.at.slice(0,10)<birthday)&&!data.events.some(e=>e.kind==="Antwort"&&e.at.slice(0,10)>=birthday);
-     return {...p,mail:data?.mail,report:data&&hasDispatchDetails(data)?{...data,answer:data.answer&&!media?"ANSWERED":data.answer,events:audit?data.events.map(e=>e.kind==="Antwort"&&!media?{...e,value:"ANSWERED"}:e):[]}:undefined,age,joined,adulthood,member:profile.personMemberships.length>0};
+     return {...p,mail:data?.mail,report:data&&hasDispatchDetails(data)?{...data,answer:data.answer&&!media?"ANSWERED":data.answer,events:audit?data.events.map(e=>e.kind==="Antwort"&&!media?{...e,value:"ANSWERED"}:e):[]}:undefined,age,joined,adulthood,member:profile.personMemberships.length>0,csvMember:csvMemberScope(profile,profile.importContactSnapshots)};
     }):[];
     // Only accepted import snapshots; overflow and review semantics are unchanged.
     const overflow=snapshots.length>snapshotLimit;

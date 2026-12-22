@@ -8,7 +8,7 @@ import {reviewConsentCampaignRecipients,prepareConsentCampaign,approveConsentCam
 import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import s from "./MemberPrivacy.module.css";
 
-export type Recipient=CampaignReviewPerson&{mail?:DispatchData["mail"];age?:string;joined?:string;member?:boolean;adulthood?:boolean;report?:DispatchData};
+export type Recipient=CampaignReviewPerson&{mail?:DispatchData["mail"];age?:string;joined?:string;member?:boolean;csvMember?:boolean;adulthood?:boolean;report?:DispatchData};
 type Plan={selection:string[];fingerprint:string;key:string;contacts:string[]};
 const tabs=["Versand","Rückmeldungen","Eintritte","Automatik"];
 const status:Record<string,string>={GRANTED:"Zugestimmt",DENIED:"Abgelehnt",WITHDRAWN:"Widerrufen",ANSWERED:"Beantwortet",NEW:"Noch nicht versendet",SENT:"Versendet",PENDING:"In Vorbereitung",CHECK:"Prüfen",PREPARED:"Vorbereitet",CANCELLED:"Abgebrochen",EXPIRED:"Abgelaufen",HELD:"Zurückgestellt",SENDING:"Versand läuft",UNCERTAIN:"Ungeklärt"};
@@ -20,9 +20,9 @@ export function DispatchCenter({people,renderBatch}:{people:Recipient[];renderBa
  for(const p of people)for(const a of p.report?.memberships??[]){if(a.seasonId)seasons.set(a.seasonId,a.season);if(a.id&&(season?a.seasonId===season:a.current))teams.set(a.id,a.name)}
  const list=people.filter(p=>(!age||p.age===age)&&(!since||!!p.joined&&p.joined>=since)&&(!season&&!team||p.report?.memberships.some(m=>(season?season===m.seasonId:m.current)&&(!team||m.id===team)))&&p.name.toLowerCase().includes(query.trim().toLowerCase()));
  const groups:[string,string,(p:Recipient)=>boolean][]=[
- ["","Alle",()=>true],["new","Nicht versendet",p=>p.mail==="NEW"],["open","Ohne Antwort",p=>p.mail==="SENT"&&!p.report?.answer&&!p.report?.failure],["done","Beantwortet",p=>!!p.report?.answer],["check","Klärung",p=>!!(p.adulthood||p.report?.renewal||p.mail==="CHECK"||p.age==="UNKNOWN")],["fail","Zustellung prüfen",p=>!!p.report?.failure],["renew","Erneuerung",p=>!!(p.report?.renewal||p.adulthood)],["import","Nur Import",p=>!p.member]];
+ ["","Alle",()=>true],["new","Nicht versendet",p=>p.mail==="NEW"],["open","Ohne Antwort",p=>p.mail==="SENT"&&!p.report?.answer&&!p.report?.failure],["done","Beantwortet",p=>!!p.report?.answer],["check","Klärung",p=>!!(p.adulthood||p.report?.renewal||p.mail==="CHECK"||p.age==="UNKNOWN")],["fail","Zustellung prüfen",p=>!!p.report?.failure],["renew","Erneuerung",p=>!!(p.report?.renewal||p.adulthood)],["import","Nicht im Versandumfang",p=>!p.member&&!p.csvMember]];
  const rows=list.filter(groups.find(g=>g[0]===scope)![2]);
- const fresh=rows.filter(p=>p.member&&p.mail==="NEW"&&!p.adulthood&&p.age!=="UNKNOWN");
+ const fresh=rows.filter(p=>(p.member||p.csvMember)&&p.mail==="NEW"&&!p.adulthood&&p.age!=="UNKNOWN");
  const filter=JSON.stringify([team,season,age,since,scope,query]);
  return <section className={s.panel}>
   <div className={s.tools}><h2>Versandcenter</h2><button type="button" aria-pressed={live} onClick={()=>watch(!live)}>Aktualisierung · {live?"jede Minute":"aus"}</button></div>
@@ -66,7 +66,7 @@ function Bulk({people}:{people:Recipient[]}){
   async function inspect(batch:Recipient[]):Promise<boolean>{
    if(stop.current)return false;
    const selection=batch.map(p=>p.id);
-   const result=await reviewConsentCampaignRecipients(selection,true);
+   const result=await reviewConsentCampaignRecipients(selection);
    if(!result.ok)return false;
    const ready=result.review.rows.filter(r=>r.state==="READY");
    if(ready.length>25&&batch.length>1){const mid=Math.ceil(batch.length/2);return await inspect(batch.slice(0,mid))&&await inspect(batch.slice(mid))}
@@ -109,7 +109,7 @@ function Bulk({people}:{people:Recipient[]}){
   setPrepared([]);setPlans([]);
  }
  return <div className={s.panel}>
-  <h2>Ersteinladung · {people.length} Mitglieder</h2>
+  <h2>Ersteinladung · {people.length} Kontakte</h2>
   <p>Alle gefilterten aktiven Mitglieder ohne bisherigen Versand. Importierte Personen ohne Mitgliedschaft separat prüfen. Maximal 25 Kontakte pro Vorbereitungsgruppe.</p>
   <a className="inline-block font-semibold underline" href="#consent-contact-review">Alle CSV- und Mitgliedskontakte gesammelt prüfen</a>
   <div className={s.tools}><button type="button" disabled={busy||!people.length} onClick={()=>work(check)}>Alle {people.length} prüfen</button>

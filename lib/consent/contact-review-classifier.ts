@@ -9,7 +9,7 @@ const result=(group:string,review=false):ContactReview=>({group,review});
 const mailbox=(raw:string)=>raw.normalize("NFC")===raw?normalizedConsentEmail(raw):null;
 const identity=(r:{source:string;externalPersonId:string})=>JSON.stringify([r.source,r.externalPersonId]);
 const validSource=(source:string)=>source.startsWith("CLUBCORNER:")||source.startsWith("SFV:");
-/** CSV evidence is contact availability, never recipient eligibility or proof of authority. */
+/** CSV contact availability is independent of invitation routing, mailbox verification and authority. */
 export function classifyContactReview(p:ContactReviewProfile,rows:ContactReviewSource[],today:string,threshold:string,overflow=false):ContactReview{
  const birth=p.dateOfBirth?.toISOString().slice(0,10);
  if(!birth||birth>today)return result("Geburtsdatum prüfen",true);
@@ -55,6 +55,6 @@ export function classifyContactReview(p:ContactReviewProfile,rows:ContactReviewS
  }
  if([...slots.values(),...emailNames.values(),...nameEmails.values()].some(v=>v.size>1))
   return result(minor?"Elternkontakt prüfen":"Eigene E-Mail prüfen",true);
- if(slots.size>0)return result(minor?"CSV-Elternkontakt · Zuordnung offen":"CSV-E-Mail · Zuordnung offen");
+ if(slots.size>0)return result(minor?"CSV-Elternkontakt vorhanden":"CSV-E-Mail vorhanden");
  return result(minor?"Elternkontakt prüfen":"Eigene E-Mail fehlt",true);
 }

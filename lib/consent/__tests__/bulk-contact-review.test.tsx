@@ -2,8 +2,8 @@
 import {afterEach,it,expect,vi} from "vitest";
 import {render,screen,fireEvent,cleanup,waitFor} from "@testing-library/react";
 import {MembershipContactReview} from "@/components/consent/MembershipContactReview";
-import {reviewConsentContactBatch} from "@/app/(admin)/dashboard/persons/consent-contact-review-actions";
-vi.mock("@/app/(admin)/dashboard/persons/consent-contact-review-actions",()=>({reviewConsentContactBatch:vi.fn()}));
+import {reviewConsentContactBatch,applyConsentCsvRoutingBatch} from "@/app/(admin)/dashboard/persons/consent-contact-review-actions";
+vi.mock("@/app/(admin)/dashboard/persons/consent-contact-review-actions",()=>({reviewConsentContactBatch:vi.fn(),applyConsentCsvRoutingBatch:vi.fn()}));
 const entries=Array.from({length:51},(_,i)=>({id:"fixture-"+i,name:"Beispiel "+i,group:"Eigene E-Mail vorhanden",review:false}));
 const response=(ids:string[])=>({ok:true as const,rows:ids.map(id=>({id,group:id==="fixture-50"?"Eigene E-Mail fehlt":"Eigene E-Mail vorhanden",review:id==="fixture-50",eligibility:"IMPORT_ONLY" as const}))});
 afterEach(()=>{cleanup();vi.resetAllMocks()});
@@ -41,4 +41,16 @@ it("does not show bulk controls without campaign access",()=>{
  render(<MembershipContactReview entries={entries} tenantId="fixture"/>);
  expect(screen.queryByRole("button",{name:/Kontakte prüfen \(/})).toBeNull();
  expect(reviewConsentContactBatch).not.toHaveBeenCalled();
+});
+
+it("applies reviewed CSV contacts only after the explicit routing-only action",async()=>{
+ vi.mocked(reviewConsentContactBatch).mockImplementation(async(_tenant,ids)=>({ok:true,rows:(ids as string[]).map(id=>({id,group:"CSV-Elternkontakt vorhanden",review:false,eligibility:"CSV_ROUTE_PENDING"}))}));
+ vi.mocked(applyConsentCsvRoutingBatch).mockImplementation(async(_tenant,ids)=>({ok:true,rows:(ids as string[]).map(id=>({id,group:"Elternkontakt verknüpft",review:false,eligibility:"ROUTE_READY"}))}));
+ render(<MembershipContactReview entries={entries} tenantId="fixture" canBulkReview/>);
+ fireEvent.click(screen.getByRole("button",{name:"Kontakte prüfen (51)"}));
+ expect(await screen.findByText("51 von 51 geprüft · Abgeschlossen")).toBeTruthy();
+ expect(applyConsentCsvRoutingBatch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:"Eindeutige CSV-Antwortkontakte übernehmen (kein Versand)"}));
+ expect(await screen.findByText("51 von 51 geprüft · Abgeschlossen")).toBeTruthy();
+ expect(vi.mocked(applyConsentCsvRoutingBatch).mock.calls.map(call=>[(call[1] as string[]).length,call[2]])).toEqual([[25,true],[25,true],[1,true]]);
 });
