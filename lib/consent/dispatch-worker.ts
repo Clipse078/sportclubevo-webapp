@@ -18,6 +18,7 @@ import {reminderDue} from "./dispatch-plan";
 import {prepareConsentInvitationCampaign} from "./campaign-preparation";
 import {randomUUID} from "node:crypto";
 import {sendMail} from "../email/mailer";
+import {weeklyReportDue,weeklyReportBindingMatches,type WeeklyReportOptions} from "./weekly-report-plan";
 
 async function campaignRuntime(tenantId:string){
  const config=consentCampaignRuntimePolicy(process.env,tenantId);if(!config)throw Error("Campaign configuration unavailable");
@@ -92,14 +93,20 @@ async function followUp(setting:Options){
  select:{invitationId:true,sentAt:true,invitation:{select:{subjectPersonId:true,responderPersonId:true,responder:{select:{email:true}}}}}});
  const answered=new Set((await prisma.personConsentDecision.findMany({where:{category:{in:[...CLUB_IMAGE_CATEGORIES]},tenantId},select:{personId:true},distinct:["personId"]})).map(r=>r.personId));
  const pending=open.filter(r=>!answered.has(r.invitation.subjectPersonId));
- if((setting.weekly||setting.onboarding)&&(!setting.lastReport||now.getTime()-setting.lastReport.getTime()>=604800000)){
+ if(weeklyReportDue(setting,now.getTime())){
   const count=new Set(pending.map(r=>r.invitation.subjectPersonId)).size;
   const members=setting.onboarding?await prisma.person.findMany({where:membership(tenantId),select:{id:true}}):[];
   const states=await initialMailStates(prisma,tenantId,members.map(p=>p.id));
   const fresh=[...states.values()].filter(v=>v==="NEW").length;
   const text="Medienfreigaben · "+(setting.weekly?count+" offene Antworten. ":"")+(setting.onboarding?fresh+" aktive Mitglieder ohne bisherigen Versand. ":"")+"Bitte im Versandcenter prüfen.";
-  await sendMail({to:user.email,from:config.from,subject:"Wochenbericht · Medienfreigaben",text,html:"<p>"+text+"</p>",idempotencyKey:"consent-week-"+tenantId+"-"+actor+"-"+now.toISOString().slice(0,10)});
-  await prisma.$executeRaw`UPDATE "ConsentDispatchSetting" SET "lastReport"=NOW() WHERE "tenantId"=${tenantId} AND "actor"=${actor}`;
+  // The report snapshot may have become stale while its counts were read.
+  // Revalidate the operator and exact claimed settings before provider handoff.
+  const currentUser=await operator(setting);
+  if(currentUser.email!==user.email)throw Error("Report recipient changed");
+  const [current]=await prisma.$queryRaw<WeeklyReportOptions[]>`SELECT "weekly","onboarding","lastReport" FROM "ConsentDispatchSetting" WHERE "tenantId"=${tenantId} AND "actor"=${actor} AND "operatorId"=${setting.operatorId}`;
+  if(!current||!weeklyReportBindingMatches(setting,current,Date.now()))return;
+  await sendMail({to:currentUser.email,from:config.from,subject:"Wochenbericht · Medienfreigaben",text,html:"<p>"+text+"</p>",idempotencyKey:"consent-week-"+tenantId+"-"+actor+"-"+now.toISOString().slice(0,10)});
+  await prisma.$executeRaw`UPDATE "ConsentDispatchSetting" SET "lastReport"=NOW() WHERE "tenantId"=${tenantId} AND "actor"=${actor} AND "operatorId"=${setting.operatorId} AND "weekly"=${setting.weekly} AND "onboarding"=${setting.onboarding} AND "lastReport" IS NOT DISTINCT FROM ${setting.lastReport}`;
  }
  if(setting.onboarding&&setting.onboardingSince){
   const activeMembership=membership(tenantId);
