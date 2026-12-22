@@ -1,3 +1,4 @@
+import { normalizePersonGender } from "@/lib/people/person-gender";
 import {ConsentAuthorityReviewPanel} from "@/components/consent/ConsentAuthorityReviewPanel";
 /**
  * PERSON-UX-01 — Canonical Person 360° Workspace.
@@ -117,55 +118,52 @@ export default async function PersonDetailPage({ params }: PageProps) {
     : { platform: [] as string[], tenant: [] as string[] };
 
   const allPerms = [...platform, ...tenant];
+  const canOpenTeams = [PERMISSIONS.TEAMS_VIEW, PERMISSIONS.TEAMS_MANAGE, PERMISSIONS.TEAMS_DELETE]
+    .some(permission => allPerms.includes(permission));
   const canManage = allPerms.includes(PERMISSIONS.PEOPLE_MANAGE);
   const canDelete = allPerms.includes(PERMISSIONS.PEOPLE_DELETE);
   const commentTenant = tenant.includes(PERMISSIONS.PEOPLE_VIEW) && tenant.includes(PERMISSIONS.PEOPLE_MANAGE) ? await getActiveTenant() : null;
 
   // domainPermissions already resolved above (alongside assessment fetch).
 
-  // ── Header badges: capacities from ALL sources ──────────────────────────────
-  // PersonAssignment active functions
-  const assignmentFunctions = [
-    ...new Set(
-      assignments
-        .filter((a) => a.status === "ACTIVE" && a.functionKey)
-        .map((a) => getPersonFunctionLabel(a.functionKey))
-        .map((label) => normalizeOptionalPresentationLabel(label))
-        .filter((label): label is string => label != null),
-    ),
-  ];
-
-  // Squad (player) memberships
-  const activeSquads = squadMemberships.filter(
-    (m) => m.status === "ACTIVE" || m.status === "INJURED" || m.status === "ABSENT",
+  // Use only current assignments and the already loaded club teams.
+  const currentAssignments = assignments.filter(a =>
+    a.status === "ACTIVE" && (!a.seasonId || a.seasonId === activeSeason?.id)
   );
-  const isCurrentPlayer = activeSquads.length > 0;
-
-  // Trainer memberships
-  const activeTrainers = trainerMemberships.filter((m) => m.status === "ACTIVE");
-  const isCurrentTrainer = activeTrainers.length > 0;
-
-  // Deduplicated header capacity labels (max 4 to avoid overflow)
-  const capacityLabels: string[] = [];
-  if (isCurrentPlayer && !assignmentFunctions.includes("Spieler/in")) {
-    capacityLabels.push("Spieler/in");
-  }
-  if (isCurrentTrainer) {
-    const trainerLabel =
-      normalizeOptionalPresentationLabel(activeTrainers[0]?.roleLabel) ?? "Trainer/in";
-    if (!assignmentFunctions.includes(trainerLabel)) {
-      capacityLabels.push(trainerLabel);
-    }
-  }
-  for (const fn of assignmentFunctions) {
-    if (capacityLabels.length >= 4) break;
-    const normalized = normalizeOptionalPresentationLabel(fn);
-    if (normalized) capacityLabels.push(normalized);
-  }
-  const headerCapacities = capacityLabels
-    .map((cap) => normalizeOptionalPresentationLabel(cap))
-    .filter((cap): cap is string => cap != null)
-    .slice(0, 4);
+  const currentPlayers = squadMemberships.filter(m =>
+    m.teamSeason.season.isActive && ["ACTIVE", "INJURED", "ABSENT"].includes(m.status)
+  );
+  const currentTrainers = trainerMemberships.filter(m =>
+    m.teamSeason.season.isActive && m.status === "ACTIVE"
+  );
+  const teamIds = new Set([
+    ...currentPlayers.map(m => m.teamSeason.team.id),
+    ...currentTrainers.map(m => m.teamSeason.team.id),
+    ...currentAssignments.map(a => a.teamId),
+  ]);
+  const headerTeams = teams.filter(team => teamIds.has(team.id));
+  const headerCapacities = [...new Set([
+    ...(currentPlayers.length ? ["Spieler/in"] : []),
+    ...currentTrainers.map(m => normalizeOptionalPresentationLabel(m.roleLabel) ?? "Trainer/in"),
+    ...currentAssignments.filter(a => a.functionKey).map(a => getPersonFunctionLabel(a.functionKey)),
+  ].map(label => normalizeOptionalPresentationLabel(label))
+    .filter((label): label is string => Boolean(label)))];
+  const missingTeam = person.isActive && !headerTeams.length && currentAssignments.some(a =>
+    ["SPIELER", "TRAINER", "CO_TRAINER", "TORWARTTRAINER"].includes(a.functionKey ?? "")
+  );
+  const today = new Date().toISOString().slice(0, 10);
+  const currentMemberships = personMemberships.filter(m =>
+    m.tenantId === tenantId && m.status === "ACTIVE" &&
+    (!m.startsAt || m.startsAt.toISOString().slice(0, 10) <= today) &&
+    (!m.endsAt || m.endsAt.toISOString().slice(0, 10) >= today)
+  );
+  const categories: Record<string, string> = {
+    ACTIVE_MEMBER: "Aktivmitglied", PASSIVE_MEMBER: "Passivmitglied",
+    HONORARY_MEMBER: "Ehrenmitglied", OTHER: "Sonstige Mitgliedschaft",
+  };
+  const membershipLabels = [...new Set(currentMemberships.map(m => categories[m.membershipType]).filter(Boolean))];
+  const since = currentMemberships.flatMap(m => m.startsAt ? [m.startsAt.getUTCFullYear()] : []);
+  const gender = normalizePersonGender(person.gender);
 
   // ── AccessRolesCard data — moved to Zugang tab ──────────────────────────────
   let accessRolesCard: {
@@ -243,12 +241,27 @@ export default async function PersonDetailPage({ params }: PageProps) {
           <div className="space-y-2 [overflow-wrap:anywhere]">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted)]">
               {person.dateOfBirth?<span className="flex items-center gap-1.5"><Calendar className="h-4 w-4" aria-hidden/>{calculateAge(person.dateOfBirth)} Jahre</span>:null}
+              {gender && <PersonSemanticPill label={gender} size="sm" tone="neutral" className="min-w-0 max-w-full" />}
               {domainPermissions.canViewContact&&person.city?<span>{person.city}</span>:null}
               {domainPermissions.canViewContact&&person.email?<a href={`mailto:${person.email}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><ProductDomainSceIcon name="communication" size={16}/><span className="min-w-0 break-all">{person.email}</span></a>:null}
               {domainPermissions.canViewContact&&person.phone?<a href={`tel:${person.phone}`} className="flex items-center gap-1.5 hover:underline"><Phone className="h-4 w-4" aria-hidden/>{person.phone}</a>:null}
             </div>
-            {headerCapacities.length>0&&<div className="flex flex-wrap items-center gap-2">{headerCapacities.map(cap=><PersonSemanticPill key={cap} label={cap} size="sm"/>)}</div>}
-            {activeSquads.length>0&&<p className="text-sm font-medium text-[var(--foreground)]">{[...new Set(activeSquads.map(m=>m.teamSeason.team.name))].join(" · ")}</p>}
+            <div className="flex flex-wrap items-center gap-2 empty:hidden [&>span]:max-w-full">
+              {headerCapacities.map(cap => <PersonSemanticPill key={cap} label={cap} size="sm" />)}
+              {headerTeams.map(team => {
+                const pill = <PersonSemanticPill label={team.name} size="sm" className="max-w-full normal-case" />;
+                return canOpenTeams ? (
+                  <Link key={team.id} href={`/dashboard/teams/${encodeURIComponent(team.id)}`}
+                    prefetch={false} aria-label={`Team ${team.name} öffnen`}
+                    className="inline-flex min-h-8 max-w-full items-center rounded-full hover:underline focus-visible:ring-2">
+                    {pill}
+                  </Link>
+                ) : <span key={team.id}>{pill}</span>;
+              })}
+              {membershipLabels.map(label => <PersonSemanticPill key={label} label={label} tone="neutral" size="sm" />)}
+              {since.length > 0 && <PersonSemanticPill label={`Mitglied seit ${Math.min(...since)}`} tone="neutral" size="sm" />}
+              {missingTeam && canManage && <PersonSemanticPill label="Keine Teamzuordnung" tone="warning" size="sm" />}
+            </div>
           </div>
         }
       >
