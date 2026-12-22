@@ -1,4 +1,5 @@
 "use client";
+import { PersonSemanticPill } from "./PersonPresentationPill";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 /**
@@ -165,9 +166,7 @@ function SeasonAccordion({ snapshot }: { snapshot: SeasonSnapshot }) {
                   <span className="text-sm font-medium text-[var(--foreground)]">
                     {sq.teamSeason.team.name}
                   </span>
-                  <span className="rounded-full bg-[var(--sce-accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
-                    Spieler/in
-                  </span>
+                  <PersonSemanticPill label="Spieler/in" className="max-w-full [overflow-wrap:anywhere]" />
                   {sq.isCaptain ? (
                     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
                       Captain
@@ -198,9 +197,7 @@ function SeasonAccordion({ snapshot }: { snapshot: SeasonSnapshot }) {
                   <span className="text-sm font-medium text-[var(--foreground)]">
                     {tr.teamSeason.team.name}
                   </span>
-                  <span className="rounded-full bg-[var(--sce-accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
-                    {tr.roleLabel ?? "Trainer/in"}
-                  </span>
+                  <PersonSemanticPill label={tr.roleLabel ?? "Trainer/in"} className="max-w-full [overflow-wrap:anywhere]" />
                 </div>
               </div>
             </div>
@@ -214,9 +211,7 @@ function SeasonAccordion({ snapshot }: { snapshot: SeasonSnapshot }) {
                   <span className="text-sm font-medium text-[var(--foreground)]">
                     {a.team?.name ?? a.orgUnit?.name ?? "—"}
                   </span>
-                  <span className="rounded-full bg-[var(--sce-accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
-                    {getPersonFunctionLabel(a.functionKey)}
-                  </span>
+                  <PersonSemanticPill label={getPersonFunctionLabel(a.functionKey)} className="max-w-full [overflow-wrap:anywhere]" />
                 </div>
               </div>
             </div>

@@ -99,6 +99,7 @@ type PersonOverviewTabProps = {
   canManage?: boolean;
   canViewContact?: boolean;
   memberships?: PersonMembershipRecord[];
+  mediaReview?: React.ReactNode;
   internalComments?: React.ReactNode;
 };
 
@@ -201,7 +202,7 @@ function CapacityAssignmentCard({
         <button
           type="button"
           onClick={onTabLink}
-          className="shrink-0 self-center rounded-md px-2 py-1 text-xs font-medium text-[var(--sce-primary)] hover:bg-[var(--sce-accent)] transition"
+          className="shrink-0 self-center rounded-md px-2 py-1 text-xs font-medium text-[var(--sce-primary)] hover:bg-[var(--sce-accent-subtle)] transition"
         >
           {onTabLinkLabel} →
         </button>
@@ -238,7 +239,7 @@ function UnassignedCapacityNudge({
           <button
             type="button"
             onClick={onTabLink}
-            className="mt-2 inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold text-[var(--sce-primary)] hover:bg-[var(--sce-accent)] transition"
+            className="mt-2 inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold text-[var(--sce-primary)] hover:bg-[var(--sce-accent-subtle)] transition"
           >
             {onTabLinkLabel} →
           </button>
@@ -317,7 +318,7 @@ function IncompleteAssignmentCard({
 }
 
 /** Info row for the identity section */
-function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
+function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 px-4 py-3 text-sm">
       <span className="text-xs text-[var(--muted)]">{label}</span>
@@ -350,17 +351,16 @@ function CapacitiesRow({ person }: { person: PersonOverviewTabProps["person"] })
   if (standardCapacities.length === 0 && customFunctions.length === 0) return null;
 
   return (
-    <div className="flex items-start justify-between gap-4 py-2 text-sm">
-      <span className="shrink-0 text-[var(--muted)]">Profile</span>
-      <div className="flex flex-wrap gap-1.5">
+    <InfoRow label="Profile" value={
+      <span className="flex min-w-0 flex-wrap gap-1.5 [&>span]:max-w-full">
         {standardCapacities.map((c) => (
           <PersonSemanticPill key={c} label={c} />
         ))}
         {customFunctions.map((fn) => (
           <PersonSemanticPill key={fn} label={fn} tone="neutral" />
         ))}
-      </div>
-    </div>
+      </span>
+    } />
   );
 }
 
@@ -399,6 +399,7 @@ export default function PersonWorkspaceOverviewTab({
   canManage = false,
   canViewContact = false,
   memberships = [],
+  mediaReview,
   internalComments,
 }: PersonOverviewTabProps) {
   const router = useRouter();
@@ -587,6 +588,7 @@ export default function PersonWorkspaceOverviewTab({
         </div>
       </section> : null}
 
+      {mediaReview}
       {internalComments}
 
       {/* ── Aktuelle Funktionen ──────────────────────────────────────

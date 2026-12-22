@@ -49,7 +49,7 @@ function AssignmentRow({
 
   return (
     <div className="group flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 transition hover:bg-[var(--surface-2)]">
-      <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--sce-accent)] text-[var(--sce-primary)]">
+      <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--sce-accent-subtle)] text-[var(--sce-primary)]">
         {assignment.team ? <ProductDomainSceIcon name="people" size={16} /> : <ProductDomainSceIcon name="org-unit" size={16} />}
       </div>
 
@@ -58,7 +58,7 @@ function AssignmentRow({
           <span className="text-sm font-semibold text-[var(--foreground)]">
             {assignment.team?.name ?? assignment.orgUnit?.name ?? "—"}
           </span>
-          <span className="inline-flex items-center rounded-full bg-[var(--sce-accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
+          <span className="inline-flex items-center rounded-full bg-[var(--sce-accent-subtle)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
             {fn || assignment.functionKey || "—"}
           </span>
           <AssignmentStatusBadge status={assignment.status} />
@@ -122,6 +122,7 @@ export default function PersonAssignmentsTab({
   const [addOpen, setAddOpen] = useState(false);
   const [addOrgUnitId, setAddOrgUnitId] = useState("");
   const [addTeamId, setAddTeamId] = useState("");
+  const [addCustomFunction, setAddCustomFunction] = useState("");
   const [addFunctionKey, setAddFunctionKey] = useState("");
   const [addSeasonId, setAddSeasonId] = useState(activeSeason?.id ?? "");
   const [addNotes, setAddNotes] = useState("");
@@ -130,6 +131,7 @@ export default function PersonAssignmentsTab({
 
   // Edit assignment sheet
   const [editTarget, setEditTarget] = useState<PersonAssignment | null>(null);
+  const [editCustomFunction, setEditCustomFunction] = useState("");
   const [editFunctionKey, setEditFunctionKey] = useState("");
   const [editNotes, setEditNotes] = useState("");
   const [editLoading, setEditLoading] = useState(false);
@@ -143,6 +145,7 @@ export default function PersonAssignmentsTab({
     setAddOrgUnitId("");
     setAddTeamId("");
     setAddFunctionKey("");
+    setAddCustomFunction("");
     setAddSeasonId(activeSeason?.id ?? "");
     setAddNotes("");
     setAddError(null);
@@ -151,13 +154,19 @@ export default function PersonAssignmentsTab({
 
   function openEdit(a: PersonAssignment) {
     setEditTarget(a);
-    setEditFunctionKey(a.functionKey ?? "");
+    const custom = a.functionKey?.startsWith("ANDERE:");
+    setEditFunctionKey(custom ? "ANDERE" : a.functionKey ?? "");
+    setEditCustomFunction(custom ? getPersonFunctionLabel(a.functionKey) : "");
     setEditNotes(a.notes ?? "");
     setEditError(null);
   }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
+    if (addFunctionKey === "ANDERE" && !addCustomFunction.trim()) {
+      setAddError("Bitte eine Funktionsbezeichnung eingeben.");
+      return;
+    }
     if (!addOrgUnitId || !addFunctionKey) {
       setAddError("Organisationseinheit und Funktion sind erforderlich.");
       return;
@@ -171,6 +180,7 @@ export default function PersonAssignmentsTab({
         body: JSON.stringify({
           orgUnitId: addOrgUnitId,
           teamId: addTeamId || null,
+          customFunction: addFunctionKey === "ANDERE" ? addCustomFunction.trim() : undefined,
           functionKey: addFunctionKey,
           seasonId: addSeasonId || null,
           notes: addNotes.trim() || null,
@@ -195,6 +205,10 @@ export default function PersonAssignmentsTab({
 
   async function handleEdit(e: React.FormEvent) {
     e.preventDefault();
+    if (editFunctionKey === "ANDERE" && !editCustomFunction.trim()) {
+      setEditError("Bitte eine Funktionsbezeichnung eingeben.");
+      return;
+    }
     if (!editTarget) return;
     setEditLoading(true);
     setEditError(null);
@@ -205,6 +219,7 @@ export default function PersonAssignmentsTab({
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            customFunction: editFunctionKey === "ANDERE" ? editCustomFunction.trim() : undefined,
             functionKey: editFunctionKey || null,
             notes: editNotes.trim() || null,
           }),
@@ -412,6 +427,14 @@ export default function PersonAssignmentsTab({
               ))}
             </select>
           </div>
+          {addFunctionKey === "ANDERE" && (
+            <div>
+              <label className="fca-label block" htmlFor="add-custom-function">Funktionsbezeichnung *</label>
+              <input id="add-custom-function" className="fca-input" type="text" required maxLength={80}
+                placeholder="z. B. Materialverantwortliche/r"
+                value={addCustomFunction} onChange={(e) => setAddCustomFunction(e.target.value)} />
+            </div>
+          )}
 
           {activeSeason ? (
             <div>
@@ -481,6 +504,14 @@ export default function PersonAssignmentsTab({
               ))}
             </select>
           </div>
+          {editFunctionKey === "ANDERE" && (
+            <div>
+              <label className="fca-label block" htmlFor="edit-custom-function">Funktionsbezeichnung *</label>
+              <input id="edit-custom-function" className="fca-input" type="text" required maxLength={80}
+                placeholder="z. B. Materialverantwortliche/r"
+                value={editCustomFunction} onChange={(e) => setEditCustomFunction(e.target.value)} />
+            </div>
+          )}
 
           <div>
             <label className="fca-label block">Notizen</label>

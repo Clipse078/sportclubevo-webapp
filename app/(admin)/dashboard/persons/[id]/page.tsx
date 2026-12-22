@@ -1,4 +1,5 @@
 import { normalizePersonGender } from "@/lib/people/person-gender";
+import { membershipMediaDecision } from "@/app/(admin)/dashboard/mitglieder/media-status";
 import {ConsentAuthorityReviewPanel} from "@/components/consent/ConsentAuthorityReviewPanel";
 /**
  * PERSON-UX-01 — Canonical Person 360° Workspace.
@@ -109,6 +110,13 @@ export default async function PersonDetailPage({ params }: PageProps) {
     ? await getPersonDocuments(id, tenantId)
     : [];
 
+  const mediaStatus = await membershipMediaDecision(person.id).catch(() => "Status nicht verfügbar");
+  const mediaLabel = mediaStatus === "Zugestimmt" ? "Ja"
+    : mediaStatus === "Nicht zugestimmt" ? "Nein"
+    : mediaStatus === "Widerrufen" ? "Nein (widerrufen)"
+    : mediaStatus === "Keine eindeutige Antwort" ? "Offen"
+    : mediaStatus === "Prüfung erforderlich" ? "In Prüfung"
+    : "Unklar";
   const fullName = person.displayName || `${person.firstName} ${person.lastName}`;
 
   // Resolve permissions
@@ -141,6 +149,15 @@ export default async function PersonDetailPage({ params }: PageProps) {
     ...currentTrainers.map(m => m.teamSeason.team.id),
     ...currentAssignments.map(a => a.teamId),
   ]);
+  // Positions belong to the tenant's roster entry, not the person or a global sport list.
+  const positionsByTeam = new Map<string, Set<string>>();
+  for (const { teamSeason, positionLabel } of currentPlayers) {
+    const position = normalizeOptionalPresentationLabel(positionLabel);
+    if (!position) continue;
+    const positions = positionsByTeam.get(teamSeason.team.id) ?? new Set<string>();
+    positions.add(position);
+    positionsByTeam.set(teamSeason.team.id, positions);
+  }
   const headerTeams = teams.filter(team => teamIds.has(team.id));
   const headerCapacities = [...new Set([
     ...(currentPlayers.length ? ["Spieler/in"] : []),
@@ -249,10 +266,12 @@ export default async function PersonDetailPage({ params }: PageProps) {
             <div className="flex flex-wrap items-center gap-2 empty:hidden [&>span]:max-w-full">
               {headerCapacities.map(cap => <PersonSemanticPill key={cap} label={cap} size="sm" />)}
               {headerTeams.map(team => {
-                const pill = <PersonSemanticPill label={team.name} size="sm" className="max-w-full normal-case" />;
+                const positions = [...(positionsByTeam.get(team.id) ?? [])];
+                const teamLabel = [team.name, ...positions].join(" · ");
+                const pill = <PersonSemanticPill label={teamLabel} size="sm" className="max-w-full normal-case" />;
                 return canOpenTeams ? (
                   <Link key={team.id} href={`/dashboard/teams/${encodeURIComponent(team.id)}`}
-                    prefetch={false} aria-label={`Team ${team.name} öffnen`}
+                    prefetch={false} aria-label={`Team ${teamLabel} öffnen`}
                     className="inline-flex min-h-8 max-w-full items-center rounded-full hover:underline focus-visible:ring-2">
                     {pill}
                   </Link>
@@ -260,6 +279,13 @@ export default async function PersonDetailPage({ params }: PageProps) {
               })}
               {membershipLabels.map(label => <PersonSemanticPill key={label} label={label} tone="neutral" size="sm" />)}
               {since.length > 0 && <PersonSemanticPill label={`Mitglied seit ${Math.min(...since)}`} tone="neutral" size="sm" />}
+              {mediaStatus && (
+                <span title={mediaStatus} className={`inline-flex max-w-full rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                  mediaLabel === "Ja" ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                  : mediaLabel.startsWith("Nein") ? "border-red-200 bg-red-50 text-red-900"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
+                }`}>Medienfreigabe · {mediaLabel}</span>
+              )}
               {missingTeam && canManage && <PersonSemanticPill label="Keine Teamzuordnung" tone="warning" size="sm" />}
             </div>
           </div>
@@ -278,6 +304,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
           assessments={personAssessments}
           criteria={tenantCriteria}
           documents={personDocuments}
+          mediaReview={<ConsentAuthorityReviewPanel personId={person.id} compact status={mediaStatus}/>}
           internalComments={commentTenant?.id === tenantId && currentUserId ? <PersonInternalComments tenantSlug={commentTenant.key} personId={person.id} currentUserId={currentUserId}/> : null}
           sidebar={
             <>
@@ -292,7 +319,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
             </>
           }
         />
-        <ConsentAuthorityReviewPanel personId={person.id} compact/>
+
       </DetailPagePattern>
     </PageShell>
   );

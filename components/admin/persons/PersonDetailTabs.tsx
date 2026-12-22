@@ -102,6 +102,7 @@ type PersonDetailTabsProps = {
    */
   documents?: PersonDocumentItem[];
   sidebar?: ReactNode;
+  mediaReview?: ReactNode;
   internalComments?: ReactNode;
 };
 
@@ -117,7 +118,7 @@ export default function PersonDetailTabs({
   memberships = [],
   assessments = [],
   criteria = [],
-  documents = [], sidebar, internalComments }: PersonDetailTabsProps) {
+  documents = [], sidebar, mediaReview, internalComments }: PersonDetailTabsProps) {
   // ── Capacity resolution ────────────────────────────────────────────────────
   // PERSON-UX-07: Spieler / Trainer tab visibility is driven by explicit
   // capacity flags. Membership evidence is used as a secondary signal for the
@@ -219,6 +220,7 @@ export default function PersonDetailTabs({
               canManage={canManage}
               canViewContact={canViewContact}
               memberships={memberships}
+              mediaReview={mediaReview}
               internalComments={internalComments}
             />
           ) : null}

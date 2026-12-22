@@ -123,7 +123,7 @@ function PlayerEntry({ sq }: { sq: PersonSquadMembership }) {
           <span className="text-sm font-medium text-[var(--foreground)]">
             {sq.teamSeason.team.name}
           </span>
-          <span className="rounded-full bg-[var(--sce-accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
+          <span className="rounded-full bg-[var(--sce-accent-subtle)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
             Spieler/in
           </span>
           {sq.isCaptain ? (
@@ -256,13 +256,13 @@ export default function PersonSpielerTab({
                 className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3"
                 data-testid="spieler-incomplete-assignment"
               >
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--sce-accent)] text-[var(--sce-primary)]">
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--sce-accent-subtle)] text-[var(--sce-primary)]">
                   <ProductDomainSceIcon name="people" size={16} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-[var(--foreground)]">{a.team!.name}</span>
-                    <span className="inline-flex items-center rounded-full bg-[var(--sce-accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
+                    <span className="inline-flex items-center rounded-full bg-[var(--sce-accent-subtle)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
                       {getPersonFunctionLabel(a.functionKey)}
                     </span>
                     <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700">
@@ -295,13 +295,13 @@ export default function PersonSpielerTab({
                 className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3"
                 data-testid="spieler-incomplete-assignment"
               >
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--sce-accent)] text-[var(--sce-primary)]">
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--sce-accent-subtle)] text-[var(--sce-primary)]">
                   <ProductDomainSceIcon name="people" size={16} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-[var(--foreground)]">{a.team!.name}</span>
-                    <span className="inline-flex items-center rounded-full bg-[var(--sce-accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
+                    <span className="inline-flex items-center rounded-full bg-[var(--sce-accent-subtle)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
                       {getPersonFunctionLabel(a.functionKey)}
                     </span>
                     <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700">
@@ -343,7 +343,7 @@ export default function PersonSpielerTab({
                 <button
                   type="button"
                   onClick={() => onNavigateToTab("organisation")}
-                  className="mt-2 inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold text-[var(--sce-primary)] hover:bg-[var(--sce-accent)] transition"
+                  className="mt-2 inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold text-[var(--sce-primary)] hover:bg-[var(--sce-accent-subtle)] transition"
                 >
                   Zur Organisation →
                 </button>
