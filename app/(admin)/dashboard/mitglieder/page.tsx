@@ -1,3 +1,4 @@
+import {classifyContactReview, type ContactReviewSource} from "@/lib/consent/contact-review-classifier";
 import {dispatchReport} from "@/lib/consent/dispatch-report";
 import {MembershipContactReview} from "@/components/consent/MembershipContactReview";
 import {MemberTemplateEditor} from "@/components/consent/MemberTemplateEditor";
@@ -61,7 +62,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
        {externalIdentities:{some:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]}}}
       ]},
       select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,dateOfBirth:true,email:true,createdAt:true,personMemberships:{where:{tenantId:tenant.id,status:"ACTIVE",startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]},select:{startsAt:true},orderBy:{startsAt:"desc"},take:1},
-       guardianRelationshipsAsChild:{where:{tenantId:tenant.id,guardianPerson:{tenantId:tenant.id,isActive:true,email:{not:null}}},select:{id:true},take:1}},
+       guardianRelationshipsAsChild:{where:{tenantId:tenant.id,guardianPerson:{tenantId:tenant.id,isActive:true,email:{not:null}}},select:{guardianPerson:{select:{email:true}}},take:5},externalIdentities:{where:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]},select:{source:true,externalPersonId:true}}},
       orderBy:[{lastName:"asc"},{firstName:"asc"},{id:"asc"}],
     });
     const persons=profiles.map(p=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl}));
@@ -78,14 +79,18 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
      const adulthood=age==="ADULT"&&!!data?.events.some(e=>e.at.slice(0,10)<birthday)&&!data.events.some(e=>e.kind==="Antwort"&&e.at.slice(0,10)>=birthday);
      return {...p,mail:data?.mail,report:data?{...data,answer:data.answer&&!media?"ANSWERED":data.answer,events:audit?data.events.map(e=>e.kind==="Antwort"&&!media?{...e,value:"ANSWERED"}:e):[]}:undefined,age,joined,adulthood,member:profile.personMemberships.length>0};
     });
-    const checks=profiles.map((p,i)=>{
-     const birth=p.dateOfBirth?.toISOString().slice(0,10);
-     const group=!birth||birth>today?"Geburtsdatum prüfen":birth>threshold
-      ?p.guardianRelationshipsAsChild.length?"Elternkontakt verknüpft":"Elternkontakt prüfen"
-      :p.email?.trim()?"Eigene E-Mail vorhanden":"Eigene E-Mail fehlt";
-     return {id:p.id,name:persons[i].name,group};
-    });
-    return <PageShell fullWidth><ListPagePattern eyebrow="Verein" title="Datenschutzerklärung"
+    // Read existing accepted import snapshots only; no live source, write, or send is performed.
+    const pending=profiles.filter(p=>classifyContactReview(p,[],today,threshold).review&&p.externalIdentities.length).map(p=>p.id);
+    const snapshotLimit=8000;
+    const snapshots=pending.length?await prisma.personImportContactSnapshot.findMany({
+      where:{tenantId:tenant.id,personId:{in:pending},person:{tenantId:tenant.id}},
+      select:{personId:true,source:true,externalPersonId:true,fingerprint:true,contactJson:true},take:snapshotLimit+1
+    }):[];
+    const overflow=snapshots.length>snapshotLimit;
+    const byPerson=new Map<string,ContactReviewSource[]>();
+    if(!overflow)for(const row of snapshots){const list=byPerson.get(row.personId)??[];list.push(row);byPerson.set(row.personId,list);}
+    const checks=profiles.map((p,i)=>({id:p.id,name:persons[i].name,...classifyContactReview(p,byPerson.get(p.id)??[],today,threshold,overflow&&p.externalIdentities.length>0)}));
+    return <PageShell fullWidth><ListPagePattern eyebrow="Verein" title="Datenschutzerklärungen"
       description="Kontaktangaben, Vorlagen und Medienfreigaben für Vereinsmitglieder und importierte Personen."
       breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Datenschutz"}]}
       headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>

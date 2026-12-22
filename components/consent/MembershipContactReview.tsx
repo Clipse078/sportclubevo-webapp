@@ -3,19 +3,21 @@ import Link from "next/link";
 import {useState} from "react";
 import s from "./MemberPrivacy.module.css";
 
-const needsReview=(group:string)=>/prüfen|fehlt/.test(group);
-export function MembershipContactReview({entries}:{entries:{id:string;name:string;group:string}[]}){
+type Entry={id:string;name:string;group:string;review:boolean};
+export function MembershipContactReview({entries}:{entries:Entry[]}){
  const [filter,setFilter]=useState(""),[search,setSearch]=useState(""),[page,setPage]=useState(0);
  const groups=Array.from(new Set(entries.map(e=>e.group))).sort();
  const query=search.trim().toLocaleLowerCase("de");
- const visible=entries.filter(e=>(filter==="review"?needsReview(e.group):!filter||filter===e.group)&&e.name.toLocaleLowerCase("de").includes(query));
+ const visible=entries.filter(e=>(filter==="review"?e.review:!filter||filter===e.group)&&e.name.toLocaleLowerCase("de").includes(query));
  const pages=Math.max(1,Math.ceil(visible.length/25)),index=Math.min(page,pages-1);
  function select(group:string){setFilter(group);setPage(0);}
  const options=[["","Alle Kontakte"],["review","Zu prüfen"],...groups.map(g=>[g,g])];
- const counts=options.map(([key,label])=>({key,label,count:entries.filter(e=>key==="review"?needsReview(e.group):!key||key===e.group).length}));
+ const groupCounts=new Map<string,number>();let reviewCount=0;
+ for(const e of entries){groupCounts.set(e.group,(groupCounts.get(e.group)??0)+1);if(e.review)reviewCount++;}
+ const counts=options.map(([key,label])=>({key,label,count:key==="review"?reviewCount:!key?entries.length:groupCounts.get(key)??0}));
  return <section className={s.panel} aria-label="Kontaktprüfung">
   <h2>Kontaktprüfung</h2>
-  <p>Prüfe fehlende Angaben im Personenprofil. Ein Kontakt ist keine Medienfreigabe.</p>
+  <p>Importierte CSV-Kontakte werden automatisch erkannt. Nur fehlende oder widersprüchliche Angaben müssen geprüft werden. Kontakte mit offener Zuordnung sind nicht versandbereit. Ein Kontakt ist keine Medienfreigabe.</p>
   <div className={s.stats}>{counts.map(({key,label,count})=>
     <button type="button" key={key} aria-pressed={filter===key} onClick={()=>select(key)} data-alert={key==="review"&&count>0}>
       <strong>{count}</strong>{label}
@@ -31,7 +33,7 @@ export function MembershipContactReview({entries}:{entries:{id:string;name:strin
   <ul>{visible.slice(index*25,index*25+25).map(e=><li key={e.id}>
    <Link prefetch={false} className={s.person} href={"/dashboard/persons/"+encodeURIComponent(e.id)}>
     <strong>{e.name}</strong>
-    <span data-alert={needsReview(e.group)}>{e.group}</span><b aria-hidden>›</b>
+    <span data-alert={e.review}>{e.group}</span><b aria-hidden>›</b>
    </Link>
   </li>)}</ul>
   {!visible.length&&<p>{!entries.length?"Keine aktiven Personen.":filter==="review"&&!query?"Keine offenen Kontaktprüfungen.":"Keine Treffer. Ändere den Namen oder den Filter."}</p>}

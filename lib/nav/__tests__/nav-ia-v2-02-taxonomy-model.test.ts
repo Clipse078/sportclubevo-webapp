@@ -221,3 +221,11 @@ describe("SCE-NAV-IA-V2-02 taxonomy model", () => {
     ]);
   });
 });
+
+it("distinguishes the privacy destination from the member list and keeps the template in the privacy area",()=>{
+ const model=buildAppNavigationModelForUser(CLUB_ADMIN_KEYS,"club");
+ expect(resolveActiveAppNavigation("/dashboard/mitglieder",model).activeDestinationKey).toBe("mitglieder");
+ for(const view of ["1","vorlage"]){
+  expect(resolveActiveAppNavigation("/dashboard/mitglieder",model,new URLSearchParams({datenschutz:view})).activeDestinationKey).toBe("datenschutz");
+ }
+});

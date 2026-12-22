@@ -219,6 +219,7 @@ describe("NAV_SECTIONS static structure", () => {
       "teams",
       "personen",
       "mitglieder",
+      "datenschutz",
       "anmeldungen",
       "aufgaben",
       "helfereinsaetze",
@@ -545,4 +546,11 @@ describe("communication overview access", () => {
       "/dashboard/communication",
     );
   });
+});
+
+it("exposes Datenschutzerklärungen only with the existing consent/contact access gate",()=>{
+ const core=[PERMISSIONS.USERS_MANAGE_MEMBERSHIPS,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.PEOPLE_CONTACT_VIEW];
+ expect(findItemByKey(getVisibleNavSections(core),"datenschutz")).toBeNull();
+ expect(findItemByKey(getVisibleNavSections([...core,PERMISSIONS.CONSENT_LINK_ISSUE]),"datenschutz")?.href).toBe("/dashboard/mitglieder?datenschutz=1");
+ expect(findItemByKey(getVisibleNavSections([...core,PERMISSIONS.PEOPLE_MANAGE,PERMISSIONS.PEOPLE_CONTACT_MANAGE,PERMISSIONS.TEAMS_MANAGE]),"datenschutz")).not.toBeNull();
 });

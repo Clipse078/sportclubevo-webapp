@@ -347,6 +347,12 @@ export const NAV_SECTIONS: NavSection[] = [
         permissionKeys: TENANT_ADMINISTRATION_PERMISSIONS,
       },
       {
+        key: "datenschutz",
+        label: "Datenschutzerklärungen",
+        href: "/dashboard/mitglieder?datenschutz=1",
+        permissionKeys: [PERMISSIONS.USERS_MANAGE_MEMBERSHIPS, PERMISSIONS.PEOPLE_VIEW, PERMISSIONS.PEOPLE_CONTACT_VIEW, PERMISSIONS.CONSENT_LINK_ISSUE, PERMISSIONS.PEOPLE_MANAGE, PERMISSIONS.PEOPLE_CONTACT_MANAGE, PERMISSIONS.TEAMS_MANAGE],
+      },
+      {
         key: "anmeldungen",
         label: "Anmeldungen",
         href: "/dashboard/registrations",
@@ -879,7 +885,7 @@ function hasNavItemAccess(
   userKeys: PermissionKey[],
   item: Pick<
     NavItem,
-    "permissionKeys" | "personalActionsNavFallback" | "requiresVereinsleitungMembership"
+    "key" | "permissionKeys" | "personalActionsNavFallback" | "requiresVereinsleitungMembership"
   >,
   capabilities?: NavCapabilityContext,
 ): boolean {
@@ -891,6 +897,11 @@ function hasNavItemAccess(
     capabilities?.vereinsleitungWorkspace === true
   ) {
     return true;
+  }
+  if (item.key === "datenschutz") {
+    const has = (key: PermissionKey) => userKeys.includes(key);
+    return [PERMISSIONS.USERS_MANAGE_MEMBERSHIPS, PERMISSIONS.PEOPLE_VIEW, PERMISSIONS.PEOPLE_CONTACT_VIEW].every(has) &&
+      (has(PERMISSIONS.CONSENT_LINK_ISSUE) || [PERMISSIONS.PEOPLE_MANAGE, PERMISSIONS.PEOPLE_CONTACT_MANAGE, PERMISSIONS.TEAMS_MANAGE].every(has));
   }
   if (hasAccess(userKeys, item.permissionKeys)) {
     return true;
