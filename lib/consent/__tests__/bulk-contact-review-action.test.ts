@@ -1,0 +1,43 @@
+import {beforeEach,expect,it,vi} from "vitest";
+import {reviewConsentContactBatch} from "@/app/(admin)/dashboard/persons/consent-contact-review-actions";
+const m=vi.hoisted(()=>({tenant:vi.fn(),authorize:vi.fn(),permission:vi.fn(),people:vi.fn(),snapshots:vi.fn(),routes:vi.fn()}));
+vi.mock("@/lib/tenants/active-tenant",()=>({getActiveTenantId:m.tenant}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{person:{findMany:m.people},personImportContactSnapshot:{findMany:m.snapshots}}}));
+vi.mock("@/lib/consent/session-write-dependencies",()=>({createSessionConsentWriteDependencies:()=>({authorize:m.authorize})}));
+vi.mock("@/lib/permissions/resolve-request-any-permission",()=>({resolveRequestAnyPermission:m.permission}));
+vi.mock("@/lib/consent/dispatch-review",()=>({reviewRecipients:m.routes}));
+const profile=(id:string,member=false)=>({id,email:"test@example.invalid",dateOfBirth:new Date("1990-01-01"),personMemberships:member?[{id:"membership"}]:[],guardianRelationshipsAsChild:[],externalIdentities:[{source:"CLUBCORNER:fixture",externalPersonId:id}]});
+beforeEach(()=>{vi.resetAllMocks();m.tenant.mockResolvedValue("fixture");m.authorize.mockResolvedValue({id:"operator"});m.permission.mockResolvedValue({kind:"granted"});m.snapshots.mockResolvedValue([]);});
+it("rejects invalid batch sizes, mismatched tenant and revoked permission before data access",async()=>{
+ expect(await reviewConsentContactBatch("fixture",Array.from({length:26},(_,i)=>String(i)))).toEqual({ok:false,reason:"DENIED"});
+ expect(await reviewConsentContactBatch("other",["a"])).toEqual({ok:false,reason:"DENIED"});
+ m.permission.mockResolvedValue({kind:"denied"});
+ expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:false,reason:"DENIED"});
+ expect(m.people).not.toHaveBeenCalled();expect(m.routes).not.toHaveBeenCalled();
+});
+it("rejects inactive, missing and out-of-tenant selections instead of counting them",async()=>{
+ m.people.mockResolvedValue([profile("a")]);
+ expect(await reviewConsentContactBatch("fixture",["a","b"])).toEqual({ok:false,reason:"DENIED"});
+ expect(m.people).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({tenantId:"fixture",isActive:true,id:{in:["a","b"]}})}));
+ expect(m.routes).not.toHaveBeenCalled();
+});
+it("returns only status for imported contacts, without queueing or looking up recipient eligibility",async()=>{
+ m.people.mockResolvedValue([profile("a")]);
+ expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"Eigene E-Mail vorhanden",review:false,eligibility:"IMPORT_ONLY"}]});
+ expect(m.routes).not.toHaveBeenCalled();expect(m.snapshots).not.toHaveBeenCalled();
+});
+it("checks active members only, and holds mixed ready and disputed routes",async()=>{
+ m.people.mockResolvedValue([profile("a",true),profile("b",true),profile("c")]);
+ m.routes.mockResolvedValue({rows:[{subject:{id:"a"},state:"READY",email:"test@example.invalid"},{subject:{id:"b"},state:"READY"},{subject:{id:"b"},state:"HELD"}]});
+ const result=await reviewConsentContactBatch("fixture",["a","b","c"]);
+ expect(m.routes).toHaveBeenCalledWith("fixture",["a","b"]);
+ expect(result).toEqual({ok:true,rows:[
+  {id:"a",group:"Eigene E-Mail vorhanden",review:false,eligibility:"ROUTE_READY"},
+  {id:"b",group:"Eigene E-Mail vorhanden",review:false,eligibility:"ROUTE_HELD"},
+  {id:"c",group:"Eigene E-Mail vorhanden",review:false,eligibility:"IMPORT_ONLY"}
+ ]});
+});
+it("retains contact status when a media template is unavailable",async()=>{
+ m.people.mockResolvedValue([profile("a",true)]);m.routes.mockResolvedValue(null);
+ expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"Eigene E-Mail vorhanden",review:false,eligibility:"POLICY_UNAVAILABLE"}]});
+});
