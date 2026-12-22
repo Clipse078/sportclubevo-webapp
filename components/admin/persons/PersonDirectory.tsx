@@ -71,6 +71,7 @@ function classified(p: PersonDirectoryRow) {
 
 function badges(p: PersonDirectoryRow) {
   const c = p.club;
+  if (!p.isActive && !classified(p)) return p.club?.account ? ["Benutzerkonto"] : [];
   if (!classified(p)) return c?.account ? ["Benutzerkonto", "Zuordnung prüfen"] : ["Zuordnung prüfen"];
   if (!c) return [];
   return [...new Set([
@@ -83,7 +84,7 @@ function badges(p: PersonDirectoryRow) {
 function matchesQuickFilter(person: PersonDirectoryRow, filter: QuickFilter): boolean {
   if (filter === "alle") return true;
   if (filter === "ohne_zuordnung") {
-    return !classified(person);
+    return person.isActive && !classified(person);
   }
   if (filter === "spieler" && person.club?.player) return true;
   if (filter === "mitglieder") return !!person.club?.memberships.length;
@@ -121,20 +122,23 @@ export default function PersonDirectory({
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("alle");
   const [filterOrgUnitId, setFilterOrgUnitId] = useState<string>("");
   const [filterTeamId, setFilterTeamId] = useState<string>("");
-  const [filterStatus, setFilterStatus] = useState<"" | "active" | "inactive">("");
+  const [filterStatus, setFilterStatus] = useState<"active" | "inactive">("active");
   const [showFilters, setShowFilters] = useState(false);
   const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [personToDelete, setPersonToDelete] = useState<{ id: string; name: string } | null>(null);
 
   const hasActiveFilters =
-    filterOrgUnitId !== "" || filterTeamId !== "" || filterStatus !== "";
+    filterOrgUnitId !== "" || filterTeamId !== "" || filterStatus === "inactive";
+
+  const visiblePersons = useMemo(() => persons.filter(p =>
+    !deletedIds.has(p.id) && p.isActive === (filterStatus === "active")
+  ), [persons, filterStatus, deletedIds]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    return persons.filter((p) => {
-      if (deletedIds.has(p.id)) return false;
+    return visiblePersons.filter((p) => {
       // Text search
       if (q) {
         const fullName = p.name.toLowerCase();
@@ -159,13 +163,10 @@ export default function PersonDirectory({
         if (!hasTeam) return false;
       }
 
-      // Status filter
-      if (filterStatus === "active" && !p.isActive) return false;
-      if (filterStatus === "inactive" && p.isActive !== false) return false;
 
       return true;
     });
-  }, [persons, query, quickFilter, filterOrgUnitId, filterTeamId, filterStatus, deletedIds]);
+  }, [visiblePersons, query, quickFilter, filterOrgUnitId, filterTeamId]);
 
   // Keep filters global, but mount only the requested rows and their avatars.
   const [limit, setLimit] = useState(BATCH_SIZE);
@@ -182,20 +183,19 @@ export default function PersonDirectory({
     setLimit(BATCH_SIZE);
     setFilterOrgUnitId("");
     setFilterTeamId("");
-    setFilterStatus("");
+    setFilterStatus("active");
   }, []);
 
-  const activeCount = persons.filter((p) => p.isActive !== false).length;
-  const assignedCount = persons.filter(classified).length;
+  const assignedCount = visiblePersons.filter(classified).length;
 
   return (
     <div className="space-y-5">
       {/* KPI row */}
       <dl aria-label="Personenübersicht" className="grid gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:grid-cols-3 sm:gap-4 sm:p-5">
         {[
-          ["Personen gesamt", persons.length],
-          ["Aktive Personen", activeCount],
+          [filterStatus === "inactive" ? "Inaktive Personen" : "Aktive Personen", visiblePersons.length],
           ["Mit Zuordnung", assignedCount],
+          [filterStatus === "inactive" ? "Ohne Zuordnung" : "Zuordnung prüfen", visiblePersons.length - assignedCount],
         ].map(([label, count]) => (
           <div key={label} className="flex min-w-0 items-center justify-between gap-2 sm:flex-col sm:items-start sm:justify-start sm:border-l sm:border-[var(--border)] sm:pl-5 sm:first:border-0 sm:first:pl-0">
             <dt className="text-sm font-medium text-[var(--text-2)]">{label}</dt>
@@ -290,11 +290,10 @@ export default function PersonDirectory({
                 value={filterStatus}
                 onChange={(e) => {
                   setLimit(BATCH_SIZE);
-                  setFilterStatus(e.target.value as "" | "active" | "inactive");
+                  setFilterStatus(e.target.value === "inactive" ? "inactive" : "active");
                 }}
                 className="fca-input min-h-11 min-w-0 max-w-full"
               >
-                <option value="">Alle</option>
                 <option value="active">Aktiv</option>
                 <option value="inactive">Inaktiv</option>
               </select>
@@ -337,8 +336,8 @@ export default function PersonDirectory({
       {/* Result count */}
       {(query.trim() || quickFilter !== "alle" || hasActiveFilters) ? (
         <p className="text-sm text-[var(--muted)]">
-          {filtered.length} von {persons.length}{" "}
-          {persons.length === 1 ? "Person" : "Personen"}
+          {filtered.length} von {visiblePersons.length}{" "}
+          {visiblePersons.length === 1 ? "Person" : "Personen"}
         </p>
       ) : null}
 
