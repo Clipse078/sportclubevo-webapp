@@ -1,4 +1,4 @@
-import {dispatchMail,personalBody,swissExpiry} from "./dispatch-mail";
+import {dispatchMail,audienceIntro,swissExpiry} from "./dispatch-mail";
 import {isConsentSerializationFailure} from "./transaction-retry";
 import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
@@ -55,7 +55,7 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
   const url=origin+"/public/consent/"+encodeURIComponent(command.tenantId)+"#token="+issued.token;
   const custom=readConsentTemplateWording(policy.wordingJson).invitation;
   const member=deps.brand?await tx.person.findFirst({where:{tenantId:command.tenantId,id:command.subjectPersonId,isActive:true},select:{firstName:true}}):null;
-  const rendered=custom?invitationCopy({...custom,body:personalBody(custom.body,current?.firstName??"")},url,issued.expiresAt.toISOString(),!!command.reminderOfInvitationId):null;
+  const rendered=custom?invitationCopy({...custom,body:audienceIntro(custom.body,current?.firstName??"",command.subjectPersonId===command.responderPersonId)},url,issued.expiresAt.toISOString(),!!command.reminderOfInvitationId):null;
   const rawText=rendered?.text??((command.reminderOfInvitationId?"Erinnerung an Ihre noch offene Medienfreigabe.\n\n":"")+"Guten Tag\n\nBitte entscheiden Sie, ob der Verein Bilder und Videos für seine eigene Vereinskommunikation verwenden darf. Sie benötigen kein SCE-Konto. Nach der E-Mail-Bestätigung können Sie Ihre Berechtigung erklären und Ja oder Nein wählen.\n\n"+url+"\n\nDer persönliche Link ist bis "+issued.expiresAt.toISOString()+" (UTC) gültig. Leiten Sie ihn nicht weiter. Die Entscheidung ist freiwillig und widerrufbar.\n\nIhr Verein");
   const text=rawText.replace(issued.expiresAt.toISOString()+" (UTC)",swissExpiry(issued.expiresAt));
   const envelope=encryptInvitationMail({tenantId:command.tenantId,deliveryId,invitationId:issued.invitationId,expiresAt:issued.expiresAt.toISOString()},{from:command.from,to:email,subject:rendered?.subject??(command.reminderOfInvitationId?"Erinnerung – Medienfreigabe für Bilder und Videos":"Bitte um Medienfreigabe – Bilder und Videos"),text,html:deps.brand?dispatchMail(deps.brand.name,deps.brand.logoUrl,origin,text,url,member?.firstName):"<p>"+escape(text).replaceAll("\n","<br>")+"</p>"},secret,deps.encryptionKeyId);

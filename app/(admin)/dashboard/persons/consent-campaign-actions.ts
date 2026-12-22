@@ -1,6 +1,6 @@
 "use server";
 import {reviewRecipients} from "@/lib/consent/dispatch-review";
-import {dispatchMail,personalBody,swissExpiry} from "@/lib/consent/dispatch-mail";
+import {dispatchMail,audienceIntro,swissExpiry} from "@/lib/consent/dispatch-mail";
 
 import {sendMail} from "@/lib/email/mailer";
 import {revalidatePath} from "next/cache";
@@ -215,7 +215,8 @@ export async function saveDispatchOptions(days:number[],weekly:boolean,reminders
 }
 
 
-export async function testDispatch(){
+export async function testDispatch(audience:"Mitglied"|"Eltern"="Eltern"){
+ if(audience!=="Mitglied"&&audience!=="Eltern")return false;
  try{
   const {tenantId,actor,brand}=await campaignAccess();
   if(process.env.VERCEL_ENV!=="production")return false;
@@ -231,8 +232,8 @@ export async function testDispatch(){
   if(![key,key.replaceAll("-","")].some(slug=>host===slug+".sportclubevo.com"))return false;
   const origin="https://"+host;
   const url=origin+"/dashboard/mitglieder?datenschutz=vorlage#elternvorschau";
-  const mail={subject:copy.subject,text:personalBody(copy.body,"Alex")+"\n\n"+url+"\n\nNur zur Vorschau · Keine Speicherung. Beispiel für die Gültigkeit einer Einladung bis "+swissExpiry(new Date(Date.now()+7*86400000))+"."};
-  await sendMail({clubLabel:brand.name,from:process.env.EMAIL_FROM??"",to:person.user.email,subject:"[TEST] "+mail.subject,text:mail.text,html:dispatchMail(brand.name,brand.logoUrl,origin,mail.text,url,"Sam Beispiel",true),idempotencyKey:"consent-test-"+actor.actorPersonId+"-"+Math.floor(Date.now()/60000)});
+  const mail={subject:copy.subject,text:audienceIntro(copy.body,"Alex",audience==="Mitglied")+"\n\n"+url+"\n\nNur zur Vorschau · Keine Speicherung. Beispiel für die Gültigkeit einer Einladung bis "+swissExpiry(new Date(Date.now()+7*86400000))+"."};
+  await sendMail({clubLabel:brand.name,from:process.env.EMAIL_FROM??"",to:person.user.email,subject:"[TEST · "+audience+"] "+mail.subject,text:mail.text,html:dispatchMail(brand.name,brand.logoUrl,origin,mail.text,url,audience==="Mitglied"?"Alex Beispiel":"Sam Beispiel",true),idempotencyKey:"consent-test-"+audience+"-"+actor.actorPersonId+"-"+Math.floor(Date.now()/60000)});
   return true;
  }catch{return false}
 }

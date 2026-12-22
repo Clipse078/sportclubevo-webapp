@@ -8,12 +8,13 @@ import {ConsentForm} from "./ConsentForm";
 import {CONSENT_CATEGORIES,CONSENT_CATEGORY_LABELS} from "@/lib/consent/categories";
 import type {ConsentPublicFlowTransport} from "@/lib/consent/public-flow-types";
 import type {MemberTemplateFields} from "@/lib/consent/member-template";
-import {personalBody} from "@/lib/consent/dispatch-mail";
+import {audienceIntro} from "@/lib/consent/dispatch-mail";
 import s from "./MemberPrivacy.module.css";
 
 const expiresAt="2099-01-01T00:00:00Z";
 const stages=["E-Mail","Code","Berechtigung","Medienfreigabe"];
 export function FamilyPreview({values,club,logoUrl}:{logoUrl?:string|null;values:MemberTemplateFields;club:string}){
+ const [self,setSelf]=useState(false);
  const identity=buildClubIdentity({displayName:club,logoUrl});
  const [failed,setFailed]=useState<string|null>(null);
  const crest=identity.logoUrl;
@@ -44,9 +45,10 @@ export function FamilyPreview({values,club,logoUrl}:{logoUrl?:string|null;values
     <strong>{identity.displayName}</strong>
    </header>
    {!step&&<article className={s.mail}><small>An · alex@example.org</small><h3>E-Mail · {values.subject}</h3>
+    <div className={s.tabs} aria-label="Einleitung">{["Eltern","Mitglied"].map((v,i)=><button type="button" key={v} aria-pressed={self===(i===1)} onClick={()=>setSelf(i===1)}>{v}</button>)}</div>
     <strong>Einverständniserklärung für Foto- und Videoaufnahmen</strong>
-    <p style={{background:"#eef5ff",color:"#142e47",borderLeft:"4px solid #105399",padding:14}}>Diese Anfrage betrifft<br/><strong>Sam Beispiel</strong></p>
-    <div>{personalBody(values.body,"Alex")}</div>
+    <p style={{background:"#eef5ff",color:"#142e47",borderLeft:"4px solid #105399",padding:14}}>Diese Anfrage betrifft<br/><strong>{self?"Alex Beispiel":"Sam Beispiel"}</strong></p>
+    <div>{audienceIntro(values.body,"Alex",self)}</div>
     <p>Persönlicher Link zur Datenschutzerklärung</p>
     <button type="button" style={{background:"#104e91",color:"white",padding:"14px 16px",borderRadius:10,textDecoration:"none",margin:"18px 0 8px"}} onClick={()=>go(1)}>Einverständniserklärung öffnen →</button>
     <p>Ca. 2 Minuten · Persönlicher Zugang</p>

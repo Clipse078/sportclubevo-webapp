@@ -24,3 +24,9 @@ export function dispatchMail(name:string,path:string|null,origin:string,text:str
  <p style="border-top:1px solid #dde5ed;padding-top:16px;font-size:14px;color:#405675">${details}</p>`:""}
  <div style="font:12px Arial;color:#53677b">Bereitgestellt von SportClubEvo</div></td></tr></table></td></tr></table>`;
 }
+
+export function audienceIntro(body:string,first:string,self:boolean){
+ const standard="Bitte teilen Sie uns mit, ob wir Bilder und Videos von Ihnen oder Ihrem Kind auf unserer Website, in sozialen Medien und in gedruckten Vereinspublikationen verwenden dürfen.";
+ const intro="Für unsere Vereinskommunikation möchten wir gerne wissen, ob wir Foto- und Videoaufnahmen "+(self?"von Ihnen":"Ihres Kindes")+" verwenden dürfen.\n\nDie Erklärung umfasst unsere Vereinswebsite, unsere offiziellen Social-Media-Kanäle und gedruckte Vereinspublikationen.";
+ return personalBody(body.replace(standard,intro),first);
+}
