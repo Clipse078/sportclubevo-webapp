@@ -125,6 +125,7 @@ export function useCommentMentions<T>(
 
   return {
     body, textareaRef, clear, insert, tooLong, updateMentionState,
+    marks,
     mentionedUserIds: [...new Set(marks.map(mark => mark.userId))],
     mentionOpen: !!context,
     setMentionOpen: (open: boolean) => { if (!open) setContext(null); },
