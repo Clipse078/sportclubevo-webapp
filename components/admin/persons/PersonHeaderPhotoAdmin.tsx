@@ -28,6 +28,7 @@ type Props = {
   personName: string;
   initialImageUrl: string | null | undefined;
   canManage: boolean;
+  large?: boolean;
 };
 
 function getInitials(name: string): string {
@@ -44,6 +45,7 @@ export default function PersonHeaderPhotoAdmin({
   personName,
   initialImageUrl,
   canManage,
+  large=false,
 }: Props) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -164,7 +166,7 @@ export default function PersonHeaderPhotoAdmin({
         disabled={!canManage || busy}
         aria-label={canManage ? "Profilbild verwalten" : personName}
         className={[
-          "relative h-14 w-14 overflow-hidden rounded-full",
+          "relative overflow-hidden rounded-full", large?"h-16 w-16 sm:h-20 sm:w-20":"h-14 w-14",
           "border border-[var(--border)] bg-[var(--surface)] shadow-sm",
           canManage
             ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-2"
@@ -180,11 +182,11 @@ export default function PersonHeaderPhotoAdmin({
             alt={personName}
             fill
             className="object-cover"
-            sizes="56px"
+            sizes={large?"(min-width: 640px) 80px, 64px":"56px"}
           />
         ) : (
           <div
-            className="flex h-full w-full items-center justify-center bg-gradient-to-br from-white to-slate-100 font-[var(--font-display)] text-sm font-bold uppercase tracking-[0.08em] text-[var(--sce-primary)]"
+            className={"flex h-full w-full items-center justify-center bg-[var(--surface-2)] font-[var(--font-display)] font-bold uppercase text-[var(--sce-primary)] "+(large?"text-xl":"text-sm")}
             aria-hidden="true"
           >
             {uploading ? (

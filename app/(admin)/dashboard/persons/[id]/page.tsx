@@ -14,8 +14,7 @@ import {ConsentAuthorityReviewPanel} from "@/components/consent/ConsentAuthority
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
-import { Pencil, ArrowLeft, Mail, Phone, Calendar } from "lucide-react";
+import { Pencil, Phone, Calendar } from "lucide-react";
 import { requirePermission } from "@/lib/permissions/require-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
@@ -43,7 +42,6 @@ import { MetadataCard } from "@/components/ui/MetadataCard";
 import PersonHeaderPhotoAdmin from "@/components/admin/persons/PersonHeaderPhotoAdmin";
 import PersonDetailTabs from "@/components/admin/persons/PersonDetailTabs";
 import ContextRelatedTasksPanel from "@/components/admin/aufgaben/contextual/ContextRelatedTasksPanel";
-import ContextualTaskCreateTriggerServer from "@/components/admin/aufgaben/contextual/ContextualTaskCreateTriggerServer";
 import PersonDeleteButton from "@/components/admin/persons/PersonDeleteButton";
 import { TENANT_ROLES_ASSIGN, TENANT_ROLES_VIEW } from "@/lib/roles/access";
 import { getTenantRoleAssignmentForUser, getTenantRolesOverview } from "@/lib/roles/tenant-queries";
@@ -109,7 +107,6 @@ export default async function PersonDetailPage({ params }: PageProps) {
     : [];
 
   const fullName = person.displayName || `${person.firstName} ${person.lastName}`;
-  const tWork = await getTranslations("PlanningEditor.operational.work");
 
   // Resolve permissions
   const resolver = createEffectivePermissionResolver(prisma);
@@ -214,7 +211,6 @@ export default async function PersonDetailPage({ params }: PageProps) {
   return (
     <PageShell fullWidth>
       <DetailPagePattern
-        eyebrow="Personen"
         title={fullName}
         headerBadge={
           <Badge variant={person.isActive ? "success" : "default"}>
@@ -227,88 +223,30 @@ export default async function PersonDetailPage({ params }: PageProps) {
         ]}
         headerActions={
           <div className="flex flex-wrap items-center gap-2">
-            <ContextualTaskCreateTriggerServer
-              contextType="PERSON"
-              contextId={person.id}
-              variant="button"
-              label={tWork("createTask")}
-              activation="inlinePanel"
-            />
             {canManage ? (
               <Link
                 href={`/dashboard/persons/${person.id}/edit`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Bearbeiten
               </Link>
             ) : null}
-            {canDelete ? (
-              <PersonDeleteButton personId={person.id} personName={fullName} />
-            ) : null}
-            <Link
-              href="/dashboard/persons"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Zurück
-            </Link>
           </div>
         }
-        summary={
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:gap-4 sm:px-5">
-            <PersonHeaderPhotoAdmin
-              personId={person.id}
-              personName={fullName}
-              initialImageUrl={person.imageUrl}
-              canManage={canManage}
-            />
-            <div className="min-w-0 flex-[1_1_16rem] [overflow-wrap:anywhere]">
-              <div className="flex flex-wrap items-center gap-2">
-                {headerCapacities.map((cap) => (
-                  <PersonSemanticPill key={cap} label={cap} size="sm" />
-                ))}
-              </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--text-2)]">
-                {person.dateOfBirth ? (
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5" />
-                    {formatDate(person.dateOfBirth)} ({calculateAge(person.dateOfBirth)} J.)
-                  </span>
-                ) : null}
-                {person.email ? (
-                  <a
-                    href={`mailto:${person.email}`}
-                    className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 underline-offset-4 hover:underline hover:text-[var(--sce-primary)]"
-                  >
-                    <ProductDomainSceIcon name="communication" size={12} />
-                    {person.email}
-                  </a>
-                ) : null}
-                {person.phone ? (
-                  <a
-                    href={`tel:${person.phone}`}
-                    className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 underline-offset-4 hover:underline hover:text-[var(--sce-primary)]"
-                  >
-                    <Phone className="h-3.5 w-3.5" />
-                    {person.phone}
-                  </a>
-                ) : null}
-              </div>
+        headerClassName="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6 shadow-sm"
+        headerLeading={<PersonHeaderPhotoAdmin personId={person.id} personName={fullName} initialImageUrl={person.imageUrl} canManage={canManage} large/>}
+        headerIdentityDetails={
+          <div className="space-y-2 [overflow-wrap:anywhere]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted)]">
+              {person.dateOfBirth?<span className="flex items-center gap-1.5"><Calendar className="h-4 w-4" aria-hidden/>{calculateAge(person.dateOfBirth)} Jahre</span>:null}
+              {domainPermissions.canViewContact&&person.city?<span>{person.city}</span>:null}
+              {domainPermissions.canViewContact&&person.email?<a href={`mailto:${person.email}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><ProductDomainSceIcon name="communication" size={14}/><span className="min-w-0 break-all">{person.email}</span></a>:null}
+              {domainPermissions.canViewContact&&person.phone?<a href={`tel:${person.phone}`} className="flex items-center gap-1.5 hover:underline"><Phone className="h-4 w-4" aria-hidden/>{person.phone}</a>:null}
             </div>
+            {headerCapacities.length>0&&<div className="flex flex-wrap items-center gap-2">{headerCapacities.map(cap=><PersonSemanticPill key={cap} label={cap} size="sm"/>)}</div>}
+            {activeSquads.length>0&&<p className="text-sm font-medium text-[var(--foreground)]">{[...new Set(activeSquads.map(m=>m.teamSeason.team.name))].join(" · ")}</p>}
           </div>
-        }
-        sidebar={
-          <>
-            <ContextRelatedTasksPanel contextType="PERSON" contextId={person.id} />
-            {/* Metadata only — AccessRolesCard moved to Zugang tab (PERSON-UX-01) */}
-            <MetadataCard
-              fields={[
-                { label: "Erstellt", value: formatDate(person.createdAt) },
-                { label: "Zuletzt geändert", value: formatDate(person.updatedAt) },
-              ]}
-            />
-          </>
         }
       >
         <PersonDetailTabs
@@ -324,8 +262,20 @@ export default async function PersonDetailPage({ params }: PageProps) {
           assessments={personAssessments}
           criteria={tenantCriteria}
           documents={personDocuments}
+          sidebar={
+            <>
+              <ContextRelatedTasksPanel contextType="PERSON" contextId={person.id} />
+              <ConsentAuthorityReviewPanel personId={person.id}/>
+              <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <summary className="cursor-pointer text-sm font-semibold">Verwaltung</summary>
+                <div className="mt-3 space-y-3">
+                  <MetadataCard fields={[{label:"Erstellt",value:formatDate(person.createdAt)},{label:"Zuletzt geändert",value:formatDate(person.updatedAt)}]}/>
+                  {canDelete?<PersonDeleteButton personId={person.id} personName={fullName}/>:null}
+                </div>
+              </details>
+            </>
+          }
         />
-        <ConsentAuthorityReviewPanel personId={person.id}/>
       </DetailPagePattern>
     </PageShell>
   );

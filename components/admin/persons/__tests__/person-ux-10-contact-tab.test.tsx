@@ -208,7 +208,7 @@ describe("PersonContactTab — legacy guardian fields", () => {
       expect(screen.getByText("Anna Mustermann")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Bisherige Kontaktdaten")).toBeInTheDocument();
+    expect(screen.getByText("Hinterlegte Kontaktdaten")).toBeInTheDocument();
   });
 
   it("legacy data not shown when canonical relations exist", async () => {
@@ -260,6 +260,15 @@ describe("PersonContactTab — legacy guardian fields", () => {
     });
 
     // Legacy should not appear since canonical exists
-    expect(screen.queryByText("Bisherige Kontaktdaten")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hinterlegte Kontaktdaten")).not.toBeInTheDocument();
   });
+});
+
+
+it("does not expose internal route fingerprints in a normal profile",async()=>{
+ const marker="sce-csv-consent-route-v1:"+"a".repeat(64);
+ fetchMock.mockResolvedValue({ok:true,json:async()=>({relationships:[{id:"rel-route",relationshipType:"OTHER",isPrimary:true,notes:marker,guardianPerson:{id:"parent-fixture",firstName:"Test",lastName:"Parent",displayName:null,email:"parent@example.invalid",phone:null,imageUrl:null,isActive:true}}],contacts:[]})});
+ render(<PersonContactTab person={makePerson()} canManage={true} canDelete={false} canViewContact={true} canManageContact={true}/>);
+ await waitFor(()=>expect(screen.getByText("Test Parent")).toBeInTheDocument());
+ expect(screen.queryByText(marker)).not.toBeInTheDocument();
 });

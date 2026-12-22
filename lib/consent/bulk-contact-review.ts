@@ -88,3 +88,16 @@ export async function runContactReview(
  }
  return "COMPLETE";
 }
+
+/** Synchronize only the exact pending subjects returned by an authorized read. */
+export async function reviewAndSynchronizeContacts(ids:string[],read:(ids:string[])=>Promise<ContactBatchResponse>,sync?: (ids:string[])=>Promise<ContactBatchResponse>):Promise<ContactBatchResponse>{
+ const matches=(expected:string[],rows:ContactBatchRow[])=>rows.length===expected.length&&new Set(rows.map(r=>r.id)).size===expected.length&&rows.every(r=>expected.includes(r.id));
+ const result=await read(ids);if(!result.ok||!sync)return result;
+ if(!matches(ids,result.rows))return {ok:false,reason:"RETRY"};
+ const pending=result.rows.filter(r=>r.eligibility==="CSV_ROUTE_PENDING").map(r=>r.id);
+ if(!pending.length)return result;
+ const updated=await sync(pending);if(!updated.ok)return updated;
+ if(!matches(pending,updated.rows))return {ok:false,reason:"RETRY"};
+ const byId=new Map(updated.rows.map(r=>[r.id,r]));
+ return {ok:true,rows:result.rows.map(r=>byId.get(r.id)??r)};
+}

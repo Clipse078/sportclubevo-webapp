@@ -49,3 +49,19 @@ describe("accepted SFV CSV campaign scope and routing",()=>{
   expect(rows.filter(r=>r.scope&&r.routes.length===1)).toHaveLength(746);
  });
 });
+
+
+import {memberCsvArchive} from "../../people/member-csv-archive";
+it("uses ordinary tenant CSV imports as exact subject-bound member and parent routing evidence",()=>{
+ const minor=profile(),adult=profile("adult-generic","1990-01-01","adult@example.invalid");
+ const fields={email:"adult@example.invalid",guardianFirstName:"Test",guardianLastName:"Parent",guardianEmail:"parent@example.invalid"};
+ for(const [p,kind,email] of [[minor,"PARENT",fields.guardianEmail],[adult,"SELF",fields.email]] as const){
+  const archive=memberCsvArchive("fixture",p.id,fields);
+  const csvProfile={...p,externalIdentities:[archive.identity]};
+  expect(csvMemberScope(csvProfile,[archive.snapshot])).toBe(true);
+  expect(plan(csvProfile,[archive.snapshot]).routes[0]).toMatchObject({kind,email});
+  expect(csvMemberScope({...csvProfile,externalIdentities:[{...archive.identity,source:"CSV:UNKNOWN"}]},[{...archive.snapshot,source:"CSV:UNKNOWN"}])).toBe(false);
+ }
+ const noParent=memberCsvArchive("fixture",minor.id,{...fields,guardianEmail:null});
+ expect(plan({...minor,externalIdentities:[noParent.identity]},[noParent.snapshot]).reason).toBe("CONTACT_MISSING");
+});
