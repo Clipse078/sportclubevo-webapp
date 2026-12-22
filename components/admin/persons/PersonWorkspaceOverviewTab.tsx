@@ -99,6 +99,7 @@ type PersonOverviewTabProps = {
   canManage?: boolean;
   canViewContact?: boolean;
   memberships?: PersonMembershipRecord[];
+  mediaReview?: React.ReactNode;
   internalComments?: React.ReactNode;
 };
 
@@ -398,6 +399,7 @@ export default function PersonWorkspaceOverviewTab({
   canManage = false,
   canViewContact = false,
   memberships = [],
+  mediaReview,
   internalComments,
 }: PersonOverviewTabProps) {
   const router = useRouter();
@@ -586,6 +588,7 @@ export default function PersonWorkspaceOverviewTab({
         </div>
       </section> : null}
 
+      {mediaReview}
       {internalComments}
 
       {/* ── Aktuelle Funktionen ──────────────────────────────────────
