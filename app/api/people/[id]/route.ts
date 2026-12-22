@@ -4,6 +4,7 @@ import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
+import { validNationality } from "@/lib/people/person-nationality";
 import { normalizePersonGender, validPersonGender } from "@/lib/people/person-gender";
 import { logAction } from "@/lib/audit/log-action";
 
@@ -66,6 +67,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
       phone: true,
       dateOfBirth: true,
         gender: true,
+        nationality: true,
       notes: true,
       imageUrl: true,
       isActive: true,
@@ -107,6 +109,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   try {
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
 
+    if (!validNationality(body.nationality)) return NextResponse.json({ error: "Ungültige Nationalität (max. 80 Zeichen)." }, { status: 400 });
     if (!validPersonGender(body.gender)) return NextResponse.json({ error: "Geschlecht darf maximal 80 Zeichen enthalten." }, { status: 400 });
     const firstName = String(body.firstName ?? "").trim();
     const lastName = String(body.lastName ?? "").trim();
@@ -160,6 +163,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
         phone: phone || null,
         notes: notes || null,
         dateOfBirth,
+        ...(Object.hasOwn(body, "nationality") ? { nationality: String(body.nationality ?? "").trim() || null } : {}),
         ...(Object.hasOwn(body, "gender") ? { gender: normalizePersonGender(body.gender) } : {}),
         isActive,
         isPlayer,
@@ -179,6 +183,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
         phone: true,
         dateOfBirth: true,
         gender: true,
+        nationality: true,
         isActive: true,
         isPlayer: true,
         isTrainer: true,
