@@ -110,7 +110,7 @@ function Bulk({people}:{people:Recipient[]}){
  }
  return <div className={s.panel}>
   <h2>Ersteinladung · {people.length} Kontakte</h2>
-  <p>Alle gefilterten aktiven Mitglieder ohne bisherigen Versand. Importierte Personen ohne Mitgliedschaft separat prüfen. Maximal 25 Kontakte pro Vorbereitungsgruppe.</p>
+  <p>Gefilterte aktive Mitglieder und akzeptierte SFV-Mitgliederdaten ohne bisherigen Versand. Die Antwortkontakte werden vor der Vorbereitung geprüft. Maximal 25 Kontakte pro Vorbereitungsgruppe.</p>
   <a className="inline-block font-semibold underline" href="#consent-contact-review">Alle CSV- und Mitgliedskontakte gesammelt prüfen</a>
   <div className={s.tools}><button type="button" disabled={busy||!people.length} onClick={()=>work(check)}>Alle {people.length} prüfen</button>
   {busy&&<button type="button" onClick={()=>{stop.current=true}}>Nach dieser Gruppe stoppen</button>}</div>
