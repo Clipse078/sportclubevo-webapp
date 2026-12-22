@@ -133,8 +133,8 @@ function AppShellNavigationInner({
   );
 
   const active = useMemo(
-    () => resolveActiveAppNavigation(pathname, model),
-    [pathname, model],
+    () => resolveActiveAppNavigation(pathname, model, searchParams),
+    [pathname, model, searchParams],
   );
 
   const resolveHref = useCallback(

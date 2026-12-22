@@ -1,6 +1,7 @@
 "use server";
 import {reviewRecipients} from "@/lib/consent/dispatch-review";
 import {dispatchMail,audienceIntro,swissExpiry} from "@/lib/consent/dispatch-mail";
+import {consentPreviewPath,consentPreviewExample} from "@/lib/consent/preview-audience";
 
 import {sendMail} from "@/lib/email/mailer";
 import {revalidatePath} from "next/cache";
@@ -224,16 +225,16 @@ export async function testDispatch(audience:"Mitglied"|"Eltern"="Eltern"){
   if(!person?.user)return false;
   const versions=await prisma.personConsentTemplateVersion.findMany({where:{tenantId,status:"APPROVED"},select:{id:true,wordingJson:true,wordingHash:true}});
   const approved=versions.map(v=>verifyConsentTemplateVersion({tenantId,versionId:v.id},{tenantId,versionId:v.id,wording:v.wordingJson,wordingHash:v.wordingHash}).wording).filter(w=>w.choiceMode==="CLUB_MEDIA");
-  const copy=approved.length===1&&approved[0].invitation||{subject:"Medienfreigabe · "+brand.name,body:"Guten Tag Alex Beispiel\n\nDies ist eine Testnachricht zur Medienfreigabe für Sam Beispiel. Es werden keine Antworten gespeichert."};
+  const copy=approved.length===1&&approved[0].invitation||{subject:"Medienfreigabe · "+brand.name,body:"Guten Tag\n\nBitte teilen Sie uns mit, ob wir Bilder und Videos von Ihnen oder Ihrem Kind auf unserer Website, in sozialen Medien und in gedruckten Vereinspublikationen verwenden dürfen.\n\nBeispieltext · Keine freigegebene E-Mail-Vorlage verfügbar. Es werden keine Antworten gespeichert."};
   const host=(await (await import("next/headers")).headers()).get("host")?.toLowerCase();
   if(!host||!/^[a-z0-9.-]+$/i.test(host))return false;
   const tenant=await prisma.tenant.findUniqueOrThrow({where:{id:tenantId},select:{key:true}});
   const key=tenant.key.toLowerCase();
   if(![key,key.replaceAll("-","")].some(slug=>host===slug+".sportclubevo.com"))return false;
   const origin="https://"+host;
-  const url=origin+"/dashboard/mitglieder?datenschutz=vorlage#elternvorschau";
+  const url=origin+consentPreviewPath(audience);
   const mail={subject:copy.subject,text:audienceIntro(copy.body,"Alex",audience==="Mitglied")+"\n\n"+url+"\n\nNur zur Vorschau · Keine Speicherung. Beispiel für die Gültigkeit einer Einladung bis "+swissExpiry(new Date(Date.now()+7*86400000))+"."};
-  await sendMail({clubLabel:brand.name,from:process.env.EMAIL_FROM??"",to:person.user.email,subject:"[TEST · "+audience+"] "+mail.subject,text:mail.text,html:dispatchMail(brand.name,brand.logoUrl,origin,mail.text,url,audience==="Mitglied"?"Alex Beispiel":"Sam Beispiel",true),idempotencyKey:"consent-test-"+audience+"-"+actor.actorPersonId+"-"+Math.floor(Date.now()/60000)});
+  await sendMail({clubLabel:brand.name,from:process.env.EMAIL_FROM??"",to:person.user.email,subject:"[TEST · "+audience+"] "+mail.subject,text:mail.text,html:dispatchMail(brand.name,brand.logoUrl,origin,mail.text,url,consentPreviewExample(audience).subjectName,true),idempotencyKey:"consent-test-"+audience+"-"+actor.actorPersonId+"-"+Math.floor(Date.now()/60000)});
   return true;
  }catch{return false}
 }

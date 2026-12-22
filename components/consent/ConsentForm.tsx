@@ -3,6 +3,7 @@ import {useEffect,useId,useRef,useState,type FormEvent} from "react";
 import {Card} from "@/components/ui/Card";
 import {Button} from "@/components/ui/Button";
 import {ConsentSubject} from "./ConsentSubject";
+import {consentAudienceLabel} from "@/lib/consent/audience";
 import {CONSENT_CATEGORIES} from "@/lib/consent/categories";
 import {consentFormSelections,type ConsentFormAnswer,type ConsentFormDraft} from "@/lib/consent/form-answers";
 import type {ConsentInvitationAnswers} from "@/lib/consent/invitation-submission";
@@ -69,7 +70,9 @@ function ConsentFormSession({view,submit,preview}:Pick<Extract<ConsentFormProps,
  return <div className={s.root}><Card noPadding className={s.sheet}><div className={s.pad}>
   <p className={s.tenant}>{view.tenantName}</p>
   <h1 ref={heading} tabIndex={-1} className={s.title}>{step==="review"?"Auswahl prüfen":view.wording.title}</h1>
+  {view.basis&&<p className={s.audienceLabel}>{consentAudienceLabel(view.basis)}</p>}
   <ConsentSubject subject={view.subject} responder={view.responder}/>
+  {view.basis&&<p className={s.copy}>{view.basis==="SELF"?"Sie entscheiden über Ihre eigene Medienfreigabe.":"Sie entscheiden als gesetzliche Vertretung über die Medienfreigabe der oben genannten Person."}</p>}
   <>
    {view.withdrawalOnly&&<p className={s.notice}>Diese Fassung ist nicht mehr für neue Zustimmungen gültig. Sie können bestehende Freigaben widerrufen.</p>}
    {step==="choose"?<>

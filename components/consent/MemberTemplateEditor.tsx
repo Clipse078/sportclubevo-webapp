@@ -5,6 +5,7 @@ import {saveMemberTemplate,approveInitialMemberTemplate} from "@/app/(admin)/das
 import {FamilyPreview} from "./FamilyPreview";
 import s from "./MemberPrivacy.module.css";
 import type {MemberTemplateFields} from "@/lib/consent/member-template";
+import {proposeTeamPhotoIntroduction} from "@/lib/consent/team-photo-proposal";
 
 const fields:[keyof MemberTemplateFields,string,number,number][]=[
  ["subject","Betreff",1,180],["body","Nachricht",7,3500],
@@ -13,10 +14,10 @@ const fields:[keyof MemberTemplateFields,string,number,number][]=[
  ["controller","Verantwortliche Stelle und Kontakt",2,2000],["privacyNotice","Datenschutz",5,12000],
  ["withdrawalInstructions","Änderung und Widerruf",4,6000]
 ];
-export function MemberTemplateEditor({initial,logoUrl}:{logoUrl?:string|null;initial:{fields:MemberTemplateFields;revision:string;saved:boolean;club:string;canApprove?:boolean}}){
- const [values,setValues]=useState(initial.fields),[revision,setRevision]=useState(initial.revision);
+export function MemberTemplateEditor({initial,logoUrl}:{logoUrl?:string|null;initial:{fields:MemberTemplateFields;revision:string;saved:boolean;club:string;canApprove?:boolean;teamPhotoProposal?:boolean}}){
+ const [values,setValues]=useState(()=>initial.teamPhotoProposal&&!initial.saved?{...initial.fields,introduction:proposeTeamPhotoIntroduction(initial.fields.introduction)}:initial.fields),[revision,setRevision]=useState(initial.revision);
  const [preview,setPreview]=useState(false),[busy,setBusy]=useState(false);
- const [message,setMessage]=useState(initial.saved?"Gespeicherter Entwurf":"");
+ const [message,setMessage]=useState(initial.saved?"Gespeicherter Entwurf":initial.teamPhotoProposal&&values.introduction!==initial.fields.introduction?"Vorschlag für eine neue Fassung mit Teamfoto-Hinweis · noch nicht gespeichert oder freigegeben.":"");
  const [saved,setSaved]=useState(initial.saved),[confirm,setConfirm]=useState(false);
  async function approve(){
   if(!confirm||!saved||busy)return;
@@ -46,13 +47,14 @@ export function MemberTemplateEditor({initial,logoUrl}:{logoUrl?:string|null;ini
   {!preview?<form className={s.panel} onSubmit={e=>{e.preventDefault();setMessage("");setPreview(true);e.currentTarget.parentElement?.scrollIntoView?.({block:"start"});}}>
    {fields.map(([key,label,rows,maxLength])=><div key={key}>
     {key==="subject"&&<><h2 className="text-lg font-semibold">Einladungs-E-Mail</h2><p className="mb-3 text-sm">Nur Text ohne Links oder HTML. SCE ergänzt den persönlichen Link, die Gültigkeit und Hinweise automatisch.</p></>}
-    {key==="title"&&<><h2 className="mt-6 text-lg font-semibold">Datenschutzerklärung</h2><p className="mb-3 text-sm">Eine gemeinsame Entscheidung für Website, soziale Medien und Druck. Keine Sponsorwerbung oder separate Namensfreigabe.</p></>}
+    {key==="title"&&<><h2 className="mt-6 text-lg font-semibold">Datenschutzerklärung</h2><p className="mb-3 text-sm">Eigene Erklärung für Mitglieder, Erklärung für gesetzliche Vertretungen. Jeweils eine gemeinsame Entscheidung für Website, soziale Medien und Druck. Keine Sponsorwerbung oder separate Namensfreigabe.</p></>}
+    {key==="introduction"&&initial.teamPhotoProposal&&proposeTeamPhotoIntroduction(values.introduction)!==values.introduction&&<button type="button" className="mb-3 rounded-xl border px-4 py-2 text-sm font-semibold" onClick={()=>{setValues(previous=>({...previous,introduction:proposeTeamPhotoIntroduction(previous.introduction)}));setSaved(false);setConfirm(false);setMessage("Teamfoto-Hinweis als Vorschlag ergänzt · noch nicht gespeichert.");}}>Teamfoto-Hinweis ergänzen</button>}
     <label className="block text-sm font-semibold">{label}
      <textarea rows={rows} required maxLength={maxLength} value={values[key]} className="mt-1 block w-full rounded-xl border border-[var(--border)] bg-white p-3 text-base font-normal text-slate-900" onChange={e=>{setSaved(false);setConfirm(false);setMessage("");setValues({...values,[key]:e.target.value});}}/>
     </label>
    </div>)}
    <button className="rounded-xl bg-slate-900 px-5 py-3 font-semibold text-white" type="submit">Vorschau anzeigen</button>
-  </form>:<div className={s.panel}><h2>Entwurf prüfen</h2><p>Kontrolliere den Wortlaut und die Elternansicht vor dem Speichern.</p>{fields.map(([key,label])=><div key={key}><strong>{label}</strong><p className="whitespace-pre-wrap break-words">{values[key]}</p></div>)}
+  </form>:<div className={s.panel}><h2>Entwurf prüfen</h2><p>Kontrolliere den Wortlaut sowie die Mitglieder- und Elternansicht vor dem Speichern.</p>{fields.map(([key,label])=><div key={key}><strong>{label}</strong><p className="whitespace-pre-wrap break-words">{values[key]}</p></div>)}
    <fieldset disabled className="space-y-2">
      <legend className="font-semibold">Ihre Entscheidung</legend>
      <p className="text-sm">Vorschau · Im persönlichen Formular wählen Mitglieder oder Erziehungsberechtigte selbst.</p>

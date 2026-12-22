@@ -44,6 +44,7 @@ const CLUB_PEOPLE_KEYS = new Set([
   "teams",
   "personen",
   "mitglieder",
+  "datenschutz",
   "trainer-staff",
 ]);
 
@@ -379,7 +380,7 @@ export const CLUB_TARGET_L2_GROUPS = [
     id: "people-teams",
     label: "Personen & Teams",
     headerVisible: true,
-    keys: ["teams", "personen", "mitglieder", "trainer-staff"],
+    keys: ["teams", "personen", "mitglieder", "datenschutz", "trainer-staff"],
   },
   {
     id: "mitgliedschaft",
@@ -471,6 +472,7 @@ export const LEGACY_CLUB_NAV_ITEM_TO_DOMAIN: Record<string, LegacyV1ClubNavigati
   planung: "planning",
   organisation: "organisation",
   mitglieder: "organisation",
+  datenschutz: "organisation",
   anmeldungen: "organisation",
   helfereinsaetze: "organisation",
   "trainer-staff": "organisation",

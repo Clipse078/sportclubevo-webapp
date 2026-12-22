@@ -2,6 +2,7 @@ import {createHash} from "node:crypto";
 import type {PrismaClient} from "@prisma/client";
 import {resolveVerifiedConsentInvitation,type ConsentLinkAccessDependencies} from "./invitation-links";
 import {verifyConsentTemplateVersion} from "./template-version";
+import {consentAudienceBasis} from "./audience";
 import type {VerifiedConsentFormView} from "./form-view";
 export type ConsentFormViewDependencies=Omit<ConsentLinkAccessDependencies,"db"> & {
  db:Pick<PrismaClient,"personConsentInvitationLink"|"personConsentAuthorityEvidence"|"personConsentTemplateVersion"|"person"|"tenant">;
@@ -24,5 +25,5 @@ export async function readVerifiedConsentFormView(tenantId:string,token:unknown,
  if(version.wording.locale!==template.locale)return null;
  const name=(person:NonNullable<typeof subject>)=>person.displayName?.trim()||[person.firstName,person.lastName].filter(Boolean).join(" ");
  const sessionKey=createHash("sha256").update(JSON.stringify([verified.invitationId,verified.tenantId,verified.subjectPersonId,verified.responderPersonId,verified.templateVersionId,verified.wordingHash,verified.authorityEvidenceId,verified.validUntil.toISOString()])).digest("hex");
- return {sessionKey,wordingHash:verified.wordingHash,tenantName:tenant.name,expiresAt:verified.validUntil.toISOString(),subject:{name:name(subject)},responder:{name:name(responder)},wording:version.wording,withdrawalOnly:template.status==="RETIRED"};
+ return {sessionKey,wordingHash:verified.wordingHash,tenantName:tenant.name,expiresAt:verified.validUntil.toISOString(),subject:{name:name(subject)},responder:{name:name(responder)},basis:consentAudienceBasis(verified.subjectPersonId,verified.responderPersonId),wording:version.wording,withdrawalOnly:template.status==="RETIRED"};
 }

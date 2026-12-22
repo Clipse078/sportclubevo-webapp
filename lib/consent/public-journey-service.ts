@@ -11,6 +11,7 @@ import {submitVerifiedConsentInvitation,ConsentSubmissionAccessError} from "./in
 import {consentReceiptStore,type ConsentReceiptKeys,type ConsentReceiptAuditCapture} from "./receipt-store";
 import {verifyConsentReceipt,type SealedConsentReceipt} from "./receipt-core";
 import {authorityPolicyHash,readAuthorityPolicyWording} from "./authority-policy";
+import {consentAudienceBasis} from "./audience";
 import type {ConsentPublicJourneyDependencies} from "./public-flow-http";
 /** Construct only after tenant collection policy and delivery are approved. No defaults enable collection. */
 export type ConsentPublicJourneyConfiguration={
@@ -117,7 +118,7 @@ export function consentPublicJourneyDependencies(request:Request,config:ConsentP
    const current=await currentMailbox(tenantId,token,who,who);
    if(!current)return {stage:"EMAIL_REQUIRED"};
    const name=(person:NonNullable<typeof subject>)=>person.displayName?.trim()||[person.firstName,person.lastName].join(" ");
-   return {stage:"DECLARATION",view:{sessionKey:createHash("sha256").update(JSON.stringify([current.invitationId,current.challengeId,current.expiresAt.toISOString()])).digest("hex"),expiresAt:current.expiresAt.toISOString(),subjectName:name(subject),responderName:name(responder),policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash,wording}};
+   return {stage:"DECLARATION",view:{sessionKey:createHash("sha256").update(JSON.stringify([current.invitationId,current.challengeId,current.expiresAt.toISOString()])).digest("hex"),expiresAt:current.expiresAt.toISOString(),subjectName:name(subject),responderName:name(responder),basis:consentAudienceBasis(current.subjectPersonId,current.responderPersonId),policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash,wording}};
   },
   sendCode:async(_r,tenantId,token)=>{scope(tenantId,config);await issueConsentEmailChallenge(tenantId,token,mail);return true;},
   verifyCode:async(_r,tenantId,token,code)=>{
