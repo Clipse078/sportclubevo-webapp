@@ -69,12 +69,11 @@ it("allows an accepted CSV response route without linking an existing user accou
  const guardian={sourceSlot:1,name:"Test Parent",email:"parent@example.invalid",phone:""};
  const contactJson=normalizeImportContactSnapshot({version:1,emails:{private:"",business:""},phones:{private:"",mobile:"",mobileOwner:"",businessDirect:"",businessSwitchboard:""},address:{street:"",additional:"",postalCode:"",city:"",region:"",country:""},guardians:[guardian]});
  m.snapshots.mockResolvedValue([{personId:"a",source:"CLUBCORNER:fixture",externalPersonId:"a",sourceRecordKind:"MEMBER_DIRECTORY",contactJson,fingerprint:createHash("sha256").update(JSON.stringify(contactJson)).digest("hex")}]);
- const parent={id:"parent",firstName:"Test",lastName:"Parent",displayName:null,email:guardian.email,isActive:true,dateOfBirth:null,userId:"already-an-account"};
- m.people.mockResolvedValueOnce([child]).mockResolvedValueOnce([parent]);
+ m.people.mockResolvedValue([child]);
  m.routes.mockResolvedValue({rows:[{subject:{id:"a"},state:"HELD",reason:"NO_RESPONDER"}]});
  expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"CSV-Elternkontakt vorhanden",review:false,eligibility:"CSV_ROUTE_PENDING"}]});
- m.people.mockResolvedValueOnce([child]).mockResolvedValueOnce([{...parent,userId:null}]);
- expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"CSV-Elternkontakt vorhanden",review:false,eligibility:"CSV_ROUTE_PENDING"}]});
+ // The read-only action does not search for matching user accounts or profiles.
+ expect(m.people).toHaveBeenCalledTimes(1);
  expect(m.bind).not.toHaveBeenCalled();
 });
 
