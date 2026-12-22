@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {normalizeImportContactSnapshot} from "../people/import-contacts";
+import {normalizeImportContactSnapshot,type PersonImportContactSnapshot} from "../people/import-contacts";
 import {normalizedConsentEmail} from "./email-code-core";
 
 export type ContactReviewSource = {personId:string;source:string;externalPersonId:string;fingerprint:string;contactJson:unknown};
@@ -17,7 +17,10 @@ export function classifyContactReview(p:ContactReviewProfile,rows:ContactReviewS
  if(minor?p.guardianRelationshipsAsChild.some(g=>mailbox(g.guardianPerson.email??"")):mailbox(p.email??""))
   return result(minor?"Elternkontakt verknüpft":"Eigene E-Mail vorhanden");
  if(overflow||rows.length>36)return result("CSV-Herkunft prüfen",true);
- const ids=new Set(p.externalIdentities.filter(i=>validSource(i.source)).map(identity));
+ const external=p.externalIdentities.filter(i=>validSource(i.source));
+ const ids=new Set(external.map(identity));
+ const externalBySource=new Map<string,string>();
+ for(const i of external){const previous=externalBySource.get(i.source);if(previous&&previous!==i.externalPersonId)return result("CSV-Herkunft prüfen",true);externalBySource.set(i.source,i.externalPersonId);}
  const slots=new Map<string,Set<string>>();
  const add=(slot:string,value:string)=>{const values=slots.get(slot)??new Set<string>();values.add(value);slots.set(slot,values);};
  const emailNames=new Map<string,Set<string>>(),nameEmails=new Map<string,Set<string>>();
@@ -27,6 +30,11 @@ export function classifyContactReview(p:ContactReviewProfile,rows:ContactReviewS
   try{
    const data=normalizeImportContactSnapshot(row.contactJson);
    if(createHash("sha256").update(JSON.stringify(data)).digest("hex")!==row.fingerprint)return result("CSV-Herkunft prüfen",true);
+   const raw=row.contactJson as PersonImportContactSnapshot;
+   // The v1 fingerprint normalises text; mailbox identity must not change through normalization.
+   const changed=(original:string,archived:string)=>original!==archived&&normalizedConsentEmail(original)!==normalizedConsentEmail(archived);
+   if(changed(raw.emails.private,data.emails.private)||changed(raw.emails.business,data.emails.business)||
+      data.guardians.some((g,index)=>changed(raw.guardians[index].email,g.email)))return result("CSV-Herkunft prüfen",true);
    if(minor){
     for(const g of data.guardians){
      if(!g.email&&!g.name)continue;

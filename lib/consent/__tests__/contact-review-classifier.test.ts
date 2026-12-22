@@ -27,6 +27,12 @@ describe("CSV contact availability",()=>{
   for(const rows of [[a,b],[{...a,personId:"other"}],[{...a,fingerprint:"invalid"}],[{...a,externalPersonId:"wrong"}],[source([guardian(1,"","one@example.invalid")])]])expect(classify(profile(),rows).review).toBe(true);
   expect(classify(profile(),[a],true).review).toBe(true);
  });
+ it("rejects normalized mailbox substitution and conflicting source identities",()=>{
+  const a=source([],"é@example.invalid");
+  const contactJson={...(a.contactJson as object),emails:{private:"e\u0301@example.invalid",business:""}};
+  expect(classify(profile("1990-01-01"),[{...a,contactJson}]).review).toBe(true);
+  expect(classify({...profile(),externalIdentities:[...profile().externalIdentities,{source:"CLUBCORNER:MEMBER",externalPersonId:"CSV-2"}]},[source([guardian(1,"Parent","parent@example.invalid")])]).review).toBe(true);
+ });
  it("uses canonical linked and own contacts; missing birth is still an exception",()=>{
   expect(classify({...profile(),guardianRelationshipsAsChild:[{guardianPerson:{email:"parent@example.invalid"}}]},[]).group).toBe("Elternkontakt verknüpft");
   expect(classify({...profile("1990-01-01"),email:"adult@example.invalid"},[]).group).toBe("Eigene E-Mail vorhanden");
