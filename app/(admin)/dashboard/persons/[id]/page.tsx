@@ -141,6 +141,15 @@ export default async function PersonDetailPage({ params }: PageProps) {
     ...currentTrainers.map(m => m.teamSeason.team.id),
     ...currentAssignments.map(a => a.teamId),
   ]);
+  // Positions belong to the tenant's roster entry, not the person or a global sport list.
+  const positionsByTeam = new Map<string, Set<string>>();
+  for (const { teamSeason, positionLabel } of currentPlayers) {
+    const position = normalizeOptionalPresentationLabel(positionLabel);
+    if (!position) continue;
+    const positions = positionsByTeam.get(teamSeason.team.id) ?? new Set<string>();
+    positions.add(position);
+    positionsByTeam.set(teamSeason.team.id, positions);
+  }
   const headerTeams = teams.filter(team => teamIds.has(team.id));
   const headerCapacities = [...new Set([
     ...(currentPlayers.length ? ["Spieler/in"] : []),
@@ -249,10 +258,12 @@ export default async function PersonDetailPage({ params }: PageProps) {
             <div className="flex flex-wrap items-center gap-2 empty:hidden [&>span]:max-w-full">
               {headerCapacities.map(cap => <PersonSemanticPill key={cap} label={cap} size="sm" />)}
               {headerTeams.map(team => {
-                const pill = <PersonSemanticPill label={team.name} size="sm" className="max-w-full normal-case" />;
+                const positions = [...(positionsByTeam.get(team.id) ?? [])];
+                const teamLabel = [team.name, ...positions].join(" · ");
+                const pill = <PersonSemanticPill label={teamLabel} size="sm" className="max-w-full normal-case" />;
                 return canOpenTeams ? (
                   <Link key={team.id} href={`/dashboard/teams/${encodeURIComponent(team.id)}`}
-                    prefetch={false} aria-label={`Team ${team.name} öffnen`}
+                    prefetch={false} aria-label={`Team ${teamLabel} öffnen`}
                     className="inline-flex min-h-8 max-w-full items-center rounded-full hover:underline focus-visible:ring-2">
                     {pill}
                   </Link>
