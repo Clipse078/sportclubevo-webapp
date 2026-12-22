@@ -14,7 +14,7 @@ import {selectReviewedCampaignDeliveryItems} from "./campaign-queue-selection";
 import {checkLiveConsentReminderDelivery} from "./provider-delivery-runtime";
 import {deliverConsentInvitationWithSceMailer} from "./invitation-outbox-mailer";
 import {assessConsentReminder} from "./reminder-eligibility";
-import {reminderDue} from "./dispatch-plan";
+import {reminderDue,onboardingReviewWindow,onboardingReadyRows} from "./dispatch-plan";
 import {prepareConsentInvitationCampaign} from "./campaign-preparation";
 import {randomUUID} from "node:crypto";
 import {sendMail} from "../email/mailer";
@@ -105,11 +105,11 @@ async function followUp(setting:Options){
   const activeMembership=membership(tenantId);
   const entrants=await prisma.person.findMany({where:{...activeMembership,dateOfBirth:{not:null},personMemberships:{some:{...activeMembership.personMemberships.some,startsAt:{gte:setting.onboardingSince,lte:now}}}},select:{id:true},orderBy:{id:"asc"}});
   const states=await initialMailStates(prisma,tenantId,entrants.map(p=>p.id));
-  const ids=entrants.filter(p=>states.get(p.id)==="NEW").slice(0,10).map(p=>p.id);
+  const ids=onboardingReviewWindow(entrants.filter(p=>states.get(p.id)==="NEW").map(p=>p.id),now.getTime(),setting.onboardingSince.getTime());
   const review=ids.length?await reviewRecipients(tenantId,ids):null;
   if(review&&review.ready>0&&review.ready<=25&&review.templateVersionId===config.templateVersionId&&review.wordingHash===config.templateWordingHash){
    const campaignKey=randomUUID();
-   await prepareConsentInvitationCampaign(review.rows.filter(r=>r.state==="READY").map(r=>{
+   await prepareConsentInvitationCampaign(onboardingReadyRows(review.rows).map(r=>{
     if(!r.email||!r.responder)throw Error("Invalid contact");
     return {tenantId,campaignKey,subjectPersonId:r.subject.id,responderPersonId:r.responder.id,expectedEmail:r.email,origin:config.origin,from:config.from,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash};
    }),deps,true);
