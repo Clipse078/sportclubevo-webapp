@@ -28,7 +28,14 @@ describe("accepted SFV CSV campaign scope and routing",()=>{
   const p=profile("adult","1990-01-01","adult@example.invalid");
   expect(plan(p,[source(p,[parent],p.email!)]).routes[0]).toMatchObject({kind:"SELF",email:p.email});
   expect(plan(p,[source(p,[parent])]).reason).toBe("CONTACT_MISSING");
-  expect(plan(p,[source(p,[parent],"wrong@example.invalid")]).reason).toBe("CONTACT_CONFLICT");
+  expect(plan(p,[source(p,[parent],"accepted@example.invalid")]).routes[0]).toMatchObject({kind:"SELF",email:"accepted@example.invalid"});
+  expect(p.email).toBe("adult@example.invalid");
+ });
+ it("accepts incomplete parent names and prioritizes directory contacts",()=>{
+  const p=profile();
+  expect(plan(p,[source(p,[{...parent,name:""}])]).routes[0]).toMatchObject({kind:"PARENT",email:parent.email,name:""});
+  expect(plan(p,[source(p,[{...parent,name:"Parent"}])]).routes[0]).toMatchObject({kind:"PARENT",email:parent.email,name:"Parent"});
+  expect(plan(p,[source(p,[parent]),source(p,[{...parent,email:"old@example.invalid"}],"","PLAYER_REGISTER")]).routes[0].email).toBe(parent.email);
  });
  it("holds conflicting, corrupted and mismatched archives",()=>{
   const p=profile(),a=source(p,[parent]),b=source(p,[{...parent,email:"other@example.invalid"}]);

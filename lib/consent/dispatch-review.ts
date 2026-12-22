@@ -4,7 +4,7 @@ import {verifyConsentTemplateVersion} from "@/lib/consent/template-version";
 import {readConsentAuthorityReviewHolds} from "@/lib/consent/authority-review-holds";
 import {buildCampaignRecipientReview,validateCampaignSelection} from "@/lib/consent/campaign-recipient-review";
 import {readCsvRouteInputs,currentCsvBinding} from "./csv-recipient-reader";
-import {csvRouteMatchesPerson,consentAgeDays} from "./csv-recipient-routing";
+import {csvRouteMatchesPerson,consentAgeDays,CSV_ROUTE_MARKER} from "./csv-recipient-routing";
 
 export async function reviewRecipients(tenantId:string,selection:unknown,loaded?:Awaited<ReturnType<typeof readCsvRouteInputs>>){
  const ids=validateCampaignSelection(selection),now=new Date();
@@ -28,7 +28,7 @@ export async function reviewRecipients(tenantId:string,selection:unknown,loaded?
   const plan=csv.plans.get(r.subjectPersonId),subject=byId.get(r.subjectPersonId);
   if(!plan?.scope)return true;
   const birth=subject?.dateOfBirth?.toISOString().slice(0,10);
-  return !!birth&&birth<=threshold&&birth<=today&&(plan.routes.some(route=>route.kind==="SELF"&&csvRouteMatchesPerson(route,{...r.subject,displayName:null}))||plan.reason==="CONTACT_MISSING");
+  return !!birth&&birth<=threshold&&birth<=today&&(plan.routes.some(route=>route.kind==="SELF"&&csvRouteMatchesPerson(route,{...r.subject,displayName:null})));
  });
  const selfIds=new Set(acceptedSelf.map(r=>r.subjectPersonId));
  // Never silently switch an expired/revoked self route to a guardian. For
@@ -40,9 +40,10 @@ export async function reviewRecipients(tenantId:string,selection:unknown,loaded?
   if(!plan?.scope)return available.filter(l=>currentCsvBinding(plan,l.notes,l.guardianPerson,"PARENT"));
   const birth=subject.dateOfBirth?.toISOString().slice(0,10);
   if(!birth||birth<=threshold||birth>today)return [];
-  if(plan.reason==="CONTACT_MISSING")return available.filter(l=>currentCsvBinding(plan,l.notes,l.guardianPerson,"PARENT"));
   for(const route of plan.routes.filter(r=>r.kind==="PARENT")){
    const matches=available.filter(l=>l.guardianPerson.isActive&&(!l.guardianPerson.dateOfBirth||l.guardianPerson.dateOfBirth.toISOString().slice(0,10)<=threshold)&&csvRouteMatchesPerson(route,l.guardianPerson)&&currentCsvBinding(plan,l.notes,l.guardianPerson,"PARENT"));
+   const explicit=matches.filter(l=>l.notes===CSV_ROUTE_MARKER+route.fingerprint);
+   if(explicit.length===1)return explicit;
    if(matches.length===1)return matches;
    if(matches.length>1)return [];
   }

@@ -1,6 +1,6 @@
 import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
 import {isManualReminderRound,requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
-import {readCurrentConsentSelfRoutes} from "./self-recipient-routing";
+import {readCurrentConsentSelfRoutes,csvSelfDeliveryBinding,csvGuardianDeliveryBinding} from "./self-recipient-routing";
 import {readCsvRouteInputs,currentCsvBinding} from "./csv-recipient-reader";
 import {isCsvRouteMarker} from "./csv-recipient-routing";
 import {createHash} from "node:crypto";
@@ -40,7 +40,7 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
   if(subjects.some(id=>holds.get(id)!==false))throw Error("Campaign authority review required");
  }
  const selfIds=[...new Set(activeRows.filter(row=>row.invitation.subjectPersonId===row.invitation.responderPersonId).map(row=>row.invitation.subjectPersonId))];
- const selfRoutes=new Set((await readCurrentConsentSelfRoutes(db,tenantId,selfIds,config.templateVersionId,config.templateWordingHash,now)).map(r=>r.subjectPersonId));
+ const selfRoutes=new Map((await readCurrentConsentSelfRoutes(db,tenantId,selfIds,config.templateVersionId,config.templateWordingHash,now)).map(r=>[r.subjectPersonId,r]));
  if(selfIds.some(id=>!selfRoutes.has(id)))throw Error("Self recipient review unavailable");
  const pairKey=(childPersonId:string,guardianPersonId:string)=>JSON.stringify([childPersonId,guardianPersonId]);
  const pairs=new Map<string,{childPersonId:string;guardianPersonId:string}>();
@@ -56,11 +56,13 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
   const csvIds=[...new Set(links.filter(l=>isCsvRouteMarker(l.notes)).map(l=>l.childPersonId))];
   const csv=csvIds.length?await readCsvRouteInputs(db,tenantId,csvIds,now):null;
   const responders=new Map(activeRows.map(row=>[pairKey(row.invitation.subjectPersonId,row.invitation.responderPersonId),row.invitation.responder]));
+  const bindings=new Map(activeRows.map(row=>[pairKey(row.invitation.subjectPersonId,row.invitation.responderPersonId),csvGuardianDeliveryBinding(row.envelopeJson)]));
   const matched=new Set<string>();
   for(const link of links){
    const key=pairKey(link.childPersonId,link.guardianPersonId);
    if(link.tenantId!==tenantId||!pairs.has(key)||matched.has(key))throw Error("Campaign relationship changed");
    const responder=responders.get(key);
+   if(bindings.get(key)&&bindings.get(key)!==link.notes)throw Error("CSV recipient binding changed");
    if(isCsvRouteMarker(link.notes)&&(!responder||!currentCsvBinding(csv?.plans.get(link.childPersonId),link.notes,responder,"PARENT")))throw Error("CSV recipient binding changed");
    matched.add(key);
   }
@@ -94,7 +96,9 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
    const envelope=row.envelopeJson as unknown as InvitationEnvelope,key=config.encryptionKey(envelope?.keyId);if(!key)throw Error("Campaign encryption unavailable");
    const mail=decryptInvitationMail({tenantId,deliveryId:row.id,invitationId:row.invitationId,expiresAt:row.expiresAt.toISOString()},envelope,key,envelope.keyId);
    email=mail.to;
-   if(email!==normalizedConsentEmail(link.responder.email)||mail.from!==config.from||row.dedupeKey!==consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:link.subjectPersonId,responderPersonId:link.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,reminderOfInvitationId:row.reminderOfInvitationId??undefined,origin:config.origin,from:config.from},email))throw Error("Campaign configuration or contact changed");
+   const self=link.subjectPersonId===link.responderPersonId?selfRoutes.get(link.subjectPersonId):undefined;
+   const binding=csvSelfDeliveryBinding(row.envelopeJson);
+   if(binding&&self?.reason!==binding||email!==normalizedConsentEmail(self?self.subject.email:link.responder.email)||mail.from!==config.from||row.dedupeKey!==consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:link.subjectPersonId,responderPersonId:link.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,reminderOfInvitationId:row.reminderOfInvitationId??undefined,origin:config.origin,from:config.from},email))throw Error("Campaign configuration or contact changed");
    const mailbox=consentSubjectMailboxKey(link.subjectPersonId,email);
    // SENT envelopes have been cleared. Compare the immutable delivery fingerprint
    // with this mailbox instead of guessing from a possibly changed Person email.

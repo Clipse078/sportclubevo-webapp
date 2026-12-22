@@ -8,6 +8,7 @@ import {sendMail} from "@/lib/email/mailer";
 import {revalidatePath} from "next/cache";
 import {approveConsentInvitationCampaign} from "@/lib/consent/campaign-approval";
 import {loadConsentCampaignRecovery} from "@/lib/consent/campaign-recovery";
+import {issuedConsentDeliveryMailbox} from "@/lib/consent/self-recipient-routing";
 import {checkLiveConsentReminderDelivery} from "@/lib/consent/provider-delivery-runtime";
 
 import {reviewConsentSelfRecipient} from "@/lib/consent/self-recipient-review";
@@ -287,9 +288,11 @@ export async function checkDeliveryStatus(id:string){
  try{
   const {tenantId}=await campaignAccess();
   if(process.env.VERCEL_ENV!=="production"||typeof id!=="string"||!id)return false;
-  const row=await prisma.consentInvitationDelivery.findFirst({where:{tenantId,state:"SENT",invitation:{tenantId,subjectPersonId:id}},orderBy:{sentAt:"desc"},select:{id:true,providerCheckedAt:true,invitationId:true,reminderOfInvitationId:true,invitation:{select:{responder:{select:{email:true}}}}}});
-  if(!row?.invitation.responder.email||row.providerCheckedAt&&Date.now()-row.providerCheckedAt.getTime()<60000)return false;
-  const proof=await checkLiveConsentReminderDelivery({tenantId,originalInvitationId:row.reminderOfInvitationId??row.invitationId,recipient:row.invitation.responder.email});
+  const row=await prisma.consentInvitationDelivery.findFirst({where:{tenantId,state:"SENT",invitation:{tenantId,subjectPersonId:id}},orderBy:{sentAt:"desc"},select:{id:true,providerCheckedAt:true,invitationId:true,reminderOfInvitationId:true,envelopeJson:true,invitation:{select:{subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true,responder:{select:{email:true}}}}}});
+  if(!row||row.providerCheckedAt&&Date.now()-row.providerCheckedAt.getTime()<60000)return false;
+  const email=await issuedConsentDeliveryMailbox(prisma,tenantId,row.invitation,row.invitation.responder.email,row.envelopeJson,new Date());
+  if(!email)return false;
+  const proof=await checkLiveConsentReminderDelivery({tenantId,originalInvitationId:row.reminderOfInvitationId??row.invitationId,recipient:email});
   if(proof.status==="UNKNOWN")return false;
   await prisma.consentInvitationDelivery.updateMany({where:{tenantId,id:row.id,state:"SENT",providerCheckedAt:row.providerCheckedAt},data:{providerCheckedAt:new Date(),providerCheckState:proof.status,providerCheckReason:proof.reason}});
   revalidatePath("/dashboard/mitglieder");
