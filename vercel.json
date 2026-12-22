@@ -4,7 +4,7 @@
     "fra1"
   ],
   "installCommand": "npm install && npx prisma generate",
-  "buildCommand": "npx --no-install tsx scripts/person-gender-stage-release.mjs && npm run build",
+  "buildCommand": "npx --no-install tsx scripts/person-gender-stage-release.ts && npm run build",
   "outputDirectory": ".next",
   "crons": [
     {

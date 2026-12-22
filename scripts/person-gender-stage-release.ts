@@ -4,9 +4,10 @@ import {spawnSync} from "node:child_process";
 import pg from "pg";
 import {PrismaClient} from "@prisma/client";
 import {PrismaPg} from "@prisma/adapter-pg";
-import {reconcileFinancePublicationPermissionsForClubAdmin,reconcileFinanceReportingDistributePermissionsForClubAdmin} from "../lib/permissions/finance-permission-reconciliation.ts";
-import {reconcileTenantClubAdminPermissions} from "../lib/permissions/tenant-club-admin-permission-reconciliation.ts";
+import {reconcileFinancePublicationPermissionsForClubAdmin,reconcileFinanceReportingDistributePermissionsForClubAdmin} from "../lib/permissions/finance-permission-reconciliation";
+import {reconcileTenantClubAdminPermissions} from "../lib/permissions/tenant-club-admin-permission-reconciliation";
 
+async function main(){
 // One-off STAGE migration operator. Never merge this deployment wrapper.
 const env=process.env;
 const migration="20261222203000_person_gender";
@@ -70,3 +71,6 @@ try{
  command(["exec","--","prisma","migrate","status"]);
 }catch(error){console.error("[person-gender] BLOCKED:",error instanceof Error?error.message.replace(/postgres(?:ql)?:\/\/[^\s]+/gi,"[redacted]"):"Unexpected migration error");process.exitCode=1;}
 finally{await client.end().catch(()=>{});}
+
+}
+void main().catch(()=>{ console.error('[person-gender] Unexpected wrapper failure.'); process.exitCode=1; });
