@@ -83,6 +83,9 @@ export function SceInlineTaskAssigneeMultiPicker({
       return;
     }
 
+    let cancelled = false;
+    setOpen(false);
+    setResults([]);
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
       try {
@@ -107,19 +110,21 @@ export function SceInlineTaskAssigneeMultiPicker({
           const userId = linkedUserIdFromItem(item);
           return userId && !selectedRef.current.includes(userId);
         });
+        if (cancelled) return;
         setResults(eligible);
         setOpen(eligible.length > 0);
         setFocusedIndex(0);
       } catch (err) {
+        if (cancelled) return;
         setError(err instanceof Error ? err.message : "Suche fehlgeschlagen.");
         setResults([]);
         setOpen(false);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }, 250);
 
-    return () => clearTimeout(debounceRef.current);
+    return () => { cancelled=true; clearTimeout(debounceRef.current); setLoading(false); };
   }, [query]);
 
   useEffect(() => {
@@ -156,6 +161,25 @@ export function SceInlineTaskAssigneeMultiPicker({
   function removeUserId(userId: string) {
     if (locked.has(userId)) return;
     onSelectedUserIdsChange(selectedUserIds.filter((id) => id !== userId));
+  }
+
+  function addLoaded() {
+    if (disabled || loading || !open) return;
+    const next = new Set(selectedUserIds);
+    const entries = results.flatMap(item=>{
+      const id=linkedUserIdFromItem(item);
+      if (!id || next.has(id)) return [];
+      next.add(id);
+      return [{userId:id,personId:item.id,label:item.label,imageUrl:typeof item.metadata?.imageUrl==="string"?item.metadata.imageUrl:null,description:item.description}];
+    });
+    if (!entries.length) return;
+    onSelectedUserIdsChange([...next]);
+    onSelectionKnown?.(entries);
+    setQuery("");
+    setOpen(false);
+    setResults([]);
+    setFocusedIndex(0);
+    inputRef.current?.focus();
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -196,6 +220,10 @@ export function SceInlineTaskAssigneeMultiPicker({
           readOnly
         />
       )}
+      {!disabled && selectedUserIds.length>1 && <button type="button" className="min-h-11 text-sm font-medium text-[var(--sce-primary)]" disabled={selectedUserIds.every(id=>locked.has(id))}
+        onClick={()=>onSelectedUserIdsChange(selectedUserIds.filter(id=>locked.has(id)))}>
+        Alle bearbeitbaren abwählen ({selectedUserIds.filter(id=>!locked.has(id)).length})
+      </button>}
       <div ref={containerRef} className="relative w-full">
         {selectedUserIds.length > 0 ? (
           <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid={`${testIdPrefix}-chips`}>
@@ -284,11 +312,12 @@ export function SceInlineTaskAssigneeMultiPicker({
         ) : null}
 
         {open && results.length > 0 ? (
-          <ul
-            id={listboxId}
-            role="listbox"
-            className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-56 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] py-1 shadow-[var(--shadow-lg)]"
-          >
+          <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-56 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] py-1 shadow-[var(--shadow-lg)]">
+            {results.length>1 && <button type="button" disabled={disabled || loading} onClick={addLoaded}
+              className="sticky top-0 z-10 min-h-11 w-full border-b border-[var(--border)] bg-[var(--surface)] px-3 text-left text-sm font-medium text-[var(--sce-primary)]">
+              Alle {results.length} geladenen Treffer auswählen
+            </button>}
+            <ul id={listboxId} role="listbox">
             {results.map((item, index) => {
               const subtitle = item.description ?? null;
               const isFocused = index === focusedIndex;
@@ -316,7 +345,8 @@ export function SceInlineTaskAssigneeMultiPicker({
                 </li>
               );
             })}
-          </ul>
+            </ul>
+          </div>
         ) : null}
       </div>
     </div>
