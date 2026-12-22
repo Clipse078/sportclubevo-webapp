@@ -69,6 +69,9 @@ export function SceInlineMultiPersonPicker({
       return;
     }
 
+    let cancelled = false;
+    setOpen(false);
+    setResults([]);
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
       try {
@@ -80,19 +83,21 @@ export function SceInlineMultiPersonPicker({
         const all = Array.isArray(data) ? (data as PersonPickerResult[]) : [];
         const filtered = all.filter((p) => !excludeRef.current.includes(p.id));
 
+        if (cancelled) return;
         setResults(filtered);
         setOpen(filtered.length > 0);
         setFocusedIndex(0);
       } catch (err) {
+        if (cancelled) return;
         setError(err instanceof Error ? err.message : "Fehler bei der Suche.");
         setResults([]);
         setOpen(false);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }, 300);
 
-    return () => clearTimeout(debounceRef.current);
+    return () => { cancelled=true; clearTimeout(debounceRef.current); setLoading(false); };
   }, [query, searchEndpoint]);
 
   useEffect(() => {
@@ -129,6 +134,25 @@ export function SceInlineMultiPersonPicker({
     onSelectedIdsChange(selectedIds.filter((x) => x !== id));
   }
 
+  function addLoaded() {
+    if (disabled || loading || !open) return;
+    const next = new Set(selectedIds);
+    const entries = results.flatMap(item=>{
+      const id=item.id;
+      if (!id || next.has(id)) return [];
+      next.add(id);
+      return [{id, label:getPersonLabel(item),imageUrl:item.imageUrl,description:item.email ?? item.phone}];
+    });
+    if (!entries.length) return;
+    onSelectedIdsChange([...next]);
+    onSelectionKnown?.(entries);
+    setQuery("");
+    setOpen(false);
+    setResults([]);
+    setFocusedIndex(0);
+    inputRef.current?.focus();
+  }
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     switch (e.key) {
       case "ArrowDown":
@@ -158,6 +182,10 @@ export function SceInlineMultiPersonPicker({
       {hideLabel || !label ? null : (
         <label className="text-xs font-medium text-[var(--text-2)]">{label}</label>
       )}
+      {!disabled && selectedIds.length>1 && <button type="button" className="min-h-11 text-sm font-medium text-[var(--sce-primary)]" 
+        onClick={()=>onSelectedIdsChange([])}>
+        Alle abwählen ({selectedIds.length})
+      </button>}
       <div ref={containerRef} className="relative w-full">
         {selectedIds.length > 0 ? (
           <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid={`${testIdPrefix}-chips`}>
@@ -244,11 +272,12 @@ export function SceInlineMultiPersonPicker({
         ) : null}
 
         {open && results.length > 0 ? (
-          <ul
-            id={listboxId}
-            role="listbox"
-            className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-64 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] py-1 shadow-[var(--shadow-lg)]"
-          >
+          <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-64 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] py-1 shadow-[var(--shadow-lg)]">
+            {results.length>1 && <button type="button" disabled={disabled || loading} onClick={addLoaded}
+              className="sticky top-0 z-10 min-h-11 w-full border-b border-[var(--border)] bg-[var(--surface)] px-3 text-left text-sm font-medium text-[var(--sce-primary)]">
+              Alle {results.length} geladenen Treffer auswählen
+            </button>}
+            <ul id={listboxId} role="listbox">
             {results.map((person, index) => {
               const personLabel = getPersonLabel(person);
               const subtitle = person.email || person.phone || null;
@@ -277,7 +306,8 @@ export function SceInlineMultiPersonPicker({
                 </li>
               );
             })}
-          </ul>
+            </ul>
+          </div>
         ) : null}
       </div>
     </div>
