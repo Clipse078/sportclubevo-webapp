@@ -1,3 +1,4 @@
+import { clubLabels } from "@/lib/people/directory-labels";
 import { familyEdges } from "@/lib/people/family-edges";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
@@ -32,6 +33,7 @@ export default async function PersonsPage() {
     tenantId ? getActiveSeasonForTenant(tenantId) : Promise.resolve(null),
   ]);
 
+  const labels = tenantId ? await clubLabels(tenantId) : undefined;
   const childNames = new Map<string,string[]>();
   if (tenantId && (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId)).kind==="granted") {
     const tenant = await getActiveTenant();
@@ -87,7 +89,7 @@ export default async function PersonsPage() {
         }
       >
         <PersonsPageClient
-          persons={persons.map(p=>({...p,linkedChildren:childNames.get(p.id)}))}
+          persons={persons.map(p=>({...p,club:labels?.get(p.id),linkedChildren:childNames.get(p.id)}))}
           orgUnits={orgUnitOptions}
           teams={teamOptions}
           activeSeason={activeSeason}
