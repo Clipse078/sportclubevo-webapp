@@ -27,13 +27,15 @@ export async function familyEdges(tenantId:string, today:string, focus:string|nu
       SELECT id,'tel:'||regexp_replace(phone,'[^0-9]','','g') FROM "Person" WHERE "tenantId"=${tenantId} AND "isActive" AND phone IS NOT NULL
     ), candidates AS (
       SELECT m.child, m.contact, p.id AS parent,
-        rank() OVER (PARTITION BY m.child,m.contact ORDER BY
-          CASE WHEN a.id IS NOT NULL THEN 0 WHEN p.id LIKE 'csv-consent-contact-%' OR p.id LIKE 'csv-consent-parent-%' THEN 1 ELSE 2 END) AS priority
+        (p.id LIKE 'csv-consent-contact-%' OR p.id LIKE 'csv-consent-parent-%') AS placeholder,
+        rank() OVER (PARTITION BY m.child,m.contact,
+          (p.id LIKE 'csv-consent-contact-%' OR p.id LIKE 'csv-consent-parent-%')
+          ORDER BY CASE WHEN a.id IS NOT NULL THEN 0 ELSE 1 END) AS priority
       FROM mailboxes m JOIN people p ON p.contact=m.contact AND p.id<>m.child
       LEFT JOIN "GuardianRelationship" a ON a."tenantId"=${tenantId} AND a."childPersonId"=m.child AND a."guardianPersonId"=p.id
       WHERE NOT EXISTS (SELECT 1 FROM children other WHERE other.id=p.id)
     ), edges AS (
-      SELECT child,min(parent) AS parent FROM candidates WHERE priority=1 GROUP BY child,contact HAVING count(*)=1
+      SELECT child,min(parent) AS parent FROM candidates WHERE priority=1 GROUP BY child,contact,placeholder HAVING count(*)=1
       UNION
       SELECT "childPersonId","guardianPersonId" FROM "GuardianRelationship" WHERE "tenantId"=${tenantId}
     )
