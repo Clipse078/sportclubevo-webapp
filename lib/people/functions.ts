@@ -78,6 +78,7 @@ export const PERSON_FUNCTION_GROUPS = {
  */
 export function getPersonFunctionLabel(key: string | null | undefined): string {
   if (!key) return "";
+  if (key.startsWith("ANDERE:")) return key.slice("ANDERE:".length);
   return PERSON_FUNCTION_LABELS[key as PersonFunctionKey] ?? key;
 }
 
@@ -88,4 +89,13 @@ export function getPersonFunctionLabel(key: string | null | undefined): string {
 export function isPersonFunctionKey(key: string | null | undefined): key is PersonFunctionKey {
   if (!key) return false;
   return Object.values(PERSON_FUNCTIONS).includes(key as PersonFunctionKey);
+}
+
+// Only for PersonAssignment.functionKey (text). Never expand the permission key allowlist.
+export function assignmentFunctionKey(key: string | null, label: unknown): string | null {
+  if (key !== PERSON_FUNCTIONS.OTHER) return key;
+  if (typeof label !== "string") return null;
+  const name = label.normalize("NFC").trim().replace(/ +/g, " ");
+  if (!name || name.length > 80 || /[\p{Cc}\p{Cf}]/u.test(name)) return null;
+  return `ANDERE:${name}`;
 }
