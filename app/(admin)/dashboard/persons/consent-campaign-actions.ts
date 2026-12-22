@@ -1,4 +1,5 @@
 "use server";
+import {readCsvRouteInputs} from "@/lib/consent/csv-recipient-reader";
 import {reviewRecipients} from "@/lib/consent/dispatch-review";
 import {dispatchMail,audienceIntro,swissExpiry} from "@/lib/consent/dispatch-mail";
 import {consentPreviewPath,consentPreviewExample} from "@/lib/consent/preview-audience";
@@ -75,10 +76,20 @@ async function campaignAccess(){
 function outboxDependencies(access:Awaited<ReturnType<typeof campaignAccess>>,config:NonNullable<ReturnType<typeof consentCampaignRuntimePolicy>>,reviewFingerprint?:string){
  return {...access.deps,brand:access.brand,db:prisma,now:()=>new Date(),encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:config.deliveryEnabled,reviewFingerprint,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,checkReminderDelivery:config.mode==="SYNTHETIC"?async()=>({status:"UNKNOWN" as const,reason:"SYNTHETIC_DELIVERY_DISABLED"}):checkLiveConsentReminderDelivery,deliver:config.mode==="SYNTHETIC"?async()=>{throw Error("Synthetic campaign delivery disabled");}:deliverConsentInvitationWithSceMailer};
 }
+async function firstInvitationScope(tenantId:string,selection:unknown){
+ const ids=validateCampaignSelection(selection),now=new Date();
+ const [active,csv]=await Promise.all([
+  prisma.person.findMany({where:{tenantId,id:{in:ids},isActive:true,personMemberships:{some:{tenantId,status:"ACTIVE",startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]}}},select:{id:true}}),
+  readCsvRouteInputs(prisma,tenantId,ids,now)
+ ]);
+ const members=new Set(active.map(p=>p.id));
+ return ids.every(id=>members.has(id)||csv.plans.get(id)?.scope);
+}
 export async function prepareConsentCampaign(input:{firstOnly?:boolean;campaignKey:string;selection:unknown;expectedFingerprint:string}){
  try{
  if(isManualReminderRound(input.campaignKey))return {ok:false as const};
  const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
+ if(input.firstOnly===true&&!await firstInvitationScope(access.tenantId,input.selection))return {ok:false as const};
  const result=await reviewConsentCampaignRecipients(input.selection);
  if(!result.ok||result.review.fingerprint!==input.expectedFingerprint||result.review.templateVersionId!==config.templateVersionId||result.review.wordingHash!==config.templateWordingHash||result.review.ready<1||result.review.ready>25)return {ok:false as const};
  requireConsentCampaignRecipientScope(config,result.review.rows.filter(row=>row.state==="READY").map(row=>row.email??""));
@@ -257,6 +268,7 @@ export async function scheduleFirstGroup(selection:string[],key:string,fingerpri
   const ids=validateCampaignSelection(selection),campaign=validateConsentCampaignKey(key);
   if(isManualReminderRound(campaign))return false;
   const {tenantId,actor}=await campaignAccess(),operatorId=await dispatchOperator(tenantId,actor.actorPersonId);
+  if(!await firstInvitationScope(tenantId,ids))return false;
   const review=await reviewRecipients(tenantId,ids);
   if(!review||review.fingerprint!==fingerprint||review.ready<1||review.ready>25)return false;
   return (await prisma.$executeRaw`INSERT INTO "ConsentDispatchJob" ("tenantId","actor","operatorId","campaign","fingerprint","selection","due") VALUES (${tenantId},${actor.actorPersonId},${operatorId},${campaign},${fingerprint},${ids}::text[],${new Date(due)}) ON CONFLICT DO NOTHING`)===1;

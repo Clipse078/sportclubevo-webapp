@@ -4,6 +4,8 @@ import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
 import type {ConsentDeliveryCheck} from "./provider-delivery-check";
 import {currentConsentSelfRoute} from "./self-recipient-routing";
+import {assertCurrentCsvGuardianBinding} from "./csv-recipient-reader";
+import {isCsvRouteMarker} from "./csv-recipient-routing";
 import {requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
 import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
 import {invitationCopy} from "./invitation-copy";
@@ -35,7 +37,9 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
  const responder=await db.person.findFirst({where:{tenantId:command.tenantId,id:command.responderPersonId,isActive:true},select:{email:true}});
  const email=normalizedConsentEmail(responder?.email);if(!email)throw Error("Recipient unavailable");
  if(preparation&&email!==preparation.expectedEmail)throw Error("Reviewed recipient changed");
- if(command.subjectPersonId!==command.responderPersonId&&!await db.guardianRelationship.findFirst({where:{tenantId:command.tenantId,childPersonId:command.subjectPersonId,guardianPersonId:command.responderPersonId,childPerson:{tenantId:command.tenantId,isActive:true},guardianPerson:{tenantId:command.tenantId,isActive:true}},select:{id:true}}))throw Error("Recipient association unavailable");
+ const guardian=command.subjectPersonId!==command.responderPersonId?await db.guardianRelationship.findFirst({where:{tenantId:command.tenantId,childPersonId:command.subjectPersonId,guardianPersonId:command.responderPersonId,childPerson:{tenantId:command.tenantId,isActive:true},guardianPerson:{tenantId:command.tenantId,isActive:true}},select:{id:true,notes:true}}):null;
+ if(command.subjectPersonId!==command.responderPersonId&&!guardian)throw Error("Recipient association unavailable");
+ if(isCsvRouteMarker(guardian?.notes))await assertCurrentCsvGuardianBinding(db,command.tenantId,command.subjectPersonId,command.responderPersonId,guardian.notes,clock(deps));
  const dedupeKey=consentInvitationDeliveryFingerprint({...command,origin},email);
  const prior=await db.consentInvitationDelivery.findUnique({where:{tenantId_dedupeKey:{tenantId:command.tenantId,dedupeKey}},select:{id:true,state:true}});if(prior)return {deliveryId:prior.id,state:prior.state,replayed:true};
  const deliveryId=randomUUID();
@@ -47,6 +51,11 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
    if(original.subjectPersonId!==command.subjectPersonId||original.responderPersonId!==command.responderPersonId||original.templateVersionId!==command.templateVersionId||original.wordingHash!==command.wordingHash)throw Error("Reminder binding changed");
   }
   if(await hasUnresolvedConsentAuthorityReview(tx,command.tenantId,command.subjectPersonId))throw Error("Authority review unresolved");
+  if(isCsvRouteMarker(guardian?.notes)){
+   const fresh=await tx.guardianRelationship.findFirst({where:{tenantId:command.tenantId,childPersonId:command.subjectPersonId,guardianPersonId:command.responderPersonId},select:{notes:true}});
+   if(fresh?.notes!==guardian.notes)throw Error("CSV recipient association changed");
+   await assertCurrentCsvGuardianBinding(tx,command.tenantId,command.subjectPersonId,command.responderPersonId,guardian.notes,clock(deps));
+  }
   if(command.subjectPersonId===command.responderPersonId&&!await currentConsentSelfRoute(tx,command.tenantId,command.subjectPersonId,command.templateVersionId,command.wordingHash,clock(deps)))throw Error("Self recipient review unavailable");
   const policy=await tx.personConsentTemplateVersion.findFirst({where:{tenantId:command.tenantId,id:command.templateVersionId,wordingHash:command.wordingHash,status:"APPROVED"},select:{wordingJson:true}});
   if(!policy||readConsentTemplateWording(policy.wordingJson).choiceMode!=="CLUB_MEDIA")throw Error("Campaign policy unavailable");
@@ -104,7 +113,11 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"HELD",leaseToken:null,leaseUntil:null}});
    return {kind:"HELD" as const};
   }
-  if(link.subjectPersonId!==link.responderPersonId&&!await tx.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))throw Error("Recipient association changed");
+  if(link.subjectPersonId!==link.responderPersonId){
+   const relationship=await tx.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true,notes:true}});
+   if(!relationship)throw Error("Recipient association changed");
+   await assertCurrentCsvGuardianBinding(tx,tenantId,link.subjectPersonId,link.responderPersonId,relationship.notes,now);
+  }
   const responseScope={tenantId,subjectPersonId:link.subjectPersonId,templateVersionId:link.templateVersionId,wordingHash:link.wordingHash};
   if(!row.reminderOfInvitationId&&await hasCurrentMediaResponse(tx,responseScope)){
    await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"HELD",leaseToken:null,leaseUntil:null}});
@@ -193,6 +206,13 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
      select:{responder:{select:{email:true}}},
     });
     if(!renewed||normalizedConsentEmail(renewed.responder.email)!==claim.message.to)throw Error("Reminder recipient changed");
+    if(original.subjectPersonId===original.responderPersonId){
+     if(!await currentConsentSelfRoute(tx,tenantId,original.subjectPersonId,original.templateVersionId,original.wordingHash,now))throw Error("Reminder self route changed");
+    }else{
+     const relationship=await tx.guardianRelationship.findFirst({where:{tenantId,childPersonId:original.subjectPersonId,guardianPersonId:original.responderPersonId},select:{id:true,notes:true}});
+     if(!relationship)throw Error("Reminder recipient association changed");
+     await assertCurrentCsvGuardianBinding(tx,tenantId,original.subjectPersonId,original.responderPersonId,relationship.notes,now);
+    }
    },{isolationLevel:"Serializable"});
   }catch(error){
    // A rolled-back eligibility read can be retried by staff. No provider handoff occurred.
@@ -243,7 +263,11 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
      normalizedConsentEmail(link.responder.email)!==claim.message.to)return false;
     if(link.subjectPersonId===link.responderPersonId&&!await currentConsentSelfRoute(tx,tenantId,link.subjectPersonId,link.templateVersionId,link.wordingHash,now))return false;
     if(await hasUnresolvedConsentAuthorityReview(tx,tenantId,link.subjectPersonId))return false;
-    if(link.subjectPersonId!==link.responderPersonId&&!await tx.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))return false;
+    if(link.subjectPersonId!==link.responderPersonId){
+     const relationship=await tx.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true,notes:true}});
+     if(!relationship)return false;
+     await assertCurrentCsvGuardianBinding(tx,tenantId,link.subjectPersonId,link.responderPersonId,relationship.notes,now);
+    }
     return !await hasCurrentMediaResponse(tx,claim.responseScope);
    },{isolationLevel:"Serializable"});
   }catch{

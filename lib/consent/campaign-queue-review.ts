@@ -1,6 +1,8 @@
 import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
 import {isManualReminderRound,requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
 import {readCurrentConsentSelfRoutes} from "./self-recipient-routing";
+import {readCsvRouteInputs,currentCsvBinding} from "./csv-recipient-reader";
+import {isCsvRouteMarker} from "./csv-recipient-routing";
 import {createHash} from "node:crypto";
 import type {Prisma} from "@prisma/client";
 import {decryptInvitationMail,type InvitationEnvelope} from "./invitation-outbox-crypto";
@@ -49,12 +51,17 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
  if(pairs.size){
   const links=await db.guardianRelationship.findMany({
    where:{tenantId,childPerson:{tenantId},guardianPerson:{tenantId},OR:[...pairs.values()]},
-   take:pairs.size+1,select:{tenantId:true,childPersonId:true,guardianPersonId:true}
+   take:pairs.size+1,select:{tenantId:true,childPersonId:true,guardianPersonId:true,notes:true}
   });
+  const csvIds=[...new Set(links.filter(l=>isCsvRouteMarker(l.notes)).map(l=>l.childPersonId))];
+  const csv=csvIds.length?await readCsvRouteInputs(db,tenantId,csvIds,now):null;
+  const responders=new Map(activeRows.map(row=>[pairKey(row.invitation.subjectPersonId,row.invitation.responderPersonId),row.invitation.responder]));
   const matched=new Set<string>();
   for(const link of links){
    const key=pairKey(link.childPersonId,link.guardianPersonId);
    if(link.tenantId!==tenantId||!pairs.has(key)||matched.has(key))throw Error("Campaign relationship changed");
+   const responder=responders.get(key);
+   if(isCsvRouteMarker(link.notes)&&(!responder||!currentCsvBinding(csv?.plans.get(link.childPersonId),link.notes,responder,"PARENT")))throw Error("CSV recipient binding changed");
    matched.add(key);
   }
   if(matched.size!==pairs.size)throw Error("Campaign relationship changed");

@@ -12,14 +12,14 @@ const guardian=(sourceSlot:number,name:string,email:string)=>({sourceSlot,name,e
 const classify=(p:ContactReviewProfile,rows:ContactReviewSource[],overflow=false)=>classifyContactReview(p,rows,today,threshold,overflow);
 describe("CSV contact availability",()=>{
  it("recognises an adult's own CSV email without turning it into a delivery route",()=>{
-  expect(classify(profile("1990-01-01"),[source([],"adult@example.invalid")])).toEqual({group:"CSV-E-Mail · Zuordnung offen",review:false});
+  expect(classify(profile("1990-01-01"),[source([],"adult@example.invalid")])).toEqual({group:"CSV-E-Mail vorhanden",review:false});
  });
  it("does not use a minor's private email as parent evidence",()=>{
   expect(classify(profile(),[source([],"child@example.invalid")]).review).toBe(true);
  });
  it("accepts two explicit parent slots without inferring authority, and deduplicates repeated imports",()=>{
   const row=source([guardian(1,"Parent One","one@example.invalid"),guardian(2,"Parent Two","two@example.invalid")]);
-  expect(classify(profile(),[row,row])).toEqual({group:"CSV-Elternkontakt · Zuordnung offen",review:false});
+  expect(classify(profile(),[row,row])).toEqual({group:"CSV-Elternkontakt vorhanden",review:false});
  });
  it("holds conflicting, invalid, mismatched or excessive snapshots",()=>{
   const a=source([guardian(1,"Parent One","one@example.invalid")]);
