@@ -1,14 +1,14 @@
 "use client";
 import Image from "next/image";
 import {buildClubIdentity} from "@/lib/sporting-activity-design/club-identity";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {ConsentPublicFlow} from "./ConsentPublicFlow";
 import {ConsentDeclaration} from "./ConsentDeclaration";
 import {ConsentForm} from "./ConsentForm";
 import {CONSENT_CATEGORIES,CONSENT_CATEGORY_LABELS} from "@/lib/consent/categories";
 import type {ConsentPublicFlowTransport} from "@/lib/consent/public-flow-types";
 import type {MemberTemplateFields} from "@/lib/consent/member-template";
-import {invitationCopy} from "@/lib/consent/invitation-copy";
+import {personalBody} from "@/lib/consent/dispatch-mail";
 import s from "./MemberPrivacy.module.css";
 
 const expiresAt="2099-01-01T00:00:00Z";
@@ -18,25 +18,36 @@ export function FamilyPreview({values,club,logoUrl}:{logoUrl?:string|null;values
  const [failed,setFailed]=useState<string|null>(null);
  const crest=identity.logoUrl;
  const [step,go]=useState(0),[reset,setReset]=useState(0);
- const mail=invitationCopy(values,"[Persönlicher Link]","[Ablaufdatum]",false);
+ useEffect(()=>{
+  if(window.location.hash==="#elternvorschau"){
+   go(1);
+   document.getElementById("elternvorschau")?.scrollIntoView({block:"start"});
+  }
+ },[]);
  const [demo]=useState<ConsentPublicFlowTransport>(()=>({
    state:async()=>({stage:"EMAIL_REQUIRED"}),sendCode:async()=>true,
    verifyCode:async code=>{if(code!=="123456")return false;go(2);return true;},
    declare:async()=>({ok:false}),submit:async()=>({ok:false,reason:"unavailable"})
  }));
- return <aside aria-label="Vorschau" className={s.preview}>
+ return <aside id="elternvorschau" aria-label="Vorschau" className={s.preview}>
   <div className={s.tools}><h2>Vorschau</h2><button type="button" onClick={()=>{go(0);setReset(n=>n+1);}}>Neu starten</button></div>
   <p>Elternansicht mit Beispieldaten und Standardhinweisen · Kein Versand, keine Speicherung von Antworten.</p>
   <div className={s.tabs}>{stages.map((label,i)=><button type="button" key={label} aria-pressed={step===i} onClick={()=>go(i)}>{label}</button>)}</div>
-  <div className={s.screen} tabIndex={0} role="region" aria-label="Beispiel für Eltern" key={step+"-"+reset}>
+  <div className={s.screen} style={{overflowWrap:"anywhere"}} tabIndex={0} role="region" aria-label="Beispiel für Eltern" key={step+"-"+reset}>
    <header className={s.brand}>
     <span aria-hidden="true">{crest&&failed!==crest
       ? <Image src={crest} width={72} height={72} alt="" unoptimized onError={()=>setFailed(crest)}/>
       : identity.fallbackIdentity.label}</span>
     <strong>{identity.displayName}</strong>
    </header>
-   {!step&&<article className={s.mail}><small>An · alex@example.org</small><h3>E-Mail · {mail.subject}</h3>
-    <div>{mail.text.slice(0,mail.text.lastIndexOf("[Persönlicher Link]"))}<button type="button" onClick={()=>go(1)}>Persönlicher Link · Vorschau öffnen →</button>{mail.text.slice(mail.text.lastIndexOf("[Persönlicher Link]")+"[Persönlicher Link]".length)}</div>
+   {!step&&<article className={s.mail}><small>An · alex@example.org</small><h3>E-Mail · {values.subject}</h3>
+    <strong>Einverständniserklärung für Foto- und Videoaufnahmen</strong>
+    <p style={{background:"#eef5ff",color:"#142e47",borderLeft:"4px solid #105399",padding:14}}>Diese Anfrage betrifft<br/><strong>Sam Beispiel</strong></p>
+    <div>{personalBody(values.body,"Alex")}</div>
+    <button type="button" style={{background:"#104e91",color:"white",padding:"14px 16px",borderRadius:10,textDecoration:"none",margin:"18px 0 8px"}} onClick={()=>go(1)}>Einverständniserklärung öffnen →</button>
+    <p>Ca. 2 Minuten · Persönlicher Zugang</p>
+    <small>Die Entscheidung ist freiwillig. Bitte leiten Sie den Link nicht weiter. Bis zum Ablauf können Sie Ihre Entscheidung ändern oder widerrufen.</small>
+    <p><small>Bereitgestellt von SportClubEvo</small></p>
    </article>}
    {step===1&&<><p>Zum Testen «Code anfordern» wählen und <strong>123456</strong> eingeben.</p><ConsentPublicFlow transport={demo}/></>}
    {step===2&&<ConsentDeclaration view={{sessionKey:"demo",expiresAt,subjectName:"Sam Beispiel",responderName:"Alex Beispiel",policyVersionId:"demo",policyWordingHash:"b".repeat(64),wording:{

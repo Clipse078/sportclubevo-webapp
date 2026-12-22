@@ -1,4 +1,4 @@
-import {dispatchMail} from "./dispatch-mail";
+import {dispatchMail,personalBody,swissExpiry} from "./dispatch-mail";
 import {isConsentSerializationFailure} from "./transaction-retry";
 import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
@@ -50,13 +50,15 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
   if(command.subjectPersonId===command.responderPersonId&&!await currentConsentSelfRoute(tx,command.tenantId,command.subjectPersonId,command.templateVersionId,command.wordingHash,clock(deps)))throw Error("Self recipient review unavailable");
   const policy=await tx.personConsentTemplateVersion.findFirst({where:{tenantId:command.tenantId,id:command.templateVersionId,wordingHash:command.wordingHash,status:"APPROVED"},select:{wordingJson:true}});
   if(!policy||readConsentTemplateWording(policy.wordingJson).choiceMode!=="CLUB_MEDIA")throw Error("Campaign policy unavailable");
-  const current=await tx.person.findFirst({where:{tenantId:command.tenantId,id:command.responderPersonId,isActive:true},select:{email:true}});
+  const current=await tx.person.findFirst({where:{tenantId:command.tenantId,id:command.responderPersonId,isActive:true},select:{email:true,firstName:true}});
   if(normalizedConsentEmail(current?.email)!==email)throw Error("Recipient changed");
   const url=origin+"/public/consent/"+encodeURIComponent(command.tenantId)+"#token="+issued.token;
   const custom=readConsentTemplateWording(policy.wordingJson).invitation;
-  const rendered=custom?invitationCopy(custom,url,issued.expiresAt.toISOString(),!!command.reminderOfInvitationId):null;
-  const text=rendered?.text??((command.reminderOfInvitationId?"Erinnerung an Ihre noch offene Medienfreigabe.\n\n":"")+"Guten Tag\n\nBitte entscheiden Sie, ob der Verein Bilder und Videos für seine eigene Vereinskommunikation verwenden darf. Sie benötigen kein SCE-Konto. Nach der E-Mail-Bestätigung können Sie Ihre Berechtigung erklären und Ja oder Nein wählen.\n\n"+url+"\n\nDer persönliche Link ist bis "+issued.expiresAt.toISOString()+" (UTC) gültig. Leiten Sie ihn nicht weiter. Die Entscheidung ist freiwillig und widerrufbar.\n\nIhr Verein");
-  const envelope=encryptInvitationMail({tenantId:command.tenantId,deliveryId,invitationId:issued.invitationId,expiresAt:issued.expiresAt.toISOString()},{from:command.from,to:email,subject:rendered?.subject??(command.reminderOfInvitationId?"Erinnerung – Medienfreigabe für Bilder und Videos":"Bitte um Medienfreigabe – Bilder und Videos"),text,html:deps.brand?dispatchMail(deps.brand.name,deps.brand.logoUrl,origin,text,url):"<p>"+escape(text).replaceAll("\n","<br>")+"</p>"},secret,deps.encryptionKeyId);
+  const member=deps.brand?await tx.person.findFirst({where:{tenantId:command.tenantId,id:command.subjectPersonId,isActive:true},select:{firstName:true}}):null;
+  const rendered=custom?invitationCopy({...custom,body:personalBody(custom.body,current?.firstName??"")},url,issued.expiresAt.toISOString(),!!command.reminderOfInvitationId):null;
+  const rawText=rendered?.text??((command.reminderOfInvitationId?"Erinnerung an Ihre noch offene Medienfreigabe.\n\n":"")+"Guten Tag\n\nBitte entscheiden Sie, ob der Verein Bilder und Videos für seine eigene Vereinskommunikation verwenden darf. Sie benötigen kein SCE-Konto. Nach der E-Mail-Bestätigung können Sie Ihre Berechtigung erklären und Ja oder Nein wählen.\n\n"+url+"\n\nDer persönliche Link ist bis "+issued.expiresAt.toISOString()+" (UTC) gültig. Leiten Sie ihn nicht weiter. Die Entscheidung ist freiwillig und widerrufbar.\n\nIhr Verein");
+  const text=rawText.replace(issued.expiresAt.toISOString()+" (UTC)",swissExpiry(issued.expiresAt));
+  const envelope=encryptInvitationMail({tenantId:command.tenantId,deliveryId,invitationId:issued.invitationId,expiresAt:issued.expiresAt.toISOString()},{from:command.from,to:email,subject:rendered?.subject??(command.reminderOfInvitationId?"Erinnerung – Medienfreigabe für Bilder und Videos":"Bitte um Medienfreigabe – Bilder und Videos"),text,html:deps.brand?dispatchMail(deps.brand.name,deps.brand.logoUrl,origin,text,url,member?.firstName):"<p>"+escape(text).replaceAll("\n","<br>")+"</p>"},secret,deps.encryptionKeyId);
   await tx.consentInvitationDelivery.create({data:{id:deliveryId,tenantId:command.tenantId,invitationId:issued.invitationId,campaignKey:command.campaignKey,reminderOfInvitationId:command.reminderOfInvitationId??null,dedupeKey,createdByPersonId:issued.actorPersonId,preparationFingerprint:preparation?.fingerprint,preparationSize:preparation?.size,envelopeJson:JSON.parse(JSON.stringify(envelope)) as Prisma.InputJsonValue,expiresAt:issued.expiresAt},select:{id:true}});
  }});
  }catch(error){
@@ -271,7 +273,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   handoff.getTime()-claim.reviewedAt.getTime()>=1800000)return releaseBeforeHandoff(true);
  if(handoff>=claim.leaseUntil)return releaseBeforeHandoff(false);
  try{
-  const result=await deps.deliver({...claim.message,idempotencyKey:"sce-consent-invitation-"+deliveryId});
+  const result=await deps.deliver({...claim.message,...(deps.brand?{clubLabel:deps.brand.name}:{}),idempotencyKey:"sce-consent-invitation-"+deliveryId});
   if(!result.providerMessageId||result.providerMessageId.length>300)throw Error("Delivery confirmation unavailable");
   const saved=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"SENT",sentAt:clock(deps),providerMessageId:result.providerMessageId,envelopeJson:{},leaseToken:null,leaseUntil:null}});
   return {state:saved.count===1?"SENT":"UNCERTAIN"};
