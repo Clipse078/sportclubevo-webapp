@@ -2,7 +2,7 @@
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import {useRef,useState} from "react";
-import {Card} from "@/components/ui/Card";
+import {useRouter} from "next/navigation";
 import {Button} from "@/components/ui/Button";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {decidePersonConsentReview,readPersonConsentReviews,readPersonConsentRecipientPlan} from "@/app/(admin)/dashboard/persons/consent-review-actions";
@@ -10,19 +10,22 @@ import s from "./ConsentForm.module.css";
 type Data=Extract<Awaited<ReturnType<typeof readPersonConsentReviews>>,{ok:true}>;
 const reasons:Record<string,string>={NAME_REVIEW:"Name prüfen",AUTHORITY_UNCERTAIN:"Vertretungsberechtigung klären",OBJECTION_REVIEW:"Bekannten Einwand klären",RESPONDER_REVIEW:"Antwortende Person prüfen",SUBJECT_RIGHTS_REVIEW:"Rechte der betroffenen Person prüfen",OPEN_REVIEW:"Weiterer Prüfbedarf"};
 export function ConsentAuthorityReviewList({personId,initial}:{personId:string;initial:Data}){
+ const router=useRouter();
  const [recipientStatus,setRecipientStatus]=useState("");
  const [data,setData]=useState(initial),[error,setError]=useState(""),[busy,setBusy]=useState(false);
- async function reload(){setBusy(true);setError("");try{const r=await readPersonConsentReviews(personId);if(r.ok)setData(r);else setError("Die Prüfungen konnten nicht geladen werden.");}catch{setError("Die Prüfungen konnten nicht geladen werden.");}finally{setBusy(false);}}
+ async function reload(){setBusy(true);setError("");try{const r=await readPersonConsentReviews(personId);if(r.ok){setData(r);router.refresh();}else setError("Die Prüfungen konnten nicht geladen werden.");}catch{setError("Die Prüfungen konnten nicht geladen werden.");}finally{setBusy(false);}}
  async function checkRecipients(){setBusy(true);setRecipientStatus("");try{const result=await readPersonConsentRecipientPlan(personId);setRecipientStatus(result.ok?(result.noResponder?"Noch keine zugeordnete antwortende Person. Importzuordnung prüfen.":result.ready+" Kontaktzuordnungen sind für die Einladungsvorbereitung geeignet; "+result.held+" benötigen Klärung. Es wurde nichts versendet."):"Keine Prüfung möglich. Bitte Berechtigungen und freigegebene Medienvorlage prüfen.");}catch{setRecipientStatus("Die Kontaktzuordnung konnte nicht geprüft werden.");}finally{setBusy(false);}}
- return <section aria-label="Medienfreigaben prüfen" className={s.root}><Card className={s.sheet}>
- <h2>Medienfreigaben prüfen</h2><p>Prüfen Sie die Berechtigung anhand der Erklärung und der Ihnen vorliegenden Informationen. Die Prüfung erteilt noch keine Medienfreigabe; die betreffende Person entscheidet anschliessend selbst.</p>
+ return <section aria-label="Medienfreigaben prüfen" className="min-w-0 space-y-3">
+ {data.items.length>0 && <p>Bitte die Vertretungsberechtigung prüfen. Die Bestätigung erteilt noch keine Medienfreigabe.</p>}
+ <div className="flex flex-wrap gap-2">
  <Button variant="secondary" className={s.action} disabled={busy} onClick={reload}>Aktualisieren</Button>
  <Button variant="secondary" className={s.action} disabled={busy} onClick={checkRecipients}>Einladungskontakte prüfen</Button>
+ </div>
  {recipientStatus&&<p role="status"><span data-sce-status-tone={sceStatusTone(recipientStatus)}>{recipientStatus}</span></p>}
  {error&&<p role="alert">{error}</p>}
  {data.items.length===0?<p role="status">Keine offenen Berechtigungsprüfungen.</p>:data.items.map(item=><Review key={item.id} item={item} personId={personId} onSaved={reload}/>)}
  {data.more&&<p>Weitere Prüfungen sind vorhanden. Nach der Bearbeitung aktualisieren.</p>}
- </Card></section>;
+ </section>;
 }
 function Review({item,personId,onSaved}:{item:Data["items"][number];personId:string;onSaved:()=>Promise<void>}){
  const [reason,setReason]=useState(""),[authority,setAuthority]=useState(false),[objection,setObjection]=useState(false),[rights,setRights]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
