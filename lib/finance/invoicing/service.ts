@@ -123,7 +123,7 @@ export async function contacts(
             dateOfBirth: true,
             personMemberships: {
               where: validMembership,
-              select: { membershipType: true },
+              select: { membershipType: true, id:true, notes:true },
             },
             firstName: true,
             lastName: true,
@@ -164,6 +164,7 @@ export async function contacts(
     }) : [],
   ]);
   const bySource=new Map(saved.filter(p=>p.source).map(p=>[p.source,p]));
+  const divisions = new Map<string,Set<string>>();
   const teamsByPerson = new Map<string, { id: string; name: string }[]>();
   if (showTeams && people.length) {
     const squads = await db.playerSquadMember.findMany({
@@ -172,18 +173,24 @@ export async function contacts(
         status: "ACTIVE",
         teamSeason: {
           status: "ACTIVE",
-          team: { tenantId },
+          team: { tenantId, isActive:true },
           season: { isActive: true },
         },
       },
       select: {
         personId: true,
-        teamSeason: { select: { team: { select: { id: true, name: true } } } },
+        teamSeason: { select: { team: { select: { id: true, name: true, category:true } } } },
       },
     });
     for (const squad of squads) {
       const list = teamsByPerson.get(squad.personId) ?? [];
-      list.push(squad.teamSeason.team);
+      const {id,name,category} = squad.teamSeason.team;
+      if (!list.some(team=>team.id===id)) list.push({id,name});
+      if (category) {
+        const values = divisions.get(squad.personId) ?? new Set<string>();
+        values.add(category.charAt(0).toUpperCase()+category.slice(1).toLowerCase().replaceAll("_"," "));
+        divisions.set(squad.personId,values);
+      }
       teamsByPerson.set(squad.personId, list);
     }
   }
@@ -196,6 +203,13 @@ export async function contacts(
       categories: [
         ...new Set(p.personMemberships.map((m) => m.membershipType)),
       ],
+      groupLabels: [...new Set([
+        ...(divisions.get(p.id) ?? []),
+        ...p.personMemberships.flatMap(m=>{
+          const label = m.id?.startsWith("csv-membership-") && m.notes?.match(/^CSV-Kategorie: ([^\r\n]{1,80})$/u);
+          return label ? [label[1]] : [];
+        }),
+      ])],
       age: ageOn(p.dateOfBirth, today()),
       teams: teamsByPerson.get(p.id) ?? [],
       street: p.street ?? "",
