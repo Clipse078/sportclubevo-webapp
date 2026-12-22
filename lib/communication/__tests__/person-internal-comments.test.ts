@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
-  membership: vi.fn(), person: vi.fn(), permissions: vi.fn(), thread: vi.fn(), upsert: vi.fn(),
+  role: vi.fn(), membership: vi.fn(), person: vi.fn(), permissions: vi.fn(), thread: vi.fn(), upsert: vi.fn(),
   candidates: vi.fn(), prefs: vi.fn(), notify: vi.fn(), author: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  userRole: { findFirst: m.role },
   tenantMembership: { findFirst: m.membership, findMany: m.candidates },
   person: { findFirst: m.person }, communicationThread: { findFirst: m.thread, upsert: m.upsert },
   user: { findUnique: m.author },
@@ -28,7 +29,23 @@ describe("person internal collaboration", () => {
     m.thread.mockResolvedValue(null);
     m.author.mockResolvedValue({firstName:"Sample", lastName:"Staff", person:null});
   });
-  it("rejects inactive, view-only and other-domain users; no mention grants", async () => {
+  it("allows staff with tenant-wide people.view to collaborate without editing people", async () => {
+    m.permissions.mockResolvedValue({tenant:["people.view"],platform:[]});
+    m.role.mockResolvedValue({id:"club-role"});
+    expect(await assertPersonMentionIds("tenant-a",["viewer"])).toEqual(["viewer"]);
+    expect(m.role).toHaveBeenCalledWith(expect.objectContaining({where:{
+      userId:"viewer",tenantId:"tenant-a",orgUnitId:null,
+      role:{tenantId:"tenant-a",scope:"TENANT",isArchived:false,
+        rolePermissions:{some:{permission:{scope:"TENANT",key:"people.view"}}}},
+    }}));
+    m.candidates.mockResolvedValue([{user:{id:"viewer",firstName:"Sample",lastName:"Viewer",email:"viewer@example.invalid",person:null}}]);
+    const results = await listMentionCandidatesForTenant({id:"tenant-a",key:"a"},"Sample",{targetType:"PERSON",targetId:"person-a"});
+    expect(results.map(r=>r.id)).toEqual(["viewer"]);
+    expect(m.candidates.mock.calls[0][0].where.user.userRoles.some.role.rolePermissions.some.permission.key.in).toContain("people.view");
+    m.permissions.mockResolvedValue({tenant:[],platform:["people.view"]});
+    expect(await canUserAccessPersonInternalComments("tenant-a","viewer")).toBe(false);
+  });
+  it("rejects inactive, scoped-only and other-domain users; no mention grants", async () => {
     m.membership.mockResolvedValueOnce(null);
     expect(await canUserAccessPersonInternalComments("tenant-a","outsider")).toBe(false);
     m.permissions.mockResolvedValueOnce({tenant:["people.view"],platform:[]});

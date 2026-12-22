@@ -106,7 +106,7 @@ export async function listMentionCandidatesForTenant(
                 rolePermissions: {
                   some: {
                     permission: {
-                      key: { in: personInternal ? [PERMISSIONS.PEOPLE_MANAGE] : [...MENTION_PERMISSION_KEYS] },
+                      key: { in: personInternal ? [PERMISSIONS.PEOPLE_VIEW, PERMISSIONS.PEOPLE_MANAGE] : [...MENTION_PERMISSION_KEYS] },
                       scope: "TENANT",
                     },
                   },

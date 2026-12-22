@@ -12,7 +12,19 @@ export async function canUserAccessPersonInternalComments(tenantId: string, user
   });
   if (!membership) return false;
   const { tenant } = await createEffectivePermissionResolver(prisma).getEffectivePermissions({ userId, tenantId });
-  return tenant.includes(PERMISSIONS.PEOPLE_VIEW) && tenant.includes(PERMISSIONS.PEOPLE_MANAGE);
+  if (!tenant.includes(PERMISSIONS.PEOPLE_VIEW)) return false;
+  if (tenant.includes(PERMISSIONS.PEOPLE_MANAGE)) return true;
+  // A team-scoped role alone must never unlock every person's history.
+  const staff = await prisma.userRole.findFirst({
+    where: {
+      userId, tenantId, orgUnitId: null,
+      role: { tenantId, scope: "TENANT", isArchived: false,
+        rolePermissions: { some: { permission: { scope: "TENANT", key: PERMISSIONS.PEOPLE_VIEW } } },
+      },
+    },
+    select: { id: true },
+  });
+  return !!staff;
 }
 
 export async function requirePersonInternalCommentTarget(tenantId: string, targetId: string) {

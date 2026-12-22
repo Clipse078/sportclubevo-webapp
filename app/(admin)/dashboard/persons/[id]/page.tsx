@@ -1,3 +1,5 @@
+import { canUserAccessPersonInternalComments } from "@/lib/communication/person-internal-comment-access";
+import { clubLabels } from "@/lib/people/directory-labels";
 import { PersonFamilyContacts } from "@/components/admin/persons/PersonFamilyContacts";
 import { nationalityLabel } from "@/lib/people/person-nationality";
 import { normalizePersonGender } from "@/lib/people/person-gender";
@@ -140,7 +142,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
     .some(permission => allPerms.includes(permission));
   const canManage = allPerms.includes(PERMISSIONS.PEOPLE_MANAGE);
   const canDelete = allPerms.includes(PERMISSIONS.PEOPLE_DELETE);
-  const commentTenant = tenant.includes(PERMISSIONS.PEOPLE_VIEW) && tenant.includes(PERMISSIONS.PEOPLE_MANAGE) ? await getActiveTenant() : null;
+  const commentTenant = currentUserId && await canUserAccessPersonInternalComments(tenantId,currentUserId) ? await getActiveTenant() : null;
 
   // domainPermissions already resolved above (alongside assessment fetch).
 
@@ -170,15 +172,18 @@ export default async function PersonDetailPage({ params }: PageProps) {
     positionsByTeam.set(teamSeason.team.id, positions);
   }
   const headerTeams = teams.filter(team => teamIds.has(team.id));
+  const club = (await clubLabels(tenantId,id)).get(id);
   const headerCapacities = [...new Set([
-    ...(currentPlayers.length ? ["Spieler/in"] : []),
+    ...(club?.functions ?? []),
+    ...(club?.external.map(t=>t+" · Extern") ?? []),
+    ...(currentPlayers.length || club?.player ? ["Spieler/in"] : []),
     ...currentTrainers.map(m => normalizeOptionalPresentationLabel(m.roleLabel) ?? "Trainer/in"),
     ...currentAssignments.filter(a => a.functionKey).map(a => getPersonFunctionLabel(a.functionKey)),
   ].map(label => normalizeOptionalPresentationLabel(label))
     .filter((label): label is string => Boolean(label)))];
-  const missingTeam = person.isActive && !headerTeams.length && currentAssignments.some(a =>
+  const missingTeam = person.isActive && !headerTeams.length && !club?.external.length && (club?.player || currentAssignments.some(a =>
     ["SPIELER", "TRAINER", "CO_TRAINER", "TORWARTTRAINER"].includes(a.functionKey ?? "")
-  );
+  ));
   const today = new Date().toISOString().slice(0, 10);
   const currentMemberships = personMemberships.filter(m =>
     m.tenantId === tenantId && m.status === "ACTIVE" &&
@@ -189,7 +194,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
     ACTIVE_MEMBER: "Aktivmitglied", PASSIVE_MEMBER: "Passivmitglied",
     HONORARY_MEMBER: "Ehrenmitglied", OTHER: "Sonstige Mitgliedschaft",
   };
-  const membershipLabels = [...new Set(currentMemberships.map(m => categories[m.membershipType]).filter(Boolean))];
+  const membershipLabels = club?.memberships ?? [...new Set(currentMemberships.map(m => categories[m.membershipType]).filter(Boolean))];
   const since = currentMemberships.flatMap(m => m.startsAt ? [m.startsAt.getUTCFullYear()] : []);
   const gender = normalizePersonGender(person.gender);
 
