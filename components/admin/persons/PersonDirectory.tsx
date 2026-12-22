@@ -22,7 +22,7 @@ import { EmptyState } from "@/components/ui/page";
 import { PersonRolePills } from "./PersonRolePills";
 import { PERSON_FUNCTION_GROUPS } from "@/lib/people/functions";
 import type { PersonDirectoryRow as DirectoryEntry } from "@/lib/people/queries";
-type PersonDirectoryRow = DirectoryEntry & { linkedChildren?: string[] };
+type PersonDirectoryRow = DirectoryEntry & { linkedChildren?: string[]; club?: import("@/lib/people/directory-labels").ClubLabels };
 import PersonDeleteButton from "./PersonDeleteButton";
 
 type OrgUnitOption = { id: string; name: string };
@@ -44,7 +44,7 @@ type QuickFilter =
   | "trainer_staff"
   | "vereinsleitung"
   | "freiwillige"
-  | "ohne_zuordnung";
+  | "funktionen" | "mitglieder" | "ohne_zuordnung";
 
 const QUICK_FILTERS: { key: QuickFilter; label: string }[] = [
   { key: "alle", label: "Alle" },
@@ -52,7 +52,9 @@ const QUICK_FILTERS: { key: QuickFilter; label: string }[] = [
   { key: "trainer_staff", label: "Trainer & Staff" },
   { key: "vereinsleitung", label: "Vereinsleitung" },
   { key: "freiwillige", label: "Freiwillige" },
-  { key: "ohne_zuordnung", label: "Ohne Zuordnung" },
+  { key: "mitglieder", label: "Mitglieder" },
+  { key: "funktionen", label: "Weitere Funktionen" },
+  { key: "ohne_zuordnung", label: "Zuordnung prüfen" },
 ];
 
 const FUNCTION_GROUPS: Record<string, string[]> = {
@@ -62,11 +64,30 @@ const FUNCTION_GROUPS: Record<string, string[]> = {
   freiwillige: ["FREIWILLIGER"],
 };
 
+function classified(p: PersonDirectoryRow) {
+  return !!(p.assignments.length || p.linkedChildren?.length || p.club?.player ||
+    p.club?.functions.length || p.club?.external.length || p.club?.memberships.length);
+}
+
+function badges(p: PersonDirectoryRow) {
+  const c = p.club;
+  if (!classified(p)) return c?.account ? ["Benutzerkonto", "Zuordnung prüfen"] : ["Zuordnung prüfen"];
+  if (!c) return [];
+  return [...new Set([
+    ...(c.player && !p.assignments.some(a=>a.functionKey==="SPIELER") ? ["Spieler/in"] : []),
+    ...(c.player && !p.assignments.some(a=>a.team) && !c.external.length ? ["Ohne Team"] : []),
+    ...c.external.map(name=>name+" · Extern"), ...c.functions, ...c.memberships,
+  ])];
+}
+
 function matchesQuickFilter(person: PersonDirectoryRow, filter: QuickFilter): boolean {
   if (filter === "alle") return true;
   if (filter === "ohne_zuordnung") {
-    return person.assignments.length === 0 && !person.linkedChildren?.length;
+    return !classified(person);
   }
+  if (filter === "spieler" && person.club?.player) return true;
+  if (filter === "mitglieder") return !!person.club?.memberships.length;
+  if (filter === "funktionen") return !!person.club?.functions.length;
   const keys = FUNCTION_GROUPS[filter] ?? [];
   return person.assignments.some(
     (a) => a.status === "ACTIVE" && a.functionKey && keys.includes(a.functionKey),
@@ -118,7 +139,7 @@ export default function PersonDirectory({
       if (q) {
         const fullName = p.name.toLowerCase();
         const email = (p.email ?? "").toLowerCase();
-        if (!fullName.includes(q) && !email.includes(q) && !p.linkedChildren?.some(name=>name.toLowerCase().includes(q))) return false;
+        if (!badges(p).some(b=>b.toLowerCase().includes(q)) && !fullName.includes(q) && !email.includes(q) && !p.linkedChildren?.some(name=>name.toLowerCase().includes(q))) return false;
       }
 
       // Quick filter
@@ -165,7 +186,7 @@ export default function PersonDirectory({
   }, []);
 
   const activeCount = persons.filter((p) => p.isActive !== false).length;
-  const assignedCount = persons.filter((p) => p.assignments.length > 0 || p.linkedChildren?.length).length;
+  const assignedCount = persons.filter(classified).length;
 
   return (
     <div className="space-y-5">
@@ -397,9 +418,10 @@ export default function PersonDirectory({
                     </div>
                     {functions.length ? (
                       <PersonRolePills roles={functions} />
-                    ) : (
-                      !person.linkedChildren?.length && <span className="text-xs text-[var(--muted)]">Keine Zuordnung</span>
-                    )}
+                    ) : null}
+                    {badges(person).map(label => (
+                      <span key={label} className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium text-[var(--foreground)]">{label}</span>
+                    ))}
                     {person.linkedChildren?.length ? (
                       <p className="mt-1 text-xs font-medium text-[var(--sce-accent)]">Elternkontakt für {person.linkedChildren.join(", ")}</p>
                     ) : null}
