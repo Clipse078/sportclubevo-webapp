@@ -1,7 +1,7 @@
 "use server";
 import {reviewRecipients} from "@/lib/consent/dispatch-review";
-import {dispatchMail} from "@/lib/consent/dispatch-mail";
-import {invitationCopy} from "@/lib/consent/invitation-copy";
+import {dispatchMail,audienceIntro,swissExpiry} from "@/lib/consent/dispatch-mail";
+
 import {sendMail} from "@/lib/email/mailer";
 import {revalidatePath} from "next/cache";
 import {approveConsentInvitationCampaign} from "@/lib/consent/campaign-approval";
@@ -215,7 +215,8 @@ export async function saveDispatchOptions(days:number[],weekly:boolean,reminders
 }
 
 
-export async function testDispatch(){
+export async function testDispatch(audience:"Mitglied"|"Eltern"="Eltern"){
+ if(audience!=="Mitglied"&&audience!=="Eltern")return false;
  try{
   const {tenantId,actor,brand}=await campaignAccess();
   if(process.env.VERCEL_ENV!=="production")return false;
@@ -224,9 +225,15 @@ export async function testDispatch(){
   const versions=await prisma.personConsentTemplateVersion.findMany({where:{tenantId,status:"APPROVED"},select:{id:true,wordingJson:true,wordingHash:true}});
   const approved=versions.map(v=>verifyConsentTemplateVersion({tenantId,versionId:v.id},{tenantId,versionId:v.id,wording:v.wordingJson,wordingHash:v.wordingHash}).wording).filter(w=>w.choiceMode==="CLUB_MEDIA");
   const copy=approved.length===1&&approved[0].invitation||{subject:"Medienfreigabe · "+brand.name,body:"Guten Tag Alex Beispiel\n\nDies ist eine Testnachricht zur Medienfreigabe für Sam Beispiel. Es werden keine Antworten gespeichert."};
-  const origin="https://"+process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  const mail=invitationCopy(copy,"[Test – kein aktiver Link]","[Beispieldatum]",false);
-  await sendMail({from:process.env.EMAIL_FROM??"",to:person.user.email,subject:"[TEST] "+mail.subject,text:mail.text,html:dispatchMail(brand.name,brand.logoUrl,origin,mail.text),idempotencyKey:"consent-test-"+actor.actorPersonId+"-"+Math.floor(Date.now()/60000)});
+  const host=(await (await import("next/headers")).headers()).get("host")?.toLowerCase();
+  if(!host||!/^[a-z0-9.-]+$/i.test(host))return false;
+  const tenant=await prisma.tenant.findUniqueOrThrow({where:{id:tenantId},select:{key:true}});
+  const key=tenant.key.toLowerCase();
+  if(![key,key.replaceAll("-","")].some(slug=>host===slug+".sportclubevo.com"))return false;
+  const origin="https://"+host;
+  const url=origin+"/dashboard/mitglieder?datenschutz=vorlage#elternvorschau";
+  const mail={subject:copy.subject,text:audienceIntro(copy.body,"Alex",audience==="Mitglied")+"\n\n"+url+"\n\nNur zur Vorschau · Keine Speicherung. Beispiel für die Gültigkeit einer Einladung bis "+swissExpiry(new Date(Date.now()+7*86400000))+"."};
+  await sendMail({clubLabel:brand.name,from:process.env.EMAIL_FROM??"",to:person.user.email,subject:"[TEST · "+audience+"] "+mail.subject,text:mail.text,html:dispatchMail(brand.name,brand.logoUrl,origin,mail.text,url,audience==="Mitglied"?"Alex Beispiel":"Sam Beispiel",true),idempotencyKey:"consent-test-"+audience+"-"+actor.actorPersonId+"-"+Math.floor(Date.now()/60000)});
   return true;
  }catch{return false}
 }

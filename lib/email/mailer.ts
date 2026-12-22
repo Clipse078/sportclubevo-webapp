@@ -48,6 +48,7 @@ export type MailAttachment = {
 };
 
 export type MailMessage = {
+  clubLabel?: string;
   /** Optional provider-authorized sender. Unusable custom senders fall back to EMAIL_FROM. */
   from?: string;
   to: string;
@@ -198,6 +199,9 @@ export async function sendMail(message: MailMessage): Promise<MailDeliveryResult
 
   const resend = new Resend(apiKey);
 
+  const label=message.clubLabel?.replace(/[^\p{L}\p{N} .&'-]/gu," ").trim().slice(0,70);
+  const mailbox=from.match(/^(?:[^<>]*<)?([^<>\s]+@[^<>\s]+)>?$/)?.[1];
+  if(label&&mailbox&&from===platformFrom)from=label+" via SportClubEvo <"+mailbox+">";
   const { data, error } = await resend.emails.send(
     {
       from,
