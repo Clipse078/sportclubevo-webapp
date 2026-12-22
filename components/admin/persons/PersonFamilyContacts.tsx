@@ -75,17 +75,17 @@ export async function PersonFamilyContacts({personId,tenantId}:{personId:string;
       parents.push({...p,name:fullName(p),primary:link.isPrimary,role:link.relationshipType==="OTHER"?"Elternkontakt":GUARDIAN_RELATIONSHIP_LABELS[link.relationshipType]});
     }
     for(const edge of edges){
-      if(edge.childId===personId && edge.imported) parents.push({id:edge.parentId,name:edge.parentName,email:edge.parentEmail,imageUrl:edge.parentImage,role:"Gesetzliche Vertretung · CSV"});
+      if(edge.childId===personId && edge.imported) parents.push({id:edge.parentId,name:edge.parentName,email:edge.parentEmail,phone:edge.parentPhone,imageUrl:edge.parentImage,role:"Gesetzliche Vertretung · CSV"});
     }
     const nameKey = (name:string) => name.normalize("NFC").toLowerCase().split(/[\s,]+/).filter(Boolean).sort().join(" ");
     const samePhone = (a:string,b:string) => a.replace(/[^0-9]/g,"") === b.replace(/[^0-9]/g,"");
     const add = (c:Contact) => {
       if(!c.name && !c.email && !c.phone) return;
-      const matches=parents.filter(p=>c.email && p.email?.trim().toLowerCase()===c.email.trim().toLowerCase());
+      const matches=parents.filter(p=>c.email ? p.email?.trim().toLowerCase()===c.email.trim().toLowerCase() : c.phone && p.phone && samePhone(c.phone,p.phone));
       if(matches.length===1){
         const p=matches[0];
         if(!c.name || !p.name || p.name==="Elternkontakt" || p.name===p.phone || nameKey(p.name)===nameKey(c.name)){
-          if(c.name && (!p.name || p.name==="Elternkontakt")) p.name=c.name;
+          if(c.name && (!p.name || p.name==="Elternkontakt" || p.name===p.phone)) p.name=c.name;
           if(!p.phone) p.phone=c.phone;
           if(!c.phone || (p.phone && samePhone(c.phone,p.phone))) return;
         }
