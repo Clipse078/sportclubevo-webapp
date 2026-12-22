@@ -1,4 +1,6 @@
 import {beforeEach,expect,it,vi} from "vitest";
+import {createHash} from "node:crypto";
+import {normalizeImportContactSnapshot} from "@/lib/people/import-contacts";
 import {reviewConsentContactBatch,readConsentRetentionInventory} from "@/app/(admin)/dashboard/persons/consent-contact-review-actions";
 const m=vi.hoisted(()=>({tenant:vi.fn(),authorize:vi.fn(),permission:vi.fn(),people:vi.fn(),snapshots:vi.fn(),routes:vi.fn(),policies:vi.fn(),holds:vi.fn(),known:vi.fn(),bind:vi.fn(),count:vi.fn(),transaction:vi.fn()}));
 vi.mock("@/lib/tenants/active-tenant",()=>({getActiveTenantId:m.tenant}));
@@ -35,13 +37,13 @@ it("checks active members only, and holds mixed ready and disputed routes",async
  expect(m.routes).toHaveBeenCalledWith("fixture",["a","b"],expect.anything());
  expect(result).toEqual({ok:true,rows:[
   {id:"a",group:"Eigene E-Mail vorhanden",review:false,eligibility:"ROUTE_READY"},
-  {id:"b",group:"Eigene E-Mail vorhanden",review:false,eligibility:"ROUTE_HELD"},
+  {id:"b",group:"Eigene E-Mail vorhanden",review:false,eligibility:"ROUTE_HELD",holdReason:"ROUTE_NOT_CONFIRMED"},
   {id:"c",group:"Eigene E-Mail vorhanden",review:false,eligibility:"IMPORT_ONLY"}
  ]});
 });
 it("retains contact status when a media template is unavailable",async()=>{
  m.people.mockResolvedValue([profile("a",true)]);m.routes.mockResolvedValue(null);
- expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"Eigene E-Mail vorhanden",review:false,eligibility:"POLICY_UNAVAILABLE"}]});
+ expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"Eigene E-Mail vorhanden",review:false,eligibility:"POLICY_UNAVAILABLE",holdReason:"POLICY_UNAVAILABLE"}]});
 });
 
 it("retention inventory is tenant and audit scoped, count-only and never applies retention",async()=>{
@@ -52,4 +54,26 @@ it("retention inventory is tenant and audit scoped, count-only and never applies
  for(const call of m.count.mock.calls)expect(call[0].where.tenantId).toBe("fixture");
  m.count.mockClear();m.permission.mockResolvedValueOnce({kind:"granted"}).mockResolvedValueOnce({kind:"granted"}).mockResolvedValueOnce({kind:"denied"});
  expect(await readConsentRetentionInventory("fixture")).toBeNull();expect(m.count).not.toHaveBeenCalled();
+});
+
+it("reports a known authority review without returning email or opening the route",async()=>{
+ m.people.mockResolvedValue([profile("a",true)]);
+ m.holds.mockResolvedValue(new Map([["a",true]]));
+ m.routes.mockResolvedValue({rows:[{subject:{id:"a"},state:"HELD",reason:"AUTHORITY_REVIEW",email:null}]});
+ expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"Eigene E-Mail vorhanden",review:false,eligibility:"ROUTE_HELD",holdReason:"AUTHORITY_REVIEW"}]});
+ expect(m.bind).not.toHaveBeenCalled();
+});
+
+it("distinguishes a valid CSV parent with an existing account from missing contact data",async()=>{
+ const child={...profile("a"),email:null,dateOfBirth:new Date("2018-01-01")};
+ const guardian={sourceSlot:1,name:"Test Parent",email:"parent@example.invalid",phone:""};
+ const contactJson=normalizeImportContactSnapshot({version:1,emails:{private:"",business:""},phones:{private:"",mobile:"",mobileOwner:"",businessDirect:"",businessSwitchboard:""},address:{street:"",additional:"",postalCode:"",city:"",region:"",country:""},guardians:[guardian]});
+ m.snapshots.mockResolvedValue([{personId:"a",source:"CLUBCORNER:fixture",externalPersonId:"a",sourceRecordKind:"MEMBER_DIRECTORY",contactJson,fingerprint:createHash("sha256").update(JSON.stringify(contactJson)).digest("hex")}]);
+ const parent={id:"parent",firstName:"Test",lastName:"Parent",displayName:null,email:guardian.email,isActive:true,dateOfBirth:null,userId:"already-an-account"};
+ m.people.mockResolvedValueOnce([child]).mockResolvedValueOnce([parent]);
+ m.routes.mockResolvedValue({rows:[{subject:{id:"a"},state:"HELD",reason:"NO_RESPONDER"}]});
+ expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"CSV-Elternkontakt vorhanden",review:false,eligibility:"ROUTE_HELD",holdReason:"PARENT_ACCOUNT"}]});
+ m.people.mockResolvedValueOnce([child]).mockResolvedValueOnce([{...parent,userId:null}]);
+ expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"CSV-Elternkontakt vorhanden",review:false,eligibility:"CSV_ROUTE_PENDING"}]});
+ expect(m.bind).not.toHaveBeenCalled();
 });
