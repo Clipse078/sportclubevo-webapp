@@ -20,7 +20,6 @@
  */
 
 import { sceStatusTone } from "@/lib/design-system/status-tone";
-import {MembershipMediaDecision} from "./MembershipMediaDecision";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Pencil, CheckCircle2, XCircle, CircleDot } from "lucide-react";
@@ -545,7 +544,6 @@ export default function PersonMembershipTab({
 
   return (
     <div className="space-y-6">
-      <MembershipMediaDecision key={personId} personId={personId}/>
       {/* Header row */}
       <div className="flex items-center justify-between">
         <div>
