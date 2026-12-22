@@ -1,3 +1,4 @@
+import { PersonFamilyContacts } from "@/components/admin/persons/PersonFamilyContacts";
 import { nationalityLabel } from "@/lib/people/person-nationality";
 import { normalizePersonGender } from "@/lib/people/person-gender";
 import { membershipMediaDecision } from "@/app/(admin)/dashboard/mitglieder/media-status";
@@ -316,6 +317,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
           assessments={personAssessments}
           criteria={tenantCriteria}
           documents={personDocuments}
+          familyContacts={domainPermissions.canViewContact ? <PersonFamilyContacts personId={person.id} tenantId={tenantId}/> : null}
           mediaReview={<ConsentAuthorityReviewPanel personId={person.id} compact status={mediaStatus}/>}
           internalComments={commentTenant?.id === tenantId && currentUserId ? <PersonInternalComments tenantSlug={commentTenant.key} personId={person.id} currentUserId={currentUserId}/> : null}
           sidebar={
