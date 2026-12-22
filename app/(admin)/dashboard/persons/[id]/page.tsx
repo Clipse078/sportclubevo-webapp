@@ -1,3 +1,4 @@
+import { canUserAccessPersonInternalComments } from "@/lib/communication/person-internal-comment-access";
 import { clubLabels } from "@/lib/people/directory-labels";
 import { PersonFamilyContacts } from "@/components/admin/persons/PersonFamilyContacts";
 import { nationalityLabel } from "@/lib/people/person-nationality";
@@ -141,7 +142,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
     .some(permission => allPerms.includes(permission));
   const canManage = allPerms.includes(PERMISSIONS.PEOPLE_MANAGE);
   const canDelete = allPerms.includes(PERMISSIONS.PEOPLE_DELETE);
-  const commentTenant = tenant.includes(PERMISSIONS.PEOPLE_VIEW) && tenant.includes(PERMISSIONS.PEOPLE_MANAGE) ? await getActiveTenant() : null;
+  const commentTenant = currentUserId && await canUserAccessPersonInternalComments(tenantId,currentUserId) ? await getActiveTenant() : null;
 
   // domainPermissions already resolved above (alongside assessment fetch).
 
