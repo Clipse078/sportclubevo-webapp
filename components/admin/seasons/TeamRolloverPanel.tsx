@@ -1,4 +1,5 @@
 "use client";
+import { SelectionActions } from "@/components/sce/list-selector/SelectionActions";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
@@ -202,6 +203,9 @@ export default function TeamRolloverPanel({ seasonId, seasonName }: TeamRollover
             eine Organisationseinheit wird übernommen, sofern eine passende aus einer bisherigen Saison
             vorliegt.
           </p>
+          <SelectionActions total={candidates.length} selected={selectedIds.size} disabled={submitting}
+            scope="verfügbare Teams" add={()=>setSelectedIds(new Set(candidates.map(t=>t.id)))}
+            remove={()=>setSelectedIds(new Set())} />
           <ul className="mt-3 max-h-64 space-y-1 overflow-y-auto">
             {candidates.map((team) => (
               <li key={team.id}>
@@ -223,7 +227,7 @@ export default function TeamRolloverPanel({ seasonId, seasonName }: TeamRollover
             ))}
           </ul>
           <div className="mt-3 flex items-center justify-between gap-2">
-            <p className="text-xs text-[var(--muted)]">{selectedIds.size} von {candidates.length} ausgewählt</p>
+
             <button
               type="button"
               onClick={handleConfirm}
