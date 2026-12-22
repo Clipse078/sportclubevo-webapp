@@ -1,4 +1,5 @@
 "use client";
+import { SelectionActions } from "./SelectionActions";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -208,6 +209,19 @@ export function SceListSelectorPanel({
   }
 
   const pendingPicks = [...pending.values()].filter((pick) => !isCommitted(pick.type, pick.id));
+  const available = new Map<string,SceSelectorPick>();
+  if (mode === "multiple") for (const {pick} of flatOptions) {
+    if (!isCommitted(pick.type,pick.id)) available.set(sceSelectorPickKey(pick.type,pick.id),pick);
+  }
+  function selectLoaded(add:boolean) {
+    setPending(prev=>{
+      const next = new Map(prev);
+      for (const [key,pick] of available) {
+        if (add) next.set(key,pick); else next.delete(key);
+      }
+      return next;
+    });
+  }
   const pendingCount = pendingPicks.length;
   const cannotConfirm = disabled || queryState.noAccess || pendingCount === 0;
 
@@ -511,6 +525,12 @@ export function SceListSelectorPanel({
       <p id={statusId} className="sr-only" aria-live="polite">
         {queryState.statusMessage}
       </p>
+      {mode==="multiple" && !queryState.noAccess && !queryState.error && !queryState.loading && (
+        <SelectionActions total={available.size}
+          selected={[...available.keys()].filter(key=>pending.has(key)).length}
+          disabled={disabled || queryState.loadingMore}
+          add={()=>selectLoaded(true)} remove={()=>selectLoaded(false)} />
+      )}
       <div
         ref={listRef}
         className="min-h-[12rem] max-h-[min(24rem,50vh)] flex-1 overflow-y-auto pr-1 outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
