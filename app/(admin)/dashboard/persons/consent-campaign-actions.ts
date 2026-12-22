@@ -25,16 +25,11 @@ import {authorityPolicyHash,readAuthorityPolicyWording} from "@/lib/consent/auth
 import {getActiveTenantId} from "@/lib/tenants/active-tenant";
 import {prisma} from "@/lib/db/prisma";
 import {createSessionConsentWriteDependencies} from "@/lib/consent/session-write-dependencies";
-import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
-import {PERMISSIONS} from "@/lib/permissions/permissions";
+import {canReviewConsentCampaign as reviewAccess} from "@/lib/consent/campaign-review-access";
 import {verifyConsentTemplateVersion} from "@/lib/consent/template-version";
 
 import {readCurrentClubcornerContactCoverage,type CurrentContactCoverage} from "@/lib/clubcorner/current-contact-coverage";
 import {validateCampaignSelection} from "@/lib/consent/campaign-recipient-review";
-async function reviewAccess(tenantId:string){
- if(!await createSessionConsentWriteDependencies(tenantId).authorize("ISSUE_LINK"))return false;
- return (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId)).kind==="granted";
-}
 export async function canReviewConsentCampaign(){
  const tenantId=await getActiveTenantId();return tenantId?reviewAccess(tenantId):false;
 }
