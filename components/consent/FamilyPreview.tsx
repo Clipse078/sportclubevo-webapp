@@ -44,6 +44,7 @@ export function FamilyPreview({values,club,logoUrl}:{logoUrl?:string|null;values
     <strong>Einverständniserklärung für Foto- und Videoaufnahmen</strong>
     <p style={{background:"#eef5ff",color:"#142e47",borderLeft:"4px solid #105399",padding:14}}>Diese Anfrage betrifft<br/><strong>Sam Beispiel</strong></p>
     <div>{personalBody(values.body,"Alex")}</div>
+    <p>Persönlicher Link zur Datenschutzerklärung</p>
     <button type="button" style={{background:"#104e91",color:"white",padding:"14px 16px",borderRadius:10,textDecoration:"none",margin:"18px 0 8px"}} onClick={()=>go(1)}>Einverständniserklärung öffnen →</button>
     <p>Ca. 2 Minuten · Persönlicher Zugang</p>
     <small>Die Entscheidung ist freiwillig. Bitte leiten Sie den Link nicht weiter. Bis zum Ablauf können Sie Ihre Entscheidung ändern oder widerrufen.</small>
