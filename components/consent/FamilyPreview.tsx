@@ -20,8 +20,11 @@ export function FamilyPreview({values,club,logoUrl}:{logoUrl?:string|null;values
  const [step,go]=useState(0),[reset,setReset]=useState(0);
  useEffect(()=>{
   if(window.location.hash==="#elternvorschau"){
-   go(1);
-   document.getElementById("elternvorschau")?.scrollIntoView({block:"start"});
+   const id=window.requestAnimationFrame(()=>{
+    go(1);
+    document.getElementById("elternvorschau")?.scrollIntoView({block:"start"});
+   });
+   return ()=>window.cancelAnimationFrame(id);
   }
  },[]);
  const [demo]=useState<ConsentPublicFlowTransport>(()=>({
