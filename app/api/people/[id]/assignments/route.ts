@@ -26,7 +26,7 @@ import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
 import { logAction } from "@/lib/audit/log-action";
 import { getPersonAssignments } from "@/lib/people/queries";
 import { PersonAssignmentStatus } from "@prisma/client";
-import { isPersonFunctionKey } from "@/lib/people/functions";
+import { assignmentFunctionKey, isPersonFunctionKey } from "@/lib/people/functions";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -87,17 +87,21 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const orgUnitId = String(body.orgUnitId ?? "").trim();
   const teamId = String(body.teamId ?? "").trim() || null;
   const seasonId = String(body.seasonId ?? "").trim() || null;
-  const functionKey = String(body.functionKey ?? "").trim() || null;
+  const selectedKey = String(body.functionKey ?? "").trim() || null;
   const notes = String(body.notes ?? "").trim() || null;
 
   if (!orgUnitId) {
     return NextResponse.json({ error: "Organisationseinheit ist erforderlich." }, { status: 400 });
   }
-  if (!functionKey) {
+  if (!selectedKey) {
     return NextResponse.json({ error: "Funktion ist erforderlich." }, { status: 400 });
   }
-  if (!isPersonFunctionKey(functionKey)) {
+  if (!isPersonFunctionKey(selectedKey)) {
     return NextResponse.json({ error: "Ungültige Funktion." }, { status: 400 });
+  }
+  const functionKey = assignmentFunctionKey(selectedKey, body.customFunction);
+  if (!functionKey) {
+    return NextResponse.json({ error: "Bitte eine gültige Funktionsbezeichnung mit maximal 80 Zeichen eingeben." }, { status: 400 });
   }
 
   // Verify OrgUnit belongs to this tenant (strict)
