@@ -8,7 +8,7 @@ import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
-type Contact = { id?: string; name: string; email?: string | null; phone?: string | null;
+type Contact = { related?: {id:string; name:string}; id?: string; name: string; email?: string | null; phone?: string | null;
   role: string; imageUrl?: string | null; primary?: boolean };
 const identity = { id:true, firstName:true, lastName:true, displayName:true, imageUrl:true } as const;
 const fullName = (p:{displayName:string|null;firstName:string;lastName:string}) =>
@@ -37,6 +37,8 @@ function Row({contact:c}:{contact:Contact}) {
           {c.primary && <span className="rounded-full bg-[var(--sce-accent-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--sce-accent)]">Hauptkontakt</span>}
         </div>
         <p className="text-xs text-[var(--muted)]">{c.role}</p>
+        {c.related && <Link className="inline-block text-xs text-[var(--sce-accent)] hover:underline"
+          href={`/dashboard/persons/${encodeURIComponent(c.related.id)}`} prefetch={false}>{c.related.name} ↗</Link>}
         {(email || phone) && <div className="flex flex-wrap gap-x-5 gap-y-1">
           {email && (/^[^\s@?#]+@[^\s@?#]+$/.test(email) ? <a className="min-w-0 hover:underline" href={`mailto:${email}`}>{email}</a> : <span>{email}</span>)}
           {phone && (dial && /^\+?\d{5,16}$/.test(dial) ? <a className="hover:underline" href={`tel:${dial}`}>{phone}</a> : <span>{phone}</span>)}
@@ -76,6 +78,19 @@ export async function PersonFamilyContacts({personId,tenantId}:{personId:string;
     }
     for(const edge of edges){
       if(edge.childId===personId && edge.imported) parents.push({id:edge.parentId,name:edge.parentName,email:edge.parentEmail,phone:edge.parentPhone,imageUrl:edge.parentImage,role:"Gesetzliche Vertretung · CSV"});
+    }
+    // Keep the CSV recipient profile reachable alongside a matching club profile.
+    const placeholder = (id?:string) => /^csv-consent-(contact|parent)-/.test(id ?? "");
+    for(const contact of [...parents]){
+      if(!placeholder(contact.id) || !contact.email || !contact.id) continue;
+      const profiles=parents.filter(p=>p.id && !placeholder(p.id) && p.email?.trim().toLowerCase()===contact.email?.trim().toLowerCase());
+      if(profiles.length!==1 || profiles[0].related) continue;
+      const profile=profiles[0];
+      profile.related={id:contact.id,name:"Elternkontakt öffnen"};
+      if(contact.primary) profile.primary=true;
+      if(!profile.phone) profile.phone=contact.phone;
+      if(contact.role==="Vater" || contact.role==="Mutter") profile.role=contact.role;
+      parents.splice(parents.indexOf(contact),1);
     }
     const nameKey = (name:string) => name.normalize("NFC").toLowerCase().split(/[\s,]+/).filter(Boolean).sort().join(" ");
     const samePhone = (a:string,b:string) => a.replace(/[^0-9]/g,"") === b.replace(/[^0-9]/g,"");
