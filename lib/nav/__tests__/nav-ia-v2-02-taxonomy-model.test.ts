@@ -14,6 +14,8 @@ import {
   auditNavigationCompleteness,
   buildAppNavigationModelForUser,
   resolveActiveAppNavigation,
+  resolveDomainSecondaryNavItems,
+  resolveSecondaryNavItemModuleLocalChildren,
 } from "@/lib/nav/app-navigation-model";
 import { buildExplorerSearchIndex } from "@/lib/nav/app-navigation-explorer";
 import {
@@ -224,6 +226,11 @@ describe("SCE-NAV-IA-V2-02 taxonomy model", () => {
 
 it("distinguishes the privacy destination from the member list and keeps the template in the privacy area",()=>{
  const model=buildAppNavigationModelForUser(CLUB_ADMIN_KEYS,"club");
+ const club=model.domains.find(domain=>domain.id==="club")!;
+ const people=resolveDomainSecondaryNavItems(club).find(item=>item.label==="Personen & Teams")!;
+ expect(people).toBeDefined();
+ const children=resolveSecondaryNavItemModuleLocalChildren(club,people);
+ expect(children.map(child=>child.key)).toEqual(expect.arrayContaining(["mitglieder","datenschutz"]));
  expect(resolveActiveAppNavigation("/dashboard/mitglieder",model).activeDestinationKey).toBe("mitglieder");
  for(const view of ["1","vorlage"]){
   expect(resolveActiveAppNavigation("/dashboard/mitglieder",model,new URLSearchParams({datenschutz:view})).activeDestinationKey).toBe("datenschutz");
