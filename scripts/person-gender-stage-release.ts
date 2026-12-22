@@ -49,14 +49,15 @@ try{
  } else {
    check(before.pending.length===1&&before.pending[0]===migration,"Unexpected pending migration; no changes allowed");
    check(before.columns.length===0||before.columns[0].character_maximum_length===80&&before.columns[0].is_nullable==="YES","Unexpected existing gender column");
+   let permissionSnapshot:string;
    const pool=new pg.Pool({connectionString:env.DIRECT_URL});
    const prisma=new PrismaClient({adapter:new PrismaPg(pool)});
    try{
-     await verifyExistingClubAdminAlignment(prisma);
+     permissionSnapshot=await verifyExistingClubAdminAlignment(prisma);
    }finally{await prisma.$disconnect();await pool.end();}
    const status=command(["exec","--","prisma","migrate","status"]);
    check(status===0||status===1,"Prisma status command did not run");
-   check(command(["run","db:migrate:deploy-if-enabled"],{APPLY_DATABASE_MIGRATIONS:"true"})===0,"Guarded migration runner failed");
+   check(command(["run","db:migrate:deploy-if-enabled"],{APPLY_DATABASE_MIGRATIONS:"true",SCE_PERSON_GENDER_PERMISSION_SNAPSHOT:permissionSnapshot})===0,"Guarded migration runner failed");
  }
  const after=await inventory();
  check(after.pending.length===0&&after.applied.get(migration)===checksum,"Migration history verification failed");
