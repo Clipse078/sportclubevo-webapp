@@ -182,9 +182,7 @@ export function InvoiceWorkspace({
     () => people.filter((p) => p.key.startsWith(category + ":")),
     [people, category],
   );
-  const candidates = category === "manual"
-    ? [manual]
-    : batchMode ? [] : categoryPeople.filter((p) => matches(p.name, p.email));
+  const candidates = [manual];
   const issueDates = useMemo(() => rows.map((r) => r.issuedOn), [rows]);
   const windowed = useFinanceRange(issueDates,"de-CH","Rechnungsdatum",()=>{pick([]);setOperation(null);setLimit(25)},true);
   const issued = screen === "list" ? rows.filter(r=>windowed.contains(r.issuedOn)) : [];
@@ -746,7 +744,7 @@ export function InvoiceWorkspace({
                   );
                 })}
               </div>
-              {batchMode && category !== "manual" ? (
+              {category !== "manual" ? (
                 <GroupPicker
                   key={category}
                   members={category === "member"}
@@ -754,21 +752,11 @@ export function InvoiceWorkspace({
                   selected={selected}
                   billed={billed}
                   problems={problems}
-                  change={changeRecipients}
+                  single={!batchMode}
+                  change={(contacts)=>{if(contacts.length>1) setBatchMode(true);changeRecipients(contacts);}}
                 />
               ) : (
                 <>
-                  {category !== "manual" && (
-                    <div className={styles.bar}>
-                      <input
-                        type="search"
-                        aria-label="Empfänger suchen"
-                        placeholder="Name oder E-Mail"
-                        value={query}
-                        onChange={(e) => search(e.target.value)}
-                      />
-                    </div>
-                  )}
                   <div className={styles.scroll}>
                     {candidates.slice(0, limit).map((p) => (
                       <label key={p.key} className={styles.person}>
