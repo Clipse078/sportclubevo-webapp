@@ -24,8 +24,11 @@ describe("CSV contact availability",()=>{
  it("holds conflicting, invalid, mismatched or excessive snapshots",()=>{
   const a=source([guardian(1,"Parent One","one@example.invalid")]);
   const b=source([guardian(1,"Parent Two","two@example.invalid")]);
-  for(const rows of [[a,b],[{...a,personId:"other"}],[{...a,fingerprint:"invalid"}],[{...a,externalPersonId:"wrong"}],[source([guardian(1,"","one@example.invalid")])]])expect(classify(profile(),rows).review).toBe(true);
+  for(const rows of [[a,b],[{...a,personId:"other"}],[{...a,fingerprint:"invalid"}],[{...a,externalPersonId:"wrong"}]])expect(classify(profile(),rows).review).toBe(true);
   expect(classify(profile(),[a],true).review).toBe(true);
+ });
+ it("accepts a usable parent's CSV mailbox without a name",()=>{
+  expect(classify(profile(),[source([guardian(1,"","one@example.invalid")])])).toEqual({group:"CSV-Elternkontakt vorhanden",review:false});
  });
  it("rejects normalized mailbox substitution and conflicting source identities",()=>{
   const a=source([],"é@example.invalid");

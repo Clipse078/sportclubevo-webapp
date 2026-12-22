@@ -1,3 +1,4 @@
+import {issuedConsentDeliveryMailbox} from "./self-recipient-routing";
 import {reviewRecipients} from "./dispatch-review";
 import {approveConsentInvitationCampaign} from "./campaign-approval";
 import {initialMailStates} from "./initial-invitation-status";
@@ -89,7 +90,7 @@ async function followUp(setting:Options){
  const {tenantId,actor}=setting,{deps,config,user}=await dependencies(setting);
  const now=new Date();
  const open=await prisma.consentInvitationDelivery.findMany({where:{tenantId,state:"SENT",reminderOfInvitationId:null,sentAt:{not:null},invitation:{tenantId,subject:membership(tenantId),templateVersionId:config.templateVersionId,revokedAt:null}},
- select:{invitationId:true,sentAt:true,invitation:{select:{subjectPersonId:true,responderPersonId:true,responder:{select:{email:true}}}}}});
+ select:{invitationId:true,sentAt:true,envelopeJson:true,invitation:{select:{subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true,responder:{select:{email:true}}}}}});
  const answered=new Set((await prisma.personConsentDecision.findMany({where:{category:{in:[...CLUB_IMAGE_CATEGORIES]},tenantId},select:{personId:true},distinct:["personId"]})).map(r=>r.personId));
  const pending=open.filter(r=>!answered.has(r.invitation.subjectPersonId));
  if((setting.weekly||setting.onboarding)&&(!setting.lastReport||now.getTime()-setting.lastReport.getTime()>=604800000)){
@@ -119,10 +120,12 @@ async function followUp(setting:Options){
  const due:Parameters<typeof prepareConsentInvitationCampaign>[0][number][]=[];
  const campaignKey=randomUUID();
  for(const row of pending){
-  if(!row.sentAt||!row.invitation.responder.email||!reminderDue(row.sentAt.getTime(),now.getTime(),0,setting.days,false))continue;
+  if(!row.sentAt||!reminderDue(row.sentAt.getTime(),now.getTime(),0,setting.days,false))continue;
   const test=await assessConsentReminder(tenantId,row.invitationId,config.reminderPolicy,prisma,now);
   if(!test.eligible||!reminderDue(row.sentAt.getTime(),now.getTime(),test.reminderCount??0,setting.days,false))continue;
-  due.push({tenantId,campaignKey,reminderOfInvitationId:row.invitationId,subjectPersonId:row.invitation.subjectPersonId,responderPersonId:row.invitation.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from,expectedEmail:row.invitation.responder.email});
+  const email=await issuedConsentDeliveryMailbox(prisma,tenantId,row.invitation,row.invitation.responder.email,row.envelopeJson,now);
+  if(!email)continue;
+  due.push({tenantId,campaignKey,reminderOfInvitationId:row.invitationId,subjectPersonId:row.invitation.subjectPersonId,responderPersonId:row.invitation.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from,expectedEmail:email});
   if(due.length===25)break;
  }
  if(due.length){

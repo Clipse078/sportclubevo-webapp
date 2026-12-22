@@ -28,3 +28,15 @@ export async function assertCurrentCsvGuardianBinding(db:CsvRouteReader,tenantId
  ]);
  if(!responder||!currentCsvBinding(plans.get(subjectId),marker,responder,"PARENT"))throw Error("CSV recipient binding changed");
 }
+
+/** Verification uses the same accepted parent contact, even after delivery.
+ * No access is inferred from the link or the mailbox. */
+export async function issuedCsvGuardianMailbox(db:Prisma.TransactionClient,tenantId:string,subjectId:string,responderId:string,marker:string,now:Date){
+ if(subjectId===responderId||!isCsvRouteMarker(marker))return null;
+ const [relationship,input]=await Promise.all([
+  db.guardianRelationship.findFirst({where:{tenantId,childPersonId:subjectId,guardianPersonId:responderId,childPerson:{tenantId,isActive:true},guardianPerson:{tenantId,isActive:true}},select:{notes:true,guardianPerson:{select:{firstName:true,lastName:true,displayName:true,email:true}}}}),
+  readCsvRouteInputs(db,tenantId,[subjectId],now)
+ ]);
+ if(!relationship||relationship.notes!==marker||!currentCsvBinding(input.plans.get(subjectId),marker,relationship.guardianPerson,"PARENT"))return null;
+ return input.plans.get(subjectId)?.routes.find(r=>r.kind==="PARENT"&&marker===CSV_ROUTE_MARKER+r.fingerprint)?.email??null;
+}

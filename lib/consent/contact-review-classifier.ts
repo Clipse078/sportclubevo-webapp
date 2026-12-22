@@ -40,9 +40,9 @@ export function classifyContactReview(p:ContactReviewProfile,rows:ContactReviewS
      if(!g.email&&!g.name)continue;
      if(!g.email)continue; // A second named contact without email does not negate a valid route.
      const email=mailbox(g.email),name=g.name.trim().replace(/\s+/gu," ").toLowerCase();
-     if(!email||!name)return result("Elternkontakt prüfen",true);
+     if(!email)return result("Elternkontakt prüfen",true);
      add("guardian:"+g.sourceSlot,JSON.stringify([name,email]));
-     index(emailNames,email,name);index(nameEmails,name,email);
+     if(name){index(emailNames,email,name);index(nameEmails,name,email);}
     }
    }else{
     for(const slot of ["private","business"] as const){

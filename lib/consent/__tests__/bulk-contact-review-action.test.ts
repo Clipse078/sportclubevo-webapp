@@ -64,7 +64,7 @@ it("reports a known authority review without returning email or opening the rout
  expect(m.bind).not.toHaveBeenCalled();
 });
 
-it("distinguishes a valid CSV parent with an existing account from missing contact data",async()=>{
+it("allows an accepted CSV response route without linking an existing user account",async()=>{
  const child={...profile("a"),email:null,dateOfBirth:new Date("2018-01-01")};
  const guardian={sourceSlot:1,name:"Test Parent",email:"parent@example.invalid",phone:""};
  const contactJson=normalizeImportContactSnapshot({version:1,emails:{private:"",business:""},phones:{private:"",mobile:"",mobileOwner:"",businessDirect:"",businessSwitchboard:""},address:{street:"",additional:"",postalCode:"",city:"",region:"",country:""},guardians:[guardian]});
@@ -72,8 +72,23 @@ it("distinguishes a valid CSV parent with an existing account from missing conta
  const parent={id:"parent",firstName:"Test",lastName:"Parent",displayName:null,email:guardian.email,isActive:true,dateOfBirth:null,userId:"already-an-account"};
  m.people.mockResolvedValueOnce([child]).mockResolvedValueOnce([parent]);
  m.routes.mockResolvedValue({rows:[{subject:{id:"a"},state:"HELD",reason:"NO_RESPONDER"}]});
- expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"CSV-Elternkontakt vorhanden",review:false,eligibility:"ROUTE_HELD",holdReason:"PARENT_ACCOUNT"}]});
+ expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"CSV-Elternkontakt vorhanden",review:false,eligibility:"CSV_ROUTE_PENDING"}]});
  m.people.mockResolvedValueOnce([child]).mockResolvedValueOnce([{...parent,userId:null}]);
  expect(await reviewConsentContactBatch("fixture",["a"])).toEqual({ok:true,rows:[{id:"a",group:"CSV-Elternkontakt vorhanden",review:false,eligibility:"CSV_ROUTE_PENDING"}]});
+ expect(m.bind).not.toHaveBeenCalled();
+});
+
+it("does not require a canonical mailbox or complete parent name when the accepted CSV resolves the recipient",async()=>{
+ const adult={...profile("a"),email:"profile@example.invalid"};
+ const child={...profile("b"),email:null,dateOfBirth:new Date("2018-01-01"),guardianRelationshipsAsChild:[{guardianPerson:{email:"old@example.invalid",isActive:true}}]};
+ const snapshot=(id:string,own:string,guardians:{sourceSlot:number;name:string;email:string;phone:string}[])=>{
+  const contactJson=normalizeImportContactSnapshot({version:1,emails:{private:own,business:""},phones:{private:"",mobile:"",mobileOwner:"",businessDirect:"",businessSwitchboard:""},address:{street:"",additional:"",postalCode:"",city:"",region:"",country:""},guardians});
+  return {personId:id,source:"CLUBCORNER:fixture",externalPersonId:id,sourceRecordKind:"MEMBER_DIRECTORY",contactJson,fingerprint:createHash("sha256").update(JSON.stringify(contactJson)).digest("hex")};
+ };
+ m.people.mockResolvedValue([adult,child]);
+ m.snapshots.mockResolvedValue([snapshot("a","accepted@example.invalid",[]),snapshot("b","",[{sourceSlot:1,name:"",email:"parent@example.invalid",phone:""}])]);
+ m.routes.mockResolvedValue({rows:[{subject:{id:"a"},state:"HELD",reason:"NO_RESPONDER"},{subject:{id:"b"},state:"HELD",reason:"NO_RESPONDER"}]});
+ const result=await reviewConsentContactBatch("fixture",["a","b"]);
+ expect(result).toEqual({ok:true,rows:[{id:"a",group:"CSV-E-Mail vorhanden",review:false,eligibility:"CSV_ROUTE_PENDING"},{id:"b",group:"CSV-Elternkontakt vorhanden",review:false,eligibility:"CSV_ROUTE_PENDING"}]});
  expect(m.bind).not.toHaveBeenCalled();
 });
