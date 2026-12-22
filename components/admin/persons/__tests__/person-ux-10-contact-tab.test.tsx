@@ -22,6 +22,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
+vi.mock("@/app/(admin)/dashboard/persons/import-contact-actions",()=>({readGuardianSuggestions:vi.fn(async()=>[]),readPersonImportedContacts:vi.fn(async()=>({ok:true,available:true,records:[]}))}));
+
 // Mock fetch globally
 const fetchMock = vi.fn();
 global.fetch = fetchMock;

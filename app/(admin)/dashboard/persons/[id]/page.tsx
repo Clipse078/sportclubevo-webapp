@@ -241,7 +241,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted)]">
               {person.dateOfBirth?<span className="flex items-center gap-1.5"><Calendar className="h-4 w-4" aria-hidden/>{calculateAge(person.dateOfBirth)} Jahre</span>:null}
               {domainPermissions.canViewContact&&person.city?<span>{person.city}</span>:null}
-              {domainPermissions.canViewContact&&person.email?<a href={`mailto:${person.email}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><ProductDomainSceIcon name="communication" size={14}/><span className="min-w-0 break-all">{person.email}</span></a>:null}
+              {domainPermissions.canViewContact&&person.email?<a href={`mailto:${person.email}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><ProductDomainSceIcon name="communication" size={16}/><span className="min-w-0 break-all">{person.email}</span></a>:null}
               {domainPermissions.canViewContact&&person.phone?<a href={`tel:${person.phone}`} className="flex items-center gap-1.5 hover:underline"><Phone className="h-4 w-4" aria-hidden/>{person.phone}</a>:null}
             </div>
             {headerCapacities.length>0&&<div className="flex flex-wrap items-center gap-2">{headerCapacities.map(cap=><PersonSemanticPill key={cap} label={cap} size="sm"/>)}</div>}
@@ -265,7 +265,6 @@ export default async function PersonDetailPage({ params }: PageProps) {
           sidebar={
             <>
               <ContextRelatedTasksPanel contextType="PERSON" contextId={person.id} />
-              <ConsentAuthorityReviewPanel personId={person.id}/>
               <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
                 <summary className="cursor-pointer text-sm font-semibold">Verwaltung</summary>
                 <div className="mt-3 space-y-3">
@@ -276,6 +275,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
             </>
           }
         />
+        <ConsentAuthorityReviewPanel personId={person.id} compact/>
       </DetailPagePattern>
     </PageShell>
   );
