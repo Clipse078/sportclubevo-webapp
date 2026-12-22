@@ -21,7 +21,8 @@ import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { EmptyState } from "@/components/ui/page";
 import { PersonRolePills } from "./PersonRolePills";
 import { PERSON_FUNCTION_GROUPS } from "@/lib/people/functions";
-import type { PersonDirectoryRow } from "@/lib/people/queries";
+import type { PersonDirectoryRow as DirectoryEntry } from "@/lib/people/queries";
+type PersonDirectoryRow = DirectoryEntry & { linkedChildren?: string[] };
 import PersonDeleteButton from "./PersonDeleteButton";
 
 type OrgUnitOption = { id: string; name: string };
@@ -64,7 +65,7 @@ const FUNCTION_GROUPS: Record<string, string[]> = {
 function matchesQuickFilter(person: PersonDirectoryRow, filter: QuickFilter): boolean {
   if (filter === "alle") return true;
   if (filter === "ohne_zuordnung") {
-    return person.assignments.length === 0;
+    return person.assignments.length === 0 && !person.linkedChildren?.length;
   }
   const keys = FUNCTION_GROUPS[filter] ?? [];
   return person.assignments.some(
@@ -117,7 +118,7 @@ export default function PersonDirectory({
       if (q) {
         const fullName = p.name.toLowerCase();
         const email = (p.email ?? "").toLowerCase();
-        if (!fullName.includes(q) && !email.includes(q)) return false;
+        if (!fullName.includes(q) && !email.includes(q) && !p.linkedChildren?.some(name=>name.toLowerCase().includes(q))) return false;
       }
 
       // Quick filter
@@ -164,7 +165,7 @@ export default function PersonDirectory({
   }, []);
 
   const activeCount = persons.filter((p) => p.isActive !== false).length;
-  const assignedCount = persons.filter((p) => p.assignments.length > 0).length;
+  const assignedCount = persons.filter((p) => p.assignments.length > 0 || p.linkedChildren?.length).length;
 
   return (
     <div className="space-y-5">
@@ -397,8 +398,11 @@ export default function PersonDirectory({
                     {functions.length ? (
                       <PersonRolePills roles={functions} />
                     ) : (
-                      <span className="text-xs text-[var(--muted)]">Keine Zuordnung</span>
+                      !person.linkedChildren?.length && <span className="text-xs text-[var(--muted)]">Keine Zuordnung</span>
                     )}
+                    {person.linkedChildren?.length ? (
+                      <p className="mt-1 text-xs font-medium text-[var(--sce-accent)]">Elternkontakt für {person.linkedChildren.join(", ")}</p>
+                    ) : null}
 
                     {/* Team tags + org names */}
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
