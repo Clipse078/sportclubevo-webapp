@@ -1,4 +1,13 @@
 # SCE product backlog
+
+## 22 December 2026 — Consent introduction audience continuity (D05 / D29 / D30)
+
+Follow-up to merged #1084 at `cac71296ff48079cc845d262228ff086474152da`. Member test mail previously opened the parent-only demo; the shared preview kept the child's sample identity and rejected an otherwise valid self-declaration. Both test mails now link to the identical signed-in preview route with audience-specific fictional anchors. Subject and responder remain consistent through code, authority and media choices, with the same declaration and choice components. An objection or mismatched basis stays in simulated review. No real invitation, member record or decision is created; no live campaign, scheduler, permissions, database, environment or provider configuration changed.
+
+Local Node 24.24: 26 assertions passed against the pure candidate modules, including both anchors, identity bindings, mismatched authority, objection, unconfirmed authority/intent and rendered test CTA. Candidate-only 1,000 warm synthetic calculations (50 warmups, alternating audiences, one sample identity per calculation, no browser/database/network/provider) p95 0.033 ms, worst 1.871 ms; provisional pure-render p95 budget 1 ms. Full Vitest, exact-head CI, protected Preview and comparative responsive performance remain unverified. No 9.5/10 score assigned.
+
+Open: signed-in test email to the approved login address, one member and one parent; verify actual received content and both demo journeys. Browser authority unavailable after one retry. Keep member distribution, scheduled sends and automatic reminders disabled. Further gates: signed-in staff and campaign acceptance, 72 contact exceptions / 22 unresolved player-pass matches (reconcile against current source; prior counts only), additional-address authority approval, provider/retention/wording and independent performance clearance. Explicit approval required for release and any live member operation.
+
 ## 21 December 2026 — People access · account support
 
 Expanded rows distinguish login recovery, club contact changes, club roles, scope and effective permissions. The existing public recovery endpoint accepts the displayed login email after confirmation. UI eligibility is not a new server authorization policy. Password setting remains platform-only and changes to login email remain member verified. No change to account or membership policies.

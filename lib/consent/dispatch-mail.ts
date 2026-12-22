@@ -19,7 +19,7 @@ export function dispatchMail(name:string,path:string|null,origin:string,text:str
  <h1 style="font:bold 23px/1.2 Arial;margin:10px 0 20px">Einverständnis&shy;erklärung für Foto- und Videoaufnahmen</h1>
  ${member?'<div style="background:#eef5ff;border-left:4px solid #105399;padding:12px 16px;margin-bottom:20px;font-size:14px">Diese Anfrage betrifft<br><strong style="font-size:20px">'+escape(member)+'</strong></div>':""}
  ${body}
- ${link?`<p style="margin:24px 0 10px"><a href="${escape(link)}" style="display:inline-block;padding:15px 18px;background:#104e91;color:white;font:bold 16px/1.4 Arial;border-radius:10px;text-decoration:none">${test?"Elternvorschau öffnen":"Einverständnis&shy;erklärung öffnen"} &rarr;</a></p>
+ ${link?`<p style="margin:24px 0 10px"><a href="${escape(link)}" style="display:inline-block;padding:15px 18px;background:#104e91;color:white;font:bold 16px/1.4 Arial;border-radius:10px;text-decoration:none">${test?"Vorschau öffnen":"Einverständnis&shy;erklärung öffnen"} &rarr;</a></p>
  <div style="font-size:14px;color:#405675">Ca. 2 Minuten · ${test?"Simulation mit Vereinslogin":"Persönlicher Zugang"}</div>
  <p style="border-top:1px solid #dde5ed;padding-top:16px;font-size:14px;color:#405675">${details}</p>`:""}
  <div style="font:12px Arial;color:#53677b">Bereitgestellt von SportClubEvo</div></td></tr></table></td></tr></table>`;
