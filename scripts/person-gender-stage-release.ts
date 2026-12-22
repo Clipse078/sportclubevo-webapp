@@ -4,8 +4,7 @@ import {spawnSync} from "node:child_process";
 import pg from "pg";
 import {PrismaClient} from "@prisma/client";
 import {PrismaPg} from "@prisma/adapter-pg";
-import {reconcileFinancePublicationPermissionsForClubAdmin,reconcileFinanceReportingDistributePermissionsForClubAdmin} from "../lib/permissions/finance-permission-reconciliation";
-import {reconcileTenantClubAdminPermissions} from "../lib/permissions/tenant-club-admin-permission-reconciliation";
+import {verifyExistingClubAdminAlignment} from "./person-gender-alignment";
 
 async function main(){
 // One-off STAGE migration operator. Never merge this deployment wrapper.
@@ -53,13 +52,7 @@ try{
    const pool=new pg.Pool({connectionString:env.DIRECT_URL});
    const prisma=new PrismaClient({adapter:new PrismaPg(pool)});
    try{
-     const outcomes=[
-       ...await reconcileFinancePublicationPermissionsForClubAdmin(prisma,true),
-       ...await reconcileFinanceReportingDistributePermissionsForClubAdmin(prisma,true),
-       ...(await reconcileTenantClubAdminPermissions(prisma,true)).tenantClubAdminRoles,
-     ];
-     check(outcomes.every(row=>row.action==="already_assigned"||row.action==="role_not_found"),"Unrelated role reconciliation would change permissions; owner review required");
-     console.log("[person-gender] Dry-run checks: no new permission assignments.");
+     await verifyExistingClubAdminAlignment(prisma);
    }finally{await prisma.$disconnect();await pool.end();}
    const status=command(["exec","--","prisma","migrate","status"]);
    check(status===0||status===1,"Prisma status command did not run");
