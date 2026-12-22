@@ -241,7 +241,7 @@ export default function PersonDirectory({
           Filter
           {hasActiveFilters ? (
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--sce-primary)] text-xs font-bold text-white">
-              {[filterOrgUnitId, filterTeamId, filterStatus].filter(Boolean).length}
+              {[filterOrgUnitId, filterTeamId, filterStatus === "inactive"].filter(Boolean).length}
             </span>
           ) : null}
         </button>
