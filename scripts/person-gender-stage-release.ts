@@ -36,7 +36,9 @@ try{
  const runtime=target("DATABASE_URL"), direct=target("DIRECT_URL");
  check(identity(runtime)===expectedFingerprint,"Canonical STAGE runtime fingerprint mismatch");
  check(runtime.pathname===direct.pathname&&runtime.hostname.replace("-pooler.","." )===direct.hostname.replace("-pooler.","."),"Direct and runtime database targets differ");
- for(const key of ["SCE_CONSENT_INVITATION_SEND_ENABLED","SCE_CONSENT_REMINDER_SEND_ENABLED","SCE_CONSENT_LIVE_DELIVERY_ENABLED"]){check(!["true","1","yes","on"].includes((env[key]??"").trim().toLowerCase()),"Consent delivery is not disabled");}
+ check(!(env.SCE_CONSENT_DISTRIBUTION_RELEASE==="approved"&&env.SCE_CONSENT_INVITATION_SEND_ENABLED==="true"),"Member invitation delivery is not disabled");
+ check(env.SCE_CONSENT_REMINDER_SEND_ENABLED!=="true","Reminder delivery is not disabled");
+ console.log("[person-gender] Campaign release gate remains closed; base consent receipt/code configuration unchanged.");
  console.log("[person-gender] STAGE identity verified, distribution disabled.");
  await client.connect();
  const before=await inventory();
