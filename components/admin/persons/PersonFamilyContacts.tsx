@@ -73,15 +73,17 @@ export async function PersonFamilyContacts({personId,tenantId}:{personId:string;
       const p=link.guardianPerson;
       parents.push({...p,name:fullName(p),primary:link.isPrimary,role:link.relationshipType==="OTHER"?"Elternkontakt":GUARDIAN_RELATIONSHIP_LABELS[link.relationshipType]});
     }
+    const nameKey = (name:string) => name.normalize("NFC").toLowerCase().split(/[\s,]+/).filter(Boolean).sort().join(" ");
+    const samePhone = (a:string,b:string) => a.replace(/[^0-9]/g,"") === b.replace(/[^0-9]/g,"");
     const add = (c:Contact) => {
       if(!c.name && !c.email && !c.phone) return;
       const matches=parents.filter(p=>c.email && p.email?.trim().toLowerCase()===c.email.trim().toLowerCase());
       if(matches.length===1){
         const p=matches[0];
-        if(!c.name || !p.name || p.name==="Elternkontakt" || p.name.toLowerCase()===c.name.toLowerCase()){
+        if(!c.name || !p.name || p.name==="Elternkontakt" || p.name===p.phone || nameKey(p.name)===nameKey(c.name)){
           if(c.name && (!p.name || p.name==="Elternkontakt")) p.name=c.name;
           if(!p.phone) p.phone=c.phone;
-          if(!c.phone || c.phone===p.phone) return;
+          if(!c.phone || (p.phone && samePhone(c.phone,p.phone))) return;
         }
       }
       if(!parents.some(p=>p.name===c.name && (p.email||"")===(c.email||"") && (p.phone||"")===(c.phone||""))) parents.push(c);
