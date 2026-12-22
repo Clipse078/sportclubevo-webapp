@@ -1,0 +1,117 @@
+import Link from "next/link";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { prisma } from "@/lib/db/prisma";
+import { GUARDIAN_RELATIONSHIP_LABELS } from "@/lib/people/guardian-service";
+import { normalizeImportContactSnapshot } from "@/lib/people/import-contacts";
+import { getActiveTenant } from "@/lib/tenants/active-tenant";
+import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+
+type Contact = { id?: string; name: string; email?: string | null; phone?: string | null;
+  role: string; imageUrl?: string | null; primary?: boolean };
+const identity = { id:true, firstName:true, lastName:true, displayName:true, imageUrl:true } as const;
+const fullName = (p:{displayName:string|null;firstName:string;lastName:string}) =>
+  p.displayName?.trim() || [p.firstName,p.lastName].filter(Boolean).join(" ").trim();
+
+function under18(birth:Date|null, today:string) {
+  if (!birth) return false;
+  const date = birth.toISOString().slice(0,10);
+  const birthday = String(birth.getUTCFullYear()+18) + date.slice(4);
+  return date <= today && today < birthday;
+}
+
+function Row({contact:c}:{contact:Contact}) {
+  const email = c.email?.trim();
+  const phone = c.phone?.trim();
+  const dial = phone?.replace(/[^+0-9]/g,"");
+  const name = c.name || "Elternkontakt";
+  return (
+    <div className="flex min-w-0 items-start gap-3 px-4 py-3 text-sm [overflow-wrap:anywhere]">
+      <PersonAvatar name={name} imageUrl={c.imageUrl ?? null} size={40}/>
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {c.id ? <Link href={`/dashboard/persons/${encodeURIComponent(c.id)}`} prefetch={false}
+            className="min-w-0 font-semibold text-[var(--sce-accent)] underline-offset-4 hover:underline">{name} ↗</Link>
+            : <strong className="min-w-0">{name}</strong>}
+          {c.primary && <span className="rounded-full bg-[var(--sce-accent-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--sce-accent)]">Hauptkontakt</span>}
+        </div>
+        <p className="text-xs text-[var(--muted)]">{c.role}</p>
+        {(email || phone) && <div className="flex flex-wrap gap-x-5 gap-y-1">
+          {email && (/^[^\s@?#]+@[^\s@?#]+$/.test(email) ? <a className="min-w-0 hover:underline" href={`mailto:${email}`}>{email}</a> : <span>{email}</span>)}
+          {phone && (dial && /^\+?\d{5,16}$/.test(dial) ? <a className="hover:underline" href={`tel:${dial}`}>{phone}</a> : <span>{phone}</span>)}
+        </div>}
+      </div>
+    </div>
+  );
+}
+
+export async function PersonFamilyContacts({personId,tenantId}:{personId:string;tenantId:string}) {
+  const tenant = await getActiveTenant();
+  if (!tenant || tenant.id !== tenantId) return null;
+  const access = await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW,PERMISSIONS.PEOPLE_CONTACT_MANAGE],tenantId);
+  if (access.kind !== "granted") return null;
+  const person = await prisma.person.findFirst({where:{tenantId,id:personId},select:{
+    dateOfBirth:true,guardianEmail:true,guardianPhone:true,guardianFirstName:true,guardianLastName:true,
+    guardianRelationshipsAsGuardian:{where:{tenantId,childPerson:{tenantId,isActive:true}},
+      select:{childPerson:{select:{...identity,dateOfBirth:true}}}},
+  }});
+  if (!person) return null;
+  const today = new Intl.DateTimeFormat("sv-SE",{timeZone:tenant.timezone || "UTC"}).format(new Date());
+  const children = person.guardianRelationshipsAsGuardian.map(r=>r.childPerson).filter(c=>under18(c.dateOfBirth,today));
+  const minor = under18(person.dateOfBirth,today);
+  if (!minor && !children.length) return null;
+  const parents:Contact[] = [];
+  if (minor) {
+    const [links,imports] = await Promise.all([
+      prisma.guardianRelationship.findMany({where:{tenantId,childPersonId:personId,guardianPerson:{tenantId,isActive:true}},
+        orderBy:[{isPrimary:"desc"},{createdAt:"asc"}],
+        select:{isPrimary:true,relationshipType:true,guardianPerson:{select:{...identity,email:true,phone:true}}}}),
+      prisma.personImportContactSnapshot.findMany({where:{tenantId,personId},orderBy:[{createdAt:"desc"},{id:"desc"}],
+        select:{source:true,sourceRecordKind:true,contactJson:true},take:12}),
+    ]);
+    for(const link of links){
+      const p=link.guardianPerson;
+      parents.push({...p,name:fullName(p),primary:link.isPrimary,role:link.relationshipType==="OTHER"?"Elternkontakt":GUARDIAN_RELATIONSHIP_LABELS[link.relationshipType]});
+    }
+    const add = (c:Contact) => {
+      if(!c.name && !c.email && !c.phone) return;
+      const matches=parents.filter(p=>c.email && p.email?.trim().toLowerCase()===c.email.trim().toLowerCase());
+      if(matches.length===1){
+        const p=matches[0];
+        if(!c.name || !p.name || p.name==="Elternkontakt" || p.name.toLowerCase()===c.name.toLowerCase()){
+          if(c.name && (!p.name || p.name==="Elternkontakt")) p.name=c.name;
+          if(!p.phone) p.phone=c.phone;
+          if(!c.phone || c.phone===p.phone) return;
+        }
+      }
+      if(!parents.some(p=>p.name===c.name && (p.email||"")===(c.email||"") && (p.phone||"")===(c.phone||""))) parents.push(c);
+    };
+    const seen=new Set<string>();
+    for(const row of imports){
+      const key=row.source+"|"+row.sourceRecordKind;
+      if(seen.has(key)) continue;
+      seen.add(key);
+      let snapshot;
+      try { snapshot=normalizeImportContactSnapshot(row.contactJson); } catch { continue; }
+      for(const g of snapshot.guardians) add({name:g.name,email:g.email,phone:g.phone,role:"Gesetzliche Vertretung · CSV"});
+    }
+    add({name:[person.guardianFirstName,person.guardianLastName].filter(Boolean).join(" "),email:person.guardianEmail,phone:person.guardianPhone,role:"Elternkontakt · Stammdaten"});
+  }
+  return <>
+    {minor && <section aria-label="Eltern und Erziehungsberechtigte" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Eltern / Erziehungsberechtigte</h2>
+        <Link className="text-sm font-medium text-[var(--sce-accent)] hover:underline" href={`/dashboard/persons/${encodeURIComponent(personId)}?tab=stammdaten`}>Stammdaten →</Link>
+      </div>
+      <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)]">
+        {parents.length ? parents.map((p,i)=><Row key={p.id??i} contact={p}/>) : <p className="px-4 py-3 text-sm text-[var(--muted)]">Kein Elternkontakt hinterlegt.</p>}
+      </div>
+    </section>}
+    {children.length>0 && <section aria-label="Verknüpfte Kinder" className="space-y-3">
+      <h2 className="text-sm font-semibold">Verknüpfte Kinder</h2>
+      <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)]">
+        {children.map(c=><Row key={c.id} contact={{id:c.id,name:fullName(c),imageUrl:c.imageUrl,role:"Kind"}}/>)}
+      </div>
+    </section>}
+  </>;
+}
