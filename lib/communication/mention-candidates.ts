@@ -147,6 +147,6 @@ export async function listMentionCandidatesForTenant(
       candidates.push(person);
       if (candidates.length === limit) return candidates;
     }
-    if (memberships.length < take) return candidates;
+    if (memberships.length < take || (personInternal && skip + take >= 60)) return candidates;
   }
 }
