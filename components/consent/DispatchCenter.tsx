@@ -110,9 +110,9 @@ function Bulk({people}:{people:Recipient[]}){
  }
  return <div className={s.panel}>
   <h2>Ersteinladung · {people.length} Kontakte</h2>
-  <p>Gefilterte aktive Mitglieder und akzeptierte SFV-Mitgliederdaten ohne bisherigen Versand. Die Antwortkontakte werden vor der Vorbereitung geprüft. Maximal 25 Kontakte pro Vorbereitungsgruppe.</p>
-  <a className="inline-block font-semibold underline" href="#consent-contact-review">Alle CSV- und Mitgliedskontakte gesammelt prüfen</a>
-  <div className={s.tools}><button type="button" disabled={busy||!people.length} onClick={()=>work(check)}>Alle {people.length} prüfen</button>
+  <p>Einladungen für Mitglieder ohne bisherigen Versand auswählen. Die Empfänger werden automatisch ermittelt; der Versand wird separat freigegeben.</p>
+  <a className="inline-block font-semibold underline" href="#consent-contact-review">Versandbereitschaft anzeigen</a>
+  <div className={s.tools}><button type="button" disabled={busy||!people.length} onClick={()=>work(check)}>{people.length} Empfänger auswählen</button>
   {busy&&<button type="button" onClick={()=>{stop.current=true}}>Nach dieser Gruppe stoppen</button>}</div>
   <p role="status">{message}</p>
   {plans.length>0&&<><details><summary>{plans.reduce((n,p)=>n+p.contacts.length,0)} Einladungen · Empfänger prüfen</summary>{plans.map(p=><p key={p.key} className="whitespace-pre-line">{p.contacts.join("\n")}</p>)}</details>

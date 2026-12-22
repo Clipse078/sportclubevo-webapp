@@ -11,7 +11,7 @@ it("keeps imported contacts private and drops the previous child's details",asyn
  read.mockResolvedValueOnce([{name:"Alex Example",email:"alex@example.invalid",phone:"",source:"SFV"}]).mockResolvedValueOnce([]);
  view.rerender(<ImportedGuardianSuggestions personId="a" canViewContact/>);
  await screen.findByText("alex@example.invalid");
- expect(screen.getByText(/Zu prüfen/)).toBeTruthy();
+ expect(screen.getByText("Importierte Elternkontakte")).toBeTruthy();
  view.rerender(<ImportedGuardianSuggestions personId="b" canViewContact/>);
  expect(screen.queryByText("alex@example.invalid")).toBeNull();
  await screen.findByText("Keine Erziehungsberechtigten hinterlegt.");

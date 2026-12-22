@@ -1,16 +1,17 @@
 import {createHash} from "node:crypto";
 import {normalizeImportContactSnapshot,type PersonImportContactSnapshot} from "../people/import-contacts";
+import {MEMBER_CSV_SOURCE,isMemberCsvContactSource} from "../people/member-import-sources";
 import {normalizedConsentEmail} from "./email-code-core";
 
 export const CSV_ROUTE_MARKER="sce-csv-consent-route-v1:";
-export const CSV_SOURCE_FILTER={OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]};
+export const CSV_SOURCE_FILTER={OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}},{source:MEMBER_CSV_SOURCE}]};
 export type CsvSource={personId:string;source:string;externalPersonId:string;sourceRecordKind:string|null;fingerprint:string;contactJson:unknown};
 export type CsvScopeProfile={id:string;externalIdentities:{source:string;externalPersonId:string}[]};
 export type CsvProfile=CsvScopeProfile&{dateOfBirth:Date|null;email:string|null;firstName:string;lastName:string;displayName:string|null};
 export type CsvRoute={kind:"SELF"|"PARENT";email:string;name:string;slot:number;fingerprint:string};
 export type CsvPlan={scope:boolean;routes:CsvRoute[];reason:"OUTSIDE_SCOPE"|"SOURCE_CONFLICT"|"AGE_UNKNOWN"|"CONTACT_MISSING"|"CONTACT_CONFLICT"|null};
 const key=(v:{source:string;externalPersonId:string})=>JSON.stringify([v.source,v.externalPersonId]);
-const validSource=(source:string)=>source.startsWith("CLUBCORNER:")||source.startsWith("SFV:");
+const validSource=isMemberCsvContactSource;
 export const csvNameKey=(name:string)=>name.normalize("NFC").trim().replace(/\s+/gu," ").toLowerCase();
 const mailbox=(raw:string)=>raw.normalize("NFC")===raw?normalizedConsentEmail(raw):null;
 export const isCsvRouteMarker=(marker:unknown):marker is string=>typeof marker==="string"&&marker.startsWith(CSV_ROUTE_MARKER);

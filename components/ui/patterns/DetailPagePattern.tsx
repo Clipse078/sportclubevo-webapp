@@ -15,6 +15,10 @@ export type DetailPagePatternProps = {
   description?: string;
   /** Optional badge rendered inline after the title (e.g. status pill). */
   headerBadge?: ReactNode;
+  /** Optional record identity visual and supporting details. */
+  headerLeading?: ReactNode;
+  headerIdentityDetails?: ReactNode;
+  headerClassName?: string;
   /** Breadcrumb trail shown above the header. */
   breadcrumbs?: BreadcrumbItem[];
   /** Finance-style horizontal tabs below the page header. */
@@ -84,6 +88,9 @@ export function DetailPagePattern({
   title,
   description,
   headerBadge,
+  headerLeading,
+  headerIdentityDetails,
+  headerClassName,
   breadcrumbs,
   contextTabs,
   headerActions,
@@ -103,6 +110,9 @@ export function DetailPagePattern({
         title,
         description,
         badge: headerBadge,
+        leading: headerLeading,
+        identityDetails: headerIdentityDetails,
+        className: headerClassName,
         secondaryActions: headerActions ? <PageActions>{headerActions}</PageActions> : undefined,
       }}
     >

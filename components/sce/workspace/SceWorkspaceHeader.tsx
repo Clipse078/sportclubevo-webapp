@@ -7,6 +7,8 @@ import { SCE_WORKSPACE_HEADER_ACTIONS_CLASS } from "@/lib/design-system/sce-resp
 export type SceWorkspaceHeaderProps = {
   eyebrow?: ReactNode;
   title: string;
+  leading?: ReactNode;
+  identityDetails?: ReactNode;
   description?: string;
   badge?: ReactNode;
   primaryAction?: ReactNode;
@@ -23,6 +25,8 @@ export type SceWorkspaceHeaderProps = {
 export function SceWorkspaceHeader({
   eyebrow,
   title,
+  leading,
+  identityDetails,
   description,
   badge,
   primaryAction,
@@ -41,14 +45,20 @@ export function SceWorkspaceHeader({
           hasActions && "lg:flex-row lg:flex-wrap lg:items-start lg:justify-between",
         )}
       >
-        <PageHeader
+        {leading||identityDetails?<div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-5 lg:basis-72">
+          {leading}
+          <div className="min-w-0 flex-1">
+            <PageHeader eyebrow={eyebrow} title={title} description={description} badge={badge} className="mb-0" descriptionTestId={descriptionTestId}/>
+            {identityDetails?<div className="mt-2 min-w-0">{identityDetails}</div>:null}
+          </div>
+        </div>:<PageHeader
           eyebrow={eyebrow}
           title={title}
           description={description}
           badge={badge}
           className={cn("mb-0", hasActions && "flex-1 lg:basis-72")}
           descriptionTestId={descriptionTestId}
-        />
+        />}
         {hasActions ? (
           <PageActions className={cn(SCE_WORKSPACE_HEADER_ACTIONS_CLASS, "lg:pt-1")}>
             {secondaryActions}

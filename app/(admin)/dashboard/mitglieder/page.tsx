@@ -1,8 +1,7 @@
-import {csvMemberScope} from "@/lib/consent/csv-recipient-routing";
-import {classifyContactReview, type ContactReviewSource} from "@/lib/consent/contact-review-classifier";
+import {csvMemberScope,CSV_SOURCE_FILTER} from "@/lib/consent/csv-recipient-routing";
 import {dispatchReport} from "@/lib/consent/dispatch-report";
 import {MembershipContactReview} from "@/components/consent/MembershipContactReview";
-import {canReviewConsentCampaign} from "@/lib/consent/campaign-review-access";
+import {canReviewConsentCampaign,canSynchronizeConsentCsvRoutes} from "@/lib/consent/campaign-review-access";
 import {hasDispatchDetails} from "@/lib/consent/dispatch-report-projection";
 import {ConsentCampaignReview} from "@/components/consent/ConsentCampaignReview";
 import {UploadCloud} from "lucide-react";
@@ -38,7 +37,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
     return <PageShell fullWidth><ListPagePattern eyebrow="Verein · Mitglieder" title="Datenschutzerklärung"
       description="Vorlage für Einladungen und die digitale Medienfreigabe"
       breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Vorlage"}]}
-      headerActions={<Link href="/dashboard/mitglieder?datenschutz=1">Zur Kontaktprüfung</Link>}>
+      headerActions={<Link href="/dashboard/mitglieder?datenschutz=1">Zur Datenschutzerklärung</Link>}>
       <MemberTemplateEditor key={initial.revision} initial={initial} logoUrl={await getTenantClubCrestUrlCached(tenant.id)}/>
     </ListPagePattern></PageShell>;
   }
@@ -59,10 +58,10 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
     prisma.person.findMany({
       where:{tenantId:tenant.id,isActive:true,OR:[
        {personMemberships:{some:{tenantId:tenant.id,status:"ACTIVE",startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]}}},
-       {externalIdentities:{some:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]}}}
+       {externalIdentities:{some:{tenantId:tenant.id,...CSV_SOURCE_FILTER}}}
       ]},
-      select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,dateOfBirth:true,email:true,createdAt:true,personMemberships:{where:{tenantId:tenant.id,status:"ACTIVE",startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]},select:{startsAt:true},orderBy:{startsAt:"desc"},take:1},
-       guardianRelationshipsAsChild:{where:{tenantId:tenant.id,guardianPerson:{tenantId:tenant.id,isActive:true,email:{not:null}}},select:{guardianPerson:{select:{email:true}}},take:5},externalIdentities:{where:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]},select:{source:true,externalPersonId:true}},importContactSnapshots:{where:{tenantId:tenant.id,sourceRecordKind:"MEMBER_DIRECTORY",OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]},select:{personId:true,source:true,externalPersonId:true,sourceRecordKind:true},take:37}},
+      select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,dateOfBirth:true,createdAt:true,personMemberships:{where:{tenantId:tenant.id,status:"ACTIVE",startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]},select:{startsAt:true},orderBy:{startsAt:"desc"},take:1},
+       externalIdentities:{where:{tenantId:tenant.id,...CSV_SOURCE_FILTER},select:{source:true,externalPersonId:true}},importContactSnapshots:{where:{tenantId:tenant.id,sourceRecordKind:"MEMBER_DIRECTORY",...CSV_SOURCE_FILTER},select:{personId:true,source:true,externalPersonId:true,sourceRecordKind:true},take:37}},
       orderBy:[{lastName:"asc"},{firstName:"asc"},{id:"asc"}],
     }),
     campaignAccess?resolveRequestAnyPermission([PERMISSIONS.CONSENT_AUDIT_VIEW],tenant.id):null,
@@ -75,15 +74,9 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
     const threshold=String(Number(today.slice(0,4))-18)+today.slice(4);
     const audit=auditPermission?.kind==="granted";
     const media=mediaPermission?.kind==="granted";
-    // Both reads depend on the authorized profile set, but not on each other.
-    const pending=profiles.filter(p=>classifyContactReview(p,[],today,threshold).review&&p.externalIdentities.length).map(p=>p.id);
-    const snapshotLimit=8000;
-    const [history,snapshots]=await Promise.all([
+    const [history,canSyncCsvRoutes]=await Promise.all([
       campaignAccess?dispatchReport(prisma,tenant.id,persons.map(p=>p.id),today):null,
-      pending.length?prisma.personImportContactSnapshot.findMany({
-        where:{tenantId:tenant.id,personId:{in:pending},person:{tenantId:tenant.id}},
-        select:{personId:true,source:true,externalPersonId:true,fingerprint:true,contactJson:true},take:snapshotLimit+1
-      }):[],
+      campaignAccess?canSynchronizeConsentCsvRoutes(tenant.id):false,
     ]);
     const relatedMs=performance.now()-started-accessMs-profilesMs;
     const recipients=campaignAccess?persons.map((p,i)=>{
@@ -94,24 +87,20 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
      const adulthood=age==="ADULT"&&!!data?.events.some(e=>e.at.slice(0,10)<birthday)&&!data.events.some(e=>e.kind==="Antwort"&&e.at.slice(0,10)>=birthday);
      return {...p,mail:data?.mail,report:data&&hasDispatchDetails(data)?{...data,answer:data.answer&&!media?"ANSWERED":data.answer,events:audit?data.events.map(e=>e.kind==="Antwort"&&!media?{...e,value:"ANSWERED"}:e):[]}:undefined,age,joined,adulthood,member:profile.personMemberships.length>0,csvMember:csvMemberScope(profile,profile.importContactSnapshots)};
     }):[];
-    // Only accepted import snapshots; overflow and review semantics are unchanged.
-    const overflow=snapshots.length>snapshotLimit;
-    const byPerson=new Map<string,ContactReviewSource[]>();
-    if(!overflow)for(const row of snapshots){const list=byPerson.get(row.personId)??[];list.push(row);byPerson.set(row.personId,list);}
-    const checks=profiles.map((p,i)=>({id:p.id,name:persons[i].name,...classifyContactReview(p,byPerson.get(p.id)??[],today,threshold,overflow&&p.externalIdentities.length>0)}));
+    const checks=profiles.map((p,i)=>({id:p.id,name:persons[i].name,inScope:!!p.personMemberships.length||csvMemberScope(p,p.importContactSnapshots)}));
     // Count-only diagnostic on STAGE; no tenant, person, contact or consent data.
     if(process.env.VERCEL_GIT_COMMIT_REF==="STAGE"&&stagePerformanceSamples<5){
       stagePerformanceSamples++;
       console.info("[SCE-CONSENT-INITIAL-PERF]",{accessMs:Math.round(accessMs),profilesMs:Math.round(profilesMs),relatedMs:Math.round(relatedMs),totalMs:Math.round(performance.now()-started),profileCount:profiles.length});
     }
     return <PageShell fullWidth><ListPagePattern eyebrow="Verein" title="Datenschutzerklärungen"
-      description="Kontaktangaben, Vorlagen und Medienfreigaben für Vereinsmitglieder und importierte Personen."
+      description="Medienfreigaben und Einladungen für Vereinsmitglieder."
       breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Datenschutz"}]}
       headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
-      <div className="my-4 flex flex-wrap items-center gap-3"><Link prefetch={false} className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?datenschutz=1&eltern=1">Elternkontakte prüfen</Link>
+      <div className="my-4 flex flex-wrap items-center gap-3">{access&&<Link prefetch={false} className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?import=1">Mitglieder importieren</Link>}
       {templateVisible&&<TemplateLink/>}</div>
+      <MembershipContactReview key={tenant.id} tenantId={tenant.id} canBulkReview={campaignAccess} canSyncCsvRoutes={canSyncCsvRoutes} canAudit={audit} entries={checks}/>
       {campaignAccess?<ConsentCampaignReview persons={recipients} showHistory/>:<p className="text-sm">Für Einladungen und Erinnerungen ist eine separate Versandberechtigung erforderlich.</p>}
-      <MembershipContactReview key={tenant.id} tenantId={tenant.id} canBulkReview={campaignAccess} entries={checks}/>
     </ListPagePattern></PageShell>;
   }
   const importing=access && params.import==="1";
@@ -172,7 +161,7 @@ async function GuardianReview({tenantId,editTemplate}:{tenantId:string;editTempl
   prisma.person.findMany({where:{tenantId},orderBy:[{lastName:"asc"},{firstName:"asc"}],select:{
    id:true,isActive:true,email:true,firstName:true,lastName:true,displayName:true,dateOfBirth:true,
    guardianRelationshipsAsChild:{where:{tenantId},select:{id:true},take:1},
-   externalIdentities:{where:{tenantId,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]},select:{source:true,externalPersonId:true}}
+   externalIdentities:{where:{tenantId,...CSV_SOURCE_FILTER},select:{source:true,externalPersonId:true}}
   }}),
   prisma.personImportContactSnapshot.findMany({where:{tenantId},select:{personId:true,fingerprint:true,contactJson:true,source:true,externalPersonId:true}})
  ],{isolationLevel:"RepeatableRead"});

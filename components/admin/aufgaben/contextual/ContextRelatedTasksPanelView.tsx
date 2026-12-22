@@ -171,7 +171,7 @@ export default function ContextRelatedTasksPanelView({
             {...createDialogProps}
           />
         ) : (
-          <div hidden={contextType === "TEAM" && !inlineCreateExpanded}>
+          <div hidden={(contextType === "TEAM" || contextType === "PERSON") && !inlineCreateExpanded}>
             <ContextualTaskInlineCreateCard
               ref={inlineCreateRef}
               expanded={inlineCreateExpanded}

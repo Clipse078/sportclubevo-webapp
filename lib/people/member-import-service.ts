@@ -3,6 +3,7 @@ import {prisma} from "@/lib/db/prisma";
 import {importAccess} from "./member-import-access";
 export {importAccess} from "./member-import-access";
 import {fields,planMembers} from "./member-import";
+import {memberCsvArchive} from "./member-csv-archive";
 import type {Prisma} from "@prisma/client";
 
 export async function availableTeams(db:Prisma.TransactionClient,tenantId:string){
@@ -31,6 +32,9 @@ export async function runMemberImport(tenantId:string,raw:string,confirmation:st
    if(digest!==confirmation)throw Error("Stale review");
    const records=people.map(p=>({...p,id:randomUUID()}));
    await tx.person.createMany({data:records.map(r=>({...r.person,tenantId,id:r.id}))});
+   const archive=records.map(r=>memberCsvArchive(tenantId,r.id,r.person));
+   await tx.personExternalIdentity.createMany({data:archive.map(r=>r.identity)});
+   await tx.personImportContactSnapshot.createMany({data:archive.map(r=>({...r.snapshot,contactJson:r.snapshot.contactJson as Prisma.InputJsonValue}))});
    await tx.personMembership.createMany({data:records.map(r=>({...r.membership,startsAt:r.membership.startsAt!,personId:r.id,tenantId}))});
    if(links)await tx.playerSquadMember.createMany({data:records.flatMap(r=>r.squad.map(teamSeasonId=>({teamSeasonId,personId:r.id,isWebsiteVisible:false})))});
    await tx.auditLog.create({data:{tenantId,actorUserId:access.actorUserId,moduleKey:"people",entityType:"MemberImport",entityId:randomUUID(),action:"members.import",metadataJson:{count:records.length,links}}});

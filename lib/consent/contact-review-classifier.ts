@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
 import {normalizeImportContactSnapshot,type PersonImportContactSnapshot} from "../people/import-contacts";
+import {isMemberCsvContactSource} from "../people/member-import-sources";
 import {normalizedConsentEmail} from "./email-code-core";
 
 export type ContactReviewSource = {personId:string;source:string;externalPersonId:string;fingerprint:string;contactJson:unknown};
@@ -8,7 +9,7 @@ type ContactReview = {group:string;review:boolean};
 const result=(group:string,review=false):ContactReview=>({group,review});
 const mailbox=(raw:string)=>raw.normalize("NFC")===raw?normalizedConsentEmail(raw):null;
 const identity=(r:{source:string;externalPersonId:string})=>JSON.stringify([r.source,r.externalPersonId]);
-const validSource=(source:string)=>source.startsWith("CLUBCORNER:")||source.startsWith("SFV:");
+const validSource=isMemberCsvContactSource;
 /** CSV contact availability is independent of invitation routing, mailbox verification and authority. */
 export function classifyContactReview(p:ContactReviewProfile,rows:ContactReviewSource[],today:string,threshold:string,overflow=false):ContactReview{
  const birth=p.dateOfBirth?.toISOString().slice(0,10);
