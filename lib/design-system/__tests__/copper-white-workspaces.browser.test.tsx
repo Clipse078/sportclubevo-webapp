@@ -67,8 +67,10 @@ function fixture(canManage: boolean) {
         club={{ displayName: "Sportverein".repeat(6), fallbackIdentity: {kind: "initials", label: "SV"} }}
         page={1} pages={3} count={101} query="Alex" status="ACTIVE" />
       <PersonDirectory orgUnits={[]} teams={[]} canDelete={canManage}
-        persons={[{ id: "p", name: "Alex " + "Muster".repeat(12), firstName: "Alex", lastName: "Muster".repeat(12),
-          email: "abc".repeat(15) + "@example.invalid", phone: null, imageUrl: null, isActive: false,
+        persons={[{ id: "archived", name: "Archived example", firstName: "Archived", lastName: "example",
+          email: null, phone: null, imageUrl: null, isActive: false, isTrainer: false, isPlayer: false, assignments: [] },
+          { id: "p", name: "Alex " + "Muster".repeat(12), firstName: "Alex", lastName: "Muster".repeat(12),
+          email: "abc".repeat(15) + "@example.invalid", phone: null, imageUrl: null, isActive: true,
           isTrainer: false, isPlayer: false, assignments: [] }]} />
       <CommunicationHubView access={{
         inbox: true, mitteilungen: true, kampagnen: canManage, zielgruppen: canManage,
@@ -115,6 +117,7 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       expect(await page.locator("#neuer-kontakt").isVisible()).toBe(true);
       expect(await page.getByRole("button", {name:"Vertrag anlegen"}).isVisible()).toBe(true);
       expect(await page.getByText("Weiter", {exact:true}).getAttribute("href")).toContain("q=Alex&status=ACTIVE&page=2");
+      expect(await page.locator('a[href="/dashboard/persons/archived"]').count()).toBe(0);
       expect(await page.getByLabel("Mehr Optionen").evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(44);
       expect(await page.getByRole("button", {name: "Sponsor anlegen"}).isVisible()).toBe(true);
       expect(await page.locator('a[href="/dashboard/communication/email-sender"]').count()).toBe(1);
