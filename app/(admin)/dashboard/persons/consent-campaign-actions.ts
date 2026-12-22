@@ -227,7 +227,8 @@ export async function testDispatch(){
   const host=(await (await import("next/headers")).headers()).get("host")?.toLowerCase();
   if(!host||!/^[a-z0-9.-]+$/i.test(host))return false;
   const tenant=await prisma.tenant.findUniqueOrThrow({where:{id:tenantId},select:{key:true}});
-  if(host!==tenant.key.toLowerCase()+".sportclubevo.com")return false;
+  const key=tenant.key.toLowerCase();
+  if(![key,key.replaceAll("-","")].some(slug=>host===slug+".sportclubevo.com"))return false;
   const origin="https://"+host;
   const url=origin+"/dashboard/mitglieder?datenschutz=vorlage#elternvorschau";
   const mail={subject:copy.subject,text:personalBody(copy.body,"Alex")+"\n\n"+url+"\n\nNur zur Vorschau · Keine Speicherung. Beispiel für die Gültigkeit einer Einladung bis "+swissExpiry(new Date(Date.now()+7*86400000))+"."};
