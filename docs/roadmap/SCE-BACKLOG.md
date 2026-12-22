@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 22 December 2026 — Person header metadata
+
+Show explicit gender, current functions and linked teams, active membership categories and earliest recorded current start year. Missing team warning only for managers viewing active players or coaches with no team. Keep sensitive domain alerts off this shared surface. Reuse existing reads, zero extra queries and no team prefetch. Synthetic isolated React header fragment checked with Chrome and Tailwind at phone and desktop widths. Signed-in full page, navigation, comparative timings and scores remain unverified. Target LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1.
+
 ## 22 December 2026 — People profile overview and internal collaboration
 
 Owner requests richer Übersicht (including explicitly supplied gender) and internal @mentions. Nullable gender field, optional generic CSV mapping and manual editing, no inference from names, salutation or team, no rewriting of existing imported records. Summary surfaces identity/contact (permission-gated), membership and assignments; internal comments reuse the communication framework with a staff-only PERSON anchor, same-tenant active accounts plus people.view and people.manage; email/inbound paths explicitly deny PERSON, mention notification is in-app only and has no comment excerpt or profile name. Bounded recent history (50 + one cursor) and mention candidates, no invitation, consent, role or distribution changes.
