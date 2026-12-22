@@ -34,6 +34,7 @@ export default async function EditPersonPage({ params, searchParams }: PageProps
           email: person.email ?? "",
           phone: person.phone ?? "",
           dateOfBirth: person.dateOfBirth?.toISOString().slice(0, 10) ?? "",
+          gender: person.gender,
           notes: person.notes ?? "",
           isActive: person.isActive,
           isPlayer: person.isPlayer,

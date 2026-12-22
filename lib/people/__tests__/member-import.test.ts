@@ -58,3 +58,11 @@ it("reviews 1,000 members and 1,200 private places, rechecks scope and prevents 
  expect(db.personExternalIdentity.createMany).toHaveBeenCalledTimes(1);
  expect(db.personImportContactSnapshot.createMany).toHaveBeenCalledTimes(1);
 });
+it("recognises an explicit gender column without inferring from a name or salutation",()=>{
+ const csv=readCsv("Vorname;Nachname;Eintritt;Anrede;Geschlecht\nAlex;Beispiel;01.08.2024;Herr;w");
+ const plan=planMembers(csv.rows.map(row=>csv.mapping.map(index=>row[index]??"")),[],[],[],"2026-12-22");
+ expect(plan.issues).toEqual([]);
+ expect(plan.people[0].person.gender).toBe("Weiblich");
+ const noGender=readCsv("Vorname;Nachname;Eintritt;Anrede\nAlex;Beispiel;01.08.2024;Herr");
+ expect(planMembers(noGender.rows.map(row=>noGender.mapping.map(index=>row[index]??"")),[],[],[],"2026-12-22").people[0].person.gender).toBeNull();
+});

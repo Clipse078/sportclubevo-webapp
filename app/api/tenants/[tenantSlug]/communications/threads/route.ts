@@ -66,6 +66,7 @@ export async function GET(request: NextRequest, context: Context) {
     tenantId: tenantResult.tenantId,
     tenantKey: tenantResult.tenant.key,
     targetType,
+    targetId,
     mode: "view",
   });
   if (!access.ok) {
@@ -73,7 +74,7 @@ export async function GET(request: NextRequest, context: Context) {
   }
 
   try {
-    const thread = await getCommunicationThreadForTarget(tenantSlug, targetType, targetId);
+    const thread = await getCommunicationThreadForTarget(tenantSlug, targetType, targetId, true);
     if (!thread) {
       return NextResponse.json({ error: "Kein Kommunikations-Thread für dieses Ziel." }, { status: 404 });
     }
@@ -109,6 +110,7 @@ export async function POST(request: NextRequest, context: Context) {
       tenantId: tenantResult.tenantId,
       tenantKey: tenantResult.tenant.key,
       targetType: body.targetType,
+      targetId: body.targetId,
       mode: "write",
     });
     if (!access.ok) {
@@ -120,6 +122,7 @@ export async function POST(request: NextRequest, context: Context) {
       body.targetType,
       body.targetId,
       actorUserId,
+      true,
     );
 
     return NextResponse.json({ thread: toPublicCommunicationThread(thread) }, { status: 201 });

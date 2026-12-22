@@ -77,6 +77,7 @@ export function internalCommentTargetHref(
   targetType: import("@prisma/client").CommunicationTargetType,
   targetId: string,
 ): string {
+  if (targetType === "PERSON") return `/dashboard/persons/${encodeURIComponent(targetId)}?tab=uebersicht#interne-kommentare`;
   if (targetType === "SPONSOR_ORGANISATION") {
     return `/dashboard/sponsoring/${encodeURIComponent(targetId)}`;
   }

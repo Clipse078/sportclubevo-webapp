@@ -1524,6 +1524,7 @@ export default function PersonContactTab({
             label="Geburtsdatum"
             value={formatDate(person.dateOfBirth)}
           />
+          <ContactField icon={<ProductDomainSceIcon name="people" size={16}/>} label="Geschlecht" value={person.gender ?? null} />
         </div>
       </section>
 

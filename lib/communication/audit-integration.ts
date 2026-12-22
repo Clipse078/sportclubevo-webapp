@@ -32,6 +32,8 @@ export type CommunicationAuditEventInput = {
 
 function resolveAuditEntity(targetType: CommunicationTargetType, targetId: string) {
   switch (targetType) {
+    case "PERSON":
+      return { entityType: "Person", entityId: targetId };
     case "REGISTRATION":
       return { entityType: "Registration", entityId: targetId };
     case "WAITING_LIST_ENTRY":
@@ -49,7 +51,7 @@ export async function recordCommunicationAuditEvent(
   await logAction({
     tenantId: input.tenantId,
     actorUserId: input.actorUserId ?? null,
-    moduleKey: "registrations",
+    moduleKey: input.targetType === "PERSON" ? "people" : "registrations",
     entityType,
     entityId,
     action: input.kind,

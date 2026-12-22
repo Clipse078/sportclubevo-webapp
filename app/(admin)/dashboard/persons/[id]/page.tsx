@@ -30,7 +30,8 @@ import {
   getPersonDocuments,
   getTenantActiveCriteria,
 } from "@/lib/people/queries";
-import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
+import { PersonInternalComments } from "@/components/admin/persons/PersonInternalComments";
+import { getActiveTenant, requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { prisma } from "@/lib/db/prisma";
 import { PageShell } from "@/components/ui/page";
@@ -69,6 +70,7 @@ function calculateAge(dateOfBirth: Date): number {
 export default async function PersonDetailPage({ params }: PageProps) {
   const session = await requirePermission(PERMISSIONS.PEOPLE_VIEW);
   const tenantId = await requireActiveTenantId();
+  const currentUserId = session.user.effectiveUserId ?? session.user.id;
 
   const { id } = await params;
   const person = await getPersonByIdForTenant(id, tenantId);
@@ -89,7 +91,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
   // domainPermissions is resolved below — assessment data is fetched only when authorized.
   const domainPermissions = await resolvePersonDomainPermissions(
     prisma,
-    session.user.id,
+    currentUserId,
     tenantId,
   );
 
@@ -111,12 +113,13 @@ export default async function PersonDetailPage({ params }: PageProps) {
   // Resolve permissions
   const resolver = createEffectivePermissionResolver(prisma);
   const { platform, tenant } = tenantId
-    ? await resolver.getEffectivePermissions({ userId: session.user.id, tenantId })
+    ? await resolver.getEffectivePermissions({ userId: currentUserId, tenantId })
     : { platform: [] as string[], tenant: [] as string[] };
 
   const allPerms = [...platform, ...tenant];
   const canManage = allPerms.includes(PERMISSIONS.PEOPLE_MANAGE);
   const canDelete = allPerms.includes(PERMISSIONS.PEOPLE_DELETE);
+  const commentTenant = tenant.includes(PERMISSIONS.PEOPLE_VIEW) && tenant.includes(PERMISSIONS.PEOPLE_MANAGE) ? await getActiveTenant() : null;
 
   // domainPermissions already resolved above (alongside assessment fetch).
 
@@ -262,6 +265,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
           assessments={personAssessments}
           criteria={tenantCriteria}
           documents={personDocuments}
+          internalComments={commentTenant?.id === tenantId && currentUserId ? <PersonInternalComments tenantSlug={commentTenant.key} personId={person.id} currentUserId={currentUserId}/> : null}
           sidebar={
             <>
               <ContextRelatedTasksPanel contextType="PERSON" contextId={person.id} />

@@ -3,6 +3,8 @@
  */
 
 import type { CommunicationTargetType } from "@prisma/client";
+import { canUserAccessPersonInternalComments, requirePersonInternalCommentTarget } from "@/lib/communication/person-internal-comment-access";
+import { CommunicationServiceError } from "@/lib/communication/errors";
 import { auth } from "@/auth";
 import { PERMISSIONS, type PermissionKey } from "@/lib/permissions/permissions";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
@@ -26,9 +28,24 @@ export async function requireInternalCommentAccessForTarget(
     tenantId: string;
     tenantKey: string;
     targetType: CommunicationTargetType;
+    targetId?: string;
     mode: InternalCommentAccessMode;
   },
 ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  if (input.targetType === "PERSON") {
+    const session = await auth();
+    const userId = session?.user?.effectiveUserId ?? session?.user?.id;
+    if (!userId) return { ok: false, status: 401, error: "Nicht authentifiziert." };
+    if (!input.targetId || !(await canUserAccessPersonInternalComments(input.tenantId, userId))) {
+      return { ok: false, status: 403, error: "Forbidden" };
+    }
+    try { await requirePersonInternalCommentTarget(input.tenantId, input.targetId); }
+    catch (error) {
+      if (error instanceof CommunicationServiceError && error.code === "TARGET_NOT_FOUND") return { ok: false, status: 404, error: error.message };
+      throw error;
+    }
+    return { ok: true };
+  }
   if (input.targetType === "SPONSOR_ORGANISATION") {
     const session = await auth();
     const userId = session?.user?.effectiveUserId ?? session?.user?.id;
@@ -67,6 +84,7 @@ export async function requireInternalCommentAccessForThread(
     tenantId: string;
     tenantKey: string;
     targetType: CommunicationTargetType;
+    targetId?: string;
     mode: InternalCommentAccessMode;
   },
 ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {

@@ -16,12 +16,12 @@ export async function runMemberImport(tenantId:string,raw:string,confirmation:st
  const access=await importAccess();
  if(!access||access.tenantId!==tenantId||typeof raw!=="string"||Buffer.byteLength(raw)>750000)throw Error("Invalid import");
  const rows=JSON.parse(raw);
- if(!Array.isArray(rows)||!rows.length||rows.length>2000||rows.some(r=>!Array.isArray(r)||r.length!==fields.length||r.some(v=>typeof v!=="string"||v.length>180||v.includes("\0"))))throw Error("Invalid rows");
+ if(!Array.isArray(rows)||!rows.length||rows.length>2000||rows.some(r=>!Array.isArray(r)||(r.length!==fields.length && r.length!==fields.length-1)||r.some(v=>typeof v!=="string"||v.length>180||v.includes("\0"))))throw Error("Invalid rows");
  return prisma.$transaction(async tx=>{
    const teams=await availableTeams(tx,tenantId);
    const existing=await tx.person.findMany({where:{tenantId},select:{firstName:true,lastName:true,email:true}});
    const numbers=await tx.personMembership.findMany({where:{tenantId,memberNumber:{not:null}},select:{memberNumber:true}});
-   const {issues,people}=planMembers(rows.map(row=>row.map((v:string)=>v.trim())),teams.map(t=>({...t.team,id:t.id,displayName:t.displayName,startDate:t.season.startDate})),existing,numbers.map(n=>n.memberNumber??""),access.today);
+   const {issues,people}=planMembers(rows.map(row=>fields.map((_,index)=>(row[index]??"").trim())),teams.map(t=>({...t.team,id:t.id,displayName:t.displayName,startDate:t.season.startDate})),existing,numbers.map(n=>n.memberNumber??""),access.today);
    const links=people.reduce((n,p)=>n+p.squad.length,0);
    const digest=createHash("sha256").update(JSON.stringify([access,people,teams])).digest("hex");
    const counts=new Map<string,number>();

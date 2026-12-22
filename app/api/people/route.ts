@@ -4,6 +4,7 @@ import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permi
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
 import { getPersonsForDirectory, findDuplicateCandidates } from "@/lib/people/queries";
+import { normalizePersonGender, validPersonGender } from "@/lib/people/person-gender";
 import { logAction } from "@/lib/audit/log-action";
 
 function validateDateOfBirth(raw: string): { date: Date } | { error: string } {
@@ -22,6 +23,7 @@ function validateDateOfBirth(raw: string): { date: Date } | { error: string } {
 }
 
 function validatePersonBody(body: Record<string, unknown>): { error: string } | null {
+  if (!validPersonGender(body.gender)) return { error: "Geschlecht darf maximal 80 Zeichen enthalten." };
   const firstName = String(body.firstName ?? "").trim();
   const lastName = String(body.lastName ?? "").trim();
   const displayName = String(body.displayName ?? "").trim();
@@ -146,6 +148,7 @@ export async function POST(request: NextRequest) {
         phone,
         notes,
         dateOfBirth,
+        gender: normalizePersonGender(body.gender),
         isActive,
         isPlayer,
         isTrainer,
@@ -164,6 +167,7 @@ export async function POST(request: NextRequest) {
         email: true,
         phone: true,
         dateOfBirth: true,
+        gender: true,
         isActive: true,
         isPlayer: true,
         isTrainer: true,

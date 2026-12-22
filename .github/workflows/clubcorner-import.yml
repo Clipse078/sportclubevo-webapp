@@ -109,6 +109,8 @@ jobs:
       - name: Verify consent history DDL on disposable isolated schema
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
         run: node --test --test-concurrency=1 lib/consent/campaign-audit.postgres-check.mjs lib/consent/campaign-preparation.postgres-check.mjs lib/consent/self-recipient.postgres-check.mjs lib/consent/invitation-outbox.postgres-check.mjs lib/consent/storage.postgres-check.mjs lib/consent/write-service.postgres-check.mjs
+      - name: Person profile and private staff comments
+        run: npx vitest run lib/communication/__tests__/person-internal-comments.test.ts lib/communication/__tests__/sponsor-internal-comments.test.ts lib/communication/__tests__/bounded-mention-candidates.test.ts components/admin/communications/__tests__/InternalCommentsPanel.test.tsx components/admin/communications/__tests__/CommentMentions.test.tsx
       - run: npx vitest run lib/clubcorner/__tests__ lib/consent/__tests__ lib/people/__tests__/member-import.test.ts components/admin/persons/__tests__/person-ux-10-contact-tab.test.tsx lib/server/__tests__/deployment-preflight.test.ts lib/server/__tests__/deployment-public-action-preflight.test.ts
       - run: node --test lib/clubcorner/persistence.postgres-check.mjs
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
