@@ -1,3 +1,4 @@
+import { familyEdges } from "@/lib/people/family-edges";
 import Link from "next/link";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { prisma } from "@/lib/db/prisma";
@@ -52,12 +53,12 @@ export async function PersonFamilyContacts({personId,tenantId}:{personId:string;
   if (access.kind !== "granted") return null;
   const person = await prisma.person.findFirst({where:{tenantId,id:personId},select:{
     dateOfBirth:true,guardianEmail:true,guardianPhone:true,guardianFirstName:true,guardianLastName:true,
-    guardianRelationshipsAsGuardian:{where:{tenantId,childPerson:{tenantId,isActive:true}},
-      select:{childPerson:{select:{...identity,dateOfBirth:true}}}},
+
   }});
   if (!person) return null;
   const today = new Intl.DateTimeFormat("sv-SE",{timeZone:tenant.timezone || "UTC"}).format(new Date());
-  const children = person.guardianRelationshipsAsGuardian.map(r=>r.childPerson).filter(c=>under18(c.dateOfBirth,today));
+  const edges = await familyEdges(tenantId,today,personId);
+  const children = edges.filter(edge=>edge.parentId===personId);
   const minor = under18(person.dateOfBirth,today);
   if (!minor && !children.length) return null;
   const parents:Contact[] = [];
@@ -72,6 +73,9 @@ export async function PersonFamilyContacts({personId,tenantId}:{personId:string;
     for(const link of links){
       const p=link.guardianPerson;
       parents.push({...p,name:fullName(p),primary:link.isPrimary,role:link.relationshipType==="OTHER"?"Elternkontakt":GUARDIAN_RELATIONSHIP_LABELS[link.relationshipType]});
+    }
+    for(const edge of edges){
+      if(edge.childId===personId && edge.imported) parents.push({id:edge.parentId,name:edge.parentName,email:edge.parentEmail,imageUrl:edge.parentImage,role:"Gesetzliche Vertretung · CSV"});
     }
     const nameKey = (name:string) => name.normalize("NFC").toLowerCase().split(/[\s,]+/).filter(Boolean).sort().join(" ");
     const samePhone = (a:string,b:string) => a.replace(/[^0-9]/g,"") === b.replace(/[^0-9]/g,"");
@@ -112,7 +116,7 @@ export async function PersonFamilyContacts({personId,tenantId}:{personId:string;
     {children.length>0 && <section aria-label="Verknüpfte Kinder" className="space-y-3">
       <h2 className="text-sm font-semibold">Verknüpfte Kinder</h2>
       <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)]">
-        {children.map(c=><Row key={c.id} contact={{id:c.id,name:fullName(c),imageUrl:c.imageUrl,role:"Kind"}}/>)}
+        {children.map(c=><Row key={c.childId} contact={{id:c.childId,name:c.childName,imageUrl:c.childImage,role:c.imported?"Kind · CSV":"Kind"}}/>)}
       </div>
     </section>}
   </>;
