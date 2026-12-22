@@ -42,8 +42,14 @@ describe("Consent dispatch simulation",()=>{
  it("stops at a failed review and escapes tenant copy",async()=>{
   expect(await runBatches(Array.from({length:51},(_,i)=>i),async b=>b[0]<25,()=>false)).toBe(25);
   expect(()=>pagesOf([1],26)).toThrow();
-  const html=dispatchMail("Club <test>","//external.invalid","https://example.invalid","<script>");
+  const html=dispatchMail("Club <test>","//external.invalid","https://example.invalid",'<script><img src="https://attacker.invalid" onerror="evil()">');
   expect(html).toContain("Club &lt;test&gt;");
-  expect(html).not.toMatch(/<script>|<img/);
+  expect(html).toContain("&lt;script&gt;&lt;img");
+  expect(html).not.toMatch(/<script\b/i);
+  expect(html).not.toContain("//external.invalid");
+  const images=html.match(/<img\b[^>]*>/g);
+  expect(images).toHaveLength(1);
+  expect(images?.[0]).toMatch(/^<img src="https:\/\/example\.invalid\/images\/branding\/sportclubevo_logo\.png" width="116" height="22" alt="Bereitgestellt von SportClubEvo" style="display:block;border:0;max-width:100%;height:auto">$/);
+  expect(images?.[0]).not.toMatch(/attacker\.invalid|onerror/i);
  });
 });
