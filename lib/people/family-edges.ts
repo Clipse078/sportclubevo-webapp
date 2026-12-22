@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 
-export type FamilyEdge = { childId:string; parentId:string; childName:string; parentName:string; parentEmail:string|null; childImage:string|null; parentImage:string|null; imported:boolean };
+export type FamilyEdge = { childId:string; parentId:string; childName:string; parentName:string; parentEmail:string|null; parentPhone:string|null; childImage:string|null; parentImage:string|null; imported:boolean };
 
 // Read-only navigation. Never use these projections for consent, account access or sending.
 export async function familyEdges(tenantId:string, today:string, focus:string|null = null) {
@@ -16,24 +16,28 @@ export async function familyEdges(tenantId:string, today:string, focus:string|nu
       WHERE s."tenantId"=${tenantId}
       ORDER BY s."personId",s.source,s."sourceRecordKind",s."createdAt" DESC,s.id DESC
     ), mailboxes AS (
-      SELECT DISTINCT l."personId" AS child, lower(trim(g->>'email')) AS email
+      SELECT DISTINCT l."personId" AS child, CASE WHEN trim(g->>'email') LIKE '%@%.%' THEN lower(trim(g->>'email'))
+        ELSE 'tel:'||regexp_replace(g->>'phone','[^0-9]','','g') END AS contact
       FROM latest l CROSS JOIN LATERAL jsonb_array_elements(
         CASE WHEN jsonb_typeof(l.contacts)='array' THEN l.contacts ELSE '[]'::jsonb END
-      ) g WHERE g->>'email' LIKE '%@%.%'
+      ) g WHERE trim(g->>'email') LIKE '%@%.%' OR (coalesce(trim(g->>'email'),'')='' AND length(regexp_replace(g->>'phone','[^0-9]','','g')) BETWEEN 7 AND 15)
+    ), people AS (
+      SELECT id, lower(trim(email)) AS contact FROM "Person" WHERE "tenantId"=${tenantId} AND "isActive" AND email IS NOT NULL
+      UNION ALL
+      SELECT id,'tel:'||regexp_replace(phone,'[^0-9]','','g') FROM "Person" WHERE "tenantId"=${tenantId} AND "isActive" AND phone IS NOT NULL
     ), candidates AS (
-      SELECT m.child, m.email, p.id AS parent,
-        rank() OVER (PARTITION BY m.child,m.email ORDER BY
+      SELECT m.child, m.contact, p.id AS parent,
+        rank() OVER (PARTITION BY m.child,m.contact ORDER BY
           CASE WHEN a.id IS NOT NULL THEN 0 WHEN p.id LIKE 'csv-consent-contact-%' OR p.id LIKE 'csv-consent-parent-%' THEN 1 ELSE 2 END) AS priority
-      FROM mailboxes m JOIN "Person" p ON p."tenantId"=${tenantId} AND p."isActive"
-        AND lower(trim(p.email))=m.email AND p.id<>m.child
+      FROM mailboxes m JOIN people p ON p.contact=m.contact AND p.id<>m.child
       LEFT JOIN "GuardianRelationship" a ON a."tenantId"=${tenantId} AND a."childPersonId"=m.child AND a."guardianPersonId"=p.id
       WHERE NOT EXISTS (SELECT 1 FROM children other WHERE other.id=p.id)
     ), edges AS (
-      SELECT child,min(parent) AS parent FROM candidates WHERE priority=1 GROUP BY child,email HAVING count(*)=1
+      SELECT child,min(parent) AS parent FROM candidates WHERE priority=1 GROUP BY child,contact HAVING count(*)=1
       UNION
       SELECT "childPersonId","guardianPersonId" FROM "GuardianRelationship" WHERE "tenantId"=${tenantId}
     )
-    SELECT c.id AS "childId", p.id AS "parentId", p.email AS "parentEmail",
+    SELECT c.id AS "childId", p.id AS "parentId", p.email AS "parentEmail",p.phone AS "parentPhone",
       coalesce(nullif(trim(c."displayName"),''),trim(concat_ws(' ',c."firstName",c."lastName"))) AS "childName",
       coalesce(nullif(trim(p."displayName"),''),trim(concat_ws(' ',p."firstName",p."lastName"))) AS "parentName",
       c."imageUrl" AS "childImage",p."imageUrl" AS "parentImage", a.id IS NULL AS imported
