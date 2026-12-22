@@ -40,3 +40,25 @@ it("requires explicit confirmation of a saved draft without sending",async()=>{
  expect(approve).toHaveBeenCalledWith("saved",true);
  expect(save).not.toHaveBeenCalled();
 });
+
+it("shows FC Allschwil's proposed team-photo rule as unsaved, with persistent separate audience controls and logo",()=>{
+ const fields=templateFields({id:"one",name:"FC Allschwil"},null,null);
+ render(<MemberTemplateEditor initial={{fields,club:"FC Allschwil",revision:"approved",saved:false,teamPhotoProposal:true}}/>);
+ expect(screen.getByRole("status").textContent).toContain("noch nicht gespeichert");
+ expect(screen.getByRole("img",{name:"Bereitgestellt von SportClubEvo"}).getAttribute("src")).toContain("sportclubevo_logo.png");
+ const intro=screen.getByLabelText("Verwendung von Bildern und Videos") as HTMLTextAreaElement;
+ expect(intro.value).toContain("Teamfotos werden auf der Vereinswebsite veröffentlicht.");
+ expect(intro.value).toContain("Gesicht vor der Veröffentlichung so verpixelt");
+ expect(fields.introduction).not.toContain("so verpixelt");
+ fireEvent.click(screen.getByRole("button",{name:"Mitglied · Für mich selbst"}));
+ fireEvent.click(screen.getByRole("button",{name:"Eigene Erklärung"}));
+ expect(screen.getByText("Mitglied · Eigene Erklärung")).toBeTruthy();
+ expect(screen.queryByRole("radio",{name:"Als gesetzliche Vertretung"})).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Medienfreigabe"}));
+ expect(screen.getByText(/Teamfotos auf der Vereinswebsite:/)).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Eltern · Für mein Kind"}));
+ fireEvent.click(screen.getByRole("button",{name:"Berechtigung"}));
+ expect(screen.getByText("Eltern / gesetzliche Vertretung")).toBeTruthy();
+ expect(screen.queryByRole("radio",{name:"Für mich selbst"})).toBeNull();
+ expect(save).not.toHaveBeenCalled();expect(approve).not.toHaveBeenCalled();
+});

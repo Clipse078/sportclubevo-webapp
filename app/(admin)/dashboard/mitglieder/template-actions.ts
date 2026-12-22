@@ -6,13 +6,14 @@ import {getActiveTenant} from "@/lib/tenants/active-tenant";
 import {importAccess} from "@/lib/people/member-import-service";
 import {createSessionConsentWriteDependencies} from "@/lib/consent/session-write-dependencies";
 import {buildMemberDraft,templateFields,type MemberTemplateFields} from "@/lib/consent/member-template";
+import {isClubTeamPhotoProposal} from "@/lib/consent/team-photo-proposal";
 
 async function editor(){
  const tenant=await getActiveTenant();
  if(!tenant)return null;
  const manager=await importAccess();
  if(manager?.tenantId!==tenant.id&&!await createSessionConsentWriteDependencies(tenant.id).authorize("APPROVE_TEMPLATE"))return null;
- return {id:tenant.id,name:tenant.name};
+ return {id:tenant.id,name:tenant.name,key:tenant.key};
 }
 async function latest(db:Prisma.TransactionClient,tenantId:string){
  const select={id:true,wordingJson:true,wordingHash:true,status:true};
@@ -27,7 +28,7 @@ export async function readMemberTemplate(){
  const tenant=await editor();if(!tenant)return null;
  const {media,policy,revision}=await latest(prisma,tenant.id);
  const canApprove=Boolean(await createSessionConsentWriteDependencies(tenant.id).authorize("APPROVE_TEMPLATE"));
- return {canApprove,revision,fields:templateFields(tenant,media,policy),saved:media?.id===policy?.id&&!!media&&media.status==="DRAFT"&&policy?.status==="DRAFT",club:tenant.name};
+ return {canApprove,revision,fields:templateFields(tenant,media,policy),saved:media?.id===policy?.id&&!!media&&media.status==="DRAFT"&&policy?.status==="DRAFT",club:tenant.name,teamPhotoProposal:isClubTeamPhotoProposal(tenant.key)};
 }
 export async function saveMemberTemplate(revision:string,fields:MemberTemplateFields){
  try{

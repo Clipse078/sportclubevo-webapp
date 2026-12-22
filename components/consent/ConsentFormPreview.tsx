@@ -25,7 +25,7 @@ export function ConsentFormPreview(){
  const attempts=useRef(0);
  const view:VerifiedConsentFormView={sessionKey:"synthetic-preview-"+revision,wordingHash:"a".repeat(64),tenantName:"SportClubEvo Demo-Verein",
   expiresAt:mode==="expired"?"2000-01-01T00:00:00Z":"2099-01-01T00:00:00Z",
-  subject:{name:"Sam Beispiel"},responder:{name:"Alex Beispiel"},wording,withdrawalOnly:mode==="withdrawal"};
+  subject:{name:"Sam Beispiel"},responder:{name:"Alex Beispiel"},basis:"GUARDIAN",wording,withdrawalOnly:mode==="withdrawal"};
  return <>
   <div className={s.previewTools}>
    <p><strong>Synthetische Vorschau</strong><br/>Keine Speicherung und kein E-Mail-Versand.</p>
@@ -33,7 +33,7 @@ export function ConsentFormPreview(){
     {modes.map(item=><option key={item.key} value={item.key}>{item.label}</option>)}
    </select>
   </div>
-  {mode==="declaration"?<ConsentDeclaration key={revision} view={{sessionKey:"synthetic-declaration-"+revision,expiresAt:"2099-01-01T00:00:00.000Z",subjectName:"Sam Beispiel",responderName:"Alex Beispiel",policyVersionId:"synthetic-policy",policyWordingHash:"b".repeat(64),wording:{locale:"de",title:"Berechtigung erklären",emailNotice:"Synthetische Vorschau: Die E-Mail-Bestätigung allein beweist keine Vertretungsberechtigung.",selfDeclaration:"Beispiel: Ich antworte für mich selbst und bin dazu berechtigt.",guardianDeclaration:"Beispiel: Ich bin gesetzliche Vertretung der genannten Person und darf diese Erklärung abgeben.",intentDeclaration:"Beispiel: Ich gebe diese Erklärung bewusst unter meinem vollständigen Namen ab.",reviewNotice:"Beispiel: Unklare Angaben und bekannte Einwände werden vom Verein geprüft.",allowSelfDeclarations:true,allowGuardianDeclarations:true}}} submit={async({answer})=>({ok:true,outcome:answer.basis==="UNSURE"||answer.knownObjection!=="NO"||!answer.authorityConfirmed?"REVIEW_REQUIRED":"ACCEPTED"})} onComplete={outcome=>setMode(outcome==="ACCEPTED"?"normal":"verification")}/>:mode==="verification"?<ConsentForm state="VERIFICATION_REQUIRED"/>:<ConsentForm state="VERIFIED" preview view={view} submit={async()=>{
+  {mode==="declaration"?<ConsentDeclaration key={revision} view={{sessionKey:"synthetic-declaration-"+revision,expiresAt:"2099-01-01T00:00:00.000Z",subjectName:"Sam Beispiel",responderName:"Alex Beispiel",basis:"GUARDIAN",policyVersionId:"synthetic-policy",policyWordingHash:"b".repeat(64),wording:{locale:"de",title:"Berechtigung erklären",emailNotice:"Synthetische Vorschau: Die E-Mail-Bestätigung allein beweist keine Vertretungsberechtigung.",selfDeclaration:"Beispiel: Ich antworte für mich selbst und bin dazu berechtigt.",guardianDeclaration:"Beispiel: Ich bin gesetzliche Vertretung der genannten Person und darf diese Erklärung abgeben.",intentDeclaration:"Beispiel: Ich gebe diese Erklärung bewusst unter meinem vollständigen Namen ab.",reviewNotice:"Beispiel: Unklare Angaben und bekannte Einwände werden vom Verein geprüft.",allowSelfDeclarations:true,allowGuardianDeclarations:true}}} submit={async({answer})=>({ok:true,outcome:answer.basis!=="GUARDIAN"||answer.knownObjection!=="NO"||!answer.authorityConfirmed?"REVIEW_REQUIRED":"ACCEPTED"})} onComplete={outcome=>setMode(outcome==="ACCEPTED"?"normal":"verification")}/>:mode==="verification"?<ConsentForm state="VERIFICATION_REQUIRED"/>:<ConsentForm state="VERIFIED" preview view={view} submit={async()=>{
    if(mode==="retry"&&attempts.current++===0)return {ok:false,reason:"retry"};
    return {ok:true};
   }}/>}

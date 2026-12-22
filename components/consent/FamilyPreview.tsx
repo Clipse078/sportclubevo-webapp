@@ -48,8 +48,9 @@ export function FamilyPreview({values,club,logoUrl}:{logoUrl?:string|null;values
  }));
  return <aside id="elternvorschau" aria-label="Vorschau" className={s.preview}>
   <div className={s.tools}><h2>Vorschau</h2><button type="button" onClick={()=>{go(0);setReset(n=>n+1);}}>Neu starten</button></div>
-  <p>Mitglieder- und Elternansicht mit Beispieldaten und Standardhinweisen · Kein Versand, keine Speicherung von Antworten.</p>
-  <div className={s.tabs}>{stages.map((label,i)=><button type="button" key={label} aria-pressed={step===i} onClick={()=>go(i)}>{label}</button>)}</div>
+  <p>Fiktive Beispieldaten · Kein Versand, keine Speicherung von Antworten.</p>
+  <div className={s.tabs} role="group" aria-label="Vorschau-Zielgruppe">{(["Mitglied","Eltern"] as const).map(v=><button type="button" key={v} aria-pressed={audience===v} onClick={()=>{if(audience!==v){setAudience(v);setReset(n=>n+1);go(0);}}}>{v==="Mitglied"?"Mitglied · Für mich selbst":"Eltern · Für mein Kind"}</button>)}</div>
+  <div className={s.tabs}>{stages.map((label,i)=><button type="button" key={label} aria-pressed={step===i} onClick={()=>go(i)}>{i===2&&self?"Eigene Erklärung":label}</button>)}</div>
   <div className={s.screen} style={{overflowWrap:"anywhere"}} tabIndex={0} role="region" aria-label={"Beispiel · "+audience} key={step+"-"+reset}>
    <header className={s.brand}>
     <span aria-hidden="true">{crest&&failed!==crest
@@ -58,7 +59,6 @@ export function FamilyPreview({values,club,logoUrl}:{logoUrl?:string|null;values
     <strong>{identity.displayName}</strong>
    </header>
    {!step&&<article className={s.mail}><small>An · alex@example.org</small><h3>E-Mail · {values.subject}</h3>
-    <div className={s.tabs} aria-label="Einleitung">{(["Eltern","Mitglied"] as const).map(v=><button type="button" key={v} aria-pressed={audience===v} onClick={()=>setAudience(v)}>{v}</button>)}</div>
     <strong>Einverständniserklärung für Foto- und Videoaufnahmen</strong>
     <p style={{background:"#eef5ff",color:"#142e47",borderLeft:"4px solid #105399",padding:14}}>Diese Anfrage betrifft<br/><strong>{example.subjectName}</strong></p>
     <div>{audienceIntro(values.body,"Alex",self)}</div>
@@ -66,16 +66,16 @@ export function FamilyPreview({values,club,logoUrl}:{logoUrl?:string|null;values
     <button type="button" style={{background:"#104e91",color:"white",padding:"14px 16px",borderRadius:10,textDecoration:"none",margin:"18px 0 8px"}} onClick={()=>go(1)}>Einverständniserklärung öffnen →</button>
     <p>Ca. 2 Minuten · Persönlicher Zugang</p>
     <small>Die Entscheidung ist freiwillig. Bitte leiten Sie den Link nicht weiter. Bis zum Ablauf können Sie Ihre Entscheidung ändern oder widerrufen.</small>
-    <p><small>Bereitgestellt von SportClubEvo</small></p>
+    <p><Image src="/images/branding/sportclubevo_logo.png" width={116} height={22} alt="Bereitgestellt von SportClubEvo" unoptimized style={{width:116,height:"auto"}}/></p>
    </article>}
    {step===1&&<><p>Zum Testen «Code anfordern» wählen und <strong>123456</strong> eingeben.</p><ConsentPublicFlow transport={demo}/></>}
-   {step===2&&<ConsentDeclaration view={{sessionKey:"demo",expiresAt,subjectName:example.subjectName,responderName:example.responderName,policyVersionId:"demo",policyWordingHash:"b".repeat(64),wording:{
+   {step===2&&<ConsentDeclaration view={{sessionKey:"demo",expiresAt,subjectName:example.subjectName,responderName:example.responderName,basis:example.basis,policyVersionId:"demo",policyWordingHash:"b".repeat(64),wording:{
      locale:"de-CH",title:"Berechtigung zur Medienfreigabe",emailNotice:"Der Bestätigungscode prüft den Zugriff auf Ihre E-Mail-Adresse. Bitte geben Sie ihn nicht weiter.",
      intentDeclaration:"Ich bestätige, dass meine Angaben richtig sind. Über die Veröffentlichung entscheide ich im nächsten Schritt.",
      reviewNotice:"Bei einem Einwand oder ungeklärter Vertretung prüft der Verein den Fall. Bis zur Klärung gilt keine Freigabe.",
      allowSelfDeclarations:true,allowGuardianDeclarations:true,privacyNotice:values.privacyNotice,selfDeclaration:values.selfDeclaration,guardianDeclaration:values.guardianDeclaration
    }}} submit={async({answer})=>({ok:true,outcome:consentPreviewAuthorityOutcome(audience,answer)})} onComplete={outcome=>go(outcome==="ACCEPTED"?3:4)}/>}
-   {step===3&&<ConsentForm state="VERIFIED" preview view={{sessionKey:"demo",wordingHash:"a".repeat(64),tenantName:club,expiresAt,subject:{name:example.subjectName},responder:{name:example.responderName},withdrawalOnly:false,
+   {step===3&&<ConsentForm state="VERIFIED" preview view={{sessionKey:"demo",wordingHash:"a".repeat(64),tenantName:club,expiresAt,subject:{name:example.subjectName},responder:{name:example.responderName},basis:example.basis,withdrawalOnly:false,
      wording:{locale:"de-CH",choiceMode:"CLUB_MEDIA",title:values.title,introduction:values.introduction,controller:values.controller,privacyNotice:values.privacyNotice,withdrawalInstructions:values.withdrawalInstructions,
      purposes:CONSENT_CATEGORIES.map(category=>({category,label:CONSENT_CATEGORY_LABELS[category],description:values.introduction}))}}} submit={async()=>({ok:true})}/>}
    {step===4&&<p role="status">Prüfung durch den Verein · In der Vorschau wird keine Prüfung ausgelöst.</p>}
