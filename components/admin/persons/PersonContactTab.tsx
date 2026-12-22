@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import {ImportedGuardianSuggestions} from "./ImportedGuardianSuggestions";
 import {PersonImportedContacts} from "./PersonImportedContacts";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
@@ -1189,6 +1190,7 @@ function GuardiansSection({
   canManageContact: boolean;
   legacyPerson: PersonDetail;
 }) {
+  const router = useRouter();
   const [relationships, setRelationships] = useState<
     GuardianRelationship[] | null
   >(null);
@@ -1309,6 +1311,7 @@ function GuardiansSection({
           excludeIds={existingGuardianIds}
           onSuccess={() => {
             setShowAdd(false);
+            router.refresh();
             load();
           }}
           onClose={() => setShowAdd(false)}
@@ -1320,6 +1323,7 @@ function GuardiansSection({
           relationship={editRelationship}
           onSuccess={() => {
             setEditRelationship(null);
+            router.refresh();
             load();
           }}
           onClose={() => setEditRelationship(null)}
@@ -1331,6 +1335,7 @@ function GuardiansSection({
           relationship={removeRelationship}
           onSuccess={() => {
             setRemoveRelationship(null);
+            router.refresh();
             load();
           }}
           onClose={() => setRemoveRelationship(null)}

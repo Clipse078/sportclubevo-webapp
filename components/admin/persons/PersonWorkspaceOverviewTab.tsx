@@ -99,6 +99,7 @@ type PersonOverviewTabProps = {
   canManage?: boolean;
   canViewContact?: boolean;
   memberships?: PersonMembershipRecord[];
+  familyContacts?: React.ReactNode;
   mediaReview?: React.ReactNode;
   internalComments?: React.ReactNode;
 };
@@ -399,6 +400,7 @@ export default function PersonWorkspaceOverviewTab({
   canManage = false,
   canViewContact = false,
   memberships = [],
+  familyContacts,
   mediaReview,
   internalComments,
 }: PersonOverviewTabProps) {
@@ -576,6 +578,8 @@ export default function PersonWorkspaceOverviewTab({
           <InfoRow label="Wohnort" value={[person.postalCode, person.city, person.country].filter(Boolean).join(" ")} />
         </div>
       </section> : null}
+
+      {canViewContact && familyContacts}
 
       {latestMembership ? <section aria-label="Mitgliedschaft">
         <SectionHeader label="Mitgliedschaft" />
