@@ -7,9 +7,9 @@ export async function dispatchReport(db:Prisma.TransactionClient,tenantId:string
   db.consentInvitationDelivery.findMany({where:{tenantId,invitation:{tenantId,subjectPersonId:{in:ids}}},orderBy:{createdAt:"desc"},select:{providerCheckState:true,providerCheckReason:true,state:true,firstAttemptAt:true,expiresAt:true,providerMessageId:true,sentAt:true,createdAt:true,reminderOfInvitationId:true,campaignKey:true,invitation:{select:{subjectPersonId:true,templateVersionId:true}}}}),
   db.personConsentDecision.findMany({where:{category:{in:[...CLUB_IMAGE_CATEGORIES]},tenantId,personId:{in:ids}},orderBy:[{createdAt:"desc"},{sequence:"desc"}],select:{personId:true,createdAt:true,decision:true,templateVersionId:true,requestKey:true}}),
   db.personAssignment.findMany({where:{tenantId,personId:{in:ids},team:{tenantId}},select:{personId:true,status:true,team:{select:{id:true,name:true}},season:{select:{name:true,id:true,startDate:true,endDate:true}}}}),
-  db.personConsentTemplateVersion.findMany({where:{tenantId,status:"APPROVED"},select:{id:true,wordingJson:true}})
+  db.personConsentTemplateVersion.findMany({where:{tenantId,status:"APPROVED",wordingJson:{path:["choiceMode"],equals:"CLUB_MEDIA"}},select:{id:true}})
  ]);
- const active=templates.filter(t=>(t.wordingJson as {choiceMode?:string}|null)?.choiceMode==="CLUB_MEDIA");
+ const active=templates;
  function group<T>(rows:T[],key:(row:T)=>string){
   const m=new Map<string,T[]>();
   for(const row of rows){const id=key(row),list=m.get(id)??[];list.push(row);m.set(id,list);}
