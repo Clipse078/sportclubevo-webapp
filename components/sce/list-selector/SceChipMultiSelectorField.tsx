@@ -150,6 +150,12 @@ export function SceChipMultiSelectorField({
             )}
           </span>
         ))}
+        {!disabled && selectedIds.filter(id=>!locked.has(id)).length > 1 && (
+          <button type="button" className="min-h-11 px-2 text-sm font-medium text-[var(--sce-primary)]"
+            onClick={()=>onSelectedIdsChange(selectedIds.filter(id=>locked.has(id)))}>
+            Alle bearbeitbaren abwählen ({selectedIds.filter(id=>!locked.has(id)).length})
+          </button>
+        )}
         {allowAdd && !disabled ? (
           <button
             type="button"
