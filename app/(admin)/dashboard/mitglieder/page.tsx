@@ -97,7 +97,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
       <div className="my-4 flex flex-wrap items-center gap-3"><Link prefetch={false} className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?datenschutz=1&eltern=1">Elternkontakte prüfen</Link>
       {(access||await readMemberTemplate())&&<TemplateLink/>}</div>
       {campaignAccess?<ConsentCampaignReview persons={recipients} showHistory/>:<p className="text-sm">Für Einladungen und Erinnerungen ist eine separate Versandberechtigung erforderlich.</p>}
-      <MembershipContactReview entries={checks}/>
+      <MembershipContactReview key={tenant.id} tenantId={tenant.id} canBulkReview={campaignAccess} entries={checks}/>
     </ListPagePattern></PageShell>;
   }
   const importing=access && (await searchParams).import==="1";

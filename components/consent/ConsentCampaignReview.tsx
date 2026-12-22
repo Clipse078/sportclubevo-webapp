@@ -28,11 +28,12 @@ function Batch({persons,showHistory=false}:{persons:(CampaignReviewPerson&{mail?
  async function review(){if(flight.current||!selected.length)return;flight.current=true;setBusy(true);setResult(null);setError("");try{const r=await reviewConsentCampaignRecipients(selected,true);if(r.ok)setResult(r);else setError("Die Prüfung ist nicht möglich. Bitte die Kontaktberechtigung, aktive Personen und eine eindeutig freigegebene Medienvorlage prüfen.");}catch{setError("Verbindung unterbrochen. Bitte erneut prüfen.");}finally{flight.current=false;setBusy(false);}}
  return <section className={s.root} aria-label="Einladungskontakte für Medienfreigaben"><Card className={s.sheet}>
  <h2>Medienfreigaben · Einladungen</h2><p>Prüfen Sie die Einladungskontakte für Bilder und Videos. Importierte Adressen sind erst mit einer geprüften Antwortzuordnung für Einladungen geeignet. Diese Prüfung versendet keine E-Mails.</p>
+ {showHistory&&<a className="inline-block underline font-semibold" href="#consent-contact-review">Gesamte Kontaktliste gesammelt prüfen</a>}
  {showHistory&&<div className="my-4 space-y-3 rounded-xl border border-[var(--border)] p-4">
   <h3 className="text-lg font-semibold">Ersteinladungen · {fresh.length} noch nicht versendet</h3>
   <p className="text-sm">Pro Mitglied zählt der bisherige Versand im Verein, auch an Eltern. Versand ist kein Zustellnachweis. Kontakte werden vor der Vorbereitung geprüft.</p>
   <div className={s.actions}>
-   <Button disabled={busy||!fresh.length} onClick={()=>{setScope("NEW");setQuery("");setPage(0);setOpen(true);setSelected(fresh.slice(0,25).map(p=>p.id));setResult(null);setError("");}}>Erste {Math.min(25,fresh.length)} auswählen</Button>
+   <Button disabled={busy||!fresh.length} onClick={()=>{setScope("NEW");setQuery("");setPage(0);setOpen(true);setSelected(fresh.slice(0,25).map(p=>p.id));setResult(null);setError("");}}>Erste {Math.min(25,fresh.length)} zur Einzelprüfung auswählen</Button>
    <Button variant="secondary" disabled={busy} onClick={()=>window.location.reload()}>Versandstand aktualisieren</Button>
   </div>
  </div>}
@@ -49,7 +50,7 @@ function Batch({persons,showHistory=false}:{persons:(CampaignReviewPerson&{mail?
  </>}
  <label className={s.formField}>Aktive Personen suchen<input className={"fca-input "+s.textInput} type="search" maxLength={180} value={query} disabled={busy} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label>
  {showHistory&&scope==="NEW"&&visible.length>0&&<Button variant="secondary" disabled={busy} onClick={()=>{setSelected(visible.map(p=>p.id));setResult(null);setError("");}}>Diese Seite auswählen ({visible.length})</Button>}
- <p>Bis zu 25 Personen pro Prüfung auswählen. {selected.length} ausgewählt.</p>
+ <p>Einzelgruppe: maximal 25 Personen für die Versandvorbereitung auswählen. {selected.length} ausgewählt.</p>
  {visible.length===0&&<p role="status">Keine passenden aktiven Personen.</p>}
  {visible.map(p=><div key={p.id} className={s.purpose}><div className="flex min-w-0 items-center gap-2"><PersonAvatar name={p.name} imageUrl={p.imageUrl} size={24}/><span className="break-words">{p.name}{showHistory&&p.mail&&<small className="block text-sm font-normal">{labels[p.mail]}</small>}</span></div><SwitchToggle id={"campaign-select-"+p.id} label={p.name+" prüfen"} checked={selected.includes(p.id)} disabled={busy||(!selected.includes(p.id)&&selected.length>=25)} onChange={value=>choose(p.id,value)}/></div>)}
  <div className={s.actions}><Button variant="secondary" disabled={busy||currentPage===0} onClick={()=>setPage(currentPage-1)}>Zurück</Button><span>Seite {currentPage+1} von {pages}</span><Button variant="secondary" disabled={busy||currentPage+1>=pages} onClick={()=>setPage(currentPage+1)}>Weiter</Button></div>
