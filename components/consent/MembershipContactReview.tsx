@@ -22,12 +22,13 @@ export function MembershipContactReview({entries,tenantId,canBulkReview=false}:{
  const summary=campaignContactSummary([...latest.values()]);
  const runSummary=campaignContactSummary(checked);
  const held=(e:Entry)=>["ROUTE_HELD","POLICY_UNAVAILABLE"].includes(latest.get(e.id)?.eligibility??"");
- const groups=Array.from(new Set([...contacts.map(e=>e.group),...(filter&&!filter.startsWith("route-")?[filter]:[])])).sort();
+ const groups=Array.from(new Set([...contacts.map(e=>e.group),...(filter&&filter!=="review"&&!filter.startsWith("route-")?[filter]:[])])).sort();
  const query=search.trim().toLocaleLowerCase("de");
  const matches=(e:Entry)=>{
   const status=latest.get(e.id)?.eligibility;
   switch(filter){
    case "":return true;
+   case "review":return e.review;
    case "route-held":return held(e);
    case "route-held-contact":return held(e)&&e.review;
    case "route-held-routing":return held(e)&&!e.review;
@@ -52,6 +53,7 @@ export function MembershipContactReview({entries,tenantId,canBulkReview=false}:{
  const groupCounts=new Map<string,number>();
  for(const e of contacts)groupCounts.set(e.group,(groupCounts.get(e.group)??0)+1);
  const detailCounts=[
+  {key:"review",label:"Quellangaben prüfen (auch ausserhalb Versandumfang)",count:contacts.filter(e=>e.review).length},
   {key:"route-held-contact",label:"Klärung · fehlende/widersprüchliche Angaben",count:summary.contactExceptions},
   {key:"route-held-routing",label:"Klärung · Kontakt vorhanden",count:summary.routingExceptions},
   ...groups.map(g=>({key:g,label:g,count:groupCounts.get(g)??0}))
@@ -80,7 +82,7 @@ export function MembershipContactReview({entries,tenantId,canBulkReview=false}:{
   <p>Die akzeptierte SFV-Mitgliederdatei ist die Grundlage für den Versandumfang. Eindeutige Mitglieds- und Elternkontakte werden automatisch zugeordnet. Nur fehlende oder widersprüchliche Angaben werden geprüft. Ein Kontakt ist keine Medienfreigabe.</p>
   <p className="text-sm">Versandstatus: {latest.size} von {entries.length} Kontakten geprüft. Die Kategorien sind überschneidungsfrei. Eine neue Prüfung aktualisiert die Momentaufnahme.</p>
   <div className={s.stats}>{campaignCounts.map(({key,label,count})=>
-    <button type="button" key={key} aria-pressed={filter===key} disabled={busy} onClick={()=>select(key)} data-alert={key==="route-held"&&count>0}>
+    <button type="button" key={key} aria-label={`${count} ${label}`} aria-pressed={filter===key} disabled={busy} onClick={()=>select(key)} data-alert={key==="route-held"&&count>0}>
       <strong>{count}</strong>{label}
     </button>)}</div>
   <div className={s.tools}>
