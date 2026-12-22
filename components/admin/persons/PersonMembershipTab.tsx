@@ -60,7 +60,7 @@ function formatDate(date: Date | string): string {
 function MembershipStatusBadge({ status }: { status: PersonMembershipStatus }) {
   if (status === PersonMembershipStatus.ACTIVE) {
     return (
-      <span data-sce-status-tone={sceStatusTone(MEMBERSHIP_STATUS_LABELS[status])} className="inline-flex items-center gap-1 rounded-full bg-[var(--sce-accent)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sce-primary)]">
+      <span data-sce-status-tone={sceStatusTone(MEMBERSHIP_STATUS_LABELS[status])} className="inline-flex items-center gap-1 rounded-full bg-[var(--sce-accent-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sce-primary)]">
         <CheckCircle2 className="h-3 w-3" />
         {MEMBERSHIP_STATUS_LABELS[status]}
       </span>
