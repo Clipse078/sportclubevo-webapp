@@ -28,7 +28,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       import {ContextEmailHistoryPanel} from "./ContextEmailHistoryPanel";
       const rows = Array.from({length:20}, (_,i)=>({id:"thread-"+i,subject:i?"Anfrage "+i:"LangesThema".repeat(16),
         status:i?"OPEN":"RESOLVED",mailboxOrganization:i?"INBOX":"ARCHIVED",lastMessageAt:"2026-12-23T12:00:00Z",
-        latestMessage:{direction:i%2?"OUTBOUND":"INBOUND",fromAddress:"kontakt-"+"x".repeat(75)+"@example.com",fromDisplayName:"Beispiel Kontakt",attachmentCount:i?0:2}}));
+        latestMessage:{direction:i%2?"OUTBOUND":"INBOUND",fromAddress:"kontakt-"+"x".repeat(75)+"@example.com",fromDisplayName:"Beispiel Kontakt",status:i%2?"SENT":"RECEIVED",toAddresses:["partner@example.com"],attachmentCount:i?0:2}}));
       const message = {id:"m1",direction:"INBOUND",status:"RECEIVED",fromAddress:"kontakt-"+"x".repeat(75)+"@example.com",
         toAddresses:["club-"+"a".repeat(65)+"@example.com"],bodyText:"LangerInhalt".repeat(85),bodyHtmlSanitized:null,
         receivedAt:"2026-12-23T12:00:00Z",sentAt:null,deliveryError:null,attachments:[{id:"attach",filename:"vertrag-"+"x".repeat(120)+".pdf",contentType:"application/pdf",sizeBytes:25000,downloadAvailable:true,previewAvailable:true}]};
@@ -67,6 +67,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       const row=page.getByRole("list",{name:"Verknüpfte Konversationen"}).getByRole("link").first();
       expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await row.getAttribute("href")).toContain("communicationThread=thread-0");
+      expect(await page.getByText("Ausgehend · An: partner@example.com").count()).toBe(10);
       await page.getByRole("button",{name:"thread",exact:true}).click();
       await page.getByRole("article",{name:"Eingehende Nachricht"}).waitFor();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth), "thread "+width).toBeLessThanOrEqual(width+1);

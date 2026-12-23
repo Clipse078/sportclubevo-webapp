@@ -75,7 +75,7 @@ function toIsoStringOrNull(value: Date | null | undefined): string | null {
   return value.toISOString();
 }
 
-function jsonAddressList(value: Prisma.JsonValue | null | undefined): string[] | null {
+export function jsonAddressList(value: Prisma.JsonValue | null | undefined): string[] | null {
   if (value == null) return null;
   if (!Array.isArray(value)) return null;
   const addresses: string[] = [];

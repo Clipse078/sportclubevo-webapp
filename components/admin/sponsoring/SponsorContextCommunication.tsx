@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { jsonAddressList } from "@/lib/communication/inbox/conversation-detail-client-dto";
 import { ContextEmailHistoryPanel } from "@/components/admin/communication/shared/ContextEmailHistoryPanel";
 import { listSponsorContextEmailHistory, getSponsorContextEmailThread } from "@/lib/communication/sponsor/sponsor-context-email-history";
 import { CommunicationServiceError } from "@/lib/communication/errors";
@@ -31,7 +32,7 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
       threadUnavailable={Boolean(conversationId)} nextCursor={history.nextCursor}
       items={history.items.map(({ latestMessage, ...item }) => ({
         id: item.id, subject: item.subject, status: item.status, mailboxOrganization: item.mailboxOrganization, lastMessageAt: item.lastMessageAt.toISOString(),
-        latestMessage: latestMessage ? { direction: latestMessage.direction, fromAddress: latestMessage.fromAddress, fromDisplayName: latestMessage.fromDisplayName, attachmentCount: latestMessage._count.attachmentLinks } : null,
+        latestMessage: latestMessage ? { direction: latestMessage.direction, fromAddress: latestMessage.fromAddress, fromDisplayName: latestMessage.fromDisplayName, toAddresses: jsonAddressList(latestMessage.toAddresses), status: latestMessage.status, attachmentCount: latestMessage._count.attachmentLinks } : null,
       }))}
     />;
   } catch (error) {

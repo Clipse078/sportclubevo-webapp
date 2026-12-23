@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ContextEmailHistoryPanel, contextEmailHistoryHref } from "@/components/admin/communication/shared/ContextEmailHistoryPanel";
 
 const baseHref = "/dashboard/sponsoring/sponsor-a";
-const item = { id: "thread-a", subject: "Contract", status: "OPEN", mailboxOrganization: "ARCHIVED", lastMessageAt: "2026-12-23T12:00:00Z", latestMessage: { direction: "INBOUND", fromAddress: "person@example.com", fromDisplayName: "Contact", attachmentCount: 2 } };
+const item = { id: "thread-a", subject: "Contract", status: "OPEN", mailboxOrganization: "ARCHIVED", lastMessageAt: "2026-12-23T12:00:00Z", latestMessage: { direction: "INBOUND", fromAddress: "person@example.com", fromDisplayName: "Contact", toAddresses:["club@example.com"], status:"RECEIVED", attachmentCount: 2 } };
 
 describe("shared context email workspace", () => {
   it("uses the same contextual route for pagination and drill-down", () => {
@@ -14,6 +14,11 @@ describe("shared context email workspace", () => {
     expect(screen.getByRole("link",{name:"Weitere Konversationen"}).getAttribute("href")).toContain("communicationCursor=next");
     expect(screen.getByText(/Archiviert/)).toBeTruthy();
     expect(screen.queryByRole("button",{name:/senden/i})).toBeNull();
+  });
+  it("shows the actual recipient, not the club's own mailbox, for an outbound item", () => {
+    render(<ContextEmailHistoryPanel baseHref={baseHref} state="ready" items={[{...item,latestMessage:{...item.latestMessage,direction:"OUTBOUND",status:"SENT",fromAddress:"club@example.com",toAddresses:["partner@example.com"]}}]} />);
+    expect(screen.getByText("Ausgehend · An: partner@example.com")).toBeTruthy();
+    expect(screen.queryByText(/Von: club@example.com/)).toBeNull();
   });
   it("does not show mailbox or thread navigation when denied", () => {
     render(<ContextEmailHistoryPanel baseHref={baseHref} state="denied" items={[item]} />);

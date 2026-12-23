@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, Paperclip } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Mail, Paperclip } from "lucide-react";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
 import { CommunicationMessageCard } from "@/components/admin/communication/shared/CommunicationMessageCard";
 import { formatMessageTimestamp, INBOX_CONVERSATION_STATUS_LABEL } from "@/lib/communication/inbox/inbox-display";
@@ -8,7 +8,7 @@ import type { InboxConversationMessage } from "@/components/admin/communication/
 export type ContextEmailHistoryItem = {
   id: string; subject: string | null; status: string; lastMessageAt: string;
   mailboxOrganization: string;
-  latestMessage: { direction: string; fromAddress: string | null; fromDisplayName: string | null; attachmentCount: number } | null;
+  latestMessage: { direction: string; fromAddress: string | null; fromDisplayName: string | null; toAddresses: string[] | null; status: string; attachmentCount: number } | null;
 };
 export type ContextEmailThread = { id: string; subject: string | null; status: string; messages: InboxConversationMessage[]; beforeMessageId: string | null };
 export type ContextEmailHistoryPanelProps = {
@@ -22,6 +22,7 @@ export type ContextEmailHistoryPanelProps = {
   historyCursor?: string;
   messageCursor?: string;
 };
+const statusClass = "inline-flex max-w-full items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium [overflow-wrap:anywhere]";
 const actionClass = "inline-flex min-h-11 min-w-0 items-center rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]";
 export function contextEmailHistoryHref(baseHref: string, values: Record<string, string | null | undefined> = {}) {
   const params = new URLSearchParams();
@@ -49,10 +50,12 @@ export function ContextEmailHistoryPanel({
           {state === "denied" ? <p className="text-sm text-[var(--text-2)]">Für den E-Mail-Verlauf ist zusätzlich Zugriff auf das Kommunikationscenter erforderlich.</p>
             : state === "unavailable" ? <div role="status" className="space-y-2"><p className="text-sm">Der E-Mail-Verlauf konnte nicht geladen werden.</p><Link className={actionClass} href={listHref}>Erneut laden</Link></div>
             : thread ? <>
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="min-w-0 space-y-2">
                 <Link className={actionClass} href={listHref}>Zurück zum Verlauf</Link>
-                <h3 className="min-w-0 flex-1 basis-40 font-semibold [overflow-wrap:anywhere]">{thread.subject || "(Kein Betreff)"}</h3>
-                <span className="text-xs text-[var(--text-2)]">{INBOX_CONVERSATION_STATUS_LABEL[thread.status] ?? thread.status}</span>
+                <div className="flex min-w-0 flex-wrap items-start gap-2">
+                  <h3 className="min-w-0 flex-1 basis-full sm:basis-40 font-semibold [overflow-wrap:anywhere]">{thread.subject || "(Kein Betreff)"}</h3>
+                  <span className={statusClass}>{INBOX_CONVERSATION_STATUS_LABEL[thread.status] ?? thread.status}</span>
+                </div>
               </div>
               {messageCursor && <Link className={actionClass} href={contextEmailHistoryHref(baseHref,{ communicationCursor: historyCursor, communicationThread: thread.id })}>Neueste Nachrichten</Link>}
               {thread.beforeMessageId && <Link className={actionClass} href={contextEmailHistoryHref(baseHref,{ communicationCursor: historyCursor, communicationThread: thread.id, communicationBefore: thread.beforeMessageId })}>Ältere Nachrichten</Link>}
@@ -62,14 +65,20 @@ export function ContextEmailHistoryPanel({
               {items.length ? <ul className="divide-y divide-[var(--border)]" aria-label="Verknüpfte Konversationen">
                 {items.map(item => <li key={item.id} className="min-w-0">
                   <Link href={contextEmailHistoryHref(baseHref,{ communicationCursor: historyCursor, communicationThread:item.id })} className="flex min-h-11 min-w-0 flex-wrap items-start gap-x-3 gap-y-1 rounded-lg px-2 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
-                    <div className="min-w-0 flex-1 basis-36 [overflow-wrap:anywhere]">
-                      <p className="font-medium text-[var(--foreground)]">{item.subject || "(Kein Betreff)"}</p>
-                      {item.latestMessage && <p className="text-xs text-[var(--text-2)]">{item.latestMessage.direction === "OUTBOUND" ? "Ausgehend" : "Eingehend"}{item.latestMessage.fromAddress ? ` · ${item.latestMessage.fromAddress}` : ""}</p>}
+                    <div className="min-w-0 flex-1 basis-full sm:basis-36 [overflow-wrap:anywhere]">
+                      <p className="line-clamp-2 font-medium text-[var(--foreground)]">{item.subject || "(Kein Betreff)"}</p>
+                      {item.latestMessage && <div className="mt-1 flex min-w-0 items-start gap-2 text-xs text-[var(--text-2)]">
+                        {item.latestMessage.direction === "OUTBOUND" ? <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> : <ArrowDownLeft className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />}
+                        <p className="min-w-0 [overflow-wrap:anywhere]">
+                          {item.latestMessage.direction === "OUTBOUND" ? `Ausgehend · An: ${item.latestMessage.toAddresses?.join(", ") || "Nicht erfasst"}` : `Eingehend · Von: ${item.latestMessage.fromAddress || "Nicht erfasst"}`}
+                          {item.latestMessage.status === "FAILED" && <span className="ml-1 font-medium">· Versand fehlgeschlagen</span>}
+                        </p>
+                      </div>}
                     </div>
-                    <div className="min-w-0 max-w-full text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">
+                    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 sm:flex-col sm:items-end text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">
                       <time dateTime={item.lastMessageAt}>{formatMessageTimestamp(item.lastMessageAt)}</time>
-                      <p>{INBOX_CONVERSATION_STATUS_LABEL[item.status] ?? item.status}{item.mailboxOrganization === "ARCHIVED" ? " · Archiviert" : ""}</p>
-                      {!!item.latestMessage?.attachmentCount && <p className="flex items-center gap-1"><Paperclip className="h-3.5 w-3.5" aria-hidden />{item.latestMessage.attachmentCount} Anhänge</p>}
+                      <span className={statusClass}>{INBOX_CONVERSATION_STATUS_LABEL[item.status] ?? item.status}{item.mailboxOrganization === "ARCHIVED" ? " · Archiviert" : ""}</span>
+                      {!!item.latestMessage?.attachmentCount && <span className="flex items-center gap-1"><Paperclip className="h-3.5 w-3.5" aria-hidden />{item.latestMessage.attachmentCount} {item.latestMessage.attachmentCount === 1 ? "Anhang" : "Anhänge"}</span>}
                     </div>
                   </Link>
                 </li>)}

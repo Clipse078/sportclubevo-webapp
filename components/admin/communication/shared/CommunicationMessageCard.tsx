@@ -8,6 +8,7 @@ import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 export function CommunicationMessageCard({ message }: { message: InboxConversationMessage }) {
   const outbound = message.direction === "OUTBOUND";
   const timestamp = message.sentAt ?? message.receivedAt;
+  const outboundStatus = ({DRAFT:"Entwurf",SENDING:"Wird gesendet",SENT:"Versendet",FAILED:"Versand fehlgeschlagen"} as Record<string,string>)[message.status];
   return (
     <article
       className={cn(
@@ -28,7 +29,7 @@ export function CommunicationMessageCard({ message }: { message: InboxConversati
       </div>
       {message.toAddresses?.length ? <p className="mt-2 text-xs text-[var(--text-2)]">An: {message.toAddresses.join(", ")}</p> : null}
       {message.subject?.trim() ? <p className="mt-1 font-medium text-[var(--foreground)]">{message.subject.trim()}</p> : null}
-      {message.status === "FAILED" ? <p className="mt-1 text-xs font-medium text-red-600">Zustellung fehlgeschlagen</p> : null}
+      {outbound && outboundStatus ? <p className={cn("mt-1 text-xs font-medium", message.status === "FAILED" ? "text-red-600" : "text-[var(--text-2)]")}>{outboundStatus}{message.status === "SENT" ? " · Keine Zustellbestätigung" : ""}</p> : null}
       {message.bodyHtmlSanitized ? (
         <div className="prose prose-sm mt-2 min-w-0 max-w-none text-[var(--foreground)] [overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:max-w-full [&_pre]:overflow-x-auto"
           dangerouslySetInnerHTML={{ __html: message.bodyHtmlSanitized }} />
