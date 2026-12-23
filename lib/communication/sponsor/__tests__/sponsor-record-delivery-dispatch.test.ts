@@ -3,7 +3,7 @@ import { planRecordDelivery } from "@/lib/communication/record-delivery-plan";
 import { dispatchReservedSponsorRecordAttempt } from "@/lib/communication/sponsor/sponsor-record-delivery-dispatch";
 
 const mocks = vi.hoisted(() => ({
-  review: vi.fn(), sender: vi.fn(), read: vi.fn(), guard: vi.fn(),
+  review: vi.fn(), sender: vi.fn(), read: vi.fn(), guard: vi.fn(), defaults: vi.fn(),
   claim: vi.fn(), confirm: vi.fn(), transaction: vi.fn(), transport: vi.fn(), audit:vi.fn(),
 }));
 vi.mock("@/lib/communication/sponsor/sponsor-record-message-review", () => ({ reviewSponsorRecordMessage: mocks.review }));
@@ -29,6 +29,7 @@ const plan = planRecordDelivery({ ...scope, idempotencyKey: request.idempotencyK
 const [first, second] = plan.attempts;
 const input = { ...request, attemptId: first.id };
 const tx = {
+  tenantCommunicationSenderIdentity:{findMany:mocks.defaults},
   communicationMessage: { findMany: mocks.read, updateMany: (query:any)=>query.where.status==="DRAFT"?mocks.claim(query):mocks.confirm(query) },
 };
 type Row = {
@@ -43,7 +44,7 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     vi.resetAllMocks();
     vi.stubEnv("EMAIL_INBOUND_DOMAIN", "reply.example.com");
     mocks.review.mockResolvedValue(reviewed);
-    mocks.sender.mockResolvedValue({providerStatus:"VERIFIED", formattedFrom});
+    mocks.sender.mockResolvedValue({providerStatus:"VERIFIED",source:"TENANT",senderIdentityId:"identity-a",displayName:"Club",emailAddress:"club@example.com",formattedFrom});
     rows = plan.attempts.map((attempt, i) => ({
       id: attempt.id, threadId:"thread-a", direction:"OUTBOUND", channel:"EMAIL", status:"DRAFT",
       createdByUserId:scope.actorUserId, subject:plan.subject, bodyText:plan.bodyText,
@@ -53,6 +54,7 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     }));
     mocks.read.mockImplementation(async () => rows.map(row=>({...row})));
     mocks.guard.mockResolvedValue(true);
+    mocks.defaults.mockResolvedValue([{id:"identity-a",tenantId:"club-a",scopeKind:"TENANT_WIDE",displayName:"Club",emailAddress:"club@example.com"}]);
     mocks.transaction.mockImplementation(async fn => {
       const snapshot = rows.map(row=>({...row}));
       try{return await fn(tx)}catch(error){rows=snapshot;throw error}
@@ -187,7 +189,8 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     await expect(dispatchReservedSponsorRecordAttempt(input,mocks.transport)).rejects.toMatchObject({code:"INVALID_INPUT"});
     rows[1].replyToAddress = "reply+sce2-" + "2".repeat(48) + "@wrong.example.com";
     await expect(dispatchReservedSponsorRecordAttempt(input,mocks.transport)).rejects.toMatchObject({code:"INVALID_INPUT"});
-    mocks.sender.mockResolvedValueOnce({providerStatus:"VERIFIED",formattedFrom:"changed@example.com"});
+    mocks.sender.mockResolvedValueOnce({providerStatus:"VERIFIED",source:"TENANT",senderIdentityId:"identity-a",displayName:"Club",emailAddress:"changed@example.com",formattedFrom:"Club <changed@example.com>"});
+    mocks.defaults.mockResolvedValueOnce([{id:"identity-a",tenantId:"club-a",scopeKind:"TENANT_WIDE",displayName:"Club",emailAddress:"changed@example.com"}]);
     await expect(dispatchReservedSponsorRecordAttempt(input,mocks.transport)).rejects.toMatchObject({code:"INVALID_INPUT"});
     expect(mocks.claim).not.toHaveBeenCalled();
     expect(mocks.transport).not.toHaveBeenCalled();
@@ -207,6 +210,12 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     expect(mocks.transport).not.toHaveBeenCalled();
   });
 
+  it("does not claim after tenant default changes after review", async () => {
+    mocks.defaults.mockResolvedValueOnce([]);
+    await expect(dispatchReservedSponsorRecordAttempt(input,mocks.transport)).rejects.toMatchObject({code:"TARGET_NOT_FOUND"});
+    expect(mocks.claim).not.toHaveBeenCalled();
+    expect(mocks.transport).not.toHaveBeenCalled();
+  });
   it("malformed acceptance does not establish sending or enable reply association", async () => {
     mocks.transport.mockResolvedValueOnce({provider:"resend",providerMessageId:"invalid id\n"});
     expect(await dispatchReservedSponsorRecordAttempt(input,mocks.transport)).toEqual({kind:"STATUS_ONLY",status:"QUEUED"});

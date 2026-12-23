@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reserveSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
 
-const mocks=vi.hoisted(()=>({review:vi.fn(),sender:vi.fn(),existing:vi.fn(),guard:vi.fn(),upsert:vi.fn(),createMany:vi.fn(),transaction:vi.fn()}));
+const mocks=vi.hoisted(()=>({review:vi.fn(),sender:vi.fn(),existing:vi.fn(),guard:vi.fn(),defaults:vi.fn(),upsert:vi.fn(),createMany:vi.fn(),transaction:vi.fn()}));
 vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({reviewSponsorRecordMessage:mocks.review}));
 vi.mock("@/lib/communication/email-sender-service",()=>({resolveTenantEmailSender:mocks.sender}));
 vi.mock("@/lib/communication/sponsor/sponsor-record-delivery-guard",()=>({canClaimSponsorRecordDelivery:mocks.guard}));
@@ -10,13 +10,14 @@ const request={tenantId:"club-a",tenantKey:"a",actorUserId:"actor-a",sponsorOrga
   selectedEmails:["b@example.com","a@example.com"],subject:"Hello",bodyText:"Question",attachmentIds:[]};
 const reviewed={kind:"REVIEWED",tenantId:"club-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a",actorUserId:"actor-a",
   subject:"Hello",bodyText:"Question",recipients:[{email:"b@example.com"},{email:"a@example.com"}],attachmentIds:[]};
-const tx={communicationMessage:{findMany:mocks.existing,createMany:mocks.createMany},communicationThread:{upsert:mocks.upsert}};
+const tx={tenantCommunicationSenderIdentity:{findMany:mocks.defaults},communicationMessage:{findMany:mocks.existing,createMany:mocks.createMany},communicationThread:{upsert:mocks.upsert}};
 describe("canonical sponsor text message reservation",()=>{
   beforeEach(()=>{
     vi.resetAllMocks();vi.stubEnv("EMAIL_INBOUND_DOMAIN","reply.example.com");
     mocks.review.mockResolvedValue(reviewed);
-    mocks.sender.mockResolvedValue({providerStatus:"VERIFIED",formattedFrom:"Club <club@example.com>"});
+    mocks.sender.mockResolvedValue({providerStatus:"VERIFIED",source:"TENANT",senderIdentityId:"identity-a",displayName:"Club",emailAddress:"club@example.com",formattedFrom:"Club <club@example.com>"});
     mocks.existing.mockResolvedValue([]);mocks.guard.mockResolvedValue(true);
+    mocks.defaults.mockResolvedValue([{id:"identity-a",tenantId:"club-a",scopeKind:"TENANT_WIDE",displayName:"Club",emailAddress:"club@example.com"}]);
     mocks.upsert.mockResolvedValue({id:"thread-a"});mocks.createMany.mockResolvedValue({count:2});
     mocks.transaction.mockImplementation(async fn=>fn(tx));
   });
@@ -80,6 +81,11 @@ describe("canonical sponsor text message reservation",()=>{
     mocks.guard.mockResolvedValueOnce(false);
     await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
     expect(mocks.createMany).toHaveBeenCalledTimes(1);
+  });
+  it("refuses reservation when the tenant default sender changed after review", async () => {
+    mocks.defaults.mockResolvedValueOnce([]);
+    await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
+    expect(mocks.upsert).not.toHaveBeenCalled();
   });
   it("refuses target deactivation at reservation and incomplete batch count",async()=>{
     mocks.guard.mockResolvedValueOnce(false);

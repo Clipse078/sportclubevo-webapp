@@ -1,6 +1,6 @@
 import "server-only";
 import { CommunicationServiceError } from "@/lib/communication/errors";
-import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
+import { isCurrentRecordSender, resolveVerifiedRecordSender } from "@/lib/communication/record-send-identity";
 import { canClaimSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-guard";
 import { planRecordDelivery } from "@/lib/communication/record-delivery-plan";
 import { dispatchReviewedRecordDeliveryAttempt, type RecordDeliveryTransport } from "@/lib/communication/record-delivery-dispatch";
@@ -21,10 +21,7 @@ export async function dispatchReservedSponsorRecordAttempt(
   if (review.attachmentIds.length) {
     throw new CommunicationServiceError("INVALID_INPUT", "Die gemeinsame Anhangsreservierung ist noch nicht freigegeben.");
   }
-  const sender = await resolveTenantEmailSender(review.tenantId);
-  if (sender.providerStatus !== "VERIFIED") {
-    throw new CommunicationServiceError("SEND_FORBIDDEN", "Der Absender ist nicht verifiziert.");
-  }
+  const sender = await resolveVerifiedRecordSender(review.tenantId);
   const scope = {
     tenantId: review.tenantId, targetType: review.targetType, targetId: review.targetId, actorUserId: review.actorUserId,
   };
@@ -35,7 +32,10 @@ export async function dispatchReservedSponsorRecordAttempt(
   });
   return dispatchReviewedRecordDeliveryAttempt({
     scope, plan, attemptId: input.attemptId, transport,
-    validateTarget: tx => canClaimSponsorRecordDelivery(tx, { ...scope, tenantKey: input.tenantKey },
-      plan.attempts.map(attempt => attempt.email)),
+    validateTarget: async tx => {
+      if (!await canClaimSponsorRecordDelivery(tx, { ...scope, tenantKey: input.tenantKey },
+        plan.attempts.map(attempt => attempt.email))) return false;
+      return isCurrentRecordSender(tx, scope.tenantId, sender);
+    },
   });
 }

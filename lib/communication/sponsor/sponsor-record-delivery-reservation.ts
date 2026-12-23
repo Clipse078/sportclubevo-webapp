@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { CommunicationServiceError } from "@/lib/communication/errors";
-import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
+import { isCurrentRecordSender, resolveVerifiedRecordSender } from "@/lib/communication/record-send-identity";
 import { generateInboundReplyToken } from "@/lib/communication/inbound-token";
 import { newRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
 import { matchReservedRecordDelivery, planRecordDelivery, type RecordDeliveryPlan } from "@/lib/communication/record-delivery-plan";
@@ -60,10 +60,7 @@ export async function reserveSponsorRecordDelivery(input: SponsorRecordMessageRe
   if (review.attachmentIds.length) {
     throw new CommunicationServiceError("INVALID_INPUT", "Die gemeinsame Anhangsreservierung ist noch nicht freigegeben.");
   }
-  const sender = await resolveTenantEmailSender(review.tenantId);
-  if (sender.providerStatus !== "VERIFIED") {
-    throw new CommunicationServiceError("SEND_FORBIDDEN", "Der Absender ist nicht verifiziert.");
-  }
+  const sender = await resolveVerifiedRecordSender(review.tenantId);
   const scope: ReservationScope = {
     tenantId: review.tenantId, targetType: review.targetType, targetId: review.targetId, actorUserId: review.actorUserId,
   };
@@ -81,6 +78,9 @@ export async function reserveSponsorRecordDelivery(input: SponsorRecordMessageRe
   const validate = async (tx: Prisma.TransactionClient) => {
     if (!await canClaimSponsorRecordDelivery(tx, { ...scope, tenantKey: input.tenantKey }, plan.attempts.map(attempt => attempt.email))) {
       throw new CommunicationServiceError("SEND_FORBIDDEN", "Berechtigung oder Empfänger haben sich geändert. Bitte erneut prüfen.");
+    }
+    if (!await isCurrentRecordSender(tx, scope.tenantId, sender)) {
+      throw new CommunicationServiceError("SEND_FORBIDDEN", "Der Vereinsabsender hat sich geändert. Bitte erneut prüfen.");
     }
   };
   try {
