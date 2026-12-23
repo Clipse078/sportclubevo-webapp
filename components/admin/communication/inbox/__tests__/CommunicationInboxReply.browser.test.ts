@@ -163,8 +163,9 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
     await send.click();
     await page.getByRole("status").filter({ hasText: "Antwort gesendet." }).waitFor();
     expect(await editor.inputValue()).toBe("");
+    expect(requests).toHaveLength(3);
     expect(JSON.parse(requests[2]!).idempotencyKey).not.toBe(JSON.parse(requests[0]!).idempotencyKey);
-    expect(JSON.parse(requests[3]!).bodyText).toBe("Korrigierte Nachricht");
+    expect(JSON.parse(requests[2]!).bodyText).toBe("Korrigierte Nachricht");
 
     await page.setViewportSize({ width: 1600, height: 1000 });
     await render("/reader");
