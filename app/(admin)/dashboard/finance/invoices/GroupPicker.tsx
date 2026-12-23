@@ -34,7 +34,7 @@ export function Paged<T,>({
     if (!requestedFocus.current) return;
     requestedFocus.current = false;
     results.current?.focus({ preventScroll: true });
-    results.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    results.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [current]);
 
   function goToPage(next: number) {
