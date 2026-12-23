@@ -94,7 +94,7 @@ export default function TenantUsersSearchableList({
   const router = useRouter();
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [scopeQuery, setScopeQuery] = useState("");
   const [createExpanded, setCreateExpanded] = useState(false);
@@ -172,7 +172,7 @@ export default function TenantUsersSearchableList({
 
   const isFiltered =
     query.trim() !== "" ||
-    statusFilter !== "all" ||
+    statusFilter !== "active" ||
     roleFilter !== "all" ||
     scopeQuery.trim() !== "";
   const totalShown = filteredUsers.length + filteredPersons.length;
@@ -230,7 +230,7 @@ export default function TenantUsersSearchableList({
       <SceDenseSurface feedbackSurfaceId="people-access-list" aria-label="Personenliste">
         <SceDenseToolbar
           footer={
-            isFiltered ? <SceDenseResultCount shown={totalShown} total={grandTotal} label="Einträge" /> : undefined
+            <SceDenseResultCount shown={totalShown} total={grandTotal} label="Einträge" />
           }
         >
           <div
@@ -338,7 +338,7 @@ export default function TenantUsersSearchableList({
                   onClick={() => {
                     setLimit(PAGE_SIZE);
                     setQuery("");
-                    setStatusFilter("all");
+                    setStatusFilter("active");
                     setRoleFilter("all");
                     setScopeQuery("");
                   }}

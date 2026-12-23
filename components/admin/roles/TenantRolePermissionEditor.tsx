@@ -14,6 +14,7 @@ type Props = {
   moduleGroups: PermissionMatrixModuleGroup[];
   initialAssignedKeys: string[];
   lockedKeys: string[];
+  readOnly?: boolean;
 };
 
 /**
@@ -29,6 +30,7 @@ export default function TenantRolePermissionEditor({
   moduleGroups,
   initialAssignedKeys,
   lockedKeys,
+  readOnly = false,
 }: Props) {
   const router = useRouter();
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set(initialAssignedKeys));
@@ -41,6 +43,7 @@ export default function TenantRolePermissionEditor({
     initialAssignedKeys.some((k) => !selectedKeys.has(k));
 
   async function handleSave() {
+    if (readOnly || isArchived) return;
     setSaveState("saving");
     setErrorMsg(null);
     try {
@@ -65,17 +68,17 @@ export default function TenantRolePermissionEditor({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <KeyRound className="h-4 w-4 text-[var(--muted)]" />
-          <p className="text-sm font-semibold text-[var(--foreground)]">Berechtigungen bearbeiten</p>
+          <p className="text-sm font-semibold text-[var(--foreground)]">{readOnly ? "Berechtigungen" : "Berechtigungen bearbeiten"}</p>
           {isDirty && (
             <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[0.68rem] font-semibold text-amber-700">
               Ungespeicherte Änderungen
             </span>
           )}
         </div>
-        <button
+        {!readOnly && <button
           type="button"
           onClick={handleSave}
           disabled={!isDirty || saveState === "saving" || isArchived}
@@ -89,7 +92,7 @@ export default function TenantRolePermissionEditor({
             <Save className="h-4 w-4" />
           )}
           {saveState === "saving" ? "Speichern…" : saveState === "saved" ? "Gespeichert" : "Speichern"}
-        </button>
+        </button>}
       </div>
 
       {isArchived && (
@@ -116,7 +119,7 @@ export default function TenantRolePermissionEditor({
           setSaveState("idle");
           setErrorMsg(null);
         }}
-        disabled={isArchived}
+        disabled={readOnly || isArchived}
       />
     </div>
   );

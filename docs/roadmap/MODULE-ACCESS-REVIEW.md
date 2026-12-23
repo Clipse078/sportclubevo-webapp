@@ -1,0 +1,39 @@
+# Module access review · 2026-12-23
+
+**Scope:** club administration and FC Allschwil's board access. Starting revision `6d18ac6393de6a5e8ab96cd7ebd6029af8a2ced6`. New code is a preview candidate, not a production release.
+
+## Approved access decisions
+
+| Destination | VL member | Responsible manager |
+| --- | --- | --- |
+| Sponsoring | sponsoring.view | sponsoring.manage, separate from campaign-send and finance |
+| Roles | roles.view | roles.manage / roles.assign, separate delete authority |
+| Seasons | seasons.view | seasons.manage |
+| Facilities | facilities.view | facilities.manage |
+| People & access | users.view | existing invite/manage/impersonation authority only |
+| Reference clubs | org.view | org.manage |
+| Competitions | competitions.view | competitions.manage |
+| Provider mapping | teams.view | teams.manage |
+| E-mail sender | restricted to existing tenant administration authorization | existing administrator authority |
+
+Do not expand members, sensitive consent, disciplinary, confidential person domains, platform, or outbound-send permissions by granting umbrella administration. Keep inactive users inactive. Existing operational roles otherwise remain unchanged. Every tenant retains its own authorization configuration.
+
+The upcoming VL invite preset includes the approved additive read supplement. Existing tenant role rows are not auto-synchronised by this code.
+
+The live FCA board role was updated through the role editor (nine read keys), plus sponsor view and a dedicated Nicole sponsor-manage override were added with scoped audit records. Nicole’s direct `/dashboard/sponsoring` route and write-capable “Neuer Sponsor” action were verified through the authorized built-in user preview on the current live deployment, without performing a write. Preview mode was ended. No send, invoicing, or deletion. Do not replay this live change automatically. For future reconciliation, compare only the additive approved keys against the tenant role, review affected active users and overrides, then apply through approved administrator workflow.
+
+## Release gate for future work
+
+1. Inventory changed routes, navigation entries and permissions. Explicitly classify each feature as common read, functional management, restricted, or unavailable.
+2. Compare menu visibility with actual server route and API gates. Check effective access (including overrides, scoped roles and active membership), not only a role name or stale token.
+3. Assess existing user/role gaps and new invite presets. Propose additive changes; do not silently broaden roles, enable private data, reactivate users or assign platform permissions.
+4. Regression tests: authorized reader, functional manager, unauthorized user, inactive membership, cross-tenant attempt, write/delete/send separation, and locked roles or selections.
+5. Update the access inventory test with review rationale when permissions or destinations change. Record signed-in previews and actual migration results. Release only with explicit approval.
+
+## Candidate UI work
+
+Active-first roles, facilities and accounts; filters preserve history. Read-only role details and appropriate action visibility. Provider mapping retains filters for empty results, corrects search input and reduces navigation history noise. Reference-club create action obeys manage rights. Competitions shows scope and filter reset. Email sender compatibility and technical details are collapsed without deleting active configuration. Seasons uses shorter descriptions and existing searchable status review.
+
+## Acceptance pending
+
+Independent Node execution of exact permission/navigation fixtures passed the inventory, delegated read navigation, sponsor read/manage separation, assignment tab visibility and future preset exclusions. The route lifecycle workflow runs the regression gate. CI, signed-in visual checks at 320/390/1440/3440px, keyboard and effective-role route checks; performance measurements and independent UX/UI 9.5/10 assessment are pending. No code promotion until these are verified. Existing protected administration-only destinations remain intentionally restricted.

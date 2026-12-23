@@ -37,6 +37,7 @@ type Props = {
   currentProvider?: string;
   currentSearch?: string;
   currentMappingSource?: string;
+  currentSeasonId?: string;
 };
 
 function confidenceTone(level: string | null): "success" | "warning" | "muted" {
@@ -67,9 +68,11 @@ export default function ProviderMappingWorkspace({
   currentProvider,
   currentSearch,
   currentMappingSource,
+  currentSeasonId,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
+  const [search, setSearch] = useState(currentSearch ?? "");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
 
@@ -81,16 +84,17 @@ export default function ProviderMappingWorkspace({
       } else {
         sp.delete(key);
       }
-      router.push(`${pathname}?${sp.toString()}`);
+      router.replace(`${pathname}?${sp.toString()}`);
     },
     [router, pathname],
   );
 
   const clearAll = () => {
-    router.push(pathname);
+    setSearch("");
+    router.replace(pathname);
   };
 
-  const hasFilters = Boolean(currentProvider || currentSearch || currentMappingSource);
+  const hasFilters = Boolean(currentProvider || search || currentMappingSource || currentSeasonId);
   const total = mappings.length;
 
   async function handleRemove(mappingId: string) {
@@ -117,7 +121,7 @@ export default function ProviderMappingWorkspace({
       <SceDenseToolbar
         footer={
           <p className="text-sm text-[var(--muted)]" role="status" data-testid="provider-mapping-summary">
-            <span className="font-semibold tabular-nums text-emerald-400/95">{mappedCount}</span>
+            <span className="font-semibold tabular-nums text-emerald-700">{mappedCount}</span>
             <span className="ml-1">zugeordnet</span>
             <span className="mx-2 text-[var(--border)]" aria-hidden>
               ·
@@ -134,9 +138,8 @@ export default function ProviderMappingWorkspace({
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
           <SceSearchField
-            value=""
-            defaultValue={currentSearch ?? ""}
-            onChange={(next) => updateParam("search", next || undefined)}
+            value={search}
+            onChange={(next) => { setSearch(next); updateParam("search", next || undefined); }}
             placeholder="Team oder Anbieter-Team suchen…"
             ariaLabel="Team oder Anbieter-Team suchen"
             testId="provider-mapping-search"
@@ -175,6 +178,7 @@ export default function ProviderMappingWorkspace({
         </div>
       </SceDenseToolbar>
 
+      {mappings.length === 0 && <p role="status" className="p-6 text-center text-sm text-[var(--muted)]">{hasFilters ? "Keine Zuordnungen für diese Auswahl." : "Noch keine Anbieter-Zuordnungen."}</p>}
       <div className="hidden md:block">
         <SceDataTable aria-label="Anbieter-Zuordnungen" data-testid="provider-mapping-table">
           <SceDataTableHead>

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import ClubCreateTrigger from "@/components/admin/club-directory/ClubCreateTrigger";
 
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import { hasPermission } from "@/lib/permissions/has-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import ClubDirectorySearchableList from "@/components/admin/club-directory/ClubDirectorySearchableList";
@@ -19,7 +20,8 @@ type PageProps = {
 };
 
 export default async function VereinePage({ searchParams }: PageProps) {
-  await requireAnyPermission([PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
+  const session = await requireAnyPermission([PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
+  const canManage = hasPermission(session, PERMISSIONS.ORG_MANAGE);
   const tenant = await getActiveTenant();
   if (!tenant) notFound();
 
@@ -34,11 +36,12 @@ export default async function VereinePage({ searchParams }: PageProps) {
         className={cn("w-full", VEREINE_PAGE_CONTENT_WIDTH_CLASS)}
         eyebrow="Organisation"
         title="Vereine"
-        description="Kanonisches Verzeichnis externer Vereine und ihrer Teams — dieselbe Datenquelle wie TournamentCenter, MatchCenter und Infoboard."
+        description="Externe Vereine, Teams und Anbieter-Verknüpfungen."
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Vereine" }]}
-        headerActions={<ClubCreateTrigger />}
+        headerActions={canManage ? <ClubCreateTrigger /> : undefined}
       >
         <ClubDirectorySearchableList
+          canManage={canManage}
           showArchived={showArchived}
           providerFilter={providerFilter}
           teamsFilter={teamsFilter}

@@ -26,6 +26,7 @@ import {
 import { CLUB_DIRECTORY_MAX_LIMIT } from "@/lib/club-directory/query-service";
 
 type ClubDirectorySearchableListProps = {
+  canManage?: boolean;
   showArchived?: boolean;
   providerFilter?: ClubDirectoryProviderFilter;
   teamsFilter?: ClubDirectoryTeamsFilter;
@@ -50,6 +51,7 @@ const BROWSE_PAGE_SIZE = CLUB_DIRECTORY_MAX_LIMIT;
 const SEARCH_DEBOUNCE_MS = 300;
 
 export default function ClubDirectorySearchableList({
+  canManage = false,
   showArchived = false,
   providerFilter = "all",
   teamsFilter = "all",
@@ -407,7 +409,7 @@ export default function ClubDirectorySearchableList({
               : "Erfasse den ersten externen Verein — manuell oder später per Anbieter-Verknüpfung."
           }
           action={
-            !showArchived ? (
+            !showArchived && canManage ? (
               <ClubCreateTrigger className="fca-button-primary inline-flex items-center gap-2" />
             ) : undefined
           }

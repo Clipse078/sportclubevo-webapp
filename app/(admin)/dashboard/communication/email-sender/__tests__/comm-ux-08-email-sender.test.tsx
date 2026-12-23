@@ -146,7 +146,7 @@ describe("SCE-COMM-UX-08 email sender page", () => {
     );
     expect(source).toMatch(/flex-col/);
     expect(source).toMatch(/md:grid-cols-2/);
-    expect(source).toMatch(/max-w-3xl/);
+    expect(source).toMatch(/max-w-5xl/);
   });
 
   it("denies access before loading tenant sender data", async () => {
@@ -264,6 +264,7 @@ describe("SCE-COMM-UX-08 sender editing", () => {
     fireEvent.change(legacySenderForm().getByLabelText("Absender-E-Mail-Adresse"), {
       target: { value: "not-an-email" },
     });
+    fireEvent.click(screen.getByText("Standardabsender · Kompatibilität"));
     fireEvent.click(screen.getByRole("button", { name: "Absender speichern" }));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(/gültige Absender-E-Mail/),
@@ -297,6 +298,7 @@ describe("SCE-COMM-UX-08 sender editing", () => {
     });
 
     render(<EmailSenderWorkspace initialModel={buildModel()} />);
+    fireEvent.click(screen.getByText("Standardabsender · Kompatibilität"));
     fireEvent.click(screen.getByRole("button", { name: "Absender speichern" }));
 
     await waitFor(() =>

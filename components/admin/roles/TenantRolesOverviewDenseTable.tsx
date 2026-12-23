@@ -51,12 +51,12 @@ type Props = {
 
 export default function TenantRolesOverviewDenseTable({ roles }: Props) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState("active");
   const [order, setOrder] = useState("default");
   const active = roles.filter(role => !role.isArchived);
   const groups: Record<string, TenantRoleOverviewRow[]> = {
     all: roles, active, archived: roles.filter(role => role.isArchived),
-    empty: active.filter(role => !role.userCount), protected: roles.filter(role => role.isSystem),
+    empty: active.filter(role => !role.userCount), protected: active.filter(role => role.isSystem),
   };
   const results = groups[filter].filter(role => matchesText(role.name + " " + (role.description ?? ""), query));
   if (order === "people") results.sort((a,b) => b.userCount - a.userCount);
@@ -65,7 +65,7 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
   return (
     <>
     <ReviewBar label="Rolle oder Beschreibung suchen" query={query} setQuery={setQuery}
-      filter={filter} setFilter={setFilter} count={results.length} options={[
+      filter={filter} defaultFilter="active" setFilter={setFilter} count={results.length} options={[
         ["all", "Alle Rollen", roles.length], ["active", "Aktiv", active.length],
         ["empty", "Aktiv ohne Personen", groups.empty.length],
         ["protected", "Geschützt", groups.protected.length], ["archived", "Archiviert", groups.archived.length],
@@ -77,6 +77,7 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
         <option value="recent">Zuletzt geändert</option>
       </SceToolbarSelect>
     </ReviewBar>
+    {results.length === 0 && <p role="status" className="rounded-xl border border-[var(--border)] p-6 text-center text-sm text-[var(--muted)]">Keine Rollen für diese Auswahl.</p>}
     {results.length > 0 && <SceDenseSurface
       feedbackSurfaceId="roles-overview-list"
       aria-label="Rollenliste"

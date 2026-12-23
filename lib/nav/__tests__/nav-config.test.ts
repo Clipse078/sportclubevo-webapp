@@ -315,7 +315,7 @@ describe("NAV_SECTIONS static structure", () => {
     expect(sponsoring).toEqual(expect.objectContaining({
       label: "Sponsoring",
       href: "/dashboard/sponsoring",
-      permissionKeys: [PERMISSIONS.USERS_MANAGE_MEMBERSHIPS],
+      permissionKeys: [PERMISSIONS.SPONSORING_VIEW, PERMISSIONS.SPONSORING_MANAGE],
     }));
 
     const finanzen = fuehrung!.items.find((i) => i.key === "finanzen");
@@ -435,6 +435,7 @@ describe("getVisibleNavSections permission filtering", () => {
   it("shows Kommunikation, its protected sender child, and Sponsoring to tenant Club Admins", () => {
     const tenantAdmin = getVisibleNavSections([
       PERMISSIONS.USERS_MANAGE_MEMBERSHIPS,
+      PERMISSIONS.SPONSORING_MANAGE,
     ]);
     expect(findItemByKey(tenantAdmin, "communication")).not.toBeNull();
     expect(findItemByKey(tenantAdmin, "communication-email-sender")).not.toBeNull();
