@@ -2,9 +2,44 @@ import type { CommunicationTargetType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { jsonAddressList } from "@/lib/communication/inbox/conversation-detail-client-dto";
 import { toPublicCommunicationAttachment } from "@/lib/communication/attachment-public-dto";
-import type { InboxConversationMessage } from "@/components/admin/communication/inbox/inbox-workspace-types";
+import { readLegacyCommunicationAttachments } from "@/lib/communication/attachment-metadata";
+import { MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE } from "@/lib/communication/attachment-constants";
+import { sanitizeWorkspaceFilename } from "@/lib/workspace/upload-types";
+import type { InboxConversationMessage, InboxConversationMessageAttachment } from "@/components/admin/communication/inbox/inbox-workspace-types";
 
 export const RECORD_MESSAGE_PAGE_SIZE = 20;
+
+/** Show receipt metadata without granting access to provider identifiers, URLs
+ * or bytes. Until the provider import binds actual canonical links, these
+ * rows are never actionable. Only a bounded metadata projection is returned.
+ */
+function unimportedRecordAttachments(messageId: string, raw: unknown): InboxConversationMessageAttachment[] {
+  if (!Array.isArray(raw)) return [];
+  const limit = MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE;
+  const items = readLegacyCommunicationAttachments(raw.slice(0, limit));
+  const seen = new Set<string>();
+  const unique = items.filter(item => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+  const result: InboxConversationMessageAttachment[] = unique.map((item, index) => ({
+    id: `metadata:${messageId}:${index}`,
+    filename: sanitizeWorkspaceFilename((item.filename ?? "Anhang").replace(/\p{Cf}/gu, "")).slice(0, 200),
+    contentType: "application/octet-stream",
+    sizeBytes: item.size,
+    downloadAvailable: false,
+    previewAvailable: false,
+    unavailableReason: "Datei noch nicht importiert",
+  }));
+  if (raw.length > limit) result.push({
+    id: `metadata:${messageId}:more`, filename: "Weitere Anhangsangaben",
+    contentType: "application/octet-stream", sizeBytes: null,
+    downloadAvailable: false, previewAvailable: false,
+    unavailableReason: "Nicht vollständig importiert",
+  });
+  return result;
+}
 
 /**
  * Shared record timeline for the existing Warteliste/registration message
@@ -43,7 +78,7 @@ export async function listAuthorizedRecordMessageHistory(scope: {
     take: RECORD_MESSAGE_PAGE_SIZE + 1,
     select: {
       id: true, direction: true, status: true, subject: true, bodyText: true,
-      fromAddress: true, toAddresses: true, sentAt: true, receivedAt: true, createdAt: true,
+      fromAddress: true, toAddresses: true, sentAt: true, receivedAt: true, createdAt: true, attachments: true,
       attachmentLinks: {
         where: { tenantId: scope.tenantId, attachment: { is: { tenantId: scope.tenantId } } },
         orderBy: { sortOrder: "asc" },
@@ -66,8 +101,11 @@ export async function listAuthorizedRecordMessageHistory(scope: {
       toAddresses: row.direction === "OUTBOUND" ? jsonAddressList(row.toAddresses) : null,
       sentAt: row.sentAt?.toISOString() ?? null, receivedAt: row.receivedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(), deliveryError: null,
-      attachments: row.attachmentLinks.map(({ attachment }) =>
-        toPublicCommunicationAttachment({ ...attachment, filename: attachment.sanitizedFilename })),
+      // Canonical linked files remain authoritative. Do not duplicate raw
+      // provider metadata alongside successfully linked files.
+      attachments: row.attachmentLinks.length ? row.attachmentLinks.map(({ attachment }) =>
+        toPublicCommunicationAttachment({ ...attachment, filename: attachment.sanitizedFilename })) :
+        row.direction === "INBOUND" ? unimportedRecordAttachments(row.id, row.attachments) : [],
     })),
   };
 }

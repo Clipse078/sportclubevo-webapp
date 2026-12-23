@@ -44,6 +44,44 @@ describe("authorized native record message timeline", () => {
     expect(JSON.stringify(result)).not.toContain("secret-storage");
   });
 
+  it("represents unimported inbound files without exposing provider identifiers or pretending to offer a download", async () => {
+    db.findMany.mockResolvedValue([{ ...row("m1"), attachments: [
+      {id:"provider-secret",filename:"../../vertrag.pdf",contentType:"application/pdf",contentId:"private-content-id",size:2048},
+      {id:"provider-secret",filename:"duplicate.pdf",size:2048},
+      {id:"another-secret",filename:"beleg\u202E.pdf",contentType:"text/html",size:null},
+      {filename:"missing-id.pdf"}, null,
+    ] }]);
+    const result = await listAuthorizedRecordMessageHistory(scope);
+    expect(result.messages[0]!.attachments).toHaveLength(2);
+    expect(result.messages[0]!.attachments).toEqual([
+      {id:"metadata:m1:0",filename:"vertrag.pdf",contentType:"application/octet-stream",sizeBytes:2048,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"},
+      {id:"metadata:m1:1",filename:"beleg.pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"},
+    ]);
+    expect(JSON.stringify(result)).not.toContain("provider-secret");
+    expect(JSON.stringify(result)).not.toContain("private-content-id");
+    expect(JSON.stringify(result)).not.toContain("text/html");
+  });
+
+  it("bounds imported metadata projection and never derives downloads from untrusted legacy rows", async () => {
+    db.findMany.mockResolvedValue([{...row("m1"), attachments:Array.from({length:100},(_,i)=>({id:"provider-"+i,filename:"x".repeat(600)+".pdf",size:i})) }]);
+    const result = await listAuthorizedRecordMessageHistory(scope);
+    expect(result.messages[0]!.attachments).toHaveLength(11);
+    expect(result.messages[0]!.attachments!.every(item=>!item.downloadAvailable && !item.previewAvailable && item.filename.length<=200)).toBe(true);
+    expect(result.messages[0]!.attachments!.at(-1)).toMatchObject({filename:"Weitere Anhangsangaben",sizeBytes:null});
+    expect(JSON.stringify(result)).not.toContain("provider-");
+  });
+
+  it("keeps canonical files authoritative and excludes outbound metadata-only rows", async () => {
+    const legacy = [{id:"provider-file",filename:"legacy.pdf",size:100}];
+    db.findMany.mockResolvedValue([
+      {...row("m1"),attachments:legacy,attachmentLinks:[{attachment:{id:"local-file",sanitizedFilename:"local.pdf",contentType:"application/pdf",sizeBytes:100,lifecycleStatus:"READY",scanStatus:"CLEAN"}}]},
+      {...row("m2"),direction:"OUTBOUND",attachments:legacy},
+    ]);
+    const {messages}=await listAuthorizedRecordMessageHistory(scope);
+    expect(messages.find(m=>m.id==="m1")!.attachments).toMatchObject([{id:"local-file",downloadAvailable:true}]);
+    expect(messages.find(m=>m.id==="m2")!.attachments).toEqual([]);
+  });
+
   it("uses a bounded newest-first database read and displays the page chronologically", async () => {
     db.findMany.mockResolvedValue(Array.from({length: RECORD_MESSAGE_PAGE_SIZE + 1}, (_, i) => row("m" + i)));
     const result = await listAuthorizedRecordMessageHistory(scope);

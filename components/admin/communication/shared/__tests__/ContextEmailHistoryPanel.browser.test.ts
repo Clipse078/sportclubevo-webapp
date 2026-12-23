@@ -6,7 +6,8 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 import { expect, it } from "vitest";
 
-const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(chromium.executablePath()));
+const executablePath = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
+const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(executablePath));
 const folder = resolve("components/admin/communication/shared");
 const widths = [320, 390, 768, 1180, 1600, 2560, 3440, 5120];
 
@@ -36,7 +37,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
         const [mode,setMode]=useState("list");
         return <main className="sce-premium-workspace"><div style={{display:"flex",flexWrap:"wrap",gap:8}}>{["list","thread","record","denied","unavailable","empty"].map(m=><button key={m} onClick={()=>setMode(m)}>{m}</button>)}</div>
           <ContextEmailHistoryPanel baseHref="/dashboard/sponsoring/synthetic" state={mode==="denied"?"denied":mode==="unavailable"?"unavailable":"ready"}
-            recordHistory={mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[]},message],beforeMessageId:"older-native",invalidCursor:false}:undefined}
+            recordHistory={mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[]},{...message,attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]}],beforeMessageId:"older-native",invalidCursor:false}:undefined}
             items={mode==="empty"?[]:rows} nextCursor={mode==="list"?"next":null}
             thread={mode==="thread"?{id:"thread-0",subject:"LangesThema".repeat(16),status:"OPEN",messages:[message],beforeMessageId:"earlier"}:null}/>
         </main>;
@@ -48,7 +49,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"jsx",resolveDir:folder,contents:args.path==="next/link"?'import React from "react"; export default function Link({children,...props}){return <a {...props}>{children}</a>}':'export default ()=>null'}));
     }}],
   });
-  const browser=await chromium.launch();
+  const browser=await chromium.launch({executablePath});
   try{
     const page=await browser.newPage({hasTouch:true,locale:"de-CH",reducedMotion:"reduce"});
     page.setDefaultTimeout(5000);
@@ -78,6 +79,10 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       await page.getByRole("heading",{name:"Nachrichten auf diesem Profil"}).waitFor();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth), "record "+width).toBeLessThanOrEqual(width+1);
       expect(await page.getByText("In Warteschlange",{exact:true}).count()).toBe(1);
+      expect(await page.getByText("Datei noch nicht importiert",{exact:true}).count()).toBe(1);
+      expect(await page.getByText(/Grösse unbekannt/).count()).toBe(1);
+      expect(await page.getByRole("link",{name:"Herunterladen"}).count()).toBe(0);
+      expect(await page.getByRole("link",{name:"Vorschau"}).count()).toBe(0);
       expect(await page.getByRole("link",{name:"Ältere Profilnachrichten"}).getAttribute("href")).toContain("recordBefore=older-native");
       expect(await page.getByRole("link",{name:"Kommunikationscenter öffnen"}).count()).toBe(0);
     }

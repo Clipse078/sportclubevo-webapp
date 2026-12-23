@@ -6,7 +6,7 @@ export type CommunicationAttachmentListItem = {
   id: string;
   filename: string;
   contentType: string;
-  sizeBytes: number;
+  sizeBytes: number | null;
   downloadAvailable: boolean;
   previewAvailable?: boolean;
   unavailableReason?: string;
