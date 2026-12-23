@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Sponsor detail preview migration compatibility
+
+Signed-in Preview UAT on revision `791b2750` returned Prisma P2022 for missing `SponsorOrganisation.infoboardVisible` (runtime digest `3736381997`). Preserve tenant-scoped profile access during rollout: retry only the two exact missing publication columns, mark publication controls unavailable, keep prior date/event Infoboard approval rules, fail closed on website projection and reject new channel writes with 503 until the schema is ready. No runtime migration or live data changes. The additive migration and guarded STAGE procedure remain mandatory before publication acceptance/promotion. Verify exact candidate CI and authenticated profile access. 
+
 ## 23 December 2026 — Premium Copper White rollout
 
 Pilot Sponsoring directory/detail with gentle reusable gradient tokens, scaled typography, compact status and metadata, section jump links, optional note disclosure, and no persistent logo format helper (upload validation stays intact). Shared SectionCard header opts into the gradient only inside a premium workspace. No permission or billing changes. Review synthetic and signed-in previews before expanding; prioritise people, registration, staff, finance, tasks, calendar, communication, administration and remaining route inventory. Keep sponsor external communication a separate security-reviewed slice: reuse Warteliste threads and attachment pipeline with explicit tenant-scoped sponsor recipient choices and send authorization. No live emails or invoices in development.

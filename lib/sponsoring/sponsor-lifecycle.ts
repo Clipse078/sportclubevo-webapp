@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/db/prisma";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
+import { isMissingSponsorVisibilityColumn } from "./sponsor-channel-schema";
 
 type Actor={tenantId:string;organisationId:string;actorUserId:string};
 type Status="ACTIVE"|"INACTIVE";
 export class SponsorLifecycleError extends Error {
- constructor(message:string,public readonly status:400|409=409){super(message);}
+ constructor(message:string,public readonly status:400|409|503=409){super(message);}
 }
 
 /** Lock the tenant-owned organisation before changing its state. */
@@ -16,7 +17,7 @@ export async function setSponsorArchiveStatus(input:Actor & {status:Status;expec
   if(!row)return null;
   if(row.status!==expectedStatus)throw new SponsorLifecycleError("Status wurde inzwischen geändert. Bitte neu laden.");
   if(row.status===status)return {id:row.id};
-  await tx.sponsorOrganisation.update({where:{tenantId,id:organisationId},data:{status}});
+  await tx.sponsorOrganisation.update({where:{tenantId,id:organisationId},data:{status},select:{id:true}});
   await writeAuditRecord(tx,{tenantId,actorUserId,moduleKey:"sponsoring",entityType:"SponsorOrganisation",entityId:organisationId,action:status==="INACTIVE"?"sponsor.archived":"sponsor.restored",beforeJson:{status:row.status},afterJson:{status}});
   return {id:row.id};
  });
@@ -57,7 +58,7 @@ export async function permanentlyDeleteSponsor(input:Actor & {confirmation:strin
   ]);
   const blockers=[contacts&&"Kontakte",contracts&&"Verträge",engagements&&"Engagements",invoices&&"Rechnungen",parties&&"Finanz-Stammdaten",(threads||links||communications[0]?.linked)&&"Kommunikation"].filter(Boolean);
   if(blockers.length)throw new SponsorLifecycleError("Endgültiges Löschen nicht möglich: verknüpfte "+blockers.join(", ")+". Der Sponsor bleibt archiviert.");
-  await tx.sponsorOrganisation.delete({where:{tenantId,id:organisationId,status:"INACTIVE"}});
+  await tx.sponsorOrganisation.delete({where:{tenantId,id:organisationId,status:"INACTIVE"},select:{id:true}});
   await writeAuditRecord(tx,{tenantId,actorUserId,moduleKey:"sponsoring",entityType:"SponsorOrganisation",entityId:organisationId,action:"sponsor.deleted",beforeJson:{name:row.name,status:row.status}});
   return {id:row.id};
  });
@@ -67,14 +68,18 @@ export async function permanentlyDeleteSponsor(input:Actor & {confirmation:strin
 export async function setSponsorChannelVisibility(input:Actor & {channel:"infoboard"|"website";visible:boolean;expected:boolean|null}){
  const {tenantId,organisationId,actorUserId,channel,visible,expected}=input;
  const field=channel==="infoboard"?"infoboardVisible":"websiteVisible";
- return prisma.$transaction(async tx=>{
+ try { return await prisma.$transaction(async tx=>{
   await tx.$queryRaw`SELECT id FROM "SponsorOrganisation" WHERE "tenantId"=${tenantId} AND id=${organisationId} FOR UPDATE`;
   const row=await tx.sponsorOrganisation.findFirst({where:{tenantId,id:organisationId},select:{id:true,status:true,infoboardVisible:true,websiteVisible:true}});
   if(!row)return null;
   if(row[field]!==expected)throw new SponsorLifecycleError("Freigabe wurde inzwischen geändert. Bitte neu laden.");
   if(row.status!=="ACTIVE")throw new SponsorLifecycleError("Archivierte Sponsoren können nicht veröffentlicht werden.");
-  await tx.sponsorOrganisation.update({where:{tenantId,id:organisationId},data:channel==="infoboard"?{infoboardVisible:visible}:{websiteVisible:visible}});
+  await tx.sponsorOrganisation.update({where:{tenantId,id:organisationId},data:channel==="infoboard"?{infoboardVisible:visible}:{websiteVisible:visible},select:{id:true}});
   await writeAuditRecord(tx,{tenantId,actorUserId,moduleKey:"sponsoring",entityType:"SponsorOrganisation",entityId:organisationId,action:"sponsor."+channel+".visibility",beforeJson:{visible:row[field]},afterJson:{visible}});
   return {id:row.id};
  });
+ } catch (error) {
+  if (isMissingSponsorVisibilityColumn(error)) throw new SponsorLifecycleError("Veröffentlichung nach Datenbank-Update verfügbar.",503);
+  throw error;
+ }
 }

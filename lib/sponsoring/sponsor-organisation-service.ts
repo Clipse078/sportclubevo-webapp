@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
-import type { SponsorOrganisationStatus } from "@prisma/client";
+import type { Prisma, SponsorOrganisationStatus } from "@prisma/client";
+import { isMissingSponsorVisibilityColumn } from "./sponsor-channel-schema";
 import { normalizeSponsorDetails, SponsorDetailValidationError, SPONSOR_BILLING_ADDRESS_SELECT, SPONSOR_COMPANY_DETAIL_SELECT, SPONSOR_COMPANY_ADDRESS_KEYS, type SponsorDetails, type SponsorDetailInput } from "./sponsor-billing-details";
 import { collectSponsorLabels, normalizeSponsorLabels, SponsorLabelValidationError, collectSponsorLabelColors, normalizeSponsorLabelColorChanges } from "./sponsor-labels";
 
@@ -22,15 +23,12 @@ export async function listSponsorOrganisationsForTenant(tenantId: string) {
 }
 
 export async function getSponsorOrganisationDetail(tenantId: string, organisationId: string) {
-  return prisma.sponsorOrganisation.findFirst({
-    where: { id: organisationId, tenantId },
-    select: {
+  const where = { id: organisationId, tenantId };
+  const select = {
       id: true,
       name: true,
       status: true,
       notes: true,
-      infoboardVisible: true,
-      websiteVisible: true,
       _count: {select:{engagements:{where:{tenantId,display:true}}}},
       websiteUrl: true,
       ...SPONSOR_COMPANY_DETAIL_SELECT,
@@ -66,8 +64,19 @@ export async function getSponsorOrganisationDetail(tenantId: string, organisatio
           },
         },
       },
-    },
-  });
+  } satisfies Prisma.SponsorOrganisationSelect;
+  try {
+    const row = await prisma.sponsorOrganisation.findFirst({
+      where, select: { ...select, infoboardVisible: true, websiteVisible: true },
+    });
+    return row ? { ...row, channelVisibilityAvailable: true } : null;
+  } catch (error) {
+    if (!isMissingSponsorVisibilityColumn(error)) throw error;
+    // Preview can precede the guarded database migration. Read exactly the
+    // existing authorised fields, without assuming consent for new channels.
+    const row = await prisma.sponsorOrganisation.findFirst({ where, select });
+    return row ? { ...row, infoboardVisible: null, websiteVisible: false, channelVisibilityAvailable: false } : null;
+  }
 }
 
 export async function listActiveSponsorCategories(tenantId: string) {

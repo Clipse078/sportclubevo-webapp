@@ -1,5 +1,6 @@
 import "server-only";
 import {prisma} from "@/lib/db/prisma";
+import {isMissingSponsorVisibilityColumn} from "../sponsor-channel-schema";
 import {today} from "@/lib/finance/invoicing/model";
 import {serializeBillingContract} from "./recurrence";
 import type {Deal} from "./periods";
@@ -28,17 +29,34 @@ export async function eventChoices(tenantId:string){
 }
 export async function displayPartners(tenantId:string,eventIds:string[],day:string){
  if(!await available()) return [];
- return prisma.sponsorOrganisation.findMany({where:{tenantId,status:"ACTIVE",OR:[{infoboardVisible:true},{infoboardVisible:null,engagements:{some:{
-   tenantId,display:true,firstOn:{lte:day},endOn:{gte:day},OR:[
+ const legacy = { engagements: { some: {
+   tenantId, display:true, firstOn:{lte:day}, endOn:{gte:day}, OR:[
      {eventId:null},
      {eventId:{in:eventIds},event:{tenantId,...publicEvents,infoboardVisible:true}}
    ]
- }}}]},select:{name:true},orderBy:[{name:"asc"},{id:"asc"}]});
+ } } };
+ const where = {tenantId,status:"ACTIVE" as const};
+ const select = {name:true} as const;
+ const orderBy = [{name:"asc" as const},{id:"asc" as const}];
+ try {
+   return await prisma.sponsorOrganisation.findMany({where:{...where,OR:[{infoboardVisible:true},{infoboardVisible:null,...legacy}]},select,orderBy});
+ } catch (error) {
+   if (!isMissingSponsorVisibilityColumn(error,"infoboardVisible")) throw error;
+   // Until the column exists, only the previously authorised event and date
+   // scoped engagements may appear. Do not enable any new sponsor.
+   return prisma.sponsorOrganisation.findMany({where:{...where,...legacy},select,orderBy});
+ }
 }
 
 /** Public-safe projection for the website consumer. It never includes contacts,
  * billing data, notes, contract amounts or invoices. The separate club site
  * must consume this tenant-scoped projection before website publishing is live. */
 export async function websitePartners(tenantId:string){
- return prisma.sponsorOrganisation.findMany({where:{tenantId,status:"ACTIVE",websiteVisible:true},select:{name:true,logoUrl:true,websiteUrl:true,labels:true},orderBy:[{name:"asc"},{id:"asc"}]});
+ try {
+   return await prisma.sponsorOrganisation.findMany({where:{tenantId,status:"ACTIVE",websiteVisible:true},select:{name:true,logoUrl:true,websiteUrl:true,labels:true},orderBy:[{name:"asc"},{id:"asc"}]});
+ } catch (error) {
+   if (!isMissingSponsorVisibilityColumn(error,"websiteVisible")) throw error;
+   // No stored approval exists before the schema is present; fail closed.
+   return [];
+ }
 }

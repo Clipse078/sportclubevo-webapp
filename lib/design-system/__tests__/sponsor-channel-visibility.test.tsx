@@ -27,3 +27,11 @@ it("does not present archived or read-only records as published or editable",()=
  rerender(<SponsorChannelVisibility {...props} active canManage={false}/>);
  expect(board.disabled).toBe(true);expect(board.getAttribute("aria-checked")).toBe("true");
 });
+
+it("shows an honest unavailable state instead of unsaved controls before migration",()=>{
+ const fetcher=vi.fn();vi.stubGlobal("fetch",fetcher);
+ render(<SponsorChannelVisibility id="synthetic" infoboard={null} website={false} legacyDisplay active canManage available={false}/>);
+ expect(screen.queryByRole("switch")).toBeNull();
+ expect(screen.getByRole("status").textContent).toContain("Datenbank-Update");
+ expect(fetcher).not.toHaveBeenCalled();
+});

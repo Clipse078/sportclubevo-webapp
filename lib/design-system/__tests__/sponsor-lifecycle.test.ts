@@ -33,7 +33,7 @@ beforeEach(()=>{
 describe("Sponsor lifecycle API",()=>{
  it("archives and restores on the authorised tenant with an atomic audit",async()=>{
   expect((await PATCH(request("PATCH",{status:"INACTIVE",expectedStatus:"ACTIVE"}),ctx)).status).toBe(200);
-  expect(db.sponsorOrganisation.update).toHaveBeenCalledWith({where:{tenantId:"club-a",id:"synthetic"},data:{status:"INACTIVE"}});
+  expect(db.sponsorOrganisation.update).toHaveBeenCalledWith({where:{tenantId:"club-a",id:"synthetic"},data:{status:"INACTIVE"},select:{id:true}});
   expect(audit).toHaveBeenCalledWith(db,expect.objectContaining({tenantId:"club-a",actorUserId:"actor",action:"sponsor.archived"}));
   db.sponsorOrganisation.findFirst.mockResolvedValue(archived);
   expect((await PATCH(request("PATCH",{status:"ACTIVE",expectedStatus:"INACTIVE"}),ctx)).status).toBe(200);
@@ -93,7 +93,7 @@ describe("Sponsor lifecycle API",()=>{
  it("hard deletes only an unlinked archived sponsor within the active tenant, with audit",async()=>{
   access.mockResolvedValue(auth(true));db.sponsorOrganisation.findFirst.mockResolvedValue(archived);
   expect((await DELETE(request("DELETE",{confirmation:"Example AG",tenantId:"club-b"}),ctx)).status).toBe(200);
-  expect(db.sponsorOrganisation.delete).toHaveBeenCalledWith({where:{tenantId:"club-a",id:"synthetic",status:"INACTIVE"}});
+  expect(db.sponsorOrganisation.delete).toHaveBeenCalledWith({where:{tenantId:"club-a",id:"synthetic",status:"INACTIVE"},select:{id:true}});
   expect(audit).toHaveBeenCalledWith(db,expect.objectContaining({tenantId:"club-a",actorUserId:"actor",action:"sponsor.deleted"}));
  });
 });
@@ -102,10 +102,10 @@ describe("Sponsor channel visibility",()=>{
  it("audits an explicit channel switch, without changing billing or the other channel",async()=>{
   db.sponsorOrganisation.findFirst.mockResolvedValue({...active,infoboardVisible:null,websiteVisible:false});
   expect((await PATCH(request("PATCH",{channel:"infoboard",visible:true,expected:null}),ctx)).status).toBe(200);
-  expect(db.sponsorOrganisation.update).toHaveBeenCalledWith({where:{tenantId:"club-a",id:"synthetic"},data:{infoboardVisible:true}});
+  expect(db.sponsorOrganisation.update).toHaveBeenCalledWith({where:{tenantId:"club-a",id:"synthetic"},data:{infoboardVisible:true},select:{id:true}});
   expect(audit).toHaveBeenCalledWith(db,expect.objectContaining({action:"sponsor.infoboard.visibility",beforeJson:{visible:null},afterJson:{visible:true}}));
   expect((await PATCH(request("PATCH",{channel:"website",visible:true,expected:false}),ctx)).status).toBe(200);
-  expect(db.sponsorOrganisation.update).toHaveBeenLastCalledWith({where:{tenantId:"club-a",id:"synthetic"},data:{websiteVisible:true}});
+  expect(db.sponsorOrganisation.update).toHaveBeenLastCalledWith({where:{tenantId:"club-a",id:"synthetic"},data:{websiteVisible:true},select:{id:true}});
  });
  it("rejects stale, archived, invalid and impersonated channel changes",async()=>{
   db.sponsorOrganisation.findFirst.mockResolvedValue({...active,infoboardVisible:true,websiteVisible:false});
@@ -117,4 +117,12 @@ describe("Sponsor channel visibility",()=>{
   expect((await PATCH(request("PATCH",{channel:"website",visible:true,expected:false}),ctx)).status).toBe(403);
   expect(db.sponsorOrganisation.update).not.toHaveBeenCalled();
  });
+});
+
+it("rejects publication writes cleanly before migration, without mutation or audit",async()=>{
+ db.sponsorOrganisation.findFirst.mockRejectedValueOnce({code:"P2022",message:"The column `SponsorOrganisation.infoboardVisible` does not exist."});
+ const response=await PATCH(request("PATCH",{channel:"infoboard",visible:true,expected:null}),ctx);
+ expect(response.status).toBe(503);
+ expect(db.sponsorOrganisation.update).not.toHaveBeenCalled();
+ expect(audit).not.toHaveBeenCalled();
 });
