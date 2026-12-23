@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Inline picker browser and bundle checks
+
+At 70ee57ab the blank contextual task form exceeded its 22,000-byte compressed budget by 607 bytes. Load selected-person review on demand while keeping form IDs and search eager. The offline Chromium test exercises the shared selected-person component at 320, 390, 768, 1180, 1600, 2560, 3440 and 5120 pixels using generated Tailwind utilities and synthetic identities. It covers touch paging, keyboard filtering, hidden entries and locks. Signed-in layouts, theme and hardware measurements remain separate.
+
 ## 23 December 2026 — Inline people pickers
 
 PR #1103 against e324c2d7. Selected people previously rendered in full. A Node 24 check passed 120 synthetic combinations with up to 10,000 records, varying filter, page and locks. At most 12 chips render together. Task discovery no longer appends selected account IDs to the search URL. Verify real scroll performance, mobile focus, long names and signed-in permission changes on the preview before scoring. The UI target remains ≤100 ms feedback and field INP ≤200 ms.

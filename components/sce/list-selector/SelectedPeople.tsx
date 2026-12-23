@@ -72,7 +72,7 @@ export function SelectedPeople({ ids, known, locked, label, disabled, testIdPref
               </span>
               {!disabled && !fixed && (
                 <button type="button" aria-label={`${name} entfernen`}
-                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-[var(--surface-3)] focus-visible:ring-2"
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-[var(--surface-3)] focus-visible:ring-2"
                   onClick={() => change(ids.filter(key => key !== id))}>
                   <X className="size-4" aria-hidden="true" />
                 </button>

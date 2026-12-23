@@ -13,7 +13,7 @@ function search(value: string) {
   fireEvent.change(input, { target: { value } });
 }
 
-it("filters a thousand selected assignees without changing submitted IDs or removing locks", () => {
+it("filters a thousand selected assignees without changing submitted IDs or removing locks", async () => {
   const ids = Array.from({ length: 1000 }, (_, i) => "u" + i);
   const known = new Map(ids.map((userId, i) => [userId, {
     userId, personId: "p" + i, label: "Person " + i, description: i < 15 ? "West" : "Ost",
@@ -23,7 +23,7 @@ it("filters a thousand selected assignees without changing submitted IDs or remo
     <SceInlineTaskAssigneeMultiPicker selectedUserIds={ids} onSelectedUserIdsChange={change}
       knownByUserId={known} lockedUserIds={["u0", "u13", "u99"]} fieldName="assignees" />
   </form>);
-  expect(screen.getByText("1–12 von 1000 · 1000 ausgewählt")).toBeTruthy();
+  expect(await screen.findByText("1–12 von 1000 · 1000 ausgewählt")).toBeTruthy();
   expect(screen.queryByText("Person 12")).toBeNull();
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "west" } });
   fireEvent.click(button("Nächste"));
