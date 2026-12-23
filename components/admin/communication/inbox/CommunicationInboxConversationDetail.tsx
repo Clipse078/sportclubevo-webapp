@@ -46,6 +46,11 @@ type CommunicationInboxConversationDetailProps = {
   onMarkUnread: () => void;
   showProcessingToolbar: boolean;
   replyDisabled: boolean;
+  replyDraftElsewhere?: boolean;
+  onOpenReplyDraft?: () => void;
+  onClearReplyDraft?: () => void;
+  replyUnconfirmed?: boolean;
+  replySent?: boolean;
   repliesLockedInformOnly: boolean;
   replyText: string;
   onReplyTextChange: (value: string) => void;
@@ -117,6 +122,11 @@ export function CommunicationInboxConversationDetailPane({
   onMarkUnread,
   showProcessingToolbar,
   replyDisabled,
+  replyDraftElsewhere = false,
+  onOpenReplyDraft,
+  onClearReplyDraft,
+  replyUnconfirmed = false,
+  replySent = false,
   repliesLockedInformOnly,
   replyText,
   onReplyTextChange,
@@ -338,7 +348,16 @@ export function CommunicationInboxConversationDetailPane({
               </div>
             ) : null}
 
-            {capabilities.canReply && !replyDisabled && !repliesLockedInformOnly ? (
+            {capabilities.canReply && !replyDisabled && !repliesLockedInformOnly && replyDraftElsewhere ? (
+              <div className="space-y-2 border-t border-[var(--border)] pt-4 text-sm">
+                <p>Ein Antwortentwurf gehört zu einer anderen Konversation.</p>
+                <Button type="button" variant="secondary" className="min-h-11" onClick={onOpenReplyDraft}>
+                  Entwurf öffnen
+                </Button>
+              </div>
+            ) : null}
+
+            {capabilities.canReply && !replyDisabled && !repliesLockedInformOnly && !replyDraftElsewhere ? (
               <div
                 className="border-t border-[var(--border)] pt-4"
                 data-inbox-reply-section
@@ -351,6 +370,7 @@ export function CommunicationInboxConversationDetailPane({
                   value={replyText}
                   onChange={(event) => onReplyTextChange(event.target.value)}
                   rows={4}
+                  readOnly={replySubmitting || replyUnconfirmed}
                   placeholder="Antwort verfassen …"
                   className="mt-2 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
                   data-inbox-reply-editor
@@ -362,13 +382,14 @@ export function CommunicationInboxConversationDetailPane({
                     onEnabledChange={onReplyUseSignatureChange}
                     signatureBody={replySignatureBody}
                     messageBody={replyText}
+                    disabled={replySubmitting || replyUnconfirmed}
                     showPreview
                     previewHeadingId="inbox-reply-signature-preview"
                   />
                 </div>
                 <div data-inbox-reply-attachments>
                   <CommunicationAttachmentPicker
-                    disabled={replySubmitting}
+                    disabled={replySubmitting || replyUnconfirmed}
                     attachments={replyAttachments}
                     error={replyAttachmentError}
                     onAddFiles={onReplyAddAttachments}
@@ -380,17 +401,29 @@ export function CommunicationInboxConversationDetailPane({
                     {replyError}
                   </p>
                 ) : null}
-                <div className="mt-2 flex justify-end" data-inbox-reply-send>
+                {replyUnconfirmed ? (
+                  <p className="mt-2 rounded-lg border border-[var(--border)] p-3 text-sm" role="status">
+                    Versand noch nicht bestätigt. Fragen Sie denselben Versand erneut an, um den Status zu prüfen oder die ursprüngliche Anfrage abzuschliessen.
+                  </p>
+                ) : null}
+                {replySent ? <p className="mt-2 text-sm" role="status">Antwort gesendet.</p> : null}
+                <div className="mt-2 flex flex-wrap justify-end gap-2" data-inbox-reply-send>
+                  {onClearReplyDraft && !replySubmitting && !replyUnconfirmed && (replyText || replyAttachments.length > 0 || replyAttachmentError) ? (
+                    <Button type="button" variant="secondary" className="min-h-11" onClick={onClearReplyDraft}>
+                      Entwurf leeren
+                    </Button>
+                  ) : null}
                   <Button
                     type="button"
                     onClick={onSendReply}
+                    className="min-h-11"
                     disabled={
                       (!replyText.trim() &&
                         !inboxReplyHasSendableAttachment(replyAttachments)) ||
                       replySubmitting
                     }
                   >
-                    {replySubmitting ? "Senden …" : "Antwort senden"}
+                    {replySubmitting ? "Anfrage läuft …" : replyUnconfirmed ? "Versand erneut anfragen" : "Antwort senden"}
                   </Button>
                 </div>
               </div>
