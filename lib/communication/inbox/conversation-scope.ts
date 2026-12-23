@@ -14,7 +14,7 @@ export function inboxConversationVisibility(input: {
     tenantId: input.tenantId,
     OR: [
       { channel: "EMAIL" },
-      { channel: "SCE", participants: { some: { userId: input.userId } } },
+      { channel: "SCE", participants: { some: { tenantId: input.tenantId, userId: input.userId } } },
     ],
   };
 }

@@ -49,7 +49,7 @@ const visible = {
   tenantId: "club-a",
   OR: [
     { channel: "EMAIL" },
-    { channel: "SCE", participants: { some: { userId: "staff-a" } } },
+    { channel: "SCE", participants: { some: { tenantId: "club-a", userId: "staff-a" } } },
   ],
 };
 const older = new Date("2026-12-21T12:00:00Z");

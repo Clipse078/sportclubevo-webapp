@@ -1,7 +1,7 @@
 import {
-  CommunicationCenterChannel,
   type Prisma,
 } from "@prisma/client";
+import { inboxConversationVisibility } from "@/lib/communication/inbox/conversation-scope";
 import { prisma } from "@/lib/db/prisma";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -96,21 +96,14 @@ async function canAccessCommunicationCenterMessage(input: {
   }
 
   const message = await prisma.communicationCenterMessage.findFirst({
-    where: { id: input.messageId, tenantId: input.tenantId },
-    select: {
-      conversation: {
-        select: {
-          channel: true,
-          participants: { where: { userId: input.actorUserId }, select: { id: true } },
-        },
-      },
+    where: {
+      id: input.messageId,
+      tenantId: input.tenantId,
+      conversation: inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }),
     },
+    select: { id: true },
   });
-  if (!message?.conversation) return false;
-  if (message.conversation.channel === CommunicationCenterChannel.EMAIL) {
-    return true;
-  }
-  return message.conversation.participants.length > 0;
+  return Boolean(message);
 }
 
 async function canAccessPlatformCommunication(input: {
@@ -120,7 +113,11 @@ async function canAccessPlatformCommunication(input: {
   communicationId: string;
 }): Promise<boolean> {
   const communication = await prisma.platformCommunication.findFirst({
-    where: { id: input.communicationId, tenantId: input.tenantId },
+    where: {
+      id: input.communicationId,
+      tenantId: input.tenantId,
+      conversation: { tenantId: input.tenantId },
+    },
     select: {
       status: true,
       createdByUserId: true,
@@ -207,9 +204,9 @@ export async function authorizeCommunicationAttachmentAccess(input: {
       lifecycleStatus: true,
       scanStatus: true,
       checksumSha256: true,
-      messageLinks: { select: { messageId: true } },
-      communicationCenterMessageLinks: { select: { messageId: true } },
-      platformCommunicationLinks: { select: { communicationId: true } },
+      messageLinks: { where: { tenantId }, select: { messageId: true } },
+      communicationCenterMessageLinks: { where: { tenantId }, select: { messageId: true } },
+      platformCommunicationLinks: { where: { tenantId }, select: { communicationId: true } },
     },
   });
 

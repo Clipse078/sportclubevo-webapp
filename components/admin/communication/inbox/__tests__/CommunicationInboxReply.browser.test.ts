@@ -16,17 +16,9 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
   const base = ["theme", "preflight", "utilities"].map((part) =>
     readFileSync(resolve("node_modules/tailwindcss", part + ".css"), "utf8")).join("\n");
   const compiler = await compile(base);
-  const sources = [
-    "CommunicationInboxWorkspace.tsx",
-    "CommunicationInboxWorkspaceLayout.tsx",
-    "CommunicationInboxConversationDetail.tsx",
-    "CommunicationInboxConversationList.tsx",
-    "CommunicationInboxToolbar.tsx",
-  ].map((path) => readFileSync(resolve(folder, path), "utf8")).join(" ");
-  const css = compiler.build(sources.split(/[\s"'<>\x60]+/));
   const bundle = await build({
     alias: { "@": resolve(".") },
-    bundle: true, write: false, platform: "browser", jsx: "automatic",
+    bundle: true, write: false, metafile: true, platform: "browser", jsx: "automatic",
     define: { "process.env.NODE_ENV": '"production"' },
     stdin: { loader: "tsx", resolveDir: folder, contents: `
       import { createRoot } from "react-dom/client";
@@ -49,6 +41,13 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
       }));
     } }],
   });
+
+  // Include layout-contract classes and every local UI dependency in the workspace.
+  const sources = Object.keys(bundle.metafile.inputs)
+    .filter((path) => /^(components|lib)\//.test(path))
+    .map((path) => readFileSync(resolve(path), "utf8"))
+    .join(" ");
+  const css = compiler.build(sources.split(/[\s"'<>\x60]+/));
 
   const browser = await chromium.launch();
   try {
@@ -99,7 +98,7 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
 
     async function render(path = "/") {
       await page.goto(origin + path);
-      await page.addStyleTag({ content: css + "\n:root{--foreground:#18304a;--text-2:#52606f;--sce-primary:#925024;--surface:#fff;--surface-2:#f5f7fa;--border:#d3d8df}body{padding:12px}" });
+      await page.addStyleTag({ content: css + "\n" + readFileSync("app/warm-layout.css", "utf8") + "\n:root{--foreground:#18304a;--text-2:#52606f;--sce-primary:#925024;--surface:#fff;--surface-2:#f5f7fa;--border:#d3d8df}body{padding:12px}" });
       await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
     }
 
