@@ -5,11 +5,8 @@ import {validateCommunicationAttachment,validateCommunicationAttachmentSet,MAX_C
 import {readLegacyCommunicationAttachments} from "@/lib/communication/attachment-metadata";
 import type {CommunicationAttachmentMetadata} from "@/lib/communication/attachment-metadata";
 
-const PROVIDER_ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-export function isResendAttachmentProviderId(value:unknown):value is string{
-  return typeof value==="string"&&PROVIDER_ID.test(value);
-}
-const CDN_HOST="cdn.resend.app";
+import {isResendAttachmentProviderId,scopedResendAttachmentUrl} from "@/lib/communication/providers/resend/attachment-cdn-scope";
+export {isResendAttachmentProviderId} from "@/lib/communication/providers/resend/attachment-cdn-scope";
 const DOWNLOAD_TIMEOUT_MS=10_000;
 const BATCH_DOWNLOAD_TIMEOUT_MS=20_000;
 type Download= (url:string,init:RequestInit)=>Promise<Response>;
@@ -24,19 +21,6 @@ function object(value:unknown):Record<string,unknown>|null {
 }
 function mimeType(value:string):string{return value.split(";")[0].trim().toLowerCase()}
 
-/** Provider returns a short-lived signed CDN URL. It is not a general URL
- * downloader: only this exact HTTPS host and this exact email/attachment
- * path are allowed. No redirection, credentials, or public URL persistence.
- */
-function safeDownloadUrl(raw:unknown,emailId:string,attachmentId:string):URL|null{
-  if(typeof raw!=="string"||raw.length>8192)return null;
-  try {
-    const url=new URL(raw);
-    if(url.protocol!=="https:"||url.hostname!==CDN_HOST||url.port||url.username||url.password||url.hash||
-      url.pathname!==`/${emailId}/attachments/${attachmentId}`||!url.search)return null;
-    return url;
-  }catch{return null}
-}
 type DownloadPlan={id:string;filename:string;contentType:string;sizeBytes:number;url:URL;expiresAt:number};
 
 /** Only a server-authenticated, tenant/record-bound received message may
@@ -76,7 +60,7 @@ export function planReceivedRecordAttachments(input:{
       (expected.contentDisposition!==null&&expected.contentDisposition!==file.content_disposition)||
       typeof file.expires_at!=="string")return null;
     const expiry=Date.parse(file.expires_at);
-    const url=safeDownloadUrl(file.download_url,input.emailId,file.id);
+    const url=scopedResendAttachmentUrl(file.download_url,{direction:"RECEIVED",emailId:input.emailId,attachmentId:file.id});
     if(!url||!Number.isFinite(expiry)||expiry<=now)return null;
     seen.add(file.id);
     plans.push({id:file.id,filename:file.filename,contentType:file.content_type,sizeBytes:file.size,url,expiresAt:expiry});
