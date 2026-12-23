@@ -78,18 +78,18 @@ export function PersonalProgrammeFeed({
               group.items.some((entry) => entry.id === nextActivityId);
 
             return (
-              <div key={group.dayKey} data-day-key={group.dayKey} className="scroll-mt-28">
+              <div key={group.dayKey} data-day-key={group.dayKey} className="min-w-0 scroll-mt-28 [overflow-wrap:anywhere]">
                 {!hideDayHeading && (
-                  <p
+                  <h3
                     className={cn(
-                      "mb-1 text-[0.6875rem] font-bold uppercase tracking-[0.12em]",
+                      "mb-2 text-xs font-semibold",
                       dayHighlighted ? "text-[var(--foreground)]" : "text-[var(--muted)]",
                     )}
                   >
                     {label}
-                  </p>
+                  </h3>
                 )}
-                <ol className={hideDayHeading ? "divide-y divide-[var(--border)]" : "space-y-2.5 md:space-y-3"}>
+                <ol aria-label={hideDayHeading ? undefined : label} className={hideDayHeading ? "divide-y divide-[var(--border)]" : "space-y-2.5 md:space-y-3"}>
                   {group.items.map((item) => (
                     <li
                       key={item.id}
