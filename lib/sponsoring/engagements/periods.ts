@@ -1,5 +1,6 @@
+import {annualAnniversary,canRequestRecurringPeriod,type BillingContract} from "./recurrence";
 export type Deal = {
- id:string; sponsorId:string; title:string; amountMinor:number; annual:boolean; automatic?:boolean; firstOn:string; endOn:string;
+ id:string; sponsorId:string; title:string; amountMinor:number; annual:boolean; automatic?:boolean; firstOn:string; endOn:string; contractId?:string|null; contract?:BillingContract|null;
  costCenter:string; benefit:string; display:boolean; eventId:string|null;
  sponsor:{name:string;status:string}; event:{title:string;type?:string}|null;
  requests:{id:string;period:string;state:string;note:string;invoice:{
@@ -9,8 +10,7 @@ export type Deal = {
 export function periods(d:Pick<Deal,"firstOn"|"endOn"|"annual">) {
  const dates=[d.firstOn];
  if(d.annual) for(let y=Number(d.firstOn.slice(0,4))+1;y<=Number(d.endOn.slice(0,4));y++){
-   let day=y+d.firstOn.slice(4);
-   if(new Date(day).toISOString().slice(0,10)!==day) day=y+"-02-28";
+   const day=annualAnniversary(d.firstOn,y);
    if(day<=d.endOn) dates.push(day);
  }
  return dates;
@@ -18,12 +18,13 @@ export function periods(d:Pick<Deal,"firstOn"|"endOn"|"annual">) {
 export function schedule(deals:Deal[],day:string){
  return deals.flatMap(d=>{
    const requests=new Map(d.requests.map(r=>[r.period,r]));
-   return periods(d).map(period=>{
+   // Historical requests remain visible if a linked contract is shortened.
+   return [...new Set([...periods(d),...requests.keys()])].sort().map(period=>{
      const request=requests.get(period), invoice=request?.invoice;
      const status=invoice ? invoice.status==="VOID"?"Storniert":invoice.status==="PAID"?"Bezahlt":
        invoice.status!=="OPEN"?"Prüfen":invoice.dueOn<day?"Überfällig":"Offen":
        request ? request.state==="QUESTION"?"Rückfrage":request.state==="REJECTED"?"Abgelehnt":"Angefordert":
-       d.sponsor.status!=="ACTIVE"?"Inaktiv":period>day?"Geplant":"Zu fakturieren";
+       d.sponsor.status!=="ACTIVE"?"Inaktiv":!canRequestRecurringPeriod(d,period)?"Vertrag prüfen":period>day?"Geplant":"Zu fakturieren";
      return {d,period,request,invoice,status,amount:invoice?.amountMinor??d.amountMinor};
    });
  }).sort((a,b)=>a.period.localeCompare(b.period));

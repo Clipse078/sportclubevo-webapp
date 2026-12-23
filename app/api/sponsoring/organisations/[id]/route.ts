@@ -54,6 +54,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       companyEmail?: unknown;
       invoiceAddress?: unknown;
       invoiceBillingAddress?: unknown;
+      invoiceAddressSameAsCompany?: unknown;
       invoiceEmail?: unknown;
     } = {
       tenantId: access.ctx.tenantId,
@@ -71,6 +72,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     if ("companyEmail" in body) payload.companyEmail = body.companyEmail;
     if ("invoiceAddress" in body) payload.invoiceAddress = body.invoiceAddress;
     if ("invoiceBillingAddress" in body) payload.invoiceBillingAddress = body.invoiceBillingAddress;
+    if ("invoiceAddressSameAsCompany" in body) payload.invoiceAddressSameAsCompany = body.invoiceAddressSameAsCompany;
     if ("invoiceEmail" in body) payload.invoiceEmail = body.invoiceEmail;
     if (body.name !== undefined) payload.name = String(body.name);
     if (body.status === "ACTIVE" || body.status === "INACTIVE") {

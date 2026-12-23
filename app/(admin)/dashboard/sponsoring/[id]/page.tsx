@@ -59,7 +59,6 @@ export default async function SponsorOrganisationPage(props: PageProps) {
         ]}
       >
         {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
-        {deals && <EngagementDesk canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} day={today()} manage={organisation.status==="ACTIVE"} />}
         <SponsorOrganisationWorkspace
           locale={access.tenant.locale}
           contracts={contracts}
@@ -76,6 +75,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
             companyPhone: organisation.companyPhone,
             companyEmail: organisation.companyEmail,
             invoiceAddress: organisation.invoiceAddress,
+            invoiceAddressSameAsCompany: organisation.invoiceAddressSameAsCompany,
             invoiceBillingAddress: readSponsorBillingAddress(organisation),
             invoiceEmail: organisation.invoiceEmail,
             labels: organisation.labels,
@@ -97,6 +97,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           labelColors={labelColors}
           canManage={access.authorization.canManageSponsorData}
         />
+        {deals && <EngagementDesk canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} contracts={contracts} day={today()} manage={organisation.status==="ACTIVE"} />}
         <SponsorOrganisationInternalComments
           tenantSlug={access.tenant.key}
           sponsorOrganisationId={organisation.id}

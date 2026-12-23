@@ -1,6 +1,7 @@
 "use server";
 import {randomUUID,createHash} from "node:crypto";
 import {z} from "zod";
+import {Prisma} from "@prisma/client";
 import {auth} from "@/auth";
 import {prisma} from "@/lib/db/prisma";
 import {writeAuditRecord} from "@/lib/audit/audit-record";
@@ -10,6 +11,7 @@ import {invoiceAppearance} from "@/lib/finance/invoicing/appearance";
 import {contacts,issue} from "@/lib/finance/invoicing/service";
 import {today,rappen,termsSchema,debtorSchema,issuerSchema,type Snapshot} from "@/lib/finance/invoicing/model";
 import {periods} from "./periods";
+import {recurringBillingEligibility,serializeBillingContract,canRequestRecurringPeriod} from "./recurrence";
 import {publicEvents} from "./read";
 import {notifyInvoiceWorkflow} from "./notifications";
 import {renderClubInvoice} from "@/lib/finance/invoicing/pdf";
@@ -23,7 +25,7 @@ const reviewFields=z.object({id,dueOn:z.string().date(),rate:termsSchema.shape.r
 const input=z.discriminatedUnion("action",[
  z.object({action:z.literal("display"),id,display:z.boolean()}),
  z.object({action:z.literal("add"),sponsorId:id,title:text.max(70),amount:z.string().transform(rappen).pipe(z.number().positive()),
- firstOn:z.string().date(),endOn:z.string().date(),annual:z.boolean(),automatic:z.boolean(),eventId:id.nullable(),costCenter:text.max(50),
+ firstOn:z.string().date(),contractId:id,annual:z.boolean(),automatic:z.boolean(),eventId:id.nullable(),costCenter:text.max(50),
  benefit:z.string().trim().max(180),display:z.boolean()}),
  z.object({action:z.literal("request"),items:z.array(z.object({id,period:z.string().date()})).min(1).max(100),note:z.string().trim().max(300)}),
  z.object({action:z.literal("review"),id,state:z.enum(["QUESTION","REJECTED"]),note:text.max(300)}),
@@ -48,24 +50,36 @@ export async function changeDeal(raw:unknown){
        await writeAuditRecord(tx,{...audit,entityType:"SponsorEngagement",entityId:d.id,action:d.display?"display.approved":"display.revoked"});
      });
    }else if(d.action==="add"){
-     if(d.endOn<d.firstOn||Number(d.endOn.slice(0,4))-Number(d.firstOn.slice(0,4))>10||d.firstOn<"2000-01-01") return {error:"Zeitraum prüfen (max. zehn Kalenderjahre Differenz)."};
      if(!await prisma.sponsorOrganisation.findFirst({where:{tenantId,id:d.sponsorId,status:"ACTIVE"},select:{id:true}})) return {error:"Sponsor nicht aktiv."};
      if(d.eventId&&!await prisma.event.findFirst({where:{tenantId,id:d.eventId,...publicEvents},select:{id:true}})) return {error:"Anlass nicht verfügbar."};
-     await prisma.$transaction(async tx=>{
+     return await prisma.$transaction(async tx=>{
+       // Serialize with contract edits. Never accept the end date from a client.
+       await tx.$queryRaw`SELECT id FROM "SponsorContract" WHERE id=${d.contractId} AND "tenantId"=${tenantId} AND "sponsorOrganisationId"=${d.sponsorId} FOR SHARE`;
+       const contract=await tx.sponsorContract.findFirst({where:{id:d.contractId,tenantId,sponsorOrganisationId:d.sponsorId},select:{status:true,startDate:true,endDate:true}});
+       const endOn=contract?.endDate?.toISOString().slice(0,10);
+       if(!endOn)return {error:"Bitte einen Vertrag mit Enddatum für diesen Sponsor auswählen."};
+       if(endOn<d.firstOn||Number(endOn.slice(0,4))-Number(d.firstOn.slice(0,4))>10||d.firstOn<"2000-01-01")return {error:"Erste Rechnungsanforderung und Vertragsende prüfen (max. zehn Kalenderjahre Differenz)."};
+       if(d.automatic&&!d.annual)return {error:"Automatische Anforderung benötigt eine jährliche Abrechnung."};
+       if(d.annual){const eligibility=recurringBillingEligibility(serializeBillingContract(contract),d.firstOn,today());if(!eligibility.allowed)return {error:eligibility.reason};}
        const row=await tx.sponsorEngagement.create({data:{id:randomUUID(),tenantId,createdBy:actorUserId,sponsorId:d.sponsorId,title:d.title,
-       amountMinor:d.amount,firstOn:d.firstOn,endOn:d.endOn,annual:d.annual,automatic:d.annual&&d.automatic,eventId:d.eventId,benefit:d.benefit,display:d.display,costCenter:d.costCenter}});
+       amountMinor:d.amount,firstOn:d.firstOn,endOn,contractId:d.contractId,annual:d.annual,automatic:d.annual&&d.automatic,eventId:d.eventId,benefit:d.benefit,display:d.display,costCenter:d.costCenter}});
        await writeAuditRecord(tx,{...audit,entityType:"SponsorEngagement",entityId:row.id,action:"engagement.created"});
+       return {error:""};
      });
    }else{
      await prisma.$transaction(async tx=>{
-       const deals=await tx.sponsorEngagement.findMany({where:{tenantId,id:{in:d.items.map(x=>x.id)},sponsor:{tenantId,status:"ACTIVE"}}});
+       // Lock contracts first, matching the contract-update lock order.
+       await tx.$queryRaw`SELECT id FROM "SponsorContract" WHERE "tenantId"=${tenantId} AND id IN (SELECT "contractId" FROM "SponsorEngagement" WHERE "tenantId"=${tenantId} AND id IN (${Prisma.join([...new Set(d.items.map(x=>x.id))])})) ORDER BY id FOR SHARE`;
+       await tx.$queryRaw`SELECT id FROM "SponsorEngagement" WHERE "tenantId"=${tenantId} AND id IN (${Prisma.join([...new Set(d.items.map(x=>x.id))])}) ORDER BY id FOR UPDATE`;
+       const deals=await tx.sponsorEngagement.findMany({where:{tenantId,id:{in:d.items.map(x=>x.id)},sponsor:{tenantId,status:"ACTIVE"}},include:{contract:{select:{status:true,startDate:true,endDate:true}}}});
        const lookup=new Map(deals.map(x=>[x.id,x]));
        const events:{id:string;workflowVersion:number}[]=[];
        for(const item of d.items){
          const deal=lookup.get(item.id);
-         if(!deal||!periods(deal).includes(item.period)||item.period>today()) throw Error();
+         if(!deal||item.period>today()) throw Error();
          const key={tenantId,engagementId:item.id,period:item.period};
          const existing=await tx.clubInvoiceRequest.findUnique({where:{tenantId_engagementId_period:key}});
+         if(existing?.state!=="QUESTION"&&(!periods(deal).includes(item.period)||!canRequestRecurringPeriod({...deal,contract:serializeBillingContract(deal.contract)},item.period))) throw Error();
          const row=existing?await tx.clubInvoiceRequest.update({where:{id:existing.id,tenantId,state:"QUESTION"},data:{state:"REQUESTED",note:d.note,requestedBy:actorUserId,workflowVersion:{increment:1}}}):
            await tx.clubInvoiceRequest.create({data:{id:randomUUID(),...key,requestedBy:actorUserId,note:d.note}});
          await writeAuditRecord(tx,{...audit,entityType:"ClubInvoiceRequest",entityId:row.id,action:"invoice.requested",metadataJson:{note:d.note}});
