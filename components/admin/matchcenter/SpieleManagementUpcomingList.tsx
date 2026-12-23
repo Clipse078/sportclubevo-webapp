@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, SquareCheck, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -47,7 +47,24 @@ export default function SpieleManagementUpcomingList({
   const isSelecting = canManage && selectionRequested;
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const rows = monthGroups.flatMap((month) => month.dayGroups.flatMap((group) => group.rows));
+  const scopeIds = useMemo(
+    () => [...new Set(monthGroups.flatMap(month =>
+      month.dayGroups.flatMap(group => group.rows.map(row => row.match.id))))],
+    [monthGroups],
+  );
+  const scopeSet = useMemo(() => new Set(scopeIds), [scopeIds]);
+
+  // Selections belong to the currently visible results. Filtering a row out
+  // or losing management access must not silently re-arm it later.
+  useEffect(() => {
+    if (!canManage) setIsSelecting(false);
+    setSelectedIds(previous => {
+      const next = canManage
+        ? new Set([...previous].filter(id => scopeSet.has(id)))
+        : new Set<string>();
+      return next.size === previous.size ? previous : next;
+    });
+  }, [canManage, scopeSet]);
 
   const toggleSelection = useCallback((id: string) => {
     setSelectedIds((prev) => {
@@ -59,8 +76,8 @@ export default function SpieleManagementUpcomingList({
   }, []);
 
   const selectAll = useCallback(() => {
-    setSelectedIds(new Set(rows.map((row) => row.match.id)));
-  }, [rows]);
+    setSelectedIds(new Set(scopeIds));
+  }, [scopeIds]);
 
   const clearSelection = useCallback(() => {
     setSelectedIds(new Set());
@@ -106,8 +123,7 @@ export default function SpieleManagementUpcomingList({
     }
   }
 
-  const scopeIds = [...new Set(rows.map(row => row.match.id))];
-  const visibleIds = scopeIds.filter(id => selectedIds.has(id));
+  const visibleIds = isSelecting ? scopeIds.filter(id => selectedIds.has(id)) : [];
   const selectedCount = visibleIds.length;
   const allSelected = selectedCount > 0 && selectedCount === scopeIds.length;
 
@@ -119,7 +135,7 @@ export default function SpieleManagementUpcomingList({
             <>
               <button
                 type="button"
-                disabled={isPending}
+                disabled={isPending || !scopeIds.length}
                 onClick={allSelected ? clearSelection : selectAll}
                 data-testid="matchcenter-bulk-select-all"
                 className="min-h-11 px-2 text-sm font-medium text-[var(--text-2)] underline-offset-2 hover:underline"
@@ -144,6 +160,7 @@ export default function SpieleManagementUpcomingList({
           ) : (
             <button
               type="button"
+              disabled={!scopeIds.length}
               onClick={() => setIsSelecting(true)}
               data-testid="matchcenter-bulk-toggle"
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-2)] motion-safe:transition-colors hover:bg-[var(--surface-2)]"
