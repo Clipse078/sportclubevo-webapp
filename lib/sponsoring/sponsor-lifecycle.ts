@@ -62,3 +62,19 @@ export async function permanentlyDeleteSponsor(input:Actor & {confirmation:strin
   return {id:row.id};
  });
 }
+
+/** Explicit channel decisions are independent of billing and are audited. */
+export async function setSponsorChannelVisibility(input:Actor & {channel:"infoboard"|"website";visible:boolean;expected:boolean|null}){
+ const {tenantId,organisationId,actorUserId,channel,visible,expected}=input;
+ const field=channel==="infoboard"?"infoboardVisible":"websiteVisible";
+ return prisma.$transaction(async tx=>{
+  await tx.$queryRaw`SELECT id FROM "SponsorOrganisation" WHERE "tenantId"=${tenantId} AND id=${organisationId} FOR UPDATE`;
+  const row=await tx.sponsorOrganisation.findFirst({where:{tenantId,id:organisationId},select:{id:true,status:true,infoboardVisible:true,websiteVisible:true}});
+  if(!row)return null;
+  if(row[field]!==expected)throw new SponsorLifecycleError("Freigabe wurde inzwischen geändert. Bitte neu laden.");
+  if(row.status!=="ACTIVE")throw new SponsorLifecycleError("Archivierte Sponsoren können nicht veröffentlicht werden.");
+  await tx.sponsorOrganisation.update({where:{tenantId,id:organisationId},data:channel==="infoboard"?{infoboardVisible:visible}:{websiteVisible:visible}});
+  await writeAuditRecord(tx,{tenantId,actorUserId,moduleKey:"sponsoring",entityType:"SponsorOrganisation",entityId:organisationId,action:"sponsor."+channel+".visibility",beforeJson:{visible:row[field]},afterJson:{visible}});
+  return {id:row.id};
+ });
+}

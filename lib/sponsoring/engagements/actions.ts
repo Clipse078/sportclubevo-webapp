@@ -23,10 +23,9 @@ const text=z.string().trim().min(1);
 const reviewFields=z.object({id,dueOn:z.string().date(),rate:termsSchema.shape.rate,
  street:text.max(38),houseNumber:z.string().trim().max(8),postalCode:text.max(10),city:text.max(30),countryCode:z.string().regex(/^[A-Z]{2}$/),email:z.string().trim().email().max(254).or(z.literal(""))});
 const input=z.discriminatedUnion("action",[
- z.object({action:z.literal("display"),id,display:z.boolean()}),
  z.object({action:z.literal("add"),sponsorId:id,title:text.max(70),amount:z.string().transform(rappen).pipe(z.number().positive()),
- firstOn:z.string().date(),contractId:id,annual:z.boolean(),automatic:z.boolean(),eventId:id.nullable(),costCenter:text.max(50),
- benefit:z.string().trim().max(180),display:z.boolean()}),
+ firstOn:z.string().date(),contractId:id.nullable(),annual:z.boolean(),automatic:z.boolean(),eventId:id.nullable(),costCenter:text.max(50),
+ benefit:z.string().trim().max(180)}),
  z.object({action:z.literal("request"),items:z.array(z.object({id,period:z.string().date()})).min(1).max(100),note:z.string().trim().max(300)}),
  z.object({action:z.literal("review"),id,state:z.enum(["QUESTION","REJECTED"]),note:text.max(300)}),
  reviewFields.extend({action:z.literal("issue"),previewToken:z.string().min(1).max(90)})
@@ -39,30 +38,30 @@ export async function changeDeal(raw:unknown){
  if(!session?.user?.id||session.user.isImpersonating) return {error:"Kein Zugriff."};
  const actorUserId=session.user.id;
  try {
- if(d.action==="display"||d.action==="add"||d.action==="request"){
+ if(d.action==="add"||d.action==="request"){
    const access=await requireSponsorApiManage();
    if(!access.ok||access.ctx.tenantId!==session.user.activeTenantId) return {error:"Keine Berechtigung."};
    const {tenantId}=access.ctx;
    const audit={actorUserId,tenantId,moduleKey:"sponsoring"};
-   if(d.action==="display"){
-     await prisma.$transaction(async tx=>{
-       await tx.sponsorEngagement.update({where:{id:d.id,tenantId,sponsor:{tenantId}},data:{display:d.display}});
-       await writeAuditRecord(tx,{...audit,entityType:"SponsorEngagement",entityId:d.id,action:d.display?"display.approved":"display.revoked"});
-     });
-   }else if(d.action==="add"){
-     if(!await prisma.sponsorOrganisation.findFirst({where:{tenantId,id:d.sponsorId,status:"ACTIVE"},select:{id:true}})) return {error:"Sponsor nicht aktiv."};
-     if(d.eventId&&!await prisma.event.findFirst({where:{tenantId,id:d.eventId,...publicEvents},select:{id:true}})) return {error:"Anlass nicht verfügbar."};
+   if(d.action==="add"){
+     if(!d.contractId&&!d.eventId)return {error:"Bitte einen Vertrag oder Anlass auswählen."};
+     if(d.annual&&!d.contractId)return {error:"Jährliche Abrechnung benötigt einen laufenden Vertrag."};
+     if(d.automatic&&!d.annual)return {error:"Automatische Anforderung benötigt eine jährliche Abrechnung."};
+     if(d.firstOn<"2000-01-01")return {error:"Erste Rechnungsanforderung prüfen."};
      return await prisma.$transaction(async tx=>{
-       // Serialize with contract edits. Never accept the end date from a client.
-       await tx.$queryRaw`SELECT id FROM "SponsorContract" WHERE id=${d.contractId} AND "tenantId"=${tenantId} AND "sponsorOrganisationId"=${d.sponsorId} FOR SHARE`;
-       const contract=await tx.sponsorContract.findFirst({where:{id:d.contractId,tenantId,sponsorOrganisationId:d.sponsorId},select:{status:true,startDate:true,endDate:true}});
-       const endOn=contract?.endDate?.toISOString().slice(0,10);
-       if(!endOn)return {error:"Bitte einen Vertrag mit Enddatum für diesen Sponsor auswählen."};
-       if(endOn<d.firstOn||Number(endOn.slice(0,4))-Number(d.firstOn.slice(0,4))>10||d.firstOn<"2000-01-01")return {error:"Erste Rechnungsanforderung und Vertragsende prüfen (max. zehn Kalenderjahre Differenz)."};
-       if(d.automatic&&!d.annual)return {error:"Automatische Anforderung benötigt eine jährliche Abrechnung."};
+       await tx.$queryRaw`SELECT id FROM "SponsorOrganisation" WHERE id=${d.sponsorId} AND "tenantId"=${tenantId} FOR SHARE`;
+       if(!await tx.sponsorOrganisation.findFirst({where:{tenantId,id:d.sponsorId,status:"ACTIVE"},select:{id:true}})) return {error:"Sponsor nicht aktiv."};
+       if(d.eventId&&!await tx.event.findFirst({where:{tenantId,id:d.eventId,...publicEvents},select:{id:true}})) return {error:"Anlass nicht verfügbar."};
+       // Serialize with contract edits. Never accept an end date from a client.
+       if(d.contractId)await tx.$queryRaw`SELECT id FROM "SponsorContract" WHERE id=${d.contractId} AND "tenantId"=${tenantId} AND "sponsorOrganisationId"=${d.sponsorId} FOR SHARE`;
+       const contract=d.contractId?await tx.sponsorContract.findFirst({where:{id:d.contractId,tenantId,sponsorOrganisationId:d.sponsorId},select:{status:true,startDate:true,endDate:true}}):null;
+       if(d.contractId&&!contract)return {error:"Vertrag nicht verfügbar."};
+       // Event-only and open-ended one-off engagements have exactly one period.
+       const endOn=contract?.endDate?.toISOString().slice(0,10)??d.firstOn;
+       if(endOn<d.firstOn||Number(endOn.slice(0,4))-Number(d.firstOn.slice(0,4))>10)return {error:"Erste Rechnungsanforderung und Vertragsende prüfen (max. zehn Kalenderjahre Differenz)."};
        if(d.annual){const eligibility=recurringBillingEligibility(serializeBillingContract(contract),d.firstOn,today());if(!eligibility.allowed)return {error:eligibility.reason};}
        const row=await tx.sponsorEngagement.create({data:{id:randomUUID(),tenantId,createdBy:actorUserId,sponsorId:d.sponsorId,title:d.title,
-       amountMinor:d.amount,firstOn:d.firstOn,endOn,contractId:d.contractId,annual:d.annual,automatic:d.annual&&d.automatic,eventId:d.eventId,benefit:d.benefit,display:d.display,costCenter:d.costCenter}});
+       amountMinor:d.amount,firstOn:d.firstOn,endOn,contractId:d.contractId,annual:d.annual,automatic:d.annual&&d.automatic,eventId:d.eventId,benefit:d.benefit,display:false,costCenter:d.costCenter}});
        await writeAuditRecord(tx,{...audit,entityType:"SponsorEngagement",entityId:row.id,action:"engagement.created"});
        return {error:""};
      });

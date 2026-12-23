@@ -28,10 +28,17 @@ export async function eventChoices(tenantId:string){
 }
 export async function displayPartners(tenantId:string,eventIds:string[],day:string){
  if(!await available()) return [];
- return prisma.sponsorOrganisation.findMany({where:{tenantId,status:"ACTIVE",engagements:{some:{
+ return prisma.sponsorOrganisation.findMany({where:{tenantId,status:"ACTIVE",OR:[{infoboardVisible:true},{infoboardVisible:null,engagements:{some:{
    tenantId,display:true,firstOn:{lte:day},endOn:{gte:day},OR:[
      {eventId:null},
      {eventId:{in:eventIds},event:{tenantId,...publicEvents,infoboardVisible:true}}
    ]
- }}},select:{name:true},orderBy:[{name:"asc"},{id:"asc"}]});
+ }}}]},select:{name:true},orderBy:[{name:"asc"},{id:"asc"}]});
+}
+
+/** Public-safe projection for the website consumer. It never includes contacts,
+ * billing data, notes, contract amounts or invoices. The separate club site
+ * must consume this tenant-scoped projection before website publishing is live. */
+export async function websitePartners(tenantId:string){
+ return prisma.sponsorOrganisation.findMany({where:{tenantId,status:"ACTIVE",websiteVisible:true},select:{name:true,logoUrl:true,websiteUrl:true,labels:true},orderBy:[{name:"asc"},{id:"asc"}]});
 }

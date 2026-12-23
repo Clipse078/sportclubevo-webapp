@@ -23,34 +23,36 @@ function Status({status}:{status:string}){
  return <Pill label={status} tone={status==="Bezahlt"?"success":["Offen","Rückfrage","Zu fakturieren","Vertrag prüfen"].includes(status)?"warning":["Angefordert"].includes(status)?"default":"muted"}/>;
 }
 function Create({events,contracts,submit,day}:{events:Props["events"];contracts:Props["contracts"];submit:(data:unknown)=>void;day:string}){
- const eligible=(contracts??[]).filter(c=>c.endDate);
- const [contractId,setContractId]=useState("");
- const contract=eligible.find(c=>c.id===contractId)??(eligible.length===1?eligible[0]:undefined);
+ const eligible=contracts??[];
+ const [contractId,setContractId]=useState(eligible.length===1?eligible[0].id:"");
+ const contract=eligible.find(c=>c.id===contractId);
+ const [eventId,setEventId]=useState("");
  const [firstOn,setFirstOn]=useState("");
  const [mode,setMode]=useState<{value:string;contractId:string;firstOn:string}>({value:"once",contractId:"",firstOn:""});
  const recurrence=recurringBillingEligibility(contract,firstOn,day);
  const hintId=useId();
  const interval=recurrence.allowed&&mode.contractId===contract?.id&&mode.firstOn===firstOn?mode.value:"once";
+ const hasBasis=!!contract||!!eventId;
  return <details className="border-t border-[var(--border)] py-3">
  <summary className="cursor-pointer font-semibold text-[var(--sce-color-accent-primary)]">+ Engagement hinzufügen</summary>
  <form className="mt-4 space-y-4" onSubmit={e=>{
- e.preventDefault();if(!contract)return;const data=Object.fromEntries(new FormData(e.currentTarget));
- submit({...data,action:"add",eventId:data.eventId||null,annual:interval!=="once",automatic:interval==="auto",display:data.visibility==="board"});
+ e.preventDefault();if(!hasBasis)return;const data=Object.fromEntries(new FormData(e.currentTarget));
+ submit({...data,action:"add",contractId:contract?.id??null,eventId:eventId||null,annual:interval!=="once",automatic:interval==="auto"});
  }}>
  <div className={fields}>
- <label>Bezeichnung<Input name="title" required maxLength={70} placeholder="z. B. Vereinssponsoring"/></label>
- <label>Zuordnung<Select name="eventId"><option value="">Verein</option>{events?.map(e=><option value={e.id} key={e.id}>{e.title}</option>)}</Select></label>
- <label>Kostenstelle<Input required name="costCenter" maxLength={50}/></label>
- <label>Betrag pro Rechnung · CHF<Input name="amount" inputMode="decimal" required placeholder="750.00"/></label>
- <label>Vertrag<Select name="contractId" required value={contract?.id??""} onChange={e=>{setContractId(e.target.value);setMode({value:"once",contractId:"",firstOn:""});}}><option value="">Vertrag auswählen</option>{eligible.map(c=><option key={c.id} value={c.id}>{dateLabel(c.startDate)} – {dateLabel(c.endDate!)} · {presentSponsorContractStatus(c.status)}</option>)}</Select></label>
- <label>Vertragsende inkl.<Input readOnly aria-readonly="true" value={contract?.endDate?dateLabel(contract.endDate):"—"} className="bg-[var(--surface-2)]" /><span className="mt-1 block text-xs text-[var(--muted)]">Aus dem ausgewählten Vertrag</span></label>
-
- <label>Erste Rechnungsanforderung<Input name="firstOn" type="date" required value={firstOn} onChange={e=>{setFirstOn(e.target.value);setMode({value:"once",contractId:"",firstOn:""});}}/></label>
+ <label>Bezeichnung<Input name="title" required maxLength={70} placeholder="z. B. Trikotsponsor Saison 26/27"/></label>
  <label>Abrechnung<Select name="interval" value={interval} onChange={e=>{const value=e.target.value;if(value==="once"||recurrence.allowed)setMode({value,contractId:contract?.id??"",firstOn});}} aria-describedby={hintId}><option value="once">Einmalig</option><option value="year" disabled={!recurrence.allowed}>Jährlich · manuell anfordern</option><option value="auto" disabled={!recurrence.allowed}>Jährlich · automatisch anfordern</option></Select><span id={hintId} className="mt-1 block text-xs text-[var(--muted)]" aria-live="polite">{recurrence.reason}</span></label>
+ <label>Betrag pro Rechnung · CHF<Input name="amount" inputMode="decimal" required placeholder="750.00"/></label>
+ <label>Vertrag<Select name="contractId" value={contractId} onChange={e=>{setContractId(e.target.value);setMode({value:"once",contractId:"",firstOn:""});}}><option value="">Kein Vertrag</option>{eligible.map(c=><option key={c.id} value={c.id}>{dateLabel(c.startDate)} – {c.endDate?dateLabel(c.endDate):"Unbefristet"} · {presentSponsorContractStatus(c.status)}</option>)}</Select></label>
+ <label>Zuordnung / Anlass<Select name="eventId" value={eventId} onChange={e=>setEventId(e.target.value)}><option value="">Verein · kein Anlass</option>{events?.map(e=><option value={e.id} key={e.id}>{e.title}</option>)}</Select></label>
+ <label>Vertragsende inkl.<Input readOnly aria-readonly="true" value={contract?.endDate?dateLabel(contract.endDate):contract?"Unbefristet":"—"} className="bg-[var(--surface-2)]" /><span className="mt-1 block text-xs text-[var(--muted)]">Aus dem ausgewählten Vertrag</span></label>
+ <label>Erste Rechnungsanforderung<Input name="firstOn" type="date" required value={firstOn} onChange={e=>{setFirstOn(e.target.value);setMode({value:"once",contractId:"",firstOn:""});}}/></label>
+ <label>Kostenstelle<Input required name="costCenter" maxLength={50}/></label>
  <label>Gegenleistung<Input name="benefit" maxLength={180} placeholder="z. B. Bandenwerbung"/></label>
- <label>Infoboard<Select name="visibility"><option value="off">Keine Freigabe</option><option value="board">Für die Anzeige freigeben</option></Select></label>
- </div>{!eligible.length&&<p className="text-[var(--sce-danger)]">Bitte zuerst im Abschnitt <a className="underline font-medium" href="#sponsor-contracts">Verträge</a> einen Vertrag mit Enddatum erfassen.</p>}<p>Pro Fälligkeit entsteht ein Vorschlag. Bei automatischer Anforderung erhält Finanzen alle fälligen Perioden, auch rückwirkend. Der Rechnungsversand bleibt manuell.</p>
- <button className={primary} disabled={!contract}>Engagement speichern</button></form>
+ </div>
+ {!hasBasis&&<p className="text-sm text-[var(--muted)]">Für eine einmalige Rechnung einen Vertrag oder Anlass auswählen. Wiederkehrende Rechnungen benötigen einen laufenden Vertrag.</p>}
+ <p className="text-sm text-[var(--muted)]">Pro Fälligkeit entsteht ein Vorschlag. Finanzen prüft, erstellt und versendet die Rechnung.</p>
+ <button className={primary} disabled={!hasBasis}>Engagement speichern</button></form>
  </details>;
 }
 
@@ -204,7 +206,7 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  <div className="min-w-0 flex-1 basis-56 [overflow-wrap:anywhere]">
  {!sponsorId&&(finance?<strong>{r.d.sponsor.name}</strong>:<Link className="font-semibold" href={"/dashboard/sponsoring/"+r.d.sponsorId}>{r.d.sponsor.name}</Link>)}
  <div className={sponsorId?"font-semibold":""}>{r.d.title} · {r.d.event?.title??(r.d.eventId?"Anlass":"Verein")}</div>
- <div className="text-xs text-[var(--muted)]">{dateLabel(r.period)} · {r.d.automatic?"Jährlich · automatisch":r.d.annual?"Jährlich":"Einmalig"} · {r.d.costCenter} · Ende {r.d.contractId&&sponsorId?<a className="underline" href={"#sponsor-contract-"+r.d.contractId}>{dateLabel(r.d.endOn)}</a>:dateLabel(r.d.endOn)}{sponsorId&&!r.d.contractId&&!simulate&&<span> · Ohne Vertragsverknüpfung (bisheriges Datum)</span>}</div>
+ <div className="text-xs text-[var(--muted)]">{dateLabel(r.period)} · {r.d.automatic?"Jährlich · automatisch":r.d.annual?"Jährlich":"Einmalig"} · {r.d.costCenter}{r.d.contractId&&<span> · Vertrag {sponsorId?<a className="underline" href={"#sponsor-contract-"+r.d.contractId}>{r.d.contract?.endDate?dateLabel(r.d.contract.endDate):"Unbefristet"}</a>:r.d.contract?.endDate?dateLabel(r.d.contract.endDate):"Unbefristet"}</span>}{sponsorId&&!r.d.contractId&&!r.d.eventId&&!simulate&&<span> · Ohne Vertragsverknüpfung (bisheriger Datensatz)</span>}</div>
  </div>
  <strong className="tabular-nums">{money(r.amount)}</strong><Status status={r.status}/>
  {r.invoice&&<span className="text-xs">{r.invoice.number} · {r.invoice.sentAt?"Versendet":"Ohne Versand"} · Fällig {dateLabel(r.invoice.dueOn)}</span>}
@@ -217,8 +219,6 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  {sponsorId&&<div className="mt-2 flex flex-wrap gap-3 text-xs">
  {r.d.annual&&r.d.endOn>=day&&Date.parse(r.d.endOn)-Date.parse(day)<=90*86400000&&<strong>Verlängerung prüfen</strong>}
  {manage&&contact&&!simulate&&<a className="underline" href={"mailto:"+encodeURIComponent(contact)+"?subject="+encodeURIComponent(r.d.title+" · "+r.period)}>E-Mail vorbereiten</a>}
- {manage&&!simulate&&r.period===r.d.firstOn&&<button className={secondary} onClick={()=>submit({action:"display",id:r.d.id,display:!r.d.display})}>{r.d.display?"Infoboard-Freigabe widerrufen":"Namen auf Infoboard freigeben"}</button>}
- {r.d.display&&<span>Infoboard freigegeben</span>}
  {r.d.benefit&&<><span>{r.d.benefit}</span>{manage&&!simulate&&<Link className="underline" href={benefitHref(r.d,r.d.benefit+" · "+r.period)}>Aufgabe vorbereiten</Link>}</>}
  </div>}
  </div>)}

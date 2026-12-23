@@ -97,3 +97,24 @@ describe("Sponsor lifecycle API",()=>{
   expect(audit).toHaveBeenCalledWith(db,expect.objectContaining({tenantId:"club-a",actorUserId:"actor",action:"sponsor.deleted"}));
  });
 });
+
+describe("Sponsor channel visibility",()=>{
+ it("audits an explicit channel switch, without changing billing or the other channel",async()=>{
+  db.sponsorOrganisation.findFirst.mockResolvedValue({...active,infoboardVisible:null,websiteVisible:false});
+  expect((await PATCH(request("PATCH",{channel:"infoboard",visible:true,expected:null}),ctx)).status).toBe(200);
+  expect(db.sponsorOrganisation.update).toHaveBeenCalledWith({where:{tenantId:"club-a",id:"synthetic"},data:{infoboardVisible:true}});
+  expect(audit).toHaveBeenCalledWith(db,expect.objectContaining({action:"sponsor.infoboard.visibility",beforeJson:{visible:null},afterJson:{visible:true}}));
+  expect((await PATCH(request("PATCH",{channel:"website",visible:true,expected:false}),ctx)).status).toBe(200);
+  expect(db.sponsorOrganisation.update).toHaveBeenLastCalledWith({where:{tenantId:"club-a",id:"synthetic"},data:{websiteVisible:true}});
+ });
+ it("rejects stale, archived, invalid and impersonated channel changes",async()=>{
+  db.sponsorOrganisation.findFirst.mockResolvedValue({...active,infoboardVisible:true,websiteVisible:false});
+  expect((await PATCH(request("PATCH",{channel:"infoboard",visible:false,expected:null}),ctx)).status).toBe(409);
+  db.sponsorOrganisation.findFirst.mockResolvedValue({...archived,infoboardVisible:null,websiteVisible:false});
+  expect((await PATCH(request("PATCH",{channel:"website",visible:true,expected:false}),ctx)).status).toBe(409);
+  expect((await PATCH(request("PATCH",{channel:"website",visible:true,expected:null}),ctx)).status).toBe(400);
+  access.mockResolvedValue(auth(true,true));
+  expect((await PATCH(request("PATCH",{channel:"website",visible:true,expected:false}),ctx)).status).toBe(403);
+  expect(db.sponsorOrganisation.update).not.toHaveBeenCalled();
+ });
+});

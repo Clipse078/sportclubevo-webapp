@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { permanentlyDeleteSponsor, setSponsorArchiveStatus, SponsorLifecycleError } from "@/lib/sponsoring/sponsor-lifecycle";
+import { permanentlyDeleteSponsor, setSponsorArchiveStatus, setSponsorChannelVisibility, SponsorLifecycleError } from "@/lib/sponsoring/sponsor-lifecycle";
 import {
   getSponsorOrganisationDetail,
   SponsorOrganisationValidationError,
@@ -37,6 +37,12 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
   try {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if ("channel" in body) {
+      if(access.ctx.session?.user?.isImpersonating)return NextResponse.json({error:"Keine Berechtigung."},{status:403});
+      if((body.channel!=="infoboard"&&body.channel!=="website")||typeof body.visible!=="boolean"||(typeof body.expected!=="boolean"&&!(body.channel==="infoboard"&&body.expected===null))||Object.keys(body).some(key=>!["channel","visible","expected"].includes(key)))return NextResponse.json({error:"Freigabe prüfen."},{status:400});
+      const result=await setSponsorChannelVisibility({tenantId:access.ctx.tenantId,organisationId:id,actorUserId:access.ctx.session.user.id,channel:body.channel,visible:body.visible,expected:body.expected});
+      return result?NextResponse.json({id:result.id}):NextResponse.json({error:"Sponsor nicht gefunden."},{status:404});
+    }
     if (body.status !== undefined) {
       if (access.ctx.session?.user?.isImpersonating) return NextResponse.json({error:"Keine Berechtigung."},{status:403});
       if ((body.status!=="ACTIVE"&&body.status!=="INACTIVE") || (body.expectedStatus!=="ACTIVE"&&body.expectedStatus!=="INACTIVE") || Object.keys(body).some(key=>key!=="status"&&key!=="expectedStatus")) return NextResponse.json({error:"Status separat ändern. Bitte Seite neu laden."},{status:400});

@@ -8,6 +8,7 @@ import { eventChoices } from "@/lib/sponsoring/engagements/read";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
+import { SponsorChannelVisibility } from "@/components/admin/sponsoring/SponsorChannelVisibility";
 import { SponsorLifecycleActions } from "@/components/admin/sponsoring/SponsorLifecycleActions";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { SponsorOrganisationInternalComments } from "@/components/admin/sponsoring/SponsorOrganisationInternalComments";
@@ -61,6 +62,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
         ]}
       >
         {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
+        <SponsorChannelVisibility key={organisation.id+String(organisation.infoboardVisible)+String(organisation.websiteVisible)+organisation.status} id={organisation.id} infoboard={organisation.infoboardVisible} website={organisation.websiteVisible} legacyDisplay={organisation._count.engagements>0} active={organisation.status==="ACTIVE"} canManage={access.canChangeSponsorStatus}/>
         <SponsorOrganisationWorkspace
           locale={access.tenant.locale}
           contracts={contracts}

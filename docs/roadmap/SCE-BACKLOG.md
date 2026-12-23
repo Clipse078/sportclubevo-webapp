@@ -1,5 +1,11 @@
 # SCE product backlog
 
+## 23 December 2026 — Sponsor billing basis and publication controls
+
+Allow one-time engagements with a tenant-scoped contract or eligible event, independently of publication; annual manual/automatic modes still require an ongoing finite contract. Contract end is read-only; event-only engagements generate one period. Add sponsor-level channel switches with explicit independent Infoboard/website approval, atomic audit and archive suppression. Nullable Infoboard approval preserves existing event/date restrictions until explicitly overridden; website defaults off. Public-safe website projection prepared, external website consumer/synchronization is a separate rollout, no existing site data changed. Additive schema migration and preview verification only.
+
+Next recommendation: reuse the tenant's finance invoice product catalog (not platform subscription BillingProduct) for sponsor line-item suggestions. Product labels and default prices are editable catalog records; override the invoice-specific price without editing the catalog, snapshot product ID/description/price at preparation and never recalculate issued invoices. Finance retains final approval, explicit sends and manual payment process. Separate work item; no platform transaction fee.
+
 ## 23 December 2026 — Sponsor lifecycle
 
 Expose the existing editable name at the profile header; use the existing inactive state as a reversible archive. Default the directory to active sponsors and offer explicit archive and all filters. Existing sponsoring managers can archive/restore; only actual tenant or platform admins can permanently delete, after archive and exact-name confirmation, and only without linked contacts, contracts, engagements, financial or communication records. No additional role, data migration, invoice eligibility expansion or live mutation. Audit lifecycle operations atomically and recheck active status during invoice issuance. CI and signed-in preview gates apply.
