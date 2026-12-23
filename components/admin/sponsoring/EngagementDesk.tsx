@@ -24,7 +24,7 @@ function Status({status}:{status:string}){
 function Create({events,contracts,submit}:{events:Props["events"];contracts:Props["contracts"];submit:(data:unknown)=>void}){
  const eligible=(contracts??[]).filter(c=>c.endDate);
  const [contractId,setContractId]=useState("");
- const contract=eligible.find(c=>c.id===contractId);
+ const contract=eligible.find(c=>c.id===contractId)??(eligible.length===1?eligible[0]:undefined);
  return <details className="border-t border-[var(--border)] py-3">
  <summary className="cursor-pointer font-semibold text-[var(--sce-color-accent-primary)]">+ Engagement hinzufügen</summary>
  <form className="mt-4 space-y-4" onSubmit={e=>{
@@ -39,12 +39,12 @@ function Create({events,contracts,submit}:{events:Props["events"];contracts:Prop
  <label>Abrechnung<Select name="interval"><option value="once">Einmalig</option><option value="year">Jährlich · manuell anfordern</option><option value="auto">Jährlich · automatisch anfordern</option></Select></label>
  <label>Erste Rechnungsanforderung<Input name="firstOn" type="date" required/></label>
  
- <label>Vertrag<Select name="contractId" required value={contractId} onChange={e=>setContractId(e.target.value)}><option value="">Vertrag auswählen</option>{eligible.map(c=><option key={c.id} value={c.id}>{dateLabel(c.startDate)} – {dateLabel(c.endDate!)} · {presentSponsorContractStatus(c.status)}</option>)}</Select></label>
+ <label>Vertrag<Select name="contractId" required value={contract?.id??""} onChange={e=>setContractId(e.target.value)}><option value="">Vertrag auswählen</option>{eligible.map(c=><option key={c.id} value={c.id}>{dateLabel(c.startDate)} – {dateLabel(c.endDate!)} · {presentSponsorContractStatus(c.status)}</option>)}</Select></label>
  <label>Vertragsende inkl.<Input readOnly aria-readonly="true" value={contract?.endDate?dateLabel(contract.endDate):"—"} className="bg-[var(--surface-2)]" /><span className="mt-1 block text-xs text-[var(--muted)]">Aus dem ausgewählten Vertrag</span></label>
 
  <label>Gegenleistung<Input name="benefit" maxLength={180} placeholder="z. B. Bandenwerbung"/></label>
  <label>Infoboard<Select name="visibility"><option value="off">Keine Freigabe</option><option value="board">Für die Anzeige freigeben</option></Select></label>
- </div>{!eligible.length&&<p className="text-[var(--sce-danger)]">Bitte zuerst im Abschnitt «Verträge» einen Vertrag mit Enddatum erfassen.</p>}<p>Pro Fälligkeit entsteht ein Vorschlag. Bei automatischer Anforderung erhält Finanzen alle fälligen Perioden, auch rückwirkend. Der Rechnungsversand bleibt manuell.</p>
+ </div>{!eligible.length&&<p className="text-[var(--sce-danger)]">Bitte zuerst im Abschnitt <a className="underline font-medium" href="#sponsor-contracts">Verträge</a> einen Vertrag mit Enddatum erfassen.</p>}<p>Pro Fälligkeit entsteht ein Vorschlag. Bei automatischer Anforderung erhält Finanzen alle fälligen Perioden, auch rückwirkend. Der Rechnungsversand bleibt manuell.</p>
  <button className={primary} disabled={!contract}>Engagement speichern</button></form>
  </details>;
 }

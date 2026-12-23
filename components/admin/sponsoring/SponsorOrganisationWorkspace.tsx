@@ -416,12 +416,14 @@ export function SponsorOrganisationWorkspace({
           ) : null}
           {contactError ? <p role="alert" className="mt-2 text-sm text-[var(--sce-danger)]">{contactError}</p> : null}
         </SectionCard>
+        <div id="sponsor-contracts" className="min-w-0 scroll-mt-24">
         <SponsorContractsSection
           locale={locale}
           sponsorOrganisationId={organisation.id}
           contracts={contracts}
           canManage={canManage}
         />
+        </div>
       </div>
 
       <SceActionLink href="/dashboard/sponsoring" variant="secondary">
