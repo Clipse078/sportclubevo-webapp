@@ -269,7 +269,7 @@ export async function assignCommunicationCenterConversation(input: {
   assignedToUserId: string | null;
 }): Promise<void> {
   const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId },
     select: { id: true, mailboxOrganization: true },
   });
   if (!conversation) {
@@ -288,7 +288,7 @@ export async function assignCommunicationCenterConversation(input: {
   }
 
   await prisma.communicationCenterConversation.update({
-    where: { id: input.conversationId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId, mailboxOrganization: conversation.mailboxOrganization },
     data: {
       assignedToUserId: input.assignedToUserId,
       assignedByUserId: input.assignedToUserId ? input.actorUserId : null,
@@ -313,7 +313,7 @@ export async function setCommunicationCenterConversationStatus(input: {
   status: CommunicationCenterConversationStatus;
 }): Promise<void> {
   const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId },
     select: { id: true, mailboxOrganization: true },
   });
   if (!conversation) {
@@ -322,7 +322,7 @@ export async function setCommunicationCenterConversationStatus(input: {
   assertNotTrashedForSharedOperationalMutation(conversation.mailboxOrganization);
 
   await prisma.communicationCenterConversation.update({
-    where: { id: input.conversationId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId, mailboxOrganization: conversation.mailboxOrganization },
     data: { status: input.status },
   });
 

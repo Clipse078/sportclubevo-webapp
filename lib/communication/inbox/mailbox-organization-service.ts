@@ -3,6 +3,7 @@ import {
   type Prisma,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { inboxConversationVisibility } from "@/lib/communication/inbox/conversation-scope";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 import { recordCommunicationCenterAudit } from "@/lib/communication/inbox/inbox-audit";
 import { COMMUNICATION_INBOX_BULK_MAX_IDS } from "@/lib/communication/inbox/inbox-mailbox-constants";
@@ -42,7 +43,7 @@ export async function archiveCommunicationCenterConversation(input: {
   actorUserId: string;
 }): Promise<void> {
   const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId },
     select: { id: true, mailboxOrganization: true },
   });
   if (!conversation) {
@@ -59,7 +60,7 @@ export async function archiveCommunicationCenterConversation(input: {
   }
 
   await prisma.communicationCenterConversation.update({
-    where: { id: conversation.id },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: conversation.id, mailboxOrganization: conversation.mailboxOrganization },
     data: {
       mailboxOrganization: CommunicationCenterMailboxOrganization.ARCHIVED,
       mailboxOrganizationBeforeTrash: null,
@@ -81,7 +82,7 @@ export async function restoreCommunicationCenterConversationToInbox(input: {
   actorUserId: string;
 }): Promise<void> {
   const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId },
     select: { id: true, mailboxOrganization: true },
   });
   if (!conversation) {
@@ -98,7 +99,7 @@ export async function restoreCommunicationCenterConversationToInbox(input: {
   }
 
   await prisma.communicationCenterConversation.update({
-    where: { id: conversation.id },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: conversation.id, mailboxOrganization: conversation.mailboxOrganization },
     data: { mailboxOrganization: CommunicationCenterMailboxOrganization.INBOX },
   });
 
@@ -118,7 +119,7 @@ export async function trashCommunicationCenterConversation(input: {
   actorUserId: string;
 }): Promise<void> {
   const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId },
     select: { id: true, mailboxOrganization: true },
   });
   if (!conversation) {
@@ -129,7 +130,7 @@ export async function trashCommunicationCenterConversation(input: {
   }
 
   await prisma.communicationCenterConversation.update({
-    where: { id: conversation.id },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: conversation.id, mailboxOrganization: conversation.mailboxOrganization },
     data: {
       mailboxOrganizationBeforeTrash: conversation.mailboxOrganization,
       mailboxOrganization: CommunicationCenterMailboxOrganization.TRASHED,
@@ -151,7 +152,7 @@ export async function restoreCommunicationCenterConversationFromTrash(input: {
   actorUserId: string;
 }): Promise<void> {
   const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId },
     select: {
       id: true,
       mailboxOrganization: true,
@@ -170,7 +171,7 @@ export async function restoreCommunicationCenterConversationFromTrash(input: {
     CommunicationCenterMailboxOrganization.INBOX;
 
   await prisma.communicationCenterConversation.update({
-    where: { id: conversation.id },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: conversation.id, mailboxOrganization: conversation.mailboxOrganization },
     data: {
       mailboxOrganization: restoreOrganization,
       mailboxOrganizationBeforeTrash: null,
@@ -238,7 +239,7 @@ export async function bulkApplyCommunicationCenterOrganizationAction(input: {
   const ids = dedupeBoundedConversationIds(input.conversationIds);
 
   const rows = await prisma.communicationCenterConversation.findMany({
-    where: { tenantId: input.tenantId, id: { in: ids } },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: { in: ids } },
     select: {
       id: true,
       mailboxOrganization: true,
@@ -250,37 +251,41 @@ export async function bulkApplyCommunicationCenterOrganizationAction(input: {
     return { updatedCount: 0, requestedCount: ids.length };
   }
 
-  await prisma.$transaction(async (tx) => {
+  const changed = await prisma.$transaction(async (tx) => {
+    const changedIds: string[] = [];
     for (const row of rows) {
       if (input.action === "ARCHIVE") {
         if (row.mailboxOrganization === CommunicationCenterMailboxOrganization.TRASHED) continue;
         if (row.mailboxOrganization === CommunicationCenterMailboxOrganization.ARCHIVED) continue;
         await tx.communicationCenterConversation.update({
-          where: { id: row.id },
+          where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: row.id, mailboxOrganization: row.mailboxOrganization },
           data: {
             mailboxOrganization: CommunicationCenterMailboxOrganization.ARCHIVED,
             mailboxOrganizationBeforeTrash: null,
           },
         });
+        changedIds.push(row.id);
         continue;
       }
       if (input.action === "RESTORE_TO_INBOX") {
         if (row.mailboxOrganization !== CommunicationCenterMailboxOrganization.ARCHIVED) continue;
         await tx.communicationCenterConversation.update({
-          where: { id: row.id },
+          where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: row.id, mailboxOrganization: row.mailboxOrganization },
           data: { mailboxOrganization: CommunicationCenterMailboxOrganization.INBOX },
         });
+        changedIds.push(row.id);
         continue;
       }
       if (input.action === "TRASH") {
         if (row.mailboxOrganization === CommunicationCenterMailboxOrganization.TRASHED) continue;
         await tx.communicationCenterConversation.update({
-          where: { id: row.id },
+          where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: row.id, mailboxOrganization: row.mailboxOrganization },
           data: {
             mailboxOrganizationBeforeTrash: row.mailboxOrganization,
             mailboxOrganization: CommunicationCenterMailboxOrganization.TRASHED,
           },
         });
+        changedIds.push(row.id);
         continue;
       }
       if (input.action === "RESTORE_FROM_TRASH") {
@@ -289,17 +294,19 @@ export async function bulkApplyCommunicationCenterOrganizationAction(input: {
           row.mailboxOrganizationBeforeTrash ??
           CommunicationCenterMailboxOrganization.INBOX;
         await tx.communicationCenterConversation.update({
-          where: { id: row.id },
+          where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: row.id, mailboxOrganization: row.mailboxOrganization },
           data: {
             mailboxOrganization: restoreOrganization,
             mailboxOrganizationBeforeTrash: null,
           },
         });
+        changedIds.push(row.id);
       }
     }
+    return changedIds;
   });
 
-  for (const row of rows) {
+  for (const id of changed) {
     const auditAction =
       input.action === "ARCHIVE"
         ? "communication.inbox.conversation.archived"
@@ -313,9 +320,9 @@ export async function bulkApplyCommunicationCenterOrganizationAction(input: {
       actorUserId: input.actorUserId,
       action: auditAction,
       targetType: "CommunicationCenterConversation",
-      targetId: row.id,
+      targetId: id,
     });
   }
 
-  return { updatedCount: rows.length, requestedCount: ids.length };
+  return { updatedCount: changed.length, requestedCount: ids.length };
 }

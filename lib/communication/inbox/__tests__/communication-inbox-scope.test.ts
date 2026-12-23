@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  assignCommunicationCenterConversation,
+  setCommunicationCenterConversationStatus,
   getCommunicationCenterConversationDetail,
   listCommunicationCenterConversations,
   listCommunicationCenterMailboxCounts,
   markCommunicationCenterConversationRead,
 } from "@/lib/communication/inbox/conversation-service";
+import {
+  archiveCommunicationCenterConversation, restoreCommunicationCenterConversationToInbox,
+  trashCommunicationCenterConversation, restoreCommunicationCenterConversationFromTrash,
+  bulkApplyCommunicationCenterOrganizationAction,
+} from "@/lib/communication/inbox/mailbox-organization-service";
 import {
   bulkApplyCommunicationCenterUserStateAction,
   markCommunicationCenterConversationUnread,
@@ -16,6 +23,9 @@ const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
   count: vi.fn(),
   upsert: vi.fn(),
+  update: vi.fn(),
+  transaction: vi.fn(),
+  audit: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -24,12 +34,14 @@ vi.mock("@/lib/db/prisma", () => ({
       findMany: mocks.findMany,
       findFirst: mocks.findFirst,
       count: mocks.count,
+      update: mocks.update,
     },
     communicationCenterConversationReadState: { upsert: mocks.upsert },
+    $transaction: mocks.transaction,
   },
 }));
 vi.mock("@/lib/communication/inbox/inbox-audit", () => ({
-  recordCommunicationCenterAudit: vi.fn(),
+  recordCommunicationCenterAudit: mocks.audit,
 }));
 
 const actor = { tenantId: "club-a", userId: "staff-a" };
@@ -53,6 +65,7 @@ describe("shared communication inbox scope", () => {
     vi.resetAllMocks();
     mocks.findMany.mockResolvedValue([]);
     mocks.findFirst.mockResolvedValue(null);
+    mocks.transaction.mockImplementation(async (fn) => fn({ communicationCenterConversation: { update: mocks.update } }));
   });
 
   it("continues by activity time and then ID, not ID alone", async () => {
@@ -159,5 +172,45 @@ describe("shared communication inbox scope", () => {
       select: { id: true },
     });
     expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
+  it("rejects hidden conversations for every individual shared-state mutation", async () => {
+    const target = { tenantId: actor.tenantId, actorUserId: actor.userId, conversationId: "hidden" };
+    for (const run of [
+      () => assignCommunicationCenterConversation({ ...target, assignedToUserId: null }),
+      () => setCommunicationCenterConversationStatus({ ...target, status: "RESOLVED" }),
+      () => archiveCommunicationCenterConversation(target),
+      () => restoreCommunicationCenterConversationToInbox(target),
+      () => trashCommunicationCenterConversation(target),
+      () => restoreCommunicationCenterConversationFromTrash(target),
+    ]) {
+      await expect(run()).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(mocks.findFirst).toHaveBeenLastCalledWith(expect.objectContaining({
+        where: { ...visible, id: "hidden" },
+      }));
+    }
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it("counts and audits only visible records actually archived, not already archived or trashed rows", async () => {
+    mocks.findMany.mockResolvedValueOnce([
+      { id: "open", mailboxOrganization: "INBOX" },
+      { id: "archived", mailboxOrganization: "ARCHIVED" },
+      { id: "trashed", mailboxOrganization: "TRASHED" },
+    ]);
+    expect(await bulkApplyCommunicationCenterOrganizationAction({
+      tenantId: actor.tenantId, actorUserId: actor.userId,
+      conversationIds: ["open", "archived", "trashed", "private"], action: "ARCHIVE",
+    })).toEqual({ updatedCount: 1, requestedCount: 4 });
+    expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { ...visible, id: { in: ["open", "archived", "trashed", "private"] } },
+    }));
+    expect(mocks.update).toHaveBeenCalledTimes(1);
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { ...visible, id: "open", mailboxOrganization: "INBOX" },
+    }));
+    expect(mocks.audit).toHaveBeenCalledTimes(1);
+    expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({ targetId: "open" }));
   });
 });
