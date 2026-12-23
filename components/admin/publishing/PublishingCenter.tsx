@@ -412,9 +412,9 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
             ))}
           </div>
 
-          <div className="flex min-w-0 max-w-full items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {readOnly ? (
-              <span className="text-sm font-medium text-[var(--foreground)]">Veröffentlicht</span>
+              <span className="min-w-0 text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">Veröffentlicht</span>
             ) : (
               <>
                 {/* Status quick-filter pills — desktop */}
