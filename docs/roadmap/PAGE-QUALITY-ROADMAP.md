@@ -2681,3 +2681,7 @@ Roles, seasons, facilities, people-access, reference clubs, competitions, provid
 
 ### 2026-12-23 — Sponsor Finance handoff (feature/sponsor-finance-handoff)
 Draft: dedicated structured billing address and email, recipient-source review, permanent Finance inbox, internal request/question notifications, non-payable PDF preview before issuance, grouped gross revenue by event/sponsor/calendar billing year. Legacy free-text addresses are retained and never inferred. Existing eligibility and permissions retained. Synthetic QR/PDF, fake transport, replay and tenant-scope checks added; CI and signed-in synthetic workflow verification are release gates, not claimed complete. No live migration, invoice creation or dispatch.
+
+## 23 December 2026 — Membership directory canonical name and validity
+
+On /dashboard/mitglieder the existing 30-row read excludes preferred display name and term dates. Candidate searches and displays the established preferred name when set and shows exact beginning and end from the membership record. The tenant scope, status meaning, eligibility, prefetch policy, permission checks and consent/import entries remain unchanged. No additional queries, just three fields on the existing bounded page projection. Existing tests exercise reader gating, page clamps, filters and empty states. Added eight-width Chromium fixture and focused read/formatting test. CI, signed-in comparative and performance evidence pending. Target: 100 ms visible feedback and 300 ms warm results under comparable conditions.
