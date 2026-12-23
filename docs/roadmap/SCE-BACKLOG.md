@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Task management paginated results
+
+Verify keyboard page transitions and focus in the signed-in task manager, including an empty result after a restrictive filter, a one-page result, a deep page link, reader and manager view boundaries, and the intercepted task detail back action. Compare linked-page network activity and the original result count before acceptance.
+
 ## 23 December 2026 — Sponsor event labels
 
 Add reusable multi-value label pills, search/filter, and creation and editing on existing sponsor profiles. Keep category, engagements, contracts and billing independent. Migrate only explicit website-reconciliation note lines, retaining notes and existing records. The tenant-local label vocabulary is derived from assigned labels; a new label can be created as part of a sponsor assignment. Baseline `14c0c8a55d66d8d4bd6be206da3a5c39aedc2c1f`; signed-in live list confirmed 40 after an owner-authorized directory reconciliation; 16 missing official cup logos added, all 40 have a logo. Exact classifications: 24 club, 11 MFC, 12 BGV, with overlapping labels. Verified label normalization, case-insensitive reuse, empty deletion and input bounds in local Node assertions. Preview candidate only. Budgets: filter feedback ≤100ms, LCP ≤2.5s, no added per-row requests, one tenant-filtered vocabulary read on the editor, 320/390/1440/3440px layout. CI, isolated schema migration, signed-in preview and performance measurements pending; no release score claimed.

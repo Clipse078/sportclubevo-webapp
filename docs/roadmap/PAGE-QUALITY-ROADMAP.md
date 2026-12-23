@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Task management results pagination
+
+Show the result range above the current list when multiple pages exist. Page links retain existing query filters, point to the result count, and load when selected. The current page label and a one-page result avoid redundant controls. The exact component and filter navigation passed a local Chromium fixture at eight widths, including a keyboard transition after page 30. The fixture uses native links in place of the Next.js adapter. Follow-up exact GitHub CI, signed-in Next.js navigation and desktop/phone/ultrawide timings are pending.
+
 ## 23 December 2026 — Additional browser and recipient eligibility evidence
 
 At 35ffe690, the four CI workflows and preview were green. The signed-in preview redirected to the login page on 23 December at 07:57 Swiss time. The test-only follow-up adds 1,001 synthetic invoice recipients and 1,000 cross-team release rows; target 25 and 12 mounted rows respectively, 44px labelled row/control targets, no horizontal overflow at eight widths, preserved hidden picks, and no network writes. Run the invoice recipient query on an isolated PGlite database with both active and deliberately excluded records, no production DB connection. Collect only synthetic screenshots at phone, desktop and ultrawide widths. Actual signed-in screens, role-specific navigation and network timings remain unverified.
