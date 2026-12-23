@@ -2681,3 +2681,13 @@ Roles, seasons, facilities, people-access, reference clubs, competitions, provid
 
 ### 2026-12-23 — Sponsor Finance handoff (feature/sponsor-finance-handoff)
 Draft: dedicated structured billing address and email, recipient-source review, permanent Finance inbox, internal request/question notifications, non-payable PDF preview before issuance, grouped gross revenue by event/sponsor/calendar billing year. Legacy free-text addresses are retained and never inferred. Existing eligibility and permissions retained. Synthetic QR/PDF, fake transport, replay and tenant-scope checks added; CI and signed-in synthetic workflow verification are release gates, not claimed complete. No live migration, invoice creation or dispatch.
+
+## 23 December 2026 — Registration results keyboard focus
+
+| Canonical entry | Baseline | Candidate | Evidence |
+| --- | --- | --- | --- |
+| /tenant/[tenantSlug]/cockpit/registrations | Shared 30-row window could move keyboard focus to an off-screen new result. | Focus transfers after commit and scrolls the first newly revealed row into view. | Local synthetic Chromium baseline failed and candidate passed at 320 px, 65 records over two load steps. Full signed-in and larger browser checks pending. |
+| /tenant/[tenantSlug]/cockpit/registrations/warteliste | The default active-only result scope was subtle. | Explicit matching versus total counts above the paged view, with active-scope label. | Source inspection. Route-level responsive and role review pending. |
+| /tenant/[tenantSlug]/cockpit/registrations/archiv | Uses the same window. | Same keyboard behavior. | Shared local fixture passed. Actual archive state pending. |
+
+Redirects under /dashboard/registrations remain unchanged. Existing tenant route gates, locked recipient, email workflow, terminal send restrictions and delete permissions are unchanged. No changes to recipient identity, app data or sending. User interaction target: visible feedback within 100 ms, app-specific measurement pending.
