@@ -47,7 +47,7 @@ it("counts only editable matches and retains archived and unloaded choices acros
   fireEvent.click(screen.getByRole("button", { name: "Nächste" }));
   fireEvent.click(screen.getByRole("button", { name: "12 abwählen" }));
   expect(change).toHaveBeenLastCalledWith(["0", "21", "missing"]);
-  fireEvent.click(screen.getByLabelText("Nur Auswahl"));
+  fireEvent.click(screen.getByRole("button", { name: "Nur Auswahl" }));
   expect(screen.getByRole("checkbox", { name: "West 0" })).toBeChecked();
   expect(screen.queryByRole("button", { name: /abwählen/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Suche löschen" }));

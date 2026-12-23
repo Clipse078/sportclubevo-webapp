@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { SelectionActions } from "@/components/sce/list-selector/SelectionActions";
+import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 export type AudienceChoice = {
@@ -80,11 +81,11 @@ export function AudienceChoiceList({ label, options, selected, change, limit, di
             setQuery(""); setPageIndex(0); search.current?.focus();
           }}>Suche löschen</button>
         )}
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" checked={onlySelected}
-            onChange={e => { setOnlySelected(e.target.checked); setPageIndex(0); }} />
+        <button type="button" aria-pressed={onlySelected}
+          className={button + " aria-pressed:border-[var(--sce-primary)] aria-pressed:bg-[var(--surface-2)] aria-pressed:font-semibold"}
+          onClick={() => { setOnlySelected(!onlySelected); setPageIndex(0); }}>
           Nur Auswahl
-        </label>
+        </button>
       </div>
       <div role="status" aria-atomic="true" className="text-xs text-[var(--text-2)]">
         {matches.length ? `${start + 1}–${Math.min(start + pageSize, matches.length)} von ${matches.length}` : "Keine Treffer"}
@@ -105,7 +106,7 @@ export function AudienceChoiceList({ label, options, selected, change, limit, di
           const blocked = disabled || row.locked || (!checked && !remaining);
           return (
             <label key={row.id} className="flex min-h-11 min-w-0 items-center gap-2 py-2 text-sm">
-              <input type="checkbox" checked={checked} disabled={blocked}
+              <SceCheckbox checked={checked} disabled={blocked}
                 onChange={() => update([row], !checked)} />
               {contacts && <span aria-hidden="true"><PersonAvatar name={row.name} size={28} /></span>}
               <span className="min-w-0 flex-1">

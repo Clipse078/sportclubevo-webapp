@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Communication audience checks
+
+PR #1103 replaces unbounded campaign and template checkbox lists with 12 rows per list. The offline Chromium fixture uses 1,000 synthetic contacts, eight widths from 320 to 5120 pixels, and touch and keyboard checks. Component tests cover locked, restored and off-filter IDs, contact-only template edits and obsolete sponsor preview responses. A local Node fixture checked resolver filters, deduplication and linked versus external counts for 1,000 generated contacts across organisation, category and all-active scopes. Signed-in preview, end-to-end authorisation and real device performance remain separate checks.
+
 ## 23 December 2026 — Inline picker browser and bundle checks
 
 At 70ee57ab the blank contextual task form exceeded its 22,000-byte compressed budget by 607 bytes. Deferring the selected-person review at 5add549e still left the form 281 bytes over budget. Keep that review eager and defer the organisation picker until its visibility scope is chosen. Keep form IDs outside the deferred UI. The offline Chromium test exercises the shared selected-person component at 320, 390, 768, 1180, 1600, 2560, 3440 and 5120 pixels using generated Tailwind utilities and synthetic identities. It covers touch paging, keyboard filtering, hidden entries and locks. Signed-in layouts, theme and hardware measurements remain separate.

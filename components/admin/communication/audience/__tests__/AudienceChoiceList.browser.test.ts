@@ -21,6 +21,7 @@ async function styles() {
   const sources = [
     resolve(folder, "AudienceChoiceList.tsx"),
     resolve("components/sce/list-selector/SelectionActions.tsx"),
+    resolve("components/sce/forms/SceCheckbox.tsx"),
     resolve("components/admin/shared/AccountAvatar.tsx"),
   ].map(path => readFileSync(path, "utf8")).join(" ");
   return compiler.build(sources.split(/[\s"'<>\x60]+/));
@@ -81,7 +82,7 @@ browserTest("scopes sponsor selection to loaded matches across pages on touch an
         usable: Array.from(document.querySelectorAll("button,input[type=search]"))
           .every(el => el.getBoundingClientRect().height >= 44 && el.scrollWidth <= el.clientWidth + 1),
       }));
-      expect(result, String(width)).toEqual({ fits: true, mounted: 13, usable: true });
+      expect(result, String(width)).toEqual({ fits: true, mounted: 12, usable: true });
     }
     await page.setViewportSize({ width: 320, height: 680 });
     await search.fill("west");
@@ -94,7 +95,7 @@ browserTest("scopes sponsor selection to loaded matches across pages on touch an
     await page.getByText(/13–15 von 15 · 3 direkt gewählt/).waitFor();
     expect(await page.locator("input[type=hidden]").inputValue()).toBe("id-0,id-20,other");
     await page.getByRole("button", { name: "Suche löschen" }).tap();
-    await page.getByLabel("Nur Auswahl").tap();
+    await page.getByRole("button", { name: "Nur Auswahl" }).tap();
     await page.getByText(/1–2 von 2 · 3 direkt gewählt/).waitFor();
     expect(failures).toEqual([]);
   } finally {
