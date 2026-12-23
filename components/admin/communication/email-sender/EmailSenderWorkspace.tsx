@@ -121,7 +121,7 @@ export default function EmailSenderWorkspace({ initialModel }: Props) {
 
   return (
     <CommunicationContentSurface
-      className="mx-auto flex w-full max-w-3xl flex-col space-y-6"
+      className="mx-auto flex w-full max-w-5xl flex-col space-y-4"
       padded={false}
     >
       <SceReadinessStatusPanel
@@ -186,13 +186,13 @@ export default function EmailSenderWorkspace({ initialModel }: Props) {
 
       <EmailSenderManagementPanel />
 
-      <section
+      <details
         aria-labelledby="email-sender-config-heading"
         className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4 md:p-6"
       >
-        <h2 id="email-sender-config-heading" className="text-base font-semibold text-[var(--foreground)]">
-          Standardabsender (Legacy-Kompatibilität)
-        </h2>
+        <summary id="email-sender-config-heading" className="cursor-pointer text-base font-semibold text-[var(--foreground)]">
+          Standardabsender · Kompatibilität
+        </summary>
         <p className="mt-1 text-sm text-[var(--text-2)]">
           Name und Adresse für Communication-E-Mails (Mitteilungen, Kampagnen, Direktnachrichten per E-Mail).
         </p>
@@ -247,7 +247,7 @@ export default function EmailSenderWorkspace({ initialModel }: Props) {
             </button>
           </div>
         </form>
-      </section>
+      </details>
 
       <section
         aria-labelledby="email-sender-replyto-heading"
@@ -283,14 +283,14 @@ export default function EmailSenderWorkspace({ initialModel }: Props) {
         </p>
       </section>
 
-      <section
+      <details
         aria-labelledby="email-sender-help-heading"
         className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4 md:p-6"
         data-testid="email-sender-help"
       >
-        <h2 id="email-sender-help-heading" className="text-base font-semibold text-[var(--foreground)]">
+        <summary id="email-sender-help-heading" className="cursor-pointer text-base font-semibold text-[var(--foreground)]">
           Technische Hinweise
-        </h2>
+        </summary>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[var(--text-2)]">
           <li>
             Vereins-E-Mails aus Kommunikation nutzen die zentrale Versandarchitektur über den konfigurierten
@@ -306,7 +306,7 @@ export default function EmailSenderWorkspace({ initialModel }: Props) {
           </li>
           <li>API-Schlüssel und Provider-Passwörter werden hier nicht angezeigt.</li>
         </ul>
-      </section>
+      </details>
     </CommunicationContentSurface>
   );
 }

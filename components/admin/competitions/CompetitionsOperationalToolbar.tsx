@@ -64,7 +64,7 @@ export default function CompetitionsOperationalToolbar({
         />
 
         <select
-          defaultValue={initialProvider}
+          value={initialProvider}
           onChange={(e) => updateParams({ provider: e.target.value || undefined })}
           className="fca-select min-h-11 min-w-0 max-w-full rounded-xl py-2 text-base sm:text-sm xl:w-auto"
           aria-label="Provider filtern"
@@ -85,6 +85,11 @@ export default function CompetitionsOperationalToolbar({
           }}
         />
 
+        {(search || initialProvider || includeArchived || searchParams.get("externalSeasonId") || searchParams.get("competitionType") || searchParams.get("gender")) && (
+          <button type="button" className="fca-button-secondary" onClick={() => { setSearch(""); setIncludeArchived(false); router.replace(pathname); }}>
+            Filter zurücksetzen
+          </button>
+        )}
         {canManage ? (
           <div className="flex flex-wrap items-center gap-2 xl:ml-auto">
             <CompetitionsSyncButton />

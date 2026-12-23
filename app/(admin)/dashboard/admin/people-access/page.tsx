@@ -156,7 +156,7 @@ export default async function PeopleAccessPage({ searchParams }: PageProps) {
       <ListPagePattern
         eyebrow="Administration"
         title="Personen & Zugänge"
-        description="Personen einladen, Rollen zuweisen und Zugriffe verwalten."
+        description={canManage || canInvite ? "Konten, Einladungen und Zugriffsrechte." : "Konten und Zugriffsstatus im Verein."}
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Administration", href: "/dashboard/admin" },

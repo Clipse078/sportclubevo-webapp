@@ -654,7 +654,7 @@ export const NAV_SECTIONS: NavSection[] = [
         key: "sponsoring",
         label: "Sponsoring",
         href: "/dashboard/sponsoring",
-        permissionKeys: TENANT_ADMINISTRATION_PERMISSIONS,
+        permissionKeys: [PERMISSIONS.SPONSORING_VIEW, PERMISSIONS.SPONSORING_MANAGE],
       },
     ],
   },
@@ -702,7 +702,7 @@ export const NAV_SECTIONS: NavSection[] = [
         key: "provider-mapping",
         label: "Anbieter-Zuordnung",
         href: "/dashboard/teams/provider-mapping",
-        permissionKeys: [PERMISSIONS.TEAMS_MANAGE],
+        permissionKeys: [PERMISSIONS.TEAMS_VIEW, PERMISSIONS.TEAMS_MANAGE],
       },
       {
         key: "communication-email-sender",
@@ -912,6 +912,17 @@ function hasNavItemAccess(
   return false;
 }
 
+// Delegated readers can reach the Administration child pages, not its protected landing page.
+const DELEGATED_ADMIN_CHILDREN = new Set([
+  "admin-tenant-roles", "admin-seasons", "admin-facilities", "admin-people-access",
+]);
+function delegatedAdminChild(item: NavItem, keys: PermissionKey[]) {
+  if (item.key !== "administration") return undefined;
+  return item.children?.find(child => DELEGATED_ADMIN_CHILDREN.has(child.key) &&
+    (child.key === "admin-people-access"
+      ? keys.includes(PERMISSIONS.USERS_VIEW)
+      : hasAccess(keys, child.permissionKeys)));
+}
 const DEFAULT_NAV_CONTEXTS: NavContext[] = ["club"];
 
 function isVisibleInNavContext(
@@ -932,15 +943,19 @@ export function getVisibleNavSections(
     ...section,
     items: section.items
       .filter((item) => isVisibleInNavContext(item.navContexts, workspaceContext))
-      .filter((item) => hasNavItemAccess(permissionKeys, item, capabilities))
+      .filter((item) => hasNavItemAccess(permissionKeys, item, capabilities) || Boolean(delegatedAdminChild(item, permissionKeys)))
       .map((item) => ({
         ...item,
         ...(item.key === "communication" && !hasAccess(permissionKeys, COMMUNICATION_HUB_ROUTE_PERMISSIONS)
           ? { href: item.children?.find((child) => hasAccess(permissionKeys, child.permissionKeys))?.href ?? item.href }
           : {}),
+        ...(item.key === "administration" && !hasAccess(permissionKeys, item.permissionKeys)
+          ? { href: delegatedAdminChild(item, permissionKeys)?.href ?? item.href }
+          : {}),
         children: item.children
           ?.filter((child) => isVisibleInNavContext(child.navContexts, workspaceContext))
           ?.filter((child) => hasVereinsleitungNavMembership(child, capabilities))
+          ?.filter((child) => item.key !== "administration" || hasAccess(permissionKeys, item.permissionKeys) || (DELEGATED_ADMIN_CHILDREN.has(child.key) && (child.key !== "admin-people-access" || permissionKeys.includes(PERMISSIONS.USERS_VIEW))))
           ?.filter(
             (child) =>
               (child.requiresVereinsleitungMembership &&

@@ -10,7 +10,12 @@ import {
 } from "@/lib/roles/fca-vereinsleitung-vl-supplements";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
+import { FCA_BOARD_MODULE_READ_KEYS } from "@/lib/roles/board-module-access-policy";
+
 describe("FCA Vereinsleitung contributor preset", () => {
+  it("includes the approved board read supplement for future invitations", () => {
+    for (const key of FCA_BOARD_MODULE_READ_KEYS) expect(FCA_VEREINSLEITUNG_CONTRIBUTOR_PILOT_ROLE.permissionKeys).toContain(key);
+  });
   it("includes strategic VL permissions only at minimum established rights", () => {
     for (const key of FCA_VEREINSLEITUNG_STRATEGIC_PERMISSION_KEYS) {
       expect(FCA_VEREINSLEITUNG_CONTRIBUTOR_PILOT_ROLE.permissionKeys).toContain(key);

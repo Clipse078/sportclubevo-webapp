@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Shield, Users, XCircle } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
-import { TENANT_ROLES_VIEW } from "@/lib/roles/access";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { TENANT_ROLES_VIEW, TENANT_ROLES_ASSIGN } from "@/lib/roles/access";
 import { getTenantPermissionCatalog, getTenantRoleDetail } from "@/lib/roles/tenant-queries";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -23,6 +24,9 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
   const tenantId = await requireActiveTenantId();
   const session = await requireAnyPermission(TENANT_ROLES_VIEW, tenantId);
 
+  const rights = await getRequestEffectivePermissions(session.user.effectiveUserId ?? session.user.id, tenantId);
+  const canManage = rights.tenant.includes(PERMISSIONS.ROLES_MANAGE);
+  const canAssign = TENANT_ROLES_ASSIGN.some(key => rights.tenant.includes(key));
   const { id } = await params;
   const [role, moduleGroups] = await Promise.all([
     getTenantRoleDetail(tenantId, id),
@@ -60,7 +64,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
             </div>
             <div>
               <h3 className="text-2xl font-bold tracking-tight text-[var(--blue)]">{role.name}</h3>
-              <p className="mt-1 font-mono text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">{role.key}</p>
+              {role.description && <p className="mt-1 text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">{role.description}</p>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -84,7 +88,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_380px] [&>*]:min-w-0">
         <div className="space-y-6">
-          <div className="sce-detail-section">
+          {canManage && <div className="sce-detail-section">
             <div className="sce-detail-section-header">
               <p className="text-sm font-semibold text-[var(--foreground)]">Rollendetails</p>
             </div>
@@ -97,7 +101,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
                 isSystem={role.isSystem}
               />
             </div>
-          </div>
+          </div>}
 
           <div>
             <TenantRolePermissionEditor
@@ -107,6 +111,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
               moduleGroups={moduleGroups}
               initialAssignedKeys={role.permissions.map((p) => p.key)}
               lockedKeys={role.lockedPermissionKeys}
+              readOnly={!canManage}
             />
           </div>
         </div>
@@ -146,12 +151,12 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
                   ))}
                 </div>
               )}
-              <Link
+              {canAssign && <Link
                 href="/dashboard/administration/roles/assignments"
                 className="mt-3 inline-flex items-center gap-1.5 text-[0.78rem] font-medium text-[var(--blue)] hover:underline"
               >
                 Zuweisungen verwalten
-              </Link>
+              </Link>}
             </div>
           </div>
         </div>

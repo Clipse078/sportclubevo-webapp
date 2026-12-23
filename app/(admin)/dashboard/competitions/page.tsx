@@ -75,9 +75,9 @@ export default async function CompetitionsPage({ searchParams }: CompetitionsPag
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        eyebrow="Wettkämpfe"
+        eyebrow="Administration"
         title="Wettkämpfe"
-        description="Ligen, Cups und Turnierserien — Wettkampfmetadaten für alle Saisons. Wird aus dem SFV-Provider synchronisiert oder manuell erfasst."
+        description="Ligen, Cups und Turnierserien nach Anbieter und Saison."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Wettkämpfe" },
@@ -90,7 +90,7 @@ export default async function CompetitionsPage({ searchParams }: CompetitionsPag
           initialSearch={params.search ?? ""}
           initialProvider={params.provider ?? ""}
           initialIncludeArchived={params.includeArchived === "true"}
-          hasSearchFilter={Boolean(filters.search)}
+          hasSearchFilter={Boolean(filters.search || filters.provider || filters.externalSeasonId || filters.competitionType || filters.gender || filters.includeArchived)}
         />
       </ListPagePattern>
     </PageShell>

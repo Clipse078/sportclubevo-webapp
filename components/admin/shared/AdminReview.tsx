@@ -7,7 +7,7 @@ import { matchesText } from "@/lib/admin/review";
 
 type Option = [string, string, number];
 
-export function ReviewBar({ label, query, setQuery, filter, setFilter, options, count, children }: {
+export function ReviewBar({ label, query, setQuery, filter, setFilter, options, count, children, defaultFilter = "all" }: {
   label: string;
   query: string;
   setQuery: (value: string) => void;
@@ -16,6 +16,7 @@ export function ReviewBar({ label, query, setQuery, filter, setFilter, options, 
   options: Option[];
   count: number;
   children?: ReactNode;
+  defaultFilter?: string;
 }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 py-2">
@@ -30,9 +31,9 @@ export function ReviewBar({ label, query, setQuery, filter, setFilter, options, 
       <span role="status" aria-atomic="true" className="text-sm text-[var(--text-2)] sm:ml-auto">
         {count ? count + " von " + options[0][2] : "Keine Treffer"}
       </span>
-      {(filter !== "all" || query) && (
+      {(filter !== defaultFilter || query) && (
         <button type="button" className="fca-button-secondary" onClick={() => {
-          setFilter("all"); setQuery("");
+          setFilter(defaultFilter); setQuery("");
         }}>Filter zurücksetzen</button>
       )}
     </div>
