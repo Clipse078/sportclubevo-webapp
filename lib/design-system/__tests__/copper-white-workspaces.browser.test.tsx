@@ -326,6 +326,17 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
           }
           const records = await page.getByTestId("sponsor-records").boundingBox();
           expect(records!.y).toBeLessThan(650);
+          const companyFacts = page.getByRole("region",{name:"Firmenkontakt",exact:true});
+          if (width < 1024) {
+            const reveal = page.getByText("Firmenkontakt & Rechnungsdaten",{exact:true});
+            expect(await reveal.isVisible()).toBe(true);
+            await reveal.press("Enter");
+            expect(await companyFacts.isVisible()).toBe(true);
+            expect(await companyFacts.getByText("Musterstrasse 12",{exact:false}).isVisible()).toBe(true);
+            await reveal.press("Space");
+          } else {
+            expect(await companyFacts.isVisible()).toBe(true);
+          }
           const mark = page.getByRole("img", {name:"Logo Beispiel AG"});
           expect(await mark.evaluate(el => el instanceof HTMLImageElement && el.naturalWidth > 0 && getComputedStyle(el).objectFit === "contain")).toBe(true);
           expect((await mark.boundingBox())!.width).toBeGreaterThanOrEqual(200);

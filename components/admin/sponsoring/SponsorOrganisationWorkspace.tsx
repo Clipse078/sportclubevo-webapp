@@ -257,42 +257,15 @@ export function SponsorOrganisationWorkspace({
           </dl>
         </div>
         {organisation.labels?.length ? <div className="mt-3 min-w-0"><SponsorLabelPills labels={organisation.labels} colors={labelColors} /></div> : null}
-        <div className="mt-4 grid min-w-0 gap-4 border-t border-[var(--border)] pt-4 lg:grid-cols-2 lg:gap-6">
-          <section aria-label="Firmenkontakt" className="min-w-0">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Firmenkontakt</h2>
-            <dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
-              <div className="min-w-0 sm:col-span-2">
-                <dt className="text-xs text-[var(--text-2)]">Firmenadresse</dt>
-                <dd className="mt-0.5 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{[organisation.companyStreet, [organisation.companyPostalCode, organisation.companyCity].filter(Boolean).join(" "), organisation.companyCountry].filter(Boolean).join("\n") || "Nicht erfasst"}</dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs text-[var(--text-2)]">Firmentelefon</dt>
-                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.companyPhone || "Nicht erfasst"}</dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs text-[var(--text-2)]">Firmen-E-Mail</dt>
-                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.companyEmail ? <a className="font-medium text-[var(--sce-primary)] underline" href={"mailto:" + encodeURIComponent(organisation.companyEmail)}>{organisation.companyEmail}</a> : "Nicht erfasst"}</dd>
-              </div>
-              <div className="min-w-0 sm:col-span-2">
-                <dt className="text-xs text-[var(--text-2)]">Website</dt>
-                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.websiteUrl && /^https?:\/\//i.test(organisation.websiteUrl) ? <a className="font-medium text-[var(--sce-primary)] underline" href={organisation.websiteUrl} target="_blank" rel="noopener noreferrer">{organisation.websiteUrl}</a> : "Nicht erfasst"}</dd>
-              </div>
-            </dl>
-          </section>
-          <section aria-label="Rechnungsdaten" className="min-w-0 border-t border-[var(--border)] pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Rechnungsdaten</h2>
-            <dl className="mt-3 grid min-w-0 gap-3">
-              <div className="min-w-0">
-                <dt className="text-xs text-[var(--text-2)]">Rechnungsadresse</dt>
-                <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{formatSponsorBillingAddress(organisation.invoiceBillingAddress?.street ? organisation.invoiceBillingAddress : null) || organisation.invoiceAddress || "Nicht erfasst"}{!organisation.invoiceBillingAddress?.street && organisation.invoiceAddress && <span className="block text-xs text-[var(--text-2)]">Nur Freitext · strukturierte Adresse für Finanzen ergänzen</span>}</dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs text-[var(--text-2)]">Rechnungs-E-Mail</dt>
-                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.invoiceEmail || "Nicht erfasst"}</dd>
-              </div>
-            </dl>
-          </section>
+        <div className="mt-4 hidden border-t border-[var(--border)] pt-4 lg:block">
+          <CompanyAndBillingFacts organisation={organisation} />
         </div>
+        <details className="mt-3 border-t border-[var(--border)] lg:hidden">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+            Firmenkontakt &amp; Rechnungsdaten
+          </summary>
+          <CompanyAndBillingFacts organisation={organisation} />
+        </details>
         {organisation.notes?.trim() ? (
           <div className="mt-4 border-t border-[var(--border)] pt-4">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
@@ -449,6 +422,48 @@ export function SponsorOrganisationWorkspace({
       <SceActionLink href="/dashboard/sponsoring" variant="secondary">
         Zurück zur Übersicht
       </SceActionLink>
+    </div>
+  );
+}
+
+function CompanyAndBillingFacts({ organisation }: { organisation: OrganisationDetail }) {
+  return (
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:gap-6">
+          <section aria-label="Firmenkontakt" className="min-w-0">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">Firmenkontakt</h2>
+            <dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+              <div className="min-w-0 sm:col-span-2">
+                <dt className="text-xs text-[var(--text-2)]">Firmenadresse</dt>
+                <dd className="mt-0.5 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{[organisation.companyStreet, [organisation.companyPostalCode, organisation.companyCity].filter(Boolean).join(" "), organisation.companyCountry].filter(Boolean).join("\n") || "Nicht erfasst"}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-[var(--text-2)]">Firmentelefon</dt>
+                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.companyPhone || "Nicht erfasst"}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-[var(--text-2)]">Firmen-E-Mail</dt>
+                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.companyEmail ? <a className="font-medium text-[var(--sce-primary)] underline" href={"mailto:" + encodeURIComponent(organisation.companyEmail)}>{organisation.companyEmail}</a> : "Nicht erfasst"}</dd>
+              </div>
+              <div className="min-w-0 sm:col-span-2">
+                <dt className="text-xs text-[var(--text-2)]">Website</dt>
+                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.websiteUrl && /^https?:\/\//i.test(organisation.websiteUrl) ? <a className="font-medium text-[var(--sce-primary)] underline" href={organisation.websiteUrl} target="_blank" rel="noopener noreferrer">{organisation.websiteUrl}</a> : "Nicht erfasst"}</dd>
+              </div>
+            </dl>
+          </section>
+          <section aria-label="Rechnungsdaten" className="min-w-0 border-t border-[var(--border)] pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">Rechnungsdaten</h2>
+            <dl className="mt-3 grid min-w-0 gap-3">
+              <div className="min-w-0">
+                <dt className="text-xs text-[var(--text-2)]">Rechnungsadresse</dt>
+                <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{formatSponsorBillingAddress(organisation.invoiceBillingAddress?.street ? organisation.invoiceBillingAddress : null) || organisation.invoiceAddress || "Nicht erfasst"}{!organisation.invoiceBillingAddress?.street && organisation.invoiceAddress && <span className="block text-xs text-[var(--text-2)]">Nur Freitext · strukturierte Adresse für Finanzen ergänzen</span>}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-[var(--text-2)]">Rechnungs-E-Mail</dt>
+                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.invoiceEmail || "Nicht erfasst"}</dd>
+              </div>
+            </dl>
+          </section>
+
     </div>
   );
 }
