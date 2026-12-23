@@ -24,6 +24,12 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
   if (!idempotencyKey) {
     return NextResponse.json({ error: "Idempotency key erforderlich." }, { status: 400 });
   }
+  const expectedInboundMessageId = body.expectedInboundMessageId;
+  if (expectedInboundMessageId !== undefined &&
+      (typeof expectedInboundMessageId !== "string" || !expectedInboundMessageId.trim() ||
+        expectedInboundMessageId.length > 200)) {
+    return NextResponse.json({ error: "Ungültige Bezugsnachricht." }, { status: 400 });
+  }
   try {
     const result = await replyToCommunicationCenterConversation({
       tenantId: tenant.id,
@@ -31,6 +37,7 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
       actorUserId,
       bodyText: String(body.bodyText ?? ""),
       idempotencyKey,
+      expectedInboundMessageId,
       includePersonalSignature:
         body.includePersonalSignature === true
           ? true

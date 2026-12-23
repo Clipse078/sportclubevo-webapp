@@ -42,38 +42,13 @@ export async function replyToCommunicationCenterConversation(input: {
   idempotencyKey: string;
   includePersonalSignature?: boolean;
   attachmentIds?: readonly string[];
+  expectedInboundMessageId?: string;
 }): Promise<ReplyToConversationResult> {
-  const { applyPersonalSignatureToOutbound, personalSignatureFreezeJson } = await import(
-    "@/lib/communication/personal-signature/personal-signature-service"
-  );
-  const { renderEmailBodyHtmlFromFreeze } = await import(
-    "@/lib/communication/personal-signature/signature-email-delivery"
-  );
-  const { loadSignatureCidMailAttachments } = await import(
-    "@/lib/communication/personal-signature/signature-email-delivery"
-  );
   const attachmentIds = [...new Set((input.attachmentIds ?? []).filter(Boolean))];
   let bodyText = input.bodyText.trim();
   if (!bodyText && attachmentIds.length === 0) {
     throw new CommunicationCenterError("INVALID_INPUT", "Nachrichtentext ist erforderlich.");
   }
-  let signatureFreeze = null;
-  try {
-    const applied = await applyPersonalSignatureToOutbound({
-      tenantId: input.tenantId,
-      userId: input.actorUserId,
-      messageBody: bodyText,
-      includePersonalSignature: input.includePersonalSignature,
-    });
-    bodyText = applied.bodyText;
-    signatureFreeze = applied.freeze;
-  } catch (error) {
-    if (error instanceof Error && error.message === "BODY_WITH_SIGNATURE_TOO_LONG") {
-      throw new CommunicationCenterError("INVALID_INPUT", "Nachricht ist zu lang.");
-    }
-    throw error;
-  }
-
   const conversation = await prisma.communicationCenterConversation.findFirst({
     where: {
       ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }),
@@ -114,6 +89,32 @@ export async function replyToCommunicationCenterConversation(input: {
   const existing = await findExistingReply();
   if (existing) return existing;
 
+  const { applyPersonalSignatureToOutbound, personalSignatureFreezeJson } = await import(
+    "@/lib/communication/personal-signature/personal-signature-service"
+  );
+  const { renderEmailBodyHtmlFromFreeze } = await import(
+    "@/lib/communication/personal-signature/signature-email-delivery"
+  );
+  const { loadSignatureCidMailAttachments } = await import(
+    "@/lib/communication/personal-signature/signature-email-delivery"
+  );
+  let signatureFreeze: Awaited<ReturnType<typeof applyPersonalSignatureToOutbound>>["freeze"] = null;
+  try {
+    const applied = await applyPersonalSignatureToOutbound({
+      tenantId: input.tenantId,
+      userId: input.actorUserId,
+      messageBody: bodyText,
+      includePersonalSignature: input.includePersonalSignature,
+    });
+    bodyText = applied.bodyText;
+    signatureFreeze = applied.freeze;
+  } catch (error) {
+    if (error instanceof Error && error.message === "BODY_WITH_SIGNATURE_TOO_LONG") {
+      throw new CommunicationCenterError("INVALID_INPUT", "Nachricht ist zu lang.");
+    }
+    throw error;
+  }
+
   const replyPolicy = await assertConversationAllowsReplies({
     tenantId: input.tenantId,
     conversationId: conversation.id,
@@ -138,6 +139,12 @@ export async function replyToCommunicationCenterConversation(input: {
   }
 
   const lastInbound = conversation.messages[0];
+  if (input.expectedInboundMessageId !== undefined && lastInbound?.id !== input.expectedInboundMessageId) {
+    throw new CommunicationCenterError(
+      "REPLY_TARGET_CHANGED",
+      "Die letzte eingehende Nachricht hat sich geändert. Bitte prüfen Sie den Empfänger erneut.",
+    );
+  }
   const recipientAddress = normalizeCommunicationRecipientEmail(lastInbound?.fromAddress);
   if (!lastInbound || lastInbound.direction !== CommunicationCenterMessageDirection.INBOUND || !recipientAddress) {
     throw new CommunicationCenterError("INVALID_STATE", "Kein Empfänger für Antwort gefunden.");

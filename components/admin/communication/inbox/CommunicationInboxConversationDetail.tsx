@@ -51,6 +51,7 @@ type CommunicationInboxConversationDetailProps = {
   onClearReplyDraft?: () => void;
   replyUnconfirmed?: boolean;
   replySent?: boolean;
+  replyRecipient?: string | null;
   repliesLockedInformOnly: boolean;
   replyText: string;
   onReplyTextChange: (value: string) => void;
@@ -127,6 +128,7 @@ export function CommunicationInboxConversationDetailPane({
   onClearReplyDraft,
   replyUnconfirmed = false,
   replySent = false,
+  replyRecipient = null,
   repliesLockedInformOnly,
   replyText,
   onReplyTextChange,
@@ -362,11 +364,17 @@ export function CommunicationInboxConversationDetailPane({
                 className="border-t border-[var(--border)] pt-4"
                 data-inbox-reply-section
               >
+                {replyRecipient !== null ? (
+                  <p id="inbox-reply-recipient" className="mb-2 text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">
+                    {replyRecipient ? <>An <strong className="text-[var(--foreground)]">{replyRecipient}</strong></> : "Keine antwortfähige eingehende E-Mail vorhanden."}
+                  </p>
+                ) : null}
                 <label className="block text-xs font-medium text-[var(--text-2)]" htmlFor="inbox-reply">
                   Antwort
                 </label>
                 <textarea
                   id="inbox-reply"
+                  aria-describedby={replyRecipient !== null ? "inbox-reply-recipient" : undefined}
                   value={replyText}
                   onChange={(event) => onReplyTextChange(event.target.value)}
                   rows={4}
@@ -420,7 +428,7 @@ export function CommunicationInboxConversationDetailPane({
                     disabled={
                       (!replyText.trim() &&
                         !inboxReplyHasSendableAttachment(replyAttachments)) ||
-                      replySubmitting
+                      replySubmitting || (replyRecipient === "" && !replyUnconfirmed)
                     }
                   >
                     {replySubmitting ? "Anfrage läuft …" : replyUnconfirmed ? "Versand erneut anfragen" : "Antwort senden"}

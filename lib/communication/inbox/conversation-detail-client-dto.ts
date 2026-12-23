@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { toPublicCommunicationAttachment } from "@/lib/communication/attachment-public-dto";
+import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-email-candidates";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 
 /** Prisma graph loaded by `getCommunicationCenterConversationDetail`. */
@@ -61,6 +62,7 @@ export type CommunicationCenterConversationDetailClient = {
   status: string;
   mailboxOrganization: string;
   repliesAllowed: boolean;
+  emailReplyTarget: { id: string; address: string } | null;
   assignedToUserId: string | null;
   matchedPerson: CommunicationCenterConversationDetailRecord["matchedPerson"];
   matchedSponsorContact: CommunicationCenterConversationDetailRecord["matchedSponsorContact"];
@@ -161,6 +163,13 @@ export function mapCommunicationCenterMessageForClient(
 export function mapCommunicationCenterConversationDetailForClient(
   conversation: CommunicationCenterConversationDetailRecord,
 ): CommunicationCenterConversationDetailClient {
+  const inbound = conversation.channel === "EMAIL" && conversation.repliesAllowed &&
+    conversation.mailboxOrganization !== "TRASHED" && conversation.mailboxId
+    ? conversation.messages.findLast((message) => message.direction === "INBOUND")
+    : undefined;
+  const inboundAddress = inbound?.mailboxId === conversation.mailboxId
+    ? normalizeCommunicationRecipientEmail(inbound?.fromAddress)
+    : null;
   return {
     id: conversation.id,
     channel: conversation.channel,
@@ -168,6 +177,7 @@ export function mapCommunicationCenterConversationDetailForClient(
     status: conversation.status,
     mailboxOrganization: conversation.mailboxOrganization,
     repliesAllowed: conversation.repliesAllowed,
+    emailReplyTarget: inbound && inboundAddress ? { id: inbound.id, address: inboundAddress } : null,
     assignedToUserId: conversation.assignedToUserId,
     matchedPerson: conversation.matchedPerson,
     matchedSponsorContact: conversation.matchedSponsorContact,

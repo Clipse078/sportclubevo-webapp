@@ -422,6 +422,9 @@ export default function CommunicationInboxWorkspace({
     void loadMailboxCounts();
   }
 
+  const emailReplyTarget = detail?.channel === "EMAIL"
+    ? detail.emailReplyTarget
+    : undefined;
   const replyDraftElsewhere = replyDraftConversationId !== null && replyDraftConversationId !== selectedId;
   const replyDraftLocked = replySubmitting || replyUnconfirmed;
 
@@ -467,10 +470,12 @@ export default function CommunicationInboxWorkspace({
 
     const previous = replyAttempt.current;
     if (previous && previous.conversationId !== selectedId) return;
+    if (!previous && detail.channel === "EMAIL" && !emailReplyTarget) return;
     const attempt = previous ?? createInboxReplyAttempt(selectedId, crypto.randomUUID(), {
       bodyText: replyText,
       includePersonalSignature: useReplySignature,
       attachmentIds: replyAttachmentIds,
+      expectedInboundMessageId: emailReplyTarget?.id,
     });
     replyAttempt.current = attempt;
     replyInFlight.current = true;
@@ -505,6 +510,11 @@ export default function CommunicationInboxWorkspace({
       setReplyAttachmentError(null);
       setReplySentConversationId(attempt.conversationId);
       void refreshAfterMutation();
+      return;
+    }
+    if (outcome === "target-changed") {
+      setReplyError("Eine neue Nachricht ist eingegangen. Bitte prüfen Sie den aktualisierten Empfänger vor dem Senden.");
+      void loadDetail(attempt.conversationId);
       return;
     }
     setReplyError(outcome === "failed"
@@ -675,6 +685,7 @@ export default function CommunicationInboxWorkspace({
           onClearReplyDraft={clearEditableReply}
           replyUnconfirmed={!replyDraftElsewhere && replyUnconfirmed}
           replySent={selectedId !== null && selectedId === replySentConversationId}
+          replyRecipient={detail?.channel === "EMAIL" ? emailReplyTarget?.address ?? "" : null}
           replyUseSignature={useReplySignature}
           onReplyUseSignatureChange={setUseReplySignature}
           replySignatureBody={signatureBody}

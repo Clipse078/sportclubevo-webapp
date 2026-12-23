@@ -84,6 +84,7 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
         return route.fulfill({ json: { conversation: {
           ...items[Number(path.at(-1)) - 1], channel: "EMAIL", repliesAllowed: true,
           messages: [], contextLinks: [],
+          emailReplyTarget: { id: "inbound-" + path.at(-1), address: items[Number(path.at(-1)) - 1]!.participantEmail },
         } } });
       }
       if (path === "/api/communication/inbox/conversations/1/reply") {
@@ -106,6 +107,8 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
     const select = (name: string) => page.getByRole("button", { name: new RegExp("Kontakt " + name) }).click();
     await select("Alpha");
     const editor = page.getByRole("textbox", { name: "Antwort", exact: true });
+    expect(await editor.getAttribute("aria-describedby")).toBe("inbox-reply-recipient");
+    expect(await page.locator("#inbox-reply-recipient").textContent()).toContain("alpha@example.test");
     await editor.fill("Nachricht für Kontakt Alpha");
     const send = page.getByRole("button", { name: "Antwort senden", exact: true });
     const retry = page.getByRole("button", { name: "Versand erneut anfragen", exact: true });
@@ -116,6 +119,7 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
     await retry.waitFor();
     expect(requests.length).toBe(2);
     expect(requests[0]).toBe(requests[1]);
+    expect(JSON.parse(requests[0]!).expectedInboundMessageId).toBe("inbound-1");
 
     await select("Bravo");
     expect(await editor.count()).toBe(0);

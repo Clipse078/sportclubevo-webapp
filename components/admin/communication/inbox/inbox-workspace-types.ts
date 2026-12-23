@@ -55,6 +55,7 @@ export type InboxConversationDetail = {
   status: string;
   channel?: string;
   repliesAllowed?: boolean;
+  emailReplyTarget?: { id: string; address: string } | null;
   mailboxOrganization: string;
   assignedToUserId: string | null;
   matchedPerson?: {

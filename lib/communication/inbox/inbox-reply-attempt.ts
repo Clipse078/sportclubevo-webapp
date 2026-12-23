@@ -2,6 +2,7 @@ type ReplyRequestDraft = {
   bodyText: string;
   includePersonalSignature: boolean;
   attachmentIds: readonly string[];
+  expectedInboundMessageId?: string;
 };
 
 export type InboxReplyAttempt = {
@@ -20,7 +21,7 @@ export function createInboxReplyAttempt(
   };
 }
 
-export type InboxReplyOutcome = "sent" | "failed" | "rejected" | "unconfirmed";
+export type InboxReplyOutcome = "sent" | "failed" | "rejected" | "target-changed" | "unconfirmed";
 
 export function inboxReplyOutcome(
   responseOk: boolean,
@@ -30,6 +31,8 @@ export function inboxReplyOutcome(
 ): InboxReplyOutcome {
   if (typeof payload !== "object" || payload === null) return "unconfirmed";
   if (!responseOk) {
+    if (!previouslyUnconfirmed && responseStatus === 400 && "code" in payload &&
+        payload.code === "REPLY_TARGET_CHANGED") return "target-changed";
     return !previouslyUnconfirmed && [400, 401, 403].includes(responseStatus) &&
       "error" in payload && typeof payload.error === "string"
       ? "rejected"

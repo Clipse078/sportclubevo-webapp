@@ -508,6 +508,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
           {
             direction: CommunicationCenterMessageDirection.INBOUND,
             mailboxId: "mb-1",
+            id: "in-1",
             fromAddress: " Customer@Example.com ",
             messageIdHeader: "<in@example.com>",
             references: [],
@@ -541,11 +542,18 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
       deliveryError: null,
     };
 
+    it("rejects a stale recipient preview before making a provider request", async () => {
+      await expect(replyToCommunicationCenterConversation({ ...input, expectedInboundMessageId: "older" }))
+        .rejects.toMatchObject({ code: "REPLY_TARGET_CHANGED" });
+      expect(prismaMocks.communicationCenterMessage.create).not.toHaveBeenCalled();
+      expect(transportMocks.sendOutboundEmail).not.toHaveBeenCalled();
+    });
+
     it("keeps a transport timeout unresolved and rechecks without dispatching again", async () => {
       transportMocks.sendOutboundEmail.mockRejectedValueOnce(
         new OutboundEmailTransportError("TRANSPORT_TIMEOUT", "network timeout", false),
       );
-      const first = await replyToCommunicationCenterConversation(input);
+      const first = await replyToCommunicationCenterConversation({ ...input, expectedInboundMessageId: "in-1" });
       expect(first.status).toBe(CommunicationCenterMessageStatus.SENDING);
       expect(transportMocks.sendOutboundEmail).toHaveBeenCalledWith(expect.objectContaining({
         requireExactFrom: true,

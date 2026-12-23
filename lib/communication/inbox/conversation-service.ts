@@ -205,9 +205,11 @@ export async function getCommunicationCenterConversationDetail(input: {
     },
     include: {
       messages: {
-        orderBy: { createdAt: "asc" },
+        where: { tenantId: input.tenantId },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         include: {
           attachmentLinks: {
+            where: { tenantId: input.tenantId, attachment: { tenantId: input.tenantId } },
             orderBy: { sortOrder: "asc" },
             include: { attachment: true },
           },
