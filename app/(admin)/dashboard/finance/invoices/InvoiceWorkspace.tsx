@@ -7,6 +7,7 @@ import { ProductCatalogue } from "./ProductCatalogue";
 import type { Product } from "@/lib/finance/invoicing/pricing";
 import { RunStatus } from "./RunStatus";
 import type { RunSummary } from "@/lib/finance/invoicing/runs";
+import { InvoiceListSelection, canOperate } from "./InvoiceListSelection";
 import { GroupPicker, Paged } from "./GroupPicker";
 import { BankSetup, InvoiceHeader } from "./BankSetup";
 import {
@@ -129,8 +130,6 @@ function state(row: Row, day: string) {
   if (row.dueOn < day) return "Überfällig";
   return row.sent ? "Versendet" : "Erstellt";
 }
-const sum = (rows: Row[]) =>
-  rows.reduce((total, r) => total + r.amountMinor, 0);
 const manual: Contact = { ...blank, key: "manual", email: "" };
 export function InvoiceWorkspace({
   recipient,
@@ -167,7 +166,7 @@ export function InvoiceWorkspace({
   const [query, search] = useState("");
   const [filter, setFilter] = useState("");
   const [picked, pick] = useState<string[]>([]);
-  const [operation, setOperation] = useState<Operation | null>(null);
+  const executing = useRef(false);
   const [busy, progress] = useState("");
   const [message, notice] = useState("");
   const [error, fail] = useState("");
@@ -184,7 +183,7 @@ export function InvoiceWorkspace({
   );
   const candidates = [manual];
   const issueDates = useMemo(() => rows.map((r) => r.issuedOn), [rows]);
-  const windowed = useFinanceRange(issueDates,"de-CH","Rechnungsdatum",()=>{pick([]);setOperation(null);setLimit(25)},true);
+  const windowed = useFinanceRange(issueDates,"de-CH","Rechnungsdatum",()=>{pick([]);setLimit(25)},true);
   const issued = screen === "list" ? rows.filter(r=>windowed.contains(r.issuedOn)) : [];
   const visible = issued.filter(
     (r) =>
@@ -201,10 +200,6 @@ export function InvoiceWorkspace({
   );
   const selectedIds = new Set(picked);
   const chosen = visible.filter(r => selectedIds.has(r.id));
-  const selectable = {
-    send: visible.filter(r => eligible(r, "send", day)),
-    remind: visible.filter(r => eligible(r, "remind", day)),
-  };
   const [saved, setSaved] = useState(tariffs);
   const [products, setProducts] = useState(initialProducts);
   const [lineVersion, resetLines] = useState(0);
@@ -348,7 +343,6 @@ export function InvoiceWorkspace({
     search("");
     pick([]);
     setLimit(25);
-    setOperation(null);
   };
   const toggle = (p: Contact) => {
     setSelected(
@@ -394,8 +388,10 @@ export function InvoiceWorkspace({
     go("review");
     window.scrollTo(0, 0);
   }
-  async function execute() {
-    if (busy || (screen === "review" && reviewTerm)) return;
+  async function execute(operation?: Operation) {
+    if (executing.current || busy || (screen === "review" && reviewTerm)) return;
+    if (screen === "list" && (!operation || chosen.length !== picked.length || !canOperate(chosen, operation, day))) return;
+    executing.current = true;
     window.scrollTo(0, 0);
     notice("");
     fail("");
@@ -464,8 +460,8 @@ export function InvoiceWorkspace({
     } catch {
       fail("Verbindung unterbrochen. Bitte Verlauf prüfen.");
     } finally {
+      executing.current = false;
       progress("");
-      setOperation(null);
       pick([]);
       router.refresh();
     }
@@ -1011,7 +1007,7 @@ export function InvoiceWorkspace({
                   : "Diese Seite bis zum Abschluss offen lassen."}
               </p>
               {reviewTerm && <p>Vor der Bestätigung bitte alle Rechnungen anzeigen.</p>}
-              <button className={styles.primary} disabled={!!reviewTerm} onClick={execute}>
+              <button className={styles.primary} disabled={!!reviewTerm} onClick={() => execute()}>
                 <Check size={16} />
                 {selected.length > 10 ? "Lauf starten" : "Jetzt erstellen"}
               </button>
@@ -1057,7 +1053,6 @@ export function InvoiceWorkspace({
                       search(e.target.value);
                       setLimit(25);
                       pick([]);
-                      setOperation(null);
                     }}
                   />
                 </label>
@@ -1068,7 +1063,6 @@ export function InvoiceWorkspace({
                     setFilter(e.target.value);
                     setLimit(25);
                     pick([]);
-                    setOperation(null);
                   }}
                 >
                   <option value="">Alle Status</option>
@@ -1090,91 +1084,14 @@ export function InvoiceWorkspace({
               <div className={styles.bar}>
                 <small role="status">
                   {Math.min(limit, visible.length)} von {visible.length} angezeigt
-                  {visible.length > limit && " · Auswahl gilt für alle Treffer"}
                 </small>
                 {(query || filter) && (
                   <button onClick={() => { reset(); setFilter(""); }}>Suche und Status zurücksetzen</button>
                 )}
               </div>
-              {visible.length > 0 && (
-                <div className={styles.actions}>
-                  {chosen.length > 0 && (
-                    <button
-                      onClick={() => {
-                        pick([]);
-                        setOperation(null);
-                      }}
-                    >
-                      Auswahl löschen
-                    </button>
-                  )}
-                  {(["send", "remind"] as const).map((action) => (
-                    <button
-                      key={action}
-                      disabled={!selectable[action].length}
-                      onClick={() => {
-                        pick(selectable[action].map(r => r.id));
-                        setOperation(null);
-                      }}
-                    >
-                      {action === "send" ? "Für Versand" : "Zum Erinnern"}{" "}
-                      wählen ({selectable[action].length})
-                    </button>
-                  ))}
-                </div>
-              )}
-              {chosen.length > 0 && (
-                <div className={styles.note}>
-                  <h2 className={styles.selectionTotal} aria-live="polite" aria-atomic="true">
-                    <span>{chosen.length} ausgewählt</span><span>{money(sum(chosen))}</span>
-                  </h2>
-                  {operation ? (
-                    <>
-                      <p>
-                        {labels[operation]} bestätigen ·{" "}
-                        {operation === "remind"
-                          ? "Original-PDF ohne Gebühren"
-                          : operation === "paid"
-                            ? "Vollständiger Zahlungseingang"
-                            : operation === "void"
-                              ? "Nicht rückgängig zu machen"
-                              : "Einzelversand mit PDF"}
-                      </p>
-                      <div className={styles.scroll}>
-                        {chosen.map((r) => (
-                          <p key={r.id}>
-                            {r.number} · {r.name} · {r.email} ·{" "}
-                            {money(r.amountMinor)}
-                          </p>
-                        ))}
-                      </div>
-                      <div className={styles.actions}>
-                        <button onClick={() => setOperation(null)}>
-                          Abbrechen
-                        </button>
-                        <button className={styles.primary} onClick={execute}>
-                          Jetzt bestätigen
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <div className={styles.actions}>
-                      {(Object.keys(labels) as Operation[]).map((op) => (
-                        <button
-                          key={op}
-                          disabled={
-                            !chosen.every((r) => eligible(r, op, day)) ||
-                            ((op === "paid" || op === "void") &&
-                              chosen.length > 1)
-                          }
-                          onClick={() => setOperation(op)}
-                        >
-                          {labels[op]}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+              {(visible.length > 0 || picked.length > 0) && (
+                <InvoiceListSelection key={tenantId} rows={visible} limit={limit}
+                  picked={picked} chosen={chosen} day={day} pick={pick} execute={execute} />
               )}
               {visible.slice(0, limit).map((r) => (
                 <article key={r.id} className={styles.row}>
@@ -1183,7 +1100,6 @@ export function InvoiceWorkspace({
                     checked={selectedIds.has(r.id)}
                     disabled={r.status !== "OPEN" || !!r.dispatch}
                     onChange={() => {
-                      setOperation(null);
                       pick(
                         selectedIds.has(r.id)
                           ? picked.filter((v) => v !== r.id)
@@ -1201,6 +1117,7 @@ export function InvoiceWorkspace({
                     <small>
                       {r.number} · {r.title}
                     </small>
+                    <small>{r.batch} · {r.email || "Nur PDF"}</small>
                   </div>
                   <div>
                     <strong>{money(r.amountMinor)}</strong>
@@ -1217,9 +1134,7 @@ export function InvoiceWorkspace({
                   </a>
                   <details>
                     <summary>Verlauf und Referenz</summary>
-                    <p>
-                      {r.batch} · {r.reference} · {r.email || "Nur PDF"}
-                    </p>
+                    <p>{r.reference}</p>
                     {r.events.map((ev, i) => (
                       <p key={i}>
                         {new Date(ev.date).toLocaleString("de-CH", {

@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Existing invoice review
+
+PR #1103 against 55d24a13. The previous confirmation rendered one paragraph per selected record. The new review bounds rendering to 25 records at once with a searchable full set. Node 24 synthetic checks compared 768 eligibility combinations with the original guard. Mocked callbacks checked concurrent confirmation and stale selection. No requests or database writes. Pending signed-in Preview, keyboard and touch across reference widths, field INP ≤200 ms and feedback ≤100 ms. No visual or performance score claimed.
+
 ## 23 December 2026 — Communication inbox
 
 PR #1103 against b76db703. In Node 24.24 on Linux, 40 synthetic selection cases with 0–10,000 rows covered stale IDs, overlaps, retained manual choices and the 100-item cap. For 10,000 rows and the last 100 IDs selected, selection-only p95 over 100 samples after 10 warmups was 1.05 ms for the previous unbounded select-all and 0.20 ms for the bounded selection. Different output sizes by design. No real messages, requests or writes. CI on 38429bb2 passed the seven inbox, recipient and organisation picker component tests. A separate synthetic receipt test observed body focus after form replacement. Move focus to the mounted heading before paint and retain the original assertion. Pending signed-in Preview at reference widths, keyboard and touch checks, scroll and field timings. Targets visible feedback ≤100 ms and INP ≤200 ms. Visual and performance scores unverified.

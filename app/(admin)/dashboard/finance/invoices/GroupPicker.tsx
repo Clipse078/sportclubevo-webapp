@@ -8,18 +8,18 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import s from "./invoices.module.css";
 
-export function Paged({
+export function Paged<T,>({
   people,
   render,
   label,
   focusable = false,
   pageActions,
 }: {
-  people: Contact[];
-  render: (p: Contact, i: number) => ReactNode;
+  people: T[];
+  render: (p: T, i: number) => ReactNode;
   label: string;
   focusable?: boolean;
-  pageActions?: (rows: Contact[]) => ReactNode;
+  pageActions?: (rows: T[]) => ReactNode;
 }) {
   const [page, set] = useState(0);
   const last = Math.max(0, Math.ceil(people.length / 25) - 1);

@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Existing invoice review
+
+PR #1103 lets staff choose displayed rows or all matches when preparing a dispatch or reminder selection. Presets replace the selection with undo. The review is searchable and paginated, and confirmation requires an unchanged selection and a cleared review search. Payment and void stay single-record operations. Verify long names, short phone windows and authenticated tenant switching before release. No financial action is required for acceptance.
+
 ## 23 December 2026 — Inbox selection
 
 PR #1103 scopes bulk actions to loaded conversations and the existing server limit. Preserve manual choices, handle overlapping pages and show the number updated. Keep all existing tenant and mailbox permissions. Verify signed-in search, folder switches, partial responses and short mobile windows on Preview before release.
