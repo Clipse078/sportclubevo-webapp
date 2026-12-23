@@ -4706,6 +4706,9 @@ model SponsorCategory {
 model SponsorOrganisation {
   engagements SponsorEngagement[]
   labels     String[]                  @default([])
+  websiteUrl String?
+  invoiceAddress String?
+  invoiceEmail String?
   logoUrl    String?
   id         String                    @id @default(cuid())
   tenantId   String

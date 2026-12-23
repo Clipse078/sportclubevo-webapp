@@ -44,12 +44,18 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       categoryId?: string | null;
       notes?: string | null;
       labels?: unknown;
+      websiteUrl?: unknown;
+      invoiceAddress?: unknown;
+      invoiceEmail?: unknown;
     } = {
       tenantId: access.ctx.tenantId,
       organisationId: id,
     };
 
     if ("labels" in body) payload.labels = body.labels;
+    if ("websiteUrl" in body) payload.websiteUrl = body.websiteUrl;
+    if ("invoiceAddress" in body) payload.invoiceAddress = body.invoiceAddress;
+    if ("invoiceEmail" in body) payload.invoiceEmail = body.invoiceEmail;
     if (body.name !== undefined) payload.name = String(body.name);
     if (body.status === "ACTIVE" || body.status === "INACTIVE") {
       payload.status = body.status;

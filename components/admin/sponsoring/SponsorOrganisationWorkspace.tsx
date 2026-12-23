@@ -9,6 +9,7 @@ import { SectionCard } from "@/components/ui/page";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { SponsorLogoUpload } from "@/components/admin/sponsoring/SponsorLogoUpload";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
+import { SponsorBillingFields } from "./SponsorBillingFields";
 import { SponsorLabelPills, SponsorLabelsField } from "./SponsorLabelsField";
 import {
   SponsorContractsSection,
@@ -32,6 +33,9 @@ type OrganisationDetail = {
   name: string;
   status: "ACTIVE" | "INACTIVE";
   notes: string | null;
+  websiteUrl?: string | null;
+  invoiceAddress?: string | null;
+  invoiceEmail?: string | null;
   labels?: string[];
   logoUrl: string | null;
   categoryId: string | null;
@@ -75,6 +79,9 @@ export function SponsorOrganisationWorkspace({
     status: organisation.status,
     categoryId: organisation.categoryId ?? "",
     notes: organisation.notes ?? "",
+    websiteUrl: organisation.websiteUrl ?? "",
+    invoiceAddress: organisation.invoiceAddress ?? "",
+    invoiceEmail: organisation.invoiceEmail ?? "",
   });
   const [labelDraft, setLabelDraft] = useState(organisation.labels ?? []);
   const [labelsChanged, setLabelsChanged] = useState(false);
@@ -113,6 +120,9 @@ export function SponsorOrganisationWorkspace({
           status: orgForm.status,
           categoryId: orgForm.categoryId ? orgForm.categoryId : null,
           notes: orgForm.notes.trim() ? orgForm.notes : null,
+          ...(orgForm.websiteUrl !== (organisation.websiteUrl ?? "") ? { websiteUrl: orgForm.websiteUrl } : {}),
+          ...(orgForm.invoiceAddress !== (organisation.invoiceAddress ?? "") ? { invoiceAddress: orgForm.invoiceAddress } : {}),
+          ...(orgForm.invoiceEmail !== (organisation.invoiceEmail ?? "") ? { invoiceEmail: orgForm.invoiceEmail } : {}),
           ...(labelsChanged ? { labels: labelDraft } : {}),
         }),
       });
@@ -215,6 +225,20 @@ export function SponsorOrganisationWorkspace({
           </dl>
         </div>
         {organisation.labels?.length ? <div className="mt-3 min-w-0"><SponsorLabelPills labels={organisation.labels} /></div> : null}
+        <dl aria-label="Rechnungsdaten" className="mt-3 grid min-w-0 grid-cols-2 gap-3 border-t border-[var(--border)] pt-3 text-sm">
+          {organisation.websiteUrl && /^https?:\/\//i.test(organisation.websiteUrl) ? <div className="col-span-2 min-w-0">
+            <dt className="text-xs text-[var(--text-2)]">Website</dt>
+            <dd className="mt-1 [overflow-wrap:anywhere]"><a className="font-medium text-[var(--sce-primary)] underline" href={organisation.websiteUrl} target="_blank" rel="noopener noreferrer">{organisation.websiteUrl}</a></dd>
+          </div> : null}
+          <div className="min-w-0">
+            <dt className="text-xs text-[var(--text-2)]">Rechnungsadresse</dt>
+            <dd className="mt-1 whitespace-pre-line [overflow-wrap:anywhere]">{organisation.invoiceAddress || "Nicht erfasst"}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs text-[var(--text-2)]">Rechnungs-E-Mail</dt>
+            <dd className="mt-1 [overflow-wrap:anywhere]">{organisation.invoiceEmail || "Nicht erfasst"}</dd>
+          </div>
+        </dl>
         {organisation.notes?.trim() ? (
           <div className="mt-4 border-t border-[var(--border)] pt-4">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
@@ -237,8 +261,11 @@ export function SponsorOrganisationWorkspace({
               fields={orgForm}
               categories={categories}
               canManage={canManage}
-              onChange={setOrgForm}
+              onChange={fields => setOrgForm(prev => ({ ...prev, ...fields }))}
             />
+            <div className="mt-3 min-w-0">
+              <SponsorBillingFields values={orgForm} onChange={values => setOrgForm(prev => ({ ...prev, ...values }))} disabled={orgSaving} />
+            </div>
             <div className="mt-3 min-w-0">
               <SponsorLabelsField labels={labelDraft} options={labelOptions} disabled={orgSaving} onChange={labels => { setLabelDraft(labels); setLabelsChanged(true); }} />
             </div>

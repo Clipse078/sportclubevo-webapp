@@ -31,6 +31,9 @@ export async function POST(request: NextRequest) {
       tenantId: access.ctx.tenantId,
       name: String(body.name ?? ""),
       labels: body.labels,
+      websiteUrl: body.websiteUrl,
+      invoiceAddress: body.invoiceAddress,
+      invoiceEmail: body.invoiceEmail,
       status: body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
       categoryId:
         body.categoryId === null || body.categoryId === undefined

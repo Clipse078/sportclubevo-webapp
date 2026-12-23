@@ -108,7 +108,10 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       await edit.press("Enter");
       expect(await name.inputValue()).toBe(organisation.name);
       expect(await name.isVisible()).toBe(true);
-      expect(await page.getByLabel("Sponsoring-Labels").isVisible()).toBe(true);
+      const sponsorEditor = page.getByRole("region", { name: "Organisation" });
+      expect(await sponsorEditor.getByLabel("Sponsoring-Labels").isVisible()).toBe(true);
+      expect(await sponsorEditor.getByLabel("Rechnungsadresse", { exact: true }).isVisible()).toBe(true);
+      expect(await sponsorEditor.getByLabel("Rechnungs-E-Mail", { exact: true }).isVisible()).toBe(true);
       const contact = page.getByText("Neuer Kontakt", {exact:true});
       const contract = page.getByText("Neuer Vertrag", {exact:true});
       for (const summary of [contact, contract]) {

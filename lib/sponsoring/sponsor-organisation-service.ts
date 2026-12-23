@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import type { SponsorOrganisationStatus } from "@prisma/client";
+import { normalizeSponsorDetails, SponsorDetailValidationError, type SponsorDetailInput } from "./sponsor-billing-details";
 import { collectSponsorLabels, normalizeSponsorLabels, SponsorLabelValidationError } from "./sponsor-labels";
 
 export async function listSponsorOrganisationsForTenant(tenantId: string) {
@@ -28,6 +29,9 @@ export async function getSponsorOrganisationDetail(tenantId: string, organisatio
       name: true,
       status: true,
       notes: true,
+      websiteUrl: true,
+      invoiceAddress: true,
+      invoiceEmail: true,
       labels: true,
       logoUrl: true,
       categoryId: true,
@@ -105,7 +109,16 @@ export class SponsorOrganisationValidationError extends Error {
   }
 }
 
-export async function createSponsorOrganisation(input: {
+function validatedDetails(input: SponsorDetailInput) {
+  try {
+    return normalizeSponsorDetails(input);
+  } catch (error) {
+    if (error instanceof SponsorDetailValidationError) throw new SponsorOrganisationValidationError(error.message);
+    throw error;
+  }
+}
+
+export async function createSponsorOrganisation(input: SponsorDetailInput & {
   tenantId: string;
   name: string;
   status?: SponsorOrganisationStatus;
@@ -127,12 +140,13 @@ export async function createSponsorOrganisation(input: {
       categoryId: input.categoryId ?? null,
       notes: input.notes?.trim() || null,
       labels,
+      ...validatedDetails(input),
     },
     select: { id: true },
   });
 }
 
-export async function updateSponsorOrganisation(input: {
+export async function updateSponsorOrganisation(input: SponsorDetailInput & {
   tenantId: string;
   organisationId: string;
   name?: string;
@@ -175,7 +189,7 @@ export async function updateSponsorOrganisation(input: {
 
   return prisma.sponsorOrganisation.update({
     where: { id: input.organisationId, tenantId: input.tenantId },
-    data,
+    data: { ...data, ...validatedDetails(input) },
     select: { id: true },
   });
 }
