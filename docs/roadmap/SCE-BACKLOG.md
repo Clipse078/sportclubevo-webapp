@@ -2,7 +2,7 @@
 
 ## 23 December 2026 — Large lists and recipient selection
 
-PR #1103 adds separate page and filtered selection, preserves hidden draft recipients and restores invoice mode on undo. Keep current membership eligibility, existing permission checks and the 1,000 recipient limit. Shared people, task and organisation pickers cancel replaced requests and expose keyboard focus. Pending signed-in Preview checks and device coverage are listed in the page quality roadmap.
+PR #1103 adds separate page and filtered selection, preserves hidden draft recipients and restores invoice mode on undo. Keep current membership eligibility, existing permission checks and the 1,000 recipient limit. Shared people, task and organisation pickers cancel replaced requests and expose keyboard focus. Player release drafts show the collapsed eligible count and allow clearing only editable entries for the current team. Pending signed-in Preview checks and device coverage are listed in the page quality roadmap.
 
 ## 22 December 2026 — Person header metadata
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronRight, ChevronUp, Loader2 } from "lucide-react";
+import { SelectionActions } from "@/components/sce/list-selector/SelectionActions";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { PLAYER_RELEASE_REASON_OPTIONS } from "@/lib/match-squad/player-release-presentation";
@@ -318,11 +319,12 @@ export default function PlayerReleasePlanningSheet({
     });
   }
 
-  function selectAllDraftInTeam(activities: PlayerReleasePlanningActivityCandidate[]) {
+  function changeTeamDraft(add: boolean) {
     setDraftEventIds((prev) => {
       const next = new Set(prev);
-      for (const activity of activities) {
-        if (activity.selectable) next.add(activity.eventId);
+      for (const id of selectableIds) {
+        if (add) next.add(id);
+        else next.delete(id);
       }
       return next;
     });
@@ -445,6 +447,21 @@ export default function PlayerReleasePlanningSheet({
     assertTeamActivitiesOwnership(activeTargetTeamSeasonId!, activeTargetTeam.activities);
     return partitionTargetTeamActivities(activeTargetTeam, sourceStartAt, timeZone);
   }, [activeTargetTeam, activeTargetTeamSeasonId, sourceStartAt, timeZone]);
+
+  const activitiesById = useMemo(
+    () => new Map((activeTargetTeam?.activities ?? []).map(row => [row.eventId, row] as const)),
+    [activeTargetTeam],
+  );
+  const selectableIds = useMemo(
+    () => [...activitiesById.values()]
+      .filter(row => row.selectable && row.targetTeamSeasonId === activeTargetTeamSeasonId)
+      .map(row => row.eventId),
+    [activitiesById, activeTargetTeamSeasonId],
+  );
+  const selectedDraftCount = selectableIds.filter(id => draftEventIds.has(id)).length;
+  const hiddenEligible = showMoreActivities
+    ? 0
+    : activityPartition.more.filter(row => row.selectable && row.targetTeamSeasonId === activeTargetTeamSeasonId).length;
 
   const visibleTeamActivities = showMoreActivities
     ? [...activityPartition.primary, ...activityPartition.more]
@@ -689,16 +706,19 @@ export default function PlayerReleasePlanningSheet({
                 {activeTargetTeam.activityCount} passende Einsätze
               </p>
 
-              {activeTargetTeam.activities.filter((row) => row.selectable).length > 1 ? (
-                <button
-                  type="button"
-                  className="mt-3 text-xs font-semibold text-[var(--sce-primary)]"
-                  onClick={() => selectAllDraftInTeam(activeTargetTeam.activities)}
-                  data-testid={`player-release-plan-select-all-${activeTargetTeam.targetTeamSeasonId}`}
-                >
-                  Alle auswählen
-                </button>
-              ) : null}
+              {selectableIds.length > 1 && (
+                <SelectionActions
+                  total={selectableIds.length}
+                  selected={selectedDraftCount}
+                  scope={hiddenEligible
+                    ? `Einsätze dieses Teams · davon ${hiddenEligible} eingeklappt`
+                    : "Einsätze dieses Teams"}
+                  addTestId={`player-release-plan-select-all-${activeTargetTeam.targetTeamSeasonId}`}
+                  disabled={submitting}
+                  add={() => changeTeamDraft(true)}
+                  remove={() => changeTeamDraft(false)}
+                />
+              )}
 
               <ul className="mt-3 space-y-2">
                 {visibleTeamActivities.map((activity) => (
@@ -758,7 +778,7 @@ export default function PlayerReleasePlanningSheet({
                       </select>
                     </label>
                     {[...draftEventIds].map((eventId) => {
-                      const activity = activeTargetTeam.activities.find((row) => row.eventId === eventId);
+                      const activity = activitiesById.get(eventId);
                       const state = activityDefaults[eventId] ?? { maxMinutes: "", reason: defaultReason };
                       return (
                         <div

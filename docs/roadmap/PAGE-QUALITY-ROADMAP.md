@@ -2,7 +2,7 @@
 
 ## 23 December 2026 — Invoice selection and inline search
 
-PR #1103, baseline d18bc4de, candidate with memoized contact labels. Node 24.24 Linux synthetic filtering only, 10,000 contacts, 10 warmups then 100 searches using 10 terms. p50/p95 3.24/4.83 ms before and 0.72/0.94 ms after, excluding initial index construction, rendering and network. Results matched across 70 query/scope combinations. Test first load, index rebuild on draft edits, page and filtered actions, keyboard focus, locked rows and cancellation in signed-in Preview at all reference widths. Targets INP ≤ 200 ms, LCP ≤ 2.5 s and CLS ≤ 0.1. No field, mobile, query or visual score verified.
+PR #1103, baseline d18bc4de, candidate with memoized contact labels. Node 24.24 Linux synthetic filtering only, 10,000 contacts, 10 warmups then 100 searches using 10 terms. p50/p95 3.24/4.83 ms before and 0.72/0.94 ms after, excluding initial index construction, rendering and network. Results matched across 70 query/scope combinations. Test first load, index rebuild on draft edits, page and filtered actions, keyboard focus, locked rows and cancellation in signed-in Preview at all reference widths. Targets INP ≤ 200 ms, LCP ≤ 2.5 s and CLS ≤ 0.1. Player release planning uses one lookup per draft row instead of scanning the team each time. Synthetic 1,001 activities and 500 eligible entries checked for repeat selection, removal and retention of disabled and unrelated entries. Check collapsed and expanded draft views before acceptance. No field, mobile, query or visual score verified.
 
 ## 22 December 2026 — People profile overview and internal collaboration
 
