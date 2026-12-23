@@ -81,3 +81,11 @@ Baseline the seven workflows before rollout. Apply the route register weights to
 ### Near-term work
 
 Check the sponsoring release gates and the draft inbox retry slice. Next, harden attachment scope and evaluate a mailbox-bound migration against isolated data. Add a synthetic two-team club fixture exercising official, coordinator, trainer, adult player, parent with two children, member, sponsor user and foreign/inactive identities. Start the pilot with one team and one department before onboarding the whole club. Keep live email, finance and new permission grants behind their existing approvals.
+
+### Inbound migration proof · 23 December
+
+The current inbox relies on tenant-wide Internet message identity for incoming mail. Before adding record-bound replies, scope the identity and thread association to the receiving mailbox and retain the existing attachment, conversation and provider references. The first schema expansion must preserve current uniqueness and data. Enable the new reader and worker behavior only after backfill and parity tests. The compatibility guard remains until every active consumer uses the scoped identity. Retain pre-existing null-mailbox keys under their current rules. Treat missing or ambiguous context as an inbox item awaiting triage.
+
+In disposable PGlite, synthetic rows kept their original thread and attachment associations through schema expansion. Before cutover the existing uniqueness constraint continued to reject duplicates. After the simulated cutover a shared Internet ID could coexist across mailboxes, while duplicate entries within a mailbox and duplicate legacy keys were rejected. Tests also preserved tenant separation and the existing intent and mailbox delivery identity constraints. This is schema feasibility evidence. No runtime migration or mail processing changed.
+
+Before production use, validate the receiving mailbox and sender eligibility against the authorized reply context, cover simultaneous intake and provider replay, and compare the existing Warteliste thread history. If per-mailbox duplicates exist after cutover, a rollback to tenant-wide uniqueness requires a reviewed reconciliation plan.

@@ -1,5 +1,7 @@
 # SCE Premium Copper White — overnight design standard and audit plan
 
+[Route-by-route verification register](./SCE-PREMIUM-ROUTE-REGISTER-2026-12-23.md)
+
 23–24 December 2026, Europe/Zurich. Owner target: 9.5/10 on each verified visual route/state, not a cosmetic average. Original SCE palette and tenant identity stay intact. Sponsor-first release only after explicit owner approval and every release gate; all unrelated work remains preview-only.
 
 ## Research synthesis
