@@ -44,7 +44,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     `},
     plugins:[{name:"fixture-next",setup(builder){
       builder.onResolve({filter:/^next\/(link|image)$/}, args=>({path:args.path,namespace:"fixture"}));
-      builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"jsx",contents:args.path==="next/link"?'import React from "react"; export default function Link({children,...props}){return <a {...props}>{children}</a>}':'export default ()=>null'}));
+      builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"jsx",resolveDir:folder,contents:args.path==="next/link"?'import React from "react"; export default function Link({children,...props}){return <a {...props}>{children}</a>}':'export default ()=>null'}));
     }}],
   });
   const browser=await chromium.launch();
