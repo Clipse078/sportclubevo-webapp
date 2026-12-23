@@ -74,3 +74,12 @@ jobs:
             test-results/copper-white/inboard-*.png
           retention-days: 3
           if-no-files-found: error
+
+      - name: Save synthetic list selection screenshots
+        if: always() && hashFiles('test-results/sce-list-selection/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sce-list-selection-synthetic
+          path: test-results/sce-list-selection/*.png
+          retention-days: 3
+          if-no-files-found: error

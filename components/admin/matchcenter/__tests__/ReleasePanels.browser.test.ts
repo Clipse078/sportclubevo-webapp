@@ -95,7 +95,12 @@ browserTest("release panels page and search on touch and keyboard, hide unauthor
     await page.addStyleTag({ content: await styles() + `
       body { padding: 16px; font-family: Arial, sans-serif; --border:#e2e5e9; --foreground:#18304a;
         --muted:#52647a; --surface:#fff; --surface-2:#f1f5f9; --sce-primary:#a3501a;
-        --sce-color-accent-primary:#a3501a; --sce-color-focus:#a3501a; }
+        --sce-color-accent-primary:#a3501a; --sce-color-focus:#a3501a;
+        --sce-primary-light:#faf3ee; --text-2:#52647a; --radius-md:12px;
+        --sce-radius-panel:18px; --sce-radius-control:12px; --sce-color-border-standard:#e2e5e9;
+        --sce-color-border-strong:#ccd4dd; --sce-color-surface-standard:#fff;
+        --sce-color-text-secondary:#52647a; --sce-color-text-primary:#18304a;
+        --sce-elevation-panel:0 1px 3px #18304a12; }
       main { max-width:1080px; margin:auto; }
       ` });
     await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
@@ -117,6 +122,12 @@ browserTest("release panels page and search on touch and keyboard, hide unauthor
         controls: [...document.querySelectorAll("button,input[type=search]")].every(el =>
           el.getBoundingClientRect().height >= 44 && el.scrollWidth <= el.clientWidth + 1),
       }));
+      if (process.env.GITHUB_WORKFLOW === "SCE Design System governance" && [320, 1180, 2560].includes(width)) {
+        await approved.evaluate(el => el.scrollIntoView({ block: "start" }));
+        await page.screenshot({ path: `test-results/sce-list-selection/approved-${width}.png`, animations: "disabled" });
+        await discovery.evaluate(el => el.scrollIntoView({ block: "start" }));
+        await page.screenshot({ path: `test-results/sce-list-selection/discovery-${width}.png`, animations: "disabled" });
+      }
       expect(result, String(width)).toEqual({ fits: true, lists: [12,12], controls: true });
     }
     await page.setViewportSize({ width:320, height:740 });

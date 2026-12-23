@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Invoice recipients and release panel regression coverage
+
+PR #1103 remains gated on signed-in preview review. Add independent Chromium tests for invoice recipient selection and approved/discovered player lists at eight viewport widths. Keep the real components, fixture-only records, read-only filters and locally mocked release data. Add a disposable PostgreSQL recipient test for membership eligibility, team metadata, CSV category labels and tenant scope; update legacy fixture columns. Retain synthetic screenshots in CI only. No live records, billing actions or dispatches. Before merging, check the current preview with an authorized session and run the signed-in verification separately.
+
 ## 23 December 2026 — Cross-team player releases
 
 PR #1103 adds a 12-row view, name and team search, and action filters for discovery and approved assignments. Keep each request, withdrawal and assignment individual. Preserve version checks and the distinction between eligibility and a release. Use the tenant-scoped discovery batch for both event types. Confirm photo availability, actual query timing and signed-in navigation in an isolated preview.

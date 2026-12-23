@@ -100,6 +100,10 @@ browserTest("invoice recipient scopes fit narrow screens and preserve hidden rec
             return !!row && row.scrollWidth <= row.clientWidth + 1 && row.getBoundingClientRect().height >= 44;
           }),
         }));
+        if (process.env.GITHUB_WORKFLOW === "SCE Design System governance" && [320, 1180, 2560].includes(width)) {
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({ path: `test-results/sce-list-selection/invoice-${count}-${width}.png`, fullPage: true, animations: "disabled" });
+        }
         expect(metrics, String(width)).toEqual({ fits: true, mounted: count, buttons: true, rows: true });
       }
     };
@@ -123,10 +127,10 @@ browserTest("invoice recipient scopes fit narrow screens and preserve hidden rec
     await button(/^28 Treffer abwählen$/).press("Enter");
     expect(await ids()).toBe("member:1000");
     await button(/^Filter zurücksetzen$/).tap();
-    await page.getByLabel("Ansicht", { exact: true }).selectOption("billed");
+    await page.getByRole("combobox", { name: /^Ansicht/ }).selectOption("billed");
     expect(await page.getByRole("checkbox").count()).toBe(1);
     await page.getByText(/Im Lauf erfasst/).waitFor();
-    await page.getByLabel("Ansicht", { exact: true }).selectOption("problem");
+    await page.getByRole("combobox", { name: /^Ansicht/ }).selectOption("problem");
     await page.getByText(/Prüfen/).waitFor();
     expect(await ids()).toBe("member:1000");
     expect(errors).toEqual([]);

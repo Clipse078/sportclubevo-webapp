@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Additional browser and recipient eligibility evidence
+
+At 35ffe690, the four CI workflows and preview were green. The signed-in preview redirected to the login page on 23 December at 07:57 Swiss time. The test-only follow-up adds 1,001 synthetic invoice recipients and 1,000 cross-team release rows; target 25 and 12 mounted rows respectively, 44px labelled row/control targets, no horizontal overflow at eight widths, preserved hidden picks, and no network writes. Run the invoice recipient query on an isolated PGlite database with both active and deliberately excluded records, no production DB connection. Collect only synthetic screenshots at phone, desktop and ultrawide widths. Actual signed-in screens, role-specific navigation and network timings remain unverified.
+
 ## 23 December 2026 — Cross-team releases in match and tournament squads
 
 At 6e18528a the squad Chromium fixture passed at 320, 390, 768, 1180, 1600, 2560, 3440 and 5120 px, with touch and keyboard checks at 320. The adjacent discovery and approval lists were still unbounded. At e13b42e5 they render at most 12 players each. For discovery, target six Prisma reads per 1,000 applicable releases. A Node comparison using mock repositories and stubbed presentation and eligibility dependencies observed 4,003 reads at e13b42e5 versus six in the candidate. Results matched for 1,000 releases and a second set of 1,030 including repeated players from different sources. This measures ORM calls only. Real SQL timing, full-page layout with authenticated roles and network performance remain pending.
