@@ -115,10 +115,10 @@ browserTest("shared inbox list: meaningful metadata, scope, touch, keyboard and 
     await page.getByRole("checkbox",{name:"Alle geladenen Konversationen auswählen"}).waitFor();
     await star.press("Enter");
     await page.getByRole("button",{name:"Markierung entfernen"}).first().waitFor();
-    mkdirSync("test-results/list-selection",{recursive:true});
-    await page.screenshot({path:"test-results/list-selection/shared-inbox-320.png"});
+    mkdirSync("test-results/sce-list-selection",{recursive:true});
+    await page.screenshot({path:"test-results/sce-list-selection/shared-inbox-320.png"});
     await page.setViewportSize({width:1180,height:900});
-    await page.screenshot({path:"test-results/list-selection/shared-inbox-1180.png"});
+    await page.screenshot({path:"test-results/sce-list-selection/shared-inbox-1180.png"});
     await page.evaluate(()=>{document.body.dataset.sceTheme="dark";});
     expect(await header.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe("none");
     await page.evaluate(()=>{document.body.dataset.sceTheme="white";});

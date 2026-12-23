@@ -1,5 +1,6 @@
 import type { CommunicationCenterContextKind, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { mapCommunicationCenterMessageForClient } from "@/lib/communication/inbox/conversation-detail-client-dto";
 import { inboxConversationAfter } from "@/lib/communication/inbox/conversation-scope";
 
 export const CONTEXT_EMAIL_HISTORY_PAGE_SIZE = 20;
@@ -21,11 +22,8 @@ export type ContextEmailHistoryScope = {
  * mixed-recipient campaign records do not become a contextual mailbox.
  * Keep archived threads, exclude trash and private SCE conversations.
  */
-export async function listAuthorizedContextEmailHistory(
-  scope: ContextEmailHistoryScope,
-  cursor?: string,
-) {
-  const where: Prisma.CommunicationCenterConversationWhereInput = {
+function contextEmailHistoryWhere(scope: ContextEmailHistoryScope): Prisma.CommunicationCenterConversationWhereInput {
+  return {
     tenantId: scope.tenantId,
     channel: "EMAIL",
     mailboxId: { not: null },
@@ -41,7 +39,10 @@ export async function listAuthorizedContextEmailHistory(
       },
     },
   };
+}
 
+export async function listAuthorizedContextEmailHistory(scope: ContextEmailHistoryScope, cursor?: string) {
+  const where = contextEmailHistoryWhere(scope);
   let after: Prisma.CommunicationCenterConversationWhereInput = {};
   if (cursor) {
     const anchor = await prisma.communicationCenterConversation.findFirst({
@@ -78,5 +79,55 @@ export async function listAuthorizedContextEmailHistory(
       latestMessage: messages[0]?.mailboxId === mailboxId ? messages[0] : null,
     })),
     nextCursor: rows.length > CONTEXT_EMAIL_HISTORY_PAGE_SIZE ? items.at(-1)?.id ?? null : null,
+  };
+}
+
+/** Bounded read-only thread; caller must use the same domain authorization as the list. */
+export async function getAuthorizedContextEmailThread(
+  scope: ContextEmailHistoryScope, conversationId: string, beforeMessageId?: string,
+) {
+  const contextWhere = contextEmailHistoryWhere(scope);
+  const conversation = await prisma.communicationCenterConversation.findFirst({
+    where: { ...contextWhere, id: conversationId },
+    select: { id: true, subject: true, status: true, mailboxId: true },
+  });
+  if (!conversation?.mailboxId) return null;
+
+  const where: Prisma.CommunicationCenterMessageWhereInput = {
+    tenantId: scope.tenantId, conversationId: conversation.id,
+    mailboxId: conversation.mailboxId,
+    direction: { in: ["INBOUND", "OUTBOUND"] },
+    conversation: { is: contextWhere },
+  };
+  if (beforeMessageId) {
+    const anchor = await prisma.communicationCenterMessage.findFirst({
+      where: { ...where, id: beforeMessageId },
+      select: { id: true, createdAt: true },
+    });
+    if (!anchor) return null;
+    where.OR = [
+      { createdAt: { lt: anchor.createdAt } },
+      { createdAt: anchor.createdAt, id: { lt: anchor.id } },
+    ];
+  }
+  const rows = await prisma.communicationCenterMessage.findMany({
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: CONTEXT_EMAIL_HISTORY_PAGE_SIZE + 1,
+    include: {
+      attachmentLinks: {
+        where: { tenantId: scope.tenantId, attachment: { is: { tenantId: scope.tenantId } } },
+        orderBy: { sortOrder: "asc" },
+        include: { attachment: true },
+      },
+    },
+  });
+  const page = rows.slice(0, CONTEXT_EMAIL_HISTORY_PAGE_SIZE);
+  return {
+    id: conversation.id,
+    subject: conversation.subject,
+    status: conversation.status,
+    messages: page.slice().reverse().map(mapCommunicationCenterMessageForClient),
+    beforeMessageId: rows.length > CONTEXT_EMAIL_HISTORY_PAGE_SIZE ? page.at(-1)?.id ?? null : null,
   };
 }

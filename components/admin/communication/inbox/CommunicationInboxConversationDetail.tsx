@@ -7,7 +7,6 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import {
-  formatMessageTimestamp,
   formatPersonDisplayName,
   formatUserDisplayName,
   INBOX_CONTEXT_KIND_LABEL,
@@ -25,7 +24,7 @@ import type {
   InboxConversationListItem,
 } from "@/components/admin/communication/inbox/inbox-workspace-types";
 import { CommunicationAttachmentPicker } from "@/components/admin/communication/attachments/CommunicationAttachmentPicker";
-import { CommunicationAttachmentList } from "@/components/admin/communication/attachments/CommunicationAttachmentList";
+import { CommunicationMessageCard } from "@/components/admin/communication/shared/CommunicationMessageCard";
 import { inboxReplyHasSendableAttachment } from "@/lib/communication/inbox/inbox-reply-composer-contract";
 
 type CommunicationInboxConversationDetailProps = {
@@ -325,64 +324,7 @@ export function CommunicationInboxConversationDetailPane({
             className={cn(INBOX_DETAIL_SCROLL_CLASS, "space-y-3 p-4")}
             data-inbox-detail-scroll
           >
-            {detail.messages.map((message) => {
-              const outbound = message.direction === "OUTBOUND";
-              const timestamp = message.sentAt ?? message.receivedAt;
-              return (
-                <article
-                  key={message.id}
-                  className={cn(
-                    "rounded-lg border px-3 py-2.5 text-sm",
-                    outbound
-                      ? "ml-4 border-[var(--sce-primary)]/25 bg-[var(--surface-2)]/80"
-                      : "mr-4 border-[var(--border)] bg-[var(--surface)]",
-                  )}
-                  aria-label={outbound ? "Ausgehende Nachricht" : "Eingehende Nachricht"}
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-[var(--text-2)]">
-                    <span>
-                      {outbound ? "Ausgehend" : "Eingehend"}
-                      {message.fromDisplayName?.trim()
-                        ? ` · ${message.fromDisplayName.trim()}`
-                        : ""}
-                      {message.fromAddress ? ` · ${message.fromAddress}` : ""}
-                    </span>
-                    <time dateTime={timestamp ?? undefined}>
-                      {formatMessageTimestamp(timestamp)}
-                    </time>
-                  </div>
-                  {message.toAddresses?.length ? (
-                    <p className="mt-1 text-xs text-[var(--text-2)]">
-                      An: {message.toAddresses.join(", ")}
-                    </p>
-                  ) : null}
-                  {message.subject?.trim() ? (
-                    <p className="mt-1 text-xs font-medium text-[var(--foreground)]">
-                      {message.subject.trim()}
-                    </p>
-                  ) : null}
-                  {message.status === "FAILED" ? (
-                    <p className="mt-1 text-xs font-medium text-red-600">Zustellung fehlgeschlagen</p>
-                  ) : null}
-                  {message.bodyHtmlSanitized ? (
-                    <div
-                      className="prose prose-sm mt-2 max-w-none break-words text-[var(--foreground)] [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
-                      dangerouslySetInnerHTML={{ __html: message.bodyHtmlSanitized }}
-                    />
-                  ) : (
-                    <p className="mt-2 whitespace-pre-wrap text-[var(--foreground)]">
-                      {message.bodyText}
-                    </p>
-                  )}
-                  {message.deliveryError ? (
-                    <p className="mt-2 text-xs text-red-600">{message.deliveryError}</p>
-                  ) : null}
-                  {message.attachments?.length ? (
-                    <CommunicationAttachmentList attachments={message.attachments} />
-                  ) : null}
-                </article>
-              );
-            })}
+            {detail.messages.map((message) => <CommunicationMessageCard key={message.id} message={message} />)}
 
             {repliesLockedInformOnly ? (
               <div

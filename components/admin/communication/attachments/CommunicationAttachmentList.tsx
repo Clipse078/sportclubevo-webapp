@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { formatAttachmentSize } from "@/components/admin/communications/EmailAttachmentComposer";
 
 export type CommunicationAttachmentListItem = {
@@ -29,21 +28,21 @@ export function CommunicationAttachmentList({
           </span>
           {attachment.downloadAvailable ? (
             <>
-              <Link
+              <a
                 href={`/api/communication/attachments/${encodeURIComponent(attachment.id)}/download`}
                 className="inline-flex min-h-11 items-center rounded-lg font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] underline-offset-2 hover:underline"
               >
                 Herunterladen
-              </Link>
+              </a>
               {attachment.previewAvailable ? (
-                <Link
+                <a
                   href={`/api/communication/attachments/${encodeURIComponent(attachment.id)}/download?disposition=inline`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center rounded-lg font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] underline-offset-2 hover:underline"
                 >
                   Vorschau
-                </Link>
+                </a>
               ) : null}
             </>
           ) : (

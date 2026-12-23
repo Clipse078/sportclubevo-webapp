@@ -1,5 +1,7 @@
 import { resolveCampaignAuthorization } from "@/lib/communication/campaign/campaign-authorization";
 import Link from "next/link";
+import { Suspense } from "react";
+import { SponsorContextCommunication, type SponsorCommunicationSearch } from "@/components/admin/sponsoring/SponsorContextCommunication";
 import { readSponsorBillingAddress } from "@/lib/sponsoring/sponsor-billing-details";
 import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
 import { readDeals } from "@/lib/sponsoring/engagements/read";
@@ -23,11 +25,12 @@ import { requireSponsorRouteAccess } from "@/lib/sponsoring/sponsor-route-access
 
 export const dynamic = "force-dynamic";
 
-type PageProps = { params: Promise<{ id: string }> };
+type PageProps = { params: Promise<{ id: string }>; searchParams?: Promise<SponsorCommunicationSearch> };
 
 export default async function SponsorOrganisationPage(props: PageProps) {
   const access = await requireSponsorRouteAccess();
   const { id } = await props.params;
+  const search = await props.searchParams;
 
   const [organisation, categories, contracts, labelOptions, labelColors] = await Promise.all([
     getSponsorOrganisationDetail(access.tenant.id, id),
@@ -64,6 +67,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
         <nav aria-label="Sponsorprofil-Bereiche" className="sce-premium-jumpnav mb-3 flex min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border)] p-1">
           <a href="#sponsor-overview">Stammdaten</a>
           <a href="#sponsor-contacts">Kontakte &amp; Verträge</a>
+          <a href="#context-email-history">Kommunikation</a>
           {deals && <a href="#sponsor-engagements">Engagements &amp; Rechnungen</a>}
           <a href="#sponsor-comments">Interne Kommentare</a>
         </nav>
@@ -107,6 +111,9 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           labelColors={labelColors}
           canManage={access.authorization.canManageSponsorData}
         />
+        <Suspense fallback={<section id="context-email-history" className="scroll-mt-24 min-w-0 rounded-xl border border-[var(--border)] p-4" role="status">E-Mail-Verlauf wird geladen …</section>}>
+          <SponsorContextCommunication tenantId={access.tenant.id} tenantKey={access.tenant.key} sponsorId={organisation.id} search={search} />
+        </Suspense>
         {deals && <div id="sponsor-engagements" className="scroll-mt-24 min-w-0"><EngagementDesk canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} contracts={contracts} day={today()} manage={organisation.status==="ACTIVE"} /></div>}
         <div id="sponsor-comments" className="scroll-mt-24 min-w-0">
         <SponsorOrganisationInternalComments

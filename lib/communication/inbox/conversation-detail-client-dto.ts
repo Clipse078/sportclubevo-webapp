@@ -133,7 +133,7 @@ function mapMessageAttachments(
   return attachments;
 }
 
-function mapMessage(
+export function mapCommunicationCenterMessageForClient(
   message: CommunicationCenterConversationDetailRecord["messages"][number],
 ): CommunicationCenterConversationDetailClientMessage {
   return {
@@ -177,7 +177,7 @@ export function mapCommunicationCenterConversationDetailForClient(
       contextKind: link.contextKind,
       contextId: link.contextId,
     })),
-    messages: conversation.messages.map(mapMessage),
+    messages: conversation.messages.map(mapCommunicationCenterMessageForClient),
   };
 }
 

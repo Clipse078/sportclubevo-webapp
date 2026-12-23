@@ -1,0 +1,42 @@
+import { cn } from "@/lib/cn";
+import { formatMessageTimestamp } from "@/lib/communication/inbox/inbox-display";
+import type { InboxConversationMessage } from "@/components/admin/communication/inbox/inbox-workspace-types";
+import { CommunicationAttachmentList } from "@/components/admin/communication/attachments/CommunicationAttachmentList";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+
+/** Same message rendering for the central inbox and every authorized contextual read view. */
+export function CommunicationMessageCard({ message }: { message: InboxConversationMessage }) {
+  const outbound = message.direction === "OUTBOUND";
+  const timestamp = message.sentAt ?? message.receivedAt;
+  return (
+    <article
+      className={cn(
+        "min-w-0 rounded-xl border px-3 py-3 text-sm [overflow-wrap:anywhere]",
+        outbound ? "sm:ml-4 border-[var(--sce-primary)]/25 bg-[var(--surface-2)]/80" : "sm:mr-4 border-[var(--border)] bg-[var(--surface)]",
+      )}
+      aria-label={outbound ? "Ausgehende Nachricht" : "Eingehende Nachricht"}
+    >
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="sce-premium-icon-tile inline-flex shrink-0 items-center justify-center rounded-lg p-2" aria-hidden="true">
+          {outbound ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownLeft className="h-4 w-4" />}
+        </span>
+        <div className="min-w-0 flex-1 basis-32">
+          <p className="font-medium text-[var(--foreground)]">{outbound ? "Ausgehend" : "Eingehend"}{message.fromDisplayName?.trim() ? ` · ${message.fromDisplayName.trim()}` : ""}</p>
+          {message.fromAddress && <p className="text-xs text-[var(--text-2)]">{message.fromAddress}</p>}
+        </div>
+        {timestamp && <time className="text-xs text-[var(--text-2)]" dateTime={timestamp} title={timestamp}>{formatMessageTimestamp(timestamp)}</time>}
+      </div>
+      {message.toAddresses?.length ? <p className="mt-2 text-xs text-[var(--text-2)]">An: {message.toAddresses.join(", ")}</p> : null}
+      {message.subject?.trim() ? <p className="mt-1 font-medium text-[var(--foreground)]">{message.subject.trim()}</p> : null}
+      {message.status === "FAILED" ? <p className="mt-1 text-xs font-medium text-red-600">Zustellung fehlgeschlagen</p> : null}
+      {message.bodyHtmlSanitized ? (
+        <div className="prose prose-sm mt-2 min-w-0 max-w-none text-[var(--foreground)] [overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:max-w-full [&_pre]:overflow-x-auto"
+          dangerouslySetInnerHTML={{ __html: message.bodyHtmlSanitized }} />
+      ) : (
+        <p className="mt-2 whitespace-pre-wrap text-[var(--foreground)]">{message.bodyText}</p>
+      )}
+      {message.deliveryError ? <p className="mt-2 text-xs text-red-600">{message.deliveryError}</p> : null}
+      {message.attachments?.length ? <CommunicationAttachmentList attachments={message.attachments} /> : null}
+    </article>
+  );
+}

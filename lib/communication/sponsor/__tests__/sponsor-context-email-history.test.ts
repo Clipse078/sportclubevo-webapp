@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
-import { listSponsorContextEmailHistory } from "@/lib/communication/sponsor/sponsor-context-email-history";
+import { getSponsorContextEmailThread, listSponsorContextEmailHistory } from "@/lib/communication/sponsor/sponsor-context-email-history";
 
 const mocks = vi.hoisted(() => ({
   authorize: vi.fn(), permissions: vi.fn(), sponsor: vi.fn(),
-  findFirst: vi.fn(), findMany: vi.fn(),
+  findFirst: vi.fn(), findMany: vi.fn(), messageFirst: vi.fn(), messageMany: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     sponsorOrganisation: { findFirst: mocks.sponsor },
     communicationCenterConversation: { findFirst: mocks.findFirst, findMany: mocks.findMany },
+    communicationCenterMessage: { findFirst: mocks.messageFirst, findMany: mocks.messageMany },
   },
 }));
 vi.mock("@/lib/sponsoring/sponsor-authorization", () => ({
@@ -39,6 +40,8 @@ describe("shared contextual history: sponsor access adapter", () => {
     mocks.sponsor.mockResolvedValue({ id: "sponsor-a" });
     mocks.findFirst.mockResolvedValue(null);
     mocks.findMany.mockResolvedValue([]);
+    mocks.messageFirst.mockResolvedValue(null);
+    mocks.messageMany.mockResolvedValue([]);
   });
 
   it("requires sponsor access before any history/permission lookup", async () => {
@@ -93,6 +96,42 @@ describe("shared contextual history: sponsor access adapter", () => {
     await listSponsorContextEmailHistory({ ...actor, cursor: first.nextCursor! });
     expect(mocks.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
       where: { ...scope, OR: [{ lastMessageAt: { lt: at } }, { lastMessageAt: at, id: { lt: "19" } }] },
+    }));
+  });
+
+  it("does not read a thread or attachments for an unlinked or other sponsor conversation ID", async () => {
+    expect(await getSponsorContextEmailThread({ ...actor, conversationId: "unlinked" })).toBeNull();
+    expect(mocks.findFirst).toHaveBeenCalledWith({ where: { ...scope, id: "unlinked" }, select: { id: true, subject: true, status: true, mailboxId: true } });
+    expect(mocks.messageMany).not.toHaveBeenCalled();
+  });
+  it("rejects an earlier-page cursor from a different thread before reading messages", async () => {
+    mocks.findFirst.mockResolvedValueOnce({ id: "thread-a", mailboxId: "mailbox-a" });
+    expect(await getSponsorContextEmailThread({ ...actor, conversationId: "thread-a", beforeMessageId: "foreign" })).toBeNull();
+    expect(mocks.messageFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: "club-a", conversationId: "thread-a", mailboxId: "mailbox-a", direction: { in: ["INBOUND","OUTBOUND"] }, conversation: { is: scope }, id: "foreign" },
+    }));
+    expect(mocks.messageMany).not.toHaveBeenCalled();
+  });
+  it("returns the bounded, chronological shared message DTO and only same-tenant attachment links", async () => {
+    const date = new Date("2026-12-23T12:00:00Z");
+    mocks.findFirst.mockResolvedValueOnce({ id: "thread-a", mailboxId: "mailbox-a", subject: "Example", status: "OPEN" });
+    mocks.messageMany.mockResolvedValueOnce(Array.from({ length: 21 }, (_, i) => ({
+      id: "m" + i, direction: "INBOUND", status: "RECEIVED", fromAddress: "person@example.com",
+      fromDisplayName: null, toAddresses: ["club@example.com"], subject: "Example",
+      bodyText: "Fixture", receivedAt: date, sentAt: null, bodyHtmlSanitized: null,
+      deliveryError: null, attachmentLinks: [{ attachment: { id: "attach", sanitizedFilename: "contract.pdf", contentType: "application/pdf", sizeBytes: 100, lifecycleStatus: "READY", scanStatus: "CLEAN", storageKey: "private/key" } }],
+    })));
+    const result = await getSponsorContextEmailThread({ ...actor, conversationId: "thread-a" });
+    expect(result?.messages).toHaveLength(20);
+    expect(result?.messages[0]?.id).toBe("m19");
+    expect(result?.messages.at(-1)?.id).toBe("m0");
+    expect(result?.beforeMessageId).toBe("m19");
+    expect(result?.messages[0]?.attachments[0]).toMatchObject({ id: "attach", filename: "contract.pdf", downloadAvailable: true });
+    expect(JSON.stringify(result)).not.toContain("private/key");
+    expect(mocks.messageMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: "club-a", conversationId: "thread-a", mailboxId: "mailbox-a", direction: { in: ["INBOUND","OUTBOUND"] }, conversation: { is: scope } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 21,
+      include: { attachmentLinks: { where: { tenantId: "club-a", attachment: { is: { tenantId: "club-a" } } }, orderBy: { sortOrder: "asc" }, include: { attachment: true } } },
     }));
   });
 });

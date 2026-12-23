@@ -1,0 +1,104 @@
+// @vitest-environment node
+import { compile } from "tailwindcss";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { build } from "esbuild";
+import { chromium } from "playwright";
+import { expect, it } from "vitest";
+
+const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(chromium.executablePath()));
+const folder = resolve("components/admin/communication/shared");
+const widths = [320, 390, 768, 1180, 1600, 2560, 3440, 5120];
+
+browserTest("shared contextual email workspace: long history, attachments, keyboard and all target widths", async () => {
+  const base = ["theme","preflight","utilities"].map(part=>readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n");
+  const compiler = await compile(base);
+  const sources = [
+    resolve(folder,"ContextEmailHistoryPanel.tsx"), resolve(folder,"CommunicationMessageCard.tsx"),
+    resolve(folder,"CommunicationContentSurface.tsx"), resolve("components/admin/communication/attachments/CommunicationAttachmentList.tsx"),
+    resolve("lib/shell/sce-surface-system.ts"), resolve("lib/design-system/sce-density-border-micro-ux.ts"),
+  ].map(path=>readFileSync(path,"utf8")).join(" ");
+  const css = compiler.build(sources.split(/[\s"'<>\x60]+/));
+  const bundle = await build({
+    alias: {"@":resolve(".")}, bundle:true, write:false, platform:"browser", jsx:"automatic",
+    define:{"process.env.NODE_ENV":'"production"'},
+    stdin:{loader:"tsx",resolveDir:folder,contents:`
+      import {useState} from "react";
+      import {createRoot} from "react-dom/client";
+      import {ContextEmailHistoryPanel} from "./ContextEmailHistoryPanel";
+      const rows = Array.from({length:20}, (_,i)=>({id:"thread-"+i,subject:i?"Anfrage "+i:"LangesThema".repeat(16),
+        status:i?"OPEN":"RESOLVED",mailboxOrganization:i?"INBOX":"ARCHIVED",lastMessageAt:"2026-12-23T12:00:00Z",
+        latestMessage:{direction:i%2?"OUTBOUND":"INBOUND",fromAddress:"kontakt-"+"x".repeat(75)+"@example.com",fromDisplayName:"Beispiel Kontakt",attachmentCount:i?0:2}}));
+      const message = {id:"m1",direction:"INBOUND",status:"RECEIVED",fromAddress:"kontakt-"+"x".repeat(75)+"@example.com",
+        toAddresses:["club-"+"a".repeat(65)+"@example.com"],bodyText:"LangerInhalt".repeat(85),bodyHtmlSanitized:null,
+        receivedAt:"2026-12-23T12:00:00Z",sentAt:null,deliveryError:null,attachments:[{id:"attach",filename:"vertrag-"+"x".repeat(120)+".pdf",contentType:"application/pdf",sizeBytes:25000,downloadAvailable:true,previewAvailable:true}]};
+      function Fixture(){
+        const [mode,setMode]=useState("list");
+        return <main className="sce-premium-workspace"><div style={{display:"flex",flexWrap:"wrap",gap:8}}>{["list","thread","denied","unavailable","empty"].map(m=><button key={m} onClick={()=>setMode(m)}>{m}</button>)}</div>
+          <ContextEmailHistoryPanel baseHref="/dashboard/sponsoring/synthetic" state={mode==="denied"?"denied":mode==="unavailable"?"unavailable":"ready"}
+            items={mode==="empty"?[]:rows} nextCursor={mode==="list"?"next":null}
+            thread={mode==="thread"?{id:"thread-0",subject:"LangesThema".repeat(16),status:"OPEN",messages:[message],beforeMessageId:"earlier"}:null}/>
+        </main>;
+      }
+      createRoot(document.getElementById("root")).render(<Fixture/>);
+    `},
+    plugins:[{name:"fixture-next",setup(builder){
+      builder.onResolve({filter:/^next\/(link|image)$/}, args=>({path:args.path,namespace:"fixture"}));
+      builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"jsx",contents:args.path==="next/link"?'import React from "react"; export default function Link({children,...props}){return <a {...props}>{children}</a>}':'export default ()=>null'}));
+    }}],
+  });
+  const browser=await chromium.launch();
+  try{
+    const page=await browser.newPage({hasTouch:true,locale:"de-CH",reducedMotion:"reduce"});
+    page.setDefaultTimeout(5000);
+    const failures:string[]=[];
+    page.on("pageerror", e=>failures.push(e.message));
+    await page.route("**/*", route=>{failures.push(route.request().url());return route.abort()});
+    await page.setContent('<!doctype html><html lang="de"><body data-sce-theme="white"><div id="root"></div></body></html>');
+    await page.addStyleTag({content:css+"\n"+readFileSync("app/warm-layout.css","utf8")+"\n:root{--foreground:#18304a;--text-2:#52606f;--muted:#52606f;--sce-primary:#925024;--surface:#fff;--surface-2:#f5f7fa;--border:#d3d8df;--sce-surface-standard:#fff;--sce-surface-border:#d3d8df}body{padding:12px;color:var(--foreground)}#root{max-width:1200px;margin:auto}"});
+    await page.addScriptTag({content:bundle.outputFiles[0]!.text});
+    await page.getByRole("heading",{name:"Kommunikation"}).waitFor();
+    const header=page.locator(".sce-premium-section-header");
+    for(const width of widths){
+      await page.setViewportSize({width,height:900});
+      await page.getByRole("button",{name:"list",exact:true}).click();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth), "list "+width).toBeLessThanOrEqual(width+1);
+      expect(await page.getByRole("list",{name:"Verknüpfte Konversationen"}).getByRole("listitem").count()).toBe(20);
+      const row=page.getByRole("list",{name:"Verknüpfte Konversationen"}).getByRole("link").first();
+      expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await row.getAttribute("href")).toContain("communicationThread=thread-0");
+      await page.getByRole("button",{name:"thread",exact:true}).click();
+      await page.getByRole("article",{name:"Eingehende Nachricht"}).waitFor();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth), "thread "+width).toBeLessThanOrEqual(width+1);
+      expect((await page.getByRole("link",{name:"Herunterladen"}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.getByRole("link",{name:"Herunterladen"}).getAttribute("href")).toBe("/api/communication/attachments/attach/download");
+    }
+    await page.setViewportSize({width:768,height:900});
+    await page.evaluate(()=>document.documentElement.style.fontSize="200%");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(769);
+    await page.evaluate(()=>document.documentElement.style.fontSize="");
+    await page.setViewportSize({width:320,height:900});
+    await page.getByRole("link",{name:"Zurück zum Verlauf"}).focus();
+    expect(await page.getByRole("link",{name:"Zurück zum Verlauf"}).evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await page.getByRole("button",{name:/senden/i}).count()).toBe(0);
+    mkdirSync("test-results/sce-list-selection",{recursive:true});
+    await page.screenshot({path:"test-results/sce-list-selection/context-email-thread-320.png",fullPage:true});
+    await page.setViewportSize({width:1180,height:900});
+    await page.getByRole("button",{name:"list",exact:true}).click();
+    await page.screenshot({path:"test-results/sce-list-selection/context-email-list-1180.png"});
+    expect(await header.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
+    await page.evaluate(()=>{document.body.dataset.sceTheme="dark"});
+    expect(await header.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe("none");
+    await page.evaluate(()=>{document.body.dataset.sceTheme="white"});
+    await page.emulateMedia({forcedColors:"active"});
+    expect(await header.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe("none");
+    await page.getByRole("button",{name:"denied",exact:true}).click();
+    expect(await page.getByRole("link",{name:"Kommunikationscenter öffnen"}).count()).toBe(0);
+    expect(await page.getByRole("list",{name:"Verknüpfte Konversationen"}).count()).toBe(0);
+    await page.getByRole("button",{name:"unavailable",exact:true}).click();
+    await page.getByRole("link",{name:"Erneut laden"}).waitFor();
+    await page.getByRole("button",{name:"empty",exact:true}).click();
+    await page.getByText("Keine verknüpften E-Mails auf dieser Seite.").waitFor();
+    expect(failures).toEqual([]);
+  } finally { await browser.close() }
+},35000);
