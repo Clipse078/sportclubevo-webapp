@@ -3,6 +3,9 @@ import {
   CommunicationCenterMessageStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { inboxConversationVisibility } from "@/lib/communication/inbox/conversation-scope";
+import { assertReplyIdempotencyOwner } from "@/lib/communication/inbox/reply-idempotency";
+import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-email-candidates";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 import { evaluatePlatformEmailReadiness } from "@/lib/communication/platform-email/email-readiness-service";
 import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
@@ -71,6 +74,26 @@ export async function replyToCommunicationCenterConversation(input: {
     throw error;
   }
 
+  const conversation = await prisma.communicationCenterConversation.findFirst({
+    where: {
+      ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }),
+      id: input.conversationId,
+    },
+    include: {
+      mailbox: true,
+      // The latest message may be our own outgoing reply. Only an actual
+      // inbound message can supply the existing inbound-thread reply target.
+      messages: {
+        where: { tenantId: input.tenantId, direction: CommunicationCenterMessageDirection.INBOUND },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 1,
+      },
+    },
+  });
+  if (!conversation) {
+    throw new CommunicationCenterError("NOT_FOUND", "Konversation nicht gefunden.");
+  }
+
   const existing = await prisma.communicationCenterMessage.findFirst({
     where: {
       tenantId: input.tenantId,
@@ -78,23 +101,13 @@ export async function replyToCommunicationCenterConversation(input: {
     },
   });
   if (existing) {
+    assertReplyIdempotencyOwner(existing, input);
     return {
       messageId: existing.id,
       status: existing.status,
       providerMessageId: existing.providerMessageId,
       deliveryError: existing.deliveryError,
     };
-  }
-
-  const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
-    include: {
-      mailbox: true,
-      messages: { orderBy: { createdAt: "desc" }, take: 1 },
-    },
-  });
-  if (!conversation) {
-    throw new CommunicationCenterError("NOT_FOUND", "Konversation nicht gefunden.");
   }
 
   const replyPolicy = await assertConversationAllowsReplies({
@@ -120,18 +133,13 @@ export async function replyToCommunicationCenterConversation(input: {
     };
   }
 
-  await reactivateCommunicationCenterConversationToInboxOnReply({
-    tenantId: input.tenantId,
-    conversationId: conversation.id,
-  });
-
-  const lastInbound =
-    [...conversation.messages].reverse().find(
-      (m) => m.direction === CommunicationCenterMessageDirection.INBOUND,
-    ) ?? conversation.messages[0];
-
-  if (!lastInbound?.fromAddress) {
+  const lastInbound = conversation.messages[0];
+  const recipientAddress = normalizeCommunicationRecipientEmail(lastInbound?.fromAddress);
+  if (!lastInbound || lastInbound.direction !== CommunicationCenterMessageDirection.INBOUND || !recipientAddress) {
     throw new CommunicationCenterError("INVALID_STATE", "Kein Empfänger für Antwort gefunden.");
+  }
+  if (!conversation.mailboxId || lastInbound.mailboxId !== conversation.mailboxId) {
+    throw new CommunicationCenterError("INVALID_STATE", "Die Nachricht gehört nicht zu diesem Postfach.");
   }
 
   const linkedCommunication = conversation.platformCommunicationId
@@ -213,6 +221,11 @@ export async function replyToCommunicationCenterConversation(input: {
     ? conversation.subject
     : `Re: ${conversation.subject ?? "(Kein Betreff)"}`;
 
+  await reactivateCommunicationCenterConversationToInboxOnReply({
+    tenantId: input.tenantId,
+    conversationId: conversation.id,
+  });
+
   const draft = await prisma.communicationCenterMessage.create({
     data: {
       tenantId: input.tenantId,
@@ -225,7 +238,7 @@ export async function replyToCommunicationCenterConversation(input: {
       references,
       fromAddress: senderAddress,
       fromDisplayName: sender.displayName,
-      toAddresses: [lastInbound.fromAddress],
+      toAddresses: [recipientAddress],
       subject,
       bodyText: bodyText || " ",
       bodyHtmlSanitized:
@@ -307,7 +320,7 @@ export async function replyToCommunicationCenterConversation(input: {
 
     const transport = await sendOutboundEmail({
       from: sender.formattedFrom,
-      to: lastInbound.fromAddress,
+      to: recipientAddress,
       subject,
       text: bodyText || " ",
       html: htmlBody,

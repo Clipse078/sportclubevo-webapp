@@ -492,6 +492,8 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce(null);
     prismaMocks.communicationCenterConversation.findFirst.mockResolvedValue({
       id: "conv-1",
+      channel: "EMAIL",
+      repliesAllowed: true,
       subject: "Hello",
       mailboxId: "mb-1",
       threadRootMessageId: "<root@example.com>",
@@ -499,7 +501,8 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
       messages: [
         {
           direction: CommunicationCenterMessageDirection.INBOUND,
-          fromAddress: "customer@example.com",
+          mailboxId: "mb-1",
+          fromAddress: " Customer@Example.com ",
           messageIdHeader: "<in@example.com>",
           references: [],
         },
@@ -529,11 +532,29 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
       bodyText: "Thanks",
       idempotencyKey: "idem-1",
     });
-    expect(transportMocks.sendOutboundEmail).toHaveBeenCalled();
+    expect(prismaMocks.communicationCenterConversation.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        tenantId: "tenant-a", id: "conv-1",
+        OR: [{ channel: "EMAIL" }, { channel: "SCE", participants: { some: { userId: "user-1" } } }],
+      },
+      include: {
+        mailbox: true,
+        messages: {
+          where: { tenantId: "tenant-a", direction: "INBOUND" },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1,
+        },
+      },
+    }));
+    expect(transportMocks.sendOutboundEmail).toHaveBeenCalledWith(expect.objectContaining({
+      to: "customer@example.com",
+    }));
     expect(failed.status).toBe(CommunicationCenterMessageStatus.FAILED);
 
     prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce({
       id: "out-1",
+      conversationId: "conv-1",
+      createdByUserId: "user-1",
+      direction: CommunicationCenterMessageDirection.OUTBOUND,
       status: CommunicationCenterMessageStatus.FAILED,
       providerMessageId: null,
       deliveryError: "provider down",
@@ -547,6 +568,51 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     });
     expect(duplicate.messageId).toBe("out-1");
     expect(transportMocks.sendOutboundEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects an invisible conversation before resolving the idempotent result", async () => {
+    prismaMocks.communicationCenterConversation.findFirst.mockResolvedValueOnce(null);
+    await expect(replyToCommunicationCenterConversation({
+      tenantId: "tenant-a", conversationId: "private", actorUserId: "user-1",
+      bodyText: "Reply", idempotencyKey: "existing-key",
+    })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(prismaMocks.communicationCenterMessage.findFirst).not.toHaveBeenCalled();
+    expect(transportMocks.sendOutboundEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { conversationId: "other-conversation", createdByUserId: "user-1", direction: "OUTBOUND" },
+    { conversationId: "conv-1", createdByUserId: "other-user", direction: "OUTBOUND" },
+    { conversationId: "conv-1", createdByUserId: "user-1", direction: "INBOUND" },
+  ])("rejects a repeat key with different conversation, actor or direction", async (owner) => {
+    prismaMocks.communicationCenterConversation.findFirst.mockResolvedValueOnce({ id: "conv-1" });
+    prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce({ id: "other-message", ...owner });
+    await expect(replyToCommunicationCenterConversation({
+      tenantId: "tenant-a", conversationId: "conv-1", actorUserId: "user-1",
+      bodyText: "Reply", idempotencyKey: "existing-key",
+    })).rejects.toMatchObject({ code: "INVALID_INPUT" });
+    expect(transportMocks.sendOutboundEmail).not.toHaveBeenCalled();
+    expect(prismaMocks.communicationCenterMessage.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { direction: "OUTBOUND", mailboxId: "mb-1", fromAddress: "club@example.com" },
+    { direction: "INBOUND", mailboxId: "mb-other", fromAddress: "customer@example.com" },
+    { direction: "INBOUND", mailboxId: "mb-1", fromAddress: "invalid" },
+    null,
+  ])("fails closed when the inbound reply target is absent, invalid or in the wrong mailbox", async (message) => {
+    prismaMocks.communicationCenterConversation.findFirst.mockResolvedValue({
+      id: "conv-1", channel: "EMAIL", repliesAllowed: true, mailboxId: "mb-1",
+      messages: message ? [message] : [],
+    });
+    prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce(null);
+    await expect(replyToCommunicationCenterConversation({
+      tenantId: "tenant-a", conversationId: "conv-1", actorUserId: "user-1",
+      bodyText: "Reply", idempotencyKey: "fresh-key",
+    })).rejects.toMatchObject({ code: "INVALID_STATE" });
+    expect(transportMocks.sendOutboundEmail).not.toHaveBeenCalled();
+    expect(prismaMocks.communicationCenterMessage.create).not.toHaveBeenCalled();
+    expect(prismaMocks.communicationCenterConversation.update).not.toHaveBeenCalled();
   });
 
   it("creates mailbox with encrypted credential and default INBOX folder", async () => {
