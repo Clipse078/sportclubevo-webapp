@@ -210,7 +210,7 @@ export function SponsorOrganisationWorkspace({
           <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24">
             <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
           </div>
-          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
+          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-x-4 gap-y-2 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
             {[
               ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Inaktiv"],
               ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
