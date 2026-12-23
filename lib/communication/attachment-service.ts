@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { isCanonicalReadyAttachment, readVerifiedCommunicationAttachment } from "@/lib/communication/attachment-integrity";
 import { logAction } from "@/lib/audit/log-action";
 import {
   communicationAttachmentStorage,
@@ -353,20 +354,7 @@ export async function loadMessageAttachmentsForDelivery(input: {
   );
   for (const link of links) {
     const attachment = link.attachment;
-    if (link.tenantId !== tenantId || attachment.tenantId !== tenantId ||
-        attachment.lifecycleStatus !== "READY" ||
-        (attachment.scanStatus !== "CLEAN" && attachment.scanStatus !== "PENDING") ||
-        !Number.isSafeInteger(attachment.sizeBytes) || attachment.sizeBytes <= 0 ||
-        attachment.sizeBytes > MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES) {
-      throw unavailable();
-    }
-    // Stored object locator must also belong to this exact attachment.
-    // Canonical communication uploads/snapshots/ingestion use this helper.
-    try {
-      if (attachment.storageKey !== getCommunicationStorageKey({
-        tenantId, attachmentId: link.attachmentId, filename: attachment.sanitizedFilename,
-      })) throw unavailable();
-    } catch {
+    if (link.tenantId !== tenantId || !isCanonicalReadyAttachment(attachment, tenantId, link.attachmentId)) {
       throw unavailable();
     }
   }
@@ -377,30 +365,13 @@ export async function loadMessageAttachmentsForDelivery(input: {
   for (const link of links) {
     const attachment = link.attachment;
     try {
-      const stored = await storage.download({
-        storageKey: attachment.storageKey,
-        filename: attachment.sanitizedFilename,
-        contentType: attachment.contentType,
-      });
-      if (stored.sizeBytes !== attachment.sizeBytes) {
-        void stored.stream.cancel().catch(() => undefined);
-        throw new Error("Stored attachment length mismatch.");
-      }
-      const bytes = await readStorageStream(stored.stream, attachment.sizeBytes);
-      const checksum = createHash("sha256").update(bytes).digest("hex");
-      if (
-        bytes.byteLength !== attachment.sizeBytes ||
-        stored.sizeBytes !== attachment.sizeBytes ||
-        checksum !== attachment.checksumSha256
-      ) {
-        throw new Error("Stored attachment integrity mismatch.");
-      }
+      const bytes = await readVerifiedCommunicationAttachment(storage, attachment);
       result.push({
         attachmentId: link.attachmentId,
         filename: attachment.sanitizedFilename,
         contentType: attachment.contentType,
         sizeBytes: attachment.sizeBytes,
-        content: Buffer.from(bytes),
+        content: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
       });
     } catch {
       throw new CommunicationAttachmentServiceError(

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 
 const mocks = vi.hoisted(() => ({
@@ -77,6 +77,8 @@ beforeEach(() => {
   mocks.tenantMembershipFindFirst.mockResolvedValue({ id: "membership-a" });
   mocks.logAction.mockResolvedValue(undefined);
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe("communication attachment domain service", () => {
   it("persists tenant metadata, checksum, sanitized filename and PENDING scan state", async () => {
@@ -452,7 +454,7 @@ describe("communication attachment domain service", () => {
       expect(provider.download).not.toHaveBeenCalled();
     });
 
-    it.each(["foreign-link","foreign-file","foreign-key","other-file-key","blocked","oversized","empty"] as const)(
+    it.each(["foreign-link","foreign-file","foreign-key","other-file-key","blocked","oversized","empty","staged","invalid-checksum"] as const)(
       "rejects %s anywhere in the snapshot before reading even the first valid private object", async kind => {
         const provider = storage();
         const bad = link("other");
@@ -464,6 +466,8 @@ describe("communication attachment domain service", () => {
         if(kind==="blocked") bad.attachment.scanStatus="QUARANTINED";
         if(kind==="oversized") bad.attachment.sizeBytes=10*1024*1024+1;
         if(kind==="empty") bad.attachment.sizeBytes=0;
+        if(kind==="staged") bad.attachment.lifecycleStatus="STAGED";
+        if(kind==="invalid-checksum") bad.attachment.checksumSha256="invalid";
         mocks.messageFindFirst.mockResolvedValueOnce({attachmentLinks:[link("valid"),bad]});
         await expect(loadMessageAttachmentsForDelivery({...request,storage:provider}))
           .rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
@@ -498,6 +502,19 @@ describe("communication attachment domain service", () => {
       provider.download.mockResolvedValueOnce({sizeBytes:4,contentType:"text/plain",stream:new ReadableStream({start(c){c.enqueue(new TextEncoder().encode("extra"));},cancel})});
       await expect(loadMessageAttachmentsForDelivery({...request,storage:provider}))
         .rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
+      expect(cancel).toHaveBeenCalledOnce();
+    });
+
+    it("cancels a stalled delivery body without returning a partial attachment array", async () => {
+      vi.useFakeTimers();
+      const provider=storage();
+      const cancel=vi.fn();
+      mocks.messageFindFirst.mockResolvedValueOnce({attachmentLinks:[link("valid")]});
+      provider.download.mockResolvedValueOnce({sizeBytes:4,contentType:"text/plain",stream:new ReadableStream({cancel})});
+      const outcome=expect(loadMessageAttachmentsForDelivery({...request,storage:provider}))
+        .rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
+      await vi.advanceTimersByTimeAsync(15_001);
+      await outcome;
       expect(cancel).toHaveBeenCalledOnce();
     });
 
