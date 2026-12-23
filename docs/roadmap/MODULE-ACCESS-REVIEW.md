@@ -6,7 +6,7 @@
 
 | Destination | VL member | Responsible manager |
 | --- | --- | --- |
-| Sponsoring | sponsoring.view | sponsoring.manage, separate from campaign-send and finance |
+| Sponsoring | sponsoring.view + sponsoring.manage (owner-approved operational access) | same rights, separate from campaign-send and finance |
 | Roles | roles.view | roles.manage / roles.assign, separate delete authority |
 | Seasons | seasons.view | seasons.manage |
 | Facilities | facilities.view | facilities.manage |
@@ -18,9 +18,9 @@
 
 Do not expand members, sensitive consent, disciplinary, confidential person domains, platform, or outbound-send permissions by granting umbrella administration. Keep inactive users inactive. Existing operational roles otherwise remain unchanged. Every tenant retains its own authorization configuration.
 
-The upcoming VL invite preset includes the approved additive read supplement. Existing tenant role rows are not auto-synchronised by this code.
+The upcoming VL invite preset includes the approved additive read supplement and Sponsoring management. Existing tenant role rows are not auto-synchronised by this code.
 
-The live FCA board role was updated through the role editor (nine read keys), plus sponsor view and a dedicated Nicole sponsor-manage override were added with scoped audit records. Nicole’s direct `/dashboard/sponsoring` route and write-capable “Neuer Sponsor” action were verified through the authorized built-in user preview on the current live deployment, without performing a write. Preview mode was ended. No send, invoicing, or deletion. Do not replay this live change automatically. For future reconciliation, compare only the additive approved keys against the tenant role, review affected active users and overrides, then apply through approved administrator workflow.
+The live FCA board role was updated through the role editor (nine read keys), plus sponsor view and a dedicated Nicole sponsor-manage override were added with scoped audit records. Nicole’s direct `/dashboard/sponsoring` route and write-capable “Neuer Sponsor” action were verified through the authorized built-in user preview on the current live deployment, without performing a write. Preview mode was ended. No send, invoicing, or deletion. Subsequently, the owner expressly requested operational Sponsoring access for all VL members. On production revision `14c0c8a`, the FC Allschwil Vorstandsmitglied tenant role was updated using the role editor, adding only `sponsoring.manage`. Both Sponsoring switches remained checked after reload; four active assigned members inherit it and the inactive membership stays inactive. The dedicated override remains unchanged. No other role, tenant, sends, sponsor data or finance permissions changed. Do not replay these live changes automatically. For future reconciliation, compare only the additive approved keys against the tenant role, review affected active users and overrides, then apply through approved administrator workflow.
 
 ## Release gate for future work
 
@@ -34,6 +34,6 @@ The live FCA board role was updated through the role editor (nine read keys), pl
 
 Active-first roles, facilities and accounts; filters preserve history. Read-only role details and appropriate action visibility. Provider mapping retains filters for empty results, corrects search input and reduces navigation history noise. Reference-club create action obeys manage rights. Competitions shows scope and filter reset. Email sender compatibility and technical details are collapsed without deleting active configuration. Seasons uses shorter descriptions and existing searchable status review.
 
-## Acceptance pending
+## Acceptance pending for operational preset follow-up
 
 Independent Node execution of exact permission/navigation fixtures passed the inventory, delegated read navigation, sponsor read/manage separation, assignment tab visibility and future preset exclusions. The route lifecycle workflow runs the regression gate. CI, signed-in visual checks at 320/390/1440/3440px, keyboard and effective-role route checks; performance measurements and independent UX/UI 9.5/10 assessment are pending. No code promotion until these are verified. Existing protected administration-only destinations remain intentionally restricted.
