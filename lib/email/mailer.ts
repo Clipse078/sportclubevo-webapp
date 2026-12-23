@@ -48,7 +48,7 @@ export type MailAttachment = {
   contentDisposition?: "inline" | "attachment";
 };
 
-export type MailMessage = {
+type MailEnvelope = {
   clubLabel?: string;
   /** Optional provider-authorized sender. Unusable custom senders fall back to EMAIL_FROM. */
   from?: string;
@@ -58,13 +58,19 @@ export type MailMessage = {
   to: string;
   cc?: string;
   subject: string;
-  html: string;
-  text?: string;
   replyTo?: string;
   bcc?: string;
   idempotencyKey?: string;
   attachments?: MailAttachment[];
+  /** Internal provider correlation tags; never forward arbitrary client tags. */
+  tags?: readonly { name: string; value: string }[];
 };
+
+/** Preserve existing rich messages, additionally support canonical plain-text records. */
+export type MailMessage = MailEnvelope & (
+  | { html: string; text?: string }
+  | { html?: undefined; text: string }
+);
 
 export type MailDeliveryResult = {
   providerMessageId: string;
@@ -94,7 +100,7 @@ export class MailAttachmentPreflightError extends Error {
 
 function estimateEncodedMessageBytes(message: MailMessage): number {
   const textBytes = Buffer.byteLength(
-    `${message.from ?? ""}${message.to}${message.subject}${message.html}${message.text ?? ""}${message.replyTo ?? ""}`,
+    `${message.from ?? ""}${message.to}${message.subject}${message.html ?? ""}${message.text ?? ""}${message.replyTo ?? ""}`,
     "utf8",
   );
   const attachmentBytes = (message.attachments ?? []).reduce(
@@ -212,14 +218,17 @@ export async function sendMail(message: MailMessage): Promise<MailDeliveryResult
   const mailbox=from.match(/^(?:[^<>]*<)?([^<>\s]+@[^<>\s]+)>?$/)?.[1];
   if(label&&mailbox&&from===platformFrom&&!message.requireExactFrom)from=label+" via SportClubEvo <"+mailbox+">";
   const replyHeaders = buildEmailReplyHeaders(message.replyThread);
+  const content = message.html !== undefined
+    ? { html: message.html, text: message.text }
+    : { text: message.text! };
   const { data, error } = await resend.emails.send(
     {
       from,
       to: message.to,
       cc: message.cc,
       subject: message.subject,
-      html: message.html,
-      text: message.text,
+      ...content,
+      ...(message.tags ? { tags: message.tags.map(tag => ({ name: tag.name, value: tag.value })) } : {}),
       replyTo: message.replyTo,
       bcc: message.bcc,
       ...(replyHeaders ? { headers: replyHeaders } : {}),
@@ -244,3 +253,4 @@ export async function sendMail(message: MailMessage): Promise<MailDeliveryResult
 
   return { providerMessageId: data.id, from };
 }
+

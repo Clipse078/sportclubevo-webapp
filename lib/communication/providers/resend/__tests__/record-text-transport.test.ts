@@ -1,0 +1,59 @@
+import {afterEach,beforeEach,expect,it,vi} from "vitest";
+const mocks=vi.hoisted(()=>({domains:vi.fn(),send:vi.fn()}));
+vi.mock("resend",()=>({Resend:class {domains={list:mocks.domains};emails={send:mocks.send}}}));
+import {sendMail,MailConfigurationError} from "@/lib/email/mailer";
+import {createRecordTextResendTransport} from "@/lib/communication/providers/resend/record-text-transport";
+import {RECORD_DELIVERY_ATTEMPT_TAG} from "@/lib/communication/record-delivery-plan";
+
+const attemptId="record-delivery-"+"a".repeat(64)+"-00";
+const message={idempotencyKey:attemptId,from:"Club <club@example.com>",to:"sponsor@example.com",
+  replyTo:"reply+sce2-"+"b".repeat(48)+"@reply.example.com",subject:"Sponsor agreement",text:"Good morning\n<not HTML>",
+  tags:[{name:RECORD_DELIVERY_ATTEMPT_TAG,value:attemptId}] as const};
+const transport=createRecordTextResendTransport(sendMail);
+beforeEach(()=>{
+  vi.resetAllMocks();vi.stubEnv("EMAIL_INBOUND_DOMAIN","reply.example.com");
+  vi.stubEnv("RESEND_API_KEY","synthetic-key");vi.stubEnv("EMAIL_FROM","Platform <platform@example.com>");
+  vi.stubEnv("VERCEL_TARGET_ENV","");vi.stubEnv("ACCEPTANCE_ENABLED_EXTERNAL_PROVIDERS","");
+  mocks.domains.mockResolvedValue({data:{has_more:false,data:[{name:"example.com",status:"verified",capabilities:{sending:"enabled"}}]},error:null});
+  mocks.send.mockResolvedValue({data:{id:"provider-message-id"},error:null});
+});
+afterEach(()=>vi.unstubAllEnvs());
+
+it("passes exact reviewed plain-text envelope, tag and idempotency through shared mailer without HTML, CC, BCC or attachment payload",async()=>{
+  expect(await transport(message)).toEqual({provider:"resend",providerMessageId:"provider-message-id"});
+  expect(mocks.send).toHaveBeenCalledOnce();
+  const [payload,options]=mocks.send.mock.calls[0];
+  expect(payload).toMatchObject({from:message.from,to:message.to,replyTo:message.replyTo,subject:message.subject,text:message.text,tags:message.tags});
+  expect(payload).not.toHaveProperty("html");expect(payload.cc).toBeUndefined();expect(payload.bcc).toBeUndefined();
+  expect(payload.attachments).toBeUndefined();expect(payload.headers).toBeUndefined();
+  expect(options).toEqual({idempotencyKey:attemptId});
+});
+it.each([
+  {...message,idempotencyKey:"bad"},
+  {...message,tags:[]},
+  {...message,tags:[{name:RECORD_DELIVERY_ATTEMPT_TAG,value:"other"}]},
+  {...message,from:"bad\nBcc: other@example.com"},
+  {...message,to:"other@example.com,person@example.com"},
+  {...message,replyTo:"reply+old@reply.example.com"},
+  {...message,replyTo:message.replyTo.replace("reply.example.com","foreign.example.com")},
+  {...message,subject:"Bad\nBcc: other@example.com"},
+  {...message,text:"\x00"},
+])("rejects malformed envelope prior to provider",async invalid=>{
+  await expect(transport(invalid as typeof message)).rejects.toThrow("Invalid reviewed record delivery envelope");
+  expect(mocks.domains).not.toHaveBeenCalled();expect(mocks.send).not.toHaveBeenCalled();
+});
+it("does not send if exact tenant sender is no longer verified",async()=>{
+  mocks.domains.mockResolvedValueOnce({data:{data:[],has_more:false},error:null});
+  await expect(transport(message)).rejects.toBeInstanceOf(MailConfigurationError);
+  expect(mocks.send).not.toHaveBeenCalled();
+});
+it("honors existing acceptance side effect gate with copied credentials",async()=>{
+  vi.stubEnv("VERCEL_TARGET_ENV","acceptance");
+  await expect(transport(message)).rejects.toBeInstanceOf(MailConfigurationError);
+  expect(mocks.send).not.toHaveBeenCalled();
+});
+it("rejects mismatched confirmation from injected transport, never retries",async()=>{
+  const injected=vi.fn().mockResolvedValue({from:"Platform <platform@example.com>",providerMessageId:"provider-id"});
+  await expect(createRecordTextResendTransport(injected)(message)).rejects.toThrow("confirmation unavailable");
+  expect(injected).toHaveBeenCalledOnce();
+});
