@@ -4,6 +4,7 @@ import { requireSponsorAudienceSelect } from "@/lib/sponsoring/sponsor-authoriza
 import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { getAuthorizedContextEmailThread, listAuthorizedContextEmailHistory } from "@/lib/communication/inbox/context-email-history";
+import { listAuthorizedRecordMessageHistory } from "@/lib/communication/record-message-history";
 
 /**
  * Context-specific access adapter: no new role or access implied by a sponsor
@@ -34,4 +35,28 @@ export async function listSponsorContextEmailHistory(input: SponsorHistoryInput 
 
 export async function getSponsorContextEmailThread(input: SponsorHistoryInput & { conversationId: string; beforeMessageId?: string }) {
   return getAuthorizedContextEmailThread(await authorizeSponsorHistory(input), input.conversationId, input.beforeMessageId);
+}
+
+/** Record-native messages and explicit legacy email associations share one authorized surface. */
+export async function loadSponsorCommunicationWorkspace(input: SponsorHistoryInput & {
+  cursor?: string; conversationId?: string; beforeMessageId?: string; recordBeforeMessageId?: string;
+}) {
+  const scope = await authorizeSponsorHistory(input);
+  // Optional legacy mailbox history must not suppress the record-native timeline.
+  const [record, legacy] = await Promise.allSettled([
+    listAuthorizedRecordMessageHistory({
+      tenantId: scope.tenantId, targetType: scope.contextKind, targetId: scope.contextId,
+    }, input.recordBeforeMessageId),
+    (async () => {
+      if (input.conversationId) {
+        const thread = await getAuthorizedContextEmailThread(scope, input.conversationId, input.beforeMessageId);
+        if (thread) return { thread, history: null };
+      }
+      return { thread: null, history: await listAuthorizedContextEmailHistory(scope, input.cursor) };
+    })(),
+  ]);
+  return {
+    record: record.status === "fulfilled" ? record.value : null,
+    legacy: legacy.status === "fulfilled" ? legacy.value : null,
+  };
 }

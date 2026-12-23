@@ -37,6 +37,8 @@ export type InboxConversationMessage = {
   subject?: string | null;
   bodyText: string | null;
   bodyHtmlSanitized: string | null;
+  /** Creation timestamp when delivery has not completed. */
+  createdAt?: string;
   sentAt: string | null;
   receivedAt: string | null;
   deliveryError: string | null;

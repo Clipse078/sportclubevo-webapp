@@ -7,8 +7,8 @@ import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 /** Same message rendering for the central inbox and every authorized contextual read view. */
 export function CommunicationMessageCard({ message }: { message: InboxConversationMessage }) {
   const outbound = message.direction === "OUTBOUND";
-  const timestamp = message.sentAt ?? message.receivedAt;
-  const outboundStatus = ({DRAFT:"Entwurf",SENDING:"Wird gesendet",SENT:"Versendet",FAILED:"Versand fehlgeschlagen"} as Record<string,string>)[message.status];
+  const timestamp = message.sentAt ?? message.receivedAt ?? message.createdAt;
+  const outboundStatus = ({DRAFT:"Entwurf",QUEUED:"In Warteschlange",SENDING:"Wird gesendet",SENT:"Versendet",DELIVERED:"Zugestellt",FAILED:"Versand fehlgeschlagen"} as Record<string,string>)[message.status];
   return (
     <article
       className={cn(

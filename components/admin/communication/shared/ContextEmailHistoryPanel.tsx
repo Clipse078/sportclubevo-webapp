@@ -21,6 +21,10 @@ export type ContextEmailHistoryPanelProps = {
   threadUnavailable?: boolean;
   historyCursor?: string;
   messageCursor?: string;
+  /** Undefined for legacy-only call sites; null indicates a recoverable read failure. */
+  recordHistory?: { messages: InboxConversationMessage[]; beforeMessageId: string | null; invalidCursor: boolean } | null;
+  recordCursor?: string;
+  legacyUnavailable?: boolean;
 };
 const statusClass = "inline-flex max-w-full items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium [overflow-wrap:anywhere]";
 const actionClass = "inline-flex min-h-11 min-w-0 items-center rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]";
@@ -33,8 +37,14 @@ export function contextEmailHistoryHref(baseHref: string, values: Record<string,
 /** A real context-bound read workspace using the canonical inbox DTO and message card. */
 export function ContextEmailHistoryPanel({
   baseHref, state, items = [], nextCursor, thread, threadUnavailable, historyCursor, messageCursor,
+  recordHistory, recordCursor, legacyUnavailable,
 }: ContextEmailHistoryPanelProps) {
-  const listHref = contextEmailHistoryHref(baseHref, { communicationCursor: historyCursor });
+  const href = (values: Record<string, string | null | undefined> = {}) => contextEmailHistoryHref(baseHref, { recordBefore: recordCursor, ...values });
+  const listHref = href({ communicationCursor: historyCursor });
+  const recordHref = (before?: string | null) => href({
+    communicationCursor: historyCursor, communicationThread: thread?.id,
+    communicationBefore: messageCursor, recordBefore: before,
+  });
   return (
     <section id="context-email-history" aria-labelledby="context-email-history-heading" className="scroll-mt-24 min-w-0">
       <CommunicationContentSurface padded={false} className="overflow-hidden rounded-xl">
@@ -44,11 +54,32 @@ export function ContextEmailHistoryPanel({
             <h2 id="context-email-history-heading" className="font-semibold text-[var(--foreground)]">Kommunikation</h2>
             <p className="text-xs text-[var(--text-2)]">Nachrichtenverlauf · E-Mail</p>
           </div>
-          {state === "ready" && <Link className={actionClass} href="/dashboard/communication/inbox">Kommunikationscenter öffnen</Link>}
+          {state === "ready" && recordHistory === undefined && <Link className={actionClass} href="/dashboard/communication/inbox">Kommunikationscenter öffnen</Link>}
         </header>
         <div className="min-w-0 space-y-3 p-4">
+          {state === "ready" && recordHistory !== undefined && <div className="min-w-0 space-y-3">
+            <h3 className="font-medium text-[var(--foreground)]">Nachrichten auf diesem Profil</h3>
+            {recordHistory === null ? <div role="status" className="space-y-2">
+              <p className="text-sm">Der Nachrichtenverlauf konnte nicht geladen werden.</p>
+              <Link className={actionClass} href={recordHref(recordCursor)}>Erneut laden</Link>
+            </div> : recordHistory.invalidCursor ? <div role="status" className="space-y-2">
+              <p className="text-sm">Diese Verlaufseite ist nicht verfügbar.</p>
+              <Link className={actionClass} href={recordHref()}>Neueste Nachrichten</Link>
+            </div> : <>
+              <div className="flex flex-wrap gap-2">
+                {recordCursor && <Link className={actionClass} href={recordHref()}>Neueste Profilnachrichten</Link>}
+                {recordHistory.beforeMessageId && <Link className={actionClass} href={recordHref(recordHistory.beforeMessageId)}>Ältere Profilnachrichten</Link>}
+              </div>
+              {recordHistory.messages.length ? recordHistory.messages.map(message =>
+                <CommunicationMessageCard key={message.id} message={message} />
+              ) : <p className="text-sm text-[var(--text-2)]">Noch keine Nachrichten auf diesem Profil.</p>}
+            </>}
+          </div>}
+          {state === "ready" && recordHistory !== undefined && (legacyUnavailable || thread || items.length > 0 || threadUnavailable) &&
+            <h3 className="border-t border-[var(--border)] pt-3 text-sm font-medium text-[var(--foreground)]">Frühere verknüpfte E-Mails</h3>}
           {state === "denied" ? <p className="text-sm text-[var(--text-2)]">Für den E-Mail-Verlauf ist zusätzlich Zugriff auf das Kommunikationscenter erforderlich.</p>
             : state === "unavailable" ? <div role="status" className="space-y-2"><p className="text-sm">Der E-Mail-Verlauf konnte nicht geladen werden.</p><Link className={actionClass} href={listHref}>Erneut laden</Link></div>
+            : legacyUnavailable ? <div role="status" className="space-y-2"><p className="text-sm">Frühere verknüpfte E-Mails konnten nicht geladen werden.</p><Link className={actionClass} href={listHref}>Erneut laden</Link></div>
             : thread ? <>
               <div className="min-w-0 space-y-2">
                 <Link className={actionClass} href={listHref}>Zurück zum Verlauf</Link>
@@ -57,14 +88,14 @@ export function ContextEmailHistoryPanel({
                   <span className={statusClass}>{INBOX_CONVERSATION_STATUS_LABEL[thread.status] ?? thread.status}</span>
                 </div>
               </div>
-              {messageCursor && <Link className={actionClass} href={contextEmailHistoryHref(baseHref,{ communicationCursor: historyCursor, communicationThread: thread.id })}>Neueste Nachrichten</Link>}
-              {thread.beforeMessageId && <Link className={actionClass} href={contextEmailHistoryHref(baseHref,{ communicationCursor: historyCursor, communicationThread: thread.id, communicationBefore: thread.beforeMessageId })}>Ältere Nachrichten</Link>}
+              {messageCursor && <Link className={actionClass} href={href({ communicationCursor: historyCursor, communicationThread: thread.id })}>Neueste Nachrichten</Link>}
+              {thread.beforeMessageId && <Link className={actionClass} href={href({ communicationCursor: historyCursor, communicationThread: thread.id, communicationBefore: thread.beforeMessageId })}>Ältere Nachrichten</Link>}
               {thread.messages.length ? thread.messages.map(message => <CommunicationMessageCard key={message.id} message={message} />) : <p className="text-sm text-[var(--text-2)]">Keine Nachrichten im verknüpften Postfach.</p>}
             </> : <>
               {threadUnavailable && <p className="text-sm text-[var(--text-2)]" role="status">Diese Konversation ist nicht verfügbar.</p>}
               {items.length ? <ul className="divide-y divide-[var(--border)]" aria-label="Verknüpfte Konversationen">
                 {items.map(item => <li key={item.id} className="min-w-0">
-                  <Link href={contextEmailHistoryHref(baseHref,{ communicationCursor: historyCursor, communicationThread:item.id })} className="flex min-h-11 min-w-0 flex-wrap items-start gap-x-3 gap-y-1 rounded-lg px-2 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
+                  <Link href={href({ communicationCursor: historyCursor, communicationThread:item.id })} className="flex min-h-11 min-w-0 flex-wrap items-start gap-x-3 gap-y-1 rounded-lg px-2 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
                     <div className="min-w-0 flex-1 basis-full sm:basis-36 [overflow-wrap:anywhere]">
                       <p className="line-clamp-2 font-medium text-[var(--foreground)]">{item.subject || "(Kein Betreff)"}</p>
                       {item.latestMessage && <div className="mt-1 flex min-w-0 items-start gap-2 text-xs text-[var(--text-2)]">
@@ -82,10 +113,10 @@ export function ContextEmailHistoryPanel({
                     </div>
                   </Link>
                 </li>)}
-              </ul> : <p className="text-sm text-[var(--text-2)]">Noch keine verknüpften Nachrichten.</p>}
+              </ul> : recordHistory === undefined ? <p className="text-sm text-[var(--text-2)]">Noch keine verknüpften Nachrichten.</p> : null}
               <div className="flex flex-wrap gap-2">
-                {historyCursor && <Link className={actionClass} href={contextEmailHistoryHref(baseHref)}>Neueste Konversationen</Link>}
-                {nextCursor && <Link className={actionClass} href={contextEmailHistoryHref(baseHref,{ communicationCursor: nextCursor })}>Weitere Konversationen</Link>}
+                {historyCursor && <Link className={actionClass} href={href()}>Neueste Konversationen</Link>}
+                {nextCursor && <Link className={actionClass} href={href({ communicationCursor: nextCursor })}>Weitere Konversationen</Link>}
               </div>
             </>}
           {state === "ready" && <p className="text-xs text-[var(--text-2)] border-t border-[var(--border)] pt-3">Lesemodus · Nachrichten aus diesem Profil können noch nicht versendet werden.</p>}

@@ -1,0 +1,71 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { listAuthorizedRecordMessageHistory, RECORD_MESSAGE_PAGE_SIZE } from "@/lib/communication/record-message-history";
+
+const db = vi.hoisted(() => ({ findFirst: vi.fn(), findMany: vi.fn() }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: { communicationMessage: db } }));
+const scope = { tenantId: "club-a", targetType: "SPONSOR_ORGANISATION" as const, targetId: "sponsor-a" };
+const createdAt = new Date("2026-12-23T18:00:00Z");
+const row = (id: string) => ({
+  id, direction: "INBOUND", status: "RECEIVED", subject: "Antwort", bodyText: "Danke",
+  bodyHtml: "<script>unsafe</script>", fromAddress: "contact@example.test",
+  toAddresses: ["reply+sce2-secret@example.test"], replyToAddress: "secret", providerEventId: "secret",
+  createdAt, sentAt: null, receivedAt: createdAt, attachmentLinks: [],
+});
+
+describe("authorized native record message timeline", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("selects only exact record and tenant email messages, not drafts or routing secrets", async () => {
+    db.findMany.mockResolvedValue([row("m1")]);
+    const result = await listAuthorizedRecordMessageHistory(scope);
+    const query = db.findMany.mock.calls[0]![0];
+    expect(query.where).toEqual({
+      tenantId: "club-a", thread: { tenantId: "club-a", targetType: "SPONSOR_ORGANISATION", targetId: "sponsor-a" },
+      channel: "EMAIL", status: { not: "DRAFT" },
+    });
+    expect(query.select.replyToAddress).toBeUndefined();
+    expect(query.select.bodyHtml).toBeUndefined();
+    expect(query.select.attachmentLinks.where).toEqual({ tenantId: "club-a", attachment: { is: { tenantId: "club-a" } } });
+    expect(query.select.attachmentLinks.select.attachment.select.storageKey).toBeUndefined();
+    expect(result.messages[0]).toMatchObject({ bodyText: "Danke", bodyHtmlSanitized: null, toAddresses: null, createdAt: createdAt.toISOString() });
+    expect(JSON.stringify(result)).not.toContain("secret");
+    expect(JSON.stringify(result)).not.toContain("script");
+  });
+
+  it("preserves outbound recipient and status, with document availability projected safely", async () => {
+    db.findMany.mockResolvedValue([{ ...row("m1"), direction: "OUTBOUND", status: "QUEUED",
+      toAddresses: ["company@example.test"], attachmentLinks: [{ attachment: {
+        id: "file-a", sanitizedFilename: "contract.pdf", contentType: "application/pdf", sizeBytes: 2048,
+        lifecycleStatus: "READY", scanStatus: "QUARANTINED", storageKey: "secret-storage",
+      } }] }]);
+    const result = await listAuthorizedRecordMessageHistory(scope);
+    expect(result.messages[0]).toMatchObject({ direction: "OUTBOUND", status: "QUEUED", toAddresses: ["company@example.test"],
+      attachments: [{ id: "file-a", filename: "contract.pdf", downloadAvailable: false, previewAvailable: false }] });
+    expect(JSON.stringify(result)).not.toContain("secret-storage");
+  });
+
+  it("uses a bounded newest-first database read and displays the page chronologically", async () => {
+    db.findMany.mockResolvedValue(Array.from({length: RECORD_MESSAGE_PAGE_SIZE + 1}, (_, i) => row("m" + i)));
+    const result = await listAuthorizedRecordMessageHistory(scope);
+    expect(db.findMany.mock.calls[0]![0]).toMatchObject({ take: 21, orderBy: [{createdAt: "desc"}, {id: "desc"}] });
+    expect(result.messages).toHaveLength(20);
+    expect(result.beforeMessageId).toBe("m19");
+    expect(result.messages[0]!.id).toBe("m19");
+    expect(result.messages.at(-1)!.id).toBe("m0");
+  });
+
+  it("rejects an unrelated or unauthorized pagination anchor without querying a broader history", async () => {
+    db.findFirst.mockResolvedValue(null);
+    const result = await listAuthorizedRecordMessageHistory(scope, "foreign-anchor");
+    expect(result).toEqual({ messages: [], beforeMessageId: null, invalidCursor: true });
+    expect(db.findFirst.mock.calls[0]![0].where).toMatchObject({ id: "foreign-anchor", tenantId: "club-a", thread: { targetId: "sponsor-a" } });
+    expect(db.findMany).not.toHaveBeenCalled();
+  });
+
+  it("uses a stable timestamp and id tie-breaker under concurrent new messages", async () => {
+    db.findFirst.mockResolvedValue({ id: "m3", createdAt });
+    db.findMany.mockResolvedValue([]);
+    await listAuthorizedRecordMessageHistory(scope, "m3");
+    expect(db.findMany.mock.calls[0]![0].where.OR).toEqual([{createdAt: {lt: createdAt}}, {createdAt, id: {lt: "m3"}}]);
+  });
+});

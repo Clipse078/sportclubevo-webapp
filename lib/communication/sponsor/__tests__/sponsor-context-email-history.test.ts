@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
-import { getSponsorContextEmailThread, listSponsorContextEmailHistory } from "@/lib/communication/sponsor/sponsor-context-email-history";
+import { getSponsorContextEmailThread, listSponsorContextEmailHistory, loadSponsorCommunicationWorkspace } from "@/lib/communication/sponsor/sponsor-context-email-history";
 
 const mocks = vi.hoisted(() => ({
   authorize: vi.fn(), permissions: vi.fn(), sponsor: vi.fn(),
-  findFirst: vi.fn(), findMany: vi.fn(), messageFirst: vi.fn(), messageMany: vi.fn(),
+  findFirst: vi.fn(), findMany: vi.fn(), messageFirst: vi.fn(), messageMany: vi.fn(), nativeFirst: vi.fn(), nativeMany: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     sponsorOrganisation: { findFirst: mocks.sponsor },
     communicationCenterConversation: { findFirst: mocks.findFirst, findMany: mocks.findMany },
     communicationCenterMessage: { findFirst: mocks.messageFirst, findMany: mocks.messageMany },
+    communicationMessage: { findFirst: mocks.nativeFirst, findMany: mocks.nativeMany },
   },
 }));
 vi.mock("@/lib/sponsoring/sponsor-authorization", () => ({
@@ -42,6 +43,8 @@ describe("shared contextual history: sponsor access adapter", () => {
     mocks.findMany.mockResolvedValue([]);
     mocks.messageFirst.mockResolvedValue(null);
     mocks.messageMany.mockResolvedValue([]);
+    mocks.nativeFirst.mockResolvedValue(null);
+    mocks.nativeMany.mockResolvedValue([]);
   });
 
   it("requires sponsor access before any history/permission lookup", async () => {
@@ -133,5 +136,51 @@ describe("shared contextual history: sponsor access adapter", () => {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 21,
       include: { attachmentLinks: { where: { tenantId: "club-a", attachment: { is: { tenantId: "club-a" } } }, orderBy: { sortOrder: "asc" }, include: { attachment: true } } },
     }));
+  });
+});
+
+describe("record-native sponsor workspace", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.authorize.mockResolvedValue({ canSelectSponsorAudience: true, canManageSponsorData: false });
+    mocks.permissions.mockResolvedValue({ tenant: [INBOX_VIEW_PERMISSIONS[0]], platform: [] });
+    mocks.sponsor.mockResolvedValue({ id: "sponsor-a" });
+    mocks.findMany.mockResolvedValue([]);
+    mocks.nativeMany.mockResolvedValue([]);
+  });
+
+  it("uses one authorization before both histories for an authorized reader", async () => {
+    expect(await loadSponsorCommunicationWorkspace(actor)).toEqual({
+      record: { messages: [], beforeMessageId: null, invalidCursor: false },
+      legacy: { thread: null, history: { items: [], nextCursor: null } },
+    });
+    expect(mocks.authorize).toHaveBeenCalledTimes(1);
+    expect(mocks.permissions).toHaveBeenCalledTimes(1);
+    expect(mocks.sponsor).toHaveBeenCalledTimes(1);
+    expect(mocks.nativeMany.mock.calls[0]![0].where.thread).toEqual({ tenantId: "club-a", targetType: "SPONSOR_ORGANISATION", targetId: "sponsor-a" });
+    expect(mocks.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("never loads either history for sponsor-only or inbox-only access", async () => {
+    mocks.permissions.mockResolvedValueOnce({tenant: [], platform: []});
+    await expect(loadSponsorCommunicationWorkspace(actor)).rejects.toMatchObject({code: "TENANT_FORBIDDEN"});
+    mocks.authorize.mockRejectedValueOnce(new Error("SPONSOR_AUDIENCE_SELECT_DENIED"));
+    await expect(loadSponsorCommunicationWorkspace(actor)).rejects.toThrow("SPONSOR_AUDIENCE_SELECT_DENIED");
+    expect(mocks.nativeMany).not.toHaveBeenCalled();
+    expect(mocks.findMany).not.toHaveBeenCalled();
+  });
+
+  it("preserves the record timeline when legacy history fails", async () => {
+    mocks.findMany.mockRejectedValueOnce(new Error("legacy unavailable"));
+    expect(await loadSponsorCommunicationWorkspace(actor)).toEqual({
+      record: { messages: [], beforeMessageId: null, invalidCursor: false }, legacy: null,
+    });
+  });
+
+  it("marks native history unavailable separately from genuine empty legacy history", async () => {
+    mocks.nativeMany.mockRejectedValueOnce(new Error("native unavailable"));
+    expect(await loadSponsorCommunicationWorkspace(actor)).toEqual({
+      record: null, legacy: { thread: null, history: {items: [], nextCursor: null} },
+    });
   });
 });

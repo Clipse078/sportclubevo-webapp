@@ -34,8 +34,9 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
         receivedAt:"2026-12-23T12:00:00Z",sentAt:null,deliveryError:null,attachments:[{id:"attach",filename:"vertrag-"+"x".repeat(120)+".pdf",contentType:"application/pdf",sizeBytes:25000,downloadAvailable:true,previewAvailable:true}]};
       function Fixture(){
         const [mode,setMode]=useState("list");
-        return <main className="sce-premium-workspace"><div style={{display:"flex",flexWrap:"wrap",gap:8}}>{["list","thread","denied","unavailable","empty"].map(m=><button key={m} onClick={()=>setMode(m)}>{m}</button>)}</div>
+        return <main className="sce-premium-workspace"><div style={{display:"flex",flexWrap:"wrap",gap:8}}>{["list","thread","record","denied","unavailable","empty"].map(m=><button key={m} onClick={()=>setMode(m)}>{m}</button>)}</div>
           <ContextEmailHistoryPanel baseHref="/dashboard/sponsoring/synthetic" state={mode==="denied"?"denied":mode==="unavailable"?"unavailable":"ready"}
+            recordHistory={mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[]},message],beforeMessageId:"older-native",invalidCursor:false}:undefined}
             items={mode==="empty"?[]:rows} nextCursor={mode==="list"?"next":null}
             thread={mode==="thread"?{id:"thread-0",subject:"LangesThema".repeat(16),status:"OPEN",messages:[message],beforeMessageId:"earlier"}:null}/>
         </main>;
@@ -73,12 +74,21 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       expect(await page.evaluate(()=>document.documentElement.scrollWidth), "thread "+width).toBeLessThanOrEqual(width+1);
       expect((await page.getByRole("link",{name:"Herunterladen"}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await page.getByRole("link",{name:"Herunterladen"}).getAttribute("href")).toBe("/api/communication/attachments/attach/download");
+      await page.getByRole("button",{name:"record",exact:true}).click();
+      await page.getByRole("heading",{name:"Nachrichten auf diesem Profil"}).waitFor();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth), "record "+width).toBeLessThanOrEqual(width+1);
+      expect(await page.getByText("In Warteschlange",{exact:true}).count()).toBe(1);
+      expect(await page.getByRole("link",{name:"Ältere Profilnachrichten"}).getAttribute("href")).toContain("recordBefore=older-native");
+      expect(await page.getByRole("link",{name:"Kommunikationscenter öffnen"}).count()).toBe(0);
     }
     await page.setViewportSize({width:768,height:900});
     await page.evaluate(()=>document.documentElement.style.fontSize="200%");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(769);
     await page.evaluate(()=>document.documentElement.style.fontSize="");
     await page.setViewportSize({width:320,height:900});
+    await page.getByRole("link",{name:"Ältere Profilnachrichten"}).focus();
+    expect(await page.getByRole("link",{name:"Ältere Profilnachrichten"}).evaluate(el=>el===document.activeElement)).toBe(true);
+    await page.getByRole("button",{name:"thread",exact:true}).click();
     await page.getByRole("link",{name:"Zurück zum Verlauf"}).focus();
     expect(await page.getByRole("link",{name:"Zurück zum Verlauf"}).evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await page.getByRole("button",{name:/senden/i}).count()).toBe(0);
