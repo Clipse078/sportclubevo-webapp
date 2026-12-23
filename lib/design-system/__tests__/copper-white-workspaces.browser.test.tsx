@@ -118,8 +118,9 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       expect(await color.inputValue()).toBe("teal");
       expect(await color.locator("option").count()).toBe(8);
       expect(await sponsorEditor.locator("[data-label-color]").filter({hasText:/^Partner$/}).getAttribute("data-label-color")).toBe("teal");
-      expect(await sponsorEditor.getByLabel("Rechnungsadresse", { exact: true }).isVisible()).toBe(true);
+      expect(await sponsorEditor.getByRole("group", { name:"Rechnungsadresse",exact:true }).isVisible()).toBe(true);
       expect(await sponsorEditor.getByLabel("Rechnungs-E-Mail", { exact: true }).isVisible()).toBe(true);
+      for(const field of ["Strasse","Hausnummer","PLZ","Ort","Land (ISO-Code)"]){const control=sponsorEditor.getByRole("group",{name:"Rechnungsadresse",exact:true}).getByRole("textbox",{name:field,exact:true});expect(await control.isVisible()).toBe(true);expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);}
       const contact = page.getByText("Neuer Kontakt", {exact:true});
       const contract = page.getByText("Neuer Vertrag", {exact:true});
       for (const summary of [contact, contract]) {

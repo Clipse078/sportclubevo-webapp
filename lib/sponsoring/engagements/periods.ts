@@ -64,3 +64,20 @@ export function campaignSelection(rows:Entry[]){
  for(const id of ids)params.append("engagementSponsor",id);
  return {count:ids.length,href:ids.length&&ids.length<=50?"/dashboard/communication/kampagnen/new?"+params:null};
 }
+
+/** Gross amounts by current scope and scheduled billing-year; never double-count overlapping labels. */
+export function revenueBreakdown(rows:readonly Entry[], group:"event"|"sponsor"|"year") {
+ const map=new Map<string,{key:string;name:string;agreed:number;invoiced:number;paid:number;open:number;overdue:number;pending:number}>();
+ for(const row of rows){
+   const key=group==="event"?(row.d.eventId??"club"):group==="sponsor"?row.d.sponsorId:row.period.slice(0,4);
+   const name=group==="event"?(row.d.event?.title??(row.d.eventId?"Anlass":"Verein")):group==="sponsor"?row.d.sponsor.name:key;
+   const entry=map.get(key)??{key,name,agreed:0,invoiced:0,paid:0,open:0,overdue:0,pending:0};
+   entry.agreed+=row.d.amountMinor;
+   if(row.invoice&&row.invoice.status!=="VOID")entry.invoiced+=row.invoice.amountMinor;
+   if(row.status==="Bezahlt")entry.paid+=row.amount;
+   if(row.invoice?.status==="OPEN"){entry.open+=row.amount;if(row.status==="Überfällig")entry.overdue+=row.amount;}
+   if(row.status==="Angefordert"||row.status==="Rückfrage")entry.pending+=row.amount;
+   map.set(key,entry);
+ }
+ return [...map.values()].sort((a,b)=>group==="year"?b.key.localeCompare(a.key):b.agreed-a.agreed||a.name.localeCompare(b.name,"de-CH")||a.key.localeCompare(b.key));
+}

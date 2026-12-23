@@ -59,7 +59,7 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
         }
       >
         {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
-        {deals && deals.length>0 && <details className="mb-4"><summary className="cursor-pointer font-semibold py-3">Abrechnung & Jahresplanung · {deals.length} Engagements</summary><EngagementDesk canCampaign={canCampaign} deals={deals} day={today()} manage /></details>}
+        {deals!==null && <details className="mb-4"><summary className="cursor-pointer font-semibold py-3">Abrechnung & Jahresplanung · {deals.length} Engagements</summary><EngagementDesk canCampaign={canCampaign} deals={deals} day={today()} manage /></details>}
         {organisations.length === 0 ? (
           <EmptyState
             icon={<Building2 className="h-10 w-10" aria-hidden />}

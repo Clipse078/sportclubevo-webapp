@@ -48,7 +48,8 @@ export default async function ClubInvoicesPage({searchParams}:{searchParams:Prom
   return (
     <PageShell>
       <SceWorkspaceChrome header={header} contextTabs={<FinanceSectionNav />}>
-      {deals && deals.length>0 && <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} />}
+      {deals!==null ? <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
+        <section id="sponsor-invoice-requests" className="mb-5 rounded-2xl border border-[var(--border)] p-4"><h2 className="font-semibold">Rechnungsanforderungen</h2><p role="alert" className="text-sm">Sponsoring-Abrechnung derzeit nicht verfügbar.</p></section>}
       <InvoiceWorkspace
         recipient={people.find(p=>p.key===recipient)}
         key={ctx.tenantId+(recipient??"")}

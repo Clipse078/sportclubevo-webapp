@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { EMPTY_SPONSOR_BILLING_ADDRESS } from "@/lib/sponsoring/sponsor-billing-details";
 import { SponsorBillingFields } from "./SponsorBillingFields";
 import { SponsorLabelsField } from "./SponsorLabelsField";
 import type { SponsorLabelColors } from "@/lib/sponsoring/sponsor-labels";
@@ -17,6 +18,7 @@ export function SponsorOrganisationCreateForm({ categories, labelOptions = [], l
     notes: "",
     websiteUrl: "",
     invoiceAddress: "",
+    invoiceBillingAddress: EMPTY_SPONSOR_BILLING_ADDRESS,
     invoiceEmail: "",
   });
   const [labels, setLabels] = useState<string[]>([]);
@@ -35,6 +37,7 @@ export function SponsorOrganisationCreateForm({ categories, labelOptions = [], l
           labels,
           websiteUrl: form.websiteUrl,
           invoiceAddress: form.invoiceAddress,
+          invoiceBillingAddress: form.invoiceBillingAddress,
           invoiceEmail: form.invoiceEmail,
           categoryId: form.categoryId || null,
           notes: form.notes.trim() ? form.notes : null,

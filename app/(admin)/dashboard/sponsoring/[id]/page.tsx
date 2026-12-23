@@ -1,5 +1,6 @@
 import { resolveCampaignAuthorization } from "@/lib/communication/campaign/campaign-authorization";
 import Link from "next/link";
+import { readSponsorBillingAddress } from "@/lib/sponsoring/sponsor-billing-details";
 import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
 import { readDeals } from "@/lib/sponsoring/engagements/read";
 import { today } from "@/lib/finance/invoicing/model";
@@ -69,6 +70,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
             notes: organisation.notes,
             websiteUrl: organisation.websiteUrl,
             invoiceAddress: organisation.invoiceAddress,
+            invoiceBillingAddress: readSponsorBillingAddress(organisation),
             invoiceEmail: organisation.invoiceEmail,
             labels: organisation.labels,
             logoUrl: organisation.logoUrl,

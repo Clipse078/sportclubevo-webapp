@@ -2678,3 +2678,6 @@ STAGE baseline 44e7be88, signed-in dashboard, 746 profiles, 1348×936 viewport. 
 
 ### Administration access/UX candidate · 2026-12-23
 Roles, seasons, facilities, people-access, reference clubs, competitions, provider mapping, and sender settings: active-first review, clearer filters and read-only controls. See [access review](MODULE-ACCESS-REVIEW.md). Target 9.5/10 UX/UI; device, signed-in and timing evidence pending. No verified score assigned.
+
+### 2026-12-23 — Sponsor Finance handoff (feature/sponsor-finance-handoff)
+Draft: dedicated structured billing address and email, recipient-source review, permanent Finance inbox, internal request/question notifications, non-payable PDF preview before issuance, grouped gross revenue by event/sponsor/calendar billing year. Legacy free-text addresses are retained and never inferred. Existing eligibility and permissions retained. Synthetic QR/PDF, fake transport, replay and tenant-scope checks added; CI and signed-in synthetic workflow verification are release gates, not claimed complete. No live migration, invoice creation or dispatch.

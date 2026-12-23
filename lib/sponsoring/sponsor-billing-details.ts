@@ -1,8 +1,8 @@
 /** Sponsor master data only; does not initiate or reroute an invoice. */
 export const SPONSOR_DETAIL_KEYS = ["websiteUrl", "invoiceAddress", "invoiceEmail"] as const;
 export type SponsorDetailKey = (typeof SPONSOR_DETAIL_KEYS)[number];
-export type SponsorDetails = Partial<Record<SponsorDetailKey, string | null>>;
-export type SponsorDetailInput = Partial<Record<SponsorDetailKey, unknown>>;
+export type SponsorDetails = Partial<Record<SponsorDetailKey, string | null>> & StoredSponsorBillingAddress;
+export type SponsorDetailInput = Partial<Record<SponsorDetailKey, unknown>> & { invoiceBillingAddress?: unknown };
 
 export class SponsorDetailValidationError extends Error {}
 
@@ -31,5 +31,47 @@ export function normalizeSponsorDetails(input: SponsorDetailInput): SponsorDetai
       }
     }
   }
+  if (input.invoiceBillingAddress !== undefined) Object.assign(result, structuredColumns(normalizeStructuredBillingAddress(input.invoiceBillingAddress)));
   return result;
 }
+
+// Canonical structured billing address. No automatic parsing of unstructured legacy addresses.
+export type SponsorBillingAddress = { street: string; houseNumber: string; postalCode: string; city: string; countryCode: string };
+export const EMPTY_SPONSOR_BILLING_ADDRESS: SponsorBillingAddress = { street: "", houseNumber: "", postalCode: "", city: "", countryCode: "" };
+export type StoredSponsorBillingAddress = { invoiceStreet?: string | null; invoiceHouseNumber?: string | null; invoicePostalCode?: string | null; invoiceCity?: string | null; invoiceCountryCode?: string | null };
+export const SPONSOR_BILLING_ADDRESS_SELECT = { invoiceStreet: true, invoiceHouseNumber: true, invoicePostalCode: true, invoiceCity: true, invoiceCountryCode: true } as const;
+const fieldLimits = { street: 38, houseNumber: 8, postalCode: 10, city: 30, countryCode: 2 } as const;
+const addressKeys = Object.keys(fieldLimits) as (keyof SponsorBillingAddress)[];
+const cleanText = /^[ -~À-ÿŒœŠšŸŽž–’]+$/;
+export function readSponsorBillingAddress(value: StoredSponsorBillingAddress): SponsorBillingAddress {
+  return {
+    street: value.invoiceStreet ?? "", houseNumber: value.invoiceHouseNumber ?? "",
+    postalCode: value.invoicePostalCode ?? "", city: value.invoiceCity ?? "", countryCode: value.invoiceCountryCode ?? "",
+  };
+}
+export function normalizeStructuredBillingAddress(raw: unknown): SponsorBillingAddress | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new SponsorDetailValidationError("Ungültige Rechnungsadresse.");
+  const input = raw as Record<string, unknown>;
+  if (!addressKeys.every(key => typeof input[key] === "string")) throw new SponsorDetailValidationError("Bitte alle Adressfelder prüfen.");
+  const value = Object.fromEntries(addressKeys.map(key => [key, (input[key] as string).trim()])) as SponsorBillingAddress;
+  value.countryCode = value.countryCode.toUpperCase();
+  if (addressKeys.every(key => !value[key])) return null;
+  if (!value.street || !value.postalCode || !value.city || !/^[A-Z]{2}$/.test(value.countryCode)
+      || addressKeys.some(key => value[key].length > fieldLimits[key] || (value[key] && !cleanText.test(value[key])))) {
+    throw new SponsorDetailValidationError("Strasse, PLZ, Ort und Land (ISO-Code) vollständig und korrekt erfassen.");
+  }
+  return value;
+}
+export function formatSponsorBillingAddress(address: SponsorBillingAddress | null): string {
+  if (!address) return "";
+  return [[address.street,address.houseNumber].filter(Boolean).join(" "), [address.postalCode,address.city,address.countryCode].filter(Boolean).join(" ")].join("\n");
+}
+function structuredColumns(value: SponsorBillingAddress | null) {
+  return { invoiceStreet: value?.street ?? null, invoiceHouseNumber: value?.houseNumber ?? null,
+    invoicePostalCode: value?.postalCode ?? null, invoiceCity: value?.city ?? null, invoiceCountryCode: value?.countryCode ?? null };
+}
+export function completeSponsorBillingAddress(row: StoredSponsorBillingAddress): SponsorBillingAddress | null {
+  try { return normalizeStructuredBillingAddress(readSponsorBillingAddress(row)); } catch { return null; }
+}
+

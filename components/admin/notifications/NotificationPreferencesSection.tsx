@@ -5,6 +5,7 @@ import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { NotificationPreferenceDto } from "@/lib/notifications/preference-service";
 
 const TYPE_LABELS: Record<string, string> = {
+  SPONSOR_INVOICE_WORKFLOW: "Sponsoring · Rechnungsanforderung / Rückfrage",
   SPONSOR_CONTRACT_EXPIRY: "Sponsoringvertrag läuft aus",
   TEAM_COMMUNICATION_PUBLISHED: "Teamnachricht",
   TEAM_ANNOUNCEMENT_PUBLISHED: "Teamankündigung",
@@ -177,8 +178,8 @@ export default function NotificationPreferencesSection({ initialPreferences }: P
                 </td>
                 <td className="py-1 text-center">
                   <ChannelSwitch
-                    checked={row.emailEnabled}
-                    disabled={pending}
+                    checked={row.notificationType!=="SPONSOR_INVOICE_WORKFLOW"&&row.emailEnabled}
+                    disabled={pending||row.notificationType==="SPONSOR_INVOICE_WORKFLOW"}
                     label={`E-Mail für ${TYPE_LABELS[row.notificationType] ?? row.notificationType}`}
                     onChange={(emailEnabled) =>
                       updatePreference(row.notificationType, { emailEnabled })

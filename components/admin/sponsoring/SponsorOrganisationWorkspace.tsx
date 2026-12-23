@@ -9,6 +9,7 @@ import { SectionCard } from "@/components/ui/page";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { SponsorLogoUpload } from "@/components/admin/sponsoring/SponsorLogoUpload";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
+import { EMPTY_SPONSOR_BILLING_ADDRESS, formatSponsorBillingAddress, type SponsorBillingAddress } from "@/lib/sponsoring/sponsor-billing-details";
 import { SponsorBillingFields } from "./SponsorBillingFields";
 import { SponsorLabelPills, SponsorLabelsField } from "./SponsorLabelsField";
 import { getSponsorLabelColor, sponsorLabelKey, type SponsorLabelColor, type SponsorLabelColorChange, type SponsorLabelColors } from "@/lib/sponsoring/sponsor-labels";
@@ -36,6 +37,7 @@ type OrganisationDetail = {
   notes: string | null;
   websiteUrl?: string | null;
   invoiceAddress?: string | null;
+  invoiceBillingAddress?: SponsorBillingAddress;
   invoiceEmail?: string | null;
   labels?: string[];
   logoUrl: string | null;
@@ -84,6 +86,7 @@ export function SponsorOrganisationWorkspace({
     notes: organisation.notes ?? "",
     websiteUrl: organisation.websiteUrl ?? "",
     invoiceAddress: organisation.invoiceAddress ?? "",
+    invoiceBillingAddress: organisation.invoiceBillingAddress ?? EMPTY_SPONSOR_BILLING_ADDRESS,
     invoiceEmail: organisation.invoiceEmail ?? "",
   });
   const [labelDraft, setLabelDraft] = useState(organisation.labels ?? []);
@@ -141,6 +144,7 @@ export function SponsorOrganisationWorkspace({
           notes: orgForm.notes.trim() ? orgForm.notes : null,
           ...(orgForm.websiteUrl !== (organisation.websiteUrl ?? "") ? { websiteUrl: orgForm.websiteUrl } : {}),
           ...(orgForm.invoiceAddress !== (organisation.invoiceAddress ?? "") ? { invoiceAddress: orgForm.invoiceAddress } : {}),
+          ...(JSON.stringify(orgForm.invoiceBillingAddress) !== JSON.stringify(organisation.invoiceBillingAddress ?? EMPTY_SPONSOR_BILLING_ADDRESS) ? { invoiceBillingAddress: orgForm.invoiceBillingAddress } : {}),
           ...(orgForm.invoiceEmail !== (organisation.invoiceEmail ?? "") ? { invoiceEmail: orgForm.invoiceEmail } : {}),
           ...(labelsChanged ? { labels: labelDraft } : {}),
           ...(colorChanges.length ? { labelColorChanges: colorChanges } : {}),
@@ -249,7 +253,7 @@ export function SponsorOrganisationWorkspace({
           </div> : null}
           <div className="min-w-0 sm:col-span-2">
             <dt className="text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">Rechnungs<wbr />adresse</dt>
-            <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{organisation.invoiceAddress || "Nicht erfasst"}</dd>
+            <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{formatSponsorBillingAddress(organisation.invoiceBillingAddress?.street ? organisation.invoiceBillingAddress : null) || organisation.invoiceAddress || "Nicht erfasst"}{!organisation.invoiceBillingAddress?.street && organisation.invoiceAddress && <span className="block text-xs text-[var(--text-2)]">Nur Freitext · strukturierte Adresse für Finanzen ergänzen</span>}</dd>
           </div>
           <div className="min-w-0 sm:col-span-2">
             <dt className="text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">Rechnungs-E-Mail</dt>
@@ -269,6 +273,7 @@ export function SponsorOrganisationWorkspace({
         {canManage ? (
           <details ref={organisationEditor} className="mt-3 border-t border-[var(--border)]" onToggle={event => {
             if (event.currentTarget.open && !orgSaving) {
+              setOrgForm({ name:organisation.name,status:organisation.status,categoryId:organisation.categoryId??"",notes:organisation.notes??"",websiteUrl:organisation.websiteUrl??"",invoiceAddress:organisation.invoiceAddress??"",invoiceBillingAddress:organisation.invoiceBillingAddress??EMPTY_SPONSOR_BILLING_ADDRESS,invoiceEmail:organisation.invoiceEmail??"" });
               setLabelDraft(organisation.labels ?? []);
               setLabelsChanged(false);
               setColorChanges([]);
