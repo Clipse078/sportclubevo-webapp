@@ -42,3 +42,5 @@ Independent Node execution of exact permission/navigation fixtures passed the in
 ## Sponsor labels (feature/sponsor-cup-labels)
 
 Existing sponsoring page and organisation GET/PATCH/POST routes only. Read uses the existing sponsor view gate; create or change labels requires existing sponsor manage authorization and current tenant scope. No new permission or route, no change to roles, active-membership requirements, send/finance access, or navigation. The API resolves the current tenant, never accepts a tenant from the label payload. Labels are descriptive; no invoice, engagement, contact or public publication is created. Verify reader/manager/denied/other-tenant scenarios in preview before release.
+
+Sponsor billing master data extends these same existing read/manage routes and tenant predicates; fields are not included in the directory response or exported to public pages. No new role, billing eligibility, automated dispatch, engagement or invoice-routing change. Optional details are validated server-side, omitted PATCH fields are preserved, and existing records remain nullable. Signed-in matrix review remains required before release.

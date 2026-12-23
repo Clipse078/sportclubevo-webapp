@@ -1002,3 +1002,8 @@ Owner confirmed 22 December: club DPA/international-transfer review completed an
 
 ### Module access and administration review (2026-12-23)
 - Scope: access alignment and eight admin workspaces; see [module access review](MODULE-ACCESS-REVIEW.md). Candidate only; CI, signed-in preview, device and performance evidence pending. Retain sensitive permissions, role locks, tenant scope; no data deletion.
+
+### Sponsoring labels and billing master data (2026-12-23)
+- Candidate PR #1108: independent reusable sponsor labels, optional website, invoice address and invoice email; create/edit in existing Stammdaten, always visible billing fields, no additional invoice eligibility or automated dispatch. Existing tenant and sponsor authorization rules preserved.
+- Local normalization/omission/invalid input checks passed; read-only comparison of exact tenant-local migration predicates returned 44 classified sponsors, 52 labels, 8 multi-label and 5 confirmed website URLs. No inferred billing details. Four new sponsor logos and existing Tulip verified on signed-in live directory, separate from candidate code testing.
+- Browser fixture asserts accessible controls at 320–2560 px. CI, signed-in preview, isolated additive migration, permission checks, visual & performance measurements and explicit release approval remain pending. No verified design/performance score yet. Public-site content tracked separately in fc-allschwil-website PR #167.
