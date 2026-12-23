@@ -46,6 +46,12 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       labels?: unknown;
       labelColorChanges?: unknown;
       websiteUrl?: unknown;
+      companyStreet?: unknown;
+      companyPostalCode?: unknown;
+      companyCity?: unknown;
+      companyCountry?: unknown;
+      companyPhone?: unknown;
+      companyEmail?: unknown;
       invoiceAddress?: unknown;
       invoiceBillingAddress?: unknown;
       invoiceEmail?: unknown;
@@ -57,6 +63,12 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     if ("labels" in body) payload.labels = body.labels;
     if ("labelColorChanges" in body) payload.labelColorChanges = body.labelColorChanges;
     if ("websiteUrl" in body) payload.websiteUrl = body.websiteUrl;
+    if ("companyStreet" in body) payload.companyStreet = body.companyStreet;
+    if ("companyPostalCode" in body) payload.companyPostalCode = body.companyPostalCode;
+    if ("companyCity" in body) payload.companyCity = body.companyCity;
+    if ("companyCountry" in body) payload.companyCountry = body.companyCountry;
+    if ("companyPhone" in body) payload.companyPhone = body.companyPhone;
+    if ("companyEmail" in body) payload.companyEmail = body.companyEmail;
     if ("invoiceAddress" in body) payload.invoiceAddress = body.invoiceAddress;
     if ("invoiceBillingAddress" in body) payload.invoiceBillingAddress = body.invoiceBillingAddress;
     if ("invoiceEmail" in body) payload.invoiceEmail = body.invoiceEmail;

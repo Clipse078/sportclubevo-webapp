@@ -1,5 +1,6 @@
 import { resolveCampaignAuthorization } from "@/lib/communication/campaign/campaign-authorization";
 import { BillingExample } from "@/components/admin/sponsoring/BillingExample";
+import { SponsorMetadataExample } from "@/components/admin/sponsoring/SponsorMetadataExample";
 import {schedule,totals} from "@/lib/sponsoring/engagements/periods";
 import {money} from "@/lib/finance/invoicing/model";
 import Link from "next/link";
@@ -21,6 +22,10 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
   if (process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && (await props.searchParams)?.demo==="abrechnung") {
     return <PageShell><ListPagePattern title="Sponsoring · Testablauf" breadcrumbs={[{label:"Sponsoring",href:"/dashboard/sponsoring"},{label:"Simulation"}]}>
       <BillingExample day={today()}/></ListPagePattern></PageShell>;
+  }
+  if (process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && (await props.searchParams)?.demo==="stammdaten") {
+    return <PageShell><ListPagePattern title="Sponsoring · Stammdaten" breadcrumbs={[{label:"Sponsoring",href:"/dashboard/sponsoring"},{label:"Simulation"}]}>
+      <SponsorMetadataExample /></ListPagePattern></PageShell>;
   }
   const [organisations, labelColors] = await Promise.all([
     listSponsorOrganisationsForTenant(access.tenant.id),
@@ -58,7 +63,10 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
           ) : undefined
         }
       >
-        {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
+        {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <div className="mb-4 flex flex-wrap gap-2">
+          <Link className="fca-button-secondary" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>
+          <Link className="fca-button-secondary" href="/dashboard/sponsoring?demo=stammdaten">Stammdaten mit Beispieldaten testen</Link>
+        </div>}
         {deals!==null && <details className="mb-4"><summary className="cursor-pointer font-semibold py-3">Abrechnung & Jahresplanung · {deals.length} Engagements</summary><EngagementDesk canCampaign={canCampaign} deals={deals} day={today()} manage /></details>}
         {organisations.length === 0 ? (
           <EmptyState

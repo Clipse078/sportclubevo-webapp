@@ -4719,6 +4719,12 @@ model SponsorOrganisation {
   engagements SponsorEngagement[]
   labels     String[]                  @default([])
   websiteUrl String?
+  companyStreet String?
+  companyPostalCode String?
+  companyCity String?
+  companyCountry String?
+  companyPhone String?
+  companyEmail String?
   invoiceAddress String?
   invoiceStreet String?
   invoiceHouseNumber String?

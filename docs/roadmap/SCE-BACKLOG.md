@@ -1016,3 +1016,10 @@ Owner confirmed 22 December: club DPA/international-transfer review completed an
 
 ### 2026-12-23 — Sponsor Finance handoff (feature/sponsor-finance-handoff)
 Draft: dedicated structured billing address and email, recipient-source review, permanent Finance inbox, internal request/question notifications, non-payable PDF preview before issuance, grouped gross revenue by event/sponsor/calendar billing year. Legacy free-text addresses are retained and never inferred. Existing eligibility and permissions retained. Synthetic QR/PDF, fake transport, replay and tenant-scope checks added; CI and signed-in synthetic workflow verification are release gates, not claimed complete. No live migration, invoice creation or dispatch.
+
+
+### 2026-12-23 — Sponsor company master data (feature/sponsor-company-metadata)
+- Add optional, international-format organisation address, business email and phone. Reuse existing website URL. Expose saved contact data separately from invoice recipient and named contacts; editable during create and profile management.
+- Existing sponsor permissions and tenant-local API scope stay unchanged. No automatic backfill, no change to invoice eligibility or delivery.
+- Additive nullable migration; verify on isolated data and sign-in preview before separate release. Unit/API and responsive browser fixtures cover partial addresses, invalid fields, read-only access, cross-tenant protection, and accessible inputs.
+- Replace the nested native label-colour dropdown with the exact colour palette, visible swatches, checkmark and live draft pill; keep global tenant label semantics and explicit save. Keyboard focus, Escape, selection and six-width layout tests.
