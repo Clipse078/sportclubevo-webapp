@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Large lists and recipient selection
+
+PR #1103 adds separate page and filtered selection, preserves hidden draft recipients and restores invoice mode on undo. Keep current membership eligibility, existing permission checks and the 1,000 recipient limit. Shared people, task and organisation pickers cancel replaced requests and expose keyboard focus. Pending signed-in Preview checks and device coverage are listed in the page quality roadmap.
+
 ## 22 December 2026 — Person header metadata
 
 Show explicit gender, current functions and linked teams, active membership categories and earliest recorded current start year. Missing team warning only for managers viewing active players or coaches with no team. Keep sensitive domain alerts off this shared surface. Reuse existing reads, zero extra queries and no team prefetch. Synthetic isolated React header fragment checked with Chrome and Tailwind at phone and desktop widths. Signed-in full page, navigation, comparative timings and scores remain unverified. Target LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1.

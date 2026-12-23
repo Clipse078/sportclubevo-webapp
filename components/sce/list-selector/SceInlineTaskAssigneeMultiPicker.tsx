@@ -78,23 +78,24 @@ export function SceInlineTaskAssigneeMultiPicker({
     setError(null);
 
     if (query.trim().length < SCE_SELECTOR_MIN_SEARCH_LENGTH) {
+      setLoading(false);
       setResults([]);
       setOpen(false);
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
+    setLoading(true);
     setOpen(false);
     setResults([]);
     debounceRef.current = setTimeout(async () => {
-      setLoading(true);
       try {
         const excludeParam =
           selectedRef.current.length > 0
             ? `&excludeUserIds=${encodeURIComponent(selectedRef.current.join(","))}`
             : "";
         const url = `/api/sce/selector/discover?authContext=TASK_ASSIGNMENT&category=all&q=${encodeURIComponent(query.trim())}&sources=PERSON${excludeParam}`;
-        const res = await fetchWithSceSelectorTimeout(url);
+        const res = await fetchWithSceSelectorTimeout(url, { signal: controller.signal });
         const data = (await res.json()) as {
           groups?: Array<{ type: string; items: SceSelectorItem[] }>;
           error?: string;
@@ -110,22 +111,30 @@ export function SceInlineTaskAssigneeMultiPicker({
           const userId = linkedUserIdFromItem(item);
           return userId && !selectedRef.current.includes(userId);
         });
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setResults(eligible);
         setOpen(eligible.length > 0);
         setFocusedIndex(0);
       } catch (err) {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setError(err instanceof Error ? err.message : "Suche fehlgeschlagen.");
         setResults([]);
         setOpen(false);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }, 250);
 
-    return () => { cancelled=true; clearTimeout(debounceRef.current); setLoading(false); };
+    return () => {
+      clearTimeout(debounceRef.current);
+      controller.abort();
+    };
   }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    document.getElementById(`${listboxId}-${focusedIndex}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, listboxId, focusedIndex]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -186,7 +195,8 @@ export function SceInlineTaskAssigneeMultiPicker({
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
-        if (!open && results.length > 0) setOpen(true);
+        if (!results.length) break;
+        if (!open) setOpen(true);
         else setFocusedIndex((prev) => Math.min(prev + 1, results.length - 1));
         break;
       case "ArrowUp":
@@ -280,7 +290,10 @@ export function SceInlineTaskAssigneeMultiPicker({
               aria-expanded={open}
               aria-haspopup="listbox"
               aria-autocomplete="list"
-              aria-controls={listboxId}
+              aria-label={label}
+              aria-busy={loading}
+              aria-controls={open ? listboxId : undefined}
+              aria-activedescendant={open && results[focusedIndex] ? `${listboxId}-${focusedIndex}` : undefined}
               role="combobox"
               data-testid={`${testIdPrefix}-search`}
             />
@@ -311,18 +324,21 @@ export function SceInlineTaskAssigneeMultiPicker({
           <p className="mt-1.5 text-xs italic text-[var(--muted)]">Keine Personen gefunden.</p>
         ) : null}
 
+        <span role="status" className="sr-only">
+          {loading ? "Suche läuft" : open ? `${results.length} Treffer geladen` : ""}
+        </span>
         {open && results.length > 0 ? (
           <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-56 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] py-1 shadow-[var(--shadow-lg)]">
             {results.length>1 && <button type="button" disabled={disabled || loading} onClick={addLoaded}
               className="sticky top-0 z-10 min-h-11 w-full border-b border-[var(--border)] bg-[var(--surface)] px-3 text-left text-sm font-medium text-[var(--sce-primary)]">
               Alle {results.length} geladenen Treffer auswählen
             </button>}
-            <ul id={listboxId} role="listbox">
+            <ul id={listboxId} role="listbox" aria-label={label}>
             {results.map((item, index) => {
               const subtitle = item.description ?? null;
               const isFocused = index === focusedIndex;
               return (
-                <li key={item.id} role="option" aria-selected={isFocused}>
+                <li key={item.id} id={`${listboxId}-${index}`} role="option" aria-selected={isFocused} className="scroll-mt-14">
                   <button
                     type="button"
                     onMouseDown={(e) => {

@@ -753,7 +753,10 @@ export function InvoiceWorkspace({
                   billed={billed}
                   problems={problems}
                   single={!batchMode}
-                  change={(contacts)=>{if(contacts.length>1) setBatchMode(true);changeRecipients(contacts);}}
+                  change={(contacts, single) => {
+                    setBatchMode(!single);
+                    changeRecipients(contacts);
+                  }}
                 />
               ) : (
                 <>

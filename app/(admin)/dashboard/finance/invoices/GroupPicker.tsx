@@ -13,29 +13,34 @@ export function Paged({
   render,
   label,
   focusable = false,
+  pageActions,
 }: {
   people: Contact[];
   render: (p: Contact, i: number) => ReactNode;
   label: string;
   focusable?: boolean;
+  pageActions?: (rows: Contact[]) => ReactNode;
 }) {
   const [page, set] = useState(0);
   const last = Math.max(0, Math.ceil(people.length / 25) - 1);
   const current = Math.min(page, last);
   const start = current * 25;
+  const pageRows = people.slice(start, start + 25);
   return (
     <div>
       {last > 0 && (
         <div className={s.bar}>
-          <span>
+          <span role="status">
             {label} · {start + 1}–{Math.min(start + 25, people.length)} von{" "}
             {people.length}
           </span>
           <div className={s.actions}>
-            <button disabled={!current} onClick={() => set(current - 1)}>
+            {pageActions?.(pageRows)}
+            <button type="button" disabled={!current} onClick={() => set(current - 1)}>
               Vorherige
             </button>
             <button
+              type="button"
               disabled={current === last}
               onClick={() => set(current + 1)}
             >
@@ -49,7 +54,7 @@ export function Paged({
         aria-label={focusable ? label : undefined}
         tabIndex={focusable ? 0 : undefined}
       >
-        {people.slice(start, start + 25).map((p, i) => render(p, start + i))}
+        {pageRows.map((p, i) => render(p, start + i))}
       </div>
     </div>
   );
@@ -73,7 +78,7 @@ export function GroupPicker({
   single?: boolean;
   members: boolean;
   selected: Contact[];
-  change: (v: Contact[]) => void;
+  change: (v: Contact[], single: boolean) => void;
   billed: Set<string>;
   problems: Set<string>;
 }) {
@@ -86,6 +91,7 @@ export function GroupPicker({
   const [undo, remember] = useState<{
     before: Contact[];
     after: Contact[];
+    wasSingle: boolean;
   } | null>(null);
   const chosen = useMemo(() => new Map(selected.map((p) => [p.key, p])), [selected]);
   const teams = useMemo(() => [
@@ -94,15 +100,20 @@ export function GroupPicker({
     ).entries(),
   ].sort((a, b) => a[1].localeCompare(b[1], "de")), [people]);
   const groups = useMemo(() => [...new Set(people.flatMap((p) => p.categories ?? []))].sort(), [people]);
+  // Keep filtering local. Rebuild only when the underlying contacts or draft edits change.
+  const index = useMemo(() => new Map(people.map(person => {
+    const contact = chosen.get(person.key) ?? person;
+    const pills = labels(contact);
+    const searchText = [contact.name, contact.email, ...pills].join(" ").toLowerCase();
+    return [contact.key, { pills, searchText }] as const;
+  })), [people, chosen]);
   const term = query.trim().toLowerCase();
   const matches = people
     .map((p) => chosen.get(p.key) ?? p)
     .filter(
       (p) =>
         matchesGroup(p, group, team) && (!division || p.groupLabels?.includes(division)) &&
-        ([p.name,p.email,...labels(p)].join(" "))
-          .toLowerCase()
-          .includes(term) &&
+        (!term || index.get(p.key)?.searchText.includes(term)) &&
         (scope === "selected"
           ? chosen.has(p.key)
           : scope === "unselected"
@@ -122,8 +133,8 @@ export function GroupPicker({
   function apply(list: Contact[], add: boolean) {
     const after = changeGroup(selected, list, add);
     if (after.length > 1000 && add) return;
-    remember({ before: selected, after });
-    change(after);
+    remember({ before: selected, after, wasSingle: single });
+    change(after, single && after.length <= 1);
   }
   return (
     <>
@@ -223,7 +234,7 @@ export function GroupPicker({
           {undo?.after === selected && (
             <button
               onClick={() => {
-                change(undo.before);
+                change(undo.before, undo.wasSingle);
                 remember(null);
               }}
             >
@@ -233,7 +244,7 @@ export function GroupPicker({
           )}
         </div>
       </div>
-      {overLimit && <p role="status">Maximal 1’000 pro Lauf. Bitte Treffer eingrenzen oder Auswahl verkleinern.</p>}
+      {overLimit && <p role="status">Maximal 1’000 pro Lauf. Bitte nach Seite auswählen, Treffer eingrenzen oder Auswahl verkleinern.</p>}
       {matches.length === 0 ? (
         <p>Keine Treffer. Filter anpassen oder zurücksetzen.</p>
       ) : (
@@ -241,18 +252,33 @@ export function GroupPicker({
           key={JSON.stringify([query, group, team, scope, division])}
           label="Treffer"
           people={matches}
+          pageActions={(rows) => {
+            const onPage = rows.filter(p => chosen.has(p.key)).length;
+            const remove = onPage === rows.length;
+            const nextSize = selected.length + rows.length - onPage;
+            return (
+              <button
+                type="button"
+                disabled={!remove && nextSize > 1000}
+                onClick={() => apply(rows, !remove)}
+              >
+                {remove ? `Seite abwählen (${onPage})` : `Seite auswählen (${rows.length})`}
+                {!remove && single && nextSize > 1 && " · Sammellauf"}
+              </button>
+            );
+          }}
           render={(p) => (
             <label key={p.key} className={s.person}>
               <SceCheckbox
                 checked={chosen.has(p.key)}
                 disabled={!single && !chosen.has(p.key) && selected.length>=1000}
-                onChange={() => single ? change(chosen.has(p.key) ? [] : [p]) : apply([p], !chosen.has(p.key))}
+                onChange={() => single ? change(chosen.has(p.key) ? [] : [p], true) : apply([p], !chosen.has(p.key))}
               />
               <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32} />
               <span>
                 {p.name}
-                {labels(p).length>0 && <span className="mt-1 flex flex-wrap gap-1">
-                  {labels(p).map(label=><span key={label} className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-xs font-medium text-[var(--foreground)]">{label}</span>)}
+                {!!index.get(p.key)?.pills.length && <span className="mt-1 flex flex-wrap gap-1">
+                  {index.get(p.key)?.pills.map(label=><span key={label} className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-xs font-medium text-[var(--foreground)]">{label}</span>)}
                 </span>}
                 <small>
                   {[

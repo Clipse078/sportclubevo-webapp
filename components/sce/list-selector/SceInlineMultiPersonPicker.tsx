@@ -64,41 +64,50 @@ export function SceInlineMultiPersonPicker({
     setError(null);
 
     if (query.trim().length < 2) {
+      setLoading(false);
       setResults([]);
       setOpen(false);
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
+    setLoading(true);
     setOpen(false);
     setResults([]);
     debounceRef.current = setTimeout(async () => {
-      setLoading(true);
       try {
         const url = `${searchEndpoint}?q=${encodeURIComponent(query.trim())}&mode=any`;
-        const res = await fetch(url, { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store", signal: controller.signal });
         const data = await res.json().catch(() => null);
         if (!res.ok) throw new Error(data?.error ?? "Personensuche fehlgeschlagen.");
 
         const all = Array.isArray(data) ? (data as PersonPickerResult[]) : [];
         const filtered = all.filter((p) => !excludeRef.current.includes(p.id));
 
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setResults(filtered);
         setOpen(filtered.length > 0);
         setFocusedIndex(0);
       } catch (err) {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setError(err instanceof Error ? err.message : "Fehler bei der Suche.");
         setResults([]);
         setOpen(false);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }, 300);
 
-    return () => { cancelled=true; clearTimeout(debounceRef.current); setLoading(false); };
+    return () => {
+      clearTimeout(debounceRef.current);
+      controller.abort();
+    };
   }, [query, searchEndpoint]);
+
+  useEffect(() => {
+    if (!open) return;
+    document.getElementById(`${listboxId}-${focusedIndex}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, listboxId, focusedIndex]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -157,7 +166,8 @@ export function SceInlineMultiPersonPicker({
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
-        if (!open && results.length > 0) setOpen(true);
+        if (!results.length) break;
+        if (!open) setOpen(true);
         else setFocusedIndex((prev) => Math.min(prev + 1, results.length - 1));
         break;
       case "ArrowUp":
@@ -241,7 +251,10 @@ export function SceInlineMultiPersonPicker({
             aria-expanded={open}
             aria-haspopup="listbox"
             aria-autocomplete="list"
-            aria-controls={listboxId}
+            aria-label={label}
+            aria-busy={loading}
+            aria-controls={open ? listboxId : undefined}
+            aria-activedescendant={open && results[focusedIndex] ? `${listboxId}-${focusedIndex}` : undefined}
             role="combobox"
             data-testid={`${testIdPrefix}-search`}
           />
@@ -271,19 +284,22 @@ export function SceInlineMultiPersonPicker({
           <p className="mt-1.5 text-xs italic text-[var(--muted)]">Keine Personen gefunden.</p>
         ) : null}
 
+        <span role="status" className="sr-only">
+          {loading ? "Suche läuft" : open ? `${results.length} Treffer geladen` : ""}
+        </span>
         {open && results.length > 0 ? (
           <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-64 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] py-1 shadow-[var(--shadow-lg)]">
             {results.length>1 && <button type="button" disabled={disabled || loading} onClick={addLoaded}
               className="sticky top-0 z-10 min-h-11 w-full border-b border-[var(--border)] bg-[var(--surface)] px-3 text-left text-sm font-medium text-[var(--sce-primary)]">
               Alle {results.length} geladenen Treffer auswählen
             </button>}
-            <ul id={listboxId} role="listbox">
+            <ul id={listboxId} role="listbox" aria-label={label}>
             {results.map((person, index) => {
               const personLabel = getPersonLabel(person);
               const subtitle = person.email || person.phone || null;
               const isFocused = index === focusedIndex;
               return (
-                <li key={person.id} role="option" aria-selected={isFocused}>
+                <li key={person.id} id={`${listboxId}-${index}`} role="option" aria-selected={isFocused} className="scroll-mt-14">
                   <button
                     type="button"
                     onMouseDown={(e) => {
