@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { formatConversationTimestamp } from "@/lib/communication/inbox/inbox-display";
 import { CommunicationInboxConversationList } from "../CommunicationInboxConversationList";
 
 import { addLoadedConversations, loadedInboxSelection, mergeInboxPage } from "@/lib/communication/inbox/inbox-selection";
@@ -80,4 +81,12 @@ it("shows partial loaded selection and announces when more results are available
   expect(check).toBePartiallyChecked();
   fireEvent.click(check);
   expect(selectAll).toHaveBeenCalledWith(true);
+});
+
+it("shows the day on older conversations instead of a misleading time-only label", () => {
+  const now = new Date(2026, 11, 23, 10, 0);
+  expect(formatConversationTimestamp(new Date(2026, 11, 23, 9, 15).toISOString(), now)).toBe("09:15");
+  expect(formatConversationTimestamp(new Date(2026, 11, 21, 9, 15).toISOString(), now)).toMatch(/21\.12/);
+  expect(formatConversationTimestamp(new Date(2025, 11, 21, 9, 15).toISOString(), now)).toMatch(/2025/);
+  expect(formatConversationTimestamp("invalid", now)).toBe("");
 });

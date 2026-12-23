@@ -70,11 +70,15 @@ Reference interaction patterns, not reproduced proprietary UI:
 - Nielsen Norman Group progressive disclosure: https://www.nngroup.com/articles/progressive-disclosure/ .
 - W3C WCAG 2.2 and status messages: https://www.w3.org/TR/WCAG22/ ; https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html .
 - OWASP authorization and file upload guidance: https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html ; https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html .
-- RFC 5322 message identity and reply reference fields: https://www.rfc-editor.org/rfc/rfc5322 . Resend's provider-assigned message-id retrieval and reply headers: https://resend.com/changelog/message-id-for-sent-emails ; https://resend.com/changelog/custom-email-headers . Verify actual provider identity before claiming ability to link replies; do not rely on an application-generated ID stored only in SCE.
+- RFC 5322 message identity and reply reference fields: https://www.rfc-editor.org/rfc/rfc5322 .
 - Core Web Vitals: https://web.dev/articles/vitals .
 
 ## Handoff
 
 Local dependency-stubbed Node fixture passed A: timestamp/ID paging, equal-time ties, mailbox count parity, starred/unread filters, out-of-scope cursor/detail/personal state rejection and scoped batch. B has dedicated Vitest regression cases in the design CI. Neither substitutes for DB-backed/security and signed-in preview acceptance.
+
+Shared list pilot: existing CommunicationInboxConversationList uses Copper White header and avatar tokens, date-aware list timestamps with exact accessible timestamp, optional sender email and resolved label, larger selection/star touch targets, reduced-motion and focus styling. New real Chromium fixture covers eight widths, 200% text zoom, long content, loaded selection, reader action exclusion, dark and forced-colors. Exact signed-in visual review and weighted score remain pending.
+
+CI record before reply/visual work: `04e9b254` 745 design tests passed, 2 skipped; 67 navigation tests passed; 14 sponsor candidate and 8 common scope tests passed; route/performance and Clubcorner import checks green. Latest security/visual changes require fresh exact-head checks.
 
 No release or schema migration in this independent branch. Keep #1113–#1115 approval gates separate; do not merge this communication branch as part of the sponsor design release without separate verified scope. CI and signed-in feature acceptance are pending until evidence is recorded.
