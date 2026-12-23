@@ -46,11 +46,20 @@ export default async function SponsorOrganisationPage(props: PageProps) {
     notFound();
   }
 
-  const canCampaign = access.authorization.canManageSponsorData && (await resolveCampaignAuthorization({
-    tenantId:access.tenant.id,tenantKey:access.tenant.key,userId:access.userId
-  })).canSend;
-  const deals = access.authorization.canManageSponsorData ? await readDeals(access.tenant.id,id) : null;
-  const events = deals ? await eventChoices(access.tenant.id) : [];
+  const canManage = access.authorization.canManageSponsorData;
+  // Only start manager-specific reads after the authorised sponsor exists.
+  // Campaign access and billing summary are independent; retain the schema
+  // availability check before loading the event catalogue.
+  const [canCampaign, { deals, events }] = await Promise.all([
+    canManage
+      ? resolveCampaignAuthorization({ tenantId: access.tenant.id, tenantKey: access.tenant.key, userId: access.userId }).then(result => result.canSend)
+      : Promise.resolve(false),
+    (async () => {
+      const deals = canManage ? await readDeals(access.tenant.id, id) : null;
+      const events = deals ? await eventChoices(access.tenant.id) : [];
+      return { deals, events };
+    })(),
+  ]);
   return (
     <PageShell fullWidth>
       <ListPagePattern
