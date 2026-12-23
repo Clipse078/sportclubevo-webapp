@@ -29,6 +29,27 @@ export type ReplyToConversationResult = {
   deliveryError: string | null;
 };
 
+/** A status check cannot reserve a reply or call the email provider. */
+export async function getCommunicationCenterReplyAttemptStatus(input: {
+  tenantId: string;
+  conversationId: string;
+  actorUserId: string;
+  idempotencyKey: string;
+}): Promise<{ status: "NOT_RECORDED" } | Pick<ReplyToConversationResult, "messageId" | "status">> {
+  const message = await prisma.communicationCenterMessage.findFirst({
+    where: {
+      tenantId: input.tenantId,
+      conversationId: input.conversationId,
+      createdByUserId: input.actorUserId,
+      direction: CommunicationCenterMessageDirection.OUTBOUND,
+      outboundIdempotencyKey: input.idempotencyKey,
+      conversation: inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }),
+    },
+    select: { id: true, status: true },
+  });
+  return message ? { messageId: message.id, status: message.status } : { status: "NOT_RECORDED" };
+}
+
 function buildOutboundMessageId(): string {
   const token = `${Date.now()}.${Math.random().toString(36).slice(2, 10)}`;
   return `<comm-center.${token}@sportclubevo.local>`;
@@ -284,11 +305,16 @@ export async function replyToCommunicationCenterConversation(input: {
     throw error;
   }
 
-  const auditReply = (action: string, metadata: Record<string, unknown> = {}) =>
+  const auditReply = (
+    action: string,
+    metadata: Record<string, unknown> = {},
+    outcome?: "SUCCESS" | "FAILURE",
+  ) =>
     recordCommunicationCenterAudit({
       tenantId: input.tenantId,
       actorUserId: input.actorUserId,
       action,
+      outcome,
       targetType: "CommunicationCenterConversation",
       targetId: conversation.id,
       metadata: { messageId: draft.id, ...metadata },
@@ -365,7 +391,7 @@ export async function replyToCommunicationCenterConversation(input: {
       // A timeout or dropped connection may follow provider acceptance.
       await auditReply("communication.inbox.reply.unconfirmed", {
         code: transportCode ?? "TRANSPORT_UNCONFIRMED",
-      });
+      }, "FAILURE");
       return {
         messageId: draft.id,
         status: CommunicationCenterMessageStatus.SENDING,
@@ -380,7 +406,7 @@ export async function replyToCommunicationCenterConversation(input: {
       where: { id: draft.id, tenantId: input.tenantId, conversationId: conversation.id },
       data: { status: CommunicationCenterMessageStatus.FAILED, deliveryError },
     });
-    await auditReply("communication.inbox.reply.failed", { code: deliveryError });
+    await auditReply("communication.inbox.reply.failed", { code: deliveryError }, "FAILURE");
     return {
       messageId: draft.id,
       status: CommunicationCenterMessageStatus.FAILED,
@@ -401,7 +427,7 @@ export async function replyToCommunicationCenterConversation(input: {
       },
     });
   } catch {
-    await auditReply("communication.inbox.reply.accepted_unrecorded", { providerMessageId });
+    await auditReply("communication.inbox.reply.accepted_unrecorded", { providerMessageId }, "FAILURE");
     return {
       messageId: draft.id,
       status: CommunicationCenterMessageStatus.SENDING,
@@ -417,7 +443,7 @@ export async function replyToCommunicationCenterConversation(input: {
     });
   } catch {
     // The message remains sent even if refreshing its conversation preview fails.
-    await auditReply("communication.inbox.reply.preview_update_failed");
+    await auditReply("communication.inbox.reply.preview_update_failed", {}, "FAILURE");
   }
   await auditReply("communication.inbox.reply.sent");
 

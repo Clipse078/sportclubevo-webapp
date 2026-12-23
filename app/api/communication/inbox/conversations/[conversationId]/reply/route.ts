@@ -3,7 +3,10 @@ import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { INBOX_REPLY_PERMISSIONS } from "@/lib/communication/inbox/authorization";
-import { replyToCommunicationCenterConversation } from "@/lib/communication/inbox/reply-service";
+import {
+  getCommunicationCenterReplyAttemptStatus,
+  replyToCommunicationCenterConversation,
+} from "@/lib/communication/inbox/reply-service";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +24,17 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
   const { conversationId } = await params;
   const body = (await request.json()) as Record<string, unknown>;
   const idempotencyKey = String(body.idempotencyKey ?? "").trim();
-  if (!idempotencyKey) {
+  if (!idempotencyKey || idempotencyKey.length > 256) {
     return NextResponse.json({ error: "Idempotency key erforderlich." }, { status: 400 });
+  }
+  if (body.operation === "STATUS") {
+    const result = await getCommunicationCenterReplyAttemptStatus({
+      tenantId: tenant.id, conversationId, actorUserId, idempotencyKey,
+    });
+    return NextResponse.json(result);
+  }
+  if (body.operation !== undefined) {
+    return NextResponse.json({ error: "Ungültige Aktion." }, { status: 400 });
   }
   const expectedInboundMessageId = body.expectedInboundMessageId;
   if (expectedInboundMessageId !== undefined &&

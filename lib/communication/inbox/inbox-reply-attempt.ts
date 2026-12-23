@@ -8,20 +8,25 @@ type ReplyRequestDraft = {
 export type InboxReplyAttempt = {
   conversationId: string;
   requestBody: string;
+  idempotencyKey: string;
+  recipientAddress: string | null;
 };
 
 export function createInboxReplyAttempt(
   conversationId: string,
   idempotencyKey: string,
   draft: ReplyRequestDraft,
+  recipientAddress: string | null = null,
 ): InboxReplyAttempt {
   return {
     conversationId,
+    idempotencyKey,
+    recipientAddress,
     requestBody: JSON.stringify({ ...draft, idempotencyKey }),
   };
 }
 
-export type InboxReplyOutcome = "sent" | "failed" | "rejected" | "target-changed" | "unconfirmed";
+export type InboxReplyOutcome = "sent" | "failed" | "rejected" | "target-changed" | "unconfirmed" | "not-recorded";
 
 export function inboxReplyOutcome(
   responseOk: boolean,
@@ -38,6 +43,7 @@ export function inboxReplyOutcome(
       ? "rejected"
       : "unconfirmed";
   }
+  if ("status" in payload && payload.status === "NOT_RECORDED") return "not-recorded";
   if (!("messageId" in payload) || typeof payload.messageId !== "string" ||
       !payload.messageId || !("status" in payload)) return "unconfirmed";
   if (payload.status === "SENT") return "sent";

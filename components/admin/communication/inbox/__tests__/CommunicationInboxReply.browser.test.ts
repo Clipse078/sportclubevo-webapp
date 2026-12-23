@@ -55,6 +55,7 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
     page.setDefaultTimeout(6000);
     const unexpected: string[] = [];
     const requests: string[] = [];
+    const statusRequests: Array<Record<string, string>> = [];
     page.on("pageerror", (error) => unexpected.push(error.message));
     const items = ["Alpha", "Bravo"].map((name, index) => ({
       id: String(index + 1), subject: "Anfrage " + name, participantLabel: "Kontakt " + name,
@@ -88,9 +89,16 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
         } } });
       }
       if (path === "/api/communication/inbox/conversations/1/reply") {
+        const payload = route.request().postDataJSON() as Record<string, string>;
+        if (payload.operation === "STATUS") {
+          statusRequests.push(payload);
+          return route.fulfill({
+            json: statusRequests.length === 1 ? { status: "NOT_RECORDED" } : { messageId: "test-reply", status: "FAILED" },
+          });
+        }
         requests.push(route.request().postData() ?? "");
         if (requests.length === 1) return route.abort("failed");
-        const status = requests.length === 2 ? "SENDING" : requests.length === 3 ? "FAILED" : "SENT";
+        const status = requests.length === 2 ? "SENDING" : "SENT";
         return route.fulfill({ json: { messageId: "test-reply", status } });
       }
       unexpected.push(path);
@@ -99,7 +107,7 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
 
     async function render(path = "/") {
       await page.goto(origin + path);
-      await page.addStyleTag({ content: css + "\n" + readFileSync("app/warm-layout.css", "utf8") + "\n:root{--foreground:#18304a;--text-2:#52606f;--sce-primary:#925024;--surface:#fff;--surface-2:#f5f7fa;--border:#d3d8df}body{padding:12px}" });
+      await page.addStyleTag({ content: css + "\n" + readFileSync("app/warm-layout.css", "utf8") + "\n:root{--foreground:#18304a;--text-2:#52606f;--sce-primary:#925024;--sce-color-accent-primary:#925024;--sce-radius-control:12px;--surface:#fff;--surface-2:#f5f7fa;--border:#d3d8df}body{padding:12px}" });
       await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
     }
 
@@ -111,12 +119,20 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
     expect(await page.locator("#inbox-reply-recipient").textContent()).toContain("alpha@example.test");
     await editor.fill("Nachricht für Kontakt Alpha");
     const send = page.getByRole("button", { name: "Antwort senden", exact: true });
-    const retry = page.getByRole("button", { name: "Versand erneut anfragen", exact: true });
+    const check = page.getByRole("button", { name: "Status prüfen", exact: true });
+    const retry = page.getByRole("button", { name: "Anfrage erneut senden", exact: true });
     await send.press("Enter");
-    await retry.waitFor();
+    await check.waitFor();
     expect(await editor.getAttribute("readonly")).not.toBeNull();
-    await retry.click();
+    expect(await retry.count()).toBe(0);
+    await check.click();
     await retry.waitFor();
+    expect(requests.length).toBe(1);
+    expect(statusRequests[0]).toEqual({
+      operation: "STATUS", idempotencyKey: JSON.parse(requests[0]!).idempotencyKey,
+    });
+    await retry.click();
+    await check.waitFor();
     expect(requests.length).toBe(2);
     expect(requests[0]).toBe(requests[1]);
     expect(JSON.parse(requests[0]!).expectedInboundMessageId).toBe("inbound-1");
@@ -124,29 +140,30 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
     await select("Bravo");
     expect(await editor.count()).toBe(0);
     await page.getByRole("button", { name: "Entwurf öffnen" }).click();
-    await retry.waitFor();
+    await check.waitFor();
     expect(await editor.inputValue()).toBe("Nachricht für Kontakt Alpha");
     for (const width of [320, 390, 768, 1180, 1600, 2560, 3440, 5120]) {
       await page.setViewportSize({ width, height: 1000 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
-      const bounds = await retry.boundingBox();
+      const bounds = await check.boundingBox();
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
       if (width === 320) {
         mkdirSync("test-results/sce-list-selection", { recursive: true });
-        await retry.scrollIntoViewIfNeeded();
+        await check.scrollIntoViewIfNeeded();
         await page.screenshot({ path: "test-results/sce-list-selection/inbox-reply-unconfirmed-320.png" });
       }
     }
 
-    await retry.click();
+    await check.click();
     await page.getByRole("alert").filter({ hasText: "Der Entwurf bleibt erhalten." }).waitFor();
-    expect(requests[2]).toBe(requests[0]);
+    expect(requests.length).toBe(2);
+    expect(statusRequests[1]).toEqual(statusRequests[0]);
     expect(await editor.getAttribute("readonly")).toBeNull();
     await editor.fill("Korrigierte Nachricht");
     await send.click();
     await page.getByRole("status").filter({ hasText: "Antwort gesendet." }).waitFor();
     expect(await editor.inputValue()).toBe("");
-    expect(JSON.parse(requests[3]!).idempotencyKey).not.toBe(JSON.parse(requests[0]!).idempotencyKey);
+    expect(JSON.parse(requests[2]!).idempotencyKey).not.toBe(JSON.parse(requests[0]!).idempotencyKey);
     expect(JSON.parse(requests[3]!).bodyText).toBe("Korrigierte Nachricht");
 
     await page.setViewportSize({ width: 1600, height: 1000 });
@@ -154,7 +171,7 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
     await select("Alpha");
     await page.getByRole("heading", { name: "Anfrage Alpha", exact: true }).waitFor();
     expect(await editor.count()).toBe(0);
-    expect(requests.length).toBe(4);
+    expect(requests.length).toBe(3);
     expect(unexpected).toEqual([]);
   } finally {
     await browser.close();

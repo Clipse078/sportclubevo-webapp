@@ -59,6 +59,8 @@ type CommunicationInboxConversationDetailProps = {
   onReplyUseSignatureChange: (value: boolean) => void;
   replySignatureBody: string | null;
   onSendReply: () => void;
+  onCheckReplyStatus?: () => void;
+  replyCanRetry?: boolean;
   replySubmitting: boolean;
   replyError: string | null;
   replyAttachments: import("@/components/admin/communications/EmailAttachmentComposer").ComposerAttachment[];
@@ -136,6 +138,8 @@ export function CommunicationInboxConversationDetailPane({
   onReplyUseSignatureChange,
   replySignatureBody,
   onSendReply,
+  onCheckReplyStatus,
+  replyCanRetry = false,
   replySubmitting,
   replyError,
   replyAttachments,
@@ -383,27 +387,39 @@ export function CommunicationInboxConversationDetailPane({
                   className="mt-2 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
                   data-inbox-reply-editor
                 />
-                <div className="mt-3" data-inbox-reply-signature>
-                  <PersonalSignatureComposerField
-                    checkboxId="inbox-reply-use-signature"
-                    enabled={replyUseSignature}
-                    onEnabledChange={onReplyUseSignatureChange}
-                    signatureBody={replySignatureBody}
-                    messageBody={replyText}
-                    disabled={replySubmitting || replyUnconfirmed}
-                    showPreview
-                    previewHeadingId="inbox-reply-signature-preview"
-                  />
-                </div>
-                <div data-inbox-reply-attachments>
-                  <CommunicationAttachmentPicker
-                    disabled={replySubmitting || replyUnconfirmed}
-                    attachments={replyAttachments}
-                    error={replyAttachmentError}
-                    onAddFiles={onReplyAddAttachments}
-                    onRemove={onReplyRemoveAttachment}
-                  />
-                </div>
+                {replyUnconfirmed ? (
+                  replyAttachments.length > 0 ? (
+                    <ul className="mt-2 space-y-1 text-xs text-[var(--text-2)]" aria-label="Anhänge der Anfrage">
+                      {replyAttachments.map((attachment) => (
+                        <li key={attachment.localId} className="[overflow-wrap:anywhere]">{attachment.filename}</li>
+                      ))}
+                    </ul>
+                  ) : null
+                ) : (
+                  <>
+                    <div className="mt-3" data-inbox-reply-signature>
+                      <PersonalSignatureComposerField
+                        checkboxId="inbox-reply-use-signature"
+                        enabled={replyUseSignature}
+                        onEnabledChange={onReplyUseSignatureChange}
+                        signatureBody={replySignatureBody}
+                        messageBody={replyText}
+                        disabled={replySubmitting || replyUnconfirmed}
+                        showPreview
+                        previewHeadingId="inbox-reply-signature-preview"
+                      />
+                    </div>
+                    <div data-inbox-reply-attachments>
+                      <CommunicationAttachmentPicker
+                        disabled={replySubmitting || replyUnconfirmed}
+                        attachments={replyAttachments}
+                        error={replyAttachmentError}
+                        onAddFiles={onReplyAddAttachments}
+                        onRemove={onReplyRemoveAttachment}
+                      />
+                    </div>
+                  </>
+                )}
                 {replyError ? (
                   <p className="mt-2 text-xs text-red-600" role="alert">
                     {replyError}
@@ -411,7 +427,7 @@ export function CommunicationInboxConversationDetailPane({
                 ) : null}
                 {replyUnconfirmed ? (
                   <p className="mt-2 rounded-lg border border-[var(--border)] p-3 text-sm" role="status">
-                    Versand noch nicht bestätigt. Fragen Sie denselben Versand erneut an, um den Status zu prüfen oder die ursprüngliche Anfrage abzuschliessen.
+                    {replyCanRetry ? "Noch keine Anfrage erfasst. Sie können die ursprüngliche Anfrage erneut senden." : "Versand noch nicht bestätigt. Prüfen Sie den Status, bevor Sie erneut senden."}
                   </p>
                 ) : null}
                 {replySent ? <p className="mt-2 text-sm" role="status">Antwort gesendet.</p> : null}
@@ -421,18 +437,26 @@ export function CommunicationInboxConversationDetailPane({
                       Entwurf leeren
                     </Button>
                   ) : null}
-                  <Button
-                    type="button"
-                    onClick={onSendReply}
-                    className="min-h-11"
-                    disabled={
-                      (!replyText.trim() &&
-                        !inboxReplyHasSendableAttachment(replyAttachments)) ||
-                      replySubmitting || (replyRecipient === "" && !replyUnconfirmed)
-                    }
-                  >
-                    {replySubmitting ? "Anfrage läuft …" : replyUnconfirmed ? "Versand erneut anfragen" : "Antwort senden"}
-                  </Button>
+                  {replyUnconfirmed && onCheckReplyStatus ? (
+                    <Button type="button" variant={replyCanRetry ? "secondary" : "primary"} className="min-h-11"
+                      onClick={onCheckReplyStatus} disabled={replySubmitting}>
+                      {replySubmitting ? "Status wird geprüft …" : "Status prüfen"}
+                    </Button>
+                  ) : null}
+                  {!replyUnconfirmed || replyCanRetry ? (
+                    <Button
+                      type="button"
+                      onClick={onSendReply}
+                      className="min-h-11"
+                      disabled={
+                        (!replyText.trim() &&
+                          !inboxReplyHasSendableAttachment(replyAttachments)) ||
+                        replySubmitting || (replyRecipient === "" && !replyUnconfirmed)
+                      }
+                    >
+                      {replySubmitting ? "Anfrage läuft …" : replyCanRetry ? "Anfrage erneut senden" : "Antwort senden"}
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ) : null}

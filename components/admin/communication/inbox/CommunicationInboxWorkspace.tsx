@@ -63,6 +63,7 @@ export default function CommunicationInboxWorkspace({
   const [replySubmitting, setReplySubmitting] = useState(false);
   const [replyDraftConversationId, setReplyDraftConversationId] = useState<string | null>(null);
   const [replyUnconfirmed, setReplyUnconfirmed] = useState(false);
+  const [replyCanRetry, setReplyCanRetry] = useState(false);
   const [replySentConversationId, setReplySentConversationId] = useState<string | null>(null);
   const replyAttempt = useRef<InboxReplyAttempt | null>(null);
   const replyInFlight = useRef(false);
@@ -458,25 +459,28 @@ export default function CommunicationInboxWorkspace({
     setReplyAttachmentError(null);
   }
 
-  async function sendReply() {
+  async function submitReply(mode: "SEND" | "STATUS") {
     if (!selectedId || !canReply || replyInFlight.current || replyDraftElsewhere ||
         detail?.id !== selectedId || detail.repliesAllowed === false ||
         detail.mailboxOrganization === "TRASHED") return;
-    if (!replyText.trim() && replyAttachmentIds.length === 0) return;
-    if (replyAttachmentsPending) {
-      setReplyError("Bitte warten Sie, bis alle Anhänge hochgeladen sind, oder entfernen Sie fehlgeschlagene Anhänge.");
-      return;
-    }
-
     const previous = replyAttempt.current;
     if (previous && previous.conversationId !== selectedId) return;
-    if (!previous && detail.channel === "EMAIL" && !emailReplyTarget) return;
+    if (mode === "STATUS" && !previous) return;
+    if (mode === "SEND") {
+      if (previous && !replyCanRetry) return;
+      if (!replyText.trim() && replyAttachmentIds.length === 0) return;
+      if (replyAttachmentsPending) {
+        setReplyError("Bitte warten Sie, bis alle Anhänge hochgeladen sind, oder entfernen Sie fehlgeschlagene Anhänge.");
+        return;
+      }
+      if (!previous && detail.channel === "EMAIL" && !emailReplyTarget) return;
+    }
     const attempt = previous ?? createInboxReplyAttempt(selectedId, crypto.randomUUID(), {
       bodyText: replyText,
       includePersonalSignature: useReplySignature,
       attachmentIds: replyAttachmentIds,
       expectedInboundMessageId: emailReplyTarget?.id,
-    });
+    }, emailReplyTarget?.address);
     replyAttempt.current = attempt;
     replyInFlight.current = true;
     setReplyDraftConversationId(selectedId);
@@ -489,7 +493,9 @@ export default function CommunicationInboxWorkspace({
       const res = await fetch(`/api/communication/inbox/conversations/${attempt.conversationId}/reply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: attempt.requestBody,
+        body: mode === "STATUS"
+          ? JSON.stringify({ operation: "STATUS", idempotencyKey: attempt.idempotencyKey })
+          : attempt.requestBody,
       });
       outcome = inboxReplyOutcome(res.ok, res.status, await res.json().catch(() => null), Boolean(previous));
     } catch {
@@ -499,8 +505,10 @@ export default function CommunicationInboxWorkspace({
       setReplySubmitting(false);
     }
 
-    setReplyUnconfirmed(outcome === "unconfirmed");
-    if (outcome === "unconfirmed") return;
+    const unconfirmed = outcome === "unconfirmed" || outcome === "not-recorded";
+    setReplyUnconfirmed(unconfirmed);
+    setReplyCanRetry(mode === "STATUS" && outcome === "not-recorded");
+    if (unconfirmed) return;
 
     replyAttempt.current = null;
     if (outcome === "sent") {
@@ -685,11 +693,15 @@ export default function CommunicationInboxWorkspace({
           onClearReplyDraft={clearEditableReply}
           replyUnconfirmed={!replyDraftElsewhere && replyUnconfirmed}
           replySent={selectedId !== null && selectedId === replySentConversationId}
-          replyRecipient={detail?.channel === "EMAIL" ? emailReplyTarget?.address ?? "" : null}
+          replyRecipient={detail?.channel === "EMAIL"
+            ? (replyUnconfirmed && !replyDraftElsewhere ? replyAttempt.current?.recipientAddress : null) ?? emailReplyTarget?.address ?? ""
+            : null}
           replyUseSignature={useReplySignature}
           onReplyUseSignatureChange={setUseReplySignature}
           replySignatureBody={signatureBody}
-          onSendReply={() => void sendReply()}
+          onSendReply={() => void submitReply("SEND")}
+          onCheckReplyStatus={() => void submitReply("STATUS")}
+          replyCanRetry={!replyDraftElsewhere && replyCanRetry}
           replySubmitting={replySubmitting}
           replyError={replyDraftElsewhere ? null : replyError}
           replyAttachments={replyDraftElsewhere ? [] : replyAttachments}

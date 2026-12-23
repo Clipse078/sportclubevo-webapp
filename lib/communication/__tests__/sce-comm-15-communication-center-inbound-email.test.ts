@@ -128,7 +128,7 @@ const {
 const { ingestCommunicationCenterImapMessage } = await import("@/lib/communication/inbox/ingestion-service");
 const { syncCommunicationCenterMailbox } = await import("@/lib/communication/inbox/sync-service");
 const { matchInboundSenderContact } = await import("@/lib/communication/inbox/contact-matching-service");
-const { replyToCommunicationCenterConversation } = await import("@/lib/communication/inbox/reply-service");
+const { getCommunicationCenterReplyAttemptStatus, replyToCommunicationCenterConversation } = await import("@/lib/communication/inbox/reply-service");
 const {
   assignCommunicationCenterConversation,
   markCommunicationCenterConversationRead,
@@ -488,6 +488,34 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     );
   });
 
+  it("checks only an actor-owned outbound status using the exact inbox visibility scope", async () => {
+    prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce({
+      id: "out-1", status: "SENDING",
+    });
+    const input = {
+      tenantId: "tenant-a", conversationId: "conv-1", actorUserId: "user-1", idempotencyKey: "idem-1",
+    };
+    await expect(getCommunicationCenterReplyAttemptStatus(input)).resolves.toEqual({
+      messageId: "out-1", status: "SENDING",
+    });
+    expect(prismaMocks.communicationCenterMessage.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenantId: "tenant-a", conversationId: "conv-1", createdByUserId: "user-1",
+        direction: "OUTBOUND", outboundIdempotencyKey: "idem-1",
+        conversation: {
+          tenantId: "tenant-a",
+          OR: [{ channel: "EMAIL" }, { channel: "SCE", participants: { some: { tenantId: "tenant-a", userId: "user-1" } } }],
+        },
+      },
+      select: { id: true, status: true },
+    });
+    prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce(null);
+    await expect(getCommunicationCenterReplyAttemptStatus(input)).resolves.toEqual({ status: "NOT_RECORDED" });
+    expect(prismaMocks.communicationCenterMessage.create).not.toHaveBeenCalled();
+    expect(prismaMocks.communicationCenterMessage.update).not.toHaveBeenCalled();
+    expect(transportMocks.sendOutboundEmail).not.toHaveBeenCalled();
+  });
+
   describe("outbound reply status", () => {
     beforeEach(() => {
       prismaMocks.communicationCenterMessage.findFirst.mockReset();
@@ -568,6 +596,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
         tenantId: "tenant-a",
         actorUserId: "user-1",
         action: "communication.inbox.reply.unconfirmed",
+        outcome: "FAILURE",
       }));
     });
 
@@ -591,6 +620,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
       expect(prismaMocks.communicationCenterMessage.update).toHaveBeenCalledTimes(1);
       expect(transportMocks.logAction).toHaveBeenCalledWith(expect.objectContaining({
         action: "communication.inbox.reply.accepted_unrecorded",
+        outcome: "FAILURE",
         afterJson: { messageId: "out-1", providerMessageId: "provider-1" },
       }));
     });
