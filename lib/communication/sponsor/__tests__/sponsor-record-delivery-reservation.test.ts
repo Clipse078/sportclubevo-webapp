@@ -1,21 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reserveSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
 
-const mocks=vi.hoisted(()=>({review:vi.fn(),sender:vi.fn(),existing:vi.fn(),sponsor:vi.fn(),upsert:vi.fn(),createMany:vi.fn(),transaction:vi.fn()}));
+const mocks=vi.hoisted(()=>({review:vi.fn(),sender:vi.fn(),existing:vi.fn(),guard:vi.fn(),upsert:vi.fn(),createMany:vi.fn(),transaction:vi.fn()}));
 vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({reviewSponsorRecordMessage:mocks.review}));
 vi.mock("@/lib/communication/email-sender-service",()=>({resolveTenantEmailSender:mocks.sender}));
+vi.mock("@/lib/communication/sponsor/sponsor-record-delivery-guard",()=>({canClaimSponsorRecordDelivery:mocks.guard}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{ $transaction:mocks.transaction, communicationMessage:{findMany:mocks.existing} }}));
 const request={tenantId:"club-a",tenantKey:"a",actorUserId:"actor-a",sponsorOrganisationId:"sponsor-a",idempotencyKey:"valid-request-id-123",
   selectedEmails:["b@example.com","a@example.com"],subject:"Hello",bodyText:"Question",attachmentIds:[]};
 const reviewed={kind:"REVIEWED",tenantId:"club-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a",actorUserId:"actor-a",
   subject:"Hello",bodyText:"Question",recipients:[{email:"b@example.com"},{email:"a@example.com"}],attachmentIds:[]};
-const tx={communicationMessage:{findMany:mocks.existing,createMany:mocks.createMany},sponsorOrganisation:{findFirst:mocks.sponsor},communicationThread:{upsert:mocks.upsert}};
+const tx={communicationMessage:{findMany:mocks.existing,createMany:mocks.createMany},communicationThread:{upsert:mocks.upsert}};
 describe("canonical sponsor text message reservation",()=>{
   beforeEach(()=>{
     vi.resetAllMocks();vi.stubEnv("EMAIL_INBOUND_DOMAIN","reply.example.com");
     mocks.review.mockResolvedValue(reviewed);
     mocks.sender.mockResolvedValue({providerStatus:"VERIFIED",formattedFrom:"Club <club@example.com>"});
-    mocks.existing.mockResolvedValue([]);mocks.sponsor.mockResolvedValue({id:"sponsor-a"});
+    mocks.existing.mockResolvedValue([]);mocks.guard.mockResolvedValue(true);
     mocks.upsert.mockResolvedValue({id:"thread-a"});mocks.createMany.mockResolvedValue({count:2});
     mocks.transaction.mockImplementation(async fn=>fn(tx));
   });
@@ -25,6 +26,7 @@ describe("canonical sponsor text message reservation",()=>{
     expect(result).toMatchObject({kind:"RESERVED",attempts:[{recipient:"a@example.com",status:"DRAFT"},{recipient:"b@example.com",status:"DRAFT"}]});
     expect(mocks.review).toHaveBeenCalledWith(request);
     expect(mocks.transaction.mock.calls[0]![1]).toEqual({isolationLevel:"Serializable"});
+    expect(mocks.guard).toHaveBeenCalledExactlyOnceWith(tx,{tenantId:"club-a",tenantKey:"a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a",actorUserId:"actor-a"},["a@example.com","b@example.com"]);
     expect(mocks.upsert.mock.calls[0]![0].where).toEqual({tenantId_targetType_targetId:{tenantId:"club-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a"}});
     const rows=mocks.createMany.mock.calls[0]![0].data;
     expect(rows).toHaveLength(2);
@@ -68,11 +70,23 @@ describe("canonical sponsor text message reservation",()=>{
     await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"INVALID_INPUT"});
     expect(mocks.createMany).toHaveBeenCalledTimes(1);
   });
+  it("does not disclose an existing reservation after revocation, even on conflict recovery",async()=>{
+    await reserveSponsorRecordDelivery(request);
+    const rows=mocks.createMany.mock.calls[0]![0].data.map((row:any)=>({...row,attachmentLinks:[]}));
+    mocks.existing.mockResolvedValue(rows);
+    mocks.guard.mockResolvedValueOnce(false);
+    await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
+    mocks.transaction.mockRejectedValueOnce({code:"P2034"});
+    mocks.guard.mockResolvedValueOnce(false);
+    await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
+    expect(mocks.createMany).toHaveBeenCalledTimes(1);
+  });
   it("refuses target deactivation at reservation and incomplete batch count",async()=>{
-    mocks.sponsor.mockResolvedValueOnce(null);
-    await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"TARGET_NOT_FOUND"});
+    mocks.guard.mockResolvedValueOnce(false);
+    await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
     expect(mocks.createMany).not.toHaveBeenCalled();
     mocks.createMany.mockResolvedValueOnce({count:1});
     await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"INVALID_INPUT"});
   });
 });
+

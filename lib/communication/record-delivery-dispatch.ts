@@ -72,6 +72,10 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   let claimed;
   try {
     claimed = await prisma.$transaction(async tx => {
+      // Revalidate live record authority before reading even status.
+      if (!await input.validateTarget(tx)) {
+        throw new CommunicationServiceError("TARGET_NOT_FOUND", "Aktiver Nachrichtenkontext nicht gefunden.");
+      }
       // Recheck the entire batch snapshot, not arbitrary message IDs or one
       // matching recipient supplied by the client.
       const rows = await tx.communicationMessage.findMany({
@@ -94,9 +98,6 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
       }
       const row = rows.find(item => item.id === attemptId)!;
       if (row.status !== "DRAFT") return statusOnly(row.status);
-      if (!await input.validateTarget(tx)) {
-        throw new CommunicationServiceError("TARGET_NOT_FOUND", "Aktiver Nachrichtenkontext nicht gefunden.");
-      }
       const replyAddresses = rows.map(item => item.replyToAddress);
       if (new Set(replyAddresses).size !== rows.length ||
           replyAddresses.some(address => !address || parseRecipientReplyAddress([address]).kind !== "CAPABILITY") ||
@@ -154,3 +155,4 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   }
   return statusOnly("QUEUED");
 }
+

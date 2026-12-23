@@ -1,6 +1,7 @@
 import "server-only";
 import { CommunicationServiceError } from "@/lib/communication/errors";
 import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
+import { canClaimSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-guard";
 import { planRecordDelivery } from "@/lib/communication/record-delivery-plan";
 import { dispatchReviewedRecordDeliveryAttempt, type RecordDeliveryTransport } from "@/lib/communication/record-delivery-dispatch";
 import { reviewSponsorRecordMessage, type SponsorRecordMessageReviewInput } from "@/lib/communication/sponsor/sponsor-record-message-review";
@@ -34,17 +35,7 @@ export async function dispatchReservedSponsorRecordAttempt(
   });
   return dispatchReviewedRecordDeliveryAttempt({
     scope, plan, attemptId: input.attemptId, transport,
-    validateTarget: async tx => {
-      const [sponsor, member] = await Promise.all([
-        tx.sponsorOrganisation.findFirst({
-          where: { id: scope.targetId, tenantId: scope.tenantId, status: "ACTIVE" }, select: { id: true },
-        }),
-        tx.tenantMembership.findFirst({
-          where: {tenantId: scope.tenantId, userId: scope.actorUserId, isActive: true,
-            tenant: { key: input.tenantKey, status: "ACTIVE" }, user: { isActive: true }}, select: {id:true},
-        }),
-      ]);
-      return !!sponsor && !!member;
-    },
+    validateTarget: tx => canClaimSponsorRecordDelivery(tx, { ...scope, tenantKey: input.tenantKey },
+      plan.attempts.map(attempt => attempt.email)),
   });
 }

@@ -1,15 +1,13 @@
 import { prisma } from "@/lib/db/prisma";
 import { assertTenantId, CommunicationServiceError } from "@/lib/communication/errors";
 import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communication/constants";
-import { collectKnownEmailCandidates } from "@/lib/communication/known-email-candidates";
 import { INBOX_REPLY_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { requireSponsorAudienceSelect } from "@/lib/sponsoring/sponsor-authorization";
 import { validateOutboundAttachmentSelection } from "@/lib/communication/attachment-service";
-import type { SponsorContextEmailSource } from "@/lib/communication/sponsor/sponsor-context-email-candidates";
-import { validateSponsorContextRecipientSelection, SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS } from "@/lib/communication/sponsor/sponsor-context-recipient-selection";
+import { SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS } from "@/lib/communication/sponsor/sponsor-context-recipient-selection";
 
-const MAX_CONTACT_EVIDENCE = 500;
+import { resolveSponsorRecordRecipients } from "@/lib/communication/sponsor/sponsor-record-recipient-evidence";
 
 export type SponsorRecordMessageReviewInput = {
   /** Actor and tenant MUST come from authenticated server context, not request JSON. */
@@ -72,45 +70,11 @@ export async function reviewSponsorRecordMessage(input: SponsorRecordMessageRevi
     throw new CommunicationServiceError("INVALID_INPUT", "Bitte Empfänger und Anhänge prüfen.");
   }
 
-  // One consistent relation query; do not use the paginated display projection
-  // as eligibility evidence. Include ALL active linked contacts, even when
-  // the linked person cannot be displayed: another duplicate origin must not
-  // bypass the canonical person/guardian policy.
-  const sponsor = await prisma.sponsorOrganisation.findFirst({
-    where: { tenantId, id: input.sponsorOrganisationId, status: "ACTIVE" },
-    select: {
-      id: true, companyEmail: true, invoiceEmail: true,
-      contacts: {
-        where: { tenantId, isActive: true },
-        orderBy: { id: "asc" }, take: MAX_CONTACT_EVIDENCE + 1,
-        select: {
-          id: true, firstName: true, lastName: true, email: true, personId: true,
-          communicationPreferences: {
-            where: { tenantId, category: "SPONSOR_COMMERCIAL", channel: "EMAIL", explicitState: "DISABLED" },
-            select: { id: true }, take: 1,
-          },
-        },
-      },
-    },
+  const evidence = await resolveSponsorRecordRecipients(prisma, {
+    tenantId, targetId: input.sponsorOrganisationId, selectedEmails: input.selectedEmails,
   });
-  if (!sponsor) throw new CommunicationServiceError("TARGET_NOT_FOUND", "Aktiver Sponsor nicht gefunden.");
-  const entries: { email: string | null; source: SponsorContextEmailSource }[] = [
-    { email: sponsor.companyEmail, source: { kind: "COMPANY", label: "Firmen-E-Mail" } },
-    { email: sponsor.invoiceEmail, source: { kind: "BILLING", label: "Rechnungs-E-Mail" } },
-    ...sponsor.contacts.map(contact => ({
-      email: contact.email,
-      source: {
-        kind: "CONTACT" as const, label: `${contact.firstName} ${contact.lastName}`.trim() || "Kontaktperson",
-        contactId: contact.id, linkedPerson: contact.personId !== null,
-        commercialEmailOptOut: contact.communicationPreferences.length > 0,
-      },
-    })),
-  ];
-  const selection = validateSponsorContextRecipientSelection({
-    selectedEmails: input.selectedEmails,
-    completeServerCandidateEvidence: sponsor.contacts.length <= MAX_CONTACT_EVIDENCE,
-    candidates: collectKnownEmailCandidates(entries),
-  });
+  if (!evidence) throw new CommunicationServiceError("TARGET_NOT_FOUND", "Aktiver Sponsor nicht gefunden.");
+  const { selection } = evidence;
   if (selection.kind === "REJECTED") {
     return { kind: "REJECTED" as const, reason: selection.reason };
   }
@@ -119,6 +83,7 @@ export async function reviewSponsorRecordMessage(input: SponsorRecordMessageRevi
   });
   return {
     kind: "REVIEWED" as const, tenantId, targetType: "SPONSOR_ORGANISATION" as const,
-    targetId: sponsor.id, actorUserId, ...content, recipients: selection.recipients, attachmentIds,
+    targetId: evidence.targetId, actorUserId, ...content, recipients: selection.recipients, attachmentIds,
   };
 }
+

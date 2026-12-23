@@ -7,6 +7,8 @@ import { newRecipientReplyAddress } from "@/lib/communication/recipient-reply-ad
 import { matchReservedRecordDelivery, planRecordDelivery, type RecordDeliveryPlan } from "@/lib/communication/record-delivery-plan";
 import { reviewSponsorRecordMessage, type SponsorRecordMessageReviewInput } from "@/lib/communication/sponsor/sponsor-record-message-review";
 
+import { canClaimSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-guard";
+
 type ReservationScope = {
   tenantId: string; targetType: "SPONSOR_ORGANISATION"; targetId: string; actorUserId: string;
 };
@@ -76,15 +78,16 @@ export async function reserveSponsorRecordDelivery(input: SponsorRecordMessageRe
     throw new CommunicationServiceError("SEND_FORBIDDEN", "E-Mail-Antworten sind noch nicht konfiguriert.");
   }
 
+  const validate = async (tx: Prisma.TransactionClient) => {
+    if (!await canClaimSponsorRecordDelivery(tx, { ...scope, tenantKey: input.tenantKey }, plan.attempts.map(attempt => attempt.email))) {
+      throw new CommunicationServiceError("SEND_FORBIDDEN", "Berechtigung oder Empfänger haben sich geändert. Bitte erneut prüfen.");
+    }
+  };
   try {
     return await prisma.$transaction(async tx => {
+      await validate(tx);
       const previous = safeReplay(matchReservedRecordDelivery(plan, scope.actorUserId, await readReservedAttempts(tx, scope, plan)));
       if (previous.kind === "RESERVED") return previous;
-      const sponsor = await tx.sponsorOrganisation.findFirst({
-        where: {tenantId: scope.tenantId, id: scope.targetId, status:"ACTIVE"}, select:{id:true},
-      });
-      if (!sponsor) throw new CommunicationServiceError("TARGET_NOT_FOUND", "Aktiver Sponsor nicht gefunden.");
-
       const thread = await tx.communicationThread.upsert({
         where: { tenantId_targetType_targetId: { tenantId: scope.tenantId, targetType: scope.targetType, targetId: scope.targetId } },
         create: { tenantId: scope.tenantId, targetType: scope.targetType, targetId: scope.targetId,
@@ -107,8 +110,12 @@ export async function reserveSponsorRecordDelivery(input: SponsorRecordMessageRe
     if (!isConcurrentReservation(error)) throw error;
     // A concurrent identical request may have committed. Re-read only; never
     // replace or append to a different batch, and never retry transport.
-    const previous = safeReplay(matchReservedRecordDelivery(plan, scope.actorUserId, await readReservedAttempts(prisma, scope, plan)));
+    const previous = await prisma.$transaction(async tx => {
+      await validate(tx);
+      return safeReplay(matchReservedRecordDelivery(plan, scope.actorUserId, await readReservedAttempts(tx, scope, plan)));
+    }, { isolationLevel: "Serializable" });
     if (previous.kind === "RESERVED") return previous;
     throw new CommunicationServiceError("INVALID_INPUT", "Die Nachrichtenreservierung wird geprüft. Bitte erneut laden.");
   }
 }
+
