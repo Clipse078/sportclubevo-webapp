@@ -74,7 +74,7 @@ export default async function ProviderMappingPage({ searchParams }: PageProps) {
         ]}
         headerActions={
           canManage ? (
-            <ProviderMappingCreateTrigger className="inline-flex items-center gap-2" />
+            <ProviderMappingCreateTrigger />
           ) : undefined
         }
       >
