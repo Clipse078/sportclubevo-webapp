@@ -21,6 +21,7 @@ type PersonsPageClientProps = {
   teams: TeamOption[];
   activeSeason: SeasonOption | null;
   canDelete?: boolean;
+  canCreate?: boolean;
   /** When true, only render the CTA button (for headerActions slot). */
   ctaOnly?: boolean;
 };
@@ -31,11 +32,13 @@ export default function PersonsPageClient({
   teams,
   activeSeason,
   canDelete = false,
+  canCreate = false,
   ctaOnly = false,
 }: PersonsPageClientProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   if (ctaOnly) {
+    if (!canCreate) return null;
     return (
       <>
         <button
@@ -64,15 +67,15 @@ export default function PersonsPageClient({
         orgUnits={orgUnits}
         teams={teams}
         canDelete={canDelete}
-        onAddPerson={() => setSheetOpen(true)}
+        onAddPerson={canCreate ? () => setSheetOpen(true) : undefined}
       />
-      <PersonCreateSheet
+      {canCreate && <PersonCreateSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         orgUnits={orgUnits}
         teams={teams}
         activeSeason={activeSeason}
-      />
+      />}
     </>
   );
 }
