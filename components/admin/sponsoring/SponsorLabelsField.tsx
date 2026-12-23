@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Tag, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { MAX_SPONSOR_LABEL_LENGTH, MAX_SPONSOR_LABELS, normalizeSponsorLabels, sponsorLabelKey } from "@/lib/sponsoring/sponsor-labels";
 
@@ -9,7 +9,7 @@ export function SponsorLabelPills({ labels }: { labels: readonly string[] }) {
   if (!labels.length) return null;
   return <span className="flex min-w-0 flex-wrap gap-1.5" aria-label="Sponsoring-Labels">
     {labels.map(label => <span key={sponsorLabelKey(label)} className="inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">
-      <Tag size={12} aria-hidden className="shrink-0" />{label}
+      {label}
     </span>)}
   </span>;
 }
