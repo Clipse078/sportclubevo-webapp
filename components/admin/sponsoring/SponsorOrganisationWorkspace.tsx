@@ -227,11 +227,11 @@ export function SponsorOrganisationWorkspace({
             <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]"><a className="font-medium text-[var(--sce-primary)] underline" href={organisation.websiteUrl} target="_blank" rel="noopener noreferrer">{organisation.websiteUrl}</a></dd>
           </div> : null}
           <div className="min-w-0 sm:col-span-2">
-            <dt className="text-xs text-[var(--text-2)]">Rechnungsadresse</dt>
+            <dt className="text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">Rechnungs<wbr />adresse</dt>
             <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{organisation.invoiceAddress || "Nicht erfasst"}</dd>
           </div>
           <div className="min-w-0 sm:col-span-2">
-            <dt className="text-xs text-[var(--text-2)]">Rechnungs-E-Mail</dt>
+            <dt className="text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">Rechnungs-E-Mail</dt>
             <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.invoiceEmail || "Nicht erfasst"}</dd>
           </div>
           </dl>
