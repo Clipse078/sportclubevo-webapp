@@ -15,6 +15,8 @@ import { DetailPagePattern } from "@/components/ui/patterns/DetailPagePattern";
 import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import { FormPagePattern } from "@/components/ui/patterns/FormPagePattern";
 import messages from "@/messages/de.json";
+import { SponsorLifecycleActions } from "@/components/admin/sponsoring/SponsorLifecycleActions";
+import { SponsorChannelVisibility } from "@/components/admin/sponsoring/SponsorChannelVisibility";
 import { SponsorDirectory } from "@/components/admin/sponsoring/SponsorDirectory";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { SponsorLabelColorPalette } from "@/components/admin/sponsoring/SponsorLabelsField";
@@ -442,3 +444,28 @@ it.skipIf(!executablePath)("keeps notification channels aligned on narrow screen
     await browser.close();
   }
 }, 60000);
+
+it.skipIf(!executablePath)("keeps sponsor header lifecycle actions and publication switches responsive",async()=>{
+ const css=await bundleStyles();
+ const browser=await chromium.launch({executablePath});
+ try{
+  const page=await browser.newPage({serviceWorkers:"block"});
+  await page.route("**/*",route=>route.abort());
+  const markup=renderToStaticMarkup(<main data-sce-theme="white" className="sce-warm-layout" style={{maxWidth:1180,margin:"auto",padding:16}}>
+    <ListPagePattern title="Nordtal Gebäudetechnik und Energieberatung GmbH" className="[&_h1]:text-3xl! [&_h1]:font-bold [&_h1]:leading-tight! [&_h1]:tracking-tight [&_h1]:[overflow-wrap:anywhere] sm:[&_h1]:text-4xl!" headerActions={<SponsorLifecycleActions id="sample" name="Nordtal Gebäudetechnik und Energieberatung GmbH" status="INACTIVE" canChangeStatus canDelete/>}>
+      <SponsorChannelVisibility id="sample" infoboard={true} website={false} legacyDisplay={false} active={false} canManage/>
+    </ListPagePattern>
+  </main>);
+  await page.setContent("<!doctype html>"+markup);await page.addStyleTag({content:css});
+  for(const width of [320,390,768,1024,1440,2560]){
+    await page.setViewportSize({width,height:900});
+    for(const label of ["Stammdaten bearbeiten","Wiederherstellen","Endgültig löschen"]){
+      const box=await page.getByRole("button",{name:label,exact:true}).boundingBox();
+      expect(box).not.toBeNull();expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(width+1);
+    }
+    expect(await page.getByRole("switch",{name:"Infoboard"}).getAttribute("aria-checked")).toBe("false");
+    expect(await page.getByRole("switch",{name:"Website"}).getAttribute("aria-checked")).toBe("false");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+ }finally{await browser.close();}
+},60000);
