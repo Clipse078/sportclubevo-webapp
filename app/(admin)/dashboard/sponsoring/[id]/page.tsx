@@ -67,9 +67,9 @@ export default async function SponsorOrganisationPage(props: PageProps) {
         <nav aria-label="Sponsorprofil-Bereiche" className="sce-premium-jumpnav mb-3 flex min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border)] p-1">
           <a href="#sponsor-overview">Stammdaten</a>
           <a href="#sponsor-contacts">Kontakte &amp; Verträge</a>
-          <a href="#context-email-history">Kommunikation</a>
           {deals && <a href="#sponsor-engagements">Engagements &amp; Rechnungen</a>}
           <a href="#sponsor-comments">Interne Kommentare</a>
+          <a href="#context-email-history">Kommunikation</a>
         </nav>
         {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
         <SponsorChannelVisibility key={organisation.id+String(organisation.infoboardVisible)+String(organisation.websiteVisible)+organisation.status+String(organisation.channelVisibilityAvailable)} available={organisation.channelVisibilityAvailable} id={organisation.id} infoboard={organisation.infoboardVisible} website={organisation.websiteVisible} legacyDisplay={organisation._count.engagements>0} active={organisation.status==="ACTIVE"} canManage={access.canChangeSponsorStatus}/>
@@ -111,9 +111,6 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           labelColors={labelColors}
           canManage={access.authorization.canManageSponsorData}
         />
-        <Suspense fallback={<section id="context-email-history" className="scroll-mt-24 min-w-0 rounded-xl border border-[var(--border)] p-4" role="status">E-Mail-Verlauf wird geladen …</section>}>
-          <SponsorContextCommunication tenantId={access.tenant.id} tenantKey={access.tenant.key} sponsorId={organisation.id} search={search} />
-        </Suspense>
         {deals && <div id="sponsor-engagements" className="scroll-mt-24 min-w-0"><EngagementDesk canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} contracts={contracts} day={today()} manage={organisation.status==="ACTIVE"} /></div>}
         <div id="sponsor-comments" className="scroll-mt-24 min-w-0">
         <SponsorOrganisationInternalComments
@@ -123,6 +120,9 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           currentUserId={access.userId}
         />
         </div>
+        <Suspense fallback={<section id="context-email-history" className="scroll-mt-24 min-w-0 rounded-xl border border-[var(--border)] p-4" role="status">Nachrichten werden geladen …</section>}>
+          <SponsorContextCommunication tenantId={access.tenant.id} tenantKey={access.tenant.key} sponsorId={organisation.id} search={search} />
+        </Suspense>
       </ListPagePattern>
     </PageShell>
   );

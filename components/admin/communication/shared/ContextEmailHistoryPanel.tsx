@@ -42,7 +42,7 @@ export function ContextEmailHistoryPanel({
           <Mail className="h-5 w-5 shrink-0 text-[var(--sce-primary)]" aria-hidden />
           <div className="min-w-0 flex-1 basis-40">
             <h2 id="context-email-history-heading" className="font-semibold text-[var(--foreground)]">Kommunikation</h2>
-            <p className="text-xs text-[var(--text-2)]">Verknüpfte E-Mails · Kommunikationscenter</p>
+            <p className="text-xs text-[var(--text-2)]">Nachrichtenverlauf · E-Mail</p>
           </div>
           {state === "ready" && <Link className={actionClass} href="/dashboard/communication/inbox">Kommunikationscenter öffnen</Link>}
         </header>
@@ -82,13 +82,13 @@ export function ContextEmailHistoryPanel({
                     </div>
                   </Link>
                 </li>)}
-              </ul> : <p className="text-sm text-[var(--text-2)]">Keine verknüpften E-Mails auf dieser Seite.</p>}
+              </ul> : <p className="text-sm text-[var(--text-2)]">Noch keine verknüpften Nachrichten.</p>}
               <div className="flex flex-wrap gap-2">
                 {historyCursor && <Link className={actionClass} href={contextEmailHistoryHref(baseHref)}>Neueste Konversationen</Link>}
                 {nextCursor && <Link className={actionClass} href={contextEmailHistoryHref(baseHref,{ communicationCursor: nextCursor })}>Weitere Konversationen</Link>}
               </div>
             </>}
-          {state === "ready" && <p className="text-xs text-[var(--text-2)] border-t border-[var(--border)] pt-3">Lesemodus. Versand aus diesem Profil ist noch nicht freigeschaltet.</p>}
+          {state === "ready" && <p className="text-xs text-[var(--text-2)] border-t border-[var(--border)] pt-3">Lesemodus · Nachrichten aus diesem Profil können noch nicht versendet werden.</p>}
         </div>
       </CommunicationContentSurface>
     </section>

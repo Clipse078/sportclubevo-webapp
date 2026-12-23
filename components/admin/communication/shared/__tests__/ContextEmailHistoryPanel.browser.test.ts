@@ -99,7 +99,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     await page.getByRole("button",{name:"unavailable",exact:true}).click();
     await page.getByRole("link",{name:"Erneut laden"}).waitFor();
     await page.getByRole("button",{name:"empty",exact:true}).click();
-    await page.getByText("Keine verknüpften E-Mails auf dieser Seite.").waitFor();
+    await page.getByText("Noch keine verknüpften Nachrichten.").waitFor();
     expect(failures).toEqual([]);
   } finally { await browser.close() }
 },35000);

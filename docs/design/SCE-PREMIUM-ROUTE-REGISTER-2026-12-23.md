@@ -375,3 +375,5 @@ The draft for `/dashboard/communication/inbox` remembers only the conversation a
 
 
 - **Inbox priority follow-up:** `34a4a7b0` all four workflows green, exact preview READY, application login prevented signed-in inbox check. Michael confirmed the record-context message-first interaction, including external email replies in the same timeline, as a whole-club requirement. Isolated candidate legacy IMAP scope/cursor fixes verified with stubbed services; full CI and signed-in checks pending. No production release or send. Full inbound matching/compose remains unverified. See communication audit.
+
+- Owner refinement: order sponsor sections and jump links as Stammdaten → Kontakte & Verträge → Engagements & Rechnungen (where authorized) → Interne Kommentare → Kommunikation. External record-context history now follows internal comments, with message-first labels while still explicitly read-only. Source-order unique-anchor assertions passed; exact CI and signed-in visual review pending. No send enablement. Use this ordering as a default where both surfaces exist; others may adapt to purpose while preserving the distinction.
