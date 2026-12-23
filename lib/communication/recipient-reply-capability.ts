@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-email-candidates";
 import type { CommunicationThreadRecord } from "@/lib/communication/thread-service";
@@ -6,11 +7,11 @@ export { newRecipientReplyAddress, parseRecipientReplyAddress } from "@/lib/comm
 
 export async function resolveRecipientReplyThread(input: {
   address: string; fromAddress: string | null; provider: string;
-}): Promise<CommunicationThreadRecord | null> {
+}, db: Pick<Prisma.TransactionClient, "communicationMessage"|"sponsorOrganisation"> = prisma): Promise<CommunicationThreadRecord | null> {
   if (input.provider !== "resend" || !input.fromAddress) return null;
   const sender = normalizeRecipientReplyMailbox(input.fromAddress);
   if (!sender) return null;
-  const matches = await prisma.communicationMessage.findMany({
+  const matches = await db.communicationMessage.findMany({
     where: {
       replyToAddress: input.address,
       direction: "OUTBOUND",
@@ -38,9 +39,10 @@ export async function resolveRecipientReplyThread(input: {
       !Array.isArray(row.toAddresses) || row.toAddresses.length !== 1 ||
       typeof row.toAddresses[0] !== "string" ||
       normalizeCommunicationRecipientEmail(row.toAddresses[0]) !== sender) return null;
-  const sponsor = await prisma.sponsorOrganisation.findFirst({
+  const sponsor = await db.sponsorOrganisation.findFirst({
     where: { id: row.thread.targetId, tenantId: row.tenantId },
     select: { id: true },
   });
   return sponsor ? row.thread : null;
 }
+

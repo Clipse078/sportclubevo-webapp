@@ -27,10 +27,10 @@ beforeEach(()=>{
 });
 afterEach(()=>vi.unstubAllEnvs());
 it("binds a verified accepted parent and persisted inbound scope prior to any provider request",async()=>{
-  expect(await prepareVerifiedRecordInboundAttachments(args)).toEqual({kind:"PREPARED",files:[]});
+  expect(await prepareVerifiedRecordInboundAttachments(args)).toEqual({kind:"PREPARED",files:[],targetId:"sponsor-a"});
   expect(mocks.resolve).toHaveBeenCalledWith({address,fromAddress:"sponsor@example.com",provider:"resend"});
   expect(mocks.find.mock.calls[0]![0].where).toEqual({id:"message-a",tenantId:"tenant-a",threadId:"thread-a",
-    thread:{tenantId:"tenant-a",targetType:"SPONSOR_ORGANISATION"},provider:"resend",providerMessageId:email.providerMessageId,
+    thread:{tenantId:"tenant-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a",tenant:{status:"ACTIVE"}},provider:"resend",providerMessageId:email.providerMessageId,
     direction:"INBOUND",channel:"EMAIL",status:"RECEIVED",fromAddress:email.fromAddress});
   expect(mocks.list).toHaveBeenCalledWith(email.providerMessageId);
   expect(mocks.prepare).toHaveBeenCalledWith({emailId:email.providerMessageId,persistedVerifiedMetadata:row.attachments,
