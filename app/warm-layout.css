@@ -192,3 +192,22 @@
   .sce-premium-jumpnav a:focus-visible { outline-color: Highlight; }
   .sce-premium-metric { border: 1px solid CanvasText; }
 }
+
+/* Premium decorative identity surfaces; preserve real photos and semantic states. */
+.sce-premium-icon-tile {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.75rem; height: 1.75rem; border-radius: .625rem;
+  flex-shrink: 0; color: var(--sce-primary); background: var(--surface-2);
+}
+.sce-premium-avatar-frame { background: var(--border); }
+@media screen and (forced-colors: none) {
+  :root {
+    --sce-premium-icon-surface: linear-gradient(145deg, #fff7ee, #f0dfcf);
+    --sce-premium-avatar-surface: linear-gradient(145deg, #e7c5a8, #f5f7fa 65%, #cbd5e1);
+    --sce-premium-contact-surface: linear-gradient(115deg, #fdfaf7, #fff 65%);
+  }
+  .sce-premium-icon-tile { background: var(--sce-premium-icon-surface); }
+  .sce-premium-avatar-frame { background: var(--sce-premium-avatar-surface); }
+  .sce-premium-contact { background: var(--sce-premium-contact-surface); }
+  .sce-premium-contact:hover, .sce-premium-contact:focus-within { background: var(--sce-premium-metric); }
+}

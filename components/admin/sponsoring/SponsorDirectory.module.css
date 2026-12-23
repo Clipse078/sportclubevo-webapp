@@ -29,3 +29,6 @@
  .profile:has(+.add) {padding-bottom:0}
  .directory input,.directory select{font-size:1rem;width:100%;max-width:100%}
 }
+
+.directory header button { min-height:44px; padding-inline:.875rem; border-radius:.75rem; border:1px solid var(--border); background:var(--surface,#fff); color:var(--sce-primary); font-weight:600; font-size:.875rem; }
+.directory header button:hover { text-decoration:underline; text-underline-offset:.2em; }

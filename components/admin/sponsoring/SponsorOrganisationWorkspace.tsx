@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Building2, ReceiptText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
@@ -320,11 +321,13 @@ export function SponsorOrganisationWorkspace({
           ) : (
             <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
               {organisation.contacts.map((contact) => (
-                <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <li key={contact.id} className="sce-premium-contact flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0 [overflow-wrap:anywhere]">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--foreground)]">
                       <span className="inline-flex min-w-0 items-center gap-2">
-                        <PersonAvatar name={`${contact.firstName} ${contact.lastName}`} size={28} />
+                        <span className="sce-premium-avatar-frame inline-flex shrink-0 rounded-full p-0.5">
+                          <PersonAvatar name={`${contact.firstName} ${contact.lastName}`} size={28} />
+                        </span>
                         <span className="min-w-0">{contact.firstName} {contact.lastName}</span>
                       </span>
                       {contact.isPrimary ? (
@@ -432,7 +435,7 @@ function CompanyAndBillingFacts({ organisation }: { organisation: OrganisationDe
   return (
     <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <section aria-label="Firmenkontakt" className="min-w-0">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Firmenkontakt</h2>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]"><span className="sce-premium-icon-tile" aria-hidden="true"><Building2 size={16} /></span>Firmenkontakt</h2>
             <dl className="mt-2 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2">
               <div className="min-w-0 sm:col-span-2">
                 <dt className="text-xs text-[var(--text-2)]">Firmenadresse</dt>
@@ -453,7 +456,7 @@ function CompanyAndBillingFacts({ organisation }: { organisation: OrganisationDe
             </dl>
           </section>
           <section aria-label="Rechnungsdaten" className="min-w-0 border-t border-[var(--border)] pt-3 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Rechnungsdaten</h2>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]"><span className="sce-premium-icon-tile" aria-hidden="true"><ReceiptText size={16} /></span>Rechnungsdaten</h2>
             <dl className="mt-2 grid min-w-0 gap-2">
               <div className="min-w-0">
                 <dt className="text-xs text-[var(--text-2)]">Rechnungsadresse</dt>
