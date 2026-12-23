@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+﻿import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import Link from "next/link";
 import {
   CalendarDays,
   Plus,
@@ -96,15 +97,22 @@ const EVENT_TYPES = [
 ] as const;
 
 export default async function EventsPage({ searchParams }: EventsPageProps) {
-  await requireAnyPermission([
+  const { user } = await requireAnyPermission([
     PERMISSIONS.EVENTS_VIEW,
     PERMISSIONS.EVENTS_MANAGE,
   ]);
 
   const params = (await searchParams) ?? {};
   const tenantId = await requireActiveTenantId();
-  const availableSeasons = (await getAvailableTeamSeasons()) as SeasonOption[];
-  const allEvents = (await getEventsListData(tenantId)) as EventItem[];
+  const [seasons, events, { platform, tenant }] = await Promise.all([
+    getAvailableTeamSeasons(),
+    getEventsListData(tenantId),
+    getRequestEffectivePermissions(user.effectiveUserId ?? user.id, tenantId),
+  ]);
+  const availableSeasons = seasons as SeasonOption[];
+  const allEvents = events as EventItem[];
+  const canCreate = platform.includes(PERMISSIONS.EVENTS_MANAGE) || tenant.includes(PERMISSIONS.EVENTS_MANAGE);
+  const canImport = canCreate || platform.includes(PERMISSIONS.EVENTS_IMPORT) || tenant.includes(PERMISSIONS.EVENTS_IMPORT);
 
   const fallbackSeason =
     availableSeasons.find((s) => s.isActive)?.key ??
@@ -143,12 +151,12 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
       breadcrumbLeaf="Events"
       title="Events"
       description="Saisongeführte Eventverwaltung für Matches, Turniere, Trainings und weitere Vereinsanlässe."
-      primaryAction={
+      primaryAction={canImport ? (
         <Link href="/dashboard/events/import" className="fca-button-secondary min-h-11">
           <Upload className="h-4 w-4" />
           Import
         </Link>
-      }
+      ) : null}
       contentClassName="space-y-6"
     >
       {/* Feedback */}
@@ -174,7 +182,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
           return (
             <div key={eventType.key} className="sce-detail-section">
-              <div className="sce-detail-section-header flex-wrap gap-3">
+              <div className="sce-detail-section-header flex-wrap gap-3 bg-linear-to-r from-[var(--surface-2)] to-transparent">
                 <div className="flex min-w-0 items-center gap-3">
                   <div
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${eventType.iconBg}`}
@@ -183,21 +191,23 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                   </div>
 
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-[var(--foreground)]">
+                    <h2 className="text-sm font-semibold text-[var(--foreground)]">
                       {eventType.label}
-                    </span>
+                    </h2>
                     <span className="sce-count-badge">{count}</span>
                   </div>
                 </div>
 
-                <Link
-                  href={eventType.createHref}
-                  aria-label={`Erstellen · ${eventType.label}`}
-                  className="fca-button-primary min-h-11 w-full shrink-0 sm:w-auto"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Erstellen
-                </Link>
+                {canCreate ? (
+                  <Link
+                    href={eventType.createHref}
+                    aria-label={`Erstellen · ${eventType.label}`}
+                    className="fca-button-primary min-h-11 w-full shrink-0 sm:w-auto"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Erstellen
+                  </Link>
+                ) : null}
               </div>
 
               <div className="sce-detail-section-body">
@@ -239,7 +249,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
         <div className="sce-detail-section-body">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5 [overflow-wrap:anywhere]">
               <p className="text-sm text-[var(--text-2)]">
                 Events können via CSV/Excel oder ClubCorner importiert werden.
                 Nach Freigabe werden sie auf Website, Infoboard und Wochenplan
@@ -250,7 +260,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                   (target) => (
                     <span
                       key={target}
-                      className="inline-flex h-5 items-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 text-[0.65rem] font-semibold text-[var(--muted)]"
+                      className="inline-flex min-h-6 items-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 text-xs font-semibold text-[var(--muted)]"
                     >
                       {target}
                     </span>
@@ -259,13 +269,15 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
               </div>
             </div>
 
-            <Link
-              href="/dashboard/events/import"
-              className="fca-button-secondary min-h-11 shrink-0"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              Zum Import
-            </Link>
+            {canImport ? (
+              <Link
+                href="/dashboard/events/import"
+                className="fca-button-secondary min-h-11 shrink-0"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Zum Import
+              </Link>
+            ) : null}
           </div>
         </div>
       </div>
