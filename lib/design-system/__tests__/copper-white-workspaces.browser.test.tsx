@@ -111,13 +111,13 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       expect(await name.inputValue()).toBe(organisation.name);
       expect(await name.isVisible()).toBe(true);
       const sponsorEditor = page.getByRole("region", { name: "Organisation" });
-      expect(await sponsorEditor.getByLabel("Sponsoring-Labels").isVisible()).toBe(true);
+      expect(await sponsorEditor.getByRole("combobox", {name:"Sponsoring-Labels",exact:true}).isVisible()).toBe(true);
       const color = sponsorEditor.getByRole("combobox", { name: "Farbe für Partner" });
       expect(await color.isVisible()).toBe(true);
       expect((await color.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await color.inputValue()).toBe("teal");
       expect(await color.locator("option").count()).toBe(8);
-      expect(await sponsorEditor.getByText("Partner", {exact:true}).first().getAttribute("data-label-color")).toBe("teal");
+      expect(await sponsorEditor.locator("[data-label-color]").filter({hasText:/^Partner$/}).getAttribute("data-label-color")).toBe("teal");
       expect(await sponsorEditor.getByLabel("Rechnungsadresse", { exact: true }).isVisible()).toBe(true);
       expect(await sponsorEditor.getByLabel("Rechnungs-E-Mail", { exact: true }).isVisible()).toBe(true);
       const contact = page.getByText("Neuer Kontakt", {exact:true});
