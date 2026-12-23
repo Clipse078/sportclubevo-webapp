@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Shared selected entries
+
+PR #1103 against 1255fa78. Bound chip rendering to 12 per page. Node 24 extracted handlers, 5,000 existing IDs plus 10,000 incoming picks with 50% overlap, 13 repetitions. Median confirmation processing fell from 118.27 ms to 1.07 ms using Set membership. Ordered IDs and new labels matched in every run. 160 synthetic checks covered scopes, locks, hidden matches and page bounds. These timings exclude React rendering, browser interaction and server work. Pending authenticated preview, reference widths and field INP ≤200 ms. No score claimed.
+
 ## 23 December 2026 — Team rollover
 
 PR #1103 against 1195aab8. Candidate rendering went from all rows to at most 25 controls per page. A Node 24 check of the extracted client logic passed 432 combinations across 0–10,000 synthetic teams, including empty filters, last pages, hidden choices and scoped changes. No API or tenant data used. Browser interaction, responsive layout, focus and field INP ≤200 ms remain to verify before scoring. Existing invoice review passed all four workflows and the preview build at 1195aab8.

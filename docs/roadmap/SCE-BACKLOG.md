@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Event audiences and programme filters
+
+PR #1103 adds searchable pages of selected entries. Filtered removal affects editable matches across pages and keeps locked IDs. Mixed audiences show the target kind and commit readable labels in the same update as IDs. The auto-saving validator pool only allows individual removals. Verify long labels, touch, keyboard and read-only states in an isolated preview.
+
 ## 23 December 2026 — Team rollover
 
 PR #1103 adds team search, selection review and a filter for teams without prior organisational assignments. All active candidates remain preselected. Selection actions cover all matches across pages and preserve other choices. Reveal hidden selections before confirming. Failed reloads clear candidates and allow retry. Verify keyboard navigation and touch in an isolated preview.
