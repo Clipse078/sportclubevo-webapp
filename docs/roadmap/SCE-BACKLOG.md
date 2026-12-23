@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Cross-team player releases
+
+PR #1103 adds a 12-row view, name and team search, and action filters for discovery and approved assignments. Keep each request, withdrawal and assignment individual. Preserve version checks and the distinction between eligibility and a release. Use the tenant-scoped discovery batch for both event types. Confirm photo availability, actual query timing and signed-in navigation in an isolated preview.
+
 ## 23 December 2026 — Match and tournament squads
 
 PR #1103 adds name and exact shirt number search, availability and conflict filters, separate page and all-match selection, and explicit review of additions or removals. Keep individual handling for external assignments. Reload on event changes, clear denied data and discard drafts after version conflicts. Verify both event types, read-only roles and permission changes in an isolated signed-in preview.

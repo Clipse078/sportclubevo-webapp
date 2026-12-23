@@ -7,14 +7,14 @@ import { prisma } from "@/lib/db/prisma";
 import { formatPersonName } from "@/lib/communication/personalisation/formatters";
 import { mapParticipationStatusToMatchAvailability } from "@/lib/match-squad/availability-adapter";
 import { getMatchParticipationStatusPresentation } from "@/lib/match-squad/match-availability-presentation";
-import { loadPersonActivityConflictHints } from "@/lib/match-squad/person-activity-conflict-hints";
+import { loadActivityConflictHintsByPerson } from "@/lib/match-squad/person-activity-conflict-hints";
 import {
   formatMaxMinutesLabel,
   playerReleaseReasonLabel,
 } from "@/lib/match-squad/player-release-presentation";
 import { isPlayerReleaseValidForTargetActivity } from "@/lib/match-squad/player-release-target-validity";
 import {
-  resolvePlayerReleaseTargetTeams,
+  loadReleaseEligibilityById,
   type PlayerReleaseTargetEligibilityState,
 } from "@/lib/match-squad/player-release-target-discovery";
 
@@ -166,7 +166,7 @@ export async function discoverReleasedPlayersForTargetActivity(input: {
   const personIds = [...new Set(applicable.map((row) => row.personId))];
   const releaseIds = applicable.map((row) => row.id);
 
-  const [participationRows, requestRows] = await Promise.all([
+  const [participationRows, requestRows, conflicts, eligibility] = await Promise.all([
     prisma.participationResponse.findMany({
       where: {
         tenantId: input.tenantId,
@@ -190,6 +190,18 @@ export async function discoverReleasedPlayersForTargetActivity(input: {
         updatedAt: true,
       },
     }),
+    loadActivityConflictHintsByPerson({
+      tenantId: input.tenantId,
+      personIds,
+      targetEventId: input.targetEventId,
+      targetStartAt: input.targetActivityStartAt,
+      targetEndAt: input.targetEndAt,
+    }),
+    loadReleaseEligibilityById({
+      tenantId: input.tenantId,
+      targetTeamSeasonId: input.targetTeamSeasonId,
+      releases: applicable,
+    }),
   ]);
 
   const participationByPerson = new Map<string, ParticipationResponseStatus>();
@@ -205,26 +217,6 @@ export async function discoverReleasedPlayersForTargetActivity(input: {
     }
   }
 
-  const eligibilityCache = new Map<string, PlayerReleaseTargetEligibilityState>();
-
-  async function eligibilityForRelease(release: (typeof applicable)[number]) {
-    const cacheKey = `${release.personId}:${release.sourceTeamSeasonId}`;
-    if (eligibilityCache.has(cacheKey)) {
-      return eligibilityCache.get(cacheKey)!;
-    }
-    const rows = await resolvePlayerReleaseTargetTeams({
-      tenantId: input.tenantId,
-      personId: release.personId,
-      sourceTeamSeasonId: release.sourceTeamSeasonId,
-      includeUnknown: true,
-      includeIneligible: true,
-    });
-    const match = rows.find((row) => row.teamSeasonId === input.targetTeamSeasonId);
-    const state = match?.eligibilityState ?? "UNKNOWN";
-    eligibilityCache.set(cacheKey, state);
-    return state;
-  }
-
   const items: ReleasedPlayerDiscoveryItem[] = [];
 
   for (const release of applicable) {
@@ -234,16 +226,10 @@ export async function discoverReleasedPlayersForTargetActivity(input: {
       availability,
     });
 
-    const conflictHints = await loadPersonActivityConflictHints({
-      tenantId: input.tenantId,
-      personId: release.personId,
-      targetEventId: input.targetEventId,
-      targetStartAt: input.targetActivityStartAt,
-      targetEndAt: input.targetEndAt,
-    });
+    const conflictHints = conflicts.get(release.personId) ?? [];
     const hasHardConflict = conflictHints.some((hint) => hint.level === "HARD");
 
-    const eligibilityState = await eligibilityForRelease(release);
+    const eligibilityState = eligibility.get(release.id) ?? "UNKNOWN";
     const suitability = suitabilityFromEligibility(eligibilityState);
 
     const existingRequest = requestByRelease.get(release.id) ?? null;

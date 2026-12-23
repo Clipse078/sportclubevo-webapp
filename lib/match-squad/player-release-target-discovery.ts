@@ -274,6 +274,71 @@ function evaluateTargetRow(input: {
   };
 }
 
+const targetFields = {
+  id: true,
+  teamId: true,
+  displayName: true,
+  shortName: true,
+  status: true,
+  seasonId: true,
+  team: {
+    select: {
+      id: true,
+      name: true,
+      shortName: true,
+      isActive: true,
+      tenantId: true,
+      category: true,
+      ageGroup: true,
+      genderGroup: true,
+    },
+  },
+} as const;
+
+/** Evaluate just one destination for a release list. Keep unknown and ineligible distinct. */
+export async function loadReleaseEligibilityById(input: {
+  tenantId: string;
+  targetTeamSeasonId: string;
+  releases: { id: string; personId: string; sourceTeamSeasonId: string }[];
+}): Promise<Map<string, PlayerReleaseTargetEligibilityState>> {
+  const result = new Map<string, PlayerReleaseTargetEligibilityState>();
+  if (!input.releases.length) return result;
+  const teamIds = new Set(input.releases.map(row => row.sourceTeamSeasonId));
+  teamIds.add(input.targetTeamSeasonId);
+  const ids = [...new Set(input.releases.map(row => row.personId))];
+  const [teams, people] = await Promise.all([
+    prisma.teamSeason.findMany({
+      where: { id: { in: [...teamIds] }, team: { tenantId: input.tenantId } },
+      select: { ...targetFields, season: { select: { startDate: true } } },
+    }),
+    prisma.person.findMany({
+      where: { tenantId: input.tenantId, id: { in: ids } },
+      select: { id: true, dateOfBirth: true },
+    }),
+  ]);
+  const bySeason = new Map(teams.map(row => [row.id, row] as const));
+  const byPerson = new Map(people.map(row => [row.id, row] as const));
+  const target = bySeason.get(input.targetTeamSeasonId);
+  for (const row of input.releases) {
+    const source = bySeason.get(row.sourceTeamSeasonId);
+    const person = byPerson.get(row.personId);
+    if (!person || !source || !target || source.seasonId !== target.seasonId) {
+      result.set(row.id, "UNKNOWN");
+      continue;
+    }
+    result.set(row.id, evaluateTargetRow({
+      personBirthDate: person.dateOfBirth,
+      seasonStartDate: source.season.startDate,
+      sourceTeamSeasonId: source.id,
+      sourceCategory: source.team.category,
+      sourceAgeGroup: source.team.ageGroup,
+      sourceGenderGroup: source.team.genderGroup,
+      target,
+    }).eligibilityState);
+  }
+  return result;
+}
+
 // Per-request only. Never share team or person data between tenants or reviews.
 async function loadTargetEvaluator(input: { tenantId: string; sourceTeamSeasonId: string }) {
   const source = await prisma.teamSeason.findFirst({
@@ -301,26 +366,7 @@ async function loadTargetEvaluator(input: { tenantId: string; sourceTeamSeasonId
       seasonId: source.seasonId,
       team: { tenantId: input.tenantId },
     },
-    select: {
-      id: true,
-      teamId: true,
-      displayName: true,
-      shortName: true,
-      status: true,
-      seasonId: true,
-      team: {
-        select: {
-          id: true,
-          name: true,
-          shortName: true,
-          isActive: true,
-          tenantId: true,
-          category: true,
-          ageGroup: true,
-          genderGroup: true,
-        },
-      },
-    },
+    select: targetFields,
     orderBy: [{ team: { name: "asc" } }, { displayName: "asc" }],
   });
 

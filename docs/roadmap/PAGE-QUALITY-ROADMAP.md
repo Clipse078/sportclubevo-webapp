@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Cross-team releases in match and tournament squads
+
+At 6e18528a the squad Chromium fixture passed at 320, 390, 768, 1180, 1600, 2560, 3440 and 5120 px, with touch and keyboard checks at 320. The adjacent discovery and approval lists were still unbounded. At e13b42e5 they render at most 12 players each. For discovery, target six Prisma reads per 1,000 applicable releases. A Node comparison using mock repositories and stubbed presentation and eligibility dependencies observed 4,003 reads at e13b42e5 versus six in the candidate. Results matched for 1,000 releases and a second set of 1,030 including repeated players from different sources. This measures ORM calls only. Real SQL timing, full-page layout with authenticated roles and network performance remain pending.
+
 ## 23 December 2026 — Squad review across matches and tournaments
 
 At 624fc2e3 all matching rows rendered at once. Target 12 mounted rows per list, no requests on search, paging or drafting, and one existing versioned save only after group review. A Node exercise of the selection helpers compared 202 add/remove cases on 1,000 generated players. Chromium fixture covers eight widths, touch and keyboard. Signed-in page checks, device performance and end-to-end timing remain unverified.
