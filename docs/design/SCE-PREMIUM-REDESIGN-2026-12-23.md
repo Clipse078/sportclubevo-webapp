@@ -43,3 +43,12 @@ Rate before and after (0–10) with screenshots, quantitative evidence and docum
 ## Preview build evidence
 
 Feature-branch deployments are intentionally ignored by the staging Vercel project unless the commit message contains `[preview]`. Use an explicit preview commit for a review candidate rather than changing the project build policy. Record exact commit, CI results, authenticated visual verification and environment before promotion; a canceled build is not a visual review.
+
+### Communication pilot route register — 20:45 CET (draft #1116)
+| Route/state | Baseline | Candidate | Evidence | Remaining |
+| --- | --- | --- | --- | --- |
+| /dashboard/sponsoring/[id] contextual email history | Absent; whole profile regression recovered on f9df28e0 | Unverified overall | 71c97894 Chromium list/thread 320–5120px, keyboard, 200% text, theme fallbacks; manual synthetic 320/1180 screenshots. 1de028d4 metadata/compact subject correction pending exact CI | Signed-in role/context, actual data and performance; compose/send/reply/inbound correlation not enabled |
+| /dashboard/communication/inbox list | Existing shared inbox; weighted score unverified | Unverified overall | 71c97894 320/1180 screenshots; eight-width fixture, selection scope, dense content, focus, forced colors | Signed-in comparison, actual inbox timings and full mobile UX |
+| Warteliste detail email (canonical route path to confirm) | Observed desktop only ~7.5/10 provisional, not weighted | Unverified; no route replacement yet | Authorized desktop view of locked recipient, compose/history/attachments | Migration/read façade, recipient lock, sign-in, full performance and responsive evidence |
+
+No page grade or independent performance grade is claimed without actual signed-in comparative evidence. Communication draft reuses Copper White opt-in gradients only, preserves real identity and semantic status. Full assessment remains pending across the 237 visual route inventory.

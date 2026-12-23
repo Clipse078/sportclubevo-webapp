@@ -67,7 +67,7 @@ export async function listAuthorizedContextEmailHistory(scope: ContextEmailHisto
         select: {
           mailboxId: true, direction: true, status: true, fromAddress: true,
           fromDisplayName: true, toAddresses: true, receivedAt: true, sentAt: true,
-          _count: { select: { attachmentLinks: true } },
+          _count: { select: { attachmentLinks: { where: { tenantId: scope.tenantId, attachment: { is: { tenantId: scope.tenantId } } } } } },
         },
       },
     },

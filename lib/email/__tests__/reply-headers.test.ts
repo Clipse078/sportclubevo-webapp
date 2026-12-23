@@ -3,7 +3,7 @@ import { buildEmailReplyHeaders } from "@/lib/email/reply-headers";
 
 describe("bounded validated reply headers", () => {
   it("omits headers without a single valid direct parent", () => {
-    for (const inReplyTo of [null, "", "subject-fallback:example", "<a@b.ch>\r\nBcc: a@b.ch", "<a@b.ch> <c@d.ch>", "x".repeat(251) + "@example.com"]) {
+    for (const inReplyTo of [null, "", "subject-fallback:example", "<a@b.ch>\r\nBcc: a@b.ch", "<a@b.ch> <c@d.ch>", "<a@b.ch", "a@b.ch>", "<a..b@example.com>", "<a,b@example.com>", "<a@example..com>", "a@b@c", "x".repeat(251) + "@example.com"]) {
       expect(buildEmailReplyHeaders({ inReplyTo, references: ["<root@example.com>"] })).toBeUndefined();
     }
     expect(buildEmailReplyHeaders(undefined)).toBeUndefined();

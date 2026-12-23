@@ -23,7 +23,7 @@ const sponsor = {
   companyEmail: " Info@Example.com ", invoiceEmail: "INFO@example.com",
 };
 const contact = (id: string, email: string | null, optOut = false) => ({
-  id, firstName: "Contact", lastName: id, email,
+  id, firstName: "Contact", lastName: id, email, personId: null,
   communicationPreferences: optOut ? [{ id: "pref-1" }] : [],
 });
 
@@ -110,10 +110,10 @@ describe("sponsor context adapter (read only, not send authorization)", () => {
         { email: "info@example.com", sources: [
           { kind: "COMPANY", label: "Firmen-E-Mail" },
           { kind: "BILLING", label: "Rechnungs-E-Mail" },
-          { kind: "CONTACT", label: "Contact c1", contactId: "c1", commercialEmailOptOut: true },
+          { kind: "CONTACT", label: "Contact c1", contactId: "c1", linkedPerson:false, commercialEmailOptOut: true },
         ] },
         { email: "contact@example.com", sources: [
-          { kind: "CONTACT", label: "Contact c2", contactId: "c2", commercialEmailOptOut: false },
+          { kind: "CONTACT", label: "Contact c2", contactId: "c2", linkedPerson:false, commercialEmailOptOut: false },
         ] },
       ],
       nextContactCursor: null,

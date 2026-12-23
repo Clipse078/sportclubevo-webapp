@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Shared communication engine and contextual sponsor inbox (draft #1116)
+
+Replace module-specific mailbox implementations incrementally; retain PlatformCommunication dispatch/snapshot semantics, Communication Center canonical conversation/history, shared attachment transport and existing tenant preference safeguards. Sponsor profile now reads an explicitly linked bounded history (separate inbox + sponsor gates) and common message cards. Reading does not mark mail read. Send controls remain unavailable: verified single-recipient parent matching, fresh explicit recipient selection and provider identity reconciliation are prototypes, not live dispatch. Verify trusted mailbox sender authentication, mailbox-scoped uniqueness migration, complete selection/consent/purpose resolution, idempotent drafts/transport/archive policy, reply and attachment security, actual signed-in preview/roles and independent performance gate before enabling sending. No real emails, permission grant, invoice or business mutation. See [communication audit and evidence](../communication/SCE-COMM-21-UNIFIED-ENGINE-2026-12-23.md).
+
 ## 23 December 2026 — Sponsor detail preview migration compatibility
 
 Signed-in Preview UAT on revision `791b2750` returned Prisma P2022 for missing `SponsorOrganisation.infoboardVisible` (runtime digest `3736381997`). Preserve tenant-scoped profile access during rollout: retry only the two exact missing publication columns, mark publication controls unavailable, keep prior date/event Infoboard approval rules, fail closed on website projection and reject new channel writes with 503 until the schema is ready. No runtime migration or live data changes. The additive migration and guarded STAGE procedure remain mandatory before publication acceptance/promotion. Verify exact candidate CI and authenticated profile access. 

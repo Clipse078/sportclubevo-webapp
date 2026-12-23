@@ -9,7 +9,7 @@ import { requireSponsorAudienceSelect } from "@/lib/sponsoring/sponsor-authoriza
 export type SponsorContextEmailSource =
   | { kind: "COMPANY"; label: string }
   | { kind: "BILLING"; label: string }
-  | { kind: "CONTACT"; label: string; contactId: string; commercialEmailOptOut: boolean };
+  | { kind: "CONTACT"; label: string; contactId: string; linkedPerson: boolean; commercialEmailOptOut: boolean };
 
 const CONTACT_PAGE_SIZE = 100;
 
@@ -72,6 +72,7 @@ export async function resolveSponsorContextEmailCandidates(input: {
       firstName: true,
       lastName: true,
       email: true,
+      personId: true,
       communicationPreferences: {
         where: { tenantId, category: "SPONSOR_COMMERCIAL", channel: "EMAIL", explicitState: "DISABLED" },
         select: { id: true },
@@ -89,6 +90,7 @@ export async function resolveSponsorContextEmailCandidates(input: {
         kind: "CONTACT" as const,
         label: `${contact.firstName} ${contact.lastName}`.trim() || "Kontaktperson",
         contactId: contact.id,
+        linkedPerson: contact.personId !== null,
         commercialEmailOptOut: contact.communicationPreferences.length > 0,
       },
     })),

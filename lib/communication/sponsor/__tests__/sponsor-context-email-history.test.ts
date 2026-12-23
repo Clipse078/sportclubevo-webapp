@@ -69,7 +69,7 @@ describe("shared contextual history: sponsor access adapter", () => {
     expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: scope, orderBy: [{ lastMessageAt: "desc" }, { id: "desc" }], take: 21,
       select: expect.objectContaining({
-        messages: expect.objectContaining({ take: 1, where: expect.objectContaining({ tenantId: "club-a" }) }),
+        messages: expect.objectContaining({ take: 1, where: expect.objectContaining({ tenantId: "club-a" }), select: expect.objectContaining({ _count: { select: { attachmentLinks: { where: { tenantId: "club-a", attachment: { is: { tenantId: "club-a" } } } } } } }) }),
       }),
     }));
     expect(mocks.findMany.mock.calls[0][0].select).not.toHaveProperty("bodyHtmlSanitized");
