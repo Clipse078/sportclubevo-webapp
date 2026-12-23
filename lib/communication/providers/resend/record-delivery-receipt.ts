@@ -1,4 +1,5 @@
 import "server-only";
+import { verifySentRecordAttachmentEvidence, type SentAttachmentSnapshot } from "@/lib/communication/providers/resend/sent-record-attachment-evidence";
 import { RECORD_DELIVERY_ATTEMPT_TAG, isRecordDeliveryAttemptId } from "@/lib/communication/record-delivery-plan";
 import { normalizeRecipientReplyMailbox, parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
 
@@ -53,9 +54,9 @@ export function signedEventMatchesRecord(event: SignedRecordSentEvent, row: Text
  * server integration seam, never a client-provided payload. Reject incomplete
  * attachment listing and any differences instead of guessing.
  */
-export function retrievedRecordSentEmailMatches(
+function envelopeMatches(
   event: SignedRecordSentEvent, row: TextRecordDeliverySnapshot,
-  retrieved: {email: unknown; attachments: unknown},
+  retrieved: {email: unknown; attachments: unknown}, expectedCount: number,
 ): boolean {
   if (!signedEventMatchesRecord(event,row)) return false;
   const email = object(retrieved.email), attachments = object(retrieved.attachments);
@@ -66,11 +67,31 @@ export function retrievedRecordSentEmailMatches(
       email.text !== row.bodyText || email.html !== null ||
       !emptyArray(email.cc) || !emptyArray(email.bcc) ||
       email.scheduled_at !== null || (email.last_event !== "sent" && email.last_event !== "delivered") ||
-      attachments?.object !== "list" || attachments.has_more !== false || !emptyArray(attachments.data) ||
+      attachments?.object !== "list" || attachments.has_more !== false || !Array.isArray(attachments.data) || attachments.data.length !== expectedCount ||
       !Array.isArray(email.reply_to) || email.reply_to.length !== 1 || typeof email.reply_to[0] !== "string" ||
       !row.replyToAddress || email.reply_to[0] !== row.replyToAddress ||
       parseRecipientReplyAddress([row.replyToAddress]).kind !== "CAPABILITY" ||
       !Array.isArray(email.tags)) return false;
   const matchingTags = email.tags.map(object).filter(tag=>tag?.name === RECORD_DELIVERY_ATTEMPT_TAG);
   return matchingTags.length === 1 && matchingTags[0]?.value === event.attemptId;
+}
+
+/** The original text-only contract never accepts provider attachments. */
+export function retrievedRecordSentEmailMatches(
+  event: SignedRecordSentEvent, row: TextRecordDeliverySnapshot,
+  retrieved: {email: unknown; attachments: unknown},
+): boolean {
+  return envelopeMatches(event,row,retrieved,0);
+}
+
+export async function retrievedRecordDocumentsMatch(
+  event: SignedRecordSentEvent, row: TextRecordDeliverySnapshot,
+  retrieved: {email: unknown; attachments: unknown},
+  expected: readonly SentAttachmentSnapshot[],
+  download: (url:string,init:RequestInit)=>Promise<Response>,
+) {
+  if (!expected.length || !envelopeMatches(event,row,retrieved,expected.length)) return false;
+  return verifySentRecordAttachmentEvidence({
+    emailId:event.providerMessageId, expected, providerList:retrieved.attachments, download,
+  });
 }

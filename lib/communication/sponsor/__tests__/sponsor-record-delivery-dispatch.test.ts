@@ -1,10 +1,12 @@
+import { createHash } from "node:crypto";
+import { documentStamp } from "@/lib/communication/record-document-set";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatchReviewedRecordDeliveryAttempt } from "@/lib/communication/record-delivery-dispatch";
 import { planRecordDelivery } from "@/lib/communication/record-delivery-plan";
 import { dispatchReservedSponsorRecordAttempt } from "@/lib/communication/sponsor/sponsor-record-delivery-dispatch";
 
 const mocks = vi.hoisted(() => ({
-  review: vi.fn(), sender: vi.fn(), read: vi.fn(), guard: vi.fn(), defaults: vi.fn(),
+  files:vi.fn(), review: vi.fn(), sender: vi.fn(), read: vi.fn(), guard: vi.fn(), defaults: vi.fn(),
   claim: vi.fn(), confirm: vi.fn(), transaction: vi.fn(), transport: vi.fn(), audit:vi.fn(),
 }));
 vi.mock("@/lib/communication/sponsor/sponsor-record-message-review", () => ({ reviewSponsorRecordMessage: mocks.review }));
@@ -30,13 +32,14 @@ const plan = planRecordDelivery({ ...scope, idempotencyKey: request.idempotencyK
 const [first, second] = plan.attempts;
 const input = { ...request, attemptId: first.id };
 const tx = {
+  communicationAttachment:{findMany:mocks.files},
   tenantCommunicationSenderIdentity:{findMany:mocks.defaults},
   communicationMessage: { findMany: mocks.read, updateMany: (query:any)=>query.where.status==="DRAFT"?mocks.claim(query):mocks.confirm(query) },
 };
 type Row = {
   id: string; threadId:string; direction: string; channel: string; status: string; createdByUserId: string;
   subject: string; bodyText: string; fromAddress: string; toAddresses: string[]; provider: string;
-  attachmentLinks: unknown[]; replyToAddress: string; providerMessageId: string | null; providerEventId:string|null; messageIdHeader:string|null; sentAt: Date | null;
+  attachments?:unknown; attachmentLinks: unknown[]; replyToAddress: string; providerMessageId: string | null; providerEventId:string|null; messageIdHeader:string|null; sentAt: Date | null;
 };
 let rows: Row[];
 
@@ -233,5 +236,105 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     expect(mocks.confirm).not.toHaveBeenCalled();
     expect(second.id).not.toBe(first.id);
   });
-});
 
+  function withDocuments(){
+    const file={id:"file-a",tenantId:scope.tenantId,createdByUserId:scope.actorUserId,sourceType:"UPLOAD",
+      storageKey:"communication/club-a/file-a/file.txt",sanitizedFilename:"file.txt",contentType:"text/plain",
+      sizeBytes:3,checksumSha256:createHash("sha256").update("abc").digest("hex"),lifecycleStatus:"READY",scanStatus:"CLEAN",
+      _count:{communicationCenterMessageLinks:0,platformCommunicationLinks:0,personalSignatureAssetLinks:0,clubMeldungLinks:0},
+      messageLinks:rows.map(row=>({tenantId:scope.tenantId,messageId:row.id,sortOrder:0,
+        message:{tenantId:scope.tenantId,createdByUserId:scope.actorUserId,direction:"OUTBOUND",channel:"EMAIL",provider:"resend",
+          toAddresses:row.toAddresses,thread:{tenantId:scope.tenantId,targetType:scope.targetType,targetId:scope.targetId}}})),
+    };
+    const bind=()=>rows.forEach(row=>{
+      row.attachmentLinks=[{attachmentId:file.id,sortOrder:0}];
+      row.attachments=documentStamp({...scope,attemptId:row.id,recipient:row.toAddresses[0]!,replyTo:row.replyToAddress},[file]);
+    });
+    bind();
+    mocks.files.mockImplementation(async()=>structuredClone([file]));
+    mocks.review.mockResolvedValue({...reviewed,attachmentIds:[file.id]});
+    const storage={upload:vi.fn(),delete:vi.fn(),download:vi.fn().mockImplementation(async()=>({
+      stream:new Response("abc").body!,sizeBytes:3,contentType:"text/plain",
+    }))};
+    const sendWithDocuments=vi.fn().mockResolvedValue({provider:"resend",providerMessageId:"provider-document-001"});
+    const send=(attemptId=first.id)=>dispatchReservedSponsorRecordAttempt({...input,attemptId,attachmentIds:[file.id]},
+      mocks.transport,{storage,sendWithDocuments});
+    return {send,sendWithDocuments,storage,file,bind};
+  }
+
+  it("rechecks every recipient and file after I/O and claims before the only document transport",async()=>{
+    const f=withDocuments();
+    expect(await f.send()).toEqual({kind:"ACCEPTED",status:"SENT"});
+    expect(mocks.files).toHaveBeenCalledTimes(2);
+    expect(mocks.guard).toHaveBeenCalledTimes(2);
+    expect(mocks.guard.mock.invocationCallOrder[0]).toBeLessThan(f.storage.download.mock.invocationCallOrder[0]);
+    expect(f.storage.download.mock.invocationCallOrder[0]).toBeLessThan(mocks.guard.mock.invocationCallOrder[1]);
+    expect(mocks.claim.mock.invocationCallOrder[0]).toBeLessThan(f.sendWithDocuments.mock.invocationCallOrder[0]);
+    expect(f.sendWithDocuments).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      to:first.email,replyTo:rows[0].replyToAddress,idempotencyKey:first.id,
+      attachments:[{filename:"file.txt",content:Buffer.from("abc"),contentType:"text/plain"}],
+    }));
+    expect(mocks.transport).not.toHaveBeenCalled();
+    expect(mocks.claim.mock.calls[0][0].where).toMatchObject({attachments:{equals:rows[0].attachments},
+      AND:[{attachmentLinks:{some:{attachment:{is:{scanStatus:"CLEAN",checksumSha256:f.file.checksumSha256}}}}}]});
+    expect(mocks.confirm.mock.calls[0][0].where.attachments).toEqual({equals:rows[0].attachments});
+    expect(rows[1].status).toBe("DRAFT");
+    expect(await f.send()).toEqual({kind:"STATUS_ONLY",status:"SENT"});
+    expect(f.storage.download).toHaveBeenCalledOnce();
+    expect(await f.send(second.id)).toEqual({kind:"ACCEPTED",status:"SENT"});
+    expect(f.sendWithDocuments.mock.calls[1][0].replyTo).toBe(rows[1].replyToAddress);
+    expect(f.sendWithDocuments.mock.calls[1][0].to).toBe(second.email);
+    expect(JSON.stringify(mocks.audit.mock.calls)).not.toMatch(/file.txt|checksumSha256|recordDocumentSetV1|reply\+/);
+  });
+  it.each(["role","sender","foreign","partial","changed-file","rebound","quarantine","pending","lost-link","missing-stamp","wrong-recipient","storage","corrupt","wrong-thread"])(
+    "prevents %s drift before claiming and never downgrades to text",async kind=>{
+      const f=withDocuments();
+      if(kind==="role")mocks.guard.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      if(kind==="sender")mocks.defaults.mockResolvedValueOnce([{id:"identity-a",tenantId:"club-a",scopeKind:"TENANT_WIDE",displayName:"Club",emailAddress:"club@example.com"}]).mockResolvedValueOnce([]);
+      if(kind==="foreign")f.file.tenantId="club-b";
+      if(kind==="partial")f.file.messageLinks.pop();
+      if(kind==="pending")f.file.scanStatus="PENDING";
+      if(kind==="lost-link")rows[1].attachmentLinks=[];
+      if(kind==="missing-stamp")rows[0].attachments=null;
+      if(kind==="wrong-recipient")rows[1].attachments=rows[0].attachments;
+      if(kind==="wrong-thread")rows[1].threadId="other";
+      if(kind==="storage")f.storage.download.mockRejectedValueOnce(new Error("unavailable"));
+      if(["changed-file","rebound","quarantine","corrupt"].includes(kind)){
+        f.storage.download.mockImplementationOnce(async()=>{
+          if(kind==="quarantine")f.file.scanStatus="QUARANTINED";
+          if(kind==="changed-file"||kind==="rebound")f.file.checksumSha256="b".repeat(64);
+          if(kind==="rebound")f.bind();
+          return {stream:new Response(kind==="corrupt"?"xyz":"abc").body!,sizeBytes:3,contentType:"text/plain"};
+        });
+      }
+      await expect(f.send()).rejects.toThrow();
+      expect(mocks.claim).not.toHaveBeenCalled();
+      expect(f.sendWithDocuments).not.toHaveBeenCalled();
+      expect(mocks.transport).not.toHaveBeenCalled();
+      if(["role","sender","changed-file","rebound","quarantine"].includes(kind))expect(f.storage.download).toHaveBeenCalledOnce();
+      if(["pending","partial","foreign","missing-stamp","lost-link","wrong-recipient","wrong-thread"].includes(kind))expect(f.storage.download).not.toHaveBeenCalled();
+    });
+  it("never retries delivery after an ambiguous provider response",async()=>{
+    const f=withDocuments();
+    f.sendWithDocuments.mockRejectedValueOnce(new Error("timeout"));
+    expect(await f.send()).toEqual({kind:"STATUS_ONLY",status:"QUEUED"});
+    expect(await f.send()).toEqual({kind:"STATUS_ONLY",status:"QUEUED"});
+    expect(f.sendWithDocuments).toHaveBeenCalledOnce();
+    expect(f.storage.download).toHaveBeenCalledOnce();
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+  it("never claims or sends an attached draft as text after removal of all its links",async()=>{
+    withDocuments();
+    mocks.review.mockResolvedValue(reviewed);
+    rows.forEach(row=>{row.attachmentLinks=[]});
+    await expect(dispatchReservedSponsorRecordAttempt(input,mocks.transport)).rejects.toThrow();
+    expect(mocks.claim).not.toHaveBeenCalled();
+    expect(mocks.transport).not.toHaveBeenCalled();
+  });
+  it("racing claimants only submit one document envelope",async()=>{
+    const f=withDocuments();
+    const result=await Promise.all([f.send(),f.send()]);
+    expect(result.filter(r=>r.kind==="ACCEPTED")).toHaveLength(1);
+    expect(f.sendWithDocuments).toHaveBeenCalledOnce();
+  });
+});

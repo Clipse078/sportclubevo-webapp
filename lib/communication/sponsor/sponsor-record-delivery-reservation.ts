@@ -1,4 +1,5 @@
 import "server-only";
+import { documentStamp, matchesDocumentStamp, type RecordDocument } from "@/lib/communication/record-document-set";
 import { inspectRecordAttachmentFanout } from "@/lib/communication/record-attachment-fanout";
 import { MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE } from "@/lib/communication/attachment-constants";
 import type { Prisma } from "@prisma/client";
@@ -27,7 +28,7 @@ function readReservedAttempts(tx: Prisma.TransactionClient, scope: ReservationSc
     take: plan.attempts.length + 1,
     select: {
       id: true, direction: true, channel: true, status: true, createdByUserId: true, subject: true,
-      bodyText: true, fromAddress: true, toAddresses: true, provider: true,
+      bodyText: true, attachments: true, replyToAddress: true, fromAddress: true, toAddresses: true, provider: true,
       attachmentLinks: { select: { attachmentId: true, sortOrder: true }, orderBy: { sortOrder: "asc" }, take: MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE + 1 },
     },
   });
@@ -54,8 +55,7 @@ function isConcurrentReservation(error: unknown) {
  * resend an unconfirmed QUEUED attempt. No provider send occurs here.
  *
  * Attachment links are reserved atomically with the newly created batch.
- * This does not enable attachment dispatch: the text-only provider seam still
- * rejects any attached plan. Future claim must repeat the exact fan-out check.
+ * Each recipient has a separate immutable document binding for recovery.
  */
 export async function reserveSponsorRecordDelivery(input: SponsorRecordMessageReviewInput & { idempotencyKey: string }) {
   const requestedAttachments = requireRecordAttachmentIds(input.attachmentIds);
@@ -90,15 +90,24 @@ export async function reserveSponsorRecordDelivery(input: SponsorRecordMessageRe
       throw new CommunicationServiceError("SEND_FORBIDDEN", "Der Vereinsabsender hat sich geändert. Bitte erneut prüfen.");
     }
   };
+  async function readReplay(tx: Prisma.TransactionClient) {
+    const rows = await readReservedAttempts(tx,scope,plan);
+    const result = safeReplay(matchReservedRecordDelivery(plan,scope.actorUserId,rows));
+    if (result.kind !== "RESERVED") return result;
+    let files: readonly RecordDocument[] = [];
+    await inspectRecordAttachmentFanout(tx,scope,plan,plan.attachmentIds,"RESERVED",selection=>{files=selection});
+    if (rows.some((row,index)=>!matchesDocumentStamp(row.attachments,{
+      ...scope,attemptId:row.id,recipient:plan.attempts[index]!.email,replyTo:row.replyToAddress ?? "",
+    },files))) throw new CommunicationServiceError("INVALID_INPUT","Die reservierten Anhänge wurden geändert.");
+    return result;
+  }
   try {
     return await prisma.$transaction(async tx => {
       await validate(tx);
-      const previous = safeReplay(matchReservedRecordDelivery(plan, scope.actorUserId, await readReservedAttempts(tx, scope, plan)));
-      if (previous.kind === "RESERVED") {
-        await inspectRecordAttachmentFanout(tx,scope,plan,plan.attachmentIds,"RESERVED");
-        return previous;
-      }
-      const { linksToCreate } = await inspectRecordAttachmentFanout(tx,scope,plan,plan.attachmentIds,"NEW");
+      const previous = await readReplay(tx);
+      if (previous.kind === "RESERVED") return previous;
+      let files: readonly RecordDocument[] = [];
+      const { linksToCreate } = await inspectRecordAttachmentFanout(tx,scope,plan,plan.attachmentIds,"NEW",selection=>{files=selection});
       const thread = await tx.communicationThread.upsert({
         where: { tenantId_targetType_targetId: { tenantId: scope.tenantId, targetType: scope.targetType, targetId: scope.targetId } },
         create: { tenantId: scope.tenantId, targetType: scope.targetType, targetId: scope.targetId,
@@ -111,6 +120,9 @@ export async function reserveSponsorRecordDelivery(input: SponsorRecordMessageRe
         data: planned.map(attempt => ({
           id: attempt.id, tenantId: scope.tenantId, threadId: thread.id, createdByUserId: scope.actorUserId,
           direction: "OUTBOUND", channel: "EMAIL", status:"DRAFT", subject: plan.subject, bodyText: plan.bodyText,
+          ...(files.length ? {attachments:documentStamp({
+            ...scope,attemptId:attempt.id,recipient:attempt.email,replyTo:attempt.replyToAddress!,
+          },files)} : {}),
           provider: "resend", fromAddress: plan.formattedFrom, toAddresses:[attempt.email], replyToAddress:attempt.replyToAddress,
         })),
       });
@@ -127,9 +139,7 @@ export async function reserveSponsorRecordDelivery(input: SponsorRecordMessageRe
     // replace or append to a different batch, and never retry transport.
     const previous = await prisma.$transaction(async tx => {
       await validate(tx);
-      const replay = safeReplay(matchReservedRecordDelivery(plan, scope.actorUserId, await readReservedAttempts(tx, scope, plan)));
-      if (replay.kind === "RESERVED") await inspectRecordAttachmentFanout(tx,scope,plan,plan.attachmentIds,"RESERVED");
-      return replay;
+      return readReplay(tx);
     }, { isolationLevel: "Serializable" });
     if (previous.kind === "RESERVED") return previous;
     throw new CommunicationServiceError("INVALID_INPUT", "Die Nachrichtenreservierung wird geprüft. Bitte erneut laden.");

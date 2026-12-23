@@ -1,4 +1,5 @@
 import "server-only";
+import type { RecordDocument } from "@/lib/communication/record-document-set";
 import type { CommunicationTargetType, Prisma } from "@prisma/client";
 import { isCanonicalReadyAttachment } from "@/lib/communication/attachment-integrity";
 import { MAX_COMMUNICATION_ATTACHMENT_TOTAL_BYTES } from "@/lib/communication/attachment-constants";
@@ -34,6 +35,7 @@ export async function inspectRecordAttachmentFanout(
   plan: Pick<RecordDeliveryPlan, "batchPrefix" | "attempts">,
   attachmentIds: readonly string[],
   mode: Mode,
+  inspected?: (files: readonly RecordDocument[]) => void,
 ) {
   const ids = requireRecordAttachmentIds(attachmentIds);
   if (!ids.length) return { linksToCreate: [] };
@@ -101,5 +103,7 @@ export async function inspectRecordAttachmentFanout(
       }
     }
   }
+  // Only the trusted transaction caller receives these private snapshots.
+  inspected?.(ids.map(id=>byId.get(id)!));
   return { linksToCreate };
 }

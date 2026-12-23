@@ -1,18 +1,21 @@
 import "server-only";
+import { boundDocumentWhere, documentLinkSelection, readBoundDocuments } from "@/lib/communication/record-document-set";
 import { prisma } from "@/lib/db/prisma";
 import { writeRecordDeliveryConfirmationAudit } from "@/lib/communication/record-delivery-audit";
 import { getResendWebhookEventId, verifyResendWebhookPayload } from "@/lib/communication/providers/resend/webhook-verification";
-import { parseVerifiedRecordSentEvent, retrievedRecordSentEmailMatches, signedEventMatchesRecord } from "@/lib/communication/providers/resend/record-delivery-receipt";
+import { parseVerifiedRecordSentEvent, retrievedRecordDocumentsMatch, retrievedRecordSentEmailMatches, signedEventMatchesRecord } from "@/lib/communication/providers/resend/record-delivery-receipt";
 
 type RecoveryResult = {kind:"IGNORED"|"RETRY"|"CONFIRMED"|"ALREADY_CONFIRMED"|"CONFLICT"};
 /**
- * Unwired receipt recovery for the text-only sponsor pilot. No send/retry
+ * Unwired receipt recovery for the sponsor pilot. No send/retry
  * path, no client data or supplied tenant authority. The raw signed webhook
  * proves the event; an independent authenticated provider retrieval proves
- * the exact envelope, text, reply capability and absence of attachments.
+ * the exact envelope, text, reply capability and complete attachment bytes.
  * Transactional confirmation and audit; invalid evidence cannot mutate SCE.
  */
 export async function recoverRecordDeliveryFromResend(input: {
+  /** Trusted server fetch only. Never derived from an incoming request. */
+  downloadSentAttachment?: (url:string,init:RequestInit)=>Promise<Response>;
   rawPayload: string; headers: Headers; webhookSecret: string;
   retrieveSentEvidence: (emailId:string)=>Promise<{email:unknown;attachments:unknown}>;
 }): Promise<RecoveryResult> {
@@ -33,11 +36,17 @@ export async function recoverRecordDeliveryFromResend(input: {
       thread:{select:{id:true,tenantId:true,targetType:true,targetId:true}},
       status:true,subject:true,bodyText:true,bodyHtml:true,fromAddress:true,toAddresses:true,
       replyToAddress:true,providerMessageId:true,providerEventId:true,messageIdHeader:true,sentAt:true,
-      attachmentLinks:{select:{id:true},take:1}},
+      attachments:true,attachmentLinks:documentLinkSelection},
   });
   if (!row || row.tenantId !== row.thread.tenantId || row.threadId !== row.thread.id ||
       row.thread.targetType !== "SPONSOR_ORGANISATION" || !row.createdByUserId || row.bodyHtml !== null ||
-      row.attachmentLinks.length !== 0 || !signedEventMatchesRecord(event,row)) return {kind:"IGNORED"};
+      !signedEventMatchesRecord(event,row)) return {kind:"IGNORED"};
+  const binding = {
+    tenantId:row.tenantId,targetType:row.thread.targetType,targetId:row.thread.targetId,
+    actorUserId:row.createdByUserId,attemptId:row.id,recipient:event.to,replyTo:row.replyToAddress ?? "",
+  };
+  const documents=readBoundDocuments(binding,row.attachments,row.attachmentLinks);
+  if (!documents) return {kind:"IGNORED"};
   if (row.status !== "QUEUED") {
     // A previous exact confirmation wins; the incoming event cannot change
     // the accepted provider ID or regress DELIVERED to SENT.
@@ -50,7 +59,19 @@ export async function recoverRecordDeliveryFromResend(input: {
   } catch {
     return {kind:"RETRY"};
   }
-  if (!evidence || !retrievedRecordSentEmailMatches(event,row,evidence)) return {kind:"CONFLICT"};
+  if (!evidence) return {kind:"CONFLICT"};
+  if (documents.length) {
+    if (!input.downloadSentAttachment) return {kind:"RETRY"};
+    const expected=documents.map(file=>({
+      filename:file.sanitizedFilename, contentType:file.contentType,
+      sizeBytes:file.sizeBytes, checksumSha256:file.checksumSha256,
+    }));
+    if (!await retrievedRecordDocumentsMatch(event,row,evidence,expected,input.downloadSentAttachment)) {
+      // An expired URL or interrupted read is inconclusive. Keep QUEUED.
+      // Only receipt processing may retry. It cannot re-dispatch mail.
+      return {kind:"RETRY"};
+    }
+  } else if (!retrievedRecordSentEmailMatches(event,row,evidence)) return {kind:"CONFLICT"};
   try {
     return await prisma.$transaction(async tx=>{
       // Historical receipt is not a new communication action. A sponsor may
@@ -66,7 +87,7 @@ export async function recoverRecordDeliveryFromResend(input: {
           provider:"resend",direction:"OUTBOUND",channel:"EMAIL",status:"QUEUED",
           providerMessageId:null,providerEventId:null,messageIdHeader:null,sentAt:null,
           subject:row.subject,bodyText:row.bodyText,bodyHtml:null,fromAddress:row.fromAddress,
-          toAddresses:{equals:[event.to]},replyToAddress:row.replyToAddress,attachmentLinks:{none:{}}},
+          toAddresses:{equals:[event.to]},replyToAddress:row.replyToAddress,...boundDocumentWhere(binding,documents)},
         data:{status:"SENT",providerMessageId:event.providerMessageId,providerEventId:eventId,
           messageIdHeader:event.messageIdHeader,sentAt:event.sentAt,deliveryError:null},
       });

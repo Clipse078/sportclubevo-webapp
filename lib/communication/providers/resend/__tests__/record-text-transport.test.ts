@@ -2,7 +2,7 @@ import {afterEach,beforeEach,expect,it,vi} from "vitest";
 const mocks=vi.hoisted(()=>({domains:vi.fn(),send:vi.fn()}));
 vi.mock("resend",()=>({Resend:class {domains={list:mocks.domains};emails={send:mocks.send}}}));
 import {sendMail,MailConfigurationError} from "@/lib/email/mailer";
-import {createRecordTextResendTransport} from "@/lib/communication/providers/resend/record-text-transport";
+import {createRecordDocumentResendTransport,createRecordTextResendTransport} from "@/lib/communication/providers/resend/record-text-transport";
 import {RECORD_DELIVERY_ATTEMPT_TAG} from "@/lib/communication/record-delivery-plan";
 
 const attemptId="record-delivery-"+"a".repeat(64)+"-00";
@@ -57,3 +57,36 @@ it("rejects mismatched confirmation from injected transport, never retries",asyn
   await expect(createRecordTextResendTransport(injected)(message)).rejects.toThrow("confirmation unavailable");
   expect(injected).toHaveBeenCalledOnce();
 });
+
+const documentTransport=createRecordDocumentResendTransport(sendMail);
+const file={filename:"sponsor.txt",contentType:"text/plain",content:Buffer.from("abc")};
+it("uses the shared mailer for a singleton, private document envelope",async()=>{
+  const envelope={...message,attachments:[{...file,cid:"injected",path:"https://invalid.example"}]};
+  await expect(transport(envelope)).rejects.toThrow("document-capable");
+  expect(mocks.send).not.toHaveBeenCalled();
+  await documentTransport(envelope);
+  expect(mocks.send).toHaveBeenCalledOnce();
+  const [payload,options]=mocks.send.mock.calls[0];
+  expect(payload.attachments).toEqual([{...file,contentDisposition:"attachment",contentId:undefined}]);
+  expect(payload.to).toBe(message.to);
+  expect(payload.replyTo).toBe(message.replyTo);
+  expect(payload.tags).toEqual(message.tags);
+  expect(options).toEqual({idempotencyKey:attemptId});
+});
+it.each(["empty","too-many","invalid-name","invalid-type","no-content","url","inline-control","invalid-to","wrong-tag"])(
+  "denies %s before reaching the shared transport",async kind=>{
+    const entry={...file};
+    const candidate={...message,attachments:[entry]};
+    if(kind==="empty")candidate.attachments=[];
+    if(kind==="too-many")candidate.attachments=Array(11).fill(file);
+    if(kind==="invalid-name")entry.filename="../file.txt";
+    if(kind==="invalid-type")entry.contentType="text/plain\nBcc: test";
+    if(kind==="no-content")entry.content=Buffer.alloc(0);
+    if(kind==="url")Object.assign(entry,{content:"https://invalid.example"});
+    if(kind==="inline-control")entry.filename="file\u202etxt";
+    if(kind==="invalid-to")candidate.to="other@example.com,person@example.com";
+    if(kind==="wrong-tag")Object.assign(candidate,{tags:[]});
+    await expect(documentTransport(candidate)).rejects.toThrow();
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.domains).not.toHaveBeenCalled();
+  });

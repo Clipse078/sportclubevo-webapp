@@ -47,8 +47,8 @@ function normalizeMessageContent(input: SponsorRecordMessageReviewInput) {
  */
 export async function reviewSponsorRecordMessage(
   input: SponsorRecordMessageReviewInput,
-  // Internal reservation caller only: ownership and exact batch associations
-  // MUST instead be revalidated inside its serializable transaction. Public
+  // Internal reservation and claim callers only: ownership and exact batch associations
+  // MUST instead be revalidated inside a serializable transaction. Public
   // text-only review action cannot forward this option.
   options?: { deferAttachmentValidationToReservation: true },
 ) {

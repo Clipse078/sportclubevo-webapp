@@ -1,4 +1,9 @@
 import "server-only";
+import type { CommunicationAttachmentStorage } from "@/lib/communication/attachment-storage";
+import { readVerifiedCommunicationAttachment } from "@/lib/communication/attachment-integrity";
+import { inspectRecordAttachmentFanout } from "@/lib/communication/record-attachment-fanout";
+import { boundDocumentWhere, documentStamp, matchesDocumentStamp, type RecordDocument } from "@/lib/communication/record-document-set";
+import { MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE } from "@/lib/communication/attachment-constants";
 import type { CommunicationTargetType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { CommunicationServiceError } from "@/lib/communication/errors";
@@ -24,6 +29,14 @@ export type RecordDeliveryTransport = (message: {
   tags: readonly [{name: typeof RECORD_DELIVERY_ATTEMPT_TAG; value: string}];
 }) => Promise<{ provider: "resend"; providerMessageId: string }>;
 
+export type RecordDocumentPayload = {filename:string; contentType:string; content:Buffer};
+export type RecordDocumentDelivery = {
+  storage: CommunicationAttachmentStorage;
+  sendWithDocuments: (message: Parameters<RecordDeliveryTransport>[0] & {
+    attachments: readonly RecordDocumentPayload[];
+  }) => ReturnType<RecordDeliveryTransport>;
+};
+
 type StatusResult = { kind: "STATUS_ONLY"; status: string };
 type DispatchResult = StatusResult | { kind: "ACCEPTED"; status: "SENT" };
 
@@ -43,7 +56,7 @@ function isConcurrent(error: unknown) {
 }
 
 /**
- * Shared immutable text delivery primitive. The caller MUST perform fresh
+ * Shared immutable delivery primitive. The caller MUST perform fresh
  * record-specific authorization, recipient and sender review before invoking.
  * Neither this module nor the sponsor adapter is connected to an API or real
  * transport. No auto-resend, including on ambiguous transport/DB failures.
@@ -58,11 +71,12 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   attemptId: string;
   validateTarget: (tx: Prisma.TransactionClient) => Promise<boolean>;
   transport: RecordDeliveryTransport;
+  documents?: RecordDocumentDelivery;
 }): Promise<DispatchResult> {
   const { scope, plan, attemptId } = input;
-  // Reservation supports documents but this transport is deliberately text-only.
+  // A text transport alone can never claim a message with documents.
   // Fail before any claim and never silently drop an attached file.
-  if (plan.attachmentIds.length) throw new CommunicationServiceError("INVALID_INPUT", "Der gemeinsame Anhangsversand ist noch nicht freigegeben.");
+  if (plan.attachmentIds.length && !input.documents) throw new CommunicationServiceError("INVALID_INPUT", "Der gemeinsame Anhangsversand ist noch nicht freigegeben.");
   const attempt = plan.attempts.find(item => item.id === attemptId);
   if (!attempt) throw new CommunicationServiceError("INVALID_INPUT", "Nachrichtenanforderung nicht gefunden.");
 
@@ -70,11 +84,12 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   const immutableWhere = {
     ...where, id: attemptId, subject: plan.subject, bodyText: plan.bodyText,
     fromAddress: plan.formattedFrom, toAddresses: { equals: [attempt.email] },
-    attachmentLinks: { none: {} }, bodyHtml: null, providerMessageId: null, providerEventId:null, messageIdHeader:null, sentAt: null,
+    bodyHtml: null, providerMessageId: null, providerEventId:null, messageIdHeader:null, sentAt: null,
   } satisfies Prisma.CommunicationMessageWhereInput;
-  let claimed;
-  try {
-    claimed = await prisma.$transaction(async tx => {
+  // Inspect before opening storage, then repeat the full authorization and
+  // compare the immutable manifest after all storage I/O, before claiming.
+  const inspect = (prepare: boolean, preparedStamp?: string) =>
+    prisma.$transaction(async tx => {
       // Revalidate live record authority before reading even status.
       if (!await input.validateTarget(tx)) {
         throw new CommunicationServiceError("TARGET_NOT_FOUND", "Aktiver Nachrichtenkontext nicht gefunden.");
@@ -91,7 +106,9 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
         select: {
           id: true, threadId:true, direction: true, channel: true, status: true, createdByUserId: true,
           subject: true, bodyText: true, fromAddress: true, toAddresses: true, provider: true,
-          attachmentLinks: { select: { id: true }, take: 1 },
+          attachments: true,
+          attachmentLinks: { select: {attachmentId:true,sortOrder:true}, orderBy:{sortOrder:"asc"},
+            take: MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE + 1 },
           replyToAddress: true, providerMessageId: true, providerEventId:true, messageIdHeader:true, sentAt: true,
         },
       });
@@ -108,18 +125,53 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
         throw new CommunicationServiceError("INVALID_INPUT", "Antwortzuordnung ist nicht eindeutig.");
       }
       const replyTo = row.replyToAddress!;
+      let files: readonly RecordDocument[] = [];
+      if (plan.attachmentIds.length) {
+        await inspectRecordAttachmentFanout(tx,scope,plan,plan.attachmentIds,"RESERVED",selection=>{files=selection});
+      }
+      // The new document path requires a positive scan result even when
+      // legacy download policy permits PENDING. Do not change legacy reads.
+      if (files.some(file=>file.scanStatus !== "CLEAN") ||
+          files.length !== plan.attachmentIds.length || rows.some((entry,index)=>
+        entry.threadId !== row.threadId || !matchesDocumentStamp(entry.attachments,{
+          ...scope,attemptId:entry.id,recipient:plan.attempts[index]!.email,replyTo:entry.replyToAddress!,
+        },files))) {
+        throw new CommunicationServiceError("INVALID_INPUT","Die reservierten Anhänge wurden geändert.");
+      }
+      const binding = {...scope,attemptId,recipient:attempt.email,replyTo};
+      const stamp = files.length ? documentStamp(binding,files).recordDocumentSetV1 : undefined;
+      if (prepare) return {kind:"PREPARED" as const, files, stamp};
+      if (stamp !== preparedStamp) throw new CommunicationServiceError("INVALID_INPUT","Bitte Anhänge erneut prüfen.");
+      const documentWhere = boundDocumentWhere(binding,files);
       const update = await tx.communicationMessage.updateMany({
-        where: { ...immutableWhere, status: "DRAFT", replyToAddress: replyTo },
+        where: { ...immutableWhere, ...documentWhere, threadId:row.threadId, status: "DRAFT", replyToAddress: replyTo },
         data: { status: "QUEUED" },
       });
       if (update.count !== 1) return statusOnly("UNKNOWN");
-      return { kind: "CLAIMED" as const, replyTo, threadId:row.threadId };
+      return { kind: "CLAIMED" as const, replyTo, threadId:row.threadId, documentWhere };
     }, { isolationLevel: "Serializable" });
+  const attachments: RecordDocumentPayload[] = [];
+  let claimed;
+  try {
+    let preparedStamp: string | undefined;
+    if (plan.attachmentIds.length && input.documents) {
+      const prepared = await inspect(true);
+      if (prepared.kind === "STATUS_ONLY") return prepared;
+      if (prepared.kind !== "PREPARED" || !prepared.stamp) return statusOnly("UNKNOWN");
+      preparedStamp = prepared.stamp;
+      for (const file of prepared.files) {
+        const bytes = await readVerifiedCommunicationAttachment(input.documents.storage,file);
+        attachments.push({filename:file.sanitizedFilename,contentType:file.contentType,
+          content:Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength)});
+      }
+    }
+    claimed = await inspect(false,preparedStamp);
   } catch (error) {
     if (isConcurrent(error)) return statusOnly("UNKNOWN");
     throw error;
   }
-  if (claimed.kind !== "CLAIMED") return claimed;
+  if (claimed.kind === "STATUS_ONLY") return claimed;
+  if (claimed.kind !== "CLAIMED") return statusOnly("UNKNOWN");
 
   // Provider result is trusted only from the injected, internal transport.
   // No provider invocation happens unless the conditional claim committed.
@@ -127,12 +179,15 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   // or initiate another attempt until authoritative recovery is implemented.
   let accepted;
   try {
-    accepted = await input.transport({
+    const envelope: Parameters<RecordDeliveryTransport>[0] = {
       idempotencyKey: attempt.id, from: plan.formattedFrom, to: attempt.email,
       replyTo: claimed.replyTo, subject: plan.subject, text: plan.bodyText,
       // Non-PII lookup key; a tag alone is never proof of delivery.
       tags: [{name: RECORD_DELIVERY_ATTEMPT_TAG, value: attempt.id}],
-    });
+    };
+    accepted = attachments.length
+      ? await input.documents!.sendWithDocuments({...envelope,attachments})
+      : await input.transport(envelope);
   } catch {
     return statusOnly("QUEUED");
   }
@@ -144,7 +199,7 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
     const confirmed = await prisma.$transaction(async tx=>{
       const sentAt=new Date();
       const update=await tx.communicationMessage.updateMany({
-        where:{...immutableWhere,status:"QUEUED",replyToAddress:claimed.replyTo,threadId:claimed.threadId},
+        where:{...immutableWhere,...claimed.documentWhere,status:"QUEUED",replyToAddress:claimed.replyTo,threadId:claimed.threadId},
         data:{providerMessageId:accepted.providerMessageId,status:"SENT",sentAt,deliveryError:null},
       });
       if(update.count!==1)return false;

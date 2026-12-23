@@ -65,6 +65,9 @@ describe("canonical sponsor text message reservation",()=>{
     expect(mocks.transaction).toHaveBeenCalledOnce();
     expect(mocks.transaction.mock.calls[0]![1]).toEqual({isolationLevel:"Serializable"});
     const rows=mocks.createMany.mock.calls[0]![0].data;
+    expect(rows[0].attachments.recordDocumentSetV1).toMatch(/^[a-f0-9]{64}$/);
+    expect(rows[0].attachments).not.toEqual(rows[1].attachments);
+    expect(JSON.stringify(rows[0].attachments)).not.toMatch(/file.pdf|reply\+|example.com|communication\//);
     const links=rows.map((row:any)=>({tenantId:"club-a",messageId:row.id,attachmentId:"file-a",sortOrder:0}));
     expect(mocks.linkMany).toHaveBeenCalledExactlyOnceWith({data:links});
     expect(mocks.createMany.mock.invocationCallOrder[0]).toBeLessThan(mocks.linkMany.mock.invocationCallOrder[0]);
@@ -77,6 +80,8 @@ describe("canonical sponsor text message reservation",()=>{
     expect(await reserveSponsorRecordDelivery(withAttachment)).toEqual(result);
     expect(mocks.createMany).toHaveBeenCalledOnce();
     expect(mocks.linkMany).toHaveBeenCalledOnce();
+    mocks.existing.mockResolvedValueOnce(rows.map((row:any)=>({...row,attachments:rows[0].attachments,attachmentLinks:[{attachmentId:"file-a",sortOrder:0}]})));
+    await expect(reserveSponsorRecordDelivery(withAttachment)).rejects.toMatchObject({code:"INVALID_INPUT"});
     mocks.attachmentRows.mockResolvedValue([{...file(),messageLinks:[]}]);
     await expect(reserveSponsorRecordDelivery(withAttachment)).rejects.toMatchObject({code:"INVALID_INPUT"});
     expect(mocks.linkMany).toHaveBeenCalledOnce();

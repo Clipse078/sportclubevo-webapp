@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { documentStamp } from "@/lib/communication/record-document-set";
 import { afterEach,beforeEach,describe,expect,it,vi } from "vitest";
 import { planRecordDelivery } from "@/lib/communication/record-delivery-plan";
 import { recoverRecordDeliveryFromResend } from "@/lib/communication/record-delivery-recovery";
@@ -123,5 +125,96 @@ describe("record sent receipt recovery (synthetic provider; no live transport)",
     expect(mocks.update).not.toHaveBeenCalled();
     const parsed=parseVerifiedRecordSentEvent(event,sentAt)!;
     expect(retrievedRecordSentEmailMatches(parsed,baseRow,evidence)).toBe(true);
+  });
+});
+
+
+describe("signed receipt recovery for recipient-bound documents",()=>{
+  function fixture(){
+    const emailId="11111111-1111-4111-8111-111111111111";
+    const providerFile="22222222-2222-4222-8222-222222222222";
+    const url=`https://cdn.resend.app/sending-iep/${emailId}/attachments/${providerFile}?signature=test`;
+    const file={id:"file-a",tenantId:scope.tenantId,createdByUserId:scope.actorUserId,sourceType:"UPLOAD",
+      storageKey:"communication/club-a/file-a/file.txt",sanitizedFilename:"file.txt",contentType:"text/plain",
+      sizeBytes:3,checksumSha256:createHash("sha256").update("abc").digest("hex"),lifecycleStatus:"READY",scanStatus:"CLEAN"};
+    const link={tenantId:scope.tenantId,messageId:id,attachmentId:file.id,sortOrder:0,attachment:file};
+    const binding={...scope,attemptId:id,recipient:"known@example.com",replyTo:reply};
+    const row={...baseRow,attachmentLinks:[link],attachments:documentStamp(binding,[file])};
+    const item={id:providerFile,filename:"file.txt",content_type:"text/plain",size:3,content_disposition:"attachment",content_id:null,
+      expires_at:new Date(Date.now()+60_000).toISOString(),download_url:url};
+    const retrieved={email:{...evidence.email,id:emailId},attachments:{...evidence.attachments,data:[item]}};
+    const download=vi.fn().mockImplementation(async()=>{
+      const res=new Response("abc",{headers:{"content-type":"text/plain"}});
+      Object.defineProperty(res,"url",{value:url});
+      return res;
+    });
+    mocks.read.mockResolvedValue(row);
+    mocks.verify.mockReturnValue({...event,data:{...event.data,email_id:emailId}});
+    mocks.retrieve.mockResolvedValue(retrieved);
+    return {row,link,file,retrieved,download,binding,item,request:{...req,downloadSentAttachment:download}};
+  }
+  it("confirms only the exact bound files and records a private status audit",async()=>{
+    const f=fixture();
+    expect(await recoverRecordDeliveryFromResend(f.request)).toEqual({kind:"CONFIRMED"});
+    expect(f.download).toHaveBeenCalledOnce();
+    expect(mocks.update.mock.calls[0][0].where).toMatchObject({
+      attachments:{equals:f.row.attachments},attachmentLinks:{every:{OR:[{tenantId:"club-a",attachmentId:"file-a",messageId:id,sortOrder:0}]}},
+      AND:[{attachmentLinks:{some:{attachment:{is:{checksumSha256:f.file.checksumSha256,createdByUserId:"actor-a",tenantId:"club-a"}}}}}],
+    });
+    expect(JSON.stringify(mocks.audit.mock.calls)).not.toMatch(/signature=|file.txt|file-a|example.com|recordDocumentSetV1/);
+    expect(mocks.audit).toHaveBeenCalledOnce();
+  });
+  it.each(["tenant","link","attempt","actor","source","order","hash","stamp","swap","removed","extra","scan","recipient","route"])(
+    "rejects %s drift before provider retrieval", async kind=>{
+      const f=fixture();
+      if(kind==="tenant")f.file.tenantId="club-b";
+      if(kind==="link")f.link.tenantId="club-b";
+      if(kind==="attempt")f.link.messageId="different";
+      if(kind==="actor")f.file.createdByUserId="other";
+      if(kind==="source")f.file.sourceType="INBOUND";
+      if(kind==="order")f.link.sortOrder=1;
+      if(kind==="hash")f.file.checksumSha256="b".repeat(64);
+      if(kind==="stamp")f.row.attachments.recordDocumentSetV1="a".repeat(64);
+      if(kind==="swap")f.link.attachmentId="file-b";
+      if(kind==="removed")f.row.attachmentLinks=[];
+      if(kind==="extra")f.row.attachmentLinks.push({...f.link,sortOrder:1});
+      if(kind==="scan")f.file.scanStatus="QUARANTINED";
+      if(kind==="recipient")f.row.attachments=documentStamp({...f.binding,recipient:"another@example.com"},[f.file]);
+      if(kind==="route")f.row.replyToAddress=reply.replace("aaaa","bbbb");
+      expect(await recoverRecordDeliveryFromResend(f.request)).toEqual({kind:"IGNORED"});
+      expect(mocks.retrieve).not.toHaveBeenCalled();
+      expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+  it.each(["bcc","wrong-body","wrong-tag","extra","incomplete","wrong-path","provider-id","name"])(
+    "rejects %s evidence without fetching a document",async kind=>{
+      const f=fixture();
+      if(kind==="bcc")Object.assign(f.retrieved.email,{bcc:["third@example.com"]});
+      if(kind==="wrong-body")f.retrieved.email.text="different";
+      if(kind==="wrong-tag")f.retrieved.email.tags=[];
+      if(kind==="extra")f.retrieved.attachments.data.push(f.item);
+      if(kind==="incomplete")f.retrieved.attachments.has_more=true;
+      if(kind==="wrong-path")f.item.download_url=f.item.download_url.replace("/sending-iep","");
+      if(kind==="provider-id")f.retrieved.email.id="wrong";
+      if(kind==="name")f.item.filename="different.txt";
+      expect(await recoverRecordDeliveryFromResend(f.request)).toEqual({kind:"RETRY"});
+      expect(f.download).not.toHaveBeenCalled();
+      expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+  it("never confirms missing, stalled or altered bytes and never falls back to text",async()=>{
+    const f=fixture();
+    expect(await recoverRecordDeliveryFromResend(req)).toEqual({kind:"RETRY"});
+    f.download.mockRejectedValueOnce(new Error("interrupted"));
+    expect(await recoverRecordDeliveryFromResend(f.request)).toEqual({kind:"RETRY"});
+    const corrupt=new Response("xyz");
+    Object.defineProperty(corrupt,"url",{value:f.item.download_url});
+    f.download.mockResolvedValueOnce(corrupt);
+    expect(await recoverRecordDeliveryFromResend(f.request)).toEqual({kind:"RETRY"});
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+  it("a changed association during retrieval loses the conditional write and cannot audit success",async()=>{
+    const f=fixture();
+    mocks.update.mockResolvedValueOnce({count:0});
+    expect(await recoverRecordDeliveryFromResend(f.request)).toEqual({kind:"RETRY"});
+    expect(mocks.audit).not.toHaveBeenCalled();
   });
 });
