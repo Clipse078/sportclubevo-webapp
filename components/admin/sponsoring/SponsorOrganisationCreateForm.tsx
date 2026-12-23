@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { EMPTY_SPONSOR_BILLING_ADDRESS } from "@/lib/sponsoring/sponsor-billing-details";
+import { EMPTY_SPONSOR_BILLING_ADDRESS, readSponsorCompanyFields } from "@/lib/sponsoring/sponsor-billing-details";
 import { SponsorBillingFields } from "./SponsorBillingFields";
+import { SponsorCompanyFields } from "./SponsorCompanyFields";
 import { SponsorLabelsField } from "./SponsorLabelsField";
 import type { SponsorLabelColors } from "@/lib/sponsoring/sponsor-labels";
 
@@ -16,7 +17,7 @@ export function SponsorOrganisationCreateForm({ categories, labelOptions = [], l
     name: "",
     categoryId: "",
     notes: "",
-    websiteUrl: "",
+    ...readSponsorCompanyFields({}),
     invoiceAddress: "",
     invoiceBillingAddress: EMPTY_SPONSOR_BILLING_ADDRESS,
     invoiceEmail: "",
@@ -35,7 +36,7 @@ export function SponsorOrganisationCreateForm({ categories, labelOptions = [], l
         body: JSON.stringify({
           name: form.name,
           labels,
-          websiteUrl: form.websiteUrl,
+          ...readSponsorCompanyFields(form),
           invoiceAddress: form.invoiceAddress,
           invoiceBillingAddress: form.invoiceBillingAddress,
           invoiceEmail: form.invoiceEmail,
@@ -80,6 +81,7 @@ export function SponsorOrganisationCreateForm({ categories, labelOptions = [], l
           ))}
         </select>
       </label>
+      <SponsorCompanyFields values={form} onChange={values => setForm(prev => ({ ...prev, ...values }))} disabled={saving} />
       <SponsorBillingFields values={form} onChange={values => setForm(prev => ({ ...prev, ...values }))} disabled={saving} />
       <SponsorLabelsField labels={labels} options={labelOptions} colors={labelColors} onChange={setLabels} disabled={saving} />
       <label className="block text-sm font-medium text-[var(--text-2)]">

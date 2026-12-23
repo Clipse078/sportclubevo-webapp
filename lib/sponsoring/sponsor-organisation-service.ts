@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import type { SponsorOrganisationStatus } from "@prisma/client";
-import { normalizeSponsorDetails, SponsorDetailValidationError, SPONSOR_BILLING_ADDRESS_SELECT, type SponsorDetailInput } from "./sponsor-billing-details";
+import { normalizeSponsorDetails, SponsorDetailValidationError, SPONSOR_BILLING_ADDRESS_SELECT, SPONSOR_COMPANY_DETAIL_SELECT, type SponsorDetailInput } from "./sponsor-billing-details";
 import { collectSponsorLabels, normalizeSponsorLabels, SponsorLabelValidationError, collectSponsorLabelColors, normalizeSponsorLabelColorChanges } from "./sponsor-labels";
 
 export async function listSponsorOrganisationsForTenant(tenantId: string) {
@@ -30,6 +30,7 @@ export async function getSponsorOrganisationDetail(tenantId: string, organisatio
       status: true,
       notes: true,
       websiteUrl: true,
+      ...SPONSOR_COMPANY_DETAIL_SELECT,
       invoiceAddress: true,
       ...SPONSOR_BILLING_ADDRESS_SELECT,
       invoiceEmail: true,

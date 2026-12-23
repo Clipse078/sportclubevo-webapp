@@ -40,6 +40,9 @@ const executablePath = [chromium.executablePath(), "/usr/bin/google-chrome", "/u
 const organisation = {
   id: "sample", name: "Beispiel AG", status: "ACTIVE" as const,
   notes: null, logoUrl: null, categoryId: "a",
+  companyStreet: "Musterstrasse 12", companyPostalCode: "4123", companyCity: "Allschwil", companyCountry: "Schweiz",
+  companyPhone: "+41 61 555 00 00", companyEmail: "unternehmen@example.invalid", websiteUrl: "https://example.invalid",
+  invoiceEmail: "billing@example.invalid",
   category: { id: "a", name: "Vereinspartner".repeat(5) },
   contacts: [{
     id: "example", firstName: "Alex", lastName: "Muster",
@@ -84,6 +87,9 @@ function fixture(canManage: boolean) {
 it("keeps saved sponsor facts visible without offering creation to readers", () => {
   const markup = fixture(false);
   expect(markup).toContain("Hauptkontakt");
+  expect(markup).toContain("Musterstrasse 12");
+  expect(markup).toContain("unternehmen@example.invalid");
+  expect(markup).toContain("billing@example.invalid");
   expect(markup).toContain("Noch keine Verträge");
   expect(markup).toContain(`data-label-color="teal"`);
   expect(markup).not.toContain("Farbe für Partner");
@@ -118,6 +124,14 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       expect(await color.inputValue()).toBe("teal");
       expect(await color.locator("option").count()).toBe(8);
       expect(await sponsorEditor.locator("[data-label-color]").filter({hasText:/^Partner$/}).getAttribute("data-label-color")).toBe("teal");
+      const companyEditor = sponsorEditor.getByRole("group", { name:"Firmenkontakt",exact:true });
+      expect(await companyEditor.isVisible()).toBe(true);
+      for (const [label, value] of [["Strasse und Hausnummer","Musterstrasse 12"],["PLZ","4123"],["Ort","Allschwil"],["Land","Schweiz"],["Firmentelefon","+41 61 555 00 00"],["Firmen-E-Mail","unternehmen@example.invalid"],["Website","https://example.invalid"]]) {
+        const field = companyEditor.getByLabel(label, {exact:true});
+        expect(await field.isVisible()).toBe(true);
+        expect(await field.inputValue()).toBe(value);
+        expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
       expect(await sponsorEditor.getByRole("group", { name:"Rechnungsadresse",exact:true }).isVisible()).toBe(true);
       expect(await sponsorEditor.getByLabel("Rechnungs-E-Mail", { exact: true }).isVisible()).toBe(true);
       for(const field of ["Strasse","Hausnummer","PLZ","Ort","Land (ISO-Code)"]){const control=sponsorEditor.getByRole("group",{name:"Rechnungsadresse",exact:true}).getByRole("textbox",{name:field,exact:true});expect(await control.isVisible()).toBe(true);expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);}

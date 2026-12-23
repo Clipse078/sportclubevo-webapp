@@ -9,8 +9,9 @@ import { SectionCard } from "@/components/ui/page";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { SponsorLogoUpload } from "@/components/admin/sponsoring/SponsorLogoUpload";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
-import { EMPTY_SPONSOR_BILLING_ADDRESS, formatSponsorBillingAddress, type SponsorBillingAddress } from "@/lib/sponsoring/sponsor-billing-details";
+import { EMPTY_SPONSOR_BILLING_ADDRESS, formatSponsorBillingAddress, readSponsorCompanyFields, SPONSOR_COMPANY_FORM_KEYS, type SponsorBillingAddress } from "@/lib/sponsoring/sponsor-billing-details";
 import { SponsorBillingFields } from "./SponsorBillingFields";
+import { SponsorCompanyFields } from "./SponsorCompanyFields";
 import { SponsorLabelPills, SponsorLabelsField } from "./SponsorLabelsField";
 import { getSponsorLabelColor, sponsorLabelKey, type SponsorLabelColor, type SponsorLabelColorChange, type SponsorLabelColors } from "@/lib/sponsoring/sponsor-labels";
 import {
@@ -36,6 +37,12 @@ type OrganisationDetail = {
   status: "ACTIVE" | "INACTIVE";
   notes: string | null;
   websiteUrl?: string | null;
+  companyStreet?: string | null;
+  companyPostalCode?: string | null;
+  companyCity?: string | null;
+  companyCountry?: string | null;
+  companyPhone?: string | null;
+  companyEmail?: string | null;
   invoiceAddress?: string | null;
   invoiceBillingAddress?: SponsorBillingAddress;
   invoiceEmail?: string | null;
@@ -84,7 +91,7 @@ export function SponsorOrganisationWorkspace({
     status: organisation.status,
     categoryId: organisation.categoryId ?? "",
     notes: organisation.notes ?? "",
-    websiteUrl: organisation.websiteUrl ?? "",
+    ...readSponsorCompanyFields(organisation),
     invoiceAddress: organisation.invoiceAddress ?? "",
     invoiceBillingAddress: organisation.invoiceBillingAddress ?? EMPTY_SPONSOR_BILLING_ADDRESS,
     invoiceEmail: organisation.invoiceEmail ?? "",
@@ -142,7 +149,7 @@ export function SponsorOrganisationWorkspace({
           status: orgForm.status,
           categoryId: orgForm.categoryId ? orgForm.categoryId : null,
           notes: orgForm.notes.trim() ? orgForm.notes : null,
-          ...(orgForm.websiteUrl !== (organisation.websiteUrl ?? "") ? { websiteUrl: orgForm.websiteUrl } : {}),
+          ...Object.fromEntries(SPONSOR_COMPANY_FORM_KEYS.filter(key => orgForm[key] !== (organisation[key] ?? "")).map(key => [key, orgForm[key]])),
           ...(orgForm.invoiceAddress !== (organisation.invoiceAddress ?? "") ? { invoiceAddress: orgForm.invoiceAddress } : {}),
           ...(JSON.stringify(orgForm.invoiceBillingAddress) !== JSON.stringify(organisation.invoiceBillingAddress ?? EMPTY_SPONSOR_BILLING_ADDRESS) ? { invoiceBillingAddress: orgForm.invoiceBillingAddress } : {}),
           ...(orgForm.invoiceEmail !== (organisation.invoiceEmail ?? "") ? { invoiceEmail: orgForm.invoiceEmail } : {}),
@@ -247,21 +254,45 @@ export function SponsorOrganisationWorkspace({
                 <dd className="mt-1 text-base font-semibold tabular-nums text-[var(--foreground)] [overflow-wrap:anywhere]">{value}</dd>
               </div>
             ))}
-          {organisation.websiteUrl && /^https?:\/\//i.test(organisation.websiteUrl) ? <div className="col-span-2 min-w-0 sm:col-span-4">
-            <dt className="text-xs text-[var(--text-2)]">Website</dt>
-            <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]"><a className="font-medium text-[var(--sce-primary)] underline" href={organisation.websiteUrl} target="_blank" rel="noopener noreferrer">{organisation.websiteUrl}</a></dd>
-          </div> : null}
-          <div className="min-w-0 sm:col-span-2">
-            <dt className="text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">Rechnungs<wbr />adresse</dt>
-            <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{formatSponsorBillingAddress(organisation.invoiceBillingAddress?.street ? organisation.invoiceBillingAddress : null) || organisation.invoiceAddress || "Nicht erfasst"}{!organisation.invoiceBillingAddress?.street && organisation.invoiceAddress && <span className="block text-xs text-[var(--text-2)]">Nur Freitext · strukturierte Adresse für Finanzen ergänzen</span>}</dd>
-          </div>
-          <div className="min-w-0 sm:col-span-2">
-            <dt className="text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">Rechnungs-E-Mail</dt>
-            <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.invoiceEmail || "Nicht erfasst"}</dd>
-          </div>
           </dl>
         </div>
         {organisation.labels?.length ? <div className="mt-3 min-w-0"><SponsorLabelPills labels={organisation.labels} colors={labelColors} /></div> : null}
+        <div className="mt-4 grid min-w-0 gap-4 border-t border-[var(--border)] pt-4 lg:grid-cols-2 lg:gap-6">
+          <section aria-label="Firmenkontakt" className="min-w-0">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">Firmenkontakt</h2>
+            <dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+              <div className="min-w-0 sm:col-span-2">
+                <dt className="text-xs text-[var(--text-2)]">Firmenadresse</dt>
+                <dd className="mt-0.5 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{[organisation.companyStreet, [organisation.companyPostalCode, organisation.companyCity].filter(Boolean).join(" "), organisation.companyCountry].filter(Boolean).join("\n") || "Nicht erfasst"}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-[var(--text-2)]">Firmentelefon</dt>
+                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.companyPhone || "Nicht erfasst"}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-[var(--text-2)]">Firmen-E-Mail</dt>
+                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.companyEmail ? <a className="font-medium text-[var(--sce-primary)] underline" href={"mailto:" + encodeURIComponent(organisation.companyEmail)}>{organisation.companyEmail}</a> : "Nicht erfasst"}</dd>
+              </div>
+              <div className="min-w-0 sm:col-span-2">
+                <dt className="text-xs text-[var(--text-2)]">Website</dt>
+                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.websiteUrl && /^https?:\/\//i.test(organisation.websiteUrl) ? <a className="font-medium text-[var(--sce-primary)] underline" href={organisation.websiteUrl} target="_blank" rel="noopener noreferrer">{organisation.websiteUrl}</a> : "Nicht erfasst"}</dd>
+              </div>
+            </dl>
+          </section>
+          <section aria-label="Rechnungsdaten" className="min-w-0 border-t border-[var(--border)] pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">Rechnungsdaten</h2>
+            <dl className="mt-3 grid min-w-0 gap-3">
+              <div className="min-w-0">
+                <dt className="text-xs text-[var(--text-2)]">Rechnungsadresse</dt>
+                <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{formatSponsorBillingAddress(organisation.invoiceBillingAddress?.street ? organisation.invoiceBillingAddress : null) || organisation.invoiceAddress || "Nicht erfasst"}{!organisation.invoiceBillingAddress?.street && organisation.invoiceAddress && <span className="block text-xs text-[var(--text-2)]">Nur Freitext · strukturierte Adresse für Finanzen ergänzen</span>}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-[var(--text-2)]">Rechnungs-E-Mail</dt>
+                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.invoiceEmail || "Nicht erfasst"}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
         {organisation.notes?.trim() ? (
           <div className="mt-4 border-t border-[var(--border)] pt-4">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
@@ -273,7 +304,7 @@ export function SponsorOrganisationWorkspace({
         {canManage ? (
           <details ref={organisationEditor} className="mt-3 border-t border-[var(--border)]" onToggle={event => {
             if (event.currentTarget.open && !orgSaving) {
-              setOrgForm({ name:organisation.name,status:organisation.status,categoryId:organisation.categoryId??"",notes:organisation.notes??"",websiteUrl:organisation.websiteUrl??"",invoiceAddress:organisation.invoiceAddress??"",invoiceBillingAddress:organisation.invoiceBillingAddress??EMPTY_SPONSOR_BILLING_ADDRESS,invoiceEmail:organisation.invoiceEmail??"" });
+              setOrgForm({ name:organisation.name,status:organisation.status,categoryId:organisation.categoryId??"",notes:organisation.notes??"",...readSponsorCompanyFields(organisation),invoiceAddress:organisation.invoiceAddress??"",invoiceBillingAddress:organisation.invoiceBillingAddress??EMPTY_SPONSOR_BILLING_ADDRESS,invoiceEmail:organisation.invoiceEmail??"" });
               setLabelDraft(organisation.labels ?? []);
               setLabelsChanged(false);
               setColorChanges([]);
@@ -288,6 +319,9 @@ export function SponsorOrganisationWorkspace({
               canManage={canManage}
               onChange={fields => setOrgForm(prev => ({ ...prev, ...fields }))}
             />
+            <div className="mt-3 min-w-0">
+              <SponsorCompanyFields values={orgForm} onChange={values => setOrgForm(prev => ({ ...prev, ...values }))} disabled={orgSaving} />
+            </div>
             <div className="mt-3 min-w-0">
               <SponsorBillingFields values={orgForm} onChange={values => setOrgForm(prev => ({ ...prev, ...values }))} disabled={orgSaving} />
             </div>

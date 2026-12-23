@@ -1,5 +1,13 @@
 /** Sponsor master data only; does not initiate or reroute an invoice. */
-export const SPONSOR_DETAIL_KEYS = ["websiteUrl", "invoiceAddress", "invoiceEmail"] as const;
+export const SPONSOR_COMPANY_DETAIL_KEYS = ["companyStreet", "companyPostalCode", "companyCity", "companyCountry", "companyPhone", "companyEmail"] as const;
+export type SponsorCompanyDetailKey = (typeof SPONSOR_COMPANY_DETAIL_KEYS)[number];
+export const SPONSOR_COMPANY_FORM_KEYS = ["websiteUrl", ...SPONSOR_COMPANY_DETAIL_KEYS] as const;
+export type SponsorCompanyFormValues = Record<(typeof SPONSOR_COMPANY_FORM_KEYS)[number], string>;
+export const SPONSOR_COMPANY_DETAIL_SELECT = { companyStreet: true, companyPostalCode: true, companyCity: true, companyCountry: true, companyPhone: true, companyEmail: true } as const;
+export function readSponsorCompanyFields(value: Partial<Record<(typeof SPONSOR_COMPANY_FORM_KEYS)[number], string | null>>): SponsorCompanyFormValues {
+  return Object.fromEntries(SPONSOR_COMPANY_FORM_KEYS.map(key => [key, value[key] ?? ""])) as SponsorCompanyFormValues;
+}
+export const SPONSOR_DETAIL_KEYS = [...SPONSOR_COMPANY_FORM_KEYS, "invoiceAddress", "invoiceEmail"] as const;
 export type SponsorDetailKey = (typeof SPONSOR_DETAIL_KEYS)[number];
 export type SponsorDetails = Partial<Record<SponsorDetailKey, string | null>> & StoredSponsorBillingAddress;
 export type SponsorDetailInput = Partial<Record<SponsorDetailKey, unknown>> & { invoiceBillingAddress?: unknown };
@@ -18,8 +26,17 @@ export function normalizeSponsorDetails(input: SponsorDetailInput): SponsorDetai
     if (key === "invoiceAddress") {
       if (value.length > 1000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) throw new SponsorDetailValidationError("Rechnungsadresse ist zu lang oder enthält ungültige Zeichen.");
       result[key] = value.replace(/\r\n?/g, "\n");
-    } else if (key === "invoiceEmail") {
-      if (value.length > 254 || /[\x00-\x1f\x7f]/.test(value) || !/^[^\s@<>(),;:\\"\[\]]+@[^\s@<>(),;:\\"\[\]]+\.[^\s@<>(),;:\\"\[\]]+$/.test(value)) throw new SponsorDetailValidationError("Bitte eine gültige Rechnungs-E-Mail eingeben.");
+    } else if (key === "invoiceEmail" || key === "companyEmail") {
+      if (value.length > 254 || /[\x00-\x1f\x7f]/.test(value) || !/^[^\s@<>(),;:\\"\[\]]+@[^\s@<>(),;:\\"\[\]]+\.[^\s@<>(),;:\\"\[\]]+$/.test(value)) throw new SponsorDetailValidationError(key === "invoiceEmail" ? "Bitte eine gültige Rechnungs-E-Mail eingeben." : "Bitte eine gültige Firmen-E-Mail eingeben.");
+      result[key] = value;
+    } else if (key !== "websiteUrl") {
+      // General company data supports international formats and partial addresses;
+      // QR-specific restrictions remain exclusively in normalizeStructuredBillingAddress.
+      const limits = { companyStreet: 240, companyPostalCode: 24, companyCity: 120, companyCountry: 80, companyPhone: 64 } as const;
+      if (value.length > limits[key] || /[\x00-\x1f\x7f]/.test(value)) throw new SponsorDetailValidationError("Firmenkontaktdaten sind zu lang oder enthalten ungültige Zeichen.");
+      if (key === "companyPhone" && (!/[0-9]/.test(value) || !/^[+0-9(). /-]+(?:\s*(?:x|ext\.?|#)\s*[0-9]+)?$/i.test(value))) {
+        throw new SponsorDetailValidationError("Bitte eine gültige Firmentelefonnummer eingeben.");
+      }
       result[key] = value;
     } else {
       try {
