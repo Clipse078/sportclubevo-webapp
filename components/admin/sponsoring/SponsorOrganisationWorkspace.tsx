@@ -44,6 +44,7 @@ type OrganisationDetail = {
   companyPhone?: string | null;
   companyEmail?: string | null;
   invoiceAddress?: string | null;
+  invoiceAddressSameAsCompany?: boolean;
   invoiceBillingAddress?: SponsorBillingAddress;
   invoiceEmail?: string | null;
   labels?: string[];
@@ -93,6 +94,7 @@ export function SponsorOrganisationWorkspace({
     notes: organisation.notes ?? "",
     ...readSponsorCompanyFields(organisation),
     invoiceAddress: organisation.invoiceAddress ?? "",
+    invoiceAddressSameAsCompany: organisation.invoiceAddressSameAsCompany ?? false,
     invoiceBillingAddress: organisation.invoiceBillingAddress ?? EMPTY_SPONSOR_BILLING_ADDRESS,
     invoiceEmail: organisation.invoiceEmail ?? "",
   });
@@ -151,7 +153,8 @@ export function SponsorOrganisationWorkspace({
           notes: orgForm.notes.trim() ? orgForm.notes : null,
           ...Object.fromEntries(SPONSOR_COMPANY_FORM_KEYS.filter(key => orgForm[key] !== (organisation[key] ?? "")).map(key => [key, orgForm[key]])),
           ...(orgForm.invoiceAddress !== (organisation.invoiceAddress ?? "") ? { invoiceAddress: orgForm.invoiceAddress } : {}),
-          ...(JSON.stringify(orgForm.invoiceBillingAddress) !== JSON.stringify(organisation.invoiceBillingAddress ?? EMPTY_SPONSOR_BILLING_ADDRESS) ? { invoiceBillingAddress: orgForm.invoiceBillingAddress } : {}),
+          ...(orgForm.invoiceAddressSameAsCompany !== (organisation.invoiceAddressSameAsCompany ?? false) ? {invoiceAddressSameAsCompany:orgForm.invoiceAddressSameAsCompany} : {}),
+          ...(!orgForm.invoiceAddressSameAsCompany && JSON.stringify(orgForm.invoiceBillingAddress) !== JSON.stringify(organisation.invoiceBillingAddress ?? EMPTY_SPONSOR_BILLING_ADDRESS) ? { invoiceBillingAddress: orgForm.invoiceBillingAddress } : {}),
           ...(orgForm.invoiceEmail !== (organisation.invoiceEmail ?? "") ? { invoiceEmail: orgForm.invoiceEmail } : {}),
           ...(labelsChanged ? { labels: labelDraft } : {}),
           ...(colorChanges.length ? { labelColorChanges: colorChanges } : {}),
@@ -279,7 +282,7 @@ export function SponsorOrganisationWorkspace({
         {canManage ? (
           <details ref={organisationEditor} className="mt-3 border-t border-[var(--border)]" onToggle={event => {
             if (event.currentTarget.open && !orgSaving) {
-              setOrgForm({ name:organisation.name,status:organisation.status,categoryId:organisation.categoryId??"",notes:organisation.notes??"",...readSponsorCompanyFields(organisation),invoiceAddress:organisation.invoiceAddress??"",invoiceBillingAddress:organisation.invoiceBillingAddress??EMPTY_SPONSOR_BILLING_ADDRESS,invoiceEmail:organisation.invoiceEmail??"" });
+              setOrgForm({ name:organisation.name,status:organisation.status,categoryId:organisation.categoryId??"",notes:organisation.notes??"",...readSponsorCompanyFields(organisation),invoiceAddress:organisation.invoiceAddress??"",invoiceAddressSameAsCompany:organisation.invoiceAddressSameAsCompany??false,invoiceBillingAddress:organisation.invoiceBillingAddress??EMPTY_SPONSOR_BILLING_ADDRESS,invoiceEmail:organisation.invoiceEmail??"" });
               setLabelDraft(organisation.labels ?? []);
               setLabelsChanged(false);
               setColorChanges([]);
@@ -457,11 +460,11 @@ function CompanyAndBillingFacts({ organisation }: { organisation: OrganisationDe
             <dl className="mt-2 grid min-w-0 gap-2">
               <div className="min-w-0">
                 <dt className="text-xs text-[var(--text-2)]">Rechnungsadresse</dt>
-                <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{formatSponsorBillingAddress(organisation.invoiceBillingAddress?.street ? organisation.invoiceBillingAddress : null) || organisation.invoiceAddress || "Nicht erfasst"}{!organisation.invoiceBillingAddress?.street && organisation.invoiceAddress && <span className="block text-xs text-[var(--text-2)]">Nur Freitext · strukturierte Adresse für Finanzen ergänzen</span>}</dd>
+                <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{formatSponsorBillingAddress(organisation.invoiceBillingAddress?.street ? organisation.invoiceBillingAddress : null) || organisation.invoiceAddress || "Nicht erfasst"}{organisation.invoiceAddressSameAsCompany && <span className="block text-xs text-[var(--text-2)]">Identisch mit Firmenadresse</span>}{!organisation.invoiceBillingAddress?.street && organisation.invoiceAddress && <span className="block text-xs text-[var(--text-2)]">Nur Freitext · strukturierte Adresse für Finanzen ergänzen</span>}</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-xs text-[var(--text-2)]">Rechnungs-E-Mail</dt>
-                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.invoiceEmail || "Nicht erfasst"}</dd>
+                <dt className="text-xs text-[var(--text-2)]">Rechnungs-E-Mail-Adresse</dt>
+                <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.invoiceEmail ? <a className="font-medium text-[var(--sce-primary)] underline" href={"mailto:" + encodeURIComponent(organisation.invoiceEmail)}>{organisation.invoiceEmail}</a> : "Nicht erfasst"}</dd>
               </div>
             </dl>
           </section>

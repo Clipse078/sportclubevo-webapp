@@ -25,8 +25,15 @@ export async function prepareAnnualRequests(){
    const due=periods(row).filter(period=>period<=day&&!row.requests.some(r=>r.period===period));
    if(!due.length)continue;
    count+=await prisma.$transaction(async tx=>{
+     // Recheck after acquiring the engagement lock: a contract may have been shortened.
+     await tx.$queryRaw`SELECT id FROM "SponsorEngagement" WHERE id=${row.id} AND "tenantId"=${row.tenantId} FOR UPDATE`;
+     const current=await tx.sponsorEngagement.findFirst({where:{id:row.id,tenantId:row.tenantId,annual:true,automatic:true,sponsor:{tenantId:row.tenantId,status:"ACTIVE",tenant:{status:"ACTIVE"}}},select:{firstOn:true,endOn:true,annual:true}});
+     if(!current)return 0;
+     const currentPeriods=new Set(periods(current));
+     const remaining=due.filter(period=>currentPeriods.has(period));
+     if(!remaining.length)return 0;
      const created=await tx.clubInvoiceRequest.createManyAndReturn({
-       data:due.map(period=>({id:randomUUID(),tenantId:row.tenantId,engagementId:row.id,period,requestedBy:row.createdBy})),
+       data:remaining.map(period=>({id:randomUUID(),tenantId:row.tenantId,engagementId:row.id,period,requestedBy:row.createdBy})),
        skipDuplicates:true,select:{id:true,workflowVersion:true}
      });
      for(const request of created)await writeAuditRecord(tx,{tenantId:row.tenantId,moduleKey:"sponsoring",entityType:"ClubInvoiceRequest",entityId:request.id,action:"invoice.automatically_requested"});

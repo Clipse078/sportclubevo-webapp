@@ -46,3 +46,11 @@ describe("Sponsor Finance handoff",()=>{
    expect(revenueBreakdown(rows,"sponsor")).toMatchObject([{key:"s",agreed:240000,invoiced:104000}]);
  });
 });
+
+it("preserves historical payment and pending review rows after shortening a contract",()=>{
+ const deal:Deal={id:"d",contractId:"contract",sponsorId:"s",title:"Sponsor",amountMinor:75000,annual:true,firstOn:"2025-01-01",endOn:"2025-12-31",costCenter:"club",benefit:"",display:false,eventId:null,sponsor:{name:"Test",status:"ACTIVE"},event:null,requests:[
+  {id:"paid",period:"2026-01-01",state:"ISSUED",note:"",invoice:{number:"1",status:"PAID",dueOn:"2026-02-01",sentAt:null,amountMinor:75000}},
+  {id:"question",period:"2027-01-01",state:"QUESTION",note:"",invoice:null}
+ ]};
+ expect(schedule([deal],"2027-02-01").map(r=>[r.period,r.status])).toEqual([["2025-01-01","Zu fakturieren"],["2026-01-01","Bezahlt"],["2027-01-01","Rückfrage"]]);
+});

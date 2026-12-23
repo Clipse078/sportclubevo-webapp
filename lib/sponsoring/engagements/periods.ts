@@ -1,5 +1,5 @@
 export type Deal = {
- id:string; sponsorId:string; title:string; amountMinor:number; annual:boolean; automatic?:boolean; firstOn:string; endOn:string;
+ id:string; sponsorId:string; title:string; amountMinor:number; annual:boolean; automatic?:boolean; firstOn:string; endOn:string; contractId?:string|null;
  costCenter:string; benefit:string; display:boolean; eventId:string|null;
  sponsor:{name:string;status:string}; event:{title:string;type?:string}|null;
  requests:{id:string;period:string;state:string;note:string;invoice:{
@@ -18,7 +18,8 @@ export function periods(d:Pick<Deal,"firstOn"|"endOn"|"annual">) {
 export function schedule(deals:Deal[],day:string){
  return deals.flatMap(d=>{
    const requests=new Map(d.requests.map(r=>[r.period,r]));
-   return periods(d).map(period=>{
+   // Historical requests remain visible if a linked contract is shortened.
+   return [...new Set([...periods(d),...requests.keys()])].sort().map(period=>{
      const request=requests.get(period), invoice=request?.invoice;
      const status=invoice ? invoice.status==="VOID"?"Storniert":invoice.status==="PAID"?"Bezahlt":
        invoice.status!=="OPEN"?"Prüfen":invoice.dueOn<day?"Überfällig":"Offen":

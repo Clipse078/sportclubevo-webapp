@@ -55,3 +55,29 @@ describe("Sponsor company contact metadata", () => {
     expect(db.create).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Linked sponsor billing address", () => {
+  const company={companyStreet:"Musterstrasse 12a",companyPostalCode:"4123",companyCity:"Allschwil",companyCountry:"Schweiz"};
+  const structured={invoiceStreet:"Musterstrasse",invoiceHouseNumber:"12a",invoicePostalCode:"4123",invoiceCity:"Allschwil",invoiceCountryCode:"CH"};
+  it("derives QR fields on opt-in and leaves distinct billing email untouched",()=>{
+    expect(normalizeSponsorDetails({...company,invoiceAddressSameAsCompany:true,invoiceEmail:"billing@example.invalid"})).toEqual({...company,...structured,invoiceAddressSameAsCompany:true,invoiceEmail:"billing@example.invalid"});
+    const existing={...company,...structured,invoiceAddressSameAsCompany:true};
+    expect(normalizeSponsorDetails({companyCity:"Basel"},existing)).toEqual({...structured,companyCity:"Basel",invoiceCity:"Basel"});
+    expect(normalizeSponsorDetails({companyPhone:"+41 61 555 00 00"},existing)).toEqual({companyPhone:"+41 61 555 00 00"});
+    expect(normalizeSponsorDetails({invoiceAddressSameAsCompany:false},existing)).toEqual({invoiceAddressSameAsCompany:false});
+    expect(()=>normalizeSponsorDetails({companyStreet:null},existing)).toThrow();
+    expect(()=>normalizeSponsorDetails({invoiceBillingAddress:null},existing)).toThrow();
+    expect(()=>normalizeSponsorDetails({...company,companyCountry:""},)).not.toThrow();
+    expect(()=>normalizeSponsorDetails({...company,companyCountry:"",invoiceAddressSameAsCompany:true})).toThrow();
+    expect(()=>normalizeSponsorDetails({...company,invoiceAddressSameAsCompany:"true"})).toThrow();
+  });
+  it("persists opt-in with tenant scope and rejects stale concurrent changes",async()=>{
+    const updatedAt=new Date("2026-12-23T10:00:00Z");
+    db.findFirst.mockResolvedValueOnce({id:"synthetic",...company,invoiceAddressSameAsCompany:false,updatedAt});
+    expect((await PATCH(request("PATCH",{invoiceAddressSameAsCompany:true}),ctx)).status).toBe(200);
+    expect(db.update).toHaveBeenCalledWith({where:{id:"synthetic",tenantId:"club-a",updatedAt},data:{...structured,invoiceAddressSameAsCompany:true},select:{id:true}});
+    db.findFirst.mockResolvedValueOnce({id:"synthetic",...company,invoiceAddressSameAsCompany:true,updatedAt});
+    db.update.mockRejectedValueOnce({code:"P2025"});
+    expect((await PATCH(request("PATCH",{companyCity:"Basel"}),ctx)).status).toBe(400);
+  });
+});

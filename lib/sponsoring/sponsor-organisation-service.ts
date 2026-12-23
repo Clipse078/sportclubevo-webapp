@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import type { SponsorOrganisationStatus } from "@prisma/client";
-import { normalizeSponsorDetails, SponsorDetailValidationError, SPONSOR_BILLING_ADDRESS_SELECT, SPONSOR_COMPANY_DETAIL_SELECT, type SponsorDetailInput } from "./sponsor-billing-details";
+import { normalizeSponsorDetails, SponsorDetailValidationError, SPONSOR_BILLING_ADDRESS_SELECT, SPONSOR_COMPANY_DETAIL_SELECT, SPONSOR_COMPANY_ADDRESS_KEYS, type SponsorDetails, type SponsorDetailInput } from "./sponsor-billing-details";
 import { collectSponsorLabels, normalizeSponsorLabels, SponsorLabelValidationError, collectSponsorLabelColors, normalizeSponsorLabelColorChanges } from "./sponsor-labels";
 
 export async function listSponsorOrganisationsForTenant(tenantId: string) {
@@ -32,6 +32,7 @@ export async function getSponsorOrganisationDetail(tenantId: string, organisatio
       websiteUrl: true,
       ...SPONSOR_COMPANY_DETAIL_SELECT,
       invoiceAddress: true,
+      invoiceAddressSameAsCompany: true,
       ...SPONSOR_BILLING_ADDRESS_SELECT,
       invoiceEmail: true,
       labels: true,
@@ -116,9 +117,9 @@ export class SponsorOrganisationValidationError extends Error {
   }
 }
 
-function validatedDetails(input: SponsorDetailInput) {
+function validatedDetails(input: SponsorDetailInput, existing?: SponsorDetails) {
   try {
-    return normalizeSponsorDetails(input);
+    return normalizeSponsorDetails(input, existing);
   } catch (error) {
     if (error instanceof SponsorDetailValidationError) throw new SponsorOrganisationValidationError(error.message);
     throw error;
@@ -165,7 +166,7 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
 }) {
   const existing = await prisma.sponsorOrganisation.findFirst({
     where: { id: input.organisationId, tenantId: input.tenantId },
-    select: { id: true },
+    select: { id: true, invoiceAddressSameAsCompany: true, ...SPONSOR_COMPANY_DETAIL_SELECT, updatedAt: true },
   });
   if (!existing) {
     return null;
@@ -195,15 +196,18 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
   if (input.notes !== undefined) data.notes = input.notes?.trim() || null;
   if (input.labels !== undefined) data.labels = await validatedSponsorLabels(input.tenantId, input.labels);
 
-  const details = { ...data, ...validatedDetails(input) };
-  const where = { id: input.organisationId, tenantId: input.tenantId };
+  const details = { ...data, ...validatedDetails(input, existing) };
+  // Address edits use an optimistic lease so a concurrent change cannot break the linked address.
+  const addressEdit = input.invoiceAddressSameAsCompany !== undefined || input.invoiceBillingAddress !== undefined || SPONSOR_COMPANY_ADDRESS_KEYS.some(key => input[key] !== undefined);
+  const where = { id: input.organisationId, tenantId: input.tenantId, ...(addressEdit ? { updatedAt: existing.updatedAt } : {}) };
+  try {
   if (input.labelColorChanges === undefined) {
-    return prisma.sponsorOrganisation.update({ where, data: details, select: { id: true } });
+    return await prisma.sponsorOrganisation.update({ where, data: details, select: { id: true } });
   }
 
   // The organisation and shared colors are committed together. Validate against
   // the final, tenant-scoped assignment while its update lock is held.
-  return prisma.$transaction(async tx => {
+  return await prisma.$transaction(async tx => {
     const updated = await tx.sponsorOrganisation.update({ where, data: details, select: { id: true, labels: true } });
     let changes: ReturnType<typeof normalizeSponsorLabelColorChanges>;
     try {
@@ -222,6 +226,10 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
     }
     return { id: updated.id };
   });
+  } catch (error) {
+    if (addressEdit && typeof error === "object" && error !== null && "code" in error && error.code === "P2025") throw new SponsorOrganisationValidationError("Sponsorendaten wurden zwischenzeitlich geändert. Bitte neu laden.");
+    throw error;
+  }
 }
 
 export async function resolveTenantSponsorOrganisation(tenantId: string, organisationId: string) {

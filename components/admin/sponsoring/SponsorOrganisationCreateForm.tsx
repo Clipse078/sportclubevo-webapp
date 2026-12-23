@@ -19,6 +19,7 @@ export function SponsorOrganisationCreateForm({ categories, labelOptions = [], l
     notes: "",
     ...readSponsorCompanyFields({}),
     invoiceAddress: "",
+    invoiceAddressSameAsCompany: false,
     invoiceBillingAddress: EMPTY_SPONSOR_BILLING_ADDRESS,
     invoiceEmail: "",
   });
@@ -38,7 +39,8 @@ export function SponsorOrganisationCreateForm({ categories, labelOptions = [], l
           labels,
           ...readSponsorCompanyFields(form),
           invoiceAddress: form.invoiceAddress,
-          invoiceBillingAddress: form.invoiceBillingAddress,
+          invoiceAddressSameAsCompany: form.invoiceAddressSameAsCompany,
+          ...(!form.invoiceAddressSameAsCompany ? {invoiceBillingAddress:form.invoiceBillingAddress} : {}),
           invoiceEmail: form.invoiceEmail,
           categoryId: form.categoryId || null,
           notes: form.notes.trim() ? form.notes : null,

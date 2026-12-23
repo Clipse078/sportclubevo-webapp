@@ -8,10 +8,12 @@ import Select from "@/components/ui/SceToolbarSelect";
 import Pill from "@/components/admin/shared/AdminStatusPill";
 import {changeDeal,previewDealInvoice} from "@/lib/sponsoring/engagements/actions";
 import {schedule,totals,campaignSelection,outlook,benefitHref,revenueBreakdown,type Deal,type Entry} from "@/lib/sponsoring/engagements/periods";
+import {presentSponsorContractStatus} from "@/lib/sponsoring/sponsor-contract-presentation";
+import type {SponsorContractRow} from "./SponsorContractsSection";
 import {dateLabel,money,type Contact} from "@/lib/finance/invoicing/model";
 
 type Props={canCampaign?:boolean;simulate?:(data:unknown)=>Promise<{error:string}>;deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
- contact?:string; events?:{id:string;title:string}[]; debtors?:Contact[]};
+ contact?:string; contracts?:SponsorContractRow[]; events?:{id:string;title:string}[]; debtors?:Contact[]};
 const secondary="fca-button-secondary text-sm";
 const primary="fca-button-primary text-sm";
 const fields="grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
@@ -19,11 +21,14 @@ function Status({status}:{status:string}){
  if(["Überfällig","Abgelehnt"].includes(status))return <strong className="text-[var(--sce-danger)]">{status}</strong>;
  return <Pill label={status} tone={status==="Bezahlt"?"success":["Offen","Rückfrage","Zu fakturieren"].includes(status)?"warning":["Angefordert"].includes(status)?"default":"muted"}/>;
 }
-function Create({events,submit}:{events:Props["events"];submit:(data:unknown)=>void}){
+function Create({events,contracts,submit}:{events:Props["events"];contracts:Props["contracts"];submit:(data:unknown)=>void}){
+ const eligible=(contracts??[]).filter(c=>c.endDate);
+ const [contractId,setContractId]=useState("");
+ const contract=eligible.find(c=>c.id===contractId);
  return <details className="border-t border-[var(--border)] py-3">
  <summary className="cursor-pointer font-semibold text-[var(--sce-color-accent-primary)]">+ Engagement hinzufügen</summary>
  <form className="mt-4 space-y-4" onSubmit={e=>{
- e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));
+ e.preventDefault();if(!contract)return;const data=Object.fromEntries(new FormData(e.currentTarget));
  submit({...data,action:"add",eventId:data.eventId||null,annual:data.interval!=="once",automatic:data.interval==="auto",display:data.visibility==="board"});
  }}>
  <div className={fields}>
@@ -33,11 +38,14 @@ function Create({events,submit}:{events:Props["events"];submit:(data:unknown)=>v
  <label>Betrag pro Rechnung · CHF<Input name="amount" inputMode="decimal" required placeholder="750.00"/></label>
  <label>Abrechnung<Select name="interval"><option value="once">Einmalig</option><option value="year">Jährlich · manuell anfordern</option><option value="auto">Jährlich · automatisch anfordern</option></Select></label>
  <label>Erste Rechnungsanforderung<Input name="firstOn" type="date" required/></label>
- <label>Vertragsende inkl.<Input name="endOn" type="date" required/></label>
+ 
+ <label>Vertrag<Select name="contractId" required value={contractId} onChange={e=>setContractId(e.target.value)}><option value="">Vertrag auswählen</option>{eligible.map(c=><option key={c.id} value={c.id}>{dateLabel(c.startDate)} – {dateLabel(c.endDate!)} · {presentSponsorContractStatus(c.status)}</option>)}</Select></label>
+ <label>Vertragsende inkl.<Input readOnly aria-readonly="true" value={contract?.endDate?dateLabel(contract.endDate):"—"} className="bg-[var(--surface-2)]" /><span className="mt-1 block text-xs text-[var(--muted)]">Aus dem ausgewählten Vertrag</span></label>
+
  <label>Gegenleistung<Input name="benefit" maxLength={180} placeholder="z. B. Bandenwerbung"/></label>
  <label>Infoboard<Select name="visibility"><option value="off">Keine Freigabe</option><option value="board">Für die Anzeige freigeben</option></Select></label>
- </div><p>Pro Fälligkeit entsteht ein Vorschlag. Bei automatischer Anforderung erhält Finanzen alle fälligen Perioden, auch rückwirkend. Der Rechnungsversand bleibt manuell.</p>
- <button className={primary}>Engagement speichern</button></form>
+ </div>{!eligible.length&&<p className="text-[var(--sce-danger)]">Bitte zuerst im Abschnitt «Verträge» einen Vertrag mit Enddatum erfassen.</p>}<p>Pro Fälligkeit entsteht ein Vorschlag. Bei automatischer Anforderung erhält Finanzen alle fälligen Perioden, auch rückwirkend. Der Rechnungsversand bleibt manuell.</p>
+ <button className={primary} disabled={!contract}>Engagement speichern</button></form>
  </details>;
 }
 
@@ -121,7 +129,7 @@ function RevenueOverview({rows}:{rows:Entry[]}){
  {data.length>limit&&<button type="button" className={secondary+" mt-2"} onClick={()=>setLimit(v=>v+20)}>Weitere Gruppen anzeigen ({data.length-limit})</button>}
  </details>;
 }
-export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId,manage,finance,events,debtors}:Props){
+export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId,manage,finance,events,debtors,contracts}:Props){
  const router=useRouter();
  const [busy,start]=useTransition();
  const [feedback,setFeedback]=useState("");
@@ -172,7 +180,7 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  </details>}
  <p role="status" className="font-medium">{busy?"Wird gespeichert …":feedback}</p>
  <fieldset disabled={busy} className="min-w-0" key={version}>
- {manage&&sponsorId&&<Create events={events} submit={submit}/>}
+ {manage&&sponsorId&&<Create events={events} contracts={contracts} submit={submit}/>}
  {entries.length>0&&<div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] py-3">
  <div className="min-w-0 flex-1 basis-56"><Input type="search" aria-label="Engagement suchen" placeholder="Sponsor, Anlass, Kostenstelle oder Rechnung" value={q} onChange={e=>{setQ(e.target.value);choose([])}}/></div>
  <Select aria-label="Rechnungsstatus" value={filter} onChange={e=>{setFilter(e.target.value);choose([])}}>
@@ -191,7 +199,7 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  <div className="min-w-0 flex-1 basis-56 [overflow-wrap:anywhere]">
  {!sponsorId&&(finance?<strong>{r.d.sponsor.name}</strong>:<Link className="font-semibold" href={"/dashboard/sponsoring/"+r.d.sponsorId}>{r.d.sponsor.name}</Link>)}
  <div className={sponsorId?"font-semibold":""}>{r.d.title} · {r.d.event?.title??(r.d.eventId?"Anlass":"Verein")}</div>
- <div className="text-xs text-[var(--muted)]">{dateLabel(r.period)} · {r.d.automatic?"Jährlich · automatisch":r.d.annual?"Jährlich":"Einmalig"} · {r.d.costCenter} · Ende {dateLabel(r.d.endOn)}</div>
+ <div className="text-xs text-[var(--muted)]">{dateLabel(r.period)} · {r.d.automatic?"Jährlich · automatisch":r.d.annual?"Jährlich":"Einmalig"} · {r.d.costCenter} · Ende {r.d.contractId&&sponsorId?<a className="underline" href={"#sponsor-contract-"+r.d.contractId}>{dateLabel(r.d.endOn)}</a>:dateLabel(r.d.endOn)}{sponsorId&&!r.d.contractId&&!simulate&&<span> · Ohne Vertragsverknüpfung (bisheriges Datum)</span>}</div>
  </div>
  <strong className="tabular-nums">{money(r.amount)}</strong><Status status={r.status}/>
  {r.invoice&&<span className="text-xs">{r.invoice.number} · {r.invoice.sentAt?"Versendet":"Ohne Versand"} · Fällig {dateLabel(r.invoice.dueOn)}</span>}

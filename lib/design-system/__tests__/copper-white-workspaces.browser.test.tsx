@@ -139,6 +139,7 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
         expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
       expect(await sponsorEditor.getByRole("group", { name:"Rechnungsadresse",exact:true }).isVisible()).toBe(true);
+      expect(await sponsorEditor.getByRole("switch", {name:"Identisch mit Firmenadresse"}).isVisible()).toBe(true);
       expect(await sponsorEditor.getByLabel("Rechnungs-E-Mail", { exact: true }).isVisible()).toBe(true);
       for(const field of ["Strasse","Hausnummer","PLZ","Ort","Land (ISO-Code)"]){const control=sponsorEditor.getByRole("group",{name:"Rechnungsadresse",exact:true}).getByRole("textbox",{name:field,exact:true});expect(await control.isVisible()).toBe(true);expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);}
       const contact = page.getByText("Neuer Kontakt", {exact:true});
