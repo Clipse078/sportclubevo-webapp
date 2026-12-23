@@ -475,3 +475,21 @@ it.skipIf(!executablePath)("keeps sponsor header lifecycle actions and publicati
   }
  }finally{await browser.close();}
 },60000);
+
+
+it.skipIf(!executablePath)("scopes premium light gradients to Copper White and preserves legacy and forced-colors fallbacks", async () => {
+  const css = await bundleStyles();
+  const browser = await chromium.launch({executablePath});
+  try {
+    const page = await browser.newPage({serviceWorkers:"block"});
+    await page.route("**/*", route => route.abort());
+    await page.setContent('<!doctype html><main class="sce-warm-layout"><section class="sce-premium-surface"><span class="sce-premium-icon-tile">A</span><div class="sce-premium-metric">B</div><div class="sce-premium-contact">C</div></section></main>');
+    await page.addStyleTag({content:css});
+    const selectors=[".sce-premium-surface",".sce-premium-icon-tile",".sce-premium-metric",".sce-premium-contact"];
+    for (const selector of selectors) expect(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage)).toBe("none");
+    await page.locator("main").evaluate(el=>el.setAttribute("data-sce-theme","white"));
+    for (const selector of selectors) expect(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
+    await page.emulateMedia({forcedColors:"active"});
+    for (const selector of selectors) expect(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage)).toBe("none");
+  } finally { await browser.close(); }
+}, 60000);

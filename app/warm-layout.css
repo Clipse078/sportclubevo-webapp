@@ -172,6 +172,11 @@
    No gradients on status signals, fields, logos or focus states. */
 @media screen and (forced-colors: none) {
 :root {
+  --sce-premium-surface: var(--surface);
+  --sce-premium-metric: var(--surface-2);
+  --sce-premium-shadow: var(--shadow-sm);
+}
+.sce-theme-white, [data-sce-theme="white"] {
   --sce-premium-surface: linear-gradient(130deg, #fff 25%, #fcf9f6 72%, #f5f8fb 100%);
   --sce-premium-metric: linear-gradient(135deg, #fff, #f5f7fa);
   --sce-premium-shadow: 0 12px 30px -25px rgb(24 48 74 / 32%), 0 2px 7px rgb(24 48 74 / 4%);
@@ -202,6 +207,11 @@
 .sce-premium-avatar-frame { background: var(--border); }
 @media screen and (forced-colors: none) {
   :root {
+    --sce-premium-icon-surface: var(--surface-2);
+    --sce-premium-avatar-surface: var(--border);
+    --sce-premium-contact-surface: var(--surface);
+  }
+  .sce-theme-white, [data-sce-theme="white"] {
     --sce-premium-icon-surface: linear-gradient(145deg, #fff7ee, #f0dfcf);
     --sce-premium-avatar-surface: linear-gradient(145deg, #e7c5a8, #f5f7fa 65%, #cbd5e1);
     --sce-premium-contact-surface: linear-gradient(115deg, #fdfaf7, #fff 65%);
