@@ -1034,3 +1034,7 @@ Draft: dedicated structured billing address and email, recipient-source review, 
 - Additive migration and tenant/sponsor composite FK, synthetic unit/API and responsive controls checks. No extra page reads, draft feedback target ≤100ms; signed-in preview/device/performance review, isolated migration and green CI required before separate release approval. No final UX score claimed.
 
 - Follow-up: recurring annual billing activation requires an active, currently running contract with at least two annual invoice dates inside its finite term. Both manual and automatic annual modes are disabled until eligible; switching contract/date resets selection. Server action validates independently. New linked annual requests are held for non-active contracts or dates outside term; historical requests, legacy unlinked schedules and one-off invoices remain unchanged. No new schema, no billing, no sends, no release.
+
+## 23 December 2026 — Team directory filters
+
+Draft #1117 includes People create action parity and independent Teams list work. Use accent-insensitive name search and individually removable filters, keep remaining selections, and return keyboard focus to search. Add focused tests and record responsive/pending evidence in the page quality roadmap.

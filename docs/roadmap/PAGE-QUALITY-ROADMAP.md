@@ -2681,3 +2681,12 @@ Roles, seasons, facilities, people-access, reference clubs, competitions, provid
 
 ### 2026-12-23 — Sponsor Finance handoff (feature/sponsor-finance-handoff)
 Draft: dedicated structured billing address and email, recipient-source review, permanent Finance inbox, internal request/question notifications, non-payable PDF preview before issuance, grouped gross revenue by event/sponsor/calendar billing year. Legacy free-text addresses are retained and never inferred. Existing eligibility and permissions retained. Synthetic QR/PDF, fake transport, replay and tenant-scope checks added; CI and signed-in synthetic workflow verification are release gates, not claimed complete. No live migration, invoice creation or dispatch.
+
+## 23 December 2026 — People and Teams draft #1117
+
+| Entry route | Baseline | Candidate | Verification |
+| --- | --- | --- | --- |
+| /dashboard/persons | Reader saw create actions that the API would reject. Weighted score unverified. | Create controls and sheet follow the existing POST permission contract. | d5768dfa passed all four workflows. Signed-in reader, manager and admin review pending. |
+| /dashboard/teams | Existing filters work together but only offer one global reset. Accent-sensitive name search. Weighted score unverified. | Removable filter controls preserve the search and other filters. Accent-insensitive memoized search index. Dense team links avoid speculative prefetch. | DOM and eight-width Chromium fixtures cover 48 synthetic teams, long names, keyboard, actual filter scope, reset and empty state. CI, signed-in rendering and comparable performance pending. No access, team status, visibility or roster changes. |
+
+Team filter interaction target is visible feedback within 100 ms with dense data, with no extra requests during filtering. Teams retains existing STAGE theme styling until the shared Copper White tokens are available on the branch base.
