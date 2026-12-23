@@ -2,7 +2,7 @@
 
 ## 23 December 2026 — Inline picker browser and bundle checks
 
-At 70ee57ab the blank contextual task form exceeded its 22,000-byte compressed budget by 607 bytes. Load selected-person review on demand while keeping form IDs and search eager. The offline Chromium test exercises the shared selected-person component at 320, 390, 768, 1180, 1600, 2560, 3440 and 5120 pixels using generated Tailwind utilities and synthetic identities. It covers touch paging, keyboard filtering, hidden entries and locks. Signed-in layouts, theme and hardware measurements remain separate.
+At 70ee57ab the blank contextual task form exceeded its 22,000-byte compressed budget by 607 bytes. Deferring the selected-person review at 5add549e still left the form 281 bytes over budget. Keep that review eager and defer the organisation picker until its visibility scope is chosen. Keep form IDs outside the deferred UI. The offline Chromium test exercises the shared selected-person component at 320, 390, 768, 1180, 1600, 2560, 3440 and 5120 pixels using generated Tailwind utilities and synthetic identities. It covers touch paging, keyboard filtering, hidden entries and locks. Signed-in layouts, theme and hardware measurements remain separate.
 
 ## 23 December 2026 — Inline people pickers
 

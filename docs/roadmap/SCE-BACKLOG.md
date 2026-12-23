@@ -2,7 +2,7 @@
 
 ## 23 December 2026 — Meeting, task and sponsorship pickers
 
-PR #1103 adds searchable pages of selected people. The removal count covers editable matches across pages. Task searches use the existing authorised person cursor and locally exclude selected and locked accounts. Check end-of-list keyboard focus, mobile overlays and saved forms with synthetic users in a signed-in preview.
+PR #1103 adds searchable pages of selected people. The removal count covers editable matches across pages. Task searches use the existing authorised person cursor and locally exclude selected and locked accounts. Organisation selection loads only for that visibility scope. The same grant field stays available during loading. Check end-of-list keyboard focus, mobile overlays and saved forms with synthetic users in a signed-in preview.
 
 ## 23 December 2026 — Shared selector safety
 

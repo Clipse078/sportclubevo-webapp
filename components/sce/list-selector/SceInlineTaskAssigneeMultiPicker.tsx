@@ -1,16 +1,13 @@
 "use client";
+import { SelectedPeople } from "./SelectedPeople";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
 import { useSceListSelectorQuery, type SceListSelectorFetchParams } from "@/lib/sce/list-selector/use-sce-list-selector-query";
 import type { SceSelectorDiscoverResponse, SceSelectorItem } from "@/lib/sce/list-selector/types";
 import { SCE_SELECTOR_MIN_SEARCH_LENGTH } from "@/lib/sce/list-selector/sources/constants";
 import { fetchWithSceSelectorTimeout } from "@/lib/sce/list-selector/fetch-with-timeout";
 import { sceSelectorDiscoverErrorForHttpStatus } from "@/lib/sce/list-selector/selector-discover-api-errors";
-
-// Blank tasks need the search box immediately. Fetch the selection review only
-// when there are people to display, keeping the form value outside Suspense.
-const SelectedPeople = lazy(() => import("./SelectedPeople").then(module => ({ default: module.SelectedPeople })));
 
 export type SceInlineTaskAssigneeChip = {
   userId: string;
@@ -198,10 +195,8 @@ export function SceInlineTaskAssigneeMultiPicker({
         />
       )}
       {selectedUserIds.length > 0 && (
-        <Suspense fallback={<p role="status" className="min-h-11 text-sm">{selectedUserIds.length} ausgewählt · Wird geladen …</p>}>
-          <SelectedPeople ids={selectedUserIds} known={knownByUserId} locked={locked}
-            change={onSelectedUserIdsChange} disabled={disabled} label={label} testIdPrefix={testIdPrefix} />
-        </Suspense>
+        <SelectedPeople ids={selectedUserIds} known={knownByUserId} locked={locked}
+          change={onSelectedUserIdsChange} disabled={disabled} label={label} testIdPrefix={testIdPrefix} />
       )}
       <div ref={containerRef} className="relative w-full"
         onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
