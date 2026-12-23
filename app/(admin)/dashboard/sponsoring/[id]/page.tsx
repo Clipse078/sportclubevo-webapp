@@ -12,6 +12,7 @@ import { SponsorOrganisationInternalComments } from "@/components/admin/sponsori
 import {
   getSponsorOrganisationDetail,
   listActiveSponsorCategories,
+  listSponsorLabelsForTenant,
 } from "@/lib/sponsoring/sponsor-organisation-service";
 import { listSponsorContractsForOrganisation } from "@/lib/sponsoring/sponsor-contract-service";
 import { requireSponsorRouteAccess } from "@/lib/sponsoring/sponsor-route-access";
@@ -24,12 +25,13 @@ export default async function SponsorOrganisationPage(props: PageProps) {
   const access = await requireSponsorRouteAccess();
   const { id } = await props.params;
 
-  const [organisation, categories, contracts] = await Promise.all([
+  const [organisation, categories, contracts, labelOptions] = await Promise.all([
     getSponsorOrganisationDetail(access.tenant.id, id),
     access.authorization.canManageSponsorData
       ? listActiveSponsorCategories(access.tenant.id)
       : Promise.resolve([]),
     listSponsorContractsForOrganisation(access.tenant.id, id),
+    access.authorization.canManageSponsorData ? listSponsorLabelsForTenant(access.tenant.id) : Promise.resolve([]),
   ]);
 
   if (!organisation || contracts === null) {
@@ -63,6 +65,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
             name: organisation.name,
             status: organisation.status,
             notes: organisation.notes,
+            labels: organisation.labels,
             logoUrl: organisation.logoUrl,
             categoryId: organisation.categoryId,
             category: organisation.category,
@@ -77,6 +80,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
             })),
           }}
           categories={categories}
+          labelOptions={labelOptions}
           canManage={access.authorization.canManageSponsorData}
         />
         <SponsorOrganisationInternalComments

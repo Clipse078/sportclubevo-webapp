@@ -37,3 +37,8 @@ Active-first roles, facilities and accounts; filters preserve history. Read-only
 ## Acceptance pending
 
 Independent Node execution of exact permission/navigation fixtures passed the inventory, delegated read navigation, sponsor read/manage separation, assignment tab visibility and future preset exclusions. The route lifecycle workflow runs the regression gate. CI, signed-in visual checks at 320/390/1440/3440px, keyboard and effective-role route checks; performance measurements and independent UX/UI 9.5/10 assessment are pending. No code promotion until these are verified. Existing protected administration-only destinations remain intentionally restricted.
+
+
+## Sponsor labels (feature/sponsor-cup-labels)
+
+Existing sponsoring page and organisation GET/PATCH/POST routes only. Read uses the existing sponsor view gate; create or change labels requires existing sponsor manage authorization and current tenant scope. No new permission or route, no change to roles, active-membership requirements, send/finance access, or navigation. The API resolves the current tenant, never accepts a tenant from the label payload. Labels are descriptive; no invoice, engagement, contact or public publication is created. Verify reader/manager/denied/other-tenant scenarios in preview before release.

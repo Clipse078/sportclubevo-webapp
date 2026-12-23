@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 import { SponsorOrganisationCreateForm } from "@/components/admin/sponsoring/SponsorOrganisationCreateForm";
-import { listActiveSponsorCategories } from "@/lib/sponsoring/sponsor-organisation-service";
+import { listActiveSponsorCategories, listSponsorLabelsForTenant } from "@/lib/sponsoring/sponsor-organisation-service";
 import { requireSponsorRouteAccess } from "@/lib/sponsoring/sponsor-route-access";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,9 @@ export default async function NewSponsorOrganisationPage() {
     redirect("/dashboard/sponsoring");
   }
 
-  const categories = await listActiveSponsorCategories(access.tenant.id);
+  const [categories, labelOptions] = await Promise.all([
+    listActiveSponsorCategories(access.tenant.id), listSponsorLabelsForTenant(access.tenant.id),
+  ]);
 
   return (
     <PageShell fullWidth>
@@ -27,7 +29,7 @@ export default async function NewSponsorOrganisationPage() {
           { label: "Neu" },
         ]}
       >
-        <SponsorOrganisationCreateForm categories={categories} />
+        <SponsorOrganisationCreateForm categories={categories} labelOptions={labelOptions} />
       </ListPagePattern>
     </PageShell>
   );

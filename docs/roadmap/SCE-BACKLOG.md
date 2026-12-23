@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Sponsor event labels
+
+Add reusable multi-value label pills, search/filter, and creation and editing on existing sponsor profiles. Keep category, engagements, contracts and billing independent. Migrate only explicit website-reconciliation note lines, retaining notes and existing records. The tenant-local label vocabulary is derived from assigned labels; a new label can be created as part of a sponsor assignment. Baseline `14c0c8a55d66d8d4bd6be206da3a5c39aedc2c1f`; signed-in live list confirmed 40 after an owner-authorized directory reconciliation. Preview candidate only. Budgets: filter feedback ≤100ms, LCP ≤2.5s, no added per-row requests, one tenant-filtered vocabulary read on the editor, 320/390/1440/3440px layout. CI, isolated schema migration, signed-in preview and performance measurements pending; no release score claimed.
+
 ## 23 December 2026 — Invoice recipients and release panel regression coverage
 
 PR #1103 remains gated on signed-in preview review. Add independent Chromium tests for invoice recipient selection and approved/discovered player lists at eight viewport widths. Keep the real components, fixture-only records, read-only filters and locally mocked release data. Add a disposable PostgreSQL recipient test for membership eligibility, team metadata, CSV category labels and tenant scope; update legacy fixture columns. Retain synthetic screenshots in CI only. No live records, billing actions or dispatches. Before merging, check the current preview with an authorized session and run the signed-in verification separately.

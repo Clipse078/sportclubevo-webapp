@@ -6,6 +6,8 @@ import { ChevronRight, ImagePlus, UserPlus } from "lucide-react";
 import { SponsorMark } from "./SponsorMark";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import styles from "./SponsorDirectory.module.css";
+import { SponsorLabelPills } from "./SponsorLabelsField";
+import { collectSponsorLabels, sponsorLabelKey } from "@/lib/sponsoring/sponsor-labels";
 
 type Sponsor = {
   id: string;
@@ -13,6 +15,7 @@ type Sponsor = {
   active: boolean;
   logoUrl: string | null;
   category: string | null;
+  labels?: string[];
   contacts: number;
   billing?:string;
 };
@@ -21,31 +24,39 @@ export function SponsorDirectory({ sponsors, canManage }: { sponsors: Sponsor[];
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [category, setCategory] = useState("");
+  const [label, setLabel] = useState("");
+  const labelOptions = useMemo(() => collectSponsorLabels(sponsors), [sponsors]);
   const categories = useMemo(() =>
     [...new Set(sponsors.flatMap(s => s.category ? [s.category] : []))]
       .sort((a, b) => a.localeCompare(b, "de-CH")), [sponsors]);
   const searchIndex = useMemo(() => sponsors.map(s => ({
     name: s.name.toLocaleLowerCase("de-CH"),
     category: s.category?.toLocaleLowerCase("de-CH"),
+    labels: (s.labels ?? []).map(sponsorLabelKey),
   })), [sponsors]);
   const search = query.trim().toLocaleLowerCase("de-CH");
   const visible = sponsors.filter((sponsor, index) =>
     (!category || sponsor.category === category) &&
+    (!label || searchIndex[index].labels.includes(label)) &&
     (filter === "all" ||
       (filter === "missing" && sponsor.active && !sponsor.contacts) ||
       (filter === "logo" && sponsor.active && !sponsor.logoUrl) ||
       (filter === "active" && sponsor.active) ||
       (filter === "inactive" && !sponsor.active)) &&
-    (!search || searchIndex[index].name.includes(search) || searchIndex[index].category?.includes(search))
+    (!search || searchIndex[index].name.includes(search) || searchIndex[index].category?.includes(search) || searchIndex[index].labels.some(value => value.includes(sponsorLabelKey(search))))
   );
 
   return <section aria-label="Sponsorenverzeichnis" className={styles.directory}>
     <header>
       <strong aria-live="polite">{visible.length} {visible.length === 1 ? "Sponsor" : "Sponsoren"}</strong>
-      <input type="search" aria-label="Name oder Kategorie" placeholder="Name oder Kategorie" value={query} onChange={event => setQuery(event.target.value)} />
+      <input type="search" aria-label="Name, Kategorie oder Label" placeholder="Name, Kategorie oder Label" value={query} onChange={event => setQuery(event.target.value)} />
       {categories.length > 0 && <select aria-label="Kategorie" value={category} onChange={event => setCategory(event.target.value)}>
         <option value="">Alle Kategorien</option>
         {categories.map(name => <option key={name} value={name}>{name}</option>)}
+      </select>}
+      {labelOptions.length > 0 && <select aria-label="Sponsoring-Label filtern" value={label} onChange={event => setLabel(event.target.value)}>
+        <option value="">Alle Labels</option>
+        {labelOptions.map(name => <option key={sponsorLabelKey(name)} value={sponsorLabelKey(name)}>{name}</option>)}
       </select>}
       <select aria-label="Sponsoren filtern" value={filter} onChange={event => setFilter(event.target.value)}>
         <option value="all">Alle Sponsoren</option>
@@ -55,7 +66,7 @@ export function SponsorDirectory({ sponsors, canManage }: { sponsors: Sponsor[];
         <option value="inactive">Inaktiv</option>
       </select>
     </header>
-    {!visible.length && <div className={styles.empty}>Keine Treffer. <button type="button" onClick={() => {setQuery(""); setFilter("all"); setCategory("");}}>Filter zurücksetzen</button></div>}
+    {!visible.length && <div className={styles.empty}>Keine Treffer. <button type="button" onClick={() => {setQuery(""); setFilter("all"); setCategory(""); setLabel("");}}>Filter zurücksetzen</button></div>}
     <ul>
       {visible.map((sponsor, index) => (
         <SponsorRow
@@ -84,6 +95,7 @@ const SponsorRow = memo(function SponsorRow({ sponsor, canManage, needsLogo, laz
       <SponsorMark logoUrl={sponsor.logoUrl} name={sponsor.name} compact loading={lazyLogo ? "lazy" : undefined} />
       <span className={styles.identity}>
         <strong>{sponsor.name}</strong>
+        {sponsor.labels?.length ? <SponsorLabelPills labels={sponsor.labels} /> : null}
         {sponsor.billing && <span>{sponsor.billing}</span>}
         {(sponsor.category || !needsContact) && <span>
           {sponsor.category}

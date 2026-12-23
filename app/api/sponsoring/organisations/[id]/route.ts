@@ -43,11 +43,13 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       status?: "ACTIVE" | "INACTIVE";
       categoryId?: string | null;
       notes?: string | null;
+      labels?: unknown;
     } = {
       tenantId: access.ctx.tenantId,
       organisationId: id,
     };
 
+    if ("labels" in body) payload.labels = body.labels;
     if (body.name !== undefined) payload.name = String(body.name);
     if (body.status === "ACTIVE" || body.status === "INACTIVE") {
       payload.status = body.status;

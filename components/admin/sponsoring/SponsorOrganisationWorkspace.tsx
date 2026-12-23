@@ -9,6 +9,7 @@ import { SectionCard } from "@/components/ui/page";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { SponsorLogoUpload } from "@/components/admin/sponsoring/SponsorLogoUpload";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
+import { SponsorLabelsSection } from "./SponsorLabelsSection";
 import {
   SponsorContractsSection,
   type SponsorContractRow,
@@ -31,6 +32,7 @@ type OrganisationDetail = {
   name: string;
   status: "ACTIVE" | "INACTIVE";
   notes: string | null;
+  labels?: string[];
   logoUrl: string | null;
   categoryId: string | null;
   category: { id: string; name: string } | null;
@@ -41,6 +43,7 @@ type Props = {
   locale?: string | null;
   organisation: OrganisationDetail;
   categories: CategoryOption[];
+  labelOptions?: string[];
   contracts: SponsorContractRow[];
   canManage: boolean;
 };
@@ -49,6 +52,7 @@ export function SponsorOrganisationWorkspace({
   locale,
   organisation,
   categories,
+  labelOptions = [],
   contracts,
   canManage,
 }: Props) {
@@ -206,6 +210,7 @@ export function SponsorOrganisationWorkspace({
             ))}
           </dl>
         </div>
+        <SponsorLabelsSection key={organisation.id} organisationId={organisation.id} initialLabels={organisation.labels ?? []} options={labelOptions} canManage={canManage} />
         {organisation.notes?.trim() ? (
           <div className="mt-4 border-t border-[var(--border)] pt-4">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
