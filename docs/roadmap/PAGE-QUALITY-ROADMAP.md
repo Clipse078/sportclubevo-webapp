@@ -2,7 +2,11 @@
 
 ## 23 December 2026 — Shared selected entries
 
-PR #1103 against 1255fa78. Bound chip rendering to 12 per page. Node 24 extracted handlers, 5,000 existing IDs plus 10,000 incoming picks with 50% overlap, 13 repetitions. Median confirmation processing fell from 118.27 ms to 1.07 ms using Set membership. Ordered IDs and new labels matched in every run. 160 synthetic checks covered scopes, locks, hidden matches and page bounds. These timings exclude React rendering, browser interaction and server work. Pending authenticated preview, reference widths and field INP ≤200 ms. No score claimed.
+PR #1103 against 1255fa78. Bound chip rendering to 12 per page. Node 24 extracted handlers, 5,000 existing IDs plus 10,000 incoming picks with 50% overlap, 13 repetitions. Median confirmation processing fell from 118.27 ms to 1.07 ms using Set membership. Ordered IDs and new labels matched in every run. 160 synthetic checks covered scopes, locks, hidden matches and page bounds. These timings exclude React rendering, browser interaction and server work. Pending authenticated preview, reference widths and field INP ≤200 ms. No score claimed. The mixed-audience, locked selection and read-only component tests passed on dd8bcd8e.
+
+### Offline invoice browser coverage
+
+The design-system job runs InvoiceListSelection with its CSS module and 1,000 synthetic invoices in Chromium. It checks layout and target height at 320, 360, 390, 540, 541, 768, 1024 and 1440 CSS pixels, plus keyboard paging, review search and cancellation. The fixture blocks network requests, has no billing handler and excludes the authenticated dashboard shell. This leaves real device, tenant theme and signed-in verification open.
 
 ## 23 December 2026 — Team rollover
 
