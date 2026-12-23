@@ -20,7 +20,7 @@ Do not expand members, sensitive consent, disciplinary, confidential person doma
 
 The upcoming VL invite preset includes the approved additive read supplement. Existing tenant role rows are not auto-synchronised by this code.
 
-The live FCA board role was updated through the role editor (nine read keys), plus sponsor view and a dedicated Nicole sponsor-manage override were added with scoped audit records. No send, invoicing, or deletion. Do not replay this live change automatically. For future reconciliation, compare only the additive approved keys against the tenant role, review affected active users and overrides, then apply through approved administrator workflow.
+The live FCA board role was updated through the role editor (nine read keys), plus sponsor view and a dedicated Nicole sponsor-manage override were added with scoped audit records. Nicole’s direct `/dashboard/sponsoring` route and write-capable “Neuer Sponsor” action were verified through the authorized built-in user preview on the current live deployment, without performing a write. Preview mode was ended. No send, invoicing, or deletion. Do not replay this live change automatically. For future reconciliation, compare only the additive approved keys against the tenant role, review affected active users and overrides, then apply through approved administrator workflow.
 
 ## Release gate for future work
 
@@ -36,4 +36,4 @@ Active-first roles, facilities and accounts; filters preserve history. Read-only
 
 ## Acceptance pending
 
-CI, signed-in visual checks at 320/390/1440/3440px, keyboard and effective-role route checks; performance measurements and independent UX/UI 9.5/10 assessment are pending. No code promotion until these are verified. Existing protected administration-only destinations remain intentionally restricted.
+Independent Node execution of exact permission/navigation fixtures passed the inventory, delegated read navigation, sponsor read/manage separation, assignment tab visibility and future preset exclusions. The route lifecycle workflow runs the regression gate. CI, signed-in visual checks at 320/390/1440/3440px, keyboard and effective-role route checks; performance measurements and independent UX/UI 9.5/10 assessment are pending. No code promotion until these are verified. Existing protected administration-only destinations remain intentionally restricted.

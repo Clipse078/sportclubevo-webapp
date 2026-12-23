@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { NAV_SECTIONS, getVisibleNavSections } from "@/lib/nav/nav-config";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { FCA_BOARD_MODULE_READ_KEYS, missingBoardModuleReadKeys } from "@/lib/roles/board-module-access-policy";
+import { FCA_VEREINSLEITUNG_CONTRIBUTOR_PILOT_ROLE } from "@/lib/roles/pilot-fc-allschwil-role-definitions";
 import { buildRolesAdminTabNavigationConfig } from "@/lib/roles/roles-admin-tab-config";
 
 // Explicit review inventory: update only after documenting the route/API and
@@ -286,6 +287,15 @@ describe("Module access release review", () => {
       expect(items.some(item => item.key === "administration")).toBe(false);
     }
     expect(getVisibleNavSections([PERMISSIONS.USERS_VIEW]).flatMap(s => s.items).some(item => item.key === "sponsoring")).toBe(false);
+  });
+
+  it("retains the new invite preset without sending, deletion, or membership administration", () => {
+    const keys = FCA_VEREINSLEITUNG_CONTRIBUTOR_PILOT_ROLE.permissionKeys;
+    expect(FCA_BOARD_MODULE_READ_KEYS.every(key => keys.includes(key))).toBe(true);
+    expect(keys).not.toContain(PERMISSIONS.USERS_MANAGE_MEMBERSHIPS);
+    expect(keys).not.toContain(PERMISSIONS.COMMUNICATION_CLUB_SEND);
+    expect(keys).not.toContain(PERMISSIONS.SPONSORING_MANAGE);
+    expect(keys).not.toContain(PERMISSIONS.ROLES_DELETE);
   });
 
   it("hides the mutation-only assignment tab from read-only users", () => {

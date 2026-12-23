@@ -37,6 +37,7 @@ type Props = {
   currentProvider?: string;
   currentSearch?: string;
   currentMappingSource?: string;
+  currentSeasonId?: string;
 };
 
 function confidenceTone(level: string | null): "success" | "warning" | "muted" {
@@ -67,6 +68,7 @@ export default function ProviderMappingWorkspace({
   currentProvider,
   currentSearch,
   currentMappingSource,
+  currentSeasonId,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -92,7 +94,7 @@ export default function ProviderMappingWorkspace({
     router.replace(pathname);
   };
 
-  const hasFilters = Boolean(currentProvider || search || currentMappingSource);
+  const hasFilters = Boolean(currentProvider || search || currentMappingSource || currentSeasonId);
   const total = mappings.length;
 
   async function handleRemove(mappingId: string) {

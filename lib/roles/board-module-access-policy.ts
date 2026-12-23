@@ -23,3 +23,17 @@ export function missingBoardModuleReadKeys(assigned: readonly string[]): Permiss
   const existing = new Set(assigned);
   return FCA_BOARD_MODULE_READ_KEYS.filter(key => !existing.has(key));
 }
+
+/** Display labels for the approved review; the diagnostic never grants access. */
+export const FCA_BOARD_MODULE_READ_LABELS: Readonly<Record<string, string>> = {
+  [PERMISSIONS.ORG_VIEW]: "Vereinsdaten & Referenzvereine",
+  [PERMISSIONS.WEBSITE_VIEW]: "Website",
+  [PERMISSIONS.TENANT_DOCUMENTATION_VIEW]: "Dokumentation",
+  [PERMISSIONS.COMPETITIONS_VIEW]: "Wettkämpfe",
+  [PERMISSIONS.ROLES_VIEW]: "Rollen & Berechtigungen",
+  [PERMISSIONS.SEASONS_VIEW]: "Saisons",
+  [PERMISSIONS.FACILITIES_VIEW]: "Anlagen & Ressourcen",
+  [PERMISSIONS.USERS_VIEW]: "Personen & Zugänge",
+  [PERMISSIONS.FIXTURES_VIEW]: "Spielplan",
+  [PERMISSIONS.SPONSORING_VIEW]: "Sponsoring",
+};

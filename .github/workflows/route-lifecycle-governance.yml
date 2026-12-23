@@ -5,6 +5,10 @@ on:
     paths:
       # App Router pages, route handlers, and layouts.
       - "app/**"
+      - "lib/nav/**"
+      - "lib/roles/**"
+      - "lib/permissions/**"
+      - "docs/roadmap/MODULE-ACCESS-REVIEW.md"
       # Shared design-system components and canonical page patterns.
       - "components/sce/**"
       - "components/design-system/**"
@@ -32,6 +36,10 @@ on:
       - STAGE
     paths:
       - "app/**"
+      - "lib/nav/**"
+      - "lib/roles/**"
+      - "lib/permissions/**"
+      - "docs/roadmap/MODULE-ACCESS-REVIEW.md"
       - "components/sce/**"
       - "components/design-system/**"
       - "components/ui/patterns/**"
@@ -64,3 +72,11 @@ jobs:
       - run: npm ci
       - name: Route discovery, registry sync, and new-page governance
         run: npm run test:route-governance
+
+      - name: Verify module access review and delegated navigation
+        run: >-
+          npx vitest run --maxWorkers=2
+          lib/roles/__tests__/module-access-review.test.ts
+          lib/roles/__tests__/fca-vereinsleitung-contributor-role.test.ts
+          lib/nav/__tests__/rperm-05-administration-nav.test.ts
+          lib/roles/__tests__/nav-permission-presentation.test.ts

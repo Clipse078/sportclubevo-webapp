@@ -3,7 +3,8 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Shield, Users, XCircle } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
+import { FCA_BOARD_MODULE_READ_KEYS, FCA_BOARD_MODULE_READ_LABELS, missingBoardModuleReadKeys } from "@/lib/roles/board-module-access-policy";
+import { getActiveTenant, requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { TENANT_ROLES_VIEW, TENANT_ROLES_ASSIGN } from "@/lib/roles/access";
 import { getTenantPermissionCatalog, getTenantRoleDetail } from "@/lib/roles/tenant-queries";
@@ -34,6 +35,9 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
   ]);
 
   if (!role) notFound();
+  const isBoardRole = role.name === "Vorstandsmitglied" || role.name === "Vereinsleitung (Pilot)";
+  const boardGaps = isBoardRole && (await getActiveTenant())?.key === "fc-allschwil"
+    ? missingBoardModuleReadKeys(role.permissions.map(p => p.key)) : null;
 
   // Resolve permanent-delete authority (only for non-system roles)
   let canDelete = false;
@@ -85,6 +89,14 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
           </div>
         </div>
       </div>
+
+      {boardGaps !== null && <section aria-label="VL-Modulzugriff" className="rounded-xl border border-[var(--border)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-semibold text-sm">VL-Modulzugriff</h4>
+          <AdminStatusPill label={`${FCA_BOARD_MODULE_READ_KEYS.length - boardGaps.length}/${FCA_BOARD_MODULE_READ_KEYS.length} Leserechte`} tone={boardGaps.length ? "warning" : "success"} />
+        </div>
+        {boardGaps.length > 0 ? <p className="mt-2 text-sm text-[var(--muted)]">Zugriff prüfen: {boardGaps.map(key => FCA_BOARD_MODULE_READ_LABELS[key] ?? key).join(" · ")}.</p> : <p className="mt-2 text-sm text-[var(--muted)]">Alle freigegebenen VL-Leserechte sind in dieser Rolle enthalten.</p>}
+      </section>}
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_380px] [&>*]:min-w-0">
         <div className="space-y-6">

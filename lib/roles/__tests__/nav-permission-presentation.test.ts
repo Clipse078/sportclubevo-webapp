@@ -139,6 +139,15 @@ describe("nav-permission-presentation", () => {
     expect(next.has(PERMISSIONS.TEAMS_MANAGE)).toBe(false);
   });
 
+  it("exposes independent sponsor read and management controls", () => {
+    const view = PERMISSIONS.SPONSORING_VIEW;
+    const manage = PERMISSIONS.SPONSORING_MANAGE;
+    const presentation = buildNavPermissionPresentation(buildCatalog([view, manage]));
+    const unit = presentation.sections.flatMap(section => section.units).find(unit => unit.label === "Sponsoring");
+    expect(unit?.standardControls.flatMap(control => control.permissionKeys)).toEqual([view, manage]);
+    expect(togglePermissionKey(new Set(), manage, true)).toEqual(new Set([manage, view]));
+  });
+
   it("does not auto-grant advanced delete permissions when manage is selected", () => {
     const next = togglePermissionKey(new Set(), PERMISSIONS.EVENTS_MANAGE, true);
     expect(next.has(PERMISSIONS.TOURNAMENTS_DELETE)).toBe(false);

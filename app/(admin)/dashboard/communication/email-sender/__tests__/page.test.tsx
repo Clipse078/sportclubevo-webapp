@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
@@ -87,6 +87,8 @@ describe("canonical Kommunikation email sender page", () => {
     expect(screen.getByTestId("email-sender-form")).toBeInTheDocument();
     expect(screen.getByLabelText("Absendername")).toHaveValue("FC Allschwil");
     expect(screen.getByLabelText("Absender-E-Mail-Adresse")).toHaveValue("info@fcallschwil.ch");
+    expect(screen.getByText("Standardabsender · Kompatibilität").closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(screen.getByText("Standardabsender · Kompatibilität"));
     expect(screen.getByRole("button", { name: "Absender speichern" })).toBeEnabled();
   });
 

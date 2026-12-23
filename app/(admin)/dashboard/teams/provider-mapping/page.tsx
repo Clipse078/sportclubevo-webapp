@@ -86,6 +86,7 @@ export default async function ProviderMappingPage({ searchParams }: PageProps) {
             currentProvider={params.provider}
             currentSearch={params.search}
             currentMappingSource={params.mappingSource}
+            currentSeasonId={params.seasonId}
           />
       </ListPagePattern>
     </PageShell>
