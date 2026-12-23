@@ -283,6 +283,8 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce({
       id: "msg-1",
       conversationId: "conv-1",
+      mailboxId: "mb-1",
+      conversation: { tenantId: "tenant-a", mailboxId: "mb-1", channel: "EMAIL" },
     });
     const byUid = await ingestCommunicationCenterImapMessage({
       tenantId: "tenant-a",
@@ -299,7 +301,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
 
     prismaMocks.communicationCenterMessage.findFirst
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: "msg-2", conversationId: "conv-2" });
+      .mockResolvedValueOnce({ id: "msg-2", conversationId: "conv-2", mailboxId: "mb-1", conversation: { tenantId: "tenant-a", mailboxId: "mb-1", channel: "EMAIL" } });
     transportMocks.parseInboundCenterEmailSource.mockResolvedValueOnce({
       messageIdHeader: "<dup@example.com>",
       inReplyTo: null,
@@ -326,6 +328,112 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
       },
     });
     expect(byMessageId.kind).toBe("DUPLICATE");
+  });
+
+
+  describe("unverified IMAP receipt isolation", () => {
+    const input = {
+      tenantId: "tenant-a", mailboxId: "mb-1", folderId: "folder-1",
+      fetched: { uid: 11, uidValidity: 100, providerMessageKey: "100:11", rawSource: Buffer.from("synthetic") },
+    };
+    const parsed = {
+      messageIdHeader: "<m@example.com>", inReplyTo: "<parent@example.com>",
+      references: ["<parent@example.com>"], fromAddress: "sender@example.com",
+      fromDisplayName: null, toAddresses: [], ccAddresses: [], subject: "Shared subject",
+      bodyText: "Synthetic body", bodyHtmlSanitized: null, receivedAt: new Date(), attachments: [],
+    };
+
+    beforeEach(() => {
+      prismaMocks.communicationCenterMessage.findFirst.mockReset().mockResolvedValue(null);
+      prismaMocks.communicationCenterConversation.findFirst.mockReset().mockResolvedValue(null);
+      prismaMocks.communicationCenterConversation.create.mockResolvedValue({ id: "new-conversation" });
+      prismaMocks.communicationCenterMessage.create.mockResolvedValue({ id: "new-message" });
+      prismaMocks.person.findMany.mockResolvedValue([]);
+      prismaMocks.sponsorContact.findMany.mockResolvedValue([]);
+      transportMocks.parseInboundCenterEmailSource.mockReset().mockResolvedValue(parsed);
+    });
+
+    it.each([
+      { mailboxId: "mb-2", conversation: { tenantId: "tenant-a", mailboxId: "mb-2", channel: "EMAIL" } },
+      { mailboxId: "mb-1", conversation: { tenantId: "tenant-a", mailboxId: "mb-2", channel: "EMAIL" } },
+      { mailboxId: "mb-1", conversation: { tenantId: "tenant-b", mailboxId: "mb-1", channel: "EMAIL" } },
+      { mailboxId: null, conversation: { tenantId: "tenant-a", mailboxId: null, channel: "EMAIL" } },
+      { mailboxId: "mb-1", conversation: { tenantId: "tenant-a", mailboxId: "mb-1", channel: "SCE" } },
+    ])("never acknowledges an incompatible legacy Message-ID as a duplicate (%j)", async (scope) => {
+      prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: "other-msg", conversationId: "other-conv", ...scope });
+      await expect(ingestCommunicationCenterImapMessage(input)).resolves.toEqual({
+        kind: "FAILED", retryable: true, code: "INBOUND_MAILBOX_SCOPE_CONFLICT",
+      });
+      expect(prismaMocks.communicationCenterMessage.create).not.toHaveBeenCalled();
+      expect(prismaMocks.communicationCenterConversation.update).not.toHaveBeenCalled();
+    });
+
+    it("keeps UID replay inside the receiving mailbox", async () => {
+      prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce({
+        id: "other-msg", conversationId: "other-conv", mailboxId: "mb-2",
+        conversation: { tenantId: "tenant-a", mailboxId: "mb-2", channel: "EMAIL" },
+      });
+      await expect(ingestCommunicationCenterImapMessage(input)).resolves.toEqual({
+        kind: "FAILED", retryable: true, code: "INBOUND_MAILBOX_SCOPE_CONFLICT",
+      });
+      expect(prismaMocks.communicationCenterMessage.create).not.toHaveBeenCalled();
+    });
+
+    it("does not attach a missing Message-ID to an unrelated parent or subject", async () => {
+      transportMocks.parseInboundCenterEmailSource.mockResolvedValueOnce({ ...parsed, messageIdHeader: null });
+      await expect(ingestCommunicationCenterImapMessage(input)).resolves.toEqual({
+        kind: "INGESTED", conversationId: "new-conversation", messageId: "new-message",
+      });
+      expect(prismaMocks.communicationCenterConversation.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ tenantId: "tenant-a", mailboxId: "mb-1", threadRootMessageId: "imap-receipt:folder-1:100:11" }),
+      });
+      expect(prismaMocks.communicationCenterMessage.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ conversationId: "new-conversation", references: ["<parent@example.com>"], inReplyTo: "<parent@example.com>" }),
+      });
+      expect(prismaMocks.communicationCenterConversation.update).not.toHaveBeenCalled();
+    });
+
+    it("does not append a message with an orphaned or reserved root to a context", async () => {
+      prismaMocks.communicationCenterConversation.findFirst.mockResolvedValueOnce({ id: "reserved-conversation" });
+      await expect(ingestCommunicationCenterImapMessage(input)).resolves.toMatchObject({ kind: "INGESTED" });
+      expect(prismaMocks.communicationCenterConversation.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ threadRootMessageId: "imap-receipt:folder-1:100:11" }),
+      });
+      expect(prismaMocks.communicationCenterConversation.update).not.toHaveBeenCalled();
+    });
+
+    it("retains the cursor and surfaces a mailbox conflict rather than a false sync success", async () => {
+      prismaMocks.communicationCenterMailbox.updateMany.mockResolvedValue({ count: 1 });
+      prismaMocks.communicationCenterMailboxFolder.findFirst.mockResolvedValue({
+        id: "folder-1", uidValidity: 100n, lastProcessedUid: 10n,
+      });
+      connectorMocks.fetchNewInboxMessages.mockResolvedValue({
+        uidValidity: 100, highestUid: 12, messages: [
+          input.fetched, { ...input.fetched, uid: 12, providerMessageKey: "100:12" },
+        ],
+      });
+      prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          id: "other-msg", conversationId: "other-conv", mailboxId: "mb-2",
+          conversation: { tenantId: "tenant-a", mailboxId: "mb-2", channel: "EMAIL" },
+        });
+      const result = await syncCommunicationCenterMailbox({
+        id: "mb-1", tenantId: "tenant-a", status: CommunicationCenterMailboxStatus.ACTIVE,
+        imapHost: "imap.example.com", imapPort: 993, imapSecurity: CommunicationCenterImapSecurity.TLS,
+        imapUsername: "it@example.com", credentialEncrypted: encryptCommunicationSecret("secret"),
+      } as never);
+      expect(result).toMatchObject({ failed: 1, duplicate: 0, ingested: 0 });
+      expect(prismaMocks.communicationCenterMailboxFolder.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ lastProcessedUid: 10n, lastSyncStatus: "ERROR", lastError: "INBOUND_MAILBOX_SCOPE_CONFLICT" }) }),
+      );
+      expect(prismaMocks.communicationCenterMailbox.update).toHaveBeenCalledWith({
+        where: { id: "mb-1" }, data: {
+          lastSyncErrorCode: "INBOUND_MAILBOX_SCOPE_CONFLICT", lastSyncErrorMessage: expect.any(String),
+        },
+      });
+      expect(transportMocks.parseInboundCenterEmailSource).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("does not advance sync cursor past a retryable ingest failure", async () => {
@@ -380,7 +488,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     } as never);
 
     expect(prismaMocks.communicationCenterMailboxFolder.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ lastProcessedUid: 6n }) }),
+      expect.objectContaining({ data: expect.objectContaining({ lastProcessedUid: 6n, lastSyncStatus: "ERROR", lastError: "INBOUND_INGEST_FAILED" }) }),
     );
   });
 
