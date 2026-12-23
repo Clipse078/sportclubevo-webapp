@@ -32,7 +32,7 @@ describe("Recipient-specific managed reply capability", () => {
   it("matches necessarily a recorded single-recipient delivery and tenant target", async () => {
     expect(await resolveRecipientReplyThread(input)).toEqual(thread);
     expect(db.messages).toHaveBeenCalledWith(expect.objectContaining({
-      where: { replyToAddress: address, direction: "OUTBOUND", channel: "EMAIL", status: "SENT", provider: "resend", providerMessageId: { not: null }, sentAt: { not: null }, thread: { targetType: "SPONSOR_ORGANISATION" } },
+      where: { replyToAddress: address, direction: "OUTBOUND", channel: "EMAIL", status: { in: ["SENT", "DELIVERED"] }, provider: "resend", providerMessageId: { not: null }, sentAt: { not: null }, thread: { targetType: "SPONSOR_ORGANISATION" } },
       take: 2,
     }));
     expect(db.sponsor).toHaveBeenCalledWith({ where: { id: "s1", tenantId: "club-a" }, select: { id: true } });

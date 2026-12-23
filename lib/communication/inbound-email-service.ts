@@ -31,7 +31,9 @@ export async function persistInboundEmailReply(
   }
 
   const capability = parseRecipientReplyAddress(email.toAddresses);
-  if (capability.kind === "INVALID") return { ok: true, kind: "UNKNOWN_TOKEN" };
+  if (capability.kind === "INVALID" || (capability.kind === "CAPABILITY" && email.recordReplyEvidence !== "RESEND_DMARC_BOUND")) {
+    return { ok: true, kind: "UNKNOWN_TOKEN" };
+  }
   const token = capability.kind === "LEGACY" ? extractInboundReplyTokenFromAddresses(email.toAddresses) : null;
   const thread = capability.kind === "CAPABILITY"
     ? await resolveRecipientReplyThread({
@@ -87,7 +89,8 @@ export async function persistInboundEmailReply(
         bodyText: email.bodyText ?? null,
         bodyHtml: email.bodyHtml ?? null,
         fromAddress: email.fromAddress ?? null,
-        toAddresses: email.toAddresses,
+        // Never duplicate a secret recipient-specific routing address into the UI-facing inbound message.
+        toAddresses: capability.kind === "CAPABILITY" ? [] : email.toAddresses,
         provider,
         providerEventId: email.providerEventId?.trim() || null,
         providerMessageId: email.providerMessageId.trim(),

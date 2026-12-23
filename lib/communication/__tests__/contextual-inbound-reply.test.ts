@@ -14,7 +14,7 @@ import type { NormalizedInboundEmail } from "@/lib/communication/inbound-email-t
 
 const address = "reply+sce2-" + "a".repeat(48) + "@reply.example.com";
 const thread = { id: "t1", tenantId: "club-a", targetType: "SPONSOR_ORGANISATION", targetId: "s1" };
-const email: NormalizedInboundEmail = { provider: "resend", providerMessageId: "provider-m1", providerEventId: "event1", fromAddress: "partner@example.com", toAddresses: [address], ccAddresses: [], bccAddresses: [], subject: "Antwort", bodyText: "Danke", bodyHtml: null, messageIdHeader: "<reply@example.com>", inReplyTo: null, references: null, receivedAt: new Date(), attachments: null };
+const email: NormalizedInboundEmail = { recordReplyEvidence: "RESEND_DMARC_BOUND", provider: "resend", providerMessageId: "provider-m1", providerEventId: "event1", fromAddress: "partner@example.com", toAddresses: [address], ccAddresses: [], bccAddresses: [], subject: "Antwort", bodyText: "Danke", bodyHtml: null, messageIdHeader: "<reply@example.com>", inReplyTo: null, references: null, receivedAt: new Date(), attachments: null };
 
 describe("Managed record reply inbound persistence", () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -29,9 +29,15 @@ describe("Managed record reply inbound persistence", () => {
   it("persists an authorized capability reply in the existing record thread", async () => {
     expect(await persistInboundEmailReply(email)).toEqual({ ok: true, kind: "PERSISTED", messageId: "msg1", threadId: "t1", tenantId: "club-a" });
     expect(mocks.resolve).toHaveBeenCalledWith({ address, fromAddress: email.fromAddress, provider: "resend" });
-    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ tenantId: "club-a", threadId: "t1", direction: "INBOUND", bodyText: "Danke" }) }));
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ tenantId: "club-a", threadId: "t1", direction: "INBOUND", bodyText: "Danke", toAddresses: [] }) }));
     expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: "club-a", targetType: "SPONSOR_ORGANISATION", targetId: "s1", kind: "EMAIL_RECEIVED" }));
     expect(mocks.legacy).not.toHaveBeenCalled();
+  });
+  it("refuses unverified provider normalization before any capability lookup", async () => {
+    expect(await persistInboundEmailReply({ ...email, recordReplyEvidence: undefined })).toEqual({ ok: true, kind: "UNKNOWN_TOKEN" });
+    expect(mocks.resolve).not.toHaveBeenCalled();
+    expect(mocks.find).not.toHaveBeenCalled();
+    expect(mocks.create).not.toHaveBeenCalled();
   });
   it("refuses legacy sponsor tokens including private comment anchors", async () => {
     expect(await persistInboundEmailReply({ ...email, toAddresses: ["reply+legacy@reply.example.com"] })).toEqual({ ok: true, kind: "UNKNOWN_TOKEN" });

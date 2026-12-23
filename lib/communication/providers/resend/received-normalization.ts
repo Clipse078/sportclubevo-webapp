@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Resend } from "resend";
 import type { NormalizedInboundEmail } from "@/lib/communication/inbound-email-types";
 import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
+import { verifyResendRecordReplyEvidence } from "@/lib/communication/providers/resend/record-reply-evidence";
 
 const attachmentSchema = z
   .object({
@@ -81,6 +82,7 @@ type ResendReceivedEmail = {
   text?: string | null;
   message_id?: string | null;
   headers?: Record<string, unknown>;
+  authentication?: { spf?: unknown; dkim?: unknown; dmarc?: unknown } | null;
   attachments?: Array<{
     id?: string;
     filename?: string | null;
@@ -146,7 +148,19 @@ export async function normalizeResendEmailReceivedEvent(args: {
 
   const email = data as unknown as ResendReceivedEmail;
   const headers = email.headers ?? undefined;
-  const fromAddress = normalizeHeaderToString(headers?.["from"]) ?? (typeof email.from === "string" ? email.from : null);
+  const recordReply = verifyResendRecordReplyEvidence(
+    { id: emailId, from: parsed.data.data.from, to: parsed.data.data.to, cc: parsed.data.data.cc, bcc: parsed.data.data.bcc },
+    { id: email.id, from: email.from, to: safeStringArray(email.to), cc: safeStringArray(email.cc),
+      bcc: safeStringArray(email.bcc), headerFrom: normalizeHeaderToString(headers?.["from"]),
+      authentication: email.authentication },
+  );
+  // Do not attach suspicious messages or fall back to an older thread token.
+  // A future reviewed quarantine/reconciliation workflow is a release gate.
+  if (recordReply.kind === "REJECTED") {
+    throw new Error("Record reply evidence could not be verified.");
+  }
+  const fromAddress = recordReply.kind === "VERIFIED" ? recordReply.fromAddress :
+    normalizeHeaderToString(headers?.["from"]) ?? (typeof email.from === "string" ? email.from : null);
   const inReplyTo = normalizeHeaderToString(headers?.["in-reply-to"]);
   const references = parseReferences(normalizeHeaderToString(headers?.["references"]));
 
@@ -167,12 +181,13 @@ export async function normalizeResendEmailReceivedEvent(args: {
     : null;
 
   return {
+    recordReplyEvidence: recordReply.kind === "VERIFIED" ? "RESEND_DMARC_BOUND" : undefined,
     provider: "resend",
     providerEventId: args.providerEventId,
     providerMessageId: typeof email.id === "string" ? email.id : emailId,
 
     fromAddress,
-    toAddresses: safeStringArray(email.to),
+    toAddresses: recordReply.kind === "VERIFIED" ? [recordReply.replyAddress] : safeStringArray(email.to),
     ccAddresses: safeStringArray(email.cc),
     bccAddresses: safeStringArray(email.bcc),
 
