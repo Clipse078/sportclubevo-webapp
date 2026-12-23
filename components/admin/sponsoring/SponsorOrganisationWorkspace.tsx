@@ -89,7 +89,6 @@ export function SponsorOrganisationWorkspace({
   const organisationEditor = useRef<HTMLDetailsElement>(null);
   const [orgForm, setOrgForm] = useState({
     name: organisation.name,
-    status: organisation.status,
     categoryId: organisation.categoryId ?? "",
     notes: organisation.notes ?? "",
     ...readSponsorCompanyFields(organisation),
@@ -147,8 +146,7 @@ export function SponsorOrganisationWorkspace({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: orgForm.name,
-          status: orgForm.status,
+          ...(orgForm.name!==organisation.name?{name:orgForm.name}:{}),
           categoryId: orgForm.categoryId ? orgForm.categoryId : null,
           notes: orgForm.notes.trim() ? orgForm.notes : null,
           ...Object.fromEntries(SPONSOR_COMPANY_FORM_KEYS.filter(key => orgForm[key] !== (organisation[key] ?? "")).map(key => [key, orgForm[key]])),
@@ -172,7 +170,8 @@ export function SponsorOrganisationWorkspace({
         organisationEditor.current.querySelector("summary")?.focus();
       }
       router.refresh();
-    } finally {
+    } catch {setOrgError("Verbindung unterbrochen. Bitte erneut versuchen.");}
+    finally {
       setOrgSaving(false);
     }
   }
@@ -248,7 +247,7 @@ export function SponsorOrganisationWorkspace({
           <div className="min-w-0 lg:border-l lg:border-[var(--border)] lg:pl-6">
           <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-x-4 gap-y-2 sm:grid-cols-[1fr_2fr_1fr_1fr]">
             {[
-              ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Inaktiv"],
+              ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Archiviert"],
               ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
               ["Kontakte", organisation.contacts.length],
               ["Verträge", contracts.length],
@@ -280,9 +279,9 @@ export function SponsorOrganisationWorkspace({
           </div>
         ) : null}
         {canManage ? (
-          <details ref={organisationEditor} className="mt-3 border-t border-[var(--border)]" onToggle={event => {
+          <details id="sponsor-masterdata" ref={organisationEditor} className="mt-3 scroll-mt-24 border-t border-[var(--border)]" onToggle={event => {
             if (event.currentTarget.open && !orgSaving) {
-              setOrgForm({ name:organisation.name,status:organisation.status,categoryId:organisation.categoryId??"",notes:organisation.notes??"",...readSponsorCompanyFields(organisation),invoiceAddress:organisation.invoiceAddress??"",invoiceAddressSameAsCompany:organisation.invoiceAddressSameAsCompany??false,invoiceBillingAddress:organisation.invoiceBillingAddress??EMPTY_SPONSOR_BILLING_ADDRESS,invoiceEmail:organisation.invoiceEmail??"" });
+              setOrgForm({ name:organisation.name,categoryId:organisation.categoryId??"",notes:organisation.notes??"",...readSponsorCompanyFields(organisation),invoiceAddress:organisation.invoiceAddress??"",invoiceAddressSameAsCompany:organisation.invoiceAddressSameAsCompany??false,invoiceBillingAddress:organisation.invoiceBillingAddress??EMPTY_SPONSOR_BILLING_ADDRESS,invoiceEmail:organisation.invoiceEmail??"" });
               setLabelDraft(organisation.labels ?? []);
               setLabelsChanged(false);
               setColorChanges([]);
@@ -573,7 +572,6 @@ function OrganisationFields({
 }: {
   fields: {
     name: string;
-    status: "ACTIVE" | "INACTIVE";
     categoryId: string;
     notes: string;
   };
@@ -587,24 +585,12 @@ function OrganisationFields({
         Name
         <input
           className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
+          name="sponsor-name"
+          maxLength={160}
           value={fields.name}
           disabled={!canManage}
           onChange={(e) => onChange({ ...fields, name: e.target.value })}
         />
-      </label>
-      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
-        Status
-        <select
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
-          value={fields.status}
-          disabled={!canManage}
-          onChange={(e) =>
-            onChange({ ...fields, status: e.target.value as "ACTIVE" | "INACTIVE" })
-          }
-        >
-          <option value="ACTIVE">Aktiv</option>
-          <option value="INACTIVE">Inaktiv</option>
-        </select>
       </label>
       <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Kategorie

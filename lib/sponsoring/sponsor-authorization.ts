@@ -15,6 +15,8 @@ export type SponsorAudienceAuthorization = {
   canViewSponsorData: boolean;
   canSelectSponsorAudience: boolean;
   canManageSponsorData: boolean;
+  /** Administrator only; ordinary sponsoring managers cannot hard-delete records. */
+  canDeleteSponsorData?: boolean;
 };
 
 export async function resolveSponsorAudienceAuthorization(input: {
@@ -47,6 +49,7 @@ export async function resolveSponsorAudienceAuthorization(input: {
     canViewSponsorData,
     canSelectSponsorAudience: canViewSponsorData,
     canManageSponsorData,
+    canDeleteSponsorData: isSuperAdmin || isClubAdmin,
   };
 }
 

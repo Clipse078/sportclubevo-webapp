@@ -8,6 +8,7 @@ import { eventChoices } from "@/lib/sponsoring/engagements/read";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
+import { SponsorLifecycleActions } from "@/components/admin/sponsoring/SponsorLifecycleActions";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { SponsorOrganisationInternalComments } from "@/components/admin/sponsoring/SponsorOrganisationInternalComments";
 import {
@@ -52,6 +53,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
         eyebrow="Sponsoring"
         title={organisation.name}
         className="[&_h1]:text-3xl! [&_h1]:font-bold [&_h1]:leading-tight! [&_h1]:tracking-tight [&_h1]:[overflow-wrap:anywhere] sm:[&_h1]:text-4xl!"
+        headerActions={access.authorization.canManageSponsorData ? <SponsorLifecycleActions key={organisation.id+organisation.status+organisation.name} id={organisation.id} name={organisation.name} status={organisation.status} canChangeStatus={access.canChangeSponsorStatus} canDelete={access.canDeleteSponsorData} /> : undefined}
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Sponsoring", href: "/dashboard/sponsoring" },

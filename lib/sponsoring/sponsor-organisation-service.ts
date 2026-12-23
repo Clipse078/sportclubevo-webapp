@@ -135,8 +135,8 @@ export async function createSponsorOrganisation(input: SponsorDetailInput & {
   labels?: unknown;
 }) {
   const name = input.name.trim();
-  if (!name) {
-    throw new SponsorOrganisationValidationError("Name ist erforderlich.");
+  if (!name || name.length>160) {
+    throw new SponsorOrganisationValidationError("Name ist erforderlich (max. 160 Zeichen).");
   }
   await assertTenantCategory(input.tenantId, input.categoryId);
   const labels = input.labels === undefined ? [] : await validatedSponsorLabels(input.tenantId, input.labels);
@@ -186,8 +186,8 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
 
   if (input.name !== undefined) {
     const name = input.name.trim();
-    if (!name) {
-      throw new SponsorOrganisationValidationError("Name ist erforderlich.");
+    if (!name || name.length>160) {
+      throw new SponsorOrganisationValidationError("Name ist erforderlich (max. 160 Zeichen).");
     }
     data.name = name;
   }
@@ -227,6 +227,7 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
     return { id: updated.id };
   });
   } catch (error) {
+    if (input.name!==undefined && typeof error==="object" && error!==null && "code" in error && error.code==="P2002") throw new SponsorOrganisationValidationError("Ein Sponsor mit diesem Namen existiert bereits.");
     if (addressEdit && typeof error === "object" && error !== null && "code" in error && error.code === "P2025") throw new SponsorOrganisationValidationError("Sponsorendaten wurden zwischenzeitlich geändert. Bitte neu laden.");
     throw error;
   }
