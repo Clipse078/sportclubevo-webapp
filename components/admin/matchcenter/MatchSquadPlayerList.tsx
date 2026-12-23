@@ -1,5 +1,6 @@
 "use client";
 
+import { SquadPages } from "./SquadPages";
 import MatchSquadPlayerRow, {
   type MatchSquadPlayerRowAction,
 } from "@/components/admin/matchcenter/MatchSquadPlayerRow";
@@ -32,26 +33,30 @@ export default function MatchSquadPlayerList({
   onOpenReleasePlanner,
 }: Props) {
   return (
-    <ul
-      className="divide-y divide-[var(--border)]/60"
-      data-testid={listTestId}
-      data-layout="single-column-rows"
-    >
-      {players.map((player) => (
-        <MatchSquadPlayerRow
-          key={player.personId}
-          player={player}
-          action={action}
-          disabled={
-            !canMutate || (action === "add" ? !player.canSelect : !player.canRemove)
-          }
-          onAction={() =>
-            onToggle(player.personId, action === "add")
-          }
-          releaseContext={releaseContext}
-          onOpenReleasePlanner={onOpenReleasePlanner}
-        />
-      ))}
-    </ul>
+    <SquadPages rows={players} label={action === "add" ? "Weitere Kaderspieler" : "Aufgeboten"}>
+      {page => (
+        <ul
+          className="divide-y divide-[var(--border)]/60"
+          data-testid={listTestId}
+          data-layout="single-column-rows"
+        >
+          {page.map((player) => (
+            <MatchSquadPlayerRow
+              key={player.personId}
+              player={player}
+              action={action}
+              disabled={
+                !canMutate || (action === "add" ? !player.canSelect : !player.canRemove)
+              }
+              onAction={() =>
+                onToggle(player.personId, action === "add")
+              }
+              releaseContext={releaseContext}
+              onOpenReleasePlanner={onOpenReleasePlanner}
+            />
+          ))}
+        </ul>
+      )}
+    </SquadPages>
   );
 }

@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Match and tournament squads
+
+PR #1103 adds name and exact shirt number search, availability and conflict filters, separate page and all-match selection, and explicit review of additions or removals. Keep individual handling for external assignments. Reload on event changes, clear denied data and discard drafts after version conflicts. Verify both event types, read-only roles and permission changes in an isolated signed-in preview.
+
 ## 23 December 2026 — Season rosters and release planning
 
 PR #1103 pages player and trainer rosters, supports exact shirt number and year queries, and separates selection of the current page from all matching current players. Filtered-out selections must be revealed before planning. A changed team, season or management scope starts a new draft. Confirm with synthetic readers and managers on Preview. Keep review and creation checks independent.

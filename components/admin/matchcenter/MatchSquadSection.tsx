@@ -1,6 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { MatchSquadBatch } from "./MatchSquadBatch";
+import { SquadPages, squadButton } from "./SquadPages";
+import { batchEligible, squadMatches, type SquadAction } from "./squad-list";
 import PlanningEditorParticipantsSection from "@/components/admin/shared/planning-editor/PlanningEditorParticipantsSection";
 import { Loader2 } from "lucide-react";
 import MatchSquadCountsSummary, {
@@ -60,7 +64,7 @@ async function readSquadApiBody(response: Response): Promise<SquadApiBody> {
   }
 }
 
-function resolveLoadErrorMessage(body: SquadApiBody, response: Response): string {
+function resolveLoadErrorMessage(body: { error?: string }, response: Response): string {
   if (body.error?.trim()) {
     return body.error;
   }
@@ -76,22 +80,16 @@ function resolveLoadErrorMessage(body: SquadApiBody, response: Response): string
   return "Aufgebot konnte nicht geladen werden.";
 }
 
-function playerMatchesAvailabilityFilter(
-  player: MatchSquadPlayerPresentation,
-  filter: MatchSquadAvailabilityFilter,
-): boolean {
-  if (filter === "ALL") return true;
-  if (filter === "OPEN") return player.presentationStatus === "OPEN";
-  if (filter === "MAYBE") return player.presentationStatus === "MAYBE";
-  return true;
-}
-
 /** Only structural target-TeamSeason roster rows belong in «Weitere Kaderspieler». */
 function isStructuralRemainingRow(player: MatchSquadPlayerPresentation): boolean {
   return player.rosterEligible && !player.externalRelease;
 }
 
-export default function MatchSquadSection({
+export default function MatchSquadSection(props: Props) {
+  return <ActivitySquad key={JSON.stringify([props.matchId, props.variant, props.squadApiPath])} {...props} />;
+}
+
+function ActivitySquad({
   matchId,
   timeZone = "Europe/Zurich",
   variant = "match",
@@ -109,35 +107,63 @@ export default function MatchSquadSection({
   const [releasePlanningPersonIds, setReleasePlanningPersonIds] = useState<string[] | null>(
     null,
   );
+  const [query, setQuery] = useState("");
+  const [batch, setBatch] = useState<SquadAction | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const request = useRef<AbortController | null>(null);
+  const writing = useRef(false);
+
+  function closeBatch() {
+    setBatch(null);
+    setReviewing(false);
+  }
 
   const load = useCallback(async () => {
+    if (writing.current) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setBatch(null);
+    setReviewing(false);
+    setReleasePlanningPersonIds(null);
+    setData(null);
+    setSelectedIds([]);
+    setVersion("");
     setLoading(true);
     setError(null);
     try {
       const response = await fetch(apiPath, {
+        signal: controller.signal,
         cache: "no-store",
       });
       const json = await readSquadApiBody(response);
+      if (controller.signal.aborted) return;
       if (!response.ok) {
         throw new Error(resolveLoadErrorMessage(json, response));
       }
-      setData((prev) => mergeActivitySquadClientPayload(prev, json));
-      setSelectedIds(json.selected.map((row) => row.personId));
+      if (json.eventId && json.eventId !== matchId) throw new Error("Aufgebot gehört zu einem anderen Anlass.");
+      setSelectedIds(json.selected.map(row => row.personId));
       setVersion(json.version);
+      setData(json);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Aufgebot konnte nicht geladen werden.");
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Aufgebot konnte nicht geladen werden.");
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }, [apiPath]);
+  }, [apiPath, matchId]);
 
   useEffect(() => {
     void load();
+    return () => request.current?.abort();
   }, [load]);
 
-  const canMutate = Boolean(data?.canEdit ?? data?.editable) && !saving;
+  const editable = Boolean(data?.editable && data.canEdit !== false && version) && !loading;
+  const canMutate = editable && !saving;
 
   async function persist(nextSelectedIds: string[]) {
+    if (!canMutate || writing.current) return;
+    writing.current = true;
     const previousSelectedIds = selectedIds;
     setSaving(true);
     setError(null);
@@ -150,17 +176,31 @@ export default function MatchSquadSection({
           expectedVersion: version,
         }),
       });
+      if (response.status === 401 || response.status === 403 || response.status === 404) {
+        closeBatch();
+        setData(null);
+        setSelectedIds([]);
+        setVersion("");
+        setError(resolveLoadErrorMessage({}, response));
+        return;
+      }
       const json = await readSquadApiBody(response);
+      const result = response.status === 409 ? json.squad : json;
+      if (result?.eventId && result.eventId !== matchId) throw new Error("Falsches Aufgebot. Bitte neu laden.");
       if (response.status === 409 && json.squad) {
+        closeBatch();
+        setAvailabilityFilter("ALL");
+        setQuery("");
         setData((prev) => mergeActivitySquadClientPayload(prev, json.squad as SquadPayload));
         setSelectedIds(json.squad.selected.map((row) => row.personId));
         setVersion(json.squad.version);
-        setError(json.error ?? "Konflikt — bitte erneut speichern.");
+        setError(json.error ?? "Das Aufgebot wurde geändert. Bitte die aktuelle Auswahl prüfen.");
         return;
       }
       if (!response.ok) {
         throw new Error(json.error ?? "Speichern fehlgeschlagen.");
       }
+      closeBatch();
       setData((prev) => mergeActivitySquadClientPayload(prev, json));
       setSelectedIds(json.selected.map((row) => row.personId));
       setVersion(json.version);
@@ -168,12 +208,15 @@ export default function MatchSquadSection({
       setSelectedIds(previousSelectedIds);
       setError(err instanceof Error ? err.message : "Speichern fehlgeschlagen.");
     } finally {
+      writing.current = false;
       setSaving(false);
     }
   }
 
   function togglePerson(personId: string, select: boolean) {
-    if (!canMutate) return;
+    if (!canMutate || batch || writing.current) return;
+    const row = (select ? data?.remaining : data?.selected)?.find(player => player.personId === personId);
+    if (!row || !(select ? row.canSelect : row.canRemove)) return;
     const next = select
       ? [...selectedIds, personId]
       : selectedIds.filter((id) => id !== personId);
@@ -181,31 +224,24 @@ export default function MatchSquadSection({
     void persist(next);
   }
 
-  const candidateMap = new Map<string, MatchSquadPlayerPresentation>();
-  for (const row of [...(data?.selected ?? []), ...(data?.remaining ?? [])]) {
-    candidateMap.set(row.personId, row);
-  }
-  for (const row of data?.selected ?? []) {
-    if (!candidateMap.has(row.personId)) candidateMap.set(row.personId, row);
-  }
-  const selectedSet = new Set(selectedIds);
-  const optimisticSelected = sortMatchSquadPlayersForPresentation(
-    selectedIds
-      .map((id) => candidateMap.get(id))
-      .filter((row): row is MatchSquadPlayerPresentation => Boolean(row)),
-  );
-  const optimisticRemaining = sortMatchSquadPlayersForPresentation(
-    [...candidateMap.values()].filter(
-      (row) => !selectedSet.has(row.personId) && isStructuralRemainingRow(row),
-    ),
-  );
-
-  const filterPlayers = (rows: MatchSquadPlayerPresentation[]) =>
-    rows.filter((row) => playerMatchesAvailabilityFilter(row, availabilityFilter));
-
-  const planning = optimisticSelected.filter(player => player.planningNote);
-  const filteredSelected = filterPlayers(optimisticSelected);
-  const filteredRemaining = filterPlayers(optimisticRemaining);
+  const { optimisticSelected, optimisticRemaining } = useMemo(() => {
+    const rows = new Map<string, MatchSquadPlayerPresentation>();
+    for (const row of [...(data?.remaining ?? []), ...(data?.selected ?? [])]) rows.set(row.personId, row);
+    const chosen = new Set(selectedIds);
+    const all = sortMatchSquadPlayersForPresentation([...rows.values()]);
+    return {
+      optimisticSelected: all.filter(row => chosen.has(row.personId)),
+      optimisticRemaining: all.filter(row => !chosen.has(row.personId) && isStructuralRemainingRow(row)),
+    };
+  }, [data, selectedIds]);
+  const filtered = Boolean(query.trim() || availabilityFilter !== "ALL");
+  const filterKey = JSON.stringify([query, availabilityFilter]);
+  const matches = squadMatches(query, availabilityFilter);
+  const filteredSelected = optimisticSelected.filter(matches);
+  const filteredRemaining = optimisticRemaining.filter(matches);
+  const planning = filteredSelected.filter(row => row.planningNote);
+  const canBatch = canMutate && !optimisticSelected.some(row => row.staleRosterSelection);
+  const batchRows = batch === "add" ? filteredRemaining : filteredSelected;
   const canManageAvailability = Boolean(data?.canManageAvailability);
 
   const releaseContext =
@@ -223,7 +259,7 @@ export default function MatchSquadSection({
                 ? `Spiel · ${data.teamDisplayName}`
                 : "Aktuelles Spiel",
           canManageRelease: Boolean(data.canManageRelease),
-          releaseReadOnly: Boolean(data.releaseReadOnly),
+          releaseReadOnly: Boolean(data.releaseReadOnly) || saving,
         }
       : undefined;
 
@@ -259,17 +295,17 @@ export default function MatchSquadSection({
       description={squadDescription}
     >
       {loading ? (
-        <div className="flex items-center gap-2 py-6 text-sm text-[var(--muted)]" data-testid="match-squad-loading">
+        <div role="status" className="flex items-center gap-2 py-6 text-sm text-[var(--muted)]" data-testid="match-squad-loading">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           Aufgebot wird geladen…
         </div>
       ) : error ? (
-        <div className="space-y-2" data-testid="match-squad-error">
+        <div role="alert" className="space-y-2" data-testid="match-squad-error">
           <p className="text-sm text-[var(--destructive)]">{error}</p>
           <button
             type="button"
             onClick={() => void load()}
-            className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface-3)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-4)]"
+            className={squadButton}
             data-testid="match-squad-retry"
           >
             Erneut versuchen
@@ -288,12 +324,12 @@ export default function MatchSquadSection({
           matchId={matchId}
           timeZone={timeZone}
           meta={data.availabilityCollection}
-          canManage={canManageAvailability}
+          canManage={canManageAvailability && !batch && !saving}
           onChanged={() => void load()}
         />
       ) : null}
 
-      {!loading && data?.counts ? (
+      {!loading && data?.counts && !reviewing ? (
         <MatchSquadCountsSummary
           counts={data.counts}
           activeFilter={availabilityFilter}
@@ -301,37 +337,63 @@ export default function MatchSquadSection({
         />
       ) : null}
 
-      {!loading && availabilityFilter !== "ALL" ? (
-        <p className="mb-2 text-xs text-[var(--muted)]" data-testid="match-squad-availability-filter-active">
-          Filter: {availabilityFilter === "OPEN" ? "Nur Offen" : "Nur Unsicher"}
-          {" · "}
-          <button
-            type="button"
-            className="font-semibold text-[var(--foreground)] underline-offset-2 hover:underline"
-            onClick={() => setAvailabilityFilter("ALL")}
-          >
-            Alle anzeigen
-          </button>
-        </p>
-      ) : null}
+      {!loading && data && !reviewing && (
+        <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">
+          <input type="search" ref={search} aria-label="Aufgebot und Kader durchsuchen"
+            className="min-h-11 min-w-0 flex-1 basis-52 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-base sm:text-sm"
+            placeholder="Name oder #Nummer" value={query}
+            onChange={event => setQuery(event.target.value)}
+            onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
+          {filtered && (
+            <button type="button" className={squadButton} onClick={() => {
+              setAvailabilityFilter("ALL"); setQuery(""); search.current?.focus();
+            }}>Alle anzeigen</button>
+          )}
+          {filtered && !batch && (
+            <span role="status" className="basis-full text-xs text-[var(--muted)]" data-testid="match-squad-availability-filter-active">
+              {filteredSelected.length + filteredRemaining.length} Treffer · {optimisticSelected.length - filteredSelected.length} Aufgebotene ausserhalb des Filters
+            </span>
+          )}
+          {canBatch && !batch && (
+            <>
+              {filteredRemaining.filter(row => batchEligible(row, "add")).length > 1 && (
+                <button type="button" className={squadButton} onClick={() => setBatch("add")}>Mehrere aufbieten</button>
+              )}
+              {filteredSelected.filter(row => batchEligible(row, "remove")).length > 1 && (
+                <button type="button" className={squadButton} onClick={() => setBatch("remove")}>Mehrere entfernen</button>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
-      {!loading && data ? (
+      {!loading && data && batch && editable ? (
+        <MatchSquadBatch action={batch} selected={optimisticSelected} remaining={optimisticRemaining}
+          matches={batchRows} filterKey={filterKey} saving={saving} reviewing={reviewing}
+          onReview={setReviewing} onCancel={() => { closeBatch(); search.current?.focus(); }}
+          onSave={ids => { if (canBatch && reviewing) void persist(ids); }} />
+      ) : !loading && data ? (
         <div className="space-y-8">
           {planning.length > 0 && (
             <aside aria-label="Einsatz- und Wechselplanung" className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
               <h3 className="text-sm font-semibold">Einsatz- und Wechselplanung</h3>
-              <ul className="mt-2 divide-y divide-[var(--border)]">
-                {planning.map(player => (
+              <SquadPages key={filterKey} rows={planning} label="Einsatzhinweise">
+                {page => <ul className="mt-2 divide-y divide-[var(--border)]">
+                {page.map(player => (
                   <li key={player.personId} className="grid min-w-0 gap-1 py-2 text-sm [overflow-wrap:anywhere] sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-4">
-                    <span className="font-medium">
+                    <span className="flex min-w-0 items-center gap-2 font-medium">
+                      <PersonAvatar name={player.displayName} imageUrl={player.imageUrl} size={24} />
+                      <span>
                       {player.shirtNumber != null && <span className="mr-2 text-[var(--sce-color-accent-primary)]">#{player.shirtNumber}</span>}
                       {player.displayName}
+                      </span>
                     </span>
                     <span className="whitespace-pre-wrap">{player.planningNote}</span>
                   </li>
                 ))}
-              </ul>
-              <p className="mt-1 text-xs text-[var(--muted)]">Interne Hinweise für das gesamte Aufgebot. Wechsel werden nicht automatisch ausgelöst.</p>
+                </ul>}
+              </SquadPages>
+              <p className="mt-1 text-xs text-[var(--muted)]">Interne Hinweise{filtered ? " für die gefilterte Auswahl" : " für das gesamte Aufgebot"}. Wechsel werden nicht automatisch ausgelöst.</p>
             </aside>
           )}
           <section aria-labelledby="match-squad-selected-heading">
@@ -340,14 +402,15 @@ export default function MatchSquadSection({
               className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]"
             >
               Aufgeboten · {filteredSelected.length} Spieler
-              {availabilityFilter !== "ALL" ? ` (gefiltert)` : ""}
+              {filtered ? " (gefiltert)" : ""}
             </h3>
             {filteredSelected.length === 0 ? (
               <p className="text-sm text-[var(--muted)]" data-testid="match-squad-empty-selected">
-                Noch keine Spieler aufgeboten.
+                {filtered && optimisticSelected.length ? "Keine Aufgebotenen für diesen Filter." : "Noch keine Spieler aufgeboten."}
               </p>
             ) : (
               <MatchSquadPlayerList
+                key={filterKey}
                 listTestId="match-squad-selected-list"
                 players={filteredSelected}
                 action="remove"
@@ -373,7 +436,7 @@ export default function MatchSquadSection({
               className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]"
             >
               Weitere Kaderspieler · {filteredRemaining.length} Spieler
-              {availabilityFilter !== "ALL" ? ` (gefiltert)` : ""}
+              {filtered ? " (gefiltert)" : ""}
             </h3>
             {filteredRemaining.length === 0 ? (
               <p
@@ -381,10 +444,12 @@ export default function MatchSquadSection({
                 data-testid="match-squad-empty-remaining"
                 data-roster-total={data.counts?.rosterTotal ?? 0}
               >
-                {matchSquadRemainingEmptyMessage(data.counts?.rosterTotal ?? 0)}
+                {filtered && optimisticRemaining.length ? "Keine weiteren Kaderspieler für diesen Filter."
+                  : matchSquadRemainingEmptyMessage(data.counts?.rosterTotal ?? 0)}
               </p>
             ) : (
               <MatchSquadPlayerList
+                key={filterKey}
                 listTestId="match-squad-remaining-list"
                 players={filteredRemaining}
                 action="add"
@@ -397,7 +462,7 @@ export default function MatchSquadSection({
           </section>
 
           {saving ? (
-            <p className="text-xs text-[var(--muted)]" data-testid="match-squad-saving">
+            <p role="status" className="text-xs text-[var(--muted)]" data-testid="match-squad-saving">
               Speichert…
             </p>
           ) : null}
@@ -410,7 +475,7 @@ export default function MatchSquadSection({
         </div>
       ) : null}
 
-      {releaseContext && releasePlanningPersonIds ? (
+      {releaseContext?.canManageRelease && !releaseContext.releaseReadOnly && releasePlanningPersonIds ? (
         <PlayerReleasePlanningSheet
           open={releasePlanningPersonIds.length > 0}
           onClose={() => setReleasePlanningPersonIds(null)}
@@ -418,6 +483,7 @@ export default function MatchSquadSection({
           teamSeasonId={releaseContext.teamSeasonId}
           personIds={releasePlanningPersonIds}
           personLabels={releasePersonLabels}
+          personImages={Object.fromEntries(optimisticSelected.concat(optimisticRemaining).map(row => [row.personId, row.imageUrl]))}
           entryPoint="MATCH_AUFGEBOT"
           sourceEventId={matchId}
           timeZone={timeZone}

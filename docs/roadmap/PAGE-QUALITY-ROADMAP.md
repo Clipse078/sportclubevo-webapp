@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Squad review across matches and tournaments
+
+At 624fc2e3 all matching rows rendered at once. Target 12 mounted rows per list, no requests on search, paging or drafting, and one existing versioned save only after group review. A Node exercise of the selection helpers compared 202 add/remove cases on 1,000 generated players. Chromium fixture covers eight widths, touch and keyboard. Signed-in page checks, device performance and end-to-end timing remain unverified.
+
 ## 23 December 2026 — Season roster and release planner coverage
 
 Baseline 7ab974f9 renders every matching player and trainer. Target at most 20 roster rows and 12 read-only player chips per page, with no new network request for search or selection. For 1,000 players the previous eligibility lookup could issue 3,000 Prisma calls per pass. Budget three tenant-filtered discovery calls per pass, excluding activity and conflict checks. CI fixtures cover eight Chromium widths and mocked permission, eligibility and planning paths. Signed-in page checks, database latency, hardware scrolling and performance scores remain unverified.
