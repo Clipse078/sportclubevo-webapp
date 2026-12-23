@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Inline people pickers
+
+PR #1103 against e324c2d7. Selected people previously rendered in full. A Node 24 check passed 120 synthetic combinations with up to 10,000 records, varying filter, page and locks. At most 12 chips render together. Task discovery no longer appends selected account IDs to the search URL. Verify real scroll performance, mobile focus, long names and signed-in permission changes on the preview before scoring. The UI target remains ≤100 ms feedback and field INP ≤200 ms.
+
 ## 23 December 2026 — Shared selector
 
 PR #1103 against f9534319. An overlapping page could leave a newly restricted item selectable. In the Node 24 fixture the old merge kept 3 of 6 locks in 12 rows. The candidate passed 210 checks with 0–10,000 records and repeated page entries. For 10,000 existing plus 20,000 overlapping entries the merge alone took 1.56 ms or less at p75 across 30 trials. The fixture excludes networking, React and layout. Pending signed-in mobile, desktop and ultrawide verification, field INP ≤200 ms and feedback ≤100 ms. No score assigned.

@@ -3,7 +3,7 @@
  * SCE-SELECTOR-01 — generic list selector engine
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SceListSelectorPanel } from "@/components/sce/list-selector/SceListSelectorPanel";
 import type { SceListSelectorFetchParams } from "@/lib/sce/list-selector/use-sce-list-selector-query";
@@ -289,7 +289,7 @@ describe("SceListSelectorPanel", () => {
     expect(screen.getByTestId("sce-list-selector-confirm")).toBeDisabled();
     await user.keyboard("{Home}");
     expect(screen.getByTestId("sce-list-selector-option-TEAM-free")).toHaveFocus();
-    screen.getByTestId("sce-list-selector-option-TEAM-other").focus();
+    act(() => { screen.getByTestId("sce-list-selector-option-TEAM-other").focus(); });
     await user.keyboard("{Enter}");
     expect(screen.getByTestId("sce-list-selector-option-TEAM-other")).toHaveAttribute("aria-selected", "true");
     await user.click(screen.getByRole("button", { name: "Alle 2 auswählen" }));

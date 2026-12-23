@@ -175,8 +175,6 @@ export function useSceListSelectorQuery(options: {
       if (!open || activeAbortRef.current || loading || loadingMore || error || noAccess) return;
       const group = groups.find((g) => g.type === sourceType);
       if (!group?.hasMore || !group.nextCursor) return;
-      activeAbortRef.current?.abort();
-      activeAbortRef.current = null;
       requestGeneration.current += 1;
       const generation = requestGeneration.current;
       void runFetch(query, category, generation, {

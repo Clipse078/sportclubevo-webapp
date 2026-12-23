@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Meeting, task and sponsorship pickers
+
+PR #1103 adds searchable pages of selected people. The removal count covers editable matches across pages. Task searches use the existing authorised person cursor and locally exclude selected and locked accounts. Check end-of-list keyboard focus, mobile overlays and saved forms with synthetic users in a signed-in preview.
+
 ## 23 December 2026 — Shared selector safety
 
 PR #1103 keeps disabled, already committed and out-of-scope results out of pending choices. The picker distinguishes loaded choices from those outside the current search, supports clearing hidden choices only and explains disabled rows. A single character shows the minimum search length. Verify keyboard, touch, failed retries and restricted roles in a signed-in preview before release.
