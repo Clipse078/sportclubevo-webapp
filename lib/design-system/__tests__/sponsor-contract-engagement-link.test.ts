@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const db=vi.hoisted(()=>({
   $queryRaw:vi.fn(),sponsorContract:{findFirst:vi.fn(),update:vi.fn()},sponsorOrganisation:{findFirst:vi.fn()},
   sponsorEngagement:{create:vi.fn(),findMany:vi.fn(),updateMany:vi.fn()}, event:{findFirst:vi.fn()},
@@ -17,10 +17,11 @@ vi.mock("@/lib/sponsoring/engagements/notifications",()=>({notifyInvoiceWorkflow
 vi.mock("@/lib/sponsoring/sponsor-reminder-recipients",()=>({findSponsorReminderRecipients:vi.fn()}));
 import { changeDeal } from "@/lib/sponsoring/engagements/actions";
 import { updateSponsorContract } from "@/lib/sponsoring/sponsor-contract-service";
-const contract={id:"contract",sponsorOrganisationId:"sponsor",status:"ACTIVE",startDate:new Date("2027-01-01"),endDate:new Date("2028-12-31"),reminderMonthsBefore:[],reminderPersonIds:[]};
+const contract={id:"contract",sponsorOrganisationId:"sponsor",status:"ACTIVE",startDate:new Date("2026-01-01"),endDate:new Date("2028-12-31"),reminderMonthsBefore:[],reminderPersonIds:[]};
 const payload={action:"add",sponsorId:"sponsor",contractId:"contract",title:"Fixture",amount:"750.00",firstOn:"2027-01-01",endOn:"2099-12-31",annual:true,automatic:false,eventId:null,costCenter:"Club",benefit:"",display:false};
 beforeEach(()=>{
  vi.resetAllMocks();
+ vi.useFakeTimers();vi.setSystemTime(new Date("2026-12-23T12:00:00Z"));
  session.auth.mockResolvedValue({user:{id:"staff",activeTenantId:"tenant"}});
  session.manage.mockResolvedValue({ok:true,ctx:{tenantId:"tenant"}});
  db.sponsorOrganisation.findFirst.mockResolvedValue({id:"sponsor"});
@@ -29,10 +30,11 @@ beforeEach(()=>{
  db.sponsorEngagement.findMany.mockResolvedValue([{firstOn:"2027-01-01"}]);
  db.sponsorContract.update.mockResolvedValue({id:"contract"});
 });
+afterEach(()=>vi.useRealTimers());
 describe("Contract-sourced engagement dates",()=>{
  it("ignores a forged end date, requires sponsor/tenant contract scope and stores the actual date",async()=>{
   expect(await changeDeal(payload)).toEqual({error:""});
-  expect(db.sponsorContract.findFirst).toHaveBeenCalledWith({where:{id:"contract",tenantId:"tenant",sponsorOrganisationId:"sponsor"},select:{endDate:true}});
+  expect(db.sponsorContract.findFirst).toHaveBeenCalledWith({where:{id:"contract",tenantId:"tenant",sponsorOrganisationId:"sponsor"},select:{status:true,startDate:true,endDate:true}});
   expect(db.sponsorEngagement.create).toHaveBeenCalledWith({data:expect.objectContaining({contractId:"contract",endOn:"2028-12-31",tenantId:"tenant",sponsorId:"sponsor"})});
   db.sponsorContract.findFirst.mockResolvedValueOnce(null);
   expect((await changeDeal(payload)).error).not.toBe("");
@@ -43,6 +45,17 @@ describe("Contract-sourced engagement dates",()=>{
   expect((await changeDeal(payload)).error).not.toBe("");
   expect((await changeDeal({...payload,firstOn:"2029-01-01"})).error).not.toBe("");
   expect(db.sponsorEngagement.create).not.toHaveBeenCalled();
+ });
+ it("rejects annual and automatic activation on non-ongoing or single-period contracts",async()=>{
+  for(const c of [{...contract,status:"PAUSED"},{...contract,status:"TERMINATED"},{...contract,status:"DRAFT"},{...contract,startDate:new Date("2027-01-01")},{...contract,endDate:new Date("2027-01-31")}]){
+   db.sponsorContract.findFirst.mockResolvedValueOnce(c);
+   expect((await changeDeal({...payload,automatic:true})).error).not.toBe("");
+  }
+  expect((await changeDeal({...payload,annual:false,automatic:true})).error).not.toBe("");
+  expect(db.sponsorEngagement.create).not.toHaveBeenCalled();
+  db.sponsorContract.findFirst.mockResolvedValueOnce({...contract,endDate:new Date("2027-01-31")});
+  expect(await changeDeal({...payload,annual:false})).toEqual({error:""});
+  expect(db.sponsorEngagement.create).toHaveBeenCalledTimes(1);
  });
  it("updates only linked agreements within this sponsor and tenant, rejects removing required end",async()=>{
   const input={tenantId:"tenant",sponsorOrganisationId:"sponsor",contractId:"contract"};

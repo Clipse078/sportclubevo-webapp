@@ -48,7 +48,7 @@ describe("Sponsor Finance handoff",()=>{
 });
 
 it("preserves historical payment and pending review rows after shortening a contract",()=>{
- const deal:Deal={id:"d",contractId:"contract",sponsorId:"s",title:"Sponsor",amountMinor:75000,annual:true,firstOn:"2025-01-01",endOn:"2025-12-31",costCenter:"club",benefit:"",display:false,eventId:null,sponsor:{name:"Test",status:"ACTIVE"},event:null,requests:[
+ const deal:Deal={id:"d",contractId:"contract",contract:{status:"ACTIVE",startDate:"2025-01-01",endDate:"2025-12-31"},sponsorId:"s",title:"Sponsor",amountMinor:75000,annual:true,firstOn:"2025-01-01",endOn:"2025-12-31",costCenter:"club",benefit:"",display:false,eventId:null,sponsor:{name:"Test",status:"ACTIVE"},event:null,requests:[
   {id:"paid",period:"2026-01-01",state:"ISSUED",note:"",invoice:{number:"1",status:"PAID",dueOn:"2026-02-01",sentAt:null,amountMinor:75000}},
   {id:"question",period:"2027-01-01",state:"QUESTION",note:"",invoice:null}
  ]};

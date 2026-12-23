@@ -1,6 +1,7 @@
 import "server-only";
 import {prisma} from "@/lib/db/prisma";
 import {today} from "@/lib/finance/invoicing/model";
+import {serializeBillingContract} from "./recurrence";
 import type {Deal} from "./periods";
 
 export async function available(){
@@ -13,13 +14,13 @@ export async function readDeals(tenantId:string,sponsorId?:string,finance=false)
  const rows=await prisma.sponsorEngagement.findMany({
    where:{tenantId,sponsorId,sponsor:{tenantId},...(finance?{requests:{some:{tenantId}}}:{})},
    orderBy:{firstOn:"desc"},
-   select:{id:true,title:true,amountMinor:true,annual:true,automatic:true,firstOn:true,endOn:true,contractId:true,sponsorId:true,
+   select:{id:true,title:true,amountMinor:true,annual:true,automatic:true,firstOn:true,endOn:true,contractId:true,sponsorId:true,contract:{select:{status:true,startDate:true,endDate:true}},
     costCenter:true,benefit:true,display:true,eventId:true,sponsor:{select:{name:true,status:true}},
     event:{select:{type:true,tenantId:true,title:true,reviewStage:true,websiteVisible:true}},
     requests:{where:{tenantId},select:{id:true,period:true,state:true,note:true,
      invoice:{select:{number:true,status:true,dueOn:true,sentAt:true,amountMinor:true}}}}}
  });
- return rows.map(({event,...row})=>({...row,event:event?.tenantId===tenantId&&event.websiteVisible&&event.reviewStage==="PUBLISHED"?{title:event.title,type:event.type}:null}));
+ return rows.map(({event,...row})=>({...row,contract:serializeBillingContract(row.contract),event:event?.tenantId===tenantId&&event.websiteVisible&&event.reviewStage==="PUBLISHED"?{title:event.title,type:event.type}:null}));
 }
 export async function eventChoices(tenantId:string){
  const rows=await prisma.event.findMany({where:{tenantId,...publicEvents},select:{id:true,title:true,startAt:true},orderBy:{startAt:"desc"},take:200});

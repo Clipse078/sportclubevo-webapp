@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import {useState,useMemo,useTransition,useEffect,useRef} from "react";
+import {useState,useMemo,useTransition,useEffect,useRef,useId} from "react";
 import {SceTextInput as Input} from "@/components/sce/forms/SceTextInput";
 import {SceCheckbox} from "@/components/sce/forms/SceCheckbox";
 import Select from "@/components/ui/SceToolbarSelect";
 import Pill from "@/components/admin/shared/AdminStatusPill";
 import {changeDeal,previewDealInvoice} from "@/lib/sponsoring/engagements/actions";
 import {schedule,totals,campaignSelection,outlook,benefitHref,revenueBreakdown,type Deal,type Entry} from "@/lib/sponsoring/engagements/periods";
+import {recurringBillingEligibility} from "@/lib/sponsoring/engagements/recurrence";
 import {presentSponsorContractStatus} from "@/lib/sponsoring/sponsor-contract-presentation";
 import type {SponsorContractRow} from "./SponsorContractsSection";
 import {dateLabel,money,type Contact} from "@/lib/finance/invoicing/model";
@@ -19,29 +20,33 @@ const primary="fca-button-primary text-sm";
 const fields="grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
 function Status({status}:{status:string}){
  if(["Überfällig","Abgelehnt"].includes(status))return <strong className="text-[var(--sce-danger)]">{status}</strong>;
- return <Pill label={status} tone={status==="Bezahlt"?"success":["Offen","Rückfrage","Zu fakturieren"].includes(status)?"warning":["Angefordert"].includes(status)?"default":"muted"}/>;
+ return <Pill label={status} tone={status==="Bezahlt"?"success":["Offen","Rückfrage","Zu fakturieren","Vertrag prüfen"].includes(status)?"warning":["Angefordert"].includes(status)?"default":"muted"}/>;
 }
-function Create({events,contracts,submit}:{events:Props["events"];contracts:Props["contracts"];submit:(data:unknown)=>void}){
+function Create({events,contracts,submit,day}:{events:Props["events"];contracts:Props["contracts"];submit:(data:unknown)=>void;day:string}){
  const eligible=(contracts??[]).filter(c=>c.endDate);
  const [contractId,setContractId]=useState("");
  const contract=eligible.find(c=>c.id===contractId)??(eligible.length===1?eligible[0]:undefined);
+ const [firstOn,setFirstOn]=useState("");
+ const [mode,setMode]=useState<{value:string;contractId:string;firstOn:string}>({value:"once",contractId:"",firstOn:""});
+ const recurrence=recurringBillingEligibility(contract,firstOn,day);
+ const hintId=useId();
+ const interval=recurrence.allowed&&mode.contractId===contract?.id&&mode.firstOn===firstOn?mode.value:"once";
  return <details className="border-t border-[var(--border)] py-3">
  <summary className="cursor-pointer font-semibold text-[var(--sce-color-accent-primary)]">+ Engagement hinzufügen</summary>
  <form className="mt-4 space-y-4" onSubmit={e=>{
  e.preventDefault();if(!contract)return;const data=Object.fromEntries(new FormData(e.currentTarget));
- submit({...data,action:"add",eventId:data.eventId||null,annual:data.interval!=="once",automatic:data.interval==="auto",display:data.visibility==="board"});
+ submit({...data,action:"add",eventId:data.eventId||null,annual:interval!=="once",automatic:interval==="auto",display:data.visibility==="board"});
  }}>
  <div className={fields}>
  <label>Bezeichnung<Input name="title" required maxLength={70} placeholder="z. B. Vereinssponsoring"/></label>
  <label>Zuordnung<Select name="eventId"><option value="">Verein</option>{events?.map(e=><option value={e.id} key={e.id}>{e.title}</option>)}</Select></label>
  <label>Kostenstelle<Input required name="costCenter" maxLength={50}/></label>
  <label>Betrag pro Rechnung · CHF<Input name="amount" inputMode="decimal" required placeholder="750.00"/></label>
- <label>Abrechnung<Select name="interval"><option value="once">Einmalig</option><option value="year">Jährlich · manuell anfordern</option><option value="auto">Jährlich · automatisch anfordern</option></Select></label>
- <label>Erste Rechnungsanforderung<Input name="firstOn" type="date" required/></label>
- 
- <label>Vertrag<Select name="contractId" required value={contract?.id??""} onChange={e=>setContractId(e.target.value)}><option value="">Vertrag auswählen</option>{eligible.map(c=><option key={c.id} value={c.id}>{dateLabel(c.startDate)} – {dateLabel(c.endDate!)} · {presentSponsorContractStatus(c.status)}</option>)}</Select></label>
+ <label>Vertrag<Select name="contractId" required value={contract?.id??""} onChange={e=>{setContractId(e.target.value);setMode({value:"once",contractId:"",firstOn:""});}}><option value="">Vertrag auswählen</option>{eligible.map(c=><option key={c.id} value={c.id}>{dateLabel(c.startDate)} – {dateLabel(c.endDate!)} · {presentSponsorContractStatus(c.status)}</option>)}</Select></label>
  <label>Vertragsende inkl.<Input readOnly aria-readonly="true" value={contract?.endDate?dateLabel(contract.endDate):"—"} className="bg-[var(--surface-2)]" /><span className="mt-1 block text-xs text-[var(--muted)]">Aus dem ausgewählten Vertrag</span></label>
 
+ <label>Erste Rechnungsanforderung<Input name="firstOn" type="date" required value={firstOn} onChange={e=>{setFirstOn(e.target.value);setMode({value:"once",contractId:"",firstOn:""});}}/></label>
+ <label>Abrechnung<Select name="interval" value={interval} onChange={e=>{const value=e.target.value;if(value==="once"||recurrence.allowed)setMode({value,contractId:contract?.id??"",firstOn});}} aria-describedby={hintId}><option value="once">Einmalig</option><option value="year" disabled={!recurrence.allowed}>Jährlich · manuell anfordern</option><option value="auto" disabled={!recurrence.allowed}>Jährlich · automatisch anfordern</option></Select><span id={hintId} className="mt-1 block text-xs text-[var(--muted)]" aria-live="polite">{recurrence.reason}</span></label>
  <label>Gegenleistung<Input name="benefit" maxLength={180} placeholder="z. B. Bandenwerbung"/></label>
  <label>Infoboard<Select name="visibility"><option value="off">Keine Freigabe</option><option value="board">Für die Anzeige freigeben</option></Select></label>
  </div>{!eligible.length&&<p className="text-[var(--sce-danger)]">Bitte zuerst im Abschnitt <a className="underline font-medium" href="#sponsor-contracts">Verträge</a> einen Vertrag mit Enddatum erfassen.</p>}<p>Pro Fälligkeit entsteht ein Vorschlag. Bei automatischer Anforderung erhält Finanzen alle fälligen Perioden, auch rückwirkend. Der Rechnungsversand bleibt manuell.</p>
@@ -180,7 +185,7 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  </details>}
  <p role="status" className="font-medium">{busy?"Wird gespeichert …":feedback}</p>
  <fieldset disabled={busy} className="min-w-0" key={version}>
- {manage&&sponsorId&&<Create events={events} contracts={contracts} submit={submit}/>}
+ {manage&&sponsorId&&<Create events={events} contracts={contracts} submit={submit} day={day}/>}
  {entries.length>0&&<div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] py-3">
  <div className="min-w-0 flex-1 basis-56"><Input type="search" aria-label="Engagement suchen" placeholder="Sponsor, Anlass, Kostenstelle oder Rechnung" value={q} onChange={e=>{setQ(e.target.value);choose([])}}/></div>
  <Select aria-label="Rechnungsstatus" value={filter} onChange={e=>{setFilter(e.target.value);choose([])}}>

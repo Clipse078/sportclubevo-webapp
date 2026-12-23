@@ -11,6 +11,7 @@ import {invoiceAppearance} from "@/lib/finance/invoicing/appearance";
 import {contacts,issue} from "@/lib/finance/invoicing/service";
 import {today,rappen,termsSchema,debtorSchema,issuerSchema,type Snapshot} from "@/lib/finance/invoicing/model";
 import {periods} from "./periods";
+import {recurringBillingEligibility,serializeBillingContract,canRequestRecurringPeriod} from "./recurrence";
 import {publicEvents} from "./read";
 import {notifyInvoiceWorkflow} from "./notifications";
 import {renderClubInvoice} from "@/lib/finance/invoicing/pdf";
@@ -54,10 +55,12 @@ export async function changeDeal(raw:unknown){
      return await prisma.$transaction(async tx=>{
        // Serialize with contract edits. Never accept the end date from a client.
        await tx.$queryRaw`SELECT id FROM "SponsorContract" WHERE id=${d.contractId} AND "tenantId"=${tenantId} AND "sponsorOrganisationId"=${d.sponsorId} FOR SHARE`;
-       const contract=await tx.sponsorContract.findFirst({where:{id:d.contractId,tenantId,sponsorOrganisationId:d.sponsorId},select:{endDate:true}});
+       const contract=await tx.sponsorContract.findFirst({where:{id:d.contractId,tenantId,sponsorOrganisationId:d.sponsorId},select:{status:true,startDate:true,endDate:true}});
        const endOn=contract?.endDate?.toISOString().slice(0,10);
        if(!endOn)return {error:"Bitte einen Vertrag mit Enddatum für diesen Sponsor auswählen."};
        if(endOn<d.firstOn||Number(endOn.slice(0,4))-Number(d.firstOn.slice(0,4))>10||d.firstOn<"2000-01-01")return {error:"Erste Rechnungsanforderung und Vertragsende prüfen (max. zehn Kalenderjahre Differenz)."};
+       if(d.automatic&&!d.annual)return {error:"Automatische Anforderung benötigt eine jährliche Abrechnung."};
+       if(d.annual){const eligibility=recurringBillingEligibility(serializeBillingContract(contract),d.firstOn,today());if(!eligibility.allowed)return {error:eligibility.reason};}
        const row=await tx.sponsorEngagement.create({data:{id:randomUUID(),tenantId,createdBy:actorUserId,sponsorId:d.sponsorId,title:d.title,
        amountMinor:d.amount,firstOn:d.firstOn,endOn,contractId:d.contractId,annual:d.annual,automatic:d.annual&&d.automatic,eventId:d.eventId,benefit:d.benefit,display:d.display,costCenter:d.costCenter}});
        await writeAuditRecord(tx,{...audit,entityType:"SponsorEngagement",entityId:row.id,action:"engagement.created"});
@@ -65,8 +68,10 @@ export async function changeDeal(raw:unknown){
      });
    }else{
      await prisma.$transaction(async tx=>{
+       // Lock contracts first, matching the contract-update lock order.
+       await tx.$queryRaw`SELECT id FROM "SponsorContract" WHERE "tenantId"=${tenantId} AND id IN (SELECT "contractId" FROM "SponsorEngagement" WHERE "tenantId"=${tenantId} AND id IN (${Prisma.join([...new Set(d.items.map(x=>x.id))])})) ORDER BY id FOR SHARE`;
        await tx.$queryRaw`SELECT id FROM "SponsorEngagement" WHERE "tenantId"=${tenantId} AND id IN (${Prisma.join([...new Set(d.items.map(x=>x.id))])}) ORDER BY id FOR UPDATE`;
-       const deals=await tx.sponsorEngagement.findMany({where:{tenantId,id:{in:d.items.map(x=>x.id)},sponsor:{tenantId,status:"ACTIVE"}}});
+       const deals=await tx.sponsorEngagement.findMany({where:{tenantId,id:{in:d.items.map(x=>x.id)},sponsor:{tenantId,status:"ACTIVE"}},include:{contract:{select:{status:true,startDate:true,endDate:true}}}});
        const lookup=new Map(deals.map(x=>[x.id,x]));
        const events:{id:string;workflowVersion:number}[]=[];
        for(const item of d.items){
@@ -74,7 +79,7 @@ export async function changeDeal(raw:unknown){
          if(!deal||item.period>today()) throw Error();
          const key={tenantId,engagementId:item.id,period:item.period};
          const existing=await tx.clubInvoiceRequest.findUnique({where:{tenantId_engagementId_period:key}});
-         if(!periods(deal).includes(item.period)&&existing?.state!=="QUESTION") throw Error();
+         if(existing?.state!=="QUESTION"&&(!periods(deal).includes(item.period)||!canRequestRecurringPeriod({...deal,contract:serializeBillingContract(deal.contract)},item.period))) throw Error();
          const row=existing?await tx.clubInvoiceRequest.update({where:{id:existing.id,tenantId,state:"QUESTION"},data:{state:"REQUESTED",note:d.note,requestedBy:actorUserId,workflowVersion:{increment:1}}}):
            await tx.clubInvoiceRequest.create({data:{id:randomUUID(),...key,requestedBy:actorUserId,note:d.note}});
          await writeAuditRecord(tx,{...audit,entityType:"ClubInvoiceRequest",entityId:row.id,action:"invoice.requested",metadataJson:{note:d.note}});
