@@ -17,6 +17,7 @@ import { FormPagePattern } from "@/components/ui/patterns/FormPagePattern";
 import messages from "@/messages/de.json";
 import { SponsorDirectory } from "@/components/admin/sponsoring/SponsorDirectory";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
+import { SponsorLabelColorPalette } from "@/components/admin/sponsoring/SponsorLabelsField";
 import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
 import { SCE_MATCH_CARD_PREVIEW_MODELS } from "@/components/sporting-activity/__fixtures__/sce-match-card-fixtures";
 import { Button } from "@/components/ui/Button";
@@ -80,6 +81,7 @@ function fixture(canManage: boolean) {
         vorlagen: canManage, mitteilungenSend: false, kampagnenSend: false, emailSender: canManage,
       }} />
       {canManage && <SponsorOrganisationCreateForm categories={[organisation.category]} />}
+      {canManage && <div data-testid="sponsor-color-palette"><SponsorLabelColorPalette label="Partner" color="teal" onSelect={() => {}} /></div>}
     </main>
   );
 }
@@ -118,11 +120,15 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       expect(await name.isVisible()).toBe(true);
       const sponsorEditor = page.getByRole("region", { name: "Organisation" });
       expect(await sponsorEditor.getByRole("combobox", {name:"Sponsoring-Labels",exact:true}).isVisible()).toBe(true);
-      const color = sponsorEditor.getByRole("combobox", { name: "Farbe für Partner" });
+      const color = sponsorEditor.getByRole("button", { name: "Farbe für Partner: Petrol" });
       expect(await color.isVisible()).toBe(true);
       expect((await color.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      expect(await color.inputValue()).toBe("teal");
-      expect(await color.locator("option").count()).toBe(8);
+      expect(await color.getAttribute("aria-expanded")).toBe("false");
+      const palette = page.getByTestId("sponsor-color-palette");
+      expect(await palette.getByRole("button").count()).toBe(8);
+      expect(await palette.getByRole("button",{name:"Petrol für Partner"}).getAttribute("aria-pressed")).toBe("true");
+      expect(await palette.getByRole("button",{name:"Kupfer für Partner"}).evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgb(252, 237, 224)");
+      for (const item of await palette.getByRole("button").all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await sponsorEditor.locator("[data-label-color]").filter({hasText:/^Partner$/}).getAttribute("data-label-color")).toBe("teal");
       const companyEditor = sponsorEditor.getByRole("group", { name:"Firmenkontakt",exact:true });
       expect(await companyEditor.isVisible()).toBe(true);

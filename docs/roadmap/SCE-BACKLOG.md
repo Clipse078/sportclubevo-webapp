@@ -1022,3 +1022,4 @@ Draft: dedicated structured billing address and email, recipient-source review, 
 - Add optional, international-format organisation address, business email and phone. Reuse existing website URL. Expose saved contact data separately from invoice recipient and named contacts; editable during create and profile management.
 - Existing sponsor permissions and tenant-local API scope stay unchanged. No automatic backfill, no change to invoice eligibility or delivery.
 - Additive nullable migration; verify on isolated data and sign-in preview before separate release. Unit/API and responsive browser fixtures cover partial addresses, invalid fields, read-only access, cross-tenant protection, and accessible inputs.
+- Replace the nested native label-colour dropdown with the exact colour palette, visible swatches, checkmark and live draft pill; keep global tenant label semantics and explicit save. Keyboard focus, Escape, selection and six-width layout tests.
