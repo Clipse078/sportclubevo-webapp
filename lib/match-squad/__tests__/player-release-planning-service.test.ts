@@ -38,7 +38,7 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 vi.mock("@/lib/match-squad/player-release-target-discovery", () => ({
-  resolvePlayerReleaseTargetTeams: mocks.resolveTargetTeams,
+  loadEligibleTargetsByPerson: mocks.resolveTargetTeams,
 }));
 
 vi.mock("@/lib/match-squad/player-release-activity-context", () => ({
@@ -73,20 +73,6 @@ const A2_TS = "ts-a2";
 const EVENT_B2 = "event-b2-a";
 const EVENT_A2 = "event-a2-b";
 const SOURCE_MATCH = "event-b1-source";
-
-function eligibleTarget(teamSeasonId: string) {
-  return {
-    teamSeasonId,
-    teamId: `team-${teamSeasonId}`,
-    label: teamSeasonId,
-    secondaryLabel: null,
-    category: "JUNIOREN",
-    ageGroup: null,
-    genderGroup: null,
-    eligibilityState: "ELIGIBLE" as const,
-    reasons: [],
-  };
-}
 
 describe("player-release-planning-service", () => {
   beforeEach(() => {
@@ -165,15 +151,11 @@ describe("player-release-planning-service", () => {
         return Promise.resolve([]);
       },
     );
-    mocks.resolveTargetTeams.mockImplementation(({ personId }: { personId: string }) => {
-      if (personId === P1) {
-        return Promise.resolve([eligibleTarget(B2_TS), eligibleTarget(A2_TS)]);
-      }
-      if (personId === P2) {
-        return Promise.resolve([eligibleTarget(B2_TS)]);
-      }
-      return Promise.resolve([]);
-    });
+    mocks.resolveTargetTeams.mockImplementation(({ personIds }: { personIds: string[] }) =>
+      Promise.resolve(new Map(personIds.map(id => [
+        id, new Set(id === P1 ? [B2_TS, A2_TS] : id === P2 ? [B2_TS] : []),
+      ] as const))),
+    );
     mocks.resolveActivityContext.mockResolvedValue({
       activityEditable: true,
       eventId: EVENT_B2,
@@ -192,6 +174,8 @@ describe("player-release-planning-service", () => {
       timezone: "Europe/Zurich",
     });
 
+    expect(mocks.teamSeasonFindMany).toHaveBeenCalledTimes(1);
+    expect(mocks.teamSeasonFindMany.mock.calls[0]![0].where.team).toEqual({ tenantId: TENANT });
     expect(result.planningMode).toBe("KADER");
     expect(result.sourceEventContext).toBeNull();
     expect(result.targetTeams.length).toBeGreaterThan(0);

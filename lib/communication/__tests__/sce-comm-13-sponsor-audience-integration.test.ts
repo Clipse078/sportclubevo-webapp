@@ -209,6 +209,18 @@ describe("SCE-COMM-13 sponsor audience integration", () => {
       },
     });
     expect(result.contacts).toHaveLength(1);
+    expect(mocks.sponsorOrganisation.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: "tenant-a", status: "ACTIVE", id: { in: ["org-a"] } },
+      select: expect.objectContaining({
+        contacts: expect.objectContaining({ where: { tenantId: "tenant-a", isActive: true } }),
+      }),
+    }));
+    expect(mocks.sponsorContact.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        tenantId: "tenant-a", isActive: true, id: { in: ["c-1"] },
+        sponsorOrganisation: { tenantId: "tenant-a", status: "ACTIVE" },
+      },
+    }));
     expect(unionPersonIdSets([result.linkedPersonIds, result.linkedPersonIds])).toEqual(["p-1"]);
   });
 

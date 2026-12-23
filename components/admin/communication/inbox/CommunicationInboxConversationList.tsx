@@ -4,7 +4,7 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Mail, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatConversationTimestamp } from "@/lib/communication/inbox/inbox-display";
-import type { InboxMailboxView } from "@/lib/communication/inbox/inbox-mailbox-constants";
+import { COMMUNICATION_INBOX_BULK_MAX_IDS, type InboxMailboxView } from "@/lib/communication/inbox/inbox-mailbox-constants";
 import { INBOX_LIST_SCROLL_CLASS } from "@/lib/communication/inbox/inbox-workspace-layout-contract";
 import { SCE_SURFACE_STANDARD_PANEL } from "@/lib/shell/sce-surface-system";
 import { CommunicationInboxBulkToolbar } from "@/components/admin/communication/inbox/CommunicationInboxBulkToolbar";
@@ -19,6 +19,7 @@ type CommunicationInboxConversationListProps = {
   currentUserId: string;
   canManage: boolean;
   bulkBusy: boolean;
+  bulkNotice?: string | null;
   loading: boolean;
   listError: string | null;
   emptyVariant: "none" | "filter" | "search" | "mailbox";
@@ -68,6 +69,7 @@ export function CommunicationInboxConversationList({
   currentUserId,
   canManage,
   bulkBusy,
+  bulkNotice,
   loading,
   listError,
   emptyVariant,
@@ -99,8 +101,12 @@ export function CommunicationInboxConversationList({
   const densityPreviewClamp =
     density === "COMPACT" ? "line-clamp-1" : density === "SPACIOUS" ? "line-clamp-3" : "line-clamp-2";
 
-  const allSelected =
-    conversations.length > 0 && conversations.every((c) => selectedIds.has(c.id));
+  const total = conversations.length;
+  const allSelected = total > 0 && selectedIds.size === total;
+  const partial = selectedIds.size > 0 && !allSelected;
+  const blocked = bulkBusy || loading || loadingMore;
+  const remaining = COMMUNICATION_INBOX_BULK_MAX_IDS - selectedIds.size;
+  const exceedsLimit = total > COMMUNICATION_INBOX_BULK_MAX_IDS;
 
   return (
     <section
@@ -113,28 +119,51 @@ export function CommunicationInboxConversationList({
       data-inbox-list-pane
       data-inbox-density={density}
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-4 py-3">
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded border-[var(--border)]"
-            aria-label="Alle Konversationen auswählen"
-            checked={allSelected}
-            disabled={bulkBusy || conversations.length === 0}
-            onChange={(event) => onSelectAll(event.target.checked)}
-          />
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-b border-[var(--border)] px-3 py-1">
+        <div className="flex min-h-11 items-center gap-2">
+          {!exceedsLimit && (
+            <label className="inline-flex min-h-11 min-w-8 cursor-pointer items-center justify-center">
+              <input
+                type="checkbox"
+                className="h-5 w-5 rounded border-[var(--border)] accent-[var(--sce-primary)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+                aria-label={allSelected ? "Geladene Konversationen abwählen" : "Alle geladenen Konversationen auswählen"}
+                ref={node => { if (node) node.indeterminate = partial; }}
+                checked={allSelected}
+                disabled={blocked || !total}
+                onChange={event => onSelectAll(event.target.checked)}
+              />
+            </label>
+          )}
           <h2 className="text-sm font-semibold text-[var(--foreground)]">Konversationen</h2>
         </div>
-        <span className="text-xs text-[var(--text-2)]" aria-live="polite">
-          {loading ? "Lädt …" : conversations.length}
+        <span className="text-xs tabular-nums text-[var(--text-2)]" role="status">
+          {loading ? "Lädt …" : `${total} geladen${nextCursor ? " · weitere verfügbar" : ""}`}
         </span>
+        {exceedsLimit && (
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-2 text-xs">
+            <span className="text-[var(--text-2)]">Max. {COMMUNICATION_INBOX_BULK_MAX_IDS} pro Aktion</span>
+            {remaining > 0 && (
+              <button
+                type="button"
+                className="min-h-11 font-semibold text-[var(--sce-primary)] hover:underline focus-visible:ring-2"
+                disabled={blocked}
+                onClick={() => onSelectAll(true)}
+              >
+                {selectedIds.size ? `Nächste ${remaining} hinzufügen` : `Erste ${remaining} auswählen`}
+              </button>
+            )}
+          </div>
+        )}
       </div>
+      {bulkNotice && (
+        <p className="px-3 py-2 text-sm text-[var(--foreground)]" role="status">{bulkNotice}</p>
+      )}
 
       <CommunicationInboxBulkToolbar
         selectedCount={selectedIds.size}
         mailbox={mailbox}
         canManage={canManage}
-        busy={bulkBusy}
+        busy={blocked}
         onArchive={onBulkArchive}
         onRestoreToInbox={onBulkRestoreToInbox}
         onTrash={onBulkTrash}
@@ -171,21 +200,24 @@ export function CommunicationInboxConversationList({
                     selected
                       ? "border-l-2 border-l-[var(--sce-primary)] bg-[var(--surface-2)]"
                       : "border-l-2 border-l-transparent hover:bg-[var(--surface-2)]/70",
-                    conversation.unread && !selected && "bg-[var(--surface)]",
+                    conversation.unread && !selected && !checked && "bg-[var(--surface)]",
+                    checked && !selected && "bg-[var(--surface-2)]",
                   )}
                 >
-                  <input
-                    type="checkbox"
-                    className="mt-2 h-4 w-4 shrink-0 rounded border-[var(--border)]"
-                    aria-label={`Konversation ${conversation.subject ?? conversation.participantLabel} auswählen`}
-                    checked={checked}
-                    disabled={bulkBusy}
-                    onChange={(event) => {
-                      event.stopPropagation();
-                      onToggleSelected(conversation.id, event.target.checked);
-                    }}
-                    onClick={(event) => event.stopPropagation()}
-                  />
+                  <label className="inline-flex min-h-11 min-w-8 shrink-0 cursor-pointer items-center justify-center">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 shrink-0 rounded border-[var(--border)] accent-[var(--sce-primary)] focus-visible:ring-2"
+                      aria-label={`Konversation ${conversation.subject?.trim() || conversation.participantLabel} auswählen`}
+                      checked={checked}
+                      disabled={blocked || (!checked && remaining <= 0)}
+                      onChange={(event) => {
+                        event.stopPropagation();
+                        onToggleSelected(conversation.id, event.target.checked);
+                      }}
+                      onClick={(event) => event.stopPropagation()}
+                    />
+                  </label>
                   <button
                     type="button"
                     className={cn(
@@ -198,7 +230,7 @@ export function CommunicationInboxConversationList({
                         : "Konversation markieren"
                     }
                     aria-pressed={conversation.starred}
-                    disabled={bulkBusy}
+                    disabled={blocked}
                     onClick={(event) => {
                       event.stopPropagation();
                       onToggleStar(conversation.id, !conversation.starred);
@@ -331,9 +363,9 @@ export function CommunicationInboxConversationList({
         <div className="shrink-0 border-t border-[var(--border)] p-3">
           <button
             type="button"
-            disabled={loadingMore}
+            disabled={blocked}
             onClick={onLoadMore}
-            className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] disabled:opacity-60"
+            className="min-h-11 w-full rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] disabled:opacity-60"
           >
             {loadingMore ? "Lädt …" : "Weitere Konversationen"}
           </button>

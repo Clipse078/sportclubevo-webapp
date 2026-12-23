@@ -274,16 +274,73 @@ function evaluateTargetRow(input: {
   };
 }
 
-export async function resolvePlayerReleaseTargetTeams(input: {
+const targetFields = {
+  id: true,
+  teamId: true,
+  displayName: true,
+  shortName: true,
+  status: true,
+  seasonId: true,
+  team: {
+    select: {
+      id: true,
+      name: true,
+      shortName: true,
+      isActive: true,
+      tenantId: true,
+      category: true,
+      ageGroup: true,
+      genderGroup: true,
+    },
+  },
+} as const;
+
+/** Evaluate just one destination for a release list. Keep unknown and ineligible distinct. */
+export async function loadReleaseEligibilityById(input: {
   tenantId: string;
-  personId: string;
-  sourceTeamSeasonId: string;
-  /** When set, defaults to season start of the source TeamSeason. */
-  referenceDate?: Date;
-  /** Default: only ELIGIBLE targets (never falsely claim unknown as eligible). */
-  includeUnknown?: boolean;
-  includeIneligible?: boolean;
-}): Promise<PlayerReleaseTargetDiscoveryRow[]> {
+  targetTeamSeasonId: string;
+  releases: { id: string; personId: string; sourceTeamSeasonId: string }[];
+}): Promise<Map<string, PlayerReleaseTargetEligibilityState>> {
+  const result = new Map<string, PlayerReleaseTargetEligibilityState>();
+  if (!input.releases.length) return result;
+  const teamIds = new Set(input.releases.map(row => row.sourceTeamSeasonId));
+  teamIds.add(input.targetTeamSeasonId);
+  const ids = [...new Set(input.releases.map(row => row.personId))];
+  const [teams, people] = await Promise.all([
+    prisma.teamSeason.findMany({
+      where: { id: { in: [...teamIds] }, team: { tenantId: input.tenantId } },
+      select: { ...targetFields, season: { select: { startDate: true } } },
+    }),
+    prisma.person.findMany({
+      where: { tenantId: input.tenantId, id: { in: ids } },
+      select: { id: true, dateOfBirth: true },
+    }),
+  ]);
+  const bySeason = new Map(teams.map(row => [row.id, row] as const));
+  const byPerson = new Map(people.map(row => [row.id, row] as const));
+  const target = bySeason.get(input.targetTeamSeasonId);
+  for (const row of input.releases) {
+    const source = bySeason.get(row.sourceTeamSeasonId);
+    const person = byPerson.get(row.personId);
+    if (!person || !source || !target || source.seasonId !== target.seasonId) {
+      result.set(row.id, "UNKNOWN");
+      continue;
+    }
+    result.set(row.id, evaluateTargetRow({
+      personBirthDate: person.dateOfBirth,
+      seasonStartDate: source.season.startDate,
+      sourceTeamSeasonId: source.id,
+      sourceCategory: source.team.category,
+      sourceAgeGroup: source.team.ageGroup,
+      sourceGenderGroup: source.team.genderGroup,
+      target,
+    }).eligibilityState);
+  }
+  return result;
+}
+
+// Per-request only. Never share team or person data between tenants or reviews.
+async function loadTargetEvaluator(input: { tenantId: string; sourceTeamSeasonId: string }) {
   const source = await prisma.teamSeason.findFirst({
     where: {
       id: input.sourceTeamSeasonId,
@@ -302,50 +359,21 @@ export async function resolvePlayerReleaseTargetTeams(input: {
       season: { select: { startDate: true } },
     },
   });
-  if (!source) {
-    return [];
-  }
-
-  const person = await prisma.person.findFirst({
-    where: { id: input.personId, tenantId: input.tenantId },
-    select: { dateOfBirth: true },
-  });
-  if (!person) {
-    return [];
-  }
+  if (!source) return null;
 
   const candidates = await prisma.teamSeason.findMany({
     where: {
       seasonId: source.seasonId,
       team: { tenantId: input.tenantId },
     },
-    select: {
-      id: true,
-      teamId: true,
-      displayName: true,
-      shortName: true,
-      status: true,
-      seasonId: true,
-      team: {
-        select: {
-          id: true,
-          name: true,
-          shortName: true,
-          isActive: true,
-          tenantId: true,
-          category: true,
-          ageGroup: true,
-          genderGroup: true,
-        },
-      },
-    },
+    select: targetFields,
     orderBy: [{ team: { name: "asc" } }, { displayName: "asc" }],
   });
 
   const seasonStartDate = source.season.startDate;
-  const rows = candidates.map((target) =>
+  return (personBirthDate: Date | null) => candidates.map((target) =>
     evaluateTargetRow({
-      personBirthDate: person.dateOfBirth,
+      personBirthDate,
       seasonStartDate,
       sourceTeamSeasonId: source.id,
       sourceCategory: source.team.category,
@@ -354,7 +382,51 @@ export async function resolvePlayerReleaseTargetTeams(input: {
       target,
     }),
   );
+}
 
+/** Batch the repeated discovery reads, keeping only eligible IDs in memory. */
+export async function loadEligibleTargetsByPerson(input: {
+  tenantId: string;
+  sourceTeamSeasonId: string;
+  personIds: string[];
+}): Promise<Map<string, Set<string>>> {
+  const ids = [...new Set(input.personIds)];
+  const result = new Map(ids.map(id => [id, new Set<string>()] as const));
+  if (!ids.length) return result;
+  const evaluate = await loadTargetEvaluator(input);
+  if (!evaluate) return result;
+  const people = await prisma.person.findMany({
+    where: { tenantId: input.tenantId, id: { in: ids } },
+    select: { id: true, dateOfBirth: true },
+  });
+  for (const person of people) {
+    const targets = result.get(person.id);
+    if (!targets) continue;
+    for (const row of evaluate(person.dateOfBirth)) {
+      if (row.eligibilityState === "ELIGIBLE") targets.add(row.teamSeasonId);
+    }
+  }
+  return result;
+}
+
+export async function resolvePlayerReleaseTargetTeams(input: {
+  tenantId: string;
+  personId: string;
+  sourceTeamSeasonId: string;
+  /** When set, defaults to season start of the source TeamSeason. */
+  referenceDate?: Date;
+  /** Default: only ELIGIBLE targets (never falsely claim unknown as eligible). */
+  includeUnknown?: boolean;
+  includeIneligible?: boolean;
+}): Promise<PlayerReleaseTargetDiscoveryRow[]> {
+  const evaluate = await loadTargetEvaluator(input);
+  if (!evaluate) return [];
+  const person = await prisma.person.findFirst({
+    where: { id: input.personId, tenantId: input.tenantId },
+    select: { dateOfBirth: true },
+  });
+  if (!person) return [];
+  const rows = evaluate(person.dateOfBirth);
   return rows.filter((row) => {
     if (row.eligibilityState === "ELIGIBLE") return true;
     if (row.eligibilityState === "UNKNOWN" && input.includeUnknown) return true;

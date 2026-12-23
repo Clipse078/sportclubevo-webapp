@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   teamSeasonFindFirst: vi.fn(),
   teamSeasonFindMany: vi.fn(),
   personFindFirst: vi.fn(),
+  personFindMany: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -14,11 +15,13 @@ vi.mock("@/lib/db/prisma", () => ({
     },
     person: {
       findFirst: mocks.personFindFirst,
+      findMany: mocks.personFindMany,
     },
   },
 }));
 
 import {
+  loadEligibleTargetsByPerson,
   mapTargetDiscoveryToPickerOptions,
   resolvePlayerReleaseTargetTeams,
 } from "../player-release-target-discovery";
@@ -91,6 +94,39 @@ describe("player-release-target-discovery", () => {
         },
       },
     ]);
+  });
+
+  it("uses three tenant-scoped reads for 1000 people and preserves individual eligibility", async () => {
+    const ids = Array.from({ length: 1000 }, (_, i) => "p" + i);
+    const birth = new Date("2008-05-01T00:00:00.000Z");
+    mocks.personFindMany.mockResolvedValueOnce(ids.slice(0, 999).map((id, i) => ({
+      id, dateOfBirth: i === 1 ? null : i === 2 ? new Date("1970-01-01") : birth,
+    })));
+    const scope = { tenantId: "tenant-a", sourceTeamSeasonId: "ts-b1" };
+    const result = await loadEligibleTargetsByPerson({ ...scope, personIds: [...ids, "p0"] });
+    expect(result.size).toBe(1000);
+    expect(mocks.teamSeasonFindFirst).toHaveBeenCalledTimes(1);
+    expect(mocks.teamSeasonFindFirst.mock.calls[0]![0].where).toEqual({ id: "ts-b1", team: { tenantId: "tenant-a" } });
+    expect(mocks.teamSeasonFindMany).toHaveBeenCalledTimes(1);
+    expect(mocks.teamSeasonFindMany.mock.calls[0]![0].where).toEqual({ seasonId: "season-1", team: { tenantId: "tenant-a" } });
+    expect(mocks.personFindMany).toHaveBeenCalledTimes(1);
+    expect(mocks.personFindMany.mock.calls[0]![0].where).toEqual({ id: { in: ids }, tenantId: "tenant-a" });
+    expect(mocks.personFindFirst).not.toHaveBeenCalled();
+    for (const id of ["p1", "p2", "p999"]) expect(result.get(id)?.size).toBe(0);
+    const single = await resolvePlayerReleaseTargetTeams({ ...scope, personId: "p0" });
+    expect([...result.get("p0")!]).toEqual(single.map(row => row.teamSeasonId));
+    expect([...result.get("p998")!]).toEqual(["ts-b2"]);
+  });
+
+  it("skips empty groups and fails closed for an unavailable source", async () => {
+    const scope = { tenantId: "tenant-b", sourceTeamSeasonId: "ts-b1" };
+    expect((await loadEligibleTargetsByPerson({ ...scope, personIds: [] })).size).toBe(0);
+    expect(mocks.teamSeasonFindFirst).not.toHaveBeenCalled();
+    mocks.teamSeasonFindFirst.mockResolvedValueOnce(null);
+    const result = await loadEligibleTargetsByPerson({ ...scope, personIds: ["p1"] });
+    expect(result.get("p1")?.size).toEqual(0);
+    expect(mocks.teamSeasonFindMany).not.toHaveBeenCalled();
+    expect(mocks.personFindMany).not.toHaveBeenCalled();
   });
 
   it("excludes source team and adult category targets for junior player", async () => {

@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState,type FormEvent} from "react";
+import {useEffect,useLayoutEffect,useRef,useState,type FormEvent} from "react";
 import {Card} from "@/components/ui/Card";
 import {Button} from "@/components/ui/Button";
 import {ConsentDeclaration} from "./ConsentDeclaration";
@@ -12,7 +12,8 @@ export function ConsentPublicFlow({transport}:{transport:ConsentPublicFlowTransp
  const [state,setState]=useState<PublicConsentState|null>(null),[code,setCode]=useState(""),[sent,setSent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[receipt,setReceipt]=useState<SealedConsentReceipt|null>(null);
  const alive=useRef(true),flight=useRef(false),receiptHeading=useRef<HTMLHeadingElement>(null);
  const [downloadError,setDownloadError]=useState("");
- useEffect(()=>{if(receipt)receiptHeading.current?.focus();},[receipt]);
+ // Move focus before paint when the choice form is replaced by the receipt.
+ useLayoutEffect(()=>{if(receipt)receiptHeading.current?.focus();},[receipt]);
  useEffect(()=>{alive.current=true;setState(null);setReceipt(null);setCode("");setSent(false);
  void transport.state().then(value=>{if(alive.current)setState(value);}).catch(()=>{if(alive.current)setState({stage:"UNAVAILABLE"});});
  return()=>{alive.current=false;};},[transport]);

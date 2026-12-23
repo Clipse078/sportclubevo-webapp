@@ -12,7 +12,8 @@ import {
 } from "@/lib/communication/inbox/inbox-workspace-layout-contract";
 import { inboxLayoutIsMasterDetailOnDesktop } from "@/lib/communication/inbox/inbox-workspace-preferences";
 import { cn } from "@/lib/cn";
-import type { InboxMailboxView } from "@/lib/communication/inbox/inbox-mailbox-constants";
+import { addLoadedConversations, loadedInboxSelection, mergeInboxPage } from "@/lib/communication/inbox/inbox-selection";
+import { COMMUNICATION_INBOX_BULK_MAX_IDS, type InboxMailboxView } from "@/lib/communication/inbox/inbox-mailbox-constants";
 import type {
   CommunicationInboxCapabilities,
   InboxConversationDetail,
@@ -46,7 +47,11 @@ export default function CommunicationInboxWorkspace({
   const [conversations, setConversations] = useState<InboxConversationListItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [requestedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const selectedIds = useMemo(
+    () => loadedInboxSelection(conversations, requestedIds),
+    [conversations, requestedIds],
+  );
   const [detail, setDetail] = useState<InboxConversationDetail | null>(null);
   const [replyText, setReplyText] = useState("");
   const [signatureBody, setSignatureBody] = useState<string | null>(null);
@@ -55,6 +60,8 @@ export default function CommunicationInboxWorkspace({
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [replySubmitting, setReplySubmitting] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState<string | null>(null);
+  const bulkInFlight = useRef(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
@@ -159,8 +166,9 @@ export default function CommunicationInboxWorkspace({
         };
         if (signal.aborted) return;
         const items = data.items ?? [];
+        if (mode === "replace") setSelectedIds(prev => loadedInboxSelection(items, prev));
         setNextCursor(data.nextCursor ?? null);
-        setConversations((prev) => (mode === "append" ? [...prev, ...items] : items));
+        setConversations(prev => mergeInboxPage(mode === "append" ? prev : [], items));
       } catch {
         if (signal.aborted) return;
         setListError("Konversationen konnten nicht geladen werden.");
@@ -174,10 +182,18 @@ export default function CommunicationInboxWorkspace({
     [filter, debouncedSearch, mailbox],
   );
 
+  const activeList = useRef<typeof loadList | null>(loadList);
   useEffect(() => {
+    activeList.current = loadList;
+    setBulkNotice(null);
+    setConversations([]);
+    setNextCursor(null);
     void loadList("replace");
     setSelectedIds(new Set());
-    return () => listRead.current?.abort();
+    return () => {
+      listRead.current?.abort();
+      activeList.current = null;
+    };
   }, [loadList]);
 
   useEffect(() => {
@@ -285,6 +301,10 @@ export default function CommunicationInboxWorkspace({
   }
 
   async function refreshAfterMutation() {
+    if (activeList.current !== loadList) {
+      await loadMailboxCounts();
+      return;
+    }
     await loadList("replace");
     await loadMailboxCounts();
     if (selectedId) {
@@ -292,8 +312,13 @@ export default function CommunicationInboxWorkspace({
     }
   }
 
+  const listChanging = loadingList || search.trim() !== debouncedSearch;
+
   async function postBulk(action: string) {
-    if (selectedIds.size === 0) return;
+    if (bulkInFlight.current || activeList.current !== loadList || listChanging || loadingMore || !selectedIds.size ||
+        selectedIds.size > COMMUNICATION_INBOX_BULK_MAX_IDS) return;
+    bulkInFlight.current = true;
+    setBulkNotice(null);
     setBulkBusy(true);
     setActionError(null);
     try {
@@ -305,15 +330,19 @@ export default function CommunicationInboxWorkspace({
           action,
         }),
       });
-      if (!res.ok) {
-        setActionError("Massenaktion fehlgeschlagen.");
-        return;
+      if (!res.ok) throw new Error("bulk");
+      const result = (await res.json()) as { updatedCount: number; requestedCount: number };
+      if (activeList.current === loadList) {
+        setBulkNotice(`${result.updatedCount} von ${result.requestedCount} Konversationen aktualisiert.`);
+        setSelectedIds(new Set());
       }
-      setSelectedIds(new Set());
       await refreshAfterMutation();
     } catch {
-      setActionError("Massenaktion fehlgeschlagen.");
+      if (activeList.current === loadList) {
+        setBulkNotice("Aktion nicht bestätigt. Bitte den aktuellen Stand prüfen.");
+      }
     } finally {
+      bulkInFlight.current = false;
       setBulkBusy(false);
     }
   }
@@ -363,16 +392,26 @@ export default function CommunicationInboxWorkspace({
   }
 
   async function toggleStar(conversationId: string, starred: boolean) {
-    await fetch(`/api/communication/inbox/conversations/${conversationId}/star`, {
+    const res = await fetch(`/api/communication/inbox/conversations/${conversationId}/star`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ starred }),
-    });
+    }).catch(() => null);
+    if (activeList.current !== loadList) return;
+    if (!res?.ok) {
+      setBulkNotice("Markierung konnte nicht gespeichert werden.");
+      return;
+    }
     setConversations((prev) =>
       prev.map((item) => (item.id === conversationId ? { ...item, starred } : item)),
     );
     if (mailbox === "STARRED" && !starred) {
       setConversations((prev) => prev.filter((item) => item.id !== conversationId));
+      setSelectedIds(prev => {
+        const next = new Set(prev);
+        next.delete(conversationId);
+        return next;
+      });
     }
     void loadMailboxCounts();
   }
@@ -504,7 +543,8 @@ export default function CommunicationInboxWorkspace({
           currentUserId={currentUserId}
           canManage={canManage}
           bulkBusy={bulkBusy}
-          loading={loadingList}
+          loading={listChanging}
+          bulkNotice={bulkNotice}
           listError={listError}
           emptyVariant={emptyVariant ?? "none"}
           mailboxEmptyLabel={MAILBOX_EMPTY_LABELS[mailbox]}
@@ -513,8 +553,11 @@ export default function CommunicationInboxWorkspace({
             setMobilePane("detail");
           }}
           onToggleSelected={(conversationId, checked) => {
+            if (bulkBusy || listChanging || loadingMore) return;
+            setBulkNotice(null);
             setSelectedIds((prev) => {
               const next = new Set(prev);
+              if (checked && next.size >= COMMUNICATION_INBOX_BULK_MAX_IDS) return prev;
               if (checked) next.add(conversationId);
               else next.delete(conversationId);
               return next;
@@ -522,11 +565,9 @@ export default function CommunicationInboxWorkspace({
           }}
           onToggleStar={(conversationId, starred) => void toggleStar(conversationId, starred)}
           onSelectAll={(checked) => {
-            if (checked) {
-              setSelectedIds(new Set(conversations.map((c) => c.id)));
-            } else {
-              setSelectedIds(new Set());
-            }
+            if (bulkBusy || listChanging || loadingMore) return;
+            setBulkNotice(null);
+            setSelectedIds(prev => checked ? addLoadedConversations(conversations, prev) : new Set());
           }}
           onResetFilters={resetFilters}
           onBulkArchive={() => void postBulk("ARCHIVE")}
@@ -537,7 +578,10 @@ export default function CommunicationInboxWorkspace({
           onBulkMarkUnread={() => void postBulk("MARK_UNREAD")}
           onBulkStar={() => void postBulk("STAR")}
           onBulkUnstar={() => void postBulk("UNSTAR")}
-          onClearSelection={() => setSelectedIds(new Set())}
+          onClearSelection={() => {
+            setSelectedIds(new Set());
+            setBulkNotice(null);
+          }}
           visible
           density={workspacePreference.density}
           nextCursor={nextCursor}

@@ -1,5 +1,61 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Additional browser and recipient eligibility evidence
+
+At 35ffe690, the four CI workflows and preview were green. The signed-in preview redirected to the login page on 23 December at 07:57 Swiss time. The test-only follow-up adds 1,001 synthetic invoice recipients and 1,000 cross-team release rows; target 25 and 12 mounted rows respectively, 44px labelled row/control targets, no horizontal overflow at eight widths, preserved hidden picks, and no network writes. Run the invoice recipient query on an isolated PGlite database with both active and deliberately excluded records, no production DB connection. Collect only synthetic screenshots at phone, desktop and ultrawide widths. Actual signed-in screens, role-specific navigation and network timings remain unverified.
+
+## 23 December 2026 — Cross-team releases in match and tournament squads
+
+At 6e18528a the squad Chromium fixture passed at 320, 390, 768, 1180, 1600, 2560, 3440 and 5120 px, with touch and keyboard checks at 320. The adjacent discovery and approval lists were still unbounded. At e13b42e5 they render at most 12 players each. For discovery, target six Prisma reads per 1,000 applicable releases. A Node comparison using mock repositories and stubbed presentation and eligibility dependencies observed 4,003 reads at e13b42e5 versus six in the candidate. Results matched for 1,000 releases and a second set of 1,030 including repeated players from different sources. This measures ORM calls only. Real SQL timing, full-page layout with authenticated roles and network performance remain pending.
+
+## 23 December 2026 — Squad review across matches and tournaments
+
+At 624fc2e3 all matching rows rendered at once. Target 12 mounted rows per list, no requests on search, paging or drafting, and one existing versioned save only after group review. A Node exercise of the selection helpers compared 202 add/remove cases on 1,000 generated players. Chromium fixture covers eight widths, touch and keyboard. Signed-in page checks, device performance and end-to-end timing remain unverified.
+
+## 23 December 2026 — Season roster and release planner coverage
+
+Baseline 7ab974f9 renders every matching player and trainer. Target at most 20 roster rows and 12 read-only player chips per page, with no new network request for search or selection. For 1,000 players the previous eligibility lookup could issue 3,000 Prisma calls per pass. Budget three tenant-filtered discovery calls per pass, excluding activity and conflict checks. CI fixtures cover eight Chromium widths and mocked permission, eligibility and planning paths. Signed-in page checks, database latency, hardware scrolling and performance scores remain unverified.
+
+## 23 December 2026 — Communication audience checks
+
+PR #1103 replaces unbounded campaign and template checkbox lists with 12 rows per list. The offline Chromium fixture uses 1,000 synthetic contacts, eight widths from 320 to 5120 pixels, and touch and keyboard checks. Component tests cover locked, restored and off-filter IDs, contact-only template edits and obsolete sponsor preview responses. A local Node fixture checked resolver filters, deduplication and linked versus external counts for 1,000 generated contacts across organisation, category and all-active scopes. Signed-in preview, end-to-end authorisation and real device performance remain separate checks.
+
+## 23 December 2026 — Inline picker browser and bundle checks
+
+At 70ee57ab the blank contextual task form exceeded its 22,000-byte compressed budget by 607 bytes. Deferring the selected-person review at 5add549e still left the form 281 bytes over budget. Keep that review eager and defer the organisation picker until its visibility scope is chosen. Keep form IDs outside the deferred UI. The offline Chromium test exercises the shared selected-person component at 320, 390, 768, 1180, 1600, 2560, 3440 and 5120 pixels using generated Tailwind utilities and synthetic identities. It covers touch paging, keyboard filtering, hidden entries and locks. Signed-in layouts, theme and hardware measurements remain separate.
+
+## 23 December 2026 — Inline people pickers
+
+PR #1103 against e324c2d7. Selected people previously rendered in full. A Node 24 check passed 120 synthetic combinations with up to 10,000 records, varying filter, page and locks. At most 12 chips render together. Task discovery no longer appends selected account IDs to the search URL. Verify real scroll performance, mobile focus, long names and signed-in permission changes on the preview before scoring. The UI target remains ≤100 ms feedback and field INP ≤200 ms.
+
+## 23 December 2026 — Shared selector
+
+PR #1103 against f9534319. An overlapping page could leave a newly restricted item selectable. In the Node 24 fixture the old merge kept 3 of 6 locks in 12 rows. The candidate passed 210 checks with 0–10,000 records and repeated page entries. For 10,000 existing plus 20,000 overlapping entries the merge alone took 1.56 ms or less at p75 across 30 trials. The fixture excludes networking, React and layout. Pending signed-in mobile, desktop and ultrawide verification, field INP ≤200 ms and feedback ≤100 ms. No score assigned.
+
+## 23 December 2026 — Shared selected entries
+
+PR #1103 against 1255fa78. Bound chip rendering to 12 per page. Node 24 extracted handlers, 5,000 existing IDs plus 10,000 incoming picks with 50% overlap, 13 repetitions. Median confirmation processing fell from 118.27 ms to 1.07 ms using Set membership. Ordered IDs and new labels matched in every run. 160 synthetic checks covered scopes, locks, hidden matches and page bounds. These timings exclude React rendering, browser interaction and server work. Pending authenticated preview, reference widths and field INP ≤200 ms. No score claimed. The mixed-audience, locked selection and read-only component tests passed on dd8bcd8e.
+
+### Offline invoice browser coverage
+
+The design-system job runs InvoiceListSelection with its CSS module and 1,000 synthetic invoices in Chromium. It checks layout and target height at 320, 360, 390, 540, 541, 768, 1024 and 1440 CSS pixels, plus keyboard paging, review search and cancellation. The fixture blocks network requests, has no billing handler and excludes the authenticated dashboard shell. This leaves real device, tenant theme and signed-in verification open.
+
+## 23 December 2026 — Team rollover
+
+PR #1103 against 1195aab8. Candidate rendering went from all rows to at most 25 controls per page. A Node 24 check of the extracted client logic passed 432 combinations across 0–10,000 synthetic teams, including empty filters, last pages, hidden choices and scoped changes. No API or tenant data used. Browser interaction, responsive layout, focus and field INP ≤200 ms remain to verify before scoring. Existing invoice review passed all four workflows and the preview build at 1195aab8.
+
+## 23 December 2026 — Existing invoice review
+
+PR #1103 against 55d24a13. The previous confirmation rendered one paragraph per selected record. The new review bounds rendering to 25 records at once with a searchable full set. Node 24 synthetic checks compared 768 eligibility combinations with the original guard. Mocked callbacks checked concurrent confirmation and stale selection. No requests or database writes. Pending signed-in Preview, keyboard and touch across reference widths, field INP ≤200 ms and feedback ≤100 ms. No visual or performance score claimed.
+
+## 23 December 2026 — Communication inbox
+
+PR #1103 against b76db703. In Node 24.24 on Linux, 40 synthetic selection cases with 0–10,000 rows covered stale IDs, overlaps, retained manual choices and the 100-item cap. For 10,000 rows and the last 100 IDs selected, selection-only p95 over 100 samples after 10 warmups was 1.05 ms for the previous unbounded select-all and 0.20 ms for the bounded selection. Different output sizes by design. No real messages, requests or writes. CI on 38429bb2 passed the seven inbox, recipient and organisation picker component tests. A separate synthetic receipt test observed body focus after form replacement. Move focus to the mounted heading before paint and retain the original assertion. Pending signed-in Preview at reference widths, keyboard and touch checks, scroll and field timings. Targets visible feedback ≤100 ms and INP ≤200 ms. Visual and performance scores unverified.
+
+## 23 December 2026 — Invoice selection and inline search
+
+PR #1103, baseline d18bc4de, candidate with memoized contact labels. Node 24.24 Linux synthetic filtering only, 10,000 contacts, 10 warmups then 100 searches using 10 terms. p50/p95 3.24/4.83 ms before and 0.72/0.94 ms after, excluding initial index construction, rendering and network. Results matched across 70 query/scope combinations. Test first load, index rebuild on draft edits, page and filtered actions, keyboard focus, locked rows and cancellation in signed-in Preview at all reference widths. Targets INP ≤ 200 ms, LCP ≤ 2.5 s and CLS ≤ 0.1. Player release planning uses one lookup per draft row instead of scanning the team each time. Synthetic 1,001 activities and 500 eligible entries checked for repeat selection, removal and retention of disabled and unrelated entries. Check collapsed and expanded draft views before acceptance. No field, mobile, query or visual score verified.
+
 ## 22 December 2026 — People profile overview and internal collaboration
 
 Owner requests richer Übersicht (including explicitly supplied gender) and internal @mentions. Nullable gender field, optional generic CSV mapping and manual editing, no inference from names, salutation or team, no rewriting of existing imported records. Summary surfaces identity/contact (permission-gated), membership and assignments; internal comments reuse the communication framework with a staff-only PERSON anchor, same-tenant active accounts plus people.view and people.manage; email/inbound paths explicitly deny PERSON, mention notification is in-app only and has no comment excerpt or profile name. Bounded recent history (50 + one cursor) and mention candidates, no invitation, consent, role or distribution changes.

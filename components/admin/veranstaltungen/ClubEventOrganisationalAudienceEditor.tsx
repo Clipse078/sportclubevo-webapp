@@ -14,7 +14,6 @@ import type {
 
 export type { ClubEventOrganisationalAudienceEditorValue };
 export { clubEventOrganisationalAudienceEditorToApiPayload };
-import type { SceSelectorPick } from "@/lib/sce/list-selector/types";
 import { sceSelectorPickKey } from "@/lib/sce/list-selector/types";
 
 type Props = {
@@ -76,34 +75,18 @@ export default function ClubEventOrganisationalAudienceEditor({
     emit(nextScope, targets);
   }
 
-  function handleKeysChange(keys: string[]) {
-    const next = keys
-      .map((key) => {
-        const parsed = parsePickKey(key);
-        if (!parsed) return null;
-        const existing = targets.find((t) => t.kind === parsed.kind && t.id === parsed.id);
-        return existing ?? { kind: parsed.kind, id: parsed.id, label: parsed.id };
-      })
-      .filter(Boolean) as ClubEventOrganisationalAudienceEditorValue["targets"];
+  function handleKeysChange(keys: string[], additions: SceChipSelection[] = []) {
+    // Commit IDs and their labels together so a second state update cannot replace labels with IDs.
+    const existing = new Map(targets.map(target => [targetPickKey(target.kind, target.id), target]));
+    const names = new Map(additions.map(entry => [entry.id, entry.label.trim()]));
+    const next = keys.flatMap(key => {
+      const target = existing.get(key);
+      if (target) return [target];
+      const parsed = parsePickKey(key);
+      return parsed ? [{ ...parsed, label: names.get(key) || parsed.id }] : [];
+    });
     setTargets(next);
     emit(scope, next);
-  }
-
-  function handleSelectionKnown(entries: SceChipSelection[], picks?: SceSelectorPick[]) {
-    if (!picks?.length) return;
-    const next = [...targets];
-    for (const pick of picks) {
-      if (pick.type !== "TEAM" && pick.type !== "ORG_UNIT") continue;
-      if (next.some((t) => t.kind === pick.type && t.id === pick.id)) continue;
-      next.push({
-        kind: pick.type,
-        id: pick.id,
-        label: pick.label.trim(),
-      });
-    }
-    setTargets(next);
-    emit(scope, next);
-    void entries;
   }
 
   const validationError =
@@ -136,7 +119,6 @@ export default function ClubEventOrganisationalAudienceEditor({
           selected={chips}
           selectedIds={selectedKeys}
           onSelectedIdsChange={handleKeysChange}
-          onSelectionKnown={handleSelectionKnown}
           authContext="CLUB_EVENT_ORGANISATIONAL_AUDIENCE"
           sourceTypes={["TEAM", "ORG_UNIT"]}
           mapPickToId={(pick) =>

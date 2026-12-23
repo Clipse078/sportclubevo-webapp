@@ -1,5 +1,53 @@
 # SCE product backlog
 
+## 23 December 2026 — Invoice recipients and release panel regression coverage
+
+PR #1103 remains gated on signed-in preview review. Add independent Chromium tests for invoice recipient selection and approved/discovered player lists at eight viewport widths. Keep the real components, fixture-only records, read-only filters and locally mocked release data. Add a disposable PostgreSQL recipient test for membership eligibility, team metadata, CSV category labels and tenant scope; update legacy fixture columns. Retain synthetic screenshots in CI only. No live records, billing actions or dispatches. Before merging, check the current preview with an authorized session and run the signed-in verification separately.
+
+## 23 December 2026 — Cross-team player releases
+
+PR #1103 adds a 12-row view, name and team search, and action filters for discovery and approved assignments. Keep each request, withdrawal and assignment individual. Preserve version checks and the distinction between eligibility and a release. Use the tenant-scoped discovery batch for both event types. Confirm photo availability, actual query timing and signed-in navigation in an isolated preview.
+
+## 23 December 2026 — Match and tournament squads
+
+PR #1103 adds name and exact shirt number search, availability and conflict filters, separate page and all-match selection, and explicit review of additions or removals. Keep individual handling for external assignments. Reload on event changes, clear denied data and discard drafts after version conflicts. Verify both event types, read-only roles and permission changes in an isolated signed-in preview.
+
+## 23 December 2026 — Season rosters and release planning
+
+PR #1103 pages player and trainer rosters, supports exact shirt number and year queries, and separates selection of the current page from all matching current players. Filtered-out selections must be revealed before planning. A changed team, season or management scope starts a new draft. Confirm with synthetic readers and managers on Preview. Keep review and creation checks independent.
+
+## 23 December 2026 — Campaign and template audience selection
+
+PR #1103 separates sponsor organisations from direct contacts, labels primary contacts and keeps saved template contacts read-only. Bulk actions cover editable matches across loaded pages. The existing organisation query cap and server-side audience rules remain in place. Confirm the scope wording and preview counts with synthetic sponsor roles before release.
+
+## 23 December 2026 — Meeting, task and sponsorship pickers
+
+PR #1103 adds searchable pages of selected people. The removal count covers editable matches across pages. Task searches use the existing authorised person cursor and locally exclude selected and locked accounts. Organisation selection loads only for that visibility scope. The same grant field stays available during loading. Check end-of-list keyboard focus, mobile overlays and saved forms with synthetic users in a signed-in preview.
+
+## 23 December 2026 — Shared selector safety
+
+PR #1103 keeps disabled, already committed and out-of-scope results out of pending choices. The picker distinguishes loaded choices from those outside the current search, supports clearing hidden choices only and explains disabled rows. A single character shows the minimum search length. Verify keyboard, touch, failed retries and restricted roles in a signed-in preview before release.
+
+## 23 December 2026 — Event audiences and programme filters
+
+PR #1103 adds searchable pages of selected entries. Filtered removal affects editable matches across pages and keeps locked IDs. Mixed audiences show the target kind and commit readable labels in the same update as IDs. The auto-saving validator pool only allows individual removals. Verify long labels, touch, keyboard and read-only states in an isolated preview.
+
+## 23 December 2026 — Team rollover
+
+PR #1103 adds team search, selection review and a filter for teams without prior organisational assignments. All active candidates remain preselected. Selection actions cover all matches across pages and preserve other choices. Reveal hidden selections before confirming. Failed reloads clear candidates and allow retry. Verify keyboard navigation and touch in an isolated preview.
+
+## 23 December 2026 — Existing invoice review
+
+PR #1103 lets staff choose displayed rows or all matches when preparing a dispatch or reminder selection. Presets replace the selection with undo. The review is searchable and paginated, and confirmation requires an unchanged selection and a cleared review search. Payment and void stay single-record operations. Verify long names, short phone windows and authenticated tenant switching before release. No financial action is required for acceptance.
+
+## 23 December 2026 — Inbox selection
+
+PR #1103 scopes bulk actions to loaded conversations and the existing server limit. Preserve manual choices, handle overlapping pages and show the number updated. Keep all existing tenant and mailbox permissions. Verify signed-in search, folder switches, partial responses and short mobile windows on Preview before release.
+
+## 23 December 2026 — Large lists and recipient selection
+
+PR #1103 adds separate page and filtered selection, preserves hidden draft recipients and restores invoice mode on undo. Keep current membership eligibility, existing permission checks and the 1,000 recipient limit. Shared people, task and organisation pickers cancel replaced requests and expose keyboard focus. Player release drafts show the collapsed eligible count and allow clearing only editable entries for the current team. Pending signed-in Preview checks and device coverage are listed in the page quality roadmap.
+
 ## 22 December 2026 — Person header metadata
 
 Show explicit gender, current functions and linked teams, active membership categories and earliest recorded current start year. Missing team warning only for managers viewing active players or coaches with no team. Keep sensitive domain alerts off this shared surface. Reuse existing reads, zero extra queries and no team prefetch. Synthetic isolated React header fragment checked with Chrome and Tailwind at phone and desktop widths. Signed-in full page, navigation, comparative timings and scores remain unverified. Target LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1.

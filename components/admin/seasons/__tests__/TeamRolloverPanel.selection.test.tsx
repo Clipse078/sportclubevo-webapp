@@ -1,0 +1,114 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import TeamRolloverPanel from "../TeamRolloverPanel";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/components/icons/ProductDomainSceIcon", () => ({ ProductDomainSceIcon: () => null }));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const teams = Array.from({ length: 6 }, (_, i) => ({
+  id: String(i), name: (i < 2 ? "Junioren " : "Aktive ") + i,
+  slug: "group-" + i, hasOrgUnitHistory: i !== 5,
+}));
+const response = { ok: true, json: async () => ({ candidates: teams }) };
+const button = (name: string) => screen.getByRole("button", { name });
+const panel = (id = "next") => <TeamRolloverPanel seasonId={id} seasonName="Sommer" />;
+
+it("scopes deselection to matches and reveals hidden choices before confirmation", async () => {
+  const request = vi.fn().mockResolvedValue(response);
+  vi.stubGlobal("fetch", request);
+  render(panel());
+  fireEvent.click(button("Teams übernehmen"));
+  const search = await screen.findByLabelText("Teams suchen");
+  expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(6);
+  fireEvent.change(search, { target: { value: "junioren" } });
+  expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  fireEvent.click(button("2 abwählen"));
+  expect(screen.getByText(/4 ausserhalb des Filters/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "4 Teams übernehmen" })).toBeNull();
+  fireEvent.click(button("Auswahl prüfen"));
+  expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(4);
+  expect(button("4 Teams übernehmen")).toBeEnabled();
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it("keeps teams without previous units eligible and scopes selection to filtered results", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+  render(panel());
+  fireEvent.click(button("Teams übernehmen"));
+  const filter = await screen.findByLabelText("Teamansicht");
+  fireEvent.click(button("6 abwählen"));
+  fireEvent.change(filter, { target: { value: "missing" } });
+  fireEvent.click(button("1 auswählen"));
+  expect(screen.getByRole("checkbox", { checked: true })).toBeEnabled();
+  expect(button("1 Team übernehmen")).toBeEnabled();
+  fireEvent.click(button("Filter zurücksetzen"));
+  fireEvent.change(screen.getByLabelText("Teams suchen"), { target: { value: "GROUP-5" } });
+  expect(screen.getByRole("checkbox", { checked: true })).toBeTruthy();
+});
+
+it("clears stale results on reopen and permits a read retry", async () => {
+  const request = vi.fn().mockResolvedValueOnce(response)
+    .mockResolvedValueOnce({ ok: false, json: async () => ({ error: "Fehler" }) })
+    .mockResolvedValueOnce(response);
+  vi.stubGlobal("fetch", request);
+  render(panel());
+  fireEvent.click(button("Teams übernehmen"));
+  await screen.findByLabelText("Teams suchen");
+  fireEvent.click(button("Schliessen"));
+  fireEvent.click(button("Teams übernehmen"));
+  await screen.findByRole("alert");
+  expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  expect(screen.queryByRole("button", { name: "6 Teams übernehmen" })).toBeNull();
+  fireEvent.click(button("Erneut laden"));
+  await screen.findByLabelText("Teams suchen");
+  expect(screen.getAllByRole("checkbox")).toHaveLength(6);
+  expect(request).toHaveBeenCalledTimes(3);
+});
+
+it("discards an earlier season response even if the transport ignores cancellation", async () => {
+  let resolve!: (r: typeof response) => void;
+  const pending = new Promise<typeof response>(done => { resolve = done; });
+  const request = vi.fn().mockReturnValueOnce(pending)
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ candidates: [teams[0]] }) });
+  vi.stubGlobal("fetch", request);
+  const ui = render(panel());
+  fireEvent.click(button("Teams übernehmen"));
+  ui.rerender(panel("later"));
+  expect(request.mock.calls[0]![1].signal.aborted).toBe(true);
+  fireEvent.click(button("Teams übernehmen"));
+  await screen.findByRole("checkbox");
+  await act(async () => { resolve(response); await pending; });
+  expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  expect(button("1 Team übernehmen")).toBeEnabled();
+});
+
+it("limits mounted checkboxes and applies the stated scope across all matching pages", async () => {
+  const candidates = Array.from({ length: 1000 }, (_, i) => ({
+    id: String(i), name: (i < 28 ? "West " : "Ost ") + i, slug: String(i), hasOrgUnitHistory: true,
+  }));
+  const request = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ candidates }) });
+  vi.stubGlobal("fetch", request);
+  render(panel());
+  fireEvent.click(button("Teams übernehmen"));
+  const search = await screen.findByLabelText("Teams suchen");
+  expect(screen.getAllByRole("checkbox")).toHaveLength(25);
+  fireEvent.click(button("Nächste"));
+  expect(screen.getByText("26–50 von 1000")).toBeTruthy();
+  fireEvent.change(search, { target: { value: "West" } });
+  expect(screen.getByText("1–25 von 28")).toBeTruthy();
+  expect(screen.getByRole("group", { name: /auf allen Seiten/ })).toBeTruthy();
+  fireEvent.click(button("28 abwählen"));
+  fireEvent.click(button("Nächste"));
+  expect(screen.getAllByRole("checkbox", { checked: false })).toHaveLength(3);
+  expect(screen.getByText(/972 ausserhalb des Filters/)).toBeTruthy();
+  fireEvent.click(button("Auswahl prüfen"));
+  expect(screen.getByText("1–25 von 972")).toBeTruthy();
+  expect(button("972 Teams übernehmen")).toBeEnabled();
+  expect(request).toHaveBeenCalledTimes(1);
+});

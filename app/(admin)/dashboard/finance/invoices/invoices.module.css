@@ -692,3 +692,30 @@
   .card > .bar.invoiceFilters > .person {display:grid;grid-template-columns:auto minmax(0,1fr);min-width:0}
   .card > .bar.invoiceFilters select {max-width:100%;width:100%;min-height:44px}
 }
+
+.operationRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.operationRow > div {
+  min-width: 0;
+  flex: 1 1 230px;
+}
+.operationRow > strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.root .groupBar select {
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+}
+@media (max-width: 540px) {
+  .root .groupBar select,
+  .groupBar .actions button { width: 100%; }
+}

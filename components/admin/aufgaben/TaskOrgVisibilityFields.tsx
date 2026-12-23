@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { TaskVisibilityScope } from "@prisma/client";
 import type { TaskAssigneeOption } from "@/lib/tasks/queries";
 import {
@@ -8,8 +8,11 @@ import {
   TASK_VISIBILITY_SCOPE_LABELS,
 } from "@/lib/tasks/management-labels";
 import type { TaskOrgUnitPickerOption } from "@/lib/tasks/task-org-options";
-import TaskOrgUnitMultiPicker from "./TaskOrgUnitMultiPicker";
 import TaskPeopleMultiPicker from "./TaskPeopleMultiPicker";
+
+// Only organisation-scoped tasks need this picker. Keep its submitted value
+// in the parent so loading the UI cannot drop previously assigned grants.
+const TaskOrgUnitMultiPicker = lazy(() => import("./TaskOrgUnitMultiPicker"));
 
 type Props = {
   orgUnitOptions: TaskOrgUnitPickerOption[];
@@ -93,13 +96,16 @@ export default function TaskOrgVisibilityFields({
       {visibilityScope === "ORG_UNIT" ? (
         <div className="space-y-1">
           <span className="text-xs font-medium text-[var(--text-2)]">Organisationseinheit</span>
-          <TaskOrgUnitMultiPicker
-            fieldName="orgUnitGrantIds"
-            options={orgUnitOptions}
-            selectedIds={orgUnitGrantIds}
-            onSelectedIdsChange={setOrgUnitGrantIds}
-            disabled={disabled}
-          />
+          <Suspense fallback={<p role="status" className="min-h-11 text-sm">Organisationseinheiten werden geladen …</p>}>
+            <TaskOrgUnitMultiPicker
+              fieldName="orgUnitGrantIds"
+              omitHiddenField
+              options={orgUnitOptions}
+              selectedIds={orgUnitGrantIds}
+              onSelectedIdsChange={setOrgUnitGrantIds}
+              disabled={disabled}
+            />
+          </Suspense>
           {requiresOrgUnits && orgUnitGrantIds.length === 0 ? (
             <p className="text-xs text-amber-800" data-testid="task-org-unit-required-hint">
               Bitte mindestens eine Organisationseinheit wählen.
@@ -124,9 +130,7 @@ export default function TaskOrgVisibilityFields({
       )}
 
       <input type="hidden" name="orgUnitId" value={primaryOrgUnitId} />
-      {visibilityScope !== "ORG_UNIT" ? (
-        <input type="hidden" name="orgUnitGrantIds" value="" />
-      ) : null}
+      <input type="hidden" name="orgUnitGrantIds" value={requiresOrgUnits ? orgUnitGrantIds.join(",") : ""} />
     </fieldset>
   );
 }
