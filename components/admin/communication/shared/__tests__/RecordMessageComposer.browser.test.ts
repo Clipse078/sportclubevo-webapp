@@ -41,7 +41,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.route("**/*",route=>route.request().url().startsWith(origin)?route.fulfill({contentType:"text/html",body:"<!doctype html><html lang=de><div id=root></div></html>"}):route.abort());
     async function render(path="/") {
       await page.goto(origin+path);
-      await page.addStyleTag({content:css+"\n:root{--foreground:#18304a;--text-2:#52606f;--sce-primary:#925024;--surface:#fff;--surface-2:#f8f6f3;--border:#d3d8df}body{color:var(--foreground);padding:12px}"});
+      await page.addStyleTag({content:css+"\n:root{--foreground:#18304a;--text-2:#52606f;--sce-primary:#925024;--sce-color-accent-primary:#925024;--sce-color-focus:#925024;--sce-color-app-background:#fff;--surface:#fff;--surface-2:#f8f6f3;--border:#d3d8df}body{color:var(--foreground);padding:12px}"});
       await page.addScriptTag({content:bundle.outputFiles[0]!.text});
     }
     await render();
@@ -53,6 +53,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await first.waitFor();
     expect(await page.getByRole("checkbox").count()).toBe(20);
     expect(await first.isChecked()).toBe(false);
+    expect(await first.getAttribute("data-sce-checkbox")).toBe("true");
     const search=page.getByRole("searchbox",{name:"Adressen suchen"});
     const subject=page.getByRole("textbox",{name:"Betreff"});
     const body=page.getByRole("textbox",{name:"Nachricht",exact:true});

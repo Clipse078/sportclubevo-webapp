@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
+import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communication/constants";
 
 type Candidate = { email: string; labels: string[] };
@@ -160,8 +161,8 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
                   const checked=selected.includes(candidate.email);
                   return <li key={candidate.email} className="min-w-0">
                     <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-3 px-3 py-2 hover:bg-[var(--surface-2)]">
-                      <input type="checkbox" checked={checked} disabled={!checked&&selected.length>=maxRecipients}
-                        onChange={()=>toggle(candidate.email)} className="mt-1 size-4 shrink-0 accent-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]" />
+                      <SceCheckbox checked={checked} disabled={!checked&&selected.length>=maxRecipients}
+                        onChange={()=>toggle(candidate.email)} className="mt-1" />
                       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                         <span className="block text-sm font-medium">{candidate.email}</span>
                         <span className="block text-xs text-[var(--text-2)]">{candidate.labels.join(" · ")}</span>
