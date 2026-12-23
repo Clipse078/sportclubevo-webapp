@@ -1,0 +1,114 @@
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db/prisma";
+import { CommunicationServiceError } from "@/lib/communication/errors";
+import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
+import { generateInboundReplyToken } from "@/lib/communication/inbound-token";
+import { newRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
+import { matchReservedRecordDelivery, planRecordDelivery, type RecordDeliveryPlan } from "@/lib/communication/record-delivery-plan";
+import { reviewSponsorRecordMessage, type SponsorRecordMessageReviewInput } from "@/lib/communication/sponsor/sponsor-record-message-review";
+
+type ReservationScope = {
+  tenantId: string; targetType: "SPONSOR_ORGANISATION"; targetId: string; actorUserId: string;
+};
+
+function readReservedAttempts(tx: Prisma.TransactionClient, scope: ReservationScope, plan: RecordDeliveryPlan) {
+  return tx.communicationMessage.findMany({
+    where: {
+      tenantId: scope.tenantId,
+      thread: { tenantId: scope.tenantId, targetType: scope.targetType, targetId: scope.targetId },
+      id: { startsWith: plan.batchPrefix },
+    },
+    orderBy: { id: "asc" },
+    take: plan.attempts.length + 1,
+    select: {
+      id: true, direction: true, channel: true, status: true, createdByUserId: true, subject: true,
+      bodyText: true, fromAddress: true, toAddresses: true, provider: true,
+      attachmentLinks: { select: { id: true }, take: 1 },
+    },
+  });
+}
+
+function safeReplay(result: ReturnType<typeof matchReservedRecordDelivery>) {
+  if (result.kind === "CONFLICT") {
+    throw new CommunicationServiceError("INVALID_INPUT", "Diese Anforderung gehört bereits zu anderen Nachrichten. Bitte prüfen.");
+  }
+  return result;
+}
+
+function isConcurrentReservation(error: unknown) {
+  return !!error && typeof error === "object" && "code" in error &&
+    (error.code === "P2002" || error.code === "P2034");
+}
+
+/**
+ * Independent text-only reservation pilot; not called by an API or UI.
+ * Uses the existing canonical record thread/message tables. Each recipient
+ * gets an immutable private DRAFT reservation with their own routing secret.
+ * A later dispatcher MUST revalidate roles/recipient/sender, atomically
+ * claim DRAFT -> QUEUED before calling the provider and never automatically
+ * resend an unconfirmed QUEUED attempt. No provider send occurs here.
+ *
+ * Attachment fan-out remains deliberately disabled until immutable ownership
+ * across concurrent message/select/upload flows is implemented and tested.
+ * Never silently drop a requested attachment.
+ */
+export async function reserveSponsorRecordDelivery(input: SponsorRecordMessageReviewInput & { idempotencyKey: string }) {
+  const review = await reviewSponsorRecordMessage(input);
+  if (review.kind !== "REVIEWED") return review;
+  if (review.attachmentIds.length) {
+    throw new CommunicationServiceError("INVALID_INPUT", "Die gemeinsame Anhangsreservierung ist noch nicht freigegeben.");
+  }
+  const sender = await resolveTenantEmailSender(review.tenantId);
+  if (sender.providerStatus !== "VERIFIED") {
+    throw new CommunicationServiceError("SEND_FORBIDDEN", "Der Absender ist nicht verifiziert.");
+  }
+  const scope: ReservationScope = {
+    tenantId: review.tenantId, targetType: review.targetType, targetId: review.targetId, actorUserId: review.actorUserId,
+  };
+  const plan = planRecordDelivery({ ...scope, idempotencyKey: input.idempotencyKey,
+    subject: review.subject, bodyText: review.bodyText, formattedFrom: sender.formattedFrom,
+    recipients: review.recipients.map(recipient => recipient.email),
+  });
+  // Prepare routing secrets without logging or returning them. No reservation
+  // is written if the receiving domain is unavailable.
+  const planned = plan.attempts.map(attempt => ({ ...attempt, replyToAddress: newRecipientReplyAddress() }));
+  if (planned.some(attempt => !attempt.replyToAddress) || new Set(planned.map(attempt => attempt.replyToAddress)).size !== planned.length) {
+    throw new CommunicationServiceError("SEND_FORBIDDEN", "E-Mail-Antworten sind noch nicht konfiguriert.");
+  }
+
+  try {
+    return await prisma.$transaction(async tx => {
+      const previous = safeReplay(matchReservedRecordDelivery(plan, scope.actorUserId, await readReservedAttempts(tx, scope, plan)));
+      if (previous.kind === "RESERVED") return previous;
+      const sponsor = await tx.sponsorOrganisation.findFirst({
+        where: {tenantId: scope.tenantId, id: scope.targetId, status:"ACTIVE"}, select:{id:true},
+      });
+      if (!sponsor) throw new CommunicationServiceError("TARGET_NOT_FOUND", "Aktiver Sponsor nicht gefunden.");
+
+      const thread = await tx.communicationThread.upsert({
+        where: { tenantId_targetType_targetId: { tenantId: scope.tenantId, targetType: scope.targetType, targetId: scope.targetId } },
+        create: { tenantId: scope.tenantId, targetType: scope.targetType, targetId: scope.targetId,
+          inboundReplyToken: generateInboundReplyToken(), createdByUserId: scope.actorUserId },
+        update: {}, select: {id:true},
+      });
+      // One transaction reserves every attempt or none of them. Never invoke
+      // a provider inside a DB transaction or report delivery on reservation.
+      const created = await tx.communicationMessage.createMany({
+        data: planned.map(attempt => ({
+          id: attempt.id, tenantId: scope.tenantId, threadId: thread.id, createdByUserId: scope.actorUserId,
+          direction: "OUTBOUND", channel: "EMAIL", status:"DRAFT", subject: plan.subject, bodyText: plan.bodyText,
+          provider: "resend", fromAddress: plan.formattedFrom, toAddresses:[attempt.email], replyToAddress:attempt.replyToAddress,
+        })),
+      });
+      if (created.count !== planned.length) throw new CommunicationServiceError("INVALID_INPUT", "Nachrichten konnten nicht vollständig reserviert werden.");
+      return {kind:"RESERVED" as const, attempts: planned.map(attempt => ({ id:attempt.id, recipient:attempt.email, status:"DRAFT" })) };
+    }, {isolationLevel:"Serializable"});
+  } catch (error) {
+    if (!isConcurrentReservation(error)) throw error;
+    // A concurrent identical request may have committed. Re-read only; never
+    // replace or append to a different batch, and never retry transport.
+    const previous = safeReplay(matchReservedRecordDelivery(plan, scope.actorUserId, await readReservedAttempts(prisma, scope, plan)));
+    if (previous.kind === "RESERVED") return previous;
+    throw new CommunicationServiceError("INVALID_INPUT", "Die Nachrichtenreservierung wird geprüft. Bitte erneut laden.");
+  }
+}
