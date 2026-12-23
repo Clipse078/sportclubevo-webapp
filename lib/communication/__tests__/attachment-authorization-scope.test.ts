@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   platformMessage: vi.fn(),
   snapshot: vi.fn(),
   permissions: vi.fn(),
+  requestPermissions: vi.fn(),
+  sponsorAuth: vi.fn(),
+  sponsor: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -16,10 +19,13 @@ vi.mock("@/lib/db/prisma", () => ({
     communicationAttachment: { findFirst: mocks.attachment },
     communicationCenterMessage: { findFirst: mocks.inboxMessage },
     communicationMessage: { findFirst: mocks.registrationMessage },
+    sponsorOrganisation: { findFirst: mocks.sponsor },
     platformCommunication: { findFirst: mocks.platformMessage },
     platformCommunicationRecipientSnapshot: { findFirst: mocks.snapshot },
   },
 }));
+vi.mock("@/lib/permissions/request-effective-permissions", () => ({ getRequestEffectivePermissions: mocks.requestPermissions }));
+vi.mock("@/lib/sponsoring/sponsor-authorization", () => ({ resolveSponsorAudienceAuthorization: mocks.sponsorAuth }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
   createEffectivePermissionResolver: () => ({ getEffectivePermissions: mocks.permissions }),
 }));
@@ -59,6 +65,9 @@ describe("shared attachment authorization scope", () => {
     mocks.membership.mockResolvedValue({ id: "active-membership" });
     mocks.attachment.mockResolvedValue(attachment);
     mocks.permissions.mockResolvedValue({ tenant: ["communication.inbox.view"] });
+    mocks.requestPermissions.mockResolvedValue({ tenant: ["communication.inbox.view"], platform: [] });
+    mocks.sponsorAuth.mockResolvedValue({ canViewSponsorData: true });
+    mocks.sponsor.mockResolvedValue({ id: "s1" });
   });
 
   it("checks active tenant membership before loading the attachment", async () => {
@@ -125,5 +134,43 @@ describe("shared attachment authorization scope", () => {
     expect(mocks.snapshot).toHaveBeenCalledWith(expect.objectContaining({
       where: { communicationId: "club-post", tenantId: "club-a", deliveryUserId: "reader" },
     }));
+  });
+
+  it("does not grant registration permissions access to sponsor record attachments", async () => {
+    mocks.attachment.mockResolvedValueOnce({ ...attachment, messageLinks: [{ messageId: "sponsor-msg" }], communicationCenterMessageLinks: [] });
+    mocks.permissions.mockResolvedValue({ tenant: ["registrations.view"] });
+    mocks.requestPermissions.mockResolvedValue({ tenant: [], platform: [] });
+    mocks.registrationMessage.mockResolvedValue(null);
+    await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(mocks.registrationMessage).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "sponsor-msg", tenantId: "club-a", thread: { tenantId: "club-a", targetType: { in: ["REGISTRATION", "WAITING_LIST_ENTRY"] } } },
+    }));
+    expect(mocks.sponsorAuth).not.toHaveBeenCalled();
+  });
+
+  it("requires both sponsor and inbox access before a sponsor attachment read", async () => {
+    mocks.attachment.mockResolvedValueOnce({ ...attachment, messageLinks: [{ messageId: "sponsor-msg" }], communicationCenterMessageLinks: [] });
+    mocks.sponsorAuth.mockResolvedValueOnce({ canViewSponsorData: false });
+    await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(mocks.registrationMessage).not.toHaveBeenCalled();
+  });
+
+  it("allows only a tenant-owned sponsor message and current sponsor target", async () => {
+    mocks.attachment.mockResolvedValueOnce({ ...attachment, messageLinks: [{ messageId: "sponsor-msg" }], communicationCenterMessageLinks: [] });
+    mocks.registrationMessage.mockResolvedValueOnce({ thread: { targetId: "s1" } });
+    await expect(authorizeCommunicationAttachmentAccess(actor)).resolves.toMatchObject({ id: "file" });
+    expect(mocks.registrationMessage).toHaveBeenCalledWith({
+      where: { id: "sponsor-msg", tenantId: "club-a", thread: { tenantId: "club-a", targetType: "SPONSOR_ORGANISATION" },
+        OR: [{ status: { not: "DRAFT" } }, { createdByUserId: "reader" }] },
+      select: { thread: { select: { targetId: true } } },
+    });
+    expect(mocks.sponsor).toHaveBeenCalledWith({ where: { tenantId: "club-a", id: "s1" }, select: { id: true } });
+  });
+
+  it("refuses sponsor attachment when the scoped target no longer exists", async () => {
+    mocks.attachment.mockResolvedValueOnce({ ...attachment, messageLinks: [{ messageId: "sponsor-msg" }], communicationCenterMessageLinks: [] });
+    mocks.registrationMessage.mockResolvedValueOnce({ thread: { targetId: "s1" } });
+    mocks.sponsor.mockResolvedValueOnce(null);
+    await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });

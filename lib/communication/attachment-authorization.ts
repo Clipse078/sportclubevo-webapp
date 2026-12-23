@@ -2,6 +2,9 @@ import {
   type Prisma,
 } from "@prisma/client";
 import { inboxConversationVisibility } from "@/lib/communication/inbox/conversation-scope";
+import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
+import { resolveSponsorAudienceAuthorization } from "@/lib/sponsoring/sponsor-authorization";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { prisma } from "@/lib/db/prisma";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -72,11 +75,44 @@ async function canAccessRegistrationThreadMessage(input: {
     where: {
       id: input.messageId,
       tenantId: input.tenantId,
-      thread: { tenantId: input.tenantId },
+      thread: { tenantId: input.tenantId, targetType: { in: ["REGISTRATION", "WAITING_LIST_ENTRY"] } },
     },
     select: { id: true },
   });
   return Boolean(message);
+}
+
+async function canAccessSponsorRecordMessage(input: {
+  tenantId: string;
+  tenantKey?: string;
+  actorUserId: string;
+  messageId: string;
+}): Promise<boolean> {
+  const effective = await getRequestEffectivePermissions(input.actorUserId, input.tenantId);
+  if (!INBOX_VIEW_PERMISSIONS.some(permission =>
+    effective.tenant.includes(permission) || effective.platform.includes(permission))) return false;
+  const tenantKey = input.tenantKey ?? (await prisma.tenant.findFirst({
+    where: { id: input.tenantId }, select: { key: true },
+  }))?.key;
+  if (!tenantKey) return false;
+  const auth = await resolveSponsorAudienceAuthorization({
+    tenantId: input.tenantId, tenantKey, userId: input.actorUserId,
+  });
+  if (!auth.canViewSponsorData) return false;
+  const message = await prisma.communicationMessage.findFirst({
+    where: {
+      id: input.messageId, tenantId: input.tenantId,
+      thread: { tenantId: input.tenantId, targetType: "SPONSOR_ORGANISATION" },
+      // Draft files are not shared with other sponsor readers.
+      OR: [{ status: { not: "DRAFT" } }, { createdByUserId: input.actorUserId }],
+    },
+    select: { thread: { select: { targetId: true } } },
+  });
+  if (!message) return false;
+  return Boolean(await prisma.sponsorOrganisation.findFirst({
+    where: { tenantId: input.tenantId, id: message.thread.targetId },
+    select: { id: true },
+  }));
 }
 
 async function canAccessCommunicationCenterMessage(input: {
@@ -225,6 +261,9 @@ export async function authorizeCommunicationAttachmentAccess(input: {
         tenantId,
         actorUserId,
         messageId: link.messageId,
+      }) ||
+      await canAccessSponsorRecordMessage({
+        tenantId, tenantKey: input.tenantKey, actorUserId, messageId: link.messageId,
       })
     ) {
       authorized = true;
