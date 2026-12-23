@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Users, UserMinus, Undo2 } from "lucide-react";
 import { changeGroup, matchesGroup } from "@/lib/finance/invoicing/groups";
 import type { Contact } from "@/lib/finance/invoicing/model";
@@ -22,37 +22,52 @@ export function Paged<T,>({
   pageActions?: (rows: T[]) => ReactNode;
 }) {
   const [page, set] = useState(0);
+  const results = useRef<HTMLDivElement>(null);
+  const requestedFocus = useRef(false);
   const last = Math.max(0, Math.ceil(people.length / 25) - 1);
   const current = Math.min(page, last);
   const start = current * 25;
   const pageRows = people.slice(start, start + 25);
+  const range = `${label} · ${start + 1}–${Math.min(start + 25, people.length)} von ${people.length}`;
+
+  useLayoutEffect(() => {
+    if (!requestedFocus.current) return;
+    requestedFocus.current = false;
+    results.current?.focus({ preventScroll: true });
+    results.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [current]);
+
+  function goToPage(next: number) {
+    if (next < 0 || next > last || next === current) return;
+    requestedFocus.current = true;
+    set(next);
+  }
   return (
     <div>
       {last > 0 && (
         <div className={s.bar}>
           <span role="status">
-            {label} · {start + 1}–{Math.min(start + 25, people.length)} von{" "}
-            {people.length}
+            {range}
           </span>
           <div className={s.actions}>
             {pageActions?.(pageRows)}
-            <button type="button" disabled={!current} onClick={() => set(current - 1)}>
+            <button type="button" disabled={!current} onClick={() => goToPage(current - 1)}>
               Vorherige
             </button>
             <button
               type="button"
               disabled={current === last}
-              onClick={() => set(current + 1)}
+              onClick={() => goToPage(current + 1)}
             >
               Nächste
             </button>
           </div>
         </div>
       )}
-      <div key={current} className={s.scroll}
-        role={focusable ? "region" : undefined}
-        aria-label={focusable ? label : undefined}
-        tabIndex={focusable ? 0 : undefined}
+      <div key={current} ref={results} className={s.scroll}
+        role={focusable || last > 0 ? "region" : undefined}
+        aria-label={last > 0 ? range : focusable ? label : undefined}
+        tabIndex={focusable ? 0 : last > 0 ? -1 : undefined}
       >
         {pageRows.map((p, i) => render(p, start + i))}
       </div>

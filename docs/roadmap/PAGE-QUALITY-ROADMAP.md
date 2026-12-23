@@ -2681,3 +2681,7 @@ Roles, seasons, facilities, people-access, reference clubs, competitions, provid
 
 ### 2026-12-23 — Sponsor Finance handoff (feature/sponsor-finance-handoff)
 Draft: dedicated structured billing address and email, recipient-source review, permanent Finance inbox, internal request/question notifications, non-payable PDF preview before issuance, grouped gross revenue by event/sponsor/calendar billing year. Legacy free-text addresses are retained and never inferred. Existing eligibility and permissions retained. Synthetic QR/PDF, fake transport, replay and tenant-scope checks added; CI and signed-in synthetic workflow verification are release gates, not claimed complete. No live migration, invoice creation or dispatch.
+
+## 23 December 2026 — Invoice recipient pagination focus
+
+/dashboard/finance/invoices uses a bounded 25-row picker with separate page and matching-all selection, selection outside filters and explicit review. The candidate focuses the newly displayed results after intentional pagination and identifies the range. This avoids losing keyboard focus when the next or previous button becomes disabled on the last or first page. Selection scope, hidden and edited recipients, undo, eligibility, billable group rules, invoice creation and confirmation code are untouched. Extended Chromium fixture checks paging focus and identical selection in the 1001-recipient case, across 320–5120 px. CI and actual signed-in comparative measurement pending. Interaction target: visible feedback ≤100 ms with no extra network or mounted recipients.
