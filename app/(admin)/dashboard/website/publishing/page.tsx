@@ -10,7 +10,8 @@ import { WebsiteWorkspaceTabs } from "@/components/admin/cms/WebsiteWorkspaceTab
 
 export default async function PublishingCenterPage() {
   const session = await requireAnyPermission([...PUBLISHING_READ_PERMISSIONS]);
-  const readOnly = !sessionCanWriteNews(session) && !sessionCanWriteWebsite(session);
+  const canCreatePage = sessionCanWriteWebsite(session);
+  const readOnly = !sessionCanWriteNews(session) && !canCreatePage;
 
   return (
     <PageShell fullWidth>
@@ -19,7 +20,7 @@ export default async function PublishingCenterPage() {
         title="Veröffentlichungen"
         description={
           readOnly
-            ? "Veröffentlichte Inhalte einsehen (read-only)."
+            ? "Nur veröffentlichte Inhalte · Lesezugriff"
             : "Inhalte prüfen, freigeben, planen und veröffentlichen."
         }
         breadcrumbs={[
@@ -35,10 +36,12 @@ export default async function PublishingCenterPage() {
                 <Plus className="h-4 w-4" />
                 Neue News
               </Link>
-              <Link href="/dashboard/website/pages/new" className="fca-button-primary min-h-11 max-w-full whitespace-normal text-center text-sm">
-                <Plus className="h-4 w-4" />
-                Neue Seite
-              </Link>
+              {canCreatePage ? (
+                <Link href="/dashboard/website/pages/new" className="fca-button-primary min-h-11 max-w-full whitespace-normal text-center text-sm">
+                  <Plus className="h-4 w-4" />
+                  Neue Seite
+                </Link>
+              ) : null}
             </>
           ) : undefined
         }

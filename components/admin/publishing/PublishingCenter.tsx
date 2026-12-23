@@ -273,7 +273,8 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState<FilterContentType>("ALL");
-  const [statusFilter, setStatusFilter] = useState<FilterStatus>("ALL");
+  const [chosenStatus, setStatusFilter] = useState<FilterStatus>("ALL");
+  const statusFilter = readOnly ? "PUBLISHED" : chosenStatus;
   const [actionPending, setActionPending] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -300,12 +301,6 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
   useEffect(() => {
     load();
   }, [load]);
-
-  useEffect(() => {
-    if (readOnly) {
-      setStatusFilter("PUBLISHED");
-    }
-  }, [readOnly]);
 
   async function handleAction(item: PublishableItem, action: string, notes?: string) {
     setActionPending(item.id);
@@ -377,7 +372,7 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
       )}
 
       {/* Status summary cards */}
-      {displayCounts ? (
+      {readOnly ? null : displayCounts ? (
         <StatusCards
           counts={displayCounts}
           activeStatus={statusFilter}
@@ -388,7 +383,7 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
           {STATUS_ORDER.map((s) => (
             <div
               key={s}
-              className="h-20 animate-pulse rounded-[var(--radius-xl)] bg-[var(--surface-2)]"
+              className="h-20 motion-safe:animate-pulse rounded-[var(--radius-xl)] bg-[var(--surface-2)]"
             />
           ))}
         </div>
@@ -418,38 +413,44 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
           </div>
 
           <div className="flex min-w-0 max-w-full items-center gap-2">
-            {/* Status quick-filter pills — desktop */}
-            <div className="hidden md:inline-flex flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-xs font-medium">
-              {STATUS_FILTERS.map((f) => (
-                <button
-                  key={f.value}
-                  type="button"
-                  aria-pressed={statusFilter === f.value}
-                  onClick={() => setStatusFilter(f.value)}
-                  className={`min-h-11 rounded-xl px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] motion-safe:transition-colors ${
-                    statusFilter === f.value
-                      ? "bg-[var(--surface)] shadow-sm sce-filter-tab-active"
-                      : "text-[var(--muted)] hover:text-[var(--foreground)]"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            {readOnly ? (
+              <span className="text-sm font-medium text-[var(--foreground)]">Veröffentlicht</span>
+            ) : (
+              <>
+                {/* Status quick-filter pills — desktop */}
+                <div className="hidden md:inline-flex flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-xs font-medium">
+                  {STATUS_FILTERS.map((f) => (
+                    <button
+                      key={f.value}
+                      type="button"
+                      aria-pressed={statusFilter === f.value}
+                      onClick={() => setStatusFilter(f.value)}
+                      className={`min-h-11 rounded-xl px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] motion-safe:transition-colors ${
+                        statusFilter === f.value
+                          ? "bg-[var(--surface)] shadow-sm sce-filter-tab-active"
+                          : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
 
-            {/* Status select — mobile */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as FilterStatus)}
-              aria-label="Veröffentlichungsstatus"
-              className="md:hidden fca-input min-h-11 min-w-0 max-w-full py-2 px-3 text-base"
-            >
-              {STATUS_FILTERS.map((f) => (
-                <option key={f.value} value={f.value}>
-                  {f.label}
-                </option>
-              ))}
-            </select>
+                {/* Status select — mobile */}
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as FilterStatus)}
+                  aria-label="Veröffentlichungsstatus"
+                  className="md:hidden fca-input min-h-11 min-w-0 max-w-full py-2 px-3 text-base"
+                >
+                  {STATUS_FILTERS.map((f) => (
+                    <option key={f.value} value={f.value}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
 
             {/* Refresh */}
             <button
@@ -457,9 +458,10 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
               onClick={load}
               disabled={loading}
               className="fca-button-secondary min-h-11 min-w-11 shrink-0 px-2.5"
+              aria-label="Aktualisieren"
               title="Aktualisieren"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "motion-safe:animate-spin" : ""}`} />
             </button>
           </div>
         </div>
@@ -470,7 +472,7 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="h-14 animate-pulse rounded-[var(--radius-xl)] bg-[var(--surface-2)]"
+                className="h-14 motion-safe:animate-pulse rounded-[var(--radius-xl)] bg-[var(--surface-2)]"
               />
             ))}
           </div>
@@ -478,7 +480,7 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
           <EmptyState
             icon={<AttentionSceIcon className="h-10 w-10" />}
             heading="Keine Inhalte in dieser Ansicht"
-            description="Ändere den Status oder wähle alle Inhaltstypen aus."
+            description={readOnly ? "Für diese Auswahl gibt es keine veröffentlichten Inhalte." : "Ändere den Status oder wähle alle Inhaltstypen aus."}
           />
         ) : (
           <PublishingItemTable
@@ -493,7 +495,7 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
         {/* Count footer */}
         {!loading && meta && meta.total > 0 && (
           <div className="border-t border-[var(--border)] px-5 py-3">
-            <p className="text-[11px] text-[var(--muted)]">
+            <p className="text-xs text-[var(--muted)]">
               {items.length} von {meta.total} Einträgen geladen
             </p>
           </div>
@@ -545,7 +547,7 @@ export function PublishingItemTable({ items, readOnly, context, actionPending, h
           {items.map((item) => (
             <tr
               key={`${item.type}-${item.id}`}
-              className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 bg-[var(--surface)] p-4 [overflow-wrap:anywhere] lg:table-row lg:p-0 transition hover:bg-[var(--surface-2)]"
+              className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 bg-[var(--surface)] p-4 [overflow-wrap:anywhere] lg:table-row lg:p-0 motion-safe:transition-colors hover:bg-[var(--surface-2)]"
             >
               <td className="block lg:table-cell lg:px-3 lg:py-3">
                 <TypeChip type={item.type} />
