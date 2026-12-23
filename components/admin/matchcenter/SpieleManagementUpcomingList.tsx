@@ -11,7 +11,6 @@ import {
   type SpieleMonthGroup,
 } from "@/lib/matchcenter/management-view";
 import SpieleManagementMatchRow from "./SpieleManagementMatchRow";
-import { cn } from "@/lib/cn";
 import { sceActivityCardListContainerProps } from "@/lib/sporting-activity-presentation/canonical/activity-card-full-width-list-contract";
 
 type Props = {
@@ -44,7 +43,8 @@ export default function SpieleManagementUpcomingList({
   const [refreshing, startTransition] = useTransition();
   const [saving, setSaving] = useState(false);
   const isPending = saving || refreshing;
-  const [isSelecting, setIsSelecting] = useState(false);
+  const [selectionRequested, setIsSelecting] = useState(false);
+  const isSelecting = canManage && selectionRequested;
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const rows = monthGroups.flatMap((month) => month.dayGroups.flatMap((group) => group.rows));
@@ -72,7 +72,7 @@ export default function SpieleManagementUpcomingList({
   }, []);
 
   async function applyBulkVisibility(wochenplanVisible: boolean) {
-    if (isPending || !selectedCount) return;
+    if (!isSelecting || isPending || !selectedCount) return;
     const ids = visibleIds;
     setSaving(true);
 
@@ -106,12 +106,13 @@ export default function SpieleManagementUpcomingList({
     }
   }
 
-  const visibleIds = [...new Set(rows.map(row => row.match.id))].filter(id => selectedIds.has(id));
+  const scopeIds = [...new Set(rows.map(row => row.match.id))];
+  const visibleIds = scopeIds.filter(id => selectedIds.has(id));
   const selectedCount = visibleIds.length;
-  const allSelected = selectedCount > 0 && selectedCount === rows.length;
+  const allSelected = selectedCount > 0 && selectedCount === scopeIds.length;
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
       {canManage ? (
         <div className="flex flex-wrap items-center justify-end gap-2">
           {isSelecting ? (
@@ -121,11 +122,11 @@ export default function SpieleManagementUpcomingList({
                 disabled={isPending}
                 onClick={allSelected ? clearSelection : selectAll}
                 data-testid="matchcenter-bulk-select-all"
-                className="text-xs font-medium text-[var(--text-2)] underline-offset-2 hover:underline"
+                className="min-h-11 px-2 text-sm font-medium text-[var(--text-2)] underline-offset-2 hover:underline"
               >
-                {allSelected ? "Alle abwählen" : "Alle auswählen"}
+                {allSelected ? "Alle sichtbaren Spiele abwählen" : "Alle sichtbaren Spiele auswählen"}
               </button>
-              <span role="status" className="text-xs text-[var(--muted)]">{selectedCount} von {rows.length} Spielen ausgewählt</span>
+              <span role="status" className="text-xs text-[var(--muted)]">{selectedCount} von {scopeIds.length} in dieser Ansicht ausgewählt</span>
               {selectedCount > 0 && !allSelected && (
                 <button type="button" disabled={isPending} onClick={clearSelection}
                   className="min-h-11 px-2 text-sm font-medium hover:underline">Auswahl aufheben</button>
@@ -134,7 +135,7 @@ export default function SpieleManagementUpcomingList({
                 type="button"
                 disabled={isPending} onClick={exitSelectionMode}
                 data-testid="matchcenter-bulk-exit"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-2)] motion-safe:transition-colors hover:bg-[var(--surface-2)]"
               >
                 <X className="h-3.5 w-3.5" />
                 Auswahl beenden
@@ -145,7 +146,7 @@ export default function SpieleManagementUpcomingList({
               type="button"
               onClick={() => setIsSelecting(true)}
               data-testid="matchcenter-bulk-toggle"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-2)] motion-safe:transition-colors hover:bg-[var(--surface-2)]"
             >
               <SquareCheck className="h-3.5 w-3.5" />
               Wochenplan verwalten
@@ -167,9 +168,9 @@ export default function SpieleManagementUpcomingList({
             onClick={() => applyBulkVisibility(true)}
             disabled={isPending}
             data-testid="matchcenter-bulk-enable"
-            className="fca-button-secondary inline-flex items-center gap-1.5 text-xs disabled:opacity-50"
+            className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-xs disabled:opacity-50"
           >
-            {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+            {isPending ? <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
             Im Wochenplan anzeigen
           </button>
           <button
@@ -177,9 +178,9 @@ export default function SpieleManagementUpcomingList({
             onClick={() => applyBulkVisibility(false)}
             disabled={isPending}
             data-testid="matchcenter-bulk-disable"
-            className="fca-button-secondary inline-flex items-center gap-1.5 text-xs disabled:opacity-50"
+            className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-xs disabled:opacity-50"
           >
-            {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <EyeOff className="h-3.5 w-3.5" />}
+            {isPending ? <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" /> : <EyeOff className="h-3.5 w-3.5" />}
             Aus Wochenplan entfernen
           </button>
         </div>
@@ -208,7 +209,7 @@ export default function SpieleManagementUpcomingList({
                 const count = group.rows.length;
                 return (
                   <div key={group.dayKey} className="space-y-2" data-testid={`spiele-day-group-${group.dayKey}`}>
-                    <div className="flex items-baseline justify-between gap-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-3">
                       <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--muted)]">
                         {heading}
                       </h3>
@@ -239,7 +240,7 @@ export default function SpieleManagementUpcomingList({
                           compact={compact}
                           isSelecting={isSelecting}
                           isSelected={selectedIds.has(row.match.id)}
-                          onToggleSelect={isPending ? () => undefined : toggleSelection}
+                          onToggleSelect={isPending || !isSelecting ? undefined : toggleSelection}
                         />
                       ))}
                     </div>
