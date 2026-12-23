@@ -1,0 +1,76 @@
+import "server-only";
+import { RECORD_DELIVERY_ATTEMPT_TAG, isRecordDeliveryAttemptId } from "@/lib/communication/record-delivery-plan";
+import { normalizeRecipientReplyMailbox, parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
+
+function object(value: unknown): Record<string,unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string,unknown> : null;
+}
+function singletonAddress(value: unknown): string | null {
+  return Array.isArray(value) && value.length === 1 && typeof value[0] === "string"
+    ? normalizeRecipientReplyMailbox(value[0]) : null;
+}
+function emptyArray(value: unknown): boolean {
+  return Array.isArray(value) && value.length === 0;
+}
+function validMessageId(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 254 && /^<[^\s<>@]+@[^\s<>@]+>$/.test(value);
+}
+export type SignedRecordSentEvent = {
+  attemptId: string; providerMessageId: string; messageIdHeader: string;
+  sentAt: Date; from: string; to: string; subject: string;
+};
+export type TextRecordDeliverySnapshot = {
+  id: string; fromAddress: string | null; toAddresses: unknown; subject: string | null;
+  bodyText: string | null; replyToAddress: string | null; createdAt: Date;
+};
+/** Only call with the output of Standard Webhooks signature verification.
+ * A signed lookup tag locates a record but does not authorize association.
+ * Only sent events can establish the actual sent timestamp in this slice.
+ */
+export function parseVerifiedRecordSentEvent(value: unknown, now = new Date()): SignedRecordSentEvent | null {
+  const event = object(value), data = object(event?.data), tags = object(data?.tags);
+  const attemptId = tags?.[RECORD_DELIVERY_ATTEMPT_TAG];
+  const to = singletonAddress(data?.to);
+  if (event?.type !== "email.sent" || !data || !isRecordDeliveryAttemptId(attemptId) ||
+      typeof data.email_id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(data.email_id) ||
+      !validMessageId(data.message_id) || typeof data.from !== "string" ||
+      !normalizeRecipientReplyMailbox(data.from) || !to || typeof data.subject !== "string" ||
+      typeof event.created_at !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(event.created_at) ||
+      data.broadcast_id != null || data.template_id != null) return null;
+  const sentAt = new Date(event.created_at);
+  if (!Number.isFinite(sentAt.getTime()) || sentAt.getTime() > now.getTime() + 300_000) return null;
+  return {attemptId,providerMessageId:data.email_id,messageIdHeader:data.message_id,
+    sentAt,from:data.from,to,subject:data.subject};
+}
+export function signedEventMatchesRecord(event: SignedRecordSentEvent, row: TextRecordDeliverySnapshot): boolean {
+  return event.attemptId === row.id && event.from === row.fromAddress && event.subject === row.subject &&
+    event.to === singletonAddress(row.toAddresses) &&
+    event.sentAt.getTime() >= row.createdAt.getTime() - 60_000;
+}
+
+/** The second evidence source MUST come from the authenticated sending API,
+ * from the same provider/account and the same email ID. The callback is a
+ * server integration seam, never a client-provided payload. Reject incomplete
+ * attachment listing and any differences instead of guessing.
+ */
+export function retrievedRecordSentEmailMatches(
+  event: SignedRecordSentEvent, row: TextRecordDeliverySnapshot,
+  retrieved: {email: unknown; attachments: unknown},
+): boolean {
+  if (!signedEventMatchesRecord(event,row)) return false;
+  const email = object(retrieved.email), attachments = object(retrieved.attachments);
+  if (!email || email.object !== "email" || email.id !== event.providerMessageId ||
+      email.message_id !== event.messageIdHeader ||
+      email.from !== row.fromAddress || singletonAddress(email.to) !== event.to ||
+      email.subject !== row.subject || typeof row.bodyText !== "string" ||
+      email.text !== row.bodyText || email.html !== null ||
+      !emptyArray(email.cc) || !emptyArray(email.bcc) ||
+      email.scheduled_at !== null || (email.last_event !== "sent" && email.last_event !== "delivered") ||
+      attachments?.object !== "list" || attachments.has_more !== false || !emptyArray(attachments.data) ||
+      !Array.isArray(email.reply_to) || email.reply_to.length !== 1 || typeof email.reply_to[0] !== "string" ||
+      !row.replyToAddress || email.reply_to[0] !== row.replyToAddress ||
+      parseRecipientReplyAddress([row.replyToAddress]).kind !== "CAPABILITY" ||
+      !Array.isArray(email.tags)) return false;
+  const matchingTags = email.tags.map(object).filter(tag=>tag?.name === RECORD_DELIVERY_ATTEMPT_TAG);
+  return matchingTags.length === 1 && matchingTags[0]?.value === event.attemptId;
+}

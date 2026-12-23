@@ -2,7 +2,8 @@ import "server-only";
 import type { CommunicationTargetType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { CommunicationServiceError } from "@/lib/communication/errors";
-import { matchReservedRecordDelivery, type RecordDeliveryPlan } from "@/lib/communication/record-delivery-plan";
+import { matchReservedRecordDelivery, RECORD_DELIVERY_ATTEMPT_TAG, type RecordDeliveryPlan } from "@/lib/communication/record-delivery-plan";
+import { writeRecordDeliveryConfirmationAudit } from "@/lib/communication/record-delivery-audit";
 import { parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
 
 export type RecordDeliveryScope = {
@@ -20,6 +21,7 @@ export type RecordDeliveryTransport = (message: {
   replyTo: string;
   subject: string;
   text: string;
+  tags: readonly [{name: typeof RECORD_DELIVERY_ATTEMPT_TAG; value: string}];
 }) => Promise<{ provider: "resend"; providerMessageId: string }>;
 
 type StatusResult = { kind: "STATUS_ONLY"; status: string };
@@ -65,7 +67,7 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   const immutableWhere = {
     ...where, id: attemptId, subject: plan.subject, bodyText: plan.bodyText,
     fromAddress: plan.formattedFrom, toAddresses: { equals: [attempt.email] },
-    attachmentLinks: { none: {} }, bodyHtml: null, providerMessageId: null, sentAt: null,
+    attachmentLinks: { none: {} }, bodyHtml: null, providerMessageId: null, providerEventId:null, messageIdHeader:null, sentAt: null,
   } satisfies Prisma.CommunicationMessageWhereInput;
   let claimed;
   try {
@@ -80,10 +82,10 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
         },
         orderBy: { id: "asc" }, take: plan.attempts.length + 1,
         select: {
-          id: true, direction: true, channel: true, status: true, createdByUserId: true,
+          id: true, threadId:true, direction: true, channel: true, status: true, createdByUserId: true,
           subject: true, bodyText: true, fromAddress: true, toAddresses: true, provider: true,
           attachmentLinks: { select: { id: true }, take: 1 },
-          replyToAddress: true, providerMessageId: true, sentAt: true,
+          replyToAddress: true, providerMessageId: true, providerEventId:true, messageIdHeader:true, sentAt: true,
         },
       });
       const batch = matchReservedRecordDelivery(plan, scope.actorUserId, rows);
@@ -98,7 +100,7 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
       const replyAddresses = rows.map(item => item.replyToAddress);
       if (new Set(replyAddresses).size !== rows.length ||
           replyAddresses.some(address => !address || parseRecipientReplyAddress([address]).kind !== "CAPABILITY") ||
-          row.providerMessageId !== null || row.sentAt !== null) {
+          row.providerMessageId !== null || row.providerEventId !== null || row.messageIdHeader !== null || row.sentAt !== null) {
         throw new CommunicationServiceError("INVALID_INPUT", "Antwortzuordnung ist nicht eindeutig.");
       }
       const replyTo = row.replyToAddress!;
@@ -107,7 +109,7 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
         data: { status: "QUEUED" },
       });
       if (update.count !== 1) return statusOnly("UNKNOWN");
-      return { kind: "CLAIMED" as const, replyTo };
+      return { kind: "CLAIMED" as const, replyTo, threadId:row.threadId };
     }, { isolationLevel: "Serializable" });
   } catch (error) {
     if (isConcurrent(error)) return statusOnly("UNKNOWN");
@@ -124,6 +126,8 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
     accepted = await input.transport({
       idempotencyKey: attempt.id, from: plan.formattedFrom, to: attempt.email,
       replyTo: claimed.replyTo, subject: plan.subject, text: plan.bodyText,
+      // Non-PII lookup key; a tag alone is never proof of delivery.
+      tags: [{name: RECORD_DELIVERY_ATTEMPT_TAG, value: attempt.id}],
     });
   } catch {
     return statusOnly("QUEUED");
@@ -133,11 +137,18 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
     return statusOnly("QUEUED");
   }
   try {
-    const update = await prisma.communicationMessage.updateMany({
-      where: { ...immutableWhere, status: "QUEUED", replyToAddress: claimed.replyTo },
-      data: { providerMessageId: accepted.providerMessageId, status: "SENT", sentAt: new Date(), deliveryError: null },
-    });
-    if (update.count === 1) return { kind: "ACCEPTED", status: "SENT" };
+    const confirmed = await prisma.$transaction(async tx=>{
+      const sentAt=new Date();
+      const update=await tx.communicationMessage.updateMany({
+        where:{...immutableWhere,status:"QUEUED",replyToAddress:claimed.replyTo,threadId:claimed.threadId},
+        data:{providerMessageId:accepted.providerMessageId,status:"SENT",sentAt,deliveryError:null},
+      });
+      if(update.count!==1)return false;
+      await writeRecordDeliveryConfirmationAudit(tx,{...scope,threadId:claimed.threadId,
+        attemptId,sentAt,confirmation:"PROVIDER_ACCEPTED"});
+      return true;
+    },{isolationLevel:"Serializable"});
+    if(confirmed)return {kind:"ACCEPTED",status:"SENT"};
   } catch {
     // Preserve ambiguity without logging provider data, reply secrets or body.
   }

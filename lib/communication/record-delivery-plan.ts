@@ -5,6 +5,10 @@ import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-
 
 export const MAX_RECORD_DELIVERY_RECIPIENTS = 25;
 const BATCH_ID_PREFIX = "record-delivery-";
+export const RECORD_DELIVERY_ATTEMPT_TAG = "sce_record_attempt";
+export function isRecordDeliveryAttemptId(value: unknown): value is string {
+  return typeof value === "string" && /^record-delivery-[a-f0-9]{64}-(?:0[0-9]|1[0-9]|2[0-4])$/.test(value);
+}
 
 /**
  * A single idempotency key represents a single reviewed message, NOT an
@@ -69,3 +73,4 @@ export function matchReservedRecordDelivery(
     })),
   };
 }
+

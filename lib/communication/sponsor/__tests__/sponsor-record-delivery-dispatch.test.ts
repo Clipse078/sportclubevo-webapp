@@ -4,10 +4,11 @@ import { dispatchReservedSponsorRecordAttempt } from "@/lib/communication/sponso
 
 const mocks = vi.hoisted(() => ({
   review: vi.fn(), sender: vi.fn(), read: vi.fn(), sponsor: vi.fn(), member: vi.fn(),
-  claim: vi.fn(), confirm: vi.fn(), transaction: vi.fn(), transport: vi.fn(),
+  claim: vi.fn(), confirm: vi.fn(), transaction: vi.fn(), transport: vi.fn(), audit:vi.fn(),
 }));
 vi.mock("@/lib/communication/sponsor/sponsor-record-message-review", () => ({ reviewSponsorRecordMessage: mocks.review }));
 vi.mock("@/lib/communication/email-sender-service", () => ({ resolveTenantEmailSender: mocks.sender }));
+vi.mock("@/lib/audit/audit-record",()=>({writeAuditRecord:mocks.audit}));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
   $transaction: mocks.transaction, communicationMessage: { updateMany: mocks.confirm },
 } }));
@@ -27,13 +28,13 @@ const plan = planRecordDelivery({ ...scope, idempotencyKey: request.idempotencyK
 const [first, second] = plan.attempts;
 const input = { ...request, attemptId: first.id };
 const tx = {
-  communicationMessage: { findMany: mocks.read, updateMany: mocks.claim },
+  communicationMessage: { findMany: mocks.read, updateMany: (query:any)=>query.where.status==="DRAFT"?mocks.claim(query):mocks.confirm(query) },
   sponsorOrganisation: { findFirst: mocks.sponsor }, tenantMembership: { findFirst: mocks.member },
 };
 type Row = {
-  id: string; direction: string; channel: string; status: string; createdByUserId: string;
+  id: string; threadId:string; direction: string; channel: string; status: string; createdByUserId: string;
   subject: string; bodyText: string; fromAddress: string; toAddresses: string[]; provider: string;
-  attachmentLinks: unknown[]; replyToAddress: string; providerMessageId: string | null; sentAt: Date | null;
+  attachmentLinks: unknown[]; replyToAddress: string; providerMessageId: string | null; providerEventId:string|null; messageIdHeader:string|null; sentAt: Date | null;
 };
 let rows: Row[];
 
@@ -44,16 +45,19 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     mocks.review.mockResolvedValue(reviewed);
     mocks.sender.mockResolvedValue({providerStatus:"VERIFIED", formattedFrom});
     rows = plan.attempts.map((attempt, i) => ({
-      id: attempt.id, direction:"OUTBOUND", channel:"EMAIL", status:"DRAFT",
+      id: attempt.id, threadId:"thread-a", direction:"OUTBOUND", channel:"EMAIL", status:"DRAFT",
       createdByUserId:scope.actorUserId, subject:plan.subject, bodyText:plan.bodyText,
       fromAddress:formattedFrom, toAddresses:[attempt.email], provider:"resend", attachmentLinks:[],
       replyToAddress:"reply+sce2-" + String(i+1).repeat(48) + "@reply.example.com",
-      providerMessageId:null, sentAt:null,
+      providerMessageId:null, providerEventId:null, messageIdHeader:null, sentAt:null,
     }));
     mocks.read.mockImplementation(async () => rows.map(row=>({...row})));
     mocks.sponsor.mockResolvedValue({id:scope.targetId});
     mocks.member.mockResolvedValue({id:"membership-a"});
-    mocks.transaction.mockImplementation(async fn => fn(tx));
+    mocks.transaction.mockImplementation(async fn => {
+      const snapshot = rows.map(row=>({...row}));
+      try{return await fn(tx)}catch(error){rows=snapshot;throw error}
+    });
     mocks.claim.mockImplementation(async ({where}) => {
       const row = rows.find(r => r.id === where.id && r.status === where.status);
       if (!row) return {count:0};
@@ -91,6 +95,7 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     expect(mocks.transport).toHaveBeenCalledExactlyOnceWith({
       idempotencyKey:first.id,from:formattedFrom,to:first.email,replyTo:rows[0].replyToAddress,
       subject:plan.subject,text:plan.bodyText,
+      tags: [{name:"sce_record_attempt",value:first.id}],
     });
     expect(mocks.confirm.mock.calls[0]![0]).toMatchObject({
       where:{id:first.id,status:"QUEUED",tenantId:scope.tenantId,providerMessageId:null,replyToAddress:rows[0].replyToAddress},
@@ -98,10 +103,26 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     });
     expect(mocks.claim.mock.invocationCallOrder[0]).toBeLessThan(mocks.transport.mock.invocationCallOrder[0]);
     expect(rows[1].status).toBe("DRAFT");
+    expect(mocks.audit).toHaveBeenCalledExactlyOnceWith(tx,expect.objectContaining({tenantId:scope.tenantId,moduleKey:"sponsoring",entityId:scope.targetId,action:"EMAIL_SENT"}));
+    expect(JSON.stringify(mocks.audit.mock.calls)).not.toMatch(/reply\+|a@example.com|Question|provider-id-123/);
     expect(JSON.stringify(result)).not.toContain("reply+");
     expect(JSON.stringify(result)).not.toContain("provider-id");
   });
 
+  it("rolls confirmation back when durable audit fails; never resends",async()=>{
+    mocks.audit.mockRejectedValueOnce(new Error("audit unavailable"));
+    expect(await dispatchReservedSponsorRecordAttempt(input,mocks.transport)).toEqual({kind:"STATUS_ONLY",status:"QUEUED"});
+    expect(rows[0].status).toBe("QUEUED");
+    expect(rows[0].providerMessageId).toBeNull();
+    expect(await dispatchReservedSponsorRecordAttempt(input,mocks.transport)).toEqual({kind:"STATUS_ONLY",status:"QUEUED"});
+    expect(mocks.transport).toHaveBeenCalledTimes(1);
+  });
+  it("blocks an inconsistent pre-existing receipt before claiming",async()=>{
+    rows[0].providerEventId="previous-provider-event";
+    await expect(dispatchReservedSponsorRecordAttempt(input,mocks.transport)).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(mocks.claim).not.toHaveBeenCalled();
+    expect(mocks.transport).not.toHaveBeenCalled();
+  });
   it("does not dispatch an already accepted or unresolved queued reservation", async () => {
     rows[0].status = "QUEUED";
     expect(await dispatchReservedSponsorRecordAttempt(input,mocks.transport)).toEqual({kind:"STATUS_ONLY",status:"QUEUED"});
