@@ -230,7 +230,7 @@ export default function TenantUsersSearchableList({
       <SceDenseSurface feedbackSurfaceId="people-access-list" aria-label="Personenliste">
         <SceDenseToolbar
           footer={
-            (isFiltered || statusFilter !== "all") ? <SceDenseResultCount shown={totalShown} total={grandTotal} label="Einträge" /> : undefined
+            <SceDenseResultCount shown={totalShown} total={grandTotal} label="Einträge" />
           }
         >
           <div
