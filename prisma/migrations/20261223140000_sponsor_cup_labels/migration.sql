@@ -1,25 +1,30 @@
 -- Non-financial, multi-value sponsor labels. Existing categories and deals stay unchanged.
 ALTER TABLE "SponsorOrganisation" ADD COLUMN "labels" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
 
--- Recover only explicit, line-based classifications entered during website reconciliation.
--- No inference from sponsor names, categories, contact or contract data; retain source notes.
-UPDATE "SponsorOrganisation" AS sponsor
-SET "labels" = ARRAY(
-  SELECT DISTINCT derived.label
-  FROM (
-    SELECT CASE
-      WHEN starts_with(line, 'Turniersponsoring: ')
-        AND sponsor."notes" LIKE '%Quelle: Offizielle Turnierwebsite %'
-        THEN regexp_replace(btrim(substr(line, length('Turniersponsoring: ') + 1)), ' Sponsor$', '')
-      WHEN starts_with(line, 'Sponsoring-Label: ')
-        AND sponsor."notes" LIKE '%Quelle: Offizielle Vereinswebsite %'
-        THEN btrim(substr(line, length('Sponsoring-Label: ') + 1))
-    END AS label
-    FROM regexp_split_to_table(sponsor."notes", E'\\r?\\n') AS line
-  ) AS derived
-  WHERE length(derived.label) BETWEEN 1 AND 100
-  ORDER BY derived.label
-  LIMIT 30
+-- Backfill only the three explicit classifications from the FC Allschwil
+-- source reconciliation of 23 December 2026. No name/category/contract inference.
+-- Existing notes remain untouched; future labels are editable per tenant.
+WITH reconciliation AS (
+  SELECT "id", regexp_split_to_array("notes", E'\\r?\\n') AS lines
+  FROM "SponsorOrganisation"
+  WHERE "notes" LIKE '%Quelle: Offizielle Turnierwebsite FC Allschwil, geprüft 23.12.2026.%'
+     OR "notes" LIKE '%Quelle: Offizielle Vereinswebsite FC Allschwil, geprüft 23.12.2026.%'
+), derived AS (
+  SELECT "id", array_remove(ARRAY[
+    CASE WHEN 'Sponsoring-Label: Vereinsponsor' = ANY(lines)
+           AND 'Quelle: Offizielle Vereinswebsite FC Allschwil, geprüft 23.12.2026.' = ANY(lines)
+         THEN 'Vereinssponsor' END,
+    CASE WHEN 'Turniersponsoring: Marcel Fischer Cup 2027 Sponsor' = ANY(lines)
+           AND 'Quelle: Offizielle Turnierwebsite FC Allschwil, geprüft 23.12.2026.' = ANY(lines)
+         THEN 'Marcel Fischer Cup 2027' END,
+    CASE WHEN 'Turniersponsoring: BGV-Cup 2027 Sponsor' = ANY(lines)
+           AND 'Quelle: Offizielle Turnierwebsite FC Allschwil, geprüft 23.12.2026.' = ANY(lines)
+         THEN 'BGV-Cup 2027' END
+  ]::TEXT[], NULL) AS labels
+  FROM reconciliation
 )
-WHERE sponsor."notes" LIKE '%Turniersponsoring: %'
-   OR sponsor."notes" LIKE '%Sponsoring-Label: %';
+UPDATE "SponsorOrganisation" AS sponsor
+SET "labels" = derived.labels
+FROM derived
+WHERE sponsor."id" = derived."id"
+  AND cardinality(derived.labels) > 0;
