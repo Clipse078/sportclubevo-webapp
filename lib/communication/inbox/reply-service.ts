@@ -320,6 +320,8 @@ export async function replyToCommunicationCenterConversation(input: {
 
     const transport = await sendOutboundEmail({
       from: sender.formattedFrom,
+      requireExactFrom: true,
+      replyThread: { inReplyTo, references },
       to: recipientAddress,
       subject,
       text: bodyText || " ",

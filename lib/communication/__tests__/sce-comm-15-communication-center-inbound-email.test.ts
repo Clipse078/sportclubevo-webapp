@@ -546,6 +546,8 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
       },
     }));
     expect(transportMocks.sendOutboundEmail).toHaveBeenCalledWith(expect.objectContaining({
+      requireExactFrom: true,
+      replyThread: expect.objectContaining({ references: expect.any(Array) }),
       to: "customer@example.com",
     }));
     expect(failed.status).toBe(CommunicationCenterMessageStatus.FAILED);

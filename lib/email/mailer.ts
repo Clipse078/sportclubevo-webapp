@@ -34,6 +34,7 @@
  */
 
 import { Resend } from "resend";
+import { buildEmailReplyHeaders, type EmailReplyThread } from "@/lib/email/reply-headers";
 import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
 
 export const RESEND_MAX_ENCODED_MESSAGE_BYTES = 40 * 1024 * 1024;
@@ -51,6 +52,9 @@ export type MailMessage = {
   clubLabel?: string;
   /** Optional provider-authorized sender. Unusable custom senders fall back to EMAIL_FROM. */
   from?: string;
+  /** Context-bound replies must not silently switch sender or mailbox. */
+  requireExactFrom?: boolean;
+  replyThread?: EmailReplyThread;
   to: string;
   cc?: string;
   subject: string;
@@ -190,10 +194,15 @@ export async function sendMail(message: MailMessage): Promise<MailDeliveryResult
 
   let from = platformFrom;
   const requestedFrom = message.from?.trim();
+  if (message.requireExactFrom && !requestedFrom) {
+    throw new MailConfigurationError("A verified mailbox sender is required.");
+  }
   if (requestedFrom && requestedFrom !== platformFrom) {
     const authorization = await getSenderDomainAuthorization(requestedFrom);
     if (authorization === "VERIFIED") {
       from = requestedFrom;
+    } else if (message.requireExactFrom) {
+      throw new MailConfigurationError("The requested mailbox sender is not verified.");
     }
   }
 
@@ -201,7 +210,8 @@ export async function sendMail(message: MailMessage): Promise<MailDeliveryResult
 
   const label=message.clubLabel?.replace(/[^\p{L}\p{N} .&'-]/gu," ").trim().slice(0,70);
   const mailbox=from.match(/^(?:[^<>]*<)?([^<>\s]+@[^<>\s]+)>?$/)?.[1];
-  if(label&&mailbox&&from===platformFrom)from=label+" via SportClubEvo <"+mailbox+">";
+  if(label&&mailbox&&from===platformFrom&&!message.requireExactFrom)from=label+" via SportClubEvo <"+mailbox+">";
+  const replyHeaders = buildEmailReplyHeaders(message.replyThread);
   const { data, error } = await resend.emails.send(
     {
       from,
@@ -212,6 +222,7 @@ export async function sendMail(message: MailMessage): Promise<MailDeliveryResult
       text: message.text,
       replyTo: message.replyTo,
       bcc: message.bcc,
+      ...(replyHeaders ? { headers: replyHeaders } : {}),
       attachments: message.attachments?.map((attachment) => ({
         filename: attachment.filename,
         content: attachment.content,
