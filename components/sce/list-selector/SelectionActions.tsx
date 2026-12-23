@@ -35,7 +35,7 @@ export function SelectionActions({
       {add && (
         <button className={button} type="button" data-testid={addTestId}
           disabled={disabled || selected === total} onClick={add}>
-          Alle {total} auswählen
+          {total === 1 ? "1 auswählen" : `Alle ${total} auswählen`}
         </button>
       )}
       {remove && (

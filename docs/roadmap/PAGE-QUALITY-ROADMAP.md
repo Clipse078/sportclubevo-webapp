@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Team rollover
+
+PR #1103 against 1195aab8. Candidate rendering went from all rows to at most 25 controls per page. A Node 24 check of the extracted client logic passed 432 combinations across 0–10,000 synthetic teams, including empty filters, last pages, hidden choices and scoped changes. No API or tenant data used. Browser interaction, responsive layout, focus and field INP ≤200 ms remain to verify before scoring. Existing invoice review passed all four workflows and the preview build at 1195aab8.
+
 ## 23 December 2026 — Existing invoice review
 
 PR #1103 against 55d24a13. The previous confirmation rendered one paragraph per selected record. The new review bounds rendering to 25 records at once with a searchable full set. Node 24 synthetic checks compared 768 eligibility combinations with the original guard. Mocked callbacks checked concurrent confirmation and stale selection. No requests or database writes. Pending signed-in Preview, keyboard and touch across reference widths, field INP ≤200 ms and feedback ≤100 ms. No visual or performance score claimed.

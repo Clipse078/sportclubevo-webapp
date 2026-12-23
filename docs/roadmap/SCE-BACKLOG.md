@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Team rollover
+
+PR #1103 adds team search, selection review and a filter for teams without prior organisational assignments. All active candidates remain preselected. Selection actions cover all matches across pages and preserve other choices. Reveal hidden selections before confirming. Failed reloads clear candidates and allow retry. Verify keyboard navigation and touch in an isolated preview.
+
 ## 23 December 2026 — Existing invoice review
 
 PR #1103 lets staff choose displayed rows or all matches when preparing a dispatch or reminder selection. Presets replace the selection with undo. The review is searchable and paginated, and confirmation requires an unchanged selection and a cleared review search. Payment and void stay single-record operations. Verify long names, short phone windows and authenticated tenant switching before release. No financial action is required for acceptance.
