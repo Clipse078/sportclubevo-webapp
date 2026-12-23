@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { selectedOptionNames } from "../audience/selected-option-names";
+import { SponsorAudienceFields } from "../audience/SponsorAudienceFields";
+import { sponsorChoices, sponsorSummary } from "../audience/sponsor-choices";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import CommunicationScheduleFields from "@/components/admin/communication/scheduling/CommunicationScheduleFields";
@@ -171,6 +172,9 @@ export default function CampaignComposer({
       externalContactCount: number;
     } | null;
   } | null>(null);
+  const [previewError, setPreviewError] = useState(false);
+  const [previewAttempt, setPreviewAttempt] = useState(0);
+  const noSponsors = sponsorMode === "SELECTED" && !selectedSponsorOrgIds.length && !selectedSponsorContactIds.length;
   const [emailReady, setEmailReady] = useState<boolean | null>(null);
   const [emailSenderIdentityId, setEmailSenderIdentityId] = useState<string | null>(
     initialOrchestration?.emailSenderIdentityId ?? null,
@@ -206,20 +210,24 @@ export default function CampaignComposer({
   }, []);
 
   useEffect(() => {
-    if (audienceMode !== "SPONSORS") {
-      setSponsorPreview(null);
-      return undefined;
-    }
-    let cancelled = false;
+    setSponsorPreview(null);
+    setPreviewError(false);
+    if (audienceMode !== "SPONSORS" || noSponsors) return;
+    const controller = new AbortController();
     const handle = window.setTimeout(async () => {
       try {
         const res = await fetch("/api/communication/campaign/preview", {
           method: "POST",
+          signal: controller.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ audienceSpec: buildAudienceSpec() }),
         });
         const data = await res.json();
-        if (cancelled || !res.ok) return;
+        if (controller.signal.aborted) return;
+        if (!res.ok || typeof data?.effective !== "number") {
+          setPreviewError(true);
+          return;
+        }
         setSponsorPreview({
           candidates: data.candidates,
           effective: data.effective,
@@ -228,16 +236,16 @@ export default function CampaignComposer({
           sponsorAudience: data.sponsorAudience,
         });
       } catch {
-        if (!cancelled) setSponsorPreview(null);
+        if (!controller.signal.aborted) setPreviewError(true);
       }
     }, 400);
     return () => {
-      cancelled = true;
+      controller.abort();
       window.clearTimeout(handle);
     };
     // buildAudienceSpec reads sponsor + member selection from closure
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional debounced sponsor preview
-  }, [audienceMode, audienceSelection, sponsorMode, selectedSponsorOrgIds, selectedSponsorContactIds]);
+  }, [audienceMode, audienceSelection, sponsorMode, selectedSponsorOrgIds, selectedSponsorContactIds, noSponsors, previewAttempt]);
 
   function buildAudienceSpec(): CommunicationAudienceSpec {
     if (audienceMode === "SPONSORS") {
@@ -279,8 +287,8 @@ export default function CampaignComposer({
     };
   }
 
-  const selectedSponsorOrgIdsSet = useMemo(() => new Set(selectedSponsorOrgIds), [selectedSponsorOrgIds]);
-  const selectedSponsorContactIdsSet = useMemo(() => new Set(selectedSponsorContactIds), [selectedSponsorContactIds]);
+  const choices = useMemo(() => sponsorChoices(sponsorOrganisations, selectedSponsorOrgIds, selectedSponsorContactIds),
+    [sponsorOrganisations, selectedSponsorOrgIds, selectedSponsorContactIds]);
   const audienceSummaryLabel = useMemo(() => {
     if (audienceMode !== "SPONSORS") {
       if (audiencePreview?.audienceSummary) return audiencePreview.audienceSummary;
@@ -290,19 +298,16 @@ export default function CampaignComposer({
       }
       return "Empfängerauswahl";
     }
-    if (audienceMode === "SPONSORS") {
-      if (sponsorMode === "ALL_ACTIVE") return "Alle aktiven Sponsoren / Partner";
-      const orgNames = selectedOptionNames(selectedSponsorOrgIds, sponsorOrganisations);
-      return orgNames.length > 0 ? orgNames.join(", ") : "Ausgewählte Sponsoren";
-    }
-    return "Empfängerauswahl";
+    if (sponsorMode === "ALL_ACTIVE") return "Alle aktiven Sponsoren / Partner";
+    return sponsorSummary(selectedSponsorOrgIds, selectedSponsorContactIds, choices);
   }, [
     audienceMode,
     audiencePreview?.audienceSummary,
     audienceSelection,
     selectedSponsorOrgIds,
     sponsorMode,
-    sponsorOrganisations,
+    selectedSponsorContactIds,
+    choices,
   ]);
 
   const channelSummary = formatCampaignChannelSummary(buildOrchestration());
@@ -481,22 +486,6 @@ export default function CampaignComposer({
     }
   }
 
-  function toggleSponsorOrg(id: string) {
-    setSponsorPreview(null);
-    setReviewConfirmed(false);
-    setSelectedSponsorOrgIds((prev) =>
-      prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id],
-    );
-  }
-
-  function toggleSponsorContact(id: string) {
-    setSponsorPreview(null);
-    setReviewConfirmed(false);
-    setSelectedSponsorContactIds((prev) =>
-      prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id],
-    );
-  }
-
   function invalidateReview() {
     setReviewConfirmed(false);
   }
@@ -617,7 +606,7 @@ export default function CampaignComposer({
       >
         {sectionHeading("kampagne-empfaenger-heading", "Empfänger")}
         <p className="text-sm text-[var(--text-2)]">Zielgruppe der Kampagne.</p>
-        <fieldset className="space-y-3">
+        <fieldset disabled={busy} className="min-w-0 space-y-3">
           <legend className="sr-only">Zielgruppe wählen</legend>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -632,7 +621,7 @@ export default function CampaignComposer({
             Mitglieder / Verein
           </label>
           {sponsorOrganisations.length > 0 ? (
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="radio"
                 name="audienceMode"
@@ -664,22 +653,28 @@ export default function CampaignComposer({
         {audienceMode === "SPONSORS" ? (
           <div className="space-y-3">
             <p className="text-xs text-[var(--text-2)]">{KAMPAGNE_SPONSOR_COMMERCIAL_NOTICE}</p>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="radio"
+                name="sponsorMode"
+                disabled={busy}
                 checked={sponsorMode === "ALL_ACTIVE"}
                 onChange={() => {
+                  setSponsorPreview(null);
                   setSponsorMode("ALL_ACTIVE");
                   invalidateReview();
                 }}
               />
               Alle aktiven Sponsoren
             </label>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="radio"
+                name="sponsorMode"
+                disabled={busy}
                 checked={sponsorMode === "SELECTED"}
                 onChange={() => {
+                  setSponsorPreview(null);
                   setSponsorMode("SELECTED");
                   invalidateReview();
                 }}
@@ -687,41 +682,30 @@ export default function CampaignComposer({
               Ausgewählte Sponsoren / Kontakte
             </label>
             {sponsorMode === "SELECTED" ? (
-              <div className="space-y-2">
-                {sponsorOrganisations.map((org) => (
-                  <div key={org.id} className="rounded-lg border border-[var(--border)] p-3">
-                    <label className="flex items-center gap-2 text-sm font-medium">
-                      <input
-                        type="checkbox"
-                        checked={selectedSponsorOrgIdsSet.has(org.id)}
-                        onChange={() => toggleSponsorOrg(org.id)}
-                      />
-                      {org.name}
-                    </label>
-                    <div className="mt-2 flex flex-wrap gap-2 pl-6">
-                      {org.contacts.map((contact) => (
-                        <label
-                          key={contact.id}
-                          className="flex items-center gap-2 rounded border px-2 py-1 text-xs"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selectedSponsorContactIdsSet.has(contact.id)}
-                            onChange={() => toggleSponsorContact(contact.id)}
-                          />
-                          {contact.displayName}
-                          {contact.isPrimary ? " (Hauptkontakt)" : ""}
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <SponsorAudienceFields choices={choices} orgIds={selectedSponsorOrgIds}
+                contactIds={selectedSponsorContactIds} disabled={busy}
+                onOrgs={ids => {
+                  setSponsorPreview(null);
+                  setSelectedSponsorOrgIds(ids);
+                  invalidateReview();
+                }}
+                onContacts={ids => {
+                  setSponsorPreview(null);
+                  setSelectedSponsorContactIds(ids);
+                  invalidateReview();
+                }} />
             ) : null}
           </div>
         ) : null}
+        {audienceMode === "SPONSORS" && previewError && !noSponsors && (
+          <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
+            Vorschau nicht verfügbar.
+            <button type="button" className="fca-button-secondary min-h-11" disabled={busy}
+              onClick={() => setPreviewAttempt(n => n + 1)}>Erneut versuchen</button>
+          </div>
+        )}
         {audienceMode === "SPONSORS" && sponsorPreview ? (
-          <p className="text-sm text-[var(--text-2)]">
+          <p role="status" className="text-sm text-[var(--text-2)]">
             <strong>{sponsorPreview.effective}</strong> Personen in der Zielgruppe
             {sponsorPreview.excluded > 0 ? ` (${sponsorPreview.excluded} ausgeschlossen)` : ""}
             {sponsorPreview.sponsorAudience
@@ -859,7 +843,7 @@ export default function CampaignComposer({
           </div>
           <div>
             <dt className="text-[var(--text-2)]">Zielgruppe</dt>
-            <dd>{audienceSummaryLabel}</dd>
+            <dd className="[overflow-wrap:anywhere]">{audienceSummaryLabel}</dd>
           </div>
           <div>
             <dt className="text-[var(--text-2)]">Zielpersonen (Vorschau)</dt>
@@ -867,7 +851,8 @@ export default function CampaignComposer({
               {audienceMode === "SPONSORS"
                 ? sponsorPreview
                   ? `${sponsorPreview.effective} Personen`
-                  : "Empfängervorschau wird berechnet …"
+                  : noSponsors ? "Keine Empfänger ausgewählt"
+                  : previewError ? "Vorschau nicht verfügbar" : "Empfängervorschau wird berechnet …"
                 : audiencePreview
                   ? `${audiencePreview.effective} Personen`
                   : "Empfängervorschau wird berechnet …"}
