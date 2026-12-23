@@ -96,7 +96,7 @@ Evidence entries include source audits and limited fixtures. They are not comple
 | `/dashboard/finance/forecast/scenarios` | canonical | U / U | Source inventory only. |
 | `/dashboard/finance/forecast/scenarios/[scenarioId]` | canonical | U / U | Source inventory only. |
 | `/dashboard/finance/forecast/timing` | canonical | U / U | Source inventory only. |
-| `/dashboard/finance/invoices` | canonical | U / U | #1120 5961c10c. Recipient keyboard scope and page focus. The first run passed Chromium coverage and failed two DOM tests because the test DOM lacks a scrolling method. The follow-up keeps focus behavior available without that method. Exact CI pending at entry. |
+| `/dashboard/finance/invoices` | canonical | U / U | #1120 5961c10c. Recipient keyboard scope and page focus. The first run passed Chromium coverage and failed two DOM tests because the test DOM lacks a scrolling method. The follow-up keeps focus behavior available without that method. The corrected revision passed all triggered CI workflows and rebuilt the preview. |
 | `/dashboard/finance/planning` | canonical | U / U | Source inventory only. |
 | `/dashboard/finance/publishing` | canonical | U / U | Source inventory only. |
 | `/dashboard/finance/reports` | canonical | U / U | Source inventory only. |
@@ -187,7 +187,7 @@ Evidence entries include source audits and limited fixtures. They are not comple
 
 | Route | Prior architecture | Baseline / revised | Evidence or next check |
 | --- | --- | --- | --- |
-| `/dashboard/aufgaben` | canonical | U / U | STAGE source audit. Personal and management mode in one shell. Actual workflow verification pending. |
+| `/dashboard/aufgaben` | canonical | U / U | #1122 9f9f86d2. Local Chromium pagination fixture passes all eight widths. Filter context, target focus and compact page controls. The exact hosted Next.js navigation and role review remain pending. |
 | `/dashboard/aufgaben/[taskId]` | canonical | U / U | Source inventory only. |
 | `/dashboard/aufgaben/[taskId]` (intercepted overlay) | canonical | U / U | Source inventory only. |
 | `/dashboard/aufgaben/anforderung/[recipientId]` | canonical | U / U | Source inventory only. |
@@ -352,7 +352,7 @@ Evidence entries include source audits and limited fixtures. They are not comple
 
 ## Release and evidence · 21:45 CET
 
-The three Sponsoring candidates remain draft. The exact #1115 preview at `f9df28e0` restored sponsor detail navigation with its schema-lag fallback. A read-only comparison on the repository-documented STAGE endpoint found both channel columns absent and exactly one migration in the candidate and absent on STAGE, `20261223175500_sponsor_channel_visibility`. The 25 historical migration names absent from the checkout were recorded as pre-existing drift. No failed unfinished migration was returned. The additive SQL passed against synthetic data in local PGlite. The repository's guarded runner calls the tenant Club Admin and Finance permission reconciliation services in write mode after deploying migrations. Their source includes permission catalog writes and role permission upserts. Keep the release pending while checking for an authorized path that can prove permission parity. The remaining release gates include migrated signed-in workflow, reader/manager/admin and tenant checks, measured performance, STAGE build verification and same-revision promotion. External sponsor email is a separate draft slice.
+The three Sponsoring candidates remain draft. The exact #1115 preview at `f9df28e0` restored sponsor detail navigation with its schema-lag fallback. A read-only comparison on the repository-documented STAGE endpoint found both channel columns absent and exactly one migration in the candidate and absent on STAGE, `20261223175500_sponsor_channel_visibility`. The 25 historical migration names absent from the checkout were recorded as pre-existing drift. No failed unfinished migration was returned. The additive SQL passed against synthetic data in local PGlite. The repository's guarded runner calls the tenant Club Admin and Finance permission reconciliation services in write mode after deploying migrations. The write-mode runner's current role discovery and catalog predicates were rechecked on STAGE in a read-only transaction. All five Finance catalog entries already exist. There are 80 missing assignments across 20 affected Club Admin roles. The routine would change access, so the guarded run and the release remain pending. The remaining release gates include migrated signed-in workflow, reader/manager/admin and tenant checks, measured performance, STAGE build verification and same-revision promotion. External sponsor email is a separate draft slice.
 
 ### Draft checkpoints
 
@@ -363,7 +363,8 @@ The three Sponsoring candidates remain draft. The exact #1115 preview at `f9df28
 | [People and Teams #1117](https://github.com/Clipse078/sportclubevo-webapp/pull/1117) | `9839447a` passed all four workflows. Reviewed synthetic 320/1180 screenshots from an eight-width fixture. Full global styles and authorized live role comparison remain open. |
 | [Warteliste #1118](https://github.com/Clipse078/sportclubevo-webapp/pull/1118) | `869145a9` passed all four workflows. Reproduced off-screen focus with 65 fake applicants and verified corrected results pagination. |
 | [Membership #1119](https://github.com/Clipse078/sportclubevo-webapp/pull/1119) | `c53a668c` passed all four workflows. Bounded results, preferred-name lookup, Swiss dates and dense-list responsive fixtures. |
-| [Finance #1120](https://github.com/Clipse078/sportclubevo-webapp/pull/1120) | `5961c10c` adds the DOM scrolling fallback following the earlier design workflow failure. Candidate CI pending. Eligibility and existing selected keys remain covered by the unchanged rules and scoped fixtures. |
+| [Finance #1120](https://github.com/Clipse078/sportclubevo-webapp/pull/1120) | `5961c10c` adds the DOM scrolling fallback following the earlier design workflow failure. All three triggered workflows passed and the revised preview is ready. Tests cover the existing filtered and selected keys. |
 | [Roles #1121](https://github.com/Clipse078/sportclubevo-webapp/pull/1121) | `37466fb7` passed all four workflows. Tests verify the tenant and active assignment count, dates and keyboard interaction with responsive synthetic records. |
+| [Tasks #1122](https://github.com/Clipse078/sportclubevo-webapp/pull/1122) | `9f9f86d2` passed local Chromium at 320–5120 px with a native link fixture. Hosted router, reader/manager UAT, and exact candidate CI remain open at this checkpoint. |
 
-Continue with signed-in comparison and missing state coverage for these drafts. Prioritize sponsor release gates and the shared inbound mail boundary first. Tasks, planning/events, publishing and dashboard work have source-level evidence only. Keep broad support and remaining pages in inventory until they get their own route and role evidence.
+Continue with signed-in comparison and missing state coverage for these drafts. Prioritize sponsor release gates and the shared inbound mail boundary first. Tasks management has scoped Chromium evidence. Planning/events, publishing and dashboard work have source-level evidence only. Keep broad support and remaining pages in inventory until they get their own route and role evidence.
