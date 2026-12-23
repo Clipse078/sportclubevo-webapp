@@ -39,3 +39,7 @@ Rate before and after (0–10) with screenshots, quantitative evidence and docum
 6. Communication, calendar, events, tasks, meetings and club development; message/inbox and publishing states; documentation partial routes and remaining route inventory.
 7. Dashboard, remaining routes, all shared states, mobile/ultrawide and accessibility/regression test rounds; fix issues, verify and record exact PR/CI/preview. Prioritize coverage rather than pretending completion across 237 pages.
 8. At 09:00 (24 December) stop feature changes and report verified improvements and grades, release status, coverage, blocked pages and follow-up.
+
+## Preview build evidence
+
+Feature-branch deployments are intentionally ignored by the staging Vercel project unless the commit message contains `[preview]`. Use an explicit preview commit for a review candidate rather than changing the project build policy. Record exact commit, CI results, authenticated visual verification and environment before promotion; a canceled build is not a visual review.
