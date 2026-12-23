@@ -1,7 +1,7 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { isCanonicalReadyAttachment, readVerifiedCommunicationAttachment } from "@/lib/communication/attachment-integrity";
+import { isCanonicalReadyAttachment, readVerifiedCommunicationAttachment, type AttachmentSnapshot } from "@/lib/communication/attachment-integrity";
 import { logAction } from "@/lib/audit/log-action";
 import {
   communicationAttachmentStorage,
@@ -298,89 +298,69 @@ export async function attachSelectionToMessage(input: {
   return links;
 }
 
-/**
- * Loads the exact immutable objects associated with a message for provider
- * delivery. Storage metadata and checksums are verified before bytes leave SCE.
- */
-export async function loadMessageAttachmentsForDelivery(input: {
-  tenantId: string;
-  messageId: string;
-  storage?: CommunicationAttachmentStorage;
-}): Promise<OutboundCommunicationAttachment[]> {
-  const tenantId = required(input.tenantId, "tenantId");
-  const messageId = required(input.messageId, "messageId");
-  // Read the scoped message and *all* of its associations in one bounded
-  // query. An independent foreign key can reference a different tenant even
-  // when a link's tenantId looks correct. Filtering out such links would
-  // silently send an incomplete message, so reject the whole snapshot.
-  const message = await prisma.communicationMessage.findFirst({
-    where: { id: messageId, tenantId, direction: "OUTBOUND", channel: "EMAIL", thread: { tenantId } },
-    select: {
-      attachmentLinks: {
-        take: MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE + 1,
-        orderBy: { sortOrder: "asc" },
-        select: {
-          tenantId: true,
-          attachmentId: true,
-          sortOrder: true,
-          attachment: {
-            select: {
-              tenantId: true,
-              storageKey: true,
-              sanitizedFilename: true,
-              contentType: true,
-              sizeBytes: true,
-              checksumSha256: true,
-              lifecycleStatus: true,
-              scanStatus: true,
-            },
-          },
-        },
-      },
-    },
-  });
-  if (!message) {
-    throw new CommunicationAttachmentServiceError(
-      "MESSAGE_NOT_FOUND",
-      "Nachricht nicht gefunden.",
-    );
-  }
-  const links = message.attachmentLinks;
-  // Validate the entire collection before any private storage read. Do not
-  // expose individual IDs, object keys or foreign tenant data in an error.
-  const unavailable = () => new CommunicationAttachmentServiceError(
-    "ATTACHMENT_UNAVAILABLE",
-    "Eine Datei steht nicht für den Versand bereit.",
-  );
-  for (const link of links) {
-    const attachment = link.attachment;
-    if (link.tenantId !== tenantId || !isCanonicalReadyAttachment(attachment, tenantId, link.attachmentId)) {
-      throw unavailable();
-    }
-  }
-  validateCommunicationAttachmentSet(links.map((link) => link.attachment));
-  const storage = input.storage ?? communicationAttachmentStorage;
-  const result: OutboundCommunicationAttachment[] = [];
+const deliveryAttachmentLinks = {
+  take: MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE + 1,
+  orderBy: { sortOrder: "asc" },
+  select: {
+    tenantId: true, attachmentId: true, sortOrder: true,
+    attachment: { select: {
+      tenantId: true, storageKey: true, sanitizedFilename: true, contentType: true,
+      sizeBytes: true, checksumSha256: true, lifecycleStatus: true, scanStatus: true,
+    } },
+  },
+} as const;
 
+type DeliveryAttachmentLink = {
+  tenantId: string; attachmentId: string; sortOrder: number; attachment: AttachmentSnapshot;
+};
+
+/** Shared private-byte loader for all canonical existing message associations.
+ * Validate the full bounded set before opening any storage object. Never
+ * filter foreign links away or send an incomplete subset. */
+async function loadCanonicalDeliveryAttachments(
+  tenantId: string, links: readonly DeliveryAttachmentLink[], storage: CommunicationAttachmentStorage,
+): Promise<OutboundCommunicationAttachment[]> {
+  const unavailable = () => new CommunicationAttachmentServiceError(
+    "ATTACHMENT_UNAVAILABLE", "Eine Datei steht nicht für den Versand bereit.",
+  );
+  if (new Set(links.map(link=>link.attachmentId)).size !== links.length ||
+      new Set(links.map(link=>link.sortOrder)).size !== links.length) throw unavailable();
+  for (const link of links) {
+    if (link.tenantId !== tenantId || !Number.isSafeInteger(link.sortOrder) || link.sortOrder < 0 ||
+        !isCanonicalReadyAttachment(link.attachment, tenantId, link.attachmentId)) throw unavailable();
+  }
+  validateCommunicationAttachmentSet(links.map(link=>link.attachment));
+  const result: OutboundCommunicationAttachment[] = [];
   for (const link of links) {
     const attachment = link.attachment;
     try {
       const bytes = await readVerifiedCommunicationAttachment(storage, attachment);
       result.push({
-        attachmentId: link.attachmentId,
-        filename: attachment.sanitizedFilename,
-        contentType: attachment.contentType,
-        sizeBytes: attachment.sizeBytes,
+        attachmentId: link.attachmentId, filename: attachment.sanitizedFilename,
+        contentType: attachment.contentType, sizeBytes: attachment.sizeBytes,
         content: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
       });
     } catch {
       throw new CommunicationAttachmentServiceError(
-        "ATTACHMENT_UNAVAILABLE",
-        "Ein Anhang konnte nicht für den Versand geladen werden.",
+        "ATTACHMENT_UNAVAILABLE", "Ein Anhang konnte nicht für den Versand geladen werden.",
       );
     }
   }
   return result;
+}
+
+/** Reads all associations of an exact tenant-scoped outbound record message. */
+export async function loadMessageAttachmentsForDelivery(input: {
+  tenantId: string; messageId: string; storage?: CommunicationAttachmentStorage;
+}): Promise<OutboundCommunicationAttachment[]> {
+  const tenantId = required(input.tenantId, "tenantId");
+  const messageId = required(input.messageId, "messageId");
+  const message = await prisma.communicationMessage.findFirst({
+    where: { id: messageId, tenantId, direction: "OUTBOUND", channel: "EMAIL", thread: { tenantId } },
+    select: { attachmentLinks: deliveryAttachmentLinks },
+  });
+  if (!message) throw new CommunicationAttachmentServiceError("MESSAGE_NOT_FOUND", "Nachricht nicht gefunden.");
+  return loadCanonicalDeliveryAttachments(tenantId, message.attachmentLinks, input.storage ?? communicationAttachmentStorage);
 }
 
 export async function snapshotWorkspaceDocumentVersion(input: {
@@ -857,157 +837,29 @@ export async function attachSelectionToCommunicationCenterMessage(input: {
 }
 
 export async function loadCommunicationCenterMessageAttachmentsForDelivery(input: {
-  tenantId: string;
-  messageId: string;
-  storage?: CommunicationAttachmentStorage;
+  tenantId: string; messageId: string; storage?: CommunicationAttachmentStorage;
 }): Promise<OutboundCommunicationAttachment[]> {
   const tenantId = required(input.tenantId, "tenantId");
   const messageId = required(input.messageId, "messageId");
-  const links = await prisma.communicationCenterMessageAttachment.findMany({
-    where: { tenantId, messageId },
-    select: {
-      attachmentId: true,
-      sortOrder: true,
-      attachment: {
-        select: {
-          storageKey: true,
-          sanitizedFilename: true,
-          contentType: true,
-          sizeBytes: true,
-          checksumSha256: true,
-          lifecycleStatus: true,
-          scanStatus: true,
-        },
-      },
-    },
-    orderBy: { sortOrder: "asc" },
+  const message = await prisma.communicationCenterMessage.findFirst({
+    where: { id: messageId, tenantId, direction: "OUTBOUND", conversation: { tenantId, channel: "EMAIL" } },
+    select: { attachmentLinks: deliveryAttachmentLinks },
   });
-  validateCommunicationAttachmentSet(links.map((link) => link.attachment));
-  const storage = input.storage ?? communicationAttachmentStorage;
-  const result: OutboundCommunicationAttachment[] = [];
-
-  for (const link of links) {
-    const attachment = link.attachment;
-    if (
-      attachment.lifecycleStatus !== "READY" ||
-      attachment.scanStatus === "QUARANTINED" ||
-      attachment.scanStatus === "FAILED"
-    ) {
-      throw new CommunicationAttachmentServiceError(
-        "ATTACHMENT_UNAVAILABLE",
-        "Eine Datei steht nicht für den Versand bereit.",
-      );
-    }
-    try {
-      const stored = await storage.download({
-        storageKey: attachment.storageKey,
-        filename: attachment.sanitizedFilename,
-        contentType: attachment.contentType,
-      });
-      const bytes = await readStorageStream(
-        stored.stream,
-        MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES,
-      );
-      const checksum = createHash("sha256").update(bytes).digest("hex");
-      if (
-        bytes.byteLength !== attachment.sizeBytes ||
-        stored.sizeBytes !== attachment.sizeBytes ||
-        checksum !== attachment.checksumSha256
-      ) {
-        throw new Error("Stored attachment integrity mismatch.");
-      }
-      result.push({
-        attachmentId: link.attachmentId,
-        filename: attachment.sanitizedFilename,
-        contentType: attachment.contentType,
-        sizeBytes: attachment.sizeBytes,
-        content: Buffer.from(bytes),
-      });
-    } catch {
-      throw new CommunicationAttachmentServiceError(
-        "ATTACHMENT_UNAVAILABLE",
-        "Ein Anhang konnte nicht für den Versand geladen werden.",
-      );
-    }
-  }
-  return result;
+  if (!message) throw new CommunicationAttachmentServiceError("MESSAGE_NOT_FOUND", "Nachricht nicht gefunden.");
+  return loadCanonicalDeliveryAttachments(tenantId, message.attachmentLinks, input.storage ?? communicationAttachmentStorage);
 }
 
 export async function loadPlatformCommunicationAttachmentsForDelivery(input: {
-  tenantId: string;
-  communicationId: string;
-  storage?: CommunicationAttachmentStorage;
+  tenantId: string; communicationId: string; storage?: CommunicationAttachmentStorage;
 }): Promise<OutboundCommunicationAttachment[]> {
   const tenantId = required(input.tenantId, "tenantId");
   const communicationId = required(input.communicationId, "communicationId");
-  const links = await prisma.platformCommunicationAttachment.findMany({
-    where: { tenantId, communicationId },
-    select: {
-      attachmentId: true,
-      sortOrder: true,
-      attachment: {
-        select: {
-          storageKey: true,
-          sanitizedFilename: true,
-          contentType: true,
-          sizeBytes: true,
-          checksumSha256: true,
-          lifecycleStatus: true,
-          scanStatus: true,
-        },
-      },
-    },
-    orderBy: { sortOrder: "asc" },
+  const communication = await prisma.platformCommunication.findFirst({
+    where: { id: communicationId, tenantId, conversation: { tenantId } },
+    select: { attachmentLinks: deliveryAttachmentLinks },
   });
-  validateCommunicationAttachmentSet(links.map((link) => link.attachment));
-  const storage = input.storage ?? communicationAttachmentStorage;
-  const result: OutboundCommunicationAttachment[] = [];
-
-  for (const link of links) {
-    const attachment = link.attachment;
-    if (
-      attachment.lifecycleStatus !== "READY" ||
-      attachment.scanStatus === "QUARANTINED" ||
-      attachment.scanStatus === "FAILED"
-    ) {
-      throw new CommunicationAttachmentServiceError(
-        "ATTACHMENT_UNAVAILABLE",
-        "Eine Datei steht nicht für den Versand bereit.",
-      );
-    }
-    try {
-      const stored = await storage.download({
-        storageKey: attachment.storageKey,
-        filename: attachment.sanitizedFilename,
-        contentType: attachment.contentType,
-      });
-      const bytes = await readStorageStream(
-        stored.stream,
-        MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES,
-      );
-      const checksum = createHash("sha256").update(bytes).digest("hex");
-      if (
-        bytes.byteLength !== attachment.sizeBytes ||
-        stored.sizeBytes !== attachment.sizeBytes ||
-        checksum !== attachment.checksumSha256
-      ) {
-        throw new Error("Stored attachment integrity mismatch.");
-      }
-      result.push({
-        attachmentId: link.attachmentId,
-        filename: attachment.sanitizedFilename,
-        contentType: attachment.contentType,
-        sizeBytes: attachment.sizeBytes,
-        content: Buffer.from(bytes),
-      });
-    } catch {
-      throw new CommunicationAttachmentServiceError(
-        "ATTACHMENT_UNAVAILABLE",
-        "Ein Anhang konnte nicht für den Versand geladen werden.",
-      );
-    }
-  }
-  return result;
+  if (!communication) throw new CommunicationAttachmentServiceError("MESSAGE_NOT_FOUND", "Nachricht nicht gefunden.");
+  return loadCanonicalDeliveryAttachments(tenantId, communication.attachmentLinks, input.storage ?? communicationAttachmentStorage);
 }
 
 export async function cloneMessageAttachmentsForRetry(input: {

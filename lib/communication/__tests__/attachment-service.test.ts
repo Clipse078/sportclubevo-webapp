@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   attachmentFindFirst: vi.fn(),
   attachmentFindMany: vi.fn(),
   messageFindFirst: vi.fn(),
+  centerMessageFindFirst: vi.fn(),
+  platformCommunicationFindFirst: vi.fn(),
   messageFindMany: vi.fn(),
   linkFindMany: vi.fn(),
   linkCreate: vi.fn(),
@@ -39,6 +41,8 @@ vi.mock("@/lib/db/prisma", () => ({
       findMany: mocks.attachmentFindMany,
     },
     communicationMessage: { findFirst: mocks.messageFindFirst },
+    communicationCenterMessage: { findFirst: mocks.centerMessageFindFirst },
+    platformCommunication: { findFirst: mocks.platformCommunicationFindFirst },
     communicationMessageAttachment: { findMany: mocks.linkFindMany },
     workspaceDocumentVersion: { findFirst: mocks.versionFindFirst },
     $transaction: vi.fn((callback) => callback(tx)),
@@ -53,6 +57,8 @@ import {
   cloneMessageAttachmentsForRetry,
   createUploadedAttachment,
   loadMessageAttachmentsForDelivery,
+  loadCommunicationCenterMessageAttachmentsForDelivery,
+  loadPlatformCommunicationAttachmentsForDelivery,
   snapshotWorkspaceDocumentVersion,
   validateOutboundAttachmentSelection,
 } from "@/lib/communication/attachment-service";
@@ -525,6 +531,58 @@ describe("communication attachment domain service", () => {
       await expect(loadMessageAttachmentsForDelivery({...request,storage:provider}))
         .rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
     });
+  });
+
+  describe.each([
+    {name:"inbox reply",find:mocks.centerMessageFindFirst,
+      load:(provider:ReturnType<typeof storage>)=>loadCommunicationCenterMessageAttachmentsForDelivery({tenantId:"tenant-a",messageId:"message-a",storage:provider}),
+      where:{id:"message-a",tenantId:"tenant-a",direction:"OUTBOUND",conversation:{tenantId:"tenant-a",channel:"EMAIL"}}},
+    {name:"platform communication",find:mocks.platformCommunicationFindFirst,
+      load:(provider:ReturnType<typeof storage>)=>loadPlatformCommunicationAttachmentsForDelivery({tenantId:"tenant-a",communicationId:"message-a",storage:provider}),
+      where:{id:"message-a",tenantId:"tenant-a",conversation:{tenantId:"tenant-a"}}},
+  ])("$name shared immutable delivery loader",({find,load,where})=>{
+    const bytes=new TextEncoder().encode("file");
+    function linked(id:string,sortOrder:number){
+      return {tenantId:"tenant-a",attachmentId:id,sortOrder,attachment:{tenantId:"tenant-a",
+        storageKey:"communication/tenant-a/"+id+"/file.txt",sanitizedFilename:"file.txt",contentType:"text/plain",
+        sizeBytes:bytes.length,checksumSha256:createHash("sha256").update(bytes).digest("hex"),lifecycleStatus:"READY",scanStatus:"PENDING"}};
+    }
+    it("requires scoped parent (even if no attachments), never a standalone link lookup",async()=>{
+      const provider=storage();
+      find.mockResolvedValueOnce(null);
+      await expect(load(provider)).rejects.toMatchObject({code:"MESSAGE_NOT_FOUND"});
+      expect(find).toHaveBeenCalledWith({where,select:{attachmentLinks:expect.objectContaining({take:11,orderBy:{sortOrder:"asc"}})}});
+      expect(provider.download).not.toHaveBeenCalled();
+      find.mockResolvedValueOnce({attachmentLinks:[]});
+      expect(await load(provider)).toEqual([]);
+    });
+    it("returns verified bytes in persisted order and no private keys",async()=>{
+      const provider=storage();
+      find.mockResolvedValueOnce({attachmentLinks:[linked("b",0),linked("a",1)]});
+      provider.download.mockImplementation(async()=>({sizeBytes:4,contentType:"text/plain",stream:new ReadableStream({start(c){c.enqueue(bytes);c.close()}})}));
+      const result=await load(provider);
+      expect(result.map(item=>item.attachmentId)).toEqual(["b","a"]);
+      expect(result.every(item=>item.content.equals(Buffer.from(bytes)))).toBe(true);
+      expect(JSON.stringify(result)).not.toContain("storageKey");
+    });
+    it.each(["foreign-link","foreign-file","foreign-key","other-key","duplicate-id","duplicate-order","staged","bad-scan","bad-checksum","too-many"] as const)(
+      "rejects %s before reading even an otherwise valid first file",async kind=>{
+        const provider=storage(),first=linked("a",0),bad=linked("b",1);
+        const links=[first,bad];
+        if(kind==="foreign-link")bad.tenantId="tenant-b";
+        if(kind==="foreign-file")bad.attachment.tenantId="tenant-b";
+        if(kind==="foreign-key")bad.attachment.storageKey="communication/tenant-b/b/file.txt";
+        if(kind==="other-key")bad.attachment.storageKey=first.attachment.storageKey;
+        if(kind==="duplicate-id")links[1]=linked("a",1);
+        if(kind==="duplicate-order")bad.sortOrder=0;
+        if(kind==="staged")bad.attachment.lifecycleStatus="STAGED";
+        if(kind==="bad-scan")bad.attachment.scanStatus="FAILED";
+        if(kind==="bad-checksum")bad.attachment.checksumSha256="bad";
+        if(kind==="too-many")for(let i=2;i<11;i++)links.push(linked("id-"+i,i));
+        find.mockResolvedValueOnce({attachmentLinks:links});
+        await expect(load(provider)).rejects.toMatchObject({code:kind==="too-many"?"TOO_MANY_ATTACHMENTS":"ATTACHMENT_UNAVAILABLE"});
+        expect(provider.download).not.toHaveBeenCalled();
+      });
   });
 
   it("clones ordered associations to the same objects and leaves source untouched", async () => {

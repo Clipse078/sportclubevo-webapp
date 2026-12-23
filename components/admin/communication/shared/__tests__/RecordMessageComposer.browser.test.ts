@@ -26,7 +26,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
         }} reviewDraft={async draft=>{
           window.requests.push(draft);
           if(window.fail) throw new Error("network error");
-          return {ok:true,recipients:draft.selectedEmails,subject:draft.subject,bodyText:draft.bodyText};
+          return {ok:true,recipients:draft.selectedEmails,subject:draft.subject.trim(),bodyText:draft.bodyText.trim()};
         }}/>);
     `},
   });
@@ -53,6 +53,12 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await first.waitFor();
     expect(await page.getByRole("checkbox").count()).toBe(20);
     expect(await first.isChecked()).toBe(false);
+    const unloadPrevented=()=>page.evaluate(()=>{
+      const event=new Event("beforeunload",{cancelable:true});
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    expect(await unloadPrevented()).toBe(false);
     expect(await first.getAttribute("data-sce-checkbox")).toBe("true");
     const search=page.getByRole("searchbox",{name:"Adressen suchen"});
     const subject=page.getByRole("textbox",{name:"Betreff"});
@@ -60,16 +66,21 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     const review=page.getByRole("button",{name:"Nachricht prüfen",exact:true});
     await first.press("Space");
     expect(await first.isChecked()).toBe(true);
+    await page.getByText("Entwurf nicht gespeichert",{exact:true}).waitFor();
+    expect(await unloadPrevented()).toBe(true);
     await search.fill("contact40");
     const filtered=page.getByRole("checkbox");
     expect(await filtered.count()).toBe(1);
     await filtered.check();
-    await subject.fill("Vertrag");
-    await body.fill("Beispielnachricht");
+    await subject.fill(" Vertrag ");
+    await body.fill(" Beispielnachricht ");
     await search.fill("");
     await page.getByRole("button",{name:"Weiter",exact:true}).click();
     await review.click();
-    await page.getByRole("status").filter({hasText:"Entwurf geprüft · nicht gesendet"}).waitFor();
+    const preview=page.getByRole("region",{name:"Geprüfte Nachricht"});
+    await preview.waitFor();
+    expect(await preview.getByText("Vertrag",{exact:true}).count()).toBe(1);
+    expect(await preview.getByText("Beispielnachricht",{exact:true}).count()).toBe(1);
     expect(await page.evaluate(()=>(window as any).requests[0].selectedEmails)).toEqual(["long"+"a".repeat(60)+"@example.test","contact40@example.test"]);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:900});
@@ -82,6 +93,26 @@ browserTest("record message composer: explicit scoped review, responsive and rec
         await page.screenshot({path:`test-results/sce-list-selection/record-message-composer-${width}.png`,fullPage:true});
       }
     }
+    // Canonical checkbox keeps a visible focus-within row outline even when
+    // forced-colors removes decorative box shadows.
+    await page.emulateMedia({forcedColors:"active",reducedMotion:"reduce"});
+    const currentCheckbox=page.getByRole("checkbox").first();
+    await currentCheckbox.focus();
+    const outline=await currentCheckbox.locator("..").evaluate(el=>({style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth)}));
+    expect(outline.style).not.toBe("none");
+    expect(outline.width).toBeGreaterThanOrEqual(2);
+    await page.emulateMedia({forcedColors:"none",reducedMotion:"reduce"});
+    const contrast=await page.evaluate(()=>{
+      const luminance=(color:string)=>{
+        const rgb=color.match(/\d+(?:\.\d+)?/g)!.slice(0,3).map(Number).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
+        return rgb[0]!*.2126+rgb[1]!*.7152+rgb[2]!*.0722;
+      };
+      const region=document.querySelector('[aria-label="Geprüfte Nachricht"]')!;
+      const status=region.querySelector('[role="status"] p:last-child')!;
+      const foreground=luminance(getComputedStyle(status).color),background=luminance(getComputedStyle(region).backgroundColor);
+      return (Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
     // CSS zoom stress only, not browser-native zoom acceptance.
     await page.setViewportSize({width:768,height:900});
     await page.evaluate(()=>document.body.style.zoom="2");
@@ -115,6 +146,21 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.getByRole("button",{name:"Auswahl leeren"}).click();
     expect(await review.isDisabled()).toBe(true);
     expect(await page.getByRole("button",{name:/senden$/i}).count()).toBe(0);
+    await page.getByRole("button",{name:"Entwurf verwerfen",exact:true}).click();
+    const confirmation=page.getByRole("group",{name:"Entwurf verwerfen bestätigen"});
+    await confirmation.waitFor();
+    const cancelDiscard=confirmation.getByRole("button",{name:"Weiter bearbeiten"});
+    expect(await cancelDiscard.evaluate(el=>el===document.activeElement)).toBe(true);
+    await cancelDiscard.press("Enter");
+    expect(await page.getByRole("button",{name:"Entwurf verwerfen",exact:true}).evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await body.inputValue()).toBe("Änderung bleibt erhalten");
+    await page.getByRole("button",{name:"Entwurf verwerfen",exact:true}).click();
+    await confirmation.getByRole("button",{name:"Entwurf endgültig verwerfen"}).press("Enter");
+    expect(await subject.inputValue()).toBe("");
+    expect(await body.inputValue()).toBe("");
+    expect(await subject.evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await unloadPrevented()).toBe(false);
+    expect(await page.evaluate(()=>({local:localStorage.length,session:sessionStorage.length}))).toEqual({local:0,session:0});
     await render("/reader");
     expect(await page.getByRole("button",{name:"Nachricht verfassen"}).count()).toBe(0);
     expect(errors).toEqual([]);

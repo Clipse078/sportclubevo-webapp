@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES } from "@/lib/communication/attachment-constants";
 import { getCommunicationStorageKey, type CommunicationAttachmentStorage } from "@/lib/communication/attachment-storage";
 
-type AttachmentSnapshot = {
+export type AttachmentSnapshot = {
   tenantId: string; storageKey: string; sanitizedFilename: string; contentType: string;
   sizeBytes: number; checksumSha256: string; lifecycleStatus: string; scanStatus: string;
 };
