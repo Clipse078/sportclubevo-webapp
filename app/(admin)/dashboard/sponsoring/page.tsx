@@ -12,7 +12,7 @@ import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { EmptyState, PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 import { requireSponsorRouteAccess } from "@/lib/sponsoring/sponsor-route-access";
-import { listSponsorOrganisationsForTenant } from "@/lib/sponsoring/sponsor-organisation-service";
+import { listSponsorOrganisationsForTenant, listSponsorLabelColorsForTenant } from "@/lib/sponsoring/sponsor-organisation-service";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,10 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
     return <PageShell><ListPagePattern title="Sponsoring · Testablauf" breadcrumbs={[{label:"Sponsoring",href:"/dashboard/sponsoring"},{label:"Simulation"}]}>
       <BillingExample day={today()}/></ListPagePattern></PageShell>;
   }
-  const organisations = await listSponsorOrganisationsForTenant(access.tenant.id);
+  const [organisations, labelColors] = await Promise.all([
+    listSponsorOrganisationsForTenant(access.tenant.id),
+    listSponsorLabelColorsForTenant(access.tenant.id),
+  ]);
   const canManage = access.authorization.canManageSponsorData;
 
   const canCampaign = access.authorization.canManageSponsorData && (await resolveCampaignAuthorization({
@@ -77,6 +80,7 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
         ) : (
           <SponsorDirectory
             canManage={canManage}
+            labelColors={labelColors}
             sponsors={organisations.map(org => ({
               id: org.id,
               name: org.name,

@@ -55,7 +55,7 @@ function fixture(canManage: boolean) {
   return renderToStaticMarkup(
     <main lang="de" data-sce-theme="white" className="sce-warm-layout" style={{maxWidth: 1180, margin: "auto", padding: 16}}>
       <SceWorkspaceHeader title={organisation.name.repeat(6)} primaryAction={<button>Organisation bearbeiten</button>} />
-      <SponsorOrganisationWorkspace organisation={organisation} categories={[organisation.category]} contracts={[]} canManage={canManage} />
+      <SponsorOrganisationWorkspace organisation={{...organisation, labels:["Partner","Zukunft".repeat(12)]}} labelColors={{partner:"teal"}} categories={[organisation.category]} contracts={[]} canManage={canManage} />
       <div data-testid="personal-dashboard-workspace">
         <NextIntlClientProvider locale="de" messages={messages} timeZone="Europe/Zurich">
           <PersonalDayAgenda days={days} groups={[]} timeLabelById={{}} />
@@ -85,6 +85,8 @@ it("keeps saved sponsor facts visible without offering creation to readers", () 
   const markup = fixture(false);
   expect(markup).toContain("Hauptkontakt");
   expect(markup).toContain("Noch keine Verträge");
+  expect(markup).toContain(`data-label-color="teal"`);
+  expect(markup).not.toContain("Farbe für Partner");
   expect(markup).not.toMatch(/Neuer Kontakt|Neuer Vertrag|Logo auswählen|Speichern|Sponsor anlegen|E-Mail-Absender öffnen/);
 });
 
@@ -110,6 +112,12 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       expect(await name.isVisible()).toBe(true);
       const sponsorEditor = page.getByRole("region", { name: "Organisation" });
       expect(await sponsorEditor.getByLabel("Sponsoring-Labels").isVisible()).toBe(true);
+      const color = sponsorEditor.getByRole("combobox", { name: "Farbe für Partner" });
+      expect(await color.isVisible()).toBe(true);
+      expect((await color.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await color.inputValue()).toBe("teal");
+      expect(await color.locator("option").count()).toBe(8);
+      expect(await sponsorEditor.getByText("Partner", {exact:true}).first().getAttribute("data-label-color")).toBe("teal");
       expect(await sponsorEditor.getByLabel("Rechnungsadresse", { exact: true }).isVisible()).toBe(true);
       expect(await sponsorEditor.getByLabel("Rechnungs-E-Mail", { exact: true }).isVisible()).toBe(true);
       const contact = page.getByText("Neuer Kontakt", {exact:true});
@@ -316,7 +324,7 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
     }
     const directory = renderToStaticMarkup(
       <main lang="de" data-sce-theme="white" className="sce-warm-layout" style={{maxWidth:1180, margin:"auto", padding:16}}>
-        <SponsorDirectory canManage sponsors={[
+        <SponsorDirectory canManage labelColors={{"vereinssponsor":"copper","marcel fischer cup 2027":"blue","bgv-cup 2027":"green"}} sponsors={[
           {id:"a", name:"Beispiel AG", active:true, logoUrl:sampleLogo, category:"Hauptsponsor", contacts:1, labels:["Vereinssponsor","Marcel Fischer Cup 2027"]},
           {id:"b", name:"Nordtal Gebäudetechnik und Energieberatung GmbH", active:true, logoUrl:null, category:"Vereinspartner", contacts:0, labels:["BGV-Cup 2027", "Zukunft".repeat(12)]},
           {id:"c", name:"Seeblick Architektur", active:false, logoUrl:null, category:"Partner", contacts:2},
@@ -334,6 +342,8 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
       expect(await page.locator(".identity").getByText("Marcel Fischer Cup 2027", {exact:true}).isVisible()).toBe(true);
       expect(await page.locator(".identity").getByText("Vereinssponsor", {exact:true}).isVisible()).toBe(true);
       expect(await page.locator(".identity").getByText("BGV-Cup 2027", {exact:true}).isVisible()).toBe(true);
+      expect(await page.locator(".identity").getByText("BGV-Cup 2027", {exact:true}).getAttribute("data-label-color")).toBe("green");
+      expect(await page.locator(".identity").getByText("Marcel Fischer Cup 2027", {exact:true}).getAttribute("data-label-color")).toBe("blue");
       expect(await page.getByRole("combobox", {name:"Sponsoring-Label filtern"}).isVisible()).toBe(true);
       expect(await page.locator(".identity strong").evaluateAll(names => names.length === 3 &&
         names.every(el => parseFloat(getComputedStyle(el).fontSize) >= 18 && el.scrollWidth <= el.clientWidth + 1)

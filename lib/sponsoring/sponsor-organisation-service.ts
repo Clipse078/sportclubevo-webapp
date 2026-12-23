@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 import type { SponsorOrganisationStatus } from "@prisma/client";
 import { normalizeSponsorDetails, SponsorDetailValidationError, type SponsorDetailInput } from "./sponsor-billing-details";
-import { collectSponsorLabels, normalizeSponsorLabels, SponsorLabelValidationError } from "./sponsor-labels";
+import { collectSponsorLabels, normalizeSponsorLabels, SponsorLabelValidationError, collectSponsorLabelColors, normalizeSponsorLabelColorChanges } from "./sponsor-labels";
 
 export async function listSponsorOrganisationsForTenant(tenantId: string) {
   return prisma.sponsorOrganisation.findMany({
@@ -75,6 +75,11 @@ export async function listActiveSponsorCategories(tenantId: string) {
 export async function listSponsorLabelsForTenant(tenantId: string) {
   const rows = await prisma.sponsorOrganisation.findMany({ where: { tenantId }, select: { labels: true }, orderBy: { name: "asc" } });
   return collectSponsorLabels(rows);
+}
+
+export async function listSponsorLabelColorsForTenant(tenantId: string) {
+  const rows = await prisma.sponsorLabelColor.findMany({ where: { tenantId }, select: { labelKey: true, color: true } });
+  return collectSponsorLabelColors(rows);
 }
 
 async function validatedSponsorLabels(tenantId: string, labels: unknown) {
@@ -154,6 +159,7 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
   categoryId?: string | null;
   notes?: string | null;
   labels?: unknown;
+  labelColorChanges?: unknown;
 }) {
   const existing = await prisma.sponsorOrganisation.findFirst({
     where: { id: input.organisationId, tenantId: input.tenantId },
@@ -187,10 +193,32 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
   if (input.notes !== undefined) data.notes = input.notes?.trim() || null;
   if (input.labels !== undefined) data.labels = await validatedSponsorLabels(input.tenantId, input.labels);
 
-  return prisma.sponsorOrganisation.update({
-    where: { id: input.organisationId, tenantId: input.tenantId },
-    data: { ...data, ...validatedDetails(input) },
-    select: { id: true },
+  const details = { ...data, ...validatedDetails(input) };
+  const where = { id: input.organisationId, tenantId: input.tenantId };
+  if (input.labelColorChanges === undefined) {
+    return prisma.sponsorOrganisation.update({ where, data: details, select: { id: true } });
+  }
+
+  // The organisation and shared colors are committed together. Validate against
+  // the final, tenant-scoped assignment while its update lock is held.
+  return prisma.$transaction(async tx => {
+    const updated = await tx.sponsorOrganisation.update({ where, data: details, select: { id: true, labels: true } });
+    let changes: ReturnType<typeof normalizeSponsorLabelColorChanges>;
+    try {
+      changes = normalizeSponsorLabelColorChanges(input.labelColorChanges, updated.labels);
+    } catch (error) {
+      if (error instanceof SponsorLabelValidationError) throw new SponsorOrganisationValidationError(error.message);
+      throw error;
+    }
+    // Fixed order avoids lock inversions for simultaneous editors. At most 30 explicit changes.
+    for (const { labelKey, color } of changes.sort((a, b) => a.labelKey < b.labelKey ? -1 : a.labelKey > b.labelKey ? 1 : 0)) {
+      await tx.sponsorLabelColor.upsert({
+        where: { tenantId_labelKey: { tenantId: input.tenantId, labelKey } },
+        create: { tenantId: input.tenantId, labelKey, color },
+        update: { color },
+      });
+    }
+    return { id: updated.id };
   });
 }
 

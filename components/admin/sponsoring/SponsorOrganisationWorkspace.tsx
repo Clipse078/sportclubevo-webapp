@@ -11,6 +11,7 @@ import { SponsorLogoUpload } from "@/components/admin/sponsoring/SponsorLogoUplo
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { SponsorBillingFields } from "./SponsorBillingFields";
 import { SponsorLabelPills, SponsorLabelsField } from "./SponsorLabelsField";
+import { getSponsorLabelColor, sponsorLabelKey, type SponsorLabelColor, type SponsorLabelColorChange, type SponsorLabelColors } from "@/lib/sponsoring/sponsor-labels";
 import {
   SponsorContractsSection,
   type SponsorContractRow,
@@ -48,6 +49,7 @@ type Props = {
   organisation: OrganisationDetail;
   categories: CategoryOption[];
   labelOptions?: string[];
+  labelColors?: SponsorLabelColors;
   contracts: SponsorContractRow[];
   canManage: boolean;
 };
@@ -57,6 +59,7 @@ export function SponsorOrganisationWorkspace({
   organisation,
   categories,
   labelOptions = [],
+  labelColors = {},
   contracts,
   canManage,
 }: Props) {
@@ -85,6 +88,22 @@ export function SponsorOrganisationWorkspace({
   });
   const [labelDraft, setLabelDraft] = useState(organisation.labels ?? []);
   const [labelsChanged, setLabelsChanged] = useState(false);
+  const [colorChanges, setColorChanges] = useState<SponsorLabelColorChange[]>([]);
+  const colorDraft = { ...labelColors, ...Object.fromEntries(colorChanges.map(change => [sponsorLabelKey(change.label), change.color])) };
+
+  function changeLabelColor(label: string, color: SponsorLabelColor) {
+    setColorChanges(previous => {
+      const next = previous.filter(change => sponsorLabelKey(change.label) !== sponsorLabelKey(label));
+      return color === getSponsorLabelColor(labelColors, label) ? next : [...next, { label, color }];
+    });
+  }
+
+  function changeLabels(labels: string[]) {
+    const keys = new Set(labels.map(sponsorLabelKey));
+    setLabelDraft(labels);
+    setLabelsChanged(true);
+    setColorChanges(previous => previous.filter(change => keys.has(sponsorLabelKey(change.label))));
+  }
   const [orgError, setOrgError] = useState<string | null>(null);
   const [orgSaving, setOrgSaving] = useState(false);
 
@@ -124,6 +143,7 @@ export function SponsorOrganisationWorkspace({
           ...(orgForm.invoiceAddress !== (organisation.invoiceAddress ?? "") ? { invoiceAddress: orgForm.invoiceAddress } : {}),
           ...(orgForm.invoiceEmail !== (organisation.invoiceEmail ?? "") ? { invoiceEmail: orgForm.invoiceEmail } : {}),
           ...(labelsChanged ? { labels: labelDraft } : {}),
+          ...(colorChanges.length ? { labelColorChanges: colorChanges } : {}),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -132,6 +152,7 @@ export function SponsorOrganisationWorkspace({
         return;
       }
       setLabelsChanged(false);
+      setColorChanges([]);
       if (organisationEditor.current) {
         organisationEditor.current.open = false;
         organisationEditor.current.querySelector("summary")?.focus();
@@ -236,7 +257,7 @@ export function SponsorOrganisationWorkspace({
           </div>
           </dl>
         </div>
-        {organisation.labels?.length ? <div className="mt-3 min-w-0"><SponsorLabelPills labels={organisation.labels} /></div> : null}
+        {organisation.labels?.length ? <div className="mt-3 min-w-0"><SponsorLabelPills labels={organisation.labels} colors={labelColors} /></div> : null}
         {organisation.notes?.trim() ? (
           <div className="mt-4 border-t border-[var(--border)] pt-4">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
@@ -250,6 +271,7 @@ export function SponsorOrganisationWorkspace({
             if (event.currentTarget.open && !orgSaving) {
               setLabelDraft(organisation.labels ?? []);
               setLabelsChanged(false);
+              setColorChanges([]);
             }
           }}>
             <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">
@@ -265,7 +287,7 @@ export function SponsorOrganisationWorkspace({
               <SponsorBillingFields values={orgForm} onChange={values => setOrgForm(prev => ({ ...prev, ...values }))} disabled={orgSaving} />
             </div>
             <div className="mt-3 min-w-0">
-              <SponsorLabelsField labels={labelDraft} options={labelOptions} disabled={orgSaving} onChange={labels => { setLabelDraft(labels); setLabelsChanged(true); }} />
+              <SponsorLabelsField labels={labelDraft} options={labelOptions} colors={colorDraft} onColorChange={changeLabelColor} disabled={orgSaving} onChange={changeLabels} />
             </div>
             {orgError ? <p role="alert" className="mt-3 text-sm text-[var(--sce-danger)]">{orgError}</p> : null}
             <div className="mt-4 flex justify-end">

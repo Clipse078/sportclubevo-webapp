@@ -1511,6 +1511,7 @@ model Tenant {
   communicationExternalContacts           CommunicationExternalContact[]
   sponsorCategories                       SponsorCategory[]
   sponsorOrganisations                    SponsorOrganisation[]
+  sponsorLabelColors                       SponsorLabelColor[]
   sponsorContracts                        SponsorContract[]
   sponsorContacts                         SponsorContact[]
   platformCommunicationReactions  PlatformCommunicationReaction[]
@@ -4687,6 +4688,16 @@ model CommunicationExternalContact {
 // ---------------------------------------------------------------------------
 // Sponsoring domain (SCE-COMM-13 integration seam — Sponsor owns this data)
 // ---------------------------------------------------------------------------
+
+model SponsorLabelColor {
+  tenantId String
+  labelKey String
+  color    String
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([tenantId, labelKey])
+}
 
 model SponsorCategory {
   id        String   @id @default(cuid())

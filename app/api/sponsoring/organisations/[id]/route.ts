@@ -44,6 +44,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       categoryId?: string | null;
       notes?: string | null;
       labels?: unknown;
+      labelColorChanges?: unknown;
       websiteUrl?: unknown;
       invoiceAddress?: unknown;
       invoiceEmail?: unknown;
@@ -53,6 +54,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     };
 
     if ("labels" in body) payload.labels = body.labels;
+    if ("labelColorChanges" in body) payload.labelColorChanges = body.labelColorChanges;
     if ("websiteUrl" in body) payload.websiteUrl = body.websiteUrl;
     if ("invoiceAddress" in body) payload.invoiceAddress = body.invoiceAddress;
     if ("invoiceEmail" in body) payload.invoiceEmail = body.invoiceEmail;
