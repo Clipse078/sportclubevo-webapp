@@ -89,7 +89,12 @@ export type SceListSelectorPanelProps = {
   host?: SceListSelectorPanelHost;
 };
 
-export function SceListSelectorPanel({
+export function SceListSelectorPanel(props: SceListSelectorPanelProps) {
+  const scope = [...new Set(props.enabledTypes)].sort().join(",");
+  return <SelectorSession key={`${props.mode ?? "single"}:${scope}`} {...props} />;
+}
+
+function SelectorSession({
   open,
   onOpenChange,
   title,
@@ -137,25 +142,24 @@ export function SceListSelectorPanel({
     onReset: resetPending,
   });
 
-  const flatOptions = useMemo(() => {
-    const items: Array<{ pick: SceSelectorPick; groupIndex: number; optionIndex: number }> = [];
-    queryState.groups.forEach((group, groupIndex) => {
-      group.items.forEach((item, optionIndex) => {
-        items.push({
-          pick: {
-            type: item.type,
-            id: item.id,
-            label: item.label,
-            description: item.description,
-            metadata: item.metadata,
-          },
-          groupIndex,
-          optionIndex,
-        });
-      });
-    });
-    return items;
-  }, [queryState.groups]);
+  const groups = queryState.groups.filter(group => enabledSet.has(group.type));
+  const options = groups.flatMap(group => group.items);
+  const available = new Map<string, SceSelectorPick>();
+  const unavailable = new Set<string>(committedKeys);
+  for (const item of options) {
+    const { type, id, label, description, metadata } = item;
+    const key = sceSelectorPickKey(type, id);
+    if (item.disabled) unavailable.add(key);
+    else if (!unavailable.has(key)) available.set(key, { type, id, label, description, metadata });
+  }
+  const pendingPicks = [...pending].flatMap(([key, pick]) =>
+    unavailable.has(key) ? [] : [available.get(key) ?? pick],
+  );
+  // Discard revoked choices permanently, even after switching to a different search.
+  useEffect(() => {
+    if (!open || pendingPicks.length === pending.size) return;
+    setPending(new Map(pendingPicks.map(pick => [sceSelectorPickKey(pick.type, pick.id), pick])));
+  }, [open, pendingPicks, pending.size]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -180,7 +184,7 @@ export function SceListSelectorPanel({
   function isSelected(type: SceSelectorSourceType, id: string): boolean {
     const key = sceSelectorPickKey(type, id);
     if (mode === "multiple") {
-      return pending.has(key) || isCommitted(type, id);
+      return (available.has(key) && pending.has(key)) || isCommitted(type, id);
     }
     return isCommitted(type, id);
   }
@@ -196,23 +200,19 @@ export function SceListSelectorPanel({
   }
 
   function handleRowActivate(pick: SceSelectorPick) {
-    if (disabled) return;
-    if (isCommitted(pick.type, pick.id)) return;
+    if (disabled || queryState.loading || queryState.error || queryState.noAccess) return;
+    const choice = available.get(sceSelectorPickKey(pick.type, pick.id));
+    if (!choice) return;
     if (mode === "multiple") {
-      togglePending(pick);
+      togglePending(choice);
       return;
     }
-    onPick?.(pick);
+    onPick?.(choice);
     if (dismissOnSinglePick) {
       onOpenChange(false);
     }
   }
 
-  const pendingPicks = [...pending.values()].filter((pick) => !isCommitted(pick.type, pick.id));
-  const available = new Map<string,SceSelectorPick>();
-  if (mode === "multiple") for (const {pick} of flatOptions) {
-    if (!isCommitted(pick.type,pick.id)) available.set(sceSelectorPickKey(pick.type,pick.id),pick);
-  }
   function selectLoaded(add:boolean) {
     setPending(prev=>{
       const next = new Map(prev);
@@ -223,7 +223,10 @@ export function SceListSelectorPanel({
     });
   }
   const pendingCount = pendingPicks.length;
-  const cannotConfirm = disabled || queryState.noAccess || pendingCount === 0;
+  const selectedHere = [...available.keys()].filter(key => pending.has(key)).length;
+  const hidden = pendingCount - selectedHere;
+  const busy = queryState.loading || queryState.loadingMore || queryState.shortQuery;
+  const cannotConfirm = disabled || busy || !!queryState.error || queryState.noAccess || pendingCount === 0;
 
   function handleConfirm() {
     if (cannotConfirm) return;
@@ -245,6 +248,7 @@ export function SceListSelectorPanel({
       const categoryId: SceSelectorCategoryId =
         next.id === "all" ? "all" : sceSelectorTypeToCategoryId(next.type as SceSelectorSourceType);
       queryState.setCategory(categoryId);
+      event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[(currentIndex + 1) % tabs.length]?.focus();
     } else if (event.key === "ArrowLeft") {
       event.preventDefault();
       const prev = tabs[(currentIndex - 1 + tabs.length) % tabs.length];
@@ -252,36 +256,34 @@ export function SceListSelectorPanel({
       const categoryId: SceSelectorCategoryId =
         prev.id === "all" ? "all" : sceSelectorTypeToCategoryId(prev.type as SceSelectorSourceType);
       queryState.setCategory(categoryId);
+      event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[(currentIndex - 1 + tabs.length) % tabs.length]?.focus();
     }
   }
 
-  function handleListKeyDown(event: KeyboardEvent) {
-    if (flatOptions.length === 0) return;
-    if (event.key === "ArrowDown") {
+  function handleListKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const target = event.target as HTMLElement;
+    const row = target.closest<HTMLElement>("[data-sce-selector-option-index]");
+    // Leave Enter and Space on focused buttons (including retry and paging) to the browser.
+    if (!row && target !== event.currentTarget) return;
+    if (event.key === " " || event.key === "Enter") {
+      if (row) return;
       event.preventDefault();
-      setFocusIndex((i) => Math.min(i + 1, flatOptions.length - 1));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setFocusIndex((i) => Math.max(i - 1, 0));
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      setFocusIndex(0);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      setFocusIndex(flatOptions.length - 1);
-    } else if (event.key === " " || event.key === "Enter") {
-      event.preventDefault();
-      const target = flatOptions[focusIndex];
-      if (target) handleRowActivate(target.pick);
+      const item = options[focusIndex];
+      if (item) handleRowActivate(item);
+      return;
+    }
+    const index = row ? Number(row.dataset.sceSelectorOptionIndex) : focusIndex;
+    const step = event.key === "ArrowDown" || event.key === "Home" ? 1 : -1;
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const start = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 : index + step;
+    for (let i = start; i >= 0 && i < options.length; i += step) {
+      const item = options[i]!;
+      if (!available.has(sceSelectorPickKey(item.type, item.id))) continue;
+      listRef.current?.querySelector<HTMLElement>(`[data-sce-selector-option-index="${i}"]`)?.focus();
+      break;
     }
   }
-
-  useEffect(() => {
-    const node = listRef.current?.querySelector<HTMLElement>(
-      `[data-sce-selector-option-index="${focusIndex}"]`,
-    );
-    node?.scrollIntoView({ block: "nearest" });
-  }, [focusIndex]);
 
   let flatCursor = 0;
 
@@ -313,14 +315,12 @@ export function SceListSelectorPanel({
           Keine verfügbaren Empfänger.
         </p>
       ) : null}
-      {!queryState.loading && !queryState.error && !queryState.noAccess && queryState.groups.length === 0 ? (
+      {!queryState.loading && !queryState.error && !queryState.noAccess && groups.length === 0 ? (
         <p
           className="py-6 text-sm text-[var(--text-2)]"
           data-testid={emptyStateTestId ?? `${testIdPrefix}-empty`}
         >
-          {queryState.query.trim().length >= 2
-            ? `Keine Ergebnisse für „${queryState.query.trim()}“`
-            : "Keine passenden Einträge vorhanden."}
+          {queryState.resultCount === 0 ? queryState.statusMessage : "Keine passenden Einträge vorhanden."}
         </p>
       ) : null}
       {queryState.loadingMore ? (
@@ -329,7 +329,7 @@ export function SceListSelectorPanel({
         </p>
       ) : null}
       {!queryState.loading && !queryState.error
-        ? queryState.groups.map((group) => (
+        ? groups.map((group) => (
             <div key={group.type} className="mb-5 last:mb-0">
               <p className="mb-2 border-b border-[var(--border)] pb-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                 {group.heading}
@@ -344,8 +344,8 @@ export function SceListSelectorPanel({
                   const committed = isCommitted(option.type, option.id);
                   const selected = isSelected(option.type, option.id);
                   const pendingActive =
-                    mode === "multiple" && pending.has(sceSelectorPickKey(option.type, option.id));
-                  const rowDisabled = disabled || (committed && mode === "single");
+                    mode === "multiple" && !committed && selected;
+                  const rowDisabled = disabled || committed || option.disabled;
                   const presentation = sceSelectorPresentation(option.type);
                   const secondary =
                     option.description?.trim() || presentation.typeLabel;
@@ -358,7 +358,8 @@ export function SceListSelectorPanel({
                         type="button"
                         role="option"
                         aria-selected={selected}
-                        disabled={rowDisabled || (mode === "multiple" && committed)}
+                        disabled={rowDisabled}
+                        onFocus={() => setFocusIndex(optionIndex)}
                         data-sce-selector-option-index={optionIndex}
                         className={`flex w-full min-h-12 items-center gap-3 rounded-lg border px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] ${
                           selected
@@ -388,10 +389,15 @@ export function SceListSelectorPanel({
                             {option.label}
                           </span>
                           {secondary ? (
-                            <span className="mt-0.5 block truncate text-sm text-[var(--text-2)]">
+                            <span className="mt-0.5 block [overflow-wrap:anywhere] text-sm text-[var(--text-2)]">
                               {secondary}
                             </span>
                           ) : null}
+                          {option.disabled && !committed && (
+                            <span className="block text-xs [overflow-wrap:anywhere]">
+                              {option.disabledReason?.trim() || "Nicht auswählbar"}
+                            </span>
+                          )}
                           {committed ? (
                             <span className="mt-0.5 block text-xs text-[var(--muted)]">
                               Bereits hinzugefügt
@@ -437,10 +443,18 @@ export function SceListSelectorPanel({
       <div className="flex w-full flex-wrap items-center justify-between gap-3">
         <p
           className="text-sm font-medium text-[var(--foreground)]"
+          role="status"
           data-testid={`${testIdPrefix}-pending-count`}
         >
           {pendingCount} ausgewählt
+          {hidden > 0 && !busy && !queryState.error && ` · ${hidden} ausserhalb der geladenen Treffer`}
         </p>
+        {hidden > 0 && !busy && !queryState.error && !disabled && (
+          <button type="button" className="min-h-11 text-sm underline"
+            onClick={() => setPending(prev => new Map([...prev].filter(([key]) => available.has(key))))}>
+            Ausgeblendete abwählen ({hidden})
+          </button>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             Abbrechen
@@ -487,6 +501,7 @@ export function SceListSelectorPanel({
           onChange={(e) => queryState.setQuery(e.target.value)}
           data-testid={searchTestId ?? `${testIdPrefix}-search`}
           aria-label="Suche"
+          onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }}
           disabled={disabled}
         />
       </div>
@@ -527,7 +542,8 @@ export function SceListSelectorPanel({
       </p>
       {mode==="multiple" && !queryState.noAccess && !queryState.error && !queryState.loading && (
         <SelectionActions total={available.size}
-          selected={[...available.keys()].filter(key=>pending.has(key)).length}
+          selected={selectedHere}
+          scope="auswählbare geladene Treffer"
           disabled={disabled || queryState.loadingMore}
           add={()=>selectLoaded(true)} remove={()=>selectLoaded(false)} />
       )}
@@ -535,7 +551,8 @@ export function SceListSelectorPanel({
         ref={listRef}
         className="min-h-[12rem] max-h-[min(24rem,50vh)] flex-1 overflow-y-auto pr-1 outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
         tabIndex={0}
-        aria-live="polite"
+        role="region"
+        aria-label="Suchergebnisse"
         aria-busy={queryState.loading || queryState.loadingMore}
         onKeyDown={handleListKeyDown}
       >

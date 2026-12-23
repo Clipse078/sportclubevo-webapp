@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Shared selector safety
+
+PR #1103 keeps disabled, already committed and out-of-scope results out of pending choices. The picker distinguishes loaded choices from those outside the current search, supports clearing hidden choices only and explains disabled rows. A single character shows the minimum search length. Verify keyboard, touch, failed retries and restricted roles in a signed-in preview before release.
+
 ## 23 December 2026 — Event audiences and programme filters
 
 PR #1103 adds searchable pages of selected entries. Filtered removal affects editable matches across pages and keeps locked IDs. Mixed audiences show the target kind and commit readable labels in the same update as IDs. The auto-saving validator pool only allows individual removals. Verify long labels, touch, keyboard and read-only states in an isolated preview.

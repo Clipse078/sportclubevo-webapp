@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Shared selector
+
+PR #1103 against f9534319. An overlapping page could leave a newly restricted item selectable. In the Node 24 fixture the old merge kept 3 of 6 locks in 12 rows. The candidate passed 210 checks with 0–10,000 records and repeated page entries. For 10,000 existing plus 20,000 overlapping entries the merge alone took 1.56 ms or less at p75 across 30 trials. The fixture excludes networking, React and layout. Pending signed-in mobile, desktop and ultrawide verification, field INP ≤200 ms and feedback ≤100 ms. No score assigned.
+
 ## 23 December 2026 — Shared selected entries
 
 PR #1103 against 1255fa78. Bound chip rendering to 12 per page. Node 24 extracted handlers, 5,000 existing IDs plus 10,000 incoming picks with 50% overlap, 13 repetitions. Median confirmation processing fell from 118.27 ms to 1.07 ms using Set membership. Ordered IDs and new labels matched in every run. 160 synthetic checks covered scopes, locks, hidden matches and page bounds. These timings exclude React rendering, browser interaction and server work. Pending authenticated preview, reference widths and field INP ≤200 ms. No score claimed. The mixed-audience, locked selection and read-only component tests passed on dd8bcd8e.
