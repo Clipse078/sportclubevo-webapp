@@ -206,11 +206,11 @@ export function SponsorOrganisationWorkspace({
   return (
     <div className="space-y-4">
       <section aria-label="Organisation" className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5">
-        <div className="grid min-w-0 items-center gap-4 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-6">
+        <div className="grid min-w-0 items-center gap-3 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-6">
           <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24">
             <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
           </div>
-          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-4 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
+          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
             {[
               ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Inaktiv"],
               ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
@@ -222,23 +222,21 @@ export function SponsorOrganisationWorkspace({
                 <dd className="mt-1 text-base font-semibold tabular-nums text-[var(--foreground)] [overflow-wrap:anywhere]">{value}</dd>
               </div>
             ))}
+          {organisation.websiteUrl && /^https?:\/\//i.test(organisation.websiteUrl) ? <div className="col-span-2 min-w-0 sm:col-span-4">
+            <dt className="text-xs text-[var(--text-2)]">Website</dt>
+            <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]"><a className="font-medium text-[var(--sce-primary)] underline" href={organisation.websiteUrl} target="_blank" rel="noopener noreferrer">{organisation.websiteUrl}</a></dd>
+          </div> : null}
+          <div className="min-w-0 sm:col-span-2">
+            <dt className="text-xs text-[var(--text-2)]">Rechnungsadresse</dt>
+            <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{organisation.invoiceAddress || "Nicht erfasst"}</dd>
+          </div>
+          <div className="min-w-0 sm:col-span-2">
+            <dt className="text-xs text-[var(--text-2)]">Rechnungs-E-Mail</dt>
+            <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.invoiceEmail || "Nicht erfasst"}</dd>
+          </div>
           </dl>
         </div>
         {organisation.labels?.length ? <div className="mt-3 min-w-0"><SponsorLabelPills labels={organisation.labels} /></div> : null}
-        <dl aria-label="Rechnungsdaten" className="mt-3 grid min-w-0 grid-cols-2 gap-3 border-t border-[var(--border)] pt-3 text-sm">
-          {organisation.websiteUrl && /^https?:\/\//i.test(organisation.websiteUrl) ? <div className="col-span-2 min-w-0">
-            <dt className="text-xs text-[var(--text-2)]">Website</dt>
-            <dd className="mt-1 [overflow-wrap:anywhere]"><a className="font-medium text-[var(--sce-primary)] underline" href={organisation.websiteUrl} target="_blank" rel="noopener noreferrer">{organisation.websiteUrl}</a></dd>
-          </div> : null}
-          <div className="min-w-0">
-            <dt className="text-xs text-[var(--text-2)]">Rechnungsadresse</dt>
-            <dd className="mt-1 whitespace-pre-line [overflow-wrap:anywhere]">{organisation.invoiceAddress || "Nicht erfasst"}</dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-xs text-[var(--text-2)]">Rechnungs-E-Mail</dt>
-            <dd className="mt-1 [overflow-wrap:anywhere]">{organisation.invoiceEmail || "Nicht erfasst"}</dd>
-          </div>
-        </dl>
         {organisation.notes?.trim() ? (
           <div className="mt-4 border-t border-[var(--border)] pt-4">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
@@ -248,7 +246,7 @@ export function SponsorOrganisationWorkspace({
           </div>
         ) : null}
         {canManage ? (
-          <details ref={organisationEditor} className="mt-4 border-t border-[var(--border)]" onToggle={event => {
+          <details ref={organisationEditor} className="mt-3 border-t border-[var(--border)]" onToggle={event => {
             if (event.currentTarget.open && !orgSaving) {
               setLabelDraft(organisation.labels ?? []);
               setLabelsChanged(false);
