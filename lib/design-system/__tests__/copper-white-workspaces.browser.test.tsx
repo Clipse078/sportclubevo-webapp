@@ -91,6 +91,9 @@ function fixture(canManage: boolean) {
 it("keeps saved sponsor facts visible without offering creation to readers", () => {
   const markup = fixture(false);
   expect(markup).toContain("Hauptkontakt");
+  expect(fixture(true)).not.toContain("Logo hier ablegen");
+  expect(fixture(true)).toContain("Sponsorlogo auswählen");
+  expect(fixture(true)).toContain("sce-premium-surface");
   expect(markup).toContain("Musterstrasse 12");
   expect(markup).toContain("unternehmen@example.invalid");
   expect(markup).toContain("billing@example.invalid");
@@ -328,6 +331,9 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
             expect(label!.x - link!.x - link!.width).toBeGreaterThanOrEqual(12);
           }
           const records = await page.getByTestId("sponsor-records").boundingBox();
+          const premium = page.getByRole("region", {name:"Organisation"});
+          expect(await premium.evaluate(el => getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
+          expect(await page.getByText("Logo hier ablegen", {exact:false}).count()).toBe(0);
           expect(records!.y, "Sponsor contacts at " + width).toBeLessThan(650);
           const companyFacts = page.getByRole("region",{name:"Firmenkontakt",exact:true});
           if (width < 1280) {
@@ -351,7 +357,7 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
           const category = page.locator("dd").filter({hasText:"Hauptsponsor"});
           expect(await category.evaluate(el => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
         }
-        if (name !== "person" && process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
+        if (name !== "person" && (process.env.GITHUB_HEAD_REF === "design/copper-white-overnight" || process.env.GITHUB_HEAD_REF === "feature/sponsor-premium-workspace")) {
           mkdirSync("test-results/copper-white", {recursive:true});
           await page.screenshot({ path:"test-results/copper-white/" + name + "-" + width + ".png", fullPage:true });
         }
@@ -386,7 +392,7 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
         names.every(el => parseFloat(getComputedStyle(el).fontSize) >= 18 && el.scrollWidth <= el.clientWidth + 1)
       )).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      if ([390,1440].includes(width) && process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
+      if ([390,1440].includes(width) && (process.env.GITHUB_HEAD_REF === "design/copper-white-overnight" || process.env.GITHUB_HEAD_REF === "feature/sponsor-premium-workspace")) {
         await page.screenshot({path:"test-results/copper-white/sponsor-directory-" + width + ".png", fullPage:true});
       }
     }

@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { Button } from "@/components/ui/Button";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SectionCard } from "@/components/ui/page";
@@ -238,23 +237,23 @@ export function SponsorOrganisationWorkspace({
   }
 
   return (
-    <div className="space-y-4">
-      <section aria-label="Organisation" className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5">
-        <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:gap-6">
-          <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24">
+    <div className="sce-premium-workspace space-y-4">
+      <section id="sponsor-overview" aria-label="Organisation" className="sce-premium-surface scroll-mt-24 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5">
+        <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-5">
+          <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24 rounded-xl bg-white/85 p-1">
             <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
           </div>
           <div className="min-w-0 lg:border-l lg:border-[var(--border)] lg:pl-6">
-          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-x-4 gap-y-2 sm:grid-cols-[1fr_2fr_1fr_1fr]">
+          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-2 sm:grid-cols-[1fr_2fr_1fr_1fr]">
             {[
               ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Archiviert"],
               ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
               ["Kontakte", organisation.contacts.length],
               ["Verträge", contracts.length],
             ].map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="text-sm text-[var(--text-2)]">{label}</dt>
-                <dd className="mt-1 text-base font-semibold tabular-nums text-[var(--foreground)] [overflow-wrap:anywhere]">{value}</dd>
+              <div key={label} className="sce-premium-metric min-w-0 rounded-xl px-2 py-2 sm:px-3">
+                <dt className="text-xs text-[var(--text-2)]">{label}</dt>
+                <dd className="mt-1 text-base font-semibold tabular-nums text-[var(--foreground)] [overflow-wrap:anywhere]">{label === "Status" ? <AdminStatusPill tone={organisation.status === "ACTIVE" ? "success" : "muted"} label={String(value)} /> : value}</dd>
               </div>
             ))}
           </dl>
@@ -271,12 +270,12 @@ export function SponsorOrganisationWorkspace({
         </div>
         {organisation.labels?.length ? <div className="mt-3 min-w-0"><SponsorLabelPills labels={organisation.labels} colors={labelColors} /></div> : null}
         {organisation.notes?.trim() ? (
-          <div className="mt-4 border-t border-[var(--border)] pt-4">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
+          <details className="mt-3 border-t border-[var(--border)]">
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2">Notizen</summary>
             <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)] [overflow-wrap:anywhere]">
               {organisation.notes}
             </p>
-          </div>
+          </details>
         ) : null}
         {canManage ? (
           <details id="sponsor-masterdata" ref={organisationEditor} className="mt-3 scroll-mt-24 border-t border-[var(--border)]" onToggle={event => {
@@ -314,7 +313,7 @@ export function SponsorOrganisationWorkspace({
           </details>
         ) : null}
       </section>
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2" data-testid="sponsor-records">
+      <div id="sponsor-contacts" className="grid min-w-0 scroll-mt-24 items-start gap-4 lg:grid-cols-2" data-testid="sponsor-records">
         <SectionCard title="Kontakte">
           {organisation.contacts.length === 0 ? (
             <p className="text-sm text-[var(--text-2)]">Noch keine Kontakte erfasst.</p>
@@ -425,9 +424,6 @@ export function SponsorOrganisationWorkspace({
         </div>
       </div>
 
-      <SceActionLink href="/dashboard/sponsoring" variant="secondary">
-        Zurück zur Übersicht
-      </SceActionLink>
     </div>
   );
 }

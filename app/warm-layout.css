@@ -167,3 +167,28 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Premium Copper White — opt-in surface tokens for workspace rollout.
+   No gradients on status signals, fields, logos or focus states. */
+@media screen and (forced-colors: none) {
+:root {
+  --sce-premium-surface: linear-gradient(130deg, #fff 25%, #fcf9f6 72%, #f5f8fb 100%);
+  --sce-premium-metric: linear-gradient(135deg, #fff, #f5f7fa);
+  --sce-premium-shadow: 0 12px 30px -25px rgb(24 48 74 / 32%), 0 2px 7px rgb(24 48 74 / 4%);
+}
+  .sce-premium-surface { background: var(--sce-premium-surface); box-shadow: var(--sce-premium-shadow); }
+  .sce-premium-metric { background: var(--sce-premium-metric); border: 1px solid var(--border); }
+  .sce-premium-jumpnav { background: var(--sce-premium-metric); }
+  .sce-premium-workspace .sce-premium-section-header { background: var(--sce-premium-surface); }
+}
+.sce-premium-jumpnav a {
+  display: inline-flex; min-height: 44px; max-width: 100%; align-items: center;
+  padding: .5rem .75rem; border-radius: .625rem; color: var(--foreground);
+  font-size: .875rem; font-weight: 600; overflow-wrap: anywhere;
+}
+.sce-premium-jumpnav a:hover { background: var(--surface); color: var(--sce-primary); text-decoration: underline; }
+.sce-premium-jumpnav a:focus-visible { outline: 2px solid var(--sce-color-focus); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .sce-premium-jumpnav a:focus-visible { outline-color: Highlight; }
+  .sce-premium-metric { border: 1px solid CanvasText; }
+}

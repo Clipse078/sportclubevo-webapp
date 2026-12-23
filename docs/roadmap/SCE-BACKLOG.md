@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Premium Copper White rollout
+
+Pilot Sponsoring directory/detail with gentle reusable gradient tokens, scaled typography, compact status and metadata, section jump links, optional note disclosure, and no persistent logo format helper (upload validation stays intact). Shared SectionCard header opts into the gradient only inside a premium workspace. No permission or billing changes. Review synthetic and signed-in previews before expanding; prioritise people, registration, staff, finance, tasks, calendar, communication, administration and remaining route inventory. Keep sponsor external communication a separate security-reviewed slice: reuse Warteliste threads and attachment pipeline with explicit tenant-scoped sponsor recipient choices and send authorization. No live emails or invoices in development.
+
 ## 23 December 2026 — Sponsor billing basis and publication controls
 
 Allow one-time engagements with a tenant-scoped contract or eligible event, independently of publication; annual manual/automatic modes still require an ongoing finite contract. Contract end is read-only; event-only engagements generate one period. Add sponsor-level channel switches with explicit independent Infoboard/website approval, atomic audit and archive suppression. Nullable Infoboard approval preserves existing event/date restrictions until explicitly overridden; website defaults off. Public-safe website projection prepared, external website consumer/synchronization is a separate rollout, no existing site data changed. Additive schema migration and preview verification only.

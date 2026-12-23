@@ -47,6 +47,7 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
     <PageShell fullWidth>
       <ListPagePattern
         title="Sponsoring"
+        className="sce-premium-workspace"
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Sponsoring" },
@@ -67,7 +68,7 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
           <Link className="fca-button-secondary" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>
           <Link className="fca-button-secondary" href="/dashboard/sponsoring?demo=stammdaten">Stammdaten mit Beispieldaten testen</Link>
         </div>}
-        {deals!==null && <details className="mb-4"><summary className="cursor-pointer font-semibold py-3">Abrechnung & Jahresplanung · {deals.length} Engagements</summary><EngagementDesk canCampaign={canCampaign} deals={deals} day={today()} manage /></details>}
+        {deals!==null && <details className="sce-premium-surface mb-4 rounded-2xl border border-[var(--border)] px-4"><summary className="cursor-pointer font-semibold py-3 focus-visible:outline-2 focus-visible:outline-offset-2">Abrechnung & Jahresplanung · {deals.length} Engagements</summary><EngagementDesk canCampaign={canCampaign} deals={deals} day={today()} manage /></details>}
         {organisations.length === 0 ? (
           <EmptyState
             icon={<Building2 className="h-10 w-10" aria-hidden />}

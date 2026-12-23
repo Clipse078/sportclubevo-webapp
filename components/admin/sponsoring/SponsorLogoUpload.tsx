@@ -65,13 +65,12 @@ export function SponsorLogoUpload({ organisationId, name, logoUrl, canManage }: 
         onDrop={drop}
         onDragOver={(event) => { event.preventDefault(); setDragging(!busy.current); }}
         onDragLeave={() => setDragging(false)}
-        className={`flex flex-wrap items-center gap-3 rounded-lg border p-1 ${dragging ? "border-[var(--tenant-primary)] bg-[var(--surface-2)]" : "border-transparent"}`}
+        className={`flex min-w-0 flex-col items-center gap-2 rounded-xl border p-2 ${dragging ? "border-[var(--tenant-primary)] bg-[var(--surface-2)]" : "border-transparent"}`}
         aria-busy={uploading}
       >
         <SponsorMark logoUrl={logoUrl} name={name} />
-        <div className="flex min-w-0 flex-1 basis-44 flex-wrap items-center gap-2">
-          <p className="min-w-0 flex-1 basis-36 text-xs leading-relaxed text-[var(--text-2)]">Logo hier ablegen · PNG, JPEG oder WebP · max. 2 MB</p>
-          <Button type="button" variant="secondary" onClick={() => input.current?.click()} disabled={uploading}>
+        <div className="flex min-w-0 justify-center">
+          <Button type="button" variant="secondary" size="sm" className="min-h-11" onClick={() => input.current?.click()} disabled={uploading}>
             {uploading ? "Logo wird hochgeladen…" : logoUrl ? "Logo ersetzen" : "Logo auswählen"}
           </Button>
         </div>
@@ -79,6 +78,7 @@ export function SponsorLogoUpload({ organisationId, name, logoUrl, canManage }: 
           ref={input}
           type="file"
           hidden
+          aria-label="Sponsorlogo auswählen"
           accept={ALLOWED_LOGO_UPLOAD_MIME_TYPES.join(",")}
           onChange={(event) => {
             if (event.currentTarget.files) void upload(event.currentTarget.files);
