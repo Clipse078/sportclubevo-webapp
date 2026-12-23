@@ -94,13 +94,14 @@ export async function replyToCommunicationCenterConversation(input: {
     throw new CommunicationCenterError("NOT_FOUND", "Konversation nicht gefunden.");
   }
 
-  const existing = await prisma.communicationCenterMessage.findFirst({
-    where: {
-      tenantId: input.tenantId,
-      outboundIdempotencyKey: input.idempotencyKey,
-    },
-  });
-  if (existing) {
+  async function findExistingReply() {
+    const existing = await prisma.communicationCenterMessage.findFirst({
+      where: {
+        tenantId: input.tenantId,
+        outboundIdempotencyKey: input.idempotencyKey,
+      },
+    });
+    if (!existing) return null;
     assertReplyIdempotencyOwner(existing, input);
     return {
       messageId: existing.id,
@@ -109,6 +110,9 @@ export async function replyToCommunicationCenterConversation(input: {
       deliveryError: existing.deliveryError,
     };
   }
+
+  const existing = await findExistingReply();
+  if (existing) return existing;
 
   const replyPolicy = await assertConversationAllowsReplies({
     tenantId: input.tenantId,
@@ -200,7 +204,7 @@ export async function replyToCommunicationCenterConversation(input: {
     ? normalizeEmailAddress(conversation.mailbox.emailAddress)
     : null;
   const senderAddress = normalizeEmailAddress(sender.emailAddress);
-  if (mailboxAddress && senderAddress && mailboxAddress !== senderAddress) {
+  if (!mailboxAddress || !senderAddress || mailboxAddress !== senderAddress) {
     throw new CommunicationCenterError(
       "SENDER_MAILBOX_MISMATCH",
       "Absender-Konfiguration stimmt nicht mit dem Postfach überein.",
@@ -226,54 +230,77 @@ export async function replyToCommunicationCenterConversation(input: {
     conversationId: conversation.id,
   });
 
-  const draft = await prisma.communicationCenterMessage.create({
-    data: {
-      tenantId: input.tenantId,
-      conversationId: conversation.id,
-      mailboxId: conversation.mailboxId,
-      direction: CommunicationCenterMessageDirection.OUTBOUND,
-      status: CommunicationCenterMessageStatus.SENDING,
-      messageIdHeader: outboundMessageId,
-      inReplyTo,
-      references,
-      fromAddress: senderAddress,
-      fromDisplayName: sender.displayName,
-      toAddresses: [recipientAddress],
-      subject,
-      bodyText: bodyText || " ",
-      bodyHtmlSanitized:
-        signatureFreeze != null
-          ? renderEmailBodyHtmlFromFreeze({
-              messageBodyText: signatureFreeze.messageBodyText,
-              signaturePlainText: signatureFreeze.plainTextFallback,
-              freeze: signatureFreeze,
-            })
-          : plainTextToSafeHtml(bodyText || " "),
-      personalSignatureFreezeJson: personalSignatureFreezeJson(signatureFreeze),
-      outboundIdempotencyKey: input.idempotencyKey,
-      createdByUserId: input.actorUserId,
-    },
-  });
+  const htmlBody =
+    signatureFreeze != null
+      ? renderEmailBodyHtmlFromFreeze({
+          messageBodyText: signatureFreeze.messageBodyText,
+          signaturePlainText: signatureFreeze.plainTextFallback,
+          freeze: signatureFreeze,
+        })
+      : plainTextToSafeHtml(bodyText || " ");
 
-  if (attachmentIds.length > 0) {
-    await attachSelectionToCommunicationCenterMessage({
-      tenantId: input.tenantId,
-      actorUserId: input.actorUserId,
-      messageId: draft.id,
-      attachmentIds,
+  const conversationId = conversation.id;
+  const mailboxId = conversation.mailboxId;
+  function reserveReply() {
+    return prisma.communicationCenterMessage.create({
+      data: {
+        tenantId: input.tenantId,
+        conversationId,
+        mailboxId,
+        direction: CommunicationCenterMessageDirection.OUTBOUND,
+        status: CommunicationCenterMessageStatus.SENDING,
+        messageIdHeader: outboundMessageId,
+        inReplyTo,
+        references,
+        fromAddress: senderAddress,
+        fromDisplayName: sender.displayName,
+        toAddresses: [recipientAddress],
+        subject,
+        bodyText: bodyText || " ",
+        bodyHtmlSanitized: htmlBody,
+        personalSignatureFreezeJson: personalSignatureFreezeJson(signatureFreeze),
+        outboundIdempotencyKey: input.idempotencyKey,
+        createdByUserId: input.actorUserId,
+      },
     });
   }
 
-  await recordCommunicationCenterAudit({
-    tenantId: input.tenantId,
-    actorUserId: input.actorUserId,
-    action: "communication.inbox.reply.initiated",
-    targetType: "CommunicationCenterConversation",
-    targetId: conversation.id,
-    metadata: { messageId: draft.id },
-  });
-
+  let draft: Awaited<ReturnType<typeof reserveReply>>;
   try {
+    draft = await reserveReply();
+  } catch (error) {
+    // The unique key also serializes two requests which both missed the initial lookup.
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      const concurrent = await findExistingReply();
+      if (concurrent) return concurrent;
+    }
+    throw error;
+  }
+
+  const auditReply = (action: string, metadata: Record<string, unknown> = {}) =>
+    recordCommunicationCenterAudit({
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      action,
+      targetType: "CommunicationCenterConversation",
+      targetId: conversation.id,
+      metadata: { messageId: draft.id, ...metadata },
+    });
+
+  let providerMessageId: string;
+  let transportStarted = false;
+  try {
+    if (attachmentIds.length > 0) {
+      await attachSelectionToCommunicationCenterMessage({
+        tenantId: input.tenantId,
+        actorUserId: input.actorUserId,
+        messageId: draft.id,
+        attachmentIds,
+      });
+    }
+
+    await auditReply("communication.inbox.reply.initiated");
+
     let mailAttachments: MailAttachment[] | undefined;
     if (attachmentIds.length > 0) {
       try {
@@ -309,15 +336,7 @@ export async function replyToCommunicationCenterConversation(input: {
       }
     }
 
-    const htmlBody =
-      signatureFreeze != null
-        ? renderEmailBodyHtmlFromFreeze({
-            messageBodyText: signatureFreeze.messageBodyText,
-            signaturePlainText: signatureFreeze.plainTextFallback,
-            freeze: signatureFreeze,
-          })
-        : plainTextToSafeHtml(bodyText || " ");
-
+    transportStarted = true;
     const transport = await sendOutboundEmail({
       from: sender.formattedFrom,
       requireExactFrom: true,
@@ -330,69 +349,75 @@ export async function replyToCommunicationCenterConversation(input: {
       attachments: mailAttachments,
     });
 
-    const sent = await prisma.communicationCenterMessage.update({
-      where: { id: draft.id },
-      data: {
-        status: CommunicationCenterMessageStatus.SENT,
-        sentAt: new Date(),
-        providerMessageId: transport.messageId,
-        deliveryError: null,
-      },
-    });
-
-    await prisma.communicationCenterConversation.update({
-      where: { id: conversation.id },
-      data: {
-        lastMessageAt: new Date(),
-        previewText: bodyText.slice(0, 280),
-      },
-    });
-
-    await recordCommunicationCenterAudit({
-      tenantId: input.tenantId,
-      actorUserId: input.actorUserId,
-      action: "communication.inbox.reply.sent",
-      targetType: "CommunicationCenterConversation",
-      targetId: conversation.id,
-      metadata: { messageId: sent.id },
-    });
-
-    return {
-      messageId: sent.id,
-      status: sent.status,
-      providerMessageId: sent.providerMessageId,
-      deliveryError: null,
-    };
+    providerMessageId = transport.messageId;
   } catch (error) {
-    const deliveryError =
-      error instanceof OutboundEmailTransportError
-        ? error.code
-        : error instanceof Error
-          ? error.message.slice(0, 200)
-          : "SEND_FAILED";
+    const transportCode = error instanceof OutboundEmailTransportError ? error.code : null;
+    // Configuration and attachment validation happen before any provider request.
+    const knownPreflightFailure = transportCode === "NOT_CONFIGURED" || transportCode === "ATTACHMENT_TOO_LARGE";
+    if (transportStarted && !knownPreflightFailure) {
+      // A timeout or dropped connection may follow provider acceptance.
+      await auditReply("communication.inbox.reply.unconfirmed", {
+        code: transportCode ?? "TRANSPORT_UNCONFIRMED",
+      });
+      return {
+        messageId: draft.id,
+        status: CommunicationCenterMessageStatus.SENDING,
+        providerMessageId: null,
+        deliveryError: null,
+      };
+    }
 
-    const failed = await prisma.communicationCenterMessage.update({
-      where: { id: draft.id },
-      data: {
-        status: CommunicationCenterMessageStatus.FAILED,
-        deliveryError,
-      },
+    const deliveryError = transportCode ??
+      (error instanceof CommunicationCenterError ? error.code : "REPLY_PREPARATION_FAILED");
+    await prisma.communicationCenterMessage.update({
+      where: { id: draft.id, tenantId: input.tenantId, conversationId: conversation.id },
+      data: { status: CommunicationCenterMessageStatus.FAILED, deliveryError },
     });
-
-    await recordCommunicationCenterAudit({
-      tenantId: input.tenantId,
-      actorUserId: input.actorUserId,
-      action: "communication.inbox.reply.failed",
-      targetType: "CommunicationCenterConversation",
-      targetId: conversation.id,
-      metadata: { messageId: failed.id, code: deliveryError },
-    });
-
+    await auditReply("communication.inbox.reply.failed", { code: deliveryError });
     return {
-      messageId: failed.id,
-      status: failed.status,
+      messageId: draft.id,
+      status: CommunicationCenterMessageStatus.FAILED,
       providerMessageId: null,
       deliveryError,
     };
   }
+
+  const sentAt = new Date();
+  try {
+    await prisma.communicationCenterMessage.update({
+      where: { id: draft.id, tenantId: input.tenantId, conversationId: conversation.id },
+      data: {
+        status: CommunicationCenterMessageStatus.SENT,
+        sentAt,
+        providerMessageId,
+        deliveryError: null,
+      },
+    });
+  } catch {
+    await auditReply("communication.inbox.reply.accepted_unrecorded", { providerMessageId });
+    return {
+      messageId: draft.id,
+      status: CommunicationCenterMessageStatus.SENDING,
+      providerMessageId: null,
+      deliveryError: null,
+    };
+  }
+
+  try {
+    await prisma.communicationCenterConversation.update({
+      where: { id: conversation.id, tenantId: input.tenantId },
+      data: { lastMessageAt: sentAt, previewText: bodyText.slice(0, 280) },
+    });
+  } catch {
+    // The message remains sent even if refreshing its conversation preview fails.
+    await auditReply("communication.inbox.reply.preview_update_failed");
+  }
+  await auditReply("communication.inbox.reply.sent");
+
+  return {
+    messageId: draft.id,
+    status: CommunicationCenterMessageStatus.SENT,
+    providerMessageId,
+    deliveryError: null,
+  };
 }

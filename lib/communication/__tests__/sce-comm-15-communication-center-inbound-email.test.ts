@@ -488,88 +488,126 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     );
   });
 
-  it("replies through COMM-14 transport with idempotency and failure state", async () => {
-    prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce(null);
-    prismaMocks.communicationCenterConversation.findFirst.mockResolvedValue({
-      id: "conv-1",
-      channel: "EMAIL",
-      repliesAllowed: true,
-      subject: "Hello",
-      mailboxId: "mb-1",
-      threadRootMessageId: "<root@example.com>",
-      mailbox: { emailAddress: "it@example.com" },
-      messages: [
-        {
-          direction: CommunicationCenterMessageDirection.INBOUND,
-          mailboxId: "mb-1",
-          fromAddress: " Customer@Example.com ",
-          messageIdHeader: "<in@example.com>",
-          references: [],
-        },
-      ],
-    });
-    transportMocks.evaluatePlatformEmailReadiness.mockResolvedValue({ ready: true, reasons: [] });
-    transportMocks.resolveTenantEmailSender.mockResolvedValue({
-      formattedFrom: "Club <it@example.com>",
-      emailAddress: "it@example.com",
-      displayName: "Club",
-    });
-    transportMocks.sendOutboundEmail.mockRejectedValue(
-      new OutboundEmailTransportError("TRANSIENT_PROVIDER_FAILURE", "provider down", false),
-    );
-    prismaMocks.communicationCenterMessage.create.mockResolvedValue({ id: "out-1" });
-    prismaMocks.communicationCenterMessage.update.mockResolvedValue({
-      id: "out-1",
-      status: CommunicationCenterMessageStatus.FAILED,
-      providerMessageId: null,
-      deliveryError: "provider down",
+  describe("outbound reply status", () => {
+    beforeEach(() => {
+      prismaMocks.communicationCenterMessage.findFirst.mockReset();
+      prismaMocks.communicationCenterMessage.create.mockReset();
+      prismaMocks.communicationCenterMessage.update.mockReset();
+      prismaMocks.communicationCenterConversation.update.mockReset();
+      transportMocks.sendOutboundEmail.mockReset();
+      prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce(null);
+      prismaMocks.communicationCenterConversation.findFirst.mockResolvedValue({
+        id: "conv-1",
+        channel: "EMAIL",
+        repliesAllowed: true,
+        subject: "Hello",
+        mailboxId: "mb-1",
+        threadRootMessageId: "<root@example.com>",
+        mailbox: { emailAddress: "it@example.com" },
+        messages: [
+          {
+            direction: CommunicationCenterMessageDirection.INBOUND,
+            mailboxId: "mb-1",
+            fromAddress: " Customer@Example.com ",
+            messageIdHeader: "<in@example.com>",
+            references: [],
+          },
+        ],
+      });
+      transportMocks.evaluatePlatformEmailReadiness.mockResolvedValue({ ready: true, reasons: [] });
+      transportMocks.resolveTenantEmailSender.mockResolvedValue({
+        formattedFrom: "Club <it@example.com>",
+        emailAddress: "it@example.com",
+        displayName: "Club",
+      });
+      prismaMocks.communicationCenterMessage.create.mockResolvedValue({ id: "out-1" });
+      transportMocks.sendOutboundEmail.mockResolvedValue({ messageId: "provider-1" });
     });
 
-    const failed = await replyToCommunicationCenterConversation({
+    const input = {
       tenantId: "tenant-a",
       conversationId: "conv-1",
       actorUserId: "user-1",
       bodyText: "Thanks",
       idempotencyKey: "idem-1",
-    });
-    expect(prismaMocks.communicationCenterConversation.findFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: {
-        tenantId: "tenant-a", id: "conv-1",
-        OR: [{ channel: "EMAIL" }, { channel: "SCE", participants: { some: { userId: "user-1" } } }],
-      },
-      include: {
-        mailbox: true,
-        messages: {
-          where: { tenantId: "tenant-a", direction: "INBOUND" },
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1,
-        },
-      },
-    }));
-    expect(transportMocks.sendOutboundEmail).toHaveBeenCalledWith(expect.objectContaining({
-      requireExactFrom: true,
-      replyThread: expect.objectContaining({ references: expect.any(Array) }),
-      to: "customer@example.com",
-    }));
-    expect(failed.status).toBe(CommunicationCenterMessageStatus.FAILED);
-
-    prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce({
+    };
+    const prior = {
       id: "out-1",
       conversationId: "conv-1",
       createdByUserId: "user-1",
       direction: CommunicationCenterMessageDirection.OUTBOUND,
-      status: CommunicationCenterMessageStatus.FAILED,
+      status: CommunicationCenterMessageStatus.SENDING,
       providerMessageId: null,
-      deliveryError: "provider down",
+      deliveryError: null,
+    };
+
+    it("keeps a transport timeout unresolved and rechecks without dispatching again", async () => {
+      transportMocks.sendOutboundEmail.mockRejectedValueOnce(
+        new OutboundEmailTransportError("TRANSPORT_TIMEOUT", "network timeout", false),
+      );
+      const first = await replyToCommunicationCenterConversation(input);
+      expect(first.status).toBe(CommunicationCenterMessageStatus.SENDING);
+      expect(transportMocks.sendOutboundEmail).toHaveBeenCalledWith(expect.objectContaining({
+        requireExactFrom: true,
+        replyThread: expect.objectContaining({ references: expect.any(Array) }),
+        to: "customer@example.com",
+      }));
+      expect(prismaMocks.communicationCenterMessage.update).not.toHaveBeenCalled();
+      prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce(prior);
+      await expect(replyToCommunicationCenterConversation(input)).resolves.toEqual(first);
+      expect(transportMocks.sendOutboundEmail).toHaveBeenCalledTimes(1);
+      expect(transportMocks.logAction).toHaveBeenCalledWith(expect.objectContaining({
+        tenantId: "tenant-a",
+        actorUserId: "user-1",
+        action: "communication.inbox.reply.unconfirmed",
+      }));
     });
-    const duplicate = await replyToCommunicationCenterConversation({
-      tenantId: "tenant-a",
-      conversationId: "conv-1",
-      actorUserId: "user-1",
-      bodyText: "Thanks",
-      idempotencyKey: "idem-1",
+
+    it("permits a new attempt after a known preflight failure", async () => {
+      transportMocks.sendOutboundEmail.mockRejectedValueOnce(
+        new OutboundEmailTransportError("ATTACHMENT_TOO_LARGE", "attachment size", true),
+      );
+      await expect(replyToCommunicationCenterConversation(input)).resolves.toMatchObject({
+        status: "FAILED",
+        deliveryError: "ATTACHMENT_TOO_LARGE",
+      });
+      expect(prismaMocks.communicationCenterMessage.update).toHaveBeenCalledWith({
+        where: { id: "out-1", tenantId: "tenant-a", conversationId: "conv-1" },
+        data: { status: "FAILED", deliveryError: "ATTACHMENT_TOO_LARGE" },
+      });
     });
-    expect(duplicate.messageId).toBe("out-1");
-    expect(transportMocks.sendOutboundEmail).toHaveBeenCalledTimes(1);
+
+    it("does not mark a provider-accepted reply failed when recording it fails", async () => {
+      prismaMocks.communicationCenterMessage.update.mockRejectedValueOnce(new Error("write unavailable"));
+      await expect(replyToCommunicationCenterConversation(input)).resolves.toMatchObject({ status: "SENDING" });
+      expect(prismaMocks.communicationCenterMessage.update).toHaveBeenCalledTimes(1);
+      expect(transportMocks.logAction).toHaveBeenCalledWith(expect.objectContaining({
+        action: "communication.inbox.reply.accepted_unrecorded",
+        afterJson: { messageId: "out-1", providerMessageId: "provider-1" },
+      }));
+    });
+
+    it("keeps a recorded reply sent when the conversation preview fails", async () => {
+      prismaMocks.communicationCenterConversation.update.mockRejectedValueOnce(new Error("preview unavailable"));
+      await expect(replyToCommunicationCenterConversation(input)).resolves.toMatchObject({
+        status: "SENT",
+        providerMessageId: "provider-1",
+      });
+      expect(prismaMocks.communicationCenterMessage.update).toHaveBeenCalledTimes(1);
+      expect(transportMocks.logAction).toHaveBeenCalledWith(expect.objectContaining({
+        action: "communication.inbox.reply.preview_update_failed",
+      }));
+    });
+
+    it("reuses the winner of a concurrent reservation without a second dispatch", async () => {
+      prismaMocks.communicationCenterMessage.create.mockRejectedValueOnce({ code: "P2002" });
+      prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce(prior);
+      await expect(replyToCommunicationCenterConversation(input)).resolves.toMatchObject({
+        messageId: "out-1",
+        status: "SENDING",
+      });
+      expect(transportMocks.sendOutboundEmail).not.toHaveBeenCalled();
+    });
   });
 
   it("rejects an invisible conversation before resolving the idempotent result", async () => {
