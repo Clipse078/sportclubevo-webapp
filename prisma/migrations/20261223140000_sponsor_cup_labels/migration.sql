@@ -11,7 +11,7 @@ ALTER TABLE "SponsorOrganisation"
 WITH reconciliation AS (
   SELECT "id", regexp_split_to_array("notes", E'\\r?\\n') AS lines
   FROM "SponsorOrganisation"
-  WHERE "tenantId" IN (SELECT "id" FROM "Tenant" WHERE "key" = 'fcallschwil')
+  WHERE "tenantId" IN (SELECT "id" FROM "Tenant" WHERE "key" = 'fc-allschwil')
     AND ("notes" LIKE '%Quelle: Offizielle Turnierwebsite FC Allschwil, geprüft 23.12.2026.%'
       OR "notes" LIKE '%Quelle: Offizielle Vereinswebsite FC Allschwil, geprüft 23.12.2026.%'
       OR "notes" LIKE '%Quelle: Bestätigt durch FC Allschwil, 23.12.2026.%')
@@ -47,6 +47,6 @@ FROM (VALUES
   ('Autolorenz Allschwil GmbH', 'https://autolorenz.ch/')
 ) AS source(name, url)
 WHERE sponsor."name" = source.name
-  AND sponsor."tenantId" IN (SELECT "id" FROM "Tenant" WHERE "key" = 'fcallschwil')
+  AND sponsor."tenantId" IN (SELECT "id" FROM "Tenant" WHERE "key" = 'fc-allschwil')
   AND 'Quelle: Bestätigt durch FC Allschwil, 23.12.2026.' = ANY(regexp_split_to_array(sponsor."notes", E'\\r?\\n'))
   AND ('Website: ' || source.url) = ANY(regexp_split_to_array(sponsor."notes", E'\\r?\\n'));
