@@ -107,3 +107,17 @@ describe("authorized native record message timeline", () => {
     expect(db.findMany.mock.calls[0]![0].where.OR).toEqual([{createdAt: {lt: createdAt}}, {createdAt, id: {lt: "m3"}}]);
   });
 });
+
+it("redacts managed reply routes in quoted text, headers and filenames while retaining normal content",async()=>{
+  const token="c".repeat(48);
+  const route="reply+sce2-"+token+"@reply.example.com";
+  db.findMany.mockResolvedValue([
+    {...row("m1"),bodyText:"Danke!\nReply-To: <"+route+">",subject:"Re: "+encodeURIComponent(route),
+      fromAddress:route,attachments:[{id:"provider",filename:route+".txt",size:1}]},
+    {...row("m2"),bodyText:"reply+sce2-"+token,attachmentLinks:[{attachment:{id:"file",sanitizedFilename:route+".txt",
+      contentType:"text/plain",sizeBytes:20,lifecycleStatus:"READY",scanStatus:"CLEAN"}}]},
+  ]);
+  const result=await listAuthorizedRecordMessageHistory(scope);
+  expect(JSON.stringify(result)).not.toContain(token);
+  expect(result.messages[1]!.bodyText).toBe("Danke!\nReply-To: <[Antwortadresse]>");
+});

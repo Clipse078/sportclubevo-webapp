@@ -9,6 +9,12 @@ import type { InboxConversationMessage, InboxConversationMessageAttachment } fro
 
 export const RECORD_MESSAGE_PAGE_SIZE = 20;
 
+// Clients can quote Reply-To in text, forwarded subject lines or filenames.
+// Remove the opaque local part even if the domain was omitted or URL encoded.
+function hideReplyRoute(value:string) {
+  return value.replace(/reply(?:\+|%2b)sce2-[a-f0-9]{48}(?:(?:@|%40)[a-z0-9.-]+)?/gi,"[Antwortadresse]");
+}
+
 /** Show receipt metadata without granting access to provider identifiers, URLs
  * or bytes. Until the provider import binds actual canonical links, these
  * rows are never actionable. Only a bounded metadata projection is returned.
@@ -25,7 +31,7 @@ function unimportedRecordAttachments(messageId: string, raw: unknown): InboxConv
   });
   const result: InboxConversationMessageAttachment[] = unique.map((item, index) => ({
     id: `metadata:${messageId}:${index}`,
-    filename: sanitizeWorkspaceFilename((item.filename ?? "Anhang").replace(/\p{Cf}/gu, "")).slice(0, 200),
+    filename: sanitizeWorkspaceFilename(hideReplyRoute(item.filename ?? "Anhang").replace(/\p{Cf}/gu, "")).slice(0, 200),
     contentType: "application/octet-stream",
     sizeBytes: item.size,
     downloadAvailable: false,
@@ -94,8 +100,9 @@ export async function listAuthorizedRecordMessageHistory(scope: {
     invalidCursor: false,
     beforeMessageId: rows.length > RECORD_MESSAGE_PAGE_SIZE ? page.at(-1)?.id ?? null : null,
     messages: page.reverse().map(row => ({
-      id: row.id, direction: row.direction, status: row.status, subject: row.subject,
-      bodyText: row.bodyText, bodyHtmlSanitized: null, fromAddress: row.fromAddress,
+      id: row.id, direction: row.direction, status: row.status, subject: row.subject == null ? null : hideReplyRoute(row.subject),
+      bodyText: row.bodyText == null ? null : hideReplyRoute(row.bodyText), bodyHtmlSanitized: null,
+      fromAddress: row.fromAddress == null ? null : hideReplyRoute(row.fromAddress),
       // Incoming To can contain a secret reply capability. The record already
       // provides the recipient context; never serialize the routing address.
       toAddresses: row.direction === "OUTBOUND" ? jsonAddressList(row.toAddresses) : null,
@@ -104,7 +111,7 @@ export async function listAuthorizedRecordMessageHistory(scope: {
       // Canonical linked files remain authoritative. Do not duplicate raw
       // provider metadata alongside successfully linked files.
       attachments: row.attachmentLinks.length ? row.attachmentLinks.map(({ attachment }) =>
-        toPublicCommunicationAttachment({ ...attachment, filename: attachment.sanitizedFilename })) :
+        toPublicCommunicationAttachment({ ...attachment, filename: hideReplyRoute(attachment.sanitizedFilename) })) :
         row.direction === "INBOUND" ? unimportedRecordAttachments(row.id, row.attachments) : [],
     })),
   };

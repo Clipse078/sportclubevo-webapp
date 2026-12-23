@@ -1,4 +1,5 @@
 import "server-only";
+import {recordInboundIdentity} from "@/lib/communication/record-inbound-identity";
 import type { Prisma } from "@prisma/client";
 import {prisma} from "@/lib/db/prisma";
 import {isResendAttachmentProviderId,prepareReceivedRecordAttachmentBytes} from "@/lib/communication/providers/resend/received-record-attachments";
@@ -31,7 +32,8 @@ export async function readVerifiedRecordInboundAttachmentContext(
   const capability=parseRecipientReplyAddress(email.toAddresses);
   if(email.provider!=="resend"||email.recordReplyEvidence!=="RESEND_DMARC_BOUND"||
     !email.providerEventId||!isResendAttachmentProviderId(email.providerMessageId)||!email.fromAddress||
-    capability.kind!=="CAPABILITY")return unavailable;
+    capability.kind!=="CAPABILITY" || email.toAddresses.length!==1 ||
+    recordInboundIdentity(receipt,capability.address,email.fromAddress,email.providerMessageId)!==receipt.messageId)return unavailable;
   // The capability is not serialized into the persisted inbound recipient
   // projection. Resolve the accepted singleton parent again and compare it
   // to the receipt, so even inconsistent persisted records cannot import

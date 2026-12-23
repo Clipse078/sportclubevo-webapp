@@ -1,3 +1,4 @@
+import {recordInboundIdentity} from "@/lib/communication/record-inbound-identity";
 import {afterEach,beforeEach,expect,it,vi} from "vitest";
 import type {NormalizedInboundEmail} from "@/lib/communication/inbound-email-types";
 import {prepareVerifiedRecordInboundAttachments} from "@/lib/communication/record-inbound-attachment-preparation";
@@ -16,6 +17,7 @@ const email:NormalizedInboundEmail={provider:"resend",providerMessageId:"1111111
   subject:"  Re: Sponsoring ",bodyText:"Here is the document",bodyHtml:null,messageIdHeader:null,inReplyTo:null,references:null,receivedAt:new Date(),
   attachments:[{id:"22222222-2222-4222-8222-222222222222",filename:"file.txt",contentType:"text/plain",contentId:null,contentDisposition:"attachment",size:4}],
   recordReplyEvidence:"RESEND_DMARC_BOUND"};
+receipt.messageId=recordInboundIdentity(receipt,address,email.fromAddress!,email.providerMessageId);
 const row={tenantId:receipt.tenantId,threadId:receipt.threadId,providerEventId:"evt-original",attachments:email.attachments,
   subject:"Re: Sponsoring",bodyText:email.bodyText,bodyHtml:null,thread,attachmentLinks:[]};
 const args={receipt,email,listReceivedAttachments:mocks.list,download:mocks.download};
@@ -29,7 +31,7 @@ afterEach(()=>vi.unstubAllEnvs());
 it("binds a verified accepted parent and persisted inbound scope prior to any provider request",async()=>{
   expect(await prepareVerifiedRecordInboundAttachments(args)).toEqual({kind:"PREPARED",files:[],targetId:"sponsor-a"});
   expect(mocks.resolve).toHaveBeenCalledWith({address,fromAddress:"sponsor@example.com",provider:"resend"});
-  expect(mocks.find.mock.calls[0]![0].where).toEqual({id:"message-a",tenantId:"tenant-a",threadId:"thread-a",
+  expect(mocks.find.mock.calls[0]![0].where).toEqual({id:receipt.messageId,tenantId:"tenant-a",threadId:"thread-a",
     thread:{tenantId:"tenant-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a",tenant:{status:"ACTIVE"}},provider:"resend",providerMessageId:email.providerMessageId,
     direction:"INBOUND",channel:"EMAIL",status:"RECEIVED",fromAddress:email.fromAddress});
   expect(mocks.list).toHaveBeenCalledWith(email.providerMessageId);
@@ -65,4 +67,11 @@ it("provider list failure does not produce partial files",async()=>{
   mocks.list.mockRejectedValueOnce(new Error("provider unavailable"));
   expect(await prepareVerifiedRecordInboundAttachments(args)).toEqual({kind:"UNAVAILABLE"});
   expect(mocks.prepare).not.toHaveBeenCalled();
+});
+
+it("rejects a different recipient capability in the same sponsor thread before opening storage",async()=>{
+  const changed={...email,toAddresses:[address.replace("aaaa","bbbb")]};
+  expect(await prepareVerifiedRecordInboundAttachments({...args,email:changed})).toEqual({kind:"UNAVAILABLE"});
+  expect(mocks.resolve).not.toHaveBeenCalled();
+  expect(mocks.list).not.toHaveBeenCalled();
 });

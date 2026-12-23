@@ -20,7 +20,7 @@ export async function resolveRecipientReplyThread(input: {
       provider: "resend",
       providerMessageId: { not: null },
       sentAt: { not: null },
-      thread: { targetType: "SPONSOR_ORGANISATION" },
+      thread: { targetType: "SPONSOR_ORGANISATION", tenant: {status:"ACTIVE"} },
     },
     select: {
       tenantId: true, threadId: true, toAddresses: true,

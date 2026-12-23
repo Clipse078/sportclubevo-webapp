@@ -5,7 +5,8 @@ import {
   extractInboundReplyTokenFromAddresses,
 } from "@/lib/communication/reply-routing";
 import { getCommunicationThreadByInboundToken } from "@/lib/communication/thread-service";
-import { parseRecipientReplyAddress, resolveRecipientReplyThread } from "@/lib/communication/recipient-reply-capability";
+import { parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
+import { persistVerifiedRecordReply } from "@/lib/communication/record-inbound-persistence";
 
 export type InboundEmailPersistResult =
   | { ok: true; kind: "PERSISTED"; messageId: string; threadId: string; tenantId: string }
@@ -34,15 +35,12 @@ export async function persistInboundEmailReply(
   if (capability.kind === "INVALID" || (capability.kind === "CAPABILITY" && email.recordReplyEvidence !== "RESEND_DMARC_BOUND")) {
     return { ok: true, kind: "UNKNOWN_TOKEN" };
   }
-  const token = capability.kind === "LEGACY" ? extractInboundReplyTokenFromAddresses(email.toAddresses) : null;
-  const thread = capability.kind === "CAPABILITY"
-    ? await resolveRecipientReplyThread({
-      address: capability.address, fromAddress: email.fromAddress ?? null, provider: email.provider,
-    })
-    : token ? await getCommunicationThreadByInboundToken(token) : null;
+  if (capability.kind === "CAPABILITY") return persistVerifiedRecordReply(email);
+  const token = extractInboundReplyTokenFromAddresses(email.toAddresses);
+  const thread = token ? await getCommunicationThreadByInboundToken(token) : null;
   // Sponsor internal-comment anchors already have legacy thread tokens. They
   // must never authorize inbound external messages merely by knowing a token.
-  if (!thread || (capability.kind === "LEGACY" && thread.targetType === "SPONSOR_ORGANISATION")) {
+  if (!thread || thread.targetType === "SPONSOR_ORGANISATION") {
     return { ok: true, kind: "UNKNOWN_TOKEN" };
   }
 
@@ -89,8 +87,7 @@ export async function persistInboundEmailReply(
         bodyText: email.bodyText ?? null,
         bodyHtml: email.bodyHtml ?? null,
         fromAddress: email.fromAddress ?? null,
-        // Never duplicate a secret recipient-specific routing address into the UI-facing inbound message.
-        toAddresses: capability.kind === "CAPABILITY" ? [] : email.toAddresses,
+        toAddresses: email.toAddresses,
         provider,
         providerEventId: email.providerEventId?.trim() || null,
         providerMessageId: email.providerMessageId.trim(),
