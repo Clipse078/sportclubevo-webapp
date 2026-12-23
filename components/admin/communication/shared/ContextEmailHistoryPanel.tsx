@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowDownLeft, ArrowUpRight, Mail, Paperclip } from "lucide-react";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
 import { CommunicationMessageCard } from "@/components/admin/communication/shared/CommunicationMessageCard";
@@ -25,6 +26,7 @@ export type ContextEmailHistoryPanelProps = {
   recordHistory?: { messages: InboxConversationMessage[]; beforeMessageId: string | null; invalidCursor: boolean } | null;
   recordCursor?: string;
   legacyUnavailable?: boolean;
+  composer?: ReactNode;
 };
 const statusClass = "inline-flex max-w-full items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium [overflow-wrap:anywhere]";
 const actionClass = "inline-flex min-h-11 min-w-0 items-center rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]";
@@ -37,7 +39,7 @@ export function contextEmailHistoryHref(baseHref: string, values: Record<string,
 /** A real context-bound read workspace using the canonical inbox DTO and message card. */
 export function ContextEmailHistoryPanel({
   baseHref, state, items = [], nextCursor, thread, threadUnavailable, historyCursor, messageCursor,
-  recordHistory, recordCursor, legacyUnavailable,
+  recordHistory, recordCursor, legacyUnavailable, composer,
 }: ContextEmailHistoryPanelProps) {
   const href = (values: Record<string, string | null | undefined> = {}) => contextEmailHistoryHref(baseHref, { recordBefore: recordCursor, ...values });
   const listHref = href({ communicationCursor: historyCursor });
@@ -57,6 +59,7 @@ export function ContextEmailHistoryPanel({
           {state === "ready" && recordHistory === undefined && <Link className={actionClass} href="/dashboard/communication/inbox">Kommunikationscenter öffnen</Link>}
         </header>
         <div className="min-w-0 space-y-3 p-4">
+          {state === "ready" && composer}
           {state === "ready" && recordHistory !== undefined && <div className="min-w-0 space-y-3">
             <h3 className="font-medium text-[var(--foreground)]">Nachrichten auf diesem Profil</h3>
             {recordHistory === null ? <div role="status" className="space-y-2">
@@ -119,9 +122,10 @@ export function ContextEmailHistoryPanel({
                 {nextCursor && <Link className={actionClass} href={href({ communicationCursor: nextCursor })}>Weitere Konversationen</Link>}
               </div>
             </>}
-          {state === "ready" && <p className="text-xs text-[var(--text-2)] border-t border-[var(--border)] pt-3">Lesemodus · Nachrichten aus diesem Profil können noch nicht versendet werden.</p>}
+          {state === "ready" && !composer && <p className="text-xs text-[var(--text-2)] border-t border-[var(--border)] pt-3">Lesemodus · Nachrichten aus diesem Profil können noch nicht versendet werden.</p>}
         </div>
       </CommunicationContentSurface>
     </section>
   );
 }
+

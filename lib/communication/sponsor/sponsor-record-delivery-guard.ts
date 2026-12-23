@@ -13,12 +13,11 @@ import { resolveSponsorRecordRecipients } from "@/lib/communication/sponsor/spon
  * legacy admin fallback must also be an unarchived, correctly scoped role.
  * Fresh complete recipient evidence must cover the identical immutable batch.
  */
-export async function canClaimSponsorRecordDelivery(
+export async function hasSponsorRecordSendAuthority(
   tx: Prisma.TransactionClient,
   scope: { tenantId: string; tenantKey: string; actorUserId: string; targetId: string },
-  plannedRecipients: readonly string[],
 ): Promise<boolean> {
-  const { tenantId, tenantKey, actorUserId, targetId } = scope;
+  const { tenantId, tenantKey, actorUserId } = scope;
   const effective = await readFreshRecordPermissions(tx, { tenantId, tenantKey, userId: actorUserId });
   if (!effective || !INBOX_REPLY_PERMISSIONS.some(permission =>
       effective.tenant.includes(permission) || effective.platform.includes(permission))) return false;
@@ -34,6 +33,16 @@ export async function canClaimSponsorRecordDelivery(
     });
     if (!admin) return false;
   }
+  return true;
+}
+
+export async function canClaimSponsorRecordDelivery(
+  tx: Prisma.TransactionClient,
+  scope: { tenantId: string; tenantKey: string; actorUserId: string; targetId: string },
+  plannedRecipients: readonly string[],
+): Promise<boolean> {
+  if (!await hasSponsorRecordSendAuthority(tx, scope)) return false;
+  const { tenantId, targetId } = scope;
   const evidence = await resolveSponsorRecordRecipients(tx, { tenantId, targetId, selectedEmails: plannedRecipients });
   if (evidence?.targetId !== targetId || evidence.selection.kind !== "SELECTED") return false;
   const actual = evidence.selection.recipients.map(recipient => recipient.email).sort();

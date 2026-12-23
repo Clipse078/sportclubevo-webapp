@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { assertTenantId, CommunicationServiceError } from "@/lib/communication/errors";
 import { requireSponsorAudienceSelect } from "@/lib/sponsoring/sponsor-authorization";
-import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
+import { INBOX_VIEW_PERMISSIONS, INBOX_REPLY_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { getAuthorizedContextEmailThread, listAuthorizedContextEmailHistory } from "@/lib/communication/inbox/context-email-history";
 import { listAuthorizedRecordMessageHistory } from "@/lib/communication/record-message-history";
@@ -15,7 +15,7 @@ type SponsorHistoryInput = { tenantId: string; tenantKey: string; userId: string
 
 async function authorizeSponsorHistory(input: SponsorHistoryInput) {
   const tenantId = assertTenantId(input.tenantId);
-  await requireSponsorAudienceSelect({ tenantId, tenantKey: input.tenantKey, userId: input.userId });
+  const sponsorAccess = await requireSponsorAudienceSelect({ tenantId, tenantKey: input.tenantKey, userId: input.userId });
   const effective = await getRequestEffectivePermissions(input.userId, tenantId);
   if (!INBOX_VIEW_PERMISSIONS.some((permission) =>
     effective.tenant.includes(permission) || effective.platform.includes(permission))) {
@@ -23,25 +23,29 @@ async function authorizeSponsorHistory(input: SponsorHistoryInput) {
   }
   const sponsor = await prisma.sponsorOrganisation.findFirst({
     where: { tenantId, id: input.sponsorOrganisationId },
-    select: { id: true },
+    select: { id: true, status: true },
   });
   if (!sponsor) throw new CommunicationServiceError("TARGET_NOT_FOUND", "Sponsor nicht gefunden.");
-  return { tenantId, contextKind: "SPONSOR_ORGANISATION" as const, contextId: sponsor.id };
+  return {
+    scope: { tenantId, contextKind: "SPONSOR_ORGANISATION" as const, contextId: sponsor.id },
+    canReviewMessage: sponsor.status === "ACTIVE" && sponsorAccess.canManageSponsorData &&
+      INBOX_REPLY_PERMISSIONS.some(permission => effective.tenant.includes(permission) || effective.platform.includes(permission)),
+  };
 }
 
 export async function listSponsorContextEmailHistory(input: SponsorHistoryInput & { cursor?: string }) {
-  return listAuthorizedContextEmailHistory(await authorizeSponsorHistory(input), input.cursor);
+  return listAuthorizedContextEmailHistory((await authorizeSponsorHistory(input)).scope, input.cursor);
 }
 
 export async function getSponsorContextEmailThread(input: SponsorHistoryInput & { conversationId: string; beforeMessageId?: string }) {
-  return getAuthorizedContextEmailThread(await authorizeSponsorHistory(input), input.conversationId, input.beforeMessageId);
+  return getAuthorizedContextEmailThread((await authorizeSponsorHistory(input)).scope, input.conversationId, input.beforeMessageId);
 }
 
 /** Record-native messages and explicit legacy email associations share one authorized surface. */
 export async function loadSponsorCommunicationWorkspace(input: SponsorHistoryInput & {
   cursor?: string; conversationId?: string; beforeMessageId?: string; recordBeforeMessageId?: string;
 }) {
-  const scope = await authorizeSponsorHistory(input);
+  const { scope, canReviewMessage } = await authorizeSponsorHistory(input);
   // Optional legacy mailbox history must not suppress the record-native timeline.
   const [record, legacy] = await Promise.allSettled([
     listAuthorizedRecordMessageHistory({
@@ -56,7 +60,9 @@ export async function loadSponsorCommunicationWorkspace(input: SponsorHistoryInp
     })(),
   ]);
   return {
+    canReviewMessage,
     record: record.status === "fulfilled" ? record.value : null,
     legacy: legacy.status === "fulfilled" ? legacy.value : null,
   };
 }
+

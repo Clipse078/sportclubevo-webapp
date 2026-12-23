@@ -6,9 +6,9 @@ import { validateSponsorContextRecipientSelection } from "@/lib/communication/sp
 const MAX_CONTACT_EVIDENCE = 500;
 
 /** Same bounded complete recipient evidence for review and transactional claim. */
-export async function resolveSponsorRecordRecipients(
+export async function readSponsorRecordRecipientEvidence(
   db: Pick<Prisma.TransactionClient, "sponsorOrganisation">,
-  input: { tenantId: string; targetId: string; selectedEmails: readonly string[] },
+  input: { tenantId: string; targetId: string },
 ) {
   // One consistent relation query; do not use the paginated display projection
   // as eligibility evidence. Include ALL active linked contacts, even when
@@ -44,10 +44,20 @@ export async function resolveSponsorRecordRecipients(
       },
     })),
   ];
-  const selection = validateSponsorContextRecipientSelection({
-    selectedEmails: input.selectedEmails,
+  return {
+    targetId: sponsor.id,
     completeServerCandidateEvidence: sponsor.contacts.length <= MAX_CONTACT_EVIDENCE,
     candidates: collectKnownEmailCandidates(entries),
-  });
-  return { targetId: sponsor.id, selection };
+  };
+}
+export async function resolveSponsorRecordRecipients(
+  db: Pick<Prisma.TransactionClient, "sponsorOrganisation">,
+  input: { tenantId: string; targetId: string; selectedEmails: readonly string[] },
+) {
+  const evidence = await readSponsorRecordRecipientEvidence(db, input);
+  if (!evidence) return null;
+  return {
+    targetId: evidence.targetId,
+    selection: validateSponsorContextRecipientSelection({ ...evidence, selectedEmails: input.selectedEmails }),
+  };
 }

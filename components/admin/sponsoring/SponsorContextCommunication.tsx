@@ -1,4 +1,7 @@
 import { auth } from "@/auth";
+import { RecordMessageComposer } from "@/components/admin/communication/shared/RecordMessageComposer";
+import { loadSponsorMessageRecipientsAction, reviewSponsorRecordDraftAction } from "@/lib/communication/sponsor/sponsor-record-composer-actions";
+import { SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS } from "@/lib/communication/sponsor/sponsor-context-recipient-selection";
 import { jsonAddressList } from "@/lib/communication/inbox/conversation-detail-client-dto";
 import { ContextEmailHistoryPanel } from "@/components/admin/communication/shared/ContextEmailHistoryPanel";
 import { loadSponsorCommunicationWorkspace } from "@/lib/communication/sponsor/sponsor-context-email-history";
@@ -23,12 +26,17 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
   const messageCursor = safeId(search?.communicationBefore);
   try {
     const recordCursor = safeId(search?.recordBefore);
-    const { record, legacy } = await loadSponsorCommunicationWorkspace({
+    const { record, legacy, canReviewMessage } = await loadSponsorCommunicationWorkspace({
       ...context, cursor: historyCursor, conversationId, beforeMessageId: messageCursor,
       recordBeforeMessageId: recordCursor,
     });
     return <ContextEmailHistoryPanel
       baseHref={baseHref} state="ready" historyCursor={historyCursor}
+      composer={canReviewMessage && session?.user?.id === userId && !session?.user?.isImpersonating
+        ? <RecordMessageComposer key={sponsorId}
+            loadRecipients={loadSponsorMessageRecipientsAction.bind(null, sponsorId)}
+            reviewDraft={reviewSponsorRecordDraftAction.bind(null, sponsorId)}
+            maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS} /> : undefined}
       recordHistory={record} recordCursor={recordCursor}
       legacyUnavailable={!legacy} thread={legacy?.thread} messageCursor={messageCursor}
       threadUnavailable={Boolean(conversationId && legacy && !legacy.thread)}
@@ -44,3 +52,4 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
     return <ContextEmailHistoryPanel baseHref={baseHref} state="unavailable" historyCursor={historyCursor} />;
   }
 }
+
