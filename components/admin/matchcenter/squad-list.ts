@@ -3,7 +3,7 @@ import type { MatchSquadPlayerPresentation as Player } from "@/lib/match-squad/t
 export type SquadFilter = "ALL" | Player["presentationStatus"] | "CONFLICT";
 export type SquadAction = "add" | "remove";
 
-function normalize(text: string) {
+export function normalize(text: string) {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 

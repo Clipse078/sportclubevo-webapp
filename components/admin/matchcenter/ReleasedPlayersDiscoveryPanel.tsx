@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Users } from "lucide-react";
+import { ReleaseCandidateList } from "./ReleaseCandidateList";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { Button } from "@/components/ui/Button";
 import { SceFeatureCard } from "@/components/sce/workspace/SceFeatureCard";
@@ -53,27 +55,39 @@ function cancelApiPath(eventId: string, requestId: string, variant: "match" | "t
     : `/api/matchcenter/${eventId}/player-release-requests/${requestId}/cancel`;
 }
 
-export default function ReleasedPlayersDiscoveryPanel({ eventId, variant, canMutateSquad }: Props) {
+export default function ReleasedPlayersDiscoveryPanel(props: Props) {
+  return <Discovery key={props.variant + props.eventId} {...props} />;
+}
+
+function Discovery({ eventId, variant, canMutateSquad }: Props) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<Payload | null>(null);
   const [actingReleaseId, setActingReleaseId] = useState<string | null>(null);
 
+  const current = useRef<AbortController | null>(null);
+
   const load = useCallback(async () => {
+    current.current?.abort();
+    const controller = new AbortController();
+    current.current = controller;
+    const { signal } = controller;
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(releasedPlayersApiPath(eventId, variant), { cache: "no-store" });
+      const response = await fetch(releasedPlayersApiPath(eventId, variant), { cache: "no-store", signal });
       const json = (await response.json()) as Payload;
       if (!response.ok) {
         throw new Error(json.error ?? "Freigegebene Spieler konnten nicht geladen werden.");
       }
-      setData(json);
+      if (!signal.aborted) setData(json);
     } catch (err) {
+      if (signal.aborted) return;
+      setData(null);
       setError(err instanceof Error ? err.message : "Unbekannter Fehler");
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [eventId, variant]);
 
@@ -81,9 +95,14 @@ export default function ReleasedPlayersDiscoveryPanel({ eventId, variant, canMut
     if (open) {
       void load();
     }
+    return () => {
+      current.current?.abort();
+      current.current = null;
+    };
   }, [open, load]);
 
   async function submitRequest(releaseId: string) {
+    if (loading || actingReleaseId || !canRequest || !data?.players.some(row => row.releaseId === releaseId && !row.request && row.canRequest)) return;
     setActingReleaseId(releaseId);
     setError(null);
     try {
@@ -92,11 +111,12 @@ export default function ReleasedPlayersDiscoveryPanel({ eventId, variant, canMut
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ playerReleaseId: releaseId }),
       });
+      if (response.status === 401 || response.status === 403) setData(null);
       const json = (await response.json()) as { error?: string };
       if (!response.ok) {
         throw new Error(json.error ?? "Anfrage fehlgeschlagen.");
       }
-      await load();
+      if (current.current) await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Anfrage fehlgeschlagen.");
     } finally {
@@ -105,6 +125,7 @@ export default function ReleasedPlayersDiscoveryPanel({ eventId, variant, canMut
   }
 
   async function cancelRequest(requestId: string, version: string) {
+    if (loading || actingReleaseId || !canRequest || !data?.players.some(row => row.request?.id === requestId && row.request.status === "PENDING" && row.request.version === version)) return;
     setActingReleaseId(requestId);
     setError(null);
     try {
@@ -113,11 +134,12 @@ export default function ReleasedPlayersDiscoveryPanel({ eventId, variant, canMut
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ expectedVersion: version }),
       });
+      if (response.status === 401 || response.status === 403) setData(null);
       const json = (await response.json()) as { error?: string };
       if (!response.ok) {
         throw new Error(json.error ?? "Zurückziehen fehlgeschlagen.");
       }
-      await load();
+      if (current.current) await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Zurückziehen fehlgeschlagen.");
     } finally {
@@ -148,24 +170,33 @@ export default function ReleasedPlayersDiscoveryPanel({ eventId, variant, canMut
       ) : (
         <div className="space-y-3">
           {loading ? (
-            <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
+            <div role="status" className="flex items-center gap-2 text-sm text-[var(--muted)]">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               Freigaben werden geladen…
             </div>
           ) : null}
-          {error ? <p className="text-sm text-[var(--destructive)]">{error}</p> : null}
+          {error && (
+            <div role="alert" className="space-y-2">
+              <p className="text-sm text-[var(--destructive)]">{error}</p>
+              <Button type="button" variant="secondary" onClick={() => void load()}>Freigaben neu laden</Button>
+            </div>
+          )}
           {!loading && data && data.players.length === 0 ? (
             <p className="text-sm text-[var(--muted)]">
               Derzeit sind keine Spieler explizit für dieses Team freigegeben.
             </p>
           ) : null}
-          <ul className="grid gap-3">
-            {(data?.players ?? []).map((player) => (
+          {data && <ReleaseCandidateList rows={data.players} label="Freigegebene Spieler"
+            actionLabel="Jetzt anfragbar" available={canRequest ? row => !row.request && row.canRequest : undefined}>
+            {player => (
               <li key={player.releaseId}>
                 <SceFeatureCard title={player.personDisplayName} className="p-3">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0 space-y-1">
-                      <p className="text-xs text-[var(--muted)]">Stammteam: {player.sourceTeamLabel}</p>
+                      <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
+                        <PersonAvatar name={player.personDisplayName} size={24} />
+                        <p>Stammteam: {player.sourceTeamLabel}</p>
+                      </div>
                       <p className="text-xs text-[var(--muted)]">
                         Freigabe: {player.releaseReason}
                         {player.maxMinutesLabel ? ` · ${player.maxMinutesLabel}` : ""} · {player.validityLabel}
@@ -214,8 +245,9 @@ export default function ReleasedPlayersDiscoveryPanel({ eventId, variant, canMut
                         <Button
                           type="button"
                           variant="secondary"
-                          size="sm"
-                          disabled={actingReleaseId === player.request.id}
+                          className="min-h-11"
+                          disabled={loading || !!actingReleaseId}
+                          aria-label={`Zurückziehen · ${player.personDisplayName} · ${player.sourceTeamLabel}`}
                           onClick={() => void cancelRequest(player.request!.id, player.request!.version)}
                         >
                           Zurückziehen
@@ -225,9 +257,9 @@ export default function ReleasedPlayersDiscoveryPanel({ eventId, variant, canMut
                         <Button
                           type="button"
                           variant="secondary"
-                          size="sm"
-                          className={OPERATIONAL_ACTION_ACCENT_CLASS}
-                          disabled={actingReleaseId === player.releaseId}
+                          className={OPERATIONAL_ACTION_ACCENT_CLASS + " min-h-11"}
+                          disabled={loading || !!actingReleaseId}
+                          aria-label={`Anfragen · ${player.personDisplayName} · ${player.sourceTeamLabel}`}
                           onClick={() => void submitRequest(player.releaseId)}
                           data-testid={`released-player-request-${player.releaseId}`}
                         >
@@ -238,8 +270,8 @@ export default function ReleasedPlayersDiscoveryPanel({ eventId, variant, canMut
                   </div>
                 </SceFeatureCard>
               </li>
-            ))}
-          </ul>
+            )}
+          </ReleaseCandidateList>}
         </div>
       )}
     </SceWorkspaceSection>
