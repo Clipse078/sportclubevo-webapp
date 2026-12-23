@@ -9,7 +9,7 @@ import { SectionCard } from "@/components/ui/page";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { SponsorLogoUpload } from "@/components/admin/sponsoring/SponsorLogoUpload";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
-import { SponsorLabelsSection } from "./SponsorLabelsSection";
+import { SponsorLabelPills, SponsorLabelsField } from "./SponsorLabelsField";
 import {
   SponsorContractsSection,
   type SponsorContractRow,
@@ -76,6 +76,8 @@ export function SponsorOrganisationWorkspace({
     categoryId: organisation.categoryId ?? "",
     notes: organisation.notes ?? "",
   });
+  const [labelDraft, setLabelDraft] = useState(organisation.labels ?? []);
+  const [labelsChanged, setLabelsChanged] = useState(false);
   const [orgError, setOrgError] = useState<string | null>(null);
   const [orgSaving, setOrgSaving] = useState(false);
 
@@ -111,6 +113,7 @@ export function SponsorOrganisationWorkspace({
           status: orgForm.status,
           categoryId: orgForm.categoryId ? orgForm.categoryId : null,
           notes: orgForm.notes.trim() ? orgForm.notes : null,
+          ...(labelsChanged ? { labels: labelDraft } : {}),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -118,6 +121,7 @@ export function SponsorOrganisationWorkspace({
         setOrgError(data.error ?? "Speichern fehlgeschlagen.");
         return;
       }
+      setLabelsChanged(false);
       if (organisationEditor.current) {
         organisationEditor.current.open = false;
         organisationEditor.current.querySelector("summary")?.focus();
@@ -210,7 +214,7 @@ export function SponsorOrganisationWorkspace({
             ))}
           </dl>
         </div>
-        <SponsorLabelsSection key={organisation.id} organisationId={organisation.id} initialLabels={organisation.labels ?? []} options={labelOptions} canManage={canManage} />
+        {organisation.labels?.length ? <div className="mt-3 min-w-0"><SponsorLabelPills labels={organisation.labels} /></div> : null}
         {organisation.notes?.trim() ? (
           <div className="mt-4 border-t border-[var(--border)] pt-4">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
@@ -220,7 +224,12 @@ export function SponsorOrganisationWorkspace({
           </div>
         ) : null}
         {canManage ? (
-          <details ref={organisationEditor} className="mt-4 border-t border-[var(--border)]">
+          <details ref={organisationEditor} className="mt-4 border-t border-[var(--border)]" onToggle={event => {
+            if (event.currentTarget.open && !orgSaving) {
+              setLabelDraft(organisation.labels ?? []);
+              setLabelsChanged(false);
+            }
+          }}>
             <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">
               Stammdaten bearbeiten
             </summary>
@@ -230,6 +239,9 @@ export function SponsorOrganisationWorkspace({
               canManage={canManage}
               onChange={setOrgForm}
             />
+            <div className="mt-3 min-w-0">
+              <SponsorLabelsField labels={labelDraft} options={labelOptions} disabled={orgSaving} onChange={labels => { setLabelDraft(labels); setLabelsChanged(true); }} />
+            </div>
             {orgError ? <p role="alert" className="mt-3 text-sm text-[var(--sce-danger)]">{orgError}</p> : null}
             <div className="mt-4 flex justify-end">
               <Button type="button" onClick={saveOrganisation} disabled={orgSaving}>
