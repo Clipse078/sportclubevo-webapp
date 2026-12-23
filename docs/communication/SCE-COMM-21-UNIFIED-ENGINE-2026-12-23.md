@@ -55,7 +55,7 @@ Target: 9.5/10 only after the route review rubric in `docs/design/SCE-PREMIUM-RE
 ## Iterations and acceptance
 
 - A: source inventory + common inbox scope/pagination regression — this branch. Existing counts included nonparticipant SCE, ID-only continuation disagreed with lastMessageAt sort, personal read/star mutations did not reuse list visibility. Keep cursor wire format (ID); anchor resolved under visibility, keyset matches activity time + ID. Live inbox changes require refresh; not a point-in-time snapshot. No new routes, schema or sends.
-- B: context recipient resolver (sponsor first, tenant ownership, actor policy, active contact/source labels; registration shares normalization). Synthetic duplicates, invalids, lifecycle and other-tenant cases. No arbitrary addresses or selection changes at this layer.
+- B: context recipient resolver (sponsor first) implemented on this draft: shared `known-email-candidates.ts` validation and deduplication, reused unchanged by the registration lifecycle resolver; `sponsor-context-email-candidates.ts` checks existing sponsor access before read, active tenant/record/contact, keeps company/billing/contact sources and explicit commercial-email opt-out evidence, bounds contacts to 100/page with continuation. No arbitrary addresses, inferred person email, transport, send authority or role grants. Must merge address origins across pages and re-evaluate purpose/preferences at dispatch; read-only address enumeration is not authorization to send. CI regression fixtures exercise denial, inactive, unavailable/duplicate addresses and pagination. UI not yet connected.
 - C: canonical context-scoped history and reply/attachment policy, exact immutable links, inbound ambiguity tests, bounded thread pagination and role fixtures.
 - D: sponsor shared workspace UI, composed on C; verified on authorized signed-in isolated preview with no actual mail. Simulated sends only through mocked transport. Full recipient review and security test required before any enabled send action.
 - E: migrate Warteliste/registration into the same workspace; reconcile legacy record counts and immutable historical identity, attachments, retries without dual send. Campaigns/direct/teams/event adapters then follow the audit priorities.
@@ -74,5 +74,7 @@ Reference interaction patterns, not reproduced proprietary UI:
 - Core Web Vitals: https://web.dev/articles/vitals .
 
 ## Handoff
+
+Local dependency-stubbed Node fixture passed A: timestamp/ID paging, equal-time ties, mailbox count parity, starred/unread filters, out-of-scope cursor/detail/personal state rejection and scoped batch. B has dedicated Vitest regression cases in the design CI. Neither substitutes for DB-backed/security and signed-in preview acceptance.
 
 No release or schema migration in this independent branch. Keep #1113–#1115 approval gates separate; do not merge this communication branch as part of the sponsor design release without separate verified scope. CI and signed-in feature acceptance are pending until evidence is recorded.
