@@ -4,6 +4,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { FCA_BOARD_MODULE_READ_KEYS, missingBoardModuleReadKeys } from "@/lib/roles/board-module-access-policy";
 import { FCA_VEREINSLEITUNG_CONTRIBUTOR_PILOT_ROLE } from "@/lib/roles/pilot-fc-allschwil-role-definitions";
 import { buildRolesAdminTabNavigationConfig } from "@/lib/roles/roles-admin-tab-config";
+import { canSeeRoleMemberIdentities } from "@/lib/roles/access";
 
 // Explicit review inventory: update only after documenting the route/API and
 // existing-role assessment in docs/roadmap/MODULE-ACCESS-REVIEW.md.
@@ -296,6 +297,13 @@ describe("Module access release review", () => {
     expect(keys).not.toContain(PERMISSIONS.COMMUNICATION_CLUB_SEND);
     expect(keys).not.toContain(PERMISSIONS.SPONSORING_MANAGE);
     expect(keys).not.toContain(PERMISSIONS.ROLES_DELETE);
+  });
+
+  it("does not expose account identities through role view alone", () => {
+    expect(canSeeRoleMemberIdentities([PERMISSIONS.ROLES_VIEW])).toBe(false);
+    expect(canSeeRoleMemberIdentities([PERMISSIONS.ROLES_VIEW, PERMISSIONS.USERS_VIEW])).toBe(true);
+    expect(canSeeRoleMemberIdentities([PERMISSIONS.ROLES_MANAGE])).toBe(true);
+    expect(canSeeRoleMemberIdentities([PERMISSIONS.ROLES_ASSIGN])).toBe(true);
   });
 
   it("hides the mutation-only assignment tab from read-only users", () => {

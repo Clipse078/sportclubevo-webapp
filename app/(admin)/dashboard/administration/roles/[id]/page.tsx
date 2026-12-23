@@ -6,7 +6,7 @@ import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { FCA_BOARD_MODULE_READ_KEYS, FCA_BOARD_MODULE_READ_LABELS, missingBoardModuleReadKeys } from "@/lib/roles/board-module-access-policy";
 import { getActiveTenant, requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
-import { TENANT_ROLES_VIEW, TENANT_ROLES_ASSIGN } from "@/lib/roles/access";
+import { TENANT_ROLES_VIEW, TENANT_ROLES_ASSIGN, canSeeRoleMemberIdentities } from "@/lib/roles/access";
 import { getTenantPermissionCatalog, getTenantRoleDetail } from "@/lib/roles/tenant-queries";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -28,6 +28,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
   const rights = await getRequestEffectivePermissions(session.user.effectiveUserId ?? session.user.id, tenantId);
   const canManage = rights.tenant.includes(PERMISSIONS.ROLES_MANAGE);
   const canAssign = TENANT_ROLES_ASSIGN.some(key => rights.tenant.includes(key));
+  const canSeeMembers = canSeeRoleMemberIdentities(rights.tenant);
   const { id } = await params;
   const [role, moduleGroups] = await Promise.all([
     getTenantRoleDetail(tenantId, id),
@@ -41,10 +42,10 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
 
   // Resolve permanent-delete authority (only for non-system roles)
   let canDelete = false;
-  if (!role.isSystem) {
+  if (canManage && !role.isSystem) {
     const resolver = createEffectivePermissionResolver(prisma);
     canDelete = await resolver.hasTenantDeletionAuthority({
-      userId: session.user.id,
+      userId: session.user.effectiveUserId ?? session.user.id,
       permission: PERMISSIONS.ROLES_DELETE,
       tenantId,
     });
@@ -140,7 +141,9 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
               </span>
             </div>
             <div className="sce-detail-section-body">
-              {role.assignedUsers.length === 0 ? (
+              {!canSeeMembers ? (
+                <p className="text-sm text-[var(--muted)]">Personendetails sind für diese Rolle nicht freigegeben.</p>
+              ) : role.assignedUsers.length === 0 ? (
                 <p className="py-4 text-center text-[0.82rem] text-[var(--muted)]">
                   Keine Benutzer zugewiesen.
                 </p>
