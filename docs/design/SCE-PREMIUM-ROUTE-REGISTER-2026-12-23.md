@@ -368,3 +368,7 @@ The three Sponsoring candidates remain draft. The exact #1115 preview at `f9df28
 | [Tasks #1122](https://github.com/Clipse078/sportclubevo-webapp/pull/1122) | `9f9f86d2` passed local Chromium at 320–5120 px with a native link fixture. Hosted router, reader/manager UAT, and exact candidate CI remain open at this checkpoint. |
 
 Continue with signed-in comparison and missing state coverage for these drafts. Prioritize sponsor release gates and the shared inbound mail boundary first. Tasks management has scoped Chromium evidence. Planning/events, publishing and dashboard work have source-level evidence only. Keep broad support and remaining pages in inventory until they get their own route and role evidence.
+
+### Shared inbox refresh recovery · 23 December, 22:00 CET
+
+The draft for `/dashboard/communication/inbox` remembers only the conversation and request identifiers in the current browser tab, scoped to the signed-in account and tenant. Reopening that thread can check the status through the existing guarded operation. The original draft and recipients, signature and attachment details stay in memory and disappear on refresh. An uncertain restored request can only be checked. The attachment, dispatch and server authorization contracts are unchanged. A focused Chromium case covers a simulated send interruption, reopening, account/tenant isolation, no retry from restored metadata, and eventual confirmation. Check exact CI, signed-in interaction and production-grade reconciliation before rollout. Preserve the current release gate on Sponsoring.

@@ -50,6 +50,8 @@ type CommunicationInboxConversationDetailProps = {
   onOpenReplyDraft?: () => void;
   onClearReplyDraft?: () => void;
   replyUnconfirmed?: boolean;
+  replyRecovered?: boolean;
+  replyRecoveryNotice?: string | null;
   replySent?: boolean;
   replyRecipient?: string | null;
   repliesLockedInformOnly: boolean;
@@ -129,6 +131,8 @@ export function CommunicationInboxConversationDetailPane({
   onOpenReplyDraft,
   onClearReplyDraft,
   replyUnconfirmed = false,
+  replyRecovered = false,
+  replyRecoveryNotice = null,
   replySent = false,
   replyRecipient = null,
   repliesLockedInformOnly,
@@ -373,20 +377,24 @@ export function CommunicationInboxConversationDetailPane({
                     {replyRecipient ? <>An <strong className="text-[var(--foreground)]">{replyRecipient}</strong></> : "Keine antwortfähige eingehende E-Mail vorhanden."}
                   </p>
                 ) : null}
-                <label className="block text-xs font-medium text-[var(--text-2)]" htmlFor="inbox-reply">
-                  Antwort
-                </label>
-                <textarea
-                  id="inbox-reply"
-                  aria-describedby={replyRecipient !== null ? "inbox-reply-recipient" : undefined}
-                  value={replyText}
-                  onChange={(event) => onReplyTextChange(event.target.value)}
-                  rows={4}
-                  readOnly={replySubmitting || replyUnconfirmed}
-                  placeholder="Antwort verfassen …"
-                  className="mt-2 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
-                  data-inbox-reply-editor
-                />
+                {!replyRecovered ? (
+                  <>
+                    <label className="block text-xs font-medium text-[var(--text-2)]" htmlFor="inbox-reply">
+                      Antwort
+                    </label>
+                    <textarea
+                      id="inbox-reply"
+                      aria-describedby={replyRecipient !== null ? "inbox-reply-recipient" : undefined}
+                      value={replyText}
+                      onChange={(event) => onReplyTextChange(event.target.value)}
+                      rows={4}
+                      readOnly={replySubmitting || replyUnconfirmed}
+                      placeholder="Antwort verfassen …"
+                      className="mt-2 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+                      data-inbox-reply-editor
+                    />
+                  </>
+                ) : null}
                 {replyUnconfirmed ? (
                   replyAttachments.length > 0 ? (
                     <ul className="mt-2 space-y-1 text-xs text-[var(--text-2)]" aria-label="Anhänge der Anfrage">
@@ -427,9 +435,14 @@ export function CommunicationInboxConversationDetailPane({
                 ) : null}
                 {replyUnconfirmed ? (
                   <p className="mt-2 rounded-lg border border-[var(--border)] p-3 text-sm" role="status">
-                    {replyCanRetry ? "Noch keine Anfrage erfasst. Sie können die ursprüngliche Anfrage erneut senden." : "Versand noch nicht bestätigt. Prüfen Sie den Status, bevor Sie erneut senden."}
+                    {replyRecovered
+                      ? replyRecoveryNotice ?? "Für eine frühere Antwort ist der Versandstatus offen."
+                      : replyCanRetry
+                        ? "Noch keine Anfrage erfasst. Sie können die ursprüngliche Anfrage erneut senden."
+                        : "Versand noch nicht bestätigt. Prüfen Sie den Status, bevor Sie erneut senden."}
                   </p>
                 ) : null}
+                {!replyUnconfirmed && replyRecoveryNotice ? <p className="mt-2 text-sm" role="status">{replyRecoveryNotice}</p> : null}
                 {replySent ? <p className="mt-2 text-sm" role="status">Antwort gesendet.</p> : null}
                 <div className="mt-2 flex flex-wrap justify-end gap-2" data-inbox-reply-send>
                   {onClearReplyDraft && !replySubmitting && !replyUnconfirmed && (replyText || replyAttachments.length > 0 || replyAttachmentError) ? (

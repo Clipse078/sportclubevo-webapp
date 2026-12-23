@@ -24,7 +24,10 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
       import { createRoot } from "react-dom/client";
       import CommunicationInboxWorkspace from "./CommunicationInboxWorkspace";
       createRoot(document.getElementById("root")).render(
-        <CommunicationInboxWorkspace currentUserId="fixture-user" canReply={location.pathname !== "/reader"} canManage={false} canSettings={false} />
+        <CommunicationInboxWorkspace
+          currentUserId={location.pathname === "/other-user" ? "other-user" : "fixture-user"}
+          tenantId={location.pathname === "/other-tenant" ? "other-tenant" : "fixture-tenant"}
+          canReply={location.pathname !== "/reader"} canManage={false} canSettings={false} />
       );
     ` },
     plugins: [{ name: "fixture-next", setup(builder) {
@@ -70,7 +73,7 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
         return route.abort();
       }
       const path = url.pathname;
-      if (path === "/" || path === "/reader") {
+      if (["/", "/reader", "/other-user", "/other-tenant"].includes(path)) {
         return route.fulfill({ contentType: "text/html", body: '<!doctype html><html lang="de"><body><div id="root"></div></body></html>' });
       }
       if (path === "/api/communication/personal-signature") {
@@ -93,11 +96,13 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
         if (payload.operation === "STATUS") {
           statusRequests.push(payload);
           return route.fulfill({
-            json: statusRequests.length === 1 ? { status: "NOT_RECORDED" } : { messageId: "test-reply", status: "FAILED" },
+            json: statusRequests.length === 1 || statusRequests.length === 3
+              ? { status: "NOT_RECORDED" }
+              : { messageId: "test-reply", status: statusRequests.length === 2 ? "FAILED" : "SENT" },
           });
         }
         requests.push(route.request().postData() ?? "");
-        if (requests.length === 1) return route.abort("failed");
+        if (requests.length === 1 || requests.length === 4) return route.abort("failed");
         const status = requests.length === 2 ? "SENDING" : "SENT";
         return route.fulfill({ json: { messageId: "test-reply", status } });
       }
@@ -168,11 +173,48 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
     expect(JSON.parse(requests[2]!).bodyText).toBe("Korrigierte Nachricht");
 
     await page.setViewportSize({ width: 1600, height: 1000 });
+    await editor.fill("Vertraulicher Testentwurf");
+    await send.click();
+    await check.waitFor();
+    const fourthPayload = JSON.parse(requests[3]!);
+    const checkpoint = await page.evaluate(() =>
+      Object.entries(sessionStorage).filter(([key]) => key.startsWith("sce-inbox-reply:v1:")),
+    );
+    expect(checkpoint).toHaveLength(1);
+    expect(JSON.parse(checkpoint[0]![1])).toEqual({
+      conversationId: "1", idempotencyKey: fourthPayload.idempotencyKey,
+    });
+
+    for (const scope of ["/other-user", "/other-tenant"]) {
+      await render(scope);
+      await select("Alpha");
+      await editor.waitFor();
+      expect(await check.count()).toBe(0);
+    }
+    await render();
+    await select("Bravo");
+    await editor.waitFor();
+    expect(await check.count()).toBe(0);
+    await select("Alpha");
+    await check.waitFor();
+    expect(await editor.count()).toBe(0);
+    expect(await page.locator("#inbox-reply-recipient").count()).toBe(0);
+    await check.press("Enter");
+    await page.getByRole("status").filter({ hasText: "Der Versandstatus ist noch offen." }).waitFor();
+    expect(await send.count()).toBe(0);
+    expect(await retry.count()).toBe(0);
+    expect(statusRequests[2]).toEqual({ operation: "STATUS", idempotencyKey: fourthPayload.idempotencyKey });
+    await check.press("Enter");
+    await page.getByRole("status").filter({ hasText: "Antwort gesendet." }).waitFor();
+    expect(statusRequests[3]).toEqual(statusRequests[2]);
+    expect(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith("sce-inbox-reply:v1:")))).toEqual([]);
+    expect(requests).toHaveLength(4);
+
     await render("/reader");
     await select("Alpha");
     await page.getByRole("heading", { name: "Anfrage Alpha", exact: true }).waitFor();
     expect(await editor.count()).toBe(0);
-    expect(requests.length).toBe(3);
+    expect(requests.length).toBe(4);
     expect(unexpected).toEqual([]);
   } finally {
     await browser.close();
