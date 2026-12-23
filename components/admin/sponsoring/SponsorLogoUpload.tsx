@@ -65,7 +65,7 @@ export function SponsorLogoUpload({ organisationId, name, logoUrl, canManage }: 
         onDrop={drop}
         onDragOver={(event) => { event.preventDefault(); setDragging(!busy.current); }}
         onDragLeave={() => setDragging(false)}
-        className={`flex min-w-0 flex-col items-center gap-2 rounded-xl border p-2 ${dragging ? "border-[var(--tenant-primary)] bg-[var(--surface-2)]" : "border-transparent"}`}
+        className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border p-1 ${dragging ? "border-[var(--tenant-primary)] bg-[var(--surface-2)]" : "border-transparent"}`}
         aria-busy={uploading}
       >
         <SponsorMark logoUrl={logoUrl} name={name} />
