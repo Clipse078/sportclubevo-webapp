@@ -60,6 +60,9 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   transport: RecordDeliveryTransport;
 }): Promise<DispatchResult> {
   const { scope, plan, attemptId } = input;
+  // Reservation supports documents but this transport is deliberately text-only.
+  // Fail before any claim and never silently drop an attached file.
+  if (plan.attachmentIds.length) throw new CommunicationServiceError("INVALID_INPUT", "Der gemeinsame Anhangsversand ist noch nicht freigegeben.");
   const attempt = plan.attempts.find(item => item.id === attemptId);
   if (!attempt) throw new CommunicationServiceError("INVALID_INPUT", "Nachrichtenanforderung nicht gefunden.");
 

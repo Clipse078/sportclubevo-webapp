@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dispatchReviewedRecordDeliveryAttempt } from "@/lib/communication/record-delivery-dispatch";
 import { planRecordDelivery } from "@/lib/communication/record-delivery-plan";
 import { dispatchReservedSponsorRecordAttempt } from "@/lib/communication/sponsor/sponsor-record-delivery-dispatch";
 
@@ -74,6 +75,15 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     mocks.transport.mockResolvedValue({provider:"resend",providerMessageId:"provider-id-123"});
   });
   afterEach(() => vi.unstubAllEnvs());
+
+  it("rejects an attached plan at the shared text-only transport boundary, before a claim",async()=>{
+    const documents=planRecordDelivery({...scope,idempotencyKey:request.idempotencyKey,subject:request.subject,bodyText:request.bodyText,
+      formattedFrom,recipients:request.selectedEmails,attachmentIds:["file-a"]});
+    await expect(dispatchReviewedRecordDeliveryAttempt({scope,plan:documents,attemptId:documents.attempts[0]!.id,
+      validateTarget:mocks.guard,transport:mocks.transport})).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.transport).not.toHaveBeenCalled();
+  });
 
   it("commits the exact singleton claim before a trusted transport and stores acceptance", async () => {
     const result = await dispatchReservedSponsorRecordAttempt(input, mocks.transport);

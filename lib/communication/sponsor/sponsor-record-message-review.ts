@@ -1,3 +1,5 @@
+import "server-only";
+import { requireRecordAttachmentIds } from "@/lib/communication/record-delivery-plan";
 import { prisma } from "@/lib/db/prisma";
 import { assertTenantId, CommunicationServiceError } from "@/lib/communication/errors";
 import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communication/constants";
@@ -43,7 +45,13 @@ function normalizeMessageContent(input: SponsorRecordMessageReviewInput) {
  * confirm sender/reply routing readiness and reserve immutable per-recipient
  * attempts before any provider call.
  */
-export async function reviewSponsorRecordMessage(input: SponsorRecordMessageReviewInput) {
+export async function reviewSponsorRecordMessage(
+  input: SponsorRecordMessageReviewInput,
+  // Internal reservation caller only: ownership and exact batch associations
+  // MUST instead be revalidated inside its serializable transaction. Public
+  // text-only review action cannot forward this option.
+  options?: { deferAttachmentValidationToReservation: true },
+) {
   const tenantId = assertTenantId(input.tenantId);
   const actorUserId = input.actorUserId.trim();
   if (!actorUserId || !input.tenantKey || !input.sponsorOrganisationId) {
@@ -78,9 +86,11 @@ export async function reviewSponsorRecordMessage(input: SponsorRecordMessageRevi
   if (selection.kind === "REJECTED") {
     return { kind: "REJECTED" as const, reason: selection.reason };
   }
-  const attachmentIds = await validateOutboundAttachmentSelection({
-    tenantId, actorUserId, attachmentIds: [...input.attachmentIds],
-  });
+  const attachmentIds = options?.deferAttachmentValidationToReservation
+    ? requireRecordAttachmentIds(input.attachmentIds)
+    : await validateOutboundAttachmentSelection({
+      tenantId, actorUserId, attachmentIds: [...input.attachmentIds],
+    });
   return {
     kind: "REVIEWED" as const, tenantId, targetType: "SPONSOR_ORGANISATION" as const,
     targetId: evidence.targetId, actorUserId, ...content, recipients: selection.recipients, attachmentIds,

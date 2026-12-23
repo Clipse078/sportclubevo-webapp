@@ -1,3 +1,4 @@
+import { MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE } from "@/lib/communication/attachment-constants";
 import { createHash } from "node:crypto";
 import type { CommunicationTargetType } from "@prisma/client";
 import { CommunicationServiceError } from "@/lib/communication/errors";
@@ -10,6 +11,13 @@ export function isRecordDeliveryAttemptId(value: unknown): value is string {
   return typeof value === "string" && /^record-delivery-[a-f0-9]{64}-(?:0[0-9]|1[0-9]|2[0-4])$/.test(value);
 }
 
+export function requireRecordAttachmentIds(raw: readonly string[]): string[] {
+  if (!Array.isArray(raw) || raw.length > MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE ||
+      raw.some(id => typeof id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) ||
+      new Set(raw).size !== raw.length) throw new CommunicationServiceError("INVALID_INPUT", "Bitte die ausgewählten Anhänge prüfen.");
+  return [...raw];
+}
+
 /**
  * A single idempotency key represents a single reviewed message, NOT an
  * individual recipient or a retry. Deterministic message IDs are scoped to
@@ -19,6 +27,7 @@ export function planRecordDelivery(input: {
   tenantId: string; targetType: CommunicationTargetType; targetId: string; actorUserId: string;
   idempotencyKey: string; subject: string; bodyText: string; formattedFrom: string;
   recipients: readonly string[];
+  attachmentIds?: readonly string[];
 }) {
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(input.idempotencyKey) ||
       !input.tenantId || !input.targetId || !input.actorUserId ||
@@ -30,11 +39,12 @@ export function planRecordDelivery(input: {
     throw new CommunicationServiceError("INVALID_INPUT", "Empfängeradresse ist ungültig.");
   }
   const sorted = [...new Set(recipients as string[])].sort();
+  const attachmentIds = requireRecordAttachmentIds(input.attachmentIds ?? []);
   const batchPrefix = BATCH_ID_PREFIX + createHash("sha256").update(JSON.stringify([
     input.tenantId, input.targetType, input.targetId, input.actorUserId, input.idempotencyKey,
   ])).digest("hex") + "-";
   return {
-    batchPrefix, subject: input.subject, bodyText: input.bodyText, formattedFrom: input.formattedFrom,
+    batchPrefix, attachmentIds, subject: input.subject, bodyText: input.bodyText, formattedFrom: input.formattedFrom,
     attempts: sorted.map((email, index) => ({ id: batchPrefix + String(index).padStart(2, "0"), email })),
   };
 }
@@ -60,7 +70,11 @@ export function matchReservedRecordDelivery(
       row.subject !== plan.subject || row.bodyText !== plan.bodyText ||
       row.fromAddress !== plan.formattedFrom ||
       !Array.isArray(row.toAddresses) || row.toAddresses.length !== 1 || row.toAddresses[0] !== attempt.email ||
-      row.attachmentLinks.length !== 0;
+      row.attachmentLinks.length !== plan.attachmentIds.length ||
+      row.attachmentLinks.some((link, index) => {
+        if (!link || typeof link !== "object" || !("attachmentId" in link) || !("sortOrder" in link)) return true;
+        return link.attachmentId !== plan.attachmentIds[index] || link.sortOrder !== index;
+      });
   })) {
     return { kind: "CONFLICT" as const };
   }
@@ -73,4 +87,5 @@ export function matchReservedRecordDelivery(
     })),
   };
 }
+
 

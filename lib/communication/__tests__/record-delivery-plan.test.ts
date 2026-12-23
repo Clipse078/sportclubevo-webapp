@@ -29,7 +29,18 @@ describe("immutable record delivery plan",()=>{
     }
     expect(matchReservedRecordDelivery(plan,base.actorUserId,[{...reserved[0]!,attachmentLinks:[{id:"file"}]},reserved[1]!]).kind).toBe("CONFLICT");
   });
+  it("binds ordered attachment IDs to every reserved attempt and rejects a changed selection under the same key",()=>{
+    const documents=planRecordDelivery({...base,attachmentIds:["file-b","file-a"]});
+    const withFiles=reserved.map(row=>({...row,attachmentLinks:[{attachmentId:"file-b",sortOrder:0},{attachmentId:"file-a",sortOrder:1}]}));
+    expect(documents.batchPrefix).toBe(plan.batchPrefix);
+    expect(matchReservedRecordDelivery(documents,base.actorUserId,withFiles).kind).toBe("RESERVED");
+    expect(matchReservedRecordDelivery(plan,base.actorUserId,withFiles).kind).toBe("CONFLICT");
+    expect(matchReservedRecordDelivery(documents,base.actorUserId,reserved).kind).toBe("CONFLICT");
+    expect(matchReservedRecordDelivery(planRecordDelivery({...base,attachmentIds:["file-a","file-b"]}),base.actorUserId,withFiles).kind).toBe("CONFLICT");
+    expect(matchReservedRecordDelivery(documents,base.actorUserId,[withFiles[0]!,{...withFiles[1]!,attachmentLinks:[{attachmentId:"file-b",sortOrder:0}]}]).kind).toBe("CONFLICT");
+  });
   it("reports accepted and unresolved existing states without creating new attempts",()=>{
     expect(matchReservedRecordDelivery(plan,base.actorUserId,[{...reserved[0]!,status:"SENT"},{...reserved[1]!,status:"QUEUED"}])).toMatchObject({kind:"RESERVED",attempts:[{status:"SENT"},{status:"QUEUED"}]});
   });
 });
+

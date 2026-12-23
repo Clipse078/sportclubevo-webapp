@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 import { reserveSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
 
-const mocks=vi.hoisted(()=>({review:vi.fn(),sender:vi.fn(),existing:vi.fn(),guard:vi.fn(),defaults:vi.fn(),upsert:vi.fn(),createMany:vi.fn(),transaction:vi.fn()}));
+const mocks=vi.hoisted(()=>({review:vi.fn(),sender:vi.fn(),existing:vi.fn(),guard:vi.fn(),defaults:vi.fn(),upsert:vi.fn(),createMany:vi.fn(),attachmentRows:vi.fn(),linkMany:vi.fn(),transaction:vi.fn()}));
 vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({reviewSponsorRecordMessage:mocks.review}));
 vi.mock("@/lib/communication/email-sender-service",()=>({resolveTenantEmailSender:mocks.sender}));
 vi.mock("@/lib/communication/sponsor/sponsor-record-delivery-guard",()=>({canClaimSponsorRecordDelivery:mocks.guard}));
@@ -10,7 +11,7 @@ const request={tenantId:"club-a",tenantKey:"a",actorUserId:"actor-a",sponsorOrga
   selectedEmails:["b@example.com","a@example.com"],subject:"Hello",bodyText:"Question",attachmentIds:[]};
 const reviewed={kind:"REVIEWED",tenantId:"club-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a",actorUserId:"actor-a",
   subject:"Hello",bodyText:"Question",recipients:[{email:"b@example.com"},{email:"a@example.com"}],attachmentIds:[]};
-const tx={tenantCommunicationSenderIdentity:{findMany:mocks.defaults},communicationMessage:{findMany:mocks.existing,createMany:mocks.createMany},communicationThread:{upsert:mocks.upsert}};
+const tx={tenantCommunicationSenderIdentity:{findMany:mocks.defaults},communicationMessage:{findMany:mocks.existing,createMany:mocks.createMany},communicationThread:{upsert:mocks.upsert},communicationAttachment:{findMany:mocks.attachmentRows},communicationMessageAttachment:{createMany:mocks.linkMany}};
 describe("canonical sponsor text message reservation",()=>{
   beforeEach(()=>{
     vi.resetAllMocks();vi.stubEnv("EMAIL_INBOUND_DOMAIN","reply.example.com");
@@ -19,6 +20,7 @@ describe("canonical sponsor text message reservation",()=>{
     mocks.existing.mockResolvedValue([]);mocks.guard.mockResolvedValue(true);
     mocks.defaults.mockResolvedValue([{id:"identity-a",tenantId:"club-a",scopeKind:"TENANT_WIDE",displayName:"Club",emailAddress:"club@example.com"}]);
     mocks.upsert.mockResolvedValue({id:"thread-a"});mocks.createMany.mockResolvedValue({count:2});
+    mocks.attachmentRows.mockResolvedValue([]);mocks.linkMany.mockResolvedValue({count:2});
     mocks.transaction.mockImplementation(async fn=>fn(tx));
   });
   afterEach(()=>vi.unstubAllEnvs());
@@ -36,12 +38,66 @@ describe("canonical sponsor text message reservation",()=>{
     expect(rows[0].replyToAddress).not.toBe(rows[1].replyToAddress);
     expect(JSON.stringify(result)).not.toContain("reply+");
   });
-  it("never reserves if review rejects or attachment fanout is unavailable",async()=>{
+  it("never reserves if review rejects or scoped attachment fanout is unavailable",async()=>{
     mocks.review.mockResolvedValueOnce({kind:"REJECTED",reason:"UNKNOWN_ADDRESS"});
     expect(await reserveSponsorRecordDelivery(request)).toEqual({kind:"REJECTED",reason:"UNKNOWN_ADDRESS"});
     mocks.review.mockResolvedValueOnce({...reviewed,attachmentIds:["file-a"]});
     await expect(reserveSponsorRecordDelivery({...request,attachmentIds:["file-a"]})).rejects.toMatchObject({code:"INVALID_INPUT"});
-    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.attachmentRows).toHaveBeenCalledOnce();
+    expect(mocks.upsert).not.toHaveBeenCalled();
+    expect(mocks.createMany).not.toHaveBeenCalled();
+    expect(mocks.linkMany).not.toHaveBeenCalled();
+  });
+  const file = () => ({
+    id:"file-a",tenantId:"club-a",createdByUserId:"actor-a",sourceType:"UPLOAD",
+    storageKey:"communication/club-a/file-a/file.pdf",sanitizedFilename:"file.pdf",contentType:"application/pdf",
+    sizeBytes:4,checksumSha256:createHash("sha256").update("file").digest("hex"),lifecycleStatus:"READY",scanStatus:"PENDING",
+    _count:{communicationCenterMessageLinks:0,platformCommunicationLinks:0,personalSignatureAssetLinks:0,clubMeldungLinks:0},
+    messageLinks:[],
+  });
+  it("creates the entire document fan-out in the same serializable reservation, and replays without new writes", async()=>{
+    const withAttachment={...request,attachmentIds:["file-a"]};
+    mocks.review.mockResolvedValue({...reviewed,attachmentIds:["file-a"]});
+    mocks.attachmentRows.mockResolvedValue([file()]);
+    const result=await reserveSponsorRecordDelivery(withAttachment);
+    expect(result).toMatchObject({kind:"RESERVED",attempts:[{recipient:"a@example.com",status:"DRAFT"},{recipient:"b@example.com",status:"DRAFT"}]});
+    expect(mocks.review).toHaveBeenCalledWith(withAttachment,{deferAttachmentValidationToReservation:true});
+    expect(mocks.transaction).toHaveBeenCalledOnce();
+    expect(mocks.transaction.mock.calls[0]![1]).toEqual({isolationLevel:"Serializable"});
+    const rows=mocks.createMany.mock.calls[0]![0].data;
+    const links=rows.map((row:any)=>({tenantId:"club-a",messageId:row.id,attachmentId:"file-a",sortOrder:0}));
+    expect(mocks.linkMany).toHaveBeenCalledExactlyOnceWith({data:links});
+    expect(mocks.createMany.mock.invocationCallOrder[0]).toBeLessThan(mocks.linkMany.mock.invocationCallOrder[0]);
+    expect(mocks.attachmentRows.mock.invocationCallOrder[0]).toBeLessThan(mocks.createMany.mock.invocationCallOrder[0]);
+    mocks.existing.mockResolvedValue(rows.map((row:any)=>({...row,attachmentLinks:[{attachmentId:"file-a",sortOrder:0}]})));
+    mocks.attachmentRows.mockResolvedValue([{...file(),messageLinks:links.map((link:any,index:number)=>({...link,message:{
+      tenantId:"club-a",createdByUserId:"actor-a",direction:"OUTBOUND",channel:"EMAIL",provider:"resend",toAddresses:rows[index].toAddresses,
+      thread:{tenantId:"club-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a"},
+    }}))}]);
+    expect(await reserveSponsorRecordDelivery(withAttachment)).toEqual(result);
+    expect(mocks.createMany).toHaveBeenCalledOnce();
+    expect(mocks.linkMany).toHaveBeenCalledOnce();
+    mocks.attachmentRows.mockResolvedValue([{...file(),messageLinks:[]}]);
+    await expect(reserveSponsorRecordDelivery(withAttachment)).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(mocks.linkMany).toHaveBeenCalledOnce();
+    mocks.review.mockResolvedValue(reviewed);
+    await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(mocks.createMany).toHaveBeenCalledOnce();
+  });
+  it("rejects incomplete new link creation within the transaction",async()=>{
+    mocks.review.mockResolvedValue({...reviewed,attachmentIds:["file-a"]});
+    mocks.attachmentRows.mockResolvedValue([file()]);
+    mocks.linkMany.mockResolvedValue({count:1});
+    await expect(reserveSponsorRecordDelivery({...request,attachmentIds:["file-a"]})).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(mocks.transaction).toHaveBeenCalledOnce();
+    expect(mocks.linkMany).toHaveBeenCalledOnce();
+  });
+  it("does not query or link an attachment after current role revocation",async()=>{
+    mocks.review.mockResolvedValue({...reviewed,attachmentIds:["file-a"]});
+    mocks.guard.mockResolvedValue(false);
+    await expect(reserveSponsorRecordDelivery({...request,attachmentIds:["file-a"]})).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
+    expect(mocks.attachmentRows).not.toHaveBeenCalled();
+    expect(mocks.linkMany).not.toHaveBeenCalled();
   });
   it("fails before writes if sender or inbound domain is unavailable",async()=>{
     mocks.sender.mockResolvedValueOnce({providerStatus:"UNKNOWN",formattedFrom:"Club <club@example.com>"});

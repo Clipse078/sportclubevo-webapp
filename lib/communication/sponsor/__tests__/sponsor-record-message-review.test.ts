@@ -69,6 +69,14 @@ describe("sponsor record-message server review", () => {
     expect(db.attachments).toHaveBeenCalledWith({tenantId:"club-a",actorUserId:"manager-a",attachmentIds:["file-a"]});
   });
 
+  it("defers file ownership only for the internal reservation path while keeping authorization and strict IDs",async()=>{
+    const options={deferAttachmentValidationToReservation:true} as const;
+    expect(await reviewSponsorRecordMessage(input,options)).toMatchObject({kind:"REVIEWED",attachmentIds:["file-a"]});
+    expect(db.attachments).not.toHaveBeenCalled();
+    await expect(reviewSponsorRecordMessage({...input,attachmentIds:["file-a","file-a"]},options)).rejects.toMatchObject({code:"INVALID_INPUT"});
+    db.authorize.mockResolvedValueOnce({canManageSponsorData:false});
+    await expect(reviewSponsorRecordMessage(input,options)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
+  });
   it("does not review archived, absent or foreign-tenant sponsors", async () => {
     db.sponsor.mockResolvedValueOnce(null);
     await expect(reviewSponsorRecordMessage(input)).rejects.toMatchObject({code:"TARGET_NOT_FOUND"});
@@ -108,3 +116,4 @@ describe("sponsor record-message server review", () => {
     await expect(reviewSponsorRecordMessage(input)).rejects.toThrow("attachment forbidden");
   });
 });
+
