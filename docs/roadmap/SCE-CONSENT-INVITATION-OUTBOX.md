@@ -15,3 +15,6 @@ Source: https://resend.com/features/email-api (consulted 15 December 2026). Retr
 Validation: 19 local native checks passed across outbox encryption/delivery state behavior and invitation issuance, including rollback of issuance when outbox persistence fails. PostgreSQL migration validation is included in the existing isolated baseline CI step by appending the new migration. No migration has been applied to shared STAGE or production by this work.
 
 Local Prisma schema validation passed using the bundled project Prisma CLI. This is schema validation only, not evidence that the new migration has been deployed.
+
+### Person profile send evidence
+The invitation envelope still clears at confirmed handoff. A separate nullable, bounded recipient-only encrypted envelope uses a distinct domain separator and binds tenant, delivery and invitation. It is written only with SENT, sentAt and provider confirmation. Historic rows are not backfilled from current addresses. Only viewers authorized for contact data receive the decrypted mailbox from the subject-scoped profile loader. Key retention/rotation and recipient-evidence purge must be included in the operational retention policy; removal of the ciphertext leaves send status and timestamp intact. No new delivery trigger or provider call is introduced.

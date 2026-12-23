@@ -1,5 +1,6 @@
 import {readConsentReminderLimits} from "./reminder-eligibility";
-import {consentLiveRuntimePolicy,parseConsentRuntimeJson} from "./live-runtime-policy";
+import {consentLiveRuntimePolicy} from "./live-runtime-policy";
+import {readConsentInvitationKeys} from "./invitation-keyring";
 /** Configuration accepts one conventional mailbox or name <mailbox>; this
  * is syntax validation only, not provider authorization or domain verification. */
 function consentInvitationSender(raw:string|undefined){
@@ -24,13 +25,8 @@ function consentInvitationSender(raw:string|undefined){
 export function consentInvitationRuntimePolicy(env:Record<string,string|undefined>,tenantId:string){
  const live=consentLiveRuntimePolicy(env,tenantId);if(!live)return null;
  try{
- const keyId=env.SCE_CONSENT_INVITATION_KEY_ID??"",raw=parseConsentRuntimeJson(env.SCE_CONSENT_INVITATION_KEYS??"");
- if(!/^[A-Za-z0-9_-]{1,180}$/.test(keyId)||!raw||typeof raw!=="object"||Array.isArray(raw)||Object.keys(raw).length>20)return null;
- const keys=new Map<string,Uint8Array>();
- for(const [id,value] of Object.entries(raw)){
-  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id)||typeof value!=="string")return null;
-  const key=Buffer.from(value,"base64");if(key.length!==32||key.toString("base64")!==value)return null;keys.set(id,key);
- }
+ const keyId=env.SCE_CONSENT_INVITATION_KEY_ID??"",keys=readConsentInvitationKeys(env);
+ if(!keys||!/^[A-Za-z0-9_-]{1,180}$/.test(keyId))return null;
  const from=consentInvitationSender(env.EMAIL_FROM);
  if(!keys.has(keyId)||!from)return null;
  return {...live,from,encryptionKeyId:keyId,encryptionKey:(id:string)=>keys.get(id),reminderPolicy:readConsentReminderLimits(env)??undefined,reminderDeliveryEnabled:env.SCE_CONSENT_REMINDER_SEND_ENABLED==="true",deliveryEnabled:env.SCE_CONSENT_DISTRIBUTION_RELEASE==="approved"&&env.SCE_CONSENT_INVITATION_SEND_ENABLED==="true"};

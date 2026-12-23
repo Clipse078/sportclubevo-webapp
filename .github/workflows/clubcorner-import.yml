@@ -10,6 +10,7 @@ on:
       - 'scripts/consent/**'
       - 'app/public/consent/**'
       - 'app/api/public/consent/**'
+      - 'prisma/migrations/20261223110000_consent_sent_recipient_evidence/**'
       - 'prisma/migrations/20261215160000_consent_invitation_delivery/**'
       - 'prisma/migrations/20261215170000_consent_campaign_review/**'
       - 'prisma/migrations/20261215180000_consent_campaign_cancellation/**'

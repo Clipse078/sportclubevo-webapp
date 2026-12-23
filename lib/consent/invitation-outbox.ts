@@ -13,7 +13,7 @@ import {readConsentTemplateWording} from "./template-version";
 import {createHash,randomUUID} from "node:crypto";
 import type {Prisma,PrismaClient} from "@prisma/client";
 import {issueConsentInvitation} from "./invitation-links";
-import {encryptInvitationMail,decryptInvitationMail,type InvitationEnvelope,type InvitationMail} from "./invitation-outbox-crypto";
+import {encryptInvitationMail,decryptInvitationMail,encryptSentRecipient,type InvitationEnvelope,type InvitationMail} from "./invitation-outbox-crypto";
 import type {ConsentWriteDependencies} from "./write-service";
 export type ConsentOutboxDependencies=ConsentWriteDependencies&{
  brand?:{name:string;logoUrl:string|null};
@@ -128,6 +128,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   }
   const envelope=row.envelopeJson as unknown as InvitationEnvelope,secret=deps.encryptionKey(envelope?.keyId);if(!secret)throw Error("Delivery key unavailable");
   const message=decryptInvitationMail({tenantId,deliveryId,invitationId:row.invitationId,expiresAt:row.expiresAt.toISOString()},envelope,secret,envelope.keyId);
+  const sentRecipientEnvelope=encryptSentRecipient({tenantId,deliveryId,invitationId:row.invitationId},message.to,secret,envelope.keyId);
   const csvBinding=csvSelfDeliveryBinding(row.envelopeJson);
   if(address.email!==message.to||csvBinding&&csvBinding!==address.binding)throw Error("Recipient changed");
   if(row.reminderOfInvitationId){
@@ -138,7 +139,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   }
   const leaseToken=randomUUID(),leaseUntil=new Date(now.getTime()+120000),firstAttemptAt=row.firstAttemptAt??now;
   await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"SENDING",lastAttemptByPersonId:auth.actorPersonId,attempts:{increment:1},leaseToken,leaseUntil,firstAttemptAt}});
-  return {kind:"CLAIMED" as const,message,csvBinding,guardianBinding,leaseToken,leaseUntil,claimedAt:now,invitationId:row.invitationId,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt,responseScope,responderPersonId:link.responderPersonId,campaignKey:row.campaignKey,reviewFingerprint:row.reviewFingerprint,reviewedByPersonId:row.reviewedByPersonId,approvalId:approval.id};
+  return {kind:"CLAIMED" as const,message,sentRecipientEnvelope,csvBinding,guardianBinding,leaseToken,leaseUntil,claimedAt:now,invitationId:row.invitationId,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt,responseScope,responderPersonId:link.responderPersonId,campaignKey:row.campaignKey,reviewFingerprint:row.reviewFingerprint,reviewedByPersonId:row.reviewedByPersonId,approvalId:approval.id};
  },{isolationLevel:"Serializable"});
  if(claim.kind!=="CLAIMED")return {state:claim.kind};
  let releaseBeforeHandoff:(held:boolean)=>Promise<{state:string}>;
@@ -303,7 +304,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
  try{
   const result=await deps.deliver({...claim.message,...(deps.brand?{clubLabel:deps.brand.name}:{}),idempotencyKey:"sce-consent-invitation-"+deliveryId});
   if(!result.providerMessageId||result.providerMessageId.length>300)throw Error("Delivery confirmation unavailable");
-  const saved=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"SENT",sentAt:clock(deps),providerMessageId:result.providerMessageId,envelopeJson:claim.csvBinding?{csvSelfRoute:claim.csvBinding}:claim.guardianBinding?{csvGuardianRoute:claim.guardianBinding}:{},leaseToken:null,leaseUntil:null}});
+  const saved=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"SENT",sentAt:clock(deps),providerMessageId:result.providerMessageId,sentRecipientEnvelope:claim.sentRecipientEnvelope,envelopeJson:claim.csvBinding?{csvSelfRoute:claim.csvBinding}:claim.guardianBinding?{csvGuardianRoute:claim.guardianBinding}:{},leaseToken:null,leaseUntil:null}});
   return {state:saved.count===1?"SENT":"UNCERTAIN"};
  }catch{
   await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"UNCERTAIN",leaseToken:null,leaseUntil:null}});

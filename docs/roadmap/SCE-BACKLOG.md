@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Person profile privacy mail receipt
+
+Show confirmed send status independently of the media decision in the persistent person header for viewers with existing people and media-consent view permissions. Display the most recent provider-accepted timestamp in Europe/Zurich and the exact address from that send for contact-authorized viewers. Never reconstruct an address from a changed profile or current guardian association. Historical records without address evidence remain visibly incomplete; unresolved provider attempts are not called unsent or sent. Capture only encrypted recipient evidence atomically with SENT; preserve original invitation-envelope purging, CSV provenance and all authorization/routing gates. No message, token, body or live sends. Additive migration; verify on isolated test data before applying to STAGE with explicit approval. Retain decryption keys for the receipt retention window; confirm the operational retention/purge policy and a signed-in responsive review before release. Budget two bounded tenant-scoped reads concurrent with existing profile metadata, no client/provider requests. Baseline 6d18ac63; full path timings and visual quality score remain unverified.
+
 ## 23 December 2026 — Invoice recipients and release panel regression coverage
 
 PR #1103 remains gated on signed-in preview review. Add independent Chromium tests for invoice recipient selection and approved/discovered player lists at eight viewport widths. Keep the real components, fixture-only records, read-only filters and locally mocked release data. Add a disposable PostgreSQL recipient test for membership eligibility, team metadata, CSV category labels and tenant scope; update legacy fixture columns. Retain synthetic screenshots in CI only. No live records, billing actions or dispatches. Before merging, check the current preview with an authorized session and run the signed-in verification separately.
