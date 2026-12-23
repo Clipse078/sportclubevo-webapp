@@ -39,6 +39,7 @@ const DEFAULTS: Record<NotificationType, NotificationChannelDefaults> = {
   MELDUNG_RESOLVED: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
   MELDUNG_MENTION: { inAppEnabled: true, emailEnabled: false, pushEnabled: false },
   TENANT_DOCUMENTATION_MENTION: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
+  SPONSOR_INVOICE_WORKFLOW: { inAppEnabled: true, emailEnabled: false, pushEnabled: false },
   SPONSOR_CONTRACT_EXPIRY: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
   INTERNAL_COMMENT_MENTION: { inAppEnabled: true, emailEnabled: false, pushEnabled: false },
 };
@@ -56,6 +57,7 @@ export function resolveEffectivePreference(
 ): NotificationChannelDefaults {
   const base = DEFAULTS[type];
   if (!stored) return base;
+  if(type==="SPONSOR_INVOICE_WORKFLOW")return {inAppEnabled:stored.inAppEnabled,emailEnabled:false,pushEnabled:false};
   return {
     inAppEnabled: stored.inAppEnabled,
     emailEnabled: stored.emailEnabled,

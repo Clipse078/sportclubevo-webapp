@@ -7,7 +7,7 @@ import { SponsorMark } from "./SponsorMark";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import styles from "./SponsorDirectory.module.css";
 import { SponsorLabelPills } from "./SponsorLabelsField";
-import { collectSponsorLabels, sponsorLabelKey } from "@/lib/sponsoring/sponsor-labels";
+import { collectSponsorLabels, sponsorLabelKey, type SponsorLabelColors } from "@/lib/sponsoring/sponsor-labels";
 
 type Sponsor = {
   id: string;
@@ -20,7 +20,9 @@ type Sponsor = {
   billing?:string;
 };
 
-export function SponsorDirectory({ sponsors, canManage }: { sponsors: Sponsor[]; canManage: boolean }) {
+const EMPTY_COLORS: SponsorLabelColors = {};
+
+export function SponsorDirectory({ sponsors, canManage, labelColors = EMPTY_COLORS }: { sponsors: Sponsor[]; canManage: boolean; labelColors?: SponsorLabelColors }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [category, setCategory] = useState("");
@@ -72,6 +74,7 @@ export function SponsorDirectory({ sponsors, canManage }: { sponsors: Sponsor[];
         <SponsorRow
           key={sponsor.id}
           sponsor={sponsor}
+          labelColors={labelColors}
           canManage={canManage}
           needsLogo={canManage && filter === "logo"}
           lazyLogo={index >= 8}
@@ -81,8 +84,9 @@ export function SponsorDirectory({ sponsors, canManage }: { sponsors: Sponsor[];
   </section>;
 }
 
-const SponsorRow = memo(function SponsorRow({ sponsor, canManage, needsLogo, lazyLogo }: {
+const SponsorRow = memo(function SponsorRow({ sponsor, labelColors, canManage, needsLogo, lazyLogo }: {
   sponsor: Sponsor;
+  labelColors: SponsorLabelColors;
   canManage: boolean;
   needsLogo: boolean;
   lazyLogo: boolean;
@@ -95,7 +99,7 @@ const SponsorRow = memo(function SponsorRow({ sponsor, canManage, needsLogo, laz
       <SponsorMark logoUrl={sponsor.logoUrl} name={sponsor.name} compact loading={lazyLogo ? "lazy" : undefined} />
       <span className={styles.identity}>
         <strong>{sponsor.name}</strong>
-        {sponsor.labels?.length ? <SponsorLabelPills labels={sponsor.labels} /> : null}
+        {sponsor.labels?.length ? <SponsorLabelPills labels={sponsor.labels} colors={labelColors} /> : null}
         {sponsor.billing && <span>{sponsor.billing}</span>}
         {(sponsor.category || !needsContact) && <span>
           {sponsor.category}

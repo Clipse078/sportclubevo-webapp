@@ -1,17 +1,17 @@
 "use client";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import {useState,useMemo,useTransition} from "react";
+import {useState,useMemo,useTransition,useEffect,useRef} from "react";
 import {SceTextInput as Input} from "@/components/sce/forms/SceTextInput";
 import {SceCheckbox} from "@/components/sce/forms/SceCheckbox";
 import Select from "@/components/ui/SceToolbarSelect";
 import Pill from "@/components/admin/shared/AdminStatusPill";
-import {changeDeal} from "@/lib/sponsoring/engagements/actions";
-import {schedule,totals,campaignSelection,outlook,benefitHref,type Deal,type Entry} from "@/lib/sponsoring/engagements/periods";
-import {dateLabel,money,type Debtor} from "@/lib/finance/invoicing/model";
+import {changeDeal,previewDealInvoice} from "@/lib/sponsoring/engagements/actions";
+import {schedule,totals,campaignSelection,outlook,benefitHref,revenueBreakdown,type Deal,type Entry} from "@/lib/sponsoring/engagements/periods";
+import {dateLabel,money,type Contact} from "@/lib/finance/invoicing/model";
 
 type Props={canCampaign?:boolean;simulate?:(data:unknown)=>Promise<{error:string}>;deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
- contact?:string; events?:{id:string;title:string}[]; debtors?:Debtor[]};
+ contact?:string; events?:{id:string;title:string}[]; debtors?:Contact[]};
 const secondary="fca-button-secondary text-sm";
 const primary="fca-button-primary text-sm";
 const fields="grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
@@ -41,30 +41,85 @@ function Create({events,submit}:{events:Props["events"];submit:(data:unknown)=>v
  </details>;
 }
 
-function Review({simulate,entry,debtor,day,submit}:{simulate?:boolean;entry:Entry;debtor?:Debtor;day:string;submit:(data:unknown)=>void}){
+type ReviewPreview={token:string;pdfUrl?:string;name:string;amountMinor:number;values:Record<string,FormDataEntryValue>};
+function Review({simulate,entry,debtor,day,submit}:{simulate?:boolean;entry:Entry;debtor?:Contact;day:string;submit:(data:unknown)=>void}){
  const [action,set]=useState("QUESTION");
+ const [preview,setPreview]=useState<ReviewPreview|null>(null);
+ const [problem,setProblem]=useState("");
+ const pdfUrl=preview?.pdfUrl;
+ const [pending,start]=useTransition();
+ const form=useRef<HTMLFormElement>(null);
  const due=new Date(day);due.setUTCDate(due.getUTCDate()+30);
- return <form className="space-y-3 border-t border-[var(--border)] py-3" onSubmit={e=>{
- e.preventDefault();const values=Object.fromEntries(new FormData(e.currentTarget));
- submit({...values,id:entry.request?.id,action:action==="issue"?"issue":"review",state:action});
+ useEffect(()=>()=>{if(pdfUrl)URL.revokeObjectURL(pdfUrl);},[pdfUrl]);
+ const reset=()=>{setPreview(null);setProblem("");};
+ function prepare(values:Record<string,FormDataEntryValue>){
+   reset();
+   start(async()=>{
+     try{
+       const result=simulate?{error:"",token:"synthetic-review",name:debtor?.name,amountMinor:entry.amount,pdfBase64:undefined}:
+         await previewDealInvoice({...values,id:entry.request?.id});
+       if(result.error||!result.token){setProblem(result.error||"Vorschau nicht verfügbar.");return;}
+       const pdfUrl=result.pdfBase64?URL.createObjectURL(new Blob([Uint8Array.from(atob(result.pdfBase64),c=>c.charCodeAt(0))],{type:"application/pdf"})):undefined;
+       setPreview({token:result.token,pdfUrl,name:result.name??debtor?.name??"",amountMinor:result.amountMinor??entry.amount,values});
+     }catch{setProblem("Verbindung unterbrochen. Bitte erneut prüfen.");}
+   });
+ }
+ const addressSource=debtor?.billingAddressSource==="sponsor"?"Sponsor-Stammdaten":debtor?.billingAddressSource==="register"?"Debitorenregister":"Manuell zu ergänzen";
+ const emailSource=debtor?.billingEmailSource==="sponsor"?"Rechnungs-E-Mail des Sponsors":debtor?.billingEmailSource==="register"?"Debitorenregister":debtor?.billingEmailSource==="contact"?"Hauptkontakt · bitte prüfen":"Keine Rechnungs-E-Mail erfasst";
+ return <form ref={form} className="space-y-3 border-t border-[var(--border)] py-3" onChange={reset} onSubmit={e=>{
+   e.preventDefault();if(pending)return;
+   const values=Object.fromEntries(new FormData(e.currentTarget));
+   if(action==="issue"){if(debtor)prepare(values);}
+   else submit({...values,id:entry.request?.id,action:"review",state:action});
  }}>
- <label>Entscheid<Select value={action} onChange={e=>set(e.target.value)}>
+ <fieldset disabled={pending} className="min-w-0 space-y-3">
+ <label>Entscheid<Select value={action} onChange={e=>{set(e.target.value);reset();}}>
  <option value="QUESTION">Rückfrage</option><option value="REJECTED">Ablehnen</option><option value="issue">Rechnung erstellen</option></Select></label>
  {action!=="issue"?<label>Begründung für Sponsoring<Input name="note" required maxLength={300}/></label>:debtor?
- <><div className={fields}>
+ <><div className="rounded-xl border border-[var(--border)] p-3 text-sm">
+ <strong>Rechnungsempfänger · {debtor.name}</strong>
+ <p className="mt-1 text-xs text-[var(--muted)] [overflow-wrap:anywhere]">Adresse: {addressSource} · E-Mail: {emailSource}</p>
+ {debtor.billingLegacyAddress&&<p className="mt-1 text-xs">Freitextadresse im Sponsorprofil vorhanden. Bitte strukturierte Daten prüfen oder ergänzen.</p>}
+ </div>
+ <div className={fields}>
  <label>Strasse<Input name="street" required maxLength={38} defaultValue={debtor.street}/></label>
  <label>Hausnummer<Input name="houseNumber" maxLength={8} defaultValue={debtor.houseNumber}/></label>
- <label>PLZ<Input name="postalCode" required defaultValue={debtor.postalCode}/></label>
- <label>Ort<Input name="city" required defaultValue={debtor.city}/></label>
- <label>Land · ISO<Input name="countryCode" required maxLength={2} defaultValue={debtor.countryCode}/></label>
- <label>Rechnungs-E-Mail<Input name="email" type="email" defaultValue={debtor.email}/></label>
+ <label>PLZ<Input name="postalCode" required maxLength={10} defaultValue={debtor.postalCode}/></label>
+ <label>Ort<Input name="city" required maxLength={30} defaultValue={debtor.city}/></label>
+ <label>Land · ISO<Input name="countryCode" required maxLength={2} pattern="[A-Z]{2}" defaultValue={debtor.countryCode}/></label>
+ <label>Rechnungs-E-Mail<Input name="email" type="email" maxLength={254} defaultValue={debtor.email}/></label>
  <label>Fällig am<Input name="dueOn" type="date" min={day} required defaultValue={due.toISOString().slice(0,10)}/></label>
  <label>MWST inkl.<Select name="rate" required defaultValue=""><option disabled value="">Bitte wählen</option>
  <option value="none">Keine</option><option value="81">8.1 %</option><option value="26">2.6 %</option><option value="38">3.8 %</option></Select></label>
- </div><p>Für {debtor.name} {simulate?"simulieren wir":"erstellen wir"} eine Rechnung über {money(entry.amount)}. Der Versand erfolgt separat in der Rechnungsverwaltung.</p></>:
+ </div><p className="text-sm text-[var(--muted)]">Ohne E-Mail wird nur ein PDF erstellt. Der Versand erfolgt separat in der Rechnungsverwaltung.</p></>:
  <p role="alert">Debitor fehlt. Bitte Kundenregister und Sponsoring-Leserecht prüfen.</p>}
- <button className={primary} disabled={action==="issue"&&!debtor}>{action==="issue"?(simulate?"Rechnung simulieren":"Rechnung verbindlich erstellen"):action==="QUESTION"?"Rückfrage senden":"Anfrage ablehnen"}</button>
+ <button type="submit" className={preview?secondary:primary} disabled={action==="issue"&&!debtor}>{pending?"Vorschau wird geprüft …":action==="issue"?(preview?"Vorschau aktualisieren":"Rechnung prüfen"):action==="QUESTION"?"Rückfrage senden":"Anfrage ablehnen"}</button>
+ </fieldset>
+ {problem&&<p role="alert" className="text-sm text-[var(--sce-danger)]">{problem}</p>}
+ {action==="issue"&&preview&&<section aria-label="Rechnungsvorschau" className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-3 sm:p-4">
+ <div className="flex flex-wrap items-center justify-between gap-2"><strong>Vorschau · nicht zahlbar</strong><strong className="tabular-nums">{money(preview.amountMinor)}</strong></div>
+ <dl className="grid gap-2 sm:grid-cols-2 text-sm">
+ <div className="min-w-0"><dt className="text-xs text-[var(--muted)]">Empfänger</dt><dd className="[overflow-wrap:anywhere]">{preview.name}</dd><dd>{String(preview.values.street??"")} {String(preview.values.houseNumber??"")}</dd><dd>{String(preview.values.postalCode??"")} {String(preview.values.city??"")} {String(preview.values.countryCode??"")}</dd></div>
+ <div className="min-w-0"><dt className="text-xs text-[var(--muted)]">Versand</dt><dd className="[overflow-wrap:anywhere]">{String(preview.values.email||"Nur PDF")}</dd><dt className="mt-1 text-xs text-[var(--muted)]">Fällig am</dt><dd>{dateLabel(String(preview.values.dueOn))}</dd></div>
+ </dl>
+ {pdfUrl?<a className={secondary+" inline-flex min-h-11 items-center"} href={pdfUrl} target="_blank" rel="noopener noreferrer">PDF-Vorschau öffnen</a>:simulate?<p className="text-xs">Simulation ohne PDF oder Speicherung.</p>:<p role="status">PDF-Vorschau wird geladen …</p>}
+ <p className="text-xs text-[var(--muted)]">Rechnungsnummer und QR-Zahlteil entstehen erst bei der verbindlichen Erstellung. Es wird keine E-Mail gesendet.</p>
+ <button type="button" className={primary} disabled={pending||(!simulate&&!pdfUrl)} onClick={()=>{if(form.current?.reportValidity())submit({...preview.values,id:entry.request?.id,action:"issue",previewToken:preview.token});}}>{simulate?"Rechnung simulieren":"Rechnung verbindlich erstellen"}</button>
+ </section>}
  </form>;
+}
+function RevenueOverview({rows}:{rows:Entry[]}){
+ const [group,setGroup]=useState<"event"|"sponsor"|"year">("event");
+ const data=useMemo(()=>revenueBreakdown(rows,group),[rows,group]);
+ const [limit,setLimit]=useState(20);
+ return <details className="mb-4 border-t border-[var(--border)] pt-3">
+ <summary className="min-h-11 cursor-pointer font-semibold">Sponsoring-Ertrag nach Anlass, Sponsor &amp; Abrechnungsjahr</summary>
+ <div className="flex flex-wrap items-center gap-2 py-2"><Select aria-label="Ertrag gruppieren nach" value={group} onChange={e=>{const value=e.target.value;if(value==="event"||value==="sponsor"||value==="year"){setGroup(value);setLimit(20);}}}><option value="event">Anlass</option><option value="sponsor">Sponsor</option><option value="year">Abrechnungsjahr</option></Select>
+ <span className="text-xs text-[var(--muted)]">Aktueller Filter · CHF brutto · Jahr nach vereinbartem Rechnungstermin</span></div>
+ {data.length===0?<p className="text-sm">Keine Engagements im Filter.</p>:
+ <div tabIndex={0} role="region" aria-label="Ertragsübersicht" className="overflow-x-auto rounded-xl border border-[var(--border)] focus-visible:outline-2"><table className="w-full text-left text-sm"><thead className="bg-[var(--surface-2)]"><tr>{["Gruppe","Vereinbart","Fakturiert","Bezahlt","Offen","Davon überfällig","Angefordert / Rückfrage"].map(label=><th key={label} scope="col" className="px-3 py-2 text-xs font-medium">{label}</th>)}</tr></thead><tbody>{data.slice(0,limit).map(row=><tr key={row.key} className="border-t border-[var(--border)]"><th scope="row" className="px-3 py-3 font-medium min-w-32 [overflow-wrap:anywhere]">{row.name}</th>{[row.agreed,row.invoiced,row.paid,row.open,row.overdue,row.pending].map((value,i)=><td key={i} className="whitespace-nowrap px-3 py-3 tabular-nums">{money(value)}</td>)}</tr>)}</tbody></table></div>}
+ {data.length>limit&&<button type="button" className={secondary+" mt-2"} onClick={()=>setLimit(v=>v+20)}>Weitere Gruppen anzeigen ({data.length-limit})</button>}
+ </details>;
 }
 export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId,manage,finance,events,debtors}:Props){
  const router=useRouter();
@@ -78,6 +133,8 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  const rows=entries.filter(r=>(scope==="all"||(r.d.eventId??"club")===scope)&&(year==="all"||r.period.startsWith(year))&&(filter==="all"||r.status===filter)&&
  [r.d.sponsor.name,r.d.title,r.d.costCenter,r.d.event?.title,r.invoice?.number].join(" ").toLowerCase().includes(q.toLowerCase().trim()));
  const total=totals(rows);
+ const pendingRequests=entries.filter(r=>r.status==="Angefordert").length;
+ const questions=entries.filter(r=>r.status==="Rückfrage").length;
  const campaign=canCampaign&&manage&&!simulate?campaignSelection(rows):null;
  const {quarters,renewals}=outlook(rows,day);
  
@@ -94,16 +151,18 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  });
  const request=(items:Entry[],note="")=>submit({action:"request",items:items.map(r=>({id:r.d.id,period:r.period})),note});
  const [limit,more]=useState(30);
- return <section className="mx-auto mb-5 max-w-[1180px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm md:px-6">
+ return <section id="sponsor-invoice-requests" className="scroll-mt-24 mx-auto mb-5 max-w-[1180px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm md:px-6">
  <header className="flex flex-wrap items-center justify-between gap-3 py-2"><h2 className="text-lg font-semibold">{finance?"Rechnungsanforderungen":sponsorId?"Engagements & Rechnungen":"Sponsoring · Abrechnung"}</h2>
+ <div className="flex flex-wrap items-center gap-2"><Pill tone={pendingRequests?"warning":"muted"} label={pendingRequests+" angefordert"}/><Pill tone={questions?"warning":"muted"} label={questions+" Rückfragen"}/></div>
  <Select aria-label="Verein oder Anlass" value={scope} onChange={e=>{setScope(e.target.value);choose([])}}>
  <option value="all">Alle Engagements</option><option value="club">Verein</option>
  {Array.from(new Map(deals.flatMap(d=>d.eventId&&d.event?[[d.eventId,d.event.title] as const]:[]))).map(([id,label])=><option key={id} value={id}>{label}</option>)}</Select>
  <Select aria-label="Abrechnungsjahr" value={year} onChange={e=>{setYear(e.target.value);choose([])}}>
- <option value="all">Alle Vertragsjahre</option>{Array.from(new Set(entries.map(r=>r.period.slice(0,4)))).map(y=><option key={y}>{y}</option>)}</Select></header>
+ <option value="all">Alle Abrechnungsjahre</option>{Array.from(new Set(entries.map(r=>r.period.slice(0,4)))).map(y=><option key={y}>{y}</option>)}</Select></header>
  <div className="grid grid-cols-2 gap-3 py-4 sm:grid-cols-3 lg:grid-cols-6">
  {Object.entries(total).map(([label,value])=><div key={label}><div className="capitalize text-[var(--muted)]">{label}</div>
  <strong className="text-base tabular-nums">{money(value)}</strong></div>)}</div>
+ {!finance&&!sponsorId&&<RevenueOverview rows={rows}/>}
  {!finance&&rows.length>0&&<details className="mb-4 border-t border-[var(--border)] pt-3">
  <summary className="cursor-pointer font-semibold">Noch zu fakturieren · {renewals.length} Verlängerungen in 90 Tagen</summary>
  <p className="my-2 text-xs">Aktuelle Auswahl nach vereinbartem Abrechnungstermin, inklusive Rückfragen. Bereits erstellte Rechnungen sind ausgeschlossen.</p>
@@ -125,7 +184,7 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  {campaign.href?<Link className={secondary} href={campaign.href}>Kampagne vorbereiten ({campaign.count})</Link>:<span>Für eine Kampagne auf höchstens 50 aktive Sponsoren eingrenzen.</span>}
  <span className="text-xs text-[var(--muted)]">Alle aktiven Sponsoren im Filter, je einmal. Kontakte vor dem Versand prüfen.</span>
  </div>}
- {!rows.length&&<p className="py-3">{!entries.length&&!finance?"Noch keine Engagements erfasst.":"Keine passenden Abrechnungen."}</p>}
+ {!rows.length&&<p className="py-3">{!entries.length?(finance?"Keine Rechnungsanforderungen. Neue Anfragen aus dem Sponsoring erscheinen hier.":"Noch keine Engagements erfasst."):"Keine passenden Abrechnungen."}</p>}
  {rows.slice(0,limit).map(r=><div key={key(r)} className="border-t border-[var(--border)] py-3">
  <div className="flex flex-wrap items-center gap-3">
  {manage&&r.status==="Zu fakturieren"&&<SceCheckbox aria-label={r.d.title+" "+r.period} checked={selected.includes(key(r))} onChange={e=>choose(e.target.checked?[...selected,key(r)].slice(0,100):selected.filter(k=>k!==key(r)))}/>}

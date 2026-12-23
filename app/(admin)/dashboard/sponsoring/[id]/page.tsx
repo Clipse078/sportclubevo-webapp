@@ -1,5 +1,6 @@
 import { resolveCampaignAuthorization } from "@/lib/communication/campaign/campaign-authorization";
 import Link from "next/link";
+import { readSponsorBillingAddress } from "@/lib/sponsoring/sponsor-billing-details";
 import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
 import { readDeals } from "@/lib/sponsoring/engagements/read";
 import { today } from "@/lib/finance/invoicing/model";
@@ -13,6 +14,7 @@ import {
   getSponsorOrganisationDetail,
   listActiveSponsorCategories,
   listSponsorLabelsForTenant,
+  listSponsorLabelColorsForTenant,
 } from "@/lib/sponsoring/sponsor-organisation-service";
 import { listSponsorContractsForOrganisation } from "@/lib/sponsoring/sponsor-contract-service";
 import { requireSponsorRouteAccess } from "@/lib/sponsoring/sponsor-route-access";
@@ -25,13 +27,14 @@ export default async function SponsorOrganisationPage(props: PageProps) {
   const access = await requireSponsorRouteAccess();
   const { id } = await props.params;
 
-  const [organisation, categories, contracts, labelOptions] = await Promise.all([
+  const [organisation, categories, contracts, labelOptions, labelColors] = await Promise.all([
     getSponsorOrganisationDetail(access.tenant.id, id),
     access.authorization.canManageSponsorData
       ? listActiveSponsorCategories(access.tenant.id)
       : Promise.resolve([]),
     listSponsorContractsForOrganisation(access.tenant.id, id),
     access.authorization.canManageSponsorData ? listSponsorLabelsForTenant(access.tenant.id) : Promise.resolve([]),
+    listSponsorLabelColorsForTenant(access.tenant.id),
   ]);
 
   if (!organisation || contracts === null) {
@@ -67,6 +70,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
             notes: organisation.notes,
             websiteUrl: organisation.websiteUrl,
             invoiceAddress: organisation.invoiceAddress,
+            invoiceBillingAddress: readSponsorBillingAddress(organisation),
             invoiceEmail: organisation.invoiceEmail,
             labels: organisation.labels,
             logoUrl: organisation.logoUrl,
@@ -84,6 +88,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           }}
           categories={categories}
           labelOptions={labelOptions}
+          labelColors={labelColors}
           canManage={access.authorization.canManageSponsorData}
         />
         <SponsorOrganisationInternalComments

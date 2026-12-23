@@ -33,6 +33,7 @@ export async function POST(request: NextRequest) {
       labels: body.labels,
       websiteUrl: body.websiteUrl,
       invoiceAddress: body.invoiceAddress,
+      invoiceBillingAddress: body.invoiceBillingAddress,
       invoiceEmail: body.invoiceEmail,
       status: body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
       categoryId:

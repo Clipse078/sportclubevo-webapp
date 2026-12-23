@@ -680,6 +680,7 @@ enum NotificationCategory {
 }
 
 enum NotificationType {
+  SPONSOR_INVOICE_WORKFLOW
   SPONSOR_CONTRACT_EXPIRY
   TASK_ASSIGNED
   SUBTASK_ASSIGNED
@@ -1511,6 +1512,7 @@ model Tenant {
   communicationExternalContacts           CommunicationExternalContact[]
   sponsorCategories                       SponsorCategory[]
   sponsorOrganisations                    SponsorOrganisation[]
+  sponsorLabelColors                       SponsorLabelColor[]
   sponsorContracts                        SponsorContract[]
   sponsorContacts                         SponsorContact[]
   platformCommunicationReactions  PlatformCommunicationReaction[]
@@ -4688,6 +4690,16 @@ model CommunicationExternalContact {
 // Sponsoring domain (SCE-COMM-13 integration seam — Sponsor owns this data)
 // ---------------------------------------------------------------------------
 
+model SponsorLabelColor {
+  tenantId String
+  labelKey String
+  color    String
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([tenantId, labelKey])
+}
+
 model SponsorCategory {
   id        String   @id @default(cuid())
   tenantId  String
@@ -4708,6 +4720,11 @@ model SponsorOrganisation {
   labels     String[]                  @default([])
   websiteUrl String?
   invoiceAddress String?
+  invoiceStreet String?
+  invoiceHouseNumber String?
+  invoicePostalCode String?
+  invoiceCity String?
+  invoiceCountryCode String?
   invoiceEmail String?
   logoUrl    String?
   id         String                    @id @default(cuid())
@@ -13618,6 +13635,7 @@ model ClubInvoiceRequest {
   invoiceId String?
   invoice ClubInvoice? @relation(fields:[tenantId,invoiceId],references:[tenantId,id],onDelete:Restrict,onUpdate:NoAction)
   requestedBy String
+  workflowVersion Int @default(0)
   createdAt DateTime @default(now())
   @@unique([tenantId,engagementId,period])
   @@unique([tenantId,invoiceId])

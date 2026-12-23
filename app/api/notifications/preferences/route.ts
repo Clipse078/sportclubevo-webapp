@@ -10,6 +10,7 @@ import { getNotificationRecipientContext } from "@/lib/notifications/server-cont
 export const dynamic = "force-dynamic";
 
 const VALID_TYPES = new Set<string>([
+  "SPONSOR_INVOICE_WORKFLOW",
   "TASK_ASSIGNED",
   "SUBTASK_ASSIGNED",
   "TASK_DUE_SOON",
@@ -51,7 +52,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
   const preference = await upsertNotificationPreference(ctx.tenantId, ctx.userId, {
     notificationType: body.notificationType as NotificationType,
     inAppEnabled: body.inAppEnabled,
-    emailEnabled: body.emailEnabled,
+    emailEnabled: body.notificationType!=="SPONSOR_INVOICE_WORKFLOW"&&body.emailEnabled,
   });
 
   return NextResponse.json({ preference });

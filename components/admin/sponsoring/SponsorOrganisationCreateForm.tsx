@@ -3,12 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { EMPTY_SPONSOR_BILLING_ADDRESS } from "@/lib/sponsoring/sponsor-billing-details";
 import { SponsorBillingFields } from "./SponsorBillingFields";
 import { SponsorLabelsField } from "./SponsorLabelsField";
+import type { SponsorLabelColors } from "@/lib/sponsoring/sponsor-labels";
 
 type CategoryOption = { id: string; name: string };
 
-export function SponsorOrganisationCreateForm({ categories, labelOptions = [] }: { categories: CategoryOption[]; labelOptions?: string[] }) {
+export function SponsorOrganisationCreateForm({ categories, labelOptions = [], labelColors }: { categories: CategoryOption[]; labelOptions?: string[]; labelColors?: SponsorLabelColors }) {
   const router = useRouter();
   const [form, setForm] = useState({
     name: "",
@@ -16,6 +18,7 @@ export function SponsorOrganisationCreateForm({ categories, labelOptions = [] }:
     notes: "",
     websiteUrl: "",
     invoiceAddress: "",
+    invoiceBillingAddress: EMPTY_SPONSOR_BILLING_ADDRESS,
     invoiceEmail: "",
   });
   const [labels, setLabels] = useState<string[]>([]);
@@ -34,6 +37,7 @@ export function SponsorOrganisationCreateForm({ categories, labelOptions = [] }:
           labels,
           websiteUrl: form.websiteUrl,
           invoiceAddress: form.invoiceAddress,
+          invoiceBillingAddress: form.invoiceBillingAddress,
           invoiceEmail: form.invoiceEmail,
           categoryId: form.categoryId || null,
           notes: form.notes.trim() ? form.notes : null,
@@ -77,7 +81,7 @@ export function SponsorOrganisationCreateForm({ categories, labelOptions = [] }:
         </select>
       </label>
       <SponsorBillingFields values={form} onChange={values => setForm(prev => ({ ...prev, ...values }))} disabled={saving} />
-      <SponsorLabelsField labels={labels} options={labelOptions} onChange={setLabels} disabled={saving} />
+      <SponsorLabelsField labels={labels} options={labelOptions} colors={labelColors} onChange={setLabels} disabled={saving} />
       <label className="block text-sm font-medium text-[var(--text-2)]">
         Notizen
         <textarea

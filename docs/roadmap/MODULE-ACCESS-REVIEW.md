@@ -44,3 +44,11 @@ Independent Node execution of exact permission/navigation fixtures passed the in
 Existing sponsoring page and organisation GET/PATCH/POST routes only. Read uses the existing sponsor view gate; create or change labels requires existing sponsor manage authorization and current tenant scope. No new permission or route, no change to roles, active-membership requirements, send/finance access, or navigation. The API resolves the current tenant, never accepts a tenant from the label payload. Labels are descriptive; no invoice, engagement, contact or public publication is created. Verify reader/manager/denied/other-tenant scenarios in preview before release.
 
 Sponsor billing master data extends these same existing read/manage routes and tenant predicates; fields are not included in the directory response or exported to public pages. No new role, billing eligibility, automated dispatch, engagement or invoice-routing change. Optional details are validated server-side, omitted PATCH fields are preserved, and existing records remain nullable. Signed-in matrix review remains required before release.
+
+
+Sponsor label colors: no new route, permission or navigation item. Existing sponsor view gate reads tenant-scoped display colors; the existing sponsor manage PATCH gate edits only labels assigned to the tenant-scoped sponsor after the update, inside a single transaction. Color keys are canonical, allowed palette values only, and no financial, send or membership permissions or roles change. Read-only, denied, cross-tenant and omission regression tests added; signed-in preview still required.
+
+### Sponsoring → Finance handoff (2026-12-23, draft)
+- Sponsor manage rights prepare/submit engagements; existing Finance view + admin rights approve, issue and send. Sponsor recipient visibility still also requires sponsoring.view. No role changes, member eligibility changes or tenant boundary changes.
+- New in-app-only notifications use active tenant membership and effective permission checks, and do not send email. Requests, questions, previews and issuance are tenant scoped. Preview tokens bind request version, user, recipient and reviewed snapshot; final issue is separate from dispatch.
+- Release requires CI, isolated migration verification, signed-in synthetic preview and explicit STAGE/PROD approval.

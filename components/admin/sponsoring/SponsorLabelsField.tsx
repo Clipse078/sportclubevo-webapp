@@ -3,21 +3,30 @@
 import { useId, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { MAX_SPONSOR_LABEL_LENGTH, MAX_SPONSOR_LABELS, normalizeSponsorLabels, sponsorLabelKey } from "@/lib/sponsoring/sponsor-labels";
+import { MAX_SPONSOR_LABEL_LENGTH, MAX_SPONSOR_LABELS, normalizeSponsorLabels, sponsorLabelKey, SPONSOR_LABEL_PALETTE, getSponsorLabelColor, isSponsorLabelColor, type SponsorLabelColor, type SponsorLabelColors } from "@/lib/sponsoring/sponsor-labels";
 
-export function SponsorLabelPills({ labels }: { labels: readonly string[] }) {
+const EMPTY_COLORS: SponsorLabelColors = {};
+
+function labelStyle(color: SponsorLabelColor) {
+  const palette = SPONSOR_LABEL_PALETTE[color];
+  return { backgroundColor: palette.background, color: palette.foreground, borderColor: palette.border };
+}
+
+export function SponsorLabelPills({ labels, colors = EMPTY_COLORS }: { labels: readonly string[]; colors?: Readonly<SponsorLabelColors> }) {
   if (!labels.length) return null;
   return <span className="flex min-w-0 flex-wrap gap-1.5" aria-label="Sponsoring-Labels">
-    {labels.map(label => <span key={sponsorLabelKey(label)} className="inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">
+    {labels.map(label => <span key={sponsorLabelKey(label)} style={labelStyle(getSponsorLabelColor(colors, label))} data-label-color={getSponsorLabelColor(colors, label)} className="inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium [overflow-wrap:anywhere]">
       {label}
     </span>)}
   </span>;
 }
 
-export function SponsorLabelsField({ labels, options, onChange, disabled = false }: {
+export function SponsorLabelsField({ labels, options, onChange, colors = EMPTY_COLORS, onColorChange, disabled = false }: {
   labels: string[];
   options: readonly string[];
   onChange: (labels: string[]) => void;
+  colors?: Readonly<SponsorLabelColors>;
+  onColorChange?: (label: string, color: SponsorLabelColor) => void;
   disabled?: boolean;
 }) {
   const id = useId();
@@ -40,9 +49,13 @@ export function SponsorLabelsField({ labels, options, onChange, disabled = false
 
   return <div className="min-w-0 space-y-2">
     <label htmlFor={id} className="block text-sm font-medium text-[var(--text-2)]">Sponsoring-Labels</label>
+    {onColorChange && labels.length > 0 && <p className="text-xs text-[var(--text-2)]">Farben gelten für dieses Label bei allen Sponsoren des Vereins.</p>}
     {labels.length > 0 && <ul className="flex min-w-0 flex-wrap gap-2">
-      {labels.map(label => <li key={sponsorLabelKey(label)} className="inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] pl-3 text-sm text-[var(--foreground)]">
-        <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+      {labels.map(label => <li key={sponsorLabelKey(label)} style={labelStyle(getSponsorLabelColor(colors, label))} className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border pl-3 text-sm">
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
+        {onColorChange && <select aria-label={`Farbe für ${label}`} className="min-h-11 min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface-1)] px-2 text-xs text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2" value={getSponsorLabelColor(colors, label)} disabled={disabled} onChange={event => { if (isSponsorLabelColor(event.target.value)) onColorChange(label, event.target.value); }}>
+          {Object.entries(SPONSOR_LABEL_PALETTE).map(([color, palette]) => <option key={color} value={color}>{palette.name}</option>)}
+        </select>}
         <button type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2" aria-label={`Label entfernen: ${label}`} disabled={disabled} onClick={() => onChange(labels.filter(value => sponsorLabelKey(value) !== sponsorLabelKey(label)))}><X size={15} aria-hidden /></button>
       </li>)}
     </ul>}

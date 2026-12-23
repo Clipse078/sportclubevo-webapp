@@ -44,8 +44,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       categoryId?: string | null;
       notes?: string | null;
       labels?: unknown;
+      labelColorChanges?: unknown;
       websiteUrl?: unknown;
       invoiceAddress?: unknown;
+      invoiceBillingAddress?: unknown;
       invoiceEmail?: unknown;
     } = {
       tenantId: access.ctx.tenantId,
@@ -53,8 +55,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     };
 
     if ("labels" in body) payload.labels = body.labels;
+    if ("labelColorChanges" in body) payload.labelColorChanges = body.labelColorChanges;
     if ("websiteUrl" in body) payload.websiteUrl = body.websiteUrl;
     if ("invoiceAddress" in body) payload.invoiceAddress = body.invoiceAddress;
+    if ("invoiceBillingAddress" in body) payload.invoiceBillingAddress = body.invoiceBillingAddress;
     if ("invoiceEmail" in body) payload.invoiceEmail = body.invoiceEmail;
     if (body.name !== undefined) payload.name = String(body.name);
     if (body.status === "ACTIVE" || body.status === "INACTIVE") {

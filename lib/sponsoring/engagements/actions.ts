@@ -1,5 +1,5 @@
 "use server";
-import {randomUUID} from "node:crypto";
+import {randomUUID,createHash} from "node:crypto";
 import {z} from "zod";
 import {auth} from "@/auth";
 import {prisma} from "@/lib/db/prisma";
@@ -8,12 +8,18 @@ import {requireSponsorApiManage} from "@/lib/sponsoring/sponsor-api-access";
 import {invoiceContext} from "@/lib/finance/invoicing/access";
 import {invoiceAppearance} from "@/lib/finance/invoicing/appearance";
 import {contacts,issue} from "@/lib/finance/invoicing/service";
-import {today,rappen,termsSchema} from "@/lib/finance/invoicing/model";
+import {today,rappen,termsSchema,debtorSchema,issuerSchema,type Snapshot} from "@/lib/finance/invoicing/model";
 import {periods} from "./periods";
 import {publicEvents} from "./read";
+import {notifyInvoiceWorkflow} from "./notifications";
+import {renderClubInvoice} from "@/lib/finance/invoicing/pdf";
+import {makeInvoicePreviewToken, verifyInvoicePreviewToken, type PreviewBinding} from "./preview-token";
+import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 
 const id=z.string().min(1).max(128);
 const text=z.string().trim().min(1);
+const reviewFields=z.object({id,dueOn:z.string().date(),rate:termsSchema.shape.rate,
+ street:text.max(38),houseNumber:z.string().trim().max(8),postalCode:text.max(10),city:text.max(30),countryCode:z.string().regex(/^[A-Z]{2}$/),email:z.string().trim().email().max(254).or(z.literal(""))});
 const input=z.discriminatedUnion("action",[
  z.object({action:z.literal("display"),id,display:z.boolean()}),
  z.object({action:z.literal("add"),sponsorId:id,title:text.max(70),amount:z.string().transform(rappen).pipe(z.number().positive()),
@@ -21,8 +27,7 @@ const input=z.discriminatedUnion("action",[
  benefit:z.string().trim().max(180),display:z.boolean()}),
  z.object({action:z.literal("request"),items:z.array(z.object({id,period:z.string().date()})).min(1).max(100),note:z.string().trim().max(300)}),
  z.object({action:z.literal("review"),id,state:z.enum(["QUESTION","REJECTED"]),note:text.max(300)}),
- z.object({action:z.literal("issue"),id,dueOn:z.string().date(),rate:termsSchema.shape.rate,
- street:text.max(38),houseNumber:z.string().trim().max(8),postalCode:text.max(10),city:text.max(30),countryCode:z.string().length(2),email:z.string().email().or(z.literal(""))})
+ reviewFields.extend({action:z.literal("issue"),previewToken:z.string().min(1).max(90)})
 ]);
 export async function changeDeal(raw:unknown){
  const parsed=input.safeParse(raw);
@@ -55,15 +60,18 @@ export async function changeDeal(raw:unknown){
      await prisma.$transaction(async tx=>{
        const deals=await tx.sponsorEngagement.findMany({where:{tenantId,id:{in:d.items.map(x=>x.id)},sponsor:{tenantId,status:"ACTIVE"}}});
        const lookup=new Map(deals.map(x=>[x.id,x]));
+       const events:{id:string;workflowVersion:number}[]=[];
        for(const item of d.items){
          const deal=lookup.get(item.id);
          if(!deal||!periods(deal).includes(item.period)||item.period>today()) throw Error();
          const key={tenantId,engagementId:item.id,period:item.period};
          const existing=await tx.clubInvoiceRequest.findUnique({where:{tenantId_engagementId_period:key}});
-         const row=existing?await tx.clubInvoiceRequest.update({where:{id:existing.id,tenantId,state:"QUESTION"},data:{state:"REQUESTED",note:d.note,requestedBy:actorUserId}}):
+         const row=existing?await tx.clubInvoiceRequest.update({where:{id:existing.id,tenantId,state:"QUESTION"},data:{state:"REQUESTED",note:d.note,requestedBy:actorUserId,workflowVersion:{increment:1}}}):
            await tx.clubInvoiceRequest.create({data:{id:randomUUID(),...key,requestedBy:actorUserId,note:d.note}});
          await writeAuditRecord(tx,{...audit,entityType:"ClubInvoiceRequest",entityId:row.id,action:"invoice.requested",metadataJson:{note:d.note}});
+         events.push({id:row.id,workflowVersion:row.workflowVersion});
        }
+       await notifyInvoiceWorkflow(tx,tenantId,"request",events);
      },{timeout:30000});
    }
  }else{
@@ -72,21 +80,56 @@ export async function changeDeal(raw:unknown){
    if(tenantId!==session.user.activeTenantId||actorUserId!==ctx.userId) return {error:"Verein prüfen."};
    if(d.action==="review"){
      await prisma.$transaction(async tx=>{
-       await tx.clubInvoiceRequest.update({where:{id:d.id,tenantId,state:"REQUESTED"},data:{state:d.state,note:d.note}});
+       const row=await tx.clubInvoiceRequest.update({where:{id:d.id,tenantId,state:"REQUESTED",invoiceId:null,engagement:{tenantId,sponsor:{tenantId}}},data:{state:d.state,note:d.note,workflowVersion:{increment:1}},include:{engagement:{select:{sponsorId:true}}}});
+       if(d.state==="QUESTION")await notifyInvoiceWorkflow(tx,tenantId,"question",[{id:row.id,workflowVersion:row.workflowVersion,requestedBy:row.requestedBy,sponsorId:row.engagement.sponsorId}]);
        await writeAuditRecord(tx,{actorUserId,tenantId,moduleKey:"finance",entityType:"ClubInvoiceRequest",entityId:d.id,action:"invoice."+d.state,metadataJson:{note:d.note}});
      });
    }else{
-     const row=await prisma.clubInvoiceRequest.findFirstOrThrow({where:{tenantId,id:d.id,state:"REQUESTED",engagement:{tenantId,sponsor:{tenantId,status:"ACTIVE"}}},include:{engagement:true}});
-     const key="sponsor:"+row.engagement.sponsorId;
-     const [profile,people,appearance]=await Promise.all([prisma.clubInvoiceProfile.findUnique({where:{tenantId}}),contacts(prisma,ctx,[key]),invoiceAppearance(tenant)]);
-     const recipient=people.find(p=>p.key===key);
-     if(!recipient||!profile) return {error:"Debitor, Sponsoring-Leserecht und Rechnungsprofil prüfen."};
-     const terms={title:row.engagement.title,service:row.period,batch:"SP-"+row.id,amountMinor:row.engagement.amountMinor,dueOn:d.dueOn,rate:d.rate};
-     await issue(prisma,ctx,{issuer:profile.issuer,terms,debtors:[{...recipient,street:d.street,houseNumber:d.houseNumber,city:d.city,postalCode:d.postalCode,countryCode:d.countryCode,email:d.email}]},appearance,undefined,row.id);
+     const prepared=await prepareInvoice(ctx,tenant,d);
+     if(!verifyInvoicePreviewToken(prepared.binding,d.previewToken,previewSecret())) return {error:"Vorschau abgelaufen oder Angaben geändert. Bitte erneut prüfen."};
+     await issue(prisma,ctx,{issuer:prepared.snapshot.issuer,terms:prepared.snapshot.terms,debtors:[prepared.snapshot.debtor]},prepared.appearance,undefined,d.id,prepared.binding.workflowVersion);
    }
  }
  return {error:""};
  }catch{
    return {error:"Aktion nicht abgeschlossen. Bitte aktualisieren und Angaben, Dubletten und Berechtigungen prüfen."};
+ }
+}
+
+function previewSecret(){return process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? "";}
+async function prepareInvoice(ctx:FinanceAuthContext,tenant:Parameters<typeof invoiceAppearance>[0],d:z.infer<typeof reviewFields>){
+ const {tenantId,userId}=ctx;
+ const row=await prisma.clubInvoiceRequest.findFirstOrThrow({where:{tenantId,id:d.id,state:"REQUESTED",invoiceId:null,engagement:{tenantId,sponsor:{tenantId,status:"ACTIVE"}}},include:{engagement:true}});
+ const key="sponsor:"+row.engagement.sponsorId;
+ const [profile,people,appearance]=await Promise.all([prisma.clubInvoiceProfile.findUnique({where:{tenantId}}),contacts(prisma,ctx,[key]),invoiceAppearance(tenant)]);
+ const recipient=people.find(p=>p.key===key);
+ if(!recipient||!profile)throw new Error("Debitor, Sponsoring-Leserecht und Rechnungsprofil prüfen.");
+ if(appearance.unavailable)throw new Error("Vereinslogo nicht verfügbar.");
+ const day=today();
+ const snapshot:Snapshot={
+   issuer:issuerSchema.parse(profile.issuer),
+   terms:termsSchema.parse({title:row.engagement.title,service:row.period,batch:"SP-"+row.id,amountMinor:row.engagement.amountMinor,dueOn:d.dueOn,rate:d.rate}),
+   debtor:debtorSchema.parse({...recipient,street:d.street,houseNumber:d.houseNumber,city:d.city,postalCode:d.postalCode,countryCode:d.countryCode,email:d.email}),
+ };
+ if(snapshot.terms.dueOn<day||snapshot.terms.rate!=="none"&&!snapshot.issuer.vatId)throw new Error("Fälligkeit und MWST-Nummer prüfen.");
+ const sourceFingerprint=createHash("sha256").update(JSON.stringify({recipient,appearance})).digest("hex");
+ const binding:PreviewBinding={tenantId,userId,requestId:row.id,workflowVersion:row.workflowVersion,day,sourceFingerprint,snapshot};
+ return {snapshot,binding,appearance};
+}
+// Read-only preview: recheck Finance rights, request state and recipient eligibility.
+// This never reserves an invoice number, saves a ledger entry, or sends anything.
+export async function previewDealInvoice(raw:unknown):Promise<{error:string;token?:string;pdfBase64?:string;amountMinor?:number;name?:string}>{
+ const parsed=reviewFields.safeParse(raw);
+ if(!parsed.success)return {error:"Bitte prüfe Adresse, E-Mail, Fälligkeit und MWST."};
+ try{
+   const session=await auth();
+   if(!session?.user?.id||session.user.isImpersonating)return {error:"Kein Zugriff."};
+   const {ctx,tenant}=await invoiceContext();
+   if(ctx.tenantId!==session.user.activeTenantId||ctx.userId!==session.user.id)return {error:"Verein prüfen."};
+   const prepared=await prepareInvoice(ctx,tenant,parsed.data);
+   const pdf=await renderClubInvoice(prepared.snapshot,ctx.tenantId,randomUUID(),prepared.binding.day.slice(0,4)+"-000000",prepared.binding.day,prepared.appearance,{preview:true});
+   return {error:"",token:makeInvoicePreviewToken(prepared.binding,previewSecret()),pdfBase64:Buffer.from(pdf.pdf).toString("base64"),amountMinor:prepared.snapshot.terms.amountMinor,name:prepared.snapshot.debtor.name};
+ }catch{
+   return {error:"Vorschau nicht möglich. Bitte Rechnungsprofil, Rechte, Empfängeradresse und QR-Daten prüfen."};
  }
 }

@@ -3,6 +3,7 @@ import {prisma} from "@/lib/db/prisma";
 import {today} from "@/lib/finance/invoicing/model";
 import {available} from "./read";
 import {periods} from "./periods";
+import {notifyInvoiceWorkflow} from "./notifications";
 import {writeAuditRecord} from "@/lib/audit/audit-record";
 
 // Scheduled preparation never issues or sends an invoice.
@@ -26,9 +27,10 @@ export async function prepareAnnualRequests(){
    count+=await prisma.$transaction(async tx=>{
      const created=await tx.clubInvoiceRequest.createManyAndReturn({
        data:due.map(period=>({id:randomUUID(),tenantId:row.tenantId,engagementId:row.id,period,requestedBy:row.createdBy})),
-       skipDuplicates:true,select:{id:true}
+       skipDuplicates:true,select:{id:true,workflowVersion:true}
      });
      for(const request of created)await writeAuditRecord(tx,{tenantId:row.tenantId,moduleKey:"sponsoring",entityType:"ClubInvoiceRequest",entityId:request.id,action:"invoice.automatically_requested"});
+     await notifyInvoiceWorkflow(tx,row.tenantId,"request",created);
      return created.length;
    });
  }
