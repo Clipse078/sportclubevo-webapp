@@ -90,6 +90,7 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
               logoUrl: org.logoUrl,
               active: org.status === "ACTIVE",
               category: org.category?.name ?? null,
+              labels: org.labels,
               contacts: org._count.contacts,
             }))}
           />

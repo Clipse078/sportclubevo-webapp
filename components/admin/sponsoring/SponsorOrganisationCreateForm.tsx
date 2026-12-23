@@ -3,16 +3,22 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { SponsorBillingFields } from "./SponsorBillingFields";
+import { SponsorLabelsField } from "./SponsorLabelsField";
 
 type CategoryOption = { id: string; name: string };
 
-export function SponsorOrganisationCreateForm({ categories }: { categories: CategoryOption[] }) {
+export function SponsorOrganisationCreateForm({ categories, labelOptions = [] }: { categories: CategoryOption[]; labelOptions?: string[] }) {
   const router = useRouter();
   const [form, setForm] = useState({
     name: "",
     categoryId: "",
     notes: "",
+    websiteUrl: "",
+    invoiceAddress: "",
+    invoiceEmail: "",
   });
+  const [labels, setLabels] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -25,6 +31,10 @@ export function SponsorOrganisationCreateForm({ categories }: { categories: Cate
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: form.name,
+          labels,
+          websiteUrl: form.websiteUrl,
+          invoiceAddress: form.invoiceAddress,
+          invoiceEmail: form.invoiceEmail,
           categoryId: form.categoryId || null,
           notes: form.notes.trim() ? form.notes : null,
         }),
@@ -66,6 +76,8 @@ export function SponsorOrganisationCreateForm({ categories }: { categories: Cate
           ))}
         </select>
       </label>
+      <SponsorBillingFields values={form} onChange={values => setForm(prev => ({ ...prev, ...values }))} disabled={saving} />
+      <SponsorLabelsField labels={labels} options={labelOptions} onChange={setLabels} disabled={saving} />
       <label className="block text-sm font-medium text-[var(--text-2)]">
         Notizen
         <textarea

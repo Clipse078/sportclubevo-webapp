@@ -108,6 +108,10 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       await edit.press("Enter");
       expect(await name.inputValue()).toBe(organisation.name);
       expect(await name.isVisible()).toBe(true);
+      const sponsorEditor = page.getByRole("region", { name: "Organisation" });
+      expect(await sponsorEditor.getByLabel("Sponsoring-Labels").isVisible()).toBe(true);
+      expect(await sponsorEditor.getByLabel("Rechnungsadresse", { exact: true }).isVisible()).toBe(true);
+      expect(await sponsorEditor.getByLabel("Rechnungs-E-Mail", { exact: true }).isVisible()).toBe(true);
       const contact = page.getByText("Neuer Kontakt", {exact:true});
       const contract = page.getByText("Neuer Vertrag", {exact:true});
       for (const summary of [contact, contract]) {
@@ -313,8 +317,8 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
     const directory = renderToStaticMarkup(
       <main lang="de" data-sce-theme="white" className="sce-warm-layout" style={{maxWidth:1180, margin:"auto", padding:16}}>
         <SponsorDirectory canManage sponsors={[
-          {id:"a", name:"Beispiel AG", active:true, logoUrl:sampleLogo, category:"Hauptsponsor", contacts:1},
-          {id:"b", name:"Nordtal Gebäudetechnik und Energieberatung GmbH", active:true, logoUrl:null, category:"Vereinspartner", contacts:0},
+          {id:"a", name:"Beispiel AG", active:true, logoUrl:sampleLogo, category:"Hauptsponsor", contacts:1, labels:["Vereinssponsor","Marcel Fischer Cup 2027"]},
+          {id:"b", name:"Nordtal Gebäudetechnik und Energieberatung GmbH", active:true, logoUrl:null, category:"Vereinspartner", contacts:0, labels:["BGV-Cup 2027", "Zukunft".repeat(12)]},
           {id:"c", name:"Seeblick Architektur", active:false, logoUrl:null, category:"Partner", contacts:2},
         ]} />
       </main>,
@@ -327,6 +331,10 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
       const logo = page.locator(".profile img");
       expect((await logo.boundingBox())!.width).toBeGreaterThanOrEqual(width <= 768 ? 80 : 144);
       expect(await page.getByText("NG", {exact:true}).isVisible()).toBe(true);
+      expect(await page.locator(".identity").getByText("Marcel Fischer Cup 2027", {exact:true}).isVisible()).toBe(true);
+      expect(await page.locator(".identity").getByText("Vereinssponsor", {exact:true}).isVisible()).toBe(true);
+      expect(await page.locator(".identity").getByText("BGV-Cup 2027", {exact:true}).isVisible()).toBe(true);
+      expect(await page.getByRole("combobox", {name:"Sponsoring-Label filtern"}).isVisible()).toBe(true);
       expect(await page.locator(".identity strong").evaluateAll(names => names.length === 3 &&
         names.every(el => parseFloat(getComputedStyle(el).fontSize) >= 18 && el.scrollWidth <= el.clientWidth + 1)
       )).toBe(true);

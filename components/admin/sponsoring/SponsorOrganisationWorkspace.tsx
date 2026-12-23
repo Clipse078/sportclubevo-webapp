@@ -9,6 +9,8 @@ import { SectionCard } from "@/components/ui/page";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { SponsorLogoUpload } from "@/components/admin/sponsoring/SponsorLogoUpload";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
+import { SponsorBillingFields } from "./SponsorBillingFields";
+import { SponsorLabelPills, SponsorLabelsField } from "./SponsorLabelsField";
 import {
   SponsorContractsSection,
   type SponsorContractRow,
@@ -31,6 +33,10 @@ type OrganisationDetail = {
   name: string;
   status: "ACTIVE" | "INACTIVE";
   notes: string | null;
+  websiteUrl?: string | null;
+  invoiceAddress?: string | null;
+  invoiceEmail?: string | null;
+  labels?: string[];
   logoUrl: string | null;
   categoryId: string | null;
   category: { id: string; name: string } | null;
@@ -41,6 +47,7 @@ type Props = {
   locale?: string | null;
   organisation: OrganisationDetail;
   categories: CategoryOption[];
+  labelOptions?: string[];
   contracts: SponsorContractRow[];
   canManage: boolean;
 };
@@ -49,6 +56,7 @@ export function SponsorOrganisationWorkspace({
   locale,
   organisation,
   categories,
+  labelOptions = [],
   contracts,
   canManage,
 }: Props) {
@@ -71,7 +79,12 @@ export function SponsorOrganisationWorkspace({
     status: organisation.status,
     categoryId: organisation.categoryId ?? "",
     notes: organisation.notes ?? "",
+    websiteUrl: organisation.websiteUrl ?? "",
+    invoiceAddress: organisation.invoiceAddress ?? "",
+    invoiceEmail: organisation.invoiceEmail ?? "",
   });
+  const [labelDraft, setLabelDraft] = useState(organisation.labels ?? []);
+  const [labelsChanged, setLabelsChanged] = useState(false);
   const [orgError, setOrgError] = useState<string | null>(null);
   const [orgSaving, setOrgSaving] = useState(false);
 
@@ -107,6 +120,10 @@ export function SponsorOrganisationWorkspace({
           status: orgForm.status,
           categoryId: orgForm.categoryId ? orgForm.categoryId : null,
           notes: orgForm.notes.trim() ? orgForm.notes : null,
+          ...(orgForm.websiteUrl !== (organisation.websiteUrl ?? "") ? { websiteUrl: orgForm.websiteUrl } : {}),
+          ...(orgForm.invoiceAddress !== (organisation.invoiceAddress ?? "") ? { invoiceAddress: orgForm.invoiceAddress } : {}),
+          ...(orgForm.invoiceEmail !== (organisation.invoiceEmail ?? "") ? { invoiceEmail: orgForm.invoiceEmail } : {}),
+          ...(labelsChanged ? { labels: labelDraft } : {}),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -114,6 +131,7 @@ export function SponsorOrganisationWorkspace({
         setOrgError(data.error ?? "Speichern fehlgeschlagen.");
         return;
       }
+      setLabelsChanged(false);
       if (organisationEditor.current) {
         organisationEditor.current.open = false;
         organisationEditor.current.querySelector("summary")?.focus();
@@ -188,11 +206,11 @@ export function SponsorOrganisationWorkspace({
   return (
     <div className="space-y-4">
       <section aria-label="Organisation" className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5">
-        <div className="grid min-w-0 items-center gap-4 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-6">
+        <div className="grid min-w-0 items-center gap-3 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-6">
           <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24">
             <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
           </div>
-          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-4 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
+          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-x-4 gap-y-2 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
             {[
               ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Inaktiv"],
               ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
@@ -204,8 +222,21 @@ export function SponsorOrganisationWorkspace({
                 <dd className="mt-1 text-base font-semibold tabular-nums text-[var(--foreground)] [overflow-wrap:anywhere]">{value}</dd>
               </div>
             ))}
+          {organisation.websiteUrl && /^https?:\/\//i.test(organisation.websiteUrl) ? <div className="col-span-2 min-w-0 sm:col-span-4">
+            <dt className="text-xs text-[var(--text-2)]">Website</dt>
+            <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]"><a className="font-medium text-[var(--sce-primary)] underline" href={organisation.websiteUrl} target="_blank" rel="noopener noreferrer">{organisation.websiteUrl}</a></dd>
+          </div> : null}
+          <div className="min-w-0 sm:col-span-2">
+            <dt className="text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">Rechnungs<wbr />adresse</dt>
+            <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{organisation.invoiceAddress || "Nicht erfasst"}</dd>
+          </div>
+          <div className="min-w-0 sm:col-span-2">
+            <dt className="text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">Rechnungs-E-Mail</dt>
+            <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{organisation.invoiceEmail || "Nicht erfasst"}</dd>
+          </div>
           </dl>
         </div>
+        {organisation.labels?.length ? <div className="mt-3 min-w-0"><SponsorLabelPills labels={organisation.labels} /></div> : null}
         {organisation.notes?.trim() ? (
           <div className="mt-4 border-t border-[var(--border)] pt-4">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
@@ -215,7 +246,12 @@ export function SponsorOrganisationWorkspace({
           </div>
         ) : null}
         {canManage ? (
-          <details ref={organisationEditor} className="mt-4 border-t border-[var(--border)]">
+          <details ref={organisationEditor} className="mt-3 border-t border-[var(--border)]" onToggle={event => {
+            if (event.currentTarget.open && !orgSaving) {
+              setLabelDraft(organisation.labels ?? []);
+              setLabelsChanged(false);
+            }
+          }}>
             <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">
               Stammdaten bearbeiten
             </summary>
@@ -223,8 +259,14 @@ export function SponsorOrganisationWorkspace({
               fields={orgForm}
               categories={categories}
               canManage={canManage}
-              onChange={setOrgForm}
+              onChange={fields => setOrgForm(prev => ({ ...prev, ...fields }))}
             />
+            <div className="mt-3 min-w-0">
+              <SponsorBillingFields values={orgForm} onChange={values => setOrgForm(prev => ({ ...prev, ...values }))} disabled={orgSaving} />
+            </div>
+            <div className="mt-3 min-w-0">
+              <SponsorLabelsField labels={labelDraft} options={labelOptions} disabled={orgSaving} onChange={labels => { setLabelDraft(labels); setLabelsChanged(true); }} />
+            </div>
             {orgError ? <p role="alert" className="mt-3 text-sm text-[var(--sce-danger)]">{orgError}</p> : null}
             <div className="mt-4 flex justify-end">
               <Button type="button" onClick={saveOrganisation} disabled={orgSaving}>

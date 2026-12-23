@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 import type { SponsorOrganisationStatus } from "@prisma/client";
+import { normalizeSponsorDetails, SponsorDetailValidationError, type SponsorDetailInput } from "./sponsor-billing-details";
+import { collectSponsorLabels, normalizeSponsorLabels, SponsorLabelValidationError } from "./sponsor-labels";
 
 export async function listSponsorOrganisationsForTenant(tenantId: string) {
   return prisma.sponsorOrganisation.findMany({
@@ -8,6 +10,7 @@ export async function listSponsorOrganisationsForTenant(tenantId: string) {
       id: true,
       name: true,
       logoUrl: true,
+      labels: true,
       status: true,
       categoryId: true,
       category: { select: { id: true, name: true } },
@@ -26,6 +29,10 @@ export async function getSponsorOrganisationDetail(tenantId: string, organisatio
       name: true,
       status: true,
       notes: true,
+      websiteUrl: true,
+      invoiceAddress: true,
+      invoiceEmail: true,
+      labels: true,
       logoUrl: true,
       categoryId: true,
       category: { select: { id: true, name: true } },
@@ -65,6 +72,25 @@ export async function listActiveSponsorCategories(tenantId: string) {
   });
 }
 
+export async function listSponsorLabelsForTenant(tenantId: string) {
+  const rows = await prisma.sponsorOrganisation.findMany({ where: { tenantId }, select: { labels: true }, orderBy: { name: "asc" } });
+  return collectSponsorLabels(rows);
+}
+
+async function validatedSponsorLabels(tenantId: string, labels: unknown) {
+  try {
+    // Reject invalid input before issuing the tenant-local vocabulary query.
+    const validated = normalizeSponsorLabels(labels);
+    return validated.length ? normalizeSponsorLabels(validated, await listSponsorLabelsForTenant(tenantId)) : [];
+  } catch (error) {
+    // Unexpected database failures must not be misrepresented as validation errors.
+    if (error instanceof SponsorLabelValidationError) {
+      throw new SponsorOrganisationValidationError(error.message);
+    }
+    throw error;
+  }
+}
+
 async function assertTenantCategory(tenantId: string, categoryId: string | null | undefined) {
   if (!categoryId) return;
   const category = await prisma.sponsorCategory.findFirst({
@@ -83,18 +109,29 @@ export class SponsorOrganisationValidationError extends Error {
   }
 }
 
-export async function createSponsorOrganisation(input: {
+function validatedDetails(input: SponsorDetailInput) {
+  try {
+    return normalizeSponsorDetails(input);
+  } catch (error) {
+    if (error instanceof SponsorDetailValidationError) throw new SponsorOrganisationValidationError(error.message);
+    throw error;
+  }
+}
+
+export async function createSponsorOrganisation(input: SponsorDetailInput & {
   tenantId: string;
   name: string;
   status?: SponsorOrganisationStatus;
   categoryId?: string | null;
   notes?: string | null;
+  labels?: unknown;
 }) {
   const name = input.name.trim();
   if (!name) {
     throw new SponsorOrganisationValidationError("Name ist erforderlich.");
   }
   await assertTenantCategory(input.tenantId, input.categoryId);
+  const labels = input.labels === undefined ? [] : await validatedSponsorLabels(input.tenantId, input.labels);
   return prisma.sponsorOrganisation.create({
     data: {
       tenantId: input.tenantId,
@@ -102,18 +139,21 @@ export async function createSponsorOrganisation(input: {
       status: input.status ?? "ACTIVE",
       categoryId: input.categoryId ?? null,
       notes: input.notes?.trim() || null,
+      labels,
+      ...validatedDetails(input),
     },
     select: { id: true },
   });
 }
 
-export async function updateSponsorOrganisation(input: {
+export async function updateSponsorOrganisation(input: SponsorDetailInput & {
   tenantId: string;
   organisationId: string;
   name?: string;
   status?: SponsorOrganisationStatus;
   categoryId?: string | null;
   notes?: string | null;
+  labels?: unknown;
 }) {
   const existing = await prisma.sponsorOrganisation.findFirst({
     where: { id: input.organisationId, tenantId: input.tenantId },
@@ -132,6 +172,7 @@ export async function updateSponsorOrganisation(input: {
     status?: SponsorOrganisationStatus;
     categoryId?: string | null;
     notes?: string | null;
+    labels?: string[];
   } = {};
 
   if (input.name !== undefined) {
@@ -144,10 +185,11 @@ export async function updateSponsorOrganisation(input: {
   if (input.status !== undefined) data.status = input.status;
   if (input.categoryId !== undefined) data.categoryId = input.categoryId;
   if (input.notes !== undefined) data.notes = input.notes?.trim() || null;
+  if (input.labels !== undefined) data.labels = await validatedSponsorLabels(input.tenantId, input.labels);
 
   return prisma.sponsorOrganisation.update({
-    where: { id: input.organisationId },
-    data,
+    where: { id: input.organisationId, tenantId: input.tenantId },
+    data: { ...data, ...validatedDetails(input) },
     select: { id: true },
   });
 }
