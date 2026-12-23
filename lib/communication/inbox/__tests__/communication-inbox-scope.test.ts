@@ -1,0 +1,163 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  getCommunicationCenterConversationDetail,
+  listCommunicationCenterConversations,
+  listCommunicationCenterMailboxCounts,
+  markCommunicationCenterConversationRead,
+} from "@/lib/communication/inbox/conversation-service";
+import {
+  bulkApplyCommunicationCenterUserStateAction,
+  markCommunicationCenterConversationUnread,
+  setCommunicationCenterConversationStarred,
+} from "@/lib/communication/inbox/user-conversation-state-service";
+
+const mocks = vi.hoisted(() => ({
+  findMany: vi.fn(),
+  findFirst: vi.fn(),
+  count: vi.fn(),
+  upsert: vi.fn(),
+}));
+
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: {
+    communicationCenterConversation: {
+      findMany: mocks.findMany,
+      findFirst: mocks.findFirst,
+      count: mocks.count,
+    },
+    communicationCenterConversationReadState: { upsert: mocks.upsert },
+  },
+}));
+vi.mock("@/lib/communication/inbox/inbox-audit", () => ({
+  recordCommunicationCenterAudit: vi.fn(),
+}));
+
+const actor = { tenantId: "club-a", userId: "staff-a" };
+const visible = {
+  tenantId: "club-a",
+  OR: [
+    { channel: "EMAIL" },
+    { channel: "SCE", participants: { some: { userId: "staff-a" } } },
+  ],
+};
+const older = new Date("2026-12-21T12:00:00Z");
+const newer = new Date("2026-12-22T12:00:00Z");
+const row = (id: string, lastMessageAt: Date) => ({
+  id, lastMessageAt, subject: "Fixture",
+  messages: [], readStates: [], assignedToUser: null,
+  matchedPerson: null, matchedSponsorContact: null,
+});
+
+describe("shared communication inbox scope", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.findMany.mockResolvedValue([]);
+    mocks.findFirst.mockResolvedValue(null);
+  });
+
+  it("continues by activity time and then ID, not ID alone", async () => {
+    mocks.findMany.mockResolvedValueOnce([
+      row("a", newer),
+      row("z", older),
+    ]);
+    const first = await listCommunicationCenterConversations({ ...actor, filter: "ALL", limit: 1 });
+    expect(first.items.map((item) => item.id)).toEqual(["a"]);
+    expect(first.nextCursor).toBe("a");
+    mocks.findFirst.mockResolvedValueOnce({ id: "a", lastMessageAt: newer });
+    mocks.findMany.mockResolvedValueOnce([row("z", older)]);
+    const next = await listCommunicationCenterConversations({
+      ...actor, filter: "ALL", cursor: first.nextCursor!, limit: 1,
+    });
+    expect(mocks.findFirst).toHaveBeenCalledWith({
+      where: { ...visible, id: "a" },
+      select: { id: true, lastMessageAt: true },
+    });
+    expect(mocks.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
+      where: {
+        ...visible, mailboxOrganization: "INBOX",
+        AND: [{ OR: [
+          { lastMessageAt: { lt: newer } },
+          { lastMessageAt: newer, id: { lt: "a" } },
+        ] }],
+      },
+      orderBy: [{ lastMessageAt: "desc" }, { id: "desc" }],
+      take: 2,
+    }));
+    expect(next.items.map((item) => item.id)).toEqual(["z"]);
+    expect(next.nextCursor).toBeNull();
+  });
+
+  it("preserves both unread and starred filters with the equal-time ID tie breaker", async () => {
+    mocks.findFirst.mockResolvedValueOnce({ id: "same-time-b", lastMessageAt: newer });
+    await listCommunicationCenterConversations({
+      ...actor, mailbox: "STARRED", filter: "UNREAD", search: " fixture ", cursor: "same-time-b",
+    });
+    expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        ...visible,
+        mailboxOrganization: { not: "TRASHED" },
+        searchText: { contains: "fixture", mode: "insensitive" },
+        AND: [
+          { readStates: { some: { userId: actor.userId, starredAt: { not: null } } } },
+          { readStates: { none: { userId: actor.userId, readAt: { not: null } } } },
+          { OR: [{ lastMessageAt: { lt: newer } }, { lastMessageAt: newer, id: { lt: "same-time-b" } }] },
+        ],
+      },
+    }));
+  });
+
+  it.each(["foreign-tenant", "private-other-user", "missing"])(
+    "fails closed for an invisible anchor (%s)", async (cursor) => {
+      const result = await listCommunicationCenterConversations({ ...actor, filter: "ALL", cursor });
+      expect(mocks.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+        where: { ...visible, id: cursor },
+      }));
+      expect(mocks.findMany).not.toHaveBeenCalled();
+      expect(result).toEqual({ items: [], nextCursor: null });
+    },
+  );
+
+  it("counts exactly the same authorization scope in every mailbox", async () => {
+    mocks.count.mockResolvedValueOnce(8).mockResolvedValueOnce(4)
+      .mockResolvedValueOnce(2).mockResolvedValueOnce(3);
+    expect(await listCommunicationCenterMailboxCounts(actor)).toEqual({
+      INBOX: 8, ARCHIVE: 4, TRASH: 2, STARRED: 3,
+    });
+    expect(mocks.count.mock.calls.map(([args]) => args.where)).toEqual([
+      { ...visible, mailboxOrganization: "INBOX" },
+      { ...visible, mailboxOrganization: "ARCHIVED" },
+      { ...visible, mailboxOrganization: "TRASHED" },
+      {
+        ...visible, mailboxOrganization: { not: "TRASHED" },
+        readStates: { some: { userId: actor.userId, starredAt: { not: null } } },
+      },
+    ]);
+  });
+
+  it("uses the same boundary for detail and every personal-state mutation", async () => {
+    const target = { ...actor, conversationId: "private" };
+    for (const run of [
+      () => getCommunicationCenterConversationDetail(target),
+      () => markCommunicationCenterConversationRead(target),
+      () => markCommunicationCenterConversationUnread(target),
+      () => setCommunicationCenterConversationStarred({ ...target, starred: true }),
+    ]) {
+      await expect(run()).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(mocks.findFirst).toHaveBeenLastCalledWith(expect.objectContaining({
+        where: { ...visible, id: "private" },
+      }));
+    }
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
+  it("does not mutate invisible records in a batch personal-state selection", async () => {
+    expect(await bulkApplyCommunicationCenterUserStateAction({
+      ...actor, conversationIds: ["foreign", "private", "private"], action: "MARK_READ",
+    })).toEqual({ updatedCount: 0, requestedCount: 2 });
+    expect(mocks.findMany).toHaveBeenCalledWith({
+      where: { ...visible, id: { in: ["foreign", "private"] } },
+      select: { id: true },
+    });
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+});
