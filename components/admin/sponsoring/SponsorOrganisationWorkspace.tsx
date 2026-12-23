@@ -238,11 +238,12 @@ export function SponsorOrganisationWorkspace({
   return (
     <div className="space-y-4">
       <section aria-label="Organisation" className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5">
-        <div className="grid min-w-0 items-center gap-3 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-6">
+        <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:gap-6">
           <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24">
             <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
           </div>
-          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-x-4 gap-y-2 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
+          <div className="min-w-0 lg:border-l lg:border-[var(--border)] lg:pl-6">
+          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-x-4 gap-y-2 sm:grid-cols-[1fr_2fr_1fr_1fr]">
             {[
               ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Inaktiv"],
               ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
@@ -255,17 +256,18 @@ export function SponsorOrganisationWorkspace({
               </div>
             ))}
           </dl>
+            <div className="mt-3 hidden border-t border-[var(--border)] pt-3 xl:block">
+              <CompanyAndBillingFacts organisation={organisation} />
+            </div>
+            <details className="mt-2 border-t border-[var(--border)] xl:hidden">
+              <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+                Firmenkontakt &amp; Rechnungsdaten
+              </summary>
+              <CompanyAndBillingFacts organisation={organisation} />
+            </details>
+          </div>
         </div>
         {organisation.labels?.length ? <div className="mt-3 min-w-0"><SponsorLabelPills labels={organisation.labels} colors={labelColors} /></div> : null}
-        <div className="mt-4 hidden border-t border-[var(--border)] pt-4 lg:block">
-          <CompanyAndBillingFacts organisation={organisation} />
-        </div>
-        <details className="mt-3 border-t border-[var(--border)] lg:hidden">
-          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
-            Firmenkontakt &amp; Rechnungsdaten
-          </summary>
-          <CompanyAndBillingFacts organisation={organisation} />
-        </details>
         {organisation.notes?.trim() ? (
           <div className="mt-4 border-t border-[var(--border)] pt-4">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
@@ -428,10 +430,10 @@ export function SponsorOrganisationWorkspace({
 
 function CompanyAndBillingFacts({ organisation }: { organisation: OrganisationDetail }) {
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:gap-6">
+    <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <section aria-label="Firmenkontakt" className="min-w-0">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Firmenkontakt</h2>
-            <dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            <dl className="mt-2 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2">
               <div className="min-w-0 sm:col-span-2">
                 <dt className="text-xs text-[var(--text-2)]">Firmenadresse</dt>
                 <dd className="mt-0.5 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{[organisation.companyStreet, [organisation.companyPostalCode, organisation.companyCity].filter(Boolean).join(" "), organisation.companyCountry].filter(Boolean).join("\n") || "Nicht erfasst"}</dd>
@@ -450,9 +452,9 @@ function CompanyAndBillingFacts({ organisation }: { organisation: OrganisationDe
               </div>
             </dl>
           </section>
-          <section aria-label="Rechnungsdaten" className="min-w-0 border-t border-[var(--border)] pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+          <section aria-label="Rechnungsdaten" className="min-w-0 border-t border-[var(--border)] pt-3 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Rechnungsdaten</h2>
-            <dl className="mt-3 grid min-w-0 gap-3">
+            <dl className="mt-2 grid min-w-0 gap-2">
               <div className="min-w-0">
                 <dt className="text-xs text-[var(--text-2)]">Rechnungsadresse</dt>
                 <dd className="mt-0.5 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{formatSponsorBillingAddress(organisation.invoiceBillingAddress?.street ? organisation.invoiceBillingAddress : null) || organisation.invoiceAddress || "Nicht erfasst"}{!organisation.invoiceBillingAddress?.street && organisation.invoiceAddress && <span className="block text-xs text-[var(--text-2)]">Nur Freitext · strukturierte Adresse für Finanzen ergänzen</span>}</dd>

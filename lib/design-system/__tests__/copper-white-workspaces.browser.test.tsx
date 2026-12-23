@@ -325,9 +325,9 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
             expect(label!.x - link!.x - link!.width).toBeGreaterThanOrEqual(12);
           }
           const records = await page.getByTestId("sponsor-records").boundingBox();
-          expect(records!.y).toBeLessThan(650);
+          expect(records!.y, "Sponsor contacts at " + width).toBeLessThan(650);
           const companyFacts = page.getByRole("region",{name:"Firmenkontakt",exact:true});
-          if (width < 1024) {
+          if (width < 1280) {
             const reveal = page.getByText("Firmenkontakt & Rechnungsdaten",{exact:true});
             expect(await reveal.isVisible()).toBe(true);
             await reveal.press("Enter");
