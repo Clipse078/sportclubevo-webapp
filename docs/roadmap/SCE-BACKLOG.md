@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Operational Sponsoring access for VL
+
+Owner explicitly requested that all FC Allschwil VL members can work in Sponsoring, not only view it. Production #1106 `14c0c8a` deployed; existing board role received only the additive `sponsoring.manage` grant and both switches were verified after reload. Four active assignments; inactive membership unchanged. Future VL invite preset and tenant-local role diagnostic add the corresponding operational grant. Do not automatically grant other tenants, expand finance/administration/sending authority or change live data. Verify actual user-context navigation separately; signed-in role preview transition did not complete in the test session. No separate code release authorized yet.
+
 ## 23 December 2026 — Invoice recipients and release panel regression coverage
 
 PR #1103 remains gated on signed-in preview review. Add independent Chromium tests for invoice recipient selection and approved/discovered player lists at eight viewport widths. Keep the real components, fixture-only records, read-only filters and locally mocked release data. Add a disposable PostgreSQL recipient test for membership eligibility, team metadata, CSV category labels and tenant scope; update legacy fixture columns. Retain synthetic screenshots in CI only. No live records, billing actions or dispatches. Before merging, check the current preview with an authorized session and run the signed-in verification separately.
