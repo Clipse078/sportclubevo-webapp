@@ -308,51 +308,85 @@ export async function loadMessageAttachmentsForDelivery(input: {
 }): Promise<OutboundCommunicationAttachment[]> {
   const tenantId = required(input.tenantId, "tenantId");
   const messageId = required(input.messageId, "messageId");
-  const links = await prisma.communicationMessageAttachment.findMany({
-    where: { tenantId, messageId },
+  // Read the scoped message and *all* of its associations in one bounded
+  // query. An independent foreign key can reference a different tenant even
+  // when a link's tenantId looks correct. Filtering out such links would
+  // silently send an incomplete message, so reject the whole snapshot.
+  const message = await prisma.communicationMessage.findFirst({
+    where: { id: messageId, tenantId, direction: "OUTBOUND", channel: "EMAIL", thread: { tenantId } },
     select: {
-      attachmentId: true,
-      sortOrder: true,
-      attachment: {
+      attachmentLinks: {
+        take: MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE + 1,
+        orderBy: { sortOrder: "asc" },
         select: {
-          storageKey: true,
-          sanitizedFilename: true,
-          contentType: true,
-          sizeBytes: true,
-          checksumSha256: true,
-          lifecycleStatus: true,
-          scanStatus: true,
+          tenantId: true,
+          attachmentId: true,
+          sortOrder: true,
+          attachment: {
+            select: {
+              tenantId: true,
+              storageKey: true,
+              sanitizedFilename: true,
+              contentType: true,
+              sizeBytes: true,
+              checksumSha256: true,
+              lifecycleStatus: true,
+              scanStatus: true,
+            },
+          },
         },
       },
     },
-    orderBy: { sortOrder: "asc" },
   });
+  if (!message) {
+    throw new CommunicationAttachmentServiceError(
+      "MESSAGE_NOT_FOUND",
+      "Nachricht nicht gefunden.",
+    );
+  }
+  const links = message.attachmentLinks;
+  // Validate the entire collection before any private storage read. Do not
+  // expose individual IDs, object keys or foreign tenant data in an error.
+  const unavailable = () => new CommunicationAttachmentServiceError(
+    "ATTACHMENT_UNAVAILABLE",
+    "Eine Datei steht nicht für den Versand bereit.",
+  );
+  for (const link of links) {
+    const attachment = link.attachment;
+    if (link.tenantId !== tenantId || attachment.tenantId !== tenantId ||
+        attachment.lifecycleStatus !== "READY" ||
+        (attachment.scanStatus !== "CLEAN" && attachment.scanStatus !== "PENDING") ||
+        !Number.isSafeInteger(attachment.sizeBytes) || attachment.sizeBytes <= 0 ||
+        attachment.sizeBytes > MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES) {
+      throw unavailable();
+    }
+    // Stored object locator must also belong to this exact attachment.
+    // Canonical communication uploads/snapshots/ingestion use this helper.
+    try {
+      if (attachment.storageKey !== getCommunicationStorageKey({
+        tenantId, attachmentId: link.attachmentId, filename: attachment.sanitizedFilename,
+      })) throw unavailable();
+    } catch {
+      throw unavailable();
+    }
+  }
   validateCommunicationAttachmentSet(links.map((link) => link.attachment));
   const storage = input.storage ?? communicationAttachmentStorage;
   const result: OutboundCommunicationAttachment[] = [];
 
   for (const link of links) {
     const attachment = link.attachment;
-    if (
-      attachment.lifecycleStatus !== "READY" ||
-      attachment.scanStatus === "QUARANTINED" ||
-      attachment.scanStatus === "FAILED"
-    ) {
-      throw new CommunicationAttachmentServiceError(
-        "ATTACHMENT_UNAVAILABLE",
-        "Eine Datei steht nicht für den Versand bereit.",
-      );
-    }
     try {
       const stored = await storage.download({
         storageKey: attachment.storageKey,
         filename: attachment.sanitizedFilename,
         contentType: attachment.contentType,
       });
-      const bytes = await readStorageStream(
-        stored.stream,
-        MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES,
-      );
+      if (stored.sizeBytes !== attachment.sizeBytes) {
+        void stored.stream.cancel().catch(() => undefined);
+        throw new Error("Stored attachment length mismatch.");
+      }
+      const bytes = await readStorageStream(stored.stream, attachment.sizeBytes);
       const checksum = createHash("sha256").update(bytes).digest("hex");
       if (
         bytes.byteLength !== attachment.sizeBytes ||

@@ -38,6 +38,7 @@ vi.mock("@/lib/db/prisma", () => ({
       findFirst: mocks.attachmentFindFirst,
       findMany: mocks.attachmentFindMany,
     },
+    communicationMessage: { findFirst: mocks.messageFindFirst },
     communicationMessageAttachment: { findMany: mocks.linkFindMany },
     workspaceDocumentVersion: { findFirst: mocks.versionFindFirst },
     $transaction: vi.fn((callback) => callback(tx)),
@@ -378,11 +379,13 @@ describe("communication attachment domain service", () => {
 
   it("loads exact associated bytes in sort order and verifies immutable integrity", async () => {
     const bytes = new TextEncoder().encode("immutable attachment");
-    mocks.linkFindMany.mockResolvedValue([
+    mocks.messageFindFirst.mockResolvedValue({attachmentLinks: [
       {
+        tenantId: "tenant-a",
         attachmentId: "attachment-a",
         sortOrder: 0,
         attachment: {
+          tenantId: "tenant-a",
           storageKey: "communication/tenant-a/attachment-a/file.txt",
           sanitizedFilename: "file.txt",
           contentType: "text/plain",
@@ -392,7 +395,7 @@ describe("communication attachment domain service", () => {
           scanStatus: "PENDING",
         },
       },
-    ]);
+    ]});
     const provider = storage();
     provider.download.mockResolvedValue({
       stream: new ReadableStream<Uint8Array>({
@@ -419,6 +422,92 @@ describe("communication attachment domain service", () => {
         content: Buffer.from(bytes),
       },
     ]);
+  });
+
+  describe("delivery byte scope and full-snapshot validation", () => {
+    const request = {tenantId: "tenant-a", messageId: "message-a"};
+    function link(id: string) {
+      return {
+        tenantId: "tenant-a", attachmentId: id, sortOrder: 0,
+        attachment: {
+          tenantId: "tenant-a", storageKey: "communication/tenant-a/" + id + "/file.txt",
+          sanitizedFilename: "file.txt", contentType: "text/plain", sizeBytes: 4,
+          checksumSha256: createHash("sha256").update("text").digest("hex"),
+          lifecycleStatus: "READY", scanStatus: "CLEAN",
+        },
+      };
+    }
+
+    it("requires an outbound message in the same tenant and thread, including empty attachment sets", async () => {
+      const provider = storage();
+      mocks.messageFindFirst.mockResolvedValueOnce(null);
+      await expect(loadMessageAttachmentsForDelivery({...request, storage: provider}))
+        .rejects.toMatchObject({code: "MESSAGE_NOT_FOUND"});
+      expect(mocks.messageFindFirst).toHaveBeenCalledWith(expect.objectContaining({
+        where: { id:"message-a", tenantId:"tenant-a", direction:"OUTBOUND", channel:"EMAIL", thread:{tenantId:"tenant-a"} },
+        select: {attachmentLinks: expect.objectContaining({take:11, orderBy:{sortOrder:"asc"}})},
+      }));
+      mocks.messageFindFirst.mockResolvedValueOnce({attachmentLinks: []});
+      await expect(loadMessageAttachmentsForDelivery({...request, storage: provider})).resolves.toEqual([]);
+      expect(provider.download).not.toHaveBeenCalled();
+    });
+
+    it.each(["foreign-link","foreign-file","foreign-key","other-file-key","blocked","oversized","empty"] as const)(
+      "rejects %s anywhere in the snapshot before reading even the first valid private object", async kind => {
+        const provider = storage();
+        const bad = link("other");
+        bad.sortOrder = 1;
+        if(kind==="foreign-link") bad.tenantId="tenant-b";
+        if(kind==="foreign-file") bad.attachment.tenantId="tenant-b";
+        if(kind==="foreign-key") bad.attachment.storageKey="communication/tenant-b/other/file.txt";
+        if(kind==="other-file-key") bad.attachment.storageKey="communication/tenant-a/different/file.txt";
+        if(kind==="blocked") bad.attachment.scanStatus="QUARANTINED";
+        if(kind==="oversized") bad.attachment.sizeBytes=10*1024*1024+1;
+        if(kind==="empty") bad.attachment.sizeBytes=0;
+        mocks.messageFindFirst.mockResolvedValueOnce({attachmentLinks:[link("valid"),bad]});
+        await expect(loadMessageAttachmentsForDelivery({...request,storage:provider}))
+          .rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
+        expect(provider.download).not.toHaveBeenCalled();
+      },
+    );
+
+    it("rejects the eleventh link before reading any storage", async () => {
+      const provider=storage();
+      mocks.messageFindFirst.mockResolvedValueOnce({attachmentLinks:Array.from({length:11},(_,i)=>({...link("a-"+i),sortOrder:i}))});
+      await expect(loadMessageAttachmentsForDelivery({...request,storage:provider}))
+        .rejects.toMatchObject({code:"TOO_MANY_ATTACHMENTS"});
+      expect(provider.download).not.toHaveBeenCalled();
+    });
+
+    it("cancels a declared-length mismatch before reading an object", async () => {
+      const provider=storage();
+      const cancel=vi.fn();
+      const pull=vi.fn();
+      mocks.messageFindFirst.mockResolvedValueOnce({attachmentLinks:[link("valid")]});
+      provider.download.mockResolvedValueOnce({sizeBytes:5000,contentType:"text/plain",stream:new ReadableStream({pull,cancel},{highWaterMark:0})});
+      await expect(loadMessageAttachmentsForDelivery({...request,storage:provider}))
+        .rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
+      expect(pull).not.toHaveBeenCalled();
+      expect(cancel).toHaveBeenCalledOnce();
+    });
+
+    it("cancels actual bytes that exceed the immutable expected size", async () => {
+      const provider=storage();
+      const cancel=vi.fn();
+      mocks.messageFindFirst.mockResolvedValueOnce({attachmentLinks:[link("valid")]});
+      provider.download.mockResolvedValueOnce({sizeBytes:4,contentType:"text/plain",stream:new ReadableStream({start(c){c.enqueue(new TextEncoder().encode("extra"));},cancel})});
+      await expect(loadMessageAttachmentsForDelivery({...request,storage:provider}))
+        .rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
+      expect(cancel).toHaveBeenCalledOnce();
+    });
+
+    it("rejects truncated or altered bytes without returning a delivery array", async () => {
+      const provider=storage();
+      mocks.messageFindFirst.mockResolvedValueOnce({attachmentLinks:[link("valid")]});
+      provider.download.mockResolvedValueOnce({sizeBytes:4,contentType:"text/plain",stream:new ReadableStream({start(c){c.enqueue(new TextEncoder().encode("oops"));c.close()}})});
+      await expect(loadMessageAttachmentsForDelivery({...request,storage:provider}))
+        .rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
+    });
   });
 
   it("clones ordered associations to the same objects and leaves source untouched", async () => {
