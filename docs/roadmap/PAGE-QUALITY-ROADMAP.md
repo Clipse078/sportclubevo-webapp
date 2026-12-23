@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Communication inbox
+
+PR #1103 against b76db703. In Node 24.24 on Linux, 40 synthetic selection cases with 0–10,000 rows covered stale IDs, overlaps, retained manual choices and the 100-item cap. For 10,000 rows and the last 100 IDs selected, selection-only p95 over 100 samples after 10 warmups was 1.05 ms for the previous unbounded select-all and 0.20 ms for the bounded selection. Different output sizes by design. No real messages, requests or writes. Pending signed-in Preview at reference widths, keyboard and touch checks, scroll and field timings. Targets visible feedback ≤100 ms and INP ≤200 ms. Visual and performance scores unverified.
+
 ## 23 December 2026 — Invoice selection and inline search
 
 PR #1103, baseline d18bc4de, candidate with memoized contact labels. Node 24.24 Linux synthetic filtering only, 10,000 contacts, 10 warmups then 100 searches using 10 terms. p50/p95 3.24/4.83 ms before and 0.72/0.94 ms after, excluding initial index construction, rendering and network. Results matched across 70 query/scope combinations. Test first load, index rebuild on draft edits, page and filtered actions, keyboard focus, locked rows and cancellation in signed-in Preview at all reference widths. Targets INP ≤ 200 ms, LCP ≤ 2.5 s and CLS ≤ 0.1. Player release planning uses one lookup per draft row instead of scanning the team each time. Synthetic 1,001 activities and 500 eligible entries checked for repeat selection, removal and retention of disabled and unrelated entries. Check collapsed and expanded draft views before acceptance. No field, mobile, query or visual score verified.
