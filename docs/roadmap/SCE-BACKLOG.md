@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Season rosters and release planning
+
+PR #1103 pages player and trainer rosters, supports exact shirt number and year queries, and separates selection of the current page from all matching current players. Filtered-out selections must be revealed before planning. A changed team, season or management scope starts a new draft. Confirm with synthetic readers and managers on Preview. Keep review and creation checks independent.
+
 ## 23 December 2026 — Campaign and template audience selection
 
 PR #1103 separates sponsor organisations from direct contacts, labels primary contacts and keeps saved template contacts read-only. Bulk actions cover editable matches across loaded pages. The existing organisation query cap and server-side audience rules remain in place. Confirm the scope wording and preview counts with synthetic sponsor roles before release.

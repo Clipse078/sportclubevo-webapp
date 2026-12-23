@@ -476,3 +476,73 @@ describe("Season roster directory", () => {
     expect(screen.queryByRole("button", { name: /entfernen|hinzufügen/i })).toBeNull();
   });
 });
+
+describe("Roster release selection", () => {
+  const members = Array.from({ length: 43 }, (_, i) => ({
+    ...sampleMember, id: "member" + i, shirtNumber: i + 1,
+    status: i === 0 ? "INACTIVE" : i === 1 ? "ARCHIVED" : i === 2 ? "ABSENT" : i === 3 ? "INJURED" : "ACTIVE",
+    person: { ...sampleMember.person, id: "p" + i, dateOfBirth: "2018-03-01", lastName: "Test" + i },
+  }));
+  const season = { ...teamSeason, playerSquadMembers: members };
+  const start = () => fireEvent.click(screen.getByTestId("team-squad-release-select-toggle"));
+  const plan = () => screen.getByTestId("team-squad-release-plan-open");
+  const filter = (value: string) => fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
+
+  it("limits page selection, reveals filtered players and keeps archived entries out of the planner", async () => {
+    render(<TeamSquadManagementCard teamId="team" canManage teamSeason={season} />);
+    start();
+    expect(screen.queryByTestId("team-squad-release-select-p0")).toBeNull();
+    expect(screen.queryByTestId("team-squad-release-select-p1")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Alle 18 auswählen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nächste" }));
+    expect(screen.getByText("18 auf anderen Seiten")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("team-squad-release-select-p20"));
+    filter("leo 2018 #3");
+    expect(screen.getByText("1 von 43")).toBeInTheDocument();
+    expect(plan()).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "1 abwählen" }));
+    expect(screen.getByTestId("team-squad-release-action-bar")).toHaveTextContent("18 ausserhalb des Filters");
+    fireEvent.click(screen.getByRole("button", { name: "Auswahl anzeigen" }));
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+    expect(screen.queryByTestId("team-squad-release-select-p2")).toBeNull();
+    expect(screen.getByTestId("team-squad-release-select-p20")).toHaveAttribute("aria-pressed", "true");
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(plan());
+    await screen.findByRole("button", { name: "Erneut versuchen" });
+    const [path, init] = vi.mocked(fetch).mock.calls[0]!;
+    expect(path).toMatch(/plan\/candidates$/);
+    expect(JSON.parse(String(init?.body)).personIds).toEqual(members.slice(3, 21).map(m => m.person.id));
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("scopes bulk selection to eligible matches and resets it on season or permission changes", () => {
+    const { rerender } = render(<TeamSquadManagementCard teamId="team" canManage teamSeason={season} />);
+    start();
+    fireEvent.change(screen.getByLabelText("Umfang der Mehrfachauswahl"), { target: { value: "matches" } });
+    fireEvent.click(screen.getByRole("button", { name: "Alle 41 auswählen" }));
+    expect(screen.getByTestId("team-squad-release-action-bar")).toHaveTextContent("41 Spieler ausgewählt");
+    fireEvent.change(screen.getByLabelText("Spielerstatus"), { target: { value: "INJURED" } });
+    fireEvent.click(screen.getByRole("button", { name: "1 abwählen" }));
+    expect(screen.getByTestId("team-squad-release-action-bar")).toHaveTextContent("40 Spieler ausgewählt");
+    const other = { ...season, id: "next" };
+    rerender(<TeamSquadManagementCard teamId="team" canManage teamSeason={other} />);
+    expect(screen.queryByTestId("team-squad-release-action-bar")).toBeNull();
+    start();
+    expect(plan()).toBeDisabled();
+    fireEvent.click(screen.getByTestId("team-squad-release-select-p3"));
+    rerender(<TeamSquadManagementCard teamId="team" canManage={false} teamSeason={other} />);
+    expect(screen.queryByTestId("team-squad-release-action-bar")).toBeNull();
+    expect(screen.queryByTestId("team-squad-release-select-toggle")).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("blocks stale IDs when the roster changes in place", () => {
+    const { rerender } = render(<TeamSquadManagementCard teamId="team" canManage teamSeason={season} />);
+    start();
+    fireEvent.click(screen.getByTestId("team-squad-release-select-p2"));
+    rerender(<TeamSquadManagementCard teamId="team" canManage
+      teamSeason={{ ...season, playerSquadMembers: members.slice(3) }} />);
+    expect(plan()).toBeDisabled();
+    expect(screen.getByText(/nicht mehr wählbar/)).toBeInTheDocument();
+  });
+});

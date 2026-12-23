@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 23 December 2026 — Season roster and release planner coverage
+
+Baseline 7ab974f9 renders every matching player and trainer. Target at most 20 roster rows and 12 read-only player chips per page, with no new network request for search or selection. For 1,000 players the previous eligibility lookup could issue 3,000 Prisma calls per pass. Budget three tenant-filtered discovery calls per pass, excluding activity and conflict checks. CI fixtures cover eight Chromium widths and mocked permission, eligibility and planning paths. Signed-in page checks, database latency, hardware scrolling and performance scores remain unverified.
+
 ## 23 December 2026 — Communication audience checks
 
 PR #1103 replaces unbounded campaign and template checkbox lists with 12 rows per list. The offline Chromium fixture uses 1,000 synthetic contacts, eight widths from 320 to 5120 pixels, and touch and keyboard checks. Component tests cover locked, restored and off-filter IDs, contact-only template edits and obsolete sponsor preview responses. A local Node fixture checked resolver filters, deduplication and linked versus external counts for 1,000 generated contacts across organisation, category and all-active scopes. Signed-in preview, end-to-end authorisation and real device performance remain separate checks.

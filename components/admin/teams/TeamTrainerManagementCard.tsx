@@ -86,7 +86,11 @@ function getPersonName(person: {
   return person.displayName || `${person.firstName} ${person.lastName}`;
 }
 
-export default function TeamTrainerManagementCard({
+export default function TeamTrainerManagementCard(props: Props) {
+  return <SeasonTrainers key={JSON.stringify([props.teamId, props.teamSeason.id, props.canManage])} {...props} />;
+}
+
+function SeasonTrainers({
   teamId,
   canManage,
   canManagePeople = false,

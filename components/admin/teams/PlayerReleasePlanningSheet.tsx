@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronRight, ChevronUp, Loader2 } from "lucide-react";
 import { SelectionActions } from "@/components/sce/list-selector/SelectionActions";
+import { SelectedPeople } from "@/components/sce/list-selector/SelectedPeople";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { PLAYER_RELEASE_REASON_OPTIONS } from "@/lib/match-squad/player-release-presentation";
@@ -27,6 +28,7 @@ type Props = {
   teamSeasonId: string;
   personIds: string[];
   personLabels: Record<string, string>;
+  personImages?: Record<string, string | null | undefined>;
   onCompleted: () => void | Promise<void>;
   entryPoint?: PlayerReleasePlannerEntryPoint;
   sourceEventId?: string;
@@ -122,6 +124,7 @@ export default function PlayerReleasePlanningSheet({
   teamSeasonId,
   personIds,
   personLabels,
+  personImages,
   onCompleted,
   entryPoint = "TEAM_KADER",
   sourceEventId,
@@ -129,6 +132,7 @@ export default function PlayerReleasePlanningSheet({
 }: Props) {
   const detailsPanelId = useId();
   const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<PlayerReleasePlanningCandidatesResult | null>(null);
@@ -171,11 +175,13 @@ export default function PlayerReleasePlanningSheet({
       return;
     }
 
+    const request = new AbortController();
     let cancelled = false;
     setLoading(true);
     setError(null);
 
     void fetch(`${apiPlanBase}/candidates`, {
+      signal: request.signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
@@ -210,8 +216,9 @@ export default function PlayerReleasePlanningSheet({
 
     return () => {
       cancelled = true;
+      request.abort();
     };
-  }, [open, apiPlanBase, personIds, sourceEventId, entryPoint, reset]);
+  }, [open, apiPlanBase, personIds, sourceEventId, entryPoint, reset, attempt]);
 
   const flatActivities = useMemo(() => {
     const rows: PlayerReleasePlanningActivityCandidate[] = [];
@@ -555,7 +562,16 @@ export default function PlayerReleasePlanningSheet({
         </p>
       ) : null}
 
-      {error ? <p className="text-sm text-[var(--danger)]">{error}</p> : null}
+      {error && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-[var(--danger)]">{error}</span>
+          {!candidates && !loading && (
+            <Button variant="secondary" className="min-h-11" onClick={() => setAttempt(n => n + 1)}>
+              Erneut versuchen
+            </Button>
+          )}
+        </div>
+      )}
 
       {successCount == null && candidates?.sourceEventContext ? (
         <div
@@ -589,16 +605,9 @@ export default function PlayerReleasePlanningSheet({
         <div className="space-y-5">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">Spieler</p>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {personIds.map((id) => (
-                <li
-                  key={id}
-                  className="rounded-full border border-[var(--border)] px-2.5 py-1 text-xs font-medium text-[var(--text-1)]"
-                >
-                  {personLabels[id] ?? id}
-                </li>
-              ))}
-            </ul>
+            <SelectedPeople ids={personIds} disabled label="Spieler" testIdPrefix="release-players"
+              known={new Map(personIds.map(id => [id, { label: personLabels[id], imageUrl: personImages?.[id] }] as const))}
+              change={() => {}} />
           </div>
 
           {plannerView === "teams" ? (

@@ -13,7 +13,7 @@ import { loadPersonActivityConflictHints } from "@/lib/match-squad/person-activi
 import { emitTargetedPlayerReleaseAwareness } from "@/lib/match-squad/player-release-awareness-producer";
 import { createPlayerRelease } from "@/lib/match-squad/player-release-service";
 import {
-  resolvePlayerReleaseTargetTeams,
+  loadEligibleTargetsByPerson,
   type PlayerReleaseTargetEligibilityState,
 } from "@/lib/match-squad/player-release-target-discovery";
 import {
@@ -136,28 +136,6 @@ function parseReason(value: string | undefined, fallback: PlayerReleaseReason): 
     : fallback;
 }
 
-async function loadEligibleTargetsByPerson(input: {
-  tenantId: string;
-  sourceTeamSeasonId: string;
-  personIds: string[];
-}): Promise<Map<string, Set<string>>> {
-  const map = new Map<string, Set<string>>();
-  await Promise.all(
-    input.personIds.map(async (personId) => {
-      const rows = await resolvePlayerReleaseTargetTeams({
-        tenantId: input.tenantId,
-        personId,
-        sourceTeamSeasonId: input.sourceTeamSeasonId,
-      });
-      const eligible = new Set(
-        rows.filter((row) => row.eligibilityState === "ELIGIBLE").map((row) => row.teamSeasonId),
-      );
-      map.set(personId, eligible);
-    }),
-  );
-  return map;
-}
-
 export async function resolvePlayerReleasePlanningCandidates(input: {
   tenantId: string;
   sourceTeamSeasonId: string;
@@ -212,11 +190,9 @@ export async function resolvePlayerReleasePlanningCandidates(input: {
 
   const sourceEventId = input.sourceEventId?.trim() || null;
 
-  const [targetTeamSeasons, events, sourceEvents, sourceTeamSeason, explicitSourceEvent] =
-    await Promise.all([
-    unionTargetTeamSeasonIds.size
+  const targetRows = unionTargetTeamSeasonIds.size
       ? prisma.teamSeason.findMany({
-          where: { id: { in: [...unionTargetTeamSeasonIds] } },
+          where: { id: { in: [...unionTargetTeamSeasonIds] }, team: { tenantId: input.tenantId } },
           select: {
             id: true,
             teamId: true,
@@ -225,14 +201,14 @@ export async function resolvePlayerReleasePlanningCandidates(input: {
             shortName: true,
             team: { select: { name: true, shortName: true } },
           },
-        })
-      : Promise.resolve([]),
+        }).then(rows => rows)
+      : Promise.resolve([]);
+
+  const [targetTeamSeasons, events, sourceEvents, sourceTeamSeason, explicitSourceEvent] =
+    await Promise.all([
+    targetRows,
     unionTargetTeamSeasonIds.size
-      ? prisma.teamSeason
-          .findMany({
-            where: { id: { in: [...unionTargetTeamSeasonIds] } },
-            select: { teamId: true, seasonId: true },
-          })
+      ? targetRows
           .then((seasonRows) => {
             const teamIds = [...new Set(seasonRows.map((row) => row.teamId))];
             const seasonIds = [...new Set(seasonRows.map((row) => row.seasonId))];
@@ -281,7 +257,7 @@ export async function resolvePlayerReleasePlanningCandidates(input: {
           take: 2,
         }),
     prisma.teamSeason.findFirst({
-      where: { id: input.sourceTeamSeasonId },
+      where: { id: input.sourceTeamSeasonId, team: { tenantId: input.tenantId } },
       select: {
         displayName: true,
         shortName: true,
