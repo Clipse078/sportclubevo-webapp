@@ -378,7 +378,9 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
       expect(await page.locator(".identity").getByText("BGV-Cup 2027", {exact:true}).getAttribute("data-label-color")).toBe("green");
       expect(await page.locator(".identity").getByText("Marcel Fischer Cup 2027", {exact:true}).getAttribute("data-label-color")).toBe("blue");
       expect(await page.getByRole("combobox", {name:"Sponsoring-Label filtern"}).isVisible()).toBe(true);
-      expect(await page.locator(".identity strong").evaluateAll(names => names.length === 3 &&
+      expect(await page.getByRole("combobox", {name:"Sponsoren filtern"}).inputValue()).toBe("active");
+      expect(await page.getByText("Seeblick Architektur", {exact:true}).count()).toBe(0);
+      expect(await page.locator(".identity strong").evaluateAll(names => names.length === 2 &&
         names.every(el => parseFloat(getComputedStyle(el).fontSize) >= 18 && el.scrollWidth <= el.clientWidth + 1)
       )).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
