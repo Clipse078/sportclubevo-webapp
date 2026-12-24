@@ -78,18 +78,18 @@ export function PersonalProgrammeFeed({
               group.items.some((entry) => entry.id === nextActivityId);
 
             return (
-              <div key={group.dayKey} data-day-key={group.dayKey} className="scroll-mt-28">
+              <div key={group.dayKey} data-day-key={group.dayKey} className="min-w-0 scroll-mt-28 [overflow-wrap:anywhere]">
                 {!hideDayHeading && (
-                  <p
+                  <h3
                     className={cn(
-                      "mb-1 text-[0.6875rem] font-bold uppercase tracking-[0.12em]",
+                      "mb-2 text-xs font-semibold",
                       dayHighlighted ? "text-[var(--foreground)]" : "text-[var(--muted)]",
                     )}
                   >
                     {label}
-                  </p>
+                  </h3>
                 )}
-                <ol className={hideDayHeading ? "divide-y divide-[var(--border)]" : "space-y-2.5 md:space-y-3"}>
+                <ol aria-label={label} className={hideDayHeading ? "divide-y divide-[var(--border)]" : "space-y-2.5 md:space-y-3"}>
                   {group.items.map((item) => (
                     <li
                       key={item.id}
@@ -130,7 +130,7 @@ export function PersonalProgrammeFeed({
       className={cn("min-w-0", className)}
       data-testid="personal-programme-feed"
     >
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2 [overflow-wrap:anywhere]">
         <div className="flex min-w-0 items-center gap-2">
           <span
             className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-md)] bg-[var(--surface-2)] text-[var(--sce-primary)]"
@@ -145,7 +145,7 @@ export function PersonalProgrammeFeed({
         {viewAllHref && supported ? (
           <Link
             href={viewAllHref}
-            className="sce-link-primary shrink-0 text-[0.8125rem] font-medium"
+            className="sce-link-primary inline-flex min-h-11 min-w-0 max-w-full items-center rounded-lg px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
             data-testid="personal-programme-view-all"
           >
             {t("viewAll")} →

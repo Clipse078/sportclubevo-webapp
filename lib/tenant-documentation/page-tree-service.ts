@@ -317,12 +317,22 @@ async function seedDefaultVereinsleitungPages(
   await seedDocumentationPageDraft(tx, tenantId, child.id);
 }
 
+const DEFAULT_SPACE_SLUG = "vereinsleitung";
+
+/** Read-only lookup for management lists that must not initialize a workspace. */
+export function findExistingDefaultSpace(tenantId: string) {
+  return prisma.tenantDocumentationSpace.findFirst({
+    where: { tenantId, slug: DEFAULT_SPACE_SLUG },
+    select: { id: true },
+  });
+}
+
 export async function ensureDefaultSpace(
   tenantId: string,
   ownerUserId: string | null,
 ) {
   const existing = await prisma.tenantDocumentationSpace.findFirst({
-    where: { tenantId, slug: "vereinsleitung" },
+    where: { tenantId, slug: DEFAULT_SPACE_SLUG },
   });
 
   if (existing) {
@@ -336,7 +346,7 @@ export async function ensureDefaultSpace(
     const space = await tx.tenantDocumentationSpace.create({
       data: {
         tenantId,
-        slug: "vereinsleitung",
+        slug: DEFAULT_SPACE_SLUG,
         title: "Vereinsleitung",
         ownerUserId,
         description: "Dokumentation der Vereinsleitung",

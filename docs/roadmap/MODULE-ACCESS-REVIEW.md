@@ -70,6 +70,10 @@ Sponsor label colors: no new route, permission or navigation item. Existing spon
 
 - Record-native sponsor draft review: existing sponsor manage AND inbox reply for active tenant/key, user and sponsor, independently verified on every server action; impersonation and mismatched actor or tenant blocked. No additional permission, route, menu or personal mailbox link. Only complete known eligible addresses, explicit cap 25; duplicate opted-out/linked-person sources are excluded. Profile eligibility derives from existing history read gates (no extra eager queries), not authorization; two read-only actions recheck fresh effective permissions and recipient evidence. No recipient mutation, storage upload, message persistence or external delivery enabled. Reader and archived history retained, no change to private comments or billing.
 
+
+### People directory create controls — 23 Dec 2026 independent draft
+Existing POST `/api/people` grants create through `people.manage` OR `teams.manage`. Extract those exact keys into a shared gate, use current active-tenant request authorization for both existing header and empty-state create affordances, and do not mount the create sheet for read-only users. No access expansion, role or permission changes. Independent DOM fixtures and CI pending; actual reader/manager/admin preview verification required. GET directory contact fields and existing contact-view policy require separate review, not a silent authorization change.
+
 ## 24 December 2026 · Vereinsentwicklung
 
 Five duplicate navigation children removed. The parent retains board membership and strategic view gates. Sitzungen retains independent meeting permissions. Existing deep links remain. Strategy lifecycle and strategy/goal order require targets.manage and tenant-scoped visible records. Task order retains targets.view plus tasks.manage. History loads only after the corresponding detail authorization, scoped by tenant and entity. No grants or membership changes. Signed-in role matrix and migration rehearsal remain pending.

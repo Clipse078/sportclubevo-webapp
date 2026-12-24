@@ -39,10 +39,10 @@ function resolvePageAuthor(
 
 // ── Status counts ─────────────────────────────────────────────────────────────
 
-export async function getNewsStatusCounts(tenantId: string): Promise<PublishingStatusCounts> {
+export async function getNewsStatusCounts(tenantId: string, publishedOnly = false): Promise<PublishingStatusCounts> {
   const groups = await prisma.newsArticle.groupBy({
     by: ["status"],
-    where: { tenantId },
+    where: { tenantId, ...(publishedOnly ? { status: "PUBLISHED" as const } : {}) },
     _count: { _all: true },
   });
   const counts = emptyStatusCounts();
@@ -54,10 +54,10 @@ export async function getNewsStatusCounts(tenantId: string): Promise<PublishingS
   return counts;
 }
 
-export async function getPageStatusCounts(tenantId: string): Promise<PublishingStatusCounts> {
+export async function getPageStatusCounts(tenantId: string, publishedOnly = false): Promise<PublishingStatusCounts> {
   const groups = await prisma.websitePage.groupBy({
     by: ["status"],
-    where: { tenantId },
+    where: { tenantId, ...(publishedOnly ? { status: "PUBLISHED" as const } : {}) },
     _count: { _all: true },
   });
   const counts = emptyStatusCounts();
@@ -95,6 +95,9 @@ export type ListPublishableItemsInput = {
   canManagePages: boolean;
   limit: number;
   offset: number;
+  canReadNews?: boolean;
+  canReadPages?: boolean;
+  cursor?: { updatedAt: Date; type: "news" | "page"; id: string };
 };
 
 const newsAuthorPersonSelect = {
@@ -157,41 +160,35 @@ type PageRow = {
   scheduledAt: Date | null;
 };
 
-export async function listPublishableItems(
-  input: ListPublishableItemsInput,
-): Promise<{ items: PublishableItem[]; total: number }> {
-  const { tenantId, typeFilter, statusFilter, canManageNews, canManagePages, limit, offset } =
-    input;
+// Same order in both queries and the stable merge. At equal timestamps all
+// news precedes pages. Compare IDs only within a source using DB collation.
+function afterBoundary(type: "news" | "page", cursor: ListPublishableItemsInput["cursor"]) {
+  if (!cursor) return {};
+  const older = { updatedAt: { lt: cursor.updatedAt } };
+  if (type === cursor.type) return { OR: [older, { updatedAt: cursor.updatedAt, id: { lt: cursor.id } }] };
+  return { OR: type === "page" ? [older, { updatedAt: cursor.updatedAt }] : [older] };
+}
 
-  const statusWhere =
-    statusFilter !== "ALL" ? { status: statusFilter as PublishingStatus } : {};
-
-  // Build individual lists based on access and type filter
-  const fetchNews =
-    canManageNews && (typeFilter === "ALL" || typeFilter === "news");
-  const fetchPages =
-    canManagePages && (typeFilter === "ALL" || typeFilter === "page");
-
+async function readWindow(input: ListPublishableItemsInput) {
+  const { tenantId, typeFilter, statusFilter, canManageNews, canManagePages, limit, offset, cursor } = input;
+  const includePublished = statusFilter === "ALL" || statusFilter === "PUBLISHED";
+  const fetchNews = typeFilter !== "page" && (canManageNews || (input.canReadNews && includePublished));
+  const fetchPages = typeFilter !== "news" && (canManagePages || (input.canReadPages && includePublished));
+  const statusWhere = (manage: boolean) => !manage ? { status: "PUBLISHED" as const }
+    : statusFilter === "ALL" ? {} : { status: statusFilter };
+  const orderBy = [{ updatedAt: "desc" as const }, { id: "desc" as const }];
+  const readSelect = { id:true, slug:true, title:true, status:true, updatedAt:true, publishedAt:true } as const;
+  const mergedOffset = fetchNews && fetchPages ? offset : 0;
+  const window = { orderBy, take: limit + mergedOffset + 1, skip: offset - mergedOffset };
   const [newsRowsRaw, pageRowsRaw] = await Promise.all([
-    fetchNews
-      ? prisma.newsArticle.findMany({
-          where: { tenantId, ...statusWhere },
-          orderBy: { updatedAt: "desc" },
-          // Fetch all matching items pre-merge; trim after sort
-          take: limit + offset,
-          skip: 0,
-          select: newsListSelect,
-        })
-      : Promise.resolve([] as NewsRow[]),
-    fetchPages
-      ? prisma.websitePage.findMany({
-          where: { tenantId, ...statusWhere },
-          orderBy: { updatedAt: "desc" },
-          take: limit + offset,
-          skip: 0,
-          select: pageListSelect,
-        })
-      : Promise.resolve([] as PageRow[]),
+    fetchNews ? prisma.newsArticle.findMany({
+      where: { tenantId, ...statusWhere(canManageNews), ...afterBoundary("news",cursor) },
+      ...window, select: canManageNews ? newsListSelect : readSelect,
+    }) : [],
+    fetchPages ? prisma.websitePage.findMany({
+      where: { tenantId, ...statusWhere(canManagePages), ...afterBoundary("page",cursor) },
+      ...window, select: canManagePages ? pageListSelect : readSelect,
+    }) : [],
   ]);
 
   const newsRows = newsRowsRaw as unknown as NewsRow[];
@@ -204,11 +201,11 @@ export async function listPublishableItems(
     title: a.title,
     slug: a.slug,
     status: a.status as PublishingStatus,
-    authorDisplay: resolveNewsAuthor(a.authorName, a.authorPerson),
+    authorDisplay: canManageNews ? resolveNewsAuthor(a.authorName, a.authorPerson) : null,
     updatedAt: a.updatedAt.toISOString(),
     publishedAt: a.publishedAt ? a.publishedAt.toISOString() : null,
-    scheduledAt: a.scheduledAt ? a.scheduledAt.toISOString() : null,
-    editHref: `/dashboard/website/news/${a.id}/edit`,
+    scheduledAt: canManageNews && a.scheduledAt ? a.scheduledAt.toISOString() : null,
+    editHref: canManageNews ? `/dashboard/website/news/${a.id}/edit` : "",
   }));
 
   const pageItems: PublishableItem[] = pageRows.map((p) => ({
@@ -217,11 +214,11 @@ export async function listPublishableItems(
     title: p.title,
     slug: p.slug,
     status: p.status as PublishingStatus,
-    authorDisplay: resolvePageAuthor(p.authorPerson),
+    authorDisplay: canManagePages ? resolvePageAuthor(p.authorPerson) : null,
     updatedAt: p.updatedAt.toISOString(),
     publishedAt: p.publishedAt ? p.publishedAt.toISOString() : null,
-    scheduledAt: p.scheduledAt ? p.scheduledAt.toISOString() : null,
-    editHref: `/dashboard/website/pages/${p.id}/edit`,
+    scheduledAt: canManagePages && p.scheduledAt ? p.scheduledAt.toISOString() : null,
+    editHref: canManagePages ? `/dashboard/website/pages/${p.id}/edit` : "",
   }));
 
   // Merge and sort by updatedAt descending
@@ -229,50 +226,34 @@ export async function listPublishableItems(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
   );
 
-  const total = merged.length;
-  const items = merged.slice(offset, offset + limit);
-
-  return { items, total };
+  const items = merged.slice(mergedOffset, mergedOffset + limit);
+  const last = items.at(-1);
+  const nextCursor = last && merged.length > mergedOffset + limit
+    ? [Date.parse(last.updatedAt), last.type, last.id].join(".") : null;
+  return { items, nextCursor };
 }
 
-// ── Full overview (counts + items) ────────────────────────────────────────────
+export type GetPublishingOverviewInput = ListPublishableItemsInput;
 
-export type GetPublishingOverviewInput = {
-  tenantId: string;
-  typeFilter: FilterContentType;
-  statusFilter: FilterStatus;
-  canManageNews: boolean;
-  canManagePages: boolean;
-  limit: number;
-  offset: number;
-};
-
-export async function getPublishingOverview(input: GetPublishingOverviewInput): Promise<{
-  items: PublishableItem[];
-  counts: {
-    all: PublishingStatusCounts;
-    news: PublishingStatusCounts;
-    pages: PublishingStatusCounts;
-  };
-  meta: { total: number; limit: number; offset: number };
-}> {
-  const [newsCountsResult, pagesCountsResult, listResult] = await Promise.all([
-    input.canManageNews ? getNewsStatusCounts(input.tenantId) : Promise.resolve(emptyStatusCounts()),
-    input.canManagePages ? getPageStatusCounts(input.tenantId) : Promise.resolve(emptyStatusCounts()),
-    listPublishableItems(input),
+export async function getPublishingOverview(input: GetPublishingOverviewInput) {
+  const [news, pages, window] = await Promise.all([
+    input.canManageNews || input.canReadNews
+      ? getNewsStatusCounts(input.tenantId, !input.canManageNews) : emptyStatusCounts(),
+    input.canManagePages || input.canReadPages
+      ? getPageStatusCounts(input.tenantId, !input.canManagePages) : emptyStatusCounts(),
+    readWindow(input),
   ]);
-
+  const all = mergeCounts(news, pages);
+  const source = input.typeFilter === "news" ? news : input.typeFilter === "page" ? pages : all;
+  const total = input.statusFilter === "ALL" ? source.total : source[input.statusFilter];
   return {
-    items: listResult.items,
-    counts: {
-      all: mergeCounts(newsCountsResult, pagesCountsResult),
-      news: newsCountsResult,
-      pages: pagesCountsResult,
-    },
-    meta: {
-      total: listResult.total,
-      limit: input.limit,
-      offset: input.offset,
-    },
+    items: window.items,
+    counts: { all, news, pages },
+    meta: { total, limit: input.limit, offset: input.offset, nextCursor: window.nextCursor },
   };
+}
+
+export async function listPublishableItems(input: ListPublishableItemsInput) {
+  const result = await getPublishingOverview(input);
+  return { items: result.items, total: result.meta.total };
 }

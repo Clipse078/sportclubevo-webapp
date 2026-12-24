@@ -8,6 +8,7 @@ import Link from "next/link";
 import {importAccess} from "@/lib/people/member-import-service";
 ﻿import { requirePermission } from "@/lib/permissions/require-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { PERSON_CREATE_PERMISSIONS } from "@/lib/people/person-create-authorization";
 import { getActiveTenantId } from "@/lib/tenants/active-tenant";
 import {
   getPersonDirectoryRows,
@@ -57,6 +58,7 @@ export default async function PersonsPage() {
     ].filter(Boolean),
   }));
 
+  const canCreate = Boolean(tenantId && (await resolveRequestAnyPermission(PERSON_CREATE_PERMISSIONS,tenantId)).kind === "granted");
   let canDelete = false;
   if (tenantId) {
     const resolver = createEffectivePermissionResolver(prisma);
@@ -84,6 +86,7 @@ export default async function PersonsPage() {
             orgUnits={orgUnitOptions}
             teams={teamOptions}
             activeSeason={activeSeason}
+            canCreate={canCreate}
             ctaOnly
           /></>
         }
@@ -94,6 +97,7 @@ export default async function PersonsPage() {
           teams={teamOptions}
           activeSeason={activeSeason}
           canDelete={canDelete}
+          canCreate={canCreate}
         />
         <ConsentCampaignPanel persons={persons.filter(p=>p.isActive).map(p=>({id:p.id,name:p.name,imageUrl:p.imageUrl}))}/>
       </ListPagePattern>

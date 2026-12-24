@@ -1056,3 +1056,23 @@ Draft: dedicated structured billing address and email, recipient-source review, 
 ## Whole-club communication proposal (2026-12-23)
 
 Build one shared inbox, composer and action timeline for club staff, coordinators, trainers, players, guardians, members, volunteers and sponsors. Reuse the existing poll, request, attendance, document and audience sources. Separate intended subject and authorized acting guardian, RSVP and actual attendance, and transport state from the activity stream. Start with inbox and Sponsoring gates, then one department/staff and one adult team pilot. Add family and event cases after synthetic safeguards. See the [whole-club design and evidence plan](../communication/SCE-WHOLE-CLUB-COMMUNICATION-2026-12-23.md).
+
+
+## 23 December 2026 — Persons route create-action/access parity (independent preview)
+
+Source audit at STAGE 7a6c6517: existing People directory defaults to active records and renders only 40-at-a-time, retains classification and parent links; its header and empty-state create controls were exposed even for readers. Share the exact existing POST people.manage OR teams.manage gate with SSR, suppress create sheet and action when unauthorized, preserve directory read and all deletion authority. No user/record/role changes. Further work: verify contact visibility against existing policy, bounded server data projection versus client paging, status/scope reset, avatar/metadata gradients, actual responsive and performance acceptance. Team directory already has search/category/status/visibility and counts; prioritize visual consistency, not new permissions. No 9.5/10 score or release.
+
+
+## 23 December 2026 — Team directory filters
+
+Draft #1117 includes People create action parity and independent Teams list work. Use accent-insensitive name search and individually removable filters, keep remaining selections, and return keyboard focus to search. Add focused tests and record responsive/pending evidence in the page quality roadmap.
+
+
+## 23 December 2026 — Membership directory
+
+Show and search the canonical display name and render beginning/end dates in the existing bounded list. Keep People access, status/validity meaning, consent, billing and import workflows intact. Record evidence and remaining signed-in and performance checks in the page quality roadmap.
+
+
+## 23 December 2026 — Task management paginated results
+
+Verify keyboard page transitions and focus in the signed-in task manager, including an empty result after a restrictive filter, a one-page result, a deep page link, reader and manager view boundaries, and the intercepted task detail back action. Compare linked-page network activity and the original result count before acceptance.

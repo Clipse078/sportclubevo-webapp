@@ -2,6 +2,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { PERSON_CREATE_PERMISSIONS } from "@/lib/people/person-create-authorization";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
 import { getPersonsForDirectory, findDuplicateCandidates } from "@/lib/people/queries";
 import { validNationality } from "@/lib/people/person-nationality";
@@ -81,10 +82,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const access = await requireApiAnyPermission([
-    PERMISSIONS.PEOPLE_MANAGE,
-    PERMISSIONS.TEAMS_MANAGE,
-  ]);
+  const access = await requireApiAnyPermission(PERSON_CREATE_PERMISSIONS);
   if (!access.ok) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }

@@ -10,7 +10,7 @@ import { expect, it } from "vitest";
 const browserTest = it.skipIf(
   process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(chromium.executablePath()),
 );
-const widths = [320, 390, 540, 541, 768, 1180, 2560, 5120];
+const widths = [320, 390, 540, 541, 768, 1180, 1600, 2560, 3440, 5120];
 
 const folder = resolve("app/(admin)/dashboard/finance/invoices");
 
@@ -118,6 +118,11 @@ browserTest("invoice recipient scopes fit narrow screens and preserve hidden rec
     expect(await page.getByTestId("draft").innerText()).toBe("Einzel · 1");
     await search.fill("junioren");
     await button(/^Nächste$/).press("Enter");
+    const secondPage = page.getByRole("region", { name: "Treffer · 26–28 von 28" });
+    await secondPage.waitFor();
+    expect(await secondPage.evaluate((element) => document.activeElement === element)).toBe(true);
+    expect(await secondPage.getByRole("checkbox").count()).toBe(3);
+    expect(await ids()).toBe("member:1000");
     await button(/^Seite auswählen \(3\)/).waitFor();
     await button(/^Seite auswählen \(3\)/).tap();
     expect((await ids()).split(",")).toEqual(["member:1000","member:25","member:26","member:27"]);

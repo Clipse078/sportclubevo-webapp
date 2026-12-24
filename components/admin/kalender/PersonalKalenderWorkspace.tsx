@@ -1,3 +1,4 @@
+import Link from "next/link";
 import PersonalKalenderMonthWorkspace from "./PersonalKalenderMonthWorkspace";
 import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import type { NormalizedCalendarItem } from "@/lib/personal-agenda/normalized-calendar-item-types";
@@ -54,6 +55,18 @@ export default function PersonalKalenderWorkspace({
     { key: "termine", label: "Termine" },
     { key: "aufgaben", label: "Aufgaben" },
   ];
+
+  if (!supported && urlState.quelle === "aufgaben") {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p className="text-[var(--text-2)]">Die Aufgabenansicht ist für dieses Konto nicht verfügbar.</p>
+        <Link href={hrefFor({ quelle: "alle" })} prefetch={false}
+          className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-[var(--sce-primary)] underline focus-visible:outline-2">
+          Alle Quellen anzeigen
+        </Link>
+      </div>
+    );
+  }
 
   if (!supported) {
     return (

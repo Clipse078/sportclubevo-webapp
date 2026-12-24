@@ -10,7 +10,7 @@ type Props = {
 
 export default function TrainingWeekdayPills({ weekdays, className }: Props) {
   if (weekdays.length === 0) {
-    return <span className="text-sm text-[var(--muted)]">—</span>;
+    return <span className={cn("text-sm text-[var(--text-2)]", className)}>—</span>;
   }
 
   return (

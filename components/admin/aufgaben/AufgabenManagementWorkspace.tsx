@@ -243,8 +243,15 @@ export default function AufgabenManagementWorkspace({
                 <AufgabenManagementToolbar searchValue={query.search} />
               </Suspense>
               <div className="flex flex-wrap items-center gap-3 lg:justify-end">
-                <p className="text-sm text-[var(--text-2)]" data-testid="aufgaben-result-count">
-                  {listCount} {listCount === 1 ? "Aufgabe" : "Aufgaben"}
+                <p
+                  id="aufgaben-result-count"
+                  tabIndex={-1}
+                  className="scroll-mt-24 text-sm text-[var(--text-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
+                  data-testid="aufgaben-result-count"
+                >
+                  {pageCount > 1
+                    ? `${rangeStart}–${rangeEnd} von ${listCount} Aufgaben`
+                    : `${listCount} ${listCount === 1 ? "Aufgabe" : "Aufgaben"}`}
                 </p>
                 <Suspense fallback={null}>
                   <AufgabenManagementSortControl value={sort} />
@@ -298,9 +305,6 @@ export default function AufgabenManagementWorkspace({
                 <AufgabenManagementPagination
                   page={page}
                   pageCount={pageCount}
-                  rangeStart={rangeStart}
-                  rangeEnd={rangeEnd}
-                  totalCount={totalCount}
                   navigation={paginationNavigation}
                 />
               </>
