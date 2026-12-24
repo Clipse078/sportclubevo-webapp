@@ -1,0 +1,51 @@
+"use server";
+
+import { sendMail } from "@/lib/email/mailer";
+import { communicationAttachmentStorage as storage } from "../attachment-storage";
+import { createUploadedAttachment } from "../attachment-service";
+import { createRecordTextResendTransport, createRecordDocumentResendTransport } from "../providers/resend/record-text-transport";
+import { sponsorDeliveryConfig } from "./sponsor-delivery-config";
+import { handleSponsorRecordCommand } from "./sponsor-record-command";
+import { recoverSponsorRecordStatus } from "./sponsor-record-status-recovery";
+import { resolveScope, type RenderIdentity } from "./sponsor-record-session";
+import { scanSponsorRecordUpload } from "./sponsor-record-upload-scan";
+import { reviewSponsorRecordDraftAction } from "./sponsor-record-composer-actions";
+
+export async function sponsorDeliveryAction(expected: RenderIdentity, sponsorId: string, raw: unknown) {
+  const config = sponsorDeliveryConfig(expected?.tenantId);
+  if (!config) return {kind:"REJECTED" as const};
+  return handleSponsorRecordCommand(expected, sponsorId, raw, {
+    reviewKey:config.reviewKey, transport:createRecordTextResendTransport(sendMail),
+    documents:{storage, sendWithDocuments:createRecordDocumentResendTransport(sendMail)},
+  });
+}
+
+export async function sponsorRecoveryAction(expected: RenderIdentity, sponsorId: string, raw: unknown) {
+  const config = sponsorDeliveryConfig(expected?.tenantId);
+  if (!config) return {kind:"UNAVAILABLE" as const};
+  return recoverSponsorRecordStatus(expected, sponsorId, raw, config.reviewKey);
+}
+
+export async function sponsorUploadAction(expected: RenderIdentity, sponsorId: string, draft: unknown, data: FormData) {
+  try {
+    const config = sponsorDeliveryConfig(expected?.tenantId);
+    if (!config || !(data instanceof FormData)) return null;
+    const files = data.getAll("document");
+    const file = files[0];
+    // Keep multipart actions below the Next default request limit.
+    if (files.length !== 1 || !(file instanceof File) || !file.size || file.size > 850000) return null;
+    const scope = await resolveScope(expected,sponsorId);
+    if (!scope) return null;
+    const review = await reviewSponsorRecordDraftAction(expected,sponsorId,draft);
+    if (!review.ok) return null;
+    const row = await createUploadedAttachment({
+      tenantId:scope.tenantId, actorUserId:scope.actorUserId,
+      filename:file.name, declaredContentType:file.type, buffer:Buffer.from(await file.arrayBuffer()), storage,
+    });
+    const result = await scanSponsorRecordUpload({
+      ...scope, attachmentId:row.id, selectedEmails:review.recipients,
+    },storage,config.scanner);
+    if (result !== "CLEARED") return null;
+    return {id:row.id, filename:row.sanitizedFilename, contentType:row.contentType, sizeBytes:row.sizeBytes};
+  } catch { return null; }
+}
