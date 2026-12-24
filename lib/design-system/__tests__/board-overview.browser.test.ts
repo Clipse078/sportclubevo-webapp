@@ -116,6 +116,12 @@ browserTest("board overview shows authorized sections and preserves named, wrapp
     expect(await meetingLink.evaluate((node) => document.activeElement === node && node.matches(":focus-visible"))).toBe(true);
     expect(await meetingLink.evaluate((node) => getComputedStyle(node).transitionDuration)).toBe("0s");
     expect(await meetingLink.getAttribute("href")).toBe("/vereinsleitung/meetings/meeting-fixture");
+    const approvalTitle = page.getByText(/^Freigabe Vereinsentwicklungs/);
+    const overdueTitle = page.getByText(/^Massnahme Vereinsentwicklungs/);
+    for (const title of [approvalTitle, overdueTitle]) {
+      expect((await title.boundingBox())?.width).toBeGreaterThanOrEqual(200);
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
     mkdirSync(artifactDirectory, { recursive: true });
     for (const width of [320, 390, 768, 1180, 1600, 2560, 3440, 5120]) {
       await page.setViewportSize({ width, height: 900 });

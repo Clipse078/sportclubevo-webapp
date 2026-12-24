@@ -92,17 +92,18 @@ export default function GovernancePendingCard({ pendingApprovals, overdueActions
               <Link
                 key={`${item.module}-${item.id}`}
                 href={item.href}
-                className="flex items-center justify-between gap-3 min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 motion-safe:transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
+                className="grid min-h-11 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 motion-safe:transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span data-sce-status-tone={sceStatusTone(badge.label)} className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${badge.cls}`}>
-                    {badge.label}
-                  </span>
-                  <span className="[overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
-                    {item.title}
-                  </span>
-                </div>
-                <span className="shrink-0 text-xs text-[var(--muted)]">
+                <span className="col-span-2 min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
+                  {item.title}
+                </span>
+                <span
+                  data-sce-status-tone={sceStatusTone(badge.label)}
+                  className={`w-fit rounded-full border px-2 py-0.5 text-xs font-semibold ${badge.cls}`}
+                >
+                  {badge.label}
+                </span>
+                <span className="self-center text-xs text-[var(--muted)]">
                   {relativeAge(item.updatedAt)}
                 </span>
               </Link>
@@ -147,18 +148,21 @@ export default function GovernancePendingCard({ pendingApprovals, overdueActions
                 <Link
                   key={action.id}
                   href={`/vereinsleitung/meetings/${action.meetingSlug}`}
-                  className="flex items-center justify-between gap-3 min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 motion-safe:transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
+                  className="grid min-h-11 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 motion-safe:transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
                 >
-                  <div className="min-w-0">
-                    <p className="[overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">{action.title}</p>
-                    <p className="mt-0.5 [overflow-wrap:anywhere] text-xs text-[var(--muted)]">
-                      {action.meetingTitle}
-                      {action.owner ? ` · ${action.owner}` : ""}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">
+                  <p className="col-span-2 min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
+                    {action.title}
+                  </p>
+                  <p className="min-w-0 [overflow-wrap:anywhere] text-xs text-[var(--muted)]">
+                    {action.meetingTitle}
+                    {action.owner ? ` · ${action.owner}` : ""}
+                  </p>
+                  <time
+                    dateTime={action.dueDate}
+                    className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700"
+                  >
                     {formatDate(action.dueDate)}
-                  </span>
+                  </time>
                 </Link>
               ))
             )}
