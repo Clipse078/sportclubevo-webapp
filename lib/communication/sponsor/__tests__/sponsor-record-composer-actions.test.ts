@@ -11,8 +11,9 @@ vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({review
 const user={id:"user-a",activeTenantId:"tenant-a",effectiveUserId:"user-a"};
 const tenant={id:"tenant-a",key:"a"};
 const scope={tenantId:"tenant-a",tenantKey:"a",actorUserId:"user-a",targetId:"sponsor-a"};
-const tx={communicationMessage:{findFirst:vi.fn()}};
+const tx={communicationMessage:{findFirst:vi.fn(),findMany:vi.fn()}};
 const replyToMessageId="record-inbound-"+"a".repeat(64);
+const receipt={threadId:"thread-a",messageIdHeader:"<original@example.test>"};
 const candidates=[
   {email:"a@example.test",sources:[{kind:"COMPANY",label:"Firma"},{kind:"CONTACT",label:"Alex",linkedPerson:false,commercialEmailOptOut:false}]},
   {email:"b@example.test",sources:[{kind:"BILLING",label:"Rechnung"},{kind:"CONTACT",label:"Blocked",linkedPerson:false,commercialEmailOptOut:true}]},
@@ -22,6 +23,7 @@ const input={sponsorId:"sponsor-a",selectedEmails:["a@example.test"],subject:"Qu
 describe("read-only record composer server actions",()=>{
   beforeEach(()=>{
     vi.resetAllMocks();
+    tx.communicationMessage.findMany.mockResolvedValue([{id:replyToMessageId}]);
     mocks.auth.mockResolvedValue({user});
     mocks.tenant.mockResolvedValue(tenant);
     mocks.transaction.mockImplementation(async fn=>fn(tx));
@@ -79,7 +81,7 @@ describe("read-only record composer server actions",()=>{
   });
   it("loads only the original known sender and rechecks the receipt at review",async()=>{
     const {sponsorId,...draft}=input;
-    tx.communicationMessage.findFirst.mockResolvedValue({fromAddress:"a@example.test"});
+    tx.communicationMessage.findFirst.mockResolvedValue({...receipt,fromAddress:"a@example.test"});
     mocks.evidence.mockResolvedValueOnce({targetId:sponsorId,completeServerCandidateEvidence:true,
       candidates:[...candidates,{email:"d@example.test",sources:[{kind:"BILLING",label:"Rechnung"}]}]});
     expect(await loadSponsorMessageRecipientsAction(sponsorId,replyToMessageId)).toEqual({
@@ -89,7 +91,7 @@ describe("read-only record composer server actions",()=>{
       where:{id:replyToMessageId,tenantId:"tenant-a",channel:"EMAIL",direction:"INBOUND",status:"RECEIVED",
         provider:"resend",providerMessageId:{not:null},providerEventId:{not:null},
         thread:{tenantId:"tenant-a",targetType:"SPONSOR_ORGANISATION",targetId:sponsorId}},
-      select:{fromAddress:true},
+      select:{fromAddress:true,messageIdHeader:true,threadId:true},
     });
     expect(await reviewSponsorRecordDraftAction(sponsorId,{...draft,replyToMessageId})).toMatchObject({ok:true});
     expect(tx.communicationMessage.findFirst).toHaveBeenCalledTimes(2);
@@ -98,15 +100,31 @@ describe("read-only record composer server actions",()=>{
     expect(mocks.review).toHaveBeenCalledTimes(1);
   });
   it("rejects substituted or multiple recipients and unavailable source rows",async()=>{
-    tx.communicationMessage.findFirst.mockResolvedValue({fromAddress:"d@example.test"});
+    tx.communicationMessage.findFirst.mockResolvedValue({...receipt,fromAddress:"d@example.test"});
     expect(await reviewSponsorMessageAction({...input,replyToMessageId})).toMatchObject({ok:false});
     expect(await reviewSponsorMessageAction({...input,replyToMessageId,selectedEmails:["d@example.test","a@example.test"]})).toMatchObject({ok:false});
     for(const fromAddress of ["b@example.test","c@example.test","d@example.test"]){
-      tx.communicationMessage.findFirst.mockResolvedValue({fromAddress});
+      tx.communicationMessage.findFirst.mockResolvedValue({...receipt,fromAddress});
       expect(await loadSponsorMessageRecipientsAction(input.sponsorId,replyToMessageId)).toEqual({ok:true,candidates:[],excludedCount:0});
     }
     tx.communicationMessage.findFirst.mockResolvedValue(null);
     expect(await loadSponsorMessageRecipientsAction(input.sponsorId,replyToMessageId)).toMatchObject({ok:false});
+    expect(mocks.review).not.toHaveBeenCalled();
+  });
+  it("refuses ambiguous, malformed or secret parent headers without leaking them",async()=>{
+    for(const messageIdHeader of [null,"not-a-message-id","<a@test>\r\nBcc:x@test","<reply+sce2-"+"b".repeat(48)+"@test>"]){
+      tx.communicationMessage.findFirst.mockResolvedValue({...receipt,fromAddress:"a@example.test",messageIdHeader});
+      expect((await loadSponsorMessageRecipientsAction(input.sponsorId,replyToMessageId)).ok).toBe(false);
+    }
+    expect(tx.communicationMessage.findMany).not.toHaveBeenCalled();
+    tx.communicationMessage.findFirst.mockResolvedValue({...receipt,fromAddress:"a@example.test"});
+    tx.communicationMessage.findMany.mockResolvedValue([{id:replyToMessageId},{id:"other"}]);
+    expect((await reviewSponsorMessageAction({...input,replyToMessageId})).ok).toBe(false);
+    expect(tx.communicationMessage.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where:expect.objectContaining({threadId:"thread-a",tenantId:"tenant-a",
+        messageIdHeader:{in:["<original@example.test>","original@example.test"]}}),
+      take:2,select:{id:true},
+    }));
     expect(mocks.review).not.toHaveBeenCalled();
   });
   it("checks role and source format before reading any receipt",async()=>{

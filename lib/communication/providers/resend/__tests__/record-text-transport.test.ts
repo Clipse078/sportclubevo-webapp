@@ -90,3 +90,23 @@ it.each(["empty","too-many","invalid-name","invalid-type","no-content","url","in
     expect(mocks.send).not.toHaveBeenCalled();
     expect(mocks.domains).not.toHaveBeenCalled();
   });
+
+it("passes only the immediate parent through the shared mailer for plain and document replies", async()=>{
+  const replyParent="<reply-1@example.test>";
+  await transport({...message,replyParent});
+  await documentTransport({...message,replyParent,attachments:[file]});
+  expect(mocks.send).toHaveBeenCalledTimes(2);
+  for(const [payload] of mocks.send.mock.calls) {
+    expect(payload.headers).toEqual({"In-Reply-To":replyParent,References:replyParent});
+    expect(payload.to).toBe(message.to);
+    expect(payload.cc).toBeUndefined();
+    expect(payload.bcc).toBeUndefined();
+  }
+});
+
+it.each(["","<malformed>", "bare@test", "<a@test>\r\nBcc:evil@test", "<reply+sce2-"+"b".repeat(48)+"@reply.example.com>"])(
+  "blocks non-canonical or private parent %s before provider lookup",async replyParent=>{
+    await expect(transport({...message,replyParent})).rejects.toThrow("Invalid record reply parent");
+    expect(mocks.domains).not.toHaveBeenCalled();
+    expect(mocks.send).not.toHaveBeenCalled();
+  });

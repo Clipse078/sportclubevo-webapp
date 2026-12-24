@@ -218,3 +218,23 @@ describe("signed receipt recovery for recipient-bound documents",()=>{
     expect(mocks.audit).not.toHaveBeenCalled();
   });
 });
+
+it("requires independent exact parent evidence to recover a threaded claim", async()=>{
+  const parent="<source@example.com>";
+  mocks.read.mockResolvedValue({...baseRow,inReplyTo:parent,references:[parent]});
+  for(const headers of [undefined,{},{"In-Reply-To":parent},{References:parent,"In-Reply-To":"<other@test>"},
+    {References:parent,"In-Reply-To":parent,"in-reply-to":parent},{References:"<extra@test> "+parent,"In-Reply-To":parent}]){
+    mocks.retrieve.mockResolvedValueOnce({...evidence,email:{...evidence.email,headers}});
+    expect(await recoverRecordDeliveryFromResend(req)).toEqual({kind:"CONFLICT"});
+  }
+  expect(mocks.update).not.toHaveBeenCalled();
+  mocks.retrieve.mockResolvedValueOnce({...evidence,email:{...evidence.email,headers:{"in-reply-to":parent,References:parent}}});
+  expect(await recoverRecordDeliveryFromResend(req)).toEqual({kind:"CONFIRMED"});
+  expect(mocks.update.mock.calls[0]![0].where).toMatchObject({inReplyTo:parent,references:{equals:[parent]}});
+});
+
+it("never attaches a provider reply to a new unthreaded record", async()=>{
+  mocks.retrieve.mockResolvedValue({...evidence,email:{...evidence.email,headers:{References:"<foreign@example.test>"}}});
+  expect(await recoverRecordDeliveryFromResend(req)).toEqual({kind:"CONFLICT"});
+  expect(mocks.update).not.toHaveBeenCalled();
+});

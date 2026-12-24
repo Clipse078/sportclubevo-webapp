@@ -1,4 +1,5 @@
 import "server-only";
+import { matchesRecordParent, recordParentWhere, requireRecordReplySource } from "./record-reply-source";
 import type { CommunicationAttachmentStorage } from "@/lib/communication/attachment-storage";
 import { readVerifiedCommunicationAttachment } from "@/lib/communication/attachment-integrity";
 import { inspectRecordAttachmentFanout } from "@/lib/communication/record-attachment-fanout";
@@ -24,6 +25,7 @@ export type RecordDeliveryTransport = (message: {
   from: string;
   to: string;
   replyTo: string;
+  replyParent?: string;
   subject: string;
   text: string;
   tags: readonly [{name: typeof RECORD_DELIVERY_ATTEMPT_TAG; value: string}];
@@ -69,6 +71,7 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   scope: RecordDeliveryScope;
   plan: RecordDeliveryPlan;
   attemptId: string;
+  replyToMessageId?: string;
   validateTarget: (tx: Prisma.TransactionClient) => Promise<boolean>;
   transport: RecordDeliveryTransport;
   documents?: RecordDocumentDelivery;
@@ -94,6 +97,8 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
       if (!await input.validateTarget(tx)) {
         throw new CommunicationServiceError("TARGET_NOT_FOUND", "Aktiver Nachrichtenkontext nicht gefunden.");
       }
+      const source = await requireRecordReplySource(tx, scope, input.replyToMessageId, plan.attempts.map(a=>a.email));
+      const parent = source?.parent ?? null;
       // Recheck the entire batch snapshot, not arbitrary message IDs or one
       // matching recipient supplied by the client.
       const rows = await tx.communicationMessage.findMany({
@@ -104,7 +109,7 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
         },
         orderBy: { id: "asc" }, take: plan.attempts.length + 1,
         select: {
-          id: true, threadId:true, direction: true, channel: true, status: true, createdByUserId: true,
+          id: true, threadId:true, inReplyTo:true, references:true, direction: true, channel: true, status: true, createdByUserId: true,
           subject: true, bodyText: true, fromAddress: true, toAddresses: true, provider: true,
           attachments: true,
           attachmentLinks: { select: {attachmentId:true,sortOrder:true}, orderBy:{sortOrder:"asc"},
@@ -117,6 +122,9 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
         throw new CommunicationServiceError("INVALID_INPUT", "Die reservierte Nachricht wurde geändert oder nicht gefunden.");
       }
       const row = rows.find(item => item.id === attemptId)!;
+      if ((source && source.threadId !== row.threadId) || !matchesRecordParent(row, parent)) {
+        throw new CommunicationServiceError("INVALID_INPUT","Die Antwortzuordnung hat sich geändert.");
+      }
       if (row.status !== "DRAFT") return statusOnly(row.status);
       const replyAddresses = rows.map(item => item.replyToAddress);
       if (new Set(replyAddresses).size !== rows.length ||
@@ -142,13 +150,13 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
       const stamp = files.length ? documentStamp(binding,files).recordDocumentSetV1 : undefined;
       if (prepare) return {kind:"PREPARED" as const, files, stamp};
       if (stamp !== preparedStamp) throw new CommunicationServiceError("INVALID_INPUT","Bitte Anhänge erneut prüfen.");
-      const documentWhere = boundDocumentWhere(binding,files);
+      const documentWhere = {...boundDocumentWhere(binding,files), ...recordParentWhere(parent)};
       const update = await tx.communicationMessage.updateMany({
         where: { ...immutableWhere, ...documentWhere, threadId:row.threadId, status: "DRAFT", replyToAddress: replyTo },
         data: { status: "QUEUED" },
       });
       if (update.count !== 1) return statusOnly("UNKNOWN");
-      return { kind: "CLAIMED" as const, replyTo, threadId:row.threadId, documentWhere };
+      return { kind: "CLAIMED" as const, replyTo, parent, threadId:row.threadId, documentWhere };
     }, { isolationLevel: "Serializable" });
   const attachments: RecordDocumentPayload[] = [];
   let claimed;
@@ -182,6 +190,7 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
     const envelope: Parameters<RecordDeliveryTransport>[0] = {
       idempotencyKey: attempt.id, from: plan.formattedFrom, to: attempt.email,
       replyTo: claimed.replyTo, subject: plan.subject, text: plan.bodyText,
+      ...(claimed.parent ? {replyParent: claimed.parent} : {}),
       // Non-PII lookup key; a tag alone is never proof of delivery.
       tags: [{name: RECORD_DELIVERY_ATTEMPT_TAG, value: attempt.id}],
     };

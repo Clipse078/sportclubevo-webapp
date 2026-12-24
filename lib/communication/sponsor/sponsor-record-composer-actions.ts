@@ -1,7 +1,7 @@
 "use server";
 
 import type { Prisma } from "@prisma/client";
-import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-email-candidates";
+import { isNativeReplySourceId, readRecordReplySource } from "@/lib/communication/record-reply-source";
 import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { prisma } from "@/lib/db/prisma";
@@ -13,6 +13,7 @@ import { reviewSponsorRecordMessage } from "@/lib/communication/sponsor/sponsor-
 
 const denied = { ok: false as const, message: "Keine Berechtigung für Nachrichten auf diesem Profil." };
 const unavailable = { ok: false as const, message: "Nachrichtenprüfung nicht verfügbar. Bitte erneut versuchen." };
+const unavailableReply = { ok: false as const, message: "Diese Nachricht kann nicht sicher zugeordnet werden. Bitte eine neue Nachricht verfassen." };
 const invalid = { ok: false as const, message: "Bitte Empfänger, Betreff und Nachricht prüfen." };
 const safeId = (raw: unknown): raw is string => typeof raw === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(raw);
 
@@ -27,27 +28,14 @@ async function resolveScope(rawSponsorId: unknown) {
   return { tenantId: tenant.id, tenantKey: tenant.key, actorUserId, targetId: rawSponsorId };
 }
 
-// Only the authenticated record importer creates these ids. Require the
-// provider receipt and the exact tenant + sponsor thread on every lookup.
-// This is a draft constraint, never a provider send authorization.
-const validSource = (id: unknown): id is string =>
-  typeof id === "string" && /^record-inbound-[a-f0-9]{64}$/.test(id);
 async function replySender(tx: Prisma.TransactionClient, scope: {tenantId:string; targetId:string}, id: string) {
-  const source = await tx.communicationMessage.findFirst({
-    where: {
-      id, tenantId:scope.tenantId, channel:"EMAIL", direction:"INBOUND", status:"RECEIVED",
-      provider:"resend", providerMessageId:{not:null}, providerEventId:{not:null},
-      thread:{tenantId:scope.tenantId, targetType:"SPONSOR_ORGANISATION", targetId:scope.targetId},
-    },
-    select:{fromAddress:true},
-  });
-  const sender = normalizeCommunicationRecipientEmail(source?.fromAddress);
-  return sender && sender === source?.fromAddress ? sender : null;
+  const source = await readRecordReplySource(tx, {...scope, targetType:"SPONSOR_ORGANISATION"}, id);
+  return source?.sender ?? null;
 }
 
 /** On-demand approved candidate list. No provider, no writes or mailbox access. */
 export async function loadSponsorMessageRecipientsAction(sponsorId: unknown, replyToMessageId?: unknown) {
-  if (replyToMessageId !== undefined && !validSource(replyToMessageId)) return invalid;
+  if (replyToMessageId !== undefined && !isNativeReplySourceId(replyToMessageId)) return invalid;
   try {
     const scope = await resolveScope(sponsorId);
     if (!scope) return denied;
@@ -59,7 +47,7 @@ export async function loadSponsorMessageRecipientsAction(sponsorId: unknown, rep
         return { ok: false as const, message: "Zu viele Kontakte für eine sichere Auswahl. Bitte Kontaktliste prüfen." };
       }
       const sender = replyToMessageId === undefined ? null : await replySender(tx, scope, replyToMessageId);
-      if (replyToMessageId !== undefined && !sender) return denied;
+      if (replyToMessageId !== undefined && !sender) return unavailableReply;
       // Never expose linked-person or opted-out addresses even if another
       // duplicate company/billing source exists. Names come from scoped
       // eligible sponsor contacts, never a separate Person record.
@@ -91,17 +79,17 @@ export async function reviewSponsorMessageAction(raw: unknown) {
       input.selectedEmails.some(email => typeof email !== "string" || email.length > 320)) return invalid;
   try {
     const selectedEmails = input.selectedEmails;
-    if (replyToMessageId !== undefined && (!validSource(replyToMessageId) || selectedEmails.length !== 1)) return invalid;
+    if (replyToMessageId !== undefined && (!isNativeReplySourceId(replyToMessageId) || selectedEmails.length !== 1)) return invalid;
     const scope = await resolveScope(input.sponsorId);
     if (!scope) return denied;
     // Recheck exact role in a fresh transaction before reading any recipients.
-    const permitted = await prisma.$transaction(async tx => {
-      if (!await hasSponsorRecordSendAuthority(tx, scope)) return false;
-      if (replyToMessageId === undefined) return true;
+    const failure = await prisma.$transaction(async tx => {
+      if (!await hasSponsorRecordSendAuthority(tx, scope)) return denied;
+      if (replyToMessageId === undefined) return null;
       const sender = await replySender(tx, scope, replyToMessageId);
-      return !!sender && sender === selectedEmails[0];
+      return sender && sender === selectedEmails[0] ? null : unavailableReply;
     }, {isolationLevel:"Serializable"});
-    if (!permitted) return denied;
+    if (failure) return failure;
     const reviewed = await reviewSponsorRecordMessage({
       tenantId: scope.tenantId, tenantKey: scope.tenantKey, actorUserId: scope.actorUserId,
       sponsorOrganisationId: scope.targetId, selectedEmails: input.selectedEmails,

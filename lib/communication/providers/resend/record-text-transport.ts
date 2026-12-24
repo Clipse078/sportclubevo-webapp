@@ -1,4 +1,5 @@
 import "server-only";
+import { safeRecordParent } from "@/lib/communication/record-reply-source";
 import type {sendMail} from "@/lib/email/mailer";
 import {MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE, MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES, MAX_COMMUNICATION_ATTACHMENT_TOTAL_BYTES} from "@/lib/communication/attachment-constants";
 import type {RecordDocumentDelivery,RecordDocumentPayload,RecordDeliveryTransport} from "@/lib/communication/record-delivery-dispatch";
@@ -45,6 +46,10 @@ export function createRecordDocumentResendTransport(send:typeof sendMail):Record
 
 async function submit(send:typeof sendMail,message:Parameters<RecordDeliveryTransport>[0],files?:readonly RecordDocumentPayload[]):ReturnType<RecordDeliveryTransport>{
     const reply=parseRecipientReplyAddress([message.replyTo]);
+    if (message.replyParent !== undefined && (!message.replyParent ||
+        safeRecordParent(message.replyParent) !== message.replyParent)) {
+      throw new Error("Invalid record reply parent");
+    }
     if(!isRecordDeliveryAttemptId(message.idempotencyKey)||
       message.tags.length!==1||message.tags[0].name!==RECORD_DELIVERY_ATTEMPT_TAG||
       message.tags[0].value!==message.idempotencyKey||
@@ -60,6 +65,7 @@ async function submit(send:typeof sendMail,message:Parameters<RecordDeliveryTran
     const result=await send({
       from:message.from,requireExactFrom:true,to:message.to,replyTo:message.replyTo,
       subject:message.subject,text:message.text,idempotencyKey:message.idempotencyKey,
+      ...(message.replyParent ? {replyThread:{inReplyTo:message.replyParent,references:[message.replyParent]}} : {}),
       tags:[{name:RECORD_DELIVERY_ATTEMPT_TAG,value:message.idempotencyKey}],
       ...(files ? {attachments:files.map(({filename,contentType,content})=>({
         filename,contentType,content,contentDisposition:"attachment" as const,

@@ -1,4 +1,5 @@
 import "server-only";
+import { matchesRecordParent } from "@/lib/communication/record-reply-source";
 import { verifySentRecordAttachmentEvidence, type SentAttachmentSnapshot } from "@/lib/communication/providers/resend/sent-record-attachment-evidence";
 import { RECORD_DELIVERY_ATTEMPT_TAG, isRecordDeliveryAttemptId } from "@/lib/communication/record-delivery-plan";
 import { normalizeRecipientReplyMailbox, parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
@@ -22,6 +23,7 @@ export type SignedRecordSentEvent = {
 };
 export type TextRecordDeliverySnapshot = {
   id: string; fromAddress: string | null; toAddresses: unknown; subject: string | null;
+  inReplyTo?: string | null; references?: unknown;
   bodyText: string | null; replyToAddress: string | null; createdAt: Date;
 };
 /** Only call with the output of Standard Webhooks signature verification.
@@ -54,6 +56,22 @@ export function signedEventMatchesRecord(event: SignedRecordSentEvent, row: Text
  * server integration seam, never a client-provided payload. Reject incomplete
  * attachment listing and any differences instead of guessing.
  */
+function threadEvidenceMatches(row: TextRecordDeliverySnapshot, raw: unknown): boolean {
+  const parent = row.inReplyTo ?? null;
+  if (!matchesRecordParent(row,parent)) return false;
+  if (raw == null) return parent === null;
+  const headers = object(raw);
+  if (!headers) return false;
+  // Only the independently retrieved message may attest these fields. A
+  // missing or ambiguous value cannot confirm a threaded attempt.
+  for (const key of ["in-reply-to","references"]) {
+    const fields = Object.keys(headers).filter(name => name.trim().toLowerCase() === key);
+    if (parent === null ? fields.length !== 0 :
+        fields.length !== 1 || headers[fields[0]!] !== parent) return false;
+  }
+  return true;
+}
+
 function envelopeMatches(
   event: SignedRecordSentEvent, row: TextRecordDeliverySnapshot,
   retrieved: {email: unknown; attachments: unknown}, expectedCount: number,
@@ -61,7 +79,7 @@ function envelopeMatches(
   if (!signedEventMatchesRecord(event,row)) return false;
   const email = object(retrieved.email), attachments = object(retrieved.attachments);
   if (!email || email.object !== "email" || email.id !== event.providerMessageId ||
-      email.message_id !== event.messageIdHeader ||
+      email.message_id !== event.messageIdHeader || !threadEvidenceMatches(row,email.headers) ||
       email.from !== row.fromAddress || singletonAddress(email.to) !== event.to ||
       email.subject !== row.subject || typeof row.bodyText !== "string" ||
       email.text !== row.bodyText || email.html !== null ||

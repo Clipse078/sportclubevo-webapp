@@ -1,4 +1,5 @@
 import "server-only";
+import { matchesRecordParent, recordParentWhere } from "./record-reply-source";
 import { boundDocumentWhere, documentLinkSelection, readBoundDocuments } from "@/lib/communication/record-document-set";
 import { prisma } from "@/lib/db/prisma";
 import { writeRecordDeliveryConfirmationAudit } from "@/lib/communication/record-delivery-audit";
@@ -35,12 +36,12 @@ export async function recoverRecordDeliveryFromResend(input: {
     select:{id:true,tenantId:true,threadId:true,createdByUserId:true,createdAt:true,
       thread:{select:{id:true,tenantId:true,targetType:true,targetId:true}},
       status:true,subject:true,bodyText:true,bodyHtml:true,fromAddress:true,toAddresses:true,
-      replyToAddress:true,providerMessageId:true,providerEventId:true,messageIdHeader:true,sentAt:true,
+      replyToAddress:true,inReplyTo:true,references:true,providerMessageId:true,providerEventId:true,messageIdHeader:true,sentAt:true,
       attachments:true,attachmentLinks:documentLinkSelection},
   });
   if (!row || row.tenantId !== row.thread.tenantId || row.threadId !== row.thread.id ||
       row.thread.targetType !== "SPONSOR_ORGANISATION" || !row.createdByUserId || row.bodyHtml !== null ||
-      !signedEventMatchesRecord(event,row)) return {kind:"IGNORED"};
+      !matchesRecordParent(row,row.inReplyTo ?? null) || !signedEventMatchesRecord(event,row)) return {kind:"IGNORED"};
   const binding = {
     tenantId:row.tenantId,targetType:row.thread.targetType,targetId:row.thread.targetId,
     actorUserId:row.createdByUserId,attemptId:row.id,recipient:event.to,replyTo:row.replyToAddress ?? "",
@@ -87,7 +88,8 @@ export async function recoverRecordDeliveryFromResend(input: {
           provider:"resend",direction:"OUTBOUND",channel:"EMAIL",status:"QUEUED",
           providerMessageId:null,providerEventId:null,messageIdHeader:null,sentAt:null,
           subject:row.subject,bodyText:row.bodyText,bodyHtml:null,fromAddress:row.fromAddress,
-          toAddresses:{equals:[event.to]},replyToAddress:row.replyToAddress,...boundDocumentWhere(binding,documents)},
+          toAddresses:{equals:[event.to]},replyToAddress:row.replyToAddress,
+          ...recordParentWhere(row.inReplyTo ?? null),...boundDocumentWhere(binding,documents)},
         data:{status:"SENT",providerMessageId:event.providerMessageId,providerEventId:eventId,
           messageIdHeader:event.messageIdHeader,sentAt:event.sentAt,deliveryError:null},
       });

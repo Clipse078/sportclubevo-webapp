@@ -13,7 +13,7 @@ import { reviewSponsorRecordMessage, type SponsorRecordMessageReviewInput } from
  * Actual mail and document fan-out remain disabled.
  */
 export async function dispatchReservedSponsorRecordAttempt(
-  input: SponsorRecordMessageReviewInput & { idempotencyKey: string; attemptId: string },
+  input: SponsorRecordMessageReviewInput & { idempotencyKey: string; attemptId: string; replyToMessageId?: string },
   transport: RecordDeliveryTransport,
   documents?: RecordDocumentDelivery,
 ) {
@@ -36,7 +36,7 @@ export async function dispatchReservedSponsorRecordAttempt(
     recipients: review.recipients.map(recipient => recipient.email), attachmentIds: ids,
   });
   return dispatchReviewedRecordDeliveryAttempt({
-    scope, plan, attemptId: input.attemptId, transport, documents,
+    scope, plan, attemptId: input.attemptId, transport, documents, replyToMessageId:input.replyToMessageId,
     validateTarget: async tx => {
       if (!await canClaimSponsorRecordDelivery(tx, { ...scope, tenantKey: input.tenantKey },
         plan.attempts.map(attempt => attempt.email))) return false;

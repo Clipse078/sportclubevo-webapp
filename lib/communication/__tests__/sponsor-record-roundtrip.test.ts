@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import {afterEach,expect,it,vi} from "vitest";
 import {reserveSponsorRecordDelivery} from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
 import {dispatchReservedSponsorRecordAttempt} from "@/lib/communication/sponsor/sponsor-record-delivery-dispatch";
-import {createRecordDocumentResendTransport} from "@/lib/communication/providers/resend/record-text-transport";
+import {createRecordDocumentResendTransport,createRecordTextResendTransport} from "@/lib/communication/providers/resend/record-text-transport";
 import {recoverRecordDeliveryFromResend} from "@/lib/communication/record-delivery-recovery";
 import {verifyResendRecordReplyEvidence} from "@/lib/communication/providers/resend/record-reply-evidence";
 import {persistInboundEmailReply} from "@/lib/communication/inbound-email-service";
@@ -90,6 +90,10 @@ function setup(){
         &&row.sentAt&&row.providerMessageId).map(project);
     }
     if(where.tenantId!==scope.tenantId||where.thread.targetId!==scope.targetId)return [];
+    if(where.messageIdHeader) {
+      return messages.filter(row=>row.threadId===where.threadId&&row.direction==="INBOUND"&&
+        where.messageIdHeader.in.includes(row.messageIdHeader)).map(project);
+    }
     if(where.id)return messages.filter(row=>row.id.startsWith(where.id.startsWith)).map(project);
     expect(where.status.not).toBe("DRAFT");
     return messages.filter(row=>row.status!==where.status.not).reverse().map(project);
@@ -102,7 +106,10 @@ function setup(){
       updateMany:({where,data}:Row)=>{
         const row=messages.find(m=>m.id===where.id&&m.status===where.status&&m.tenantId===where.tenantId);
         if(!row)return {count:0};
-        expect(where.attachments.equals).toEqual(row.attachments);
+        if(row.attachments)expect(where.attachments.equals).toEqual(row.attachments);
+        else expect(where.attachmentLinks).toEqual({none:{}});
+        expect(where.inReplyTo).toEqual(row.inReplyTo??null);
+        if(row.inReplyTo)expect(where.references).toEqual({equals:[row.inReplyTo]});
         expect(where.replyToAddress).toBe(row.replyToAddress);
         expect(where.toAddresses.equals).toEqual(row.toAddresses);
         Object.assign(row,data);
@@ -163,8 +170,8 @@ it("recovers a lost confirmation, binds the reply, and keeps incoming documents 
   if(verified.kind!=="VERIFIED")throw new Error("Expected a verified reply");
   const email:NormalizedInboundEmail={provider:"resend",providerEventId:"evt-in",providerMessageId:receivedId,
     fromAddress:verified.fromAddress,toAddresses:[verified.replyAddress],ccAddresses:[],bccAddresses:[],
-    subject:"Re: "+out.subject,bodyText:"Bestätigt.\n> "+out.replyTo,bodyHtml:null,messageIdHeader:null,
-    references:null,inReplyTo:null,receivedAt:new Date(),recordReplyEvidence:"RESEND_DMARC_BOUND",
+    subject:"Re: "+out.subject,bodyText:"Bestätigt.\n> "+out.replyTo,bodyHtml:null,messageIdHeader:"<answer@example.test>",
+    references:["<unrelated@example.test>"],inReplyTo:"<unrelated@example.test>",receivedAt:new Date(),recordReplyEvidence:"RESEND_DMARC_BOUND",
     attachments:[{id:receivedFile,filename:"antwort.txt",contentType:"text/plain",contentDisposition:"attachment",
       contentId:null,size:3}]};
   expect((await persistInboundEmailReply(email)).kind).toBe("UNKNOWN_TOKEN");
@@ -220,6 +227,51 @@ it("recovers a lost confirmation, binds the reply, and keeps incoming documents 
     expect(JSON.stringify({audits,timeline})).not.toContain(secret);
   }
   expect(send).toHaveBeenCalledOnce();
+
+  // Reply to the actual receipt. Never forward private routing addresses,
+  // incoming files, inbound References or the other original recipient.
+  const followUp={...request,subject:"Re: Sponsoring",bodyText:"Vielen Dank!",attachmentIds:[],
+    selectedEmails:[company],replyToMessageId:receipt.messageId,idempotencyKey:"synthetic-followup-01"};
+  const reviewed={...scope,...followUp,kind:"REVIEWED",recipients:[{email:company}]};
+  mocks.review.mockResolvedValue(reviewed);
+  const reserved=await reserveSponsorRecordDelivery(followUp);
+  if(reserved.kind!=="RESERVED")throw new Error("Expected a reply reservation");
+  const next=messages.at(-1)!;
+  expect(next).toMatchObject({threadId:receipt.threadId,status:"DRAFT",inReplyTo:email.messageIdHeader,
+    references:[email.messageIdHeader],toAddresses:[company]});
+  expect(next.replyToAddress).not.toBe(out.replyTo);
+  expect(await reserveSponsorRecordDelivery(followUp)).toEqual(reserved);
+  await expect(reserveSponsorRecordDelivery({...followUp,replyToMessageId:undefined})).rejects.toMatchObject({code:"INVALID_INPUT"});
+  mocks.review.mockResolvedValue({...reviewed,recipients:[{email:company},{email:billing}]});
+  await expect(reserveSponsorRecordDelivery({...followUp,selectedEmails:[company,billing]})).rejects.toMatchObject({code:"INVALID_INPUT"});
+  mocks.review.mockResolvedValue({...reviewed,recipients:[{email:billing}]});
+  await expect(reserveSponsorRecordDelivery({...followUp,selectedEmails:[billing]})).rejects.toMatchObject({code:"INVALID_INPUT"});
+  mocks.review.mockResolvedValue(reviewed);
+  expect(messages).toHaveLength(4);
+
+  const sendReply=vi.fn().mockResolvedValue({from:out.from,providerMessageId:"reply-accepted"});
+  const answer=()=>dispatchReservedSponsorRecordAttempt({...followUp,attemptId:next.id},createRecordTextResendTransport(sendReply));
+  const source=messages.find(m=>m.id===receipt.messageId)!;
+  source.messageIdHeader="<changed@example.test>";
+  await expect(answer()).rejects.toMatchObject({code:"INVALID_INPUT"});
+  source.messageIdHeader=email.messageIdHeader;
+  next.references=["<unrelated@example.test>",email.messageIdHeader];
+  await expect(answer()).rejects.toMatchObject({code:"INVALID_INPUT"});
+  next.references=[email.messageIdHeader];
+  expect(sendReply).not.toHaveBeenCalled();
+  expect(next.status).toBe("DRAFT");
+  expect(await answer()).toEqual({kind:"ACCEPTED",status:"SENT"});
+  expect(await answer()).toEqual({kind:"STATUS_ONLY",status:"SENT"});
+  expect(sendReply).toHaveBeenCalledOnce();
+  const payload=sendReply.mock.calls[0]![0];
+  expect(payload).toMatchObject({to:company,replyThread:{inReplyTo:email.messageIdHeader,references:[email.messageIdHeader]}});
+  expect(payload.attachments).toBeUndefined();
+  expect(JSON.stringify(payload)).not.toMatch(/unrelated|antwort.txt|billing@/);
+  expect(JSON.stringify(payload)).not.toContain(out.replyTo);
+  const history=await listAuthorizedRecordMessageHistory(scope);
+  expect(history.messages.map(row=>row.direction)).toEqual(["OUTBOUND","INBOUND","OUTBOUND"]);
+  expect(JSON.stringify({history,audits})).not.toContain(email.messageIdHeader);
+  expect(JSON.stringify({history,audits})).not.toContain(next.replyToAddress);
 });
 
 it("stops when actor authority changes between the file read and the claim",async()=>{
