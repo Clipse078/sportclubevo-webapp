@@ -38,6 +38,7 @@ export const MODULE_LABELS: Record<string, string> = {
   ORG: "Organisation",
   FACILITIES: "Anlagen & Ressourcen",
   WORKSPACE: "Dokumente",
+  TENANT_DOCUMENTATION: "Vereinsdokumentation",
   ROLES: "Rollen & Berechtigungen",
   TASKS: "Aufgaben",
   FINANCE: "Finanzen",
