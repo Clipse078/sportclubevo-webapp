@@ -27,6 +27,7 @@ export function PersonalSignatureComposerField({
   showPreview = false,
   previewHeadingId = "personal-signature-preview-heading",
 }: Props) {
+  const switchId = useId();
   const hasSignature = Boolean(signatureBody?.trim());
   const preview = previewMessageWithPersonalSignature(
     messageBody,
@@ -46,8 +47,6 @@ export function PersonalSignatureComposerField({
       </p>
     );
   }
-
-  const switchId = useId();
 
   return (
     <div className="space-y-3">

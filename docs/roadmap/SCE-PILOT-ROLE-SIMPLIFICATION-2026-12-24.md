@@ -1,0 +1,22 @@
+# Pilot access simplification · 24 December 2026
+
+Michael approved preparing a simpler pilot model following the migration-permission incident. Keep existing assignments until a separate explicit reviewed change. This work is in its own draft, independent of #1113–#1116, #1121 and migration fix #1138. Baseline STAGE `7a6c65175624370598c9ccf93dc23d1599df5ec8`. No new permission key, authorization mechanism, route, schema or business-data write.
+
+## Target UX and authority
+
+- Super Admin is existing protected platform authority, assigned only to an authorized platform operator. Never assign from the club preset.
+- Club Admin is existing protected tenant administrator. Existing membership, environment, protected-role and last-admin safeguards stay authoritative.
+- Club Staff is a proposed common tenant-local operational preset. People, teams, registration, sponsoring, event and training planning, tasks, service desk, workspace and wiki editing, communication and publishing views. 38 explicitly enumerated rights; no implicit future catalog additions. Finance, consent, sensitive person domains, access administration, permanent deletion, publication and explicit outbound-send rights remain separately authorized.
+- Individual or team-scoped access remains available where necessary as an advanced option. Once actual trainer/parent/player adoption starts, create purpose-specific scoped presets; preserve document ACLs, subject visibility and actor authorization.
+
+Open the existing `Neue Rolle` composer on `/dashboard/administration/roles`. The Club Staff starter displays available rights by domain. Selecting it prepares an editable draft and jumps directly to review. Exact localized permission labels in the optional disclosure; final create is explicit and assigns no people. Individual role creation is available in expanded advanced form. Only keys present in the authoritative grantable tenant catalog and the actor's effective delegation set are included; dependent edit rights are omitted if the read key is absent. The existing POST route and server validation recheck active tenant membership, ownership, grantability, and live effective actor permissions. No new API or persistence behavior. Do not enable any unreviewed extra rights via the preset or an environment flag.
+
+## Read-only assessment of existing FC Allschwil STAGE roles
+
+At 07:30–07:39 CET: 11 active tenant members, five active non-system role holders with tenant-wide role assignments; six active custom role definitions, all with active assignments (board, president, three documentation pilot roles, match operations coordinator). One protected active Club Admin, one archived historical Club Admin. Five direct permission overrides exist. All 38 proposed catalog rights are tenant-scoped, grantable and present. Comparing the union of current active non-system role permissions versus the target preset (before overrides and other effective checks), all five would gain rights (14–25) and lose rights (2–15). This is an aggregate planning comparison, not an effective-access authorization or permission grant. No names, IDs, or private data recorded.
+
+Review each member's effective-access delta, current overrides, document ACL and board/publishing obligations. Keep active assignments, protected admin recovery, and historical/audited references until the owner approves the exact migration list. First create the role without assignments in an isolated synthetic environment, then assign synthetic cases and compare authorization; retire legacy roles only after confirmed equivalent required operations, intentional changes separately approved, and no active references. Archive rather than delete; maintain restore path. Never replace scoped assignments with tenant-wide rights automatically.
+
+## Verification
+
+Six local pure-policy tests pass. Actual Chromium headless shell fixture at 320/390/768/1180/1600/2560/3440/5120: real new preset, existing form state, exact selection review, keyboard focus, 44px action, responsive overflow, CSS 200% proxy, partial/empty delegation, no request until explicit creation, mock rejection and retry, custom alternative and exact request without assignment. The advanced matrix, existing preview panel and framework navigation are substituted; no live calls or SMTP. Full browser native zoom in CI, app-shell signed-in preview, real interaction latency and actual member-by-member acceptance pending. No final visual or performance score yet. Release independent of schema fix. 

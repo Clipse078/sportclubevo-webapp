@@ -22,7 +22,8 @@ export default async function PersonalKalenderPage({ searchParams }: PageProps) 
   if (!session?.user?.id) notFound();
 
   const tenantContext = await getActiveTenant();
-  if (!tenantContext) notFound();
+  if (!tenantContext || session.user.activeTenantId !== tenantContext.id) notFound();
+  const userId = session.user.effectiveUserId ?? session.user.id;
 
   const params = (await searchParams) ?? {};
   const now = new Date();
@@ -30,18 +31,18 @@ export default async function PersonalKalenderPage({ searchParams }: PageProps) 
   const urlState = parsePersonalKalenderUrlState(params, now, timeZone);
 
   if (urlState.quelle === "termine") {
-    redirect(buildLegacyTermineKalenderRedirectTarget(urlState.month));
+    redirect(buildLegacyTermineKalenderRedirectTarget(urlState.month, { quelle: "termine" }));
   }
 
   const { platform, tenant } = await getRequestEffectivePermissions(
-    session.user.id,
+    userId,
     tenantContext.id,
   );
   const permissionKeys = [...platform, ...tenant];
 
   const monthBundle = await loadPersonalCalendarMonthBundle({
     tenantId: tenantContext.id,
-    userId: session.user.id,
+    userId,
     timeZone,
     now,
     monthParam: urlState.month,

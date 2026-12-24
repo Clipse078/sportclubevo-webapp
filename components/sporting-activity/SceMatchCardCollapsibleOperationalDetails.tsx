@@ -79,9 +79,9 @@ export function SceMatchCardCollapsibleOperationalDetails({
         <button
           type="button"
           className={cn(
-            "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-            "text-[var(--muted)] transition-colors",
-            "hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
+            "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg",
+            "text-[var(--foreground)] bg-[var(--surface-2)] motion-safe:transition-colors",
+            "hover:text-[var(--sce-primary)]",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-0",
             "motion-safe:transition-transform",
           )}
@@ -89,6 +89,7 @@ export function SceMatchCardCollapsibleOperationalDetails({
           aria-controls={panelId}
           aria-label={toggleLabel}
           data-testid={`${testId}-toggle`}
+          onPointerDown={stopPointerActivation}
           onClick={(event) => {
             stopPointerActivation(event);
             toggle();
@@ -113,7 +114,7 @@ export function SceMatchCardCollapsibleOperationalDetails({
         hidden={!expanded}
         className={cn(
           !expanded && "hidden",
-          expanded && "border-t border-[var(--border)]/45 pt-2.5",
+          expanded && "min-w-0 [overflow-wrap:anywhere] border-t border-[var(--border)]/45 pt-2.5",
         )}
         data-testid={`${testId}-panel`}
       >
@@ -145,13 +146,14 @@ export function SceMatchCardReadinessToggle({
     <button
       type="button"
       className={cn(
-        "inline-flex max-w-full items-center text-left",
+        "inline-flex min-h-11 max-w-full [overflow-wrap:anywhere] items-center text-left",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-0 rounded-full",
         className,
       )}
       aria-expanded={expanded}
       aria-controls={panelId}
       data-testid={testId}
+      onPointerDown={stopPointerActivation}
       onClick={(event) => {
         stopPointerActivation(event);
         onToggle();

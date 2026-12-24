@@ -48,7 +48,7 @@ describe("TRAININGS-UX-01J1 pagination RSC boundary", () => {
     );
 
     expect(screen.getByTestId("training-management-pagination")).toBeInTheDocument();
-    expect(screen.getByText("11–20 von 56 Trainings")).toBeInTheDocument();
+    expect(screen.getByText("11–20 von 56 Teams")).toBeInTheDocument();
     expect(screen.getByLabelText("Seite 2")).toHaveAttribute("aria-current", "page");
     expect(screen.getByLabelText("Vorherige Seite")).toHaveAttribute("href", navigation.previousHref!);
     expect(screen.getByLabelText("Nächste Seite")).toHaveAttribute("href", navigation.nextHref!);

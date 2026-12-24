@@ -9,6 +9,8 @@ export type SponsorRouteAccess = {
   userId: string;
   tenant: NonNullable<Awaited<ReturnType<typeof getActiveTenant>>>;
   authorization: SponsorAudienceAuthorization;
+  canDeleteSponsorData: boolean;
+  canChangeSponsorStatus: boolean;
 };
 
 export async function requireSponsorRouteAccess(): Promise<SponsorRouteAccess> {
@@ -36,5 +38,7 @@ export async function requireSponsorRouteAccess(): Promise<SponsorRouteAccess> {
     userId: session.user.id,
     tenant,
     authorization,
+    canDeleteSponsorData: authorization.canDeleteSponsorData === true && !session.user.isImpersonating,
+    canChangeSponsorStatus: authorization.canManageSponsorData && !session.user.isImpersonating,
   };
 }

@@ -25,7 +25,7 @@ export function buildTrainingManagementHref(
 export function buildTrainingFilterHrefMaps(
   basePath: string,
   base: TrainingFilterParams,
-  teamIds: string[],
+  teamIds: string[] = [],
 ): {
   teamHrefByValue: Record<string, string>;
   statusHrefByValue: Record<string, string>;
@@ -43,8 +43,8 @@ export function buildTrainingFilterHrefMaps(
   }
 
   const statusHrefByValue: Record<string, string> = {
-    "": buildTrainingManagementHref(basePath, { ...base, seriesStatus: undefined, page: undefined }),
-    ALL: buildTrainingManagementHref(basePath, { ...base, seriesStatus: "ALL", page: undefined }),
+    "": buildTrainingManagementHref(basePath, { ...base, archived: false, seriesStatus: undefined, page: undefined }),
+    ALL: buildTrainingManagementHref(basePath, { ...base, archived: true, seriesStatus: undefined, page: undefined }),
     ACTIVE: buildTrainingManagementHref(basePath, { ...base, seriesStatus: "ACTIVE", page: undefined }),
     INACTIVE: buildTrainingManagementHref(basePath, { ...base, seriesStatus: "INACTIVE", page: undefined }),
     ARCHIVED: buildTrainingManagementHref(basePath, {
@@ -56,12 +56,20 @@ export function buildTrainingFilterHrefMaps(
   };
 
   const resetFiltersHref = buildTrainingManagementHref(basePath, {
-    archived: base.archived,
-    seriesSearch: undefined,
-    seriesTeam: undefined,
-    seriesStatus: undefined,
-    page: undefined,
+    seriesSort: base.seriesSort,
   });
 
   return { teamHrefByValue, statusHrefByValue, resetFiltersHref };
+}
+
+/** Extend the server-supplied "all teams" state, keeping the path local. */
+export function buildSelectedTrainingTeamHref(allTeamsHref: string, id: string): string {
+  const params = new URLSearchParams(allTeamsHref.split("?")[1]);
+  return buildTrainingManagementHref("/dashboard/training", {
+    archived: params.get("archived") === "1",
+    seriesSearch: params.get("seriesSearch") ?? undefined,
+    seriesStatus: params.get("seriesStatus") ?? undefined,
+    seriesSort: params.get("seriesSort") ?? undefined,
+    seriesTeam: id,
+  });
 }

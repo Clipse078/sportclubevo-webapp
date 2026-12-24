@@ -30,7 +30,7 @@ export default function TurniereManagementViewSwitcher({
 
   return (
     <div
-      className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5"
+      className="inline-flex max-w-full flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5"
       role="group"
       aria-label="Ansicht"
       data-testid="turniere-view-switcher"
@@ -41,7 +41,7 @@ export default function TurniereManagementViewSwitcher({
           return (
             <span
               key={item.key}
-              className="cursor-not-allowed rounded-md px-3 py-1.5 text-xs font-semibold text-[var(--muted)]/60"
+              className="cursor-not-allowed inline-flex min-h-11 items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-semibold text-[var(--muted)]/60"
               aria-disabled="true"
               data-testid={`turniere-view-${item.key.toLowerCase()}-disabled`}
             >
@@ -54,12 +54,13 @@ export default function TurniereManagementViewSwitcher({
           <Link
             key={item.key}
             href={item.href!}
+            prefetch={false}
             aria-current={isActive ? "true" : undefined}
             data-testid={`turniere-view-${item.key.toLowerCase()}`}
             className={cn(
-              "rounded-md px-3 py-1.5 text-xs font-semibold transition",
+              "inline-flex min-h-11 items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-semibold motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]",
               isActive
-                ? "bg-[var(--sce-primary)] text-white shadow-sm"
+                ? "bg-[var(--surface)] text-[var(--foreground)] shadow-sm ring-1 ring-inset ring-[var(--sce-primary)] [[data-sce-theme=white]_&]:bg-[linear-gradient(115deg,var(--surface),var(--sce-primary-light))] forced-colors:bg-none! forced-colors:underline"
                 : "text-[var(--text-2)] hover:text-[var(--foreground)]",
             )}
           >

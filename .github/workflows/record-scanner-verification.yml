@@ -1,0 +1,32 @@
+name: SCE private attachment scanner verification
+on:
+  pull_request:
+    paths:
+      - 'lib/communication/record-https-scanner.ts'
+      - 'lib/communication/record-attachment-scanner.ts'
+      - 'lib/communication/__tests__/record-https-scanner.test.ts'
+      - 'scripts/private-attachment-scanner/**'
+      - '.github/workflows/record-scanner-verification.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-clamav:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: SCE private adapter checks
+        run: npx vitest run lib/communication/__tests__/record-https-scanner.test.ts --maxWorkers=1
+      - name: Unix socket protocol and gateway fixtures
+        run: node --test scripts/private-attachment-scanner/scanner-gateway.test.mjs
+      - name: Install distribution ClamAV
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends clamav-daemon
+      - name: Actual ClamAV engine with synthetic-only signature database
+        run: node scripts/private-attachment-scanner/run-real-clamd.mjs

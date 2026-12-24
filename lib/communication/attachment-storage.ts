@@ -115,6 +115,9 @@ export async function readStorageStream(
       if (done) break;
       total += value.byteLength;
       if (total > maximumBytes) {
+        // Stop the private storage response immediately; do not wait for the
+        // remainder of an oversized or corrupted object.
+        void reader.cancel().catch(() => undefined);
         throw new Error("Stored object exceeds the allowed snapshot size.");
       }
       chunks.push(value);

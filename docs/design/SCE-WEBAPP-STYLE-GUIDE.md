@@ -74,3 +74,7 @@ In team rosters distinguish all assignments from active participants. Keep very 
 ## 24-hour time · 13 December 2026
 
 Use 00:00–23:59 throughout SCE regardless of device language. Keep date localisation and the intended time zone. Use hourCycle h23 on locale-sensitive formatters. For time entry use SceClockField (withDate for combined inputs) or the existing SceActivityTimeInput. Native time and datetime-local controls can display AM/PM. Test midnight, noon, 23:59, invalid values and compact numeric entry in en-US and de-CH.
+
+## Premium surface refinement — 23 December 2026 (candidate)
+
+Sponsoring pilots a subtle three-stop warm-white to cool-white gradient, compact metrics and quick section navigation. Opt in with `sce-premium-workspace`, `sce-premium-surface`, `sce-premium-metric`, and `sce-premium-jumpnav` in the shared warm layout. Reserve gradients for section headers, selected overview surfaces and metric wells, not status pills, individual form controls, financial signals or logo artwork. Maintain solid white fields, the copper primary action, semantic colour and explicit keyboard focus. Forced colours use solid fallback surfaces. Do not increase decorative copy or add competing navigation; collapse long optional notes, never hide missing-data status. Extend module by module only after responsive signed-in review. Test 320–5120 px, 200% zoom, keyboard, readers/managers/admins, long text, empty and dense lists, and archived records.

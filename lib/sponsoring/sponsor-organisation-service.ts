@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
-import type { SponsorOrganisationStatus } from "@prisma/client";
+import type { Prisma, SponsorOrganisationStatus } from "@prisma/client";
+import { isMissingSponsorVisibilityColumn } from "./sponsor-channel-schema";
 import { normalizeSponsorDetails, SponsorDetailValidationError, SPONSOR_BILLING_ADDRESS_SELECT, SPONSOR_COMPANY_DETAIL_SELECT, SPONSOR_COMPANY_ADDRESS_KEYS, type SponsorDetails, type SponsorDetailInput } from "./sponsor-billing-details";
 import { collectSponsorLabels, normalizeSponsorLabels, SponsorLabelValidationError, collectSponsorLabelColors, normalizeSponsorLabelColorChanges } from "./sponsor-labels";
 
@@ -22,13 +23,13 @@ export async function listSponsorOrganisationsForTenant(tenantId: string) {
 }
 
 export async function getSponsorOrganisationDetail(tenantId: string, organisationId: string) {
-  return prisma.sponsorOrganisation.findFirst({
-    where: { id: organisationId, tenantId },
-    select: {
+  const where = { id: organisationId, tenantId };
+  const select = {
       id: true,
       name: true,
       status: true,
       notes: true,
+      _count: {select:{engagements:{where:{tenantId,display:true}}}},
       websiteUrl: true,
       ...SPONSOR_COMPANY_DETAIL_SELECT,
       invoiceAddress: true,
@@ -63,8 +64,19 @@ export async function getSponsorOrganisationDetail(tenantId: string, organisatio
           },
         },
       },
-    },
-  });
+  } satisfies Prisma.SponsorOrganisationSelect;
+  try {
+    const row = await prisma.sponsorOrganisation.findFirst({
+      where, select: { ...select, infoboardVisible: true, websiteVisible: true },
+    });
+    return row ? { ...row, channelVisibilityAvailable: true } : null;
+  } catch (error) {
+    if (!isMissingSponsorVisibilityColumn(error)) throw error;
+    // Preview can precede the guarded database migration. Read exactly the
+    // existing authorised fields, without assuming consent for new channels.
+    const row = await prisma.sponsorOrganisation.findFirst({ where, select });
+    return row ? { ...row, infoboardVisible: null, websiteVisible: false, channelVisibilityAvailable: false } : null;
+  }
 }
 
 export async function listActiveSponsorCategories(tenantId: string) {
@@ -135,8 +147,8 @@ export async function createSponsorOrganisation(input: SponsorDetailInput & {
   labels?: unknown;
 }) {
   const name = input.name.trim();
-  if (!name) {
-    throw new SponsorOrganisationValidationError("Name ist erforderlich.");
+  if (!name || name.length>160) {
+    throw new SponsorOrganisationValidationError("Name ist erforderlich (max. 160 Zeichen).");
   }
   await assertTenantCategory(input.tenantId, input.categoryId);
   const labels = input.labels === undefined ? [] : await validatedSponsorLabels(input.tenantId, input.labels);
@@ -155,6 +167,7 @@ export async function createSponsorOrganisation(input: SponsorDetailInput & {
 }
 
 export async function updateSponsorOrganisation(input: SponsorDetailInput & {
+  expectedRevision?: unknown;
   tenantId: string;
   organisationId: string;
   name?: string;
@@ -172,6 +185,10 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
     return null;
   }
 
+  if (input.expectedRevision !== undefined && input.expectedRevision !== existing.updatedAt.toISOString()) {
+    throw new SponsorOrganisationValidationError("Sponsorendaten wurden zwischenzeitlich geändert. Bitte neu laden.");
+  }
+
   if (input.categoryId !== undefined) {
     await assertTenantCategory(input.tenantId, input.categoryId);
   }
@@ -186,8 +203,8 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
 
   if (input.name !== undefined) {
     const name = input.name.trim();
-    if (!name) {
-      throw new SponsorOrganisationValidationError("Name ist erforderlich.");
+    if (!name || name.length>160) {
+      throw new SponsorOrganisationValidationError("Name ist erforderlich (max. 160 Zeichen).");
     }
     data.name = name;
   }
@@ -199,7 +216,10 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
   const details = { ...data, ...validatedDetails(input, existing) };
   // Address edits use an optimistic lease so a concurrent change cannot break the linked address.
   const addressEdit = input.invoiceAddressSameAsCompany !== undefined || input.invoiceBillingAddress !== undefined || SPONSOR_COMPANY_ADDRESS_KEYS.some(key => input[key] !== undefined);
-  const where = { id: input.organisationId, tenantId: input.tenantId, ...(addressEdit ? { updatedAt: existing.updatedAt } : {}) };
+  // Keep prior clients compatible. The profile supplies the version it displayed.
+  // Check again in the actual write, including the shared-colour transaction.
+  const guardRevision = addressEdit || input.expectedRevision !== undefined;
+  const where = { id: input.organisationId, tenantId: input.tenantId, ...(guardRevision ? { updatedAt: existing.updatedAt } : {}) };
   try {
   if (input.labelColorChanges === undefined) {
     return await prisma.sponsorOrganisation.update({ where, data: details, select: { id: true } });
@@ -227,7 +247,8 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
     return { id: updated.id };
   });
   } catch (error) {
-    if (addressEdit && typeof error === "object" && error !== null && "code" in error && error.code === "P2025") throw new SponsorOrganisationValidationError("Sponsorendaten wurden zwischenzeitlich geändert. Bitte neu laden.");
+    if (input.name!==undefined && typeof error==="object" && error!==null && "code" in error && error.code==="P2002") throw new SponsorOrganisationValidationError("Ein Sponsor mit diesem Namen existiert bereits.");
+    if (guardRevision && typeof error === "object" && error !== null && "code" in error && error.code === "P2025") throw new SponsorOrganisationValidationError("Sponsorendaten wurden zwischenzeitlich geändert. Bitte neu laden.");
     throw error;
   }
 }

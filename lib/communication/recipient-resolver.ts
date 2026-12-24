@@ -5,12 +5,11 @@
  * before recipient or lifecycle data is read.
  */
 import type { CommunicationTargetType } from "@prisma/client";
-import { z } from "zod";
+import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-email-candidates";
 import { prisma } from "@/lib/db/prisma";
 import { CommunicationServiceError, assertTenantId } from "@/lib/communication/errors";
 import { resolveCommunicationTargetForTenant } from "@/lib/communication/target-resolver";
 
-const recipientEmailSchema = z.string().trim().max(320).email();
 const TERMINAL_REGISTRATION_STATUSES = new Set(["ACCEPTED", "REJECTED", "ARCHIVED"]);
 const TERMINAL_WAITING_LIST_STATUSES = new Set(["PLACED", "WITHDRAWN", "REJECTED", "ARCHIVED"]);
 
@@ -27,8 +26,8 @@ function normalizeRecipient(
   displayName: string,
   sendAllowed: boolean,
 ): CommunicationRecipient {
-  const parsed = recipientEmailSchema.safeParse(email);
-  const available = parsed.success;
+  const normalizedEmail = normalizeCommunicationRecipientEmail(email);
+  const available = normalizedEmail !== null;
   const unavailableReason = !available
     ? "Für diese Person ist keine gültige E-Mail-Adresse verfügbar."
     : !sendAllowed
@@ -36,7 +35,7 @@ function normalizeRecipient(
       : null;
 
   return {
-    email: available ? parsed.data.toLowerCase() : null,
+    email: normalizedEmail,
     displayName: displayName.trim() || "Empfänger/in",
     available,
     sendAllowed: available && sendAllowed,

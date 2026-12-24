@@ -12,12 +12,26 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { ActorContext } from "@/lib/visibility/actor-context";
 import {
   buildVisibilityWhere,
   applyVisibilityFilter,
   canSeeEntity,
 } from "@/lib/visibility/visibility-filter";
+
+export function getBoardOverviewAccess(actor: ActorContext) {
+  const has = (view: string, manage: string) =>
+    Boolean(actor.tenantId) &&
+    (actor.permissionKeys.includes(view) || actor.permissionKeys.includes(manage));
+  return {
+    targets: has(PERMISSIONS.TARGETS_VIEW, PERMISSIONS.TARGETS_MANAGE),
+    meetings: has(PERMISSIONS.MEETINGS_VIEW, PERMISSIONS.MEETINGS_MANAGE),
+    initiatives: has(PERMISSIONS.INITIATIVES_VIEW, PERMISSIONS.INITIATIVES_MANAGE),
+  };
+}
+
+export type BoardOverviewAccess = ReturnType<typeof getBoardOverviewAccess>;
 
 // ---------------------------------------------------------------------------
 // Pending Approvals
@@ -44,9 +58,10 @@ export async function getPendingApprovals(
 ): Promise<PendingApprovalItem[]> {
   if (!actor.tenantId) return [];
   const visWhere = buildVisibilityWhere(actor);
+  const access = getBoardOverviewAccess(actor);
 
   const [meetings, initiatives, targets, templates] = await Promise.all([
-    prisma.meeting.findMany({
+    access.meetings ? prisma.meeting.findMany({
       where: {
         tenantId: actor.tenantId,
         ...visWhere,
@@ -66,8 +81,8 @@ export async function getPendingApprovals(
         visiblePersonRefs: true,
       },
       orderBy: { updatedAt: "asc" },
-    }),
-    prisma.initiative.findMany({
+    }) : [],
+    access.initiatives ? prisma.initiative.findMany({
       where: {
         tenantId: actor.tenantId,
         ...visWhere,
@@ -87,8 +102,8 @@ export async function getPendingApprovals(
         visiblePersonRefs: true,
       },
       orderBy: { updatedAt: "asc" },
-    }),
-    prisma.target.findMany({
+    }) : [],
+    access.targets ? prisma.target.findMany({
       where: {
         tenantId: actor.tenantId,
         ...visWhere,
@@ -107,7 +122,7 @@ export async function getPendingApprovals(
         visiblePersonRefs: true,
       },
       orderBy: { updatedAt: "asc" },
-    }),
+    }) : [],
     // CommunicationTemplate: simplified visibility (ORGANISATION or creator)
     prisma.communicationTemplate.findMany({
       where: { reviewStage: "SUBMITTED" },
@@ -204,7 +219,7 @@ const STALE_DAYS = 30;
 export async function getStaleTargets(
   actor: ActorContext,
 ): Promise<StaleTargetItem[]> {
-  if (!actor.tenantId) return [];
+  if (!actor.tenantId || !getBoardOverviewAccess(actor).targets) return [];
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - STALE_DAYS);
 
@@ -330,7 +345,7 @@ export type OverdueActionItem = {
 export async function getOverdueActions(
   actor: ActorContext,
 ): Promise<OverdueActionItem[]> {
-  if (!actor.tenantId) return [];
+  if (!actor.tenantId || !getBoardOverviewAccess(actor).meetings) return [];
   const now = new Date();
 
   const rows = await prisma.meetingAction.findMany({

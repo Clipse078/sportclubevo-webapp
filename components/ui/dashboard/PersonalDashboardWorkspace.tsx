@@ -85,7 +85,7 @@ export function PersonalDashboardWorkspace({
       ) : null}
 
       <div
-        className="grid items-start gap-6 xl:grid-cols-2"
+        className={cn("grid min-w-0 items-start gap-6 [overflow-wrap:anywhere]", tasksSlot && "xl:grid-cols-2")}
         data-testid="personal-dashboard-programme-tasks-grid"
         data-sce-dashboard-programme-tasks-pairing
       >

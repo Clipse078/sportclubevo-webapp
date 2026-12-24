@@ -1,8 +1,7 @@
 ﻿import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { hasPermission } from "@/lib/permissions/has-permission";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { PLANNING_ALLOCATIONS_VIEW_PERMISSIONS } from "@/lib/permissions/planning-allocation-permissions";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { PLANNING_ALLOCATIONS_MANAGE_PERMISSIONS, PLANNING_ALLOCATIONS_VIEW_PERMISSIONS } from "@/lib/permissions/planning-allocation-permissions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { resolveTrainingDayWindow, resolveTrainingWeekWindow, TRAINING_DEFAULT_TIMEZONE } from "@/lib/training/date-range";
 import { getWeekplannerDay } from "@/lib/weekplanner/queries";
@@ -19,9 +18,9 @@ import type { FacilityGroup } from "@/components/admin/training/FacilityResource
 type PlannerDayPageProps = {
   searchParams?: Promise<{
     /** "YYYY-MM-DD" Europe/Zurich calendar date. */
-    day?: string;
+    day?: string | string[];
     /** DAYPLANNER-01A — selected WeekplannerPlan id. Absent/invalid = Standardplan. */
-    plan?: string;
+    plan?: string | string[];
   }>;
 };
 
@@ -35,8 +34,8 @@ type PlannerDayPageProps = {
  * lib/weekplanner/queries.ts#getWeekplannerDay's doc comment. No new
  * planning engine, no new database model.
  *
- * Permission + plan-selection contract intentionally mirrors
- * app/(admin)/dashboard/planner/week/page.tsx byte-for-byte: WeekplannerPlan
+ * Permission and plan selection mirror
+ * app/(admin)/dashboard/planner/week/page.tsx: WeekplannerPlan
  * is week-scoped, so this resolves the Monday-week containing the selected
  * day (via the already-tested resolveTrainingWeekWindow) purely to look up
  * that week's plans — the SAME plans Wochenplanner offers for that week.
@@ -45,26 +44,28 @@ export default async function PlannerDayPageRoute({ searchParams }: PlannerDayPa
   const session = await requireAnyPermission([...PLANNING_ALLOCATIONS_VIEW_PERMISSIONS]);
 
   const tenantContext = await getActiveTenant();
-  if (!tenantContext) notFound();
+  if (!tenantContext || session.user.activeTenantId !== tenantContext.id) notFound();
 
-  const canManagePlans =
-    hasPermission(session, PERMISSIONS.TRAININGS_MANAGE) ||
-    hasPermission(session, PERMISSIONS.EVENTS_MANAGE) ||
-    hasPermission(session, PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE);
+  const userId = session.user.effectiveUserId ?? session.user.id;
+  const { platform, tenant } = await getRequestEffectivePermissions(userId, tenantContext.id);
+  const rights = new Set([...platform, ...tenant]);
+  const canManagePlans = PLANNING_ALLOCATIONS_MANAGE_PERMISSIONS.some((key) => rights.has(key));
 
   const timezone = tenantContext.timezone ?? TRAINING_DEFAULT_TIMEZONE;
   const params = (await searchParams) ?? {};
 
   const now = new Date();
-  const dayWindow = resolveTrainingDayWindow({ dayParam: params.day, now, timeZone: timezone });
+  const dayParam = Array.isArray(params.day) ? params.day[0] : params.day;
+  const dayWindow = resolveTrainingDayWindow({ dayParam, now, timeZone: timezone });
   const todayParam = resolveTrainingDayWindow({ now, timeZone: timezone }).param;
   const weekWindow = resolveTrainingWeekWindow({ weekParam: dayWindow.date, now, timeZone: timezone });
 
   const plans = await listWeekplannerPlans(tenantContext.id, weekWindow.param);
-  const requestedPlanId = params.plan?.trim();
+  const requestedPlanId = typeof params.plan === "string" ? params.plan.trim() : undefined;
   const activePlan = requestedPlanId ? plans.find((plan) => plan.id === requestedPlanId) ?? null : null;
 
-  const day = await getWeekplannerDay(
+  const planUnavailable = Array.isArray(params.plan) || Boolean(requestedPlanId && !activePlan);
+  const dayPromise = getWeekplannerDay(
     tenantContext.id,
     {
       from: dayWindow.from,
@@ -77,19 +78,19 @@ export default async function PlannerDayPageRoute({ searchParams }: PlannerDayPa
     activePlan?.id,
   );
 
-  // DAYPLANNER-01A — override editing is only ever built when an
-  // alternative plan is selected AND the caller can manage plans, mirroring
-  // Wochenplanner exactly — the Standardplan view and read-only viewers
-  // never see editing affordances (VIEW vs. MANAGE contract).
-  const overrideEditing =
-    canManagePlans && activePlan
-      ? {
-          planId: activePlan.id,
-          planName: activePlan.name,
-          overridesByKey: await buildOverridesByKey(tenantContext.id, activePlan.id),
-          facilityGroupsByAllocationGroup: await buildFacilityGroupsByAllocationGroup(tenantContext.id),
-        }
-      : undefined;
+  // Keep editor-only reads out of the Standardplan and all viewer responses.
+  const editingPromise = canManagePlans && activePlan
+    ? Promise.all([
+        buildOverridesByKey(tenantContext.id, activePlan.id),
+        buildFacilityGroupsByAllocationGroup(tenantContext.id),
+      ]).then(([overridesByKey, facilityGroupsByAllocationGroup]) => ({
+        planId: activePlan.id,
+        planName: activePlan.name,
+        overridesByKey,
+        facilityGroupsByAllocationGroup,
+      }))
+    : undefined;
+  const [day, overrideEditing] = await Promise.all([dayPromise, editingPromise]);
 
   return (
     <PageShell widthMode="operational">
@@ -103,7 +104,7 @@ export default async function PlannerDayPageRoute({ searchParams }: PlannerDayPa
           eyebrow: "Planung",
           title: "Tagesplanung",
           description:
-            "Was passiert heute an der Sportanlage, wann und wo — Trainings, Heimspiele und Heimturniere in einer chronologischen Tagesansicht.",
+            "Trainings, Heimspiele, Turniere und Veranstaltungen mit Zeiten und Belegung.",
         }}
       >
         <DayPlannerPage
@@ -113,6 +114,8 @@ export default async function PlannerDayPageRoute({ searchParams }: PlannerDayPa
           nextParam={dayWindow.nextParam}
           todayParam={todayParam}
           weekParam={weekWindow.param}
+          weekDays={weekWindow.days}
+          planUnavailable={planUnavailable}
           locale={tenantContext.locale ?? "de-CH"}
           timezone={timezone}
           plans={plans}
