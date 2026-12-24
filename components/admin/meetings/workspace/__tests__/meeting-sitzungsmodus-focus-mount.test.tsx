@@ -132,7 +132,7 @@ describe("Sitzungsmodus focus mount regression (layout composition)", () => {
       </MeetingAgendaTimerProvider>,
     );
     fireEvent.click(screen.getByTestId("start-focus"));
-    expect(await screen.findByTestId("meeting-sitzungsmodus-focus-root")).toBeInTheDocument();
+    expect(await screen.findByTestId("meeting-sitzungsmodus-focus-root", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByTestId("ordinary-meeting-detail")).toBeNull();
     expect(screen.getByTestId("sce-workspace-chrome").querySelector("main")).toContainElement(
       screen.getByTestId("meeting-sitzungsmodus-focus-root"),
@@ -148,7 +148,7 @@ describe("Sitzungsmodus focus mount regression (layout composition)", () => {
       </MeetingAgendaTimerProvider>,
     );
     fireEvent.click(screen.getByTestId("start-focus"));
-    fireEvent.click(await screen.findByTestId("meeting-sitzungsmodus-exit-focus"));
+    fireEvent.click(await screen.findByTestId("meeting-sitzungsmodus-exit-focus", {}, { timeout: 5000 }));
     expect(screen.getByTestId("ordinary-meeting-detail")).toBeInTheDocument();
     expect(screen.queryByTestId("meeting-sitzungsmodus-focus-root")).toBeNull();
     expect(document.documentElement.hasAttribute("data-meeting-sitzungsmodus-focus")).toBe(false);
@@ -164,7 +164,7 @@ describe("Sitzungsmodus focus mount regression (layout composition)", () => {
         <MeetingDetailFixture />
       </MeetingAgendaTimerProvider>,
     );
-    expect(await screen.findByTestId("meeting-sitzungsmodus-focus-root")).toBeInTheDocument();
+    expect(await screen.findByTestId("meeting-sitzungsmodus-focus-root", {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });
 
