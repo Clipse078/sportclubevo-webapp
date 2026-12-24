@@ -10,11 +10,18 @@ import {
 } from "@/lib/roles/fca-vereinsleitung-vl-supplements";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
-import { FCA_BOARD_MODULE_READ_KEYS } from "@/lib/roles/board-module-access-policy";
+import { FCA_BOARD_MODULE_MANAGE_KEYS, FCA_BOARD_MODULE_READ_KEYS } from "@/lib/roles/board-module-access-policy";
 
 describe("FCA Vereinsleitung contributor preset", () => {
   it("includes the approved board read supplement for future invitations", () => {
     for (const key of FCA_BOARD_MODULE_READ_KEYS) expect(FCA_VEREINSLEITUNG_CONTRIBUTOR_PILOT_ROLE.permissionKeys).toContain(key);
+  });
+  it("includes only the approved operational Sponsoring supplement", () => {
+    expect(FCA_BOARD_MODULE_MANAGE_KEYS).toEqual([PERMISSIONS.SPONSORING_MANAGE]);
+    expect(FCA_VEREINSLEITUNG_CONTRIBUTOR_PILOT_ROLE.permissionKeys).toContain(PERMISSIONS.SPONSORING_MANAGE);
+    expect(PATRICK_SCOTTON_PRAESIDENT_PILOT_ROLE.permissionKeys).toContain(PERMISSIONS.SPONSORING_VIEW);
+    expect(PATRICK_SCOTTON_PRAESIDENT_PILOT_ROLE.permissionKeys).toContain(PERMISSIONS.SPONSORING_MANAGE);
+    expect(FCA_VEREINSLEITUNG_CONTRIBUTOR_PILOT_ROLE.permissionKeys).not.toContain(PERMISSIONS.COMMUNICATION_CLUB_SEND);
   });
   it("includes strategic VL permissions only at minimum established rights", () => {
     for (const key of FCA_VEREINSLEITUNG_STRATEGIC_PERMISSION_KEYS) {

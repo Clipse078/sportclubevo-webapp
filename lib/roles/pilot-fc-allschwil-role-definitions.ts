@@ -11,7 +11,7 @@ import {
   FCA_VEREINSLEITUNG_STRATEGIC_PERMISSION_KEYS,
 } from "@/lib/roles/fca-vereinsleitung-vl-supplements";
 
-import { FCA_BOARD_MODULE_READ_KEYS } from "@/lib/roles/board-module-access-policy";
+import { FCA_BOARD_MODULE_MANAGE_KEYS, FCA_BOARD_MODULE_READ_KEYS } from "@/lib/roles/board-module-access-policy";
 
 export const PILOT_TENANT_KEY = "fc-allschwil";
 
@@ -89,6 +89,8 @@ function mergePilotPermissionKeys(
 }
 
 const patrickRationale: Record<string, string> = {
+  "sponsoring.view": "Sponsoren und Partnerschaften ansehen",
+  "sponsoring.manage": "Sponsoren und Engagements pflegen; kein Kampagnenversand oder Finanz-Admin",
   ...sandraRationale,
   "org.view": "Club-Organisation read-only (Präsident)",
   "registrations.view": "Neue Anmeldungen / Registrierungen lesen",
@@ -113,11 +115,15 @@ export const PATRICK_SCOTTON_PRAESIDENT_PILOT_ROLE: PilotRoleDefinition = {
   permissionKeys: mergePilotPermissionKeys(
     SANDRA_FISCHER_SPIELBETRIEB_ROLE.permissionKeys,
     PRESIDENT_PILOT_SUPPLEMENTAL_PERMISSIONS,
+    [PERMISSIONS.SPONSORING_VIEW],
+    FCA_BOARD_MODULE_MANAGE_KEYS,
   ),
   permissionRationale: patrickRationale,
 };
 
 const vlContributorRationale: Record<string, string> = {
+  "sponsoring.view": "Sponsoren und Partnerschaften ansehen",
+  "sponsoring.manage": "Sponsoren und Engagements pflegen; kein Kampagnenversand oder Finanz-Admin",
   "tasks.view": "Eigene Aufgaben im Vereinsentwicklungs-Kontext",
   "workspace.view": "Geteilte Dokumente (ACL)",
   "targets.view": "Vereinsentwicklung — Ziele & Kennzahlen lesen",
@@ -136,11 +142,12 @@ export const FCA_VEREINSLEITUNG_CONTRIBUTOR_PILOT_ROLE: PilotRoleDefinition = {
   roleKey: "pilot_vereinsleitung_mitglied",
   name: "Vereinsleitung (Pilot)",
   description:
-    "Vereinsentwicklung mitgestalten: strategische Module und VL-Sitzungen; minimale Rechte, kein Club-Admin.",
+    "Vereinsentwicklung, VL-Sitzungen und Sponsoring mitgestalten; kein Club-Admin.",
   permissionKeys: mergePilotPermissionKeys(
     [PERMISSIONS.TASKS_VIEW, PERMISSIONS.WORKSPACE_VIEW],
     FCA_VEREINSLEITUNG_STRATEGIC_PERMISSION_KEYS,
     FCA_BOARD_MODULE_READ_KEYS,
+    FCA_BOARD_MODULE_MANAGE_KEYS,
   ),
   permissionRationale: vlContributorRationale,
 };

@@ -32,11 +32,6 @@ export function PersonConsentMailStatus({ status }: { status: Status }) {
               ? <time dateTime={status.sentAt.toISOString()}>{swissTimestamp(status.sentAt)}</time>
               : "Zeitpunkt nicht erfasst"}
           </span>
-          {status.recipientState !== "restricted" && (
-            <span className="min-w-0 [overflow-wrap:anywhere]">
-              An: {status.recipient ?? (status.recipientState === "legacy" ? "Versandadresse nicht historisch erfasst" : "Versandadresse nicht verfügbar")}
-            </span>
-          )}
           {status.uncertain && <span>Weitere Versandversuche nicht bestätigt</span>}
         </>
       )}

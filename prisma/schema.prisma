@@ -13552,7 +13552,6 @@ model ConsentInvitationDelivery {
  providerCheckedAt DateTime?
  reminderOfInvitationId String?
  sentAt DateTime?
- sentRecipientEnvelope String? @db.VarChar(2048)
  reminderOf PersonConsentInvitationLink? @relation("ConsentReminderOriginal",fields:[tenantId,reminderOfInvitationId],references:[tenantId,id],onDelete:Restrict,map:"ConsentReminder_original_fkey")
  campaignKey String? @db.VarChar(180)
  reviewFingerprint String? @db.VarChar(64)

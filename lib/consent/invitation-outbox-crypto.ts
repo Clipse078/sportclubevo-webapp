@@ -22,36 +22,3 @@ export function decryptInvitationMail(scope:InvitationEnvelopeScope,envelope:Inv
  const decipher=createDecipheriv("aes-256-gcm",key(secret),iv);decipher.setAAD(aad(scope));decipher.setAuthTag(tag);
  return mail(JSON.parse(Buffer.concat([decipher.update(Buffer.from(envelope.ciphertext,"base64url")),decipher.final()]).toString("utf8")));
 }
-
-/** Separate address-only evidence. No invitation token, body, subject or sender
- * survives the confirmed handoff. The domain separator prevents envelope reuse. */
-type SentRecipientScope = Pick<InvitationEnvelopeScope, "tenantId" | "deliveryId" | "invitationId">;
-function recipientAad(scope: SentRecipientScope) {
- if (![scope.tenantId, scope.deliveryId, scope.invitationId].every(v => typeof v === "string" && v.length > 0 && v.length <= 180)) throw Error("Invalid recipient scope");
- return Buffer.from(JSON.stringify(["SCE-CONSENT-SENT-RECIPIENT-1", scope.tenantId, scope.deliveryId, scope.invitationId]));
-}
-function recipient(value: unknown): string {
- if (typeof value !== "string" || value.length > 320 || !/^[^\s@<>]+@[^\s@<>]+$/.test(value) || /[\u0000-\u001f\u007f]/.test(value)) throw Error("Invalid recipient evidence");
- return value;
-}
-export function encryptSentRecipient(scope: SentRecipientScope, address: string, secret: Uint8Array, keyId: string): string {
- if (!/^[A-Za-z0-9_-]{1,80}$/.test(keyId)) throw Error("Invalid recipient key");
- const iv = randomBytes(12), cipher = createCipheriv("aes-256-gcm", key(secret), iv);
- cipher.setAAD(recipientAad(scope));
- const ciphertext = Buffer.concat([cipher.update(recipient(address), "utf8"), cipher.final()]);
- return JSON.stringify({version:1,keyId,iv:iv.toString("base64url"),tag:cipher.getAuthTag().toString("base64url"),ciphertext:ciphertext.toString("base64url")});
-}
-export function decryptSentRecipient(scope: SentRecipientScope, value: string, resolveKey: (keyId:string) => Uint8Array | undefined): string {
- if (typeof value !== "string" || value.length > 2048) throw Error("Invalid recipient evidence");
- const envelope = JSON.parse(value) as InvitationEnvelope;
- if (!envelope || envelope.version !== 1 || typeof envelope.keyId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(envelope.keyId) ||
-     ![envelope.iv,envelope.tag,envelope.ciphertext].every(v => typeof v === "string" && /^[A-Za-z0-9_-]+$/.test(v))) throw Error("Invalid recipient evidence");
- const secret = resolveKey(envelope.keyId);
- if (!secret) throw Error("Recipient key unavailable");
- const iv = Buffer.from(envelope.iv, "base64url"), tag = Buffer.from(envelope.tag, "base64url");
- if (iv.length !== 12 || tag.length !== 16) throw Error("Invalid recipient evidence");
- const decipher = createDecipheriv("aes-256-gcm", key(secret), iv);
- decipher.setAAD(recipientAad(scope));
- decipher.setAuthTag(tag);
- return recipient(Buffer.concat([decipher.update(Buffer.from(envelope.ciphertext,"base64url")),decipher.final()]).toString("utf8"));
-}

@@ -16,5 +16,5 @@ Validation: 19 local native checks passed across outbox encryption/delivery stat
 
 Local Prisma schema validation passed using the bundled project Prisma CLI. This is schema validation only, not evidence that the new migration has been deployed.
 
-### Person profile send evidence
-The invitation envelope still clears at confirmed handoff. A separate nullable, bounded recipient-only encrypted envelope uses a distinct domain separator and binds tenant, delivery and invitation. It is written only with SENT, sentAt and provider confirmation. Historic rows are not backfilled from current addresses. Only viewers authorized for contact data receive the decrypted mailbox from the subject-scoped profile loader. Key retention/rotation and recipient-evidence purge must be included in the operational retention policy; removal of the ciphertext leaves send status and timestamp intact. No new delivery trigger or provider call is introduced.
+### Person profile send status (owner-approved status-only release)
+Read existing confirmed handoff status and timestamp, scoped to the authorized profile and tenant. Do not display or collect a recipient address, infer it from current contact details, decrypt invitation material, change delivery behavior or add a schema migration. Actual recipient evidence remains deferred until policy and retention gates are approved and validated.

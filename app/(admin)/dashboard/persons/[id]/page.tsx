@@ -123,7 +123,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
       for (const permission of [PERMISSIONS.PEOPLE_VIEW, PERMISSIONS.CONSENT_MEDIA_VIEW]) {
         if ((await resolveRequestAnyPermission([permission], tenantId)).kind !== "granted") return null;
       }
-      return readPersonConsentMailStatus(prisma, tenantId, person.id, domainPermissions.canViewContact);
+      return readPersonConsentMailStatus(prisma, tenantId, person.id);
     })(),
     membershipMediaDecision(person.id).catch(() => "Status nicht verfügbar"),
     domainPermissions.canViewContact ? prisma.personExternalIdentity.findMany({
