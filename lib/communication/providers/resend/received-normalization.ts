@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import type { NormalizedInboundEmail } from "@/lib/communication/inbound-email-types";
 import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
 import { verifyResendRecordReplyEvidence } from "@/lib/communication/providers/resend/record-reply-evidence";
+import { normalizeStrictInternetMessageId } from "@/lib/email/reply-headers";
 
 const attachmentSchema = z
   .object({
@@ -98,6 +99,18 @@ function safeStringArray(value: unknown): string[] {
   return value.filter((v): v is string => typeof v === "string");
 }
 
+// Keep an otherwise verified inbound message readable when a recipient's
+// mail client supplies an ambiguous Message-ID. Such a message cannot be
+// used as the parent of an outbound follow-up.
+function recordParentId(eventId: string | null | undefined, email: ResendReceivedEmail) {
+  const raw = Object.entries(email.headers ?? {}).filter(([key]) => key.toLowerCase() === "message-id");
+  if (raw.length > 1) return null;
+  const id = normalizeStrictInternetMessageId(email.message_id ?? eventId);
+  if (!id || (eventId != null && normalizeStrictInternetMessageId(eventId) !== id) ||
+      (raw.length && normalizeStrictInternetMessageId(raw[0]?.[1]) !== id)) return null;
+  return id;
+}
+
 export async function normalizeResendEmailReceivedEvent(args: {
   event: unknown;
   providerEventId: string | null;
@@ -148,10 +161,13 @@ export async function normalizeResendEmailReceivedEvent(args: {
 
   const email = data as unknown as ResendReceivedEmail;
   const headers = email.headers ?? undefined;
+  // Check From case-insensitively before reducing headers to display text.
+  // Preserve duplicate or non-string values as invalid evidence.
+  const fromHeaders = Object.entries(headers ?? {}).filter(([name]) => name.toLowerCase() === "from");
   const recordReply = verifyResendRecordReplyEvidence(
     { id: emailId, from: parsed.data.data.from, to: parsed.data.data.to, cc: parsed.data.data.cc, bcc: parsed.data.data.bcc },
-    { id: email.id, from: email.from, to: safeStringArray(email.to), cc: safeStringArray(email.cc),
-      bcc: safeStringArray(email.bcc), headerFrom: normalizeHeaderToString(headers?.["from"]),
+    { id: email.id, from: email.from, to: email.to, cc: email.cc, bcc: email.bcc,
+      headerFrom: fromHeaders.length > 1 ? null : fromHeaders[0]?.[1],
       authentication: email.authentication },
   );
   // Do not attach suspicious messages or fall back to an older thread token.
@@ -195,7 +211,7 @@ export async function normalizeResendEmailReceivedEvent(args: {
     bodyText: typeof email.text === "string" ? email.text : null,
     bodyHtml: typeof email.html === "string" ? email.html : null,
 
-    messageIdHeader:
+    messageIdHeader: recordReply.kind === "VERIFIED" ? recordParentId(parsed.data.data.message_id, email) :
       typeof email.message_id === "string"
         ? email.message_id
         : (parsed.data.data.message_id ?? null),

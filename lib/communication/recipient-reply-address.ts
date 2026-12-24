@@ -10,10 +10,22 @@ import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-
 const PREFIX = "reply+sce2-";
 const ADDRESS_PATTERN = /^reply\+sce2-[a-f0-9]{48}$/;
 export function normalizeRecipientReplyMailbox(value: string): string | null {
-  if (/[\r\n]/.test(value)) return null;
+  if (typeof value !== "string" || /[\r\n\0]/.test(value)) return null;
   const trimmed = value.trim();
-  const angle = trimmed.match(/^[^<>]*<([^<>]+)>$/);
+  // Never interpret a list such as "other@club.test, Name <sender@...>"
+  // as a single principal. A quoted display name may contain commas.
+  const angle = trimmed.match(/^(?:"[^"<>@]*"\s*|[^"<>,;:@]*)<([^<>]+)>$/);
   return normalizeCommunicationRecipientEmail(angle?.[1] ?? trimmed);
+}
+
+/** Recheck the normalized shape before both persistence and file retrieval. */
+export function isDirectRecordReply(email: {
+  toAddresses: readonly string[]; ccAddresses: readonly string[]; bccAddresses: readonly string[];
+}) {
+  return Array.isArray(email.toAddresses) && email.toAddresses.length === 1 &&
+    typeof email.toAddresses[0] === "string" &&
+    Array.isArray(email.ccAddresses) && email.ccAddresses.length === 0 &&
+    Array.isArray(email.bccAddresses) && email.bccAddresses.length === 0;
 }
 
 export function newRecipientReplyAddress(domain = process.env.EMAIL_INBOUND_DOMAIN): string | null {
@@ -26,6 +38,7 @@ export function parseRecipientReplyAddress(addresses: readonly string[], domain 
   { kind: "LEGACY" } | { kind: "INVALID" } | { kind: "CAPABILITY"; address: string } {
   // A malformed or wrong-domain v2 address must never fall back to the old
   // thread token resolver (which historically accepted any recipient domain).
+  if (!Array.isArray(addresses) || addresses.some(value => typeof value !== "string")) return {kind:"INVALID"};
   const candidates = addresses.filter(value => value.toLowerCase().includes(PREFIX));
   if (!candidates.length) return { kind: "LEGACY" };
   if (candidates.length !== 1 || !domain?.trim()) return { kind: "INVALID" };

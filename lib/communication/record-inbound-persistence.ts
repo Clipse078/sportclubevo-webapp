@@ -4,7 +4,7 @@ import { writeAuditRecord } from "@/lib/audit/audit-record";
 import type { NormalizedInboundEmail } from "@/lib/communication/inbound-email-types";
 import type { InboundEmailPersistResult } from "@/lib/communication/inbound-email-service";
 import { resolveRecipientReplyThread } from "@/lib/communication/recipient-reply-capability";
-import { normalizeRecipientReplyMailbox, parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
+import { isDirectRecordReply, normalizeRecipientReplyMailbox, parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
 import { recordInboundIdentity } from "@/lib/communication/record-inbound-identity";
 
 const unknown = {ok:true,kind:"UNKNOWN_TOKEN"} as const;
@@ -21,7 +21,7 @@ export async function persistVerifiedRecordReply(email:NormalizedInboundEmail): 
   const providerEventId=email.providerEventId?.trim();
   if (capability.kind!=="CAPABILITY" || email.recordReplyEvidence!=="RESEND_DMARC_BOUND" ||
       email.provider!=="resend" || !from || from!==email.fromAddress || !providerMessageId ||
-      !providerEventId || email.toAddresses.length!==1) return unknown;
+      !providerEventId || !isDirectRecordReply(email)) return unknown;
   const address=capability.address;
   const persist=(lookupOnly:boolean)=>prisma.$transaction(async (tx): Promise<InboundEmailPersistResult>=>{
     const thread=await resolveRecipientReplyThread({address,fromAddress:from,provider:"resend"},tx);

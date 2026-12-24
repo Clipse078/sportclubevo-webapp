@@ -42,6 +42,8 @@ it.each([
   {...email,recordReplyEvidence:undefined},
   {...email,providerMessageId:"../foreign"},
   {...email,providerEventId:null},
+  {...email,ccAddresses:["third@example.com"]},
+  {...email,bccAddresses:["third@example.com"]},
   {...email,toAddresses:["reply+old-token@reply.example.com"]},
 ])("rejects missing verified inbound evidence before lookup",async invalid=>{
   expect(await prepareVerifiedRecordInboundAttachments({...args,email:invalid})).toEqual({kind:"UNAVAILABLE"});

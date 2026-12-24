@@ -62,6 +62,21 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
   const discardTrigger = useRef<HTMLButtonElement>(null);
   const cancelDiscardButton = useRef<HTMLButtonElement>(null);
   const subjectField = useRef<HTMLInputElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
+  const recipientList = useRef<HTMLUListElement>(null);
+  const focusNextPage = useRef(false);
+  const preview = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (review) preview.current?.focus();
+  }, [review]);
+  useEffect(() => {
+    if (!focusNextPage.current) return;
+    focusNextPage.current = false;
+    const list = recipientList.current;
+    if (list) list.scrollTop = 0;
+    // At the recipient limit a whole page may be disabled.
+    (list?.querySelector<HTMLInputElement>("input:enabled") ?? list)?.focus();
+  }, [page]);
   const restoreDiscardFocus = useRef(false);
   useEffect(() => {
     if (confirmDiscard) cancelDiscardButton.current?.focus();
@@ -220,6 +235,16 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
   const lastPage = Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1);
   const currentPage = Math.min(page, lastPage);
   const visible = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const offPage = selected.length && selected.length - visible.filter(candidate => selected.includes(candidate.email)).length;
+  function updateSearch(value: string) {
+    if (recipientList.current) recipientList.current.scrollTop = 0;
+    setQuery(value);
+    setPage(0);
+  }
+  function changePage(next: number) {
+    focusNextPage.current = true;
+    setPage(next);
+  }
   const canReview = Boolean(candidates && selected.length && subject.trim() && bodyText.trim() && !busy && !confirmDiscard);
 
   return <ReplyContext.Provider value={{busy:!!busy,start:startReply}}>
@@ -270,15 +295,26 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
               </li>)}
             </ul>
           </details>}
-          {candidates !== null && (!replyAddress || candidates.length>0) && <>
+          {candidates?.length === 0 && !replyAddress && <p role="status" className="text-sm text-[var(--text-2)]">
+            Keine auswählbaren Adressen. Bitte Firmen-E-Mail, Rechnungs-E-Mail oder aktive Kontakte prüfen.
+          </p>}
+          {candidates !== null && candidates.length > 0 && <>
             {!replyAddress && <><label htmlFor={id+"-search"} className="block text-sm font-medium">Adressen suchen</label>
-            <input id={id+"-search"} type="search" className={field+" min-h-11"} value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}} placeholder="Name oder E-Mail" /></>}
+            <input ref={searchField} id={id+"-search"} type="search" className={field+" min-h-11"} value={query} onChange={event=>updateSearch(event.target.value)} placeholder="Name oder E-Mail" /></>}
             {excludedCount>0 && <p className="text-xs text-[var(--text-2)]">{excludedCount} {excludedCount===1?"Adresse ist":"Adressen sind"} aufgrund der aktuellen Kontaktregeln nicht auswählbar.</p>}
             <div className="min-w-0 rounded-lg border border-[var(--border)]">
-              {!replyAddress && <div className="border-b border-[var(--border)] px-3 py-2 text-xs text-[var(--text-2)]" aria-live="polite">
-                {visible.length ? `${currentPage*PAGE_SIZE+1}–${currentPage*PAGE_SIZE+visible.length} von ${filtered.length} Adressen` : "Keine passenden Adressen"}
+              {!replyAddress && <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-xs text-[var(--text-2)]">
+                <div aria-live="polite" aria-atomic="true" id={id+"-scope"}>
+                  <span>{visible.length ? `${currentPage*PAGE_SIZE+1}–${currentPage*PAGE_SIZE+visible.length} von ${filtered.length} Adressen` : "Keine passenden Adressen"}</span>
+                  {offPage>0 && <span className="block font-medium text-[var(--foreground)]">{offPage} ausserhalb dieser Seite ausgewählt</span>}
+                </div>
+                {query && <button type="button" className={action} onClick={() => {
+                  updateSearch(""); searchField.current?.focus();
+                }}>Suche löschen</button>}
               </div>}
-              <ul aria-label="Bekannte Empfänger" className="max-h-48 sm:max-h-64 overflow-y-auto divide-y divide-[var(--border)]">
+              <ul ref={recipientList} aria-label="Bekannte Empfänger" tabIndex={-1}
+                aria-describedby={replyAddress ? undefined : id+"-scope"}
+                className="max-h-48 sm:max-h-64 overflow-y-auto divide-y divide-[var(--border)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-color-focus)]">
                 {visible.map(candidate=>{
                   const checked=selected.includes(candidate.email);
                   return <li key={candidate.email} className="min-w-0">
@@ -294,9 +330,9 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
                 })}
               </ul>
               {lastPage>0 && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] p-2">
-                <button type="button" className={action} disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Zurück</button>
+                <button type="button" className={action} disabled={currentPage===0} onClick={()=>changePage(currentPage-1)}>Zurück</button>
                 <span className="text-xs text-[var(--text-2)]">{currentPage+1} / {lastPage+1}</span>
-                <button type="button" className={action} disabled={currentPage===lastPage} onClick={()=>setPage(currentPage+1)}>Weiter</button>
+                <button type="button" className={action} disabled={currentPage===lastPage} onClick={()=>changePage(currentPage+1)}>Weiter</button>
               </div>}
             </div>
           </>}
@@ -314,7 +350,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
           {dirty && !confirmDiscard && <button ref={discardTrigger} type="button" className={action} disabled={!!busy} onClick={()=>setConfirmDiscard(true)}>Entwurf verwerfen</button>}
           {busy && <span role="status" className="text-sm text-[var(--text-2)]">{busy==="load"?"Adressen werden geladen …":"Nachricht wird geprüft …"}</span>}
         </div>
-        {review && <div role="region" aria-label="Geprüfte Nachricht" className="min-w-0 space-y-1 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3">
+        {review && <div role="region" ref={preview} tabIndex={-1} aria-label="Geprüfte Nachricht" className="min-w-0 scroll-mt-24 space-y-1 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-color-focus)]">
           <div role="status">
             <p className="text-sm font-medium">Entwurf geprüft · nicht gesendet</p>
             <p className="text-xs text-[var(--text-2)]">{review.recipients.length} bestätigte {review.recipients.length===1?"Adresse":"Adressen"}:</p>

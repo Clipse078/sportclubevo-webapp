@@ -1,4 +1,4 @@
-import { normalizeRecipientReplyMailbox, parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
+import { isDirectRecordReply, normalizeRecipientReplyMailbox, parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
 
 type ReplyEnvelope = {
   id?: string;
@@ -9,7 +9,7 @@ type ReplyEnvelope = {
 };
 
 type FetchedReplyEnvelope = ReplyEnvelope & {
-  headerFrom?: string | null;
+  headerFrom?: unknown;
   /** Resend receiving API metadata, never an Authentication-Results header. */
   authentication?: { spf?: unknown; dkim?: unknown; dmarc?: unknown } | null;
 };
@@ -24,20 +24,28 @@ type FetchedReplyEnvelope = ReplyEnvelope & {
 export function verifyResendRecordReplyEvidence(
   event: ReplyEnvelope, fetched: FetchedReplyEnvelope, domain = process.env.EMAIL_INBOUND_DOMAIN,
 ): { kind: "LEGACY" } | { kind: "REJECTED" } | { kind: "VERIFIED"; fromAddress: string; replyAddress: string } {
-  const envelopeAddresses = (e: ReplyEnvelope) => [...(e.to ?? []), ...(e.cc ?? []), ...(e.bcc ?? [])];
+  // Keep malformed or extra fields visible until after managed routing has
+  // been classified. Legacy envelopes continue through their own normalizer.
+  const envelopeAddresses = (e: ReplyEnvelope) => [e.to,e.cc,e.bcc].flatMap(
+    field => Array.isArray(field) ? field.filter(value => typeof value === "string") :
+      typeof field === "string" ? [field] : [],
+  );
   const signed = parseRecipientReplyAddress(envelopeAddresses(event), domain);
   const received = parseRecipientReplyAddress(envelopeAddresses(fetched), domain);
   if (signed.kind === "LEGACY" && received.kind === "LEGACY") return { kind: "LEGACY" };
   if (signed.kind !== "CAPABILITY" || received.kind !== "CAPABILITY" || signed.address !== received.address) return { kind: "REJECTED" };
-  // Only the direct routing address on To is the intended record destination.
-  const directSigned = parseRecipientReplyAddress(event.to ?? [], domain);
-  const directReceived = parseRecipientReplyAddress(fetched.to ?? [], domain);
-  if (directSigned.kind !== "CAPABILITY" || directReceived.kind !== "CAPABILITY" ||
-      directSigned.address !== signed.address || directReceived.address !== signed.address) return { kind: "REJECTED" };
-  if (!event.id || fetched.id !== event.id || typeof event.from !== "string" || typeof fetched.from !== "string") return { kind: "REJECTED" };
+  // The sole capability must be the sole destination on both copies.
+  // Empty optional arrays may be omitted. Malformed arrays must not be
+  // sanitized into an apparently private conversation.
+  const direct = ({to = [], cc = [], bcc = []}: ReplyEnvelope) =>
+    isDirectRecordReply({toAddresses:to,ccAddresses:cc,bccAddresses:bcc});
+  if (!direct(event) || !direct(fetched)) return { kind: "REJECTED" };
+  if (typeof event.id !== "string" || !event.id.trim() || event.id !== event.id.trim() ||
+      fetched.id !== event.id || typeof event.from !== "string" || typeof fetched.from !== "string") return { kind: "REJECTED" };
   const from = normalizeRecipientReplyMailbox(event.from);
   if (!from || normalizeRecipientReplyMailbox(fetched.from) !== from ||
-      (fetched.headerFrom && normalizeRecipientReplyMailbox(fetched.headerFrom) !== from)) return { kind: "REJECTED" };
+      (fetched.headerFrom !== undefined &&
+        (typeof fetched.headerFrom !== "string" || normalizeRecipientReplyMailbox(fetched.headerFrom) !== from))) return { kind: "REJECTED" };
   if (fetched.authentication?.dmarc !== "pass" ||
       (fetched.authentication.spf !== "pass" && fetched.authentication.dkim !== "pass")) {
     return { kind: "REJECTED" };

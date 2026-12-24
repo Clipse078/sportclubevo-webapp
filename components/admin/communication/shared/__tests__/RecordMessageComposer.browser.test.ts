@@ -22,7 +22,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
       const all=Array.from({length:48},(_,i)=>({email:i===0?"long"+"a".repeat(60)+"@example.test":"contact"+i+"@example.test",labels:["Kontakt "+i,"Firma"]}));
       createRoot(document.getElementById("root")).render(location.pathname==="/reader"?<p>Lesemodus</p>:
         <RecordMessageComposer maxRecipients={25} loadRecipients={async()=>{
-          window.loadCount++; if(window.deny)return {ok:false,message:"Berechtigung fehlt."}; return {ok:true,candidates:window.changed?all.slice(1):all,excludedCount:2};
+          window.loadCount++; if(window.deny)return {ok:false,message:"Berechtigung fehlt."}; return {ok:true,candidates:location.pathname==="/empty"?[]:window.changed?all.slice(1):all,excludedCount:2};
         }} reviewDraft={async draft=>{
           window.requests.push(draft);
           if(window.fail) throw new Error("network error");
@@ -72,16 +72,28 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.getByText("Entwurf nicht gespeichert",{exact:true}).waitFor();
     expect(await unloadPrevented()).toBe(true);
     await search.fill("contact40");
+    await page.getByText("1 ausserhalb dieser Seite ausgewählt").waitFor();
     const filtered=page.getByRole("checkbox");
     expect(await filtered.count()).toBe(1);
     await filtered.check();
     await subject.fill(" Vertrag ");
     await body.fill(" Beispielnachricht ");
-    await search.fill("");
-    await page.getByRole("button",{name:"Weiter",exact:true}).click();
+    await search.fill("nobody@example.test");
+    await page.getByText("Keine passenden Adressen").waitFor();
+    await page.getByText("2 ausserhalb dieser Seite ausgewählt").waitFor();
+    await page.getByRole("button",{name:"Suche löschen"}).press("Enter");
+    expect(await search.evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await search.inputValue()).toBe("");
+    const recipients=page.getByRole("list",{name:"Bekannte Empfänger"});
+    await recipients.evaluate(el=>el.scrollTop=el.scrollHeight);
+    await page.getByRole("button",{name:"Weiter",exact:true}).press("Enter");
+    await page.getByText("2 ausserhalb dieser Seite ausgewählt").waitFor();
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('input[type="checkbox"]'));
+    expect(await recipients.evaluate(el=>el.scrollTop)).toBe(0);
     await review.click();
     const preview=page.getByRole("region",{name:"Geprüfte Nachricht"});
     await preview.waitFor();
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('[aria-label="Geprüfte Nachricht"]'));
     expect(await preview.getByText("Vertrag",{exact:true}).count()).toBe(1);
     expect(await preview.getByText("Beispielnachricht",{exact:true}).count()).toBe(1);
     expect(await page.evaluate(()=>(window as any).requests[0].selectedEmails)).toEqual(["long"+"a".repeat(60)+"@example.test","contact40@example.test"]);
@@ -226,6 +238,12 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await review.isDisabled()).toBe(true);
     expect(await page.evaluate(()=>(window as any).requests.length)).toBe(1);
     await discard();
+    await render("/empty");
+    await compose.click();
+    await page.getByText(/Keine auswählbaren Adressen/).waitFor();
+    expect(await search.count()).toBe(0);
+    expect(await review.isDisabled()).toBe(true);
+    expect(await page.getByRole("checkbox").count()).toBe(0);
     await render("/reader");
     expect(await page.getByRole("button",{name:"Nachricht verfassen"}).count()).toBe(0);
     expect(errors).toEqual([]);

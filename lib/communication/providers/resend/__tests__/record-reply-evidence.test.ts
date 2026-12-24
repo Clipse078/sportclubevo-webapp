@@ -14,6 +14,21 @@ describe("Resend record-reply evidence boundary",()=>{
   });
   it("preserves the legacy route without requiring new provider fields",()=>{
     expect(verifyResendRecordReplyEvidence({to:["reply+old@example.com"]},{to:["reply+old@example.com"]},domain)).toEqual({kind:"LEGACY"});
+    const legacy={to:["reply+old@example.com","club@example.com"],cc:["family@example.com"]};
+    expect(verifyResendRecordReplyEvidence(legacy,legacy,domain)).toEqual({kind:"LEGACY"});
+  });
+  it.each([
+    {to:[address,"other@example.com"]}, {cc:["other@example.com"]}, {bcc:["other@example.com"]},
+    {to:["other@example.com, Club <"+address+">"]},
+    {from:"other@example.com, Contact <info@example.com>"},
+    {from:"Contact <info@example.com>\r\nBcc: other@example.com"},
+  ])("requires a direct one-to-one envelope on each side %#",change=>{
+    expect(verifyResendRecordReplyEvidence({...event,...change},fetched,domain)).toEqual({kind:"REJECTED"});
+    expect(verifyResendRecordReplyEvidence(event,{...fetched,...change},domain)).toEqual({kind:"REJECTED"});
+  });
+  it("accepts quoted display names and one direct recipient without leaking the display name",()=>{
+    expect(verifyResendRecordReplyEvidence({...event,from:'"Customer, Test" <info@example.com>'},
+      {...fetched,to:["Club <"+address+">"]},domain)).toEqual({kind:"VERIFIED",fromAddress:"info@example.com",replyAddress:address});
   });
   it("rejects missing or mismatched event IDs or From identities",()=>{
     for(const b of [{...fetched,id:"wrong"},{...fetched,from:"wrong@example.com"},{...fetched,headerFrom:"wrong@example.com"}]) {
@@ -34,3 +49,4 @@ describe("Resend record-reply evidence boundary",()=>{
     expect(verifyResendRecordReplyEvidence({...event,cc:[address]},fetched,domain)).toEqual({kind:"REJECTED"});
   });
 });
+

@@ -180,6 +180,31 @@ describe("managed record reply normalization", () => {
       headers:{...received.headers,"authentication-results":"dmarc=pass"}},error:null});
     await expect(normalizeResendEmailReceivedEvent({event:makeEvent({to:[address]}),providerEventId:"evt_record"})).rejects.toThrow("Record reply evidence could not be verified");
   });
+  it.each([
+    {message_id:"<unrelated@example.com>"},
+    {headers:{"Message-ID":"<unrelated@example.com>"}},
+    {headers:{"message-id":"<m1@example.com>","Message-ID":"<m1@example.com>"}},
+    {message_id:"<m1@example.com>\r\nCc: third@example.com"},
+  ])("keeps the receipt but disables ambiguous threading %#",async change=>{
+    mocks.receivingGet.mockResolvedValue({data:{...received,...change},error:null});
+    const result=await normalizeResendEmailReceivedEvent({event:makeEvent({to:[address]}),providerEventId:"evt_record"});
+    expect(result).toMatchObject({recordReplyEvidence:"RESEND_DMARC_BOUND",bodyText:"Thanks",messageIdHeader:null});
+  });
+  it("canonicalizes matching bare, bracketed and case-varied header names",async()=>{
+    mocks.receivingGet.mockResolvedValue({data:{...received,message_id:"m1@example.com",
+      headers:{"Message-ID":"<m1@example.com>",From:received.from}},error:null});
+    const result=await normalizeResendEmailReceivedEvent({event:makeEvent({to:[address]}),providerEventId:"evt_record"});
+    expect(result?.messageIdHeader).toBe("<m1@example.com>");
+  });
+  it.each([
+    {headers:{From:"wrong@example.com"}}, {headers:{...received.headers,FROM:"wrong@example.com"}},
+    {headers:{from:["customer@example.com"]}}, {headers:{from:""}},
+    {to:[address,null]}, {to:[address,"other@example.com"]}, {cc:[null]}, {bcc:"other@example.com"},
+  ])("rejects ambiguous retrieved evidence before it can be normalized away %#",async change=>{
+    mocks.receivingGet.mockResolvedValue({data:{...received,...change},error:null});
+    await expect(normalizeResendEmailReceivedEvent({event:makeEvent({to:[address]}),providerEventId:"evt_record"}))
+      .rejects.toThrow("Record reply evidence could not be verified");
+  });
   it("does not fall back when the fetched capability differs from signed event", async () => {
     mocks.receivingGet.mockResolvedValue({data:{...received,to:["reply+old@example.com"]},error:null});
     await expect(normalizeResendEmailReceivedEvent({event:makeEvent({to:[address]}),providerEventId:"evt_record"})).rejects.toThrow("Record reply evidence could not be verified");

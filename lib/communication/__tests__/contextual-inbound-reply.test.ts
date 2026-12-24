@@ -48,6 +48,11 @@ describe("Managed record reply inbound persistence", () => {
     expect(mocks.find).not.toHaveBeenCalled();
     expect(mocks.create).not.toHaveBeenCalled();
   });
+  it.each(["ccAddresses","bccAddresses"] as const)("never persists copied replies with %s",async field=>{
+    expect(await persistInboundEmailReply({...email,[field]:["third@example.com"]})).toEqual({ok:true,kind:"UNKNOWN_TOKEN"});
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.legacy).not.toHaveBeenCalled();
+  });
   it("refuses legacy sponsor tokens including private comment anchors", async () => {
     expect(await persistInboundEmailReply({ ...email, toAddresses: ["reply+legacy@reply.example.com"] })).toEqual({ ok: true, kind: "UNKNOWN_TOKEN" });
     expect(mocks.create).not.toHaveBeenCalled();
