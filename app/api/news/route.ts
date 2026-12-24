@@ -6,6 +6,7 @@
  * Isolation:  tenantId from session — never from request body.
  */
 
+import { directoryWindow } from "@/lib/pages/directory-window";
 import { NextRequest, NextResponse } from "next/server";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
@@ -63,12 +64,7 @@ export async function GET(request: NextRequest) {
   if (!canWrite) {
     status = "PUBLISHED";
   }
-  const requestedLimit = Number(searchParams.get("limit"));
-  const requestedOffset = Number(searchParams.get("offset"));
-  const limit = Number.isSafeInteger(requestedLimit) && requestedLimit>0
-    ? Math.min(requestedLimit,200) : directory===null ? 50 : 25;
-  const offset = Number.isSafeInteger(requestedOffset) && requestedOffset>=0 && requestedOffset<=2_147_483_647
-    ? requestedOffset : 0;
+  const { limit, offset } = directoryWindow(searchParams, directory === null ? 50 : 25);
   const list = directory===null && canWrite ? listNewsArticlesAdmin : listNewsDirectory;
 
   const [articles, total] = await Promise.all([
