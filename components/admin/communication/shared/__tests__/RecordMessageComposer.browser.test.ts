@@ -17,17 +17,20 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:folder,contents:`
       import {createRoot} from "react-dom/client";
-      import {RecordMessageComposer} from "./RecordMessageComposer";
+      import {RecordMessageComposer,RecordReplyDraftButton} from "./RecordMessageComposer";
       window.requests=[]; window.loadCount=0; window.fail=false; window.changed=false;
       const all=Array.from({length:48},(_,i)=>({email:i===0?"long"+"a".repeat(60)+"@example.test":"contact"+i+"@example.test",labels:["Kontakt "+i,"Firma"]}));
       createRoot(document.getElementById("root")).render(location.pathname==="/reader"?<p>Lesemodus</p>:
         <RecordMessageComposer maxRecipients={25} loadRecipients={async()=>{
-          window.loadCount++; return {ok:true,candidates:window.changed?all.slice(1):all,excludedCount:2};
+          window.loadCount++; if(window.deny)return {ok:false,message:"Berechtigung fehlt."}; return {ok:true,candidates:window.changed?all.slice(1):all,excludedCount:2};
         }} reviewDraft={async draft=>{
           window.requests.push(draft);
           if(window.fail) throw new Error("network error");
           return {ok:true,recipients:draft.selectedEmails,subject:draft.subject.trim(),bodyText:draft.bodyText.trim()};
-        }}/>);
+        }}>
+          <RecordReplyDraftButton address={all[0].email} subject="AW: Re: Vertrag" />
+          <RecordReplyDraftButton address="contact2@example.test" subject="Re: [Antwortadresse]" />
+        </RecordMessageComposer>);
     `},
   });
   const source=Object.keys(bundle.metafile.inputs).filter(path=>/^(components|lib)\//.test(path)).map(path=>readFileSync(resolve(path),"utf8")).join(" ");
@@ -161,6 +164,68 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await subject.evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await unloadPrevented()).toBe(false);
     expect(await page.evaluate(()=>({local:localStorage.length,session:sessionStorage.length}))).toEqual({local:0,session:0});
+    // Reply directly from a received record. A historical sender may
+    // suggest one address, never authorize it or replace an existing draft.
+    await render();
+    const reply=page.getByRole("button",{name:/Antwort vorbereiten für long/});
+    const other=page.getByRole("button",{name:/Antwort vorbereiten für contact2/});
+    await reply.press("Enter");
+    const editor=page.getByRole("group",{name:"Antwortentwurf",exact:true});
+    await editor.waitFor();
+    expect(await editor.evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await subject.inputValue()).toBe("Re: Vertrag");
+    expect(await body.inputValue()).toBe("");
+    expect(await page.getByRole("checkbox").count()).toBe(1);
+    expect(await first.isChecked()).toBe(false);
+    expect(await search.count()).toBe(0);
+    await body.fill("Rückmeldung");
+    expect(await review.isDisabled()).toBe(true);
+    await first.press("Space");
+    await review.press("Enter");
+    await preview.waitFor();
+    expect(await page.evaluate(()=>(window as any).requests)).toEqual([{
+      selectedEmails:["long"+"a".repeat(60)+"@example.test"],subject:"Re: Vertrag",bodyText:"Rückmeldung",
+    }]);
+    await other.press("Enter");
+    await page.getByRole("alert").filter({hasText:"aktueller Entwurf bleibt erhalten"}).waitFor();
+    expect(await body.inputValue()).toBe("Rückmeldung");
+    expect(await subject.inputValue()).toBe("Re: Vertrag");
+    expect(await first.isChecked()).toBe(true);
+    for(const width of [320,390,768,1180,1600,2560,3440,5120]){
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+      expect((await reply.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.setViewportSize({width:390,height:900});
+    const discard=async()=>{
+      await page.getByRole("button",{name:"Entwurf verwerfen",exact:true}).click();
+      await confirmation.getByRole("button",{name:"Entwurf endgültig verwerfen"}).press("Enter");
+      await search.waitFor();
+      expect(await page.getByRole("checkbox",{checked:true}).count()).toBe(0);
+      expect(await unloadPrevented()).toBe(false);
+    };
+    await page.evaluate(()=>{(window as any).deny=true});
+    await page.getByRole("button",{name:"Adressen neu laden"}).click();
+    await page.getByRole("alert").filter({hasText:"Berechtigung fehlt."}).waitFor();
+    expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await preview.count()).toBe(0);
+    expect(await body.inputValue()).toBe("Rückmeldung");
+    await page.evaluate(()=>{(window as any).deny=false});
+    await page.getByRole("button",{name:"Adressen neu laden"}).click();
+    await first.waitFor();
+    expect(await first.isChecked()).toBe(false);
+    await discard();
+    await other.press("Enter");
+    expect(await subject.inputValue()).toBe("");
+    expect(await first.isChecked()).toBe(false);
+    await discard();
+    await page.evaluate(()=>{(window as any).changed=true});
+    await reply.press("Enter");
+    await page.getByText(/Absenderadresse ist aktuell nicht auswählbar/).waitFor();
+    expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await review.isDisabled()).toBe(true);
+    expect(await page.evaluate(()=>(window as any).requests.length)).toBe(1);
+    await discard();
     await render("/reader");
     expect(await page.getByRole("button",{name:"Nachricht verfassen"}).count()).toBe(0);
     expect(errors).toEqual([]);

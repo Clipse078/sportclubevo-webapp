@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RecordReplyDraftButton } from "@/components/admin/communication/shared/RecordMessageComposer";
 import type { ReactNode } from "react";
 import { ArrowDownLeft, ArrowUpRight, Mail, Paperclip } from "lucide-react";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
@@ -26,7 +27,7 @@ export type ContextEmailHistoryPanelProps = {
   recordHistory?: { messages: InboxConversationMessage[]; beforeMessageId: string | null; invalidCursor: boolean } | null;
   recordCursor?: string;
   legacyUnavailable?: boolean;
-  composer?: ReactNode;
+  composer?: (timeline: ReactNode) => ReactNode;
 };
 const statusClass = "inline-flex max-w-full items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium [overflow-wrap:anywhere]";
 const actionClass = "inline-flex min-h-11 min-w-0 items-center rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]";
@@ -47,20 +48,7 @@ export function ContextEmailHistoryPanel({
     communicationCursor: historyCursor, communicationThread: thread?.id,
     communicationBefore: messageCursor, recordBefore: before,
   });
-  return (
-    <section id="context-email-history" aria-labelledby="context-email-history-heading" className="scroll-mt-24 min-w-0">
-      <CommunicationContentSurface padded={false} className="overflow-hidden rounded-xl">
-        <header className="sce-premium-section-header flex min-w-0 flex-wrap items-center gap-3 px-4 py-3">
-          <Mail className="h-5 w-5 shrink-0 text-[var(--sce-primary)]" aria-hidden />
-          <div className="min-w-0 flex-1 basis-40">
-            <h2 id="context-email-history-heading" className="font-semibold text-[var(--foreground)]">Kommunikation</h2>
-            <p className="text-xs text-[var(--text-2)]">Nachrichtenverlauf · E-Mail</p>
-          </div>
-          {state === "ready" && recordHistory === undefined && <Link className={actionClass} href="/dashboard/communication/inbox">Kommunikationscenter öffnen</Link>}
-        </header>
-        <div className="min-w-0 space-y-3 p-4">
-          {state === "ready" && composer}
-          {state === "ready" && recordHistory !== undefined && <div className="min-w-0 space-y-3">
+  const timeline = state==="ready" && recordHistory !== undefined && <div className="min-w-0 space-y-3">
             <h3 className="font-medium text-[var(--foreground)]">Nachrichten auf diesem Profil</h3>
             {recordHistory === null ? <div role="status" className="space-y-2">
               <p className="text-sm">Der Nachrichtenverlauf konnte nicht geladen werden.</p>
@@ -74,10 +62,27 @@ export function ContextEmailHistoryPanel({
                 {recordHistory.beforeMessageId && <Link className={actionClass} href={recordHref(recordHistory.beforeMessageId)}>Ältere Profilnachrichten</Link>}
               </div>
               {recordHistory.messages.length ? recordHistory.messages.map(message =>
-                <CommunicationMessageCard key={message.id} message={message} />
+                <div key={message.id} className="min-w-0">
+                  <CommunicationMessageCard message={message} />
+                  {composer && message.direction==="INBOUND" && message.status==="RECEIVED" && message.fromAddress?.trim() &&
+                    <RecordReplyDraftButton address={message.fromAddress} subject={message.subject ?? null} />}
+                </div>
               ) : <p className="text-sm text-[var(--text-2)]">Noch keine Nachrichten auf diesem Profil.</p>}
             </>}
-          </div>}
+          </div>;
+  return (
+    <section id="context-email-history" aria-labelledby="context-email-history-heading" className="scroll-mt-24 min-w-0">
+      <CommunicationContentSurface padded={false} className="overflow-hidden rounded-xl">
+        <header className="sce-premium-section-header flex min-w-0 flex-wrap items-center gap-3 px-4 py-3">
+          <Mail className="h-5 w-5 shrink-0 text-[var(--sce-primary)]" aria-hidden />
+          <div className="min-w-0 flex-1 basis-40">
+            <h2 id="context-email-history-heading" className="font-semibold text-[var(--foreground)]">Kommunikation</h2>
+            <p className="text-xs text-[var(--text-2)]">Nachrichtenverlauf · E-Mail</p>
+          </div>
+          {state === "ready" && recordHistory === undefined && <Link className={actionClass} href="/dashboard/communication/inbox">Kommunikationscenter öffnen</Link>}
+        </header>
+        <div className="min-w-0 space-y-3 p-4">
+          {state==="ready" && (composer ? composer(timeline) : timeline)}
           {state === "ready" && recordHistory !== undefined && (legacyUnavailable || thread || items.length > 0 || threadUnavailable) &&
             <h3 className="border-t border-[var(--border)] pt-3 text-sm font-medium text-[var(--foreground)]">Frühere verknüpfte E-Mails</h3>}
           {state === "denied" ? <p className="text-sm text-[var(--text-2)]">Für den E-Mail-Verlauf ist zusätzlich Zugriff auf das Kommunikationscenter erforderlich.</p>

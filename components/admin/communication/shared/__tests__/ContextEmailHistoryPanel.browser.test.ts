@@ -15,7 +15,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
   const base = ["theme","preflight","utilities"].map(part=>readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n");
   const compiler = await compile(base);
   const sources = [
-    resolve(folder,"ContextEmailHistoryPanel.tsx"), resolve(folder,"CommunicationMessageCard.tsx"),
+    resolve(folder,"RecordMessageComposer.tsx"), resolve(folder,"ContextEmailHistoryPanel.tsx"), resolve(folder,"CommunicationMessageCard.tsx"),
     resolve(folder,"CommunicationContentSurface.tsx"), resolve("components/admin/communication/attachments/CommunicationAttachmentList.tsx"),
     resolve("lib/shell/sce-surface-system.ts"), resolve("lib/design-system/sce-density-border-micro-ux.ts"),
   ].map(path=>readFileSync(path,"utf8")).join(" ");
@@ -26,6 +26,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     stdin:{loader:"tsx",resolveDir:folder,contents:`
       import {useState} from "react";
       import {createRoot} from "react-dom/client";
+      import {RecordMessageComposer} from "./RecordMessageComposer";
       import {ContextEmailHistoryPanel} from "./ContextEmailHistoryPanel";
       const rows = Array.from({length:20}, (_,i)=>({id:"thread-"+i,subject:i?"Anfrage "+i:"LangesThema".repeat(16),
         status:i?"OPEN":"RESOLVED",mailboxOrganization:i?"INBOX":"ARCHIVED",lastMessageAt:"2026-12-23T12:00:00Z",
@@ -35,10 +36,13 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
         receivedAt:"2026-12-23T12:00:00Z",sentAt:null,deliveryError:null,attachments:[{id:"attach",filename:"vertrag-"+"x".repeat(120)+".pdf",contentType:"application/pdf",sizeBytes:25000,downloadAvailable:true,previewAvailable:true}]};
       function Fixture(){
         const [mode,setMode]=useState("list");
-        return <main className="sce-premium-workspace"><div style={{display:"flex",flexWrap:"wrap",gap:8}}>{["list","thread","record","denied","unavailable","empty"].map(m=><button key={m} onClick={()=>setMode(m)}>{m}</button>)}</div>
+        return <main className="sce-premium-workspace"><div style={{display:"flex",flexWrap:"wrap",gap:8}}>{["list","thread","record","manager","denied","unavailable","empty"].map(m=><button key={m} onClick={()=>setMode(m)}>{m}</button>)}</div>
           <ContextEmailHistoryPanel baseHref="/dashboard/sponsoring/synthetic" state={mode==="denied"?"denied":mode==="unavailable"?"unavailable":"ready"}
-            recordHistory={mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[]},{...message,attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]}],beforeMessageId:"older-native",invalidCursor:false}:undefined}
-            items={mode==="empty"?[]:rows} nextCursor={mode==="list"?"next":null}
+            composer={mode==="manager"?timeline=><RecordMessageComposer maxRecipients={25}
+              loadRecipients={async()=>({ok:true,candidates:[{email:message.fromAddress,labels:["Firma","Rechnungen"]}],excludedCount:0})}
+              reviewDraft={async draft=>({ok:true,...draft,recipients:draft.selectedEmails})}>{timeline}</RecordMessageComposer>:undefined}
+            recordHistory={mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[]},{...message,subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]}],beforeMessageId:"older-native",invalidCursor:false}:undefined}
+            items={mode==="empty"||mode==="manager"?[]:rows} nextCursor={mode==="list"?"next":null}
             thread={mode==="thread"?{id:"thread-0",subject:"LangesThema".repeat(16),status:"OPEN",messages:[message],beforeMessageId:"earlier"}:null}/>
         </main>;
       }
@@ -93,7 +97,24 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     await page.setViewportSize({width:320,height:900});
     await page.getByRole("link",{name:"Ältere Profilnachrichten"}).focus();
     expect(await page.getByRole("link",{name:"Ältere Profilnachrichten"}).evaluate(el=>el===document.activeElement)).toBe(true);
+    const reply=page.getByRole("button",{name:/Antwort vorbereiten für/});
+    expect(await reply.count()).toBe(0);
+    await page.getByRole("button",{name:"manager",exact:true}).click();
+    expect(await reply.count()).toBe(1);
+    await reply.press("Enter");
+    await page.getByRole("checkbox").waitFor();
+    expect(await page.getByRole("checkbox").isChecked()).toBe(false);
+    expect(await page.getByRole("textbox",{name:"Betreff"}).inputValue()).toBe("Re: Vereinbarung");
+    expect(await page.getByRole("textbox",{name:"Nachricht",exact:true}).inputValue()).toBe("");
+    mkdirSync("test-results/sce-list-selection",{recursive:true});
+    for(const width of widths){
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth),"reply "+width).toBeLessThanOrEqual(width+1);
+      if(width===320||width===1180)await page.screenshot({path:"test-results/sce-list-selection/record-reply-"+width+".png",fullPage:true});
+    }
+    await page.setViewportSize({width:320,height:900});
     await page.getByRole("button",{name:"thread",exact:true}).click();
+    expect(await reply.count()).toBe(0);
     await page.getByRole("link",{name:"Zurück zum Verlauf"}).focus();
     expect(await page.getByRole("link",{name:"Zurück zum Verlauf"}).evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await page.getByRole("button",{name:/senden/i}).count()).toBe(0);

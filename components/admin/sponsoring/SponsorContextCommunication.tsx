@@ -33,10 +33,10 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
     return <ContextEmailHistoryPanel
       baseHref={baseHref} state="ready" historyCursor={historyCursor}
       composer={canReviewMessage && session?.user?.id === userId && !session?.user?.isImpersonating
-        ? <RecordMessageComposer key={sponsorId}
+        ? timeline => <RecordMessageComposer key={JSON.stringify([tenantId, userId, sponsorId])}
             loadRecipients={loadSponsorMessageRecipientsAction.bind(null, sponsorId)}
             reviewDraft={reviewSponsorRecordDraftAction.bind(null, sponsorId)}
-            maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS} /> : undefined}
+            maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}>{timeline}</RecordMessageComposer> : undefined}
       recordHistory={record} recordCursor={recordCursor}
       legacyUnavailable={!legacy} thread={legacy?.thread} messageCursor={messageCursor}
       threadUnavailable={Boolean(conversationId && legacy && !legacy.thread)}

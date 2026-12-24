@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { createContext, useContext, type ReactNode, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communication/constants";
 
@@ -12,14 +12,39 @@ type Props = {
   loadRecipients: () => Promise<Failure | { ok: true; candidates: Candidate[]; excludedCount: number }>;
   reviewDraft: (draft: Draft) => Promise<Failure | Review>;
   maxRecipients: number;
+  children?: ReactNode;
 };
 
 const PAGE_SIZE = 20;
 const action = "inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50";
 const field = "w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]";
 
-export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipients }: Props) {
+type ReplyHint = { address: string; subject: string | null };
+const ReplyContext = createContext<null | { busy: boolean; start: (hint: ReplyHint) => void }>(null);
+
+/** Only rendered for a native, received message inside an authorized composer.
+ * A displayed sender is a hint, never an approved recipient. */
+export function RecordReplyDraftButton({ address, subject }: ReplyHint) {
+  const composer = useContext(ReplyContext);
+  if (!composer) return null;
+  return <button type="button" disabled={composer.busy}
+    aria-label={"Antwort vorbereiten für "+address}
+    className={action+" mt-1 max-w-full [overflow-wrap:anywhere]"}
+    onClick={()=>composer.start({address,subject})}>Antwort vorbereiten</button>;
+}
+
+function replySubject(value: string | null) {
+  const title = value?.trim().replace(/^(?:(?:re|aw):\s*)+/i,"").trim();
+  // Do not carry control characters, clipped titles, or route placeholders
+  // into a new outgoing subject. Text and attachments are never quoted.
+  if (!title || title.length > MAX_EMAIL_SUBJECT_LENGTH-4 ||
+      /[\p{Cc}\p{Cf}]|\[Antwortadresse\]/u.test(title)) return "";
+  return "Re: "+title;
+}
+
+export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipients, children }: Props) {
   const id = useId();
+  const [replyAddress, setReplyAddress] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [excludedCount, setExcludedCount] = useState(0);
@@ -44,7 +69,15 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
       discardTrigger.current?.focus();
     }
   }, [confirmDiscard]);
-  const dirty = Boolean(subject || bodyText || selected.length);
+  const editor = useRef<HTMLDivElement>(null);
+  const focusEditor = useRef(false);
+  useEffect(()=>{
+    if (open && focusEditor.current) {
+      focusEditor.current=false;
+      editor.current?.focus();
+    }
+  });
+  const dirty = Boolean(replyAddress || subject || bodyText || selected.length);
   // This is an in-memory draft, not a persisted message or a send authorization.
   // Register only while dirty so clean pages keep normal browser navigation.
   // Browser-native warning covers reload/close; client-side route transitions
@@ -61,7 +94,27 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
   // Synchronous lock prevents two fast activations before a React render.
   const inFlight = useRef(false);
 
-  async function reload() {
+  function startReply(hint: ReplyHint) {
+    if (inFlight.current) return;
+    focusEditor.current = true;
+    setOpen(true);
+    setConfirmDiscard(false);
+    if (dirty) {
+      editor.current?.focus();
+      setError("Dein aktueller Entwurf bleibt erhalten. Verwirf ihn zuerst, um eine andere Antwort vorzubereiten.");
+      return;
+    }
+    const address = hint.address.trim().toLowerCase();
+    if (!address) return;
+    setQuery("");
+    setPage(0);
+    setCandidates(null);
+    setReplyAddress(address);
+    setSubject(replySubject(hint.subject));
+    void reload(address);
+  }
+
+  async function reload(onlyAddress = replyAddress, previousSelection = selected) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy("load");
@@ -71,16 +124,23 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     try {
       const result = await loadRecipients();
       if (!result.ok) {
+        setSelected([]);
         setCandidates(null);
         setError(result.message);
         return;
       }
-      setCandidates(result.candidates);
-      const eligible = new Set(result.candidates.map(candidate => candidate.email));
-      const retained = selected.filter(email => eligible.has(email));
+      const current = onlyAddress
+        ? result.candidates.filter(candidate=>candidate.email===onlyAddress)
+        : result.candidates;
+      setCandidates(current);
+      const eligible = new Set(current.map(candidate => candidate.email));
+      const retained = previousSelection.filter(email => eligible.has(email));
       setSelected(retained);
-      if (retained.length !== selected.length) setNotice("Nicht mehr zulässige Adressen wurden aus der Auswahl entfernt.");
-      setExcludedCount(result.excludedCount);
+      if (retained.length !== previousSelection.length) setNotice("Nicht mehr zulässige Adressen wurden aus der Auswahl entfernt.");
+      if (onlyAddress && !current.length) {
+        setNotice("Die Absenderadresse ist aktuell nicht auswählbar. Eine Antwort ist nicht möglich.");
+      }
+      setExcludedCount(onlyAddress ? 0 : result.excludedCount);
       setPage(0);
     } catch {
       setCandidates(null);
@@ -106,7 +166,12 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
         if (actual.length !== expected.length || actual.some((email, index) => email !== expected[index])) {
           setError("Empfängerauswahl konnte nicht bestätigt werden. Bitte erneut prüfen.");
         } else setReview(result);
-      } else setError(result.message);
+      } else {
+        setError(result.message);
+        // Do not keep showing or reusing potentially revoked contacts.
+        setCandidates(null);
+        setSelected([]);
+      }
     } catch {
       setError("Nachricht konnte nicht geprüft werden. Dein Entwurf bleibt erhalten.");
     } finally {
@@ -126,6 +191,11 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
   function discardDraft() {
     if (inFlight.current) return;
     setSubject("");
+    if (replyAddress) {
+      setReplyAddress(null);
+      setCandidates(null);
+      void reload(null, []);
+    }
     setBodyText("");
     setSelected([]);
     setQuery("");
@@ -134,7 +204,8 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     setNotice("");
     setError("");
     setConfirmDiscard(false);
-    subjectField.current?.focus();
+    if (replyAddress) focusEditor.current = true;
+    else subjectField.current?.focus();
   }
 
   const search = query.trim().toLocaleLowerCase("de-CH");
@@ -145,17 +216,19 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
   const visible = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
   const canReview = Boolean(candidates && selected.length && subject.trim() && bodyText.trim() && !busy && !confirmDiscard);
 
-  return <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+  return <ReplyContext.Provider value={{busy:!!busy,start:startReply}}>
+    <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 p-3">
       <button type="button" className={action} aria-expanded={open} aria-controls={id+"-composer"}
         onClick={() => { setOpen(!open); setConfirmDiscard(false); if (!open && candidates === null) void reload(); }}>
-        {open ? "Entwurf einklappen" : "Nachricht verfassen"}
+        {open ? "Entwurf einklappen" : replyAddress ? "Antwort weiter bearbeiten" : "Nachricht verfassen"}
       </button>
       {dirty && <span className="text-xs text-[var(--text-2)]">Entwurf nicht gespeichert{!open && selected.length>0 ? " · "+selected.length+" ausgewählt" : ""}</span>}
     </div>
-    <div id={id+"-composer"} hidden={!open} className="min-w-0 border-t border-[var(--border)] p-3 sm:p-4">
+    <div ref={editor} tabIndex={-1} aria-label={replyAddress?"Antwortentwurf":"Nachrichtenentwurf"} role="group"
+      id={id+"-composer"} hidden={!open} className="min-w-0 scroll-mt-24 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-primary)] border-t border-[var(--border)] p-3 sm:p-4">
       <form className="min-w-0 max-w-5xl space-y-4" onSubmit={submit}>
-        <p className="text-sm text-[var(--text-2)]">Externe Nachricht · Diese Vorschau prüft deinen Entwurf. Anhänge und Versand sind noch nicht freigegeben.</p>
+        <p className="text-sm text-[var(--text-2)]">Externe Nachricht · Nur Vorschau. Versand und Anhänge sind noch nicht freigegeben.</p>
         {error && <p role="alert" className="min-w-0 text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">{error}</p>}
         <fieldset disabled={!!busy} className="grid min-w-0 grid-cols-1 gap-4 items-start lg:grid-cols-2">
           <legend className="sr-only">Nachrichtenentwurf</legend>
@@ -167,19 +240,22 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
           </div>
           <div className="space-y-1">
             <label htmlFor={id+"-body"} className="block text-sm font-medium">Nachricht</label>
-            <textarea id={id+"-body"} className={field+" min-h-28 lg:min-h-72 resize-y"} required maxLength={MAX_EMAIL_BODY_LENGTH} value={bodyText}
+            <textarea id={id+"-body"} className={field+" min-h-28 resize-y"+(replyAddress?"":" lg:min-h-72")} required maxLength={MAX_EMAIL_BODY_LENGTH} value={bodyText}
               onChange={event=>{setBodyText(event.target.value);setReview(null);}} rows={4} />
           </div>
           </div>
           <div className="min-w-0 space-y-3">
-          <h3 className="text-sm font-semibold text-[var(--foreground)]">Empfänger</h3>
+          {!replyAddress && <h3 className="text-sm font-semibold text-[var(--foreground)]">Empfänger</h3>}
           <div className="flex flex-wrap items-center gap-2">
-            <span aria-live="polite" className="min-w-0 flex-1 basis-28 text-sm tabular-nums text-[var(--text-2)]">{selected.length} von max. {maxRecipients} ausgewählt</span>
-            {!!selected.length && <button type="button" className={action} onClick={()=>{setSelected([]);setReview(null);setError("");setNotice("");}}>Auswahl leeren</button>}
+            {replyAddress
+              ? <h3 className="min-w-0 flex-1 basis-28 text-sm font-semibold text-[var(--foreground)]">Antwort an</h3>
+              : <span aria-live="polite" className="min-w-0 flex-1 basis-28 text-sm tabular-nums text-[var(--text-2)]">{selected.length} von max. {maxRecipients} ausgewählt</span>}
+            {!replyAddress && !!selected.length && <button type="button" className={action} onClick={()=>{setSelected([]);setReview(null);setError("");setNotice("");}}>Auswahl leeren</button>}
             <button type="button" className={action} onClick={()=>void reload()}>Adressen neu laden</button>
           </div>
+          {replyAddress && candidates?.length===1 && !selected.length && <p className="text-sm text-[var(--text-2)]">Bitte bestätige die Absenderadresse.</p>}
           {notice && <p role="status" className="text-sm text-[var(--text-2)]">{notice}</p>}
-          {selected.length>0 && <details className="min-w-0 rounded-lg border border-[var(--border)] px-3">
+          {candidates && !replyAddress && selected.length>0 && <details className="min-w-0 rounded-lg border border-[var(--border)] px-3">
             <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">Ausgewählte Adressen anzeigen</summary>
             <ul className="max-h-48 divide-y divide-[var(--border)] overflow-y-auto" aria-label="Ausgewählte Adressen">
               {selected.map(email=><li key={email} className="flex min-w-0 items-center gap-2 py-1">
@@ -188,14 +264,14 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
               </li>)}
             </ul>
           </details>}
-          {candidates !== null && <>
-            <label htmlFor={id+"-search"} className="block text-sm font-medium">Adressen suchen</label>
-            <input id={id+"-search"} type="search" className={field+" min-h-11"} value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}} placeholder="Name oder E-Mail" />
+          {candidates !== null && (!replyAddress || candidates.length>0) && <>
+            {!replyAddress && <><label htmlFor={id+"-search"} className="block text-sm font-medium">Adressen suchen</label>
+            <input id={id+"-search"} type="search" className={field+" min-h-11"} value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}} placeholder="Name oder E-Mail" /></>}
             {excludedCount>0 && <p className="text-xs text-[var(--text-2)]">{excludedCount} {excludedCount===1?"Adresse ist":"Adressen sind"} aufgrund der aktuellen Kontaktregeln nicht auswählbar.</p>}
             <div className="min-w-0 rounded-lg border border-[var(--border)]">
-              <div className="border-b border-[var(--border)] px-3 py-2 text-xs text-[var(--text-2)]" aria-live="polite">
+              {!replyAddress && <div className="border-b border-[var(--border)] px-3 py-2 text-xs text-[var(--text-2)]" aria-live="polite">
                 {visible.length ? `${currentPage*PAGE_SIZE+1}–${currentPage*PAGE_SIZE+visible.length} von ${filtered.length} Adressen` : "Keine passenden Adressen"}
-              </div>
+              </div>}
               <ul aria-label="Bekannte Empfänger" className="max-h-48 sm:max-h-64 overflow-y-auto divide-y divide-[var(--border)]">
                 {visible.map(candidate=>{
                   const checked=selected.includes(candidate.email);
@@ -245,5 +321,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
         </div>}
       </form>
     </div>
-  </div>;
+  </div>
+    {children}
+  </ReplyContext.Provider>;
 }
