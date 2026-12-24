@@ -2,6 +2,7 @@ import {describe,it,expect} from "vitest";
 import {CONSENT_CATEGORIES} from "../categories";
 import {createConsentTemplateVersion} from "../template-version";
 import {currentDispatchMediaVersion,requiresDispatchVersionReview} from "../dispatch-version-status";
+import {isFirstDispatchCandidate} from "../dispatch-plan";
 
 const tenantId="fictional-club";
 const wording={locale:"de-CH",title:"Example",introduction:"Example introduction",controller:"Fictional club",withdrawalInstructions:"Contact the club",privacyNotice:"Example notice",
@@ -25,5 +26,19 @@ describe("dispatch report version review",()=>{
    expect(current).toBeNull();
    expect(requiresDispatchVersionReview(current,"previous")).toBe(false);
   }
+ });
+});
+
+describe("compact first-invitation projection",()=>{
+ it("holds NEW recipients without explicit verified current wording even when history is omitted",()=>{
+  const row={member:true,mail:"NEW",age:"ADULT"};
+  expect(isFirstDispatchCandidate(row)).toBe(false);
+  expect(isFirstDispatchCandidate({...row,policyReady:false})).toBe(false);
+  expect(isFirstDispatchCandidate({...row,policyReady:true})).toBe(true);
+  expect(isFirstDispatchCandidate({...row,policyReady:true,age:"UNKNOWN"})).toBe(false);
+  expect(isFirstDispatchCandidate({...row,policyReady:true,age:undefined})).toBe(false);
+  expect(isFirstDispatchCandidate({...row,policyReady:true,adulthood:true})).toBe(false);
+  expect(isFirstDispatchCandidate({...row,policyReady:true,member:false})).toBe(false);
+  expect(isFirstDispatchCandidate({...row,policyReady:true,member:false,csvMember:true})).toBe(true);
  });
 });

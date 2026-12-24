@@ -36,3 +36,8 @@ export function onboardingReviewWindow(ids:readonly string[],now:number,since:nu
 export function onboardingReadyRows<T extends {state:string}>(rows:readonly T[]):T[]{
  return rows.filter(row=>row.state==="READY").slice(0,ONBOARDING_PREPARATION_LIMIT);
 }
+
+/** Compact NEW rows omit report details; approval readiness must be explicit. */
+export function isFirstDispatchCandidate(row:{member?:boolean;csvMember?:boolean;mail?:string;adulthood?:boolean;age?:string;policyReady?:boolean}):boolean{
+ return row.policyReady===true&&!!(row.member||row.csvMember)&&row.mail==="NEW"&&!row.adulthood&&(row.age==="ADULT"||row.age==="MINOR");
+}
