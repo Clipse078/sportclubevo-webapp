@@ -1,6 +1,6 @@
 import {prisma} from "@/lib/db/prisma";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
-const fields:Record<string,string>={category:"Kategorie",title:"Titel",status:"Status",position:"Position",periodLabel:"Zeitraum",startsAt:"Beginn",endsAt:"Termin",personId:"Verantwortlich",responsiblePersonId:"Verantwortlich",contentRevision:"Version",reviewStage:"Freigabe"};
+const fields:Record<string,string>={category:"Kategorie",title:"Titel",status:"Status",position:"Position",periodLabel:"Zeitraum",periodStartsAt:"Beginn",periodEndsAt:"Ende",nextReviewAt:"Nächste Prüfung",startsAt:"Beginn",endsAt:"Termin",personId:"Verantwortlich",responsiblePersonId:"Verantwortlich",contentRevision:"Version",reviewStage:"Freigabe"};
 const actions:Record<string,string>={UPDATE:"Bearbeitet",GOAL_CREATED:"Ziel erstellt",GOAL_ASSIGNED:"Verantwortung zugewiesen",GOAL_UNASSIGNED:"Zuweisung entfernt",DATAPOINT_CREATE:"Messwert erfasst",LINKS_UPDATE:"Verknüpfungen geändert",ORDER_CHANGED:"Priorität geändert",STATUS_CHANGED:"Status geändert",CREATE:"Erstellt",STAGE_CHANGE:"Freigabe geändert"};
 const status:Record<string,string>={ACTIVE:"Aktiv",DRAFT:"Entwurf",PAUSED:"Pausiert",COMPLETED:"Erreicht",CANCELLED:"Abgebrochen"};
 function record(v:unknown):Record<string,unknown>{return v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{}}
