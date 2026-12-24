@@ -175,6 +175,13 @@ async function html(c: TestClient, p: string) {
 }
 const ownHeading = (doc: Document, name: string) => Array.from(doc.querySelectorAll("h1")).some(h => h.textContent?.trim() === name);
 const button = (doc: Document, label: string) => Array.from(doc.querySelectorAll("button")).some(e => e.textContent?.trim() === label);
+// React streams a Suspense fallback with the same anchor ID before the definitive panel.
+// The final accessible section alone carries aria-labelledby; do not test the loading placeholder.
+function completedCommunicationPanel(doc: Document) {
+  const panels = doc.querySelectorAll('section#context-email-history[aria-labelledby="context-email-history-heading"]');
+  assert.equal(panels.length, 1, "Expected exactly one completed communication region in streamed SSR");
+  return panels[0];
+}
 function assertRedirectOrNotFound(r: Awaited<ReturnType<TestClient["request"]>>, target: string | null) {
   if (target) {
     if ([301,302,303,307,308].includes(r.status)) {
@@ -459,28 +466,28 @@ async function main() {
     });
     await check("Sponsor-only manager and viewer see explicit communication denial without private history", async () => {
       for(const c of [manager,viewer]){
-        const d=await html(c,page+"/"+a); const panel=d.doc.querySelector("#context-email-history");
+        const d=await html(c,page+"/"+a); const panel=completedCommunicationPanel(d.doc);
         assert.ok(panel?.textContent?.includes("zusätzlich Zugriff auf das Kommunikationscenter"));
-        assert.ok(!d.text.includes("Fictional Alpha private message")&&!d.text.includes("Fictional Beta private message"));
+        assert.ok(!d.r.text.includes("Fictional Alpha private message")&&!d.r.text.includes("Fictional Beta private message"));
         assert.ok(!button(d.doc,"Nachricht verfassen"));
       }
     });
     await check("Scoped inbox reader sees own sponsor history without draft composer",async()=>{
-      const d=await html(commReader,page+"/"+a); const panel=d.doc.querySelector("#context-email-history");
+      const d=await html(commReader,page+"/"+a); const panel=completedCommunicationPanel(d.doc);
       assert.ok(panel?.textContent?.includes("Fictional Alpha private message"));
       assert.ok(panel?.textContent?.includes("Lesemodus"));
       assert.ok(!button(d.doc,"Nachricht verfassen"));
-      assert.ok(!d.text.includes("Fictional Beta private message"));
+      assert.ok(!d.r.text.includes("Fictional Beta private message"));
     });
     await check("Scoped manager can review draft; archive stays read-only and cross-tenant cursor cannot expose foreign message",async()=>{
       const d=await html(commManager,page+"/"+a);
-      assert.ok(d.doc.querySelector("#context-email-history")?.textContent?.includes("Fictional Alpha private message"));
+      assert.ok(completedCommunicationPanel(d.doc)?.textContent?.includes("Fictional Alpha private message"));
       assert.ok(button(d.doc,"Nachricht verfassen"));
       const archivedDetail=await html(commManager,page+"/"+archived);
-      assert.ok(archivedDetail.doc.querySelector("#context-email-history")?.textContent?.includes("Fictional archived private message"));
+      assert.ok(completedCommunicationPanel(archivedDetail.doc)?.textContent?.includes("Fictional archived private message"));
       assert.ok(!button(archivedDetail.doc,"Nachricht verfassen"));
       const foreignCursor=await html(commManager,page+"/"+a+"?recordBefore=comm-beta-message");
-      assert.ok(!foreignCursor.text.includes("Fictional Beta private message"));
+      assert.ok(!foreignCursor.r.text.includes("Fictional Beta private message"));
       assertRedirectOrNotFound(await commManager.request("GET",page+"/"+b),null);
       assertRedirectOrNotFound(await inboxOnly.request("GET",page+"/"+a),"/dashboard");
     });
