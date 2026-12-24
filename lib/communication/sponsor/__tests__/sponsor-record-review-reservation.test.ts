@@ -13,7 +13,7 @@ const db = vi.hoisted(() => ({
   auth: vi.fn(), sender: vi.fn(), transaction: vi.fn(),
   member: vi.fn(), sponsor: vi.fn(), freshSponsor: vi.fn(),
   roles: vi.fn(), overrides: vi.fn(), freshMember: vi.fn(),
-  defaults: vi.fn(), thread: vi.fn(), existing: vi.fn(), create: vi.fn(),
+  inbound: vi.fn(), defaults: vi.fn(), thread: vi.fn(), existing: vi.fn(), create: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth: db.auth }));
 vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: async () => ({id:"club-a", key:"a"}) }));
@@ -61,7 +61,7 @@ const tx = {
   sponsorOrganisation:{findFirst:db.freshSponsor},
   tenantCommunicationSenderIdentity:{findMany:db.defaults},
   communicationThread:{upsert:db.thread},
-  communicationMessage:{findMany:db.existing, createMany:db.create},
+  communicationMessage:{findFirst:db.inbound, findMany:db.existing, createMany:db.create},
 };
 
 describe("sponsor profile recipient selection through draft reservation", () => {
@@ -154,6 +154,70 @@ describe("sponsor profile recipient selection through draft reservation", () => 
     expect(stale.ok).toBe(false);
     expect(JSON.stringify(stale)).not.toContain(company);
     expect(db.sender).not.toHaveBeenCalled();
+    expect(db.create).not.toHaveBeenCalled();
+  });
+
+  const replyToMessageId = "record-inbound-" + "a".repeat(64);
+  const parent = {fromAddress:company, messageIdHeader:"inbound@example.test", threadId:"thread-a"};
+  const reply = {replyToMessageId, selectedEmails:[company]};
+
+  async function reviewReply() {
+    db.inbound.mockResolvedValue(parent);
+    db.existing.mockImplementation(async ({where}) =>
+      where.messageIdHeader ? [{id:replyToMessageId}] : []);
+    const picker = await loadSponsorMessageRecipientsAction(identity, sponsor.id, replyToMessageId);
+    expect(picker.ok && picker.candidates.map(row => row.email)).toEqual([company]);
+    expect(await reviewSponsorRecordDraftAction(identity, sponsor.id, {...draft, ...reply}))
+      .toMatchObject({ok:true, recipients:[company]});
+    expect(db.inbound).toHaveBeenLastCalledWith(expect.objectContaining({where:expect.objectContaining({
+      id:replyToMessageId, tenantId:identity.tenantId, status:"RECEIVED", direction:"INBOUND",
+      thread:{tenantId:identity.tenantId, targetType:"SPONSOR_ORGANISATION", targetId:sponsor.id},
+    })}));
+  }
+
+  it("uses only the reviewed inbound sender and one canonical parent for a reply", async () => {
+    await reviewReply();
+    db.create.mockResolvedValue({count:1});
+    expect(await reserveSponsorRecordDelivery({...request, ...reply})).toMatchObject({
+      kind:"RESERVED", attempts:[{recipient:company, status:"DRAFT"}],
+    });
+    expect(db.create.mock.calls[0]![0].data).toMatchObject([{
+      threadId:"thread-a", toAddresses:[company],
+      inReplyTo:"<inbound@example.test>", references:["<inbound@example.test>"],
+    }]);
+  });
+
+  it("declines a replaced sender or ambiguous parent even after successful reply review", async () => {
+    await reviewReply();
+    db.inbound.mockResolvedValueOnce({...parent, fromAddress:billing});
+    await expect(reserveSponsorRecordDelivery({...request, ...reply})).rejects.toMatchObject({code:"INVALID_INPUT"});
+    db.existing.mockResolvedValueOnce([{id:replyToMessageId},{id:"another-receipt"}]);
+    await expect(reserveSponsorRecordDelivery({...request, ...reply})).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(db.thread).not.toHaveBeenCalled();
+    expect(db.create).not.toHaveBeenCalled();
+  });
+
+  it("checks duplicate origins past the visible page for a full 25-recipient selection", async () => {
+    const contacts = Array.from({length:500}, (_, index) => ({
+      ...contact, id:"contact-"+index, email:"s"+index+"@example.test",
+    }));
+    const current = {...sponsor, contacts};
+    const selectedEmails = [company, billing, ...contacts.slice(0,23).map(row => row.email)];
+    db.freshSponsor.mockResolvedValue(current);
+    db.sponsor.mockResolvedValue(current);
+    const picker = await loadSponsorMessageRecipientsAction(identity, sponsor.id);
+    expect(picker.ok && picker.candidates.length).toBe(502);
+    expect(await reviewSponsorRecordDraftAction(identity, sponsor.id, {...draft, selectedEmails}))
+      .toMatchObject({ok:true, recipients:selectedEmails});
+
+    // The last contact now also owns the selected company address and opts out.
+    db.freshSponsor.mockResolvedValue({
+      ...current,
+      contacts:[...contacts.slice(0,499), {...contact, id:"contact-499", communicationPreferences:[{id:"off"}]}],
+    });
+    await expect(reserveSponsorRecordDelivery({...request, selectedEmails}))
+      .rejects.toMatchObject({code:"SEND_FORBIDDEN"});
+    expect(db.thread).not.toHaveBeenCalled();
     expect(db.create).not.toHaveBeenCalled();
   });
 

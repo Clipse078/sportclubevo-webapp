@@ -120,19 +120,20 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
   // Never put a correspondent in a URL or reuse a delivery address as
   // authorization. A refreshed page can lose the selected correspondent.
   const addresses = new Map<string,number>();
-  for (const row of rows) if (row.address) addresses.set(row.address,(addresses.get(row.address)??0)+1);
-  const missingAddress = !!address && !addresses.has(address);
-  // Once a refresh moves the last matching row off this page, forget the
-  // address. Never silently broaden the view or resurrect an old filter.
-  if (missingAddress && address !== "-") setAddress("-");
-  const counts = {all:rows.length, incoming:0, outgoing:0, files:0};
+  const counts = {all:0, incoming:0, outgoing:0, files:0};
   const visible = rows.filter(row => {
+    if (row.address) addresses.set(row.address,(addresses.get(row.address)??0)+1);
     if (address && row.address !== address) return false;
+    counts.all++;
     const direction = row.incoming ? "incoming" : "outgoing";
     counts[direction]++;
     if (row.hasFiles) counts.files++;
     return view === "all" || view === direction || (view === "files" && row.hasFiles);
   });
+  const missingAddress = !!address && !addresses.has(address);
+  // Once a refresh moves the last matching row off this page, forget the
+  // address. Never silently broaden the view or resurrect an old filter.
+  if (missingAddress && address !== "-") setAddress("-");
   return <div ref={surface} className="min-w-0 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 tabIndex={-1} id={addressId+"-heading"} className="font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">Nachrichten auf diesem Profil</h3>
@@ -159,7 +160,7 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
         wrapperClassName="min-w-0 max-w-full flex-1 basis-52 sm:max-w-sm"
         className="w-full min-h-11 max-w-full truncate pr-9! lg:w-full focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
         value={address} onChange={event=>setAddress(event.target.value)}>
-        <option value="">Alle Adressen ({rows.length})</option>
+        <option value="">Alle Adressen</option>
         {missingAddress&&<option disabled value={address}>Nicht mehr auf dieser Seite</option>}
         {Array.from(addresses,([email,count])=><option key={email} value={email}>{email} ({count})</option>)}
       </Select>
@@ -170,7 +171,7 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
     </div>}
     {(rows.length>1 || view!=="all") && <div role="group" aria-label="Nachrichten dieser Seite filtern"
       className="grid min-w-0 grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
-      {views.map(([key,label]) => <button key={key} type="button" aria-pressed={key===view}
+      {views.map(([key,label]) => <button key={key} type="button" aria-pressed={key===view} aria-description={counts[key]===1?"1 Nachricht":counts[key]+" Nachrichten"}
         onClick={()=>setView(key)} className={control+" [overflow-wrap:anywhere] aria-pressed:border-[var(--sce-primary)] aria-pressed:bg-[var(--surface-2)] aria-pressed:font-bold forced-colors:aria-pressed:outline"}>
         {label} <span aria-hidden="true" className="text-xs tabular-nums">{counts[key]}</span>
       </button>)}

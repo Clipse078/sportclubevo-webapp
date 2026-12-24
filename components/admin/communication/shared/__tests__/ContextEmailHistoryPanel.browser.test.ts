@@ -114,14 +114,20 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       const address=page.getByRole("combobox",{name:"Verlauf nach Adresse filtern"});
       expect(await address.locator("option").count()).toBe(3);
       expect((await address.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const total=filters.getByRole("button",{name:"Alle",exact:true}).locator("span");
+      expect(await total.textContent()).toBe("2");
       await address.selectOption("kontakt-"+"x".repeat(75)+"@example.com");
       expect(await page.getByRole("article",{name:"Ausgehende Nachricht"}).count()).toBe(0);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth),"address "+width).toBeLessThanOrEqual(width+1);
       expect(page.url()).not.toContain("kontakt-");
+      expect(await total.textContent()).toBe("1");
+      expect(await filters.getByRole("button",{name:"Alle",exact:true}).getAttribute("aria-description")).toBe("1 Nachricht");
+      expect(await filters.getByRole("button",{name:"Ausgang"}).locator("span").textContent()).toBe("0");
       await filters.getByRole("button",{name:"Ausgang"}).press("Enter");
       expect(await page.getByRole("article").count()).toBe(0);
       await page.getByRole("button",{name:"Filter zurücksetzen"}).press("Enter");
       expect(await address.inputValue()).toBe("");
+      expect(await total.textContent()).toBe("2");
       expect(await address.evaluate(el=>el===document.activeElement)).toBe(true);
       const incoming=filters.getByRole("button",{name:"Eingang"});
       expect((await incoming.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -147,6 +153,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     await page.getByRole("button",{name:"dense",exact:true}).press("Enter");
     await page.getByText(/Keine Treffer für diese Auswahl/).waitFor();
     expect(await historyAddress.inputValue()).toBe("-");
+    expect(await page.getByRole("button",{name:"Alle",exact:true}).locator("span").textContent()).toBe("0");
     expect(await historyAddress.innerHTML()).not.toContain(oldAddress);
     expect(await page.getByRole("article").count()).toBe(0);
     await page.getByRole("button",{name:"Filter zurücksetzen"}).press("Enter");
