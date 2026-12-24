@@ -13,7 +13,7 @@ describe("meeting sitzungsmodus surfaces", () => {
     const focus = read("components/admin/meetings/workspace/MeetingSitzungsmodusFocusExperience.tsx");
     expect(focus).not.toMatch(/\bDialog\b/);
     expect(focus).not.toContain("fixed inset-0");
-    expect(focus).toContain("meeting-sitzungsmodus-topic-select");
+    expect(focus).toContain("meeting-sitzungsmodus-agenda-disclosure");
     expect(focus).toContain("lg:hidden");
     expect(focus).toContain("meeting-sitzungsmodus-focus-meeting-title");
     expect(focus).not.toContain("meeting-sitzungsmodus-end");

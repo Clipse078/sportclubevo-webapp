@@ -9,7 +9,14 @@ export type TraktandumAgendaNotesDraft = {
   baselineServerNotes: string | null;
   /** Latest server text after conflict (for reconciliation UI). */
   conflictServerNotes: string | null;
+  hasConflict: boolean;
+  saving: boolean;
 };
+
+/** Keep focus on the current agenda item until its note is saved or explicitly discarded. */
+export function isTraktandumAgendaNotesDirty(draft: TraktandumAgendaNotesDraft): boolean {
+  return draft.saving || (draft.editing && (draft.hasConflict || (draft.draftText.trim() || null) !== draft.baselineServerNotes));
+}
 
 const listeners = new Set<() => void>();
 const store = new Map<string, TraktandumAgendaNotesDraft>();
@@ -24,6 +31,8 @@ export function createEmptyTraktandumAgendaNotesDraft(): TraktandumAgendaNotesDr
     draftText: "",
     baselineServerNotes: null,
     conflictServerNotes: null,
+    hasConflict: false,
+    saving: false,
   };
 }
 

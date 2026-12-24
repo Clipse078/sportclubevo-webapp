@@ -68,7 +68,6 @@ function SectionNavigationHarness({ isDirty = false, canManageParticipants = tru
         <MeetingWorkspaceCollapsibleSection
           sectionId="teilnehmer"
           title="Teilnehmer (2)"
-          collapsedPreview="Alice Example, Bob Example"
         >
           <MeetingParticipantsSection
             meetingId="m-1"
@@ -124,13 +123,14 @@ describe("Meeting workspace section navigation (runtime)", () => {
     window.history.replaceState(null, "", `${window.location.pathname}${originalHash}`);
   });
 
-  it("lists nav tabs in canonical section order", () => {
+  it("exposes exactly three primary workspace areas in canonical order", () => {
     render(<SectionNavigationHarness />);
     const tabs = within(screen.getByTestId("meeting-workspace-section-nav")).getAllByRole("link");
     const keys = tabs.map((link) =>
       link.getAttribute("data-testid")?.replace("meeting-workspace-tab-", ""),
     );
-    expect(keys).toEqual(["teilnehmer", "traktanden", "beschluesse", "pendenzen", "details"]);
+    expect(keys).toEqual(["traktanden", "teilnehmer", "beschluesse"]);
+    expect(screen.getByRole("combobox", {name:"Sitzungsbereich"})).toHaveValue("traktanden");
   });
 
   it("defaults Traktanden expanded and Teilnehmer collapsed", () => {
@@ -145,19 +145,18 @@ describe("Meeting workspace section navigation (runtime)", () => {
     );
   });
 
-  it("shows participant name preview while Teilnehmer is collapsed", () => {
+  it("shows the participant count in navigation and hides inactive content", () => {
     render(<SectionNavigationHarness />);
-    expect(screen.getByTestId("meeting-workspace-section-preview-teilnehmer")).toHaveTextContent(
-      "Alice Example, Bob Example",
-    );
+    expect(screen.getByTestId("meeting-workspace-tab-teilnehmer")).toHaveTextContent("Teilnehmende (2)");
+    expect(screen.getByTestId("meeting-workspace-section-teilnehmer")).not.toBeVisible();
   });
 
-  it("expands a section on toggle click", () => {
+  it("opens the protocol area through navigation", () => {
     render(<SectionNavigationHarness />);
     const section = screen.getByTestId("meeting-workspace-section-beschluesse");
     expect(section).toHaveAttribute("data-expanded", "false");
 
-    fireEvent.click(screen.getByTestId("meeting-workspace-section-toggle-beschluesse"));
+    fireEvent.click(screen.getByTestId("meeting-workspace-tab-beschluesse"));
     expect(section).toHaveAttribute("data-expanded", "true");
     expect(screen.getByTestId("beschluesse-content")).toBeVisible();
   });
@@ -175,7 +174,7 @@ describe("Meeting workspace section navigation (runtime)", () => {
     );
   });
 
-  it("keeps multiple sections open", () => {
+  it("shows only the selected area and groups protocol sub-sections", () => {
     render(<SectionNavigationHarness />);
     expect(screen.getByTestId("meeting-workspace-section-traktanden")).toHaveAttribute(
       "data-expanded",
@@ -183,35 +182,35 @@ describe("Meeting workspace section navigation (runtime)", () => {
     );
 
     fireEvent.click(screen.getByTestId("meeting-workspace-tab-beschluesse"));
-    expect(screen.getByTestId("meeting-workspace-section-traktanden")).toHaveAttribute(
-      "data-expanded",
-      "true",
-    );
-    expect(screen.getByTestId("meeting-workspace-section-beschluesse")).toHaveAttribute(
-      "data-expanded",
-      "true",
-    );
+    expect(screen.getByTestId("meeting-workspace-section-traktanden")).not.toBeVisible();
+    expect(screen.getByTestId("meeting-workspace-section-teilnehmer")).not.toBeVisible();
+    expect(screen.getByTestId("meeting-workspace-section-beschluesse")).toBeVisible();
+    expect(screen.getByTestId("meeting-workspace-section-pendenzen")).toBeVisible();
+    expect(screen.getByTestId("meeting-workspace-section-details")).toBeVisible();
   });
 
-  it("retains draft input when collapsing without discard prompt", () => {
+  it("retains draft input between areas without discard prompt", () => {
     render(<SectionNavigationHarness isDirty />);
     const input = screen.getByTestId("meeting-agenda-draft");
     fireEvent.change(input, { target: { value: "Geändertes Traktandum" } });
 
-    fireEvent.click(screen.getByTestId("meeting-workspace-section-toggle-traktanden"));
+    fireEvent.click(screen.getByTestId("meeting-workspace-tab-teilnehmer"));
     expect(screen.getByTestId("meeting-workspace-section-traktanden")).toHaveAttribute(
       "data-expanded",
       "false",
     );
     expect(screen.queryByRole("heading", { name: "Ungespeicherte Änderungen" })).not.toBeInTheDocument();
     expect(input).toHaveValue("Geändertes Traktandum");
+    fireEvent.click(screen.getByTestId("meeting-workspace-tab-traktanden"));
+    expect(input).toBeVisible();
+    expect(input).toHaveValue("Geändertes Traktandum");
   });
 
-  it("lazy-loads Pendenzen body on first expansion", () => {
+  it("lazy-loads Pendenzen with the protocol area", () => {
     render(<SectionNavigationHarness />);
     expect(screen.queryByTestId("pendenzen-lazy-content")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("meeting-workspace-tab-pendenzen"));
+    fireEvent.change(screen.getByRole("combobox", {name:"Sitzungsbereich"}), {target:{value:"beschluesse"}});
     expect(screen.getByTestId("pendenzen-lazy-content")).toBeInTheDocument();
   });
 
@@ -297,7 +296,7 @@ describe("Meeting workspace section navigation (runtime)", () => {
 
   it("hides participant create controls when canManage is false", () => {
     render(<SectionNavigationHarness canManageParticipants={false} />);
-    fireEvent.click(screen.getByTestId("meeting-workspace-section-toggle-teilnehmer"));
+    fireEvent.click(screen.getByTestId("meeting-workspace-tab-teilnehmer"));
     expect(screen.queryByTestId("meeting-participants-add-toggle")).not.toBeInTheDocument();
   });
 });

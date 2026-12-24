@@ -17,7 +17,7 @@ describe("SCE-CD-02R5 carry-forward contracts", () => {
       "MeetingCarryForwardPanel",
     );
     expect(readSrc("components/admin/meetings/workspace/MeetingCarryForwardPanel.tsx")).toContain(
-      "Offene Themen aus früheren Sitzungen",
+      "Offene Themen übernehmen",
     );
   });
 

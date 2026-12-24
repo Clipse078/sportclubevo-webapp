@@ -12,12 +12,14 @@ type AgendaItem = MeetingSubEntities["agendaItems"][number];
 type MeetingAction = MeetingSubEntities["actions"][number];
 
 type MeetingSitzungsmodusCompactResumeProps = {
+  hasHeaderStart?: boolean;
   agendaItems: AgendaItem[];
   actions: MeetingAction[];
 };
 
 /** Shown in Traktanden when Sitzungsmodus runs but the page-wide focus surface is closed. */
 export function MeetingSitzungsmodusCompactResume({
+  hasHeaderStart = false,
   agendaItems,
   actions,
 }: MeetingSitzungsmodusCompactResumeProps) {
@@ -58,15 +60,14 @@ export function MeetingSitzungsmodusCompactResume({
 
   return (
     <MotionSafe className="mb-3 w-full min-w-0 space-y-2" data-testid="meeting-sitzungsmodus-compact-resume-wrap">
-      <div className="flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[#f4f7fb] p-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 border-l-2 border-[var(--sce-primary)] pl-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 text-sm">
-          <p className="font-semibold text-[var(--foreground)]">Sitzungsmodus aktiv</p>
-          <p className="text-[var(--text-2)]">
-            {active ? `Traktandum ${position ?? "—"}: ${active.title}` : "Kein Traktandum ausgewählt"}
+          <p className="font-medium text-[var(--foreground)]">
+            {active ? `Aktuell · Traktandum ${position ?? "—"} von ${agendaItems.length}` : "Sitzungsmodus aktiv"}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
+          {!hasHeaderStart && (<button
             type="button"
             className="fca-button-primary inline-flex shrink-0 items-center gap-2 text-sm"
             onClick={timer.enterFocusPresentation}
@@ -74,10 +75,10 @@ export function MeetingSitzungsmodusCompactResume({
           >
             <Clock3 className="h-4 w-4" aria-hidden />
             Sitzungsmodus fortsetzen
-          </button>
+          </button>)}
           <button
             type="button"
-            className="fca-button-secondary text-sm"
+            className="fca-button-ghost min-h-11 text-sm"
             onClick={requestEndSession}
             data-testid="meeting-sitzungsmodus-end"
           >

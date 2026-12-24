@@ -63,6 +63,14 @@ function resolveGuardedInAppHref(
     return null;
   }
 
+  // Workspace section links only change the active panel/hash; the mounted edit stays intact.
+  // Keep the full dirty guard for links leaving this workspace.
+  const current = new URL(currentPath, origin);
+  if (anchor.closest("[data-meeting-workspace-section-nav]") &&
+      url.pathname === current.pathname && url.search === current.search && url.hash) {
+    return null;
+  }
+
   const destination = `${url.pathname}${url.search}${url.hash}`;
   if (destination === currentPath) {
     return null;

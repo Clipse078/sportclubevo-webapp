@@ -90,7 +90,7 @@ describe("SCE-CD-02R9R1 meeting approval UI", () => {
     const sections = readSrc("components/admin/meetings/workspace/MeetingWorkspaceSections.tsx");
     expect(sections).toContain("MeetingDecisionApprovalPanel");
     const protocol = readSrc("components/admin/meetings/approval/MeetingProtocolApprovalSection.tsx");
-    expect(protocol).toContain("Freigabe des Sitzungsprotokolls");
+    expect(protocol).toContain("Protokollfreigabe");
     expect(protocol).toContain("MeetingParticipantMultiPicker");
     expect(protocol).toContain("Zur Freigabe einreichen");
     const shared = readSrc("components/admin/meetings/approval/meetingApprovalShared.tsx");

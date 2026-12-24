@@ -28,7 +28,6 @@ import {
   type ProgrammaticSectionScrollLock,
 } from "@/lib/meetings/meeting-workspace-section-navigation";
 import type { MeetingWorkspaceTabId } from "@/lib/nav/meeting-workspace-tab-config";
-import { MEETING_WORKSPACE_SECTION_ORDER } from "@/lib/nav/meeting-workspace-tab-config";
 
 type Counts = {
   traktanden: number;
@@ -85,19 +84,11 @@ export function MeetingWorkspaceSectionsProvider({ children, counts }: ProviderP
   }, [searchParams]);
 
   const [expandedSections, setExpandedSections] = useState<Set<MeetingWorkspaceTabId>>(() => {
-    if (typeof window === "undefined") {
-      const deep = resolveMeetingWorkspaceTabFromBereichParam(bereichParam);
-      return initialExpandedSections(deep);
-    }
-    const deep = resolveDeepLinkTab(window.location.hash, bereichParam);
-    return initialExpandedSections(deep);
+    return initialExpandedSections(resolveMeetingWorkspaceTabFromBereichParam(bereichParam));
   });
 
   const [highlightedSection, setHighlightedSection] = useState<MeetingWorkspaceTabId>(() => {
-    if (typeof window === "undefined") {
-      return resolveMeetingWorkspaceTabFromBereichParam(bereichParam) ?? "traktanden";
-    }
-    return resolveDeepLinkTab(window.location.hash, bereichParam) ?? "traktanden";
+    return resolveMeetingWorkspaceTabFromBereichParam(bereichParam) ?? "traktanden";
   });
 
   const headingRefs = useRef(new Map<MeetingWorkspaceTabId, HTMLHeadingElement | null>());
@@ -301,7 +292,7 @@ export function MeetingWorkspaceSectionsProvider({ children, counts }: ProviderP
   useEffect(() => {
     function onHashChange() {
       const tab = resolveMeetingWorkspaceTabFromHash(window.location.hash);
-      if (!tab) return;
+      if (!tab) { if (!window.location.hash) navigateToSection("traktanden",{skipScroll:true}); return; }
       navigateToSection(tab);
     }
     function onNavigateTab(event: Event) {
@@ -351,48 +342,6 @@ export function MeetingWorkspaceSectionsProvider({ children, counts }: ProviderP
     }
     return () => resizeObserver.disconnect();
   }, [headingRegistrationTick]);
-
-  useEffect(() => {
-    const navEl = navRef.current;
-    if (!navEl) return;
-
-    const offset = measureMeetingWorkspaceScrollOffset(navEl);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const lock = programmaticScrollLockRef.current;
-        if (shouldSuppressScrollSpy(lock)) {
-          if (lock?.sectionId) {
-            setHighlightedSection(lock.sectionId);
-          }
-          return;
-        }
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        const top = visible[0];
-        if (!top) return;
-        const id = top.target.getAttribute("data-meeting-section-id");
-        if (id && MEETING_WORKSPACE_SECTION_ORDER.includes(id as MeetingWorkspaceTabId)) {
-          setHighlightedSection(id as MeetingWorkspaceTabId);
-        }
-      },
-      {
-        root: null,
-        rootMargin: `-${offset}px 0px -55% 0px`,
-        threshold: [0, 0.1, 0.25],
-      },
-    );
-
-    MEETING_WORKSPACE_SECTION_ORDER.forEach((sectionId) => {
-      const heading = headingRefs.current.get(sectionId);
-      if (heading) {
-        heading.setAttribute("data-meeting-section-id", sectionId);
-        observer.observe(heading);
-      }
-    });
-
-    return () => observer.disconnect();
-  }, [expandedSections, headingRegistrationTick, scrollMarginPx]);
 
   const value = useMemo(
     () => ({

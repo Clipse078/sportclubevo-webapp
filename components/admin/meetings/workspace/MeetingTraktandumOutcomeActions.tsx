@@ -123,9 +123,10 @@ export function MeetingTraktandumOutcomeActions({
   const [pending, startTransition] = useTransition();
   const inFlightRef = useRef(false);
 
-  const captureKinds: MeetingCaptureKind[] = ["decision", "pendenz", "aufgabe", "note"];
+  const captureKinds: MeetingCaptureKind[] = omitCaptureHeading ? ["decision", "aufgabe"] : ["decision", "pendenz", "aufgabe", "note"];
   if (!meetingTaskCreate) {
     captureKinds.splice(captureKinds.indexOf("aufgabe"), 1);
+    if (omitCaptureHeading) captureKinds.push("pendenz");
   }
 
   if (!canManage) return null;
@@ -381,7 +382,7 @@ export function MeetingTraktandumOutcomeActions({
         </div>
       ) : null}
 
-      <div className="space-y-2 rounded-lg border border-[var(--border)]/70 bg-[var(--surface-1)]/60 p-3">
+      <div className={omitCaptureHeading ? "space-y-2" : "space-y-2 rounded-lg border border-[var(--border)]/70 bg-[var(--surface-1)]/60 p-3"}>
         {!omitCaptureHeading ? (
           <p className="text-sm font-semibold text-[var(--foreground)]">{MEETING_CAPTURE_SURFACE_HEADING}</p>
         ) : null}
@@ -414,7 +415,7 @@ export function MeetingTraktandumOutcomeActions({
                   })
                 }
               >
-                {MEETING_CAPTURE_KIND_LABEL[kind]}
+                {omitCaptureHeading ? kind === "aufgabe" ? "+ Aufgabe" : "+ " + MEETING_CAPTURE_KIND_LABEL[kind] : MEETING_CAPTURE_KIND_LABEL[kind]}
               </button>
             );
           })}

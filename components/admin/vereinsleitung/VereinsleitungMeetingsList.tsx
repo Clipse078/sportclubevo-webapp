@@ -98,7 +98,7 @@ export default function VereinsleitungMeetingsList({
                 <MeetingLinkFeedback />
               </Link>
 
-              <div className="pointer-events-none relative z-[1] flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="pointer-events-none relative z-[1] flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1 pr-2">
                   <Title
                     className="[overflow-wrap:anywhere] text-base font-semibold text-[var(--foreground)] group-hover:text-[var(--sce-primary)]"
@@ -139,7 +139,7 @@ export default function VereinsleitungMeetingsList({
                   </div>
                 </div>
 
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:max-w-[50%] sm:flex-col sm:items-end">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:max-w-[46%] sm:justify-end">
                   <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
                     <Badge variant={STATUS_VARIANTS[meeting.status]} size="sm">
                       {STATUS_LABELS[meeting.status]}
@@ -152,12 +152,13 @@ export default function VereinsleitungMeetingsList({
                     {canManage ? (
                       <Link
                         href={editHref}
+                        title="Sitzung bearbeiten"
                         aria-label={`Bearbeiten · ${meetingLabel}`}
-                        className="pointer-events-auto relative z-[2] inline-flex min-h-11 items-center gap-1 rounded-xl px-2 py-1 text-sm font-medium text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--blue))]"
+                        className="pointer-events-auto relative z-[2] inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-2 py-1 text-sm font-medium text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--blue))]"
                         data-testid="vereinsleitung-meeting-card-edit"
                       >
-                        <Edit className="h-3.5 w-3.5" aria-hidden />
-                        Bearbeiten
+                        <Edit className="h-4 w-4" aria-hidden />
+                        <span className="sr-only">Bearbeiten</span>
                       </Link>
                     ) : null}
                     <span
@@ -165,7 +166,7 @@ export default function VereinsleitungMeetingsList({
                       data-testid="vereinsleitung-meeting-card-open-label"
                       aria-hidden
                     >
-                      Öffnen
+                      <span className="sr-only">Öffnen</span>
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden />
                     </span>
                   </div>

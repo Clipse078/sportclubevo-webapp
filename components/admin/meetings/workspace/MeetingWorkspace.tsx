@@ -1,6 +1,5 @@
 "use client";
 
-import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 
 import { useCallback, useMemo, useState } from "react";
@@ -31,7 +30,6 @@ import {
 } from "@/lib/nav/meeting-workspace-tab-config";
 import { LEGACY_MEETING_SECTION_HASH_TO_TAB } from "@/lib/meetings/meeting-workspace-section-url";
 import type { MeetingWorkspaceTabId } from "@/lib/nav/meeting-workspace-tab-config";
-import { formatMeetingParticipantsCollapsedPreview } from "@/lib/meetings/meeting-participant-preview";
 import { countDecisionsAwaitingReview } from "@/lib/meetings/meeting-workspace-status-summary";
 import type { MeetingLiveData, MeetingSubEntities } from "@/lib/meetings/queries";
 import type { MeetingTaskPanelProps } from "@/components/admin/meetings/workspace/MeetingPendenzenPanel";
@@ -208,15 +206,10 @@ export default function MeetingWorkspace({
     ) as Record<MeetingWorkspaceTabId, string>;
   }, [sectionCounts]);
 
-  const teilnehmerCollapsedPreview = useMemo(
-    () => formatMeetingParticipantsCollapsedPreview(participants.map((p) => p.name)),
-    [participants],
-  );
-
   const workspaceBody = (
     <div className="space-y-4" data-testid="meeting-workspace" data-meeting-workspace>
         <SceClubDevelopmentSectionShell title={CD_MEETINGS_WORKSPACE_COPY.summarySectionTitle} visuallyHideTitle testId="meeting-workspace-summary"
-          bodyClassName="bg-gradient-to-br from-[var(--surface-2)] via-white to-white p-4 sm:px-5 sm:py-4">
+          bodyClassName="p-3 sm:px-5 sm:py-4">
           <MeetingWorkspaceHeader
             title={title}
             meeting={meeting}
@@ -252,18 +245,6 @@ export default function MeetingWorkspace({
             sectionId="teilnehmer"
             lazy
             title={sectionLabels.teilnehmer}
-            collapsedPreview={teilnehmerCollapsedPreview && (
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="flex shrink-0 -space-x-1">
-                  {participants.slice(0, 4).map(p => (
-                    <span key={p.id} className="rounded-full ring-2 ring-[var(--surface)]">
-                      <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={24} />
-                    </span>
-                  ))}
-                </span>
-                <span className="min-w-0 truncate">{teilnehmerCollapsedPreview}</span>
-              </span>
-            )}
           >
             <MeetingParticipantsSection
               meetingDate={meeting.meetingDate}
@@ -282,6 +263,8 @@ export default function MeetingWorkspace({
             title={sectionLabels.traktanden}
           >
             <MeetingAgendaSection
+              startMs={new Date(meeting.meetingDate).getTime()}
+              zone={fmtCfg.timezone ?? undefined}
               hasHeaderStart={shouldOfferGuidedSitzungsmodusSummary({
                 canManage: effectiveCanManage,
                 hasTimerScope: Boolean(timerScope),
@@ -355,7 +338,7 @@ export default function MeetingWorkspace({
             </div>
           </MeetingWorkspaceCollapsibleSection>
 
-          <MeetingWorkspaceCollapsibleSection sectionId="details" title={sectionLabels.details} lazy>
+          <MeetingWorkspaceCollapsibleSection sectionId="details" title="Protokoll und Details" lazy>
             <MeetingWorkspaceDetailsSection
               meeting={meeting}
               slug={slug}

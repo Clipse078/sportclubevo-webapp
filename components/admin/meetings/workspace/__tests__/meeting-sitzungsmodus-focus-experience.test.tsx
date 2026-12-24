@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   MeetingAgendaTimerProvider,
   useMeetingAgendaTimer,
 } from "@/components/admin/meetings/workspace/MeetingAgendaTimerProvider";
 import { MeetingSitzungsmodusFocusExperience } from "@/components/admin/meetings/workspace/MeetingSitzungsmodusFocusExperience";
+import { patchTraktandumAgendaNotesDraft, resetTraktandumAgendaNotesDraftStoreForTests } from "@/lib/meetings/meeting-traktandum-agenda-notes-draft";
 import type { MeetingLiveData, MeetingSubEntities } from "@/lib/meetings/queries";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 import { createMeetingAgendaTimerState, startSitzungsmodus, startAgendaTimer, selectAgendaTopic, resolveAgendaBudgetSec } from "@/lib/meetings/sitzungsmodus/meeting-agenda-timer-engine";
@@ -76,6 +77,7 @@ function StartFocusHarness() {
 
 describe("Sitzungsmodus focus experience", () => {
   beforeEach(() => {
+    resetTraktandumAgendaNotesDraftStoreForTests();
     const store = new Map<string, string>();
     vi.stubGlobal("sessionStorage", {
       getItem: (key: string) => store.get(key) ?? null,
@@ -432,6 +434,42 @@ describe("Sitzungsmodus focus experience", () => {
     fireEvent.click(screen.getByTestId("meeting-sitzungsmodus-agenda-item-ag-2"));
     expect(screen.getByTestId("meeting-sitzungsmodus-context-line")).toHaveTextContent("Traktandum 2 von 2");
   });
+  it("keeps the current topic and overview locked until a pending note is saved", () => {
+    render(<MeetingAgendaTimerProvider scope={SCOPE} canManage agendaItems={agendaItems} displayOrder={displayOrder}>
+      <StartFocusHarness />
+      <MeetingSitzungsmodusFocusExperience clubName="Fictional club" meeting={meeting}
+        meetingSlug={meeting.slug} meetingTitle={meeting.title} fmtCfg={fmtCfg} participantCount={2}
+        agendaItems={agendaItems} decisions={[]} actions={[]} onMarkAgendaDiscussed={vi.fn()} canManage />
+    </MeetingAgendaTimerProvider>);
+    fireEvent.click(screen.getByTestId("start-focus"));
+    act(() => { patchTraktandumAgendaNotesDraft(meeting.id,"ag-1",{editing:true,draftText:"Pending",baselineServerNotes:null,saving:true}); });
+    expect(screen.getByTestId("meeting-sitzungsmodus-agenda-item-ag-2")).toBeDisabled();
+    expect(screen.getByTestId("meeting-sitzungsmodus-exit-focus")).toBeDisabled();
+    expect(screen.getByTestId("meeting-sitzungsmodus-mark-discussed-continue")).toBeDisabled();
+    act(() => { patchTraktandumAgendaNotesDraft(meeting.id,"ag-1",{saving:false,baselineServerNotes:"Pending"}); });
+    expect(screen.getByTestId("meeting-sitzungsmodus-agenda-item-ag-2")).not.toBeDisabled();
+    fireEvent.click(screen.getByTestId("meeting-sitzungsmodus-agenda-item-ag-2"));
+    expect(screen.getByTestId("meeting-sitzungsmodus-context-line")).toHaveTextContent("Traktandum 2 von 2");
+  });
+
+  it("explicitly completes the last topic and returns to overview without auto-closing the meeting", async () => {
+    const mark = vi.fn().mockResolvedValue(undefined);
+    render(<MeetingAgendaTimerProvider scope={SCOPE} canManage agendaItems={agendaItems} displayOrder={displayOrder}>
+      <StartFocusHarness />
+      <MeetingSitzungsmodusFocusExperience clubName="Fictional club" meeting={meeting}
+        meetingSlug={meeting.slug} meetingTitle={meeting.title} fmtCfg={fmtCfg} participantCount={2}
+        agendaItems={agendaItems} decisions={[]} actions={[]} onMarkAgendaDiscussed={mark} canManage />
+    </MeetingAgendaTimerProvider>);
+    fireEvent.click(screen.getByTestId("start-focus"));
+    fireEvent.click(screen.getByTestId("meeting-sitzungsmodus-agenda-item-ag-2"));
+    expect(screen.getByTestId("meeting-sitzungsmodus-continue-without-outcome")).not.toBeVisible();
+    const finish = screen.getByTestId("meeting-sitzungsmodus-mark-discussed-continue");
+    expect(finish).toHaveTextContent("Besprochen & zur Übersicht");
+    fireEvent.click(finish);
+    await waitFor(() => expect(mark).toHaveBeenCalledWith("ag-2"));
+    await waitFor(() => expect(screen.queryByTestId("meeting-sitzungsmodus-focus-root")).toBeNull());
+  });
+
 });
 
 function MeetingSitzungsmodusFocusChromeProxy() {

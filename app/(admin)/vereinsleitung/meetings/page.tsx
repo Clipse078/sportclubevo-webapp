@@ -1,4 +1,5 @@
-﻿import { CalendarDays } from "lucide-react";
+﻿import { CD_MEETINGS_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
+import { CalendarDays } from "lucide-react";
 import CreateMeetingTrigger from "@/components/admin/meetings/CreateMeetingTrigger";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
@@ -9,7 +10,6 @@ import { getActorContext } from "@/lib/visibility/get-actor-context";
 import VereinsleitungMeetingsWorkspaceClient from "@/components/admin/vereinsleitung/VereinsleitungMeetingsWorkspaceClient";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
-import { CD_MEETINGS_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import { getVereinsleitungMeetingCreateDefaults } from "@/lib/meetings/meeting-create-defaults";
 
 type PageProps = { searchParams?: Promise<{ status?: string }> };

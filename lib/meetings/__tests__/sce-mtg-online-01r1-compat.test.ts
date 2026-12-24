@@ -9,7 +9,7 @@ function read(rel: string): string {
 describe("SCE-MTG-ONLINE-01R1 display codec propagation", () => {
   it("read surfaces decode location via shared display codec", () => {
     for (const rel of [
-      "components/admin/meetings/workspace/MeetingWorkspaceDetailsSection.tsx",
+      "components/admin/meetings/workspace/MeetingWorkspaceHeader.tsx",
       "components/admin/vereinsleitung/VereinsleitungMeetingsList.tsx",
       "components/admin/club-development/ClubDevelopmentOverview.tsx",
       "lib/communication/context-resolver.ts",

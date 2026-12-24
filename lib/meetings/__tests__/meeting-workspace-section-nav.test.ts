@@ -7,19 +7,19 @@ function readSrc(relative: string) {
 }
 
 describe("meeting workspace anchor section navigation", () => {
-  it("exposes accessible collapse controls and preserves panel content when hidden", () => {
+  it("labels active sections and preserves inactive panel content", () => {
     const section = readSrc("components/admin/meetings/workspace/MeetingWorkspaceCollapsibleSection.tsx");
-    expect(section).toContain("aria-expanded");
-    expect(section).toContain("aria-controls");
-    expect(section).toContain("hidden={!expanded}");
-    expect(section).toContain("motion-reduce:transition-none");
+    expect(section).toContain("aria-labelledby");
+    expect(section).toContain("hidden={!active}");
+    expect(section).toContain("hasActivatedLazySection");
+    expect(section).toContain("highlightedSection");
   });
 
-  it("keeps section provider hash sync without exclusive tab panels", () => {
+  it("keeps section provider hash sync and avoids scroll-spy switching active areas", () => {
     const ctx = readSrc("components/admin/meetings/workspace/MeetingWorkspaceSectionsContext.tsx");
     expect(ctx).toContain("hashchange");
     expect(ctx).toContain("pushState");
-    expect(ctx).toContain("IntersectionObserver");
+    expect(ctx).not.toContain("IntersectionObserver");
     expect(ctx).toContain("ResizeObserver");
     expect(ctx).not.toContain("requestClose");
     expect(ctx).not.toContain("router.push");

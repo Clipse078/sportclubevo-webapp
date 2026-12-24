@@ -19,6 +19,7 @@ import { MeetingTraktandumOutcomeActions } from "@/components/admin/meetings/wor
 import { MEETING_AGENDA_ITEM_STATUS_LABEL } from "@/lib/meetings/agenda-item-presentation";
 import type { MeetingSubEntities, MeetingLiveData } from "@/lib/meetings/queries";
 import type { MeetingTraktandumTaskCreateBaseProps } from "@/components/admin/meetings/workspace/MeetingTraktandumAufgabeCreate";
+import { isTraktandumAgendaNotesDirty, useTraktandumAgendaNotesDraft } from "@/lib/meetings/meeting-traktandum-agenda-notes-draft";
 import { MeetingTraktandumAgendaNotes } from "@/components/admin/meetings/workspace/MeetingTraktandumAgendaNotes";
 import { MEETING_SITZUNGSMODUS_PRIMARY_ACTION_CLASS } from "@/lib/meetings/meeting-sitzungsmodus-primary-action-styles";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
@@ -90,6 +91,8 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
   const [agendaMobileOpen, setAgendaMobileOpen] = useState(false);
 
   const activeItem = timer?.activeItem ?? null;
+  const { draft: activeNotesDraft } = useTraktandumAgendaNotesDraft(props.meeting.id, activeItem?.id ?? "");
+  const notesBlocked = Boolean(activeItem && props.canManage && isTraktandumAgendaNotesDirty(activeNotesDraft));
   const activePosition = activeItem && timer
     ? (timer.orderedItems.find((i) => i.id === activeItem.id)?.position ?? null)
     : null;
@@ -178,6 +181,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
   }
 
   function selectAgendaTopic(id: string, scrollToTopic = false) {
+    if (notesBlocked || discussedPending) return;
     timer?.selectTopic(id);
     if (scrollToTopic) scrollTopicHeadingIntoView();
   }
@@ -282,6 +286,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
           <button
             type="button"
             className="fca-button-secondary inline-flex items-center gap-1.5 text-sm"
+            disabled={notesBlocked || discussedPending}
             onClick={() => {
               timer.exitFocusPresentation();
               window.dispatchEvent(
@@ -298,52 +303,54 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
             data-testid="meeting-sitzungsmodus-exit-focus"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
-            Zur Sitzungsübersicht
+            Zur Übersicht
           </button>
         </div>
       </header>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
-        <aside className="hidden w-full min-w-[260px] max-w-[280px] shrink-0 rounded-lg border border-[var(--border)]/50 bg-[#f4f7fb]/95 p-2.5 lg:block">
+        <aside className="hidden w-full min-w-[260px] max-w-[280px] shrink-0 rounded-lg border border-[var(--border)]/50 bg-[var(--surface-2)]/95 p-2.5 lg:sticky lg:top-4 lg:block lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
           <AgendaSidebar
             orderedItems={orderedItems}
             agendaById={agendaById}
             activeItemId={activeItem?.id ?? null}
-            activePosition={activePosition}
+
             topicCount={topicCount}
             onSelectTopic={(id) => selectAgendaTopic(id, true)}
+            navigationDisabled={notesBlocked || discussedPending}
             agendaItemStatusLabel={agendaItemStatusLabel}
             participantCount={props.participantCount}
-            scheduleLine={scheduleLine}
+
           />
         </aside>
 
         <MotionSafe className="lg:hidden">
           <button
             type="button"
-            className="flex w-full items-center justify-between rounded-lg border border-[var(--border)] bg-[#f4f7fb] px-3 py-2 text-sm font-medium"
+            className="flex min-h-11 w-full items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm font-medium"
             aria-expanded={agendaMobileOpen}
             onClick={() => setAgendaMobileOpen((open) => !open)}
             data-testid="meeting-sitzungsmodus-agenda-disclosure"
           >
-            <span>{focusPositionLabel}</span>
+            <span>{agendaMobileOpen ? "Traktanden ausblenden" : "Traktanden anzeigen"}</span>
             <ChevronDown className={`h-4 w-4 transition ${agendaMobileOpen ? "rotate-180" : ""}`} aria-hidden />
           </button>
           {agendaMobileOpen ? (
-            <MotionSafe className="mt-2 rounded-xl border border-[var(--border)] bg-[#f4f7fb] p-3">
+            <MotionSafe className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
               <AgendaSidebar
                 orderedItems={orderedItems}
                 agendaById={agendaById}
                 activeItemId={activeItem?.id ?? null}
-                activePosition={activePosition}
+
                 topicCount={topicCount}
                 onSelectTopic={(id) => {
                   selectAgendaTopic(id, true);
                   setAgendaMobileOpen(false);
                 }}
-                agendaItemStatusLabel={agendaItemStatusLabel}
+                navigationDisabled={notesBlocked || discussedPending}
+            agendaItemStatusLabel={agendaItemStatusLabel}
                 participantCount={props.participantCount}
-                scheduleLine={scheduleLine}
+
               />
             </MotionSafe>
           ) : null}
@@ -351,30 +358,6 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
 
         <main className="min-w-0 flex-1">
           <div ref={timer.focusCardRef} className="space-y-4" data-testid={FOCUS_TEST_ID}>
-            {!activeItem && topicCount > 0 ? (
-              <MotionSafe className="space-y-2 lg:hidden" data-testid="meeting-sitzungsmodus-topic-select">
-                <label className="block text-xs font-semibold text-[var(--muted)]" htmlFor="meeting-sitzungsmodus-topic">
-                  Traktandum wählen
-                </label>
-                <select
-                  id="meeting-sitzungsmodus-topic"
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
-                  value=""
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    if (id) selectAgendaTopic(id, true);
-                  }}
-                >
-                  <option value="">— Traktandum auswählen —</option>
-                  {orderedItems.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.title}
-                      {item.durationMin ? ` (${item.durationMin} Min.)` : ""}
-                    </option>
-                  ))}
-                </select>
-              </MotionSafe>
-            ) : null}
 
             {topicCount === 0 ? (
               <p className="text-sm text-[var(--text-2)]" data-testid="meeting-sitzungsmodus-empty-agenda">
@@ -402,7 +385,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                   </span>
                   <span data-testid="meeting-sitzungsmodus-context-line">{focusPositionLabel}</span>
                 </div>
-                <h2 className="text-2xl font-semibold text-[var(--foreground)]">{activeItem.title}</h2>
+                <h2 className="text-xl font-semibold leading-tight text-[var(--foreground)] [overflow-wrap:anywhere] sm:text-2xl">{activeItem.title}</h2>
                 {activeItem.owner ? (
                   <p className="text-sm text-[var(--text-2)]">Verantwortlich: {activeItem.owner}</p>
                 ) : null}
@@ -411,7 +394,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
 
             {topicCount > 0 && activeItem ? (
             <div
-              className="rounded-xl border border-[#d8e3ef] bg-[#eef4fa] px-4 py-4 sm:px-5"
+              className="border-y border-[var(--border)] py-3"
               data-testid="meeting-sitzungsmodus-timer-surface"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -426,7 +409,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                       <AlertTriangle className="h-5 w-5 shrink-0 text-amber-700" aria-hidden />
                     ) : null}
                     <p
-                      className={`font-mono text-5xl font-semibold tabular-nums tracking-tight sm:text-6xl ${countdownToneClass}`}
+                      className={`font-mono text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl ${countdownToneClass}`}
                       aria-hidden="true"
                       data-testid="meeting-sitzungsmodus-countdown"
                     >
@@ -443,7 +426,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                       data-testid="meeting-sitzungsmodus-timer-progress"
                     >
                       <div
-                        className="h-full rounded-full bg-[#99501F] transition-[width] duration-300"
+                        className="h-full rounded-full bg-[var(--sce-primary)] motion-safe:transition-[width] duration-300"
                         style={{ width: `${Math.round(progressRatio * 100)}%` }}
                       />
                     </div>
@@ -527,7 +510,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
 
             {props.meeting.id && activeItem ? (
               <MotionSafe>
-                <MeetingTraktandumAgendaNotes
+                <MeetingTraktandumAgendaNotes key={activeItem.id}
                   meetingId={props.meeting.id}
                   agendaItemId={activeItem.id}
                   agendaItem={activeItem}
@@ -543,9 +526,9 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
             {props.meeting.id && activeItem && activePosition != null ? (
               <MotionSafe className="space-y-3" data-testid="meeting-sitzungsmodus-topic-wrapup">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[var(--foreground)]">Ergebnisse dieses Traktandums</h3>
+                  <h3 className="text-sm font-semibold text-[var(--foreground)]">Ergebnisse</h3>
                   <p className="text-xs text-[var(--muted)]" data-testid="meeting-sitzungsmodus-outcome-count">
-                    {outcomeCount} erfasst
+                    {outcomeCount > 0 ? outcomeCount : null}
                   </p>
                 </div>
                 <MeetingTraktandumOutcomeActions
@@ -573,6 +556,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                   className="border-t border-[var(--border)]/60 pt-4 space-y-2"
                   data-testid="meeting-sitzungsmodus-topic-continue"
                 >
+                  {notesBlocked ? <p role="status" className="text-xs text-[var(--text-2)]">Notizen speichern, bevor das Traktandum gewechselt oder abgeschlossen wird.</p> : null}
                   {discussedError ? (
                     <p className="text-sm text-red-700" role="alert">
                       {discussedError}
@@ -582,22 +566,24 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                     <button
                       type="button"
                       className="fca-button-secondary text-sm"
-                      disabled={isFinalTopic}
+                      hidden={isFinalTopic}
+                    disabled={notesBlocked || discussedPending || isFinalTopic}
                       onClick={() => timer.nextTopic()}
                       data-testid="meeting-sitzungsmodus-continue-without-outcome"
                     >
-                      Ohne Abschluss weiter →
+                      Offen lassen
                     </button>
                     <button
                       type="button"
                       className={MEETING_SITZUNGSMODUS_PRIMARY_ACTION_CLASS}
-                      disabled={discussedPending || isFinalTopic}
+                      disabled={notesBlocked || discussedPending || !props.canManage || !props.onMarkAgendaDiscussed}
                       onClick={async () => {
                         setDiscussedError(null);
                         setDiscussedPending(true);
                         try {
-                          await props.onMarkAgendaDiscussed?.(activeItem.id);
-                          timer.nextTopic();
+                          if (activeItem.status !== "DISCUSSED") await props.onMarkAgendaDiscussed?.(activeItem.id);
+                      if (isFinalTopic) timer.exitFocusPresentation();
+                      else timer.nextTopic();
                         } catch (error) {
                           setDiscussedError(error instanceof Error ? error.message : "Speichern fehlgeschlagen.");
                         } finally {
@@ -606,15 +592,10 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                       }}
                       data-testid="meeting-sitzungsmodus-mark-discussed-continue"
                     >
-                      {discussedPending ? "Wird gespeichert…" : "Besprochen & weiter →"}
+                      {discussedPending ? "Wird gespeichert…" : isFinalTopic ? "Besprochen & zur Übersicht" : "Besprochen & weiter →"}
                     </button>
                   </div>
-                  <p className="text-xs text-[var(--muted)]">
-                    Abschluss bleibt eine bewusste Aktion, auch nach Ablauf der Zeit.
-                  </p>
-                  {isFinalTopic ? (
-                    <p className="text-xs text-[var(--text-2)]">Letztes Traktandum — kein automatischer Wechsel.</p>
-                  ) : null}
+                  
                 </MotionSafe>
               </MotionSafe>
             ) : null}
@@ -652,29 +633,31 @@ type AgendaSidebarProps = {
   orderedItems: Array<{ id: string; title: string; durationMin: number | null; position: number }>;
   agendaById: Map<string, AgendaItem>;
   activeItemId: string | null;
-  activePosition: number | null;
+
   topicCount: number;
   onSelectTopic: (id: string) => void;
+  navigationDisabled: boolean;
   agendaItemStatusLabel: (item: AgendaItem, isActive: boolean) => string;
   participantCount: number;
-  scheduleLine: string | null;
+
 };
 
 function AgendaSidebar({
   orderedItems,
   agendaById,
   activeItemId,
-  activePosition,
+
   topicCount,
   onSelectTopic,
+  navigationDisabled,
   agendaItemStatusLabel,
   participantCount,
-  scheduleLine,
+
 }: AgendaSidebarProps) {
   return (
     <nav aria-label="Traktanden" className="space-y-2" data-testid="meeting-sitzungsmodus-agenda-sidebar">
       <p className="text-xs font-semibold text-[var(--text-2)]">
-        Traktanden {activePosition ?? "—"} von {topicCount}
+        Traktanden · {topicCount}
       </p>
       <ul className="space-y-0.5">
         {orderedItems.map((row) => {
@@ -691,6 +674,7 @@ function AgendaSidebar({
                     ? "border-[color-mix(in_srgb,#99501F_28%,var(--border))] bg-white"
                     : "border-transparent bg-transparent hover:bg-white/70"
                 }`}
+                disabled={navigationDisabled}
                 onClick={() => onSelectTopic(row.id)}
                 data-testid={`meeting-sitzungsmodus-agenda-item-${row.id}`}
                 aria-current={isActive ? "step" : undefined}
@@ -717,11 +701,7 @@ function AgendaSidebar({
           );
         })}
       </ul>
-      {scheduleLine ? (
-        <p className="border-t border-[var(--border)]/50 pt-2 text-[11px] text-[var(--text-2)]">
-          Geplante Sitzung: {scheduleLine}
-        </p>
-      ) : null}
+
       <p className="text-[11px] text-[var(--text-2)]">{participantCount} Teilnehmende</p>
     </nav>
   );
