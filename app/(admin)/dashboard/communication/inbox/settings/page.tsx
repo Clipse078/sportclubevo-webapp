@@ -28,12 +28,17 @@ export default async function CommunicationInboxSettingsPage() {
           { label: "Postfach-Einstellungen" },
         ]}
         title="Postfach-Einstellungen"
-        description="Inbound E-Mail/IMAP-Postfächer pro Verein konfigurieren."
+        description="Übersicht bestehender E-Mail-Verbindungen."
       >
         <CommunicationContentSurface>
           <CommunicationMailboxSettingsForm
             initialMailboxes={mailboxes.map((mailbox) => ({
-              ...mailbox,
+              id: mailbox.id,
+              displayName: mailbox.displayName,
+              emailAddress: mailbox.emailAddress,
+              status: mailbox.status,
+              hasCredential: mailbox.hasCredential,
+              lastSyncErrorMessage: mailbox.lastSyncErrorMessage,
               lastSyncSuccessAt: mailbox.lastSyncSuccessAt?.toISOString() ?? null,
             }))}
           />

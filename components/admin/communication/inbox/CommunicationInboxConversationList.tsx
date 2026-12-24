@@ -3,7 +3,7 @@
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Mail, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { formatConversationTimestamp } from "@/lib/communication/inbox/inbox-display";
+import { formatConversationTimestamp, formatMessageTimestamp, INBOX_CONVERSATION_STATUS_LABEL } from "@/lib/communication/inbox/inbox-display";
 import { COMMUNICATION_INBOX_BULK_MAX_IDS, type InboxMailboxView } from "@/lib/communication/inbox/inbox-mailbox-constants";
 import { INBOX_LIST_SCROLL_CLASS } from "@/lib/communication/inbox/inbox-workspace-layout-contract";
 import { SCE_SURFACE_STANDARD_PANEL } from "@/lib/shell/sce-surface-system";
@@ -112,17 +112,17 @@ export function CommunicationInboxConversationList({
     <section
       className={cn(
         SCE_SURFACE_STANDARD_PANEL,
-        "flex h-full min-h-0 flex-col overflow-hidden",
+        "sce-premium-workspace flex h-full min-h-0 min-w-0 flex-col overflow-hidden",
         visible ? "flex" : "hidden lg:flex",
       )}
       aria-label="Konversationsliste"
       data-inbox-list-pane
       data-inbox-density={density}
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-b border-[var(--border)] px-3 py-1">
+      <div className="sce-premium-section-header flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-b border-[var(--border)] px-3 py-1">
         <div className="flex min-h-11 items-center gap-2">
           {!exceedsLimit && (
-            <label className="inline-flex min-h-11 min-w-8 cursor-pointer items-center justify-center">
+            <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
               <input
                 type="checkbox"
                 className="h-5 w-5 rounded border-[var(--border)] accent-[var(--sce-primary)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
@@ -195,7 +195,7 @@ export function CommunicationInboxConversationList({
               <li key={conversation.id}>
                 <div
                   className={cn(
-                    "flex w-full items-start gap-2 px-2 transition-colors",
+                    "flex w-full min-w-0 items-start gap-1 px-2 transition-colors motion-reduce:transition-none",
                     densityRow,
                     selected
                       ? "border-l-2 border-l-[var(--sce-primary)] bg-[var(--surface-2)]"
@@ -204,7 +204,7 @@ export function CommunicationInboxConversationList({
                     checked && !selected && "bg-[var(--surface-2)]",
                   )}
                 >
-                  <label className="inline-flex min-h-11 min-w-8 shrink-0 cursor-pointer items-center justify-center">
+                  <label className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center">
                     <input
                       type="checkbox"
                       className="h-5 w-5 shrink-0 rounded border-[var(--border)] accent-[var(--sce-primary)] focus-visible:ring-2"
@@ -221,8 +221,8 @@ export function CommunicationInboxConversationList({
                   <button
                     type="button"
                     className={cn(
-                      "mt-1 shrink-0 rounded p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
-                      conversation.starred && "text-amber-500",
+                      "flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] focus-visible:ring-2",
+                      conversation.starred && "text-[var(--sce-primary)]",
                     )}
                     aria-label={
                       conversation.starred
@@ -244,11 +244,11 @@ export function CommunicationInboxConversationList({
                   <button
                     type="button"
                     aria-current={selected ? "true" : undefined}
-                    className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--sce-primary)]"
+                    className="min-h-11 min-w-0 flex-1 rounded-md text-left focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] focus-visible:ring-2 focus-visible:ring-inset"
                     onClick={() => onSelect(conversation.id)}
                   >
-                    <div className="flex items-start gap-3">
-                      <span className="mt-0.5 shrink-0" aria-hidden>
+                    <div className="flex min-w-0 items-start gap-2">
+                      <span className="sce-premium-avatar-frame mt-0.5 hidden shrink-0 rounded-full p-0.5 min-[400px]:inline-flex" aria-hidden>
                         <PersonAvatar name={conversation.participantLabel} size={densityAvatar} />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -270,10 +270,18 @@ export function CommunicationInboxConversationList({
                           <time
                             className="shrink-0 text-xs tabular-nums text-[var(--text-2)]"
                             dateTime={conversation.lastMessageAt}
+                            title={formatMessageTimestamp(conversation.lastMessageAt)}
+                            aria-label={formatMessageTimestamp(conversation.lastMessageAt)}
                           >
                             {formatConversationTimestamp(conversation.lastMessageAt)}
                           </time>
                         </div>
+                        {density !== "COMPACT" && conversation.participantEmail &&
+                        conversation.participantEmail.toLowerCase() !== conversation.participantLabel.toLowerCase() ? (
+                          <span className="block truncate text-xs text-[var(--text-2)]" title={conversation.participantEmail}>
+                            {conversation.participantEmail}
+                          </span>
+                        ) : null}
                         <p
                           className={cn(
                             "mt-0.5 line-clamp-2 text-sm leading-snug [overflow-wrap:anywhere]",
@@ -294,8 +302,13 @@ export function CommunicationInboxConversationList({
                             {conversation.previewText}
                           </p>
                         ) : null}
-                        <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[var(--text-2)]">
+                        <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--text-2)]">
                           <span className="min-w-0 [overflow-wrap:anywhere]">{assignment}</span>
+                          {conversation.status === "RESOLVED" ? (
+                            <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-medium">
+                              {INBOX_CONVERSATION_STATUS_LABEL.RESOLVED}
+                            </span>
+                          ) : null}
                           {conversation.unread ? (
                             <span
                               className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--sce-primary)]"
@@ -335,7 +348,7 @@ export function CommunicationInboxConversationList({
                 <button
                   type="button"
                   onClick={onResetFilters}
-                  className="mt-3 text-xs font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline"
+                  className="mt-3 min-h-11 rounded-md px-2 text-xs font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
                 >
                   Filter zurücksetzen
                 </button>

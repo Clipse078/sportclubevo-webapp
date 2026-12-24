@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 23 December 2026 — Shared communication engine and contextual sponsor inbox (draft #1116)
+
+Replace module-specific mailbox implementations incrementally; retain PlatformCommunication dispatch/snapshot semantics, Communication Center canonical conversation/history, shared attachment transport and existing tenant preference safeguards. Sponsor profile now reads an explicitly linked bounded history (separate inbox + sponsor gates) and common message cards. Reading does not mark mail read. Send controls remain unavailable: verified single-recipient parent matching, fresh explicit recipient selection and provider identity reconciliation are prototypes, not live dispatch. Verify trusted mailbox sender authentication, mailbox-scoped uniqueness migration, complete selection/consent/purpose resolution, idempotent drafts/transport/archive policy, reply and attachment security, actual signed-in preview/roles and independent performance gate before enabling sending. No real emails, permission grant, invoice or business mutation. See [communication audit and evidence](../communication/SCE-COMM-21-UNIFIED-ENGINE-2026-12-23.md).
+
 ## 23 December 2026 — Sponsor detail preview migration compatibility
 
 Signed-in Preview UAT on revision `791b2750` returned Prisma P2022 for missing `SponsorOrganisation.infoboardVisible` (runtime digest `3736381997`). Preserve tenant-scoped profile access during rollout: retry only the two exact missing publication columns, mark publication controls unavailable, keep prior date/event Infoboard approval rules, fail closed on website projection and reject new channel writes with 503 until the schema is ready. No runtime migration or live data changes. The additive migration and guarded STAGE procedure remain mandatory before publication acceptance/promotion. Verify exact candidate CI and authenticated profile access. 
@@ -1048,3 +1052,7 @@ Draft: dedicated structured billing address and email, recipient-source review, 
 - Additive migration and tenant/sponsor composite FK, synthetic unit/API and responsive controls checks. No extra page reads, draft feedback target ≤100ms; signed-in preview/device/performance review, isolated migration and green CI required before separate release approval. No final UX score claimed.
 
 - Follow-up: recurring annual billing activation requires an active, currently running contract with at least two annual invoice dates inside its finite term. Both manual and automatic annual modes are disabled until eligible; switching contract/date resets selection. Server action validates independently. New linked annual requests are held for non-active contracts or dates outside term; historical requests, legacy unlinked schedules and one-off invoices remain unchanged. No new schema, no billing, no sends, no release.
+
+## Whole-club communication proposal (2026-12-23)
+
+Build one shared inbox, composer and action timeline for club staff, coordinators, trainers, players, guardians, members, volunteers and sponsors. Reuse the existing poll, request, attendance, document and audience sources. Separate intended subject and authorized acting guardian, RSVP and actual attendance, and transport state from the activity stream. Start with inbox and Sponsoring gates, then one department/staff and one adult team pilot. Add family and event cases after synthetic safeguards. See the [whole-club design and evidence plan](../communication/SCE-WHOLE-CLUB-COMMUNICATION-2026-12-23.md).

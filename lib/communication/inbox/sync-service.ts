@@ -123,6 +123,7 @@ export async function syncCommunicationCenterMailbox(
 
     summary.fetched = batch.messages.length;
     let cursorAdvanceUid = folder.lastProcessedUid ? Number(folder.lastProcessedUid) : 0;
+    let ingestFailureCode: string | null = null;
 
     for (const message of batch.messages) {
       const result = await ingestCommunicationCenterImapMessage({
@@ -136,6 +137,7 @@ export async function syncCommunicationCenterMailbox(
       if (result.kind === "DUPLICATE") summary.duplicate += 1;
       if (result.kind === "FAILED") {
         summary.failed += 1;
+        ingestFailureCode = result.code;
         if (result.retryable) break;
       }
 
@@ -146,15 +148,15 @@ export async function syncCommunicationCenterMailbox(
       }
     }
 
-    if (cursorAdvanceUid > (folder.lastProcessedUid ? Number(folder.lastProcessedUid) : 0)) {
+    if (ingestFailureCode || cursorAdvanceUid > (folder.lastProcessedUid ? Number(folder.lastProcessedUid) : 0)) {
       await prisma.communicationCenterMailboxFolder.update({
         where: { id: folder.id },
         data: {
           uidValidity: BigInt(batch.uidValidity),
-          lastProcessedUid: BigInt(cursorAdvanceUid),
+          lastProcessedUid: cursorAdvanceUid > 0 ? BigInt(cursorAdvanceUid) : folder.lastProcessedUid,
           lastSyncAt: new Date(),
-          lastSyncStatus: "OK",
-          lastError: null,
+          lastSyncStatus: ingestFailureCode ? "ERROR" : "OK",
+          lastError: ingestFailureCode,
         },
       });
     }
@@ -162,9 +164,11 @@ export async function syncCommunicationCenterMailbox(
     await prisma.communicationCenterMailbox.update({
       where: { id: mailbox.id },
       data: {
-        lastSyncSuccessAt: new Date(),
-        lastSyncErrorCode: null,
-        lastSyncErrorMessage: null,
+        ...(ingestFailureCode ? {} : { lastSyncSuccessAt: new Date() }),
+        lastSyncErrorCode: ingestFailureCode,
+        lastSyncErrorMessage: ingestFailureCode
+          ? "Der Postfachabruf ist unvollständig. Nicht verarbeitete Nachrichten bleiben für den erneuten Abruf erhalten."
+          : null,
       },
     });
   } catch (error) {

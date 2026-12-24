@@ -63,3 +63,63 @@ it("accepts an event instead of a contract for a one-time invoice, with annual c
  expect((interval.querySelector("option[value=auto]") as HTMLOptionElement).disabled).toBe(true);
  cleanup();
 });
+
+const previous={
+ id:"previous",sponsorId:"synthetic",title:"Business Club Saison 26/27",amountMinor:75035,
+ costCenter:"BC",benefit:"Bandenwerbung",sponsor:{name:"Beispiel",status:"ACTIVE"},
+ annual:true,automatic:true,contractId:"old",firstOn:"2025-01-01",endOn:"2026-01-01",
+ eventId:"old-cup",event:null,requests:[],display:false,
+};
+it("only offers distinct valid positions for the same active sponsor, and never to readers",async()=>{
+ const deals=[previous,{...previous,id:"duplicate"},{...previous,id:"other",sponsorId:"other",title:"Other club"},
+   {...previous,id:"inactive",title:"Archive",sponsor:{name:"Archived",status:"INACTIVE"}},
+   {...previous,id:"invalid",amountMinor:0}];
+ const view=render(<EngagementDesk sponsorId="synthetic" deals={deals} day="2026-12-23"/>);
+ expect(screen.queryByText("Bisherige Position dieses Sponsors")).toBeNull();
+ view.rerender(<EngagementDesk manage sponsorId="synthetic" deals={deals} day="2026-12-23"/>);
+ (screen.getByText("+ Engagement hinzufügen").closest("details") as HTMLDetailsElement).open=true;
+ const select=await screen.findByRole("combobox",{name:/Bisherige Position/}) as HTMLSelectElement;
+ expect(Array.from(select.options).map(o=>o.value)).toEqual(["","previous"]);
+ cleanup();
+});
+it("copies editable position fields without inheriting contracts, events, dates, automatic requests or invoice state",async()=>{
+ const simulate=vi.fn(async()=>({error:"fixture"}));
+ render(<EngagementDesk manage simulate={simulate} sponsorId="synthetic" deals={[previous]} day="2026-12-23"
+  events={[{id:"cup",title:"Anlass"}]} contracts={[contract,{...contract,id:"second"}]}/>);
+ (screen.getByText("+ Engagement hinzufügen").closest("details") as HTMLDetailsElement).open=true;
+ const select=await screen.findByRole("combobox",{name:/Bisherige Position/});
+ const save=screen.getByRole("button",{name:"Engagement speichern"}) as HTMLButtonElement;
+ const amount=screen.getByLabelText("Betrag pro Rechnung · CHF") as HTMLInputElement;
+ const interval=screen.getByRole("combobox",{name:/^Abrechnung(?:\s|$)/}) as HTMLSelectElement;
+ const change=(element:HTMLElement,value:string)=>fireEvent.change(element,{target:{value}});
+ change(select,"previous");
+ expect(amount.value).toBe("");
+ fireEvent.click(screen.getByRole("button",{name:"Position übernehmen"}));
+ expect(document.activeElement).toBe(amount);
+ expect(amount.value).toBe("750.35");
+ expect(save.disabled).toBe(true);
+ expect(interval.value).toBe("once");
+ expect((screen.getByLabelText("Erste Rechnungsanforderung") as HTMLInputElement).value).toBe("");
+ expect((screen.getByRole("combobox",{name:"Vertrag"}) as HTMLSelectElement).value).toBe("");
+ expect((screen.getByRole("combobox",{name:"Zuordnung / Anlass"}) as HTMLSelectElement).value).toBe("");
+ change(screen.getByRole("combobox",{name:"Vertrag"}),"contract");
+ change(screen.getByLabelText("Erste Rechnungsanforderung"),"2027-01-01");
+ change(interval,"auto");
+ expect(interval.value).toBe("auto");
+ change(amount,"821.40");
+ change(select,"previous");
+ expect(save.disabled).toBe(true);
+ fireEvent.click(screen.getByRole("button",{name:"Auswahl aufheben"}));
+ expect(document.activeElement).toBe(select);
+ expect(interval.value).toBe("auto");
+ expect(amount.value).toBe("821.40");
+ change(select,"previous");
+ fireEvent.click(screen.getByRole("button",{name:"Vier Felder ersetzen"}));
+ expect(interval.value).toBe("once");
+ fireEvent.click(screen.getByRole("button",{name:"Felder wiederherstellen"}));
+ expect(amount.value).toBe("821.40");
+ expect(interval.value).toBe("once");
+ expect(previous.amountMinor).toBe(75035);
+ expect(simulate).not.toHaveBeenCalled();
+ cleanup();
+});

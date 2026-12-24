@@ -20,9 +20,19 @@ import type {
   InboxConversationListItem,
   InboxQuickFilterId,
 } from "@/components/admin/communication/inbox/inbox-workspace-types";
+import {
+  clearInboxReplyCheckpoint,
+  createInboxReplyAttempt,
+  inboxReplyCheckpointKey,
+  inboxReplyOutcome,
+  readInboxReplyCheckpoint,
+  rememberInboxReplyCheckpoint,
+  type InboxReplyAttempt,
+  type InboxReplyCheckpoint,
+} from "@/lib/communication/inbox/inbox-reply-attempt";
 import { useCommunicationAttachmentUpload } from "@/components/admin/communication/attachments/use-communication-attachment-upload";
 
-type CommunicationInboxWorkspaceProps = CommunicationInboxCapabilities;
+type CommunicationInboxWorkspaceProps = CommunicationInboxCapabilities & { tenantId?: string | null };
 
 const MAILBOX_EMPTY_LABELS: Record<InboxMailboxView, string> = {
   INBOX: "Noch keine Konversationen",
@@ -33,6 +43,7 @@ const MAILBOX_EMPTY_LABELS: Record<InboxMailboxView, string> = {
 
 export default function CommunicationInboxWorkspace({
   currentUserId,
+  tenantId,
   canReply,
   canManage,
   canSettings,
@@ -60,6 +71,17 @@ export default function CommunicationInboxWorkspace({
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [replySubmitting, setReplySubmitting] = useState(false);
+  const [replyDraftConversationId, setReplyDraftConversationId] = useState<string | null>(null);
+  const [replyUnconfirmed, setReplyUnconfirmed] = useState(false);
+  const [replyCanRetry, setReplyCanRetry] = useState(false);
+  const [replySentConversationId, setReplySentConversationId] = useState<string | null>(null);
+  const replyAttempt = useRef<InboxReplyAttempt | null>(null);
+  const [restoredReply, setRestoredReply] = useState<InboxReplyCheckpoint | null>(null);
+  const [recoveryNotice, setRecoveryNotice] = useState<{ conversationId: string; text: string } | null>(null);
+  const replyStorageKey = tenantId && selectedId
+    ? inboxReplyCheckpointKey(tenantId, currentUserId, selectedId)
+    : null;
+  const replyInFlight = useRef(false);
   const [bulkNotice, setBulkNotice] = useState<string | null>(null);
   const bulkInFlight = useRef(false);
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -71,6 +93,7 @@ export default function CommunicationInboxWorkspace({
   const {
     attachments: replyAttachments,
     error: replyAttachmentError,
+    setError: setReplyAttachmentError,
     addFiles: addReplyAttachments,
     removeAttachment: removeReplyAttachment,
     readyAttachmentIds: replyAttachmentIds,
@@ -212,7 +235,6 @@ export default function CommunicationInboxWorkspace({
     setLoadingDetail(true);
     setDetailError(null);
     setActionError(null);
-    setReplyError(null);
     try {
       const res = await fetch(`/api/communication/inbox/conversations/${conversationId}`, { signal });
       if (!current()) {
@@ -416,39 +438,153 @@ export default function CommunicationInboxWorkspace({
     void loadMailboxCounts();
   }
 
-  async function sendReply() {
-    if (!selectedId || !canReply) return;
-    if (!replyText.trim() && replyAttachmentIds.length === 0) return;
-    if (replyAttachmentsPending) {
-      setReplyError("Bitte warten Sie, bis alle Anhänge hochgeladen sind.");
-      return;
-    }
-    setReplySubmitting(true);
+  useEffect(() => {
+    const checkpoint = canReply && replyStorageKey ? readInboxReplyCheckpoint(replyStorageKey) : null;
+    setRestoredReply(checkpoint?.conversationId === selectedId &&
+      checkpoint?.idempotencyKey !== replyAttempt.current?.idempotencyKey ? checkpoint : null);
+  }, [canReply, replyStorageKey, selectedId]);
+
+  const recoveredInThread = restoredReply !== null && restoredReply.conversationId === selectedId;
+  const emailReplyTarget = detail?.channel === "EMAIL"
+    ? detail.emailReplyTarget
+    : undefined;
+  const replyDraftElsewhere = replyDraftConversationId !== null && replyDraftConversationId !== selectedId;
+  const replyDraftLocked = replySubmitting || replyUnconfirmed || recoveredInThread;
+
+  function editReplyText(value: string) {
+    if (!selectedId || replyDraftElsewhere || replyDraftLocked) return;
+    setReplyDraftConversationId(value || replyAttachments.length ? selectedId : null);
+    setReplyText(value);
+    setReplySentConversationId(null);
     setReplyError(null);
-    try {
-      const idempotencyKey = `reply:${selectedId}:${Date.now()}`;
-      const res = await fetch(`/api/communication/inbox/conversations/${selectedId}/reply`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bodyText: replyText,
-          idempotencyKey,
-          includePersonalSignature: useReplySignature,
-          attachmentIds: replyAttachmentIds,
-        }),
-      });
-      if (!res.ok) {
-        setReplyError("Antwort konnte nicht gesendet werden.");
+  }
+
+  function addAttachmentsToReply(files: File[]) {
+    if (!selectedId || replyDraftElsewhere || replyDraftLocked || !files.length) return;
+    setReplyDraftConversationId(selectedId);
+    setReplySentConversationId(null);
+    addReplyAttachments(files);
+  }
+
+  function removeAttachmentFromReply(localId: string) {
+    if (replyDraftElsewhere || replyDraftLocked) return;
+    removeReplyAttachment(localId);
+    if (replyAttachments.length === 1 && !replyText) setReplyDraftConversationId(null);
+  }
+
+  function clearEditableReply() {
+    if (replyDraftLocked || replyDraftElsewhere) return;
+    setReplyDraftConversationId(null);
+    setReplyText("");
+    setReplyAttachments([]);
+    setReplyError(null);
+    setReplyAttachmentError(null);
+  }
+
+  async function submitReply(mode: "SEND" | "STATUS") {
+    if (!selectedId || !canReply || replyInFlight.current || replyDraftElsewhere ||
+        detail?.id !== selectedId || detail.repliesAllowed === false ||
+        detail.mailboxOrganization === "TRASHED") return;
+    const previous = replyAttempt.current;
+    if (previous && previous.conversationId !== selectedId) return;
+    const stored = replyStorageKey ? readInboxReplyCheckpoint(replyStorageKey) : null;
+    const restored = !previous && stored?.conversationId === selectedId ? stored : null;
+    if (restored) {
+      setRestoredReply(restored);
+      if (mode === "SEND") return;
+    }
+    if (mode === "STATUS" && !previous && !restored) return;
+    if (mode === "SEND") {
+      if (previous && !replyCanRetry) return;
+      if (!replyText.trim() && replyAttachmentIds.length === 0) return;
+      if (replyAttachmentsPending) {
+        setReplyError("Bitte warten Sie, bis alle Anhänge hochgeladen sind, oder entfernen Sie fehlgeschlagene Anhänge.");
         return;
       }
-      setReplyText("");
-      setReplyAttachments([]);
-      await refreshAfterMutation();
+      if (!previous && detail.channel === "EMAIL" && !emailReplyTarget) return;
+    }
+    const attempt = previous ?? (!restored ? createInboxReplyAttempt(selectedId, crypto.randomUUID(), {
+      bodyText: replyText,
+      includePersonalSignature: useReplySignature,
+      attachmentIds: replyAttachmentIds,
+      expectedInboundMessageId: emailReplyTarget?.id,
+    }, emailReplyTarget?.address) : null);
+    const checkpoint = attempt ?? restored;
+    if (!checkpoint) return;
+    const requestBody = mode === "STATUS"
+      ? JSON.stringify({ operation: "STATUS", idempotencyKey: checkpoint.idempotencyKey })
+      : attempt?.requestBody;
+    if (!requestBody) return;
+    if (attempt) {
+      replyAttempt.current = attempt;
+      setReplyDraftConversationId(selectedId);
+    }
+    if (mode === "SEND" && replyStorageKey) rememberInboxReplyCheckpoint(replyStorageKey, checkpoint);
+    replyInFlight.current = true;
+    setRecoveryNotice(null);
+    setReplySubmitting(true);
+    setReplySentConversationId(null);
+    setReplyError(null);
+
+    let outcome: ReturnType<typeof inboxReplyOutcome> = "unconfirmed";
+    try {
+      const res = await fetch(`/api/communication/inbox/conversations/${checkpoint.conversationId}/reply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: requestBody,
+      });
+      outcome = inboxReplyOutcome(res.ok, res.status, await res.json().catch(() => null), Boolean(previous ?? restored));
     } catch {
-      setReplyError("Antwort konnte nicht gesendet werden.");
+      // Reuse the same request until the server confirms its result.
     } finally {
+      replyInFlight.current = false;
       setReplySubmitting(false);
     }
+
+    const unconfirmed = outcome === "unconfirmed" || outcome === "not-recorded";
+    if (restored) {
+      if (unconfirmed) {
+        setRecoveryNotice({
+          conversationId: checkpoint.conversationId,
+          text: outcome === "not-recorded"
+            ? "Der Versandstatus ist noch offen. Prüfen Sie ihn später erneut."
+            : "Der Versand ist noch nicht bestätigt.",
+        });
+        return;
+      }
+      if (replyStorageKey) clearInboxReplyCheckpoint(replyStorageKey, checkpoint.idempotencyKey);
+      setRestoredReply((current) => current?.idempotencyKey === checkpoint.idempotencyKey ? null : current);
+      if (outcome === "sent") {
+        setReplySentConversationId(checkpoint.conversationId);
+        void refreshAfterMutation();
+      } else {
+        setRecoveryNotice({ conversationId: checkpoint.conversationId, text: "Die frühere Antwort wurde nicht gesendet." });
+      }
+      return;
+    }
+    setReplyUnconfirmed(unconfirmed);
+    setReplyCanRetry(mode === "STATUS" && outcome === "not-recorded");
+    if (unconfirmed) return;
+
+    replyAttempt.current = null;
+    if (replyStorageKey) clearInboxReplyCheckpoint(replyStorageKey, checkpoint.idempotencyKey);
+    if (outcome === "sent") {
+      setReplyDraftConversationId(null);
+      setReplyText("");
+      setReplyAttachments([]);
+      setReplyAttachmentError(null);
+      setReplySentConversationId(checkpoint.conversationId);
+      void refreshAfterMutation();
+      return;
+    }
+    if (outcome === "target-changed") {
+      setReplyError("Eine neue Nachricht ist eingegangen. Bitte prüfen Sie den aktualisierten Empfänger vor dem Senden.");
+      void loadDetail(checkpoint.conversationId);
+      return;
+    }
+    setReplyError(outcome === "failed"
+      ? "Antwort konnte nicht gesendet werden. Der Entwurf bleibt erhalten."
+      : "Antwort wurde abgelehnt. Prüfen Sie die Angaben und Ihre Berechtigung.");
   }
 
   async function updateStatus(status: "OPEN" | "RESOLVED") {
@@ -604,18 +740,33 @@ export default function CommunicationInboxWorkspace({
               void loadDetail(selectedId);
             }
           }}
-          replyText={replyText}
-          onReplyTextChange={setReplyText}
+          replyText={replyDraftElsewhere ? "" : replyText}
+          onReplyTextChange={editReplyText}
+          replyDraftElsewhere={replyDraftElsewhere}
+          onOpenReplyDraft={() => {
+            setSelectedId(replyDraftConversationId);
+            setMobilePane("detail");
+          }}
+          onClearReplyDraft={clearEditableReply}
+          replyUnconfirmed={!replyDraftElsewhere && (replyUnconfirmed || recoveredInThread)}
+          replyRecovered={!replyDraftElsewhere && recoveredInThread}
+          replyRecoveryNotice={recoveryNotice?.conversationId === selectedId ? recoveryNotice.text : null}
+          replySent={selectedId !== null && selectedId === replySentConversationId}
+          replyRecipient={!recoveredInThread && detail?.channel === "EMAIL"
+            ? (replyUnconfirmed && !replyDraftElsewhere ? replyAttempt.current?.recipientAddress : null) ?? emailReplyTarget?.address ?? ""
+            : null}
           replyUseSignature={useReplySignature}
           onReplyUseSignatureChange={setUseReplySignature}
           replySignatureBody={signatureBody}
-          onSendReply={() => void sendReply()}
+          onSendReply={() => void submitReply("SEND")}
+          onCheckReplyStatus={() => void submitReply("STATUS")}
+          replyCanRetry={!replyDraftElsewhere && !recoveredInThread && replyCanRetry}
           replySubmitting={replySubmitting}
-          replyError={replyError}
-          replyAttachments={replyAttachments}
+          replyError={replyDraftElsewhere ? null : replyError}
+          replyAttachments={replyDraftElsewhere ? [] : replyAttachments}
           replyAttachmentError={replyAttachmentError}
-          onReplyAddAttachments={addReplyAttachments}
-          onReplyRemoveAttachment={removeReplyAttachment}
+          onReplyAddAttachments={addAttachmentsToReply}
+          onReplyRemoveAttachment={removeAttachmentFromReply}
           actionError={actionError}
           replyDisabled={isTrashed || repliesLockedInformOnly}
           repliesLockedInformOnly={repliesLockedInformOnly}

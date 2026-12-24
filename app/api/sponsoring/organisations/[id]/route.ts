@@ -53,6 +53,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       tenantId: string;
       organisationId: string;
       name?: string;
+      expectedRevision?: unknown;
       categoryId?: string | null;
       notes?: string | null;
       labels?: unknown;
@@ -73,6 +74,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       organisationId: id,
     };
 
+    if ("expectedRevision" in body) payload.expectedRevision = body.expectedRevision;
     if ("labels" in body) payload.labels = body.labels;
     if ("labelColorChanges" in body) payload.labelColorChanges = body.labelColorChanges;
     if ("websiteUrl" in body) payload.websiteUrl = body.websiteUrl;
