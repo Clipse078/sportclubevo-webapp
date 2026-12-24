@@ -1,0 +1,44 @@
+name: SCE database migration safety
+
+on:
+  pull_request:
+    paths:
+      - "lib/server/**"
+      - "lib/acceptance/**"
+      - "scripts/**"
+      - "prisma/**"
+      - "package*.json"
+      - ".github/workflows/database-migration-safety.yml"
+  push:
+    branches: [STAGE]
+    paths:
+      - "lib/server/**"
+      - "lib/acceptance/**"
+      - "scripts/**"
+      - "prisma/**"
+      - "package*.json"
+      - ".github/workflows/database-migration-safety.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  schema-migration-authorization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Verify schema deployment cannot reconcile unrelated roles
+        run: >-
+          npx --no-install vitest run --maxWorkers=2
+          scripts/__tests__/deploy-migrations-if-enabled.test.ts
+          lib/server/__tests__/build-migration-decoupling.test.ts
+          lib/server/__tests__/database-migration-policy.test.ts
+          lib/server/__tests__/operational-database-guard.test.ts
