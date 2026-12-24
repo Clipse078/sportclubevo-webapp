@@ -10,7 +10,7 @@ vi.mock("../../providers/resend/record-text-transport",()=>({}));
 vi.mock("../sponsor-delivery-config",()=>({sponsorDeliveryConfig:()=>({scanner:{}})}));
 vi.mock("../sponsor-record-command",()=>({}));
 vi.mock("../sponsor-record-status-recovery",()=>({}));
-vi.mock("../sponsor-record-session",()=>({resolveScope:async()=>({tenantId:"t",actorUserId:"u",targetId:"s",tenantKey:"club"})}));
+vi.mock("../sponsor-record-session",()=>({resolveScope:async()=>({tenantId:"t",actorUserId:"u",targetId:"s",tenantKey:"fc-allschwil"})}));
 vi.mock("../sponsor-record-upload-scan",()=>({scanSponsorRecordUpload:mocks.scan}));
 vi.mock("../sponsor-record-composer-actions",()=>({reviewSponsorRecordDraftAction:mocks.review}));
 
@@ -37,5 +37,5 @@ it.each(["BLOCKED","UNAVAILABLE","RETRY"])("hides the attachment on %s",async ve
 it("scans for the reviewed audience and returns only safe metadata",async()=>{
   mocks.scan.mockResolvedValue("CLEARED");
   expect(await upload()).toEqual({id:"a",filename:"sample.pdf",contentType:"application/pdf",sizeBytes:4});
-  expect(mocks.scan).toHaveBeenCalledWith({tenantId:"t",actorUserId:"u",tenantKey:"club",targetId:"s",attachmentId:"a",selectedEmails:["linked@example.test"]},{},{});
+  expect(mocks.scan).toHaveBeenCalledWith({tenantId:"t",actorUserId:"u",tenantKey:"fc-allschwil",targetId:"s",attachmentId:"a",selectedEmails:["linked@example.test"]},{},{});
 });
