@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileText, Plus, X } from "lucide-react";
+import { FileText, Paperclip, Plus, X } from "lucide-react";
 import type { TaskDocumentReferenceDto } from "@/lib/tasks/task-document-reference-service";
 import {
   linkTaskDocumentAction,
@@ -58,17 +58,17 @@ export function TaskDocumentReferencesSection({ taskId, references, canLink }: P
 
   return (
     <section
-      className="rounded-lg border border-[var(--border)]/70 px-3 py-2.5"
+      className="py-1"
       data-testid="task-document-references"
     >
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
-          Dokumente · {count}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="inline-flex items-center gap-2 text-sm font-semibold">
+          <Paperclip size={16} aria-hidden="true" /> Dokumente <span className="font-normal">{count}</span>
         </p>
         {canLink ? (
           <button
             type="button"
-            className="inline-flex items-center gap-1 text-xs text-[var(--sce-primary)] hover:underline"
+            className="inline-flex min-h-10 items-center gap-1 text-sm text-[var(--sce-primary)] hover:underline"
             onClick={() => setPickerOpen((open) => !open)}
             data-testid="task-document-link-open"
           >
@@ -79,7 +79,7 @@ export function TaskDocumentReferencesSection({ taskId, references, canLink }: P
       </div>
 
       {count === 0 ? (
-        <p className="mt-2 text-sm text-[var(--muted)]">Noch keine Dokumente verknüpft.</p>
+        <span className="sr-only">Noch keine Dokumente verknüpft.</span>
       ) : (
         <ul className="mt-2 space-y-1.5">
           {references.map((ref) => {
