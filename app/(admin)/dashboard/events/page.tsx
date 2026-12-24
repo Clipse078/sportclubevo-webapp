@@ -165,7 +165,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
               <div className="sce-detail-section-header flex-wrap gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border [[data-sce-theme=light]_&]:bg-linear-to-br from-white/75 to-transparent forced-colors:bg-none ${eventType.iconBg}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border [[data-sce-theme=white]_&]:bg-linear-to-br from-white/75 to-transparent forced-colors:bg-none! ${eventType.iconBg}`}
                   >
                     <Icon aria-hidden="true" className={`h-4 w-4 ${eventType.iconColor}`} />
                   </div>

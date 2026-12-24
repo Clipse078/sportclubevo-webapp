@@ -150,7 +150,7 @@ browserTest("Events overview keeps the active season and authorized controls ope
     for(const manager of [false,true]){
       auth.resolve.mockResolvedValue({tenant:[manager?P.EVENTS_MANAGE:P.EVENTS_VIEW],platform:[]});
       const html=renderToStaticMarkup(await EventsPage({}));
-      await page.setContent('<!doctype html><html lang="de" data-sce-theme="light"><body>'+html+"</body></html>");
+      await page.setContent('<!doctype html><html lang="de" data-sce-theme="white"><body>'+html+"</body></html>");
       await page.addStyleTag({content:css});
       expect(await page.locator("a").count()).toBe(manager?7:2);
       expect(await page.getByRole("link",{name:"Erstellen · Matches"}).count()).toBe(manager?1:0);
@@ -178,6 +178,12 @@ browserTest("Events overview keeps the active season and authorized controls ope
         },badges.length ? 21 : 0);
       });
       expect(minimum).toBeGreaterThanOrEqual(4.5);
+      const tile = page.locator(".sce-detail-section-header .shrink-0").first();
+      const image = () => tile.evaluate(el => getComputedStyle(el).backgroundImage);
+      expect(await image()).toContain("linear-gradient");
+      await page.evaluate(() => document.documentElement.dataset.sceTheme = "dark");
+      expect(await image()).toBe("none");
+      await page.evaluate(() => document.documentElement.dataset.sceTheme = "white");
       for(const width of [320,390,768,1180,1600,2560,3440,5120]){
         await page.setViewportSize({width,height:850});
         expect(await page.evaluate(()=>document.documentElement.scrollWidth),String(width)).toBeLessThanOrEqual(width+1);
@@ -188,6 +194,7 @@ browserTest("Events overview keeps the active season and authorized controls ope
       await page.evaluate(()=>document.body.style.zoom="2");
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(769);
       await page.emulateMedia({forcedColors:"active"});
+      expect(await image()).toBe("none");
       await page.getByTestId("season-option-current").focus();
       await page.keyboard.press("Tab");
       expect(await page.getByTestId("season-option-next + test").evaluate(el=>
