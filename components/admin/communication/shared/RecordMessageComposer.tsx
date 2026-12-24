@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { createContext, useContext, type ReactNode, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communication/constants";
 
@@ -17,7 +17,7 @@ type Props = {
 
 const PAGE_SIZE = 20;
 const action = "inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50";
-const field = "w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]";
+const field = "placeholder:text-[var(--text-2)] placeholder:opacity-100 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]";
 
 type ReplyHint = { messageId: string; address: string; subject: string | null };
 const ReplyContext = createContext<null | { busy: boolean; start: (hint: ReplyHint) => void }>(null);
@@ -61,7 +61,9 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const discardTrigger = useRef<HTMLButtonElement>(null);
   const cancelDiscardButton = useRef<HTMLButtonElement>(null);
-  const subjectField = useRef<HTMLInputElement>(null);
+  const messageField = useRef<HTMLTextAreaElement>(null);
+  // Never derive notification subjects from the message body or a private note.
+  const defaultSubject = reply ? "Re: Nachricht vom Verein" : "Nachricht vom Verein";
   const searchField = useRef<HTMLInputElement>(null);
   const recipientList = useRef<HTMLUListElement>(null);
   const focusNextPage = useRef(false);
@@ -171,21 +173,26 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inFlight.current || confirmDiscard || !candidates || !selected.length || !subject.trim() || !bodyText.trim()) return;
+    if (inFlight.current || confirmDiscard || !candidates || !selected.length || !bodyText.trim()) return;
     inFlight.current = true;
     setBusy("review");
     setReview(null);
     setError("");
     try {
+      const notificationSubject = subject.trim() || defaultSubject;
       const result = await reviewDraft({
-        selectedEmails: [...selected], subject, bodyText,
+        selectedEmails: [...selected], subject: notificationSubject, bodyText,
         ...(reply ? { replyToMessageId: reply.messageId } : {}),
       });
       if (result.ok) {
         const expected = [...selected].sort();
         const actual = [...result.recipients].sort();
         if (actual.length !== expected.length || actual.some((email, index) => email !== expected[index])) {
-          setError("Empfängerauswahl konnte nicht bestätigt werden. Bitte erneut prüfen.");
+          setCandidates(null);
+          setSelected([]);
+          setError("Empfängerauswahl konnte nicht bestätigt werden. Bitte Adressen neu laden.");
+        } else if (result.subject !== notificationSubject || result.bodyText !== bodyText.replace(/\r\n/g,"\n").trim()) {
+          setError("Die Vorschau stimmt nicht mit deinem Entwurf überein. Bitte erneut prüfen.");
         } else setReview(result);
       } else {
         setError(result.message);
@@ -226,12 +233,16 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     setError("");
     setConfirmDiscard(false);
     if (replyAddress) focusEditor.current = true;
-    else subjectField.current?.focus();
+    else messageField.current?.focus();
   }
 
   const search = query.trim().toLocaleLowerCase("de-CH");
-  const filtered = (candidates ?? []).filter(candidate =>
-    !search || [candidate.email, ...candidate.labels].some(value => value.toLocaleLowerCase("de-CH").includes(search)));
+  // Typing a message must not re-filter a long address book on each keypress.
+  const filtered = useMemo(() => {
+    if (!candidates || !search) return candidates ?? [];
+    return candidates.filter(candidate =>
+      [candidate.email, ...candidate.labels].some(value => value.toLocaleLowerCase("de-CH").includes(search)));
+  }, [candidates, search]);
   const lastPage = Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1);
   const currentPage = Math.min(page, lastPage);
   const visible = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
@@ -245,7 +256,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     focusNextPage.current = true;
     setPage(next);
   }
-  const canReview = Boolean(candidates && selected.length && subject.trim() && bodyText.trim() && !busy && !confirmDiscard);
+  const canReview = Boolean(candidates && selected.length && bodyText.trim() && !busy && !confirmDiscard);
 
   return <ReplyContext.Provider value={{busy:!!busy,start:startReply}}>
     <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
@@ -265,14 +276,17 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
           <legend className="sr-only">Nachrichtenentwurf</legend>
           <div className="min-w-0 space-y-4">
           <div className="space-y-1">
-            <label htmlFor={id+"-subject"} className="block text-sm font-medium">Betreff</label>
-            <input ref={subjectField} id={id+"-subject"} className={field+" min-h-11"} required maxLength={MAX_EMAIL_SUBJECT_LENGTH} value={subject}
-              onChange={event=>{setSubject(event.target.value);setReview(null);}} />
+            <label htmlFor={id+"-body"} className="block text-sm font-medium">Nachricht</label>
+            <textarea ref={messageField} id={id+"-body"} className={field+" min-h-28 resize-y"+(replyAddress?"":" lg:min-h-72")} required placeholder={replyAddress ? "Antwort schreiben …" : "Nachricht schreiben …"} maxLength={MAX_EMAIL_BODY_LENGTH} value={bodyText}
+              onChange={event=>{setBodyText(event.target.value);setReview(null);}} rows={4} />
           </div>
           <div className="space-y-1">
-            <label htmlFor={id+"-body"} className="block text-sm font-medium">Nachricht</label>
-            <textarea id={id+"-body"} className={field+" min-h-28 resize-y"+(replyAddress?"":" lg:min-h-72")} required maxLength={MAX_EMAIL_BODY_LENGTH} value={bodyText}
-              onChange={event=>{setBodyText(event.target.value);setReview(null);}} rows={4} />
+            <label htmlFor={id+"-subject"} className="flex flex-wrap items-baseline justify-between gap-1 text-sm font-medium">
+              Betreff <span aria-hidden="true" className="text-xs font-normal text-[var(--text-2)]">Optional</span>
+            </label>
+            <input id={id+"-subject"} className={field+" min-h-11"} aria-describedby={id+"-subject-hint"} placeholder={defaultSubject} maxLength={MAX_EMAIL_SUBJECT_LENGTH} value={subject}
+              onChange={event=>{setSubject(event.target.value);setReview(null);}} />
+            <p id={id+"-subject-hint"} className="sr-only">Optional · Ohne Eingabe gilt «{defaultSubject}».</p>
           </div>
           </div>
           <div className="min-w-0 space-y-3">

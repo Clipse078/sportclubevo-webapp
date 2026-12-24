@@ -26,6 +26,8 @@ browserTest("record message composer: explicit scoped review, responsive and rec
         }} reviewDraft={async draft=>{
           window.requests.push(draft);
           if(window.fail) throw new Error("network error");
+          if(window.wrongText) return {ok:true,recipients:draft.selectedEmails,subject:draft.subject,bodyText:"Anderer Text"};
+          if(window.wrongRecipients) return {ok:true,recipients:["unexpected@example.test"],subject:draft.subject,bodyText:draft.bodyText};
           return {ok:true,recipients:draft.selectedEmails,subject:draft.subject.trim(),bodyText:draft.bodyText.trim()};
         }}>
           <RecordReplyDraftButton messageId="received-a" address={all[0].email} subject="AW: Re: Vertrag" />
@@ -125,7 +127,14 @@ browserTest("record message composer: explicit scoped review, responsive and rec
       const region=document.querySelector('[aria-label="Geprüfte Nachricht"]')!;
       const status=region.querySelector('[role="status"] p:last-child')!;
       const foreground=luminance(getComputedStyle(status).color),background=luminance(getComputedStyle(region).backgroundColor);
-      return (Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05);
+      const ratio=(a:number,b:number)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      const inputs=Array.from(document.querySelectorAll("form [placeholder]"));
+      if(inputs.length!==3) return 0;
+      return Math.min(ratio(foreground,background),...inputs.map(input=>{
+        const placeholder=getComputedStyle(input,"::placeholder");
+        if(placeholder.opacity!=="1" || !placeholder.color.startsWith("rgb(")) return 0;
+        return ratio(luminance(placeholder.color),luminance(getComputedStyle(input).backgroundColor));
+      }));
     });
     expect(contrast).toBeGreaterThanOrEqual(4.5);
     // CSS zoom stress only, not browser-native zoom acceptance.
@@ -173,7 +182,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await confirmation.getByRole("button",{name:"Entwurf endgültig verwerfen"}).press("Enter");
     expect(await subject.inputValue()).toBe("");
     expect(await body.inputValue()).toBe("");
-    expect(await subject.evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await body.evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await unloadPrevented()).toBe(false);
     expect(await page.evaluate(()=>({local:localStorage.length,session:sessionStorage.length}))).toEqual({local:0,session:0});
     // Reply directly from a received record. A historical sender may
@@ -237,6 +246,46 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await page.getByRole("checkbox").count()).toBe(0);
     expect(await review.isDisabled()).toBe(true);
     expect(await page.evaluate(()=>(window as any).requests.length)).toBe(1);
+    await discard();
+    await render();
+    await compose.press("Enter");
+    await first.waitFor();
+    await body.focus();
+    await page.keyboard.press("Tab");
+    expect(await subject.evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await subject.getAttribute("placeholder")).toBe("Nachricht vom Verein");
+    await first.press("Space");
+    await body.fill("Privater Inhalt der Nachricht");
+    await review.press("Enter");
+    await preview.waitFor();
+    expect(await preview.getByText("Nachricht vom Verein",{exact:true}).count()).toBe(1);
+    expect(await page.evaluate(()=>(window as any).requests[0].subject)).toBe("Nachricht vom Verein");
+    expect(await subject.inputValue()).toBe("");
+    await page.evaluate(()=>{(window as any).wrongText=true});
+    await review.press("Enter");
+    await page.getByRole("alert").filter({hasText:"stimmt nicht"}).waitFor();
+    expect(await preview.count()).toBe(0);
+    expect(await body.inputValue()).toBe("Privater Inhalt der Nachricht");
+    await page.evaluate(()=>{(window as any).wrongText=false;(window as any).wrongRecipients=true});
+    await review.press("Enter");
+    await page.getByRole("alert").filter({hasText:"Adressen neu laden"}).waitFor();
+    expect(await preview.count()).toBe(0);
+    expect(await review.isDisabled()).toBe(true);
+    expect(await page.getByText("unexpected@example.test").count()).toBe(0);
+    await page.evaluate(()=>{(window as any).wrongRecipients=false});
+    await page.getByRole("button",{name:"Adressen neu laden"}).click();
+    await first.waitFor();
+    expect(await first.isChecked()).toBe(false);
+    expect(await body.inputValue()).toBe("Privater Inhalt der Nachricht");
+    await discard();
+    await other.press("Enter");
+    await first.waitFor();
+    await first.press("Space");
+    await body.fill("Antwort ohne zitierten Inhalt");
+    await review.press("Enter");
+    await preview.waitFor();
+    expect(await preview.getByText("Re: Nachricht vom Verein",{exact:true}).count()).toBe(1);
+    expect(await page.evaluate(()=>(window as any).requests.at(-1).replyToMessageId)).toBe("received-b");
     await discard();
     await render("/empty");
     await compose.click();
