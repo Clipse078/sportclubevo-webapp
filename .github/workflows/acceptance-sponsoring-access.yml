@@ -10,7 +10,7 @@ permissions:
 jobs:
   access:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:17
@@ -78,13 +78,15 @@ jobs:
           APPLY_DATABASE_MIGRATIONS=true npm run db:migrate:deploy-if-enabled
           test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL')" = 353
           test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NULL AND rolled_back_at IS NULL')" = 0
-      - name: Real local HTTP Auth.js, pages and API authorization matrix
+      - name: Production build, real local HTTP access and Chromium performance matrix
         shell: bash
         run: |
           set -euo pipefail
           export AUTH_SECRET="$(openssl rand -base64 48)"
           export NEXTAUTH_SECRET="$AUTH_SECRET"
-          NODE_ENV=development NODE_OPTIONS=--max-old-space-size=6144 npm run dev -- --hostname 127.0.0.1 --port 3210 > /tmp/sce-sponsoring-access-server.log 2>&1 &
+          # Production-compiled candidate on isolated loopback; no provider credentials or live target.
+          NODE_ENV=production npm run build
+          NODE_ENV=production NODE_OPTIONS=--max-old-space-size=6144 npm run start -- --hostname 127.0.0.1 --port 3210 > /tmp/sce-sponsoring-access-server.log 2>&1 &
           server="$!"
           trap 'kill "$server" 2>/dev/null || true' EXIT
           ready=0
