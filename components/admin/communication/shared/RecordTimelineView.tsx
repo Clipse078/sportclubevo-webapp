@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
-export type CheckRecordMessages = (ids: string[]) => Promise<"changed" | "unchanged" | "stopped" | "retry">;
+export type CheckRecordMessages = () => Promise<"changed" | "unchanged" | "stopped" | "retry">;
 
 type Row = { id: string; incoming: boolean; hasFiles: boolean; content: ReactNode };
 const views = [
@@ -72,7 +72,7 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
       checking.current = true;
       let result: Awaited<ReturnType<CheckRecordMessages>>;
       try {
-        result = await checkMessages(rows.map(row => row.id));
+        result = await checkMessages();
       } catch {
         result = "retry";
       } finally {

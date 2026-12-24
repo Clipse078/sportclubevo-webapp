@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { CommunicationTargetType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { jsonAddressList } from "@/lib/communication/inbox/conversation-detail-client-dto";
@@ -9,6 +10,29 @@ import { hideReplyRoute, privateRouteSafeFilename } from "./record-route-privacy
 import type { InboxConversationMessage, InboxConversationMessageAttachment } from "@/components/admin/communication/inbox/inbox-workspace-types";
 
 export const RECORD_MESSAGE_PAGE_SIZE = 20;
+
+type RecordSnapshotRow = {
+  id: string;
+  status: string;
+  attachmentLinks?: readonly {attachment: {id: string; lifecycleStatus: string; scanStatus: string}}[];
+};
+
+/** Equality hint only, never a capability or authorization. Both queries use
+ * newest-first rows and stable link ordering. The prefix avoids joining files
+ * on text-only pages. A verified inbound import always starts with metadata. */
+export function recordPageRevision(rows: readonly RecordSnapshotRow[], includeFiles: boolean) {
+  const state = rows.map(row => [row.id, row.status, !includeFiles ? [] :
+    row.attachmentLinks?.slice(0, MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE + 1)
+      .map(({attachment:file}) => [file.id, file.lifecycleStatus, file.scanStatus]) ?? []]);
+  return (includeFiles ? "f-" : "t-") + createHash("sha256").update(JSON.stringify(state)).digest("hex");
+}
+
+export function recordAttachmentScope(tenantId: string) {
+  return {
+    where: {tenantId, attachment: {is: {tenantId}}},
+    orderBy: {sortOrder: "asc" as const},
+  };
+}
 
 /** Show receipt metadata without granting access to provider identifiers, URLs
  * or bytes. Until the provider import binds actual canonical links, these
@@ -57,6 +81,7 @@ export async function listAuthorizedRecordMessageHistory(scope: {
   messages: InboxConversationMessage[];
   beforeMessageId: string | null;
   invalidCursor: boolean;
+  revision?: string;
 }> {
   const where: Prisma.CommunicationMessageWhereInput = {
     tenantId: scope.tenantId,
@@ -83,8 +108,7 @@ export async function listAuthorizedRecordMessageHistory(scope: {
       id: true, direction: true, status: true, subject: true, bodyText: true,
       fromAddress: true, toAddresses: true, sentAt: true, receivedAt: true, createdAt: true, attachments: true,
       attachmentLinks: {
-        where: { tenantId: scope.tenantId, attachment: { is: { tenantId: scope.tenantId } } },
-        orderBy: { sortOrder: "asc" },
+        ...recordAttachmentScope(scope.tenantId),
         select: { attachment: { select: {
           id: true, sanitizedFilename: true, contentType: true, sizeBytes: true,
           lifecycleStatus: true, scanStatus: true,
@@ -94,6 +118,10 @@ export async function listAuthorizedRecordMessageHistory(scope: {
   });
   const page = rows.slice(0, RECORD_MESSAGE_PAGE_SIZE);
   return {
+    ...(!beforeMessageId && scope.targetType === "SPONSOR_ORGANISATION" ? {
+      revision: recordPageRevision(page, page.some(row =>
+        row.attachmentLinks.length > 0 || (row.direction === "INBOUND" && Array.isArray(row.attachments) && row.attachments.length > 0))),
+    } : {}),
     invalidCursor: false,
     beforeMessageId: rows.length > RECORD_MESSAGE_PAGE_SIZE ? page.at(-1)?.id ?? null : null,
     messages: page.reverse().map(row => ({

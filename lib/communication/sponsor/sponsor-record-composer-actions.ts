@@ -1,6 +1,7 @@
 "use server";
 
-import { RECORD_MESSAGE_PAGE_SIZE } from "@/lib/communication/record-message-history";
+import { MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE } from "@/lib/communication/attachment-constants";
+import { RECORD_MESSAGE_PAGE_SIZE, recordPageRevision, recordAttachmentScope } from "@/lib/communication/record-message-history";
 import type { Prisma } from "@prisma/client";
 import { isNativeReplySourceId, readRecordReplySource } from "@/lib/communication/record-reply-source";
 import { auth } from "@/auth";
@@ -121,10 +122,10 @@ export async function reviewSponsorRecordDraftAction(sponsorId: unknown, draft: 
 
 /** Compare only the latest authorized page. The caller's snapshot is not a cursor
  * or authority. Do not serialize new IDs, message data, addresses or counts. */
-export async function checkSponsorMessagesAction(sponsorId: unknown, knownIds: unknown):
+export async function checkSponsorMessagesAction(sponsorId: unknown, revision: unknown):
   Promise<"changed" | "unchanged" | "stopped" | "retry"> {
-  if (!Array.isArray(knownIds) || knownIds.length > RECORD_MESSAGE_PAGE_SIZE ||
-      !knownIds.every(safeId) || new Set(knownIds).size !== knownIds.length) return "stopped";
+  if (typeof revision !== "string" || !/^[ft]-[0-9a-f]{64}$/.test(revision)) return "stopped";
+  const includeFiles = revision.startsWith("f-");
   try {
     const scope = await resolveScope(sponsorId);
     if (!scope) return "stopped";
@@ -138,14 +139,20 @@ export async function checkSponsorMessagesAction(sponsorId: unknown, knownIds: u
       const rows = await tx.communicationMessage.findMany({
         where: { tenantId, channel: "EMAIL", status: { not: "DRAFT" },
           thread: { tenantId, targetType: "SPONSOR_ORGANISATION", targetId } },
-        select: { id: true },
+        select: {
+          id: true, status: true,
+          ...(includeFiles ? {
+            attachmentLinks: {
+              ...recordAttachmentScope(tenantId),
+              take: MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE + 1,
+              select: { attachment: { select: { id: true, lifecycleStatus: true, scanStatus: true } } },
+            },
+          } : {}),
+        },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: RECORD_MESSAGE_PAGE_SIZE,
       });
-      // Display order is oldest first. A full page can rotate at constant length.
-      return rows.length !== knownIds.length ||
-        rows.some((row, index) => row.id !== knownIds[rows.length - 1 - index])
-        ? "changed" as const : "unchanged" as const;
+      return recordPageRevision(rows, includeFiles) !== revision ? "changed" as const : "unchanged" as const;
     }, { isolationLevel: "RepeatableRead" });
   } catch {
     return "retry";

@@ -151,7 +151,7 @@ describe("record-native sponsor workspace", () => {
 
   it("uses one authorization before both histories for an authorized reader", async () => {
     expect(await loadSponsorCommunicationWorkspace(actor)).toEqual({
-      canReviewMessage:false, record: { messages: [], beforeMessageId: null, invalidCursor: false },
+      canReviewMessage:false, record: { messages: [], beforeMessageId: null, invalidCursor: false, revision: expect.stringMatching(/^t-[a-f0-9]{64}$/) },
       legacy: { thread: null, history: { items: [], nextCursor: null } },
     });
     expect(mocks.authorize).toHaveBeenCalledTimes(1);
@@ -182,7 +182,7 @@ describe("record-native sponsor workspace", () => {
   it("preserves the record timeline when legacy history fails", async () => {
     mocks.findMany.mockRejectedValueOnce(new Error("legacy unavailable"));
     expect(await loadSponsorCommunicationWorkspace(actor)).toEqual({
-      canReviewMessage:false, record: { messages: [], beforeMessageId: null, invalidCursor: false }, legacy: null,
+      canReviewMessage:false, record: { messages: [], beforeMessageId: null, invalidCursor: false, revision: expect.stringMatching(/^t-[a-f0-9]{64}$/) }, legacy: null,
     });
   });
 

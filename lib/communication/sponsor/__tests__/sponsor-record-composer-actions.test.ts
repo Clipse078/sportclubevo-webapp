@@ -1,3 +1,4 @@
+import { recordPageRevision } from "@/lib/communication/record-message-history";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { checkSponsorMessagesAction, loadSponsorMessageRecipientsAction, reviewSponsorMessageAction, reviewSponsorRecordDraftAction } from "@/lib/communication/sponsor/sponsor-record-composer-actions";
 const mocks=vi.hoisted(()=>({auth:vi.fn(),tenant:vi.fn(),transaction:vi.fn(),authority:vi.fn(),viewer:vi.fn(),evidence:vi.fn(),review:vi.fn()}));
@@ -19,6 +20,7 @@ const candidates=[
   {email:"b@example.test",sources:[{kind:"BILLING",label:"Rechnung"},{kind:"CONTACT",label:"Blocked",linkedPerson:false,commercialEmailOptOut:true}]},
   {email:"c@example.test",sources:[{kind:"CONTACT",label:"Private",linkedPerson:true,commercialEmailOptOut:false}]},
 ];
+const emptyRevision = recordPageRevision([],false);
 const input={sponsorId:"sponsor-a",selectedEmails:["a@example.test"],subject:"Question",bodyText:"Hello"};
 describe("read-only record composer server actions",()=>{
   beforeEach(()=>{
@@ -33,11 +35,12 @@ describe("read-only record composer server actions",()=>{
     mocks.evidence.mockResolvedValue({targetId:"sponsor-a",completeServerCandidateEvidence:true,candidates});
     mocks.review.mockResolvedValue({kind:"REVIEWED",recipients:[candidates[0]],subject:input.subject,bodyText:input.bodyText,attachmentIds:[]});
   });
-  it("compares the authorized page by ID only without revealing another message, delivery detail or count", async () => {
+  it("compares the authorized page by revision without revealing another message, delivery detail or count", async () => {
     const check = (ids:unknown) => checkSponsorMessagesAction(input.sponsorId,ids);
     const ids = Array.from({length:20}, (_,i) => "row-"+i);
-    tx.communicationMessage.findMany.mockResolvedValue([...ids].reverse().map(id=>({id})));
-    expect(await check(ids)).toBe("unchanged");
+    const rows = [...ids].reverse().map(id=>({id,status:"RECEIVED"}));
+    tx.communicationMessage.findMany.mockResolvedValue(rows);
+    expect(await check(recordPageRevision(rows,false))).toBe("unchanged");
     expect(mocks.viewer).toHaveBeenCalledExactlyOnceWith(tx, scope);
     expect(mocks.transaction.mock.calls[0]![1]).toEqual({isolationLevel:"RepeatableRead"});
     expect(tx.sponsorOrganisation.findFirst).toHaveBeenCalledExactlyOnceWith({
@@ -46,31 +49,57 @@ describe("read-only record composer server actions",()=>{
     expect(tx.communicationMessage.findMany).toHaveBeenCalledExactlyOnceWith({
       where:{tenantId:"tenant-a",channel:"EMAIL",status:{not:"DRAFT"},
         thread:{tenantId:"tenant-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a"}},
-      select:{id:true},orderBy:[{createdAt:"desc"},{id:"desc"}],take:20,
+      select:{id:true,status:true},orderBy:[{createdAt:"desc"},{id:"desc"}],take:20,
     });
-    expect(await check(["old", ...ids.slice(0,19)])).toBe("changed");
-    expect(await check([])).toBe("changed");
+    expect(await check(recordPageRevision([...rows.slice(1),{id:"old",status:"RECEIVED"}],false))).toBe("changed");
+    expect(await check(emptyRevision)).toBe("changed");
     tx.communicationMessage.findMany.mockResolvedValueOnce([]);
-    expect(await check([])).toBe("unchanged");
+    expect(await check(emptyRevision)).toBe("unchanged");
     expect(mocks.authority).not.toHaveBeenCalled();
     expect(mocks.evidence).not.toHaveBeenCalled();
   });
+  it("catches delivery changes, newly imported documents, clearance and quarantine on unchanged IDs", async () => {
+    const target = input.sponsorId;
+    const outbound = {id:"m1",status:"QUEUED"};
+    tx.communicationMessage.findMany.mockResolvedValueOnce([{...outbound,status:"SENT"}]);
+    expect(await checkSponsorMessagesAction(target,recordPageRevision([outbound],false))).toBe("changed");
+    const inbound = {id:"m2",status:"RECEIVED"};
+    const message = (scanStatus:string) => ({...inbound, attachmentLinks:[{attachment:{
+      id:"a1",lifecycleStatus:scanStatus==="CLEAN"?"READY":"QUARANTINED",scanStatus,
+    }}]});
+    const pending = message("PENDING");
+    tx.communicationMessage.findMany.mockResolvedValue([pending]);
+    expect(await checkSponsorMessagesAction(target,recordPageRevision([inbound],true))).toBe("changed");
+    const revision = recordPageRevision([pending],true);
+    expect(await checkSponsorMessagesAction(target,revision)).toBe("unchanged");
+    for (const status of ["CLEAN","FAILED","QUARANTINED"]) {
+      tx.communicationMessage.findMany.mockResolvedValueOnce([message(status)]);
+      expect(await checkSponsorMessagesAction(target,revision)).toBe("changed");
+    }
+    expect(tx.communicationMessage.findMany.mock.calls[1]![0].select).toEqual({
+      id:true,status:true,attachmentLinks:{
+        where:{tenantId:scope.tenantId,attachment:{is:{tenantId:scope.tenantId}}},
+        take:11,orderBy:{sortOrder:"asc"},
+        select:{attachment:{select:{id:true,lifecycleStatus:true,scanStatus:true}}},
+      },
+    });
+  });
   it("stops invalid, foreign and revoked checks before reading history and hides unexpected errors", async () => {
     const check = (ids:unknown) => checkSponsorMessagesAction(input.sponsorId,ids);
-    for (const ids of [null, {}, "row", [null], ["a","a"], ["a/b"], Array.from({length:21},(_,i)=>String(i))]) {
+    for (const ids of [null, {}, "row", [], "x-"+"a".repeat(64), "t-"+"0".repeat(65), [null], ["a","a"], ["a/b"], Array.from({length:21},(_,i)=>String(i))]) {
       expect(await check(ids)).toBe("stopped");
     }
     expect(mocks.transaction).not.toHaveBeenCalled();
     mocks.viewer.mockResolvedValueOnce(false);
-    expect(await check([])).toBe("stopped");
+    expect(await check(emptyRevision)).toBe("stopped");
     expect(tx.sponsorOrganisation.findFirst).not.toHaveBeenCalled();
     tx.sponsorOrganisation.findFirst.mockResolvedValueOnce({id:"foreign"});
-    expect(await check([])).toBe("stopped");
+    expect(await check(emptyRevision)).toBe("stopped");
     tx.sponsorOrganisation.findFirst.mockResolvedValueOnce(null);
-    expect(await check([])).toBe("stopped");
+    expect(await check(emptyRevision)).toBe("stopped");
     expect(tx.communicationMessage.findMany).not.toHaveBeenCalled();
     mocks.transaction.mockRejectedValueOnce(new Error("private database details"));
-    expect(await check([])).toBe("retry");
+    expect(await check(emptyRevision)).toBe("retry");
   });
   it("derives tenant/actor from the session and returns only explicitly eligible addresses and source labels",async()=>{
     expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toEqual({ok:true,candidates:[{email:"a@example.test",labels:["Firma","Alex"]}],excludedCount:2});
@@ -81,7 +110,7 @@ describe("read-only record composer server actions",()=>{
   });
   it.each([null,{user:{...user,isImpersonating:true}},{user:{...user,effectiveUserId:"other"}},{user:{...user,activeTenantId:"tenant-b"}}])("denies missing, impersonated or mismatched session %o",async session=>{
     mocks.auth.mockResolvedValue(session);
-    expect(await checkSponsorMessagesAction(input.sponsorId,[])).toBe("stopped");
+    expect(await checkSponsorMessagesAction(input.sponsorId,emptyRevision)).toBe("stopped");
     expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toMatchObject({ok:false});
     expect(await reviewSponsorMessageAction(input)).toMatchObject({ok:false});
     expect(mocks.transaction).not.toHaveBeenCalled();

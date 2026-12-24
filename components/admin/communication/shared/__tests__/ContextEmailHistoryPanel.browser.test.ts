@@ -35,8 +35,8 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
         toAddresses:["club-"+"a".repeat(65)+"@example.com"],bodyText:"LangerInhalt".repeat(85),bodyHtmlSanitized:null,
         receivedAt:"2026-12-23T12:00:00Z",sentAt:null,deliveryError:null,attachments:[{id:"attach",filename:"vertrag-"+"x".repeat(120)+".pdf",contentType:"application/pdf",sizeBytes:25000,downloadAvailable:true,previewAvailable:true}]};
       window.checks=[];
-      const checkMessages=ids=>new Promise(resolve=>{
-        window.checks.push(ids);
+      const checkMessages=(...args)=>new Promise(resolve=>{
+        window.checks.push(args);
         window.finishCheck=resolve;
       });
       window.updates=0;
@@ -45,15 +45,16 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
         const [fresh,setFresh]=useState(false);
         const [automatic,setAutomatic]=useState(false);
         const [extra,setExtra]=useState(false);
+        const [confirmed,setConfirmed]=useState(false);
         window.automatic=()=>setAutomatic(true);
-        window.refreshFixture=()=>{window.updates++;if(automatic)setExtra(true);else setFresh(true)};
+        window.refreshFixture=()=>{window.updates++;if(automatic&&extra)setConfirmed(true);else if(automatic)setExtra(true);else setFresh(true)};
         return <main className="sce-premium-workspace"><div style={{display:"flex",flexWrap:"wrap",gap:8}}>{["list","thread","record","manager","dense","denied","unavailable","empty"].map(m=><button key={m} onClick={()=>setMode(m)}>{m}</button>)}</div>
           <ContextEmailHistoryPanel baseHref="/dashboard/sponsoring/synthetic" state={mode==="denied"?"denied":mode==="unavailable"?"unavailable":"ready"}
             checkMessages={automatic && mode==="manager" ? checkMessages : undefined}
             composer={mode==="manager"?timeline=><RecordMessageComposer maxRecipients={25}
               loadRecipients={async source=>({ok:true,candidates:source!=="record-inbound-"+"a".repeat(64)?[]:[{email:message.fromAddress,labels:["Firma","Rechnungen"]}],excludedCount:0})}
               reviewDraft={async draft=>({ok:true,...draft,recipients:draft.selectedEmails})}>{timeline}</RecordMessageComposer>:undefined}
-            recordHistory={mode==="dense"?{messages:Array.from({length:20},(_,i)=>({...message,id:"r"+i,bodyText:"Eintrag "+(i+1),attachments:[],toAddresses:null})),beforeMessageId:null,invalidCursor:false}:mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[{id:"pending",filename:"Vereinbarung.pdf",contentType:"application/pdf",sizeBytes:8072,downloadAvailable:false,previewAvailable:false,unavailableReason:"Sicherheitsprüfung ausstehend"}]},{...message,id:"record-inbound-"+"a".repeat(64),toAddresses:null,subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]},...(fresh?[{...message,id:"new-message",subject:"Aktualisierte Antwort",attachments:[]}]:[]),...(extra?[{...message,id:"second",subject:"Antwort aus dem Verlauf",attachments:[]}]:[])],beforeMessageId:"older-native",invalidCursor:false}:undefined}
+            recordHistory={mode==="dense"?{messages:Array.from({length:20},(_,i)=>({...message,id:"r"+i,bodyText:"Eintrag "+(i+1),attachments:[],toAddresses:null})),beforeMessageId:null,invalidCursor:false}:mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:confirmed?"SENT":"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[{id:"pending",filename:"Vereinbarung.pdf",contentType:"application/pdf",sizeBytes:8072,downloadAvailable:false,previewAvailable:false,unavailableReason:confirmed?"Anhang gesperrt":"Sicherheitsprüfung ausstehend"}]},{...message,id:"record-inbound-"+"a".repeat(64),toAddresses:null,subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]},...(fresh?[{...message,id:"new-message",subject:"Aktualisierte Antwort",attachments:[]}]:[]),...(extra?[{...message,id:"second",subject:"Antwort aus dem Verlauf",attachments:[]}]:[])],beforeMessageId:"older-native",invalidCursor:false}:undefined}
             items={mode==="empty"||mode==="manager"?[]:rows} nextCursor={mode==="list"?"next":null}
             thread={mode==="thread"?{id:"thread-0",subject:"LangesThema".repeat(16),status:"OPEN",messages:[message],beforeMessageId:"earlier"}:null}/>
         </main>;
@@ -248,7 +249,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     };
     const before=await page.evaluate("window.updates");
     await tick(20000);
-    expect(await page.evaluate("window.checks")).toEqual([["native-out","record-inbound-"+"a".repeat(64),"new-message"]]);
+    expect(await page.evaluate("window.checks")).toEqual([[]]);
     expect(await page.evaluate("window.clockCheck")).toBeNull();
     await auto.press("Enter");
     await page.evaluate('window.finishCheck("changed")');
@@ -275,6 +276,13 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     await reveal.press("Enter");
     await page.getByText("Antwort aus dem Verlauf").waitFor();
     await auto.scrollIntoViewIfNeeded();
+    await tick(20000);
+    await page.evaluate('window.finishCheck("changed")');
+    await page.getByText(/Versendet · Keine Zustellbestätigung/).waitFor();
+    await page.getByText(/Anhang gesperrt/).waitFor();
+    expect(await reveal.count()).toBe(0);
+    expect(await draft.inputValue()).toBe("Lokaler Entwurf");
+    expect(await page.getByRole("checkbox").isChecked()).toBe(true);
     await tick(20000);
     await page.evaluate('window.finishCheck("stopped")');
     await page.getByText(/Automatische Aktualisierung gestoppt/).waitFor();

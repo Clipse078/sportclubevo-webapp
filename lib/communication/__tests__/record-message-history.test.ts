@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { listAuthorizedRecordMessageHistory, RECORD_MESSAGE_PAGE_SIZE } from "@/lib/communication/record-message-history";
+import { recordPageRevision, listAuthorizedRecordMessageHistory, RECORD_MESSAGE_PAGE_SIZE } from "@/lib/communication/record-message-history";
 
 const db = vi.hoisted(() => ({ findFirst: vi.fn(), findMany: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { communicationMessage: db } }));
@@ -30,6 +30,21 @@ describe("authorized native record message timeline", () => {
     expect(result.messages[0]).toMatchObject({ bodyText: "Danke", bodyHtmlSanitized: null, toAddresses: null, createdAt: createdAt.toISOString() });
     expect(JSON.stringify(result)).not.toContain("secret");
     expect(JSON.stringify(result)).not.toContain("script");
+  });
+
+  it("builds the newest-first status revision before reversing rows and never includes bodies or raw file identifiers",async()=>{
+    const rows = [{...row("new"),attachments:[{id:"provider-secret",filename:"secret.pdf"}]},row("old")];
+    db.findMany.mockResolvedValue(rows);
+    const value = (await listAuthorizedRecordMessageHistory(scope)).revision;
+    expect(value).toBe(recordPageRevision(rows,true));
+    expect(value).toMatch(/^f-[0-9a-f]{64}$/);
+    db.findMany.mockResolvedValue([{...rows[0],bodyText:"different",attachments:[{id:"other",filename:"renamed.pdf"}]},rows[1]]);
+    expect((await listAuthorizedRecordMessageHistory(scope)).revision).toBe(value);
+    db.findMany.mockResolvedValue([row("new"),row("old")]);
+    expect((await listAuthorizedRecordMessageHistory(scope)).revision).toBe(recordPageRevision(rows,false));
+    expect((await listAuthorizedRecordMessageHistory({...scope,targetType:"REGISTRATION"})).revision).toBeUndefined();
+    db.findFirst.mockResolvedValue({id:"before",createdAt});
+    expect((await listAuthorizedRecordMessageHistory(scope,"before")).revision).toBeUndefined();
   });
 
   it("preserves outbound recipient and status, with document availability projected safely", async () => {

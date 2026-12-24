@@ -37,9 +37,9 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
             loadRecipients={loadSponsorMessageRecipientsAction.bind(null, sponsorId)}
             reviewDraft={reviewSponsorRecordDraftAction.bind(null, sponsorId)}
             maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}>{timeline}</RecordMessageComposer> : undefined}
-      checkMessages={!recordCursor && record && !record.invalidCursor && session?.user?.id === userId &&
+      checkMessages={!recordCursor && record?.revision && !record.invalidCursor && session?.user?.id === userId &&
         !session.user.isImpersonating && session.user.activeTenantId === tenantId
-        ? checkSponsorMessagesAction.bind(null, sponsorId) : undefined}
+        ? checkSponsorMessagesAction.bind(null, sponsorId, record.revision) : undefined}
       recordHistory={record} recordCursor={recordCursor}
       legacyUnavailable={!legacy} thread={legacy?.thread} messageCursor={messageCursor}
       threadUnavailable={Boolean(conversationId && legacy && !legacy.thread)}
