@@ -1,5 +1,6 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES } from "./attachment-constants";
 import type { WorkspaceMalwareScannerProviderResult } from "@/lib/workspace/malware-scan/scanner-provider";
 
 /** Trusted server integration only. Reuse the scanner outcome contract but
@@ -19,7 +20,19 @@ export function validScannerId(id: unknown): id is string {
 }
 
 export async function scanBytes(scanner: RecordByteScanner, providerId: string, bytes: Uint8Array, contentType: string, checksum: string) {
-  if (scanner.providerId !== providerId) return null;
+  // The shared boundary must not rely on every future caller having fetched
+  // and checked the same immutable snapshot. Never expose unbounded or
+  // substituted bytes to a scanner, even if it echoes the expected digest.
+  if (!validScannerId(providerId) || scanner.providerId !== providerId ||
+      !(bytes instanceof Uint8Array) || bytes.byteLength < 1 ||
+      bytes.byteLength > MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES ||
+      typeof contentType !== "string" || contentType.length > 200 ||
+      !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(contentType) ||
+      typeof checksum !== "string" || !/^[a-f0-9]{64}$/.test(checksum)) return null;
+  // Snapshot before the asynchronous provider call. A future caller may
+  // reuse or mutate its buffer while the trusted scanner is working.
+  const snapshot = Uint8Array.from(bytes);
+  if (createHash("sha256").update(snapshot).digest("hex") !== checksum) return null;
   const requestId = randomUUID();
   const controller = new AbortController();
   const deadline = Date.now() + scanTimeoutMs;
@@ -29,7 +42,7 @@ export async function scanBytes(scanner: RecordByteScanner, providerId: string, 
       timer = setTimeout(() => { controller.abort(); resolve(null); },scanTimeoutMs);
     });
     const evidence = await Promise.race([
-      timeout, scanner.scan({bytes,contentType,requestId,signal:controller.signal}),
+      timeout, scanner.scan({bytes:snapshot,contentType,requestId,signal:controller.signal}),
     ]);
     if (!evidence || Date.now() >= deadline || evidence.requestId !== requestId ||
         scanner.providerId !== providerId || evidence.providerId !== providerId || evidence.checksumSha256 !== checksum) return null;
