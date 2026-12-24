@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   person: { findFirst: vi.fn() },
   userCommunicationPreference: { findMany: vi.fn() },
   sponsorContactCommunicationPreference: { findMany: vi.fn() },
+  sponsorContact: { findFirst: vi.fn() },
   platformCommunicationRecipientSnapshot: { findMany: vi.fn() },
   platformCommunicationEmailDeliveryAttempt: {
     createMany: vi.fn(),
@@ -45,6 +46,7 @@ vi.mock("@/lib/db/prisma", () => ({
     person: mocks.person,
     userCommunicationPreference: mocks.userCommunicationPreference,
     sponsorContactCommunicationPreference: mocks.sponsorContactCommunicationPreference,
+    sponsorContact: mocks.sponsorContact,
     platformCommunicationRecipientSnapshot: mocks.platformCommunicationRecipientSnapshot,
     platformCommunicationEmailDeliveryAttempt: mocks.platformCommunicationEmailDeliveryAttempt,
   },
@@ -185,7 +187,7 @@ describe("SCE-COMM-14 outbound email delivery", () => {
     expect(result.skipReason).toBe("MISSING_EMAIL");
   });
 
-  it("uses external sponsor snapshot email candidate marker", async () => {
+  it("rejects external sponsor snapshot without identity even with candidate marker", async () => {
     const result = await resolveRecipientSnapshotEmailEligibility({
       tenantId: "tenant-a",
       emailChannelEnabled: true,
@@ -200,8 +202,9 @@ describe("SCE-COMM-14 outbound email delivery", () => {
         },
       },
     });
-    expect(result.eligible).toBe(true);
-    expect(result.email).toBe("sponsor@example.com");
+    expect(result.eligible).toBe(false);
+    expect(result.skipReason).toBe("EXTERNAL_NOT_CANDIDATE");
+    expect(mocks.sponsorContact.findFirst).not.toHaveBeenCalled();
   });
 
   it("enforces tenant isolation for recipient eligibility", async () => {
@@ -314,6 +317,7 @@ describe("SCE-COMM-14 outbound email delivery", () => {
   });
 
   it("records transport failures without claiming DELIVERED state", async () => {
+    mocks.sponsorContact.findFirst.mockResolvedValue({ email: "sponsor@example.com", communicationPreferences: [{ explicitState: "ENABLED" }] });
     mocks.platformCommunicationEmailDeliveryAttempt.findMany.mockResolvedValue([
       {
         id: "attempt-1",
@@ -326,6 +330,7 @@ describe("SCE-COMM-14 outbound email delivery", () => {
           tenantId: "tenant-a",
           recipientKind: "EXTERNAL_SPONSOR_CONTACT",
           subjectPersonId: null,
+          sponsorContactId: "sc-1",
           deliveryUserId: null,
           externalSnapshotJson: {
             email: "sponsor@example.com",

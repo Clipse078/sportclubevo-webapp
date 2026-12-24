@@ -886,3 +886,33 @@ export async function readPermissionBatch(db: Pick<PrismaClient, "tenantMembersh
   }
   return result;
 }
+
+
+/**
+ * Uncached exact-tenant authorization snapshot for a mutation transaction.
+ * Reuse the canonical role/override predicates, never Preview read pooling or
+ * render caches. The caller must pass the transaction handling the mutation.
+ * An inactive user, membership, tenant or mismatched tenant key denies even
+ * platform authorization in this record context.
+ */
+export async function readFreshRecordPermissions(
+  db: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">,
+  input: { tenantId: string; tenantKey: string; userId: string },
+): Promise<EffectivePermissionsResult | null> {
+  const { tenantId, tenantKey, userId } = input;
+  if (!tenantId || !tenantKey || !userId) return null;
+  const member = await db.tenantMembership.findFirst({
+    where: { tenantId, userId, isActive: true, user: { isActive: true },
+      tenant: { key: tenantKey, status: "ACTIVE" } },
+    select: { id: true },
+  });
+  if (!member) return null;
+  const [roles, overrides] = await Promise.all([
+    roleRows(db, userId, tenantId), overrideRows(db, userId, tenantId),
+  ]);
+  const role = mapRoleRows(roles, tenantId);
+  return {
+    platform: [...role.platform].sort(),
+    tenant: [...applyPermissionOverrides(role.tenantRoleBaseline, mapOverrideRows(overrides))].sort(),
+  };
+}

@@ -1,7 +1,7 @@
 import { TrainingMoveQueue } from "@/components/admin/training/TrainingMoves";
 import { notFound, redirect } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { hasPermission } from "@/lib/permissions/has-permission";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { listTrainingSeries } from "@/lib/training/training-service";
@@ -23,7 +23,6 @@ import {
   paginateTrainingSeriesManagementRows,
   parseTrainingSeriesManagementSort,
   sortTrainingSeriesManagementRows,
-  type TrainingSeriesManagementFilters,
 } from "@/lib/training/management-series-view";
 import { attachTrainingManagementActivityPresentations } from "@/lib/sporting-activity-presentation/management-adapters";
 import {
@@ -36,7 +35,7 @@ import { ArchiveSceIcon } from "@/components/icons/domain-sce-icon-components";
 import TrainingManagementWorkspace from "@/components/admin/training/TrainingManagementWorkspace";
 import { PlanningActivitiesPageFrame } from "@/components/admin/planning/PlanningActivitiesPageFrame";
 import SceActivityCreateMenu from "@/components/sce/activity-create/SceActivityCreateMenu";
-import { buildTrainingFilterHrefMaps } from "@/lib/training/management-navigation";
+import { buildTrainingFilterHrefMaps, buildTrainingManagementHref } from "@/lib/training/management-navigation";
 import { listTrainingComposerDraftsForManagementView } from "@/lib/training/composer/list-composer-drafts-for-management-view";
 import { buildSceActivityCreateMenuProps } from "@/lib/sce/activity-create/build-activity-create-menu-props.server";
 import { resolveSceActivityCreatePermissionsFromFlags } from "@/lib/sce/activity-create/activity-create-permissions";
@@ -66,16 +65,13 @@ type TrainingPageSearchParams = {
 };
 
 type Props = {
-  searchParams?: Promise<TrainingPageSearchParams>;
+  searchParams?: Promise<Partial<Record<keyof TrainingPageSearchParams, string | string[]>>>;
 };
 
-function parseSeriesStatusFilter(raw: string | undefined, showArchived: boolean): TrainingSeriesManagementFilters["status"] {
+function parseSeriesStatusFilter(raw: string | undefined) {
   const value = raw?.trim().toUpperCase();
-  if (value === "ALL") return "ALL";
-  if (value === "ACTIVE") return "ACTIVE";
-  if (value === "INACTIVE") return "INACTIVE";
-  if (value === "ARCHIVED") return "ARCHIVED";
-  return showArchived ? "ALL" : "ACTIVE_ONLY";
+  if (value === "ACTIVE" || value === "INACTIVE" || value === "ARCHIVED") return value;
+  return undefined;
 }
 
 export default async function TrainingCenterPage({ searchParams }: Props) {
@@ -89,14 +85,24 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
   perfTimer?.mark("auth-rbac");
 
   const tenantContext = await getActiveTenant();
-  if (!tenantContext) notFound();
+  const userId = session.user?.effectiveUserId ?? session.user?.id;
+  if (!tenantContext || !userId || session.user.activeTenantId !== tenantContext.id) notFound();
   perfTimer?.mark("tenant");
 
-  const canManage = hasPermission(session, PERMISSIONS.TRAININGS_MANAGE);
-  const canManageEvents = hasPermission(session, PERMISSIONS.EVENTS_MANAGE);
-  const canCreate = canManage || hasPermission(session, PERMISSIONS.TRAININGS_VIEW);
-  const canDelete = hasPermission(session, PERMISSIONS.TRAININGS_DELETE);
-  const params: TrainingPageSearchParams = searchParams ? await searchParams : {};
+  // Reuse the same request-scoped resolution as the route gate. A cached
+  // manager flag must never cause a viewer to load private composer drafts.
+  const rights = await getRequestEffectivePermissions(userId, tenantContext.id);
+  const allowed = (key: string) => rights.platform.includes(key) || rights.tenant.includes(key);
+  const canManage = allowed(PERMISSIONS.TRAININGS_MANAGE);
+  const canManageEvents = allowed(PERMISSIONS.EVENTS_MANAGE);
+  const canCreate = canManage || allowed(PERMISSIONS.TRAININGS_VIEW);
+  const canDelete = allowed(PERMISSIONS.TRAININGS_DELETE);
+  // Next exposes repeated query parameters as arrays. Use the first value,
+  // matching URLSearchParams.get and keeping a specific team scoped.
+  const raw = await searchParams ?? {};
+  const params: TrainingPageSearchParams = Object.fromEntries(
+    Object.entries(raw).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]),
+  );
   const timezone = tenantContext.timezone ?? TRAINING_DEFAULT_TIMEZONE;
   const locale = tenantContext.locale ?? "de-CH";
 
@@ -125,7 +131,8 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
     );
   }
 
-  const showArchived = params.archived === "1";
+  const seriesStatus = parseSeriesStatusFilter(params.seriesStatus);
+  const showArchived = params.archived === "1" || seriesStatus === "ARCHIVED";
 
   const [allSeries, allocationsBySeries, teamOptions, tenantClubCrestUrl] = await Promise.all([
     listTrainingSeries(tenantContext.id, { includeArchived: true }),
@@ -157,22 +164,18 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
 
   const teamLabelByTeamSeasonId = new Map(teamOptions.map((team) => [team.id, team.label]));
 
-  const seriesManagementRows = attachTrainingManagementActivityPresentations(
-    buildTrainingSeriesManagementRows({
-      series: displayedSeries,
-      tenantName: tenantContext.name,
-      teamDisplayNameByTeamSeasonId,
-      teamLabelByTeamSeasonId,
-      allocationsBySeriesId: allocationsBySeries,
-    }),
-    tenantContext.name,
-    tenantClubCrestUrl,
-  );
+  const seriesManagementRows = buildTrainingSeriesManagementRows({
+    series: displayedSeries,
+    tenantName: tenantContext.name,
+    teamDisplayNameByTeamSeasonId,
+    teamLabelByTeamSeasonId,
+    allocationsBySeriesId: allocationsBySeries,
+  });
 
   const filteredSeriesRows = filterTrainingSeriesManagementRows(seriesManagementRows, {
     search: params.seriesSearch,
     teamSeasonId: params.seriesTeam,
-    status: parseSeriesStatusFilter(params.seriesStatus, showArchived),
+    status: seriesStatus ?? (showArchived ? "ALL" : "ACTIVE_ONLY"),
   });
 
   const sort = parseTrainingSeriesManagementSort(params.seriesSort);
@@ -180,31 +183,34 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
   const pageNumber = Number.parseInt(params.page ?? "1", 10);
   const pagination = paginateTrainingSeriesManagementRows(sortedSeriesRows, pageNumber);
 
-  if (perfTimer) {
-    logAdminServerTiming(perfTimer.finish());
-  }
+  // Filtering, grouping and sorting depend only on management row fields.
+  const visibleRows = attachTrainingManagementActivityPresentations(
+    pagination.rows,
+    tenantContext.name,
+    tenantClubCrestUrl,
+  );
+  perfTimer?.mark("training-visible-cards");
 
   const filterBase = {
     archived: showArchived,
     seriesSearch: params.seriesSearch,
     seriesTeam: params.seriesTeam,
-    seriesStatus: params.seriesStatus,
-    seriesSort: params.seriesSort,
+    seriesStatus,
+    seriesSort: sort === "TEAM_ASC" ? undefined : sort,
   };
+  // Send one team base link. The client adds the selected team locally.
   const { teamHrefByValue, statusHrefByValue, resetFiltersHref } = buildTrainingFilterHrefMaps(
     "/dashboard/training",
     filterBase,
-    teamOptions.map((team) => team.id),
   );
 
   const composerDrafts = canManage
     ? await listTrainingComposerDraftsForManagementView(tenantContext.id)
     : [];
 
-  const userId = session.user?.effectiveUserId ?? session.user?.id;
   let createTrigger = undefined;
   let activityCreateQuickAccessTrigger = undefined;
-  if (canManage && userId) {
+  if (canManage) {
     const permissions = resolveSceActivityCreatePermissionsFromFlags({
       canManageTrainings: canManage,
       canManageEvents,
@@ -223,7 +229,12 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
     );
   }
 
-  const archiveToggleHref = showArchived ? "/dashboard/training" : "/dashboard/training?archived=1";
+  const archiveToggleHref = buildTrainingManagementHref("/dashboard/training", {
+    ...filterBase,
+    archived: !showArchived,
+    seriesStatus: seriesStatus === "ARCHIVED" ? undefined : seriesStatus,
+  });
+  if (perfTimer) logAdminServerTiming(perfTimer.finish());
 
   return (
     <PlanningActivitiesPageFrame
@@ -233,14 +244,14 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
       descriptionTestId="training-header-subtitle"
       primaryAction={
         <>
-          {archivedCount > 0 ? (
+          {archivedCount > 0 || showArchived ? (
             <Link
               href={archiveToggleHref}
               className="fca-button-secondary inline-flex items-center gap-1.5 text-sm"
               data-testid="training-archive-toggle"
             >
               <ArchiveSceIcon className="h-4 w-4" />
-              {showArchived ? "Archiv ausblenden" : `Archiv (${archivedCount})`}
+              {showArchived ? "Archiv ausblenden" : `Archiv einblenden (${archivedCount})`}
             </Link>
           ) : null}
           {canCreate
@@ -257,7 +268,7 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
         </>
       }
     >
-      {(canManage || hasPermission(session, PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE)) && <><a className="inline-flex min-h-11 items-center text-sm font-semibold" href="/dashboard/spielbetrieb/anfragen">Spielbetrieb · Alle Anfragen</a><TrainingMoveQueue /></>}
+      {(canManage || allowed(PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE)) && <><a className="inline-flex min-h-11 items-center text-sm font-semibold" href="/dashboard/spielbetrieb/anfragen">Spielbetrieb · Alle Anfragen</a><TrainingMoveQueue /></>}
       <TrainingManagementWorkspace
         hidePlanningPageHeader
         composerDrafts={composerDrafts}
@@ -270,7 +281,8 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
         locale={locale}
         timezone={timezone}
         wochenplanerHref={buildTrainingResourcesWochenplanerHref({ timezone })}
-        seriesRows={pagination.rows}
+        seriesRows={visibleRows}
+        archiveToggleHref={archiveToggleHref}
         teamOptions={teamOptions}
         pagination={{
           page: pagination.page,
@@ -288,7 +300,7 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
         filters={{
           seriesSearch: params.seriesSearch,
           seriesTeam: params.seriesTeam,
-          seriesStatus: params.seriesStatus,
+          seriesStatus,
           archived: showArchived,
         }}
       />

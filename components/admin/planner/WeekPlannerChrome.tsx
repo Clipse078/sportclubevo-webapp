@@ -123,6 +123,7 @@ export default function WeekPlannerChrome({
     urlState.team && (teamOptions.find(t => t.value === urlState.team)?.label || "Team"),
     urlState.facility && (facilityOptions.find(f => f.value === urlState.facility)?.label || "Anlage"),
     urlState.conflictsOnly && "Nur Konflikte",
+    urlState.perspective === "liste" && urlState.search.trim() && "Suche",
   ].filter(Boolean);
   const listeFilteredWeek =
     week && urlState.perspective === "liste"
@@ -153,18 +154,23 @@ export default function WeekPlannerChrome({
       facilities.set(group.facilityId,group.facilityName);
     }
     const activeDay = listeFilteredWeek.days.find(d => d.dayKey===daily.selectedDay);
-    const openCount = (activeDay ? activeDay.items : listeFilteredWeek.days.flatMap(d=>d.items))
-      .filter(item=>listOperationalRowStatus(item)!=="ready").length;
-    const selectStyle = "min-h-11 min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold sm:max-w-44";
+    const scopeDays = activeDay ? [activeDay] : listeFilteredWeek.days;
+    let visibleCount = 0;
+    let openCount = 0;
+    for (const day of scopeDays) {
+      visibleCount += day.items.length;
+      for (const item of day.items) if (listOperationalRowStatus(item) !== "ready") openCount++;
+    }
+    const selectStyle = "min-h-11 min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold sm:max-w-44 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]";
     const navStyle = "inline-flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]";
-    const viewStyle = "min-h-11 rounded-lg px-3 text-xs font-semibold aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white";
+    const viewStyle = "min-h-11 rounded-lg px-3 text-xs font-semibold aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]";
     return <div className="space-y-2" data-testid="weekplanner-management-chrome">
       <div data-testid="planning-hub-command-surface" className="space-y-2">
-        <div data-testid="weekplanner-primary-planning-bar" className="flex flex-wrap items-center gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-sm lg:flex-nowrap">
+        <div data-testid="weekplanner-primary-planning-bar" className="flex flex-wrap items-center gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] [[data-sce-theme=white]_&]:bg-[linear-gradient(115deg,var(--surface),var(--sce-primary-light))] forced-colors:bg-none! p-2 shadow-sm lg:flex-nowrap">
           <Link href={weekHref(weekNav.previousParam,resolvedUrlState)} className={navStyle} aria-label="Vorherige Woche" data-testid="weekplanner-previous-week" prefetch={false} scroll={false}><ChevronLeft size={18}/></Link>
           <strong className="mr-2 text-sm" data-testid="weekplanner-range-label" title={weekNav.rangeLabel}>{week.weekNumberLabel}</strong>
           <Link href={buildPlanningHubHref(resolvedUrlState,{week:todayParam,day:daily.today})} onClick={()=>daily.choose(daily.today)} prefetch={false} scroll={false} data-testid="weekplanner-today" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3 text-sm font-semibold text-[var(--sce-primary)]">Heute</Link>
-          <div className="@container order-last grid min-w-0 basis-full grid-cols-7 gap-0.5 lg:order-none lg:flex-1 lg:gap-2" role="group" aria-label="Tagesplanung">
+          <div className="@container order-last grid min-w-0 basis-full grid-cols-4 min-[390px]:grid-cols-7 gap-0.5 lg:order-none lg:flex-1 lg:gap-2" role="group" aria-label="Tagesplanung">
             {listeFilteredWeek.days.map(d=>{
               const date = new Date(d.dayKey+"T12:00:00Z");
               return <button key={d.dayKey} type="button" onClick={()=>daily.choose(d.dayKey)}
@@ -181,13 +187,17 @@ export default function WeekPlannerChrome({
         <div className="flex flex-wrap items-center gap-2" data-testid="planning-hub-toolbar">
           <div className="grid w-full grid-cols-2 gap-1 min-[420px]:grid-cols-3 sm:flex sm:w-auto sm:flex-wrap sm:gap-2">
             <select className={selectStyle} aria-label="Team" value={urlState.team??""} onChange={e=>router.push(buildPlanningHubHref(resolvedUrlState,{team:e.target.value||null}),{scroll:false})}>
-              <option value="">Alle Teams</option>{teamOptions.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}
+              <option value="">Alle Teams</option>
+              {urlState.team && !teamOptions.some(t=>t.value===urlState.team) && <option value={urlState.team} disabled>Team fehlt</option>}
+              {teamOptions.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
             <select className={selectStyle} aria-label="Aktivität" value={urlState.activity} onChange={e=>router.push(buildPlanningHubHref(resolvedUrlState,{activity:e.target.value as PlanningHubUrlState["activity"]}),{scroll:false})}>
               {Object.entries(activityNames).map(([value,name])=><option key={value} value={value}>{name||"Alle Aktivitäten"}</option>)}
             </select>
             <select className={selectStyle+" max-[419px]:col-span-2"} aria-label="Anlage" value={urlState.facility??""} onChange={e=>router.push(buildPlanningHubHref(resolvedUrlState,{facility:e.target.value||null}),{scroll:false})}>
-              <option value="">Alle Anlagen</option>{Array.from(facilities,([id,name])=><option key={id} value={id}>{name}</option>)}
+              <option value="">Alle Anlagen</option>
+              {urlState.facility && !facilities.has(urlState.facility) && <option value={urlState.facility} disabled>Anlage fehlt</option>}
+              {Array.from(facilities,([id,name])=><option key={id} value={id}>{name}</option>)}
             </select>
           </div>
           {openCount>0 && <span className="flex items-center gap-1.5 text-xs font-medium"><span className="size-2 rounded-full bg-amber-500"/>{openCount} offen</span>}
@@ -201,18 +211,25 @@ export default function WeekPlannerChrome({
             >Woche</button>
           </div>
           <details onToggle={event => { if (event.currentTarget.open) setFiltersMounted(true); }} className="group min-w-0 open:basis-full" data-testid="planning-hub-filter-panel">
-            <summary aria-label="Suche und weitere Ansichten" title="Suche und weitere Ansichten" className={navStyle+" cursor-pointer border border-[var(--border)] bg-[var(--surface)]"}><SlidersHorizontal size={17}/></summary>
+            <summary aria-label={activeFilters.length ? "Suche und weitere Ansichten · "+activeFilters.length+" aktiv" : "Suche und weitere Ansichten"}
+              title="Suche und weitere Ansichten" className={navStyle+" relative cursor-pointer border border-[var(--border)] bg-[var(--surface)]"}>
+              <SlidersHorizontal size={17} aria-hidden />
+              {activeFilters.length>0 && <span aria-hidden="true" className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-[var(--sce-primary)] text-xs font-semibold text-white forced-colors:border">{activeFilters.length}</span>}
+            </summary>
             <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-[var(--surface)] p-2">
-              {filtersMounted && <PlanningHubListeToolbar urlState={resolvedUrlState} visibleCount={listOperationalVisibleItemCount(listeFilteredWeek)} weekHasItems={listOperationalWeekHasAnyItems(week)}/>}
-              <Link href={buildPlanningHubHref(resolvedUrlState,{conflictsOnly:!urlState.conflictsOnly})} className={selectStyle+" inline-flex items-center"}>{urlState.conflictsOnly?"Alle anzeigen":"Nur Konflikte"}</Link>
+              {filtersMounted && <PlanningHubListeToolbar urlState={resolvedUrlState} visibleCount={visibleCount} scope={activeDay?"Tag":"Woche"} weekHasItems={listOperationalWeekHasAnyItems(week)}/>}
+              <Link prefetch={false} scroll={false} href={buildPlanningHubHref(resolvedUrlState,{conflictsOnly:!urlState.conflictsOnly})} className={selectStyle+" inline-flex items-center"}>{urlState.conflictsOnly?"Konfliktfilter entfernen":"Nur Konflikte"}</Link>
               {(["spielfeld","garderobe","kalender"] as const).map(view=><Link key={view} prefetch={false} scroll={false} data-testid={"planning-hub-perspective-"+view} className={selectStyle+" inline-flex items-center capitalize"} href={buildPlanningHubHref(resolvedUrlState,{perspective:view,day:activeDay?.dayKey})}>{view}</Link>)}
               {filtersMounted && <PlanningHubPlannerViewOptions/>}
             </div>
           </details>
         </div>
         <div className="flex flex-wrap items-center gap-2 empty:hidden">
-          {urlState.search && <Link className={selectStyle+" inline-flex items-center"} href={buildPlanningHubHref(resolvedUrlState,{search:""})}>Suche · {urlState.search} ×</Link>}
-          {urlState.conflictsOnly && <Link className={selectStyle+" inline-flex items-center"} href={buildPlanningHubHref(resolvedUrlState,{conflictsOnly:false})}>Nur Konflikte ×</Link>}
+          {urlState.search && <Link prefetch={false} scroll={false} className={selectStyle+" inline-flex items-center gap-2 sm:max-w-sm"} href={buildPlanningHubHref(resolvedUrlState,{search:""})}>
+            <span className="truncate">Suche · {urlState.search}</span>
+            <span aria-hidden="true">×</span><span className="sr-only">Suche entfernen</span>
+          </Link>}
+          {urlState.conflictsOnly && <Link prefetch={false} scroll={false} className={selectStyle+" inline-flex items-center"} href={buildPlanningHubHref(resolvedUrlState,{conflictsOnly:false})}>Nur Konflikte ×</Link>}
           <WeekplannerPlanBar weekParam={weekNav.param} wochenplanPlans={wochenplanPlans} weekplannerPlans={plans} selectedPlanParam={selectedPlanParam??viewedWochenplanPlanId} materializedWeekplannerPlanId={materializedWeekplannerPlanId} canManage={canManagePlans} compact/>
           {onReviewConflicts && <PlanningHubConflictAttention incidents={incidents} week={week} incompleteCount={incompleteCount} onReviewConflicts={onReviewConflicts}/>}
         </div>
@@ -286,7 +303,7 @@ export default function WeekPlannerChrome({
         >
           <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center">
             <div
-              className="inline-flex w-full max-w-full shrink-0 overflow-x-auto rounded-xl sm:w-auto border border-[var(--border)] bg-[var(--surface-2)] p-0.5 [scrollbar-width:thin]"
+              className="grid w-full min-w-0 max-w-full grid-cols-2 min-[390px]:flex flex-wrap rounded-xl sm:w-auto border border-[var(--border)] bg-[var(--surface-2)] p-0.5 [scrollbar-width:thin]"
               role="group"
               aria-label="Ansicht"
               data-testid="planning-hub-perspective"
@@ -309,7 +326,7 @@ export default function WeekPlannerChrome({
                   data-testid={`planning-hub-perspective-${perspective}`}
                   aria-current={active ? "true" : undefined}
                   className={cn(
-                    "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-1 py-2 text-[11px] sm:flex-none sm:px-3 sm:text-sm font-semibold transition-colors duration-150",
+                    "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-1 py-2 text-[11px] sm:flex-auto sm:px-3 sm:text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-1",
                     active
                       ? "bg-[var(--sce-primary)] text-white shadow-sm"
@@ -349,9 +366,9 @@ export default function WeekPlannerChrome({
             />
           ) : null}
           <details key={urlState.perspective} className="group min-w-0 flex-1 open:basis-full">
-            <summary className="flex min-h-11 min-w-0 cursor-pointer list-none items-center gap-2 rounded-xl bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--foreground)] group-open:text-[var(--sce-primary)]">
+            <summary className="flex min-h-11 min-w-0 cursor-pointer list-none items-center gap-2 rounded-xl bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--foreground)] group-open:text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
               <SlidersHorizontal size={16} aria-hidden className="shrink-0" />
-              Filter
+              <span className="shrink-0">Filter{activeFilters.length ? " ("+activeFilters.length+")" : ""}</span>
               {activeFilters.length > 0 && <span className="truncate text-[var(--sce-primary)]">{activeFilters.join(" · ")}</span>}
             </summary>
             <div className="pt-2">

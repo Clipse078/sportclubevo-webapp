@@ -359,6 +359,11 @@ export async function issue(
         "Teamrechte für diese Tarife fehlen.",
       );
       for (const d of debtors) {
+        if(d.key.startsWith("sponsor:")){
+          const sponsorId=d.key.slice(8);
+          const active=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "SponsorOrganisation" WHERE "tenantId"=${tenantId} AND id=${sponsorId} AND status='ACTIVE' FOR SHARE`;
+          assert(active.length===1,"Sponsor nicht mehr aktiv.");
+        }
         if(!d.key.startsWith("party:")) continue;
         const partyId=d.key.slice(6);
         const active=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "ClubFinanceParty" WHERE "tenantId"=${tenantId} AND id=${partyId} AND customer AND NOT archived FOR SHARE`;

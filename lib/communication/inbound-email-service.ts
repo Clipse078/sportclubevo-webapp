@@ -5,6 +5,8 @@ import {
   extractInboundReplyTokenFromAddresses,
 } from "@/lib/communication/reply-routing";
 import { getCommunicationThreadByInboundToken } from "@/lib/communication/thread-service";
+import { parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
+import { persistVerifiedRecordReply } from "@/lib/communication/record-inbound-persistence";
 
 export type InboundEmailPersistResult =
   | { ok: true; kind: "PERSISTED"; messageId: string; threadId: string; tenantId: string }
@@ -29,13 +31,16 @@ export async function persistInboundEmailReply(
     return { ok: false, kind: "INVALID_INPUT", error: "toAddresses is required" };
   }
 
-  const token = extractInboundReplyTokenFromAddresses(email.toAddresses);
-  if (!token) {
+  const capability = parseRecipientReplyAddress(email.toAddresses);
+  if (capability.kind === "INVALID" || (capability.kind === "CAPABILITY" && email.recordReplyEvidence !== "RESEND_DMARC_BOUND")) {
     return { ok: true, kind: "UNKNOWN_TOKEN" };
   }
-
-  const thread = await getCommunicationThreadByInboundToken(token);
-  if (!thread) {
+  if (capability.kind === "CAPABILITY") return persistVerifiedRecordReply(email);
+  const token = extractInboundReplyTokenFromAddresses(email.toAddresses);
+  const thread = token ? await getCommunicationThreadByInboundToken(token) : null;
+  // Sponsor internal-comment anchors already have legacy thread tokens. They
+  // must never authorize inbound external messages merely by knowing a token.
+  if (!thread || thread.targetType === "SPONSOR_ORGANISATION") {
     return { ok: true, kind: "UNKNOWN_TOKEN" };
   }
 

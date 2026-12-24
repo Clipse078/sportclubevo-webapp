@@ -1,7 +1,11 @@
+import { visibleSponsorFileParent, isRecordFile } from "./record-attachment-boundary";
 import {
-  CommunicationCenterChannel,
   type Prisma,
 } from "@prisma/client";
+import { inboxConversationVisibility } from "@/lib/communication/inbox/conversation-scope";
+import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
+import { resolveSponsorAudienceAuthorization } from "@/lib/sponsoring/sponsor-authorization";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { prisma } from "@/lib/db/prisma";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -72,11 +76,44 @@ async function canAccessRegistrationThreadMessage(input: {
     where: {
       id: input.messageId,
       tenantId: input.tenantId,
-      thread: { tenantId: input.tenantId },
+      thread: { tenantId: input.tenantId, targetType: { in: ["REGISTRATION", "WAITING_LIST_ENTRY"] } },
     },
     select: { id: true },
   });
   return Boolean(message);
+}
+
+async function canAccessSponsorRecordMessage(input: {
+  tenantId: string;
+  tenantKey?: string;
+  actorUserId: string;
+  messageId: string;
+}): Promise<boolean> {
+  const effective = await getRequestEffectivePermissions(input.actorUserId, input.tenantId);
+  if (!INBOX_VIEW_PERMISSIONS.some(permission =>
+    effective.tenant.includes(permission) || effective.platform.includes(permission))) return false;
+  const tenantKey = input.tenantKey ?? (await prisma.tenant.findFirst({
+    where: { id: input.tenantId }, select: { key: true },
+  }))?.key;
+  if (!tenantKey) return false;
+  const auth = await resolveSponsorAudienceAuthorization({
+    tenantId: input.tenantId, tenantKey, userId: input.actorUserId,
+  });
+  if (!auth.canViewSponsorData) return false;
+  const message = await prisma.communicationMessage.findFirst({
+    where: {
+      id: input.messageId, tenantId: input.tenantId,
+      thread: { tenantId: input.tenantId, targetType: "SPONSOR_ORGANISATION" },
+      // Draft files are not shared with other sponsor readers.
+      OR: [{ status: { not: "DRAFT" } }, { createdByUserId: input.actorUserId }],
+    },
+    select: { thread: { select: { targetId: true } } },
+  });
+  if (!message) return false;
+  return Boolean(await prisma.sponsorOrganisation.findFirst({
+    where: { tenantId: input.tenantId, id: message.thread.targetId },
+    select: { id: true },
+  }));
 }
 
 async function canAccessCommunicationCenterMessage(input: {
@@ -96,21 +133,14 @@ async function canAccessCommunicationCenterMessage(input: {
   }
 
   const message = await prisma.communicationCenterMessage.findFirst({
-    where: { id: input.messageId, tenantId: input.tenantId },
-    select: {
-      conversation: {
-        select: {
-          channel: true,
-          participants: { where: { userId: input.actorUserId }, select: { id: true } },
-        },
-      },
+    where: {
+      id: input.messageId,
+      tenantId: input.tenantId,
+      conversation: inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }),
     },
+    select: { id: true },
   });
-  if (!message?.conversation) return false;
-  if (message.conversation.channel === CommunicationCenterChannel.EMAIL) {
-    return true;
-  }
-  return message.conversation.participants.length > 0;
+  return Boolean(message);
 }
 
 async function canAccessPlatformCommunication(input: {
@@ -120,7 +150,11 @@ async function canAccessPlatformCommunication(input: {
   communicationId: string;
 }): Promise<boolean> {
   const communication = await prisma.platformCommunication.findFirst({
-    where: { id: input.communicationId, tenantId: input.tenantId },
+    where: {
+      id: input.communicationId,
+      tenantId: input.tenantId,
+      conversation: { tenantId: input.tenantId },
+    },
     select: {
       status: true,
       createdByUserId: true,
@@ -207,9 +241,11 @@ export async function authorizeCommunicationAttachmentAccess(input: {
       lifecycleStatus: true,
       scanStatus: true,
       checksumSha256: true,
-      messageLinks: { select: { messageId: true } },
-      communicationCenterMessageLinks: { select: { messageId: true } },
-      platformCommunicationLinks: { select: { communicationId: true } },
+      ingestionMetadata: true,
+      sourceType: true, createdByUserId: true,
+      messageLinks: { where: { tenantId }, select: { messageId: true } },
+      communicationCenterMessageLinks: { where: { tenantId }, select: { messageId: true } },
+      platformCommunicationLinks: { where: { tenantId }, select: { communicationId: true } },
     },
   });
 
@@ -220,15 +256,30 @@ export async function authorizeCommunicationAttachmentAccess(input: {
     );
   }
 
+  const scoped = isRecordFile(attachment.ingestionMetadata);
+  const parent = scoped && !attachment.communicationCenterMessageLinks.length &&
+    !attachment.platformCommunicationLinks.length &&
+    attachment.scanStatus==="CLEAN" && attachment.lifecycleStatus==="READY"
+      ? await visibleSponsorFileParent(prisma,attachment,actorUserId) : null;
+  if (scoped && !parent) {
+    throw new CommunicationAttachmentServiceError("FORBIDDEN", "Kein Zugriff auf diesen Anhang.");
+  }
   let authorized = false;
 
-  for (const link of attachment.messageLinks) {
+  for (const link of parent ? [{messageId:parent}] : attachment.messageLinks) {
     if (
-      await canAccessRegistrationThreadMessage({
+      (!scoped && await canAccessRegistrationThreadMessage({
         tenantId,
         actorUserId,
         messageId: link.messageId,
-      })
+      })) ||
+      // Sponsor files require positive scan evidence even if storage has
+      // prematurely marked the bytes READY. Preserve the independent legacy
+      // access policies for registration and explicitly linked inbox files.
+      (attachment.lifecycleStatus === "READY" && attachment.scanStatus === "CLEAN" &&
+        await canAccessSponsorRecordMessage({
+          tenantId, tenantKey: input.tenantKey, actorUserId, messageId: link.messageId,
+        }))
     ) {
       authorized = true;
       break;
@@ -282,7 +333,9 @@ export async function authorizeCommunicationAttachmentAccess(input: {
     );
   }
 
-  return attachment;
+  const { ingestionMetadata: _private, createdByUserId: _owner, sourceType: _origin,
+    messageLinks: _links, communicationCenterMessageLinks: _center, platformCommunicationLinks: _platform, ...file } = attachment;
+  return file;
 }
 
 export function attachmentLinkCounts(attachment: {
@@ -316,6 +369,7 @@ export async function assertOutboundAttachmentOwnership(input: {
     select: {
       id: true,
       createdByUserId: true,
+      ingestionMetadata: true,
       messageLinks: { select: { messageId: true } },
       communicationCenterMessageLinks: { select: { messageId: true } },
       platformCommunicationLinks: { select: { communicationId: true } },
@@ -330,6 +384,9 @@ export async function assertOutboundAttachmentOwnership(input: {
         "ATTACHMENT_NOT_FOUND",
         "Ein ausgewählter Anhang ist nicht mehr verfügbar.",
       );
+    }
+    if (isRecordFile(row.ingestionMetadata)) {
+      throw new CommunicationAttachmentServiceError("ATTACHMENT_UNAVAILABLE","Dieser Anhang ist an eine Profilnachricht gebunden.");
     }
     if (row.createdByUserId && row.createdByUserId !== input.actorUserId) {
       throw new CommunicationAttachmentServiceError(
@@ -359,3 +416,4 @@ export async function assertOutboundAttachmentOwnership(input: {
     }
   }
 }
+

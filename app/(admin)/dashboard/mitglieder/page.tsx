@@ -138,7 +138,10 @@ async function directory(tenantId: string, displayName: string, params: Params, 
     tenantId, person: { tenantId }, status, membershipType,
     AND: query ? query.split(/\s+/).map(part => {
       const term = { contains: part, mode: "insensitive" as const };
-      return { OR: [{ memberNumber: term }, { person: { firstName: term } }, { person: { lastName: term } }] };
+      return { OR: [
+        { memberNumber: term }, { person: { displayName: term } },
+        { person: { firstName: term } }, { person: { lastName: term } },
+      ] };
     }) : [],
   };
   const [{count, pages, page, entries}, logoUrl] = await Promise.all([

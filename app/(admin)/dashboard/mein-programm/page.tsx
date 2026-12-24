@@ -50,7 +50,8 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
   if (!session?.user?.id) notFound();
 
   const tenantContext = await getActiveTenant();
-  if (!tenantContext) notFound();
+  if (!tenantContext || session.user.activeTenantId !== tenantContext.id) notFound();
+  const userId = session.user.effectiveUserId ?? session.user.id;
 
   const params = (await searchParams) ?? {};
   if (typeof params.antwort === "string" && typeof params.einladung === "string") {
@@ -65,7 +66,7 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
   const urlState = parseMeinProgrammUrlState(params);
 
   const { platform, tenant } = await getRequestEffectivePermissions(
-    session.user.id,
+    userId,
     tenantContext.id,
   );
   const permissionKeys = [...platform, ...tenant];
@@ -73,25 +74,45 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
   const filters = filtersFromMeinProgrammUrlState(urlState);
   const filtersActive = personalProgrammeFiltersActive(filters);
 
-  const listeRange = resolveMeinProgrammListeRange({ timeZone, now });
+  const calendar = urlState.view === "kalender";
+  const tasksOnly = calendar && urlState.quelle === "aufgaben";
+  const calendarMonthParam = calendar
+    ? resolveMatchcenterMonthWindow({ now, timeZone, monthParam: urlState.month }).param
+    : undefined;
 
-  const programmeLoaded = await loadPersonalProgramme({
-    tenantId: tenantContext.id,
-    userId: session.user.id,
-    timeZone,
-    now,
-    from: listeRange.rangeStart,
-    to: listeRange.rangeEnd,
-    permissionKeys,
-  });
-
-  const filteredItems = filterPersonalProgrammeItems(programmeLoaded.items, filters);
+  // Both loaders resolve personal team scope. Only load the active window.
+  // A tasks-only month intentionally supplies no team options.
+  const monthBundle = calendar && calendarMonthParam
+    ? await loadPersonalCalendarMonthBundle({
+        tenantId: tenantContext.id,
+        userId,
+        timeZone,
+        now,
+        monthParam: calendarMonthParam,
+        quelle: urlState.quelle,
+        permissionKeys,
+      })
+    : null;
+  const listeRange = calendar ? null : resolveMeinProgrammListeRange({ timeZone, now });
+  const programmeLoaded = listeRange
+    ? await loadPersonalProgramme({
+        tenantId: tenantContext.id,
+        userId,
+        timeZone,
+        now,
+        from: listeRange.rangeStart,
+        to: listeRange.rangeEnd,
+        permissionKeys,
+      })
+    : null;
+  const teamIds = monthBundle?.programmeLoad.teamIds ?? programmeLoaded?.teamIds ?? [];
+  const filteredItems = programmeLoaded ? filterPersonalProgrammeItems(programmeLoaded.items, filters) : [];
   const fmtCfg = { locale, timezone: timeZone };
 
   const teams =
-    programmeLoaded.teamIds.length > 0
+    teamIds.length > 0
       ? await prisma.team.findMany({
-          where: { tenantId: tenantContext.id, id: { in: programmeLoaded.teamIds } },
+          where: { tenantId: tenantContext.id, id: { in: teamIds } },
           select: { id: true, name: true, shortName: true },
           orderBy: { name: "asc" },
         })
@@ -101,25 +122,10 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
     teams.map((t) => [t.id, t.shortName?.trim() || t.name]),
   );
 
-  const monthWindow = resolveMatchcenterMonthWindow({
-    now,
-    timeZone,
-    monthParam: urlState.month,
-  });
-  const calendarMonthParam = monthWindow.param;
-
   let calendarSection: ReactNode = null;
-  if (urlState.view === "kalender") {
-    const monthBundle = await loadPersonalCalendarMonthBundle({
-      tenantId: tenantContext.id,
-      userId: session.user.id,
-      timeZone,
-      now,
-      monthParam: calendarMonthParam,
-      quelle: urlState.quelle,
-      permissionKeys,
-    });
-
+  let calendarCrest: string | null = null;
+  if (monthBundle && calendarMonthParam) {
+    calendarCrest = (await getTenantClubCrestUrlCached(tenantContext.id)) ?? null;
     const filteredCalendarItems = filterNormalizedCalendarItemsForProgrammeFilters(
       monthBundle.items,
       filters,
@@ -171,7 +177,7 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
         <p role="status">Termin nicht verfügbar. Bitte prüfe den aktiven Verein und das aktuelle Datum.</p>
       ))}
       <PersonalKalenderWorkspace
-        tenantClub={buildClubIdentity({ id: tenantContext.id, displayName: tenantContext.name, logoUrl: await getTenantClubCrestUrlCached(tenantContext.id) })}
+        tenantClub={buildClubIdentity({ id: tenantContext.id, displayName: tenantContext.name, logoUrl: calendarCrest })}
         initialDayKey={typeof params.tag === "string" ? params.tag : undefined}
         itemsByDayKey={itemsByDayKey}
         timeLabelById={calendarTimeLabels}
@@ -186,7 +192,6 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
     );
   }
 
-  const userId = session.user.effectiveUserId ?? session.user.id;
   const canManageTrainings = permissionKeys.includes(PERMISSIONS.TRAININGS_MANAGE);
   const canManageEvents = permissionKeys.includes(PERMISSIONS.EVENTS_MANAGE);
   const canCreate =
@@ -196,7 +201,7 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
 
   let createMenu: ReactNode = null;
   if (canCreate && userId) {
-    const tenantLogoUrl = await getTenantClubCrestUrlCached(tenantContext.id);
+    const tenantLogoUrl = monthBundle ? calendarCrest : await getTenantClubCrestUrlCached(tenantContext.id);
     const permissions = resolveSceActivityCreatePermissionsFromFlags({
       canManageTrainings,
       canManageEvents,
@@ -234,10 +239,21 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
           <ProgrammeViewSwitcher
             basePath="/dashboard/mein-programm"
             urlState={programmeUrlStateForSwitcher}
+            viewHrefs={{
+              liste: buildMeinProgrammHref(urlState, { view: "liste" }),
+              kalender: buildMeinProgrammHref(urlState, { view: "kalender", month: calendarMonthParam ?? urlState.month }),
+            }}
           />
         </div>
 
-        <PersonalProgrammeFilterBar urlState={urlState} teamLabels={teamLabels} />
+        {tasksOnly && monthBundle?.supported ? (
+          <p role="status" className="text-sm text-[var(--text-2)]">
+            Nur eigene Aufgaben mit Fälligkeit. Team und Aktivität filtern ausschliesslich Termine.
+          </p>
+        ) : null}
+        {!tasksOnly && (
+          <PersonalProgrammeFilterBar urlState={urlState} teamLabels={teamLabels} />
+        )}
 
         {urlState.view === "kalender" ? (
           calendarSection
@@ -246,7 +262,7 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
             items={filteredItems}
             timeZone={timeZone}
             locale={locale}
-            supported={programmeLoaded.supported}
+            supported={programmeLoaded?.supported ?? false}
             filtersActive={filtersActive}
             fmtCfg={fmtCfg}
           />

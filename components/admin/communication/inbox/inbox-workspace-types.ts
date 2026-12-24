@@ -20,7 +20,7 @@ export type InboxConversationMessageAttachment = {
   id: string;
   filename: string;
   contentType: string;
-  sizeBytes: number;
+  sizeBytes: number | null;
   downloadAvailable: boolean;
   previewAvailable?: boolean;
   unavailableReason?: string;
@@ -37,6 +37,8 @@ export type InboxConversationMessage = {
   subject?: string | null;
   bodyText: string | null;
   bodyHtmlSanitized: string | null;
+  /** Creation timestamp when delivery has not completed. */
+  createdAt?: string;
   sentAt: string | null;
   receivedAt: string | null;
   deliveryError: string | null;
@@ -55,6 +57,7 @@ export type InboxConversationDetail = {
   status: string;
   channel?: string;
   repliesAllowed?: boolean;
+  emailReplyTarget?: { id: string; address: string } | null;
   mailboxOrganization: string;
   assignedToUserId: string | null;
   matchedPerson?: {

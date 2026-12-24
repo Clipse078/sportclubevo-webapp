@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 const step = 30;
 
@@ -12,14 +12,23 @@ export function RegistrationResults<T>({ rows, children }: {
   const [limit, setLimit] = useState(step);
   const table = useRef<HTMLDivElement>(null);
   const remaining = rows.length - limit;
+  const pendingFocus = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const index = pendingFocus.current;
+    if (index === null) return;
+    pendingFocus.current = null;
+    const opener = table.current?.querySelector<HTMLButtonElement>(
+      `tbody tr:nth-child(${index + 1}) [data-open-applicant]`,
+    );
+    if (!opener) return;
+    opener.focus({ preventScroll: true });
+    opener.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [limit]);
 
   function more() {
+    pendingFocus.current = limit;
     setLimit(limit + step);
-    requestAnimationFrame(() => {
-      table.current?.querySelector<HTMLButtonElement>(
-        `tbody tr:nth-child(${limit + 1}) [data-open-applicant]`,
-      )?.focus({ preventScroll: true });
-    });
   }
 
   return (

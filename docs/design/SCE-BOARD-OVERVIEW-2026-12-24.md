@@ -1,0 +1,16 @@
+# Vereinsleitung overview · 24 December 2026
+
+Base STAGE `7a6c65175624370598c9ccf93dc23d1599df5ec8`. Independent draft for `/vereinsleitung`. The workspace layout, tenant data and API permissions remain authoritative. The legacy communication-template policy has its own owner and remains outside this change.
+
+- Match pending approvals, stale targets and overdue meeting actions to the existing view or manage permission of their module before issuing reads. Keep the existing row visibility filters for authorized records. Resolve the live actor for the selected tenant and effective account. An unresolved or mismatched context stops before reading records.
+- Use the same visibility-filtered records for the cards and their totals. Retain the three-record previews and full-list links. Keep a zero as an actual zero for a reader whose module is empty. Hide cards and totals for modules the reader cannot access. Remove three count calls for a fully authorized board user. The goals projection includes the first metric and uses the existing sort and tenant filter. The meetings projection uses the existing compact read.
+- Nine local route and query checks and one Chromium case passed. Synthetic actors, Prisma results, meeting sort and initiative projection. The real visibility filter and actual board/card components run in the tests. Fixture includes reader, manager permission, revoked module access, wrong tenant, wrong effective identity, restricted record, zero counts and 44 px record link. No additional destinations or permissions.
+- Actual Chromium tested 320/390/768/1180/1600/2560/3440/5120 CSS px, long unbroken titles, CSS zoom 2× at 768, keyboard focus, reduced motion and no document overflow. IntentLink, domain icon and the outer app shell are simulated. CI includes native 200% browser zoom. Full app contrast, signed-in role/tenant checks and transfer/latency remain unverified. The numerical query reduction is a code-path comparison, not a deployed performance measurement.
+
+## Independent checkpoint
+
+[#1140](https://github.com/Clipse078/sportclubevo-webapp/pull/1140) at `1147a0183af74ef4aaa1065ad8da757f58d0f386` passed workflows 51533334554, 51533334355 and 51533334484. Design logs confirm seven route tests and both Chromium cases passed, including native zoom. [Screenshot artifact](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/51533334484/artifacts/17747201149). Its exact [preview](https://sportclubevo-webapp-stage-jrg93upl6-mds-projects-462da62c.vercel.app/vereinsleitung/prozesse) is READY. No signed-in visual acceptance. The 21 prior independent drafts had 74 successful workflows and 21 matching READY preview builds. No release or business-data changes.
+
+## Phone layout follow-up
+
+At 320 px the synthetic screenshot showed the approval badge and age squeezing the title even though the document had no overflow. Keep the title full width, then group status and date on the next line. Overdue titles use the same arrangement with a semantic `time` element. The new 320 px assertion gives each stress-case title at least 200 px. Ten local tests passed again across both suites. The prior `f3affce75fc38442a66ba4f0ca5241d66a345346` preview was READY. Its workflows at this checkpoint were 51534475197 success, 51534475155 success, 51534475185 success. Reverify this follow-up in CI and Preview.

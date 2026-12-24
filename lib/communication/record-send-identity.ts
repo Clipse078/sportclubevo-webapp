@@ -1,0 +1,59 @@
+import "server-only";
+import { containsReplyRoute } from "./record-route-privacy";
+import { normalizeRecipientReplyMailbox } from "./recipient-reply-address";
+import type { Prisma } from "@prisma/client";
+import { CommunicationServiceError } from "@/lib/communication/errors";
+import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
+import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-email-candidates";
+
+type VerifiedRecordSender = {
+  senderIdentityId: string;
+  formattedFrom: string;
+  displayName: string;
+  emailAddress: string;
+};
+
+/**
+ * Record-message pilot uses a verified club identity, not a linked personal
+ * mailbox or an implicit platform fallback. Provider authorization is resolved
+ * outside the DB transaction; no provider requests inside a mutation.
+ */
+export async function resolveVerifiedRecordSender(tenantId: string): Promise<VerifiedRecordSender> {
+  const sender = await resolveTenantEmailSender(tenantId);
+  if (sender.providerStatus !== "VERIFIED" || sender.source !== "TENANT" ||
+      !sender.senderIdentityId || !sender.displayName ||
+      /[\p{Cc}\p{Cf}<>"\\]/u.test(sender.displayName) ||
+      !sender.emailAddress || normalizeCommunicationRecipientEmail(sender.emailAddress) !== sender.emailAddress ||
+      sender.formattedFrom !== `${sender.displayName} <${sender.emailAddress}>` ||
+      containsReplyRoute(sender.formattedFrom) || normalizeRecipientReplyMailbox(sender.formattedFrom) !== sender.emailAddress) {
+    throw new CommunicationServiceError("SEND_FORBIDDEN", "Für Nachrichten ist ein verifizierter Vereinsabsender erforderlich.");
+  }
+  return {
+    senderIdentityId: sender.senderIdentityId, formattedFrom: sender.formattedFrom,
+    displayName: sender.displayName, emailAddress: sender.emailAddress,
+  };
+}
+
+/**
+ * Match the exact currently active tenant-wide default within the reservation
+ * or claim transaction. The review-time verified sender is server-owned;
+ * changed identities, archive, ambiguous defaults and fallback fail closed.
+ * The shared mailer independently verifies provider authorization on send.
+ */
+export async function isCurrentRecordSender(
+  db: Pick<Prisma.TransactionClient, "tenantCommunicationSenderIdentity">,
+  tenantId: string,
+  sender: VerifiedRecordSender,
+): Promise<boolean> {
+  const rows = await db.tenantCommunicationSenderIdentity.findMany({
+    where: { tenantId, status: "ACTIVE", isDefault: true },
+    take: 2,
+    select: { id: true, tenantId: true, scopeKind: true, displayName: true, emailAddress: true },
+  });
+  if (rows.length !== 1) return false;
+  const row = rows[0]!;
+  return row.tenantId === tenantId && row.scopeKind === "TENANT_WIDE" &&
+    row.id === sender.senderIdentityId && row.displayName === sender.displayName &&
+    row.emailAddress === sender.emailAddress &&
+    sender.formattedFrom === `${row.displayName} <${row.emailAddress}>`;
+}

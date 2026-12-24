@@ -37,12 +37,16 @@ export type TenantRoleOverviewRow = {
   updatedAt: Date;
 };
 
-function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("de-CH", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(date));
+const lastChangeDate = new Intl.DateTimeFormat("de-CH", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "Europe/Zurich",
+});
+
+function RoleChangeDate({ value }: { value: Date }) {
+  const date = new Date(value);
+  return <time dateTime={date.toISOString()}>{lastChangeDate.format(date)}</time>;
 }
 
 type Props = {
@@ -67,12 +71,12 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
     <ReviewBar label="Rolle oder Beschreibung suchen" query={query} setQuery={setQuery}
       filter={filter} defaultFilter="active" setFilter={setFilter} count={results.length} options={[
         ["all", "Alle Rollen", roles.length], ["active", "Aktiv", active.length],
-        ["empty", "Aktiv ohne Personen", groups.empty.length],
+        ["empty", "Aktiv ohne Zuweisungen", groups.empty.length],
         ["protected", "Geschützt", groups.protected.length], ["archived", "Archiviert", groups.archived.length],
       ]}>
       <SceToolbarSelect aria-label="Rollen sortieren" value={order} onChange={e => setOrder(e.target.value)}>
         <option value="default">Standardreihenfolge</option>
-        <option value="people">Meiste Personen</option>
+        <option value="people">Meiste Zuweisungen</option>
         <option value="rights">Meiste Rechte</option>
         <option value="recent">Zuletzt geändert</option>
       </SceToolbarSelect>
@@ -90,7 +94,7 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
             <tr>
               <SceDataTableHeaderCell>Rolle</SceDataTableHeaderCell>
               <SceDataTableHeaderCell>Geltungsbereich</SceDataTableHeaderCell>
-              <SceDataTableHeaderCell align="right">Personen</SceDataTableHeaderCell>
+              <SceDataTableHeaderCell align="right">Zuweisungen</SceDataTableHeaderCell>
               <SceDataTableHeaderCell align="right">Rechte</SceDataTableHeaderCell>
               <SceDataTableHeaderCell>Status</SceDataTableHeaderCell>
               <SceDataTableHeaderCell>Zuletzt geändert</SceDataTableHeaderCell>
@@ -134,7 +138,7 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
                     <AdminStatusPill label="Aktiv" tone="success" />
                   )}
                 </SceDataTableCell>
-                <SceDataTableCell className={SCE_DENSE_META_TEXT_CLASS}>{formatDate(role.updatedAt)}</SceDataTableCell>
+                <SceDataTableCell className={SCE_DENSE_META_TEXT_CLASS}><RoleChangeDate value={role.updatedAt} /></SceDataTableCell>
                 <SceDataTableCell align="right">
                   <div data-sce-row-action="true">
                     <SceActionLink
@@ -180,12 +184,13 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
             <div className={`flex flex-wrap items-center gap-3 ${SCE_DENSE_META_TEXT_CLASS}`}>
               <span className="flex items-center gap-1">
                 <ProductDomainSceIcon name="people" size={12} className="h-3.5 w-3.5 text-[var(--muted)]" />
-                <strong className="font-semibold text-[var(--foreground)]">{role.userCount}</strong> Benutzer
+                <strong className="font-semibold text-[var(--foreground)]">{role.userCount}</strong> Zuweisungen
               </span>
               <span className="flex items-center gap-1">
                 <KeyRound className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden />
                 <strong className="font-semibold text-[var(--foreground)]">{role.permissionCount}</strong> Rechte
               </span>
+              <span>Geändert <RoleChangeDate value={role.updatedAt} /></span>
             </div>
           </SceDenseListRow>
         ))}

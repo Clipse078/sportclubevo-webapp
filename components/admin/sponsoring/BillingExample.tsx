@@ -23,13 +23,13 @@ export function BillingExample({day}:{day:string}){
  const [version,reset]=useState(0);
  async function simulate(raw:unknown){
    const d=raw as {action:string;items:{id:string;period:string}[];id:string;note:string;state:string;dueOn:string;
-   amount:string;title:string;firstOn:string;contractId:string;costCenter:string;annual:boolean;automatic:boolean;benefit:string;eventId:string|null;display:boolean};
+   amount:string;title:string;firstOn:string;contractId:string|null;costCenter:string;annual:boolean;automatic:boolean;benefit:string;eventId:string|null;display:boolean};
    if(d.action==="add"){
      const contract=contracts.find(c=>c.id===d.contractId);
-     const endOn=contract?.endDate;
-     if(!endOn||!rappen(d.amount)||endOn<d.firstOn||Number(endOn.slice(0,4))-Number(d.firstOn.slice(0,4))>10)return {error:"Betrag und Zeitraum prüfen."};
+     const endOn=contract?.endDate??d.firstOn;
+     if((!contract&&!d.eventId)||(d.contractId&&!contract)||!rappen(d.amount)||endOn<d.firstOn||Number(endOn.slice(0,4))-Number(d.firstOn.slice(0,4))>10)return {error:"Betrag und Zeitraum prüfen."};
      if(d.annual){const eligibility=recurringBillingEligibility(contract,d.firstOn,simulationDay);if(!eligibility.allowed)return {error:eligibility.reason};}
-     set([...deals,{...seed,...d,contract,endOn,id:crypto.randomUUID(),amountMinor:rappen(d.amount),requests:[],event:d.eventId?{title:"Marcel Fischer Cup 2027"}:null}]);
+     set([...deals,{...seed,...d,display:false,contract,endOn,id:crypto.randomUUID(),amountMinor:rappen(d.amount),requests:[],event:d.eventId?{title:"Marcel Fischer Cup 2027"}:null}]);
    }else set(deals.map(deal=>{
      if(d.action==="request"){
        const items=d.items.filter(i=>i.id===deal.id);

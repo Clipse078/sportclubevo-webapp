@@ -12,7 +12,7 @@ import {
   sceMatchCardOperationalDetailsPanelId,
 } from "@/lib/sporting-activity-presentation/canonical";
 import { buildMatchWochenplanerHref } from "@/lib/matchcenter/wochenplaner-deep-links";
-import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
+import { buildFixtureAccessibleLabel, SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
 import {
   SceMatchCardCollapsibleOperationalDetails,
   SceMatchCardReadinessToggle,
@@ -199,12 +199,14 @@ export default function SpieleManagementMatchRow({
       data-sce-activity-card-layout="horizontal-full-width"
     >
       {isSelecting ? (
-        <label className="relative z-[2] flex items-center gap-2">
+        <label className="relative z-[2] flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
             checked={isSelected}
+            disabled={!canManage || !onToggleSelect}
+            aria-label={`Auswählen · ${buildFixtureAccessibleLabel(scePresentation)}`}
             onChange={() => onToggleSelect?.(match.id)}
-            className="h-4 w-4 rounded border-[var(--border)]"
+            className="h-5 w-5 shrink-0 rounded border-[var(--border)] accent-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
             data-testid={`spiele-select-${match.id}`}
           />
           <span className="text-xs text-[var(--muted)]">Auswählen</span>

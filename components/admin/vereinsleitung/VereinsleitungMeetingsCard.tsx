@@ -3,10 +3,10 @@ import Link from "@/components/sce/navigation/IntentLink";
 import { VEREINSLEITUNG_INNER_ROW_CLASS, VEREINSLEITUNG_SECONDARY_CHROME_LINK, VEREINSLEITUNG_PANEL_CLASS } from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { CalendarDays, ChevronRight } from "lucide-react";
-import type { MeetingListItem } from "@/lib/meetings/queries";
+import type { MeetingCardItem } from "@/lib/meetings/queries";
 
 type VereinsleitungMeetingsCardProps = {
-  meetings?: MeetingListItem[];
+  meetings?: MeetingCardItem[];
 };
 
 const STATUS_LABELS: Record<string, string> = { PLANNED: "Geplant", COMPLETED: "Abgeschlossen", CANCELLED: "Abgesagt" };
@@ -22,11 +22,11 @@ export default function VereinsleitungMeetingsCard({ meetings = [] }: Vereinslei
   return (
     <section className={VEREINSLEITUNG_PANEL_CLASS}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
-          Meetings
-        </h3>
+        <h2 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
+          Sitzungen
+        </h2>
         <Link href="/vereinsleitung/meetings" className={VEREINSLEITUNG_SECONDARY_CHROME_LINK}>
-          Alle anzeigen
+          Alle Sitzungen
         </Link>
       </div>
 
@@ -49,7 +49,7 @@ export default function VereinsleitungMeetingsCard({ meetings = [] }: Vereinslei
                 </div>
               </Link>
             ))
-          : <p className="text-sm text-[var(--text-2)]">Keine sichtbaren Meetings.</p>}
+          : <p className="text-sm text-[var(--text-2)]">Keine sichtbaren Sitzungen.</p>}
       </div>
     </section>
   );

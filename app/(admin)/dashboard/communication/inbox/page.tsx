@@ -13,6 +13,7 @@ import {
 } from "@/lib/communication/inbox/authorization";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { getActiveTenantId } from "@/lib/tenants/active-tenant";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +26,10 @@ function tenantHasAnyPermission(
 
 export default async function CommunicationInboxPage() {
   const session = await requireAnyPermission(INBOX_VIEW_PERMISSIONS);
+  const tenantId = await getActiveTenantId();
   const effective = await getRequestEffectivePermissions(
     session.user.id,
-    session.user.activeTenantId ?? undefined,
+    tenantId ?? undefined,
   );
   const tenantPermissions = effective.tenant ?? [];
 
@@ -80,6 +82,8 @@ export default async function CommunicationInboxPage() {
           className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 md:p-5"
         >
           <CommunicationInboxWorkspace
+            key={JSON.stringify([tenantId, session.user.id, canReply])}
+            tenantId={tenantId}
             currentUserId={session.user.id}
             canReply={canReply}
             canManage={canManage}

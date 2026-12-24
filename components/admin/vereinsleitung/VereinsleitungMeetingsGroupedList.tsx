@@ -39,14 +39,15 @@ export default function VereinsleitungMeetingsGroupedList({
         if (items.length === 0) return null;
         return (
           <section key={key} data-testid={`meetings-category-${key}`}>
-            <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--border)]/80 pb-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-2)]">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/80 pb-2">
+              <h3 className="text-sm font-semibold [overflow-wrap:anywhere] text-[var(--text-2)]">
                 {MEETING_LIST_CATEGORY_LABELS[key]}
               </h3>
-              <span className="text-xs text-[var(--muted)] tabular-nums">{items.length}</span>
+              <span className="sce-count-badge tabular-nums">{items.length}</span>
             </div>
             <VereinsleitungMeetingsList
               meetings={items}
+              groupLabel={MEETING_LIST_CATEGORY_LABELS[key]}
               canManage={canManage}
               locale={locale}
               timezone={timezone}

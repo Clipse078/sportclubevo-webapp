@@ -22,4 +22,6 @@ export type NormalizedInboundEmail = {
 
   receivedAt: Date;
   attachments: InboundEmailAttachment[] | null;
+  /** Set only by the signature-verified provider normalization boundary. */
+  recordReplyEvidence?: "RESEND_DMARC_BOUND";
 };
