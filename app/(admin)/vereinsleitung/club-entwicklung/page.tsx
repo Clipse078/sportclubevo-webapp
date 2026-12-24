@@ -1,3 +1,4 @@
+import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import DevelopmentHistory from "@/components/admin/club-development/DevelopmentHistory";
 import DevelopmentTree from "@/components/admin/club-development/DevelopmentTree";
 import { goalBranches } from "@/lib/club-development/goal-branches";
@@ -144,6 +145,10 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       timeZone:tenant?.timezone ?? "Europe/Zurich",
     };
     if(tree){
+      const resolver=createEffectivePermissionResolver(prisma);
+      const [deleteGoals,deleteTasks]=await Promise.all([P.TARGETS_DELETE,P.TASKS_DELETE].map(permission=>
+        userId && !session.user.isImpersonating ? resolver.hasTenantDeletionAuthority({userId,tenantId,permission}).catch(()=>false) : false
+      ));
       const orders=await prisma.$queryRaw<{scope:string;ids:string[]}[]>`SELECT scope,ids FROM "DevelopmentOrder" WHERE "tenantId"=${tenantId}`;
       const states=new Map((await prisma.clubStrategy.findMany({where:{tenantId,id:{in:strategies.map(x=>x.id)}},select:{id:true,lifecycle:true}})).map(x=>[x.id,x.lifecycle]));
       const order=new Map(orders.map(x=>[x.scope,x.ids]));
@@ -158,7 +163,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
         {strategyId&&<><a className="text-sm underline" href="/vereinsleitung/club-entwicklung">← Vereinsentwicklung</a>
         <StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
           authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions} orgUnitOptions={orgUnitOptions}/></>}
-        {(!strategyId||authoring)&&<DevelopmentTree key={strategyId??"root"} groups={groups}
+        {(!strategyId||authoring)&&<DevelopmentTree deleteGoals={deleteGoals} deleteTasks={deleteTasks} key={strategyId??"root"} groups={groups}
           independent={strategyId?[]:arrange(independent,order.get("independent"))}
           detail={!!strategyId} org={org?.id} manage={common.canManageTargets}
           editTasks={common.canCreateTargetTasks} readTasks={permissions.includes(P.TASKS_VIEW)||common.canCreateTargetTasks}
