@@ -8,12 +8,16 @@ const baseHref = "/dashboard/sponsoring/sponsor-a";
 const item = { id: "thread-a", subject: "Contract", status: "OPEN", mailboxOrganization: "ARCHIVED", lastMessageAt: "2026-12-23T12:00:00Z", latestMessage: { direction: "INBOUND", fromAddress: "person@example.com", fromDisplayName: "Contact", toAddresses:["club@example.com"], status:"RECEIVED", attachmentCount: 2 } };
 
 describe("shared context email workspace", () => {
-  it("places sponsor external communication below the private comments with matching navigation order", () => {
+  it("keeps the overview timeline below private comments and links to the dedicated communication tab", () => {
     const page = readFileSync("app/(admin)/dashboard/sponsoring/[id]/page.tsx", "utf8");
-    const commentsLink = page.indexOf('href="#sponsor-comments"');
-    const communicationLink = page.indexOf('href="#context-email-history"');
-    const comments = page.indexOf('id="sponsor-comments"');
-    const communication = page.indexOf('id="context-email-history"');
+    const overview = page.slice(page.indexOf("const [organisation, categories"));
+    const focused = page.slice(page.indexOf("if (communicationOnly)"),page.indexOf("const [organisation, categories"));
+    const commentsLink = overview.indexOf('href="#sponsor-comments"');
+    const communicationLink = overview.indexOf('href={baseHref+"?bereich=kommunikation#context-email-history"}');
+    const comments = overview.indexOf('id="sponsor-comments"');
+    const communication = overview.indexOf('id="context-email-history"');
+    expect(focused).toContain("SponsorContextCommunication");
+    expect(focused).not.toMatch(/<EngagementDesk|<SponsorOrganisationInternalComments|<SponsorOrganisationWorkspace/);
     expect(commentsLink).toBeGreaterThan(-1);
     expect(communicationLink).toBeGreaterThan(commentsLink);
     expect(comments).toBeGreaterThan(-1);
@@ -27,6 +31,7 @@ describe("shared context email workspace", () => {
   });
   it("uses the same contextual route for pagination and drill-down", () => {
     expect(contextEmailHistoryHref(baseHref,{ communicationCursor:"history-1",communicationThread:"thread-1" })).toBe(baseHref+"?communicationCursor=history-1&communicationThread=thread-1#context-email-history");
+    expect(contextEmailHistoryHref(baseHref+"?bereich=kommunikation",{recordBefore:"message-1"})).toBe(baseHref+"?bereich=kommunikation&recordBefore=message-1#context-email-history");
     render(<ContextEmailHistoryPanel baseHref={baseHref} state="ready" items={[item]} nextCursor="next" />);
     expect(screen.getByRole("link",{name:/Contract/}).getAttribute("href")).toContain("communicationThread=thread-a");
     expect(screen.getByRole("link",{name:"Weitere Konversationen"}).getAttribute("href")).toContain("communicationCursor=next");
