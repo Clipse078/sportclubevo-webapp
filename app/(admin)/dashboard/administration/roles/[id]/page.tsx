@@ -3,7 +3,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Shield, Users, XCircle } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { FCA_BOARD_MODULE_READ_KEYS, FCA_BOARD_MODULE_READ_LABELS, missingBoardModuleReadKeys } from "@/lib/roles/board-module-access-policy";
+import { FCA_BOARD_MODULE_READ_KEYS, FCA_BOARD_MODULE_READ_LABELS, missingBoardModuleManageKeys, missingBoardModuleReadKeys } from "@/lib/roles/board-module-access-policy";
 import { getActiveTenant, requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { TENANT_ROLES_VIEW, TENANT_ROLES_ASSIGN, canSeeRoleMemberIdentities } from "@/lib/roles/access";
@@ -39,6 +39,8 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
   const isBoardRole = role.name === "Vorstandsmitglied" || role.name === "Vereinsleitung (Pilot)";
   const boardGaps = isBoardRole && (await getActiveTenant())?.key === "fc-allschwil"
     ? missingBoardModuleReadKeys(role.permissions.map(p => p.key)) : null;
+
+  const boardManageGaps = boardGaps === null ? null : missingBoardModuleManageKeys(role.permissions.map(p => p.key));
 
   // Resolve permanent-delete authority (only for non-system roles)
   let canDelete = false;
@@ -97,6 +99,10 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
           <AdminStatusPill label={`${FCA_BOARD_MODULE_READ_KEYS.length - boardGaps.length}/${FCA_BOARD_MODULE_READ_KEYS.length} Leserechte`} tone={boardGaps.length ? "warning" : "success"} />
         </div>
         {boardGaps.length > 0 ? <p className="mt-2 text-sm text-[var(--muted)]">Zugriff prüfen: {boardGaps.map(key => FCA_BOARD_MODULE_READ_LABELS[key] ?? key).join(" · ")}.</p> : <p className="mt-2 text-sm text-[var(--muted)]">Alle freigegebenen VL-Leserechte sind in dieser Rolle enthalten.</p>}
+        {boardManageGaps !== null && <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm">Sponsoring verwalten</span>
+          <AdminStatusPill label={boardManageGaps.length ? "Fehlt" : "Aktiv"} tone={boardManageGaps.length ? "warning" : "success"} />
+        </div>}
       </section>}
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_380px] [&>*]:min-w-0">
