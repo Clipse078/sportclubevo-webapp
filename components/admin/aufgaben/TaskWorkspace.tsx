@@ -546,7 +546,6 @@ export function TaskWorkspacePanel({
     seriesTitle,
     canOpenSeriesWorkspace,
     context,
-    provenance,
     creator,
     capabilities,
     follow,
@@ -927,6 +926,7 @@ export function TaskWorkspacePanel({
       <PropertyRow label={CD_TASK_WORKSPACE_COPY.dueAt}>
         {capabilities.canEditDueAt ? (
           <TaskDeadlineReminderEditor
+            showReminders={false}
             task={task}
             timeZone={timeZone}
             disabled={pending}
@@ -969,23 +969,6 @@ export function TaskWorkspacePanel({
         </PropertyRow>
       ) : null}
 
-      {provenance && provenance.links.length > 0 ? (
-        <PropertyRow label="Entstanden in">
-          <ul className="space-y-1 text-sm text-[var(--text-2)]">
-            {provenance.links.map((link) => (
-              <li key={`${link.kind}-${link.label}`}>
-                {link.href && !link.restricted ? (
-                  <Link href={link.href} className="font-medium text-[var(--sce-primary)] hover:underline">
-                    {link.label}
-                  </Link>
-                ) : (
-                  <span>{link.restricted ? "Eingeschränkter Bezug" : link.label}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </PropertyRow>
-      ) : null}
       </dl>
 
       <TaskOrgVisibilityEditor
