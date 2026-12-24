@@ -118,6 +118,13 @@ describe("POST /api/matchcenter/bulk-wochenplan-visibility — input validation"
     mocks.eventUpdateMany.mockResolvedValue({ count: 0 });
   });
 
+  it.each([null, [], 0, "text", false])("rejects non-object JSON (%j) before any write", async (body) => {
+    const res = await POST(makeRequest(body));
+    expect(res.status).toBe(400);
+    expect(mocks.eventUpdateMany).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("returns 400 when eventIds is missing", async () => {
     const res = await POST(makeRequest({ wochenplanVisible: true }));
     expect(res.status).toBe(400);

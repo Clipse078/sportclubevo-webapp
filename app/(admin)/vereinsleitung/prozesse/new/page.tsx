@@ -1,5 +1,7 @@
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getActorContext } from "@/lib/visibility/get-actor-context";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 import ProcessForm from "@/components/admin/club-development/ProcessForm";
 import { ClubDevelopmentFormWorkflowShell } from "@/components/sce/club-development/ClubDevelopmentFormWorkflowShell";
 import { PageShell } from "@/components/ui/page";
@@ -8,6 +10,12 @@ import { FormPagePattern } from "@/components/ui/patterns";
 export default async function NewProcessPage() {
   const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
+
+  const tenantId = session.user.activeTenantId;
+  if (!tenantId) notFound();
+  const actor = await getActorContext(session.user, tenantId);
+  if (actor.tenantId !== tenantId) notFound();
+  if (!actor.permissionKeys.includes(PERMISSIONS.INITIATIVES_MANAGE)) notFound();
 
   return (
     <PageShell fullWidth>

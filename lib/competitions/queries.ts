@@ -12,6 +12,7 @@
  *   - All queries scope by tenantId first.
  */
 
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import type { CompetitionDto, CompetitionListItem, CompetitionFilterParams } from "./dto";
 
@@ -79,6 +80,15 @@ export async function listCompetitions(
   tenantId: string,
   params: CompetitionFilterParams = {},
 ): Promise<CompetitionListItem[]> {
+  const rows = await prisma.competition.findMany({
+    where: competitionWhere(tenantId, params),
+    orderBy: [{ isArchived: "asc" }, { officialName: "asc" }],
+    include: { _count: { select: { teamSeasonCompetitions: true } } },
+  });
+  return rows.map(toListItem);
+}
+
+function competitionWhere(tenantId: string, params: CompetitionFilterParams): Prisma.CompetitionWhereInput {
   const {
     search,
     provider,
@@ -88,33 +98,29 @@ export async function listCompetitions(
     gender,
   } = params;
 
-  const rows = await prisma.competition.findMany({
-    where: {
-      tenantId,
-      ...(provider ? { provider } : {}),
-      ...(externalSeasonId !== undefined ? { externalSeasonId } : {}),
-      ...(!includeArchived ? { isArchived: false } : {}),
-      ...(competitionType ? { competitionType } : {}),
-      ...(gender ? { gender } : {}),
-      ...(search
-        ? {
-            OR: [
-              { officialName: { contains: search, mode: "insensitive" } },
-              { shortName: { contains: search, mode: "insensitive" } },
-              { groupName: { contains: search, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-    },
-    orderBy: [{ isArchived: "asc" }, { officialName: "asc" }],
-    include: {
-      _count: {
-        select: { teamSeasonCompetitions: true },
-      },
-    },
-  });
+  return {
+    tenantId,
+    ...(provider ? { provider } : {}),
+    ...(externalSeasonId !== undefined ? { externalSeasonId } : {}),
+    ...(!includeArchived ? { isArchived: false } : {}),
+    ...(competitionType ? { competitionType } : {}),
+    ...(gender ? { gender } : {}),
+    ...(search
+      ? {
+          OR: [
+            { officialName: { contains: search, mode: "insensitive" } },
+            { shortName: { contains: search, mode: "insensitive" } },
+            { groupName: { contains: search, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+}
 
-  return rows.map((row) => ({
+function toListItem(row: Prisma.CompetitionGetPayload<{
+    include: { _count: { select: { teamSeasonCompetitions: true } } };
+}>): CompetitionListItem {
+  return {
     id: row.id,
     tenantId: row.tenantId,
     provider: row.provider,
@@ -129,7 +135,36 @@ export async function listCompetitions(
     isArchived: row.isArchived,
     lastSyncedAt: row.lastSyncedAt?.toISOString() ?? null,
     assignedTeamCount: row._count.teamSeasonCompetitions,
-  }));
+  };
+}
+
+const PAGE_SIZE = 25;
+
+/** Admin directory only. Registration selectors retain their complete set.
+ * Use the same snapshot so an archive cannot strand the last page. */
+export async function getCompetitionDirectoryPage(
+  tenantId: string,
+  params: CompetitionFilterParams,
+  requestedPage: number,
+) {
+  if (!tenantId?.trim()) throw new Error("Tenant required");
+  const where = competitionWhere(tenantId, params);
+  return prisma.$transaction(async tx => {
+    const totalItems = await tx.competition.count({ where });
+    const pageCount = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? Math.min(requestedPage, pageCount) : 1;
+    const rows = totalItems ? await tx.competition.findMany({
+      where,
+      orderBy: [{ isArchived: "asc" }, { officialName: "asc" }, { id: "asc" }],
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: { _count: { select: {
+        teamSeasonCompetitions: { where: { teamSeason: { team: { tenantId } } } },
+      } } },
+    }) : [];
+    return { competitions: rows.map(toListItem), page, pageCount, pageSize: PAGE_SIZE, totalItems };
+  }, { isolationLevel: "RepeatableRead" });
 }
 
 /**

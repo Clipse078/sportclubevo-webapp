@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { ProgrammeActivityKind } from "@/lib/programme-engine/types";
 import { PROGRAMME_ACTIVITY_KINDS } from "@/lib/programme-engine/types";
@@ -34,8 +34,12 @@ export default function PersonalProgrammeFilterBar({ urlState, teamLabels }: Pro
     [router, urlState],
   );
 
-  const filtersActive =
-    urlState.teamIds.length > 0 || urlState.activityKinds.length > 0;
+  const [expanded, setExpanded] = useState(false);
+  const selected = new Set(urlState.teamIds);
+  const collapsed = teamIds.filter((id, index) => index < 4 || selected.has(id));
+  const visibleTeams = expanded || teamIds.length <= 6 ? teamIds : collapsed;
+  const missingTeams = [...new Set(urlState.teamIds)].filter((id) => !Object.hasOwn(teamLabels, id));
+  const count = new Set(urlState.teamIds).size + new Set(urlState.activityKinds).size;
 
   const resetHref = buildMeinProgrammHref(urlState, {
     teamIds: [],
@@ -58,16 +62,53 @@ export default function PersonalProgrammeFilterBar({ urlState, teamLabels }: Pro
 
   return (
     <div
-      className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3"
+      className="flex min-w-0 flex-col gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 [[data-sce-theme=white]_&]:bg-[linear-gradient(115deg,var(--surface)_50%,var(--sce-primary-light))] forced-colors:bg-none!"
       data-testid="personal-programme-filters"
     >
-      {teamIds.length > 1 ? (
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <span role="status" className="text-sm font-semibold text-[var(--foreground)]">
+          {count ? `Terminfilter (${count})` : "Alle Termine"}
+        </span>
+        {count > 0 ? (
+          <Link
+            href={resetHref}
+            prefetch={false}
+            className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
+            data-testid="personal-programme-filter-reset"
+          >
+            Filter zurücksetzen
+          </Link>
+        ) : null}
+      </div>
+      {urlState.view === "kalender" && urlState.quelle === "alle" ? (
+        <p className="text-sm text-[var(--text-2)]">Team und Aktivität filtern nur Termine. Aufgaben bleiben sichtbar.</p>
+      ) : null}
+      {teamIds.length > 1 || urlState.teamIds.length > 0 ? (
         <fieldset className="min-w-0 space-y-2">
           <legend className="text-sm font-semibold text-[var(--foreground)]">
             Team
           </legend>
           <div className="flex flex-wrap gap-2">
-            {teamIds.map((teamId) => {
+            {missingTeams.length ? (
+              <button
+                type="button"
+                className="min-h-11 max-w-full rounded-xl border border-[var(--border)] px-3 py-2 text-sm font-semibold underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
+                onClick={() => navigate({ teamIds: urlState.teamIds.filter((id) => Object.hasOwn(teamLabels, id)) })}
+              >
+                {missingTeams.length === 1 ? "Team nicht verfügbar" : `${missingTeams.length} Teams nicht verfügbar`} · Filter entfernen
+              </button>
+            ) : null}
+            {teamIds.length > 6 && collapsed.length < teamIds.length ? (
+              <button
+                type="button"
+                className="min-h-11 max-w-full rounded-xl px-3 text-sm font-semibold text-[var(--sce-primary)] underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
+                aria-expanded={expanded}
+                onClick={() => setExpanded((value) => !value)}
+              >
+                {expanded ? "Weniger Teams" : `Alle ${teamIds.length} Teams`}
+              </button>
+            ) : null}
+            {visibleTeams.map((teamId) => {
               const active = urlState.teamIds.includes(teamId);
               return (
                 <button
@@ -78,7 +119,7 @@ export default function PersonalProgrammeFilterBar({ urlState, teamLabels }: Pro
                   className={cn(
                     "min-h-11 min-w-0 max-w-full rounded-xl border px-3 py-2 text-sm font-medium [overflow-wrap:anywhere] motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
                     active
-                      ? "border-[var(--sce-primary)] bg-[var(--surface-2)] font-semibold text-[var(--sce-primary)] ring-1 ring-inset ring-[var(--sce-primary)]"
+                      ? "border-[var(--sce-primary)] bg-[var(--surface-2)] font-semibold text-[var(--foreground)] forced-colors:underline ring-1 ring-inset ring-[var(--sce-primary)]"
                       : "border-[var(--border)] text-[var(--text-2)]",
                   )}
                   onClick={() => toggleTeam(teamId)}
@@ -107,7 +148,7 @@ export default function PersonalProgrammeFilterBar({ urlState, teamLabels }: Pro
                 className={cn(
                   "min-h-11 min-w-0 max-w-full rounded-xl border px-3 py-2 text-sm font-medium [overflow-wrap:anywhere] motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
                   active
-                    ? "border-[var(--sce-primary)] bg-[var(--surface-2)] font-semibold text-[var(--sce-primary)] ring-1 ring-inset ring-[var(--sce-primary)]"
+                    ? "border-[var(--sce-primary)] bg-[var(--surface-2)] font-semibold text-[var(--foreground)] forced-colors:underline ring-1 ring-inset ring-[var(--sce-primary)]"
                     : "border-[var(--border)] text-[var(--text-2)]",
                 )}
                 onClick={() => toggleActivityKind(kind)}
@@ -118,16 +159,6 @@ export default function PersonalProgrammeFilterBar({ urlState, teamLabels }: Pro
           })}
         </div>
       </fieldset>
-
-      {filtersActive ? (
-        <Link
-          href={resetHref}
-          className="inline-flex min-h-11 items-center self-start rounded-xl px-2 text-sm font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
-          data-testid="personal-programme-filter-reset"
-        >
-          Filter zurücksetzen
-        </Link>
-      ) : null}
     </div>
   );
 }

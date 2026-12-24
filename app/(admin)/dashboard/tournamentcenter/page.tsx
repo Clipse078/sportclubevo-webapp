@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { hasPermission } from "@/lib/permissions/has-permission";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { parseMonthParam } from "@/lib/matchcenter/month-range";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { getTeamsListDataCached } from "@/lib/server/request-cache";
@@ -37,23 +38,7 @@ import { resolveSceActivityCreatePermissionsFromFlags } from "@/lib/sce/activity
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
 
 type TournamentCenterPageProps = {
-  searchParams?: Promise<{
-    scope?: string;
-    tab?: string;
-    q?: string;
-    team?: string;
-    month?: string;
-    status?: string;
-    filter?: string;
-    group?: string;
-    sort?: string;
-    category?: string;
-    age?: string;
-    location?: string;
-    ownership?: string;
-    visibility?: string;
-    view?: string;
-  }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export default async function TournamentCenterPage({ searchParams }: TournamentCenterPageProps) {
@@ -65,36 +50,47 @@ export default async function TournamentCenterPage({ searchParams }: TournamentC
   perfTimer?.mark("auth-rbac");
 
   const tenantContext = await getActiveTenant();
-  if (!tenantContext) {
+  if (!tenantContext || session.user.activeTenantId !== tenantContext.id) {
     notFound();
   }
   perfTimer?.mark("tenant");
 
   const timezone = tenantContext.timezone ?? "Europe/Zurich";
   const locale = tenantContext.locale ?? "de-CH";
-  const canCreate = hasPermission(session, PERMISSIONS.EVENTS_MANAGE);
-  const canManageTrainings = hasPermission(session, PERMISSIONS.TRAININGS_MANAGE);
+  const userId = session.user.effectiveUserId ?? session.user.id;
+  const { platform, tenant } = await getRequestEffectivePermissions(userId, tenantContext.id);
+  const rights = new Set([...platform, ...tenant]);
+  const canCreate = rights.has(PERMISSIONS.EVENTS_MANAGE);
+  const canManageTrainings = rights.has(PERMISSIONS.TRAININGS_MANAGE);
 
-  const params = (await searchParams) ?? {};
-  const scope = resolveTournamentTimeScopeFromParams(params);
-  const actionFilter = normalizeTournamentActionFilter(params.filter);
+  const params = Object.fromEntries(
+    Object.entries((await searchParams) ?? {}).map(([key, value]) => [
+      key, Array.isArray(value) ? value[0] : value,
+    ]),
+  ) as Record<string, string | undefined>;
+  const scope = resolveTournamentTimeScopeFromParams({ scope: params.scope, tab: params.tab });
+  const actionFilter = scope === "UPCOMING" ? normalizeTournamentActionFilter(params.filter) : "ALLE";
   const group = normalizeTournamentGroupMode(params.group);
   const sort = normalizeTournamentSortMode(params.sort, scope);
   const search = params.q?.trim() ?? "";
-  const listView = normalizeTournamentListView(params.view);
+  const listView = normalizeTournamentListView(params.view) === "KOMPAKT" ? "KOMPAKT" : "LISTE";
 
-  const [tournaments, tenantTeams] = await Promise.all([
-    listTournaments(tenantContext.id),
+  // Keep independent lookups parallel. Resolve an explicit team before fetching the list.
+  const requestedTeam = params.team?.trim();
+  const [tenantTeams, unscoped, tenantClubCrestUrl] = await Promise.all([
     getTeamsListDataCached(tenantContext.id),
+    requestedTeam ? null : listTournaments(tenantContext.id),
+    getTenantClubCrestUrlCached(tenantContext.id),
   ]);
-  perfTimer?.mark("tournament-loader-teams");
-
   const activeTeams = tenantTeams.filter((team) => team.isActive);
   const validTeamIds = new Set(activeTeams.map((team) => team.id));
   const teamFilter = normalizeTournamentTeamFilter(params.team, validTeamIds);
+  const teamUnavailable = Boolean(requestedTeam && !teamFilter);
+  const tournaments = unscoped ?? (teamUnavailable ? [] : await listTournaments(tenantContext.id));
+  perfTimer?.mark("tournament-loader-teams");
   const teamOptions = toTournamentTeamOptions(activeTeams);
   const statusFilter = normalizeTournamentStatusFilter(params.status);
-  const monthParam = params.month?.trim() || null;
+  const monthParam = parseMonthParam(params.month) ? params.month!.trim() : null;
   const categoryFilter = normalizeTournamentCategoryFilter(params.category);
   const ageFilter = normalizeTournamentAgeFilter(params.age);
   const locationFilter = normalizeTournamentLocationFilter(params.location);
@@ -105,10 +101,7 @@ export default async function TournamentCenterPage({ searchParams }: TournamentC
     logAdminServerTiming(perfTimer.finish());
   }
 
-  const userId = session.user?.effectiveUserId ?? session.user?.id;
-  const tenantClubCrestUrl = await getTenantClubCrestUrlCached(tenantContext.id);
   let activityCreateTrigger = null;
-  let activityCreateQuickAccessTrigger = null;
   if (canCreate && userId) {
     const permissions = resolveSceActivityCreatePermissionsFromFlags({
       canManageTrainings,
@@ -123,9 +116,6 @@ export default async function TournamentCenterPage({ searchParams }: TournamentC
       permissions,
     });
     activityCreateTrigger = <SceActivityCreateMenu {...menuProps} />;
-    activityCreateQuickAccessTrigger = (
-      <SceActivityCreateMenu {...menuProps} presentation="quick-access" />
-    );
   }
 
   const wochenplanerHref = buildTurniereManagementWochenplanerHref({ timezone });
@@ -150,6 +140,7 @@ export default async function TournamentCenterPage({ searchParams }: TournamentC
         scope={scope}
         search={search}
         teamFilter={teamFilter}
+        teamUnavailable={teamUnavailable}
         monthParam={monthParam}
         statusFilter={statusFilter}
         actionFilter={actionFilter}
@@ -168,7 +159,6 @@ export default async function TournamentCenterPage({ searchParams }: TournamentC
         locale={locale}
         canCreate={canCreate}
         activityCreateTrigger={activityCreateTrigger}
-        activityCreateQuickAccessTrigger={activityCreateQuickAccessTrigger}
       />
     </PlanningActivitiesPageFrame>
   );

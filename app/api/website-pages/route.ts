@@ -6,11 +6,13 @@
  * Isolation:  tenantId from session — never from request body.
  */
 
+import { directoryWindow } from "@/lib/pages/directory-window";
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
   listWebsitePagesAdmin,
+  listWebsitePageDirectory,
   countWebsitePagesAdmin,
   createWebsitePage,
   isPageSlugAvailable,
@@ -44,15 +46,19 @@ export async function GET(request: NextRequest) {
   const status = VALID_STATUSES.includes(rawStatus as PageStatus)
     ? (rawStatus as PageStatus)
     : undefined;
-  const limit = Math.min(Number(searchParams.get("limit") ?? "50"), 200);
-  const offset = Math.max(Number(searchParams.get("offset") ?? "0"), 0);
+  const directory = searchParams.get("directory");
+  if (directory !== null && directory !== "publish") {
+    return NextResponse.json({ error: "Ungültige Ansicht." }, { status: 400 });
+  }
+  const { limit, offset } = directoryWindow(searchParams, directory ? 25 : 50);
+  const list = directory ? listWebsitePageDirectory : listWebsitePagesAdmin;
 
   const [pages, total] = await Promise.all([
-    listWebsitePagesAdmin({ tenantId, status, limit, offset }),
+    list({ tenantId, status, limit, offset }),
     countWebsitePagesAdmin(tenantId, status),
   ]);
 
-  return NextResponse.json({ pages, meta: { total, limit, offset } });
+  return NextResponse.json({ pages, meta: { total, limit, offset } }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 // ── POST /api/website-pages ───────────────────────────────────────────────────

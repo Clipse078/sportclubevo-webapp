@@ -25,7 +25,7 @@ type Props = {
 };
 
 const GRID =
-  "group relative grid min-h-[56px] grid-cols-[minmax(0,1fr)_auto] gap-2 border-b border-[var(--border)]/70 px-4 py-3.5 transition-[background-color] duration-150 last:border-b-0 md:grid-cols-[minmax(0,1.85fr)_minmax(7.5rem,0.9fr)_minmax(7.75rem,0.85fr)_minmax(0,1.15fr)_minmax(5.75rem,0.75fr)_3rem] md:items-center md:gap-x-4";
+  "group relative grid min-w-0 [overflow-wrap:anywhere] min-h-[56px] grid-cols-[minmax(0,1fr)_auto] gap-2 border-b border-[var(--border)]/70 px-4 py-3.5 motion-safe:transition-[background-color] motion-safe:duration-150 last:border-b-0 @[56rem]/training:grid-cols-[minmax(0,1.85fr)_minmax(7.5rem,0.9fr)_minmax(7.75rem,0.85fr)_minmax(0,1.15fr)_minmax(5.75rem,0.75fr)_3rem] @[56rem]/training:items-center @[56rem]/training:gap-x-4";
 
 export default function TrainingSeriesManagementRow({
   row,
@@ -77,12 +77,13 @@ export default function TrainingSeriesManagementRow({
             className={cn(
               "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.625rem]",
               identityAccent,
+              "[[data-sce-theme=white]_&]:bg-[linear-gradient(135deg,var(--surface),var(--sce-primary-light))] [[data-sce-theme=white]_&]:text-[var(--sce-primary)] [[data-sce-theme=white]_&]:ring-[var(--border)] forced-colors:bg-none!",
             )}
             aria-hidden="true"
           >
             <ProductDomainSceIcon name="people" size={20} />
           </span>
-          <p className="truncate text-[0.9375rem] font-semibold leading-tight text-[var(--foreground)]">
+          <p className="min-w-0 text-[0.9375rem] font-semibold leading-tight text-[var(--foreground)]">
             {row.title}
           </p>
         </>
@@ -96,11 +97,11 @@ export default function TrainingSeriesManagementRow({
       data-testid={`training-team-row-${row.teamSeasonId}`}
       data-series-id={row.seriesId}
     >
-      <div className="relative z-[1] min-w-0 md:col-span-1">
+      <div className="relative z-[1] min-w-0 @[56rem]/training:col-span-1">
         {editable && editHref ? (
           <Link
             href={editHref}
-            className="block min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+            className="flex min-h-11 min-w-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
             data-testid={`training-series-edit-${singleSeries!.seriesId}`}
           >
             {identityBlock}
@@ -110,10 +111,10 @@ export default function TrainingSeriesManagementRow({
         )}
       </div>
 
-      <TrainingWeekdayPills weekdays={row.weekdays} className="md:col-span-1" />
+      <TrainingWeekdayPills weekdays={row.weekdays} className="col-span-2 @[56rem]/training:col-span-1" />
 
       <div
-        className="text-sm tabular-nums text-[var(--foreground)] md:col-span-1"
+        className="min-w-0 self-center text-sm tabular-nums text-[var(--foreground)] @[56rem]/training:col-span-1"
         data-testid="training-series-row-time"
       >
         {timeDetails ? (
@@ -130,10 +131,10 @@ export default function TrainingSeriesManagementRow({
         venueName={row.facilityVenueName}
         resourceLabel={row.facilityResourceLabel}
         extraCount={row.facilityExtraCount}
-        className="md:col-span-1"
+        className="col-span-2 row-start-4 @[56rem]/training:row-auto @[56rem]/training:col-span-1"
       />
 
-      <div className="flex items-center md:col-span-1">
+      <div className="flex items-center justify-end @[56rem]/training:justify-start @[56rem]/training:col-span-1">
         <span
           className={cn(
             "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
@@ -146,7 +147,7 @@ export default function TrainingSeriesManagementRow({
         </span>
       </div>
 
-      <div className="relative z-[1] flex items-center justify-end max-md:col-start-2 max-md:row-start-1 md:col-span-1">
+      <div className="relative z-[1] flex items-center justify-end self-start @[56rem]/training:self-center [&_button]:min-h-11 [&_button]:min-w-11 @max-[56rem]/training:col-start-2 @max-[56rem]/training:row-start-1 @[56rem]/training:col-span-1">
         <TrainingSeriesRowContextMenu
           teamSeasonId={row.teamSeasonId}
           teamLabel={row.teamDisplayName}
@@ -158,7 +159,7 @@ export default function TrainingSeriesManagementRow({
       </div>
 
       <div
-        className="pointer-events-none absolute inset-0 transition-colors duration-150 group-hover:bg-[var(--surface-2)]/35"
+        className="pointer-events-none absolute inset-0 motion-safe:transition-colors motion-safe:duration-150 group-hover:bg-[var(--surface-2)]/35"
         aria-hidden="true"
       />
     </article>

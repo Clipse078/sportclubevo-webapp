@@ -26,16 +26,24 @@ const TARGET_VISIBILITY_SELECT = {
   visibleTargetGroupRefs: true,
 } as const;
 
-export async function getTargets(actor: ActorContext) {
+function targetListQuery(actor: ActorContext) {
   if (
     !actor.tenantId ||
     !actor.permissionKeys.some((key) =>
       ["targets.view", "targets.manage"].includes(key),
     )
-  ) return [];
-  const rows = await prisma.target.findMany({
+  ) return null;
+  return {
     where: { tenantId: actor.tenantId, ...buildVisibilityWhere(actor) },
-    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+    orderBy: [{ status: "asc" as const }, { createdAt: "desc" as const }],
+  };
+}
+
+export async function getTargets(actor: ActorContext) {
+  const query = targetListQuery(actor);
+  if (!query) return [];
+  const rows = await prisma.target.findMany({
+    ...query,
     select: {
       id: true,
       title: true,
@@ -66,6 +74,30 @@ export async function getTargets(actor: ActorContext) {
   });
   return applyVisibilityFilter(rows, actor);
 }
+
+/** The board overview uses only the first metric and the visible target status. */
+export async function getTargetOverviewCards(actor: ActorContext) {
+  const query = targetListQuery(actor);
+  if (!query) return [];
+  const rows = await prisma.target.findMany({
+    ...query,
+    select: {
+      id: true,
+      title: true,
+      category: true,
+      status: true,
+      ...TARGET_VISIBILITY_SELECT,
+      metrics: {
+        select: { direction: true, targetValue: true, currentValue: true },
+        orderBy: { sortOrder: "asc" },
+        take: 1,
+      },
+    },
+  });
+  return applyVisibilityFilter(rows, actor);
+}
+
+export type TargetOverviewCard = Awaited<ReturnType<typeof getTargetOverviewCards>>[number];
 
 export async function getTargetById(id: string, actor: ActorContext) {
   if (

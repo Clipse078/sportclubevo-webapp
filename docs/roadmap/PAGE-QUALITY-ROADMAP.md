@@ -2681,3 +2681,44 @@ Roles, seasons, facilities, people-access, reference clubs, competitions, provid
 
 ### 2026-12-23 — Sponsor Finance handoff (feature/sponsor-finance-handoff)
 Draft: dedicated structured billing address and email, recipient-source review, permanent Finance inbox, internal request/question notifications, non-payable PDF preview before issuance, grouped gross revenue by event/sponsor/calendar billing year. Legacy free-text addresses are retained and never inferred. Existing eligibility and permissions retained. Synthetic QR/PDF, fake transport, replay and tenant-scope checks added; CI and signed-in synthetic workflow verification are release gates, not claimed complete. No live migration, invoice creation or dispatch.
+
+
+## 23 December 2026 — People and Teams draft #1117
+
+| Entry route | Baseline | Candidate | Verification |
+| --- | --- | --- | --- |
+| /dashboard/persons | Reader saw create actions that the API would reject. Weighted score unverified. | Create controls and sheet follow the existing POST permission contract. | d5768dfa passed all four workflows. Signed-in reader, manager and admin review pending. |
+| /dashboard/teams | Existing filters work together but only offer one global reset. Accent-sensitive name search. Weighted score unverified. | Removable filter controls preserve the search and other filters. Accent-insensitive memoized search index. Dense team links avoid speculative prefetch. | DOM and eight-width Chromium fixtures cover 48 synthetic teams, long names, keyboard, actual filter scope, reset and empty state. CI, signed-in rendering and comparable performance pending. No access, team status, visibility or roster changes. |
+
+Team filter interaction target is visible feedback within 100 ms with dense data, with no extra requests during filtering. Teams retains existing STAGE theme styling until the shared Copper White tokens are available on the branch base.
+
+
+## 23 December 2026 — Registration results keyboard focus
+
+| Canonical entry | Baseline | Candidate | Evidence |
+| --- | --- | --- | --- |
+| /tenant/[tenantSlug]/cockpit/registrations | Shared 30-row window could move keyboard focus to an off-screen new result. | Focus transfers after commit and scrolls the first newly revealed row into view. | Local synthetic Chromium baseline failed and candidate passed at 320 px, 65 records over two load steps. Full signed-in and larger browser checks pending. |
+| /tenant/[tenantSlug]/cockpit/registrations/warteliste | The default active-only result scope was subtle. | Explicit matching versus total counts above the paged view, with active-scope label. | Source inspection. Route-level responsive and role review pending. |
+| /tenant/[tenantSlug]/cockpit/registrations/archiv | Uses the same window. | Same keyboard behavior. | Shared local fixture passed. Actual archive state pending. |
+
+Redirects under /dashboard/registrations remain unchanged. Existing tenant route gates, locked recipient, email workflow, terminal send restrictions and delete permissions are unchanged. No changes to recipient identity, app data or sending. User interaction target: visible feedback within 100 ms, app-specific measurement pending.
+
+
+## 23 December 2026 — Membership directory canonical name and validity
+
+On /dashboard/mitglieder the existing 30-row read excludes preferred display name and term dates. Candidate searches and displays the established preferred name when set and shows exact beginning and end from the membership record. The tenant scope, status meaning, eligibility, prefetch policy, permission checks and consent/import entries remain unchanged. No additional queries, just three fields on the existing bounded page projection. Existing tests exercise reader gating, page clamps, filters and empty states. Added eight-width Chromium fixture and focused read/formatting test. CI, signed-in comparative and performance evidence pending. Target: 100 ms visible feedback and 300 ms warm results under comparable conditions.
+
+
+## 23 December 2026 — Invoice recipient pagination focus
+
+/dashboard/finance/invoices uses a bounded 25-row picker with separate page and matching-all selection, selection outside filters and explicit review. The candidate focuses the newly displayed results after intentional pagination and identifies the range. This avoids losing keyboard focus when the next or previous button becomes disabled on the last or first page. Selection scope, hidden and edited recipients, undo, eligibility, billable group rules, invoice creation and confirmation code are untouched. Extended Chromium fixture checks paging focus and identical selection in the 1001-recipient case, across 320–5120 px. CI and actual signed-in comparative measurement pending. Interaction target: visible feedback ≤100 ms with no extra network or mounted recipients.
+
+
+## 23 December 2026 — Tenant roles overview metadata
+
+/dashboard/administration/roles already hides archived roles by default and uses the tenant read and delegated manager controls. Candidate counts tenant role assignments with active tenant membership in the database instead of returning every join-row ID to the application. Shows precise assignment labels and last update on both desktop and phone. Date uses the club workspace's Europe/Zurich format. Role gates, assignment policy, management controls, sort options and locking semantics are preserved. Added focused count projection test and an eight-width Chromium fixture. CI, signed-in reader/manager and realistic data performance are pending. Compare warm role list reads with 1000–5000 assignments against 300 ms budget, and confirm stable 100 ms scope feedback.
+
+
+## 23 December 2026 — Task management results pagination
+
+Show the result range above the current list when multiple pages exist. Page links retain existing query filters, point to the result count, and load when selected. The current page label and a one-page result avoid redundant controls. The exact component and filter navigation passed a local Chromium fixture at eight widths, including a keyboard transition after page 30. The fixture uses native links in place of the Next.js adapter. Follow-up exact GitHub CI, signed-in Next.js navigation and desktop/phone/ultrawide timings are pending.

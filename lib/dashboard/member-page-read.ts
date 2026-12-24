@@ -10,8 +10,8 @@ export async function memberPage(where: Prisma.PersonMembershipWhereInput, pageI
   const read = (page: number) => db.personMembership.findMany({
     where, take: pageSize, skip: (page-1)*pageSize,
     orderBy: [{person:{lastName:"asc"}},{person:{firstName:"asc"}},{startsAt:"desc"},{id:"asc"}],
-    select: { id:true, membershipType:true, status:true, memberNumber:true,
-      person: { select: {id:true, firstName:true, lastName:true, imageUrl:true} } },
+    select: { id:true, membershipType:true, status:true, memberNumber:true, startsAt:true, endsAt:true,
+      person: { select: {id:true, firstName:true, lastName:true, displayName:true, imageUrl:true} } },
   });
   // A short first page already contains every match. Avoid counting the
   // same filtered set twice, without consuming another pool slot in parallel.

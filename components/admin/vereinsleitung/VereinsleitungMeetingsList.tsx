@@ -48,6 +48,7 @@ export type MeetingRow = Pick<MeetingListItem,
 
 type VereinsleitungMeetingsListProps = {
   meetings: MeetingRow[];
+  groupLabel?: string;
   canManage?: boolean;
   locale?: string;
   timezone?: string;
@@ -65,28 +66,33 @@ function MeetingLinkFeedback() {
 
 export default function VereinsleitungMeetingsList({
   meetings,
+  groupLabel,
   canManage = false,
   locale = "de-CH",
   timezone = "Europe/Zurich",
 }: VereinsleitungMeetingsListProps) {
+  const Title = groupLabel ? "h4" : "h3";
   const fmtCfg: TenantFormatConfig = { locale, timezone };
   return (
-    <ul className="list-none space-y-2">
+    <ul aria-label={groupLabel} className="list-none space-y-2">
       {meetings.map((meeting) => {
         const detailHref = `/vereinsleitung/meetings/${meeting.slug}`;
         const editHref = `/vereinsleitung/meetings/${meeting.slug}/edit`;
+        const dateLabel = formatDateShort(meeting.meetingDate, fmtCfg);
+        const timeLabel = formatTime(meeting.meetingDate, fmtCfg);
+        const meetingLabel = `${meeting.title} · ${dateLabel}, ${timeLabel} Uhr`;
         const durationLabel = formatPlannedDuration(meeting.plannedDurationMin);
 
         return (
           <li key={meeting.slug} className={meetings.length > 20 ? "[content-visibility:auto] [contain-intrinsic-block-size:auto_120px] sm:[contain-intrinsic-block-size:auto_70px]" : undefined}>
             <article
-              className={`group relative ${SCE_CD_RECORD_ROW_CLASS}`}
+              className={`group relative min-w-0 [overflow-wrap:anywhere] ${SCE_CD_RECORD_ROW_CLASS}`}
               data-testid={`vereinsleitung-meeting-card-${meeting.slug}`}
             >
               <Link
                 href={detailHref}
                 className="absolute inset-0 z-0 rounded-lg active:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--blue))]"
-                aria-label={`${meeting.title} — Sitzung öffnen`}
+                aria-label={`${meetingLabel} — Sitzung öffnen`}
                 data-testid="vereinsleitung-meeting-card-link"
               >
                 <MeetingLinkFeedback />
@@ -94,26 +100,26 @@ export default function VereinsleitungMeetingsList({
 
               <div className="pointer-events-none relative z-[1] flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1 pr-2">
-                  <h3
+                  <Title
                     className="[overflow-wrap:anywhere] text-base font-semibold text-[var(--foreground)] group-hover:text-[var(--sce-primary)]"
                     data-testid="vereinsleitung-meeting-card-title"
                   >
                     {meeting.title}
-                  </h3>
+                  </Title>
 
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-2)]">
                     <span
                       className="inline-flex items-center gap-1.5 tabular-nums font-medium text-[var(--foreground)]"
                       data-testid={`vereinsleitung-meeting-date-${meeting.slug}`}
                     >
-                      {formatDateShort(meeting.meetingDate, fmtCfg)}
+                      {dateLabel}
                     </span>
                     <span
                       className="inline-flex items-center gap-1 tabular-nums"
                       data-testid={`vereinsleitung-meeting-time-${meeting.slug}`}
                     >
                       <Clock3 className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
-                      {formatTime(meeting.meetingDate, fmtCfg)} Uhr
+                      {timeLabel} Uhr
                       {durationLabel ? ` · ${durationLabel}` : ""}
                     </span>
 
@@ -142,10 +148,11 @@ export default function VereinsleitungMeetingsList({
                     <VisibilityScopeBadge scope={meeting.visibilityScope} />
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {canManage ? (
                       <Link
                         href={editHref}
+                        aria-label={`Bearbeiten · ${meetingLabel}`}
                         className="pointer-events-auto relative z-[2] inline-flex min-h-11 items-center gap-1 rounded-xl px-2 py-1 text-sm font-medium text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--blue))]"
                         data-testid="vereinsleitung-meeting-card-edit"
                       >

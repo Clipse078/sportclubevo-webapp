@@ -246,3 +246,21 @@ it("keeps similar seasons distinct and totals assigned places instead of people"
   fireEvent.change(screen.getByLabelText("Saison"), {target:{value:"2026/27"}});
   expect(push).toHaveBeenCalledWith("/dashboard/teams?season=2026%2F27");
 });
+
+it("finds accent-free queries and clears just the requested filter", () => {
+  render(<TeamsOverviewGrid teams={[
+    makeTeam({ name: "Étoile Zürich", category: "JUNIOREN", websiteVisible: true }),
+    makeTeam({ id: "seniors", name: "Zürich Senioren", category: "SENIOREN", websiteVisible: false }),
+  ]} />);
+  const search = screen.getByRole("searchbox", { name: "Teams suchen" });
+  fireEvent.change(search, { target: { value: "zurich" } });
+  expect(screen.getByText("2 von 2 Teams")).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Kategorie"), { target: { value: "JUNIOREN" } });
+  fireEvent.change(screen.getByLabelText("Sichtbarkeit"), { target: { value: "web" } });
+  fireEvent.click(screen.getByRole("button", { name: "Filter Junioren entfernen" }));
+  expect(search).toHaveFocus();
+  expect(search).toHaveValue("zurich");
+  expect(screen.getByLabelText("Sichtbarkeit")).toHaveValue("web");
+  expect(screen.getByText("1 von 2 Teams")).toBeVisible();
+  expect(screen.getByTestId("team-directory-row-team-1")).toBeVisible();
+});

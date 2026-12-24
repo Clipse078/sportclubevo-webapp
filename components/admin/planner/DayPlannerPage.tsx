@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { PitchGlyph } from "@/components/design-system/icons/PitchGlyph";
-import { CommunicationSceIcon, DocumentsSceIcon, MemberSceIcon, NewsSceIcon, NotificationsSceIcon, OrgUnitSceIcon, PeopleSceIcon, RequirementsSceIcon, RolesAccessSceIcon, SeasonSceIcon, TasksSceIcon, TrainingSceIcon, WebsiteSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { MatchSceIcon, TrainingSceIcon } from "@/components/icons/domain-sce-icon-components";
 import {
   AlertTriangle,
   ChevronLeft,
@@ -9,7 +9,6 @@ import {
   Info,
   MapPin,
   Calendar,
-  Shield,
   Trophy } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SectionCard } from "@/components/ui/page/SectionCard";
@@ -65,6 +64,8 @@ type DayPlannerPageProps = {
   todayParam: string;
   /** Monday "YYYY-MM-DD" of the week containing `dayParam` — plans are week-scoped; also used for the "manage plans" deep-link. */
   weekParam: string;
+  weekDays?: readonly string[];
+  planUnavailable?: boolean;
   locale?: string;
   timezone?: string;
   plans?: WeekplannerPlanDto[];
@@ -74,9 +75,9 @@ type DayPlannerPageProps = {
 };
 
 const TYPE_META: Record<WeekplannerItem["type"], { label: string; badgeClass: string; icon: typeof TrainingSceIcon }> = {
-  TRAINING: { label: "Training", badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700", icon: TrainingSceIcon },
-  MATCH: { label: "Match", badgeClass: "border-blue-200 bg-blue-50 text-blue-700", icon: RolesAccessSceIcon },
-  TOURNAMENT: { label: "Turnier", badgeClass: "border-amber-200 bg-amber-50 text-amber-700", icon: Trophy },
+  TRAINING: { label: "Training", badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-800", icon: TrainingSceIcon },
+  MATCH: { label: "Match", badgeClass: "border-blue-200 bg-blue-50 text-blue-700", icon: MatchSceIcon },
+  TOURNAMENT: { label: "Turnier", badgeClass: "border-amber-200 bg-amber-50 text-amber-800", icon: Trophy },
   VERANSTALTUNG: { label: "Veranstaltung", badgeClass: "border-violet-200 bg-violet-50 text-violet-700", icon: Calendar } };
 
 function dayHref(dayParam: string, planId?: string | null): string {
@@ -85,23 +86,20 @@ function dayHref(dayParam: string, planId?: string | null): string {
   return `/dashboard/planner/day?${params.toString()}`;
 }
 
-function formatTime(value: Date, locale: string, timeZone: string): string {
-  return new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone }).format(value);
-}
-
-function formatTimeRange(startAt: Date, endAt: Date, locale: string, timeZone: string): string {
-  const start = formatTime(startAt, locale, timeZone);
-  const end = formatTime(endAt, locale, timeZone);
+function formatTimeRange(startAt: Date, endAt: Date, clock: Intl.DateTimeFormat): string {
+  const start = clock.format(startAt);
+  const end = clock.format(endAt);
   return start === end ? start : `${start} – ${end}`;
 }
 
-function formatDayHeading(dayKey: string, locale: string, timeZone: string): string {
+// The day key is already local to the tenant. Format the civil date without shifting it again.
+function formatDayHeading(dayKey: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone }).format(new Date(`${dayKey}T12:00:00.000Z`));
+    timeZone: "UTC" }).format(new Date(`${dayKey}T12:00:00.000Z`));
 }
 
 function isToday(dayKey: string, todayParam: string): boolean {
@@ -141,8 +139,8 @@ function ResourceChips({
 }) {
   if (refs.length === 0) {
     return emptyLabel ? (
-      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--muted)]">
-        <Icon className="h-3 w-3" />
+      <span className="inline-flex max-w-full items-center gap-1 text-[11px] text-[var(--text-2)]">
+        <Icon className="h-3 w-3 shrink-0" />
         {emptyLabel}
       </span>
     ) : null;
@@ -154,13 +152,13 @@ function ResourceChips({
         <span
           key={ref.facilityResourceId}
           className={cn(
-            "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
+            "inline-flex min-w-0 max-w-full items-center gap-1 rounded-xl border px-2 py-0.5 text-[11px] font-medium",
             overridden ? "border-blue-200 bg-blue-50 text-blue-700" : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-2)]",
           )}
           title={ref.facilityName}
         >
-          <Icon className="h-3 w-3" />
-          {ref.name}
+          <Icon className="h-3 w-3 shrink-0" />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{ref.name}</span>
         </span>
       ))}
     </div>
@@ -182,7 +180,7 @@ function ConflictBadge({
 
   return (
     <div
-      className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-md border border-[color-mix(in_srgb,var(--warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--warning)_12%,var(--surface))] px-2.5 py-1 text-[11px] font-medium text-[color-mix(in_srgb,var(--warning)_88%,var(--foreground))]"
+      className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-md border border-[color-mix(in_srgb,var(--warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--warning)_12%,var(--surface))] px-2.5 py-1 text-[11px] font-medium text-[var(--foreground)]"
       title={title}
       data-testid="dayplanner-conflict-badge"
     >
@@ -192,8 +190,8 @@ function ConflictBadge({
   );
 }
 
-function formatStandardSummary(item: WeekplannerItem, locale: string, timeZone: string): string {
-  const parts = [formatTimeRange(item.canonicalStartAt, item.canonicalEndAt, locale, timeZone)];
+function formatStandardSummary(item: WeekplannerItem, clock: Intl.DateTimeFormat): string {
+  const parts = [formatTimeRange(item.canonicalStartAt, item.canonicalEndAt, clock)];
   for (const ref of item.canonicalPitchAllocations) parts.push(ref.name);
   for (const ref of item.canonicalDressingRoomAllocations) parts.push(ref.name);
   return parts.join(" · ");
@@ -202,25 +200,24 @@ function formatStandardSummary(item: WeekplannerItem, locale: string, timeZone: 
 function OverrideIndicator({
   item,
   planName,
-  locale,
-  timezone }: {
+  clock }: {
   item: WeekplannerItem;
   planName: string;
-  locale: string;
-  timezone: string;
+  clock: Intl.DateTimeFormat;
 }) {
   if (!isItemOverridden(item)) return null;
 
   return (
     <div className="mt-1.5 space-y-0.5" data-testid="dayplanner-override-indicator">
       <p className="text-xs font-semibold text-[var(--sce-primary)] [overflow-wrap:anywhere]">{planName} angepasst</p>
-      <p className="text-xs text-[var(--text-2)]">Standard: {formatStandardSummary(item, locale, timezone)}</p>
+      <p className="text-xs text-[var(--text-2)]">Standard: {formatStandardSummary(item, clock)}</p>
     </div>
   );
 }
 
 function TimelineRow({
   item,
+  clock,
   locale,
   timezone,
   planName,
@@ -228,6 +225,7 @@ function TimelineRow({
   item: WeekplannerItem;
   locale: string;
   timezone: string;
+  clock: Intl.DateTimeFormat;
   planName?: string | null;
   overrideEditing?: OverrideEditingContext;
 }) {
@@ -252,16 +250,16 @@ function TimelineRow({
 
   return (
     <div
-      className="flex gap-4 px-5 py-4"
+      className="flex min-w-0 gap-2 px-3 py-3 @max-[15rem]:flex-col [overflow-wrap:anywhere] sm:gap-4 sm:px-5 sm:py-4"
       data-testid={`dayplanner-item-${item.type.toLowerCase()}`}
       data-activity-key={activityKey}
     >
-      <div className="w-16 shrink-0 pt-0.5 text-right">
-        <p className="text-sm font-semibold tabular-nums text-[var(--foreground)]">{formatTime(item.startAt, locale, timezone)}</p>
-        <p className="text-[11px] tabular-nums text-[var(--muted)]">{formatTime(item.endAt, locale, timezone)}</p>
+      <div className="w-12 shrink-0 pt-0.5 text-right sm:w-16 @max-[15rem]:flex @max-[15rem]:w-full @max-[15rem]:items-baseline @max-[15rem]:gap-2">
+        <p className="text-sm font-semibold tabular-nums text-[var(--foreground)]">{clock.format(item.startAt)}</p>
+        <p className="text-[11px] tabular-nums text-[var(--text-2)]">{clock.format(item.endAt)}</p>
       </div>
 
-      <div className={cn("relative flex-1 min-w-0 border-l-2 pl-4", hasConflict ? "border-rose-300" : "border-[var(--border)]")}>
+      <div className={cn("relative flex-1 min-w-0 border-l-2 pl-3 sm:pl-4", hasConflict ? "border-rose-300" : "border-[var(--border)]")}>
         <span
           className={cn(
             "absolute -left-[7px] top-1 h-3 w-3 rounded-full border-2 border-[var(--surface)]",
@@ -270,7 +268,7 @@ function TimelineRow({
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold", meta.badgeClass)}>
+          <span className={cn("inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold", meta.badgeClass)}>
             <Icon className="h-3.5 w-3.5" />
             {meta.label}
           </span>
@@ -318,14 +316,14 @@ function TimelineRow({
             item.participantAllocations.map((participant) =>
               participant.dressingRoomAllocations.length > 0 ? (
                 <div key={participant.participantId} className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] text-[var(--muted)]">{participant.participantLabel}:</span>
+                  <span className="text-[11px] text-[var(--text-2)]">{participant.participantLabel}:</span>
                   <ResourceChips icon={DoorOpen} refs={participant.dressingRoomAllocations} overridden={participant.dressingRoomOverridden} />
                 </div>
               ) : null,
             )}
         </div>
 
-        {planName && <OverrideIndicator item={item} planName={planName} locale={locale} timezone={timezone} />}
+        {planName && <OverrideIndicator item={item} planName={planName} clock={clock} />}
         <ConflictBadge item={item} locale={locale} timezone={timezone} />
 
         {overrideEditing && planActivityType && (
@@ -393,6 +391,8 @@ export default function DayPlannerPage({
   nextParam,
   todayParam,
   weekParam,
+  weekDays = [],
+  planUnavailable = false,
   locale = "de-CH",
   timezone = "Europe/Zurich",
   plans = [],
@@ -402,49 +402,62 @@ export default function DayPlannerPage({
   const conflictCount = day.items.filter((item) => item.conflicts.length > 0).length;
   const planName = activePlanId ? plans.find((p) => p.id === activePlanId)?.name ?? null : null;
   const today = isToday(day.dayKey, todayParam);
+  const clock = new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone: timezone,
+  });
+  const hrefForDay = (target: string) => dayHref(target, planName && weekDays.includes(target) ? activePlanId : null);
+  const editing = canManagePlans && activePlanId && overrideEditing?.planId === activePlanId
+    ? overrideEditing : undefined;
 
   return (
-    <div className="space-y-6">
+    <div className="@container min-w-0 space-y-4 [overflow-wrap:anywhere]">
       <SectionCard noPadding>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-          <div className="min-w-0 max-w-full">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 sm:px-5 [[data-sce-theme=white]_&]:bg-[linear-gradient(115deg,var(--surface)_40%,var(--sce-primary-light))] forced-colors:bg-none!">
+          <div className="min-w-0 max-w-full flex-auto">
             <p
               className={cn(
-                "text-xs font-semibold uppercase tracking-[0.14em]",
-                today ? "text-[var(--sce-primary)]" : "text-[var(--muted)]",
+                "text-base font-semibold [overflow-wrap:anywhere]",
+                today ? "text-[var(--sce-primary)]" : "text-[var(--foreground)]",
               )}
               data-testid="dayplanner-day-heading"
             >
-              {formatDayHeading(day.dayKey, locale, timezone)}
+              {formatDayHeading(day.dayKey, locale)}
+            </p>
+            <p className="mt-1 text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">
+              {day.items.length} {day.items.length === 1 ? "Eintrag" : "Einträge"}{planName ? ` · ${planName}` : ""}
             </p>
             <div className="mt-2">
-              <DayPlannerPlanSelect dayParam={dayParam} weekParam={weekParam} plans={plans} activePlanId={activePlanId} />
+              <DayPlannerPlanSelect canManagePlans={canManagePlans} dayParam={dayParam} weekParam={weekParam} plans={plans} activePlanId={activePlanId} />
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <Link
-              href={dayHref(previousParam)}
+              prefetch={false}
+              href={hrefForDay(previousParam)}
               aria-label="Vorheriger Tag"
               data-testid="dayplanner-previous-day"
-              className="inline-flex size-11 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="inline-flex size-11 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--text-2)] motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
             >
               <ChevronLeft className="h-4 w-4" />
             </Link>
 
             <Link
-              href={dayHref(todayParam)}
+              prefetch={false}
+              href={hrefForDay(todayParam)}
+              aria-current={today ? "date" : undefined}
               data-testid="dayplanner-today"
-              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3.5 text-sm font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3.5 text-sm font-semibold text-[var(--text-2)] motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
             >
               Heute
             </Link>
 
             <Link
-              href={dayHref(nextParam)}
+              prefetch={false}
+              href={hrefForDay(nextParam)}
               aria-label="Nächster Tag"
               data-testid="dayplanner-next-day"
-              className="inline-flex size-11 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="inline-flex size-11 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--text-2)] motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
             >
               <ChevronRight className="h-4 w-4" />
             </Link>
@@ -452,12 +465,18 @@ export default function DayPlannerPage({
         </div>
       </SectionCard>
 
+      {planUnavailable && (
+        <p role="status" className="rounded-xl border border-[var(--border)] px-4 py-3 text-sm text-[var(--foreground)]">
+          Die gewählte Variante ist für diese Woche nicht verfügbar. Der Standardplan wird angezeigt.
+        </p>
+      )}
+
       {activePlanId === null && canManagePlans && (
         <div
           className="flex flex-wrap items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 text-sm text-[var(--text-2)]"
           data-testid="dayplanner-standardplan-safety-note"
         >
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted)]" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-2)]" />
           <span>
             Standardplan aktiv — Platz- und Garderobenzuteilungen sind hier nur lesbar. Um sie zu ändern, öffnen Sie TrainingCenter,
             Matchcenter oder TournamentCenter — oder wählen Sie oben einen Alternativplan.
@@ -470,21 +489,21 @@ export default function DayPlannerPage({
           className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800"
           data-testid="dayplanner-conflict-summary"
         >
-          <AlertTriangle className="h-4 w-4 text-amber-600" />
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-800" />
           {conflictCount} {conflictCount === 1 ? "Eintrag" : "Einträge"} mit geteilter Ressourcenbelegung an diesem Tag
         </div>
       )}
 
       {day.items.length === 0 ? (
         <SectionCard noPadding>
-          <EmptyState icon={<TrainingSceIcon className="h-8 w-8" />} heading="Keine Einträge" description="Für diesen Tag gibt es keine Trainings, Heimspiele oder Heimturniere." />
+          <EmptyState icon={<TrainingSceIcon className="h-8 w-8" />} heading="Keine Einträge" description="Für diesen Tag sind keine Aktivitäten eingeplant." />
         </SectionCard>
       ) : (
         <SectionCard noPadding>
           <WeekplannerOverridePanelProvider>
             <div className="divide-y divide-[var(--border)]" data-testid="dayplanner-timeline">
               {day.items.map((item) => (
-                <TimelineRow key={item.id} item={item} locale={locale} timezone={timezone} planName={planName} overrideEditing={overrideEditing} />
+                <TimelineRow key={item.id} clock={clock} item={item} locale={locale} timezone={timezone} planName={planName} overrideEditing={editing} />
               ))}
             </div>
           </WeekplannerOverridePanelProvider>

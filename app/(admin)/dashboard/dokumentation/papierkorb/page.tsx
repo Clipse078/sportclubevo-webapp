@@ -13,11 +13,10 @@ import {
   TENANT_DOCUMENTATION_MANAGE_ROUTE_ROOT_CLASS,
 } from "@/lib/tenant-documentation/tenant-documentation-visual-styles";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { listTrashedDocumentationPages } from "@/lib/tenant-documentation/page-lifecycle-service";
 import { resolveTenantDocumentationActor } from "@/lib/tenant-documentation/authorization";
 import { resolveTenantDocumentationHubRouteAccess } from "@/lib/tenant-documentation/route-access";
-import { ensureDefaultSpace } from "@/lib/tenant-documentation/page-tree-service";
+import { findExistingDefaultSpace } from "@/lib/tenant-documentation/page-tree-service";
 import { tenantDocumentationPagePath } from "@/lib/tenant-documentation/sce-tenant-documentation-handoff";
 
 export default async function TenantDocumentationPapierkorbPage() {
@@ -43,34 +42,29 @@ export default async function TenantDocumentationPapierkorbPage() {
     );
   }
 
-  const tenant = await getActiveTenant();
-  if (!tenant) {
-    return (
-      <PageShell fullWidth>
-        <TenantDocumentationUnauthorizedState reason="no_tenant_context" />
-      </PageShell>
-    );
-  }
-
-  const space = await ensureDefaultSpace(tenant.id, access.actorUserId);
-  const actor = await resolveTenantDocumentationActor({
-    tenantId: tenant.id,
-    userId: access.actorUserId,
-    permissionKeys: access.permissionKeys,
-  });
-
-  const pages = await listTrashedDocumentationPages(actor, space.id);
+  const space = await findExistingDefaultSpace(access.tenantId);
+  const pages = space
+    ? await listTrashedDocumentationPages(
+        await resolveTenantDocumentationActor({
+          tenantId: access.tenantId,
+          userId: access.actorUserId,
+          permissionKeys: access.permissionKeys,
+        }),
+        space.id,
+      )
+    : [];
 
   return (
     <PageShell fullWidth>
       <TenantDocumentationWhiteSurface>
         <div className={TENANT_DOCUMENTATION_MANAGE_ROUTE_ROOT_CLASS}>
         <div className={TENANT_DOCUMENTATION_MANAGE_PAGE_CLASS}>
-        <nav className="mb-2 text-xs text-slate-600">
-          <Link href="/dashboard/dokumentation" className="hover:underline">
+        <nav aria-label="Brotkrümelnavigation" className="mb-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+          <Link href="/dashboard/dokumentation" prefetch={false} className="inline-flex min-h-11 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 hover:underline">
             Dokumentation
           </Link>
-          {" > Papierkorb"}
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">Papierkorb</span>
         </nav>
         <h1 className="mb-4 text-2xl font-semibold text-slate-900">Papierkorb</h1>
         {pages.length === 0 ? (
@@ -78,11 +72,11 @@ export default async function TenantDocumentationPapierkorbPage() {
         ) : (
           <ul className={TENANT_DOCUMENTATION_LIST_PANEL_CLASS}>
             {pages.map((page) => (
-              <li key={page.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div>
+              <li key={page.id} className="flex min-w-0 flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
                   <Link
                     href={tenantDocumentationPagePath(page.id)}
-                    className="font-medium text-slate-900 hover:underline"
+                    className="inline-flex min-h-11 items-center rounded font-medium text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     {page.title}
                   </Link>
@@ -93,7 +87,7 @@ export default async function TenantDocumentationPapierkorbPage() {
                       : ""}
                   </p>
                 </div>
-                <TenantDocumentationArchivRestoreButton pageId={page.id} source="trash" />
+                <TenantDocumentationArchivRestoreButton pageId={page.id} pageTitle={page.title} source="trash" />
               </li>
             ))}
           </ul>

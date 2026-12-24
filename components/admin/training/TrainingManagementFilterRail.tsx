@@ -1,85 +1,103 @@
 "use client";
 
 import Link from "next/link";
+import { buildSelectedTrainingTeamHref } from "@/lib/training/management-navigation";
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 
 type Props = {
   resetHref: string;
   teamValue: string | undefined;
   statusValue: string | undefined;
+  archived?: boolean;
+  searching?: boolean;
   teamOptions: { id: string; label: string }[];
   teamHrefByValue: Record<string, string>;
   statusHrefByValue: Record<string, string>;
 };
 
-function navigate(href: string) {
-  if (typeof window !== "undefined") window.location.assign(href);
-}
+const selector = "fca-input block w-full min-w-0 max-w-full min-h-11 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]";
 
 export default function TrainingManagementFilterRail({
   resetHref,
   teamValue,
   statusValue,
+  archived = false,
+  searching = false,
   teamOptions,
   teamHrefByValue,
   statusHrefByValue,
 }: Props) {
+  const router = useRouter();
+  const [pending, transition] = useTransition();
+  const team = teamValue ?? "";
+  const missing = Boolean(team) && !teamOptions.some(option => option.id === team);
+  const status = statusValue || (archived ? "ALL" : "");
+  const count = Number(searching) + Number(Boolean(team)) + Number(Boolean(status));
+
+  function navigate(href?: string) {
+    if (!pending && href) transition(() => router.replace(href, { scroll: false }));
+  }
+
   return (
     <section
-      className="rounded-xl border border-[var(--sce-surface-border)] bg-[var(--sce-surface-standard)] p-3 shadow-[var(--sce-surface-shadow)] sm:col-span-2 min-[105rem]:col-span-1"
+      className="min-w-0 rounded-xl border border-[var(--sce-surface-border)] bg-[var(--sce-surface-standard)] p-3 shadow-[var(--sce-surface-shadow)] sm:col-span-2 min-[105rem]:col-span-1 [[data-sce-theme=white]_&]:bg-[linear-gradient(115deg,var(--surface),var(--sce-primary-light))] forced-colors:bg-none!"
       aria-label="Filter"
+      aria-busy={pending}
       data-testid="training-filter-rail"
     >
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-[var(--foreground)]">Filter</h3>
-        <Link
-          href={resetHref}
-          className="text-xs font-medium text-[var(--sce-primary)] hover:underline"
-          data-testid="training-filter-reset"
-        >
-          Zurücksetzen
-        </Link>
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
+        <h3 className="text-sm font-semibold text-[var(--foreground)]">Filter ({count})</h3>
+        {count > 0 && (
+          <Link
+            prefetch={false}
+            href={resetHref}
+            className="inline-flex min-h-11 items-center rounded-lg text-sm font-medium text-[var(--sce-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
+            data-testid="training-filter-reset"
+          >
+            Zurücksetzen
+          </Link>
+        )}
       </div>
-
-      <div className="space-y-3">
-        <label className="block space-y-1">
-          <span className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
-            Teams
-          </span>
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2 min-[105rem]:grid-cols-1">
+        <label className="block min-w-0 space-y-1">
+          <span className="text-xs font-medium text-[var(--text-2)]">Team</span>
           <select
-            className="fca-input w-full text-sm"
-            value={teamValue ?? ""}
-            onChange={(e) => navigate(teamHrefByValue[e.target.value] ?? teamHrefByValue[""]!)}
+            className={selector}
+            value={team}
+            disabled={pending}
+            onChange={e => navigate(buildSelectedTrainingTeamHref(teamHrefByValue[""] ?? "", e.target.value))}
             aria-label="Team filtern"
             data-testid="training-team-filter"
           >
             <option value="">Alle Teams</option>
-            {teamOptions.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.label}
-              </option>
+            {missing && <option value={team} disabled>Team nicht verfügbar</option>}
+            {teamOptions.map(option => (
+              <option key={option.id} value={option.id}>{option.label}</option>
             ))}
           </select>
         </label>
-
-        <label className="block space-y-1">
-          <span className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
-            Status
-          </span>
+        <label className="block min-w-0 space-y-1">
+          <span className="text-xs font-medium text-[var(--text-2)]">Teamstatus</span>
           <select
-            className="fca-input w-full text-sm"
-            value={statusValue ?? ""}
-            onChange={(e) => navigate(statusHrefByValue[e.target.value] ?? statusHrefByValue[""]!)}
+            className={selector}
+            value={status}
+            disabled={pending}
+            onChange={e => navigate(statusHrefByValue[e.target.value])}
             aria-label="Status filtern"
             data-testid="training-status-filter"
           >
-            <option value="">Aktive Trainings</option>
-            <option value="ALL">Alle Status</option>
+            <option value="">Alle ohne Archiv</option>
+            <option value="ALL">Alle inkl. Archiv</option>
             <option value="ACTIVE">Aktiv</option>
             <option value="INACTIVE">Inaktiv</option>
             <option value="ARCHIVED">Archiviert</option>
           </select>
         </label>
       </div>
+      {archived && (status === "ACTIVE" || status === "INACTIVE") && (
+        <p className="mt-2 text-xs text-[var(--text-2)]">Inkl. archivierter Serien dieser Teams</p>
+      )}
     </section>
   );
 }
