@@ -5,7 +5,7 @@ import { CommunicationAttachmentList } from "@/components/admin/communication/at
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 
 /** Same message rendering for the central inbox and every authorized contextual read view. */
-export function CommunicationMessageCard({ message, recordDelivery = false }: { message: InboxConversationMessage; recordDelivery?: boolean }) {
+export function CommunicationMessageCard({ message, recordDelivery = false, recordContext = false }: { message: InboxConversationMessage; recordDelivery?: boolean; recordContext?: boolean }) {
   const outbound = message.direction === "OUTBOUND";
   const timestamp = message.sentAt ?? message.receivedAt ?? message.createdAt;
   // Native attempts stay QUEUED after an ambiguous provider response.
@@ -17,7 +17,7 @@ export function CommunicationMessageCard({ message, recordDelivery = false }: { 
     <article
       className={cn(
         "min-w-0 rounded-xl border px-3 py-3 text-sm [overflow-wrap:anywhere]",
-        outbound ? "sm:ml-4 border-[var(--sce-primary)]/25 bg-[var(--surface-2)]/80" : "sm:mr-4 border-[var(--border)] bg-[var(--surface)]",
+        recordContext ? "border-[var(--border)] bg-[var(--surface)]" : outbound ? "sm:ml-4 border-[var(--sce-primary)]/25 bg-[var(--surface-2)]/80" : "sm:mr-4 border-[var(--border)] bg-[var(--surface)]",
       )}
       aria-label={outbound ? "Ausgehende Nachricht" : "Eingehende Nachricht"}
     >
@@ -26,13 +26,14 @@ export function CommunicationMessageCard({ message, recordDelivery = false }: { 
           {outbound ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownLeft className="h-4 w-4" />}
         </span>
         <div className="min-w-0 flex-1 basis-32">
-          <p className="font-medium text-[var(--foreground)]">{outbound ? "Ausgehend" : "Eingehend"}{message.fromDisplayName?.trim() ? ` · ${message.fromDisplayName.trim()}` : ""}</p>
-          {message.fromAddress && <p className="text-xs text-[var(--text-2)]">{message.fromAddress}</p>}
+          <p className="font-medium text-[var(--foreground)]">{recordContext && (message.fromDisplayName?.trim() || message.fromAddress) ? message.fromDisplayName?.trim() || message.fromAddress : <>{outbound ? "Ausgehend" : "Eingehend"}{message.fromDisplayName?.trim() ? ` · ${message.fromDisplayName.trim()}` : ""}</>}</p>
+          {message.fromAddress && (!recordContext || message.fromDisplayName?.trim()) && <p className="text-xs text-[var(--text-2)]">{message.fromAddress}</p>}
         </div>
         {timestamp && <time className="text-xs text-[var(--text-2)]" dateTime={timestamp} title={timestamp}>{formatMessageTimestamp(timestamp)}</time>}
       </div>
       {message.toAddresses?.length ? <p className="mt-2 text-xs text-[var(--text-2)]">An: {message.toAddresses.join(", ")}</p> : null}
       {message.subject?.trim() ? <p className="mt-1 font-medium text-[var(--foreground)]">{message.subject.trim()}</p> : null}
+      {recordContext && !outbound && message.status==="RECEIVED" && <span className="mt-1 inline-flex rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-xs font-medium text-[var(--text-2)]">Antwort erhalten</span>}
       {outbound && outboundStatus ? <p className={cn("mt-1 text-xs font-medium", message.status === "FAILED" ? "text-red-600" : "text-[var(--text-2)]")}>{outboundStatus}{message.status === "SENT" ? " · Keine Zustellbestätigung" : ""}</p> : null}
       {message.bodyHtmlSanitized ? (
         <div className="prose prose-sm mt-2 min-w-0 max-w-none text-[var(--foreground)] [overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:max-w-full [&_pre]:overflow-x-auto"

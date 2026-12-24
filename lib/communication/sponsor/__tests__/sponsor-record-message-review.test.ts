@@ -96,6 +96,12 @@ describe("sponsor record-message server review", () => {
     expect(db.attachments).not.toHaveBeenCalled();
   });
 
+  it("rejects recipient evidence returned for a different sponsor, even with matching addresses", async () => {
+    db.sponsor.mockResolvedValueOnce({...sponsor(), id:"sponsor-other"});
+    await expect(reviewSponsorRecordMessage(input)).rejects.toMatchObject({code:"TARGET_NOT_FOUND"});
+    expect(db.attachments).not.toHaveBeenCalled();
+  });
+
   it("never uses incomplete paginated evidence as authorization", async () => {
     db.sponsor.mockResolvedValueOnce(sponsor(Array.from({length:501},(_,i)=>contact({id:"c"+i}))));
     expect(await reviewSponsorRecordMessage(input)).toEqual({kind:"REJECTED",reason:"INCOMPLETE_EVIDENCE"});
