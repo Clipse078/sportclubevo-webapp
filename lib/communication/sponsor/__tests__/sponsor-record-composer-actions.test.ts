@@ -11,7 +11,8 @@ vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({review
 const user={id:"user-a",activeTenantId:"tenant-a",effectiveUserId:"user-a"};
 const tenant={id:"tenant-a",key:"a"};
 const scope={tenantId:"tenant-a",tenantKey:"a",actorUserId:"user-a",targetId:"sponsor-a"};
-const tx={};
+const tx={communicationMessage:{findFirst:vi.fn()}};
+const replyToMessageId="record-inbound-"+"a".repeat(64);
 const candidates=[
   {email:"a@example.test",sources:[{kind:"COMPANY",label:"Firma"},{kind:"CONTACT",label:"Alex",linkedPerson:false,commercialEmailOptOut:false}]},
   {email:"b@example.test",sources:[{kind:"BILLING",label:"Rechnung"},{kind:"CONTACT",label:"Blocked",linkedPerson:false,commercialEmailOptOut:true}]},
@@ -75,6 +76,49 @@ describe("read-only record composer server actions",()=>{
     expect(await reviewSponsorRecordDraftAction(sponsorId,{...draft,sponsorId:"foreign"})).toMatchObject({ok:false});
     expect(await reviewSponsorRecordDraftAction("a/b",draft)).toMatchObject({ok:false});
     expect(mocks.review).toHaveBeenCalledTimes(1);
+  });
+  it("loads only the original known sender and rechecks the receipt at review",async()=>{
+    const {sponsorId,...draft}=input;
+    tx.communicationMessage.findFirst.mockResolvedValue({fromAddress:"a@example.test"});
+    mocks.evidence.mockResolvedValueOnce({targetId:sponsorId,completeServerCandidateEvidence:true,
+      candidates:[...candidates,{email:"d@example.test",sources:[{kind:"BILLING",label:"Rechnung"}]}]});
+    expect(await loadSponsorMessageRecipientsAction(sponsorId,replyToMessageId)).toEqual({
+      ok:true,candidates:[{email:"a@example.test",labels:["Firma","Alex"]}],excludedCount:0,
+    });
+    expect(tx.communicationMessage.findFirst).toHaveBeenCalledExactlyOnceWith({
+      where:{id:replyToMessageId,tenantId:"tenant-a",channel:"EMAIL",direction:"INBOUND",status:"RECEIVED",
+        provider:"resend",providerMessageId:{not:null},providerEventId:{not:null},
+        thread:{tenantId:"tenant-a",targetType:"SPONSOR_ORGANISATION",targetId:sponsorId}},
+      select:{fromAddress:true},
+    });
+    expect(await reviewSponsorRecordDraftAction(sponsorId,{...draft,replyToMessageId})).toMatchObject({ok:true});
+    expect(tx.communicationMessage.findFirst).toHaveBeenCalledTimes(2);
+    tx.communicationMessage.findFirst.mockResolvedValue(null);
+    expect(await reviewSponsorRecordDraftAction(sponsorId,{...draft,replyToMessageId})).toMatchObject({ok:false});
+    expect(mocks.review).toHaveBeenCalledTimes(1);
+  });
+  it("rejects substituted or multiple recipients and unavailable source rows",async()=>{
+    tx.communicationMessage.findFirst.mockResolvedValue({fromAddress:"d@example.test"});
+    expect(await reviewSponsorMessageAction({...input,replyToMessageId})).toMatchObject({ok:false});
+    expect(await reviewSponsorMessageAction({...input,replyToMessageId,selectedEmails:["d@example.test","a@example.test"]})).toMatchObject({ok:false});
+    for(const fromAddress of ["b@example.test","c@example.test","d@example.test"]){
+      tx.communicationMessage.findFirst.mockResolvedValue({fromAddress});
+      expect(await loadSponsorMessageRecipientsAction(input.sponsorId,replyToMessageId)).toEqual({ok:true,candidates:[],excludedCount:0});
+    }
+    tx.communicationMessage.findFirst.mockResolvedValue(null);
+    expect(await loadSponsorMessageRecipientsAction(input.sponsorId,replyToMessageId)).toMatchObject({ok:false});
+    expect(mocks.review).not.toHaveBeenCalled();
+  });
+  it("checks role and source format before reading any receipt",async()=>{
+    for (const id of [null,42,"legacy","record-inbound-"+"a".repeat(63),[replyToMessageId]]){
+      expect(await loadSponsorMessageRecipientsAction(input.sponsorId,id)).toMatchObject({ok:false});
+      expect(await reviewSponsorMessageAction({...input,replyToMessageId:id})).toMatchObject({ok:false});
+    }
+    mocks.authority.mockResolvedValue(false);
+    expect(await loadSponsorMessageRecipientsAction(input.sponsorId,replyToMessageId)).toMatchObject({ok:false});
+    expect(await reviewSponsorMessageAction({...input,replyToMessageId})).toMatchObject({ok:false});
+    expect(tx.communicationMessage.findFirst).not.toHaveBeenCalled();
+    expect(mocks.review).not.toHaveBeenCalled();
   });
   it("never returns private database error details",async()=>{
     mocks.transaction.mockRejectedValueOnce(new Error("secret payload"));

@@ -6,10 +6,10 @@ import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communica
 
 type Candidate = { email: string; labels: string[] };
 type Failure = { ok: false; message: string };
-type Draft = { selectedEmails: string[]; subject: string; bodyText: string };
+type Draft = { replyToMessageId?: string; selectedEmails: string[]; subject: string; bodyText: string };
 type Review = { ok: true; recipients: string[]; subject: string; bodyText: string };
 type Props = {
-  loadRecipients: () => Promise<Failure | { ok: true; candidates: Candidate[]; excludedCount: number }>;
+  loadRecipients: (replyToMessageId?: string) => Promise<Failure | { ok: true; candidates: Candidate[]; excludedCount: number }>;
   reviewDraft: (draft: Draft) => Promise<Failure | Review>;
   maxRecipients: number;
   children?: ReactNode;
@@ -19,18 +19,18 @@ const PAGE_SIZE = 20;
 const action = "inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50";
 const field = "w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]";
 
-type ReplyHint = { address: string; subject: string | null };
+type ReplyHint = { messageId: string; address: string; subject: string | null };
 const ReplyContext = createContext<null | { busy: boolean; start: (hint: ReplyHint) => void }>(null);
 
 /** Only rendered for a native, received message inside an authorized composer.
  * A displayed sender is a hint, never an approved recipient. */
-export function RecordReplyDraftButton({ address, subject }: ReplyHint) {
+export function RecordReplyDraftButton({ messageId, address, subject }: ReplyHint) {
   const composer = useContext(ReplyContext);
   if (!composer) return null;
   return <button type="button" disabled={composer.busy}
     aria-label={"Antwort vorbereiten für "+address}
     className={action+" mt-1 max-w-full [overflow-wrap:anywhere]"}
-    onClick={()=>composer.start({address,subject})}>Antwort vorbereiten</button>;
+    onClick={()=>composer.start({messageId,address,subject})}>Antwort vorbereiten</button>;
 }
 
 function replySubject(value: string | null) {
@@ -44,7 +44,8 @@ function replySubject(value: string | null) {
 
 export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipients, children }: Props) {
   const id = useId();
-  const [replyAddress, setReplyAddress] = useState<string | null>(null);
+  const [reply, setReply] = useState<ReplyHint | null>(null);
+  const replyAddress = reply?.address;
   const [open, setOpen] = useState(false);
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [excludedCount, setExcludedCount] = useState(0);
@@ -109,12 +110,14 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     setQuery("");
     setPage(0);
     setCandidates(null);
-    setReplyAddress(address);
+    const nextReply = { ...hint, address };
+    setReply(nextReply);
     setSubject(replySubject(hint.subject));
-    void reload(address);
+    void reload(nextReply);
   }
 
-  async function reload(onlyAddress = replyAddress, previousSelection = selected) {
+  async function reload(target = reply, previousSelection = selected) {
+    const onlyAddress = target?.address;
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy("load");
@@ -122,7 +125,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     setReview(null);
     setError("");
     try {
-      const result = await loadRecipients();
+      const result = await loadRecipients(target?.messageId);
       if (!result.ok) {
         setSelected([]);
         setCandidates(null);
@@ -159,7 +162,10 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     setReview(null);
     setError("");
     try {
-      const result = await reviewDraft({ selectedEmails: [...selected], subject, bodyText });
+      const result = await reviewDraft({
+        selectedEmails: [...selected], subject, bodyText,
+        ...(reply ? { replyToMessageId: reply.messageId } : {}),
+      });
       if (result.ok) {
         const expected = [...selected].sort();
         const actual = [...result.recipients].sort();
@@ -192,7 +198,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     if (inFlight.current) return;
     setSubject("");
     if (replyAddress) {
-      setReplyAddress(null);
+      setReply(null);
       setCandidates(null);
       void reload(null, []);
     }

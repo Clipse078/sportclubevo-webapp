@@ -63,9 +63,10 @@ export function ContextEmailHistoryPanel({
               </div>
               {recordHistory.messages.length ? recordHistory.messages.map(message =>
                 <div key={message.id} className="min-w-0">
-                  <CommunicationMessageCard message={message} />
+                  <CommunicationMessageCard message={message} recordDelivery />
                   {composer && message.direction==="INBOUND" && message.status==="RECEIVED" && message.fromAddress?.trim() &&
-                    <RecordReplyDraftButton address={message.fromAddress} subject={message.subject ?? null} />}
+                    /^record-inbound-[a-f0-9]{64}$/.test(message.id) &&
+                    <RecordReplyDraftButton messageId={message.id} address={message.fromAddress} subject={message.subject ?? null} />}
                 </div>
               ) : <p className="text-sm text-[var(--text-2)]">Noch keine Nachrichten auf diesem Profil.</p>}
             </>}

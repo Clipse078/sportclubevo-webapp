@@ -39,9 +39,9 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
         return <main className="sce-premium-workspace"><div style={{display:"flex",flexWrap:"wrap",gap:8}}>{["list","thread","record","manager","denied","unavailable","empty"].map(m=><button key={m} onClick={()=>setMode(m)}>{m}</button>)}</div>
           <ContextEmailHistoryPanel baseHref="/dashboard/sponsoring/synthetic" state={mode==="denied"?"denied":mode==="unavailable"?"unavailable":"ready"}
             composer={mode==="manager"?timeline=><RecordMessageComposer maxRecipients={25}
-              loadRecipients={async()=>({ok:true,candidates:[{email:message.fromAddress,labels:["Firma","Rechnungen"]}],excludedCount:0})}
+              loadRecipients={async source=>({ok:true,candidates:source!=="record-inbound-"+"a".repeat(64)?[]:[{email:message.fromAddress,labels:["Firma","Rechnungen"]}],excludedCount:0})}
               reviewDraft={async draft=>({ok:true,...draft,recipients:draft.selectedEmails})}>{timeline}</RecordMessageComposer>:undefined}
-            recordHistory={mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[]},{...message,subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]}],beforeMessageId:"older-native",invalidCursor:false}:undefined}
+            recordHistory={mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[]},{...message,id:"record-inbound-"+"a".repeat(64),subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]}],beforeMessageId:"older-native",invalidCursor:false}:undefined}
             items={mode==="empty"||mode==="manager"?[]:rows} nextCursor={mode==="list"?"next":null}
             thread={mode==="thread"?{id:"thread-0",subject:"LangesThema".repeat(16),status:"OPEN",messages:[message],beforeMessageId:"earlier"}:null}/>
         </main>;
@@ -82,7 +82,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       await page.getByRole("button",{name:"record",exact:true}).click();
       await page.getByRole("heading",{name:"Nachrichten auf diesem Profil"}).waitFor();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth), "record "+width).toBeLessThanOrEqual(width+1);
-      expect(await page.getByText("In Warteschlange",{exact:true}).count()).toBe(1);
+      expect(await page.getByText("Versand unbestätigt · Bitte nicht erneut senden",{exact:true}).count()).toBe(1);
       expect(await page.getByText("Datei noch nicht importiert",{exact:true}).count()).toBe(1);
       expect(await page.getByText(/Grösse unbekannt/).count()).toBe(1);
       expect(await page.getByRole("link",{name:"Herunterladen"}).count()).toBe(0);

@@ -28,8 +28,8 @@ browserTest("record message composer: explicit scoped review, responsive and rec
           if(window.fail) throw new Error("network error");
           return {ok:true,recipients:draft.selectedEmails,subject:draft.subject.trim(),bodyText:draft.bodyText.trim()};
         }}>
-          <RecordReplyDraftButton address={all[0].email} subject="AW: Re: Vertrag" />
-          <RecordReplyDraftButton address="contact2@example.test" subject="Re: [Antwortadresse]" />
+          <RecordReplyDraftButton messageId="received-a" address={all[0].email} subject="AW: Re: Vertrag" />
+          <RecordReplyDraftButton messageId="received-b" address="contact2@example.test" subject="Re: [Antwortadresse]" />
         </RecordMessageComposer>);
     `},
   });
@@ -184,7 +184,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await review.press("Enter");
     await preview.waitFor();
     expect(await page.evaluate(()=>(window as any).requests)).toEqual([{
-      selectedEmails:["long"+"a".repeat(60)+"@example.test"],subject:"Re: Vertrag",bodyText:"Rückmeldung",
+      replyToMessageId:"received-a",selectedEmails:["long"+"a".repeat(60)+"@example.test"],subject:"Re: Vertrag",bodyText:"Rückmeldung",
     }]);
     await other.press("Enter");
     await page.getByRole("alert").filter({hasText:"aktueller Entwurf bleibt erhalten"}).waitFor();
