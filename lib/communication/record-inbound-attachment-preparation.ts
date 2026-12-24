@@ -1,5 +1,5 @@
 import "server-only";
-import {recordInboundIdentity} from "@/lib/communication/record-inbound-identity";
+import {recordInboundIdentity, recordInboundAttachmentId} from "@/lib/communication/record-inbound-identity";
 import type { Prisma } from "@prisma/client";
 import {prisma} from "@/lib/db/prisma";
 import {isResendAttachmentProviderId,prepareReceivedRecordAttachmentBytes} from "@/lib/communication/providers/resend/received-record-attachments";
@@ -23,7 +23,7 @@ export type VerifiedRecordInboundAttachmentInput = {
   download:(url:string,init:RequestInit)=>Promise<Response>;
 };
 
-export async function readVerifiedRecordInboundAttachmentContext(
+async function readVerifiedReceipt(
   input: Pick<VerifiedRecordInboundAttachmentInput,"receipt"|"email">,
   db: Pick<Prisma.TransactionClient, "communicationMessage"|"sponsorOrganisation"> = prisma,
 ){
@@ -49,15 +49,56 @@ export async function readVerifiedRecordInboundAttachmentContext(
       fromAddress:email.fromAddress},
     select:{tenantId:true,threadId:true,providerEventId:true,attachments:true,
       subject:true,bodyText:true,bodyHtml:true,thread:{select:{tenantId:true,targetType:true,targetId:true}},
-      attachmentLinks:{select:{id:true},take:1}},
+      attachmentLinks:{orderBy:{sortOrder:"asc"}, take:MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE + 1,
+        select:{tenantId:true, attachmentId:true, sortOrder:true,
+          attachment:{select:{id:true, tenantId:true, sourceType:true, lifecycleStatus:true, scanStatus:true}}}}},
   });
   const validMetadataShape=(value:unknown)=>value==null||(Array.isArray(value)&&value.length<=MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE);
   if(!row||!validMetadataShape(row.attachments)||!validMetadataShape(email.attachments)||row.tenantId!==receipt.tenantId||row.threadId!==receipt.threadId||
     row.thread.tenantId!==receipt.tenantId||row.thread.targetType!=="SPONSOR_ORGANISATION"||row.thread.targetId!==thread.targetId||
     !row.providerEventId||row.subject!==(email.subject?.trim()||null)||row.bodyText!==(email.bodyText??null)||
-    row.bodyHtml!==(email.bodyHtml??null)||row.attachmentLinks.length!==0||
+    row.bodyHtml!==(email.bodyHtml??null)||
     JSON.stringify(readLegacyCommunicationAttachments(row.attachments))!==JSON.stringify(readLegacyCommunicationAttachments(email.attachments)))return unavailable;
-  return {targetId:thread.targetId,metadata:row.attachments};
+  return {targetId:thread.targetId,metadata:row.attachments,links:row.attachmentLinks};
+}
+
+/** Import and its transactional rechecks must still reject ANY existing link. */
+export async function readVerifiedRecordInboundAttachmentContext(
+  input: Pick<VerifiedRecordInboundAttachmentInput,"receipt"|"email">,
+  db: Pick<Prisma.TransactionClient, "communicationMessage"|"sponsorOrganisation"> = prisma,
+) {
+  const context = await readVerifiedReceipt(input, db);
+  return context && context.links.length === 0 ? {targetId:context.targetId, metadata:context.metadata} : null;
+}
+
+/** A replay can resume pending scans only for a complete, ordered, receipt-bound set.
+ * Never trust a provider attachment id supplied as a storage identifier. */
+export async function readRecordDocumentProgress(
+  input: Pick<VerifiedRecordInboundAttachmentInput,"receipt"|"email">,
+) {
+  const context = await readVerifiedReceipt(input);
+  if (!context) return null;
+  const {receipt, email} = input;
+  const expected = email.attachments ?? [];
+  if (!expected.length || expected.some(file => !isResendAttachmentProviderId(file.id)) ||
+      new Set(expected.map(file => file.id)).size !== expected.length) return null;
+  if (!context.links.length) return {kind:"UNLINKED" as const};
+  if (context.links.length !== expected.length) return null;
+  const pending: string[] = [];
+  let blocked = 0;
+  for (const [index, link] of context.links.entries()) {
+    const file = link.attachment;
+    const id = recordInboundAttachmentId(receipt, email.providerMessageId, expected[index]!.id);
+    if (!file || link.sortOrder !== index || link.tenantId !== receipt.tenantId ||
+        file.tenantId !== receipt.tenantId || file.sourceType !== "INBOUND" ||
+        link.attachmentId !== id || file.id !== id) return null;
+    if (file.lifecycleStatus === "READY" && file.scanStatus === "CLEAN") continue;
+    if (file.lifecycleStatus !== "QUARANTINED") return null;
+    if (file.scanStatus === "PENDING") pending.push(id);
+    else if (file.scanStatus === "QUARANTINED" || file.scanStatus === "FAILED") blocked++;
+    else return null;
+  }
+  return {kind:"LINKED" as const, sponsorId:context.targetId, pending, blocked};
 }
 
 export async function prepareVerifiedRecordInboundAttachments(input:VerifiedRecordInboundAttachmentInput){

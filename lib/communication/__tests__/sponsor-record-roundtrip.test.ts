@@ -1,3 +1,4 @@
+import {processRecordReplyFromResend} from "@/lib/communication/providers/resend/record-reply-processing";
 import { deliverSponsorRecordBatch, inspectSponsorRecordBatch } from "@/lib/communication/sponsor/sponsor-record-delivery-batch";
 import { dispatchNewRecordBatch } from "@/lib/communication/record-delivery-batch";
 import {createHash} from "node:crypto";
@@ -18,8 +19,9 @@ import type {NormalizedInboundEmail} from "@/lib/communication/inbound-email-typ
 const mocks=vi.hoisted(()=>({
   prisma:{ $transaction:vi.fn(),communicationMessage:{findFirst:vi.fn(),findMany:vi.fn()},
     sponsorOrganisation:{findFirst:vi.fn()},communicationAttachment:{findFirst:vi.fn()} },
-  sender:vi.fn(),review:vi.fn(),guard:vi.fn(),verify:vi.fn(),
+  receivingGet:vi.fn(),sender:vi.fn(),review:vi.fn(),guard:vi.fn(),verify:vi.fn(),
 }));
+vi.mock("resend",()=>({Resend:class {emails={receiving:{get:mocks.receivingGet}}}}));
 vi.mock("@/lib/db/prisma",()=>({prisma:mocks.prisma}));
 vi.mock("@/lib/communication/email-sender-service",()=>({resolveTenantEmailSender:mocks.sender}));
 vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({reviewSponsorRecordMessage:mocks.review}));
@@ -476,3 +478,48 @@ it("permits only status reads while the first request is awaiting provider confi
   expect(await first).toEqual({kind:"ACCEPTED",total:2,accepted:2,unresolved:0,unclaimed:0});
   expect(sendWithDocuments).toHaveBeenCalledTimes(2);
 });
+
+it.each(["CLEAN","INFECTED","UNSCANNABLE"] as const)(
+  "resumes a quarantined reply after a scanner interruption, settles %s only once",async outcome=>{
+    const {messages,audits,files,storage}=setup();
+    vi.stubEnv("RESEND_RECEIVING_API_KEY","fixture");
+    vi.stubEnv("VERCEL_TARGET_ENV","");
+    vi.stubEnv("ACCEPTANCE_ENABLED_EXTERNAL_PROVIDERS","");
+    const reservation=await reserveSponsorRecordDelivery(request);
+    if(reservation.kind!=="RESERVED") throw new Error("Expected a reservation");
+    const attemptId=reservation.attempts.find(a=>a.recipient===company)!.id;
+    const send=vi.fn().mockResolvedValue({from:"Club <club@example.test>",providerMessageId:sentId});
+    const dispatched=await dispatchReservedSponsorRecordAttempt({...request,attemptId},vi.fn(),
+      {storage,sendWithDocuments:createRecordDocumentResendTransport(send)});
+    expect(dispatched.kind).toBe("ACCEPTED");
+    const [out]=send.mock.calls[0];
+    const envelope={from:company,to:[out.replyTo],cc:[],bcc:[],subject:"Re: Sponsoring",
+      attachments:[{id:receivedFile,filename:"antwort.txt",content_type:"text/plain",size:3,content_disposition:"attachment"}]};
+    mocks.verify.mockReturnValue({type:"email.received",data:{...envelope,email_id:receivedId}});
+    const data={...envelope,id:receivedId,text:"Bestätigt.",authentication:{dmarc:"pass",dkim:"pass"}};
+    mocks.receivingGet.mockResolvedValue({data});
+    const listReceivedAttachments=vi.fn(async(id:string)=>list(receivedFile,id,"antwort.txt"));
+    const documents={storage,listReceivedAttachments,download:vi.fn(download("xyz"))};
+    const input={rawPayload:"fixture",headers:new Headers(),webhookSecret:"fixture"};
+    const scanner={providerId:"fixture",scan:vi.fn(async({requestId,bytes:stored}:{requestId:string;bytes:Uint8Array})=>{
+      expect(Buffer.from(stored).toString()).toBe("xyz");
+      return {providerId:"fixture",requestId,checksumSha256:hash(stored),outcome};
+    })};
+    expect(await processRecordReplyFromResend(input,documents)).toBe("SCAN_PENDING");
+    expect(files[1]).toMatchObject({lifecycleStatus:"QUARANTINED",scanStatus:"PENDING"});
+    mocks.receivingGet.mockResolvedValueOnce({data:{...data,text:"Changed receipt"}});
+    expect(await processRecordReplyFromResend(input,{...documents,scanner})).toBe("REVIEW_REQUIRED");
+    expect(scanner.scan).not.toHaveBeenCalled();
+    scanner.scan.mockRejectedValueOnce(new Error("synthetic timeout"));
+    expect(await processRecordReplyFromResend(input,{...documents,scanner})).toBe("SCAN_PENDING");
+    const status=outcome==="CLEAN"?"RECORDED":"BLOCKED";
+    expect(await processRecordReplyFromResend(input,{...documents,scanner})).toBe(status);
+    expect(await processRecordReplyFromResend(input,{...documents,scanner})).toBe(status);
+    expect(scanner.scan).toHaveBeenCalledTimes(2);
+    expect(messages.filter(m=>m.direction==="INBOUND")).toHaveLength(1);
+    expect(audits.map(a=>a.action)).toEqual(["EMAIL_SENT","EMAIL_RECEIVED","RECORD_INBOUND_ATTACHMENTS_QUARANTINED","RECORD_INBOUND_ATTACHMENT_SCANNED"]);
+    for (const call of [send,storage.upload,documents.download,listReceivedAttachments]) expect(call).toHaveBeenCalledOnce();
+    const history=await listAuthorizedRecordMessageHistory(scope);
+    expect(history.messages.at(-1)?.attachments?.[0]?.downloadAvailable).toBe(outcome==="CLEAN");
+  },
+);

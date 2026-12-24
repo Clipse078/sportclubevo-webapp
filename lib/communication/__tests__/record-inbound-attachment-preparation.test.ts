@@ -1,4 +1,5 @@
-import {recordInboundIdentity} from "@/lib/communication/record-inbound-identity";
+import {readRecordDocumentProgress} from '@/lib/communication/record-inbound-attachment-preparation';
+import {recordInboundIdentity,recordInboundAttachmentId} from "@/lib/communication/record-inbound-identity";
 import {afterEach,beforeEach,expect,it,vi} from "vitest";
 import type {NormalizedInboundEmail} from "@/lib/communication/inbound-email-types";
 import {prepareVerifiedRecordInboundAttachments} from "@/lib/communication/record-inbound-attachment-preparation";
@@ -75,5 +76,21 @@ it("rejects a different recipient capability in the same sponsor thread before o
   const changed={...email,toAddresses:[address.replace("aaaa","bbbb")]};
   expect(await prepareVerifiedRecordInboundAttachments({...args,email:changed})).toEqual({kind:"UNAVAILABLE"});
   expect(mocks.resolve).not.toHaveBeenCalled();
+  expect(mocks.list).not.toHaveBeenCalled();
+});
+
+it("requires an exact ordered set of inbound links before resuming a scan",async()=>{
+  const id=recordInboundAttachmentId(receipt,email.providerMessageId,email.attachments![0]!.id);
+  const attachment={id,tenantId:receipt.tenantId,sourceType:"INBOUND",lifecycleStatus:"QUARANTINED",scanStatus:"PENDING"};
+  const link={attachmentId:id,tenantId:receipt.tenantId,sortOrder:0,attachment};
+  expect(await readRecordDocumentProgress(args)).toEqual({kind:"UNLINKED"});
+  for(const links of [[link,link],[{...link,sortOrder:1}],[{...link,tenantId:"foreign"}],[{...link,attachmentId:"wrong"}],
+      ...[{id:"foreign"},{sourceType:"UPLOAD"},{tenantId:"other"},{lifecycleStatus:"READY"},{scanStatus:"CLEAN"}]
+        .map(change=>[{...link,attachment:{...attachment,...change}}])]){
+    mocks.find.mockResolvedValueOnce({...row,attachmentLinks:links});
+    expect(await readRecordDocumentProgress(args)).toBeNull();
+  }
+  mocks.find.mockResolvedValue({...row,attachmentLinks:[link]});
+  expect(await readRecordDocumentProgress(args)).toEqual({kind:"LINKED",sponsorId:thread.targetId,pending:[id],blocked:0});
   expect(mocks.list).not.toHaveBeenCalled();
 });
