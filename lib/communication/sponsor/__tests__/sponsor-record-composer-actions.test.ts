@@ -12,6 +12,7 @@ vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({review
 const user={id:"user-a",activeTenantId:"tenant-a",effectiveUserId:"user-a"};
 const tenant={id:"tenant-a",key:"a"};
 const scope={tenantId:"tenant-a",tenantKey:"a",actorUserId:"user-a",targetId:"sponsor-a"};
+const expected={tenantId:tenant.id,actorUserId:user.id};
 const tx={sponsorOrganisation:{findFirst:vi.fn()},communicationMessage:{findFirst:vi.fn(),findMany:vi.fn()}};
 const replyToMessageId="record-inbound-"+"a".repeat(64);
 const receipt={threadId:"thread-a",messageIdHeader:"<original@example.test>"};
@@ -35,8 +36,22 @@ describe("read-only record composer server actions",()=>{
     mocks.evidence.mockResolvedValue({targetId:"sponsor-a",completeServerCandidateEvidence:true,candidates});
     mocks.review.mockResolvedValue({kind:"REVIEWED",recipients:[candidates[0]],subject:input.subject,bodyText:input.bodyText,attachmentIds:[]});
   });
+  it.each(["actor","club","both"])("closes an old profile after a %s switch even when the new session is valid",async change=>{
+    const id=change==="club"?user.id:"user-b";
+    const activeTenantId=change==="actor"?tenant.id:"tenant-b";
+    mocks.auth.mockResolvedValue({user:{id,activeTenantId,effectiveUserId:id}});
+    mocks.tenant.mockResolvedValue({id:activeTenantId,key:"valid"});
+    expect(await checkSponsorMessagesAction(expected,input.sponsorId,emptyRevision)).toBe("stopped");
+    expect(await loadSponsorMessageRecipientsAction(expected,input.sponsorId)).toMatchObject({ok:false});
+    expect(await reviewSponsorMessageAction(expected,input)).toMatchObject({ok:false});
+    const {sponsorId,...draft}=input;
+    expect(await reviewSponsorRecordDraftAction(expected,sponsorId,draft)).toMatchObject({ok:false});
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.evidence).not.toHaveBeenCalled();
+    expect(mocks.review).not.toHaveBeenCalled();
+  });
   it("compares the authorized page by revision without revealing another message, delivery detail or count", async () => {
-    const check = (ids:unknown) => checkSponsorMessagesAction(input.sponsorId,ids);
+    const check = (ids:unknown) => checkSponsorMessagesAction(expected, input.sponsorId,ids);
     const ids = Array.from({length:20}, (_,i) => "row-"+i);
     const rows = [...ids].reverse().map(id=>({id,status:"RECEIVED"}));
     tx.communicationMessage.findMany.mockResolvedValue(rows);
@@ -62,19 +77,19 @@ describe("read-only record composer server actions",()=>{
     const target = input.sponsorId;
     const outbound = {id:"m1",status:"QUEUED"};
     tx.communicationMessage.findMany.mockResolvedValueOnce([{...outbound,status:"SENT"}]);
-    expect(await checkSponsorMessagesAction(target,recordPageRevision([outbound],false))).toBe("changed");
+    expect(await checkSponsorMessagesAction(expected, target,recordPageRevision([outbound],false))).toBe("changed");
     const inbound = {id:"m2",status:"RECEIVED"};
     const message = (scanStatus:string) => ({...inbound, attachmentLinks:[{attachment:{
       id:"a1",lifecycleStatus:scanStatus==="CLEAN"?"READY":"QUARANTINED",scanStatus,
     }}]});
     const pending = message("PENDING");
     tx.communicationMessage.findMany.mockResolvedValue([pending]);
-    expect(await checkSponsorMessagesAction(target,recordPageRevision([inbound],true))).toBe("changed");
+    expect(await checkSponsorMessagesAction(expected, target,recordPageRevision([inbound],true))).toBe("changed");
     const revision = recordPageRevision([pending],true);
-    expect(await checkSponsorMessagesAction(target,revision)).toBe("unchanged");
+    expect(await checkSponsorMessagesAction(expected, target,revision)).toBe("unchanged");
     for (const status of ["CLEAN","FAILED","QUARANTINED"]) {
       tx.communicationMessage.findMany.mockResolvedValueOnce([message(status)]);
-      expect(await checkSponsorMessagesAction(target,revision)).toBe("changed");
+      expect(await checkSponsorMessagesAction(expected, target,revision)).toBe("changed");
     }
     expect(tx.communicationMessage.findMany.mock.calls[1]![0].select).toEqual({
       id:true,status:true,attachmentLinks:{
@@ -85,7 +100,7 @@ describe("read-only record composer server actions",()=>{
     });
   });
   it("stops invalid, foreign and revoked checks before reading history and hides unexpected errors", async () => {
-    const check = (ids:unknown) => checkSponsorMessagesAction(input.sponsorId,ids);
+    const check = (ids:unknown) => checkSponsorMessagesAction(expected, input.sponsorId,ids);
     for (const ids of [null, {}, "row", [], "x-"+"a".repeat(64), "t-"+"0".repeat(65), [null], ["a","a"], ["a/b"], Array.from({length:21},(_,i)=>String(i))]) {
       expect(await check(ids)).toBe("stopped");
     }
@@ -102,7 +117,7 @@ describe("read-only record composer server actions",()=>{
     expect(await check(emptyRevision)).toBe("retry");
   });
   it("derives tenant/actor from the session and returns only explicitly eligible addresses and source labels",async()=>{
-    expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toEqual({ok:true,candidates:[{email:"a@example.test",labels:["Firma","Alex"]}],excludedCount:2});
+    expect(await loadSponsorMessageRecipientsAction(expected, input.sponsorId)).toEqual({ok:true,candidates:[{email:"a@example.test",labels:["Firma","Alex"]}],excludedCount:2});
     expect(mocks.authority).toHaveBeenCalledExactlyOnceWith(tx,scope);
     expect(mocks.evidence).toHaveBeenCalledExactlyOnceWith(tx,scope);
     expect(mocks.transaction.mock.calls[0]![1]).toEqual({isolationLevel:"Serializable"});
@@ -110,9 +125,9 @@ describe("read-only record composer server actions",()=>{
   });
   it.each([null,{user:{...user,isImpersonating:true}},{user:{...user,effectiveUserId:"other"}},{user:{...user,activeTenantId:"tenant-b"}}])("denies missing, impersonated or mismatched session %o",async session=>{
     mocks.auth.mockResolvedValue(session);
-    expect(await checkSponsorMessagesAction(input.sponsorId,emptyRevision)).toBe("stopped");
-    expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toMatchObject({ok:false});
-    expect(await reviewSponsorMessageAction(input)).toMatchObject({ok:false});
+    expect(await checkSponsorMessagesAction(expected, input.sponsorId,emptyRevision)).toBe("stopped");
+    expect(await loadSponsorMessageRecipientsAction(expected, input.sponsorId)).toMatchObject({ok:false});
+    expect(await reviewSponsorMessageAction(expected, input)).toMatchObject({ok:false});
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(mocks.review).not.toHaveBeenCalled();
   });
@@ -122,45 +137,45 @@ describe("read-only record composer server actions",()=>{
       {email:route,sources:[{kind:"BILLING",label:"Rechnung"}]},
       {email:"a@example.test",sources:[{kind:"CONTACT",label:"Test "+route}]},
     ]});
-    expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toEqual({ok:true,
+    expect(await loadSponsorMessageRecipientsAction(expected, input.sponsorId)).toEqual({ok:true,
       candidates:[{email:"a@example.test",labels:["Test [Antwortadresse]"]}],excludedCount:1});
-    const result=await reviewSponsorMessageAction({...input,bodyText:"Reply-To: "+route});
+    const result=await reviewSponsorMessageAction(expected, {...input,bodyText:"Reply-To: "+route});
     expect(result.ok).toBe(false);
     expect(JSON.stringify(result)).not.toContain(route);
     expect(mocks.review).not.toHaveBeenCalled();
   });
   it("does not reveal recipients after role denial or foreign/missing record",async()=>{
     mocks.authority.mockResolvedValueOnce(false);
-    expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toMatchObject({ok:false});
+    expect(await loadSponsorMessageRecipientsAction(expected, input.sponsorId)).toMatchObject({ok:false});
     expect(mocks.evidence).not.toHaveBeenCalled();
     mocks.evidence.mockResolvedValueOnce(null);
-    expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toMatchObject({ok:false});
+    expect(await loadSponsorMessageRecipientsAction(expected, input.sponsorId)).toMatchObject({ok:false});
     mocks.evidence.mockResolvedValueOnce({targetId:"foreign",completeServerCandidateEvidence:true,candidates});
-    expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toMatchObject({ok:false});
+    expect(await loadSponsorMessageRecipientsAction(expected, input.sponsorId)).toMatchObject({ok:false});
     mocks.authority.mockResolvedValueOnce(false);
-    expect(await reviewSponsorMessageAction(input)).toMatchObject({ok:false});
+    expect(await reviewSponsorMessageAction(expected, input)).toMatchObject({ok:false});
     expect(mocks.review).not.toHaveBeenCalled();
   });
   it("rejects partial evidence, forged IDs and overlong or attachment/sender/actor override payloads",async()=>{
     mocks.evidence.mockResolvedValueOnce({targetId:"sponsor-a",completeServerCandidateEvidence:false,candidates});
-    expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toMatchObject({ok:false});
-    expect(await loadSponsorMessageRecipientsAction("a/b")).toMatchObject({ok:false});
+    expect(await loadSponsorMessageRecipientsAction(expected, input.sponsorId)).toMatchObject({ok:false});
+    expect(await loadSponsorMessageRecipientsAction(expected, "a/b")).toMatchObject({ok:false});
     for(const raw of [null,{...input,tenantId:"tenant-b"},{...input,attachmentIds:["file"]},{...input,sender:"me"},{...input,selectedEmails:Array(26).fill("a@example.test")},{...input,bodyText:"x".repeat(20001)}]) {
-      expect(await reviewSponsorMessageAction(raw)).toMatchObject({ok:false});
+      expect(await reviewSponsorMessageAction(expected, raw)).toMatchObject({ok:false});
     }
     expect(mocks.review).not.toHaveBeenCalled();
   });
   it("performs actual server review using trusted scope but returns no routing secrets or persisted send authorization",async()=>{
-    expect(await reviewSponsorMessageAction(input)).toEqual({ok:true,recipients:["a@example.test"],subject:"Question",bodyText:"Hello"});
+    expect(await reviewSponsorMessageAction(expected, input)).toEqual({ok:true,recipients:["a@example.test"],subject:"Question",bodyText:"Hello"});
     expect(mocks.review).toHaveBeenCalledExactlyOnceWith({tenantId:"tenant-a",tenantKey:"a",actorUserId:"user-a",sponsorOrganisationId:"sponsor-a",selectedEmails:input.selectedEmails,subject:input.subject,bodyText:input.bodyText,attachmentIds:[]});
     mocks.review.mockResolvedValueOnce({kind:"REJECTED",reason:"CONTACT_OPTED_OUT"});
-    expect(await reviewSponsorMessageAction(input)).toMatchObject({ok:false});
+    expect(await reviewSponsorMessageAction(expected, input)).toMatchObject({ok:false});
   });
   it("bound composer action still validates the untrusted target and rejects embedded record overrides",async()=>{
     const {sponsorId,...draft}=input;
-    expect(await reviewSponsorRecordDraftAction(sponsorId,draft)).toMatchObject({ok:true});
-    expect(await reviewSponsorRecordDraftAction(sponsorId,{...draft,sponsorId:"foreign"})).toMatchObject({ok:false});
-    expect(await reviewSponsorRecordDraftAction("a/b",draft)).toMatchObject({ok:false});
+    expect(await reviewSponsorRecordDraftAction(expected, sponsorId,draft)).toMatchObject({ok:true});
+    expect(await reviewSponsorRecordDraftAction(expected, sponsorId,{...draft,sponsorId:"foreign"})).toMatchObject({ok:false});
+    expect(await reviewSponsorRecordDraftAction(expected, "a/b",draft)).toMatchObject({ok:false});
     expect(mocks.review).toHaveBeenCalledTimes(1);
   });
   it("loads only the original known sender and rechecks the receipt at review",async()=>{
@@ -168,7 +183,7 @@ describe("read-only record composer server actions",()=>{
     tx.communicationMessage.findFirst.mockResolvedValue({...receipt,fromAddress:"a@example.test"});
     mocks.evidence.mockResolvedValueOnce({targetId:sponsorId,completeServerCandidateEvidence:true,
       candidates:[...candidates,{email:"d@example.test",sources:[{kind:"BILLING",label:"Rechnung"}]}]});
-    expect(await loadSponsorMessageRecipientsAction(sponsorId,replyToMessageId)).toEqual({
+    expect(await loadSponsorMessageRecipientsAction(expected, sponsorId,replyToMessageId)).toEqual({
       ok:true,candidates:[{email:"a@example.test",labels:["Firma","Alex"]}],excludedCount:0,
     });
     expect(tx.communicationMessage.findFirst).toHaveBeenCalledExactlyOnceWith({
@@ -177,34 +192,34 @@ describe("read-only record composer server actions",()=>{
         thread:{tenantId:"tenant-a",targetType:"SPONSOR_ORGANISATION",targetId:sponsorId}},
       select:{fromAddress:true,messageIdHeader:true,threadId:true},
     });
-    expect(await reviewSponsorRecordDraftAction(sponsorId,{...draft,replyToMessageId})).toMatchObject({ok:true});
+    expect(await reviewSponsorRecordDraftAction(expected, sponsorId,{...draft,replyToMessageId})).toMatchObject({ok:true});
     expect(tx.communicationMessage.findFirst).toHaveBeenCalledTimes(2);
     tx.communicationMessage.findFirst.mockResolvedValue(null);
-    expect(await reviewSponsorRecordDraftAction(sponsorId,{...draft,replyToMessageId})).toMatchObject({ok:false});
+    expect(await reviewSponsorRecordDraftAction(expected, sponsorId,{...draft,replyToMessageId})).toMatchObject({ok:false});
     expect(mocks.review).toHaveBeenCalledTimes(1);
   });
   it("rejects substituted or multiple recipients and unavailable source rows",async()=>{
     tx.communicationMessage.findFirst.mockResolvedValue({...receipt,fromAddress:"d@example.test"});
-    expect(await reviewSponsorMessageAction({...input,replyToMessageId})).toMatchObject({ok:false});
-    expect(await reviewSponsorMessageAction({...input,replyToMessageId,selectedEmails:["d@example.test","a@example.test"]})).toMatchObject({ok:false});
+    expect(await reviewSponsorMessageAction(expected, {...input,replyToMessageId})).toMatchObject({ok:false});
+    expect(await reviewSponsorMessageAction(expected, {...input,replyToMessageId,selectedEmails:["d@example.test","a@example.test"]})).toMatchObject({ok:false});
     for(const fromAddress of ["b@example.test","c@example.test","d@example.test"]){
       tx.communicationMessage.findFirst.mockResolvedValue({...receipt,fromAddress});
-      expect(await loadSponsorMessageRecipientsAction(input.sponsorId,replyToMessageId)).toEqual({ok:true,candidates:[],excludedCount:0});
+      expect(await loadSponsorMessageRecipientsAction(expected, input.sponsorId,replyToMessageId)).toEqual({ok:true,candidates:[],excludedCount:0});
     }
     tx.communicationMessage.findFirst.mockResolvedValue(null);
-    expect(await loadSponsorMessageRecipientsAction(input.sponsorId,replyToMessageId)).toMatchObject({ok:false});
+    expect(await loadSponsorMessageRecipientsAction(expected, input.sponsorId,replyToMessageId)).toMatchObject({ok:false});
     expect(mocks.review).not.toHaveBeenCalled();
   });
   it("refuses ambiguous, malformed or secret parent headers without leaking them",async()=>{
     for(const messageIdHeader of [null,"not-a-message-id","<a@test>\r\nBcc:x@test","<reply+sce2-"+"b".repeat(48)+"@test>",
       "<sce2-"+"b".repeat(24)+"%20"+"b".repeat(24)+"@test>"]){
       tx.communicationMessage.findFirst.mockResolvedValue({...receipt,fromAddress:"a@example.test",messageIdHeader});
-      expect((await loadSponsorMessageRecipientsAction(input.sponsorId,replyToMessageId)).ok).toBe(false);
+      expect((await loadSponsorMessageRecipientsAction(expected, input.sponsorId,replyToMessageId)).ok).toBe(false);
     }
     expect(tx.communicationMessage.findMany).not.toHaveBeenCalled();
     tx.communicationMessage.findFirst.mockResolvedValue({...receipt,fromAddress:"a@example.test"});
     tx.communicationMessage.findMany.mockResolvedValue([{id:replyToMessageId},{id:"other"}]);
-    expect((await reviewSponsorMessageAction({...input,replyToMessageId})).ok).toBe(false);
+    expect((await reviewSponsorMessageAction(expected, {...input,replyToMessageId})).ok).toBe(false);
     expect(tx.communicationMessage.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where:expect.objectContaining({threadId:"thread-a",tenantId:"tenant-a",
         messageIdHeader:{in:["<original@example.test>","original@example.test"]}}),
@@ -214,19 +229,19 @@ describe("read-only record composer server actions",()=>{
   });
   it("checks role and source format before reading any receipt",async()=>{
     for (const id of [null,42,"legacy","record-inbound-"+"a".repeat(63),[replyToMessageId]]){
-      expect(await loadSponsorMessageRecipientsAction(input.sponsorId,id)).toMatchObject({ok:false});
-      expect(await reviewSponsorMessageAction({...input,replyToMessageId:id})).toMatchObject({ok:false});
+      expect(await loadSponsorMessageRecipientsAction(expected, input.sponsorId,id)).toMatchObject({ok:false});
+      expect(await reviewSponsorMessageAction(expected, {...input,replyToMessageId:id})).toMatchObject({ok:false});
     }
     mocks.authority.mockResolvedValue(false);
-    expect(await loadSponsorMessageRecipientsAction(input.sponsorId,replyToMessageId)).toMatchObject({ok:false});
-    expect(await reviewSponsorMessageAction({...input,replyToMessageId})).toMatchObject({ok:false});
+    expect(await loadSponsorMessageRecipientsAction(expected, input.sponsorId,replyToMessageId)).toMatchObject({ok:false});
+    expect(await reviewSponsorMessageAction(expected, {...input,replyToMessageId})).toMatchObject({ok:false});
     expect(tx.communicationMessage.findFirst).not.toHaveBeenCalled();
     expect(mocks.review).not.toHaveBeenCalled();
   });
   it("never returns private database error details",async()=>{
     mocks.transaction.mockRejectedValueOnce(new Error("secret payload"));
-    expect(JSON.stringify(await loadSponsorMessageRecipientsAction(input.sponsorId))).not.toContain("secret payload");
+    expect(JSON.stringify(await loadSponsorMessageRecipientsAction(expected, input.sponsorId))).not.toContain("secret payload");
     mocks.review.mockRejectedValueOnce(new Error("secret payload"));
-    expect(JSON.stringify(await reviewSponsorMessageAction(input))).not.toContain("secret payload");
+    expect(JSON.stringify(await reviewSponsorMessageAction(expected, input))).not.toContain("secret payload");
   });
 });

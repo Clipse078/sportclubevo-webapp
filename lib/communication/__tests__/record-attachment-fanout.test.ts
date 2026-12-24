@@ -1,3 +1,4 @@
+import { recordUploadScope } from "@/lib/communication/record-upload-scope";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
@@ -12,6 +13,9 @@ function row(id:string, sortOrder:number, reserved=false) {
   return {
     id,tenantId:scope.tenantId,createdByUserId:scope.actorUserId,sourceType:"UPLOAD",
     storageKey:"communication/club-a/"+id+"/file.pdf",sanitizedFilename:"file.pdf",contentType:"application/pdf",
+    ingestionMetadata:recordUploadScope(scope,plan.attempts.map(a=>a.email),{
+      id,sanitizedFilename:"file.pdf",contentType:"application/pdf",sizeBytes:4,checksumSha256,
+    }),
     sizeBytes:4,checksumSha256,lifecycleStatus:"READY",scanStatus:"CLEAN",
     _count:{communicationCenterMessageLinks:0,platformCommunicationLinks:0,personalSignatureAssetLinks:0,clubMeldungLinks:0},
     messageLinks:reserved?plan.attempts.map(attempt=>({tenantId:scope.tenantId,messageId:attempt.id,sortOrder,
@@ -30,6 +34,27 @@ describe("record-native immutable attachment fan-out",()=>{
       expect(()=>requireRecordAttachmentIds(values)).toThrow();
     }
   });
+  it.each(["sponsor","audience","removed","added","filename","content","scope","source","unbound","extra"])(
+    "never accepts an upload scanned for another context (%s)",async change=>{
+      const file=row(ids[0]!,0);
+      const current={...scope};
+      const candidates=structuredClone(plan);
+      if(change==="sponsor") current.targetId="sponsor-b";
+      if(change==="audience") candidates.attempts[1]!.email="other@example.test";
+      if(change==="removed") candidates.attempts.pop();
+      if(change==="added") candidates.attempts.push({id:plan.batchPrefix+"02",email:"c@example.test"});
+      if(change==="filename"){
+        file.sanitizedFilename="other.pdf";
+        file.storageKey=file.storageKey.replace("file.pdf","other.pdf");
+      }
+      if(change==="content") file.checksumSha256="a".repeat(64);
+      if(change==="scope") file.ingestionMetadata=recordUploadScope({...scope,tenantId:"club-b"},plan.attempts.map(a=>a.email),file);
+      if(change==="source") file.sourceType="WORKSPACE_DOCUMENT_VERSION";
+      if(change==="unbound") Object.assign(file,{ingestionMetadata:null});
+      if(change==="extra") Object.assign(file.ingestionMetadata,{extra:"field"});
+      const {tx}=fixture([file]);
+      await expect(inspectRecordAttachmentFanout(tx,current,candidates,[file.id],"NEW")).rejects.toMatchObject({code:"INVALID_INPUT"});
+    });
   it("skips any attachment query for a text-only record message",async()=>{
     const {tx,findMany}=fixture([]);
     expect(await inspectRecordAttachmentFanout(tx,scope,plan,[],"NEW")).toEqual({linksToCreate:[]});

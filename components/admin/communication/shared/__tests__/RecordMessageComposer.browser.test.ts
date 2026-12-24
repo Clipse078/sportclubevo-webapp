@@ -22,9 +22,12 @@ browserTest("record message composer: explicit scoped review, responsive and rec
       const all=Array.from({length:48},(_,i)=>({email:i===0?"long"+"a".repeat(60)+"@example.test":"contact"+i+"@example.test",labels:["Kontakt "+i,"Firma"]}));
       createRoot(document.getElementById("root")).render(location.pathname==="/reader"?<p>Lesemodus</p>:
         <RecordMessageComposer maxRecipients={25} loadRecipients={async()=>{
-          window.loadCount++; if(window.deny)return {ok:false,message:"Berechtigung fehlt."}; return {ok:true,candidates:location.pathname==="/empty"?[]:window.changed?all.slice(1):all,excludedCount:2};
+          window.loadCount++;
+          if(window.holdAddresses) return new Promise(resolve=>{window.lateAddresses=resolve;});
+          if(window.deny)return {ok:false,message:"Berechtigung fehlt."}; return {ok:true,candidates:location.pathname==="/empty"?[]:window.changed?all.slice(1):all,excludedCount:2};
         }} reviewDraft={async draft=>{
           window.requests.push(draft);
+          if(window.holdReview) return new Promise(resolve=>{window.lateReview=resolve;});
           if(window.fail) throw new Error("network error");
           if(window.wrongText) return {ok:true,recipients:draft.selectedEmails,subject:draft.subject,bodyText:"Anderer Text"};
           if(window.wrongRecipients) return {ok:true,recipients:["unexpected@example.test"],subject:draft.subject,bodyText:draft.bodyText};
@@ -293,6 +296,45 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await search.count()).toBe(0);
     expect(await review.isDisabled()).toBe(true);
     expect(await page.getByRole("checkbox").count()).toBe(0);
+    // Simulate stalled read-only server actions. Preserve work while
+    // loading, ignore old responses even after a successful second review.
+    await page.clock.install();
+    await render();
+    await page.evaluate(()=>{(window as any).holdAddresses=true;});
+    await compose.press("Enter");
+    await page.getByText(/Adressen werden geladen/).waitFor();
+    await body.fill("Weiter schreiben während des Ladens");
+    await page.clock.fastForward(15_100);
+    await page.getByRole("alert").filter({hasText:"Adressen konnten nicht geladen"}).waitFor();
+    expect(await body.inputValue()).toBe("Weiter schreiben während des Ladens");
+    expect(await review.isDisabled()).toBe(true);
+    await page.evaluate(()=>{(window as any).holdAddresses=false;});
+    await page.getByRole("button",{name:"Adressen neu laden"}).press("Enter");
+    await first.press("Space");
+    await page.evaluate(()=>{(window as any).lateAddresses({ok:true,candidates:[],excludedCount:0});});
+    expect(await first.isChecked()).toBe(true);
+    await page.evaluate(()=>{(window as any).holdReview=true;});
+    await review.press("Enter");
+    await page.getByText("Nachricht wird geprüft …").waitFor();
+    await page.clock.fastForward(15_100);
+    await page.getByRole("alert").filter({hasText:"Entwurf bleibt erhalten"}).waitFor();
+    expect(await preview.count()).toBe(0);
+    await body.fill("Neue Fassung");
+    await page.evaluate(()=>{(window as any).holdReview=false;});
+    await review.press("Enter");
+    await preview.getByText("Neue Fassung").waitFor();
+    await page.evaluate(()=>{(window as any).lateReview({ok:false,message:"Verspätete Antwort"});});
+    await page.clock.fastForward(100);
+    expect(await preview.getByText("Neue Fassung").count()).toBe(1);
+    expect(await page.getByRole("alert").count()).toBe(0);
+    expect(await first.isChecked()).toBe(true);
+    await page.evaluate(()=>{(window as any).deny=true;});
+    await page.getByRole("button",{name:"Adressen neu laden"}).press("Enter");
+    await page.getByText("Berechtigung fehlt.").waitFor();
+    expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await preview.count()).toBe(0);
+    expect(await review.isDisabled()).toBe(true);
+    expect(await body.inputValue()).toBe("Neue Fassung");
     await render("/reader");
     expect(await page.getByRole("button",{name:"Nachricht verfassen"}).count()).toBe(0);
     expect(errors).toEqual([]);

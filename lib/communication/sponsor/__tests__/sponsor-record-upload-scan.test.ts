@@ -1,3 +1,4 @@
+import { recordUploadScope } from "../../record-upload-scope";
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { scanSponsorRecordUpload as scan } from "../sponsor-record-upload-scan";
@@ -12,7 +13,7 @@ const target={tenantId:"t1",tenantKey:"club",actorUserId:"actor",targetId:"s1",a
   selectedEmails:["billing@example.test"]};
 const bytes=Buffer.from("example");
 const digest=(data:Uint8Array)=>createHash("sha256").update(data).digest("hex");
-const file={id:"upload",tenantId:"t1",createdByUserId:"actor",sourceType:"UPLOAD",storageKey:"communication/t1/upload/doc.txt",
+const file={ingestionMetadata:null,id:"upload",tenantId:"t1",createdByUserId:"actor",sourceType:"UPLOAD",storageKey:"communication/t1/upload/doc.txt",
   sanitizedFilename:"doc.txt",sizeBytes:bytes.length,checksumSha256:digest(bytes),contentType:"text/plain",lifecycleStatus:"READY",scanStatus:"PENDING"};
 const storage={download:vi.fn(),upload:vi.fn(),delete:vi.fn()};
 const scanner={providerId:"fixture",scan:vi.fn()};
@@ -44,7 +45,11 @@ describe("single sponsor upload before reservation",()=>{
     expect(mocks.authorize).toHaveBeenCalledTimes(2);
     expect(mocks.read.mock.calls[0][0].where).toMatchObject({...noLinks,id:"upload",tenantId:"t1",createdByUserId:"actor",
       sourceType:"UPLOAD",sourceDocumentId:null,sourceDocumentVersionId:null,lifecycleStatus:"READY",scanStatus:"PENDING"});
-    expect(mocks.write.mock.calls[0][0]).toMatchObject({where:{...noLinks,...file},data:{scanStatus:"CLEAN",lifecycleStatus:"READY"}});
+    const {ingestionMetadata: _meta,...original}=file;
+    const receipt=recordUploadScope({...target,targetType:"SPONSOR_ORGANISATION"},target.selectedEmails,file);
+    expect(mocks.write.mock.calls[0][0]).toMatchObject({where:{...noLinks,...original,ingestionMetadata:{equals:expect.anything()}},
+      data:{scanStatus:"CLEAN",lifecycleStatus:"READY",ingestionMetadata:receipt}});
+    expect(JSON.stringify(receipt)).not.toContain(target.selectedEmails[0]);
     expect(scanner.scan).toHaveBeenCalledOnce();
     expect(Object.keys(scanner.scan.mock.calls[0][0]).sort()).toEqual(["bytes","contentType","requestId","signal"]);
     expect(mocks.audit).toHaveBeenCalledOnce();
@@ -67,7 +72,7 @@ describe("single sponsor upload before reservation",()=>{
     expect(mocks.read).not.toHaveBeenCalled();
     expect(storage.download).not.toHaveBeenCalled();
   });
-  it.each([{tenantId:"t2"},{createdByUserId:"other"},{id:"other"},{sourceType:"INBOUND"},
+  it.each([{ingestionMetadata:{prior:"source"}},{tenantId:"t2"},{createdByUserId:"other"},{id:"other"},{sourceType:"INBOUND"},
     {sourceType:"WORKSPACE_DOCUMENT_VERSION"},{lifecycleStatus:"STAGED"},{scanStatus:"CLEAN"},
     {storageKey:"communication/t2/upload/doc.txt"}])("rejects stale or unrelated uploads %o",async override=>{
     mocks.read.mockResolvedValueOnce({...file,...override});

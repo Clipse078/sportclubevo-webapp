@@ -1,5 +1,6 @@
 import "server-only";
-import type { Prisma } from "@prisma/client";
+import { recordUploadScope } from "../record-upload-scope";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import type { CommunicationAttachmentStorage } from "../attachment-storage";
@@ -18,7 +19,8 @@ type Result = "CLEARED" | "BLOCKED" | "UNAVAILABLE" | "RETRY";
 /** Internal pre-reservation scan. Actor and tenant come from authenticated
  * server context. Only unlinked uploads by this actor are eligible. No
  * workspace, signature or inbound files, and no mailbox or send operation.
- * Clearance describes bytes only. The reservation must authorize again. */
+ * Clearance binds bytes to this audience and sponsor. The reservation
+ * must authorize again. */
 export async function scanSponsorRecordUpload(
   target: Target, storage: CommunicationAttachmentStorage, scanner?: RecordByteScanner,
 ): Promise<Result> {
@@ -37,6 +39,8 @@ export async function scanSponsorRecordUpload(
     canClaimSponsorRecordDelivery(tx,{tenantId,tenantKey,actorUserId,targetId},recipients);
   const where = {
     id:attachmentId, tenantId, createdByUserId:actorUserId, sourceType:"UPLOAD",
+    // Do not overwrite existing upload provenance or another scan's receipt.
+    ingestionMetadata:{equals:Prisma.DbNull},
     sourceDocumentId:null, sourceDocumentVersionId:null, lifecycleStatus:"READY", scanStatus:"PENDING",
     messageLinks:{none:{}}, platformCommunicationLinks:{none:{}}, communicationCenterMessageLinks:{none:{}},
     personalSignatureAssetLinks:{none:{}}, clubMeldungLinks:{none:{}},
@@ -46,10 +50,10 @@ export async function scanSponsorRecordUpload(
       if (!await authorize(tx)) return null;
       return tx.communicationAttachment.findFirst({where, select:{
         id:true,tenantId:true,createdByUserId:true,sourceType:true,storageKey:true,sanitizedFilename:true,
-        contentType:true,sizeBytes:true,checksumSha256:true,lifecycleStatus:true,scanStatus:true,
+        contentType:true,sizeBytes:true,checksumSha256:true,lifecycleStatus:true,scanStatus:true,ingestionMetadata:true,
       }});
     },{isolationLevel:"Serializable"});
-    if (!row || row.id !== attachmentId || row.createdByUserId !== actorUserId || row.sourceType !== "UPLOAD" ||
+    if (!row || row.ingestionMetadata !== null || row.id !== attachmentId || row.createdByUserId !== actorUserId || row.sourceType !== "UPLOAD" ||
         row.scanStatus !== "PENDING" || row.lifecycleStatus !== "READY" ||
         !isCanonicalAttachmentIdentity(row,tenantId,attachmentId) || containsReplyRoute(row.sanitizedFilename)) {
       return "UNAVAILABLE";
@@ -63,7 +67,12 @@ export async function scanSponsorRecordUpload(
       const changed = await tx.communicationAttachment.updateMany({
         where:{...where,storageKey:row.storageKey,sanitizedFilename:row.sanitizedFilename,
           contentType:row.contentType,sizeBytes:row.sizeBytes,checksumSha256:row.checksumSha256},
-        data:state,
+        data: verdict === "CLEAN" ? {
+          ...state,
+          ingestionMetadata: recordUploadScope({
+            tenantId, actorUserId, targetType:"SPONSOR_ORGANISATION", targetId,
+          }, recipients, row),
+        } : state,
       });
       if (changed.count !== 1) return "UNAVAILABLE" as const;
       await writeAuditRecord(tx,{

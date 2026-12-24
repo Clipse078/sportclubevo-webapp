@@ -19,7 +19,8 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
   const baseHref = `/dashboard/sponsoring/${encodeURIComponent(sponsorId)}`;
   const session = await auth();
   const userId = session?.user?.effectiveUserId ?? session?.user?.id;
-  if (!userId) return <ContextEmailHistoryPanel baseHref={baseHref} state="denied" />;
+  if (!userId || session?.user?.activeTenantId !== tenantId) return <ContextEmailHistoryPanel baseHref={baseHref} state="denied" />;
+  const expected = {tenantId, actorUserId: userId};
   const context = { tenantId, tenantKey, sponsorOrganisationId: sponsorId, userId };
   const historyCursor = safeId(search?.communicationCursor);
   const conversationId = safeId(search?.communicationThread);
@@ -34,12 +35,12 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
       baseHref={baseHref} state="ready" historyCursor={historyCursor}
       composer={canReviewMessage && session?.user?.id === userId && !session?.user?.isImpersonating
         ? timeline => <RecordMessageComposer key={JSON.stringify([tenantId, userId, sponsorId])}
-            loadRecipients={loadSponsorMessageRecipientsAction.bind(null, sponsorId)}
-            reviewDraft={reviewSponsorRecordDraftAction.bind(null, sponsorId)}
+            loadRecipients={loadSponsorMessageRecipientsAction.bind(null, expected, sponsorId)}
+            reviewDraft={reviewSponsorRecordDraftAction.bind(null, expected, sponsorId)}
             maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}>{timeline}</RecordMessageComposer> : undefined}
       checkMessages={!recordCursor && record?.revision && !record.invalidCursor && session?.user?.id === userId &&
         !session.user.isImpersonating && session.user.activeTenantId === tenantId
-        ? checkSponsorMessagesAction.bind(null, sponsorId, record.revision) : undefined}
+        ? checkSponsorMessagesAction.bind(null, expected, sponsorId, record.revision) : undefined}
       recordHistory={record} recordCursor={recordCursor}
       legacyUnavailable={!legacy} thread={legacy?.thread} messageCursor={messageCursor}
       threadUnavailable={Boolean(conversationId && legacy && !legacy.thread)}

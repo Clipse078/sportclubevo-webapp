@@ -20,11 +20,15 @@ const unavailableReply = { ok: false as const, message: "Diese Nachricht kann ni
 const invalid = { ok: false as const, message: "Bitte Empfänger, Betreff und Nachricht prüfen." };
 const safeId = (raw: unknown): raw is string => typeof raw === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(raw);
 
-async function resolveScope(rawSponsorId: unknown) {
-  if (!safeId(rawSponsorId)) return null;
+// The rendering identity only narrows a new request. It can never supply
+// authority. Reject an old tab after an account or active club change.
+type RenderIdentity = {tenantId: string; actorUserId: string};
+async function resolveScope(expected: RenderIdentity, rawSponsorId: unknown) {
+  if (!safeId(rawSponsorId) || !safeId(expected?.tenantId) || !safeId(expected?.actorUserId)) return null;
   const session = await auth();
   const user = session?.user;
   if (!user?.id || user.isImpersonating || (user.effectiveUserId && user.effectiveUserId !== user.id)) return null;
+  if (user.id !== expected.actorUserId || user.activeTenantId !== expected.tenantId) return null;
   const actorUserId = user.id;
   const tenant = await getActiveTenant();
   if (!tenant || user.activeTenantId !== tenant.id) return null;
@@ -37,10 +41,10 @@ async function replySender(tx: Prisma.TransactionClient, scope: {tenantId:string
 }
 
 /** On-demand approved candidate list. No provider, no writes or mailbox access. */
-export async function loadSponsorMessageRecipientsAction(sponsorId: unknown, replyToMessageId?: unknown) {
+export async function loadSponsorMessageRecipientsAction(expected: RenderIdentity, sponsorId: unknown, replyToMessageId?: unknown) {
   if (replyToMessageId !== undefined && !isNativeReplySourceId(replyToMessageId)) return invalid;
   try {
-    const scope = await resolveScope(sponsorId);
+    const scope = await resolveScope(expected, sponsorId);
     if (!scope) return denied;
     return await prisma.$transaction(async tx => {
       if (!await hasSponsorRecordSendAuthority(tx, scope)) return denied;
@@ -70,7 +74,7 @@ export async function loadSponsorMessageRecipientsAction(sponsorId: unknown, rep
 }
 
 /** Text-only draft review. Not a send authorization, persistence or provider operation. */
-export async function reviewSponsorMessageAction(raw: unknown) {
+export async function reviewSponsorMessageAction(expected: RenderIdentity, raw: unknown) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return invalid;
   const input = raw as Record<string, unknown>;
   const { replyToMessageId } = input;
@@ -86,7 +90,7 @@ export async function reviewSponsorMessageAction(raw: unknown) {
     }
     const selectedEmails = input.selectedEmails;
     if (replyToMessageId !== undefined && (!isNativeReplySourceId(replyToMessageId) || selectedEmails.length !== 1)) return invalid;
-    const scope = await resolveScope(input.sponsorId);
+    const scope = await resolveScope(expected, input.sponsorId);
     if (!scope) return denied;
     // Recheck exact role in a fresh transaction before reading any recipients.
     const failure = await prisma.$transaction(async tx => {
@@ -114,20 +118,20 @@ export async function reviewSponsorMessageAction(raw: unknown) {
 }
 
 /** Bound record id is still untrusted and is authorized by the same review. */
-export async function reviewSponsorRecordDraftAction(sponsorId: unknown, draft: unknown) {
+export async function reviewSponsorRecordDraftAction(expected: RenderIdentity, sponsorId: unknown, draft: unknown) {
   if (!draft || typeof draft !== "object" || Array.isArray(draft) ||
       Object.keys(draft).some(key => !["selectedEmails","subject","bodyText","replyToMessageId"].includes(key))) return invalid;
-  return reviewSponsorMessageAction({ ...draft, sponsorId });
+  return reviewSponsorMessageAction(expected, { ...draft, sponsorId });
 }
 
 /** Compare only the latest authorized page. The caller's snapshot is not a cursor
  * or authority. Do not serialize new IDs, message data, addresses or counts. */
-export async function checkSponsorMessagesAction(sponsorId: unknown, revision: unknown):
+export async function checkSponsorMessagesAction(expected: RenderIdentity, sponsorId: unknown, revision: unknown):
   Promise<"changed" | "unchanged" | "stopped" | "retry"> {
   if (typeof revision !== "string" || !/^[ft]-[0-9a-f]{64}$/.test(revision)) return "stopped";
   const includeFiles = revision.startsWith("f-");
   try {
-    const scope = await resolveScope(sponsorId);
+    const scope = await resolveScope(expected, sponsorId);
     if (!scope) return "stopped";
     return await prisma.$transaction(async tx => {
       if (!await hasSponsorRecordViewAuthority(tx, scope)) return "stopped" as const;

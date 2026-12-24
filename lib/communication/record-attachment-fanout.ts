@@ -1,4 +1,5 @@
 import "server-only";
+import { matchesRecordUploadScope } from "./record-upload-scope";
 import { containsReplyRoute } from "./record-route-privacy";
 import type { RecordDocument } from "@/lib/communication/record-document-set";
 import type { CommunicationTargetType, Prisma } from "@prisma/client";
@@ -51,7 +52,7 @@ export async function inspectRecordAttachmentFanout(
     where: { tenantId: scope.tenantId, id: { in: ids } },
     take: ids.length + 1,
     select: {
-      id: true, tenantId: true, createdByUserId: true, sourceType: true,
+      id: true, tenantId: true, createdByUserId: true, sourceType: true, ingestionMetadata: true,
       storageKey: true, sanitizedFilename: true, contentType: true,
       lifecycleStatus: true, scanStatus: true, sizeBytes: true, checksumSha256: true,
       _count: { select: {
@@ -88,6 +89,13 @@ export async function inspectRecordAttachmentFanout(
       // Never pin a still-pending file to new record messages. Existing
       // reservations remain readable. Dispatch rechecks CLEAN independently.
       if (row.scanStatus !== "CLEAN" || row.messageLinks.length) throw unavailable();
+      // Only the sponsor upload scanner can currently produce this evidence.
+      // Workspace snapshots require a separate source-access check before
+      // they can enter new sponsor batches. Never rebind a generic upload.
+      if (scope.targetType === "SPONSOR_ORGANISATION" &&
+          (row.sourceType !== "UPLOAD" || !matchesRecordUploadScope(
+            row.ingestionMetadata, scope, plan.attempts.map(attempt => attempt.email), row,
+          ))) throw unavailable();
       for (const attempt of plan.attempts) {
         linksToCreate.push({ tenantId:scope.tenantId,messageId:attempt.id,attachmentId:id,sortOrder });
       }

@@ -1,3 +1,5 @@
+import {scanSponsorRecordUpload} from "@/lib/communication/sponsor/sponsor-record-upload-scan";
+import { recordUploadScope } from "@/lib/communication/record-upload-scope";
 import {processRecordReplyFromResend,resumeVerifiedRecordScans} from "@/lib/communication/providers/resend/record-reply-processing";
 import { deliverSponsorRecordBatch, inspectSponsorRecordBatch } from "@/lib/communication/sponsor/sponsor-record-delivery-batch";
 import { dispatchNewRecordBatch } from "@/lib/communication/record-delivery-batch";
@@ -72,6 +74,9 @@ function setup(){
   const files:Row[]=[{id:"file-a",tenantId:scope.tenantId,createdByUserId:actorUserId,sourceType:"UPLOAD",
     lifecycleStatus:"READY",scanStatus:"CLEAN",sanitizedFilename:"file.txt",contentType:"text/plain",
     storageKey:"communication/club-a/file-a/file.txt",sizeBytes:3,checksumSha256:hash(bytes)}];
+  files[0]!.ingestionMetadata=recordUploadScope({...scope,actorUserId},request.selectedEmails,{
+    id:"file-a",sanitizedFilename:"file.txt",contentType:"text/plain",sizeBytes:3,checksumSha256:hash(bytes),
+  });
   function insert(data:Row){
     messages.push({bodyHtml:null,sentAt:null,providerMessageId:null,providerEventId:null,messageIdHeader:null,
       createdAt:new Date(),...data});
@@ -133,11 +138,21 @@ function setup(){
       }},
     communicationMessageAttachment:{createMany:({data}:Row)=>{links.push(...data);return {count:data.length}}},
     communicationAttachment:{
+      findFirst:({where}:Row)=>files.find(f=>f.id===where.id&&f.tenantId===where.tenantId&&
+        f.createdByUserId===where.createdByUserId&&f.sourceType==="UPLOAD"&&f.scanStatus==="PENDING"&&
+        f.ingestionMetadata===null&&!links.some(link=>link.attachmentId===f.id))??null,
       createMany:({data}:Row)=>{files.push(...data);return {count:data.length}},
       findMany:({where}:Row)=>files.filter(f=>where.id.in.includes(f.id)&&f.tenantId===where.tenantId)
         .map(f=>({...f,sourceDocumentId:null,sourceDocumentVersionId:null,_count:{messageLinks:0,clubMeldungLinks:0},
           messageLinks:links.filter(l=>l.attachmentId===f.id).map(l=>({...l,message:{...messages.find(m=>m.id===l.messageId),thread}}))})),
       updateMany:({where,data}:Row)=>{
+        if(where.sourceType==="UPLOAD"){
+          const file=files.find(f=>f.id===where.id&&f.tenantId===where.tenantId&&f.createdByUserId===where.createdByUserId&&
+            f.scanStatus===where.scanStatus && f.ingestionMetadata===null && f.checksumSha256===where.checksumSha256);
+          if(!file)return {count:0};
+          Object.assign(file,data);
+          return {count:1};
+        }
         if(typeof where.id==="string"){
           const file=files.find(f=>matchesReceipt(f,where));
           if(!file)return {count:0};
@@ -554,3 +569,27 @@ it.each(["CLEAN","INFECTED","UNSCANNABLE"] as const)(
     expect(history.messages.at(-1)?.attachments?.[0]?.downloadAvailable).toBe(outcome==="CLEAN");
   },
 );
+
+it("requires the audience that actually cleared the private upload, including after a successful preflight",async()=>{
+  const {messages,files,links,audits,storage}=setup();
+  Object.assign(files[0]!,{scanStatus:"PENDING",ingestionMetadata:null});
+  const verdict=await scanSponsorRecordUpload({
+    ...scope,actorUserId,tenantKey:request.tenantKey,attachmentId:"file-a",selectedEmails:[billing,company],
+  },storage,{
+    providerId:"fixture",
+    scan:async({requestId,bytes})=>({
+      requestId,providerId:"fixture",checksumSha256:hash(bytes),outcome:"CLEAN" as const,
+    }),
+  });
+  expect(verdict).toBe("CLEARED");
+  expect(audits).toHaveLength(1);
+  expect(JSON.stringify([audits,files[0]!.ingestionMetadata])).not.toMatch(/@example|file\.txt|communication\//);
+  mocks.review.mockResolvedValueOnce({...scope,...request,kind:"REVIEWED",recipients:[{email:billing}]});
+  await expect(reserveSponsorRecordDelivery({...request,selectedEmails:[billing]})).rejects.toMatchObject({code:"INVALID_INPUT"});
+  expect(messages).toHaveLength(0);
+  expect(links).toHaveLength(0);
+  expect(await reserveSponsorRecordDelivery(request)).toMatchObject({kind:"RESERVED",created:true});
+  expect(links).toHaveLength(2);
+  expect(messages.every(row=>row.status==="DRAFT")).toBe(true);
+  expect(storage.download).toHaveBeenCalledOnce();
+});

@@ -1,3 +1,4 @@
+import { recordUploadScope } from "@/lib/communication/record-upload-scope";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { reserveSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
@@ -51,6 +52,10 @@ describe("canonical sponsor text message reservation",()=>{
   const file = () => ({
     id:"file-a",tenantId:"club-a",createdByUserId:"actor-a",sourceType:"UPLOAD",
     storageKey:"communication/club-a/file-a/file.pdf",sanitizedFilename:"file.pdf",contentType:"application/pdf",
+    ingestionMetadata:recordUploadScope(reviewed,request.selectedEmails,{
+      id:"file-a",sanitizedFilename:"file.pdf",contentType:"application/pdf",sizeBytes:4,
+      checksumSha256:createHash("sha256").update("file").digest("hex"),
+    }),
     sizeBytes:4,checksumSha256:createHash("sha256").update("file").digest("hex"),lifecycleStatus:"READY",scanStatus:"CLEAN",
     _count:{communicationCenterMessageLinks:0,platformCommunicationLinks:0,personalSignatureAssetLinks:0,clubMeldungLinks:0},
     messageLinks:[],

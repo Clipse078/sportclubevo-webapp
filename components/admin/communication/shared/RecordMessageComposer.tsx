@@ -15,6 +15,20 @@ type Props = {
   children?: ReactNode;
 };
 
+// Both operations are read-only. Stop waiting on a lost response and
+// never let a late result overwrite a newer selection or review.
+async function boundedDraftRead<T>(reading: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Draft check timed out")), 15_000);
+  });
+  try {
+    return await Promise.race([reading, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const PAGE_SIZE = 20;
 const action = "inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50";
 const field = "placeholder:text-[var(--text-2)] placeholder:opacity-100 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]";
@@ -138,11 +152,14 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy("load");
+    setCandidates(null);
+    setExcludedCount(0);
+    setSelected([]);
     setNotice("");
     setReview(null);
     setError("");
     try {
-      const result = await loadRecipients(target?.messageId);
+      const result = await boundedDraftRead(loadRecipients(target?.messageId));
       if (!result.ok) {
         setSelected([]);
         setCandidates(null);
@@ -180,10 +197,10 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     setError("");
     try {
       const notificationSubject = subject.trim() || defaultSubject;
-      const result = await reviewDraft({
+      const result = await boundedDraftRead(reviewDraft({
         selectedEmails: [...selected], subject: notificationSubject, bodyText,
         ...(reply ? { replyToMessageId: reply.messageId } : {}),
-      });
+      }));
       if (result.ok) {
         const expected = [...selected].sort();
         const actual = [...result.recipients].sort();
@@ -272,7 +289,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
       <form className="min-w-0 max-w-5xl space-y-4" onSubmit={submit}>
         <p className="text-sm text-[var(--text-2)]">Externe Nachricht · Nur Vorschau. Versand und Anhänge sind noch nicht freigegeben.</p>
         {error && <p role="alert" className="min-w-0 text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">{error}</p>}
-        <fieldset disabled={!!busy} className="grid min-w-0 grid-cols-1 gap-4 items-start lg:grid-cols-2">
+        <fieldset disabled={busy==="review"} className="grid min-w-0 grid-cols-1 gap-4 items-start lg:grid-cols-2">
           <legend className="sr-only">Nachrichtenentwurf</legend>
           <div className="min-w-0 space-y-4">
           <div className="space-y-1">
@@ -289,7 +306,8 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
             <p id={id+"-subject-hint"} className="sr-only">Optional · Ohne Eingabe gilt «{defaultSubject}».</p>
           </div>
           </div>
-          <div className="min-w-0 space-y-3">
+          <fieldset disabled={busy==="load"} className="min-w-0 space-y-3">
+          <legend className="sr-only">Empfängerauswahl</legend>
           {!replyAddress && <h3 className="text-sm font-semibold text-[var(--foreground)]">Empfänger</h3>}
           <div className="flex flex-wrap items-center gap-2">
             {replyAddress
@@ -350,7 +368,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
               </div>}
             </div>
           </>}
-          </div>
+          </fieldset>
         </fieldset>
         {confirmDiscard && dirty && <div role="group" aria-label="Entwurf verwerfen bestätigen" className="min-w-0 space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3">
           <p className="text-sm">Ungespeicherten Entwurf und Empfängerauswahl verwerfen?</p>
