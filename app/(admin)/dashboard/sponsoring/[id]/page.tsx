@@ -3,6 +3,7 @@ import Link from "next/link";
 import { readSponsorBillingAddress } from "@/lib/sponsoring/sponsor-billing-details";
 import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
 import { readDeals } from "@/lib/sponsoring/engagements/read";
+import { loadSponsorManagerDetail } from "@/lib/sponsoring/sponsor-manager-detail";
 import { today } from "@/lib/finance/invoicing/model";
 import { eventChoices } from "@/lib/sponsoring/engagements/read";
 import { notFound } from "next/navigation";
@@ -43,11 +44,14 @@ export default async function SponsorOrganisationPage(props: PageProps) {
     notFound();
   }
 
-  const canCampaign = access.authorization.canManageSponsorData && (await resolveCampaignAuthorization({
-    tenantId:access.tenant.id,tenantKey:access.tenant.key,userId:access.userId
-  })).canSend;
-  const deals = access.authorization.canManageSponsorData ? await readDeals(access.tenant.id,id) : null;
-  const events = deals ? await eventChoices(access.tenant.id) : [];
+  const { canCampaign, deals, events } = await loadSponsorManagerDetail({
+    canManage: access.authorization.canManageSponsorData,
+    resolveCanCampaign: async () => (await resolveCampaignAuthorization({
+      tenantId: access.tenant.id, tenantKey: access.tenant.key, userId: access.userId,
+    })).canSend,
+    readDeals: () => readDeals(access.tenant.id, id),
+    eventChoices: () => eventChoices(access.tenant.id),
+  });
   return (
     <PageShell fullWidth>
       <ListPagePattern
