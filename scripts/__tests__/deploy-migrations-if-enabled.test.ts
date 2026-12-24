@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { ACCEPTANCE_DATABASE_NAME } from "@/lib/acceptance/bootstrap";
 import {
   runDeployMigrationsIfEnabled,
@@ -148,7 +150,7 @@ describe("deploy-migrations-if-enabled", () => {
     expect(() => runDeployMigrationsIfEnabled(deps)).toThrow(
       "process.exit called",
     );
-    expect(deps.spawnSync).toHaveBeenCalledTimes(2);
+    expect(deps.spawnSync).toHaveBeenCalledTimes(1);
     expect(deps.exit).toHaveBeenCalledWith(0);
   });
 
@@ -189,5 +191,79 @@ describe("deploy-migrations-if-enabled", () => {
     );
     expect(spawnSync.mock.calls[0]?.[0]).not.toMatch(/\.cmd$/i);
     expect(spawnSync.mock.calls[0]?.[1]?.[0]).not.toMatch(/\.cmd$/i);
+  });
+
+  it.each([
+    ["STAGE", { APP_ENV: "stage", VERCEL_ENV: "production", VERCEL_TARGET_ENV: "production" }],
+    ["PROD with independent approval", { APP_ENV: "prod", VERCEL_ENV: "production", VERCEL_TARGET_ENV: "production", SCE_PRODUCTION_MUTATION_APPROVAL: "deploy-migrations:prod" }],
+    ["isolated Acceptance", {}],
+  ])("preserves every role assignment on %s even if old permission flags are present", (_label, environment) => {
+    // 20 synthetic roles, each missing four deliberately restricted permissions.
+    // Any invocation beyond the Prisma command would represent the old global hook.
+    const missingAssignments = Array.from({ length: 20 }, (_, i) =>
+      ["consent.link.issue", "consent.media.view", "consent.evidence.verify", "consent.template.approve"]
+        .map((permission) => [i, permission] as const),
+    ).flat();
+    const original = new Set(["existing-role:existing-permission"]);
+    const assignments = new Set(original);
+    const deps = createDependencies(authorizedAcceptanceEnv({
+      ...environment,
+      APPLY_PERMISSION_SYNC: "true",
+      SCE_OPERATION_AUTHORIZATION: "permissions-sync:stage",
+    }));
+    const result = { status: 0, error: undefined } as ReturnType<DeployMigrationsDependencies["spawnSync"]>;
+    vi.mocked(deps.spawnSync).mockImplementation((_command, args) => {
+      if (args.join(" ") !== [RESOLVED_PRISMA_CLI_PATH, "migrate", "deploy"].join(" ")) {
+        missingAssignments.forEach(([role, permission]) => assignments.add(`${role}:${permission}`));
+      }
+      return result;
+    });
+
+    expect(() => runDeployMigrationsIfEnabled(deps)).toThrow("process.exit called");
+    expect(deps.exit).toHaveBeenCalledWith(0);
+    expect(assignments).toEqual(original);
+    expect(deps.spawnSync).toHaveBeenCalledTimes(1);
+    expect(missingAssignments).toHaveLength(80);
+  });
+
+  it("does not run any command in an ordinary Preview, even with copied flags", () => {
+    const deps = createDependencies(authorizedAcceptanceEnv({
+      APP_ENV: "stage", VERCEL_TARGET_ENV: "preview", VERCEL_ENV: "preview",
+      APPLY_PERMISSION_SYNC: "true",
+    }));
+    expect(() => runDeployMigrationsIfEnabled(deps)).toThrow("not authorized for persistent mutation");
+    expect(deps.spawnSync).not.toHaveBeenCalled();
+  });
+
+  it("does not run any command in PROD without independent approval", () => {
+    const deps = createDependencies(authorizedAcceptanceEnv({
+      APP_ENV: "prod", VERCEL_ENV: "production", VERCEL_TARGET_ENV: "production",
+    }));
+    expect(() => runDeployMigrationsIfEnabled(deps)).toThrow("independent production approval");
+    expect(deps.spawnSync).not.toHaveBeenCalled();
+  });
+
+  it("never attempts reconciliation after a terminated migration", () => {
+    const deps = createDependencies(authorizedAcceptanceEnv(), {
+      spawnSync: vi.fn(() => ({ status: null, signal: "SIGTERM" })) as DeployMigrationsDependencies["spawnSync"],
+    });
+    expect(() => runDeployMigrationsIfEnabled(deps)).toThrow("process.exit called");
+    expect(deps.exit).toHaveBeenCalledWith(1);
+    expect(deps.spawnSync).toHaveBeenCalledTimes(1);
+  });
+
+  it("the retired hook cannot connect or write when directly invoked with old flags", () => {
+    const source = readFileSync("scripts/post-deploy-tenant-club-admin-reconciliation.ts", "utf8");
+    const result = spawnSync(process.execPath, ["--input-type=module", "--eval", source], {
+      env: { APPLY_DATABASE_MIGRATIONS: "true", APPLY_PERMISSION_SYNC: "true",
+        DATABASE_URL: "postgresql://fixture:fixture@invalid.example.invalid:5432/fixture" },
+      encoding: "utf8",
+      timeout: 5000,
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Retired");
+    expect(result.stderr).toContain("does not authorize permission reconciliation");
+    expect(source).not.toMatch(/from ["'](?:pg|@prisma\/|@\/lib\/permissions)/);
   });
 });
