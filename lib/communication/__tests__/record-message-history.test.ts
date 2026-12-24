@@ -44,6 +44,17 @@ describe("authorized native record message timeline", () => {
     expect(JSON.stringify(result)).not.toContain("secret-storage");
   });
 
+  it.each(["INBOUND","OUTBOUND"])("requires CLEAN for %s sponsor documents even if READY",async direction=>{
+    const attachment = {id:"file",sanitizedFilename:"contract.pdf",contentType:"application/pdf",sizeBytes:20,
+      lifecycleStatus:"READY",scanStatus:"PENDING"};
+    db.findMany.mockResolvedValue([{...row("m1"),direction,attachmentLinks:[{attachment}]}]);
+    expect((await listAuthorizedRecordMessageHistory(scope)).messages[0]?.attachments).toMatchObject([
+      {downloadAvailable:false,previewAvailable:false,unavailableReason:"Sicherheitsprüfung ausstehend"},
+    ]);
+    expect((await listAuthorizedRecordMessageHistory({...scope,targetType:"REGISTRATION"})).messages[0]?.attachments)
+      .toMatchObject([{downloadAvailable:true}]);
+  });
+
   it("represents unimported inbound files without exposing provider identifiers or pretending to offer a download", async () => {
     db.findMany.mockResolvedValue([{ ...row("m1"), attachments: [
       {id:"provider-secret",filename:"../../vertrag.pdf",contentType:"application/pdf",contentId:"private-content-id",size:2048},

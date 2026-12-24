@@ -41,7 +41,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
             composer={mode==="manager"?timeline=><RecordMessageComposer maxRecipients={25}
               loadRecipients={async source=>({ok:true,candidates:source!=="record-inbound-"+"a".repeat(64)?[]:[{email:message.fromAddress,labels:["Firma","Rechnungen"]}],excludedCount:0})}
               reviewDraft={async draft=>({ok:true,...draft,recipients:draft.selectedEmails})}>{timeline}</RecordMessageComposer>:undefined}
-            recordHistory={mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[]},{...message,id:"record-inbound-"+"a".repeat(64),subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]}],beforeMessageId:"older-native",invalidCursor:false}:undefined}
+            recordHistory={mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[{id:"pending",filename:"Vereinbarung.pdf",contentType:"application/pdf",sizeBytes:8072,downloadAvailable:false,previewAvailable:false,unavailableReason:"Sicherheitsprüfung ausstehend"}]},{...message,id:"record-inbound-"+"a".repeat(64),subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]}],beforeMessageId:"older-native",invalidCursor:false}:undefined}
             items={mode==="empty"||mode==="manager"?[]:rows} nextCursor={mode==="list"?"next":null}
             thread={mode==="thread"?{id:"thread-0",subject:"LangesThema".repeat(16),status:"OPEN",messages:[message],beforeMessageId:"earlier"}:null}/>
         </main>;
@@ -83,6 +83,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       await page.getByRole("heading",{name:"Nachrichten auf diesem Profil"}).waitFor();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth), "record "+width).toBeLessThanOrEqual(width+1);
       expect(await page.getByText("Versand unbestätigt · Bitte nicht erneut senden",{exact:true}).count()).toBe(1);
+      expect(await page.getByText("Sicherheitsprüfung ausstehend",{exact:true}).count()).toBe(1);
       expect(await page.getByText("Datei noch nicht importiert",{exact:true}).count()).toBe(1);
       expect(await page.getByText(/Grösse unbekannt/).count()).toBe(1);
       expect(await page.getByRole("link",{name:"Herunterladen"}).count()).toBe(0);
@@ -97,6 +98,20 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     await page.setViewportSize({width:320,height:900});
     await page.getByRole("link",{name:"Ältere Profilnachrichten"}).focus();
     expect(await page.getByRole("link",{name:"Ältere Profilnachrichten"}).evaluate(el=>el===document.activeElement)).toBe(true);
+    const scanStatus = page.getByText("Sicherheitsprüfung ausstehend",{exact:true});
+    const contrast = await scanStatus.evaluate(el => {
+      const luminance = (value: string) => {
+        const [r,g,b] = value.match(/[0-9.]+/g)!.slice(0,3).map(component => {
+          const channel = Number(component)/255;
+          return channel <= 0.04045 ? channel/12.92 : ((channel+0.055)/1.055)**2.4;
+        });
+        return r*0.2126 + g*0.7152 + b*0.0722;
+      };
+      const fg=luminance(getComputedStyle(el).color);
+      const bg=luminance(getComputedStyle(el.closest("li")!).backgroundColor);
+      return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
     const reply=page.getByRole("button",{name:/Antwort vorbereiten für/});
     expect(await reply.count()).toBe(0);
     await page.getByRole("button",{name:"manager",exact:true}).click();

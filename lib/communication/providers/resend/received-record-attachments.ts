@@ -103,7 +103,14 @@ export async function prepareReceivedRecordAttachmentBytes(input:{
       }
       const bytes=await readExactAttachmentBytes(res.body,item.sizeBytes,fileDeadline-Date.now());
       const validated=await validateCommunicationAttachment({filename:item.filename,declaredContentType:item.contentType,buffer:bytes});
-      files.push({providerAttachmentId:item.id,...validated,checksumSha256:createHash("sha256").update(bytes).digest("hex"),buffer:bytes});
+      // Validate the original extension and provider evidence first. A
+      // forwarded Reply-To must never enter a storage key, download filename
+      // or file-access audit. Preserve only the validated file extension.
+      const name = validated.sanitizedFilename.replace(/[\p{Cf}]/gu,"");
+      const safeName = /reply(?:\+|%2b)sce2-[a-f0-9]{48}/i.test(name)
+        ? "Anhang"+name.slice(name.lastIndexOf(".")) : name;
+      files.push({providerAttachmentId:item.id,...validated,
+        originalFilename:safeName,sanitizedFilename:safeName,checksumSha256:createHash("sha256").update(bytes).digest("hex"),buffer:bytes});
     }
     return {kind:"PREPARED",files};
   }catch{return unavailable()}

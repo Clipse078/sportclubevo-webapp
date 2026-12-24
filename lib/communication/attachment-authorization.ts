@@ -262,9 +262,13 @@ export async function authorizeCommunicationAttachmentAccess(input: {
         actorUserId,
         messageId: link.messageId,
       }) ||
-      await canAccessSponsorRecordMessage({
-        tenantId, tenantKey: input.tenantKey, actorUserId, messageId: link.messageId,
-      })
+      // Sponsor files require positive scan evidence even if storage has
+      // prematurely marked the bytes READY. Preserve the independent legacy
+      // access policies for registration and explicitly linked inbox files.
+      (attachment.lifecycleStatus === "READY" && attachment.scanStatus === "CLEAN" &&
+        await canAccessSponsorRecordMessage({
+          tenantId, tenantKey: input.tenantKey, actorUserId, messageId: link.messageId,
+        }))
     ) {
       authorized = true;
       break;
@@ -395,3 +399,4 @@ export async function assertOutboundAttachmentOwnership(input: {
     }
   }
 }
+

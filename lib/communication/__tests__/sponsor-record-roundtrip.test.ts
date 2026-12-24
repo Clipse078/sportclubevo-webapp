@@ -210,7 +210,7 @@ it("recovers a lost confirmation, binds the reply, and keeps incoming documents 
   expect(timeline.messages).toMatchObject([
     {direction:"OUTBOUND",status:"SENT",toAddresses:[company],attachments:[{filename:"file.txt"}]},
     {direction:"INBOUND",status:"RECEIVED",toAddresses:null,bodyText:"Bestätigt.\n> [Antwortadresse]",
-      attachments:[{id:files[1].id,filename:"antwort.txt",downloadAvailable:false,previewAvailable:false}]},
+      attachments:[{id:files[1].id,filename:"antwort.txt",downloadAvailable:false,previewAvailable:false,unavailableReason:"Sicherheitsprüfung ausstehend"}]},
   ]);
   expect((await listAuthorizedRecordMessageHistory({...scope,tenantId:"club-b"})).messages).toEqual([]);
   expect((await listAuthorizedRecordMessageHistory({...scope,targetId:"sponsor-b"})).messages).toEqual([]);

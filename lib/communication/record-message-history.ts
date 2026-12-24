@@ -110,8 +110,15 @@ export async function listAuthorizedRecordMessageHistory(scope: {
       createdAt: row.createdAt.toISOString(), deliveryError: null,
       // Canonical linked files remain authoritative. Do not duplicate raw
       // provider metadata alongside successfully linked files.
-      attachments: row.attachmentLinks.length ? row.attachmentLinks.map(({ attachment }) =>
-        toPublicCommunicationAttachment({ ...attachment, filename: hideReplyRoute(attachment.sanitizedFilename) })) :
+      attachments: row.attachmentLinks.length ? row.attachmentLinks.map(({ attachment }) => {
+        const file = toPublicCommunicationAttachment({ ...attachment, filename: hideReplyRoute(attachment.sanitizedFilename) });
+        if (scope.targetType === "SPONSOR_ORGANISATION" && attachment.scanStatus !== "CLEAN") {
+          file.downloadAvailable = false;
+          file.previewAvailable = false;
+          file.unavailableReason = attachment.scanStatus === "PENDING" ? "Sicherheitsprüfung ausstehend" : "Anhang gesperrt";
+        }
+        return file;
+      }) :
         row.direction === "INBOUND" ? unimportedRecordAttachments(row.id, row.attachments) : [],
     })),
   };

@@ -167,6 +167,25 @@ describe("shared attachment authorization scope", () => {
     expect(mocks.sponsor).toHaveBeenCalledWith({ where: { tenantId: "club-a", id: "s1" }, select: { id: true } });
   });
 
+  it.each([["READY","PENDING"],["QUARANTINED","CLEAN"],["READY","FAILED"],["READY","QUARANTINED"]])(
+    "never grants a sponsor download for %s / %s", async (lifecycleStatus,scanStatus) => {
+      mocks.attachment.mockResolvedValueOnce({ ...attachment, lifecycleStatus, scanStatus,
+        messageLinks:[{messageId:"sponsor-msg"}], communicationCenterMessageLinks:[] });
+      mocks.registrationMessage.mockResolvedValueOnce({thread:{targetId:"s1"}});
+      await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({code:"FORBIDDEN"});
+      expect(mocks.sponsor).not.toHaveBeenCalled();
+    },
+  );
+
+  it("preserves independent legacy registration attachment authorization", async () => {
+    mocks.attachment.mockResolvedValueOnce({ ...attachment, scanStatus:"PENDING",
+      messageLinks:[{messageId:"registration-msg"}], communicationCenterMessageLinks:[] });
+    mocks.permissions.mockResolvedValue({ tenant:["registrations.view"] });
+    mocks.registrationMessage.mockResolvedValueOnce({id:"registration-msg"});
+    await expect(authorizeCommunicationAttachmentAccess(actor)).resolves.toMatchObject({id:"file"});
+    expect(mocks.sponsorAuth).not.toHaveBeenCalled();
+  });
+
   it("refuses sponsor attachment when the scoped target no longer exists", async () => {
     mocks.attachment.mockResolvedValueOnce({ ...attachment, messageLinks: [{ messageId: "sponsor-msg" }], communicationCenterMessageLinks: [] });
     mocks.registrationMessage.mockResolvedValueOnce({ thread: { targetId: "s1" } });
@@ -174,3 +193,4 @@ describe("shared attachment authorization scope", () => {
     await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });
+
