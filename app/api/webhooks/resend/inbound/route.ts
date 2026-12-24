@@ -14,6 +14,13 @@
  * - Idempotent via (provider, providerMessageId) uniqueness.
  */
 
+import { sponsorDeliveryConfig } from "@/lib/communication/sponsor/sponsor-delivery-config";
+import { processRecordReplyFromResend } from "@/lib/communication/providers/resend/record-reply-processing";
+import { communicationAttachmentStorage } from "@/lib/communication/attachment-storage";
+import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
+
+import { parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
+export const maxDuration = 60;
 import { NextRequest, NextResponse } from "next/server";
 import { persistInboundEmailReply } from "@/lib/communication/inbound-email-service";
 import {
@@ -50,6 +57,37 @@ export async function POST(request: NextRequest) {
     }
     console.error("Resend inbound webhook: signature verification crashed:", err);
     return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
+  }
+
+  // Route only signed record replies through the document-aware engine.
+  // Keep existing non-record inbox traffic on its original path.
+  const tenant = process.env.SCE_SPONSOR_DELIVERY_TENANT;
+  const event = verifiedEvent as {type?:unknown;data?:{to?:unknown}};
+  const to = event?.data?.to;
+  if (tenant && event?.type==="email.received" && Array.isArray(to) &&
+      parseRecipientReplyAddress(to).kind==="CAPABILITY") {
+    const config = sponsorDeliveryConfig(tenant.split(",")[0] ?? "");
+    const key = process.env.RESEND_RECEIVING_API_KEY;
+    if (!config || !key || Buffer.byteLength(rawPayload)>100000 ||
+        !isExternalSideEffectConfigured("inbound-email",["RESEND_RECEIVING_API_KEY","EMAIL_INBOUND_DOMAIN"])) {
+      return NextResponse.json({ok:false},{status:503});
+    }
+    const status=await processRecordReplyFromResend({
+      rawPayload:rawPayload,headers:request.headers,webhookSecret,expectedTenantId:tenant,
+    },{
+      scanner:config.scanner,storage:communicationAttachmentStorage,
+      download:(url,init)=>fetch(url,init),
+      listReceivedAttachments:async id=>{
+        const result=await fetch("https://api.resend.com/emails/receiving/"+encodeURIComponent(id)+"/attachments",{
+          headers:{Authorization:"Bearer "+key},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000),
+        });
+        if(!result.ok) throw new Error("Attachment lookup unavailable");
+        return result.json();
+      },
+    });
+    if (status==="RETRY" || status==="SCAN_PENDING") return NextResponse.json({ok:false},{status:503});
+    if (status==="REVIEW_REQUIRED" || status==="BLOCKED") console.warn("Sponsor reply requires review",status);
+    return NextResponse.json({ok:true});
   }
 
   const providerEventId = getResendWebhookEventId(request.headers);

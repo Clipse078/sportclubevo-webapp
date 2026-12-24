@@ -14,7 +14,7 @@ const conflict = {ok:true,kind:"IDEMPOTENCY_CONFLICT"} as const;
  * persist the received message and write its sponsor audit atomically.
  * A concurrent unique violation permits one read-only lookup, never an
  * unscoped retry or a second insert. No external I/O in the transaction. */
-export async function persistVerifiedRecordReply(email:NormalizedInboundEmail): Promise<InboundEmailPersistResult> {
+export async function persistVerifiedRecordReply(email:NormalizedInboundEmail, expectedTenantId?:string): Promise<InboundEmailPersistResult> {
   const capability=parseRecipientReplyAddress(email.toAddresses);
   const from=email.fromAddress && normalizeRecipientReplyMailbox(email.fromAddress);
   const providerMessageId=email.providerMessageId.trim();
@@ -25,7 +25,7 @@ export async function persistVerifiedRecordReply(email:NormalizedInboundEmail): 
   const address=capability.address;
   const persist=(lookupOnly:boolean)=>prisma.$transaction(async (tx): Promise<InboundEmailPersistResult>=>{
     const thread=await resolveRecipientReplyThread({address,fromAddress:from,provider:"resend"},tx);
-    if(!thread || thread.targetType!=="SPONSOR_ORGANISATION")return unknown;
+    if(!thread || (expectedTenantId !== undefined && !expectedTenantId.split(",").includes(thread.tenantId)) || thread.targetType!=="SPONSOR_ORGANISATION")return unknown;
     const scope={tenantId:thread.tenantId,threadId:thread.id};
     const id=recordInboundIdentity(scope,address,from,providerMessageId);
     const existing=await tx.communicationMessage.findFirst({

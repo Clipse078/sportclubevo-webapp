@@ -1,4 +1,8 @@
 import { auth } from "@/auth";
+import { RecordDeliveryComposer } from "@/components/admin/communication/shared/RecordDeliveryComposer";
+import { sponsorDeliveryConfig } from "@/lib/communication/sponsor/sponsor-delivery-config";
+import { sponsorRecoveryNamespace } from "@/lib/communication/sponsor/sponsor-record-status-recovery";
+import { sponsorDeliveryAction, sponsorRecoveryAction, sponsorUploadAction } from "@/lib/communication/sponsor/sponsor-delivery-actions";
 import { RecordMessageComposer } from "@/components/admin/communication/shared/RecordMessageComposer";
 import { checkSponsorMessagesAction, loadSponsorMessageRecipientsAction, reviewSponsorRecordDraftAction } from "@/lib/communication/sponsor/sponsor-record-composer-actions";
 import { SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS } from "@/lib/communication/sponsor/sponsor-context-recipient-selection";
@@ -21,6 +25,12 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
   const session = await auth();
   const userId = session?.user?.effectiveUserId ?? session?.user?.id;
   if (!userId || session?.user?.activeTenantId !== tenantId) return <ContextEmailHistoryPanel baseHref={baseHref} state="denied" />;
+  const deliveryEnabled = Boolean(sponsorDeliveryConfig(tenantId)) && Boolean(
+    await (await import("@/lib/db/prisma")).prisma.tenantModuleSender.findFirst({
+      where:{tenantId,moduleKey:"sponsoring",enabled:true},select:{revision:true},
+    }).catch(()=>null)
+  );
+  const signer=[session.user.firstName,session.user.lastName].filter(Boolean).join(" ").trim();
   const expected = {tenantId, actorUserId: userId};
   const context = { tenantId, tenantKey, sponsorOrganisationId: sponsorId, userId };
   const historyCursor = safeId(search?.communicationCursor);
@@ -35,7 +45,15 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
     return <ContextEmailHistoryPanel
       baseHref={baseHref} state="ready" historyCursor={historyCursor} contextLabel={sponsorName}
       composer={canReviewMessage && session?.user?.id === userId && !session?.user?.isImpersonating
-        ? timeline => <RecordMessageComposer key={JSON.stringify([tenantId, userId, sponsorId])}
+        ? timeline => deliveryEnabled ? <RecordDeliveryComposer
+            key={JSON.stringify([tenantId,userId,sponsorId])}
+            command={sponsorDeliveryAction.bind(null,expected,sponsorId)}
+            upload={sponsorUploadAction.bind(null,expected,sponsorId)}
+            recovery={{namespace:sponsorRecoveryNamespace(expected,sponsorId), recover:sponsorRecoveryAction.bind(null,expected,sponsorId)}}
+            loadRecipients={loadSponsorMessageRecipientsAction.bind(null,expected,sponsorId)}
+            maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}
+            recordContext={sponsorName ? {label:sponsorName,contactsHref:sponsorHref+"#neuer-kontakt",initiallyOpen:focused,signature:signer ? "Freundliche Grüsse\n"+signer+"\nSponsoring" : undefined} : undefined}
+          >{timeline}</RecordDeliveryComposer> : <RecordMessageComposer key={JSON.stringify([tenantId, userId, sponsorId])}
             loadRecipients={loadSponsorMessageRecipientsAction.bind(null, expected, sponsorId)}
             reviewDraft={reviewSponsorRecordDraftAction.bind(null, expected, sponsorId)}
             maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}

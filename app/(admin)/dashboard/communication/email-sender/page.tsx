@@ -1,3 +1,6 @@
+import ModuleSenders from "@/components/admin/communication/email-sender/ModuleSenders";
+import { prisma } from "@/lib/db/prisma";
+import { senderDns } from "@/lib/communication/module-sender";
 import { notFound } from "next/navigation";
 import EmailSenderWorkspace from "@/components/admin/communication/email-sender/EmailSenderWorkspace";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
@@ -18,6 +21,7 @@ export default async function EmailSenderPage() {
 
   const model = await loadEmailSenderWorkspaceViewModel(tenant.id);
 
+  const rows=await prisma.tenantModuleSender.findMany({where:{tenantId:tenant.id}}).catch(()=>null);
   return (
     <PageShell>
       <SceWorkspaceChrome
@@ -34,6 +38,10 @@ export default async function EmailSenderPage() {
         }}
       >
         <ToastProvider>
+          {rows ? <ModuleSenders key={tenant.id} tenant={tenant.id} rows={rows.map(row=>({
+            moduleKey:row.moduleKey,displayName:row.displayName,emailAddress:row.emailAddress,
+            enabled:row.enabled,revision:row.revision,...senderDns(row),
+          }))}/> : <p role="status">Modulabsender momentan nicht verfügbar.</p>}
           <EmailSenderWorkspace initialModel={model} />
         </ToastProvider>
       </SceWorkspaceChrome>

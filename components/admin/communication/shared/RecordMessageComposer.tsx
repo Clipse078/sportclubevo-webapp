@@ -19,7 +19,7 @@ type Props = {
   maxRecipients: number;
   deliveryOptions?: { fields: ReactNode; dirty: boolean; reset: () => void };
   /** Compact record-scoped presentation. The same review and recipient rules apply. */
-  recordContext?: { label: string; contactsHref: string; initiallyOpen?: boolean };
+  recordContext?: { label: string; contactsHref: string; initiallyOpen?: boolean; signature?: string };
   children?: ReactNode;
 };
 
@@ -278,9 +278,12 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     setReview(null);
     setError("");
     try {
+      const signature=recordContext?.signature?.trim();
+      const reviewedBody=signature && !bodyText.trimEnd().endsWith(signature)
+        ? bodyText.trimEnd()+"\n\n"+signature : bodyText;
       const notificationSubject = subject.trim() || defaultSubject;
       const result = await boundedDraftRead(reviewDraft({
-        selectedEmails: [...selected], subject: notificationSubject, bodyText,
+        selectedEmails: [...selected], subject: notificationSubject, bodyText:reviewedBody,
         ...(reply ? { replyToMessageId: reply.messageId } : {}),
       }), closeAccess);
       if (result.ok) {
@@ -290,7 +293,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
           setCandidates(null);
           setSelected([]);
           setError("Empfängerauswahl konnte nicht bestätigt werden. Bitte Adressen neu laden.");
-        } else if (result.subject !== notificationSubject || result.bodyText !== bodyText.replace(/\r\n/g,"\n").trim()) {
+        } else if (result.subject !== notificationSubject || result.bodyText !== reviewedBody.replace(/\r\n/g,"\n").trim()) {
           setError("Die Vorschau stimmt nicht mit deinem Entwurf überein. Bitte erneut prüfen.");
         } else setReview(result);
       } else {

@@ -36,7 +36,7 @@ export async function recoverRecordDeliveryFromResend(input: {
     where: {id:event.attemptId,provider:"resend",direction:"OUTBOUND",channel:"EMAIL",
       status:{in:["QUEUED","SENT","DELIVERED"]},thread:{targetType:"SPONSOR_ORGANISATION"}},
     select:{id:true,tenantId:true,threadId:true,createdByUserId:true,createdAt:true,
-      thread:{select:{id:true,tenantId:true,targetType:true,targetId:true}},
+      thread:{select:{id:true,tenantId:true,targetType:true,targetId:true,tenant:{select:{key:true,name:true,logoUrl:true}}}},
       status:true,subject:true,bodyText:true,bodyHtml:true,fromAddress:true,toAddresses:true,
       replyToAddress:true,inReplyTo:true,references:true,providerMessageId:true,providerEventId:true,messageIdHeader:true,sentAt:true,
       attachments:true,attachmentLinks:documentLinkSelection},
@@ -73,12 +73,12 @@ export async function recoverRecordDeliveryFromResend(input: {
       filename:file.sanitizedFilename, contentType:file.contentType,
       sizeBytes:file.sizeBytes, checksumSha256:file.checksumSha256,
     }));
-    if (!await retrievedRecordDocumentsMatch(event,row,evidence,expected,downloadSentAttachment)) {
+    if (!await retrievedRecordDocumentsMatch(event,{...row,brand:row.thread.tenant},evidence,expected,downloadSentAttachment)) {
       // An expired URL or interrupted read is inconclusive. Keep QUEUED.
       // Only receipt processing may retry. It cannot re-dispatch mail.
       return {kind:"RETRY"};
     }
-  } else if (!retrievedRecordSentEmailMatches(event,row,evidence)) return {kind:"CONFLICT"};
+  } else if (!retrievedRecordSentEmailMatches(event,{...row,brand:row.thread.tenant},evidence)) return {kind:"CONFLICT"};
   try {
     return await prisma.$transaction(async tx=>{
       // Historical receipt is not a new communication action. A sponsor may
