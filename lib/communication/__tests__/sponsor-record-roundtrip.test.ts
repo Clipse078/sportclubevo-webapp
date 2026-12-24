@@ -95,9 +95,8 @@ function setup(){
   });
   communicationMessage.findMany.mockImplementation(({where})=>{
     if(where.replyToAddress){
-      expect(where.thread.tenant.status).toBe("ACTIVE");
-      return messages.filter(row=>row.replyToAddress===where.replyToAddress&&where.status.in.includes(row.status)
-        &&row.sentAt&&row.providerMessageId).map(project);
+      expect(Object.keys(where)).toEqual(["replyToAddress"]);
+      return messages.filter(row=>row.replyToAddress===where.replyToAddress).slice(0,2).map(project);
     }
     if(where.tenantId!==scope.tenantId||where.thread.targetId!==scope.targetId)return [];
     if(where.messageIdHeader) {
@@ -239,6 +238,12 @@ it("recovers a lost confirmation, binds the reply, and releases incoming documen
   expect(await dispatch()).toEqual({kind:"STATUS_ONLY",status:"SENT"});
   expect(messages.find(m=>m.toAddresses[0]===billing)?.status).toBe("DRAFT");
   expect((await persistInboundEmailReply({...email,fromAddress:billing})).kind).toBe("UNKNOWN_TOKEN");
+  const unclaimed=messages.find(m=>m.toAddresses[0]===billing)!;
+  const originalRoute=unclaimed.replyToAddress;
+  unclaimed.replyToAddress=out.replyTo;
+  expect((await persistInboundEmailReply(email)).kind).toBe("UNKNOWN_TOKEN");
+  expect(messages).toHaveLength(2);
+  unclaimed.replyToAddress=originalRoute;
   const receipt=await persistInboundEmailReply(email);
   if(receipt.kind!=="PERSISTED")throw new Error("Expected persisted reply");
   expect(await persistInboundEmailReply({...email,providerEventId:"evt-replay"})).toMatchObject({

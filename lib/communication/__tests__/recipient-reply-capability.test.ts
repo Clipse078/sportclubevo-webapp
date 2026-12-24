@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { newRecipientReplyAddress, parseRecipientReplyAddress, resolveRecipientReplyThread } from "@/lib/communication/recipient-reply-capability";
 const db = vi.hoisted(() => ({ messages: vi.fn(), sponsor: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { communicationMessage: { findMany: db.messages }, sponsorOrganisation: { findFirst: db.sponsor } } }));
@@ -6,11 +6,13 @@ vi.mock("@/lib/db/prisma", () => ({ prisma: { communicationMessage: { findMany: 
 const domain = "reply.example.com";
 const address = `reply+sce2-${"a".repeat(48)}@${domain}`;
 const thread = { id: "t1", tenantId: "club-a", targetType: "SPONSOR_ORGANISATION", targetId: "s1", inboundReplyToken: "legacy", createdAt: new Date(), updatedAt: new Date(), createdByUserId: null };
-const outbound = { tenantId: "club-a", threadId: "t1", toAddresses: ["partner@example.com"], thread };
+const outbound = {id:"record-delivery-"+"b".repeat(64)+"-00",
+  status:"SENT",channel:"EMAIL",direction:"OUTBOUND",provider:"resend",sentAt:new Date(),providerMessageId:"sent_a", tenantId: "club-a", threadId: "t1", toAddresses: ["partner@example.com"], thread };
 const input = { address, fromAddress: "Partner <PARTNER@example.com>", provider: "resend" };
 
 describe("Recipient-specific managed reply capability", () => {
-  beforeEach(() => { vi.resetAllMocks(); db.messages.mockResolvedValue([outbound]); db.sponsor.mockResolvedValue({ id: "s1" }); });
+  afterEach(()=>vi.unstubAllEnvs());
+  beforeEach(() => { vi.stubEnv("EMAIL_INBOUND_DOMAIN",domain); vi.resetAllMocks(); db.messages.mockResolvedValue([outbound]); db.sponsor.mockResolvedValue({ id: "s1" }); });
 
   it("generates distinct opaque addresses and accepts exactly the configured inbound domain", () => {
     const first = newRecipientReplyAddress(domain)!;
@@ -32,14 +34,18 @@ describe("Recipient-specific managed reply capability", () => {
   it("matches necessarily a recorded single-recipient delivery and tenant target", async () => {
     expect(await resolveRecipientReplyThread(input)).toEqual(thread);
     expect(db.messages).toHaveBeenCalledWith(expect.objectContaining({
-      where: { replyToAddress: address, direction: "OUTBOUND", channel: "EMAIL", status: { in: ["SENT", "DELIVERED"] }, provider: "resend", providerMessageId: { not: null }, sentAt: { not: null }, thread: { targetType: "SPONSOR_ORGANISATION", tenant: {status:"ACTIVE"} } },
+      where: { replyToAddress: address },
       take: 2,
     }));
-    expect(db.sponsor).toHaveBeenCalledWith({ where: { id: "s1", tenantId: "club-a" }, select: { id: true } });
+    expect(db.sponsor).toHaveBeenCalledWith({ where: { id: "s1", tenantId: "club-a", tenant:{status:"ACTIVE"} }, select: { id: true } });
   });
 
   it.each([
     { rows: [] },
+    { rows: [outbound,{...outbound,status:"DRAFT",tenantId:"other"}] },
+    ...[{status:"DRAFT"},{status:"QUEUED"},{channel:"SCE"},{direction:"INBOUND"},
+      {provider:"imap"},{providerMessageId:""},{providerMessageId:"not a provider id"},
+      {sentAt:null},{id:"legacy"}].map(change=>({rows:[{...outbound,...change}]})),
     { rows: [outbound, outbound] },
     { rows: [{ ...outbound, tenantId: "foreign" }] },
     { rows: [{ ...outbound, threadId: "different" }] },
@@ -49,6 +55,16 @@ describe("Recipient-specific managed reply capability", () => {
     db.messages.mockResolvedValue(rows);
     expect(await resolveRecipientReplyThread(input)).toBeNull();
     expect(db.sponsor).not.toHaveBeenCalled();
+  });
+
+  it("checks the configured route before lookup and never projects the legacy token",async()=>{
+    for(const route of [address.toUpperCase(),address+"x","reply+old@"+domain,"Person <"+address+">"]){
+      expect(await resolveRecipientReplyThread({...input,address:route})).toBeNull();
+    }
+    expect(db.messages).not.toHaveBeenCalled();
+    db.messages.mockResolvedValue([{...outbound,status:"DELIVERED"}]);
+    expect(await resolveRecipientReplyThread(input)).toEqual(thread);
+    expect(Object.keys(db.messages.mock.calls[0][0].select.thread.select).sort()).toEqual(["id","targetId","targetType","tenantId"]);
   });
 
   it("rejects spoofed sender, wrong provider and deleted sponsor", async () => {
