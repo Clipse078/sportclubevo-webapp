@@ -1,7 +1,7 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { scanBytes, recordScanState, validScannerId, type RecordByteScanner } from "./record-attachment-scanner";
+export type { RecordByteScanner } from "./record-attachment-scanner";
 import type { Prisma } from "@prisma/client";
-import type { WorkspaceMalwareScannerProviderResult } from "@/lib/workspace/malware-scan/scanner-provider";
 import { prisma } from "@/lib/db/prisma";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { isCanonicalAttachmentIdentity, readVerifiedCommunicationAttachment } from "./attachment-integrity";
@@ -14,19 +14,8 @@ type ScanTarget = {
   tenantId: string; sponsorId: string; threadId: string; messageId: string; attachmentId: string;
 };
 
-/** Trusted server integration only. Reuse the scanner outcome contract but
- * never misrepresent a message attachment as a workspace document version.
- * The adapter must authenticate its service and return a digest calculated
- * over the bytes it actually scanned. No production adapter is installed. */
-export type RecordByteScanner = {
-  readonly providerId: string;
-  scan(input: { bytes: Uint8Array; contentType: string; requestId: string; signal: AbortSignal }):
-    Promise<WorkspaceMalwareScannerProviderResult & { requestId: string; checksumSha256: string }>;
-};
-
 type Result = "CLEARED" | "BLOCKED" | "UNAVAILABLE" | "RETRY";
 const unavailable = "UNAVAILABLE" as const;
-const scanTimeoutMs = 30_000;
 
 function receiptWhere(target: ScanTarget) {
   const { tenantId, threadId, messageId, sponsorId, attachmentId } = target;
@@ -46,27 +35,6 @@ function receiptWhere(target: ScanTarget) {
   } satisfies Prisma.CommunicationAttachmentWhereInput;
 }
 
-async function scanBytes(scanner: RecordByteScanner, providerId: string, bytes: Uint8Array, contentType: string, checksum: string) {
-  if (scanner.providerId !== providerId) return null;
-  const requestId = randomUUID();
-  const controller = new AbortController();
-  const deadline = Date.now() + scanTimeoutMs;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const timeout = new Promise<null>(resolve => {
-      timer = setTimeout(() => { controller.abort(); resolve(null); },scanTimeoutMs);
-    });
-    const evidence = await Promise.race([
-      timeout, scanner.scan({bytes,contentType,requestId,signal:controller.signal}),
-    ]);
-    if (!evidence || Date.now() >= deadline || evidence.requestId !== requestId ||
-        scanner.providerId !== providerId || evidence.providerId !== providerId || evidence.checksumSha256 !== checksum) return null;
-    return evidence.outcome;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 /** Internal worker primitive only. No route, scheduled job, or browser call.
  * Never accept a caller-supplied verdict. No network I/O in the transaction.
  * Null/unconfigured/failed evidence leaves the file inaccessible. */
@@ -74,8 +42,7 @@ export async function scanQuarantinedRecordAttachment(
   target: ScanTarget, storage: CommunicationAttachmentStorage, scanner?: RecordByteScanner,
 ): Promise<Result> {
   const providerId = scanner?.providerId;
-  if (!scanner || typeof providerId !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(providerId) ||
-      providerId.toLowerCase() === "unconfigured" ||
+  if (!scanner || !validScannerId(providerId) ||
       !target.tenantId || !target.sponsorId || !target.threadId ||
       !isNativeReplySourceId(target.messageId) || !/^inbound-[a-f0-9]{64}$/.test(target.attachmentId)) return unavailable;
   target = { ...target };
@@ -103,9 +70,7 @@ export async function scanQuarantinedRecordAttachment(
     const bytes = await readVerifiedCommunicationAttachment(storage,row);
     const result = await scanBytes(scanner,providerId,bytes,row.contentType,row.checksumSha256);
     if (result !== "CLEAN" && result !== "INFECTED" && result !== "UNSCANNABLE") return "RETRY";
-    const state = result === "CLEAN"
-      ? {lifecycleStatus:"READY",scanStatus:"CLEAN"} as const
-      : {lifecycleStatus:"QUARANTINED",scanStatus:result === "INFECTED" ? "QUARANTINED" : "FAILED"} as const;
+    const state = recordScanState(result);
     return await prisma.$transaction(async tx => {
       if (!await tx.sponsorOrganisation.findFirst(sponsor) || !await tx.communicationMessage.findFirst(source)) {
         return unavailable;

@@ -51,9 +51,17 @@ describe("canonical sponsor text message reservation",()=>{
   const file = () => ({
     id:"file-a",tenantId:"club-a",createdByUserId:"actor-a",sourceType:"UPLOAD",
     storageKey:"communication/club-a/file-a/file.pdf",sanitizedFilename:"file.pdf",contentType:"application/pdf",
-    sizeBytes:4,checksumSha256:createHash("sha256").update("file").digest("hex"),lifecycleStatus:"READY",scanStatus:"PENDING",
+    sizeBytes:4,checksumSha256:createHash("sha256").update("file").digest("hex"),lifecycleStatus:"READY",scanStatus:"CLEAN",
     _count:{communicationCenterMessageLinks:0,platformCommunicationLinks:0,personalSignatureAssetLinks:0,clubMeldungLinks:0},
     messageLinks:[],
+  });
+  it("does not pin an unscanned upload to any recipient",async()=>{
+    mocks.review.mockResolvedValue({...reviewed,attachmentIds:["file-a"]});
+    mocks.attachmentRows.mockResolvedValue([{...file(),scanStatus:"PENDING"}]);
+    await expect(reserveSponsorRecordDelivery({...request,attachmentIds:["file-a"]})).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(mocks.upsert).not.toHaveBeenCalled();
+    expect(mocks.createMany).not.toHaveBeenCalled();
+    expect(mocks.linkMany).not.toHaveBeenCalled();
   });
   it("creates the entire document fan-out in the same serializable reservation, and replays without new writes", async()=>{
     const withAttachment={...request,attachmentIds:["file-a"]};

@@ -12,7 +12,7 @@ function row(id:string, sortOrder:number, reserved=false) {
   return {
     id,tenantId:scope.tenantId,createdByUserId:scope.actorUserId,sourceType:"UPLOAD",
     storageKey:"communication/club-a/"+id+"/file.pdf",sanitizedFilename:"file.pdf",contentType:"application/pdf",
-    sizeBytes:4,checksumSha256,lifecycleStatus:"READY",scanStatus:"PENDING",
+    sizeBytes:4,checksumSha256,lifecycleStatus:"READY",scanStatus:"CLEAN",
     _count:{communicationCenterMessageLinks:0,platformCommunicationLinks:0,personalSignatureAssetLinks:0,clubMeldungLinks:0},
     messageLinks:reserved?plan.attempts.map(attempt=>({tenantId:scope.tenantId,messageId:attempt.id,sortOrder,
       message:{tenantId:scope.tenantId,createdByUserId:scope.actorUserId,direction:"OUTBOUND",channel:"EMAIL",provider:"resend",toAddresses:[attempt.email],
@@ -51,7 +51,7 @@ describe("record-native immutable attachment fan-out",()=>{
     expect(await inspectRecordAttachmentFanout(tx,scope,plan,ids,"RESERVED")).toEqual({linksToCreate:[]});
     await expect(inspectRecordAttachmentFanout(tx,scope,plan,ids,"NEW")).rejects.toMatchObject({code:"INVALID_INPUT"});
   });
-  it.each(["foreign","ownerless","wrong-uploader","inbound","signature","generated","staged","quarantined","invalid-hash","invalid-object","center","platform","signature-link","club-message","unrelated-link","total-limit"] as const)(
+  it.each(["foreign","ownerless","wrong-uploader","inbound","signature","generated","staged","pending","quarantined","invalid-hash","invalid-object","center","platform","signature-link","club-message","unrelated-link","total-limit"] as const)(
     "rejects %s attachment before any fan-out",async kind=>{
       const first=row(ids[0],0),bad=row(ids[1],1);
       if(kind==="foreign")bad.tenantId="club-b";
@@ -61,6 +61,7 @@ describe("record-native immutable attachment fan-out",()=>{
       if(kind==="signature")bad.sourceType="PERSONAL_SIGNATURE";
       if(kind==="generated")bad.sourceType="GENERATED_DOCUMENT";
       if(kind==="staged")bad.lifecycleStatus="STAGED";
+      if(kind==="pending")bad.scanStatus="PENDING";
       if(kind==="quarantined")bad.scanStatus="QUARANTINED";
       if(kind==="invalid-hash")bad.checksumSha256="invalid";
       if(kind==="invalid-object")bad.storageKey=first.storageKey;

@@ -85,7 +85,9 @@ export async function inspectRecordAttachmentFanout(
     if (totalBytes > MAX_COMMUNICATION_ATTACHMENT_TOTAL_BYTES) throw unavailable();
 
     if (mode === "NEW") {
-      if (row.messageLinks.length) throw unavailable();
+      // Never pin a still-pending file to new record messages. Existing
+      // reservations remain readable. Dispatch rechecks CLEAN independently.
+      if (row.scanStatus !== "CLEAN" || row.messageLinks.length) throw unavailable();
       for (const attempt of plan.attempts) {
         linksToCreate.push({ tenantId:scope.tenantId,messageId:attempt.id,attachmentId:id,sortOrder });
       }
