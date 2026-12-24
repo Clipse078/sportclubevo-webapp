@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 type Row = { id: string; incoming: boolean; hasFiles: boolean; content: ReactNode };
@@ -19,6 +19,21 @@ export function RecordTimelineView({ rows, navigation, latest }: {
   const [pending,startTransition] = useTransition();
   const router = useRouter();
   const lastMessage = useRef<HTMLDivElement>(null);
+  // Local comparison only. The parent remounts per record and cursor.
+  // Never store read receipts or mark unrelated messages as read.
+  const [known, setKnown] = useState(() => new Set(rows.map(row => row.id)));
+  const additions = latest ? rows.filter(row => row.incoming && !known.has(row.id)) : [];
+  const jump = useRef<string | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!jump.current) return;
+    const target = list.current?.children.item(rows.findIndex(row => row.id === jump.current));
+    jump.current = null;
+    if (target instanceof HTMLElement) {
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:"start",behavior:"instant"});
+    }
+  }, [known, rows]);
   const counts = {all:rows.length, incoming:0, outgoing:0, files:0};
   const visible = rows.filter(row => {
     const direction = row.incoming ? "incoming" : "outgoing";
@@ -49,16 +64,28 @@ export function RecordTimelineView({ rows, navigation, latest }: {
       {pending ? "Verlauf wird aktualisiert …" : !rows.length ? "Noch keine Nachrichten auf diesem Profil." :
         visible.length ? visible.length+" von "+rows.length+" auf dieser Seite · Älteste zuerst" :
         "Keine Treffer auf dieser Seite. Wähle «Alle», um den gesamten Abschnitt zu sehen."}
+      {!pending && additions.length > 0 && <span className="mt-1 block font-semibold text-[var(--foreground)]">
+        {additions.length === 1 ? "Eine neue Antwort" : additions.length+" neue Antworten"} auf dieser Seite.
+      </span>}
     </p>
+    {additions.length > 0 && <button type="button" className={control}
+      onClick={() => {
+        jump.current = additions[0]!.id;
+        setView("all");
+        setKnown(new Set(rows.map(row => row.id)));
+      }}>{additions.length === 1 ? "Neue Antwort anzeigen" : "Zur ersten neuen Antwort"}</button>}
     {visible.length>3 && <button type="button" className={control} onClick={()=>{
       lastMessage.current?.focus({preventScroll:true});
       lastMessage.current?.scrollIntoView({block:"start",behavior:"instant"});
     }}>Zur letzten Nachricht</button>}
     </div>
-    <div className="min-w-0 space-y-3" aria-busy={pending}>
-      {visible.map((row,index)=>index===visible.length-1 && visible.length>3
-        ? <div key={row.id} ref={lastMessage} tabIndex={-1} className="min-w-0 scroll-mt-24 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">{row.content}</div>
-        : <div key={row.id} className="min-w-0">{row.content}</div>)}
+    <div ref={list} className="min-w-0 space-y-3" aria-busy={pending}>
+      {visible.map((row,index)=><div key={row.id}
+        ref={index===visible.length-1 && visible.length>3 ? lastMessage : undefined}
+        tabIndex={-1}
+        className="min-w-0 scroll-mt-24 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
+        {row.content}
+      </div>)}
     </div>
   </div>;
 }

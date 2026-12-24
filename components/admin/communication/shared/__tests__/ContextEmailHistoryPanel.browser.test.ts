@@ -160,8 +160,30 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     await draft.fill("Lokaler Entwurf");
     await page.getByRole("checkbox").check();
     const refresh=page.getByRole("button",{name:"Aktualisieren"});
+    const reveal=page.getByRole("button",{name:"Neue Antwort anzeigen"});
+    expect(await reveal.count()).toBe(0);
+    await page.getByRole("button",{name:"Ausgang",exact:true}).press("Enter");
     await refresh.press("Enter");
+    await reveal.waitFor();
+    expect(await refresh.evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await page.getByText("Aktualisierte Antwort").count()).toBe(0);
+    expect(await page.getByRole("button",{name:"Ausgang",exact:true}).getAttribute("aria-pressed")).toBe("true");
+    for(const width of widths){
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth),"notification "+width).toBeLessThanOrEqual(width+1);
+      expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.setViewportSize({width:320,height:900});
+    await page.emulateMedia({forcedColors:"active"});
+    await reveal.focus();
+    expect(await reveal.evaluate(el=>getComputedStyle(el).outlineStyle)).not.toBe("none");
+    await reveal.press("Enter");
+    await page.emulateMedia({forcedColors:"none"});
     await page.getByText("Aktualisierte Antwort").waitFor();
+    expect(await page.getByText("Aktualisierte Antwort").evaluate(el=>document.activeElement?.contains(el))).toBe(true);
+    expect(await reveal.count()).toBe(0);
+    await refresh.press("Enter");
+    expect(await reveal.count()).toBe(0);
     await page.getByRole("button",{name:"Mit Anhang"}).click();
     expect(await page.getByText("Aktualisierte Antwort").count()).toBe(0);
     await page.getByText("2 von 3 auf dieser Seite",{exact:false}).waitFor();
