@@ -4,6 +4,8 @@ import { PersonFamilyContacts } from "@/components/admin/persons/PersonFamilyCon
 import { nationalityLabel } from "@/lib/people/person-nationality";
 import { normalizePersonGender } from "@/lib/people/person-gender";
 import { membershipMediaDecision } from "@/app/(admin)/dashboard/mitglieder/media-status";
+import { readPersonConsentMailStatus } from "@/lib/consent/person-mail-status";
+import { PersonConsentMailStatus } from "@/components/admin/persons/PersonConsentMailStatus";
 import {ConsentAuthorityReviewPanel} from "@/components/consent/ConsentAuthorityReviewPanel";
 /**
  * PERSON-UX-01 — Canonical Person 360° Workspace.
@@ -22,6 +24,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil, Phone, Calendar } from "lucide-react";
 import { requirePermission } from "@/lib/permissions/require-permission";
+import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
   getPersonByIdForTenant,
@@ -114,7 +117,14 @@ export default async function PersonDetailPage({ params }: PageProps) {
     ? await getPersonDocuments(id, tenantId)
     : [];
 
-  const [mediaStatus, federationIds] = await Promise.all([
+  const [consentMailStatus, mediaStatus, federationIds] = await Promise.all([
+    (async () => {
+      // Match the existing media-decision access boundary, including inactive profiles.
+      for (const permission of [PERMISSIONS.PEOPLE_VIEW, PERMISSIONS.CONSENT_MEDIA_VIEW]) {
+        if ((await resolveRequestAnyPermission([permission], tenantId)).kind !== "granted") return null;
+      }
+      return readPersonConsentMailStatus(prisma, tenantId, person.id);
+    })(),
     membershipMediaDecision(person.id).catch(() => "Status nicht verfügbar"),
     domainPermissions.canViewContact ? prisma.personExternalIdentity.findMany({
       where: { tenantId, personId: person.id, source: { startsWith: "CLUBCORNER:" }, passNumber: { not: null } },
@@ -306,6 +316,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
               )}
               {missingTeam && canManage && <PersonSemanticPill label="Keine Teamzuordnung" tone="warning" size="sm" />}
             </div>
+            {consentMailStatus && <PersonConsentMailStatus status={consentMailStatus} />}
           </div>
         }
       >
