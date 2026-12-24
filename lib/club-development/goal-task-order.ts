@@ -44,6 +44,12 @@ export async function saveGoalTaskOrder(actor: ActorContext, goal:string, before
         SELECT ${tenant},${goal},v.id,v.n::int FROM jsonb_array_elements_text(${ids}::jsonb) WITH ORDINALITY v(id,n)
         ON CONFLICT ("tenantId","targetId","taskId") DO UPDATE SET rank=excluded.rank
         WHERE "GoalTaskRank".rank IS DISTINCT FROM excluded.rank`;
+      const previous=new Map(before.map((id,i)=>[id,i+1]));
+      const changes=after.flatMap((id,i)=>previous.get(id)===i+1?[]:[{
+        tenantId:tenant,actorUserId:actor.userId,moduleKey:"tasks",entityType:"Task",entityId:id,
+        action:"ORDER_CHANGED",beforeJson:{position:previous.get(id)!},afterJson:{position:i+1},metadataJson:{targetId:goal}
+      }]);
+      if(changes.length)await tx.auditLog.createMany({data:changes});
     },{isolationLevel:"Serializable"});
     return NextResponse.json({changed:after.filter((id,i)=>id!==before[i]).length});
   } catch(error) {

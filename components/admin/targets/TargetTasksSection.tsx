@@ -1,7 +1,8 @@
 "use client";
 
-import { sceStatusTone } from "@/lib/design-system/status-tone";
-import Link from "next/link";
+
+
+import { TaskList } from "@/components/admin/club-development/DevelopmentTree";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { TargetConnectedTaskRow } from "@/lib/club-development/target-connected-tasks";
@@ -108,22 +109,7 @@ export default function TargetTasksSection({
           {CD_TARGET_COPY.aufgabenEmpty}
         </p>
       ) : (
-        <ul className="space-y-2" data-testid="target-aufgaben-list">
-          {tasks.map((task) => (
-            <li
-              key={task.id}
-              className="grid gap-2 rounded-lg border border-[var(--border)] px-3 py-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,0.7fr)_minmax(0,0.9fr)] sm:items-center"
-            >
-              <Link href={task.href} className="text-sm font-medium text-[var(--sce-primary)] hover:underline">
-                {task.title}
-              </Link>
-              <span data-sce-status-tone={sceStatusTone(task.statusLabel)} className="text-xs text-[var(--text-2)]">{task.statusLabel}</span>
-              <span className="text-xs text-[var(--text-2)]">
-                {task.responsibleLabel?.trim() || "Nicht zugewiesen"}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <TaskList id={targetId} initial={tasks} edit={canCreate}/>
       )}
     </section>
   );

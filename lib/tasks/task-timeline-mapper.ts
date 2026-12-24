@@ -74,7 +74,7 @@ function diffTaskUpdated(before: JsonRecord | null, after: JsonRecord | null): s
   if (!before || !after) return details;
 
   if (before.title !== after.title && typeof after.title === "string") {
-    details.push(`Titel geändert`);
+    if(typeof before.title!=="string")details.push(`Titel geändert`);
   }
   if (before.status !== after.status) {
     const label = formatStatus(after.status);
@@ -142,6 +142,10 @@ export function mapAuditLogToTimelineEntry(
   const details: string[] = [];
 
   switch (row.action) {
+    case "ORDER_CHANGED":
+      title = actorName+" hat die Reihenfolge geändert.";
+      if(typeof before?.position==="number"&&typeof after?.position==="number")details.push("Position: "+before.position+" → "+after.position);
+      break;
     case "TASK_CREATED":
       title = `${actorName} hat die Aufgabe erstellt.`;
       break;
@@ -182,6 +186,21 @@ export function mapAuditLogToTimelineEntry(
     default:
       title = `${actorName} hat die Aufgabe bearbeitet.`;
       break;
+  }
+
+  if(before&&after){
+    const names=(ids:unknown[])=>ids.map(id=>assigneeDisplayByUserId.get(String(id))??"Unbekannt").join(", ")||"Nicht zugewiesen";
+    if(Array.isArray(before.assigneeUserIds)&&Array.isArray(after.assigneeUserIds))
+      details.push("Verantwortlich: "+names(before.assigneeUserIds)+" → "+names(after.assigneeUserIds));
+    for(const [key,label,format] of [["status","Status",formatStatus],["priority","Priorität",formatPriority],["dueAt","Frist",formatDueAt]] as const){
+      if(key in before&&key in after&&before[key]!==after[key]){
+        const change=label+": "+(format(before[key])??"—")+" → "+(format(after[key])??"—");
+        const idx=details.findIndex(x=>x.startsWith(label+":")||(key==="dueAt"&&x.includes("Frist geändert")));
+        if(idx===-1)details.push(change);else details[idx]=change;
+      }
+    }
+    if(typeof before.title==="string"&&typeof after.title==="string"&&before.title!==after.title)
+      details.push("Titel: "+before.title+" → "+after.title);
   }
 
   return {

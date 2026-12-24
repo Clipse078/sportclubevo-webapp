@@ -1,3 +1,4 @@
+import {writeAuditRecord} from "@/lib/audit/audit-record";
 import "server-only";
 
 import {
@@ -842,27 +843,17 @@ export async function upsertClubStrategyAuthoring(
     data.contentRevision = { increment: 1 };
   }
 
-  const updated = await prisma.clubStrategy.update({
-    where: { id: strategyId, tenantId },
-    data,
-    select: { id: true, contentRevision: true },
-  });
-
-  void logAuditEvent({
-    actorUserId,
-    module: "targets",
-    entityId: updated.id,
-    action: "UPDATE",
-    before: before ?? undefined,
-    after: {
-      situationText: input.situationText,
-      alignmentText: input.alignmentText,
-      responsiblePersonId,
-      periodLabel: input.periodLabel,
-      contentRevision: updated.contentRevision,
-    },
-    metadata: { clubStrategy: true },
-  });
+  const updated=await prisma.$transaction(async tx=>{
+    const select={id:true,title:true,situationText:true,alignmentText:true,periodLabel:true,periodStartsAt:true,periodEndsAt:true,nextReviewAt:true,responsiblePersonId:true,contentRevision:true} as const;
+    const previous=await tx.clubStrategy.findUniqueOrThrow({where:{id:strategyId,tenantId},select});
+    const next=await tx.clubStrategy.update({where:{id:strategyId,tenantId},data,select});
+    const {situationText,alignmentText,...oldFields}=previous;
+    const {situationText:newSituation,alignmentText:newAlignment,...newFields}=next;
+    await writeAuditRecord(tx,{actorUserId,tenantId,moduleKey:"targets",entityType:"Target",entityId:strategyId,action:"UPDATE",
+      beforeJson:oldFields,afterJson:{...newFields,...(situationText!==newSituation||alignmentText!==newAlignment?{description:"changed"}:{})},
+      metadataJson:{clubStrategy:true}});
+    return next;
+  },{isolationLevel:"Serializable"});
 
   return { id: updated.id, contentRevision: updated.contentRevision };
 }

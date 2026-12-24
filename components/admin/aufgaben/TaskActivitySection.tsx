@@ -192,6 +192,7 @@ function TaskActivitySectionBody({
   locale,
   timeZone,
 }: Props) {
+  const [historyOnly, setHistoryOnly] = useState(false);
   const [entries, setEntries] = useState<TaskTimelineEntryDto[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -302,7 +303,7 @@ function TaskActivitySectionBody({
 
   return (
     <section className="rounded-lg border border-[var(--border)]/60 px-3 py-4" data-testid="task-activity-section">
-      <h2 className="mb-3 text-sm font-semibold text-[var(--foreground)]">Aktivität</h2>
+      <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold text-[var(--foreground)]">Aktivität</h2><button type="button" className="min-h-11 text-sm text-[var(--sce-primary)]" aria-pressed={historyOnly} onClick={()=>setHistoryOnly(v=>!v)}>{historyOnly?"Alle Aktivitäten":"Verlauf"}</button></div>
 
       {canCollaborate ? (
         <div className="mb-2">
@@ -350,7 +351,8 @@ function TaskActivitySectionBody({
         !error && <p className="text-sm text-[var(--muted)]">Noch keine Aktivität.</p>
       ) : (
         <div data-testid="task-timeline-list">
-          {entries.map((entry) => (
+          {historyOnly&&!entries.some(e=>e.kind==="AUDIT")&&<p className="text-sm">Keine Änderungen im geladenen Zeitraum.</p>}
+          {entries.filter(entry=>!historyOnly||entry.kind==="AUDIT").map((entry) => (
             <TimelineEntryItem
               key={timelineEntryKey(entry)}
               taskId={taskId}

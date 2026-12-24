@@ -296,6 +296,7 @@ describe("NAV_SECTIONS static structure", () => {
     expect(fuehrung!.items.map((item) => item.key)).toEqual([
       "trainer-staff",
       "club-entwicklung",
+      "club-entwicklung-sitzungen",
       "anliegen-meldungen",
       "material",
       "finanzen",
@@ -304,14 +305,12 @@ describe("NAV_SECTIONS static structure", () => {
 
     const clubDev = fuehrung!.items.find((i) => i.key === "club-entwicklung");
     expect(clubDev?.label).toBe("Vereinsentwicklung");
-    expect(clubDev?.children?.map((c) => c.label)).toEqual([
-      "Übersicht",
-      "Strategien",
-      "Ziele",
-      "Projektaufgaben",
-      "Umsetzungsplanung",
-      "Sitzungen",
-    ]);
+    expect(clubDev?.children).toBeUndefined();
+    expect(clubDev?.href).toBe("/vereinsleitung/club-entwicklung");
+    expect(fuehrung!.items.find(i=>i.key==="club-entwicklung-sitzungen")).toEqual(expect.objectContaining({
+      label:"Sitzungen",href:"/vereinsleitung/meetings",requiresVereinsleitungMembership:true,
+      permissionKeys:[PERMISSIONS.MEETINGS_VIEW,PERMISSIONS.MEETINGS_MANAGE],
+    }));
     expect(sponsoring).toEqual(expect.objectContaining({
       label: "Sponsoring",
       href: "/dashboard/sponsoring",

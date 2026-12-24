@@ -72,14 +72,14 @@ export default function StrategieUndZieleWorkspaceClient({
 
       {activeView === "strategie" && (
       <div className="space-y-4">
-        <StrategienWorkspaceListPanel
+        {!selectedStrategyId && <StrategienWorkspaceListPanel
           strategies={strategies}
           selectedStrategyId={selectedStrategyId}
           canManage={canManageTargets}
           orgUnitOptions={orgUnitOptions}
           orgEinheitFilterLabel={orgEinheitFilterLabel}
           timeZone={timeZone}
-        />
+        />}
         {selectedStrategyId ? (
           authoring ? (
             <StrategyAuthoringPanel
