@@ -2,6 +2,9 @@ name: SCE Sitzungen isolated validation
 on:
   push:
     branches: [feature/qa-meetings-release-2026-12-24]
+concurrency:
+  group: sce-meetings-release-validation
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -37,8 +40,8 @@ jobs:
         with: {node-version: "24", cache: npm}
       - name: Assert exact candidate and disposable database
         run: |
-          git merge-base --is-ancestor 74b24356f7165607de6bcc9f54ce96953b4a1d51 HEAD
-          test "$(git diff --name-only 74b24356f7165607de6bcc9f54ce96953b4a1d51 HEAD | sort)" = "$(printf '%s\n' '.github/workflows/qa-meetings-release.yml' 'scripts/qa/meetings-release-isolated.ts')"
+          git merge-base --is-ancestor e08aceb2ab774a5cd2bb5639c74bf28c256e10c3 HEAD
+          test "$(git diff --name-only e08aceb2ab774a5cd2bb5639c74bf28c256e10c3 HEAD | sort)" = "$(printf '%s\n' '.github/workflows/qa-meetings-release.yml' 'scripts/qa/meetings-release-isolated.ts')"
           test "$(psql "$DATABASE_URL" -Atc 'SELECT current_database()')" = sce_sponsoring_access_test
       - run: npm ci --no-audit --no-fund
       - name: Apply schema only to disposable local PostgreSQL

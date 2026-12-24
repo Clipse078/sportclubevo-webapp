@@ -42,6 +42,7 @@ export type GovernanceAction =
   // Meeting sub-entity actions
   | "AGENDA_CREATE"
   | "AGENDA_UPDATE"
+  | "AGENDA_REORDER"
   | "AGENDA_DELETE"
   | "DECISION_CREATE"
   | "DECISION_UPDATE"
