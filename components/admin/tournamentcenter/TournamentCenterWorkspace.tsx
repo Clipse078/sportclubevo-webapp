@@ -9,7 +9,6 @@ import { TournamentSceIcon } from "@/components/icons/domain-sce-icon-components
 import type { TournamentDto, TournamentStatus } from "@/lib/tournaments/types";
 import {
   buildTournamentCenterHref,
-  buildTournamentCenterResetHref,
   type TournamentTeamOption,
 } from "@/lib/tournaments/navigation";
 import {
@@ -48,6 +47,7 @@ export type TournamentCenterWorkspaceProps = {
   scope: TournamentTimeScope;
   search: string;
   teamFilter: string | null;
+  teamUnavailable?: boolean;
   monthParam: string | null;
   statusFilter: TournamentStatus | null;
   actionFilter: TournamentActionFilter;
@@ -129,7 +129,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
     basePath = "/dashboard/tournamentcenter",
     timezone = "Europe/Zurich",
     locale = "de-CH",
-    canCreate = true,
+    canCreate = false,
     activityCreateTrigger = null,
     activityCreateQuickAccessTrigger: _activityCreateQuickAccessTrigger = null,
     hidePageHeader = false,
@@ -140,9 +140,24 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
   const [searchDraft, setSearchDraft] = useState(initialSearch);
   const debounceRef = useRef<number | null>(null);
 
+  const cancelSearch = useCallback(() => {
+    if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
+    debounceRef.current = null;
+  }, []);
+
+  const scopeHref = workspaceHref(basePath, props, { search: "" });
   useEffect(() => {
-    setSearchDraft(initialSearch);
-  }, [initialSearch]);
+    window.addEventListener("popstate", cancelSearch);
+    return () => {
+      cancelSearch();
+      window.removeEventListener("popstate", cancelSearch);
+    };
+  }, [scopeHref, cancelSearch]);
+
+  // Do not discard newer typing when a previous search response commits.
+  useEffect(() => {
+    if (debounceRef.current === null) setSearchDraft(initialSearch);
+  }, [initialSearch, scopeHref]);
 
   const workspaceState = useMemo(
     () => ({
@@ -194,21 +209,20 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
   );
 
   const buildHref = useCallback(
-    (overrides: WorkspaceOverrides) => workspaceHref(basePath, workspaceState, overrides),
-    [basePath, workspaceState],
+    (overrides: WorkspaceOverrides) => workspaceHref(basePath, workspaceState, { search: searchDraft, ...overrides }),
+    [basePath, workspaceState, searchDraft],
   );
 
   const pushSearch = useCallback(
     (value: string) => {
       setSearchDraft(value);
-      if (debounceRef.current) {
-        window.clearTimeout(debounceRef.current);
-      }
+      cancelSearch();
       debounceRef.current = window.setTimeout(() => {
+        debounceRef.current = null;
         router.push(buildHref({ search: value }));
       }, 300);
     },
-    [router, buildHref],
+    [router, buildHref, cancelSearch],
   );
 
   const effectiveGroup = group === "DATE" ? "MONTH" : group;
@@ -263,7 +277,29 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
   const wochenplanerHref = buildTurniereManagementWochenplanerHref({ timezone });
 
 
-  const resetHref = buildTournamentCenterResetHref(basePath, scope, effectiveGroup);
+  const resetHref = buildTournamentCenterHref(basePath, {
+    scope, group: effectiveGroup, sort, listView,
+  });
+  const activeCount = [
+    initialSearch.trim(), teamFilter, monthParam, statusFilter,
+    scope === "UPCOMING" && actionFilter !== "ALLE",
+    categoryFilter, ageFilter, locationFilter, ownOnly, publicOnly,
+  ].filter(Boolean).length;
+
+  const selectedTeam = props.teamOptions.find((team) => team.id === teamFilter);
+
+  if (props.teamUnavailable) {
+    return (
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <h2 className="font-semibold text-[var(--foreground)]">Team nicht verfügbar</h2>
+        <p className="text-sm text-[var(--text-2)]">Der gespeicherte Teamfilter ist nicht mehr verfügbar.</p>
+        <Link href={buildHref({ teamFilter: null })} prefetch={false}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--sce-primary)] underline focus-visible:outline-2">
+          Teamfilter entfernen
+        </Link>
+      </section>
+    );
+  }
 
   function rowVariant(row: TournamentWorkspaceRow): "past" | "upcoming" {
     if (scope === "PAST") return "past";
@@ -292,7 +328,21 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
   ] as const;
 
   return (
-    <div className="w-full space-y-4" data-testid="turniere-management-workspace">
+    <div
+      className="min-w-0 w-full space-y-4 [&_input[type=search]]:placeholder:text-[var(--text-2)]"
+      data-testid="turniere-management-workspace"
+      onClickCapture={(event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const target = event.target as Element;
+        if (target.closest('a[href]:not([href^="#"]),button[role="switch"]')) cancelSearch();
+        if (target.closest('[data-testid="turniere-filter-reset"],[data-testid="turniere-empty-reset"]')) {
+          setSearchDraft("");
+        }
+      }}
+      onChangeCapture={(event) => {
+        if (event.target instanceof HTMLSelectElement) cancelSearch();
+      }}
+    >
       {hidePageHeader ? null : (
         <header className="space-y-3 border-b border-[var(--border)] pb-4">
           <p className="text-xs text-[var(--muted)]">
@@ -327,13 +377,14 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
             <Link
               key={tab.key}
               href={tab.href}
+              prefetch={false}
               aria-current={isActive ? "page" : undefined}
               data-testid={`turniere-tab-${tab.key.toLowerCase()}`}
               className={cn(
-                "inline-flex min-h-11 items-center border-b-2 py-2 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]",
+                "inline-flex min-h-11 items-center border-b-2 py-2 text-sm font-semibold tabular-nums motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]",
                 isActive
                   ? "border-[var(--sce-primary)] text-[var(--foreground)]"
-                  : "border-transparent text-[var(--muted)] hover:text-[var(--text-2)]",
+                  : "border-transparent text-[var(--text-2)] hover:text-[var(--foreground)]",
               )}
             >
               {tab.label}
@@ -372,6 +423,40 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
             />
           </SceDenseToolbar>
 
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span role="status" className="font-semibold tabular-nums text-[var(--foreground)]">
+              {viewModel.totalMatching} {viewModel.totalMatching === 1 ? "Turnier" : "Turniere"}
+              {activeCount > 0 ? ` · ${activeCount} Filter aktiv` : ""}
+            </span>
+            <a href="#turniere-filter" className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-[var(--sce-primary)] underline focus-visible:outline-2 min-[105rem]:hidden">
+              Zu den Filtern
+            </a>
+          </div>
+          {selectedTeam || monthParam || (scope === "UPCOMING" && actionFilter !== "ALLE") ? (
+            <div className="flex flex-wrap gap-2 text-sm">
+              {selectedTeam ? (
+                <Link
+                  href={buildHref({ teamFilter: null })}
+                  prefetch={false}
+                  className="inline-flex min-h-11 min-w-0 max-w-full flex-wrap items-center gap-x-2 rounded-lg border border-[var(--border)] px-3 focus-visible:outline-2"
+                >
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{selectedTeam.label}</span>
+                  <span className="text-[var(--sce-primary)] underline">Teamfilter entfernen</span>
+                </Link>
+              ) : null}
+              {monthParam ? (
+                <Link prefetch={false} className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] px-3 focus-visible:outline-2" href={buildHref({ month: null })}>
+                  {monthParam} · Monatsfilter entfernen
+                </Link>
+              ) : null}
+              {scope === "UPCOMING" && actionFilter !== "ALLE" ? (
+                <Link prefetch={false} className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] px-3 focus-visible:outline-2" href={buildHref({ actionFilter: "ALLE" })}>
+                  {actionFilter === "OFFEN" ? "Offen" : "Erledigt"} · Filter entfernen
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
+
           {viewModel.emptyKind === "no_data" ? (
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)]">
               <EmptyState
@@ -395,7 +480,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
                 description="Für diesen Zeitraum liegen keine Einträge vor."
                 action={
                   scope === "UPCOMING" ? (
-                    <Link href={buildHref({ scope: "PAST" })} className="fca-button-secondary text-sm">
+                    <Link href={buildHref({ scope: "PAST" })} className="fca-button-secondary min-h-11 text-sm">
                       Vergangene Turniere anzeigen
                     </Link>
                   ) : undefined
@@ -409,7 +494,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
                 heading="Keine Turniere entsprechen den Filtern"
                 description="Passen Sie Suche oder Filter an."
                 action={
-                  <Link href={resetHref} className="fca-button-secondary text-sm" data-testid="turniere-empty-reset">
+                  <Link href={resetHref} className="fca-button-secondary min-h-11 text-sm" data-testid="turniere-empty-reset">
                     Filter zurücksetzen
                   </Link>
                 }
@@ -462,6 +547,10 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
             nextMonthHref={buildHref({ month: calendarMonthWindow.nextParam })}
           />
           <TurniereManagementFilterRail
+            activeCount={activeCount}
+            teamOptions={props.teamOptions}
+            teamFilter={teamFilter}
+            buildTeamHref={(value) => buildHref({ teamFilter: value })}
             resetHref={resetHref}
             categoryFilter={categoryFilter}
             ageFilter={ageFilter}
@@ -484,7 +573,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
             data-testid="turniere-tip-card"
           >
             <div className="flex gap-2">
-              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sce-primary)]" aria-hidden="true" />
               <div className="min-w-0 space-y-1">
                 <p className="text-sm font-semibold text-[var(--foreground)]">Tipp</p>
                 <p className="text-xs text-[var(--text-2)]">
@@ -493,7 +582,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
                 </p>
                 <Link
                   href={wochenplanerHref}
-                  className="inline-block text-xs font-medium text-[var(--sce-primary)] hover:underline"
+                  className="inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2"
                   data-testid="turniere-tip-wochenplaner"
                 >
                   Wochenplaner öffnen

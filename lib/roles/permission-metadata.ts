@@ -45,6 +45,12 @@ export const MODULE_DESCRIPTIONS_DE: Record<string, string> = {
 };
 
 const PERMISSION_LABELS_DE: Record<string, string> = {
+  "communication.team.view": "Teamkommunikation ansehen",
+  "communication.club.view": "Vereinskommunikation ansehen",
+  "tenant_documentation.view": "Vereinsdokumentation ansehen",
+  "tenant_documentation.edit": "Vereinsdokumentation bearbeiten",
+  "sponsoring.view": "Sponsoren ansehen",
+  "sponsoring.manage": "Sponsoren verwalten",
   "org.view": "Organisation ansehen",
   "org.manage": "Organisation verwalten",
   "org.delete": "Organisation dauerhaft löschen",

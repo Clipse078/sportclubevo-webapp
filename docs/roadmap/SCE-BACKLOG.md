@@ -1,5 +1,27 @@
 # SCE product backlog
 
+## 23 December 2026 — Shared communication engine and contextual sponsor inbox (draft #1116)
+
+Replace module-specific mailbox implementations incrementally; retain PlatformCommunication dispatch/snapshot semantics, Communication Center canonical conversation/history, shared attachment transport and existing tenant preference safeguards. Sponsor profile now reads an explicitly linked bounded history (separate inbox + sponsor gates) and common message cards. Reading does not mark mail read. Send controls remain unavailable: verified single-recipient parent matching, fresh explicit recipient selection and provider identity reconciliation are prototypes, not live dispatch. Verify trusted mailbox sender authentication, mailbox-scoped uniqueness migration, complete selection/consent/purpose resolution, idempotent drafts/transport/archive policy, reply and attachment security, actual signed-in preview/roles and independent performance gate before enabling sending. No real emails, permission grant, invoice or business mutation. See [communication audit and evidence](../communication/SCE-COMM-21-UNIFIED-ENGINE-2026-12-23.md).
+
+## 23 December 2026 — Sponsor detail preview migration compatibility
+
+Signed-in Preview UAT on revision `791b2750` returned Prisma P2022 for missing `SponsorOrganisation.infoboardVisible` (runtime digest `3736381997`). Preserve tenant-scoped profile access during rollout: retry only the two exact missing publication columns, mark publication controls unavailable, keep prior date/event Infoboard approval rules, fail closed on website projection and reject new channel writes with 503 until the schema is ready. No runtime migration or live data changes. The additive migration and guarded STAGE procedure remain mandatory before publication acceptance/promotion. Verify exact candidate CI and authenticated profile access. 
+
+## 23 December 2026 — Premium Copper White rollout
+
+Pilot Sponsoring directory/detail with gentle reusable gradient tokens, scaled typography, compact status and metadata, section jump links, optional note disclosure, and no persistent logo format helper (upload validation stays intact). Shared SectionCard header opts into the gradient only inside a premium workspace. No permission or billing changes. Review synthetic and signed-in previews before expanding; prioritise people, registration, staff, finance, tasks, calendar, communication, administration and remaining route inventory. Keep sponsor external communication a separate security-reviewed slice: reuse Warteliste threads and attachment pipeline with explicit tenant-scoped sponsor recipient choices and send authorization. No live emails or invoices in development.
+
+## 23 December 2026 — Sponsor billing basis and publication controls
+
+Allow one-time engagements with a tenant-scoped contract or eligible event, independently of publication; annual manual/automatic modes still require an ongoing finite contract. Contract end is read-only; event-only engagements generate one period. Add sponsor-level channel switches with explicit independent Infoboard/website approval, atomic audit and archive suppression. Nullable Infoboard approval preserves existing event/date restrictions until explicitly overridden; website defaults off. Public-safe website projection prepared, external website consumer/synchronization is a separate rollout, no existing site data changed. Additive schema migration and preview verification only.
+
+Next recommendation: reuse the tenant's finance invoice product catalog (not platform subscription BillingProduct) for sponsor line-item suggestions. Product labels and default prices are editable catalog records; override the invoice-specific price without editing the catalog, snapshot product ID/description/price at preparation and never recalculate issued invoices. Finance retains final approval, explicit sends and manual payment process. Separate work item; no platform transaction fee.
+
+## 23 December 2026 — Sponsor lifecycle
+
+Expose the existing editable name at the profile header; use the existing inactive state as a reversible archive. Default the directory to active sponsors and offer explicit archive and all filters. Existing sponsoring managers can archive/restore; only actual tenant or platform admins can permanently delete, after archive and exact-name confirmation, and only without linked contacts, contracts, engagements, financial or communication records. No additional role, data migration, invoice eligibility expansion or live mutation. Audit lifecycle operations atomically and recheck active status during invoice issuance. CI and signed-in preview gates apply.
+
 ## 22 December 2026 — Accepted CSV snapshot is authoritative; ClubCorner removed as release dependency
 
 Owner explicitly accepted the previously supplied CSV pair as the authoritative membership/contact snapshot and removed the requirement for fresh ClubCorner exports or external ClubCorner revalidation for the consent release. ClubCorner remains an optional import adapter, not an operational dependency after ingestion. New files are only required for actual membership/contact updates or a separately authorized import. This supersedes the earlier 14 December historical-only/fresh-pair release requirement. Preserve source provenance and original accepted bytes securely; no new import, export, deletion, contact rewrite or live delivery is authorized.
@@ -1062,3 +1084,27 @@ Draft: dedicated structured billing address and email, recipient-source review, 
 - Additive migration and tenant/sponsor composite FK, synthetic unit/API and responsive controls checks. No extra page reads, draft feedback target ≤100ms; signed-in preview/device/performance review, isolated migration and green CI required before separate release approval. No final UX score claimed.
 
 - Follow-up: recurring annual billing activation requires an active, currently running contract with at least two annual invoice dates inside its finite term. Both manual and automatic annual modes are disabled until eligible; switching contract/date resets selection. Server action validates independently. New linked annual requests are held for non-active contracts or dates outside term; historical requests, legacy unlinked schedules and one-off invoices remain unchanged. No new schema, no billing, no sends, no release.
+
+## Whole-club communication proposal (2026-12-23)
+
+Build one shared inbox, composer and action timeline for club staff, coordinators, trainers, players, guardians, members, volunteers and sponsors. Reuse the existing poll, request, attendance, document and audience sources. Separate intended subject and authorized acting guardian, RSVP and actual attendance, and transport state from the activity stream. Start with inbox and Sponsoring gates, then one department/staff and one adult team pilot. Add family and event cases after synthetic safeguards. See the [whole-club design and evidence plan](../communication/SCE-WHOLE-CLUB-COMMUNICATION-2026-12-23.md).
+
+
+## 23 December 2026 — Persons route create-action/access parity (independent preview)
+
+Source audit at STAGE 7a6c6517: existing People directory defaults to active records and renders only 40-at-a-time, retains classification and parent links; its header and empty-state create controls were exposed even for readers. Share the exact existing POST people.manage OR teams.manage gate with SSR, suppress create sheet and action when unauthorized, preserve directory read and all deletion authority. No user/record/role changes. Further work: verify contact visibility against existing policy, bounded server data projection versus client paging, status/scope reset, avatar/metadata gradients, actual responsive and performance acceptance. Team directory already has search/category/status/visibility and counts; prioritize visual consistency, not new permissions. No 9.5/10 score or release.
+
+
+## 23 December 2026 — Team directory filters
+
+Draft #1117 includes People create action parity and independent Teams list work. Use accent-insensitive name search and individually removable filters, keep remaining selections, and return keyboard focus to search. Add focused tests and record responsive/pending evidence in the page quality roadmap.
+
+
+## 23 December 2026 — Membership directory
+
+Show and search the canonical display name and render beginning/end dates in the existing bounded list. Keep People access, status/validity meaning, consent, billing and import workflows intact. Record evidence and remaining signed-in and performance checks in the page quality roadmap.
+
+
+## 23 December 2026 — Task management paginated results
+
+Verify keyboard page transitions and focus in the signed-in task manager, including an empty result after a restrictive filter, a one-page result, a deep page link, reader and manager view boundaries, and the intercepted task detail back action. Compare linked-page network activity and the original result count before acceptance.

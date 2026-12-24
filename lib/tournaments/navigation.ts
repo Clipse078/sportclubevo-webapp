@@ -171,7 +171,7 @@ export function buildTournamentCenterHref(
   }
 
   const sort = params.sort ?? "DATE_ASC";
-  if (sort !== "DATE_ASC") {
+  if (sort !== "DATE_ASC" || (params.scope === "PAST" && params.sort === "DATE_ASC")) {
     search.set("sort", sort.toLowerCase());
   }
 

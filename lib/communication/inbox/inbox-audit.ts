@@ -1,9 +1,10 @@
-import { logAction } from "@/lib/audit/log-action";
+import { logAction, type AuditOutcome } from "@/lib/audit/log-action";
 
 export async function recordCommunicationCenterAudit(input: {
   tenantId: string;
   actorUserId: string;
   action: string;
+  outcome?: AuditOutcome;
   targetType: string;
   targetId: string;
   metadata?: Record<string, unknown>;
@@ -20,5 +21,6 @@ export async function recordCommunicationCenterAudit(input: {
     entityId: input.targetId,
     action: input.action,
     afterJson: safeMetadata,
+    ...(input.outcome ? { outcome: input.outcome } : {}),
   });
 }

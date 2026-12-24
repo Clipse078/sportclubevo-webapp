@@ -4,7 +4,7 @@ import type { PageStatus } from "@/lib/pages/admin-queries";
 const STATUS_STYLES: Record<PageStatus, { label: string; className: string }> = {
   DRAFT: {
     label: "Entwurf",
-    className: "bg-[var(--surface-2)] text-[var(--muted)] border-[var(--border)]",
+    className: "bg-[var(--surface-2)] text-[var(--text-2)] border-[var(--border)]",
   },
   IN_REVIEW: {
     label: "In Prüfung",
@@ -20,7 +20,7 @@ const STATUS_STYLES: Record<PageStatus, { label: string; className: string }> = 
   },
   ARCHIVED: {
     label: "Archiviert",
-    className: "bg-[var(--surface-2)] text-[var(--muted)] border-[var(--border)] opacity-60",
+    className: "bg-[var(--surface-2)] text-[var(--text-2)] border-[var(--border)] border-dashed",
   },
 };
 

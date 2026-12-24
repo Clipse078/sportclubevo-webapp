@@ -1,0 +1,21 @@
+# Training directory · 24 December 2026
+
+Independent draft from STAGE `7a6c65175624370598c9ccf93dc23d1599df5ec8`. No changes to other PRs, shared permissions, role assignments, creation endpoints, data, mail, invoices or release state. No new destination or permission. This note supplements the separate route register.
+
+## /dashboard/training
+
+- Previous and revised scores are unverified on all eight dimensions. Signed-in before/after assessment, latency and tenant checks remain open.
+- The route gate uses live permissions, but the old optional controls consulted login-time keys. Synthetic regression reproduced a composer draft lookup for a viewer with stale manager flags. Reuse the effective actor's request-scoped rights for composer data, event options, queue and deletion. Reject a mismatch between session tenant and the resolved context before reading series or allocations. Keep the existing viewer link to /dashboard/training/new, which admits trainings.view. No change to management or deletion endpoints.
+- Keep team grouping, grouped status, all-series KPIs, archive inclusion and sorting. Distinguish counts of teams from counts of series. The old default “Aktive Trainings” included inactive rows. The default now says “Alle ohne Archiv”. “Alle inkl. Archiv” actually expands scope and direct archived links no longer return an artificially empty list. Missing team filters stay visible and scoped. Search, team and sort survive archive toggles. Reset clears filters and page and preserves sort.
+- Compute card presentations after pagination. Derive team URLs from one base link, without duplicating a query for each team. Keep keyboard access to filters before long results, compact mobile cards and a six-column layout only when the list itself is wide enough. Scope the gradient to the Copper White filter surface and fallback icon. Actual crests, score artwork, semantic statuses and inputs stay unchanged.
+
+## Synthetic verification
+
+- Eight of nine initial route cases failed against the original page. The candidate passed 37 local tests including 11 synthetic server cases and one Chromium scenario, plus the existing 25 management and pagination cases. Real session resolution gate with fixture auth, role resolution and queries. Real grouped rows, pagination and card projection on the server. No database connection.
+- Chromium loads the actual workspace, toolbar, selectors, navigation, grouped fallback row, facility and weekday cells, plus compiled Tailwind utilities. Stubs for the Next router, action menu, canonical card, icons, shell and secondary slots. Long team/venue names, 200 options, 10 rows, no results, single and grouped series, archive, stale search cancellation, keyboard focus, filter URLs, density, contrast sample, dark and forced-colors fallbacks, reduced motion. Widths 320, 390, 768, 1024, 1180, 1280, 1600, 1680, 2560, 3440 and 5120 px. CSS 2× at six widths. Native 200% zoom requires the full Chromium CI job. At 320 px, the first identity cell measured 99 → 194 px wide and the filter top moved from y=1861 to y=12 in the isolated fixture, excluding the shell and KPI summary.
+- Warm Node page render with stubbed services, alternating variants, 32 samples each after warmup, page two sorted by weekday. With 40 groups, p75 1.69 → 1.21 ms, team link JSON 2,665 → 45 bytes. With 400 groups, p75 7.51 → 5.74 ms, link JSON 27,025 → 45 bytes and 400 → 10 projected groups. The team choices themselves are still sent. Excludes DB, network and browser hydration. This measurement cannot establish actual signed-in route performance.
+- Pending real-shell tenant and role acceptance, grouped menu behavior, sticky rail with actual header, branded identity rendering, native zoom and exact-head CI/preview verification. No inferred visual approval.
+
+## Handoff
+
+[Website draft #1133](https://github.com/Clipse078/sportclubevo-webapp/pull/1133) `df80f7eefeefc46dd0d3c6916773787d6dded08b` passed performance 51519775208, route 51519775258 and design 51519775184 (710 tests, two skipped, 67 navigation). Vercel jgsk5m7jq was READY with matching metadata. Reviewed the native 200% Pages image in artifact 17742075448. Long title and slug wrapped and the fixture rendered the expected Zurich date. No signed-in acceptance. Independent release remains out of scope.

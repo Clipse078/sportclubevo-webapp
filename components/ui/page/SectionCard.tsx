@@ -66,7 +66,7 @@ export function SectionCard({
       style={accent ? { borderLeftColor: "var(--sce-primary)" } : undefined}
     >
       {hasHeader && (
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3.5 sm:px-5">
+        <div className="sce-premium-section-header flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3.5 sm:px-5">
           <div className="min-w-0 flex-[1_1_12rem] [overflow-wrap:anywhere]">
             {title && (
               <h2 className="text-base font-semibold leading-snug tracking-tight text-[var(--foreground)]">

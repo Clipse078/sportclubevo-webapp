@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { toPublicCommunicationAttachment } from "@/lib/communication/attachment-public-dto";
+import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-email-candidates";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 
 /** Prisma graph loaded by `getCommunicationCenterConversationDetail`. */
@@ -61,6 +62,7 @@ export type CommunicationCenterConversationDetailClient = {
   status: string;
   mailboxOrganization: string;
   repliesAllowed: boolean;
+  emailReplyTarget: { id: string; address: string } | null;
   assignedToUserId: string | null;
   matchedPerson: CommunicationCenterConversationDetailRecord["matchedPerson"];
   matchedSponsorContact: CommunicationCenterConversationDetailRecord["matchedSponsorContact"];
@@ -75,7 +77,7 @@ function toIsoStringOrNull(value: Date | null | undefined): string | null {
   return value.toISOString();
 }
 
-function jsonAddressList(value: Prisma.JsonValue | null | undefined): string[] | null {
+export function jsonAddressList(value: Prisma.JsonValue | null | undefined): string[] | null {
   if (value == null) return null;
   if (!Array.isArray(value)) return null;
   const addresses: string[] = [];
@@ -133,7 +135,7 @@ function mapMessageAttachments(
   return attachments;
 }
 
-function mapMessage(
+export function mapCommunicationCenterMessageForClient(
   message: CommunicationCenterConversationDetailRecord["messages"][number],
 ): CommunicationCenterConversationDetailClientMessage {
   return {
@@ -161,6 +163,13 @@ function mapMessage(
 export function mapCommunicationCenterConversationDetailForClient(
   conversation: CommunicationCenterConversationDetailRecord,
 ): CommunicationCenterConversationDetailClient {
+  const inbound = conversation.channel === "EMAIL" && conversation.repliesAllowed &&
+    conversation.mailboxOrganization !== "TRASHED" && conversation.mailboxId
+    ? conversation.messages.findLast((message) => message.direction === "INBOUND")
+    : undefined;
+  const inboundAddress = inbound?.mailboxId === conversation.mailboxId
+    ? normalizeCommunicationRecipientEmail(inbound?.fromAddress)
+    : null;
   return {
     id: conversation.id,
     channel: conversation.channel,
@@ -168,6 +177,7 @@ export function mapCommunicationCenterConversationDetailForClient(
     status: conversation.status,
     mailboxOrganization: conversation.mailboxOrganization,
     repliesAllowed: conversation.repliesAllowed,
+    emailReplyTarget: inbound && inboundAddress ? { id: inbound.id, address: inboundAddress } : null,
     assignedToUserId: conversation.assignedToUserId,
     matchedPerson: conversation.matchedPerson,
     matchedSponsorContact: conversation.matchedSponsorContact,
@@ -177,7 +187,7 @@ export function mapCommunicationCenterConversationDetailForClient(
       contextKind: link.contextKind,
       contextId: link.contextId,
     })),
-    messages: conversation.messages.map(mapMessage),
+    messages: conversation.messages.map(mapCommunicationCenterMessageForClient),
   };
 }
 

@@ -70,7 +70,7 @@ describe("COMM-02 inbound email persistence", () => {
 
     expect(result).toMatchObject({ ok: true, kind: "PERSISTED", tenantId: TENANT_A, threadId: THREAD_A });
     expect(mocks.threadFindFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { inboundReplyToken: TOKEN_A } }),
+      expect.objectContaining({ where: { inboundReplyToken: TOKEN_A, targetType: { not: "PERSON" } } }),
     );
     expect(mocks.messageCreate).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -27,7 +27,7 @@ beforeEach(()=>{
  db.sponsorOrganisation.findFirst.mockResolvedValue({id:"sponsor"});
  db.sponsorContract.findFirst.mockResolvedValue(contract);
  db.sponsorEngagement.create.mockResolvedValue({id:"deal"});
- db.sponsorEngagement.findMany.mockResolvedValue([{firstOn:"2027-01-01"}]);
+ db.sponsorEngagement.findMany.mockResolvedValue([{id:"deal",annual:true,firstOn:"2027-01-01"}]);
  db.sponsorContract.update.mockResolvedValue({id:"contract"});
 });
 afterEach(()=>vi.useRealTimers());
@@ -56,6 +56,25 @@ describe("Contract-sourced engagement dates",()=>{
   db.sponsorContract.findFirst.mockResolvedValueOnce({...contract,endDate:new Date("2027-01-31")});
   expect(await changeDeal({...payload,annual:false})).toEqual({error:""});
   expect(db.sponsorEngagement.create).toHaveBeenCalledTimes(1);
+ });
+ it("accepts an event-only one-off while rejecting missing or cross-tenant bases and recurrence without a contract",async()=>{
+  const one={...payload,contractId:null,eventId:"event",annual:false,automatic:false};
+  db.event.findFirst.mockResolvedValueOnce({id:"event"});
+  expect(await changeDeal(one)).toEqual({error:""});
+  expect(db.event.findFirst).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({tenantId:"tenant",id:"event"})}));
+  expect(db.sponsorEngagement.create).toHaveBeenCalledWith({data:expect.objectContaining({contractId:null,eventId:"event",firstOn:"2027-01-01",endOn:"2027-01-01",annual:false,automatic:false,display:false})});
+  expect((await changeDeal({...one,eventId:null})).error).not.toBe("");
+  expect((await changeDeal({...one,annual:true})).error).not.toBe("");
+  expect((await changeDeal({...one,automatic:true})).error).not.toBe("");
+  db.event.findFirst.mockResolvedValueOnce(null);
+  expect((await changeDeal(one)).error).not.toBe("");
+  expect(db.sponsorEngagement.create).toHaveBeenCalledTimes(1);
+ });
+ it("supports one-off billing for open-ended contracts without enabling recurrence",async()=>{
+  db.sponsorContract.findFirst.mockResolvedValue({...contract,endDate:null});
+  expect(await changeDeal({...payload,annual:false})).toEqual({error:""});
+  expect(db.sponsorEngagement.create).toHaveBeenCalledWith({data:expect.objectContaining({contractId:"contract",endOn:"2027-01-01",annual:false})});
+  expect((await changeDeal(payload)).error).not.toBe("");
  });
  it("updates only linked agreements within this sponsor and tenant, rejects removing required end",async()=>{
   const input={tenantId:"tenant",sponsorOrganisationId:"sponsor",contractId:"contract"};

@@ -44,17 +44,17 @@ export default function VereinsleitungInitiativesCard({ initiatives }: Vereinsle
     <section className={VEREINSLEITUNG_PANEL_CLASS}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">Aufgaben</h3>
+          <h2 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">Vorhaben</h2>
         </div>
         <div className="flex items-center gap-2">
-          <Link href="/vereinsleitung/initiativen" className={VEREINSLEITUNG_SECONDARY_CHROME_LINK}>Alle</Link>
+          <Link href="/vereinsleitung/initiativen" className={VEREINSLEITUNG_SECONDARY_CHROME_LINK}>Alle Vorhaben</Link>
         </div>
       </div>
 
       <div className="mt-6 space-y-5">
         {hasRealData
           ? initiatives.map((ini) => (
-              <Link key={ini.id} href={`/vereinsleitung/initiativen/${ini.slug}`} className="block space-y-2.5 rounded-xl p-2 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
+              <Link key={ini.id} href={`/vereinsleitung/initiativen/${ini.slug}`} className="block min-h-11 space-y-2.5 rounded-xl p-2 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
                     <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[12px] bg-[var(--sce-primary)]/10">
@@ -81,7 +81,7 @@ export default function VereinsleitungInitiativesCard({ initiatives }: Vereinsle
                 ) : null}
               </Link>
             ))
-          : <p className="text-sm text-[var(--text-2)]">Keine sichtbaren Aufgaben.</p>}
+          : <p className="text-sm text-[var(--text-2)]">Keine sichtbaren Vorhaben.</p>}
       </div>
     </section>
   );

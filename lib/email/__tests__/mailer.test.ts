@@ -84,6 +84,25 @@ describe("Resend sender authorization", () => {
     expect(result.from).toBe(PLATFORM_FROM);
   });
 
+  it("fails closed rather than sending from a different mailbox", async () => {
+    const message = { to: "recipient@example.com", subject: "Test", html: "<p>Test</p>", requireExactFrom: true };
+    await expect(sendMail({ ...message, from: "mail@unverified.example" })).rejects.toBeInstanceOf(MailConfigurationError);
+    await expect(sendMail(message)).rejects.toBeInstanceOf(MailConfigurationError);
+    expect(mocks.emailsSend).not.toHaveBeenCalled();
+  });
+
+  it("passes only validated reply headers to the mock provider", async () => {
+    const message = { from: "FC Allschwil <info@fcallschwil.ch>", to: "recipient@example.com", subject: "Re: Test", html: "<p>Test</p>", requireExactFrom: true };
+    await sendMail({ ...message, replyThread: { inReplyTo: "parent@example.com", references: ["<root@example.com>", "bad\r\nBcc: x@example.com"] } });
+    expect(mocks.emailsSend).toHaveBeenCalledWith(expect.objectContaining({
+      from: message.from,
+      headers: { "In-Reply-To": "<parent@example.com>", References: "<root@example.com> <parent@example.com>" },
+    }), undefined);
+    mocks.emailsSend.mockClear();
+    await sendMail({ ...message, replyThread: { inReplyTo: "<a@example.com>\r\nBcc: x@example.com", references: [] } });
+    expect(mocks.emailsSend.mock.calls[0][0]).not.toHaveProperty("headers");
+  });
+
   it("passes a verified tenant From while preserving Reply-To", async () => {
     const from = "FC Allschwil <info@fcallschwil.ch>";
     const replyTo = "reply+opaque-token@inbound.example.com";

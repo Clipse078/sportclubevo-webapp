@@ -15,6 +15,8 @@ import { DetailPagePattern } from "@/components/ui/patterns/DetailPagePattern";
 import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import { FormPagePattern } from "@/components/ui/patterns/FormPagePattern";
 import messages from "@/messages/de.json";
+import { SponsorLifecycleActions } from "@/components/admin/sponsoring/SponsorLifecycleActions";
+import { SponsorChannelVisibility } from "@/components/admin/sponsoring/SponsorChannelVisibility";
 import { SponsorDirectory } from "@/components/admin/sponsoring/SponsorDirectory";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { SponsorLabelColorPalette } from "@/components/admin/sponsoring/SponsorLabelsField";
@@ -89,6 +91,9 @@ function fixture(canManage: boolean) {
 it("keeps saved sponsor facts visible without offering creation to readers", () => {
   const markup = fixture(false);
   expect(markup).toContain("Hauptkontakt");
+  expect(fixture(true)).not.toContain("Logo hier ablegen");
+  expect(fixture(true)).toContain("Sponsorlogo auswählen");
+  expect(fixture(true)).toContain("sce-premium-surface");
   expect(markup).toContain("Musterstrasse 12");
   expect(markup).toContain("unternehmen@example.invalid");
   expect(markup).toContain("billing@example.invalid");
@@ -326,6 +331,9 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
             expect(label!.x - link!.x - link!.width).toBeGreaterThanOrEqual(12);
           }
           const records = await page.getByTestId("sponsor-records").boundingBox();
+          const premium = page.getByRole("region", {name:"Organisation"});
+          expect(await premium.evaluate(el => getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
+          expect(await page.getByText("Logo hier ablegen", {exact:false}).count()).toBe(0);
           expect(records!.y, "Sponsor contacts at " + width).toBeLessThan(650);
           const companyFacts = page.getByRole("region",{name:"Firmenkontakt",exact:true});
           if (width < 1280) {
@@ -349,7 +357,7 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
           const category = page.locator("dd").filter({hasText:"Hauptsponsor"});
           expect(await category.evaluate(el => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
         }
-        if (name !== "person" && process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
+        if (name !== "person" && (process.env.GITHUB_HEAD_REF === "design/copper-white-overnight" || process.env.GITHUB_HEAD_REF === "feature/sponsor-premium-workspace")) {
           mkdirSync("test-results/copper-white", {recursive:true});
           await page.screenshot({ path:"test-results/copper-white/" + name + "-" + width + ".png", fullPage:true });
         }
@@ -378,11 +386,13 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
       expect(await page.locator(".identity").getByText("BGV-Cup 2027", {exact:true}).getAttribute("data-label-color")).toBe("green");
       expect(await page.locator(".identity").getByText("Marcel Fischer Cup 2027", {exact:true}).getAttribute("data-label-color")).toBe("blue");
       expect(await page.getByRole("combobox", {name:"Sponsoring-Label filtern"}).isVisible()).toBe(true);
-      expect(await page.locator(".identity strong").evaluateAll(names => names.length === 3 &&
+      expect(await page.getByRole("combobox", {name:"Sponsoren filtern"}).inputValue()).toBe("active");
+      expect(await page.getByText("Seeblick Architektur", {exact:true}).count()).toBe(0);
+      expect(await page.locator(".identity strong").evaluateAll(names => names.length === 2 &&
         names.every(el => parseFloat(getComputedStyle(el).fontSize) >= 18 && el.scrollWidth <= el.clientWidth + 1)
       )).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      if ([390,1440].includes(width) && process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
+      if ([390,1440].includes(width) && (process.env.GITHUB_HEAD_REF === "design/copper-white-overnight" || process.env.GITHUB_HEAD_REF === "feature/sponsor-premium-workspace")) {
         await page.screenshot({path:"test-results/copper-white/sponsor-directory-" + width + ".png", fullPage:true});
       }
     }
@@ -439,4 +449,47 @@ it.skipIf(!executablePath)("keeps notification channels aligned on narrow screen
   } finally {
     await browser.close();
   }
+}, 60000);
+
+it.skipIf(!executablePath)("keeps sponsor header lifecycle actions and publication switches responsive",async()=>{
+ const css=await bundleStyles();
+ const browser=await chromium.launch({executablePath});
+ try{
+  const page=await browser.newPage({serviceWorkers:"block"});
+  await page.route("**/*",route=>route.abort());
+  const markup=renderToStaticMarkup(<main data-sce-theme="white" className="sce-warm-layout" style={{maxWidth:1180,margin:"auto",padding:16}}>
+    <ListPagePattern title="Nordtal Gebäudetechnik und Energieberatung GmbH" className="[&_h1]:text-3xl! [&_h1]:font-bold [&_h1]:leading-tight! [&_h1]:tracking-tight [&_h1]:[overflow-wrap:anywhere] sm:[&_h1]:text-4xl!" headerActions={<SponsorLifecycleActions id="sample" name="Nordtal Gebäudetechnik und Energieberatung GmbH" status="INACTIVE" canChangeStatus canDelete/>}>
+      <SponsorChannelVisibility id="sample" infoboard={true} website={false} legacyDisplay={false} active={false} canManage/>
+    </ListPagePattern>
+  </main>);
+  await page.setContent("<!doctype html>"+markup);await page.addStyleTag({content:css});
+  for(const width of [320,390,768,1024,1440,2560]){
+    await page.setViewportSize({width,height:900});
+    for(const label of ["Stammdaten bearbeiten","Wiederherstellen","Endgültig löschen"]){
+      const box=await page.getByRole("button",{name:label,exact:true}).boundingBox();
+      expect(box).not.toBeNull();expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(width+1);
+    }
+    expect(await page.getByRole("switch",{name:"Infoboard"}).getAttribute("aria-checked")).toBe("false");
+    expect(await page.getByRole("switch",{name:"Website"}).getAttribute("aria-checked")).toBe("false");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+ }finally{await browser.close();}
+},60000);
+
+
+it.skipIf(!executablePath)("scopes premium light gradients to Copper White and preserves legacy and forced-colors fallbacks", async () => {
+  const css = await bundleStyles();
+  const browser = await chromium.launch({executablePath});
+  try {
+    const page = await browser.newPage({serviceWorkers:"block"});
+    await page.route("**/*", route => route.abort());
+    await page.setContent('<!doctype html><main class="sce-warm-layout"><section class="sce-premium-surface"><span class="sce-premium-icon-tile">A</span><div class="sce-premium-metric">B</div><div class="sce-premium-contact">C</div></section></main>');
+    await page.addStyleTag({content:css});
+    const selectors=[".sce-premium-surface",".sce-premium-icon-tile",".sce-premium-metric",".sce-premium-contact"];
+    for (const selector of selectors) expect(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage)).toBe("none");
+    await page.locator("main").evaluate(el=>el.setAttribute("data-sce-theme","white"));
+    for (const selector of selectors) expect(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
+    await page.emulateMedia({forcedColors:"active"});
+    for (const selector of selectors) expect(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage)).toBe("none");
+  } finally { await browser.close(); }
 }, 60000);
