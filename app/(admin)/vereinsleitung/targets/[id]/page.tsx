@@ -134,7 +134,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
         breadcrumbs={[
           { label: "Vereinsleitung", href: "/vereinsleitung" },
           { label: "Vereinsentwicklung", href: "/vereinsleitung/club-entwicklung" },
-          { label: target.title },
+          { label: "Ziel" },
         ]}
         headerActions={
           <div className="flex flex-wrap items-center gap-2">
