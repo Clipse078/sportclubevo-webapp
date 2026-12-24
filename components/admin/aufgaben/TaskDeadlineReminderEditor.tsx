@@ -8,6 +8,7 @@ import { TaskDeadlineFields, TaskReminderFields } from "./TaskReminderFields";
 type Props = {
   task: TaskDto;
   timeZone: string;
+  showReminders?: boolean;
   disabled?: boolean;
   onUpdated?: () => void;
   onError?: (message: string) => void;
@@ -15,6 +16,7 @@ type Props = {
 
 export function TaskDeadlineReminderEditor({
   task,
+  showReminders = true,
   timeZone,
   disabled,
   onUpdated,
@@ -51,6 +53,8 @@ export function TaskDeadlineReminderEditor({
         disabled={disabled || pending}
         showHeading={false}
       />
+      {/* Keep the preset and custom values in FormData during deadline edits. */}
+      <div hidden={!showReminders}>
       <TaskReminderFields
         timeZone={timeZone}
         values={{
@@ -61,6 +65,7 @@ export function TaskDeadlineReminderEditor({
         }}
         disabled={disabled || pending}
       />
+      </div>
       {task.dueAt ? (
         <button
           type="button"
