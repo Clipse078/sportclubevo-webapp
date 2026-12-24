@@ -20,9 +20,10 @@ type Counts = { total: number; accepted: number; unclaimed: number; unresolved: 
 type Result = Preview | ({ kind: "ACCEPTED" | "STATUS_ONLY" | "CHECK_STATUS" } & Counts)
   | { kind: "REJECTED" | "UNAVAILABLE" | "UNKNOWN"; accessDenied?: boolean };
 type Command = (input: Draft & ({ action: "PREVIEW" | "STATUS" } | { action: "SEND"; confirmation: string })) => Promise<Result>;
-type Props = Pick<Composer, "children" | "loadRecipients" | "maxRecipients"> & {
+type Props = Pick<Composer, "children" | "loadRecipients" | "maxRecipients" | "recordContext"> & {
   command: Command;
   recovery: Recovery;
+  upload?: (draft: Parameters<Composer["reviewDraft"]>[0], data: FormData) => Promise<DocumentChoice | null>;
   documents?: readonly DocumentChoice[];
 };
 
@@ -162,7 +163,7 @@ function Restored({raw,recovery,finish}:{raw:string;recovery:Recovery;finish:()=
 // Opt-in adapter for an authorized record. No default command, route,
 // storage access or mailer. Supply only scoped, already scanned choices.
 // Mount per actor, tenant and record inside the record access boundary.
-function DeliveryEditor({ command, recovery, documents = [], ...props }: Props) {
+function DeliveryEditor({ command, recovery, upload, documents = [], ...props }: Props) {
   const close = useContext(RecordAccessContext);
   // A late denial remains authoritative even after a timeout or a newer check.
   const checked: Command = async input => {
@@ -171,9 +172,17 @@ function DeliveryEditor({ command, recovery, documents = [], ...props }: Props) 
     return result;
   };
   const [selected,setSelected] = useState<DocumentChoice[]>([]);
-  const fields = (documents.length || selected.length) ? <fieldset className="min-w-0 lg:col-span-2">
-    <legend className="text-sm font-semibold">Dokumente teilen · {selected.length} ausgewählt</legend>
+  const [uploads,setUploads] = useState<File[]>([]);
+  const fields = (upload || documents.length || selected.length) ? <fieldset className="min-w-0 lg:col-span-2">
+    <legend className="text-sm font-semibold">Dokumente teilen · {selected.length+uploads.length} ausgewählt</legend>
     <p className="text-xs text-[var(--text-2)]">Alle ausgewählten Adressen erhalten diese Anhänge.</p>
+    {upload && <label className="block space-y-1 py-2 text-sm">
+      <span>Anhänge auswählen · max. 850 KB pro Datei</span>
+      <input type="file" multiple className="block w-full min-w-0 text-sm"
+        onChange={event=>{setUploads(Array.from(event.target.files ?? [])); event.target.value="";}} />
+    </label>}
+    {uploads.map((file,i)=><button key={i} type="button" className={button+" max-w-full [overflow-wrap:anywhere]"}
+      onClick={()=>setUploads(previous=>previous.filter((_,index)=>index!==i))}>{file.name} · Entfernen</button>)}
     {documents.map(file => <label key={file.id} className="flex min-h-11 items-center gap-3 px-2 py-1 text-sm focus-within:outline-2 focus-within:outline-[var(--sce-primary)]">
       <SceCheckbox checked={selected.some(item=>item.id===file.id && sameFile(item,file))}
         onChange={event=>{
@@ -187,14 +196,22 @@ function DeliveryEditor({ command, recovery, documents = [], ...props }: Props) 
     </label>)}
     {!!selected.length && <button type="button" className={button} onClick={()=>setSelected([])}>Anhänge entfernen</button>}
   </fieldset> : null;
-  return <RecordMessageComposer {...props} deliveryOptions={{fields,dirty:!!selected.length,reset:()=>setSelected([])}}
+  return <RecordMessageComposer {...props} deliveryOptions={{fields,dirty:!!(selected.length || uploads.length),reset:()=>{setSelected([]);setUploads([])}}}
     reviewDraft={async message=>{
-      if (selected.length > MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE ||
+      if (uploads.some(file=>file.size>850000 || !file.size) || selected.length + uploads.length > MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE ||
           selected.some(file=>!Number.isSafeInteger(file.sizeBytes) || file.sizeBytes <= 0 ||
             file.sizeBytes > MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES ||
             !documents.some(current=>current.id===file.id && sameFile(current,file))) ||
-          selected.reduce((sum,file)=>sum+file.sizeBytes,0) > MAX_COMMUNICATION_ATTACHMENT_TOTAL_BYTES) return failure;
-      const draft = {...message,draftId:crypto.randomUUID(),attachmentIds:selected.map(file=>file.id)};
+          selected.reduce((sum,file)=>sum+file.sizeBytes,0) + uploads.reduce((sum,file)=>sum+file.size,0) > MAX_COMMUNICATION_ATTACHMENT_TOTAL_BYTES) return failure;
+      const choices = [...selected];
+      for (const file of uploads) {
+        const data = new FormData();
+        data.set("document",file);
+        const scanned = await upload?.(message,data);
+        if (!scanned || scanned.sizeBytes!==file.size) return {...failure,message:"Anhang konnte nicht geprüft werden. Bitte Dateityp und Grösse prüfen."};
+        choices.push(scanned);
+      }
+      const draft = {...message,draftId:crypto.randomUUID(),attachmentIds:choices.map(file=>file.id)};
       const review = await checked({...draft,action:"PREVIEW"});
       // The base composer also compares exact text, subject and recipients
       // before mounting the confirmation. Never infer a sender locally.
@@ -202,7 +219,7 @@ function DeliveryEditor({ command, recovery, documents = [], ...props }: Props) 
           !Number.isSafeInteger(review.expiresAt) || review.expiresAt<=Date.now() ||
           !/^\d{13}\.[a-f0-9]{64}$/.test(review.confirmation) ||
           !review.confirmation.startsWith(review.expiresAt+".") ||
-          review.files.length!==selected.length || review.files.some((file,i)=>!sameFile(file,selected[i]!))) return failure;
+          review.files.length!==choices.length || review.files.some((file,i)=>!sameFile(file,choices[i]!))) return failure;
       const raw=JSON.stringify({draftId:draft.draftId,total:review.recipients.length,
         statusReceipt:review.statusReceipt,replyToMessageId:draft.replyToMessageId});
       if(!readHandle(raw) || Number(review.statusReceipt.slice(3,16))<=review.expiresAt) return failure;
