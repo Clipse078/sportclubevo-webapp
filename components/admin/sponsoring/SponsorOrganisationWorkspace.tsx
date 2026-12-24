@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Building2, ReceiptText } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SectionCard } from "@/components/ui/page";
@@ -55,6 +55,7 @@ type OrganisationDetail = {
 };
 
 type Props = {
+  revision?: string;
   locale?: string | null;
   organisation: OrganisationDetail;
   categories: CategoryOption[];
@@ -66,6 +67,7 @@ type Props = {
 
 export function SponsorOrganisationWorkspace({
   locale,
+  revision,
   organisation,
   categories,
   labelOptions = [],
@@ -87,7 +89,7 @@ export function SponsorOrganisationWorkspace({
     return () => window.removeEventListener("hashchange", revealContact);
   }, [canManage, organisation.id]);
   const organisationEditor = useRef<HTMLDetailsElement>(null);
-  const [orgForm, setOrgForm] = useState({
+  const persisted = {
     name: organisation.name,
     categoryId: organisation.categoryId ?? "",
     notes: organisation.notes ?? "",
@@ -96,7 +98,11 @@ export function SponsorOrganisationWorkspace({
     invoiceAddressSameAsCompany: organisation.invoiceAddressSameAsCompany ?? false,
     invoiceBillingAddress: organisation.invoiceBillingAddress ?? EMPTY_SPONSOR_BILLING_ADDRESS,
     invoiceEmail: organisation.invoiceEmail ?? "",
-  });
+  };
+  const [orgForm, setOrgForm] = useState(persisted);
+  const [base, setBase] = useState({form:persisted, revision, labels:organisation.labels ?? []});
+  const [refreshing, startRefresh] = useTransition();
+  const orgInFlight = useRef(false);
   const [labelDraft, setLabelDraft] = useState(organisation.labels ?? []);
   const [labelsChanged, setLabelsChanged] = useState(false);
   const [colorChanges, setColorChanges] = useState<SponsorLabelColorChange[]>([]);
@@ -116,7 +122,30 @@ export function SponsorOrganisationWorkspace({
     setColorChanges(previous => previous.filter(change => keys.has(sponsorLabelKey(change.label))));
   }
   const [orgError, setOrgError] = useState<string | null>(null);
-  const [orgSaving, setOrgSaving] = useState(false);
+  const [saving, setOrgSaving] = useState(false);
+  const orgSaving = saving || refreshing;
+  const [confirmReset, setConfirmReset] = useState(false);
+  const assignmentChanged = labelsChanged && (labelDraft.length !== base.labels.length ||
+    labelDraft.some((label, index) => label !== base.labels[index]));
+  const orgDirty = canManage && (assignmentChanged || colorChanges.length > 0 ||
+    (Object.keys(orgForm) as (keyof typeof orgForm)[]).some(key => key === "invoiceBillingAddress"
+      ? !orgForm.invoiceAddressSameAsCompany && orgForm[key] !== base.form[key] &&
+        JSON.stringify(orgForm[key]) !== JSON.stringify(base.form[key])
+      : orgForm[key] !== base.form[key]));
+  const changed = base.revision !== revision;
+  function resetOrganisation() {
+    setBase({form:persisted, revision, labels:organisation.labels ?? []});
+    setOrgForm(persisted);
+    setLabelDraft(organisation.labels ?? []);
+    setLabelsChanged(false);
+    setColorChanges([]);
+    setConfirmReset(false);
+    setOrgError(null);
+  }
+  // A background conversation refresh must never replace edits in another panel.
+  if (!orgDirty && changed && !orgSaving) resetOrganisation();
+  if (!orgDirty && confirmReset) setConfirmReset(false);
+  const unsaved = orgDirty || saving;
 
   const [contactForm, setContactForm] = useState({
     firstName: "",
@@ -141,40 +170,50 @@ export function SponsorOrganisationWorkspace({
   const [editContactForm, setEditContactForm] = useState<ContactRow | null>(null);
 
   async function saveOrganisation() {
-    if (!canManage) return;
+    if (!orgDirty || changed || orgSaving || orgInFlight.current || confirmReset) return;
+    orgInFlight.current = true;
     setOrgSaving(true);
     setOrgError(null);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15_000);
     try {
       const res = await fetch(`/api/sponsoring/organisations/${organisation.id}`, {
         method: "PATCH",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          expectedRevision: base.revision,
           ...(orgForm.name!==organisation.name?{name:orgForm.name}:{}),
-          categoryId: orgForm.categoryId ? orgForm.categoryId : null,
-          notes: orgForm.notes.trim() ? orgForm.notes : null,
+          ...(orgForm.categoryId !== base.form.categoryId ? {categoryId: orgForm.categoryId || null} : {}),
+          ...(orgForm.notes !== base.form.notes ? {notes: orgForm.notes.trim() ? orgForm.notes : null} : {}),
           ...Object.fromEntries(SPONSOR_COMPANY_FORM_KEYS.filter(key => orgForm[key] !== (organisation[key] ?? "")).map(key => [key, orgForm[key]])),
           ...(orgForm.invoiceAddress !== (organisation.invoiceAddress ?? "") ? { invoiceAddress: orgForm.invoiceAddress } : {}),
           ...(orgForm.invoiceAddressSameAsCompany !== (organisation.invoiceAddressSameAsCompany ?? false) ? {invoiceAddressSameAsCompany:orgForm.invoiceAddressSameAsCompany} : {}),
           ...(!orgForm.invoiceAddressSameAsCompany && JSON.stringify(orgForm.invoiceBillingAddress) !== JSON.stringify(organisation.invoiceBillingAddress ?? EMPTY_SPONSOR_BILLING_ADDRESS) ? { invoiceBillingAddress: orgForm.invoiceBillingAddress } : {}),
           ...(orgForm.invoiceEmail !== (organisation.invoiceEmail ?? "") ? { invoiceEmail: orgForm.invoiceEmail } : {}),
-          ...(labelsChanged ? { labels: labelDraft } : {}),
+          ...(assignmentChanged ? { labels: labelDraft } : {}),
           ...(colorChanges.length ? { labelColorChanges: colorChanges } : {}),
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      const data = await res.json();
+      if (controller.signal.aborted || res.redirected || res.status >= 500) throw new Error();
       if (!res.ok) {
-        setOrgError(data.error ?? "Speichern fehlgeschlagen.");
+        setOrgError(typeof data?.error === "string" ? data.error : "Speichern fehlgeschlagen.");
         return;
       }
-      setLabelsChanged(false);
-      setColorChanges([]);
+      if (data?.id !== organisation.id) throw new Error();
+      resetOrganisation();
       if (organisationEditor.current) {
         organisationEditor.current.open = false;
         organisationEditor.current.querySelector("summary")?.focus();
       }
-      router.refresh();
-    } catch {setOrgError("Verbindung unterbrochen. Bitte erneut versuchen.");}
+      startRefresh(() => router.refresh());
+    } catch {
+      setOrgError("Speicherung nicht bestätigt. Der Entwurf bleibt hier. Bitte gespeicherte Daten vor einem weiteren Versuch prüfen.");
+    }
     finally {
+      window.clearTimeout(timeout);
+      orgInFlight.current = false;
       setOrgSaving(false);
     }
   }
@@ -185,14 +224,14 @@ export function SponsorOrganisationWorkspace({
   const createDirty = !!(contactForm.firstName || contactForm.lastName || contactForm.email || contactForm.phone || contactForm.isPrimary);
   const contactDirty = canManage && (editDirty || createDirty);
   useEffect(() => {
-    if (!contactDirty) return;
+    if (!contactDirty && !unsaved) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [contactDirty]);
+  }, [contactDirty, unsaved]);
 
   async function createContact() {
     if (!canManage || contactInFlight.current || uncertainCreate) return;
@@ -310,21 +349,17 @@ export function SponsorOrganisationWorkspace({
           </details>
         ) : null}
         {canManage ? (
-          <details id="sponsor-masterdata" ref={organisationEditor} className="mt-3 scroll-mt-24 border-t border-[var(--border)]" onToggle={event => {
-            if (event.currentTarget.open && !orgSaving) {
-              setOrgForm({ name:organisation.name,categoryId:organisation.categoryId??"",notes:organisation.notes??"",...readSponsorCompanyFields(organisation),invoiceAddress:organisation.invoiceAddress??"",invoiceAddressSameAsCompany:organisation.invoiceAddressSameAsCompany??false,invoiceBillingAddress:organisation.invoiceBillingAddress??EMPTY_SPONSOR_BILLING_ADDRESS,invoiceEmail:organisation.invoiceEmail??"" });
-              setLabelDraft(organisation.labels ?? []);
-              setLabelsChanged(false);
-              setColorChanges([]);
-            }
-          }}>
+          <details id="sponsor-masterdata" ref={organisationEditor} className="mt-3 scroll-mt-24 border-t border-[var(--border)]">
             <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">
               Stammdaten bearbeiten
+              {unsaved && <span className="ml-2 text-xs font-medium text-[var(--text-2)]" role="status">
+                {orgSaving ? "Wird gespeichert …" : "Nicht gespeichert"}
+              </span>}
             </summary>
             <OrganisationFields
               fields={orgForm}
               categories={categories}
-              canManage={canManage}
+              canManage={canManage && !orgSaving}
               onChange={fields => setOrgForm(prev => ({ ...prev, ...fields }))}
             />
             <div className="mt-3 min-w-0">
@@ -337,8 +372,20 @@ export function SponsorOrganisationWorkspace({
               <SponsorLabelsField labels={labelDraft} options={labelOptions} colors={colorDraft} onColorChange={changeLabelColor} disabled={orgSaving} onChange={changeLabels} />
             </div>
             {orgError ? <p role="alert" className="mt-3 text-sm text-[var(--sce-danger)]">{orgError}</p> : null}
-            <div className="mt-4 flex justify-end">
-              <Button type="button" onClick={saveOrganisation} disabled={orgSaving}>
+            {changed && orgDirty && <p role="alert" className="mt-3 text-sm text-[var(--text-2)]">
+              Die Stammdaten haben sich geändert. Bitte eigene Änderungen kopieren und den aktuellen Stand übernehmen.
+            </p>}
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+              {orgDirty && !orgSaving && (confirmReset ? <>
+                <Button className="min-h-11" type="button" variant="secondary" onClick={()=>setConfirmReset(false)}>Weiter bearbeiten</Button>
+                <Button className="min-h-11" type="button" variant="danger" onClick={()=>{
+                  resetOrganisation();
+                  organisationEditor.current?.querySelector("summary")?.focus();
+                }}>Entwurf verwerfen</Button>
+              </> : <Button className="min-h-11" type="button" variant="secondary" onClick={()=>setConfirmReset(true)}>
+                {changed ? "Aktuellen Stand laden" : "Zurücksetzen"}
+              </Button>)}
+              <Button type="button" className="min-h-11" onClick={saveOrganisation} disabled={orgSaving || changed || !orgDirty || confirmReset}>
                 {orgSaving ? "Speichern…" : "Speichern"}
               </Button>
             </div>

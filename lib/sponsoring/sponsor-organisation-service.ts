@@ -167,6 +167,7 @@ export async function createSponsorOrganisation(input: SponsorDetailInput & {
 }
 
 export async function updateSponsorOrganisation(input: SponsorDetailInput & {
+  expectedRevision?: unknown;
   tenantId: string;
   organisationId: string;
   name?: string;
@@ -182,6 +183,10 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
   });
   if (!existing) {
     return null;
+  }
+
+  if (input.expectedRevision !== undefined && input.expectedRevision !== existing.updatedAt.toISOString()) {
+    throw new SponsorOrganisationValidationError("Sponsorendaten wurden zwischenzeitlich geändert. Bitte neu laden.");
   }
 
   if (input.categoryId !== undefined) {
@@ -211,7 +216,10 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
   const details = { ...data, ...validatedDetails(input, existing) };
   // Address edits use an optimistic lease so a concurrent change cannot break the linked address.
   const addressEdit = input.invoiceAddressSameAsCompany !== undefined || input.invoiceBillingAddress !== undefined || SPONSOR_COMPANY_ADDRESS_KEYS.some(key => input[key] !== undefined);
-  const where = { id: input.organisationId, tenantId: input.tenantId, ...(addressEdit ? { updatedAt: existing.updatedAt } : {}) };
+  // Keep prior clients compatible. The profile supplies the version it displayed.
+  // Check again in the actual write, including the shared-colour transaction.
+  const guardRevision = addressEdit || input.expectedRevision !== undefined;
+  const where = { id: input.organisationId, tenantId: input.tenantId, ...(guardRevision ? { updatedAt: existing.updatedAt } : {}) };
   try {
   if (input.labelColorChanges === undefined) {
     return await prisma.sponsorOrganisation.update({ where, data: details, select: { id: true } });
@@ -240,7 +248,7 @@ export async function updateSponsorOrganisation(input: SponsorDetailInput & {
   });
   } catch (error) {
     if (input.name!==undefined && typeof error==="object" && error!==null && "code" in error && error.code==="P2002") throw new SponsorOrganisationValidationError("Ein Sponsor mit diesem Namen existiert bereits.");
-    if (addressEdit && typeof error === "object" && error !== null && "code" in error && error.code === "P2025") throw new SponsorOrganisationValidationError("Sponsorendaten wurden zwischenzeitlich geändert. Bitte neu laden.");
+    if (guardRevision && typeof error === "object" && error !== null && "code" in error && error.code === "P2025") throw new SponsorOrganisationValidationError("Sponsorendaten wurden zwischenzeitlich geändert. Bitte neu laden.");
     throw error;
   }
 }

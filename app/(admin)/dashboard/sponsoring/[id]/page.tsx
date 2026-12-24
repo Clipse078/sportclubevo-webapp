@@ -84,6 +84,8 @@ export default async function SponsorOrganisationPage(props: PageProps) {
         {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
         <SponsorChannelVisibility key={organisation.id+String(organisation.infoboardVisible)+String(organisation.websiteVisible)+organisation.status+String(organisation.channelVisibilityAvailable)} available={organisation.channelVisibilityAvailable} id={organisation.id} infoboard={organisation.infoboardVisible} website={organisation.websiteVisible} legacyDisplay={organisation._count.engagements>0} active={organisation.status==="ACTIVE"} canManage={access.canChangeSponsorStatus}/>
         <SponsorOrganisationWorkspace
+          key={JSON.stringify([access.tenant.id, access.userId, organisation.id, access.authorization.canManageSponsorData])}
+          revision={organisation.updatedAt.toISOString()}
           locale={access.tenant.locale}
           contracts={contracts}
           organisation={{
