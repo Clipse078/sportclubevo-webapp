@@ -17,7 +17,7 @@ import {
   formatProgressCountLabel,
 } from "./vereinsentwicklung-workspace-progress";
 import { resolveStrategyTitle } from "./club-strategy-service";
-import { scePublicReferenceFromNumber } from "./sce-public-reference";
+import { resolveTenantPublicReferenceDisplay } from "@/lib/tenant-public-reference/sce-tenant-public-reference";
 
 type JsonInitiativeRef = { slug?: string; title?: string };
 
@@ -49,6 +49,7 @@ export type StrategyTargetOverview = {
   id: string;
   createdAt: string;
   publicReference: string | null;
+  taskReferences?: string[];
   title: string;
   status: string;
   responsibleLabel: string | null;
@@ -79,7 +80,7 @@ export type StrategyTargetOverview = {
 export async function loadStrategyOverview(
   actor: ActorContext,
   preview?: OverviewScope,
-  { includeStrategyMetadata = true } = {},
+  { includeStrategyMetadata = true, includeTicketIndex = false } = {},
 ): Promise<{ targets: StrategyTargetOverview[] }> {
   if (
     !actor.tenantId ||
@@ -103,7 +104,7 @@ export async function loadStrategyOverview(
       select: {
         id: true,
         createdAt: true,
-        scePublicNumber: true,
+        tenantPublicNumber: true, scePublicNumber: true, tenant: { select: { publicReferenceShortCode: true } },
         endsAt: true,
         responsiblePersonId: true,
         responsiblePerson: { select: { tenantId: true, isActive: true, firstName: true, lastName: true, displayName: true, imageUrl: true } },
@@ -225,6 +226,14 @@ export async function loadStrategyOverview(
 
   const targets: StrategyTargetOverview[] = [];
   const progress = await readGoalWork(actor, visibleTargets.map(t => t.id), linksByTarget);
+  const taskIds = includeTicketIndex
+    ? [...new Set(visibleTargets.flatMap(t => progress([t.id]).contributingTaskIds))]
+    : [];
+  const tickets = taskIds.length ? await prisma.task.findMany({
+    where: { tenantId, id: { in: taskIds } },
+    select: { id: true, tenantPublicNumber: true, scePublicNumber: true, tenant: { select: { publicReferenceShortCode: true } }, },
+  }) : [];
+  const ticketIndex = new Map(tickets.map(row => [row.id, resolveTenantPublicReferenceDisplay({tenantShortCode:row.tenant?.publicReferenceShortCode,tenantPublicNumber:row.tenantPublicNumber,legacyScePublicNumber:row.scePublicNumber})] as const));
 
   for (const target of visibleTargets) {
     const initiativeIds = new Set(linksByTarget.get(target.id) ?? []);
@@ -252,7 +261,8 @@ export async function loadStrategyOverview(
     targets.push({
       id: target.id,
       createdAt: target.createdAt.toISOString(),
-      publicReference: scePublicReferenceFromNumber(target.scePublicNumber),
+      publicReference: resolveTenantPublicReferenceDisplay({tenantShortCode:target.tenant?.publicReferenceShortCode,tenantPublicNumber:target.tenantPublicNumber,legacyScePublicNumber:target.scePublicNumber}),
+      taskReferences: delivery.contributingTaskIds.flatMap(id => ticketIndex.get(id) || [] ),
       title: target.title,
       status: target.status,
       responsibleLabel,
