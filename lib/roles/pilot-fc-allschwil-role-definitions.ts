@@ -11,6 +11,8 @@ import {
   FCA_VEREINSLEITUNG_STRATEGIC_PERMISSION_KEYS,
 } from "@/lib/roles/fca-vereinsleitung-vl-supplements";
 
+import { FCA_BOARD_MODULE_READ_KEYS } from "@/lib/roles/board-module-access-policy";
+
 export const PILOT_TENANT_KEY = "fc-allschwil";
 
 export type PilotRoleDefinition = {
@@ -135,11 +137,11 @@ export const FCA_VEREINSLEITUNG_CONTRIBUTOR_PILOT_ROLE: PilotRoleDefinition = {
   name: "Vereinsleitung (Pilot)",
   description:
     "Vereinsentwicklung mitgestalten: strategische Module und VL-Sitzungen; minimale Rechte, kein Club-Admin.",
-  permissionKeys: [
-    PERMISSIONS.TASKS_VIEW,
-    PERMISSIONS.WORKSPACE_VIEW,
-    ...FCA_VEREINSLEITUNG_STRATEGIC_PERMISSION_KEYS,
-  ],
+  permissionKeys: mergePilotPermissionKeys(
+    [PERMISSIONS.TASKS_VIEW, PERMISSIONS.WORKSPACE_VIEW],
+    FCA_VEREINSLEITUNG_STRATEGIC_PERMISSION_KEYS,
+    FCA_BOARD_MODULE_READ_KEYS,
+  ),
   permissionRationale: vlContributorRationale,
 };
 

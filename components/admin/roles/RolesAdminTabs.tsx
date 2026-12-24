@@ -4,13 +4,13 @@ import SceContextTabs from "@/components/sce/context-tabs/SceContextTabs";
 import { SceContextTabProvider } from "@/lib/context-tabs/use-context-detail-tab";
 import { buildRolesAdminTabNavigationConfig } from "@/lib/roles/roles-admin-tab-config";
 
-const rolesAdminTabConfig = buildRolesAdminTabNavigationConfig();
 
 /**
  * Tenant Roles & Permissions — canonical `SceContextTabs` (DS-03).
  * Route-segment URLs preserve deep links and browser history.
  */
-export default function RolesAdminTabs() {
+export default function RolesAdminTabs({ canAssign = true }: { canAssign?: boolean } = {}) {
+  const rolesAdminTabConfig = buildRolesAdminTabNavigationConfig(canAssign);
   return (
     <SceContextTabProvider config={rolesAdminTabConfig}>
       <SceContextTabs

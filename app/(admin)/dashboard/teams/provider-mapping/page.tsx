@@ -10,7 +10,6 @@
  * German UI. Server Component with client-side interactions.
  */
 
-import { Link2 } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { listProviderMappings } from "@/lib/provider-mapping/provider-mapping-queries";
@@ -19,8 +18,6 @@ import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 import ProviderMappingWorkspace from "@/components/admin/teams/provider-mapping/ProviderMappingWorkspace";
 import ProviderMappingCreateTrigger from "@/components/admin/teams/provider-mapping/ProviderMappingCreateTrigger";
-import { SceActionLink } from "@/components/sce/actions/SceActionLink";
-import { SceEmptyState } from "@/components/sce/feedback/SceEmptyState";
 import type { MappingFilterParams } from "@/lib/provider-mapping/provider-mapping-queries";
 
 type PageProps = {
@@ -69,7 +66,7 @@ export default async function ProviderMappingPage({ searchParams }: PageProps) {
       <ListPagePattern
         eyebrow="Teams · Anbieter-Zuordnung"
         title="Anbieter-Zuordnungen"
-        description="Ordnen Sie TeamSeason-Einträge externen Anbieter-Teams zu. Der Wettbewerb dient als Kontext — er besitzt die Zuordnung nicht."
+        description="Interne Teams und externe Anbieter-Zuordnungen nach Saison prüfen."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Teams", href: "/dashboard/teams" },
@@ -77,26 +74,10 @@ export default async function ProviderMappingPage({ searchParams }: PageProps) {
         ]}
         headerActions={
           canManage ? (
-            <ProviderMappingCreateTrigger className="inline-flex items-center gap-2" />
+            <ProviderMappingCreateTrigger />
           ) : undefined
         }
-        isEmpty={mappings.length === 0}
-        emptyState={
-          <SceEmptyState
-            variant="NO_DATA"
-            icon={<Link2 className="h-10 w-10" />}
-            title="Noch keine Anbieter-Zuordnungen"
-            description='Erstellen Sie die erste Zuordnung über „Neue Zuordnung".'
-            primaryAction={
-              canManage ? (
-                <ProviderMappingCreateTrigger />
-              ) : undefined
-            }
-            contained
-          />
-        }
       >
-        {mappings.length > 0 ? (
           <ProviderMappingWorkspace
             mappings={mappings}
             canManage={canManage ?? false}
@@ -105,8 +86,8 @@ export default async function ProviderMappingPage({ searchParams }: PageProps) {
             currentProvider={params.provider}
             currentSearch={params.search}
             currentMappingSource={params.mappingSource}
+            currentSeasonId={params.seasonId}
           />
-        ) : null}
       </ListPagePattern>
     </PageShell>
   );

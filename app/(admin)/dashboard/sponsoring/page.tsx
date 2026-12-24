@@ -1,5 +1,6 @@
 import { resolveCampaignAuthorization } from "@/lib/communication/campaign/campaign-authorization";
 import { BillingExample } from "@/components/admin/sponsoring/BillingExample";
+import { SponsorMetadataExample } from "@/components/admin/sponsoring/SponsorMetadataExample";
 import {schedule,totals} from "@/lib/sponsoring/engagements/periods";
 import {money} from "@/lib/finance/invoicing/model";
 import Link from "next/link";
@@ -12,7 +13,7 @@ import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { EmptyState, PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 import { requireSponsorRouteAccess } from "@/lib/sponsoring/sponsor-route-access";
-import { listSponsorOrganisationsForTenant } from "@/lib/sponsoring/sponsor-organisation-service";
+import { listSponsorOrganisationsForTenant, listSponsorLabelColorsForTenant } from "@/lib/sponsoring/sponsor-organisation-service";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,14 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
     return <PageShell><ListPagePattern title="Sponsoring · Testablauf" breadcrumbs={[{label:"Sponsoring",href:"/dashboard/sponsoring"},{label:"Simulation"}]}>
       <BillingExample day={today()}/></ListPagePattern></PageShell>;
   }
-  const organisations = await listSponsorOrganisationsForTenant(access.tenant.id);
+  if (process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && (await props.searchParams)?.demo==="stammdaten") {
+    return <PageShell><ListPagePattern title="Sponsoring · Stammdaten" breadcrumbs={[{label:"Sponsoring",href:"/dashboard/sponsoring"},{label:"Simulation"}]}>
+      <SponsorMetadataExample /></ListPagePattern></PageShell>;
+  }
+  const [organisations, labelColors] = await Promise.all([
+    listSponsorOrganisationsForTenant(access.tenant.id),
+    listSponsorLabelColorsForTenant(access.tenant.id),
+  ]);
   const canManage = access.authorization.canManageSponsorData;
 
   const canCampaign = access.authorization.canManageSponsorData && (await resolveCampaignAuthorization({
@@ -55,8 +63,11 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
           ) : undefined
         }
       >
-        {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
-        {deals && deals.length>0 && <details className="mb-4"><summary className="cursor-pointer font-semibold py-3">Abrechnung & Jahresplanung · {deals.length} Engagements</summary><EngagementDesk canCampaign={canCampaign} deals={deals} day={today()} manage /></details>}
+        {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <div className="mb-4 flex flex-wrap gap-2">
+          <Link className="fca-button-secondary" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>
+          <Link className="fca-button-secondary" href="/dashboard/sponsoring?demo=stammdaten">Stammdaten mit Beispieldaten testen</Link>
+        </div>}
+        {deals!==null && <details className="mb-4"><summary className="cursor-pointer font-semibold py-3">Abrechnung & Jahresplanung · {deals.length} Engagements</summary><EngagementDesk canCampaign={canCampaign} deals={deals} day={today()} manage /></details>}
         {organisations.length === 0 ? (
           <EmptyState
             icon={<Building2 className="h-10 w-10" aria-hidden />}
@@ -77,6 +88,7 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
         ) : (
           <SponsorDirectory
             canManage={canManage}
+            labelColors={labelColors}
             sponsors={organisations.map(org => ({
               id: org.id,
               name: org.name,
@@ -90,6 +102,7 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
               logoUrl: org.logoUrl,
               active: org.status === "ACTIVE",
               category: org.category?.name ?? null,
+              labels: org.labels,
               contacts: org._count.contacts,
             }))}
           />

@@ -43,11 +43,37 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       status?: "ACTIVE" | "INACTIVE";
       categoryId?: string | null;
       notes?: string | null;
+      labels?: unknown;
+      labelColorChanges?: unknown;
+      websiteUrl?: unknown;
+      companyStreet?: unknown;
+      companyPostalCode?: unknown;
+      companyCity?: unknown;
+      companyCountry?: unknown;
+      companyPhone?: unknown;
+      companyEmail?: unknown;
+      invoiceAddress?: unknown;
+      invoiceBillingAddress?: unknown;
+      invoiceAddressSameAsCompany?: unknown;
+      invoiceEmail?: unknown;
     } = {
       tenantId: access.ctx.tenantId,
       organisationId: id,
     };
 
+    if ("labels" in body) payload.labels = body.labels;
+    if ("labelColorChanges" in body) payload.labelColorChanges = body.labelColorChanges;
+    if ("websiteUrl" in body) payload.websiteUrl = body.websiteUrl;
+    if ("companyStreet" in body) payload.companyStreet = body.companyStreet;
+    if ("companyPostalCode" in body) payload.companyPostalCode = body.companyPostalCode;
+    if ("companyCity" in body) payload.companyCity = body.companyCity;
+    if ("companyCountry" in body) payload.companyCountry = body.companyCountry;
+    if ("companyPhone" in body) payload.companyPhone = body.companyPhone;
+    if ("companyEmail" in body) payload.companyEmail = body.companyEmail;
+    if ("invoiceAddress" in body) payload.invoiceAddress = body.invoiceAddress;
+    if ("invoiceBillingAddress" in body) payload.invoiceBillingAddress = body.invoiceBillingAddress;
+    if ("invoiceAddressSameAsCompany" in body) payload.invoiceAddressSameAsCompany = body.invoiceAddressSameAsCompany;
+    if ("invoiceEmail" in body) payload.invoiceEmail = body.invoiceEmail;
     if (body.name !== undefined) payload.name = String(body.name);
     if (body.status === "ACTIVE" || body.status === "INACTIVE") {
       payload.status = body.status;

@@ -3,16 +3,27 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { EMPTY_SPONSOR_BILLING_ADDRESS, readSponsorCompanyFields } from "@/lib/sponsoring/sponsor-billing-details";
+import { SponsorBillingFields } from "./SponsorBillingFields";
+import { SponsorCompanyFields } from "./SponsorCompanyFields";
+import { SponsorLabelsField } from "./SponsorLabelsField";
+import type { SponsorLabelColors } from "@/lib/sponsoring/sponsor-labels";
 
 type CategoryOption = { id: string; name: string };
 
-export function SponsorOrganisationCreateForm({ categories }: { categories: CategoryOption[] }) {
+export function SponsorOrganisationCreateForm({ categories, labelOptions = [], labelColors }: { categories: CategoryOption[]; labelOptions?: string[]; labelColors?: SponsorLabelColors }) {
   const router = useRouter();
   const [form, setForm] = useState({
     name: "",
     categoryId: "",
     notes: "",
+    ...readSponsorCompanyFields({}),
+    invoiceAddress: "",
+    invoiceAddressSameAsCompany: false,
+    invoiceBillingAddress: EMPTY_SPONSOR_BILLING_ADDRESS,
+    invoiceEmail: "",
   });
+  const [labels, setLabels] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -25,6 +36,12 @@ export function SponsorOrganisationCreateForm({ categories }: { categories: Cate
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: form.name,
+          labels,
+          ...readSponsorCompanyFields(form),
+          invoiceAddress: form.invoiceAddress,
+          invoiceAddressSameAsCompany: form.invoiceAddressSameAsCompany,
+          ...(!form.invoiceAddressSameAsCompany ? {invoiceBillingAddress:form.invoiceBillingAddress} : {}),
+          invoiceEmail: form.invoiceEmail,
           categoryId: form.categoryId || null,
           notes: form.notes.trim() ? form.notes : null,
         }),
@@ -66,6 +83,9 @@ export function SponsorOrganisationCreateForm({ categories }: { categories: Cate
           ))}
         </select>
       </label>
+      <SponsorCompanyFields values={form} onChange={values => setForm(prev => ({ ...prev, ...values }))} disabled={saving} />
+      <SponsorBillingFields values={form} onChange={values => setForm(prev => ({ ...prev, ...values }))} disabled={saving} />
+      <SponsorLabelsField labels={labels} options={labelOptions} colors={labelColors} onChange={setLabels} disabled={saving} />
       <label className="block text-sm font-medium text-[var(--text-2)]">
         Notizen
         <textarea

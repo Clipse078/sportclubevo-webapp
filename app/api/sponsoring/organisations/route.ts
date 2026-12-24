@@ -30,6 +30,18 @@ export async function POST(request: NextRequest) {
     const created = await createSponsorOrganisation({
       tenantId: access.ctx.tenantId,
       name: String(body.name ?? ""),
+      labels: body.labels,
+      websiteUrl: body.websiteUrl,
+      companyStreet: body.companyStreet,
+      companyPostalCode: body.companyPostalCode,
+      companyCity: body.companyCity,
+      companyCountry: body.companyCountry,
+      companyPhone: body.companyPhone,
+      companyEmail: body.companyEmail,
+      invoiceAddress: body.invoiceAddress,
+      invoiceBillingAddress: body.invoiceBillingAddress,
+      invoiceAddressSameAsCompany: body.invoiceAddressSameAsCompany,
+      invoiceEmail: body.invoiceEmail,
       status: body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
       categoryId:
         body.categoryId === null || body.categoryId === undefined

@@ -1,4 +1,6 @@
 import { productList } from "./pricing";
+import { SPONSOR_BILLING_ADDRESS_SELECT } from "@/lib/sponsoring/sponsor-billing-details";
+import { sponsorInvoiceRecipient } from "@/lib/sponsoring/engagements/recipient";
 import type { Appearance } from "./theme";
 import { ageOn, catalog, pricingSchema, quote } from "./pricing";
 import { randomUUID } from "node:crypto";
@@ -149,6 +151,9 @@ export async function contacts(
           select: {
             id: true,
             name: true,
+            invoiceAddress: true,
+            invoiceEmail: true,
+            ...SPONSOR_BILLING_ADDRESS_SELECT,
             contacts: {
               where: { tenantId, isActive: true, isPrimary: true },
               select: { email: true },
@@ -222,21 +227,12 @@ export async function contacts(
         ? "CH"
         : p.country?.toUpperCase() || "CH",
     })),
-    ...clubs.map((c) => ({
-      key: "sponsor:" + c.id,
-      name: c.name,
-      email: c.contacts.length === 1 ? (c.contacts[0].email ?? "") : "",
-      street: "",
-      houseNumber: "",
-      postalCode: "",
-      city: "",
-      countryCode: "CH",
-    })),
+    ...clubs.map(c => sponsorInvoiceRecipient(c, bySource.get("sponsor:"+c.id))),
   ];
   return [
     ...sourceContacts.filter(original=>!bySource.get(original.key)?.archived).map(original=>{
       const p=bySource.get(original.key);
-      if(!p || p.archived || !p.customer)return original;
+      if(original.key.startsWith("sponsor:") || !p || p.archived || !p.customer)return original;
       return {...original,...(p.address as object),email:p.email};
     }),
     ...saved.filter(p=>!p.source&&p.customer&&!p.archived).map(p=>({
@@ -303,6 +299,7 @@ export async function issue(
   appearance?: Appearance,
   checkpoint?: { id: string; version: number; end: number; total: number },
   sponsorRequestId?: string,
+  sponsorRequestVersion?: number,
 ) {
   authorize(ctx);
   const { tenantId, userId: actorId } = ctx;
@@ -470,8 +467,9 @@ export async function issue(
         if (sponsorRequestId) {
           const linked = await tx.clubInvoiceRequest.updateMany({
             where: { tenantId, id: sponsorRequestId, state: "REQUESTED", invoiceId: null,
+              ...(sponsorRequestVersion===undefined?{}:{workflowVersion:sponsorRequestVersion}),
               engagement: { tenantId, sponsorId: debtor.key.slice(8), amountMinor: calculated.amountMinor, sponsor: { tenantId, status:"ACTIVE" } } },
-            data: { invoiceId: id, state: "ISSUED" },
+            data: { invoiceId: id, state: "ISSUED", workflowVersion:{increment:1} },
           });
           assert(linked.count === 1, "Anfrage bereits verarbeitet oder geändert.");
         }

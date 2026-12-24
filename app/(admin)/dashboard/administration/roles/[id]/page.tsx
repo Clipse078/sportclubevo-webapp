@@ -3,8 +3,10 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Shield, Users, XCircle } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
-import { TENANT_ROLES_VIEW } from "@/lib/roles/access";
+import { FCA_BOARD_MODULE_READ_KEYS, FCA_BOARD_MODULE_READ_LABELS, missingBoardModuleReadKeys } from "@/lib/roles/board-module-access-policy";
+import { getActiveTenant, requireActiveTenantId } from "@/lib/tenants/active-tenant";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { TENANT_ROLES_VIEW, TENANT_ROLES_ASSIGN, canSeeRoleMemberIdentities } from "@/lib/roles/access";
 import { getTenantPermissionCatalog, getTenantRoleDetail } from "@/lib/roles/tenant-queries";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -23,6 +25,10 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
   const tenantId = await requireActiveTenantId();
   const session = await requireAnyPermission(TENANT_ROLES_VIEW, tenantId);
 
+  const rights = await getRequestEffectivePermissions(session.user.effectiveUserId ?? session.user.id, tenantId);
+  const canManage = rights.tenant.includes(PERMISSIONS.ROLES_MANAGE);
+  const canAssign = TENANT_ROLES_ASSIGN.some(key => rights.tenant.includes(key));
+  const canSeeMembers = canSeeRoleMemberIdentities(rights.tenant);
   const { id } = await params;
   const [role, moduleGroups] = await Promise.all([
     getTenantRoleDetail(tenantId, id),
@@ -30,13 +36,16 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
   ]);
 
   if (!role) notFound();
+  const isBoardRole = role.name === "Vorstandsmitglied" || role.name === "Vereinsleitung (Pilot)";
+  const boardGaps = isBoardRole && (await getActiveTenant())?.key === "fc-allschwil"
+    ? missingBoardModuleReadKeys(role.permissions.map(p => p.key)) : null;
 
   // Resolve permanent-delete authority (only for non-system roles)
   let canDelete = false;
-  if (!role.isSystem) {
+  if (canManage && !role.isSystem) {
     const resolver = createEffectivePermissionResolver(prisma);
     canDelete = await resolver.hasTenantDeletionAuthority({
-      userId: session.user.id,
+      userId: session.user.effectiveUserId ?? session.user.id,
       permission: PERMISSIONS.ROLES_DELETE,
       tenantId,
     });
@@ -60,7 +69,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
             </div>
             <div>
               <h3 className="text-2xl font-bold tracking-tight text-[var(--blue)]">{role.name}</h3>
-              <p className="mt-1 font-mono text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">{role.key}</p>
+              {role.description && <p className="mt-1 text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">{role.description}</p>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -82,9 +91,17 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
         </div>
       </div>
 
+      {boardGaps !== null && <section aria-label="VL-Modulzugriff" className="rounded-xl border border-[var(--border)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-semibold text-sm">VL-Modulzugriff</h4>
+          <AdminStatusPill label={`${FCA_BOARD_MODULE_READ_KEYS.length - boardGaps.length}/${FCA_BOARD_MODULE_READ_KEYS.length} Leserechte`} tone={boardGaps.length ? "warning" : "success"} />
+        </div>
+        {boardGaps.length > 0 ? <p className="mt-2 text-sm text-[var(--muted)]">Zugriff prüfen: {boardGaps.map(key => FCA_BOARD_MODULE_READ_LABELS[key] ?? key).join(" · ")}.</p> : <p className="mt-2 text-sm text-[var(--muted)]">Alle freigegebenen VL-Leserechte sind in dieser Rolle enthalten.</p>}
+      </section>}
+
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_380px] [&>*]:min-w-0">
         <div className="space-y-6">
-          <div className="sce-detail-section">
+          {canManage && <div className="sce-detail-section">
             <div className="sce-detail-section-header">
               <p className="text-sm font-semibold text-[var(--foreground)]">Rollendetails</p>
             </div>
@@ -97,7 +114,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
                 isSystem={role.isSystem}
               />
             </div>
-          </div>
+          </div>}
 
           <div>
             <TenantRolePermissionEditor
@@ -107,6 +124,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
               moduleGroups={moduleGroups}
               initialAssignedKeys={role.permissions.map((p) => p.key)}
               lockedKeys={role.lockedPermissionKeys}
+              readOnly={!canManage}
             />
           </div>
         </div>
@@ -123,7 +141,9 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
               </span>
             </div>
             <div className="sce-detail-section-body">
-              {role.assignedUsers.length === 0 ? (
+              {!canSeeMembers ? (
+                <p className="text-sm text-[var(--muted)]">Personendetails sind für diese Rolle nicht freigegeben.</p>
+              ) : role.assignedUsers.length === 0 ? (
                 <p className="py-4 text-center text-[0.82rem] text-[var(--muted)]">
                   Keine Benutzer zugewiesen.
                 </p>
@@ -146,12 +166,12 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
                   ))}
                 </div>
               )}
-              <Link
+              {canAssign && <Link
                 href="/dashboard/administration/roles/assignments"
                 className="mt-3 inline-flex items-center gap-1.5 text-[0.78rem] font-medium text-[var(--blue)] hover:underline"
               >
                 Zuweisungen verwalten
-              </Link>
+              </Link>}
             </div>
           </div>
         </div>

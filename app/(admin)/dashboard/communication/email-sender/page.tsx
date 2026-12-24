@@ -21,6 +21,7 @@ export default async function EmailSenderPage() {
   return (
     <PageShell>
       <SceWorkspaceChrome
+        density="dense"
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Kommunikation", href: "/dashboard/communication" },
