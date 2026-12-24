@@ -26,7 +26,9 @@ function unimportedRecordAttachments(messageId: string, raw: unknown): InboxConv
   });
   const result: InboxConversationMessageAttachment[] = unique.map((item, index) => ({
     id: `metadata:${messageId}:${index}`,
-    filename: privateRouteSafeFilename(sanitizeWorkspaceFilename((item.filename ?? "Anhang").replace(/\p{Cf}/gu, ""))).slice(0, 200),
+    filename: privateRouteSafeFilename(
+      sanitizeWorkspaceFilename((item.filename ?? "Anhang").replace(/\p{Cf}/gu, "")), item.filename,
+    ).slice(0, 200),
     contentType: "application/octet-stream",
     sizeBytes: item.size,
     downloadAvailable: false,

@@ -136,3 +136,30 @@ it("redacts managed reply routes in quoted text, headers and filenames while ret
   expect(result.messages[2]?.toAddresses).toEqual(["[Antwortadresse]","[Antwortadresse]","normal@example.test"]);
   expect(result.messages[1]!.bodyText).toBe("Danke!\nReply-To: <[Antwortadresse]>");
 });
+
+it.each(["reply+", "reply%2B", "reply%252B"])(
+  "redacts copied older routing addresses with prefix %s without hiding ordinary aliases", async prefix => {
+    const id = "a".repeat(48);
+    const legacy = prefix + id + "@reply.example.test";
+    const normal = "reply+verein@example.test\n" + id;
+    db.findMany.mockResolvedValue([{ ...row("legacy"), bodyText: legacy + "\n" + normal }]);
+    const result = await listAuthorizedRecordMessageHistory(scope);
+    expect(result.messages[0]?.bodyText).toBe("[Antwortadresse]\n" + normal);
+  },
+);
+
+it.each(["\u200b", "\u00ad", "\r\n\t", "=\r\n", "%0D%0A%20", "\n> "])(
+  "keeps a wrapped reply address out of the timeline (%j)", async (fold) => {
+    const half = "a1".repeat(12);
+    const route = "reply+sc" + fold + "e2-" + half + fold + half + "@reply.example.test";
+    const greeting = "Danke 👩‍💻\n> ";
+    db.findMany.mockResolvedValue([{ ...row("folded"), subject: "Re: " + route,
+      attachments: [{ id: "provider", filename: route + ".txt", size: 1 }],
+      bodyText: greeting + route + "\n> " + route + "\nclub@example.test" }]);
+    const result = await listAuthorizedRecordMessageHistory(scope);
+    expect(result.messages[0]?.subject).toBe("Re: [Antwortadresse]");
+    expect(result.messages[0]?.attachments?.[0]?.filename).toBe("Anhang.txt");
+    expect(result.messages[0]?.bodyText).toBe(greeting + "[Antwortadresse]\n> [Antwortadresse]\nclub@example.test");
+    expect(JSON.stringify(result)).not.toContain(half);
+  },
+);

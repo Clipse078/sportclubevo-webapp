@@ -125,7 +125,8 @@ describe("read-only record composer server actions",()=>{
     expect(mocks.review).not.toHaveBeenCalled();
   });
   it("refuses ambiguous, malformed or secret parent headers without leaking them",async()=>{
-    for(const messageIdHeader of [null,"not-a-message-id","<a@test>\r\nBcc:x@test","<reply+sce2-"+"b".repeat(48)+"@test>"]){
+    for(const messageIdHeader of [null,"not-a-message-id","<a@test>\r\nBcc:x@test","<reply+sce2-"+"b".repeat(48)+"@test>",
+      "<sce2-"+"b".repeat(24)+"%20"+"b".repeat(24)+"@test>"]){
       tx.communicationMessage.findFirst.mockResolvedValue({...receipt,fromAddress:"a@example.test",messageIdHeader});
       expect((await loadSponsorMessageRecipientsAction(input.sponsorId,replyToMessageId)).ok).toBe(false);
     }

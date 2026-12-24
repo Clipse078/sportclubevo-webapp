@@ -41,7 +41,10 @@ describe("sponsor record-message server review", () => {
     db.sponsor.mockResolvedValueOnce({...sponsor(),companyEmail:route});
     expect(await reviewSponsorRecordMessage({...input,selectedEmails:[route]}))
       .toEqual({kind:"REJECTED",reason:"INVALID_ADDRESS"});
-    for(const change of [{subject:route},{bodyText:encodeURIComponent(route)}]){
+    for(const change of [{subject:route},{bodyText:encodeURIComponent(route)},
+      {bodyText:"Forwarded: reply%2B"+"f".repeat(48)+"%40reply.example.test"},
+      {bodyText:route.slice(0,26)+"\u200b"+route.slice(26)},
+      {bodyText:route.slice(0,26)+"\r\n> "+route.slice(26)}]){
       await expect(reviewSponsorRecordMessage({...input,...change})).rejects.toMatchObject({code:"INVALID_INPUT"});
     }
     expect(db.attachments).not.toHaveBeenCalled();

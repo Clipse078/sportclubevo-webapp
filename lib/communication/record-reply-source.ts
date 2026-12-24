@@ -3,6 +3,7 @@ import type { CommunicationTargetType, Prisma } from "@prisma/client";
 import { normalizeStrictInternetMessageId } from "@/lib/email/reply-headers";
 import { normalizeCommunicationRecipientEmail } from "./known-email-candidates";
 import { CommunicationServiceError } from "./errors";
+import { containsReplyRoute } from "./record-route-privacy";
 
 type Scope = { tenantId: string; targetId: string; targetType: CommunicationTargetType };
 type MessageReader = Pick<Prisma.TransactionClient, "communicationMessage">;
@@ -15,7 +16,7 @@ export const isNativeReplySourceId = (value: unknown): value is string =>
 // outbound headers. Only one strict canonical parent is ever used.
 export function safeRecordParent(value: unknown): string | null {
   const parent = normalizeStrictInternetMessageId(value);
-  return parent && !/reply(?:\+|%2b)|sce2-[a-f0-9]{48}/i.test(parent) ? parent : null;
+  return parent && !/reply(?:\+|%2b)/i.test(parent) && !containsReplyRoute(parent) ? parent : null;
 }
 
 /** Called after actor authorization. A direct reply must resolve to one

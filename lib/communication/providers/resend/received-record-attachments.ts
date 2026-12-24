@@ -108,7 +108,7 @@ export async function prepareReceivedRecordAttachmentBytes(input:{
       // forwarded Reply-To must never enter a storage key, download filename
       // or file-access audit. Preserve only the validated file extension.
       const name = validated.sanitizedFilename.replace(/[\p{Cf}]/gu,"");
-      const safeName = privateRouteSafeFilename(name);
+      const safeName = privateRouteSafeFilename(name, item.filename);
       files.push({providerAttachmentId:item.id,...validated,
         originalFilename:safeName,sanitizedFilename:safeName,checksumSha256:createHash("sha256").update(bytes).digest("hex"),buffer:bytes});
     }
