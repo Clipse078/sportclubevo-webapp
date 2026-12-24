@@ -1,0 +1,81 @@
+name: SCE consent release · isolated signed-in policy hold
+
+on:
+  push:
+    branches: [feature/qa-consent-release-2026-12-24]
+
+permissions:
+  contents: read
+
+jobs:
+  consent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: sce_access_test
+          POSTGRES_PASSWORD: local_synthetic_only
+          POSTGRES_DB: sce_sponsoring_access_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sce_access_test -d sce_sponsoring_access_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      NODE_ENV: test
+      APP_ENV: test
+      DATABASE_URL: postgresql://sce_access_test:local_synthetic_only@127.0.0.1:5432/sce_sponsoring_access_test
+      DIRECT_URL: postgresql://sce_access_test:local_synthetic_only@127.0.0.1:5432/sce_sponsoring_access_test
+      TEST_DATABASE_URL: postgresql://sce_access_test:local_synthetic_only@127.0.0.1:5432/sce_sponsoring_access_test
+      APP_BASE_URL: http://127.0.0.1:3210
+      AUTH_URL: http://127.0.0.1:3210
+      NEXTAUTH_URL: http://127.0.0.1:3210
+      NEXT_TELEMETRY_DISABLED: "1"
+      APPLY_DATABASE_MIGRATIONS: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Assert exact candidate and disposable database
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor b4c640a8670d7fd3d1ed1f7622d575701e41024b HEAD
+          test "$(git diff --name-only b4c640a8670d7fd3d1ed1f7622d575701e41024b HEAD | sort)" = "$(printf '%s\n' '.github/workflows/qa-consent-release.yml' 'scripts/qa/consent-release-isolated.ts')"
+          test "$(psql "$DATABASE_URL" -Atc 'SELECT current_database()')" = sce_sponsoring_access_test
+          test "$(find prisma/migrations -mindepth 1 -maxdepth 1 -type d | wc -l)" = 353
+      - run: npm ci --no-audit --no-fund
+      - name: Exact consent policy and onboarding tests
+        run: npx --no-install vitest run --maxWorkers=2 lib/consent/__tests__/dispatch-version-status.test.ts lib/consent/__tests__/onboarding-review-window.test.ts lib/consent/__tests__/weekly-report-plan.test.ts
+      - name: Apply schema only to disposable local PostgreSQL
+        run: |
+          set -euo pipefail
+          APPLY_DATABASE_MIGRATIONS=true npm run db:migrate:deploy-if-enabled
+          test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL')" = 353
+      - name: Build and signed-in isolated consent review
+        run: |
+          set -euo pipefail
+          export AUTH_SECRET="$(openssl rand -base64 48)"
+          export NEXTAUTH_SECRET="$AUTH_SECRET"
+          qa_script=scripts/qa/consent-release-isolated.ts
+          mv "$qa_script" /tmp/sce-consent-release-isolated.ts
+          trap 'mv /tmp/sce-consent-release-isolated.ts "$qa_script" 2>/dev/null || true' EXIT
+          NODE_ENV=production npm run build
+          mv /tmp/sce-consent-release-isolated.ts "$qa_script"
+          trap - EXIT
+          NODE_ENV=production NODE_OPTIONS=--max-old-space-size=6144 npm run start -- --hostname 127.0.0.1 --port 3210 >/tmp/sce-consent-release-server.log 2>&1 &
+          server="$!"
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 24); do
+            if curl --max-time 20 -fsS "$APP_BASE_URL/api/health" >/dev/null 2>&1; then ready=1; break; fi
+            kill -0 "$server" || break
+            sleep 2
+          done
+          if [ "$ready" != 1 ]; then tail -80 /tmp/sce-consent-release-server.log; exit 1; fi
+          if ! npx --no-install tsx "$qa_script"; then tail -100 /tmp/sce-consent-release-server.log; exit 1; fi
