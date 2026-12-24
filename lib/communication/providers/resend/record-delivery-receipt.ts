@@ -1,4 +1,5 @@
 import "server-only";
+import { sponsorEmailHtml } from "../../sponsor/sponsor-email-html";
 import { matchesRecordParent, safeRecordParent } from "@/lib/communication/record-reply-source";
 import { verifySentRecordAttachmentEvidence, type SentAttachmentSnapshot } from "@/lib/communication/providers/resend/sent-record-attachment-evidence";
 import { RECORD_DELIVERY_ATTEMPT_TAG, isRecordDeliveryAttemptId } from "@/lib/communication/record-delivery-plan";
@@ -22,6 +23,7 @@ export type SignedRecordSentEvent = {
   sentAt: Date; from: string; to: string; subject: string;
 };
 export type TextRecordDeliverySnapshot = {
+  tenantId?: string;
   id: string; fromAddress: string | null; toAddresses: unknown; subject: string | null;
   inReplyTo?: string | null; references?: unknown;
   bodyText: string | null; replyToAddress: string | null; createdAt: Date;
@@ -82,7 +84,9 @@ function envelopeMatches(
       email.message_id !== event.messageIdHeader || !threadEvidenceMatches(row,email.headers) ||
       email.from !== row.fromAddress || singletonAddress(email.to) !== event.to ||
       email.subject !== row.subject || typeof row.bodyText !== "string" ||
-      email.text !== row.bodyText || email.html !== null ||
+      email.text !== row.bodyText || (email.html !== null && (!row.tenantId ||
+        row.tenantId !== process.env.SCE_SPONSOR_DELIVERY_TENANT ||
+        email.html !== sponsorEmailHtml(row.bodyText))) ||
       !emptyArray(email.cc) || !emptyArray(email.bcc) ||
       email.scheduled_at !== null || (email.last_event !== "sent" && email.last_event !== "delivered") ||
       attachments?.object !== "list" || attachments.has_more !== false || !Array.isArray(attachments.data) || attachments.data.length !== expectedCount ||
