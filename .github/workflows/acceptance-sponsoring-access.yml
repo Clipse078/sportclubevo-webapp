@@ -53,6 +53,24 @@ jobs:
           test "$(git diff --name-only 81e96720bf9c7d7f625ea5282e7660eb119da114 HEAD | sort)" = "$(printf '%s\n' '.github/workflows/acceptance-sponsoring-access.yml' 'scripts/qa/sponsoring-access-isolated.ts')"
           test "$(psql "$DATABASE_URL" -Atc 'SELECT current_database()')" = sce_sponsoring_access_test
           test "$(find prisma/migrations -mindepth 1 -maxdepth 1 -type d | wc -l)" = 353
+      - name: Read-only unauthenticated hosted acceptance edge protection observation
+        # One credential-free request per exact existing acceptance URL;
+        # no redirects, no cookies, no response bodies or secret transfer.
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in https://acceptance.sportclubevo.com https://sportclubevo-webapp-stage-kb3qxb23o-mds-projects-462da62c.vercel.app; do
+            result="$(curl --max-time 20 --silent --show-error --output /dev/null --write-out '%{http_code} %{redirect_url}' "$target" || true)"
+            code="${result%% *}"
+            redirect="${result#* }"
+            case "$redirect" in
+              https://vercel.com/*|https://*.vercel.com/*) kind=vercel-auth ;;
+              "$target"/*) kind=same-host ;;
+              "") kind=none ;;
+              *) kind=other ;;
+            esac
+            printf 'ACCEPTANCE EDGE %s HTTP=%s redirect=%s\n' "$target" "$code" "$kind"
+          done
       - run: npm ci --no-audit --no-fund
       - name: Apply exact candidate migrations to disposable PostgreSQL
         run: |
