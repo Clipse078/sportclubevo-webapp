@@ -141,7 +141,7 @@ function client() {
     assert.equal(u?.email, email(key), "Wrong authenticated user");
     assert.equal(u?.activeTenantId, tenant, "Wrong active tenant");
   }
-  return { request, login };
+  return { request, login, cookies: () => jar.headerValue() };
 }
 
 type TestClient = ReturnType<typeof client>;
@@ -182,6 +182,125 @@ async function unchanged() {
     {id:archived,name:archiveName,status:"INACTIVE",infoboardVisible:null,websiteVisible:false},
     {id:b,name:bName,status:"ACTIVE",infoboardVisible:null,websiteVisible:false},
   ]);
+}
+
+
+/** Browser lab: exact candidate, disposable fixture database, locally compiled
+ * development server. These are not hosted/production Web Vitals or a score. */
+async function browserLab(manager: TestClient, viewer: TestClient) {
+  const { execFileSync } = await import("node:child_process");
+  execFileSync("npx", ["--no-install", "playwright", "install", "--with-deps", "chromium"], { stdio: "inherit" });
+  const { chromium } = await import("playwright");
+  await db.query("INSERT INTO \"SponsorOrganisation\" (\"id\",\"tenantId\",\"name\",\"status\",\"updatedAt\") SELECT 'sce-acceptance-scale-' || i, $1, 'Fictional Scale Sponsor ' || lpad(i::text, 4, '0'), 'ACTIVE', now() FROM generate_series(1, 250) AS i", [alpha]);
+  const scale = await db.query('SELECT count(*)::int AS n FROM "SponsorOrganisation" WHERE "tenantId"=$1',[alpha]);
+  assert.equal(scale.rows[0].n,252);
+  const browser = await chromium.launch({headless:true});
+  const stats=(values:number[])=>{
+    const x=[...values].sort((a,b)=>a-b);
+    return {n:x.length,median:Math.round(x[Math.floor((x.length-1)/2)]),p75:Math.round(x[Math.ceil(x.length*0.75)-1]),worst:Math.round(x[x.length-1])};
+  };
+  const authCookies=(c:TestClient)=>c.cookies().split("; ").filter(Boolean).map(v=>{
+    const i=v.indexOf("=");
+    return {name:v.slice(0,i),value:v.slice(i+1),url:base};
+  });
+  const failures:string[]=[];
+  try {
+    for (const width of [320,390,1440,3440]) {
+      const ctx=await browser.newContext({ viewport:{width,height:width<500?844:900}, deviceScaleFactor:1, hasTouch:width<500, isMobile:width<500, reducedMotion:"reduce" });
+      await ctx.route("**/*", route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
+      await ctx.addCookies(authCookies(manager));
+      await ctx.addInitScript(()=>{
+        const metric={lcp:0,cls:0,long:0,event:0};
+        Object.defineProperty(window,"__sceLab",{value:metric});
+        for (const type of ["largest-contentful-paint","layout-shift","longtask","event"]) {
+          try { new PerformanceObserver(list=>{
+            for(const entry of list.getEntries()) {
+              const e=entry as PerformanceEntry & {value?:number;hadRecentInput?:boolean;interactionId?:number};
+              if(type==="largest-contentful-paint") metric.lcp=Math.max(metric.lcp,e.startTime);
+              if(type==="layout-shift"&&!e.hadRecentInput) metric.cls+=e.value??0;
+              if(type==="longtask") metric.long=Math.max(metric.long,e.duration);
+              if(type==="event"&&e.interactionId) metric.event=Math.max(metric.event,e.duration);
+            }
+          }).observe({type,buffered:true,...(type==="event"?{durationThreshold:16}:{})}); } catch {}
+        }
+      });
+      const p=await ctx.newPage();
+      const errors:string[]=[];
+      p.on("pageerror",e=>errors.push(e.name));
+      const cdp=await ctx.newCDPSession(p);
+      if(width===390) {
+        await cdp.send("Network.enable");
+        await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:100,downloadThroughput:200000,uploadThroughput:100000});
+        await cdp.send("Emulation.setCPUThrottlingRate",{rate:4});
+      }
+      const entry:number[]=[],lcp:number[]=[],ttfb:number[]=[],transfer:number[]=[],nav:number[]=[],cls:number[]=[],overflow:number[]=[];
+      for(let i=0;i<6;i++){
+        const started=performance.now();
+        await p.goto(base+page,{waitUntil:"domcontentloaded",timeout:120000});
+        await p.getByRole("heading",{name:"Sponsoring",exact:true}).waitFor({timeout:120000});
+        const dest=p.locator('a[href="'+page+"/"+a+'"]').first();
+        await dest.waitFor({timeout:120000});
+        const useful=performance.now()-started;
+        await p.waitForLoadState("load",{timeout:120000});
+        await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const data=await p.evaluate(()=>{
+          const m=(window as unknown as {__sceLab:{lcp:number;cls:number;long:number;event:number}}).__sceLab;
+          const n=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+          const bytes=[...performance.getEntriesByType("resource"),n].reduce((sum,e)=>sum+((e as PerformanceResourceTiming).transferSize??0),0);
+          return {lcp:m.lcp,cls:m.cls,ttfb:n.responseStart,bytes,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth)};
+        });
+        if(i===0)console.log("BROWSER FRESH "+width+" "+JSON.stringify({useful:Math.round(useful),...data}));
+        else {entry.push(useful);lcp.push(data.lcp);ttfb.push(data.ttfb);transfer.push(data.bytes);cls.push(data.cls);overflow.push(data.overflow);}
+        const startNav=performance.now();
+        if(width<500) await dest.tap(); else if(i===1){await dest.focus();await dest.press("Enter");} else await dest.click();
+        await p.getByRole("heading",{name:aName,exact:true}).waitFor({timeout:120000});
+        const elapsed=performance.now()-startNav;
+        if(i>0)nav.push(elapsed);
+        assert.equal(await p.getByRole("heading",{name:bName,exact:true}).count(),0);
+      }
+      await p.goto(base+page,{waitUntil:"domcontentloaded",timeout:120000});
+      await p.getByRole("heading",{name:"Sponsoring",exact:true}).waitFor({timeout:120000});
+      const scrollInfo=await p.evaluate(async()=>{
+        const candidates=[document.scrollingElement,...document.querySelectorAll("main,main *")].filter((e):e is Element=>!!e && e.scrollHeight>e.clientHeight+24 && (e===document.scrollingElement || /auto|scroll/.test(getComputedStyle(e).overflowY)));
+        const el=candidates.sort((a,b)=>(b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))[0];
+        if(!el)return {scrollable:false,p95Frame:null,worstFrame:null,maxLongTask:null};
+        const frames:number[]=[]; const start=performance.now(); let prev=start;
+        await new Promise<void>(resolve=>{
+          const tick=(now:number)=>{
+            frames.push(now-prev);prev=now;
+            const pct=Math.min(1,(now-start)/5000);
+            el.scrollTop=(el.scrollHeight-el.clientHeight)*(pct<0.5?pct*2:(1-pct)*2);
+            if(pct<1)requestAnimationFrame(tick);else resolve();
+          };requestAnimationFrame(tick);
+        });
+        frames.sort((a,b)=>a-b); 
+        return {scrollable:true,p95Frame:frames[Math.ceil(frames.length*.95)-1],worstFrame:frames[frames.length-1],maxLongTask:(window as unknown as {__sceLab:{long:number}}).__sceLab.long};
+      });
+      console.log("BROWSER LAB "+width+" "+JSON.stringify({profile:width===390?"4x CPU/100ms latency/1.6Mbps":"unthrottled",entry:stats(entry),lcp:stats(lcp),ttfb:stats(ttfb),transferBytes:stats(transfer),navigation:stats(nav),maxCls:Math.max(...cls),maxHorizontalOverflow:Math.max(...overflow),scroll:scrollInfo,pageErrors:errors.length}));
+      if(errors.length)failures.push(width+": "+errors.length+" uncaught page errors");
+      if(Math.max(...overflow)>1)failures.push(width+": document horizontal overflow");
+      await ctx.close();
+    }
+    // Actual hydrated read-only controls, using an already authenticated
+    // synthetic reader; no additional credentials or role grants.
+    const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    await ctx.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    await ctx.addCookies(authCookies(viewer));
+    const p=await ctx.newPage();
+    await p.goto(base+page+"/"+a,{waitUntil:"domcontentloaded",timeout:120000});
+    await p.getByRole("heading",{name:aName,exact:true}).waitFor({timeout:120000});
+    assert.equal(await p.getByRole("button",{name:"Archivieren",exact:true}).count(),0);
+    assert.ok(await p.getByRole("switch",{name:"Website",exact:true}).isDisabled());
+    assert.ok(await p.getByRole("switch",{name:"Infoboard",exact:true}).isDisabled());
+    await ctx.close();
+    console.log("BROWSER LAB ACCESS: hydrated reader controls remain disabled; 252 Alpha sponsors / 1 Beta; no real records or providers.");
+  } finally {
+    await browser.close();
+    const removed=await db.query('DELETE FROM "SponsorOrganisation" WHERE "tenantId"=$1 AND "id" LIKE $2',[alpha,"sce-acceptance-scale-%"]);
+    assert.equal(removed.rowCount,250);
+    await unchanged();
+  }
+  assert.deepEqual(failures,[],"Browser functional/layout regressions");
 }
 
 async function main() {
@@ -301,6 +420,7 @@ async function main() {
       await unchanged();
     });
     console.log("ISOLATED SPONSORING ACCESS ACCEPTANCE: "+passed+"/10 scenario groups passed; original synthetic sponsor records intact. No remote DB or external providers.");
+    await browserLab(manager,viewer);
   } finally { await db.end(); }
 }
 main().catch(error => { console.error("Isolated access acceptance failed after "+passed+" scenario groups:", error instanceof Error ? error.message : "unknown error"); process.exitCode=1; });
