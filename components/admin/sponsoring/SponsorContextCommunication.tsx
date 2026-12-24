@@ -25,7 +25,11 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
   const session = await auth();
   const userId = session?.user?.effectiveUserId ?? session?.user?.id;
   if (!userId || session?.user?.activeTenantId !== tenantId) return <ContextEmailHistoryPanel baseHref={baseHref} state="denied" />;
-  const deliveryEnabled = Boolean(sponsorDeliveryConfig(tenantId));
+  const deliveryEnabled = Boolean(sponsorDeliveryConfig(tenantId)) && Boolean(
+    await (await import("@/lib/db/prisma")).prisma.tenantModuleSender.findFirst({
+      where:{tenantId,moduleKey:"sponsoring",enabled:true},select:{revision:true},
+    }).catch(()=>null)
+  );
   const expected = {tenantId, actorUserId: userId};
   const context = { tenantId, tenantKey, sponsorOrganisationId: sponsorId, userId };
   const historyCursor = safeId(search?.communicationCursor);
@@ -47,7 +51,7 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
             recovery={{namespace:sponsorRecoveryNamespace(expected,sponsorId), recover:sponsorRecoveryAction.bind(null,expected,sponsorId)}}
             loadRecipients={loadSponsorMessageRecipientsAction.bind(null,expected,sponsorId)}
             maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}
-            recordContext={sponsorName ? {label:sponsorName,contactsHref:sponsorHref+"#neuer-kontakt",initiallyOpen:focused} : undefined}
+            recordContext={sponsorName ? {label:sponsorName,contactsHref:sponsorHref+"#neuer-kontakt",initiallyOpen:focused,signature:session.user?.name?.trim() ? "Freundliche Grüsse\n"+session.user.name.trim()+"\nSponsoring" : undefined} : undefined}
           >{timeline}</RecordDeliveryComposer> : <RecordMessageComposer key={JSON.stringify([tenantId, userId, sponsorId])}
             loadRecipients={loadSponsorMessageRecipientsAction.bind(null, expected, sponsorId)}
             reviewDraft={reviewSponsorRecordDraftAction.bind(null, expected, sponsorId)}
