@@ -251,15 +251,16 @@ export async function updateSponsorContract(input: {
     if (nextEnd !== previousEnd) {
       const linked = await tx.sponsorEngagement.findMany({
         where:{tenantId:input.tenantId,sponsorId:input.sponsorOrganisationId,contractId:input.contractId},
-        select:{firstOn:true},
+        select:{id:true,annual:true,firstOn:true},
       });
-      if (linked.length && (!nextEnd || linked.some(row => nextEnd < row.firstOn || Number(nextEnd.slice(0,4))-Number(row.firstOn.slice(0,4))>10))) {
+      if (linked.some(row => !nextEnd ? row.annual : nextEnd < row.firstOn || Number(nextEnd.slice(0,4))-Number(row.firstOn.slice(0,4))>10)) {
         throw new SponsorContractValidationError("Vertragsende muss nach der ersten Rechnungsanforderung aller verknüpften Engagements liegen (max. zehn Kalenderjahre Differenz).");
       }
       if (linked.length && nextEnd) await tx.sponsorEngagement.updateMany({
         where:{tenantId:input.tenantId,sponsorId:input.sponsorOrganisationId,contractId:input.contractId},
         data:{endOn:nextEnd},
       });
+      if(!nextEnd)for(const row of linked)await tx.sponsorEngagement.updateMany({where:{tenantId:input.tenantId,sponsorId:input.sponsorOrganisationId,contractId:input.contractId,id:row.id,annual:false},data:{endOn:row.firstOn}});
     }
     return tx.sponsorContract.update({
       where: { id: input.contractId },

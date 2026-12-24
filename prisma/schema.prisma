@@ -4716,6 +4716,10 @@ model SponsorCategory {
 }
 
 model SponsorOrganisation {
+  /// Null preserves legacy engagement-scoped Infoboard approval until explicitly changed.
+  infoboardVisible Boolean?
+  /// Explicit opt-in for a public sponsor-directory projection.
+  websiteVisible Boolean @default(false)
   engagements SponsorEngagement[]
   labels     String[]                  @default([])
   websiteUrl String?
