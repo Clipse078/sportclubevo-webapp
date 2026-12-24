@@ -22,7 +22,40 @@ function Status({status}:{status:string}){
  if(["Überfällig","Abgelehnt"].includes(status))return <strong className="text-[var(--sce-danger)]">{status}</strong>;
  return <Pill label={status} tone={status==="Bezahlt"?"success":["Offen","Rückfrage","Zu fakturieren","Vertrag prüfen"].includes(status)?"warning":["Angefordert"].includes(status)?"default":"muted"}/>;
 }
-function Create({events,contracts,submit,day}:{events:Props["events"];contracts:Props["contracts"];submit:(data:unknown)=>void;day:string}){
+type Position = Pick<Deal,"title"|"costCenter"|"benefit"> & {amount:string};
+const emptyPosition:Position={title:"",amount:"",costCenter:"",benefit:""};
+
+function Create({events,contracts,submit,day,deals,sponsorId}:{
+ events:Props["events"];contracts:Props["contracts"];submit:(data:unknown)=>void;day:string;deals:Deal[];sponsorId:string;
+}){
+ const [position,setPosition]=useState(emptyPosition);
+ const [sourceId,setSourceId]=useState("");
+ const [notice,setNotice]=useState("");
+ const [undo,setUndo]=useState<Position|null>(null);
+ const sourceFieldId=useId();
+ const amountField=useRef<HTMLInputElement>(null);
+ const [showPositions,setShowPositions]=useState(false);
+ const sources=useMemo(()=>{
+   if(!showPositions)return [];
+   // Already authorized profile data only. Never load the global billing catalogue.
+   const seen=new Set<string>();
+   return deals.filter(d=>{
+     if(d.sponsorId!==sponsorId || d.sponsor.status!=="ACTIVE" || !d.title.trim() || d.title.length>70 ||
+        !d.costCenter.trim() || d.costCenter.length>50 || d.benefit.length>180 ||
+        !Number.isSafeInteger(d.amountMinor) || d.amountMinor<1 || d.amountMinor>99999999)return false;
+     const key=JSON.stringify([d.title,d.amountMinor,d.costCenter,d.benefit]);
+     if(seen.has(key))return false;
+     seen.add(key);
+     return true;
+   });
+ },[deals,sponsorId,showPositions]);
+ const options=useMemo(()=>sources.map(d=><option key={d.id} value={d.id}>{d.title} · {money(d.amountMinor)} · {d.costCenter} · {dateLabel(d.firstOn)}</option>),[sources]);
+ const source=sources.find(d=>d.id===sourceId);
+ const edit=(key:keyof Position,value:string)=>{
+   setUndo(null);
+   setNotice("");
+   setPosition(previous=>({...previous,[key]:value}));
+ };
  const eligible=contracts??[];
  const [contractId,setContractId]=useState(eligible.length===1?eligible[0].id:"");
  const contract=eligible.find(c=>c.id===contractId);
@@ -33,26 +66,61 @@ function Create({events,contracts,submit,day}:{events:Props["events"];contracts:
  const hintId=useId();
  const interval=recurrence.allowed&&mode.contractId===contract?.id&&mode.firstOn===firstOn?mode.value:"once";
  const hasBasis=!!contract||!!eventId;
- return <details className="border-t border-[var(--border)] py-3">
- <summary className="cursor-pointer font-semibold text-[var(--sce-color-accent-primary)]">+ Engagement hinzufügen</summary>
- <form className="mt-4 space-y-4" onSubmit={e=>{
- e.preventDefault();if(!hasBasis)return;const data=Object.fromEntries(new FormData(e.currentTarget));
+ return <details className="border-t border-[var(--border)] py-3" onToggle={e=>{if(e.currentTarget.open)setShowPositions(true);}}>
+ <summary className="min-h-11 cursor-pointer py-3 font-semibold text-[var(--sce-color-accent-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">+ Engagement hinzufügen</summary>
+ <form className="mt-1 min-w-0 space-y-4 [&_input]:min-h-11 [&_label]:min-w-0" onSubmit={e=>{
+ e.preventDefault();if(!hasBasis||source)return;const data=Object.fromEntries(new FormData(e.currentTarget));
  submit({...data,action:"add",contractId:contract?.id??null,eventId:eventId||null,annual:interval!=="once",automatic:interval==="auto"});
  }}>
+ {sources.length>0&&<div className="min-w-0 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
+   <div className="flex flex-wrap items-end gap-2">
+     <label className="min-w-0 flex-1 basis-64">Bisherige Position dieses Sponsors
+       <Select className="min-h-11 max-w-full truncate pr-9! lg:w-full" id={sourceFieldId} value={source?.id??""}
+         onChange={e=>{setSourceId(e.target.value);setNotice("");setUndo(null);}}>
+         <option value="">Position auswählen</option>
+         {options}
+       </Select>
+     </label>
+     {source&&<button type="button" className={secondary+" min-h-11"} onClick={()=>{
+       setUndo(position);
+       setPosition({title:source.title,amount:(source.amountMinor/100).toFixed(2),costCenter:source.costCenter,benefit:source.benefit});
+       setSourceId("");
+       setMode({value:"once",contractId:"",firstOn:""});
+       setNotice("Position übernommen. Betrag prüfen und Abrechnung neu wählen.");
+       amountField.current?.focus();
+     }}>{Object.values(position).some(Boolean)?"Vier Felder ersetzen":"Position übernehmen"}</button>}
+     {source&&<button type="button" className={secondary+" min-h-11"} onClick={()=>{
+       setSourceId("");document.getElementById(sourceFieldId)?.focus();
+     }}>Auswahl aufheben</button>}
+   </div>
+   {source&&<div role="status" className="space-y-1 text-sm [overflow-wrap:anywhere]">
+     <p className="font-medium">{source.title} · {money(source.amountMinor)}</p>
+     <p>Kostenstelle {source.costCenter} · {source.benefit||"Keine Gegenleistung"}</p>
+     <p className="text-xs text-[var(--text-2)]">Übernimmt Bezeichnung, Betrag, Kostenstelle und Gegenleistung. Abrechnung startet mit «Einmalig».</p>
+   </div>}
+   {notice&&<div className="flex flex-wrap items-center gap-2">
+     <p role="status" className="text-sm">{notice}</p>
+     {undo&&<button type="button" className={secondary+" min-h-11"} onClick={()=>{
+       setPosition(undo);setUndo(null);setSourceId("");
+       setNotice("Vorherige Felder wiederhergestellt. Abrechnung bitte prüfen.");
+       amountField.current?.focus();
+     }}>Felder wiederherstellen</button>}
+   </div>}
+ </div>}
  <div className={fields}>
- <label>Bezeichnung<Input name="title" required maxLength={70} placeholder="z. B. Trikotsponsor Saison 26/27"/></label>
- <label>Abrechnung<Select name="interval" value={interval} onChange={e=>{const value=e.target.value;if(value==="once"||recurrence.allowed)setMode({value,contractId:contract?.id??"",firstOn});}} aria-describedby={hintId}><option value="once">Einmalig</option><option value="year" disabled={!recurrence.allowed}>Jährlich · manuell anfordern</option><option value="auto" disabled={!recurrence.allowed}>Jährlich · automatisch anfordern</option></Select><span id={hintId} className="mt-1 block text-xs text-[var(--muted)]" aria-live="polite">{recurrence.reason}</span></label>
- <label>Betrag pro Rechnung · CHF<Input name="amount" inputMode="decimal" required placeholder="750.00"/></label>
- <label>Vertrag<Select name="contractId" value={contractId} onChange={e=>{setContractId(e.target.value);setMode({value:"once",contractId:"",firstOn:""});}}><option value="">Kein Vertrag</option>{eligible.map(c=><option key={c.id} value={c.id}>{dateLabel(c.startDate)} – {c.endDate?dateLabel(c.endDate):"Unbefristet"} · {presentSponsorContractStatus(c.status)}</option>)}</Select></label>
- <label>Zuordnung / Anlass<Select name="eventId" value={eventId} onChange={e=>setEventId(e.target.value)}><option value="">Verein · kein Anlass</option>{events?.map(e=><option value={e.id} key={e.id}>{e.title}</option>)}</Select></label>
+ <label>Bezeichnung<Input name="title" value={position.title} onChange={e=>edit("title",e.target.value)} required maxLength={70} placeholder="z. B. Trikotsponsor Saison 26/27"/></label>
+ <label>Abrechnung<Select className="min-h-11 max-w-full truncate pr-9! lg:w-full" name="interval" value={interval} onChange={e=>{const value=e.target.value;if(value==="once"||recurrence.allowed)setMode({value,contractId:contract?.id??"",firstOn});}} aria-describedby={hintId}><option value="once">Einmalig</option><option value="year" disabled={!recurrence.allowed}>Jährlich · manuell anfordern</option><option value="auto" disabled={!recurrence.allowed}>Jährlich · automatisch anfordern</option></Select><span id={hintId} className="mt-1 block text-xs text-[var(--muted)]" aria-live="polite">{recurrence.reason}</span></label>
+ <label>Betrag pro Rechnung · CHF<Input name="amount" ref={amountField} value={position.amount} onChange={e=>edit("amount",e.target.value)} inputMode="decimal" required placeholder="750.00"/></label>
+ <label>Vertrag<Select className="min-h-11 max-w-full truncate pr-9! lg:w-full" name="contractId" value={contractId} onChange={e=>{setContractId(e.target.value);setMode({value:"once",contractId:"",firstOn:""});}}><option value="">Kein Vertrag</option>{eligible.map(c=><option key={c.id} value={c.id}>{dateLabel(c.startDate)} – {c.endDate?dateLabel(c.endDate):"Unbefristet"} · {presentSponsorContractStatus(c.status)}</option>)}</Select></label>
+ <label>Zuordnung / Anlass<Select className="min-h-11 max-w-full truncate pr-9! lg:w-full" name="eventId" value={eventId} onChange={e=>setEventId(e.target.value)}><option value="">Verein · kein Anlass</option>{events?.map(e=><option value={e.id} key={e.id}>{e.title}</option>)}</Select></label>
  <label>Vertragsende inkl.<Input readOnly aria-readonly="true" value={contract?.endDate?dateLabel(contract.endDate):contract?"Unbefristet":"—"} className="bg-[var(--surface-2)]" /><span className="mt-1 block text-xs text-[var(--muted)]">Aus dem ausgewählten Vertrag</span></label>
  <label>Erste Rechnungsanforderung<Input name="firstOn" type="date" required value={firstOn} onChange={e=>{setFirstOn(e.target.value);setMode({value:"once",contractId:"",firstOn:""});}}/></label>
- <label>Kostenstelle<Input required name="costCenter" maxLength={50}/></label>
- <label>Gegenleistung<Input name="benefit" maxLength={180} placeholder="z. B. Bandenwerbung"/></label>
+ <label>Kostenstelle<Input required name="costCenter" value={position.costCenter} onChange={e=>edit("costCenter",e.target.value)} maxLength={50}/></label>
+ <label>Gegenleistung<Input name="benefit" value={position.benefit} onChange={e=>edit("benefit",e.target.value)} maxLength={180} placeholder="z. B. Bandenwerbung"/></label>
  </div>
  {!hasBasis&&<p className="text-sm text-[var(--muted)]">Für eine einmalige Rechnung einen Vertrag oder Anlass auswählen. Wiederkehrende Rechnungen benötigen einen laufenden Vertrag.</p>}
  <p className="text-sm text-[var(--muted)]">Pro Fälligkeit entsteht ein Vorschlag. Finanzen prüft, erstellt und versendet die Rechnung.</p>
- <button className={primary} disabled={!hasBasis}>Engagement speichern</button></form>
+ <button className={primary+" min-h-11"} disabled={!hasBasis||!!source}>Engagement speichern</button></form>
  </details>;
 }
 
@@ -187,7 +255,7 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  </details>}
  <p role="status" className="font-medium">{busy?"Wird gespeichert …":feedback}</p>
  <fieldset disabled={busy} className="min-w-0" key={version}>
- {manage&&sponsorId&&<Create events={events} contracts={contracts} submit={submit} day={day}/>}
+ {manage&&sponsorId&&<Create key={sponsorId} sponsorId={sponsorId} deals={finance?[]:deals} events={events} contracts={contracts} submit={submit} day={day}/>}
  {entries.length>0&&<div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] py-3">
  <div className="min-w-0 flex-1 basis-56"><Input type="search" aria-label="Engagement suchen" placeholder="Sponsor, Anlass, Kostenstelle oder Rechnung" value={q} onChange={e=>{setQ(e.target.value);choose([])}}/></div>
  <Select aria-label="Rechnungsstatus" value={filter} onChange={e=>{setFilter(e.target.value);choose([])}}>
