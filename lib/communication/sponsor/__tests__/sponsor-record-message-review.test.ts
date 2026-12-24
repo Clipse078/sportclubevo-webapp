@@ -36,6 +36,16 @@ describe("sponsor record-message server review", () => {
     db.attachments.mockResolvedValue(["file-a"]);
   });
 
+  it("refuses private routing addresses as known recipients and in copied content",async()=>{
+    const route="reply+sce2-"+"c".repeat(48)+"@reply.example.test";
+    db.sponsor.mockResolvedValueOnce({...sponsor(),companyEmail:route});
+    expect(await reviewSponsorRecordMessage({...input,selectedEmails:[route]}))
+      .toEqual({kind:"REJECTED",reason:"INVALID_ADDRESS"});
+    for(const change of [{subject:route},{bodyText:encodeURIComponent(route)}]){
+      await expect(reviewSponsorRecordMessage({...input,...change})).rejects.toMatchObject({code:"INVALID_INPUT"});
+    }
+    expect(db.attachments).not.toHaveBeenCalled();
+  });
   it("requires active user and tenant membership before any recipient reads", async () => {
     db.member.mockResolvedValueOnce(null);
     await expect(reviewSponsorRecordMessage(input)).rejects.toMatchObject({code:"TENANT_FORBIDDEN"});

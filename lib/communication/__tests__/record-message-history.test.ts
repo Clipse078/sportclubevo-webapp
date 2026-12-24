@@ -123,6 +123,8 @@ it("redacts managed reply routes in quoted text, headers and filenames while ret
   const token="c".repeat(48);
   const route="reply+sce2-"+token+"@reply.example.com";
   db.findMany.mockResolvedValue([
+    {...row("m3"),direction:"OUTBOUND",toAddresses:[route,{address:route},"normal@example.test"],
+      subject:encodeURIComponent(encodeURIComponent(route)),bodyText:"sce2-"+token},
     {...row("m1"),bodyText:"Danke!\nReply-To: <"+route+">",subject:"Re: "+encodeURIComponent(route),
       fromAddress:route,attachments:[{id:"provider",filename:route+".txt",size:1}]},
     {...row("m2"),bodyText:"reply+sce2-"+token,attachmentLinks:[{attachment:{id:"file",sanitizedFilename:route+".txt",
@@ -130,5 +132,7 @@ it("redacts managed reply routes in quoted text, headers and filenames while ret
   ]);
   const result=await listAuthorizedRecordMessageHistory(scope);
   expect(JSON.stringify(result)).not.toContain(token);
+  expect(result.messages.slice(0,2).map(m=>m.attachments?.[0]?.filename)).toEqual(["Anhang.txt","Anhang.txt"]);
+  expect(result.messages[2]?.toAddresses).toEqual(["[Antwortadresse]","[Antwortadresse]","normal@example.test"]);
   expect(result.messages[1]!.bodyText).toBe("Danke!\nReply-To: <[Antwortadresse]>");
 });

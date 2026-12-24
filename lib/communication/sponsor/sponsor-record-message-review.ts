@@ -10,6 +10,7 @@ import { validateOutboundAttachmentSelection } from "@/lib/communication/attachm
 import { SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS } from "@/lib/communication/sponsor/sponsor-context-recipient-selection";
 
 import { resolveSponsorRecordRecipients } from "@/lib/communication/sponsor/sponsor-record-recipient-evidence";
+import { containsReplyRoute } from "../record-route-privacy";
 
 export type SponsorRecordMessageReviewInput = {
   /** Actor and tenant MUST come from authenticated server context, not request JSON. */
@@ -30,7 +31,8 @@ function normalizeMessageContent(input: SponsorRecordMessageReviewInput) {
   }
   const subject = input.subject.trim();
   const bodyText = input.bodyText.replace(/\r\n/g, "\n").trim();
-  if (!subject || subject.length > MAX_EMAIL_SUBJECT_LENGTH ||
+  if (containsReplyRoute(subject) || containsReplyRoute(bodyText) ||
+      !subject || subject.length > MAX_EMAIL_SUBJECT_LENGTH ||
       !bodyText || bodyText.length > MAX_EMAIL_BODY_LENGTH) {
     throw new CommunicationServiceError("INVALID_INPUT", "Betreff oder Nachricht fehlt oder ist zu lang.");
   }

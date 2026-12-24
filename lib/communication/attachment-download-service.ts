@@ -1,3 +1,4 @@
+import { privateRouteSafeFilename } from "@/lib/communication/record-route-privacy";
 import { isCanonicalReadyAttachment, readVerifiedCommunicationAttachment } from "@/lib/communication/attachment-integrity";
 import { logAction } from "@/lib/audit/log-action";
 import {
@@ -59,6 +60,7 @@ export async function downloadCommunicationAttachment(input: {
     );
   }
 
+  const filename = privateRouteSafeFilename(attachment.sanitizedFilename);
   await logAction({
     tenantId: input.tenantId,
     actorUserId: input.actorUserId,
@@ -69,7 +71,7 @@ export async function downloadCommunicationAttachment(input: {
       ? "COMMUNICATION_ATTACHMENT_PREVIEWED"
       : "COMMUNICATION_ATTACHMENT_DOWNLOADED",
     afterJson: {
-      filename: attachment.sanitizedFilename,
+      filename,
       contentType: attachment.contentType,
       sizeBytes: attachment.sizeBytes,
     },
@@ -77,7 +79,7 @@ export async function downloadCommunicationAttachment(input: {
 
   return {
     stream: new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(bytes); controller.close(); } }),
-    filename: attachment.sanitizedFilename,
+    filename,
     contentType: attachment.contentType,
     sizeBytes: attachment.sizeBytes,
     inline: inlineRequested,

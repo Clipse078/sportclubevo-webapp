@@ -1,3 +1,4 @@
+import { containsReplyRoute } from "@/lib/communication/record-route-privacy";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
@@ -90,6 +91,12 @@ async function persistBytes(input: PersistBytesInput) {
     declaredContentType: input.declaredContentType,
     buffer: input.buffer,
   });
+  if (containsReplyRoute(validated.originalFilename.replace(/\p{Cf}/gu, "")) ||
+      containsReplyRoute(validated.sanitizedFilename.replace(/\p{Cf}/gu, ""))) {
+    throw new CommunicationAttachmentServiceError(
+      "INVALID_INPUT", "Bitte die private Antwortadresse aus dem Dateinamen entfernen.",
+    );
+  }
   const id = randomUUID();
   const expectedStorageKey = getCommunicationStorageKey({
     tenantId: input.tenantId,

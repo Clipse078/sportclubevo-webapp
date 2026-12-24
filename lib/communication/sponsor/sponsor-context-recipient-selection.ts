@@ -1,5 +1,6 @@
 import { collectKnownEmailCandidates, normalizeCommunicationRecipientEmail, type KnownEmailCandidate } from "@/lib/communication/known-email-candidates";
 import type { SponsorContextEmailSource } from "@/lib/communication/sponsor/sponsor-context-email-candidates";
+import { containsReplyRoute } from "../record-route-privacy";
 
 export const SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS = 25;
 type Candidate = KnownEmailCandidate<SponsorContextEmailSource>;
@@ -36,7 +37,7 @@ export function validateSponsorContextRecipientSelection(input: {
   for (const raw of input.selectedEmails) {
     if (typeof raw !== "string" || /[\x00-\x1f\x7f]/.test(raw)) return reject("INVALID_ADDRESS");
     const address = normalizeCommunicationRecipientEmail(raw);
-    if (!address) return reject("INVALID_ADDRESS");
+    if (!address || containsReplyRoute(address)) return reject("INVALID_ADDRESS");
     const candidate = known.get(address);
     if (!candidate || !candidate.sources.length) return reject("UNKNOWN_ADDRESS");
     if (candidate.sources.some(source => source.kind === "CONTACT" && source.commercialEmailOptOut)) return reject("CONTACT_OPTED_OUT");
@@ -46,3 +47,4 @@ export function validateSponsorContextRecipientSelection(input: {
   }
   return {kind:"SELECTED",recipients:[...selected.values()]};
 }
+

@@ -1,4 +1,6 @@
 import "server-only";
+import { containsReplyRoute } from "./record-route-privacy";
+import { normalizeRecipientReplyMailbox } from "./recipient-reply-address";
 import type { Prisma } from "@prisma/client";
 import { CommunicationServiceError } from "@/lib/communication/errors";
 import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
@@ -22,7 +24,8 @@ export async function resolveVerifiedRecordSender(tenantId: string): Promise<Ver
       !sender.senderIdentityId || !sender.displayName ||
       /[\p{Cc}\p{Cf}<>"\\]/u.test(sender.displayName) ||
       !sender.emailAddress || normalizeCommunicationRecipientEmail(sender.emailAddress) !== sender.emailAddress ||
-      sender.formattedFrom !== `${sender.displayName} <${sender.emailAddress}>`) {
+      sender.formattedFrom !== `${sender.displayName} <${sender.emailAddress}>` ||
+      containsReplyRoute(sender.formattedFrom) || normalizeRecipientReplyMailbox(sender.formattedFrom) !== sender.emailAddress) {
     throw new CommunicationServiceError("SEND_FORBIDDEN", "Für Nachrichten ist ein verifizierter Vereinsabsender erforderlich.");
   }
   return {

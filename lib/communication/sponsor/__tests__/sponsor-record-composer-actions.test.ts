@@ -45,6 +45,19 @@ describe("read-only record composer server actions",()=>{
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(mocks.review).not.toHaveBeenCalled();
   });
+  it("excludes internal routing mailboxes and redacts tokens in source names",async()=>{
+    const route="reply+sce2-"+"a".repeat(48)+"@reply.example.test";
+    mocks.evidence.mockResolvedValueOnce({targetId:"sponsor-a",completeServerCandidateEvidence:true,candidates:[
+      {email:route,sources:[{kind:"BILLING",label:"Rechnung"}]},
+      {email:"a@example.test",sources:[{kind:"CONTACT",label:"Test "+route}]},
+    ]});
+    expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toEqual({ok:true,
+      candidates:[{email:"a@example.test",labels:["Test [Antwortadresse]"]}],excludedCount:1});
+    const result=await reviewSponsorMessageAction({...input,bodyText:"Reply-To: "+route});
+    expect(result.ok).toBe(false);
+    expect(JSON.stringify(result)).not.toContain(route);
+    expect(mocks.review).not.toHaveBeenCalled();
+  });
   it("does not reveal recipients after role denial or foreign/missing record",async()=>{
     mocks.authority.mockResolvedValueOnce(false);
     expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toMatchObject({ok:false});

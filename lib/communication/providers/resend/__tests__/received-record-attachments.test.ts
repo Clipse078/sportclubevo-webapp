@@ -134,9 +134,9 @@ it("uses the remaining URL lifetime after retrieval instead of starting another 
   }finally{vi.useRealTimers()}
 });
 
-it.each(["+","%2B"])("keeps managed reply addresses out of download filenames (%s)",async plus=>{
+it.each(["reply+", "reply%2B", "reply%252B", ""])("keeps managed reply addresses out of download filenames (%s)",async prefix=>{
   const secret="a".repeat(48);
-  const filename="reply"+plus+"sce2-"+secret+"@inbound.example.test.txt";
+  const filename=prefix+"sce2-"+secret+"@inbound.example.test.txt";
   const result=await prepareReceivedRecordAttachmentBytes({...params,persistedVerifiedMetadata:[{...metadata,filename}],
     providerList:list([{...file,filename}])});
   expect(result).toMatchObject({kind:"PREPARED",files:[{originalFilename:"Anhang.txt",sanitizedFilename:"Anhang.txt"}]});

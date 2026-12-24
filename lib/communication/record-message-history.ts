@@ -5,15 +5,10 @@ import { toPublicCommunicationAttachment } from "@/lib/communication/attachment-
 import { readLegacyCommunicationAttachments } from "@/lib/communication/attachment-metadata";
 import { MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE } from "@/lib/communication/attachment-constants";
 import { sanitizeWorkspaceFilename } from "@/lib/workspace/upload-types";
+import { hideReplyRoute, privateRouteSafeFilename } from "./record-route-privacy";
 import type { InboxConversationMessage, InboxConversationMessageAttachment } from "@/components/admin/communication/inbox/inbox-workspace-types";
 
 export const RECORD_MESSAGE_PAGE_SIZE = 20;
-
-// Clients can quote Reply-To in text, forwarded subject lines or filenames.
-// Remove the opaque local part even if the domain was omitted or URL encoded.
-function hideReplyRoute(value:string) {
-  return value.replace(/reply(?:\+|%2b)sce2-[a-f0-9]{48}(?:(?:@|%40)[a-z0-9.-]+)?/gi,"[Antwortadresse]");
-}
 
 /** Show receipt metadata without granting access to provider identifiers, URLs
  * or bytes. Until the provider import binds actual canonical links, these
@@ -31,7 +26,7 @@ function unimportedRecordAttachments(messageId: string, raw: unknown): InboxConv
   });
   const result: InboxConversationMessageAttachment[] = unique.map((item, index) => ({
     id: `metadata:${messageId}:${index}`,
-    filename: sanitizeWorkspaceFilename(hideReplyRoute(item.filename ?? "Anhang").replace(/\p{Cf}/gu, "")).slice(0, 200),
+    filename: privateRouteSafeFilename(sanitizeWorkspaceFilename((item.filename ?? "Anhang").replace(/\p{Cf}/gu, ""))).slice(0, 200),
     contentType: "application/octet-stream",
     sizeBytes: item.size,
     downloadAvailable: false,
@@ -105,13 +100,13 @@ export async function listAuthorizedRecordMessageHistory(scope: {
       fromAddress: row.fromAddress == null ? null : hideReplyRoute(row.fromAddress),
       // Incoming To can contain a secret reply capability. The record already
       // provides the recipient context; never serialize the routing address.
-      toAddresses: row.direction === "OUTBOUND" ? jsonAddressList(row.toAddresses) : null,
+      toAddresses: row.direction === "OUTBOUND" ? jsonAddressList(row.toAddresses)?.map(hideReplyRoute) ?? null : null,
       sentAt: row.sentAt?.toISOString() ?? null, receivedAt: row.receivedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(), deliveryError: null,
       // Canonical linked files remain authoritative. Do not duplicate raw
       // provider metadata alongside successfully linked files.
       attachments: row.attachmentLinks.length ? row.attachmentLinks.map(({ attachment }) => {
-        const file = toPublicCommunicationAttachment({ ...attachment, filename: hideReplyRoute(attachment.sanitizedFilename) });
+        const file = toPublicCommunicationAttachment({ ...attachment, filename: attachment.sanitizedFilename });
         if (scope.targetType === "SPONSOR_ORGANISATION" && attachment.scanStatus !== "CLEAN") {
           file.downloadAvailable = false;
           file.previewAvailable = false;

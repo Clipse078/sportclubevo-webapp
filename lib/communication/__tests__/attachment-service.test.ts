@@ -115,6 +115,17 @@ describe("communication attachment domain service", () => {
     expect(result).not.toHaveProperty("storageUrl");
   });
 
+  it.each(["reply+", "reply%252B", ""])("keeps private routes out of upload storage keys (%s)", async prefix => {
+    const provider = storage();
+    await expect(createUploadedAttachment({
+      tenantId: "tenant-a", actorUserId: "user-a", filename: prefix+"sce2-"+"d".repeat(48)+".pdf",
+      declaredContentType: "application/pdf", buffer: pdf, storage: provider,
+    })).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(provider.upload).not.toHaveBeenCalled();
+    expect(mocks.attachmentCreate).not.toHaveBeenCalled();
+    expect(mocks.logAction).not.toHaveBeenCalled();
+  });
+
   it("best-effort deletes the private object when metadata persistence fails", async () => {
     const provider = storage();
     mocks.attachmentCreate.mockRejectedValue(new Error("database unavailable"));

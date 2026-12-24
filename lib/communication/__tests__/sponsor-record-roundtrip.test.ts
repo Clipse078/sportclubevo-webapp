@@ -7,6 +7,7 @@ import {recoverRecordDeliveryFromResend} from "@/lib/communication/record-delive
 import {verifyResendRecordReplyEvidence} from "@/lib/communication/providers/resend/record-reply-evidence";
 import {persistInboundEmailReply} from "@/lib/communication/inbound-email-service";
 import {importVerifiedRecordInboundAttachments} from "@/lib/communication/record-inbound-attachment-import";
+import {scanQuarantinedRecordAttachment} from "@/lib/communication/record-inbound-attachment-scan";
 import {listAuthorizedRecordMessageHistory} from "@/lib/communication/record-message-history";
 import type {NormalizedInboundEmail} from "@/lib/communication/inbound-email-types";
 
@@ -14,7 +15,7 @@ import type {NormalizedInboundEmail} from "@/lib/communication/inbound-email-typ
 // private storage and network are doubles. Never import a configured mailer.
 const mocks=vi.hoisted(()=>({
   prisma:{ $transaction:vi.fn(),communicationMessage:{findFirst:vi.fn(),findMany:vi.fn()},
-    sponsorOrganisation:{findFirst:vi.fn()} },
+    sponsorOrganisation:{findFirst:vi.fn()},communicationAttachment:{findFirst:vi.fn()} },
   sender:vi.fn(),review:vi.fn(),guard:vi.fn(),verify:vi.fn(),
 }));
 vi.mock("@/lib/db/prisma",()=>({prisma:mocks.prisma}));
@@ -98,6 +99,17 @@ function setup(){
     expect(where.status.not).toBe("DRAFT");
     return messages.filter(row=>row.status!==where.status.not).reverse().map(project);
   });
+  function matchesReceipt(file:Row,where:Row){
+    const expected=where.messageLinks.some;
+    const source=messages.find(row=>row.id===expected.messageId);
+    const refs=links.filter(link=>link.attachmentId===file.id);
+    return file.id===where.id && file.tenantId===where.tenantId && file.scanStatus===where.scanStatus &&
+      file.lifecycleStatus===where.lifecycleStatus && file.sourceType===where.sourceType &&
+      refs.length===1 && refs[0].messageId===source?.id && source?.threadId===expected.message.threadId &&
+      source?.tenantId===expected.tenantId && expected.message.thread.targetId===scope.targetId;
+  }
+  mocks.prisma.communicationAttachment.findFirst.mockImplementation(({where})=>
+    files.find(file=>matchesReceipt(file,where))??null);
   const tx={
     sponsorOrganisation,tenantCommunicationSenderIdentity:{findMany:()=>[sender]},
     communicationThread:{upsert:()=>thread},
@@ -122,6 +134,14 @@ function setup(){
         .map(f=>({...f,sourceDocumentId:null,sourceDocumentVersionId:null,_count:{messageLinks:0,clubMeldungLinks:0},
           messageLinks:links.filter(l=>l.attachmentId===f.id).map(l=>({...l,message:{...messages.find(m=>m.id===l.messageId),thread}}))})),
       updateMany:({where,data}:Row)=>{
+        if(typeof where.id==="string"){
+          const file=files.find(f=>matchesReceipt(f,where));
+          if(!file)return {count:0};
+          expect(where.ingestionMetadata.equals).toEqual(file.ingestionMetadata);
+          expect(where.checksumSha256).toBe(file.checksumSha256);
+          Object.assign(file,data);
+          return {count:1};
+        }
         const rows=files.filter(f=>where.id.in.includes(f.id)&&f.lifecycleStatus===where.lifecycleStatus);
         rows.forEach(f=>Object.assign(f,data));
         return {count:rows.length};
@@ -132,11 +152,18 @@ function setup(){
     expect(opts.isolationLevel).toBe("Serializable");
     return fn(tx);
   });
+  const objects=new Map<string,Uint8Array>([[files[0].storageKey,bytes]]);
   const storage={
-    download:vi.fn(async()=>({sizeBytes:3,contentType:"text/plain",
-      stream:new ReadableStream<Uint8Array>({start(c){c.enqueue(bytes);c.close()}})})),
-    upload:vi.fn(async({buffer,storageKey}:{buffer:Uint8Array;storageKey:string})=>({
-      storageKey,checksumSha256:hash(buffer),sizeBytes:buffer.byteLength})),
+    download:vi.fn(async({storageKey}:{storageKey:string})=>{
+      const stored=objects.get(storageKey);
+      if(!stored)throw new Error("Unknown private object");
+      return {sizeBytes:stored.length,contentType:"text/plain",
+        stream:new ReadableStream<Uint8Array>({start(c){c.enqueue(stored);c.close()}})};
+    }),
+    upload:vi.fn(async({buffer,storageKey}:{buffer:Uint8Array;storageKey:string})=>{
+      objects.set(storageKey,buffer.slice());
+      return {storageKey,checksumSha256:hash(buffer),sizeBytes:buffer.byteLength};
+    }),
     delete:vi.fn(),
   };
   return {messages,audits,files,links,storage};
@@ -144,7 +171,7 @@ function setup(){
 
 afterEach(()=>{vi.unstubAllEnvs();vi.resetAllMocks()});
 
-it("recovers a lost confirmation, binds the reply, and keeps incoming documents locked in the record",async()=>{
+it("recovers a lost confirmation, binds the reply, and releases incoming documents only after verified scanning",async()=>{
   const {messages,audits,files,links,storage}=setup();
   const reservation=await reserveSponsorRecordDelivery(request);
   if(reservation.kind!=="RESERVED")throw new Error("Expected a reservation");
@@ -227,6 +254,24 @@ it("recovers a lost confirmation, binds the reply, and keeps incoming documents 
     expect(JSON.stringify({audits,timeline})).not.toContain(secret);
   }
   expect(send).toHaveBeenCalledOnce();
+
+  // Use the actual import result, stored bytes and normalized receipt for
+  // the scan. Neither a foreign target nor a stale verdict unlocks a file.
+  const scanTarget={...receipt,sponsorId:scope.targetId,attachmentId:files[1].id};
+  const scanner={providerId:"fixture",scan:vi.fn(async({requestId,bytes:stored}:{requestId:string;bytes:Uint8Array})=>{
+    expect(Buffer.from(stored).toString()).toBe("xyz");
+    return {providerId:"fixture",requestId,checksumSha256:hash(stored),outcome:"CLEAN" as const};
+  })};
+  expect(await scanQuarantinedRecordAttachment({...scanTarget,sponsorId:"sponsor-b"},storage,scanner)).toBe("UNAVAILABLE");
+  expect(scanner.scan).not.toHaveBeenCalled();
+  expect(await scanQuarantinedRecordAttachment(scanTarget,storage,scanner)).toBe("CLEARED");
+  expect(await scanQuarantinedRecordAttachment(scanTarget,storage,scanner)).toBe("UNAVAILABLE");
+  expect(scanner.scan).toHaveBeenCalledOnce();
+  const cleared=await listAuthorizedRecordMessageHistory(scope);
+  expect(cleared.messages[1]?.attachments).toMatchObject([{id:files[1].id,filename:"antwort.txt",
+    downloadAvailable:true,scanStatus:"CLEAN"}]);
+  expect(audits.filter(item=>item.action==="RECORD_INBOUND_ATTACHMENT_SCANNED")).toHaveLength(1);
+  expect(JSON.stringify({audits,cleared})).not.toContain(files[1].storageKey);
 
   // Reply to the actual receipt. Never forward private routing addresses,
   // incoming files, inbound References or the other original recipient.

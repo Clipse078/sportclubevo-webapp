@@ -93,6 +93,13 @@ describe("record-native immutable attachment fan-out",()=>{
       const {tx}=fixture([first,bad]);
       await expect(inspectRecordAttachmentFanout(tx,scope,plan,ids,"RESERVED")).rejects.toMatchObject({code:"INVALID_INPUT"});
     });
+  it("refuses a private reply token even when the attachment path matches",async()=>{
+    const file=row(ids[0],0);
+    file.sanitizedFilename="sce2-"+"a".repeat(48)+".pdf";
+    file.storageKey="communication/club-a/"+file.id+"/"+file.sanitizedFilename;
+    const {tx}=fixture([file]);
+    await expect(inspectRecordAttachmentFanout(tx,scope,plan,[file.id],"NEW")).rejects.toMatchObject({code:"INVALID_INPUT"});
+  });
   it("rejects missing rows even if another selected file is valid",async()=>{
     const {tx}=fixture([row(ids[0],0)]);
     await expect(inspectRecordAttachmentFanout(tx,scope,plan,ids,"NEW")).rejects.toMatchObject({code:"INVALID_INPUT"});

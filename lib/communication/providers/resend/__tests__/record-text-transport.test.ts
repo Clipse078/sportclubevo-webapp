@@ -30,6 +30,10 @@ it("passes exact reviewed plain-text envelope, tag and idempotency through share
 });
 it.each([
   {...message,idempotencyKey:"bad"},
+  {...message,to:message.replyTo},
+  {...message,from:message.replyTo},
+  {...message,text:"Forwarded: "+encodeURIComponent(message.replyTo)},
+  {...message,subject:message.replyTo},
   {...message,tags:[]},
   {...message,tags:[{name:RECORD_DELIVERY_ATTEMPT_TAG,value:"other"}]},
   {...message,from:"bad\nBcc: other@example.com"},
@@ -90,6 +94,11 @@ it.each(["empty","too-many","invalid-name","invalid-type","no-content","url","in
     expect(mocks.send).not.toHaveBeenCalled();
     expect(mocks.domains).not.toHaveBeenCalled();
   });
+
+it("does not forward a private reply route in an attachment name",async()=>{
+  await expect(documentTransport({...message,attachments:[{...file,filename:message.replyTo+".pdf"}]})).rejects.toThrow();
+  expect(mocks.send).not.toHaveBeenCalled();
+});
 
 it("passes only the immediate parent through the shared mailer for plain and document replies", async()=>{
   const replyParent="<reply-1@example.test>";

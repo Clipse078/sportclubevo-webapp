@@ -1,3 +1,4 @@
+import { privateRouteSafeFilename } from "@/lib/communication/record-route-privacy";
 import "server-only";
 import {createHash} from "node:crypto";
 import {readExactAttachmentBytes} from "@/lib/communication/attachment-integrity";
@@ -107,8 +108,7 @@ export async function prepareReceivedRecordAttachmentBytes(input:{
       // forwarded Reply-To must never enter a storage key, download filename
       // or file-access audit. Preserve only the validated file extension.
       const name = validated.sanitizedFilename.replace(/[\p{Cf}]/gu,"");
-      const safeName = /reply(?:\+|%2b)sce2-[a-f0-9]{48}/i.test(name)
-        ? "Anhang"+name.slice(name.lastIndexOf(".")) : name;
+      const safeName = privateRouteSafeFilename(name);
       files.push({providerAttachmentId:item.id,...validated,
         originalFilename:safeName,sanitizedFilename:safeName,checksumSha256:createHash("sha256").update(bytes).digest("hex"),buffer:bytes});
     }

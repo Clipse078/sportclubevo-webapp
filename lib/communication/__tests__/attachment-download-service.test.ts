@@ -50,6 +50,21 @@ describe("communication attachment verified download service", () => {
     expect(result).not.toHaveProperty("storageKey");
     expect(mocks.audit).toHaveBeenCalledTimes(1);
   });
+  it.each(["inline","attachment"] as const)("uses a safe %s filename for existing objects and audits", async disposition=>{
+    const {storage}=fixture();
+    const secret="d".repeat(48);
+    const name="reply%252Bsce2-"+secret+"@example.test.pdf";
+    const storageKey="communication/tenant-a/attachment-a/"+name;
+    mocks.authorize.mockResolvedValueOnce({...record,sanitizedFilename:name,storageKey,scanStatus:"CLEAN"});
+    const result=await downloadCommunicationAttachment({...input,storage,disposition});
+    expect(storage.download).toHaveBeenCalledWith(expect.objectContaining({storageKey}));
+    expect(result.filename).toBe("Anhang.pdf");
+    expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({
+      afterJson: expect.objectContaining({filename:"Anhang.pdf"}),
+    }));
+    expect(JSON.stringify(mocks.audit.mock.calls)).not.toContain(secret);
+    expect(new Uint8Array(await new Response(result.stream).arrayBuffer())).toEqual(content);
+  });
   it("blocks unauthorized users before Blob",async()=>{
     const {storage}=fixture();
     mocks.authorize.mockRejectedValue({code:"FORBIDDEN"});

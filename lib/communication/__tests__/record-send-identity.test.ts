@@ -24,6 +24,8 @@ describe("record-native sender identity review and mutation boundary",()=>{
   });
   it.each([
     {source:"PLATFORM"}, {senderIdentityId:null}, {providerStatus:"UNKNOWN"},{providerStatus:"NOT_VERIFIED"},
+    {displayName:"Other, Club",formattedFrom:"Other, Club <club@example.test>"},
+    {displayName:"sce2-"+"a".repeat(48),formattedFrom:"sce2-"+"a".repeat(48)+" <club@example.test>"},
     {displayName:"Club\nBcc:"}, {emailAddress:"bad@example.test\n"}, {formattedFrom:"another@example.test"},
   ])("refuses fallback, invalid or nonverified sender %o", async changed=>{
     mocks.resolve.mockResolvedValueOnce({...club,...changed});

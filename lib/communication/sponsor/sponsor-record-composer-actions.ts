@@ -10,6 +10,7 @@ import { SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS } from "@/lib/communication/spo
 import { hasSponsorRecordSendAuthority } from "@/lib/communication/sponsor/sponsor-record-delivery-guard";
 import { readSponsorRecordRecipientEvidence } from "@/lib/communication/sponsor/sponsor-record-recipient-evidence";
 import { reviewSponsorRecordMessage } from "@/lib/communication/sponsor/sponsor-record-message-review";
+import { containsReplyRoute, hideReplyRoute } from "../record-route-privacy";
 
 const denied = { ok: false as const, message: "Keine Berechtigung für Nachrichten auf diesem Profil." };
 const unavailable = { ok: false as const, message: "Nachrichtenprüfung nicht verfügbar. Bitte erneut versuchen." };
@@ -51,12 +52,12 @@ export async function loadSponsorMessageRecipientsAction(sponsorId: unknown, rep
       // Never expose linked-person or opted-out addresses even if another
       // duplicate company/billing source exists. Names come from scoped
       // eligible sponsor contacts, never a separate Person record.
-      const eligible = evidence.candidates.filter(candidate => !candidate.sources.some(source =>
+      const eligible = evidence.candidates.filter(candidate => !containsReplyRoute(candidate.email) && !candidate.sources.some(source =>
         source.kind === "CONTACT" && (source.linkedPerson || source.commercialEmailOptOut)));
       return {
         ok: true as const,
         candidates: eligible.filter(candidate => !sender || candidate.email === sender).map(candidate => ({ email: candidate.email,
-          labels: [...new Set(candidate.sources.map(source => source.label))] })),
+          labels: [...new Set(candidate.sources.map(source => hideReplyRoute(source.label)))] })),
         excludedCount: sender ? 0 : evidence.candidates.length - eligible.length,
       };
     }, { isolationLevel: "Serializable" });
@@ -78,6 +79,9 @@ export async function reviewSponsorMessageAction(raw: unknown) {
       input.selectedEmails.length > SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS ||
       input.selectedEmails.some(email => typeof email !== "string" || email.length > 320)) return invalid;
   try {
+    if (containsReplyRoute(input.subject) || containsReplyRoute(input.bodyText)) {
+      return {ok:false as const, message:"Bitte die private Antwortadresse aus Betreff und Nachricht entfernen."};
+    }
     const selectedEmails = input.selectedEmails;
     if (replyToMessageId !== undefined && (!isNativeReplySourceId(replyToMessageId) || selectedEmails.length !== 1)) return invalid;
     const scope = await resolveScope(input.sponsorId);

@@ -6,6 +6,7 @@ import type {RecordDocumentDelivery,RecordDocumentPayload,RecordDeliveryTranspor
 import {isRecordDeliveryAttemptId,RECORD_DELIVERY_ATTEMPT_TAG} from "@/lib/communication/record-delivery-plan";
 import {normalizeCommunicationRecipientEmail} from "@/lib/communication/known-email-candidates";
 import {normalizeRecipientReplyMailbox,parseRecipientReplyAddress} from "@/lib/communication/recipient-reply-address";
+import {containsReplyRoute} from "@/lib/communication/record-route-privacy";
 import {MAX_EMAIL_BODY_LENGTH,MAX_EMAIL_SUBJECT_LENGTH} from "@/lib/communication/constants";
 
 /** Shared mailer transport adapter. Nothing imports/calls this from any
@@ -33,7 +34,7 @@ export function createRecordDocumentResendTransport(send:typeof sendMail):Record
     for(const file of files){
       if (!file || !Buffer.isBuffer(file.content) || !file.content.length ||
           file.content.length>MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES ||
-          typeof file.filename!=="string" || !file.filename.trim() || file.filename.length>255 ||
+          typeof file.filename!=="string" || !file.filename.trim() || file.filename.length>255 || containsReplyRoute(file.filename) ||
           file.filename.trim()!==file.filename || /[\\/\p{Cc}\p{Cf}]/u.test(file.filename) ||
           typeof file.contentType!=="string" || file.contentType.length>200 ||
           !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(file.contentType)) throw new Error("Invalid record document");
@@ -59,7 +60,8 @@ async function submit(send:typeof sendMail,message:Parameters<RecordDeliveryTran
       reply.kind!=="CAPABILITY"||reply.address!==message.replyTo||
       typeof message.subject!=="string"||!message.subject.trim()||message.subject.length>MAX_EMAIL_SUBJECT_LENGTH||
       /[\p{Cc}\p{Cf}]/u.test(message.subject)||
-      typeof message.text!=="string"||!message.text.trim()||message.text.length>MAX_EMAIL_BODY_LENGTH||message.text.includes("\x00")){
+      typeof message.text!=="string"||!message.text.trim()||message.text.length>MAX_EMAIL_BODY_LENGTH||message.text.includes("\x00")||
+      [message.from,message.to,message.subject,message.text].some(containsReplyRoute)){
       throw new Error("Invalid reviewed record delivery envelope");
     }
     const result=await send({

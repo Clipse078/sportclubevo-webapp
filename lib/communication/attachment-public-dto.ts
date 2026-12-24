@@ -1,3 +1,4 @@
+import { privateRouteSafeFilename } from "@/lib/communication/record-route-privacy";
 import type { CommunicationAttachmentScanStatus } from "@prisma/client";
 import { isCommunicationAttachmentPreviewSupported } from "@/lib/communication/attachment-preview-policy";
 
@@ -37,7 +38,7 @@ export function toPublicCommunicationAttachment(input: {
 
   return {
     id: input.id,
-    filename: input.filename,
+    filename: privateRouteSafeFilename(input.filename),
     contentType: input.contentType,
     sizeBytes: input.sizeBytes,
     downloadAvailable,
@@ -47,3 +48,4 @@ export function toPublicCommunicationAttachment(input: {
     unavailableReason,
   };
 }
+

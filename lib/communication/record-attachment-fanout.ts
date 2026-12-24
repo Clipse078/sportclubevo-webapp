@@ -1,4 +1,5 @@
 import "server-only";
+import { containsReplyRoute } from "./record-route-privacy";
 import type { RecordDocument } from "@/lib/communication/record-document-set";
 import type { CommunicationTargetType, Prisma } from "@prisma/client";
 import { isCanonicalReadyAttachment } from "@/lib/communication/attachment-integrity";
@@ -78,7 +79,7 @@ export async function inspectRecordAttachmentFanout(
     const row = byId.get(id);
     if (!row || row.createdByUserId !== scope.actorUserId ||
         (row.sourceType !== "UPLOAD" && row.sourceType !== "WORKSPACE_DOCUMENT_VERSION") ||
-        !isCanonicalReadyAttachment(row, scope.tenantId, id) ||
+        !isCanonicalReadyAttachment(row, scope.tenantId, id) || containsReplyRoute(row.sanitizedFilename) ||
         Object.values(row._count).some(count=>count!==0)) throw unavailable();
     totalBytes += row.sizeBytes;
     if (totalBytes > MAX_COMMUNICATION_ATTACHMENT_TOTAL_BYTES) throw unavailable();
