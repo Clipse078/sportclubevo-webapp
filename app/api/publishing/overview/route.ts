@@ -22,7 +22,7 @@ import { auth } from "@/auth";
 import { publishingAccess } from "@/lib/publishing/overview-access";
 import { getTenantContextFromSession } from "@/lib/tenants/context";
 import { getPublishingOverview } from "@/lib/publishing/publishing-queries";
-import type { FilterContentType, FilterStatus } from "@/lib/publishing/types";
+import type { FilterContentType, FilterStatus, PublishingOverviewResponse } from "@/lib/publishing/types";
 
 function parseCursor(value: string) {
   if (value.length > 200) return null;
@@ -70,5 +70,5 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     ...overview,
     context: { approvedDataOnly: tenantCtx?.approvedDataOnly ?? true, canManageNews, canManagePages, readOnly },
-  }, { headers: { "Cache-Control": "private, no-store" } });
+  } satisfies PublishingOverviewResponse, { headers: { "Cache-Control": "private, no-store" } });
 }

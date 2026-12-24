@@ -88,6 +88,11 @@ it("traverses every tied timestamp once with bounded per-source reads",async()=>
   for(let i=0;i<12;i++){
     const body=await (await get("limit=25"+(after?"&after="+encodeURIComponent(after):""))).json();
     expect(body.meta.total).toBe(266);
+    if (seen.length + body.items.length < body.meta.total) {
+      expect(body.meta.nextCursor).toMatch(/^\d{13}\.(news|page)\.[A-Za-z0-9_-]+$/);
+    } else {
+      expect(body.meta.nextCursor).toBeNull();
+    }
     seen.push(...body.items.map((r:{id:string})=>r.id));
     after=body.meta.nextCursor;
     if(!after)break;

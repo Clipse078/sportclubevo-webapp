@@ -54,11 +54,14 @@ export type PublishingOverviewResponse = {
     approvedDataOnly: boolean;
     canManageNews: boolean;
     canManagePages: boolean;
+    readOnly: boolean;
   };
   meta: {
     total: number;
     limit: number;
     offset: number;
+    /** Opaque continuation for this filter, null on the final page. */
+    nextCursor: string | null;
   };
 };
 
