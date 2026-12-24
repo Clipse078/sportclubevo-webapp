@@ -3,12 +3,12 @@ import {useState,useRef,useEffect,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 import type {DispatchData} from "@/lib/consent/dispatch-report";
 import type {CampaignReviewPerson} from "@/lib/consent/campaign-recipient-review";
-import {runBatches} from "@/lib/consent/dispatch-plan";
+import {runBatches,isFirstDispatchCandidate} from "@/lib/consent/dispatch-plan";
 import {reviewConsentCampaignRecipients,prepareConsentCampaign,approveConsentCampaign,checkDeliveryStatus,scheduleFirstGroup,myDispatchJobs,queueDispatch,dispatchSettings,testDispatch,saveDispatchOptions} from "@/app/(admin)/dashboard/persons/consent-campaign-actions";
 import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import s from "./MemberPrivacy.module.css";
 
-export type Recipient=CampaignReviewPerson&{mail?:DispatchData["mail"];age?:string;joined?:string;member?:boolean;csvMember?:boolean;adulthood?:boolean;report?:DispatchData};
+export type Recipient=CampaignReviewPerson&{mail?:DispatchData["mail"];age?:string;joined?:string;policyReady?:boolean;member?:boolean;csvMember?:boolean;adulthood?:boolean;report?:DispatchData};
 type Plan={selection:string[];fingerprint:string;key:string;contacts:string[]};
 const tabs=["Versand","Rückmeldungen","Eintritte","Automatik"];
 const status:Record<string,string>={GRANTED:"Zugestimmt",DENIED:"Abgelehnt",WITHDRAWN:"Widerrufen",ANSWERED:"Beantwortet",NEW:"Noch nicht versendet",SENT:"Versendet",PENDING:"In Vorbereitung",CHECK:"Prüfen",PREPARED:"Vorbereitet",CANCELLED:"Abgebrochen",EXPIRED:"Abgelaufen",HELD:"Zurückgestellt",SENDING:"Versand läuft",UNCERTAIN:"Ungeklärt"};
@@ -22,11 +22,13 @@ export function DispatchCenter({people,renderBatch}:{people:Recipient[];renderBa
  const groups:[string,string,(p:Recipient)=>boolean][]=[
  ["","Alle",()=>true],["new","Nicht versendet",p=>p.mail==="NEW"],["open","Ohne Antwort",p=>p.mail==="SENT"&&!p.report?.answer&&!p.report?.failure],["done","Beantwortet",p=>!!p.report?.answer],["check","Klärung",p=>!!(p.adulthood||p.report?.renewal||p.mail==="CHECK"||p.age==="UNKNOWN")],["fail","Zustellung prüfen",p=>!!p.report?.failure],["renew","Erneuerung",p=>!!(p.report?.renewal||p.adulthood)],["import","Nicht im Versandumfang",p=>!p.member&&!p.csvMember]];
  const rows=list.filter(groups.find(g=>g[0]===scope)![2]);
- const fresh=rows.filter(p=>(p.member||p.csvMember)&&p.mail==="NEW"&&!p.adulthood&&p.age!=="UNKNOWN");
+ const policyUnavailable=people.some(p=>p.policyReady!==true);
+ const fresh=rows.filter(isFirstDispatchCandidate);
  const filter=JSON.stringify([team,season,age,since,scope,query]);
  return <section className={s.panel}>
   <div className={s.tools}><h2>Versandcenter</h2><button type="button" aria-pressed={live} onClick={()=>watch(!live)}>Aktualisierung · {live?"jede Minute":"aus"}</button></div>
   <div className={s.tabs}>{tabs.map((t,i)=><button key={t} type="button" aria-pressed={tab===i} onClick={()=>view(i)}>{t}</button>)}</div>
+  {policyUnavailable&&<p role="status">Keine eindeutige freigegebene Datenschutzerklärung vorhanden. Vorlage prüfen; Ersteinladungen und Erneuerungen bleiben zurückgestellt.</p>}
   {tab===3?<><Options/><Jobs/></>:<>
   <div className={s.tools}>
    <input type="search" aria-label="Name filtern" placeholder="Name suchen" value={query} onChange={e=>search(e.target.value)}/>
@@ -36,7 +38,7 @@ export function DispatchCenter({people,renderBatch}:{people:Recipient[];renderBa
    <label>Eintritt ab <input type="date" value={since} onChange={e=>setSince(e.target.value)}/></label>
   </div>
   <div className={s.stats}>{groups.map(([key,label,test])=><button type="button" key={key} aria-pressed={scope===key} onClick={()=>{setScope(key);more(30);if(key==="fail"||key==="renew")view(1)}}><strong>{list.filter(test).length}</strong>{label}</button>)}</div>
-  {tab===0?<><Bulk key={filter} people={fresh}/><details><summary>Einzelauswahl, Versandprüfung und bisherige Vorbereitungen</summary><div key={filter}>{renderBatch(rows)}</div></details></>:<>
+  {tab===0?<><Bulk key={filter} people={fresh}/><details><summary>Einzelauswahl, Versandprüfung und bisherige Vorbereitungen</summary><div key={filter}>{renderBatch(rows.filter(p=>p.policyReady===true))}</div></details></>:<>
   <p>{tab===2?"Eintritt gemäss aktiver Mitgliedschaft, sonst Erfassungsdatum. Bei Volljährigkeit und Versionswechsel zuerst prüfen.":"Die Saison filtert Teamzuordnungen. Antworten bleiben saisonübergreifend erhalten. Versand bestätigt keinen Posteingang."}</p>
   <p role="status">{feedback}</p>
   {rows.slice(0,limit).map(p=><details key={p.id}><summary><strong>{p.name}</strong> · {tab===2?p.joined+" · ":""}{status[p.report?.answer||p.mail||""]||"Prüfen"}{p.adulthood?" · Volljährigkeit prüfen":""}{p.report?.renewal?" · Version prüfen":""}</summary>
