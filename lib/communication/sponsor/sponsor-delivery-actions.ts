@@ -1,5 +1,6 @@
 "use server";
 
+import { sponsorEmailHtml } from "./sponsor-email-html";
 import { sendMail } from "@/lib/email/mailer";
 import { communicationAttachmentStorage as storage } from "../attachment-storage";
 import { createUploadedAttachment } from "../attachment-service";
@@ -11,12 +12,17 @@ import { resolveScope, type RenderIdentity } from "./sponsor-record-session";
 import { scanSponsorRecordUpload } from "./sponsor-record-upload-scan";
 import { reviewSponsorRecordDraftAction } from "./sponsor-record-composer-actions";
 
+const sendBranded: typeof sendMail = async message => {
+  if (!message.text || message.html !== undefined) throw new Error("Expected reviewed text");
+  return sendMail({...message, text:message.text, html:sponsorEmailHtml(message.text)});
+};
+
 export async function sponsorDeliveryAction(expected: RenderIdentity, sponsorId: string, raw: unknown) {
   const config = sponsorDeliveryConfig(expected?.tenantId);
-  if (!config) return {kind:"REJECTED" as const};
+  if (!config || (await resolveScope(expected,sponsorId))?.tenantKey !== "fc-allschwil") return {kind:"REJECTED" as const};
   return handleSponsorRecordCommand(expected, sponsorId, raw, {
-    reviewKey:config.reviewKey, transport:createRecordTextResendTransport(sendMail),
-    documents:{storage, sendWithDocuments:createRecordDocumentResendTransport(sendMail)},
+    reviewKey:config.reviewKey, transport:createRecordTextResendTransport(sendBranded),
+    documents:{storage, sendWithDocuments:createRecordDocumentResendTransport(sendBranded)},
   });
 }
 
@@ -35,7 +41,7 @@ export async function sponsorUploadAction(expected: RenderIdentity, sponsorId: s
     // Keep multipart actions below the Next default request limit.
     if (files.length !== 1 || !(file instanceof File) || !file.size || file.size > 850000) return null;
     const scope = await resolveScope(expected,sponsorId);
-    if (!scope) return null;
+    if (scope?.tenantKey !== "fc-allschwil") return null;
     const review = await reviewSponsorRecordDraftAction(expected,sponsorId,draft);
     if (!review.ok) return null;
     const row = await createUploadedAttachment({
