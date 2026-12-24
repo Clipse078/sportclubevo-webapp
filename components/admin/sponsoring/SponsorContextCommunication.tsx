@@ -8,15 +8,16 @@ import { loadSponsorCommunicationWorkspace } from "@/lib/communication/sponsor/s
 import { CommunicationServiceError } from "@/lib/communication/errors";
 import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
 
-export type SponsorCommunicationSearch = { communicationCursor?: string | string[]; communicationThread?: string | string[]; communicationBefore?: string | string[]; recordBefore?: string | string[] };
+export type SponsorCommunicationSearch = { bereich?: string | string[]; communicationCursor?: string | string[]; communicationThread?: string | string[]; communicationBefore?: string | string[]; recordBefore?: string | string[] };
 function safeId(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : undefined;
 }
 
-export async function SponsorContextCommunication({ tenantId, tenantKey, sponsorId, search }: {
-  tenantId: string; tenantKey: string; sponsorId: string; search?: SponsorCommunicationSearch;
+export async function SponsorContextCommunication({ tenantId, tenantKey, sponsorId, sponsorName, focused = false, search }: {
+  tenantId: string; tenantKey: string; sponsorId: string; sponsorName?: string; focused?: boolean; search?: SponsorCommunicationSearch;
 }) {
-  const baseHref = `/dashboard/sponsoring/${encodeURIComponent(sponsorId)}`;
+  const sponsorHref = `/dashboard/sponsoring/${encodeURIComponent(sponsorId)}`;
+  const baseHref = focused ? sponsorHref + "?bereich=kommunikation" : sponsorHref;
   const session = await auth();
   const userId = session?.user?.effectiveUserId ?? session?.user?.id;
   if (!userId || session?.user?.activeTenantId !== tenantId) return <ContextEmailHistoryPanel baseHref={baseHref} state="denied" />;
@@ -32,12 +33,13 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
       recordBeforeMessageId: recordCursor,
     });
     return <ContextEmailHistoryPanel
-      baseHref={baseHref} state="ready" historyCursor={historyCursor}
+      baseHref={baseHref} state="ready" historyCursor={historyCursor} contextLabel={sponsorName}
       composer={canReviewMessage && session?.user?.id === userId && !session?.user?.isImpersonating
         ? timeline => <RecordMessageComposer key={JSON.stringify([tenantId, userId, sponsorId])}
             loadRecipients={loadSponsorMessageRecipientsAction.bind(null, expected, sponsorId)}
             reviewDraft={reviewSponsorRecordDraftAction.bind(null, expected, sponsorId)}
-            maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}>{timeline}</RecordMessageComposer> : undefined}
+            maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}
+            recordContext={sponsorName ? {label:sponsorName,contactsHref:sponsorHref+"#neuer-kontakt",initiallyOpen:focused} : undefined}>{timeline}</RecordMessageComposer> : undefined}
       checkMessages={!recordCursor && record?.revision && !record.invalidCursor && session?.user?.id === userId &&
         !session.user.isImpersonating && session.user.activeTenantId === tenantId
         ? checkSponsorMessagesAction.bind(null, {...expected, composer:canReviewMessage}, sponsorId, record.revision) : undefined}

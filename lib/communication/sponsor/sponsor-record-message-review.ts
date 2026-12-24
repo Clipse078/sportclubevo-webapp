@@ -83,7 +83,7 @@ export async function reviewSponsorRecordMessage(
   const evidence = await resolveSponsorRecordRecipients(prisma, {
     tenantId, targetId: input.sponsorOrganisationId, selectedEmails: input.selectedEmails,
   });
-  if (!evidence) throw new CommunicationServiceError("TARGET_NOT_FOUND", "Aktiver Sponsor nicht gefunden.");
+  if (!evidence || evidence.targetId !== input.sponsorOrganisationId) throw new CommunicationServiceError("TARGET_NOT_FOUND", "Aktiver Sponsor nicht gefunden.");
   const { selection } = evidence;
   if (selection.kind === "REJECTED") {
     return { kind: "REJECTED" as const, reason: selection.reason };

@@ -34,6 +34,33 @@ export default async function SponsorOrganisationPage(props: PageProps) {
   const { id } = await props.params;
   const search = await props.searchParams;
 
+  const communicationOnly = search?.bereich === "kommunikation";
+  const baseHref = `/dashboard/sponsoring/${encodeURIComponent(id)}`;
+  if (communicationOnly) {
+    // A dedicated record view: do not load unrelated contracts, finance data,
+    // categories or internal comments while reading external communication.
+    const organisation = await getSponsorOrganisationDetail(access.tenant.id, id);
+    if (!organisation) notFound();
+    return (
+      <PageShell fullWidth>
+        <ListPagePattern eyebrow="Sponsoring" title={organisation.name}
+          className="sce-premium-workspace [&_h1]:text-3xl! [&_h1]:font-bold [&_h1]:leading-tight! [&_h1]:tracking-tight [&_h1]:[overflow-wrap:anywhere] sm:[&_h1]:text-4xl!"
+          breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:"Sponsoring",href:"/dashboard/sponsoring"},{label:organisation.name}]}>
+          <nav aria-label="Sponsorprofil-Bereiche" className="sce-premium-jumpnav mb-3 flex min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border)] p-1">
+            <Link href={baseHref+"#sponsor-overview"}>Stammdaten</Link>
+            <Link href={baseHref+"#sponsor-contacts"}>Kontakte &amp; Verträge</Link>
+            {access.authorization.canManageSponsorData && <Link href={baseHref+"#sponsor-engagements"}>Engagements &amp; Rechnungen</Link>}
+            <Link href={baseHref+"#sponsor-comments"}>Interne Kommentare</Link>
+            <Link aria-current="page" className="border-[var(--sce-primary)]! bg-[var(--surface-2)]! font-semibold text-[var(--sce-primary)]!" href={baseHref+"?bereich=kommunikation#context-email-history"}>Kommunikation</Link>
+          </nav>
+          <Suspense fallback={<section id="context-email-history" className="scroll-mt-24 min-w-0 rounded-xl border border-[var(--border)] p-4" role="status">Nachrichten werden geladen …</section>}>
+            <SponsorContextCommunication tenantId={access.tenant.id} tenantKey={access.tenant.key} sponsorId={organisation.id} sponsorName={organisation.name} focused search={search} />
+          </Suspense>
+        </ListPagePattern>
+      </PageShell>
+    );
+  }
+
   const [organisation, categories, contracts, labelOptions, labelColors] = await Promise.all([
     getSponsorOrganisationDetail(access.tenant.id, id),
     access.authorization.canManageSponsorData
@@ -74,7 +101,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           <a href="#sponsor-contacts">Kontakte &amp; Verträge</a>
           {deals && <a href="#sponsor-engagements">Engagements &amp; Rechnungen</a>}
           <a href="#sponsor-comments">Interne Kommentare</a>
-          <a href="#context-email-history">Kommunikation</a>
+          <Link href={baseHref+"?bereich=kommunikation#context-email-history"}>Kommunikation</Link>
         </nav>
         {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
         <SponsorChannelVisibility key={organisation.id+String(organisation.infoboardVisible)+String(organisation.websiteVisible)+organisation.status+String(organisation.channelVisibilityAvailable)} available={organisation.channelVisibilityAvailable} id={organisation.id} infoboard={organisation.infoboardVisible} website={organisation.websiteVisible} legacyDisplay={organisation._count.engagements>0} active={organisation.status==="ACTIVE"} canManage={access.canChangeSponsorStatus}/>
@@ -133,7 +160,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
         />
         </div>
         <Suspense fallback={<section id="context-email-history" className="scroll-mt-24 min-w-0 rounded-xl border border-[var(--border)] p-4" role="status">Nachrichten werden geladen …</section>}>
-          <SponsorContextCommunication tenantId={access.tenant.id} tenantKey={access.tenant.key} sponsorId={organisation.id} search={search} />
+          <SponsorContextCommunication tenantId={access.tenant.id} tenantKey={access.tenant.key} sponsorId={organisation.id} sponsorName={organisation.name} search={search} />
         </Suspense>
       </ListPagePattern>
     </PageShell>

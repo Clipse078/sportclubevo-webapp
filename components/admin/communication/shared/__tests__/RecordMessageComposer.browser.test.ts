@@ -59,10 +59,10 @@ browserTest("record message composer: explicit scoped review, responsive and rec
             loadRecipients={async()=>({ok:true,candidates:all,excludedCount:0})}>
             <RecordReplyDraftButton messageId={"record-inbound-"+"c".repeat(64)} address="contact2@example.test" subject="Vertrag"/>
           </RecordDeliveryComposer></RecordAccessBoundary>:
-        <RecordAccessBoundary><RecordMessageComposer maxRecipients={25} loadRecipients={async()=>{
+        <RecordAccessBoundary><RecordMessageComposer maxRecipients={25} recordContext={location.pathname.startsWith("/compact")?{label:"Alpha Sponsor",contactsHref:"/contacts#neuer-kontakt",initiallyOpen:true}:undefined} loadRecipients={async()=>{
           window.loadCount++;
           if(window.holdAddresses) return new Promise(resolve=>{window.lateAddresses=resolve;});
-          if(window.deny)return {ok:false,message:"Berechtigung fehlt."}; return {ok:true,candidates:location.pathname==="/empty"?[]:window.changed?all.slice(1):all,excludedCount:2};
+          if(window.deny)return {ok:false,message:"Berechtigung fehlt."}; return {ok:true,candidates:location.pathname==="/empty"||location.pathname==="/compact-empty"?[]:window.changed?all.slice(1):all,excludedCount:2};
         }} reviewDraft={async draft=>{
           window.requests.push(draft);
           if(window.holdReview) return new Promise(resolve=>{window.lateReview=resolve;});
@@ -71,6 +71,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
           if(window.wrongRecipients) return {ok:true,recipients:["unexpected@example.test"],subject:draft.subject,bodyText:draft.bodyText};
           return {ok:true,recipients:draft.selectedEmails,subject:draft.subject.trim(),bodyText:draft.bodyText.trim()};
         }}>
+          <div data-testid="record-history">Record history</div>
           <RecordReplyDraftButton messageId="received-a" address={all[0].email} subject="AW: Re: Vertrag" />
           <RecordReplyDraftButton messageId="received-b" address="contact2@example.test" subject="Re: [Antwortadresse]" />
         </RecordMessageComposer></RecordAccessBoundary>);
@@ -642,6 +643,49 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await unloadPrevented()).toBe(false);
     await render("/reader");
     expect(await page.getByRole("button",{name:"Nachricht verfassen"}).count()).toBe(0);
+    // Sponsor-focused presentation uses the existing scope resolver and reviewer.
+    await render("/compact");
+    const pickerTrigger=page.getByRole("button",{name:"Empfänger",exact:true});
+    await pickerTrigger.waitFor();
+    await pickerTrigger.click();
+    const picker=page.getByTestId("sponsor-record-recipient-picker");
+    await picker.getByRole("heading",{name:"Kontakte von Alpha Sponsor"}).waitFor();
+    const pickerSearch=picker.getByRole("searchbox");
+    await pickerSearch.fill("contact2@");
+    await picker.getByRole("checkbox").check();
+    await pickerSearch.fill("contact3@");
+    await picker.getByRole("checkbox").check();
+    await picker.getByRole("button",{name:"Fertig"}).click();
+    expect(await page.getByRole("button",{name:"contact2@example.test aus Auswahl entfernen"}).count()).toBe(1);
+    await body.fill("Sponsor-specific review");
+    await subject.fill("Vertrag");
+    await review.click();
+    await page.getByRole("region",{name:"Geprüfte Nachricht"}).waitFor();
+    expect((await page.evaluate(()=>(window as any).requests)).at(-1)).toMatchObject({selectedEmails:["contact2@example.test","contact3@example.test"],subject:"Vertrag"});
+    for(const width of [320,390,1440]) {
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+    }
+    expect(await page.getByTestId("record-history").evaluate(el=>!!(el.compareDocumentPosition(document.querySelector('[data-testid="sponsor-record-composer"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    await page.getByRole("button",{name:"Entwurf verwerfen",exact:true}).click();
+    await page.getByRole("button",{name:"Entwurf endgültig verwerfen"}).click();
+    await page.getByRole("button",{name:"Antwort vorbereiten für contact2@example.test"}).click();
+    await picker.getByRole("checkbox").waitFor();
+    expect(await picker.getByRole("checkbox").count()).toBe(1);
+    await picker.getByRole("checkbox").check();
+    await body.fill("Antworttext");
+    await page.getByRole("button",{name:"Neue Konversation",exact:true}).click();
+    await pickerSearch.fill("contact3@");
+    await picker.getByRole("checkbox").check();
+    await picker.getByRole("button",{name:"Fertig"}).click();
+    await review.click();
+    await page.getByRole("region",{name:"Geprüfte Nachricht"}).waitFor();
+    const last=(await page.evaluate(()=>(window as any).requests)).at(-1);
+    expect(last).toMatchObject({selectedEmails:["contact2@example.test","contact3@example.test"],bodyText:"Antworttext"});
+    expect(last.replyToMessageId).toBeUndefined();
+    await render("/compact-empty");
+    await page.getByRole("link",{name:"Kontakt hinzufügen"}).waitFor();
+    expect(await page.getByRole("link",{name:"Kontakt hinzufügen"}).getAttribute("href")).toBe("/contacts#neuer-kontakt");
     expect(errors).toEqual([]);
   } finally {await browser.close()}
-},60_000);
+},90_000);

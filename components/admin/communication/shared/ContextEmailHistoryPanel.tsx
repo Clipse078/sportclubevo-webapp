@@ -3,7 +3,7 @@ import { containsReplyRoute } from "@/lib/communication/record-route-privacy";
 import { RecordTimelineView, type CheckRecordMessages } from "./RecordTimelineView";
 import { RecordAccessBoundary, RecordReplyDraftButton } from "@/components/admin/communication/shared/RecordMessageComposer";
 import type { ReactNode } from "react";
-import { ArrowDownLeft, ArrowUpRight, Mail, Paperclip } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Mail, Paperclip, LockKeyhole } from "lucide-react";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
 import { CommunicationMessageCard } from "@/components/admin/communication/shared/CommunicationMessageCard";
 import { formatMessageTimestamp, INBOX_CONVERSATION_STATUS_LABEL } from "@/lib/communication/inbox/inbox-display";
@@ -17,6 +17,7 @@ export type ContextEmailHistoryItem = {
 export type ContextEmailThread = { id: string; subject: string | null; status: string; messages: InboxConversationMessage[]; beforeMessageId: string | null };
 export type ContextEmailHistoryPanelProps = {
   baseHref: string;
+  contextLabel?: string;
   /** Context-specific authorization is completed on the server before rendering. */
   state: "ready" | "denied" | "unavailable";
   items?: ContextEmailHistoryItem[];
@@ -35,9 +36,10 @@ export type ContextEmailHistoryPanelProps = {
 const statusClass = "inline-flex max-w-full items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium [overflow-wrap:anywhere]";
 const actionClass = "inline-flex min-h-11 min-w-0 items-center rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]";
 export function contextEmailHistoryHref(baseHref: string, values: Record<string, string | null | undefined> = {}) {
-  const params = new URLSearchParams();
+  const [pathname, query] = baseHref.split("?");
+  const params = new URLSearchParams(query);
   for (const [key, value] of Object.entries(values)) if (value) params.set(key, value);
-  return baseHref + (params.size ? "?" + params.toString() : "") + "#context-email-history";
+  return pathname + (params.size ? "?" + params.toString() : "") + "#context-email-history";
 }
 
 // Group only a visible, unambiguous external address on the authorized
@@ -53,7 +55,7 @@ function historyAddress(message: InboxConversationMessage) {
 /** A real context-bound read workspace using the canonical inbox DTO and message card. */
 export function ContextEmailHistoryPanel({
   baseHref, state, items = [], nextCursor, thread, threadUnavailable, historyCursor, messageCursor,
-  recordHistory, recordCursor, legacyUnavailable, composer, checkMessages,
+  recordHistory, recordCursor, legacyUnavailable, composer, checkMessages, contextLabel,
 }: ContextEmailHistoryPanelProps) {
   const href = (values: Record<string, string | null | undefined> = {}) => contextEmailHistoryHref(baseHref, { recordBefore: recordCursor, ...values });
   const listHref = href({ communicationCursor: historyCursor });
@@ -76,7 +78,7 @@ export function ContextEmailHistoryPanel({
       rows={recordHistory.messages.map(message => ({
         id: message.id, address:historyAddress(message), incoming: message.direction==="INBOUND", hasFiles: Boolean(message.attachments?.length),
         content: <>
-          <CommunicationMessageCard message={message} recordDelivery />
+          <CommunicationMessageCard message={message} recordDelivery recordContext={!!contextLabel} />
           {composer && message.direction==="INBOUND" && message.status==="RECEIVED" && message.fromAddress?.trim() &&
             /^record-inbound-[a-f0-9]{64}$/.test(message.id) &&
             <RecordReplyDraftButton messageId={message.id} address={message.fromAddress} subject={message.subject ?? null} />}
@@ -90,8 +92,9 @@ export function ContextEmailHistoryPanel({
           <Mail className="h-5 w-5 shrink-0 text-[var(--sce-primary)]" aria-hidden />
           <div className="min-w-0 flex-1 basis-40">
             <h2 id="context-email-history-heading" className="font-semibold text-[var(--foreground)]">Kommunikation</h2>
-            <p className="text-xs text-[var(--text-2)]">{recordHistory === undefined ? "Nachrichtenverlauf · E-Mail" : "Externe Nachrichten und Antworten"}</p>
+            <p className="text-xs text-[var(--text-2)]">{contextLabel ? "Nachrichten und Antworten auf diesem Sponsorprofil" : recordHistory === undefined ? "Nachrichtenverlauf · E-Mail" : "Externe Nachrichten und Antworten"}</p>
           </div>
+          {!!contextLabel && <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]"><LockKeyhole className="size-4 shrink-0 text-[var(--sce-primary)]" aria-hidden />Nur Kontakte von {contextLabel}</span>}
           {state === "ready" && recordHistory === undefined && <Link className={actionClass} href="/dashboard/communication/inbox">Kommunikationscenter öffnen</Link>}
         </header>
         <div className="min-w-0 space-y-3 p-4">
