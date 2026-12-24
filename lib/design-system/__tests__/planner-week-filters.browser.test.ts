@@ -154,10 +154,14 @@ browserTest("week planner keeps filter scope, active day and keyboard context",a
     expect(await team.inputValue()).toBe("gone-team");
     expect(await facility.inputValue()).toBe("gone-facility");
     for(const width of widths) await fits(width);
-    await page.setViewportSize({width:768,height:900});
-    await page.evaluate(()=>document.body.style.zoom="2");
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(769);
-    await page.evaluate(()=>document.body.style.zoom="1");
+    for(const width of [640,700,768,820,1024,1180]){
+      await page.setViewportSize({width,height:900});
+      await page.evaluate(()=>document.body.style.zoom="2");
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth),"2x "+width).toBeLessThanOrEqual(width+1);
+      const views=page.getByTestId("planning-hub-perspective");
+      expect(await views.evaluate(el=>el.scrollWidth-el.clientWidth),"view group at 2x "+width).toBeLessThanOrEqual(1);
+      await page.evaluate(()=>document.body.style.zoom="1");
+    }
     await fits(320);
     await page.screenshot({path:dir+"/week-resources-320.png",fullPage:true});
     const activity=page.getByRole("link",{name:"Turniere"});

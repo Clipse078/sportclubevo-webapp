@@ -303,7 +303,7 @@ export default function WeekPlannerChrome({
         >
           <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center">
             <div
-              className="grid w-full min-w-0 max-w-full grid-cols-2 min-[390px]:flex rounded-xl sm:w-auto border border-[var(--border)] bg-[var(--surface-2)] p-0.5 [scrollbar-width:thin]"
+              className="grid w-full min-w-0 max-w-full grid-cols-2 min-[390px]:flex flex-wrap rounded-xl sm:w-auto border border-[var(--border)] bg-[var(--surface-2)] p-0.5 [scrollbar-width:thin]"
               role="group"
               aria-label="Ansicht"
               data-testid="planning-hub-perspective"
@@ -326,7 +326,7 @@ export default function WeekPlannerChrome({
                   data-testid={`planning-hub-perspective-${perspective}`}
                   aria-current={active ? "true" : undefined}
                   className={cn(
-                    "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-1 py-2 text-[11px] sm:flex-none sm:px-3 sm:text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none",
+                    "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-1 py-2 text-[11px] sm:flex-auto sm:px-3 sm:text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-1",
                     active
                       ? "bg-[var(--sce-primary)] text-white shadow-sm"
