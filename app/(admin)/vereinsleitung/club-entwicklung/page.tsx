@@ -1,3 +1,6 @@
+import DevelopmentTree from "@/components/admin/club-development/DevelopmentTree";
+import { goalBranches } from "@/lib/club-development/goal-branches";
+import { arrange } from "@/lib/club-development/development-order";
 import { goalListPayload } from "@/lib/club-development/goal-list-payload";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
@@ -56,6 +59,8 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   const initial = available.find(id => id === requested) ?? available[0];
   const retained = new Set(query.bereiche?.split(","));
   const opened = new Set(available.filter(id => id === initial || retained.has(id)));
+  const tree=goals && !query.initiativeId && !["umsetzungsphasen","vorhaben","aufgaben"].includes(query.ansicht);
+  if(tree){opened.clear();opened.add("strategie");opened.add("ziele");}
   const loadStrategyList = opened.has("ziele") || opened.has("strategie");
   const needsTargets = opened.has("ziele") || (opened.has("strategie") && !!strategyId);
   const loadBacklog = opened.has("aufgaben") || opened.has("vorhaben");
@@ -137,6 +142,27 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       canCreateTargetTasks:permissions.includes(P.TARGETS_VIEW) && permissions.includes(P.TASKS_MANAGE),
       timeZone:tenant?.timezone ?? "Europe/Zurich",
     };
+    if(tree){
+      const orders=await prisma.$queryRaw<{scope:string;ids:string[]}[]>`SELECT scope,ids FROM "DevelopmentOrder" WHERE "tenantId"=${tenantId}`;
+      const order=new Map(orders.map(x=>[x.scope,x.ids]));
+      const {branches,independent}=goalBranches(strategies,targets);
+      const groups=arrange(branches,order.get("root")).filter(b=>!strategyId||strategyId===b.id).map(b=>{
+        const s=strategies.find(row=>row.id===b.id)!;
+        return {id:b.id,title:b.title,owner:s.responsibleLabel,image:s.responsibleImage,
+          progress:s.goalAchievementTotalCount?s.goalAchievementCompletedCount+"/"+s.goalAchievementTotalCount+" Ziele":"",
+          goals:arrange(b.goals,order.get("strategy:"+b.id))};
+      });
+      return <PageShell fullWidth><ListPagePattern title="Vereinsentwicklung">
+        {strategyId&&<><a className="text-sm underline" href="/vereinsleitung/club-entwicklung">← Vereinsentwicklung</a>
+        <StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
+          authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions} orgUnitOptions={orgUnitOptions}/></>}
+        {(!strategyId||authoring)&&<DevelopmentTree key={strategyId??"root"} groups={groups}
+          independent={strategyId?[]:arrange(independent,order.get("independent"))}
+          detail={!!strategyId} org={org?.id} manage={common.canManageTargets}
+          editTasks={common.canCreateTargetTasks} readTasks={permissions.includes(P.TASKS_VIEW)||common.canCreateTargetTasks}
+          options={orgUnitOptions} zone={common.timeZone} storageKey={tenantId+":"+userId} focus={targetId??query.fokus}/>}
+      </ListPagePattern></PageShell>;
+    }
     if (opened.has("strategie")) sections.push({
       id:"strategie", detail:!strategies.length ? "Noch keine Strategie" : strategies.length+" gesamt",
       content:<StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}

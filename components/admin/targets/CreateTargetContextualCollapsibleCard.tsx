@@ -9,7 +9,7 @@ import {
   useOptionalSceClubDevelopmentInlineDirtyClose,
   useSceInlineDiscardPrompt,
 } from "@/components/sce/club-development/SceClubDevelopmentInlineDirtyCloseProvider";
-import { CD_TARGET_COPY } from "@/lib/club-development/product-copy";
+
 
 type ContextualFocusProps = {
   onFinished: (payload: { targetId: string; linkOk: boolean; linkError?: string; title?: string }) => void;
@@ -86,7 +86,7 @@ function CreateTargetContextualCollapsibleCardInner({
   return (
     <div ref={cardRef}>
       <SceClubDevelopmentContextualCreateCollapsibleShell
-        actionLabel={CD_TARGET_COPY.createTargetInStrategy}
+        actionLabel="+ Ziel"
         contextLabel={
           strategyTitle?.trim()
             ? `Strategie: ${strategyTitle.trim()}`
@@ -94,7 +94,7 @@ function CreateTargetContextualCollapsibleCardInner({
         }
         expanded={expanded}
         onExpandedChange={guardedExpandedChange}
-        panelDomId={PANEL_ID}
+        panelDomId={PANEL_ID+"-"+clubStrategyId}
         cardTestId={CARD_TEST_ID}
         collapseToggleTestId="strategy-create-target-and-link"
         discardPrompt={discardPrompt}

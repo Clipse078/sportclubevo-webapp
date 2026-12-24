@@ -13688,3 +13688,10 @@ model ConsentDispatchSetting {
  operator Person @relation(fields:[tenantId,actor], references:[tenantId,id], onDelete:Cascade, onUpdate:NoAction)
  @@id([tenantId,actor])
 }
+
+model DevelopmentOrder {
+  tenantId String
+  scope String
+  ids String[]
+  @@id([tenantId, scope])
+}

@@ -1,0 +1,31 @@
+.tree{margin-block:1rem;color:var(--text-1)}
+.tools,.title,.line>span,.controls,.controls>span{display:flex;align-items:center;gap:.5rem;min-width:0}
+.tools{flex-wrap:wrap;margin-bottom:20px}
+.tools input,.tools select{border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:14px;max-width:100%}
+.tools input{width:320px}.tools select{margin-right:auto}
+.head,.line{display:grid;grid-template-columns:minmax(0,1fr) 21% 16% 11%;gap:8px;align-items:center;border-bottom:1px solid var(--border);padding:8px 4px}
+.head,.line>span,.tree p,.nest p{font-size:13px;color:var(--text-2);overflow-wrap:anywhere}
+.head{font-weight:600}.line{min-height:48px;font-size:14px}
+.line[data-level="0"]{min-height:60px;font-size:16px;font-weight:650}
+.line[data-level="1"] .title{padding-left:24px;font-weight:550}
+.line[data-level="2"] .title{padding-left:80px}
+.title>a{overflow-wrap:anywhere}.title>a:hover,.undo,.title>svg{color:var(--sce-primary)}
+.title>a:hover{text-decoration:underline}.line:hover{background:var(--surface-2)}
+.title svg,.space,.controls,.title button{flex:none}
+.title button,.space{display:grid;place-items:center;width:26px;height:32px}
+.controls{position:relative;gap:0;color:var(--text-2)}
+.controls>button{touch-action:none;cursor:grab;user-select:none}
+.controls>span{display:none;position:absolute;top:90%;left:0;background:var(--surface-1,white);border:1px solid var(--border);border-radius:8px;z-index:5}
+.controls:focus-within>span,.controls:hover>span{display:flex}
+.controls button:disabled{opacity:.35}
+.before{box-shadow:inset 0 2px var(--sce-primary)}.after{box-shadow:inset 0 -2px var(--sce-primary)}
+.undo,.tree p,.tree h3,.nest p{padding:12px;font-size:14px}
+.tree h3{font-weight:600;margin-top:18px}
+@media(max-width:850px){
+.head{display:none}.line{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 0}
+.title{width:100%;gap:4px}.line[data-level="1"] .title{padding-left:12px}.line[data-level="2"] .title{padding-left:24px}
+.line>span{font-size:12px;font-weight:400}.line>span:nth-child(2){margin-left:36px}
+.title button,.space{height:40px;width:32px}.controls>span button{width:44px;height:44px}
+.tools input{width:100%}.tools{gap:10px}.tools select{max-width:100%}
+}
+.primary{background:var(--sce-primary);color:white;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px}

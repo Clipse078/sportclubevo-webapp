@@ -1,0 +1,6 @@
+CREATE TABLE "DevelopmentOrder" (
+  "tenantId" TEXT NOT NULL,
+  "scope" TEXT NOT NULL,
+  "ids" TEXT[] NOT NULL,
+  PRIMARY KEY ("tenantId","scope")
+);
