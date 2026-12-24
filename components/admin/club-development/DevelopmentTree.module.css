@@ -29,3 +29,5 @@
 .tools input{width:100%}.tools{gap:10px}.tools select{max-width:100%}
 }
 .primary{background:var(--sce-primary);color:white;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px}
+
+.controls[data-moving="true"]>span{display:none}

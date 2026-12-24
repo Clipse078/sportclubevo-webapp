@@ -1,6 +1,6 @@
-import {test} from "node:test";
+import {test} from "vitest";
 import assert from "node:assert/strict";
-import {mergeOrder} from "../lib/club-development/development-order";
+import {mergeOrder} from "../development-order";
 test("preserve out-of-scope sibling positions",()=>{
  assert.deepEqual(mergeOrder(["a","hidden","b"],["a","b"],["a","b"],["b","a"]),["b","hidden","a"]);
 });

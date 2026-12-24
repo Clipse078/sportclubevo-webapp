@@ -23,6 +23,14 @@ function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;ed
  const router=useRouter();
  const [order,set]=useState<string[]>(),[busy,lock]=useState(false),[error,fail]=useState(""),[undo,remember]=useState<string[]>(),[over,mark]=useState(-1);
  const drag=useRef(-1);
+ function slot(handle:HTMLElement,x:number,y:number){
+   const list=handle.closest("div[data-rank]")?.parentElement;
+   return Array.from(list?.children??[]).findIndex(item=>{
+     if(!item.hasAttribute("data-rank"))return false;
+     const box=item.getBoundingClientRect();
+     return x>=box.left&&x<=box.right&&y>=box.top&&y<box.bottom;
+   });
+ }
  const sorted=arrange(rows,order),before=sorted.map(x=>x.id);
  async function save(ids:string[],back=false){
    if(busy||ids.length!==before.length||ids.some(id=>!before.includes(id)))return;
@@ -41,19 +49,16 @@ function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;ed
  }
  return <div className={s.list} aria-busy={busy}>
  {sorted.map((row,i)=><div key={row.id} data-rank={i} className={over===i?(drag.current<i?s.after:s.before):undefined}>
- {render(row,edit&&rows.length>1?<span className={s.controls}>
+ {render(row,edit&&rows.length>1?<span className={s.controls} data-moving={over>=0&&over!==i}>
  <button type="button" disabled={busy} aria-label={"Priorität ändern · "+row.title} title="Ziehen oder mit Pfeiltasten verschieben"
  onKeyDown={e=>{if(["ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();move(i,i+(e.key==="ArrowDown"?1:-1));}}}
  onPointerDown={e=>{if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);drag.current=i;}}
  onPointerMove={e=>{
  if(drag.current!==i)return;
- const list=e.currentTarget.closest("div[data-rank]")?.parentElement;
- const hit=document.elementFromPoint(e.clientX,e.clientY);
- const index=Array.from(list?.children??[]).findIndex(x=>x.hasAttribute("data-rank")&&x.contains(hit));
- mark(index);
+ mark(slot(e.currentTarget,e.clientX,e.clientY));
  if(e.clientY<75||e.clientY>innerHeight-55)window.scrollBy(0,e.clientY<75?-16:16);
  }}
- onPointerUp={()=>{if(drag.current===i)move(i,over);drag.current=-1;mark(-1);}}
+ onPointerUp={e=>{if(drag.current===i)move(i,slot(e.currentTarget,e.clientX,e.clientY));drag.current=-1;mark(-1);}}
  onPointerCancel={()=>{drag.current=-1;mark(-1);}}><GripVertical size={16}/></button>
  <span><button disabled={busy||!i} aria-label={row.title+" nach oben"} onClick={()=>move(i,i-1)}><ArrowUp size={14}/></button>
  <button disabled={busy||i===rows.length-1} aria-label={row.title+" nach unten"} onClick={()=>move(i,i+1)}><ArrowDown size={14}/></button></span>
