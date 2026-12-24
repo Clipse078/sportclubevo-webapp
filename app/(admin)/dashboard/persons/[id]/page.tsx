@@ -117,7 +117,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
     ? await getPersonDocuments(id, tenantId)
     : [];
 
-  const [mediaStatus, federationIds, consentMailStatus] = await Promise.all([
+  const [consentMailStatus, mediaStatus, federationIds] = await Promise.all([
     (async () => {
       // Match the existing media-decision access boundary, including inactive profiles.
       for (const permission of [PERMISSIONS.PEOPLE_VIEW, PERMISSIONS.CONSENT_MEDIA_VIEW]) {
