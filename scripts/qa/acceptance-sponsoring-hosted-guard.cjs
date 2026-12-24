@@ -1,4 +1,5 @@
 // Acceptance-only one-shot migration. Never merge this QA branch.
+// The explicit [preview] delivery marker requests a build; the environment/DB guard remains authoritative.
 
 const { Client } = require("pg");
 const { createHash } = require("node:crypto");
