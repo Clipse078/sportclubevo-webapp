@@ -193,7 +193,7 @@ export function MeetingTraktandumAgendaNotes({
                 onClick={beginEdit}
                 data-testid={`${testIdPrefix}-notes-edit-trigger`}
               >
-                Bearbeiten
+                {displayNotes ? "Bearbeiten" : "Notiz erfassen"}
               </button>
             ) : null}
           </div>
@@ -201,8 +201,6 @@ export function MeetingTraktandumAgendaNotes({
             <p className="whitespace-pre-wrap text-sm text-[var(--text-2)]" data-testid={`${testIdPrefix}-notes-body`}>
               {displayNotes}
             </p>
-          ) : canManage ? (
-            <p className="text-sm text-[var(--muted)]">Keine Notizen hinterlegt.</p>
           ) : null}
         </div>
       ) : null}

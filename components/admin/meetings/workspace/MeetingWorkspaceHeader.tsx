@@ -4,7 +4,7 @@ import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
-import { Loader2, MapPin, Play, Users } from "lucide-react";
+import { Loader2, MapPin, Play } from "lucide-react";
 import { MEETING_SITZUNGSMODUS_PRIMARY_ACTION_CLASS } from "@/lib/meetings/meeting-sitzungsmodus-primary-action-styles";
 import { SceDateTile } from "@/components/design-system/date";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
@@ -222,19 +222,16 @@ export default function MeetingWorkspaceHeader({
                 </a>
               ) : null}
             </li>
-            <li className="inline-flex items-center gap-1">
-              <Users className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden />
-              {participantCount} Teilnehmer
-            </li>
+            {meeting.plannedDurationMin ? <li>{meeting.plannedDurationMin} Min.</li> : null}
           </ul>
 
           {canManage ? (
-            <p className="text-[11px] text-[var(--muted)]">
+            <p className="text-sm text-[var(--muted)]">
               <Link
                 href={`/vereinsleitung/meetings/${slug}/edit`}
-                className="font-semibold text-[var(--sce-primary)]"
+                className="inline-flex min-h-10 items-center font-semibold text-[var(--sce-primary)]"
               >
-                Stammdaten bearbeiten
+                Sitzung bearbeiten
               </Link>
             </p>
           ) : null}

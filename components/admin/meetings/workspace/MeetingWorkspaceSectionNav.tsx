@@ -31,7 +31,10 @@ function MeetingWorkspaceSectionNavLinks() {
   const { highlightedSection, navigateToSection, hrefForSection, registerSectionNav, counts } =
     useMeetingWorkspaceSections();
 
-  const config = useMemo(() => buildMeetingWorkspaceTabNavigationConfig(counts), [counts]);
+  const config = useMemo(() => {
+    const { tabs } = buildMeetingWorkspaceTabNavigationConfig(counts);
+    return {tabs: [...tabs.filter(t=>t.key==="traktanden"), ...tabs.filter(t=>t.key!=="traktanden")]};
+  }, [counts]);
 
   function onNavClick(event: MouseEvent<HTMLAnchorElement>, tab: MeetingWorkspaceTabId) {
     event.preventDefault();
@@ -70,11 +73,19 @@ function MeetingWorkspaceSectionNavLinks() {
       data-testid="meeting-workspace-section-nav"
       className={cn(
         SCE_CONTEXT_TABS_NAV_CLASS,
-        "sticky z-20 gap-1 overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface-2)]/95 p-1 backdrop-blur-sm",
+        "sticky z-20 gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/95 p-1 backdrop-blur-sm",
       )}
       style={{ top: "var(--sce-global-app-header-offset, 0px)" }}
-      onKeyDown={onKeyDown}
+      onKeyDown={event => { if ((event.target as HTMLElement).tagName !== "SELECT") onKeyDown(event); }}
     >
+      <select
+        aria-label="Sitzungsbereich"
+        className="min-h-11 w-full min-w-0 rounded-lg bg-[var(--surface)] px-3 text-sm font-semibold md:hidden"
+        value={highlightedSection}
+        onChange={event => navigateToSection(event.target.value as MeetingWorkspaceTabId)}
+      >
+        {config.tabs.map(tab=><option key={tab.key} value={tab.key}>{tab.key==="details" ? "Protokoll & Details" : tab.label}</option>)}
+      </select>
       {config.tabs.map((tab) => {
         const isCurrent = tab.key === highlightedSection;
         return (
@@ -83,11 +94,11 @@ function MeetingWorkspaceSectionNavLinks() {
             id={`meeting-workspace-nav-${tab.key}`}
             href={hrefForSection(tab.key)}
             aria-current={isCurrent ? "location" : undefined}
-            className={cn(sceContextTabClassName(isCurrent), "min-h-11 shrink-0 rounded-xl border-0! px-4 font-sans! text-sm! font-semibold! normal-case! tracking-normal! no-underline", isCurrent ? "bg-white! text-[var(--sce-primary)]! shadow-sm" : "text-[var(--text-2)]!")}
+            className={cn(sceContextTabClassName(isCurrent), "hidden! md:inline-flex! min-h-11 shrink-0 rounded-xl border-0! px-3 font-sans! text-sm! font-semibold! normal-case! tracking-normal! no-underline", isCurrent ? "bg-white! text-[var(--sce-primary)]! shadow-sm" : "text-[var(--text-2)]!")}
             onClick={(event) => onNavClick(event, tab.key)}
             data-testid={`meeting-workspace-tab-${tab.key}`}
           >
-            {tab.label}
+            {tab.key === "details" ? "Protokoll & Details" : tab.label}
           </Link>
         );
       })}
@@ -100,7 +111,7 @@ function MeetingWorkspaceSectionNavInner({ children }: InnerProps) {
     <section className="min-w-0 space-y-4">
       <h2 className="sr-only">Sitzungsbereiche</h2>
       <MeetingWorkspaceSectionNavLinks />
-      <div className="space-y-4">{children}</div>
+      <div className="min-w-0">{children}</div>
     </section>
   );
 }

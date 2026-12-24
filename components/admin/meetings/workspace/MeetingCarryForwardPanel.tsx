@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { SceExpandablePanel } from "@/components/sce/page/SceExpandablePanel";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { CarryForwardEligibleItem, CarryForwardSourceType } from "@/lib/meetings/meeting-carry-forward";
@@ -102,8 +102,7 @@ export function MeetingCarryForwardPanel({ meetingId, canManage, onApplied }: Pr
       defaultOpen={false}
       summary={
         <span className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
-          <ChevronDown className="h-4 w-4 text-[var(--sce-primary)]" aria-hidden />
-          Offene Themen aus früheren Sitzungen
+          Offene Themen übernehmen
         </span>
       }
     >

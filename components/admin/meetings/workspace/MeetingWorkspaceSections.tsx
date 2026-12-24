@@ -249,11 +249,11 @@ export function MeetingAgendaSection({
     <MeetingSectionBody legacySectionId={meetingSectionDomId("Traktanden")}>
       {canManage ? (
         <div className="mb-3 w-full min-w-0">
-          <MeetingSitzungsmodusCompactResume agendaItems={items} actions={actions} />
+          <MeetingSitzungsmodusCompactResume hasHeaderStart={hasHeaderStart} agendaItems={items} actions={actions} />
           {!hasHeaderStart && <MeetingSitzungsmodusStartButton />}
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[var(--sce-sand)] px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] pb-4">
         <div className="min-w-0 flex-[1_1_14rem] space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
             <strong>{agendaTotalMin}{budget ? " von " + budget : ""} Min. geplant</strong>
@@ -266,8 +266,8 @@ export function MeetingAgendaSection({
           {untimed > 0 && <p className="text-xs text-[var(--text-2)]">{untimed} ohne Zeitangabe</p>}
         </div>
         {canManage && !creating && (
-          <button type="button" className={agendaPrimary} onClick={() => setCreating(true)}>
-            <Plus size={16} aria-hidden /> Traktandum hinzufügen
+          <button type="button" className={workspaceGhostButtonClass+" min-h-11"} onClick={() => setCreating(true)}>
+            <Plus size={16} aria-hidden /> Traktandum
           </button>
         )}
       </div>
@@ -455,9 +455,9 @@ function AgendaItemRow({
       summary={
         <span className="flex min-w-0 items-start gap-3">
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--sce-sand)] text-xs font-bold text-[var(--sce-ink-on-sand)]">{index}</span>
-          <span className="min-w-0 flex-1 space-y-1.5 [overflow-wrap:anywhere]">
+          <span className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere] md:flex md:items-center md:justify-between md:gap-4 md:space-y-0">
             <span className="block text-[0.9375rem] font-semibold leading-6">{item.title}</span>
-            <span data-testid={`meeting-agenda-item-${item.id}-summary-meta`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-normal text-[var(--text-2)]">
+            <span data-testid={`meeting-agenda-item-${item.id}-summary-meta`} className="flex flex-wrap md:shrink-0 md:max-w-[45%] md:justify-end items-center gap-x-3 gap-y-1.5 text-xs font-normal text-[var(--text-2)]">
               {item.owner && <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-[var(--foreground)]">
                 <PersonAvatar name={item.owner} imageUrl={item.ownerImageUrl} size={24} />{item.owner}
               </span>}

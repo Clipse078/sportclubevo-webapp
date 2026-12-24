@@ -169,9 +169,7 @@ export default function MeetingProtocolApprovalSection({
     }
   }
 
-  const summaryLine = savedRequired
-    ? "Freigabe erforderlich: Ja"
-    : "Freigabe erforderlich: Nein";
+  const summaryLine = protocolReviewStageStatusLabel(meeting.reviewStage, savedRequired);
 
   const submittedLabel = formatGermanDateTime(approvalData.protocolSubmittedAt);
 
@@ -181,7 +179,7 @@ export default function MeetingProtocolApprovalSection({
       summary={
         <div>
           <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-            Freigabe des Sitzungsprotokolls
+            Protokollfreigabe
           </p>
           <p className="mt-0.5 text-sm text-[var(--foreground)]" data-testid="meeting-protocol-approval-summary">
             {summaryLine}
@@ -246,12 +244,7 @@ export default function MeetingProtocolApprovalSection({
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="text-sm text-[var(--text-2)]">
-              Status:{" "}
-              <span className="font-medium text-[var(--foreground)]">
-                {protocolReviewStageStatusLabel(meeting.reviewStage, savedRequired)}
-              </span>
-            </p>
+            
             {savedRequired ? (
               <>
                 <p className="text-[12px] text-[var(--text-2)]">
@@ -274,7 +267,7 @@ export default function MeetingProtocolApprovalSection({
                 onClick={() => setEditing(true)}
                 data-testid="meeting-protocol-approval-edit"
               >
-                Konfiguration bearbeiten
+                Freigabe einstellen
               </button>
             ) : null}
             {canManage &&

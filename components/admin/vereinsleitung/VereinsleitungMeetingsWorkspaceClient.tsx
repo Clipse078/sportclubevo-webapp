@@ -43,7 +43,7 @@ export default function VereinsleitungMeetingsWorkspaceClient({
 
   return (
     <div data-testid="vereinsleitung-meetings-workspace">
-      {canManage ? (
+      {canManage && createExpanded ? (
         <CreateMeetingInlineCollapsibleCard
           canCreate
           defaults={createDefaults}
@@ -54,10 +54,8 @@ export default function VereinsleitungMeetingsWorkspaceClient({
 
       <SceClubDevelopmentSectionShell
         title={CD_MEETINGS_WORKSPACE_COPY.listSectionTitle}
-        headerAside={
-          <span className="text-xs text-[var(--muted)] tabular-nums">{meetings.length}</span>
-        }
-        bodyClassName="p-5 space-y-6"
+        visuallyHideTitle
+        bodyClassName="p-3 sm:px-5 space-y-5"
         testId="vereinsleitung-meetings-list-section"
       >
         {meetings.length === 0 ? (
