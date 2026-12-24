@@ -85,7 +85,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
      const birthday=birth?String(Number(birth.slice(0,4))+18)+birth.slice(4):"";
      const joined=(profile.personMemberships[0]?.startsAt??profile.createdAt).toISOString().slice(0,10);
      const adulthood=age==="ADULT"&&!!data?.events.some(e=>e.at.slice(0,10)<birthday)&&!data.events.some(e=>e.kind==="Antwort"&&e.at.slice(0,10)>=birthday);
-     return {...p,mail:data?.mail,report:data&&hasDispatchDetails(data)?{...data,answer:data.answer&&!media?"ANSWERED":data.answer,events:audit?data.events.map(e=>e.kind==="Antwort"&&!media?{...e,value:"ANSWERED"}:e):[]}:undefined,age,joined,adulthood,member:profile.personMemberships.length>0,csvMember:csvMemberScope(profile,profile.importContactSnapshots)};
+     return {...p,mail:data?.mail,policyReady:typeof data?.currentVersion==="string"&&data.currentVersion.length>0,report:data&&hasDispatchDetails(data)?{...data,answer:data.answer&&!media?"ANSWERED":data.answer,events:audit?data.events.map(e=>e.kind==="Antwort"&&!media?{...e,value:"ANSWERED"}:e):[]}:undefined,age,joined,adulthood,member:profile.personMemberships.length>0,csvMember:csvMemberScope(profile,profile.importContactSnapshots)};
     }):[];
     const checks=profiles.map((p,i)=>({id:p.id,name:persons[i].name,inScope:!!p.personMemberships.length||csvMemberScope(p,p.importContactSnapshots)}));
     // Count-only diagnostic on STAGE; no tenant, person, contact or consent data.
