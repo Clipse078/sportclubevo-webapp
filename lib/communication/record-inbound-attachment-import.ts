@@ -1,4 +1,5 @@
 import "server-only";
+import { recordInboundAttachmentId } from "./record-inbound-identity";
 import { readExactAttachmentBytes } from "@/lib/communication/attachment-integrity";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -26,9 +27,7 @@ class ImportConflict extends Error {}
 function plan(input:VerifiedRecordInboundAttachmentInput, prepared:Prepared):PlannedFile[]{
   return prepared.files.map(file => {
     // Stable reservation across retries; no global filename or sender key.
-    const id = `inbound-${hash(JSON.stringify([
-      input.receipt.tenantId,input.receipt.threadId,input.receipt.messageId,input.email.providerMessageId,file.providerAttachmentId,
-    ]))}`;
+    const id = recordInboundAttachmentId(input.receipt,input.email.providerMessageId,file.providerAttachmentId);
     return {...file,id,storageKey:getCommunicationStorageKey({
       tenantId:input.receipt.tenantId,attachmentId:id,filename:file.sanitizedFilename,
     }),metadata:{provider:"resend",inboundMessageId:input.receipt.messageId,

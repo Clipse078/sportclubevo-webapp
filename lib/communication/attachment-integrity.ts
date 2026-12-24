@@ -12,8 +12,15 @@ export type AttachmentSnapshot = {
  * Keep legacy READY/PENDING usable while no scanner is integrated; this is
  * content integrity, not a claim of malware safety. */
 export function isCanonicalReadyAttachment(attachment: AttachmentSnapshot, tenantId: string, attachmentId: string): boolean {
-  if (attachment.tenantId !== tenantId || attachment.lifecycleStatus !== "READY" ||
-      (attachment.scanStatus !== "CLEAN" && attachment.scanStatus !== "PENDING") ||
+  return attachment.lifecycleStatus === "READY" &&
+    (attachment.scanStatus === "CLEAN" || attachment.scanStatus === "PENDING") &&
+    isCanonicalAttachmentIdentity(attachment, tenantId, attachmentId);
+}
+
+/** Identity alone never grants download access. The quarantined scanner must
+ * validate the same private path and digest before reading pending bytes. */
+export function isCanonicalAttachmentIdentity(attachment: AttachmentSnapshot, tenantId: string, attachmentId: string): boolean {
+  if (attachment.tenantId !== tenantId ||
       !Number.isSafeInteger(attachment.sizeBytes) || attachment.sizeBytes <= 0 ||
       attachment.sizeBytes > MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES ||
       !/^[a-f0-9]{64}$/.test(attachment.checksumSha256)) return false;

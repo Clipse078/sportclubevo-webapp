@@ -9,3 +9,10 @@ export function recordInboundIdentity(scope:{tenantId:string;threadId:string},ad
     "resend",scope.tenantId,scope.threadId,address,from,providerMessageId,
   ])).digest("hex");
 }
+
+export function recordInboundAttachmentId(scope: {tenantId:string;threadId:string;messageId:string},
+  providerMessageId:string, providerAttachmentId:string) {
+  return "inbound-"+createHash("sha256").update(JSON.stringify([
+    scope.tenantId,scope.threadId,scope.messageId,providerMessageId,providerAttachmentId,
+  ])).digest("hex");
+}
