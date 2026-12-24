@@ -64,7 +64,7 @@ function MeetingDetailFixture() {
               actions: [],
             }}
           >
-            <motionSafe data-testid="ordinary-meeting-detail">Ordinary detail body</motionSafe>
+            <MotionSafe data-testid="ordinary-meeting-detail">Ordinary detail body</MotionSafe>
           </MeetingWorkspaceSitzungsmodusShell>
         </main>
       </div>
@@ -123,7 +123,7 @@ describe("Sitzungsmodus focus mount regression (layout composition)", () => {
     expect(screen.queryByTestId("meeting-sitzungsmodus-focus-root")).toBeNull();
   });
 
-  it("replaces ordinary detail with focus workspace inside main landmark", () => {
+  it("replaces ordinary detail with focus workspace inside main landmark", async () => {
     render(
       <MeetingAgendaTimerProvider scope={SCOPE} canManage agendaItems={agendaItems} displayOrder={displayOrder}>
         <MeetingSitzungsmodusFocusChrome />
@@ -132,14 +132,14 @@ describe("Sitzungsmodus focus mount regression (layout composition)", () => {
       </MeetingAgendaTimerProvider>,
     );
     fireEvent.click(screen.getByTestId("start-focus"));
-    expect(screen.getByTestId("meeting-sitzungsmodus-focus-root")).toBeInTheDocument();
+    expect(await screen.findByTestId("meeting-sitzungsmodus-focus-root")).toBeInTheDocument();
     expect(screen.queryByTestId("ordinary-meeting-detail")).toBeNull();
     expect(screen.getByTestId("sce-workspace-chrome").querySelector("main")).toContainElement(
       screen.getByTestId("meeting-sitzungsmodus-focus-root"),
     );
   });
 
-  it("restores ordinary detail after exit without unmounting meeting route", () => {
+  it("restores ordinary detail after exit without unmounting meeting route", async () => {
     render(
       <MeetingAgendaTimerProvider scope={SCOPE} canManage agendaItems={agendaItems} displayOrder={displayOrder}>
         <MeetingSitzungsmodusFocusChrome />
@@ -148,13 +148,13 @@ describe("Sitzungsmodus focus mount regression (layout composition)", () => {
       </MeetingAgendaTimerProvider>,
     );
     fireEvent.click(screen.getByTestId("start-focus"));
-    fireEvent.click(screen.getByTestId("meeting-sitzungsmodus-exit-focus"));
+    fireEvent.click(await screen.findByTestId("meeting-sitzungsmodus-exit-focus"));
     expect(screen.getByTestId("ordinary-meeting-detail")).toBeInTheDocument();
     expect(screen.queryByTestId("meeting-sitzungsmodus-focus-root")).toBeNull();
     expect(document.documentElement.hasAttribute("data-meeting-sitzungsmodus-focus")).toBe(false);
   });
 
-  it("restores persisted focus presentation into visible focus workspace", () => {
+  it("restores persisted focus presentation into visible focus workspace", async () => {
     saveMeetingAgendaTimerState({ ...startSitzungsmodus(createMeetingAgendaTimerState(SCOPE)) });
     saveMeetingSitzungsmodusFocusPresentation(SCOPE, true);
 
@@ -164,7 +164,7 @@ describe("Sitzungsmodus focus mount regression (layout composition)", () => {
         <MeetingDetailFixture />
       </MeetingAgendaTimerProvider>,
     );
-    expect(screen.getByTestId("meeting-sitzungsmodus-focus-root")).toBeInTheDocument();
+    expect(await screen.findByTestId("meeting-sitzungsmodus-focus-root")).toBeInTheDocument();
   });
 });
 

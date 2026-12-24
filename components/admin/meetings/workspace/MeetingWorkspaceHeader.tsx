@@ -21,7 +21,7 @@ import {
 import { shouldOfferGuidedSitzungsmodusSummary } from "@/lib/meetings/sitzungsmodus/meeting-guided-summary-action";
 import { protocolReviewStageStatusLabel } from "@/lib/meetings/meeting-approval-presentation";
 import {
-  formatMeetingPresenceLabel,
+  formatMeetingLocationDisplay,
   parseMeetingLocation,
 } from "@/lib/meetings/meeting-presence-location";
 
@@ -71,7 +71,7 @@ export default function MeetingWorkspaceHeader({
   const [lifecycleLoading, setLifecycleLoading] = useState(false);
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const presence = parseMeetingLocation(meeting.location);
-  const presenceLabel = formatMeetingPresenceLabel(presence);
+  const presenceLabel = formatMeetingLocationDisplay(meeting.location);
 
   const lifecycle = getMeetingLifecyclePresentation({
     status: meeting.status ?? "PLANNED",

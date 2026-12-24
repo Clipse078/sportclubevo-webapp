@@ -56,20 +56,21 @@ export function MeetingTraktandumAgendaNotes({
   }, [draft.editing]);
 
   const live = notesSectionTitle === "Protokollnotizen";
-  const dirty = draft.editing && normalizeNotes(draft.draftText) !== draft.baselineServerNotes;
+  const dirty = draft.editing && (draft.hasConflict || normalizeNotes(draft.draftText) !== draft.baselineServerNotes);
+  const saving = pending || draft.saving;
   const saveRef = useRef(saveEdit);
   useEffect(() => { saveRef.current = saveEdit; });
   useEffect(() => {
-    if (!live || !dirty || !canManage || pending || error || draft.conflictServerNotes !== null) return;
+    if (!live || !dirty || !canManage || saving || error || draft.hasConflict) return;
     const id = window.setTimeout(() => saveRef.current(true), 850);
     return () => window.clearTimeout(id);
-  }, [live, dirty, canManage, pending, error, draft, agendaItemId]);
+  }, [live, dirty, canManage, saving, error, draft, agendaItemId]);
   useEffect(() => {
-    if (!dirty && !pending) return;
+    if (!dirty && !saving) return;
     function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = true; }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, pending]);
+  }, [dirty, saving]);
 
   if (!background && !serverNotes && !draft.editing && !canManage) {
     return null;
@@ -83,6 +84,8 @@ export function MeetingTraktandumAgendaNotes({
       draftText: serverNotes ?? "",
       baselineServerNotes: serverNotes,
       conflictServerNotes: null,
+      hasConflict: false,
+      saving: false,
     });
   }
 
@@ -92,21 +95,25 @@ export function MeetingTraktandumAgendaNotes({
       draftText: "",
       baselineServerNotes: null,
       conflictServerNotes: null,
+      hasConflict: false,
+      saving: false,
     });
     setError(null);
   }
 
   function saveEdit(automatic = false) {
     if (!canManage) return;
-    if (inFlightRef.current) return;
+    const snapshot = readTraktandumAgendaNotesDraft(meetingId, agendaItemId);
+    if (inFlightRef.current || snapshot.saving || (automatic && snapshot.hasConflict)) return;
     setError(null);
     inFlightRef.current = true;
-    const nextNotes = normalizeNotes(draft.draftText);
+    patch({ saving: true });
+    const nextNotes = normalizeNotes(snapshot.draftText);
     startTransition(async () => {
       try {
         const result = await meetingWorkspaceApi.agenda.update(meetingId, agendaItemId, {
           notes: nextNotes,
-          expectedNotes: draft.baselineServerNotes,
+          expectedNotes: snapshot.hasConflict ? normalizeNotes(snapshot.conflictServerNotes) : snapshot.baselineServerNotes,
         });
         const saved =
           typeof (result as { item?: { notes?: string | null } }).item?.notes !== "undefined"
@@ -114,10 +121,10 @@ export function MeetingTraktandumAgendaNotes({
             : nextNotes;
         onNotesSaved(saved);
         const latest = readTraktandumAgendaNotesDraft(meetingId,agendaItemId);
-        const changed = latest.draftText !== draft.draftText;
+        const changed = latest.draftText !== snapshot.draftText;
         setQuietSuccess(changed ? null : "Gespeichert");
         if (automatic || changed) {
-          patch({ baselineServerNotes: saved, conflictServerNotes: null });
+          patch({ baselineServerNotes: saved, conflictServerNotes: null, hasConflict: false });
           return;
         }
         patch({
@@ -125,6 +132,7 @@ export function MeetingTraktandumAgendaNotes({
           draftText: "",
           baselineServerNotes: null,
           conflictServerNotes: null,
+          hasConflict: false,
         });
       } catch (err) {
         if (err instanceof MeetingWorkspaceApiError && err.code === "NOTES_CONFLICT") {
@@ -132,7 +140,7 @@ export function MeetingTraktandumAgendaNotes({
             typeof err.payload.currentNotes === "string" || err.payload.currentNotes === null
               ? (err.payload.currentNotes as string | null)
               : null;
-          patch({ conflictServerNotes: current });
+          patch({ conflictServerNotes: current, hasConflict: true });
           onNotesSaved(current);
           setError(err.message);
           return;
@@ -140,11 +148,12 @@ export function MeetingTraktandumAgendaNotes({
         setError(err instanceof Error ? err.message : "Notizen konnten nicht gespeichert werden.");
       } finally {
         inFlightRef.current = false;
+        patch({ saving: false });
       }
     });
   }
 
-  const displayNotes = draft.conflictServerNotes ?? serverNotes;
+  const displayNotes = draft.hasConflict ? draft.conflictServerNotes : serverNotes;
 
   return (
     <div className="space-y-2" data-testid={`${testIdPrefix}-topic-context`}>
@@ -157,7 +166,7 @@ export function MeetingTraktandumAgendaNotes({
         </div>
       ) : null}
 
-      {draft.editing ? (
+      {draft.editing && canManage ? (
         <div className="space-y-2" data-testid={`${testIdPrefix}-notes-edit`}>
           <label
             className={
@@ -171,30 +180,35 @@ export function MeetingTraktandumAgendaNotes({
               className={`${workspaceInputClass} mt-1 min-h-[88px]`}
               value={draft.draftText}
               onChange={(e) => { setQuietSuccess(null); patch({ draftText: e.target.value }); }}
-              onBlur={() => { if (live && dirty && !error && draft.conflictServerNotes === null) saveEdit(true); }}
+              onBlur={(event) => {
+                const editingPanel = event.currentTarget.closest(`[data-testid="${testIdPrefix}-notes-edit"]`);
+                if (editingPanel?.contains(event.relatedTarget as Node | null)) return;
+                if (live && dirty && !error && !draft.hasConflict) saveEdit(true);
+              }}
               data-testid={`${testIdPrefix}-notes-draft`}
             />
           </label>
-          {draft.conflictServerNotes !== null ? (
+          {draft.hasConflict ? (
             <MotionSafeMuted className="rounded-lg border border-amber-200 bg-amber-50/80 p-2 text-xs text-amber-900">
               <p className="font-semibold">Aktuelle Server-Version</p>
               <p className="mt-1 whitespace-pre-wrap">{draft.conflictServerNotes || "—"}</p>
+              <p className="mt-1">Prüfe beide Versionen. Nur «Meine Version speichern» ersetzt den aktuellen Server-Stand.</p>
             </MotionSafeMuted>
           ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               className={notesSavePrimaryButtonClass}
-              disabled={pending}
+              disabled={saving}
               onClick={() => live && !dirty ? cancelEdit() : saveEdit()}
               data-testid={`${testIdPrefix}-notes-save`}
             >
-              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              <span className="ml-1">{live && !dirty ? "Fertig" : "Notizen speichern"}</span>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              <span className="ml-1">{draft.hasConflict ? "Meine Version speichern" : live && !dirty ? "Fertig" : "Notizen speichern"}</span>
             </button>
-            {!live || error ? <button type="button" className={workspaceGhostButtonClass} disabled={pending} onClick={cancelEdit}>
+            {!live || error || draft.hasConflict ? <button type="button" className={workspaceGhostButtonClass} disabled={saving} onClick={cancelEdit}>
               Abbrechen
-            </button> : <span role="status" className="self-center text-xs">{pending ? "Speichert…" : dirty ? "Ungespeichert" : ""}</span>}
+            </button> : <span role="status" className="self-center text-xs">{saving ? "Speichert…" : dirty ? "Ungespeichert" : ""}</span>}
           </div>
         </div>
       ) : displayNotes || canManage ? (

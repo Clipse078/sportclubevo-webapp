@@ -19,6 +19,7 @@ import { MeetingTraktandumOutcomeActions } from "@/components/admin/meetings/wor
 import { MEETING_AGENDA_ITEM_STATUS_LABEL } from "@/lib/meetings/agenda-item-presentation";
 import type { MeetingSubEntities, MeetingLiveData } from "@/lib/meetings/queries";
 import type { MeetingTraktandumTaskCreateBaseProps } from "@/components/admin/meetings/workspace/MeetingTraktandumAufgabeCreate";
+import { isTraktandumAgendaNotesDirty, useTraktandumAgendaNotesDraft } from "@/lib/meetings/meeting-traktandum-agenda-notes-draft";
 import { MeetingTraktandumAgendaNotes } from "@/components/admin/meetings/workspace/MeetingTraktandumAgendaNotes";
 import { MEETING_SITZUNGSMODUS_PRIMARY_ACTION_CLASS } from "@/lib/meetings/meeting-sitzungsmodus-primary-action-styles";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
@@ -90,6 +91,8 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
   const [agendaMobileOpen, setAgendaMobileOpen] = useState(false);
 
   const activeItem = timer?.activeItem ?? null;
+  const { draft: activeNotesDraft } = useTraktandumAgendaNotesDraft(props.meeting.id, activeItem?.id ?? "");
+  const notesBlocked = Boolean(activeItem && props.canManage && isTraktandumAgendaNotesDirty(activeNotesDraft));
   const activePosition = activeItem && timer
     ? (timer.orderedItems.find((i) => i.id === activeItem.id)?.position ?? null)
     : null;
@@ -178,6 +181,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
   }
 
   function selectAgendaTopic(id: string, scrollToTopic = false) {
+    if (notesBlocked || discussedPending) return;
     timer?.selectTopic(id);
     if (scrollToTopic) scrollTopicHeadingIntoView();
   }
@@ -282,6 +286,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
           <button
             type="button"
             className="fca-button-secondary inline-flex items-center gap-1.5 text-sm"
+            disabled={notesBlocked || discussedPending}
             onClick={() => {
               timer.exitFocusPresentation();
               window.dispatchEvent(
@@ -312,6 +317,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
 
             topicCount={topicCount}
             onSelectTopic={(id) => selectAgendaTopic(id, true)}
+            navigationDisabled={notesBlocked || discussedPending}
             agendaItemStatusLabel={agendaItemStatusLabel}
             participantCount={props.participantCount}
 
@@ -341,7 +347,8 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                   selectAgendaTopic(id, true);
                   setAgendaMobileOpen(false);
                 }}
-                agendaItemStatusLabel={agendaItemStatusLabel}
+                navigationDisabled={notesBlocked || discussedPending}
+            agendaItemStatusLabel={agendaItemStatusLabel}
                 participantCount={props.participantCount}
 
               />
@@ -549,6 +556,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                   className="border-t border-[var(--border)]/60 pt-4 space-y-2"
                   data-testid="meeting-sitzungsmodus-topic-continue"
                 >
+                  {notesBlocked ? <p role="status" className="text-xs text-[var(--text-2)]">Notizen speichern, bevor das Traktandum gewechselt oder abgeschlossen wird.</p> : null}
                   {discussedError ? (
                     <p className="text-sm text-red-700" role="alert">
                       {discussedError}
@@ -559,7 +567,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                       type="button"
                       className="fca-button-secondary text-sm"
                       hidden={isFinalTopic}
-                    disabled={discussedPending || isFinalTopic}
+                    disabled={notesBlocked || discussedPending || isFinalTopic}
                       onClick={() => timer.nextTopic()}
                       data-testid="meeting-sitzungsmodus-continue-without-outcome"
                     >
@@ -568,7 +576,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                     <button
                       type="button"
                       className={MEETING_SITZUNGSMODUS_PRIMARY_ACTION_CLASS}
-                      disabled={discussedPending || !props.canManage || !props.onMarkAgendaDiscussed}
+                      disabled={notesBlocked || discussedPending || !props.canManage || !props.onMarkAgendaDiscussed}
                       onClick={async () => {
                         setDiscussedError(null);
                         setDiscussedPending(true);
@@ -628,6 +636,7 @@ type AgendaSidebarProps = {
 
   topicCount: number;
   onSelectTopic: (id: string) => void;
+  navigationDisabled: boolean;
   agendaItemStatusLabel: (item: AgendaItem, isActive: boolean) => string;
   participantCount: number;
 
@@ -640,6 +649,7 @@ function AgendaSidebar({
 
   topicCount,
   onSelectTopic,
+  navigationDisabled,
   agendaItemStatusLabel,
   participantCount,
 
@@ -664,6 +674,7 @@ function AgendaSidebar({
                     ? "border-[color-mix(in_srgb,#99501F_28%,var(--border))] bg-white"
                     : "border-transparent bg-transparent hover:bg-white/70"
                 }`}
+                disabled={navigationDisabled}
                 onClick={() => onSelectTopic(row.id)}
                 data-testid={`meeting-sitzungsmodus-agenda-item-${row.id}`}
                 aria-current={isActive ? "step" : undefined}
