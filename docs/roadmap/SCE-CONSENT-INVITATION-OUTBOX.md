@@ -15,3 +15,6 @@ Source: https://resend.com/features/email-api (consulted 15 December 2026). Retr
 Validation: 19 local native checks passed across outbox encryption/delivery state behavior and invitation issuance, including rollback of issuance when outbox persistence fails. PostgreSQL migration validation is included in the existing isolated baseline CI step by appending the new migration. No migration has been applied to shared STAGE or production by this work.
 
 Local Prisma schema validation passed using the bundled project Prisma CLI. This is schema validation only, not evidence that the new migration has been deployed.
+
+### Person profile send status (owner-approved status-only release)
+Read existing confirmed handoff status and timestamp, scoped to the authorized profile and tenant. Do not display or collect a recipient address, infer it from current contact details, decrypt invitation material, change delivery behavior or add a schema migration. Actual recipient evidence remains deferred until policy and retention gates are approved and validated.

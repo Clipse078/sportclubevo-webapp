@@ -60,7 +60,7 @@ export default function CreateTargetTaskContextualCollapsibleCard({ targetId, ca
 
   return (
     <SceClubDevelopmentContextualCreateCollapsibleShell
-      actionLabel="Aufgabe erstellen"
+      actionLabel="+ Aufgabe"
       contextLabel="Direkt mit diesem Ziel verknüpft"
       expanded={expanded}
       onExpandedChange={next=>{if (!pending) setExpanded(next)}}

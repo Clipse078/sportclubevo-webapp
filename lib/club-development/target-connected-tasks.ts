@@ -12,6 +12,7 @@ export type TargetConnectedTaskRow = {
   title: string;
   status: TaskStatus;
   statusLabel: string;
+  dueAt?: string | null;
   people?: { name: string; imageUrl: string | null }[];
   responsibleLabel: string | null;
   href: string;
@@ -43,7 +44,7 @@ async function loadRows(
     select: {
       id: true,
       title: true,
-      status: true,
+      status: true, dueAt:true,
       assignees: {
         select: {
           user: { select: { firstName: true, lastName: true, isActive: true, person: { select: {tenantId:true, isActive:true, imageUrl:true} } } },
@@ -66,7 +67,7 @@ async function loadRows(
       return {
         id: row.id,
         title: row.title,
-        status: row.status,
+        status: row.status, dueAt:row.dueAt?.toISOString() ?? null,
         statusLabel: TASK_STATUS_LABELS[row.status] ?? row.status,
         responsibleLabel,
         people: row.assignees.map(({user}) => ({
