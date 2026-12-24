@@ -13,3 +13,26 @@ export async function runBatches<T>(rows:readonly T[],execute:(batch:T[])=>Promi
  }
  return processed;
 }
+
+// At most 25 people are reviewed by the existing recipient-review boundary;
+// at most 10 READY people can be prepared in one hourly onboarding run.
+export const ONBOARDING_REVIEW_LIMIT=25;
+export const ONBOARDING_PREPARATION_LIMIT=10;
+const HOUR_MS=3_600_000;
+
+/**
+ * Move the review window with elapsed hours, so unchanged held contacts at
+ * the start of the stable ID-ordered pool do not monopolize every run.
+ * This is only a review candidate window, never sending authorization.
+ */
+export function onboardingReviewWindow(ids:readonly string[],now:number,since:number):string[]{
+ if(!ids.length||!Number.isFinite(now)||!Number.isFinite(since)||since>now)return [];
+ if(ids.length<=ONBOARDING_REVIEW_LIMIT)return [...ids];
+ const slot=Math.floor((now-since)/HOUR_MS);
+ const start=(slot%ids.length)*ONBOARDING_REVIEW_LIMIT%ids.length;
+ return Array.from({length:ONBOARDING_REVIEW_LIMIT},(_,i)=>ids[(start+i)%ids.length]);
+}
+
+export function onboardingReadyRows<T extends {state:string}>(rows:readonly T[]):T[]{
+ return rows.filter(row=>row.state==="READY").slice(0,ONBOARDING_PREPARATION_LIMIT);
+}
