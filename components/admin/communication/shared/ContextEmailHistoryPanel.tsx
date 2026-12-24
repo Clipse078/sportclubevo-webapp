@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RecordTimelineView } from "./RecordTimelineView";
 import { RecordReplyDraftButton } from "@/components/admin/communication/shared/RecordMessageComposer";
 import type { ReactNode } from "react";
 import { ArrowDownLeft, ArrowUpRight, Mail, Paperclip } from "lucide-react";
@@ -48,29 +49,28 @@ export function ContextEmailHistoryPanel({
     communicationCursor: historyCursor, communicationThread: thread?.id,
     communicationBefore: messageCursor, recordBefore: before,
   });
-  const timeline = state==="ready" && recordHistory !== undefined && <div className="min-w-0 space-y-3">
-            <h3 className="font-medium text-[var(--foreground)]">Nachrichten auf diesem Profil</h3>
-            {recordHistory === null ? <div role="status" className="space-y-2">
-              <p className="text-sm">Der Nachrichtenverlauf konnte nicht geladen werden.</p>
-              <Link className={actionClass} href={recordHref(recordCursor)}>Erneut laden</Link>
-            </div> : recordHistory.invalidCursor ? <div role="status" className="space-y-2">
-              <p className="text-sm">Diese Verlaufseite ist nicht verfügbar.</p>
-              <Link className={actionClass} href={recordHref()}>Neueste Nachrichten</Link>
-            </div> : <>
-              <div className="flex flex-wrap gap-2">
-                {recordCursor && <Link className={actionClass} href={recordHref()}>Neueste Profilnachrichten</Link>}
-                {recordHistory.beforeMessageId && <Link className={actionClass} href={recordHref(recordHistory.beforeMessageId)}>Ältere Profilnachrichten</Link>}
-              </div>
-              {recordHistory.messages.length ? recordHistory.messages.map(message =>
-                <div key={message.id} className="min-w-0">
-                  <CommunicationMessageCard message={message} recordDelivery />
-                  {composer && message.direction==="INBOUND" && message.status==="RECEIVED" && message.fromAddress?.trim() &&
-                    /^record-inbound-[a-f0-9]{64}$/.test(message.id) &&
-                    <RecordReplyDraftButton messageId={message.id} address={message.fromAddress} subject={message.subject ?? null} />}
-                </div>
-              ) : <p className="text-sm text-[var(--text-2)]">Noch keine Nachrichten auf diesem Profil.</p>}
-            </>}
-          </div>;
+  const timeline = state==="ready" && recordHistory !== undefined && (
+    recordHistory === null ? <div role="status" className="space-y-2">
+      <p className="text-sm">Der Nachrichtenverlauf konnte nicht geladen werden.</p>
+      <Link className={actionClass} href={recordHref(recordCursor)}>Erneut laden</Link>
+    </div> : recordHistory.invalidCursor ? <div role="status" className="space-y-2">
+      <p className="text-sm">Diese Verlaufseite ist nicht verfügbar.</p>
+      <Link className={actionClass} href={recordHref()}>Neueste Nachrichten</Link>
+    </div> : <RecordTimelineView key={JSON.stringify([baseHref, recordCursor])} latest={!recordCursor}
+      navigation={<>
+        {recordCursor && <Link className={actionClass} href={recordHref()}>Neueste Profilnachrichten</Link>}
+        {recordHistory.beforeMessageId && <Link className={actionClass} href={recordHref(recordHistory.beforeMessageId)}>Ältere Profilnachrichten</Link>}
+      </>}
+      rows={recordHistory.messages.map(message => ({
+        id: message.id, incoming: message.direction==="INBOUND", hasFiles: Boolean(message.attachments?.length),
+        content: <>
+          <CommunicationMessageCard message={message} recordDelivery />
+          {composer && message.direction==="INBOUND" && message.status==="RECEIVED" && message.fromAddress?.trim() &&
+            /^record-inbound-[a-f0-9]{64}$/.test(message.id) &&
+            <RecordReplyDraftButton messageId={message.id} address={message.fromAddress} subject={message.subject ?? null} />}
+        </>,
+      }))} />
+  );
   return (
     <section id="context-email-history" aria-labelledby="context-email-history-heading" className="scroll-mt-24 min-w-0">
       <CommunicationContentSurface padded={false} className="overflow-hidden rounded-xl">
@@ -78,7 +78,7 @@ export function ContextEmailHistoryPanel({
           <Mail className="h-5 w-5 shrink-0 text-[var(--sce-primary)]" aria-hidden />
           <div className="min-w-0 flex-1 basis-40">
             <h2 id="context-email-history-heading" className="font-semibold text-[var(--foreground)]">Kommunikation</h2>
-            <p className="text-xs text-[var(--text-2)]">Nachrichtenverlauf · E-Mail</p>
+            <p className="text-xs text-[var(--text-2)]">{recordHistory === undefined ? "Nachrichtenverlauf · E-Mail" : "Externe Nachrichten und Antworten"}</p>
           </div>
           {state === "ready" && recordHistory === undefined && <Link className={actionClass} href="/dashboard/communication/inbox">Kommunikationscenter öffnen</Link>}
         </header>

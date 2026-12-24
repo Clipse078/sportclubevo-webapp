@@ -15,7 +15,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
   const base = ["theme","preflight","utilities"].map(part=>readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n");
   const compiler = await compile(base);
   const sources = [
-    resolve(folder,"RecordMessageComposer.tsx"), resolve(folder,"ContextEmailHistoryPanel.tsx"), resolve(folder,"CommunicationMessageCard.tsx"),
+    resolve(folder,"RecordTimelineView.tsx"), resolve(folder,"RecordMessageComposer.tsx"), resolve(folder,"ContextEmailHistoryPanel.tsx"), resolve(folder,"CommunicationMessageCard.tsx"),
     resolve(folder,"CommunicationContentSurface.tsx"), resolve("components/admin/communication/attachments/CommunicationAttachmentList.tsx"),
     resolve("lib/shell/sce-surface-system.ts"), resolve("lib/design-system/sce-density-border-micro-ux.ts"),
   ].map(path=>readFileSync(path,"utf8")).join(" ");
@@ -36,12 +36,14 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
         receivedAt:"2026-12-23T12:00:00Z",sentAt:null,deliveryError:null,attachments:[{id:"attach",filename:"vertrag-"+"x".repeat(120)+".pdf",contentType:"application/pdf",sizeBytes:25000,downloadAvailable:true,previewAvailable:true}]};
       function Fixture(){
         const [mode,setMode]=useState("list");
-        return <main className="sce-premium-workspace"><div style={{display:"flex",flexWrap:"wrap",gap:8}}>{["list","thread","record","manager","denied","unavailable","empty"].map(m=><button key={m} onClick={()=>setMode(m)}>{m}</button>)}</div>
+        const [fresh,setFresh]=useState(false);
+        window.refreshFixture=()=>setFresh(true);
+        return <main className="sce-premium-workspace"><div style={{display:"flex",flexWrap:"wrap",gap:8}}>{["list","thread","record","manager","dense","denied","unavailable","empty"].map(m=><button key={m} onClick={()=>setMode(m)}>{m}</button>)}</div>
           <ContextEmailHistoryPanel baseHref="/dashboard/sponsoring/synthetic" state={mode==="denied"?"denied":mode==="unavailable"?"unavailable":"ready"}
             composer={mode==="manager"?timeline=><RecordMessageComposer maxRecipients={25}
               loadRecipients={async source=>({ok:true,candidates:source!=="record-inbound-"+"a".repeat(64)?[]:[{email:message.fromAddress,labels:["Firma","Rechnungen"]}],excludedCount:0})}
               reviewDraft={async draft=>({ok:true,...draft,recipients:draft.selectedEmails})}>{timeline}</RecordMessageComposer>:undefined}
-            recordHistory={mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[{id:"pending",filename:"Vereinbarung.pdf",contentType:"application/pdf",sizeBytes:8072,downloadAvailable:false,previewAvailable:false,unavailableReason:"Sicherheitsprüfung ausstehend"}]},{...message,id:"record-inbound-"+"a".repeat(64),subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]}],beforeMessageId:"older-native",invalidCursor:false}:undefined}
+            recordHistory={mode==="dense"?{messages:Array.from({length:20},(_,i)=>({...message,id:"r"+i,bodyText:"Eintrag "+(i+1),attachments:[],toAddresses:null})),beforeMessageId:null,invalidCursor:false}:mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[{id:"pending",filename:"Vereinbarung.pdf",contentType:"application/pdf",sizeBytes:8072,downloadAvailable:false,previewAvailable:false,unavailableReason:"Sicherheitsprüfung ausstehend"}]},{...message,id:"record-inbound-"+"a".repeat(64),toAddresses:null,subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]},...(fresh?[{...message,id:"new-message",subject:"Aktualisierte Antwort",attachments:[]}]:[])],beforeMessageId:"older-native",invalidCursor:false}:undefined}
             items={mode==="empty"||mode==="manager"?[]:rows} nextCursor={mode==="list"?"next":null}
             thread={mode==="thread"?{id:"thread-0",subject:"LangesThema".repeat(16),status:"OPEN",messages:[message],beforeMessageId:"earlier"}:null}/>
         </main>;
@@ -49,6 +51,8 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       createRoot(document.getElementById("root")).render(<Fixture/>);
     `},
     plugins:[{name:"fixture-next",setup(builder){
+      builder.onResolve({filter:/^next\/navigation$/},()=>({path:"router",namespace:"fixture-router"}));
+      builder.onLoad({filter:/.*/,namespace:"fixture-router"},()=>({contents:"export const useRouter=()=>({refresh:()=>window.refreshFixture()});"}));
       builder.onResolve({filter:/^next\/(link|image)$/}, args=>({path:args.path,namespace:"fixture"}));
       builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"jsx",resolveDir:folder,contents:args.path==="next/link"?'import React from "react"; export default function Link({children,...props}){return <a {...props}>{children}</a>}':'export default ()=>null'}));
     }}],
@@ -79,9 +83,28 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       expect(await page.evaluate(()=>document.documentElement.scrollWidth), "thread "+width).toBeLessThanOrEqual(width+1);
       expect((await page.getByRole("link",{name:"Herunterladen"}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await page.getByRole("link",{name:"Herunterladen"}).getAttribute("href")).toBe("/api/communication/attachments/attach/download");
+      await page.getByRole("button",{name:"dense",exact:true}).click();
+      const jump=page.getByRole("button",{name:"Zur letzten Nachricht"});
+      await jump.press("Enter");
+      expect(await page.getByText("Eintrag 20",{exact:true}).evaluate(el=>document.activeElement?.contains(el))).toBe(true);
+      await page.getByRole("button",{name:"Mit Anhang"}).click();
+      await page.getByText(/Keine Treffer auf dieser Seite/).waitFor();
+      expect(await jump.count()).toBe(0);
+      await page.getByRole("button",{name:"Alle",exact:true}).press("Space");
+      await page.getByText("20 von 20 auf dieser Seite",{exact:false}).waitFor();
       await page.getByRole("button",{name:"record",exact:true}).click();
       await page.getByRole("heading",{name:"Nachrichten auf diesem Profil"}).waitFor();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth), "record "+width).toBeLessThanOrEqual(width+1);
+      const filters=page.getByRole("group",{name:"Nachrichten dieser Seite filtern"});
+      const incoming=filters.getByRole("button",{name:"Eingang"});
+      expect((await incoming.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await incoming.press("Space");
+      expect(await incoming.getAttribute("aria-pressed")).toBe("true");
+      await page.getByText("1 von 2 auf dieser Seite",{exact:false}).waitFor();
+      expect(await page.getByRole("article",{name:"Ausgehende Nachricht"}).count()).toBe(0);
+      await filters.getByRole("button",{name:"Ausgang"}).press("Enter");
+      expect(await page.getByRole("article",{name:"Eingehende Nachricht"}).count()).toBe(0);
+      await filters.getByRole("button",{name:"Alle"}).click();
       expect(await page.getByText("Versand unbestätigt · Bitte nicht erneut senden",{exact:true}).count()).toBe(1);
       expect(await page.getByText("Sicherheitsprüfung ausstehend",{exact:true}).count()).toBe(1);
       expect(await page.getByText("Datei noch nicht importiert",{exact:true}).count()).toBe(1);
@@ -114,6 +137,11 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     expect(contrast).toBeGreaterThanOrEqual(4.5);
     const reply=page.getByRole("button",{name:/Antwort vorbereiten für/});
     expect(await reply.count()).toBe(0);
+    await page.emulateMedia({forcedColors:"active"});
+    const activeFilter=page.getByRole("button",{name:"Alle",exact:true});
+    await activeFilter.focus();
+    expect(await activeFilter.evaluate(el=>getComputedStyle(el).outlineStyle)).not.toBe("none");
+    await page.emulateMedia({forcedColors:"none"});
     await page.getByRole("button",{name:"manager",exact:true}).click();
     expect(await reply.count()).toBe(1);
     await reply.press("Enter");
@@ -128,7 +156,21 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       if(width===320||width===1180)await page.screenshot({path:"test-results/sce-list-selection/record-reply-"+width+".png",fullPage:true});
     }
     await page.setViewportSize({width:320,height:900});
+    const draft=page.getByRole("textbox",{name:"Nachricht",exact:true});
+    await draft.fill("Lokaler Entwurf");
+    await page.getByRole("checkbox").check();
+    const refresh=page.getByRole("button",{name:"Aktualisieren"});
+    await refresh.press("Enter");
+    await page.getByText("Aktualisierte Antwort").waitFor();
+    await page.getByRole("button",{name:"Mit Anhang"}).click();
+    expect(await page.getByText("Aktualisierte Antwort").count()).toBe(0);
+    await page.getByText("2 von 3 auf dieser Seite",{exact:false}).waitFor();
+    expect(await draft.inputValue()).toBe("Lokaler Entwurf");
+    expect(await page.getByRole("checkbox").isChecked()).toBe(true);
+    await page.getByRole("button",{name:"Alle",exact:true}).click();
+    await page.getByText("Aktualisierte Antwort").waitFor();
     await page.getByRole("button",{name:"thread",exact:true}).click();
+    expect(await refresh.count()).toBe(0);
     expect(await reply.count()).toBe(0);
     await page.getByRole("link",{name:"Zurück zum Verlauf"}).focus();
     expect(await page.getByRole("link",{name:"Zurück zum Verlauf"}).evaluate(el=>el===document.activeElement)).toBe(true);
