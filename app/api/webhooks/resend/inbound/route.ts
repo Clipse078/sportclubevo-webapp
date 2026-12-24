@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
   const to = event?.data?.to;
   if (tenant && event?.type==="email.received" && Array.isArray(to) &&
       parseRecipientReplyAddress(to).kind==="CAPABILITY") {
-    const config = sponsorDeliveryConfig(tenant);
+    const config = sponsorDeliveryConfig(tenant.split(",")[0] ?? "");
     const key = process.env.RESEND_RECEIVING_API_KEY;
     if (!config || !key || Buffer.byteLength(rawPayload)>100000 ||
         !isExternalSideEffectConfigured("inbound-email",["RESEND_RECEIVING_API_KEY","EMAIL_INBOUND_DOMAIN"])) {
