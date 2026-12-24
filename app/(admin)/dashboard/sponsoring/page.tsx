@@ -27,16 +27,17 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
     return <PageShell><ListPagePattern title="Sponsoring · Stammdaten" breadcrumbs={[{label:"Sponsoring",href:"/dashboard/sponsoring"},{label:"Simulation"}]}>
       <SponsorMetadataExample /></ListPagePattern></PageShell>;
   }
-  const [organisations, labelColors] = await Promise.all([
+  const canManage = access.authorization.canManageSponsorData;
+  // All four reads are independent after route access. Do not load protected
+  // billing or campaign data for a read-only sponsor directory.
+  const [organisations, labelColors, canCampaign, deals] = await Promise.all([
     listSponsorOrganisationsForTenant(access.tenant.id),
     listSponsorLabelColorsForTenant(access.tenant.id),
+    canManage
+      ? resolveCampaignAuthorization({ tenantId: access.tenant.id, tenantKey: access.tenant.key, userId: access.userId }).then(result => result.canSend)
+      : Promise.resolve(false),
+    canManage ? readDeals(access.tenant.id) : Promise.resolve(null),
   ]);
-  const canManage = access.authorization.canManageSponsorData;
-
-  const canCampaign = access.authorization.canManageSponsorData && (await resolveCampaignAuthorization({
-    tenantId:access.tenant.id,tenantKey:access.tenant.key,userId:access.userId
-  })).canSend;
-  const deals = canManage ? await readDeals(access.tenant.id) : null;
   const ledger=schedule(deals??[],today());
   const grouped=new Map<string,typeof ledger>();
   for(const row of ledger){
@@ -96,7 +97,8 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
               billing: grouped.has(org.id) ? (() => {
                 const list=grouped.get(org.id)!;
                 const sums=totals(list);
-                return [new Set(list.map(r=>r.d.id)).size===1?"1 Engagement":new Set(list.map(r=>r.d.id)).size+" Engagements",money(sums.vereinbart)+" vereinbart",
+                const engagementCount=new Set(list.map(r=>r.d.id)).size;
+                return [engagementCount===1?"1 Engagement":engagementCount+" Engagements",money(sums.vereinbart)+" vereinbart",
                   sums.offen?money(sums.offen)+" offen":"",sums.überfällig?money(sums.überfällig)+" überfällig":"",
                   list.some(r=>r.status==="Rückfrage")?"Rückfrage":"",list.some(r=>r.status==="Zu fakturieren")?"Zu fakturieren":""].filter(Boolean).join(" · ");
               })():undefined,

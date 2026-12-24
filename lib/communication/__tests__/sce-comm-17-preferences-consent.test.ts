@@ -153,7 +153,7 @@ describe("SCE-COMM-17 preferences & consent", () => {
   });
 
   it("blocks external sponsor email without consent at eligibility seam", async () => {
-    mocks.sponsorContactCommunicationPreference.findMany.mockResolvedValue([]);
+    mocks.sponsorContact.findFirst.mockResolvedValue({ email: "ext@example.com", communicationPreferences: [] });
     const result = await resolveRecipientSnapshotEmailEligibility({
       tenantId: "t1",
       emailChannelEnabled: true,

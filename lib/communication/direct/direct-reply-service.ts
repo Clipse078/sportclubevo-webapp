@@ -4,6 +4,7 @@ import {
   PlatformCommunicationKind,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { assertReplyIdempotencyOwner } from "@/lib/communication/inbox/reply-idempotency";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 import { assertConversationAllowsReplies } from "@/lib/communication/direct/direct-message-service";
 import { reactivateCommunicationCenterConversationToInboxOnReply } from "@/lib/communication/inbox/mailbox-organization-service";
@@ -80,6 +81,7 @@ export async function replyToSceDirectConversation(input: {
     },
   });
   if (existing) {
+    assertReplyIdempotencyOwner(existing, input);
     return { messageId: existing.id, status: existing.status };
   }
 

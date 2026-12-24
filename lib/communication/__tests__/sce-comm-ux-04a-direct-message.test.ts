@@ -13,6 +13,7 @@ import { replyToCommunicationCenterConversation } from "@/lib/communication/inbo
 const mocks = vi.hoisted(() => ({
   platformCommunicationConversation: { create: vi.fn() },
   platformCommunication: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+  auditLog: { create: vi.fn() },
   platformCommunicationRecipientSnapshot: { createMany: vi.fn() },
   communicationCenterConversation: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
   communicationCenterMessage: { create: vi.fn(), findFirst: vi.fn() },
@@ -37,6 +38,7 @@ vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     platformCommunicationConversation: mocks.platformCommunicationConversation,
     platformCommunication: mocks.platformCommunication,
+    auditLog: mocks.auditLog,
     platformCommunicationRecipientSnapshot: mocks.platformCommunicationRecipientSnapshot,
     communicationCenterConversation: mocks.communicationCenterConversation,
     communicationCenterMessage: mocks.communicationCenterMessage,
@@ -269,6 +271,13 @@ describe("SCE-COMM-UX-04A direct message", () => {
       idempotencyKey: "k2",
     });
     expect(result.messageId).toBe("reply-msg");
+    expect(mocks.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenantId: "t1", actorUserId: "u1", action: "communication.inbox.reply.sent",
+        entityType: "CommunicationCenterConversation", entityId: "c1",
+        afterJson: { messageId: "reply-msg", channel: "SCE" },
+      }),
+    });
   });
 
   it("39 inbound email reply lock preserved via reply-service guard", async () => {

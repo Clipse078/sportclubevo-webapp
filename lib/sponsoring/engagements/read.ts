@@ -18,7 +18,7 @@ export async function readDeals(tenantId:string,sponsorId?:string,finance=false)
    select:{id:true,title:true,amountMinor:true,annual:true,automatic:true,firstOn:true,endOn:true,contractId:true,sponsorId:true,contract:{select:{status:true,startDate:true,endDate:true}},
     costCenter:true,benefit:true,display:true,eventId:true,sponsor:{select:{name:true,status:true}},
     event:{select:{type:true,tenantId:true,title:true,reviewStage:true,websiteVisible:true}},
-    requests:{where:{tenantId},select:{id:true,period:true,state:true,note:true,
+    requests:{where:{tenantId},select:{id:true,period:true,state:true,workflowVersion:true,note:true,
      invoice:{select:{number:true,status:true,dueOn:true,sentAt:true,amountMinor:true}}}}}
  });
  return rows.map(({event,...row})=>({...row,contract:serializeBillingContract(row.contract),event:event?.tenantId===tenantId&&event.websiteVisible&&event.reviewStage==="PUBLISHED"?{title:event.title,type:event.type}:null}));

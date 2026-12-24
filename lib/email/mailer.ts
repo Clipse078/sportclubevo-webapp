@@ -34,6 +34,7 @@
  */
 
 import { Resend } from "resend";
+import { buildEmailReplyHeaders, type EmailReplyThread } from "@/lib/email/reply-headers";
 import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
 
 export const RESEND_MAX_ENCODED_MESSAGE_BYTES = 40 * 1024 * 1024;
@@ -47,20 +48,29 @@ export type MailAttachment = {
   contentDisposition?: "inline" | "attachment";
 };
 
-export type MailMessage = {
+type MailEnvelope = {
   clubLabel?: string;
   /** Optional provider-authorized sender. Unusable custom senders fall back to EMAIL_FROM. */
   from?: string;
+  /** Context-bound replies must not silently switch sender or mailbox. */
+  requireExactFrom?: boolean;
+  replyThread?: EmailReplyThread;
   to: string;
   cc?: string;
   subject: string;
-  html: string;
-  text?: string;
   replyTo?: string;
   bcc?: string;
   idempotencyKey?: string;
   attachments?: MailAttachment[];
+  /** Internal provider correlation tags; never forward arbitrary client tags. */
+  tags?: readonly { name: string; value: string }[];
 };
+
+/** Preserve existing rich messages, additionally support canonical plain-text records. */
+export type MailMessage = MailEnvelope & (
+  | { html: string; text?: string }
+  | { html?: undefined; text: string }
+);
 
 export type MailDeliveryResult = {
   providerMessageId: string;
@@ -90,7 +100,7 @@ export class MailAttachmentPreflightError extends Error {
 
 function estimateEncodedMessageBytes(message: MailMessage): number {
   const textBytes = Buffer.byteLength(
-    `${message.from ?? ""}${message.to}${message.subject}${message.html}${message.text ?? ""}${message.replyTo ?? ""}`,
+    `${message.from ?? ""}${message.to}${message.subject}${message.html ?? ""}${message.text ?? ""}${message.replyTo ?? ""}`,
     "utf8",
   );
   const attachmentBytes = (message.attachments ?? []).reduce(
@@ -190,10 +200,15 @@ export async function sendMail(message: MailMessage): Promise<MailDeliveryResult
 
   let from = platformFrom;
   const requestedFrom = message.from?.trim();
+  if (message.requireExactFrom && !requestedFrom) {
+    throw new MailConfigurationError("A verified mailbox sender is required.");
+  }
   if (requestedFrom && requestedFrom !== platformFrom) {
     const authorization = await getSenderDomainAuthorization(requestedFrom);
     if (authorization === "VERIFIED") {
       from = requestedFrom;
+    } else if (message.requireExactFrom) {
+      throw new MailConfigurationError("The requested mailbox sender is not verified.");
     }
   }
 
@@ -201,17 +216,22 @@ export async function sendMail(message: MailMessage): Promise<MailDeliveryResult
 
   const label=message.clubLabel?.replace(/[^\p{L}\p{N} .&'-]/gu," ").trim().slice(0,70);
   const mailbox=from.match(/^(?:[^<>]*<)?([^<>\s]+@[^<>\s]+)>?$/)?.[1];
-  if(label&&mailbox&&from===platformFrom)from=label+" via SportClubEvo <"+mailbox+">";
+  if(label&&mailbox&&from===platformFrom&&!message.requireExactFrom)from=label+" via SportClubEvo <"+mailbox+">";
+  const replyHeaders = buildEmailReplyHeaders(message.replyThread);
+  const content = message.html !== undefined
+    ? { html: message.html, text: message.text }
+    : { text: message.text! };
   const { data, error } = await resend.emails.send(
     {
       from,
       to: message.to,
       cc: message.cc,
       subject: message.subject,
-      html: message.html,
-      text: message.text,
+      ...content,
+      ...(message.tags ? { tags: message.tags.map(tag => ({ name: tag.name, value: tag.value })) } : {}),
       replyTo: message.replyTo,
       bcc: message.bcc,
+      ...(replyHeaders ? { headers: replyHeaders } : {}),
       attachments: message.attachments?.map((attachment) => ({
         filename: attachment.filename,
         content: attachment.content,
@@ -233,3 +253,4 @@ export async function sendMail(message: MailMessage): Promise<MailDeliveryResult
 
   return { providerMessageId: data.id, from };
 }
+

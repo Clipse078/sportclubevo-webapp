@@ -1,3 +1,4 @@
+import { inboxConversationVisibility } from "@/lib/communication/inbox/conversation-scope";
 import { prisma } from "@/lib/db/prisma";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 import { dedupeBoundedConversationIds } from "@/lib/communication/inbox/mailbox-organization-service";
@@ -9,7 +10,7 @@ export async function setCommunicationCenterConversationStarred(input: {
   starred: boolean;
 }): Promise<void> {
   const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
+    where: { ...inboxConversationVisibility(input), id: input.conversationId },
     select: { id: true },
   });
   if (!conversation) {
@@ -39,7 +40,7 @@ export async function markCommunicationCenterConversationUnread(input: {
   userId: string;
 }): Promise<void> {
   const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
+    where: { ...inboxConversationVisibility(input), id: input.conversationId },
     select: { id: true },
   });
   if (!conversation) {
@@ -74,7 +75,7 @@ export async function bulkApplyCommunicationCenterUserStateAction(input: {
   const ids = dedupeBoundedConversationIds(input.conversationIds);
 
   const rows = await prisma.communicationCenterConversation.findMany({
-    where: { tenantId: input.tenantId, id: { in: ids } },
+    where: { ...inboxConversationVisibility(input), id: { in: ids } },
     select: { id: true },
   });
 

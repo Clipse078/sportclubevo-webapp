@@ -7,7 +7,6 @@ import {
 import { prisma } from "@/lib/db/prisma";
 import { parseInboundCenterEmailSource } from "@/lib/communication/inbox/mail-parser";
 import type { InboundFetchedMessage } from "@/lib/communication/inbox/connector/types";
-import { resolveThreadRootMessageId } from "@/lib/communication/inbox/threading-service";
 import { matchInboundSenderContact } from "@/lib/communication/inbox/contact-matching-service";
 import {
   inboundAttachmentRowData,
@@ -15,7 +14,6 @@ import {
 } from "@/lib/communication/inbound-attachment-persistence";
 import { CommunicationAttachmentValidationError } from "@/lib/communication/attachment-validation";
 import { normalizeInternetMessageId } from "@/lib/communication/inbox/message-id";
-import { buildInboundMailboxReactivationUpdate } from "@/lib/communication/inbox/mailbox-organization-service";
 
 export type IngestInboundMessageResult =
   | { kind: "INGESTED"; conversationId: string; messageId: string }
@@ -32,6 +30,29 @@ function buildSearchText(input: {
     .filter(Boolean)
     .join("\n")
     .slice(0, 8000);
+}
+
+const duplicateSelect = {
+  id: true,
+  conversationId: true,
+  mailboxId: true,
+  conversation: { select: { tenantId: true, mailboxId: true, channel: true } },
+} satisfies Prisma.CommunicationCenterMessageSelect;
+
+function classifyDuplicate(
+  row: Prisma.CommunicationCenterMessageGetPayload<{ select: typeof duplicateSelect }>,
+  scope: { tenantId: string; mailboxId: string },
+): IngestInboundMessageResult {
+  if (row.mailboxId !== scope.mailboxId ||
+      row.conversation.tenantId !== scope.tenantId ||
+      row.conversation.mailboxId !== scope.mailboxId ||
+      row.conversation.channel !== CommunicationCenterChannel.EMAIL) {
+    // The old tenant-wide unique Message-ID cannot safely represent a second
+    // receiving mailbox. Retain the IMAP receipt for retry after scoped migration;
+    // never acknowledge it as a duplicate in another mailbox.
+    return { kind: "FAILED", retryable: true, code: "INBOUND_MAILBOX_SCOPE_CONFLICT" };
+  }
+  return { kind: "DUPLICATE", conversationId: row.conversationId, messageId: row.id };
 }
 
 export async function ingestCommunicationCenterImapMessage(input: {
@@ -52,73 +73,50 @@ export async function ingestCommunicationCenterImapMessage(input: {
         uidValidity,
         imapUid,
       },
-      select: { id: true, conversationId: true },
+      select: duplicateSelect,
     });
-    if (existingByUid) {
-      return {
-        kind: "DUPLICATE",
-        conversationId: existingByUid.conversationId,
-        messageId: existingByUid.id,
-      };
-    }
+    if (existingByUid) return classifyDuplicate(existingByUid, input);
 
     if (parsed.messageIdHeader) {
       const existingByMessageId = await prisma.communicationCenterMessage.findFirst({
         where: { tenantId: input.tenantId, messageIdHeader: parsed.messageIdHeader },
-        select: { id: true, conversationId: true },
+        select: duplicateSelect,
       });
-      if (existingByMessageId) {
-        return {
-          kind: "DUPLICATE",
-          conversationId: existingByMessageId.conversationId,
-          messageId: existingByMessageId.id,
-        };
-      }
+      if (existingByMessageId) return classifyDuplicate(existingByMessageId, input);
     }
 
-    const threadRootMessageId = resolveThreadRootMessageId({
-      messageIdHeader: parsed.messageIdHeader,
-      inReplyTo: parsed.inReplyTo,
-      references: parsed.references,
-      subject: parsed.subject,
-    });
+    // IMAP provides no verified sender provenance at this boundary. Do not
+    // use References, In-Reply-To or a subject as authority to join a prior
+    // conversation. Preserve the raw metadata for triage. A receipt with no
+    // Internet Message-ID gets its own deterministic thread key.
+    const receiptRoot = `imap-receipt:${input.folderId}:${uidValidity}:${imapUid}`;
+    const ownId = normalizeInternetMessageId(parsed.messageIdHeader);
+    const threadRootMessageId = ownId ?? receiptRoot;
 
     const contactMatch = await matchInboundSenderContact(input.tenantId, parsed.fromAddress);
 
     const result = await prisma.$transaction(async (tx) => {
-      let conversation = await tx.communicationCenterConversation.findFirst({
+      const rootCollision = await tx.communicationCenterConversation.findFirst({
         where: { tenantId: input.tenantId, threadRootMessageId },
+        select: { id: true },
       });
-
-      if (!conversation) {
-        conversation = await tx.communicationCenterConversation.create({
-          data: {
-            tenantId: input.tenantId,
-            mailboxId: input.mailboxId,
-            channel: CommunicationCenterChannel.EMAIL,
-            subject: parsed.subject,
-            threadRootMessageId,
-            previewText: parsed.bodyText.slice(0, 280),
-            lastMessageAt: parsed.receivedAt,
-            contactMatchStatus: contactMatch.status,
-            matchedPersonId: contactMatch.matchedPersonId,
-            matchedSponsorContactId: contactMatch.matchedSponsorContactId,
-            searchText: buildSearchText(parsed),
-          },
-        });
-      } else {
-        const reactivation = buildInboundMailboxReactivationUpdate(conversation.mailboxOrganization);
-        conversation = await tx.communicationCenterConversation.update({
-          where: { id: conversation.id },
-          data: {
-            previewText: parsed.bodyText.slice(0, 280),
-            lastMessageAt: parsed.receivedAt,
-            searchText: buildSearchText(parsed),
-            ...(reactivation ?? {}),
-            ...(conversation.repliesAllowed === false ? { repliesAllowed: false } : {}),
-          },
-        });
-      }
+      // An orphaned or reserved root (including one belonging to another
+      // context/mailbox) is not authorization. Keep this receipt separate.
+      const conversation = await tx.communicationCenterConversation.create({
+        data: {
+          tenantId: input.tenantId,
+          mailboxId: input.mailboxId,
+          channel: CommunicationCenterChannel.EMAIL,
+          subject: parsed.subject,
+          threadRootMessageId: rootCollision ? receiptRoot : threadRootMessageId,
+          previewText: parsed.bodyText.slice(0, 280),
+          lastMessageAt: parsed.receivedAt,
+          contactMatchStatus: contactMatch.status,
+          matchedPersonId: contactMatch.matchedPersonId,
+          matchedSponsorContactId: contactMatch.matchedSponsorContactId,
+          searchText: buildSearchText(parsed),
+        },
+      });
 
       const message = await tx.communicationCenterMessage.create({
         data: {
@@ -156,9 +154,9 @@ export async function ingestCommunicationCenterImapMessage(input: {
     });
 
     return { kind: "INGESTED", ...result };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "INGEST_FAILED";
-    return { kind: "FAILED", retryable: true, code: message.slice(0, 120) };
+  } catch {
+    // Parser, provider and database exceptions can contain private message data.
+    return { kind: "FAILED", retryable: true, code: "INBOUND_INGEST_FAILED" };
   }
 }
 
