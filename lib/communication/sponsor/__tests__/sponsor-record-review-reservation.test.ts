@@ -1,0 +1,200 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import {
+  loadSponsorMessageRecipientsAction,
+  reviewSponsorRecordDraftAction,
+} from "@/lib/communication/sponsor/sponsor-record-composer-actions";
+import { dispatchReservedSponsorRecordAttempt } from "@/lib/communication/sponsor/sponsor-record-delivery-dispatch";
+import { reserveSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
+
+// The profile stops at review. Exercise the internal reservation separately,
+// without adding a send action or providing any mail transport.
+const db = vi.hoisted(() => ({
+  auth: vi.fn(), sender: vi.fn(), transaction: vi.fn(),
+  member: vi.fn(), sponsor: vi.fn(), freshSponsor: vi.fn(),
+  roles: vi.fn(), overrides: vi.fn(), freshMember: vi.fn(),
+  defaults: vi.fn(), thread: vi.fn(), existing: vi.fn(), create: vi.fn(),
+}));
+vi.mock("@/auth", () => ({ auth: db.auth }));
+vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: async () => ({id:"club-a", key:"a"}) }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  $transaction: db.transaction,
+  tenantMembership: { findFirst: db.member },
+  sponsorOrganisation: { findFirst: db.sponsor },
+} }));
+vi.mock("@/lib/permissions/active-render-membership", () => ({
+  getActiveRenderMembership: () => { throw new Error("No render cache for deliveries"); },
+}));
+vi.mock("@/lib/permissions/request-effective-permissions", () => ({
+  getRequestEffectivePermissions: async () => ({ tenant: grants, platform: [] }),
+}));
+vi.mock("@/lib/sponsoring/sponsor-authorization", () => ({
+  requireSponsorAudienceSelect: async () => ({ canManageSponsorData: true }),
+}));
+vi.mock("@/lib/communication/attachment-service", () => ({
+  validateOutboundAttachmentSelection: async ({ attachmentIds }: {attachmentIds: string[]}) => {
+    expect(attachmentIds).toEqual([]);
+    return [];
+  },
+}));
+vi.mock("@/lib/communication/email-sender-service", () => ({ resolveTenantEmailSender: db.sender }));
+
+const grants = [PERMISSIONS.SPONSORING_MANAGE, PERMISSIONS.COMMUNICATION_INBOX_REPLY];
+const identity = {tenantId:"club-a", actorUserId:"actor-a"};
+const user = {id:identity.actorUserId, activeTenantId:identity.tenantId};
+const company = "company@example.test";
+const billing = "billing@example.test";
+const contact = {
+  id:"contact-a", firstName:"Alex", lastName:"Fixture", email:company.toUpperCase(),
+  personId:null, communicationPreferences:[],
+};
+const sponsor = { id:"sponsor-a", companyEmail:company, invoiceEmail:billing, contacts:[contact] };
+const draft = {selectedEmails:[company, billing], subject:" Sponsor ", bodyText:" Guten Tag\r\nDanke. "};
+const request = {
+  ...identity, ...draft, tenantKey:"a", sponsorOrganisationId:sponsor.id,
+  attachmentIds:[], idempotencyKey:"sponsor-record-fixture-001",
+};
+const tx = {
+  tenantMembership:{findFirst:db.freshMember},
+  userRole:{findMany:db.roles, count:async () => 0},
+  userPermissionOverride:{findMany:db.overrides},
+  sponsorOrganisation:{findFirst:db.freshSponsor},
+  tenantCommunicationSenderIdentity:{findMany:db.defaults},
+  communicationThread:{upsert:db.thread},
+  communicationMessage:{findMany:db.existing, createMany:db.create},
+};
+
+describe("sponsor profile recipient selection through draft reservation", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.stubEnv("EMAIL_INBOUND_DOMAIN", "reply.example.test");
+    db.auth.mockResolvedValue({user});
+    db.transaction.mockImplementation(async (fn, options) => {
+      expect(options).toEqual({isolationLevel:"Serializable"});
+      return fn(tx);
+    });
+    db.member.mockResolvedValue({id:"member-a"});
+    db.freshMember.mockResolvedValue({id:"member-a"});
+    db.roles.mockResolvedValue([{
+      userId:user.id, tenantId:identity.tenantId,
+      role:{rolePermissions:grants.map(key => ({permission:{key, scope:"TENANT"}}))},
+    }]);
+    db.overrides.mockResolvedValue([]);
+    db.sponsor.mockResolvedValue(sponsor);
+    db.freshSponsor.mockResolvedValue(sponsor);
+    db.sender.mockResolvedValue({
+      providerStatus:"VERIFIED", source:"TENANT", senderIdentityId:"sender-a", displayName:"Club",
+      emailAddress:"club@example.test", formattedFrom:"Club <club@example.test>",
+    });
+    db.defaults.mockResolvedValue([{
+      id:"sender-a", tenantId:identity.tenantId, scopeKind:"TENANT_WIDE",
+      displayName:"Club", emailAddress:"club@example.test",
+    }]);
+    db.thread.mockResolvedValue({id:"thread-a"});
+    db.existing.mockResolvedValue([]);
+    db.create.mockResolvedValue({count:2});
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  async function review() {
+    const selection = await loadSponsorMessageRecipientsAction(identity, sponsor.id);
+    expect(selection).toMatchObject({ok:true, excludedCount:0});
+    if (!selection.ok) throw new Error("Expected a permitted selection");
+    expect(selection.candidates).toHaveLength(2);
+    expect(selection.candidates).toEqual(expect.arrayContaining([
+      {email:company, labels:expect.arrayContaining(["Firmen-E-Mail","Alex Fixture"])},
+      {email:billing, labels:["Rechnungs-E-Mail"]},
+    ]));
+    expect(await reviewSponsorRecordDraftAction(identity, sponsor.id, draft)).toEqual({
+      ok:true, recipients:[company, billing], subject:"Sponsor", bodyText:"Guten Tag\nDanke.",
+    });
+    expect(db.sender).not.toHaveBeenCalled();
+    expect(db.thread).not.toHaveBeenCalled();
+    expect(db.create).not.toHaveBeenCalled();
+  }
+
+  it("deduplicates sources and reserves one private draft per selected address", async () => {
+    await review();
+    expect(await reserveSponsorRecordDelivery(request)).toMatchObject({
+      kind:"RESERVED", attempts:[{recipient:billing,status:"DRAFT"},{recipient:company,status:"DRAFT"}],
+    });
+    expect(db.freshSponsor).toHaveBeenLastCalledWith(expect.objectContaining({
+      where:{tenantId:identity.tenantId, id:sponsor.id, status:"ACTIVE"},
+    }));
+    const rows = db.create.mock.calls[0]![0].data;
+    expect(rows).toHaveLength(2);
+    expect(rows[0].replyToAddress).toBeTruthy();
+    expect(rows[0].replyToAddress).not.toBe(rows[1].replyToAddress);
+    expect(rows).toMatchObject([billing,company].map(email => ({
+      toAddresses:[email], subject:"Sponsor", bodyText:"Guten Tag\nDanke.", status:"DRAFT",
+      tenantId:identity.tenantId, createdByUserId:user.id, threadId:"thread-a",
+    })));
+  });
+
+  it("denies a switched account before loading or reviewing an old tab's recipients", async () => {
+    await review();
+    db.auth.mockResolvedValue({user:{...user, id:"actor-b"}});
+    const denied = { ok:false, accessDenied:true };
+    expect(await loadSponsorMessageRecipientsAction(identity, sponsor.id)).toMatchObject(denied);
+    expect(await reviewSponsorRecordDraftAction(identity, sponsor.id, draft)).toMatchObject(denied);
+    expect(db.transaction).toHaveBeenCalledTimes(2);
+    expect(db.sponsor).toHaveBeenCalledOnce();
+    expect(db.freshSponsor).toHaveBeenCalledOnce();
+  });
+
+  it("withdraws an opted-out duplicate from both the picker and pending draft review", async () => {
+    await review();
+    const current = {...sponsor, contacts:[{...contact, communicationPreferences:[{id:"opt-out"}]}]};
+    db.freshSponsor.mockResolvedValue(current);
+    db.sponsor.mockResolvedValue(current);
+    expect(await loadSponsorMessageRecipientsAction(identity, sponsor.id)).toEqual({
+      ok:true, candidates:[{email:billing, labels:["Rechnungs-E-Mail"]}], excludedCount:1,
+    });
+    const stale = await reviewSponsorRecordDraftAction(identity, sponsor.id, draft);
+    expect(stale.ok).toBe(false);
+    expect(JSON.stringify(stale)).not.toContain(company);
+    expect(db.sender).not.toHaveBeenCalled();
+    expect(db.create).not.toHaveBeenCalled();
+  });
+
+  it("blocks even the still-eligible billing draft when a sibling opts out after reservation", async () => {
+    await review();
+    expect(await reserveSponsorRecordDelivery(request)).toMatchObject({kind:"RESERVED"});
+    const first = db.create.mock.calls[0]![0].data[0];
+    expect(first.toAddresses).toEqual([billing]);
+    db.existing.mockClear();
+    db.freshSponsor.mockResolvedValue({
+      ...sponsor, contacts:[{...contact, communicationPreferences:[{id:"opt-out"}]}],
+    });
+    const transport = vi.fn();
+    await expect(dispatchReservedSponsorRecordAttempt({...request, attemptId:first.id}, transport))
+      .rejects.toMatchObject({code:"TARGET_NOT_FOUND"});
+    expect(db.existing).not.toHaveBeenCalled();
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["membership revoked", () => db.freshMember.mockResolvedValue(null)],
+    ["reply permission denied", () => db.overrides.mockResolvedValue([{
+      userId:user.id, effect:"DENY",
+      permission:{key:PERMISSIONS.COMMUNICATION_INBOX_REPLY, scope:"TENANT", grantableByAdmin:true},
+    }])],
+    ["sponsor archived", () => db.freshSponsor.mockResolvedValue(null)],
+    ["billing address changed", () => db.freshSponsor.mockResolvedValue({...sponsor, invoiceEmail:"new@example.test"})],
+    ["duplicate contact opted out", () => db.freshSponsor.mockResolvedValue({
+      ...sponsor, contacts:[{...contact, communicationPreferences:[{id:"opt-out"}]}],
+    })],
+    ["contact linked to a person", () => db.freshSponsor.mockResolvedValue({
+      ...sponsor, contacts:[{...contact, personId:"person-a"}],
+    })],
+  ] as const)("blocks the entire reservation after review when %s", async (_, change) => {
+    await review();
+    // Keep request-level evidence stale. The transactional check must decide.
+    change();
+    await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
+    expect(db.sender).toHaveBeenCalledOnce();
+    expect(db.existing).not.toHaveBeenCalled();
+    expect(db.thread).not.toHaveBeenCalled();
+    expect(db.create).not.toHaveBeenCalled();
+  });
+});

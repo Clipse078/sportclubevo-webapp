@@ -2,7 +2,7 @@
 import {compile} from 'tailwindcss';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {existsSync,readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {existsSync,readFileSync,mkdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
@@ -203,11 +203,19 @@ async function checkNativeZoom(html:string,styles:string,script:string) {
       expect(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll("#sponsor-overview,#sponsor-contacts,#sponsor-invoice-requests,#context-email-history")].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.id||el.tagName))).toEqual([]);
       expect(await page.evaluate("window.calls")).toEqual([]);
       expect(errors).toEqual([]);
-      // Element screenshot clipping can target a blank area at native zoom.
-      // Capture the viewport, then check the actual pixels inside the preview.
+      // Playwright applies a CSS-pixel clip even to a viewport screenshot.
+      // Capture the unscaled browser surface at the native tab zoom instead.
       await preview.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
       await page.evaluate(()=>document.fonts.ready.then(()=>true));
-      const png=await page.screenshot({path:"test-results/sce-list-selection/sponsor-native-zoom.png"});
+      await page.evaluate(() => new Promise<void>(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      const session=await context.newCDPSession(page);
+      const {data}=await session.send("Page.captureScreenshot",{
+        format:"png",fromSurface:true,captureBeyondViewport:false,
+      });
+      await session.detach();
+      mkdirSync("test-results/sce-list-selection",{recursive:true});
+      writeFileSync("test-results/sce-list-selection/sponsor-native-zoom.png",Buffer.from(data,"base64"));
       const ink=await preview.evaluate(async (el,source)=>{
         const rect=el.getBoundingClientRect();
         if(rect.top<0||rect.bottom>innerHeight||rect.left<0||rect.right>innerWidth)return 0;
@@ -222,7 +230,7 @@ async function checkNativeZoom(html:string,styles:string,script:string) {
         let dark=0;
         for(let i=0;i<pixels.length;i+=4) if(pixels[i]!<160&&pixels[i+1]!<160&&pixels[i+2]!<160)dark++;
         return dark;
-      },png.toString("base64"));
+      },data);
       expect(ink,"Visible text in the native zoom preview").toBeGreaterThan(100);
     } finally {await context.close()}
   } finally {rmSync(dir,{recursive:true,force:true})}

@@ -28,7 +28,7 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
    profile={{tenantId:"club",actorUserId:"editor",sponsorId}}
    deals={sponsorId==="s"?deals:[]} day="2026-12-24" manage={manage} loadPricesAction={prices}
    events={hasEvent?[{id:"new-event",title:"New event"}]:[]} contracts={[{...contract,endDate},{...contract,id:"paused",status:"PAUSED"}]}
-   simulate={async data=>{window.calls.push(data);return {error:window.success?"":"Synthetic"}}}/>);
+   simulate={async data=>{window.attempt=(window.attempt||0)+1;window.calls.push(data);return {error:window.success?"":"Synthetic "+window.attempt}}}/>);
  window.openFixture("s");
   `},
  plugins:[{name:"synthetic",setup(b){
@@ -160,7 +160,8 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  expect(await save.isDisabled()).toBe(true);
  await amount.fill("835.25");
  await save.press("Enter");
- await page.waitForFunction("window.calls.length===1");
+ await page.getByText("Synthetic 1",{exact:true}).waitFor();
+ expect(await save.isEnabled()).toBe(true);
  expect(await page.evaluate("window.calls.shift()")).toMatchObject({
    amount:"835.25",annual:true,automatic:true,contractId:"current",eventId:null,
    reviewedPeriods:["2028-02-29","2029-02-28","2030-02-28","2031-02-28"],reviewedDueCount:0,
@@ -201,7 +202,8 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  await page.evaluate('window.openFixture("s",true,"2031-12-31",true)');
  await form.getByText(/Die Zuordnung ist nicht mehr verfügbar/).waitFor({state:"detached"});
  await save.press("Enter");
- await page.waitForFunction("window.calls.length===1");
+ await page.getByText("Synthetic 2",{exact:true}).waitFor();
+ expect(await save.isEnabled()).toBe(true);
  expect(await page.evaluate("window.calls[0]")).toMatchObject({
    title:values[0]!.name,amount:"811,25",costCenter:"ABC",benefit:"Bandenwerbung",
    annual:false,automatic:false,contractId:null,eventId:"new-event",
@@ -210,6 +212,7 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  await page.evaluate("window.success=true");
  await save.press("Enter");
  await page.getByText(/^Gespeichert\./).waitFor();
+ expect(await page.evaluate("window.calls[1]")).toEqual(await page.evaluate("window.calls[0]"));
  expect(await amount.isVisible()).toBe(false);
  expect(await amount.inputValue()).toBe("");
  await page.evaluate('window.openFixture("new")');
