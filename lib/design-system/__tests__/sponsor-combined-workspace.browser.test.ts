@@ -203,7 +203,27 @@ async function checkNativeZoom(html:string,styles:string,script:string) {
       expect(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll("#sponsor-overview,#sponsor-contacts,#sponsor-invoice-requests,#context-email-history")].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.id||el.tagName))).toEqual([]);
       expect(await page.evaluate("window.calls")).toEqual([]);
       expect(errors).toEqual([]);
-      await preview.screenshot({path:"test-results/sce-list-selection/sponsor-native-zoom.png"});
+      // Element screenshot clipping can target a blank area at native zoom.
+      // Capture the viewport, then check the actual pixels inside the preview.
+      await preview.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+      await page.evaluate(()=>document.fonts.ready.then(()=>true));
+      const png=await page.screenshot({path:"test-results/sce-list-selection/sponsor-native-zoom.png"});
+      const ink=await preview.evaluate(async (el,source)=>{
+        const rect=el.getBoundingClientRect();
+        if(rect.top<0||rect.bottom>innerHeight||rect.left<0||rect.right>innerWidth)return 0;
+        const image=new Image();
+        image.src="data:image/png;base64,"+source;
+        await image.decode();
+        const canvas=document.createElement("canvas");
+        canvas.width=innerWidth;canvas.height=innerHeight;
+        const ctx=canvas.getContext("2d")!;
+        ctx.drawImage(image,0,0,innerWidth,innerHeight);
+        const pixels=ctx.getImageData(rect.left+5,rect.top+5,rect.width-10,rect.height-10).data;
+        let dark=0;
+        for(let i=0;i<pixels.length;i+=4) if(pixels[i]!<160&&pixels[i+1]!<160&&pixels[i+2]!<160)dark++;
+        return dark;
+      },png.toString("base64"));
+      expect(ink,"Visible text in the native zoom preview").toBeGreaterThan(100);
     } finally {await context.close()}
   } finally {rmSync(dir,{recursive:true,force:true})}
 }

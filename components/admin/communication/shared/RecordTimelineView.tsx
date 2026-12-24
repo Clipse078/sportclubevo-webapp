@@ -1,12 +1,13 @@
 "use client";
 
 import { RecordAccessContext } from "./RecordMessageComposer";
-import { useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import Select from "@/components/ui/SceToolbarSelect";
+import { useId, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 export type CheckRecordMessages = () => Promise<"changed" | "unchanged" | "stopped" | "retry">;
 
-type Row = { id: string; incoming: boolean; hasFiles: boolean; content: ReactNode };
+type Row = { id: string; address?: string | null; incoming: boolean; hasFiles: boolean; content: ReactNode };
 const views = [
   ["all", "Alle"], ["incoming", "Eingang"], ["outgoing", "Ausgang"], ["files", "Mit Anhang"],
 ] as const;
@@ -20,6 +21,8 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
 }) {
   const closeAccess = useContext(RecordAccessContext);
   const [view,setView] = useState<View>("all");
+  const addressId = useId();
+  const [address,setAddress] = useState("");
   const [pending,startTransition] = useTransition();
   const router = useRouter();
   const surface = useRef<HTMLDivElement>(null);
@@ -114,8 +117,17 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
     };
   }, [active, checkMessages, closeAccess, paused, pending, router, rows]);
 
+  // Never put a correspondent in a URL or reuse a delivery address as
+  // authorization. A refreshed page can lose the selected correspondent.
+  const addresses = new Map<string,number>();
+  for (const row of rows) if (row.address) addresses.set(row.address,(addresses.get(row.address)??0)+1);
+  const missingAddress = !!address && !addresses.has(address);
+  // Once a refresh moves the last matching row off this page, forget the
+  // address. Never silently broaden the view or resurrect an old filter.
+  if (missingAddress && address !== "-") setAddress("-");
   const counts = {all:rows.length, incoming:0, outgoing:0, files:0};
   const visible = rows.filter(row => {
+    if (address && row.address !== address) return false;
     const direction = row.incoming ? "incoming" : "outgoing";
     counts[direction]++;
     if (row.hasFiles) counts.files++;
@@ -123,7 +135,7 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
   });
   return <div ref={surface} className="min-w-0 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-medium text-[var(--foreground)]">Nachrichten auf diesem Profil</h3>
+      <h3 tabIndex={-1} id={addressId+"-heading"} className="font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">Nachrichten auf diesem Profil</h3>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {navigation}
         {latest && checkMessages && !stopped && <button type="button" aria-pressed={active}
@@ -141,6 +153,21 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
         </button>}
       </div>
     </div>
+    {(addresses.size>1 || address) && <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <label htmlFor={addressId} className="text-sm font-medium text-[var(--foreground)]">Verlauf nach Adresse filtern</label>
+      <Select id={addressId}
+        wrapperClassName="min-w-0 max-w-full flex-1 basis-52 sm:max-w-sm"
+        className="w-full min-h-11 max-w-full truncate pr-9! lg:w-full focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
+        value={address} onChange={event=>setAddress(event.target.value)}>
+        <option value="">Alle Adressen ({rows.length})</option>
+        {missingAddress&&<option disabled value={address}>Nicht mehr auf dieser Seite</option>}
+        {Array.from(addresses,([email,count])=><option key={email} value={email}>{email} ({count})</option>)}
+      </Select>
+      {address && <button type="button" className={control+" max-w-full [overflow-wrap:anywhere]"} onClick={()=>{
+        setAddress("");setView("all");
+        document.getElementById(addresses.size>1?addressId:addressId+"-heading")?.focus();
+      }}>Filter zurücksetzen</button>}
+    </div>}
     {(rows.length>1 || view!=="all") && <div role="group" aria-label="Nachrichten dieser Seite filtern"
       className="grid min-w-0 grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
       {views.map(([key,label]) => <button key={key} type="button" aria-pressed={key===view}
@@ -152,6 +179,7 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
     <p role="status" aria-atomic="true" className="text-xs text-[var(--text-2)]">
       {pending ? "Verlauf wird aktualisiert …" : !rows.length ? "Noch keine Nachrichten auf diesem Profil." :
         visible.length ? visible.length+" von "+rows.length+" auf dieser Seite · Älteste zuerst" :
+        address ? "Keine Treffer für diese Auswahl. Filter zurücksetzen, um alle Nachrichten dieser Seite zu sehen." :
         "Keine Treffer auf dieser Seite. Wähle «Alle», um den gesamten Abschnitt zu sehen."}
       {stopped && <span className="block">Automatische Aktualisierung nicht verfügbar. Bitte manuell aktualisieren.</span>}
       {active && checkState === "retry" && <span className="block">Verbindung unterbrochen. Nächster Versuch folgt.</span>}
@@ -163,6 +191,7 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
       onClick={() => {
         jump.current = additions[0]!.id;
         setView("all");
+        setAddress("");
         setKnown(new Set(rows.map(row => row.id)));
       }}>{additions.length === 1 ? "Neue Antwort anzeigen" : "Zur ersten neuen Antwort"}</button>}
     {visible.length>3 && <button type="button" className={control} onClick={()=>{

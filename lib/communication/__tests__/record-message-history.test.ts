@@ -97,6 +97,25 @@ describe("authorized native record message timeline", () => {
     expect(JSON.stringify(result)).not.toContain("provider-");
   });
 
+  it("bounds sponsor links to ten plus one and withholds a corrupt set instead of presenting partial files",async()=>{
+    const links=Array.from({length:11},(_,i)=>({attachment:{id:"private-file-"+i,sanitizedFilename:"private-name-"+i+".pdf",
+      contentType:"application/pdf",sizeBytes:100,lifecycleStatus:"READY",scanStatus:"CLEAN"}}));
+    db.findMany.mockResolvedValue([{...row("m1"),attachmentLinks:links,attachments:[{id:"raw",filename:"private-meta"}]}]);
+    const result=await listAuthorizedRecordMessageHistory(scope);
+    expect(db.findMany.mock.calls[0]![0].select.attachmentLinks.take).toBe(11);
+    expect(result.messages[0]?.attachments).toEqual([expect.objectContaining({
+      downloadAvailable:false,previewAvailable:false,unavailableReason:"Zu viele Anhänge",
+    })]);
+    expect(JSON.stringify(result)).not.toContain("private-");
+    expect(result.revision).toMatch(/^f-/);
+    db.findMany.mockResolvedValue([{...row("m1"),attachmentLinks:links.slice(0,10)}]);
+    const allowed=await listAuthorizedRecordMessageHistory(scope);
+    expect(allowed.messages[0]?.attachments).toHaveLength(10);
+    expect(allowed.revision).not.toBe(result.revision);
+    await listAuthorizedRecordMessageHistory({...scope,targetType:"REGISTRATION"});
+    expect(db.findMany.mock.calls[2]![0].select.attachmentLinks.take).toBeUndefined();
+  });
+
   it("keeps canonical files authoritative and excludes outbound metadata-only rows", async () => {
     const legacy = [{id:"provider-file",filename:"legacy.pdf",size:100}];
     db.findMany.mockResolvedValue([

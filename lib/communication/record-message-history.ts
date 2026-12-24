@@ -109,6 +109,7 @@ export async function listAuthorizedRecordMessageHistory(scope: {
       fromAddress: true, toAddresses: true, sentAt: true, receivedAt: true, createdAt: true, attachments: true,
       attachmentLinks: {
         ...recordAttachmentScope(scope.tenantId),
+        ...(scope.targetType === "SPONSOR_ORGANISATION" ? {take:MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE+1} : {}),
         select: { attachment: { select: {
           id: true, sanitizedFilename: true, contentType: true, sizeBytes: true,
           lifecycleStatus: true, scanStatus: true,
@@ -135,7 +136,14 @@ export async function listAuthorizedRecordMessageHistory(scope: {
       createdAt: row.createdAt.toISOString(), deliveryError: null,
       // Canonical linked files remain authoritative. Do not duplicate raw
       // provider metadata alongside successfully linked files.
-      attachments: row.attachmentLinks.length ? row.attachmentLinks.map(({ attachment }) => {
+      // Match the status probe's bound. Never present the first ten as a
+      // complete set if the stored associations exceed the sponsor limit.
+      attachments: scope.targetType === "SPONSOR_ORGANISATION" &&
+        row.attachmentLinks.length > MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE ? [{
+          id: "metadata:"+row.id+":overflow", filename:"Anhänge nicht verfügbar",
+          contentType:"application/octet-stream",sizeBytes:null,
+          downloadAvailable:false,previewAvailable:false,unavailableReason:"Zu viele Anhänge",
+        }] : row.attachmentLinks.length ? row.attachmentLinks.map(({ attachment }) => {
         const file = toPublicCommunicationAttachment({ ...attachment, filename: attachment.sanitizedFilename });
         if (scope.targetType === "SPONSOR_ORGANISATION" && attachment.scanStatus !== "CLEAN") {
           file.downloadAvailable = false;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { containsReplyRoute } from "@/lib/communication/record-route-privacy";
 import { RecordTimelineView, type CheckRecordMessages } from "./RecordTimelineView";
 import { RecordAccessBoundary, RecordReplyDraftButton } from "@/components/admin/communication/shared/RecordMessageComposer";
 import type { ReactNode } from "react";
@@ -39,6 +40,16 @@ export function contextEmailHistoryHref(baseHref: string, values: Record<string,
   return baseHref + (params.size ? "?" + params.toString() : "") + "#context-email-history";
 }
 
+// Group only a visible, unambiguous external address on the authorized
+// page. No lookup, composer selection, or inference of thread identity.
+function historyAddress(message: InboxConversationMessage) {
+  const value = message.direction === "INBOUND" ? message.fromAddress :
+    message.direction === "OUTBOUND" && message.toAddresses?.length === 1 ? message.toAddresses[0] : null;
+  const address = value?.trim().toLowerCase();
+  return address && address.length <= 320 && !containsReplyRoute(address) &&
+    /^[^\s@<>,;]+@[^\s@<>,;]+$/.test(address) ? address : null;
+}
+
 /** A real context-bound read workspace using the canonical inbox DTO and message card. */
 export function ContextEmailHistoryPanel({
   baseHref, state, items = [], nextCursor, thread, threadUnavailable, historyCursor, messageCursor,
@@ -63,7 +74,7 @@ export function ContextEmailHistoryPanel({
         {recordHistory.beforeMessageId && <Link className={actionClass} href={recordHref(recordHistory.beforeMessageId)}>Ältere Profilnachrichten</Link>}
       </>}
       rows={recordHistory.messages.map(message => ({
-        id: message.id, incoming: message.direction==="INBOUND", hasFiles: Boolean(message.attachments?.length),
+        id: message.id, address:historyAddress(message), incoming: message.direction==="INBOUND", hasFiles: Boolean(message.attachments?.length),
         content: <>
           <CommunicationMessageCard message={message} recordDelivery />
           {composer && message.direction==="INBOUND" && message.status==="RECEIVED" && message.fromAddress?.trim() &&

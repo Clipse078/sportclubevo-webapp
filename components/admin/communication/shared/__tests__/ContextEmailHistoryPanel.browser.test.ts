@@ -15,7 +15,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
   const base = ["theme","preflight","utilities"].map(part=>readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n");
   const compiler = await compile(base);
   const sources = [
-    resolve(folder,"RecordTimelineView.tsx"), resolve(folder,"RecordMessageComposer.tsx"), resolve(folder,"ContextEmailHistoryPanel.tsx"), resolve(folder,"CommunicationMessageCard.tsx"),
+    resolve("components/ui/SceToolbarSelect.tsx"), resolve(folder,"RecordTimelineView.tsx"), resolve(folder,"RecordMessageComposer.tsx"), resolve(folder,"ContextEmailHistoryPanel.tsx"), resolve(folder,"CommunicationMessageCard.tsx"),
     resolve(folder,"CommunicationContentSurface.tsx"), resolve("components/admin/communication/attachments/CommunicationAttachmentList.tsx"),
     resolve("lib/shell/sce-surface-system.ts"), resolve("lib/design-system/sce-density-border-micro-ux.ts"),
   ].map(path=>readFileSync(path,"utf8")).join(" ");
@@ -54,7 +54,10 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
             composer={mode==="manager"?timeline=><RecordMessageComposer maxRecipients={25}
               loadRecipients={async source=>window.denyLoad?{ok:false,accessDenied:true,message:"Kein Zugriff"}:({ok:true,candidates:source!=="record-inbound-"+"a".repeat(64)?[]:[{email:message.fromAddress,labels:["Firma","Rechnungen"]}],excludedCount:0})}
               reviewDraft={async draft=>window.denyReview?{ok:false,accessDenied:true,message:"Kein Zugriff"}:({ok:true,...draft,recipients:draft.selectedEmails})}>{timeline}</RecordMessageComposer>:undefined}
-            recordHistory={mode==="dense"?{messages:Array.from({length:20},(_,i)=>({...message,id:"r"+i,bodyText:"Eintrag "+(i+1),attachments:[],toAddresses:null})),beforeMessageId:null,invalidCursor:false}:mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:confirmed?"SENT":"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[{id:"pending",filename:"Vereinbarung.pdf",contentType:"application/pdf",sizeBytes:8072,downloadAvailable:false,previewAvailable:false,unavailableReason:confirmed?"Anhang gesperrt":"Sicherheitsprüfung ausstehend"}]},{...message,id:"record-inbound-"+"a".repeat(64),toAddresses:null,subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]},...(fresh?[{...message,id:"new-message",subject:"Aktualisierte Antwort",attachments:[]}]:[]),...(extra?[{...message,id:"second",subject:"Antwort aus dem Verlauf",attachments:[]}]:[])],beforeMessageId:"older-native",invalidCursor:false}:undefined}
+            recordHistory={mode==="dense"?{messages:Array.from({length:20},(_,i)=>({...message,id:"r"+i,bodyText:"Eintrag "+(i+1),attachments:[],
+              direction:i===0?"OUTBOUND":"INBOUND",
+              toAddresses:i===0?["group-a@example.invalid","group-b@example.invalid"]:null,
+              fromAddress:i===1?"[Antwortadresse]":i%2?message.fromAddress.toUpperCase():message.fromAddress})),beforeMessageId:null,invalidCursor:false}:mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:confirmed?"SENT":"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[{id:"pending",filename:"Vereinbarung.pdf",contentType:"application/pdf",sizeBytes:8072,downloadAvailable:false,previewAvailable:false,unavailableReason:confirmed?"Anhang gesperrt":"Sicherheitsprüfung ausstehend"}]},{...message,id:"record-inbound-"+"a".repeat(64),toAddresses:null,subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]},...(fresh?[{...message,id:"new-message",subject:"Aktualisierte Antwort",attachments:[]}]:[]),...(extra?[{...message,id:"second",subject:"Antwort aus dem Verlauf",attachments:[]}]:[])],beforeMessageId:"older-native",invalidCursor:false}:undefined}
             items={mode==="manager"&&automatic?[rows[1]]:mode==="empty"||mode==="manager"?[]:rows} nextCursor={mode==="list"?"next":null}
             thread={mode==="thread"?{id:"thread-0",subject:"LangesThema".repeat(16),status:"OPEN",messages:[message],beforeMessageId:"earlier"}:null}/>
         </main>;
@@ -95,6 +98,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       expect((await page.getByRole("link",{name:"Herunterladen"}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await page.getByRole("link",{name:"Herunterladen"}).getAttribute("href")).toBe("/api/communication/attachments/attach/download");
       await page.getByRole("button",{name:"dense",exact:true}).click();
+      expect(await page.getByRole("combobox",{name:"Verlauf nach Adresse filtern"}).count()).toBe(0);
       const jump=page.getByRole("button",{name:"Zur letzten Nachricht"});
       await jump.press("Enter");
       expect(await page.getByText("Eintrag 20",{exact:true}).evaluate(el=>document.activeElement?.contains(el))).toBe(true);
@@ -107,6 +111,18 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       await page.getByRole("heading",{name:"Nachrichten auf diesem Profil"}).waitFor();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth), "record "+width).toBeLessThanOrEqual(width+1);
       const filters=page.getByRole("group",{name:"Nachrichten dieser Seite filtern"});
+      const address=page.getByRole("combobox",{name:"Verlauf nach Adresse filtern"});
+      expect(await address.locator("option").count()).toBe(3);
+      expect((await address.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await address.selectOption("kontakt-"+"x".repeat(75)+"@example.com");
+      expect(await page.getByRole("article",{name:"Ausgehende Nachricht"}).count()).toBe(0);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth),"address "+width).toBeLessThanOrEqual(width+1);
+      expect(page.url()).not.toContain("kontakt-");
+      await filters.getByRole("button",{name:"Ausgang"}).press("Enter");
+      expect(await page.getByRole("article").count()).toBe(0);
+      await page.getByRole("button",{name:"Filter zurücksetzen"}).press("Enter");
+      expect(await address.inputValue()).toBe("");
+      expect(await address.evaluate(el=>el===document.activeElement)).toBe(true);
       const incoming=filters.getByRole("button",{name:"Eingang"});
       expect((await incoming.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await incoming.press("Space");
@@ -125,6 +141,18 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       expect(await page.getByRole("link",{name:"Ältere Profilnachrichten"}).getAttribute("href")).toContain("recordBefore=older-native");
       expect(await page.getByRole("link",{name:"Kommunikationscenter öffnen"}).count()).toBe(0);
     }
+    const historyAddress=page.getByRole("combobox",{name:"Verlauf nach Adresse filtern"});
+    const oldAddress="club-"+"a".repeat(65)+"@example.com";
+    await historyAddress.selectOption(oldAddress);
+    await page.getByRole("button",{name:"dense",exact:true}).press("Enter");
+    await page.getByText(/Keine Treffer für diese Auswahl/).waitFor();
+    expect(await historyAddress.inputValue()).toBe("-");
+    expect(await historyAddress.innerHTML()).not.toContain(oldAddress);
+    expect(await page.getByRole("article").count()).toBe(0);
+    await page.getByRole("button",{name:"Filter zurücksetzen"}).press("Enter");
+    expect(await historyAddress.count()).toBe(0);
+    expect(await page.getByRole("heading",{name:"Nachrichten auf diesem Profil"}).evaluate(el=>document.activeElement===el)).toBe(true);
+    await page.getByRole("button",{name:"record",exact:true}).click();
     await page.setViewportSize({width:768,height:900});
     await page.evaluate(()=>document.documentElement.style.fontSize="200%");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(769);
@@ -174,8 +202,14 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     const reveal=page.getByRole("button",{name:"Neue Antwort anzeigen"});
     expect(await reveal.count()).toBe(0);
     await page.getByRole("button",{name:"Ausgang",exact:true}).press("Enter");
+    const participants=page.getByRole("combobox",{name:"Verlauf nach Adresse filtern"});
+    const outgoing="club-"+"a".repeat(65)+"@example.com";
+    await participants.selectOption(outgoing);
     await refresh.press("Enter");
     await reveal.waitFor();
+    expect(await participants.inputValue()).toBe(outgoing);
+    expect(await draft.inputValue()).toBe("Lokaler Entwurf");
+    expect(await page.getByRole("checkbox").isChecked()).toBe(true);
     expect(await refresh.evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await page.getByText("Aktualisierte Antwort").count()).toBe(0);
     expect(await page.getByRole("button",{name:"Ausgang",exact:true}).getAttribute("aria-pressed")).toBe("true");
@@ -189,6 +223,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     await reveal.focus();
     expect(await reveal.evaluate(el=>getComputedStyle(el).outlineStyle)).not.toBe("none");
     await reveal.press("Enter");
+    expect(await participants.inputValue()).toBe("");
     await page.emulateMedia({forcedColors:"none"});
     await page.getByText("Aktualisierte Antwort").waitFor();
     expect(await page.getByText("Aktualisierte Antwort").evaluate(el=>document.activeElement?.contains(el))).toBe(true);
