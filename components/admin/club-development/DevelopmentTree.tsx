@@ -6,7 +6,7 @@ import {SceContextDirtyGuardProvider} from "@/lib/context-tabs";
 import {useRouter} from "next/navigation";
 import AddGoal from "@/components/admin/targets/CreateTargetContextualCollapsibleCard";
 import Create from "./CreateStrategieWorkspaceCollapsibleCard";
-import AddTask from "@/components/admin/targets/CreateTargetTaskContextualCollapsibleCard";
+import {DeleteRow,InlineAdd} from "./DevelopmentRowActions";
 import type {TaskOrgUnitPickerOption} from "@/lib/tasks/task-org-options";
 import type {StrategyTargetOverview as Goal} from "@/lib/club-development/strategy-overview";
 import type {TargetConnectedTaskRow as Task} from "@/lib/club-development/target-connected-tasks";
@@ -68,14 +68,14 @@ function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;ed
  </div>;
 }
 
-function Line({level,handle,title,href,owner,image,status,date,open,toggle,done}:{level:number;handle:ReactNode;title:string;href:string;owner?:string|null;image?:string|null;status?:ReactNode;date?:string|null;open?:boolean;toggle?:()=>void;done?:boolean}){
+function Line({remove,level,handle,title,href,owner,image,status,date,open,toggle,done}:{remove?:ReactNode;level:number;handle:ReactNode;title:string;href:string;owner?:string|null;image?:string|null;status?:ReactNode;date?:string|null;open?:boolean;toggle?:()=>void;done?:boolean}){
  const Icon=[Flag,Target,done?CheckSquare:Square][level];
  return <div className={s.line} data-level={level}>
  <div className={s.title}>{handle??<span className={s.space}/>}
  {toggle&&<button aria-expanded={open} onClick={toggle} aria-label={title+(open?" einklappen":" ausklappen")}><ChevronRight size={16} style={{transform:open?"rotate(90deg)":""}}/></button>}
  <Icon size={16}/><a href={href}>{title}</a></div>
  <span>{owner&&<PersonAvatar name={owner} imageUrl={image} size={20}/>}{owner||"Nicht zugewiesen"}</span>
- <span>{status}</span><span>{date&&new Date(date).toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"})}</span></div>;
+ <span>{status}</span><span>{date&&new Date(date).toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"})}</span>{remove}</div>;
 }
 
 function StrategyStatus({group,manage}:{group:Group;manage:boolean}){
@@ -95,15 +95,15 @@ function StrategyStatus({group,manage}:{group:Group;manage:boolean}){
 }
 
 function GoalCreator({group}:{group:Group}){
- const [open,set]=useState(false),[failed,report]=useState("");
+ const [open,set]=useState(true),[failed,report]=useState("");
  const router=useRouter();
  return <div className="py-2 pl-6">{!open&&!failed?<button className="min-h-11 text-sm text-[var(--sce-primary)]" onClick={()=>set(true)}>+ Ziel</button>:failed?<a href={buildZielDetailHref(failed)}>Ziel gespeichert, Verknüpfung fehlgeschlagen · Ziel öffnen</a>:
  <AddGoal expanded={open} onExpandedChange={set} clubStrategyId={group.id} strategyTitle={group.title}
  contextualFocus={{onFinished:r=>{if(!r.linkOk)report(r.targetId);router.refresh();}}}/>}</div>
 }
 
-export function TaskList({id,edit,initial,create=false}:{id:string;edit:boolean;initial?:Task[];create?:boolean}){
- const [pending,setPending]=useState(false);
+export function TaskList({id,edit,initial,create=false,canDelete=false}:{canDelete?:boolean;id:string;edit:boolean;initial?:Task[];create?:boolean}){
+
  const [rows,set]=useState(initial),[error,fail]=useState(false),[version,retry]=useState(0);
  useEffect(()=>{
  const controller=new AbortController();
@@ -114,13 +114,13 @@ export function TaskList({id,edit,initial,create=false}:{id:string;edit:boolean;
  },[id,version]);
  return <div className={s.nest}>
  {error?<button onClick={()=>{fail(false);retry(v=>v+1);}}>Aufgaben erneut laden</button>:!rows?"Aufgaben laden …":!rows.length?<p>Noch keine Aufgaben</p>:
- <List rows={rows} scope={"tasks:"+id} edit={edit} render={(t,h)=><Line level={2} handle={h} title={t.title} href={t.href} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl} status={t.statusLabel} date={t.dueAt} done={t.status==="DONE"||t.statusLabel==="Erledigt"}/>}/>}
- {create&&edit&&<AddTask targetId={id} canCreate disabled={pending} onPending={setPending} onCreated={()=>retry(v=>v+1)}/>}
+ <List rows={rows} scope={"tasks:"+id} edit={edit} render={(t,h)=><Line level={2} remove={canDelete&&<DeleteRow kind="Aufgabe" id={t.id} title={t.title} refresh={()=>retry(v=>v+1)}/>} handle={h} title={t.title} href={t.href} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl} status={t.statusLabel} date={t.dueAt} done={t.status==="DONE"||t.statusLabel==="Erledigt"}/>}/>}
+ {create&&edit&&rows&&!error&&<InlineAdd kind="Aufgabe" parent={id} refresh={()=>retry(v=>v+1)}/>}
  </div>;
 }
 
-export default function DevelopmentTree({groups,independent,detail,manage,org,readTasks,editTasks,options,zone,storageKey,focus}:{
- groups:Group[];independent:Goal[];detail:boolean;manage:boolean;org?:string;readTasks:boolean;editTasks:boolean;
+export default function DevelopmentTree({deleteTasks=false,deleteGoals=false,groups,independent,detail,manage,org,readTasks,editTasks,options,zone,storageKey,focus}:{
+ deleteTasks?:boolean;deleteGoals?:boolean;groups:Group[];independent:Goal[];detail:boolean;manage:boolean;org?:string;readTasks:boolean;editTasks:boolean;
  options:TaskOrgUnitPickerOption[];zone:string;storageKey:string;focus?:string
 }){
  const [creating,show]=useState(false);
@@ -135,9 +135,9 @@ export default function DevelopmentTree({groups,independent,detail,manage,org,re
  function goals(rows:Goal[],scope:string){
  return <List rows={rows} scope={scope} edit={edit} render={(g,h)=>{
  const id=scope+":"+g.id,open=expanded.includes(id)||focus===g.id&&!expanded.includes("hide:"+id);
- return <><Line level={1} handle={h} title={g.title} href={buildZielDetailHref(g.id,org??null)} owner={g.responsibleLabel} image={g.ownerImage}
+ return <><Line level={1} remove={deleteGoals&&<DeleteRow kind="Ziel" id={g.id} title={g.title}/>} handle={h} title={g.title} href={buildZielDetailHref(g.id,org??null)} owner={g.responsibleLabel} image={g.ownerImage}
  status={labels[g.status]??g.status} date={g.endsAt} open={open} toggle={readTasks?()=>toggle(focus===g.id?"hide:"+id:id):undefined}/>
- {open&&readTasks&&<TaskList id={g.id} edit={editTasks&&!filtered} create/>}</>;
+ {open&&readTasks&&<TaskList canDelete={deleteTasks} id={g.id} edit={editTasks&&!filtered} create/>}</>;
  }}/>;
  }
  const visible=groups.map(b=>matches(b.title,b.owner)?b:{...b,goals:b.goals.filter(g=>matches(g.title,g.responsibleLabel,g.status,g.endsAt))}).filter(b=>b.goals.length||matches(b.title,b.owner));
@@ -145,15 +145,16 @@ export default function DevelopmentTree({groups,independent,detail,manage,org,re
  return <SceContextDirtyGuardProvider><section className={s.tree}>
  {!detail&&<div className={s.tools}><input type="search" placeholder="Strategie, Ziel oder Person suchen" aria-label="Strategien und Ziele suchen" value={search} onChange={e=>find(e.target.value)}/>
  <select aria-label="Filter" value={filter} onChange={e=>choose(e.target.value)}><option value="">Alle anzeigen</option><option value="none">Ohne Verantwortung</option><option value="late">Überfällige Ziele</option><option value="PAUSED">Pausierte Ziele</option><option value="COMPLETED">Erreichte Ziele</option></select>
- {manage&&<button className={s.primary} onClick={()=>show(true)}>+ Strategie</button>}</div>}
+ {manage&&<button className={s.primary} onClick={()=>show(true)}>Strategie mit Details</button>}</div>}
  {!detail&&manage&&<Create canCreate hideToolbarTrigger expanded={creating} onExpandedChange={show} orgUnitOptions={options} timeZone={zone}/>}
  <div className={s.head}><span>{detail?"Ziele":"Titel"}</span><span>Verantwortlich</span><span>Stand</span><span>Termin</span></div>
  <List rows={visible} scope="root" edit={edit&&!detail} render={(b,h)=>{
  const open=detail||filtered||expanded.includes(b.id)||focus===b.id||b.goals.some(g=>g.id===focus);
- return <>{detail&&<StrategyStatus group={b} manage={manage}/>}{!detail&&<Line level={0} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} status={<div><StrategyStatus group={b} manage={manage}/><small>{b.progress||b.goals.length+" Ziele"}</small></div>} open={open} toggle={()=>toggle(b.id)}/>}
- {open&&(b.goals.length?goals(b.goals,"strategy:"+b.id):<p>Noch keine Ziele</p>)}{open&&manage&&!detail&&<GoalCreator group={b}/>}</>;
+ return <>{detail&&<StrategyStatus group={b} manage={manage}/>}{!detail&&<Line level={0} remove={deleteGoals&&manage&&<DeleteRow kind="Strategie" id={b.id} title={b.title}/>} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} status={<div><StrategyStatus group={b} manage={manage}/><small>{b.progress||b.goals.length+" Ziele"}</small></div>} open={open} toggle={()=>toggle(b.id)}/>}
+ {open&&(b.goals.length?goals(b.goals,"strategy:"+b.id):<p>Noch keine Ziele</p>)}{open&&manage&&!filtered&&<InlineAdd kind="Ziel" parent={b.id} details={<GoalCreator group={b}/>}/>}</>;
  }}/>
- {!!loose.length&&<><h3>Noch nicht zugeordnet</h3>{goals(loose,"independent")}</>}
+ {!detail&&manage&&!filtered&&<InlineAdd kind="Strategie" org={org}/>}
+ {!!loose.length&&<><h3>Noch nicht zugeordnet</h3>{goals(loose,"independent")}{manage&&!filtered&&!org&&<InlineAdd kind="Ziel"/>}</>}
  {!visible.length&&!loose.length&&<p>{filtered?"Keine Treffer":"Noch keine Strategien"}</p>}
  </section></SceContextDirtyGuardProvider>;
 }
