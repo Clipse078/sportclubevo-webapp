@@ -138,6 +138,20 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
     readPhases(),
   ]);
 
+  // A missing record produces an empty authoring draft. Never expose that
+  // draft or load history when a bookmarked detail is no longer available.
+  if (tree && strategyId && (authoring?.id !== strategyId || !strategies.some(s => s.id === strategyId))) {
+    return <PageShell fullWidth>
+      <DetailPagePattern title="Strategie nicht verfügbar"
+        breadcrumbs={[{label:"Vereinsentwicklung",href:"/vereinsleitung/club-entwicklung"},{label:"Strategie"}]}>
+        <DetailSection title="Strategie nicht gefunden">
+          <p className="text-sm">Diese Strategie ist nicht mehr verfügbar oder für dich nicht sichtbar.</p>
+          <a className="mt-3 inline-flex min-h-11 items-center text-sm text-[var(--sce-primary)] hover:underline" href="/vereinsleitung/club-entwicklung">← Zurück zur Übersicht</a>
+        </DetailSection>
+      </DetailPagePattern>
+    </PageShell>;
+  }
+
   const sections: Section[] = [];
   if (dashboard) sections.push(dashboard);
   if (loadStrategyList) {
@@ -206,11 +220,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
         </PageShell>;
       }
       return <PageShell fullWidth><ListPagePattern title="Vereinsentwicklung">
-        {strategyId&&<><a className="text-sm underline" href="/vereinsleitung/club-entwicklung">← Vereinsentwicklung</a>
-        <StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
-          authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions} orgUnitOptions={orgUnitOptions}/></>}
         {hierarchy}
-      {strategyId&&authoring&&<DevelopmentHistory tenantId={tenantId} id={strategyId} strategy/>}
       </ListPagePattern></PageShell>;
     }
     if (opened.has("strategie")) sections.push({

@@ -37,13 +37,19 @@ export async function loadTaskWorkspacePageData(taskId: string, searchParams: Re
     hasTaskPermission(ctx, PERMISSIONS.TASKS_MANAGE);
 
   const query = resolveTaskManagementQuery(searchParams, tenantWideVisibility);
-  const returnTo = resolveTaskReturnPath(parseTaskWorkspaceReturnTo(searchParams));
+  const requestedReturn = parseTaskWorkspaceReturnTo(searchParams);
+  // Only the exact legacy overview destination maps to the canonical club tree.
+  const fromDevelopment = requestedReturn === "/vereinsleitung/strategie-und-ziele?ansicht=ziele"
+    || requestedReturn === "/vereinsleitung/club-entwicklung";
+  const returnTo = fromDevelopment
+    ? "/vereinsleitung/club-entwicklung"
+    : resolveTaskReturnPath(requestedReturn);
   const backHref =
     returnTo ??
     buildTaskManagementHref("/dashboard/aufgaben", {}, query, {
       tenantWideVisibility,
     });
-  const returnContextLabel = isSprintWorkspaceReturnPath(returnTo)
+  const returnContextLabel = fromDevelopment ? null : isSprintWorkspaceReturnPath(returnTo)
     ? CD_TASK_WORKSPACE_COPY.returnToImplementationPhase
     : returnTo
       ? personalTaskReturnLabel(returnTo) ?? "Zurück"
