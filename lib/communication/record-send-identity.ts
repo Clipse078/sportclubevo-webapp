@@ -7,6 +7,7 @@ import { resolveTenantEmailSender } from "@/lib/communication/email-sender-servi
 import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-email-candidates";
 
 type VerifiedRecordSender = {
+  moduleRevision?: string;
   senderIdentityId: string;
   formattedFrom: string;
   displayName: string;
@@ -19,7 +20,19 @@ type VerifiedRecordSender = {
  * outside the DB transaction; no provider requests inside a mutation.
  */
 export async function resolveVerifiedRecordSender(tenantId: string): Promise<VerifiedRecordSender> {
-  const sender = await resolveTenantEmailSender(tenantId);
+  const scoped = process.env.SCE_SPONSOR_DELIVERY_TENANT?.split(",").includes(tenantId);
+  let identity;
+  if (scoped) {
+    const {prisma}=await import("@/lib/db/prisma");
+    const {checkModuleSender}=await import("./module-sender");
+    const row=await prisma.tenantModuleSender.findUnique({where:{tenantId_moduleKey:{tenantId,moduleKey:"sponsoring"}}});
+    if (!row?.enabled || await checkModuleSender(row)!=="READY") {
+      throw new CommunicationServiceError("SEND_FORBIDDEN","Bitte den Sponsoring-Absender unter Kommunikation prüfen.");
+    }
+    identity={...row,providerStatus:"VERIFIED",source:"TENANT",senderIdentityId:row.revision,
+      formattedFrom:row.displayName+" <"+row.emailAddress+">"};
+  }
+  const sender = identity ?? await resolveTenantEmailSender(tenantId);
   if (sender.providerStatus !== "VERIFIED" || sender.source !== "TENANT" ||
       !sender.senderIdentityId || !sender.displayName ||
       /[\p{Cc}\p{Cf}<>"\\]/u.test(sender.displayName) ||
@@ -29,6 +42,7 @@ export async function resolveVerifiedRecordSender(tenantId: string): Promise<Ver
     throw new CommunicationServiceError("SEND_FORBIDDEN", "Für Nachrichten ist ein verifizierter Vereinsabsender erforderlich.");
   }
   return {
+    ...(identity?{moduleRevision:identity.revision}:{}),
     senderIdentityId: sender.senderIdentityId, formattedFrom: sender.formattedFrom,
     displayName: sender.displayName, emailAddress: sender.emailAddress,
   };
@@ -45,6 +59,13 @@ export async function isCurrentRecordSender(
   tenantId: string,
   sender: VerifiedRecordSender,
 ): Promise<boolean> {
+  if (sender.moduleRevision) {
+    const tx=db as Prisma.TransactionClient;
+    const row=await tx.tenantModuleSender.findFirst({where:{tenantId,moduleKey:"sponsoring",enabled:true,
+      revision:sender.moduleRevision,displayName:sender.displayName,emailAddress:sender.emailAddress}});
+    return !!row && row.revision===sender.senderIdentityId &&
+      sender.formattedFrom===row.displayName+" <"+row.emailAddress+">";
+  }
   const rows = await db.tenantCommunicationSenderIdentity.findMany({
     where: { tenantId, status: "ACTIVE", isDefault: true },
     take: 2,
