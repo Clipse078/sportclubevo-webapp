@@ -178,6 +178,14 @@ async function main() {
   await db.connect();
   try {
     await seed();
+    // Migrations deploy schema; this disposable DB has no production permission catalog.
+    // Seed the exact existing, tenant-grantable keys needed for the fixture only.
+    for (const [key,module] of [["roles.view","ROLES"],["roles.manage","ROLES"],["roles.assign","ROLES"],["people.view","PEOPLE"],["people.manage","PEOPLE"],["teams.view","TEAMS"],["teams.manage","TEAMS"]]) {
+      await db.query('INSERT INTO "Permission" ("id","key","name","module","scope","grantableByAdmin","updatedAt") VALUES ($1,$2,$2,$3::"PermissionModule",\'TENANT\',true,now()) ON CONFLICT ("key") DO NOTHING',["qa-role-catalog-"+key,key,module]);
+    }
+    for (const key of ["roles.manage","people.view","people.manage","teams.view","teams.manage","sponsoring.view","sponsoring.manage"]) {
+      await db.query('INSERT INTO "RolePermission" ("id","roleId","permissionId") SELECT $1,$2,"id" FROM "Permission" WHERE "key"=$3 ON CONFLICT ("roleId","permissionId") DO NOTHING',["qa-role-admin-"+key,role("admin"),key]);
+    }
     for (const [id,k] of [["qa-viewer-role-management","viewer"],["qa-beta-role-management","beta-manager"]]) {
       const s=await db.query('INSERT INTO "RolePermission" ("id","roleId","permissionId") SELECT $1,$2,"id" FROM "Permission" WHERE "key"=$3 RETURNING "id"',[id,role(k),"roles.manage"]);
       assert.equal(s.rowCount,1,"roles.manage fixture permission exists");
