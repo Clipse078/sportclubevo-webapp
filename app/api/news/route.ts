@@ -2,16 +2,19 @@
  * GET  /api/news  — list news articles (admin, all statuses).
  * POST /api/news  — create a new draft article.
  *
- * Permission: NEWS_MANAGE
+ * Readers get published summaries only. Editor and publishing gates are distinct.
  * Isolation:  tenantId from session — never from request body.
  */
 
+import { directoryWindow } from "@/lib/pages/directory-window";
 import { NextRequest, NextResponse } from "next/server";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { NEWS_READ_PERMISSIONS, NEWS_WRITE_PERMISSIONS } from "@/lib/permissions/content-view-permissions";
 import {
   listNewsArticlesAdmin,
+  listNewsDirectory,
   countNewsArticlesAdmin,
   createNewsArticle,
   isSlugAvailable,
@@ -30,7 +33,14 @@ const VALID_STATUSES: ArticleStatus[] = [
 // ── GET /api/news ─────────────────────────────────────────────────────────────
 
 export async function GET(request: NextRequest) {
-  const access = await requireApiAnyPermission([...NEWS_READ_PERMISSIONS]);
+  const { searchParams } = new URL(request.url);
+  const directory = searchParams.get("directory");
+  if (directory!==null && !["read","edit","publish"].includes(directory)) {
+    return NextResponse.json({error:"Ungültige Ansicht."},{status:400});
+  }
+  // A requested directory mode can only increase the required permission.
+  const access = await requireApiAnyPermission(directory==="publish" ? [PERMISSIONS.NEWS_MANAGE]
+    : directory==="edit" ? [...NEWS_WRITE_PERMISSIONS] : [...NEWS_READ_PERMISSIONS]);
   if (!access.ok) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
@@ -40,10 +50,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Kein Mandant in der Sitzung." }, { status: 401 });
   }
 
-  const permKeys: string[] = access.session.user?.permissionKeys ?? [];
-  const canWrite = NEWS_WRITE_PERMISSIONS.some((key) => permKeys.includes(key));
-
-  const { searchParams } = new URL(request.url);
+  let canWrite = directory==="edit" || directory==="publish";
+  if (directory===null) {
+    // Preserve legacy editor payloads without relying on stale login grants.
+    const actor = access.session.user.effectiveUserId ?? access.session.user.id;
+    const live = await getRequestEffectivePermissions(actor,tenantId);
+    canWrite = NEWS_WRITE_PERMISSIONS.some(key=>live.tenant.includes(key)||live.platform.includes(key));
+  }
   const rawStatus = searchParams.get("status")?.toUpperCase();
   let status = VALID_STATUSES.includes(rawStatus as ArticleStatus)
     ? (rawStatus as ArticleStatus)
@@ -51,15 +64,15 @@ export async function GET(request: NextRequest) {
   if (!canWrite) {
     status = "PUBLISHED";
   }
-  const limit = Math.min(Number(searchParams.get("limit") ?? "50"), 200);
-  const offset = Math.max(Number(searchParams.get("offset") ?? "0"), 0);
+  const { limit, offset } = directoryWindow(searchParams, directory === null ? 50 : 25);
+  const list = directory===null && canWrite ? listNewsArticlesAdmin : listNewsDirectory;
 
   const [articles, total] = await Promise.all([
-    listNewsArticlesAdmin({ tenantId, status, limit, offset }),
+    list({ tenantId, status, limit, offset }),
     countNewsArticlesAdmin(tenantId, status),
   ]);
 
-  return NextResponse.json({ articles, meta: { total, limit, offset } });
+  return NextResponse.json({ articles, meta: { total, limit, offset } }, {headers:{"Cache-Control":"private, no-store"}});
 }
 
 // ── POST /api/news ────────────────────────────────────────────────────────────

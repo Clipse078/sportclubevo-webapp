@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -19,7 +19,9 @@ import {
   buildNavPermissionSummary,
 } from "@/lib/roles/nav-permission-presentation";
 import { findMissingDelegatedPermissions } from "@/lib/roles/delegation-utils";
-import { isDangerousPermission } from "@/lib/roles/permission-metadata";
+import { buildSelectedPermissionSummary, isDangerousPermission } from "@/lib/roles/permission-metadata";
+import PilotStaffPresetCard from "@/components/admin/roles/PilotStaffPresetCard";
+import { PILOT_STAFF_ROLE_NAME, PILOT_STAFF_ROLE_DESCRIPTION, previewPilotStaffPreset } from "@/lib/roles/pilot-staff-preset";
 
 type CreateTenantRoleFormProps = {
   moduleGroups: PermissionMatrixModuleGroup[];
@@ -30,7 +32,7 @@ type CreateTenantRoleFormProps = {
 };
 
 const STEPS = [
-  { index: 0, label: "Basisdaten" },
+  { index: 0, label: "Profil" },
   { index: 1, label: "Berechtigungen" },
   { index: 2, label: "Überprüfen" },
 ] as const;
@@ -48,17 +50,39 @@ export default function CreateTenantRoleForm({
 }: CreateTenantRoleFormProps) {
   const router = useRouter();
   const [step, setStep] = useState(0);
+  const [customExpanded, setCustomExpanded] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const reviewRef = useRef<HTMLDivElement>(null);
+  const showPermissionPreview = step !== 0 || customExpanded;
+  useEffect(() => {
+    if (step === 2) reviewRef.current?.focus();
+  }, [step]);
 
   const presentation = useMemo(
     () => buildNavPermissionPresentationFromModuleGroups(moduleGroups),
     [moduleGroups],
   );
+
+  const pilotPreset = useMemo(() =>
+    previewPilotStaffPreset(
+      moduleGroups.flatMap(group => group.permissions.map(permission => permission.key)),
+      actorDelegatablePermissionKeys,
+    ), [moduleGroups, actorDelegatablePermissionKeys]);
+  
+  function usePilotPreset() {
+    if (submitting || pilotPreset.selectedKeys.length === 0) return;
+    setName(PILOT_STAFF_ROLE_NAME);
+    setDescription(PILOT_STAFF_ROLE_DESCRIPTION);
+    setSelectedKeys(new Set(pilotPreset.selectedKeys));
+    setCustomExpanded(true);
+    setError(null);
+    setStep(2);
+  }
 
   const accessSummary = useMemo(
     () => buildNavPermissionSummary(presentation, selectedKeys),
@@ -66,6 +90,7 @@ export default function CreateTenantRoleForm({
   );
 
   const dangerousCount = Array.from(selectedKeys).filter(isDangerousPermission).length;
+  const exactAccess = useMemo(() => buildSelectedPermissionSummary(moduleGroups, selectedKeys), [moduleGroups, selectedKeys]);
 
   const undelegatableSelectedKeys = useMemo(
     () =>
@@ -77,6 +102,7 @@ export default function CreateTenantRoleForm({
   );
 
   async function handleSubmit() {
+    if (submitting || undelegatableSelectedKeys.length > 0) return;
     setError(null);
 
     if (!name.trim()) {
@@ -134,9 +160,20 @@ export default function CreateTenantRoleForm({
       />
 
       <div className="grid gap-8 lg:grid-cols-3 lg:items-start">
-        <div className="space-y-6 lg:col-span-2">
+        <div className={showPermissionPreview ? "min-w-0 space-y-6 lg:col-span-2" : "mx-auto w-full max-w-3xl min-w-0 space-y-6 lg:col-span-3"}>
           {step === 0 && (
-            <SectionCard title="Basisdaten">
+            <SectionCard title="Zugriffsprofil">
+              <PilotStaffPresetCard preview={pilotPreset} onUsePreset={usePilotPreset} />
+              <button
+                type="button"
+                aria-expanded={customExpanded}
+                aria-controls="tenant-role-custom-fields"
+                onClick={() => setCustomExpanded(value => !value)}
+                className="fca-button-secondary mt-4 min-h-11 max-w-full whitespace-normal"
+              >
+                {customExpanded ? "Individuelle Rolle ausblenden" : "Individuelle Rolle erstellen"}
+              </button>
+              <div id="tenant-role-custom-fields" hidden={!customExpanded} className="mt-4">
               <div className="space-y-4">
                 <div>
                   <label htmlFor="role-name" className="sce-data-label">
@@ -186,6 +223,7 @@ export default function CreateTenantRoleForm({
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
+              </div>
             </SectionCard>
           )}
 
@@ -231,7 +269,7 @@ export default function CreateTenantRoleForm({
 
           {step === 2 && (
             <SectionCard title="Überprüfen">
-              <div className="space-y-6">
+              <div ref={reviewRef} tabIndex={-1} aria-label="Rolle überprüfen" className="space-y-6 focus:outline-none">
                 <dl className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <dt className="text-xs font-medium text-[var(--muted)]">Rollenname</dt>
@@ -266,6 +304,24 @@ export default function CreateTenantRoleForm({
                   )}
                 </div>
 
+                {exactAccess.length > 0 ? (
+                  <details className="rounded-lg border border-[var(--border)] p-3">
+                    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
+                      Alle {selectedKeys.size} ausgewählten Rechte prüfen
+                    </summary>
+                    <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                      {exactAccess.map(group => (
+                        <div key={group.module} className="min-w-0">
+                          <h5 className="text-xs font-semibold text-[var(--muted)]">{group.moduleLabel}</h5>
+                          <ul className="mt-1 space-y-1 text-sm [overflow-wrap:anywhere]">
+                            {group.items.map(item => <li key={item.key}>{item.label}</li>)}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                ) : null}
+
                 {undelegatableSelectedKeys.length > 0 ? (
                   <div className="flex items-start gap-3 rounded-[var(--radius-xl)] border border-amber-200 bg-amber-50 px-4 py-3">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
@@ -283,6 +339,7 @@ export default function CreateTenantRoleForm({
                   </div>
                 ) : null}
 
+                <p className="text-sm text-[var(--muted)]">Die Rolle wird ohne Personenzuweisungen erstellt. Bestehende Rollen und Zugänge bleiben unverändert.</p>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
                   <button
                     type="button"
@@ -316,7 +373,7 @@ export default function CreateTenantRoleForm({
           ) : null}
         </div>
 
-        <aside className="lg:col-span-1">
+        {showPermissionPreview ? <aside className="min-w-0 lg:col-span-1">
           <div className="lg:sticky lg:top-6">
             <RolePermissionPreviewPanel
               name={name}
@@ -327,7 +384,7 @@ export default function CreateTenantRoleForm({
               selectedKeys={selectedKeys}
             />
           </div>
-        </aside>
+        </aside> : null}
       </div>
     </div>
   );

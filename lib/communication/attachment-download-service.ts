@@ -1,3 +1,5 @@
+import { privateRouteSafeFilename } from "@/lib/communication/record-route-privacy";
+import { isCanonicalReadyAttachment, readVerifiedCommunicationAttachment } from "@/lib/communication/attachment-integrity";
 import { logAction } from "@/lib/audit/log-action";
 import {
   communicationAttachmentStorage,
@@ -17,22 +19,6 @@ export type DownloadCommunicationAttachmentResult = {
   inline: boolean;
 };
 
-function assertAttachmentDeliverable(attachment: {
-  lifecycleStatus: string;
-  scanStatus: string;
-}): void {
-  if (
-    attachment.lifecycleStatus !== "READY" ||
-    attachment.scanStatus === "QUARANTINED" ||
-    attachment.scanStatus === "FAILED"
-  ) {
-    throw new CommunicationAttachmentServiceError(
-      "ATTACHMENT_UNAVAILABLE",
-      "Der Anhang ist nicht zum Download freigegeben.",
-    );
-  }
-}
-
 export async function downloadCommunicationAttachment(input: {
   tenantId: string;
   tenantKey?: string;
@@ -48,7 +34,13 @@ export async function downloadCommunicationAttachment(input: {
     attachmentId: input.attachmentId,
   });
 
-  assertAttachmentDeliverable(attachment);
+  // Authorize first, then reject an invalid immutable private object locator.
+  if (attachment.id !== input.attachmentId.trim() ||
+      !isCanonicalReadyAttachment(attachment, input.tenantId.trim(), attachment.id)) {
+    throw new CommunicationAttachmentServiceError(
+      "ATTACHMENT_UNAVAILABLE", "Der Anhang ist nicht zum Download freigegeben.",
+    );
+  }
 
   const inlineRequested = input.disposition === "inline";
   if (inlineRequested && !isCommunicationAttachmentPreviewSupported(attachment.contentType)) {
@@ -58,15 +50,9 @@ export async function downloadCommunicationAttachment(input: {
     );
   }
 
-  let download;
+  let bytes: Uint8Array;
   try {
-    download = await (
-      input.storage ?? communicationAttachmentStorage
-    ).download({
-      storageKey: attachment.storageKey,
-      filename: attachment.sanitizedFilename,
-      contentType: attachment.contentType,
-    });
+    bytes = await readVerifiedCommunicationAttachment(input.storage ?? communicationAttachmentStorage, attachment);
   } catch {
     throw new CommunicationAttachmentServiceError(
       "STORAGE_FAILED",
@@ -74,6 +60,7 @@ export async function downloadCommunicationAttachment(input: {
     );
   }
 
+  const filename = privateRouteSafeFilename(attachment.sanitizedFilename);
   await logAction({
     tenantId: input.tenantId,
     actorUserId: input.actorUserId,
@@ -84,17 +71,18 @@ export async function downloadCommunicationAttachment(input: {
       ? "COMMUNICATION_ATTACHMENT_PREVIEWED"
       : "COMMUNICATION_ATTACHMENT_DOWNLOADED",
     afterJson: {
-      filename: attachment.sanitizedFilename,
+      filename,
       contentType: attachment.contentType,
       sizeBytes: attachment.sizeBytes,
     },
   });
 
   return {
-    stream: download.stream,
-    filename: attachment.sanitizedFilename,
+    stream: new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(bytes); controller.close(); } }),
+    filename,
     contentType: attachment.contentType,
     sizeBytes: attachment.sizeBytes,
     inline: inlineRequested,
   };
 }
+

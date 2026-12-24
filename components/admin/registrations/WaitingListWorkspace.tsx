@@ -478,6 +478,11 @@ export function WaitingListWorkspace({
               ) : null}
             </div>
 
+            <p className="mt-2 text-xs text-[var(--text-2)]" role="status">
+              {filtered.length} von {entries.length} Einträgen
+              {statusFilter === "active" && " · Aktive Warteliste"}
+            </p>
+
             {activeFilterChips.length > 0 ? (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className="text-[0.68rem] font-semibold uppercase tracking-wide text-[var(--muted)]">

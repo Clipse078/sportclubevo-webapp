@@ -65,6 +65,7 @@ type Props = {
   teamHrefByValue: Record<string, string>;
   statusHrefByValue: Record<string, string>;
   resetFiltersHref: string;
+  archiveToggleHref?: string;
   createTrigger?: ReactNode;
   activityCreateQuickAccessTrigger?: ReactNode;
   composerDrafts?: TrainingComposerDraftListItem[];
@@ -72,10 +73,10 @@ type Props = {
 };
 
 const LIST_HEADER =
-  "hidden md:grid md:grid-cols-[minmax(0,1.85fr)_minmax(7.5rem,0.9fr)_minmax(7.75rem,0.85fr)_minmax(0,1.15fr)_minmax(5.75rem,0.75fr)_3rem] md:gap-x-4 border-b border-[var(--border)]/60 bg-[color-mix(in_srgb,var(--sce-surface-dense)_92%,var(--surface-2)_8%)] px-4 py-2.5 text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]";
+  "hidden @[56rem]/training:grid @[56rem]/training:grid-cols-[minmax(0,1.85fr)_minmax(7.5rem,0.9fr)_minmax(7.75rem,0.85fr)_minmax(0,1.15fr)_minmax(5.75rem,0.75fr)_3rem] @[56rem]/training:gap-x-4 border-b border-[var(--border)]/60 bg-[color-mix(in_srgb,var(--sce-surface-dense)_92%,var(--surface-2)_8%)] px-4 py-2.5 text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]";
 
 function hasActiveFilters(filters: Props["filters"]): boolean {
-  return Boolean(filters.seriesSearch?.trim() || filters.seriesTeam || filters.seriesStatus);
+  return Boolean(filters.seriesSearch?.trim() || filters.seriesTeam || filters.seriesStatus || filters.archived);
 }
 
 export default function TrainingManagementWorkspace({
@@ -96,6 +97,7 @@ export default function TrainingManagementWorkspace({
   teamHrefByValue,
   statusHrefByValue,
   resetFiltersHref,
+  archiveToggleHref: archiveHref,
   createTrigger,
   activityCreateQuickAccessTrigger: _activityCreateQuickAccessTrigger,
   composerDrafts = [],
@@ -105,7 +107,7 @@ export default function TrainingManagementWorkspace({
   void _isCoordinator;
   void _locale;
 
-  const archiveToggleHref = filters.archived ? "/dashboard/training" : "/dashboard/training?archived=1";
+  const archiveToggleHref = archiveHref ?? (filters.archived ? "/dashboard/training" : "/dashboard/training?archived=1");
   const filteredEmpty = pagination.totalCount === 0 && hasActiveFilters(filters);
   const paginationNavigation = buildTrainingManagementPaginationNavigation(
     filters,
@@ -129,14 +131,14 @@ export default function TrainingManagementWorkspace({
           subtitleTestId="training-header-subtitle"
           actions={
             <>
-              {archivedCount > 0 ? (
+              {archivedCount > 0 || filters.archived ? (
                 <Link
                   href={archiveToggleHref}
                   className="fca-button-secondary inline-flex items-center gap-1.5 text-sm"
                   data-testid="training-archive-toggle"
                 >
                   <ArchiveSceIcon className="h-4 w-4" />
-                  {filters.archived ? "Archiv ausblenden" : `Archiv (${archivedCount})`}
+                  {filters.archived ? "Archiv ausblenden" : `Archiv einblenden (${archivedCount})`}
                 </Link>
               ) : null}
               {canCreate ? (
@@ -166,7 +168,22 @@ export default function TrainingManagementWorkspace({
       ) : null}
 
       <div className={PLANNING_WORKSPACE_MAIN_RAIL_GRID}>
-        <div className="min-w-0 space-y-4">
+        <aside
+          className={cn(PLANNING_WORKSPACE_RAIL_ASIDE, PLANNING_WORKSPACE_RAIL_STACK, "min-[105rem]:col-start-2 min-[105rem]:row-start-1")}
+          data-testid="training-management-rail"
+        >
+          <TrainingManagementFilterRail
+            archived={filters.archived}
+            searching={Boolean(filters.seriesSearch?.trim())}
+            resetHref={resetFiltersHref}
+            teamValue={filters.seriesTeam}
+            statusValue={filters.seriesStatus}
+            teamOptions={teamOptions}
+            teamHrefByValue={teamHrefByValue}
+            statusHrefByValue={statusHrefByValue}
+          />
+        </aside>
+        <div className="min-w-0 space-y-4 min-[105rem]:col-start-1 min-[105rem]:row-start-1">
           <SceDenseToolbar
             className="rounded-xl border border-[var(--sce-surface-border)] bg-[var(--sce-surface-dense)]/40 py-3 [&_input]:min-h-11 [&_button]:min-h-11"
             data-testid="training-operational-toolbar"
@@ -174,6 +191,7 @@ export default function TrainingManagementWorkspace({
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <Suspense fallback={null}>
                 <TrainingManagementToolbar
+                  key={JSON.stringify([filters.archived, filters.seriesTeam, filters.seriesStatus, sort, pagination.page])}
                   searchValue={filters.seriesSearch}
                   archived={filters.archived}
                 />
@@ -181,7 +199,7 @@ export default function TrainingManagementWorkspace({
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:justify-end">
                 <p role="status" className="shrink-0 text-sm font-semibold tabular-nums text-[var(--foreground)]" data-testid="training-result-count">
                   {pagination.totalCount}{" "}
-                  {pagination.totalCount === 1 ? "Training" : "Trainings"}
+                  {pagination.totalCount === 1 ? "Team" : "Teams"}
                 </p>
                 <Suspense fallback={null}>
                   <TrainingManagementSortControl value={sort} archived={filters.archived} />
@@ -198,7 +216,7 @@ export default function TrainingManagementWorkspace({
           </SceDenseToolbar>
 
           <div
-            className="overflow-hidden rounded-xl border border-[var(--sce-surface-border)] bg-[var(--sce-surface-dense)]"
+            className="@container/training min-w-0 overflow-hidden rounded-xl border border-[var(--sce-surface-border)] bg-[var(--sce-surface-dense)]"
             data-testid="training-list"
           >
             <div className={LIST_HEADER}>
@@ -224,7 +242,7 @@ export default function TrainingManagementWorkspace({
                   <>
                     <p className="text-sm font-medium text-[var(--foreground)]">Noch keine Trainings</p>
                     <p className="mt-1 text-sm text-[var(--muted)]">
-                      Erstelle das erste Training oder plane es direkt im Wochenplaner.
+                      {canCreate ? "Erstelle das erste Training oder plane es direkt im Wochenplaner." : "Für diese Ansicht liegen keine Trainings vor."}
                     </p>
                   </>
                 )}
@@ -255,19 +273,6 @@ export default function TrainingManagementWorkspace({
           </div>
         </div>
 
-        <aside
-          className={cn(PLANNING_WORKSPACE_RAIL_ASIDE, PLANNING_WORKSPACE_RAIL_STACK)}
-          data-testid="training-management-rail"
-        >
-          <TrainingManagementFilterRail
-            resetHref={resetFiltersHref}
-            teamValue={filters.seriesTeam}
-            statusValue={filters.seriesStatus}
-            teamOptions={teamOptions}
-            teamHrefByValue={teamHrefByValue}
-            statusHrefByValue={statusHrefByValue}
-          />
-        </aside>
       </div>
     </div>
   );

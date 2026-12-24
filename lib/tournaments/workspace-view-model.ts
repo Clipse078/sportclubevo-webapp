@@ -113,14 +113,20 @@ export function normalizeTournamentSortMode(
   return scope === "PAST" ? "DATE_DESC" : "DATE_ASC";
 }
 
+// Bound the cache to one formatter. Only time zone and fixed format options
+// are retained, never tournament data, dates or tenant identifiers.
+let dateFormatter: { zone: string; formatter: Intl.DateTimeFormat } | undefined;
+
 function getZonedDateParts(iso: string, timeZone: string): { year: number; month: number; day: number } {
-  const dtf = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  const parts = dtf.formatToParts(new Date(iso));
+  if (!dateFormatter || dateFormatter.zone !== timeZone) {
+    dateFormatter = {
+      zone: timeZone,
+      formatter: new Intl.DateTimeFormat("en-CA", {
+        timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+      }),
+    };
+  }
+  const parts = dateFormatter.formatter.formatToParts(new Date(iso));
   const map: Record<string, string> = {};
   for (const part of parts) {
     map[part.type] = part.value;
@@ -341,13 +347,6 @@ export function buildTournamentWorkspaceViewModel(
   for (const tournament of tournaments) {
     if (!matchesScope(tournament, query.scope, now)) continue;
 
-    const row: TournamentWorkspaceRow = {
-      tournament,
-      assessment: assessTournamentOperationalState(tournament),
-      calendarDateKey: toCalendarDateKey(tournament.startAt, timeZone),
-      calendarMonthKey: toCalendarMonthKey(tournament.startAt, timeZone),
-    };
-
     if (!tournamentMatchesSearch(tournament, query.search)) continue;
     if (query.teamFilter && !tournamentMatchesTeamFilter(tournament, query.teamFilter)) continue;
     if (query.statusFilter && tournament.status !== query.statusFilter) continue;
@@ -372,6 +371,14 @@ export function buildTournamentWorkspaceViewModel(
         continue;
       }
     }
+
+    const calendarDateKey = toCalendarDateKey(tournament.startAt, timeZone);
+    const row: TournamentWorkspaceRow = {
+      tournament,
+      assessment: assessTournamentOperationalState(tournament),
+      calendarDateKey,
+      calendarMonthKey: calendarDateKey.slice(0, -3),
+    };
 
     if (query.scope === "UPCOMING" && query.actionFilter === "OFFEN" && row.assessment.status !== "OPEN") {
       continue;

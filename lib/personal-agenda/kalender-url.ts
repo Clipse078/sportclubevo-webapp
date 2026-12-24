@@ -1,4 +1,4 @@
-import { resolveMatchcenterMonthWindow } from "@/lib/matchcenter/month-range";
+import { parseMonthParam, resolveMatchcenterMonthWindow } from "@/lib/matchcenter/month-range";
 
 export type PersonalKalenderSourceFilter = "alle" | "termine" | "aufgaben";
 
@@ -17,7 +17,7 @@ export function parsePersonalKalenderUrlState(
     ? resolveMatchcenterMonthWindow({ now, timeZone }).param
     : `${now.getFullYear()}-${`${now.getMonth() + 1}`.padStart(2, "0")}`;
   const month =
-    typeof monthRaw === "string" && /^\d{4}-\d{2}$/.test(monthRaw)
+    typeof monthRaw === "string" && /^\d{4}-\d{2}$/.test(monthRaw) && parseMonthParam(monthRaw)
       ? monthRaw
       : defaultMonth;
 

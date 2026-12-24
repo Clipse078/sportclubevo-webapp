@@ -40,10 +40,13 @@ export async function getTenantRolesOverview(tenantId: string): Promise<TenantRo
       isSystem: true,
       isArchived: true,
       updatedAt: true,
-      _count: { select: { rolePermissions: true } },
-      userRoles: {
-        where: { tenantId, user: { tenantMemberships: { some: { tenantId, isActive: true } } } },
-        select: { id: true },
+      _count: {
+        select: {
+          rolePermissions: true,
+          userRoles: {
+            where: { tenantId, user: { tenantMemberships: { some: { tenantId, isActive: true } } } },
+          },
+        },
       },
     },
   });
@@ -55,7 +58,7 @@ export async function getTenantRolesOverview(tenantId: string): Promise<TenantRo
     description: role.description,
     isSystem: role.isSystem,
     isArchived: role.isArchived,
-    userCount: role.userRoles.length,
+    userCount: role._count.userRoles,
     permissionCount: role._count.rolePermissions,
     updatedAt: role.updatedAt,
   }));

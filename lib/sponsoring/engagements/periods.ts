@@ -3,7 +3,7 @@ export type Deal = {
  id:string; sponsorId:string; title:string; amountMinor:number; annual:boolean; automatic?:boolean; firstOn:string; endOn:string; contractId?:string|null; contract?:BillingContract|null;
  costCenter:string; benefit:string; display:boolean; eventId:string|null;
  sponsor:{name:string;status:string}; event:{title:string;type?:string}|null;
- requests:{id:string;period:string;state:string;note:string;invoice:{
+ requests:{id:string;period:string;state:string;workflowVersion?:number;note:string;invoice:{
  number:string;status:string;dueOn:string;sentAt:Date|string|null;amountMinor:number
  }|null}[]
 };

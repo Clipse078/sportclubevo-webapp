@@ -7,7 +7,6 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import {
-  formatMessageTimestamp,
   formatPersonDisplayName,
   formatUserDisplayName,
   INBOX_CONTEXT_KIND_LABEL,
@@ -25,7 +24,7 @@ import type {
   InboxConversationListItem,
 } from "@/components/admin/communication/inbox/inbox-workspace-types";
 import { CommunicationAttachmentPicker } from "@/components/admin/communication/attachments/CommunicationAttachmentPicker";
-import { CommunicationAttachmentList } from "@/components/admin/communication/attachments/CommunicationAttachmentList";
+import { CommunicationMessageCard } from "@/components/admin/communication/shared/CommunicationMessageCard";
 import { inboxReplyHasSendableAttachment } from "@/lib/communication/inbox/inbox-reply-composer-contract";
 
 type CommunicationInboxConversationDetailProps = {
@@ -47,6 +46,14 @@ type CommunicationInboxConversationDetailProps = {
   onMarkUnread: () => void;
   showProcessingToolbar: boolean;
   replyDisabled: boolean;
+  replyDraftElsewhere?: boolean;
+  onOpenReplyDraft?: () => void;
+  onClearReplyDraft?: () => void;
+  replyUnconfirmed?: boolean;
+  replyRecovered?: boolean;
+  replyRecoveryNotice?: string | null;
+  replySent?: boolean;
+  replyRecipient?: string | null;
   repliesLockedInformOnly: boolean;
   replyText: string;
   onReplyTextChange: (value: string) => void;
@@ -54,6 +61,8 @@ type CommunicationInboxConversationDetailProps = {
   onReplyUseSignatureChange: (value: boolean) => void;
   replySignatureBody: string | null;
   onSendReply: () => void;
+  onCheckReplyStatus?: () => void;
+  replyCanRetry?: boolean;
   replySubmitting: boolean;
   replyError: string | null;
   replyAttachments: import("@/components/admin/communications/EmailAttachmentComposer").ComposerAttachment[];
@@ -118,6 +127,14 @@ export function CommunicationInboxConversationDetailPane({
   onMarkUnread,
   showProcessingToolbar,
   replyDisabled,
+  replyDraftElsewhere = false,
+  onOpenReplyDraft,
+  onClearReplyDraft,
+  replyUnconfirmed = false,
+  replyRecovered = false,
+  replyRecoveryNotice = null,
+  replySent = false,
+  replyRecipient = null,
   repliesLockedInformOnly,
   replyText,
   onReplyTextChange,
@@ -125,6 +142,8 @@ export function CommunicationInboxConversationDetailPane({
   onReplyUseSignatureChange,
   replySignatureBody,
   onSendReply,
+  onCheckReplyStatus,
+  replyCanRetry = false,
   replySubmitting,
   replyError,
   replyAttachments,
@@ -325,64 +344,7 @@ export function CommunicationInboxConversationDetailPane({
             className={cn(INBOX_DETAIL_SCROLL_CLASS, "space-y-3 p-4")}
             data-inbox-detail-scroll
           >
-            {detail.messages.map((message) => {
-              const outbound = message.direction === "OUTBOUND";
-              const timestamp = message.sentAt ?? message.receivedAt;
-              return (
-                <article
-                  key={message.id}
-                  className={cn(
-                    "rounded-lg border px-3 py-2.5 text-sm",
-                    outbound
-                      ? "ml-4 border-[var(--sce-primary)]/25 bg-[var(--surface-2)]/80"
-                      : "mr-4 border-[var(--border)] bg-[var(--surface)]",
-                  )}
-                  aria-label={outbound ? "Ausgehende Nachricht" : "Eingehende Nachricht"}
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-[var(--text-2)]">
-                    <span>
-                      {outbound ? "Ausgehend" : "Eingehend"}
-                      {message.fromDisplayName?.trim()
-                        ? ` · ${message.fromDisplayName.trim()}`
-                        : ""}
-                      {message.fromAddress ? ` · ${message.fromAddress}` : ""}
-                    </span>
-                    <time dateTime={timestamp ?? undefined}>
-                      {formatMessageTimestamp(timestamp)}
-                    </time>
-                  </div>
-                  {message.toAddresses?.length ? (
-                    <p className="mt-1 text-xs text-[var(--text-2)]">
-                      An: {message.toAddresses.join(", ")}
-                    </p>
-                  ) : null}
-                  {message.subject?.trim() ? (
-                    <p className="mt-1 text-xs font-medium text-[var(--foreground)]">
-                      {message.subject.trim()}
-                    </p>
-                  ) : null}
-                  {message.status === "FAILED" ? (
-                    <p className="mt-1 text-xs font-medium text-red-600">Zustellung fehlgeschlagen</p>
-                  ) : null}
-                  {message.bodyHtmlSanitized ? (
-                    <div
-                      className="prose prose-sm mt-2 max-w-none break-words text-[var(--foreground)] [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
-                      dangerouslySetInnerHTML={{ __html: message.bodyHtmlSanitized }}
-                    />
-                  ) : (
-                    <p className="mt-2 whitespace-pre-wrap text-[var(--foreground)]">
-                      {message.bodyText}
-                    </p>
-                  )}
-                  {message.deliveryError ? (
-                    <p className="mt-2 text-xs text-red-600">{message.deliveryError}</p>
-                  ) : null}
-                  {message.attachments?.length ? (
-                    <CommunicationAttachmentList attachments={message.attachments} />
-                  ) : null}
-                </article>
-              );
-            })}
+            {detail.messages.map((message) => <CommunicationMessageCard key={message.id} message={message} />)}
 
             {repliesLockedInformOnly ? (
               <div
@@ -396,60 +358,118 @@ export function CommunicationInboxConversationDetailPane({
               </div>
             ) : null}
 
-            {capabilities.canReply && !replyDisabled && !repliesLockedInformOnly ? (
+            {capabilities.canReply && !replyDisabled && !repliesLockedInformOnly && replyDraftElsewhere ? (
+              <div className="space-y-2 border-t border-[var(--border)] pt-4 text-sm">
+                <p>Ein Antwortentwurf gehört zu einer anderen Konversation.</p>
+                <Button type="button" variant="secondary" className="min-h-11" onClick={onOpenReplyDraft}>
+                  Entwurf öffnen
+                </Button>
+              </div>
+            ) : null}
+
+            {capabilities.canReply && !replyDisabled && !repliesLockedInformOnly && !replyDraftElsewhere ? (
               <div
                 className="border-t border-[var(--border)] pt-4"
                 data-inbox-reply-section
               >
-                <label className="block text-xs font-medium text-[var(--text-2)]" htmlFor="inbox-reply">
-                  Antwort
-                </label>
-                <textarea
-                  id="inbox-reply"
-                  value={replyText}
-                  onChange={(event) => onReplyTextChange(event.target.value)}
-                  rows={4}
-                  placeholder="Antwort verfassen …"
-                  className="mt-2 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
-                  data-inbox-reply-editor
-                />
-                <div className="mt-3" data-inbox-reply-signature>
-                  <PersonalSignatureComposerField
-                    checkboxId="inbox-reply-use-signature"
-                    enabled={replyUseSignature}
-                    onEnabledChange={onReplyUseSignatureChange}
-                    signatureBody={replySignatureBody}
-                    messageBody={replyText}
-                    showPreview
-                    previewHeadingId="inbox-reply-signature-preview"
-                  />
-                </div>
-                <div data-inbox-reply-attachments>
-                  <CommunicationAttachmentPicker
-                    disabled={replySubmitting}
-                    attachments={replyAttachments}
-                    error={replyAttachmentError}
-                    onAddFiles={onReplyAddAttachments}
-                    onRemove={onReplyRemoveAttachment}
-                  />
-                </div>
+                {replyRecipient !== null ? (
+                  <p id="inbox-reply-recipient" className="mb-2 text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">
+                    {replyRecipient ? <>An <strong className="text-[var(--foreground)]">{replyRecipient}</strong></> : "Keine antwortfähige eingehende E-Mail vorhanden."}
+                  </p>
+                ) : null}
+                {!replyRecovered ? (
+                  <>
+                    <label className="block text-xs font-medium text-[var(--text-2)]" htmlFor="inbox-reply">
+                      Antwort
+                    </label>
+                    <textarea
+                      id="inbox-reply"
+                      aria-describedby={replyRecipient !== null ? "inbox-reply-recipient" : undefined}
+                      value={replyText}
+                      onChange={(event) => onReplyTextChange(event.target.value)}
+                      rows={4}
+                      readOnly={replySubmitting || replyUnconfirmed}
+                      placeholder="Antwort verfassen …"
+                      className="mt-2 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+                      data-inbox-reply-editor
+                    />
+                  </>
+                ) : null}
+                {replyUnconfirmed ? (
+                  replyAttachments.length > 0 ? (
+                    <ul className="mt-2 space-y-1 text-xs text-[var(--text-2)]" aria-label="Anhänge der Anfrage">
+                      {replyAttachments.map((attachment) => (
+                        <li key={attachment.localId} className="[overflow-wrap:anywhere]">{attachment.filename}</li>
+                      ))}
+                    </ul>
+                  ) : null
+                ) : (
+                  <>
+                    <div className="mt-3" data-inbox-reply-signature>
+                      <PersonalSignatureComposerField
+                        checkboxId="inbox-reply-use-signature"
+                        enabled={replyUseSignature}
+                        onEnabledChange={onReplyUseSignatureChange}
+                        signatureBody={replySignatureBody}
+                        messageBody={replyText}
+                        disabled={replySubmitting || replyUnconfirmed}
+                        showPreview
+                        previewHeadingId="inbox-reply-signature-preview"
+                      />
+                    </div>
+                    <div data-inbox-reply-attachments>
+                      <CommunicationAttachmentPicker
+                        disabled={replySubmitting || replyUnconfirmed}
+                        attachments={replyAttachments}
+                        error={replyAttachmentError}
+                        onAddFiles={onReplyAddAttachments}
+                        onRemove={onReplyRemoveAttachment}
+                      />
+                    </div>
+                  </>
+                )}
                 {replyError ? (
                   <p className="mt-2 text-xs text-red-600" role="alert">
                     {replyError}
                   </p>
                 ) : null}
-                <div className="mt-2 flex justify-end" data-inbox-reply-send>
-                  <Button
-                    type="button"
-                    onClick={onSendReply}
-                    disabled={
-                      (!replyText.trim() &&
-                        !inboxReplyHasSendableAttachment(replyAttachments)) ||
-                      replySubmitting
-                    }
-                  >
-                    {replySubmitting ? "Senden …" : "Antwort senden"}
-                  </Button>
+                {replyUnconfirmed ? (
+                  <p className="mt-2 rounded-lg border border-[var(--border)] p-3 text-sm" role="status">
+                    {replyRecovered
+                      ? replyRecoveryNotice ?? "Für eine frühere Antwort ist der Versandstatus offen."
+                      : replyCanRetry
+                        ? "Noch keine Anfrage erfasst. Sie können die ursprüngliche Anfrage erneut senden."
+                        : "Versand noch nicht bestätigt. Prüfen Sie den Status, bevor Sie erneut senden."}
+                  </p>
+                ) : null}
+                {!replyUnconfirmed && replyRecoveryNotice ? <p className="mt-2 text-sm" role="status">{replyRecoveryNotice}</p> : null}
+                {replySent ? <p className="mt-2 text-sm" role="status">Antwort gesendet.</p> : null}
+                <div className="mt-2 flex flex-wrap justify-end gap-2" data-inbox-reply-send>
+                  {onClearReplyDraft && !replySubmitting && !replyUnconfirmed && (replyText || replyAttachments.length > 0 || replyAttachmentError) ? (
+                    <Button type="button" variant="secondary" className="min-h-11" onClick={onClearReplyDraft}>
+                      Entwurf leeren
+                    </Button>
+                  ) : null}
+                  {replyUnconfirmed && onCheckReplyStatus ? (
+                    <Button type="button" variant={replyCanRetry ? "secondary" : "primary"} className="min-h-11"
+                      onClick={onCheckReplyStatus} disabled={replySubmitting}>
+                      {replySubmitting ? "Status wird geprüft …" : "Status prüfen"}
+                    </Button>
+                  ) : null}
+                  {!replyUnconfirmed || replyCanRetry ? (
+                    <Button
+                      type="button"
+                      onClick={onSendReply}
+                      className="min-h-11"
+                      disabled={
+                        (!replyText.trim() &&
+                          !inboxReplyHasSendableAttachment(replyAttachments)) ||
+                        replySubmitting || (replyRecipient === "" && !replyUnconfirmed)
+                      }
+                    >
+                      {replySubmitting ? "Anfrage läuft …" : replyCanRetry ? "Anfrage erneut senden" : "Antwort senden"}
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ) : null}
