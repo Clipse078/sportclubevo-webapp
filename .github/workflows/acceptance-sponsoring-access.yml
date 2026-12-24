@@ -49,8 +49,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git merge-base --is-ancestor 81e96720bf9c7d7f625ea5282e7660eb119da114 HEAD
-          test "$(git diff --name-only 81e96720bf9c7d7f625ea5282e7660eb119da114 HEAD | sort)" = "$(printf '%s\n' '.github/workflows/acceptance-sponsoring-access.yml' 'scripts/qa/sponsoring-access-isolated.ts')"
+          git merge-base --is-ancestor ccbcc18f2102c34b7d45d10f3f16121604c7c917 HEAD
+          test "$(git diff --name-only ccbcc18f2102c34b7d45d10f3f16121604c7c917 HEAD | sort)" = "$(printf '%s\n' '.github/workflows/acceptance-sponsoring-access.yml' 'scripts/qa/sponsoring-access-isolated.ts')"
           test "$(psql "$DATABASE_URL" -Atc 'SELECT current_database()')" = sce_sponsoring_access_test
           test "$(find prisma/migrations -mindepth 1 -maxdepth 1 -type d | wc -l)" = 353
       - name: Read-only unauthenticated hosted acceptance edge protection observation
