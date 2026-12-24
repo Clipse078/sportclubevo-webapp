@@ -2,24 +2,34 @@
 import {useState} from "react";
 import type {Deal} from "@/lib/sponsoring/engagements/periods";
 import {rappen} from "@/lib/finance/invoicing/model";
+import {recurringBillingEligibility} from "@/lib/sponsoring/engagements/recurrence";
 import {EngagementDesk} from "./EngagementDesk";
+import type {SponsorContractRow} from "./SponsorContractsSection";
+const contracts: SponsorContractRow[] = [
+ {id:"annual-contract",status:"ACTIVE",startDate:"2026-07-01",endDate:"2028-06-30",cancellationNoticeDays:null,internalNotes:null},
+ {id:"cup-contract",status:"ACTIVE",startDate:"2026-12-01",endDate:"2027-01-24",cancellationNoticeDays:null,internalNotes:null},
+];
 
 const seed:Deal={id:"annual",title:"Vereinssponsoring",sponsorId:"demo",sponsor:{name:"Beispiel AG",status:"ACTIVE"},
- annual:true,firstOn:"2026-07-01",endOn:"2028-06-30",amountMinor:75000,costCenter:"Verein",benefit:"Bandenwerbung",
+ annual:true,contractId:"annual-contract",contract:contracts[0],firstOn:"2026-07-01",endOn:"2028-06-30",amountMinor:75000,costCenter:"Verein",benefit:"Bandenwerbung",
  display:false,event:null,eventId:null,requests:[{id:"one",period:"2026-07-01",state:"ISSUED",note:"",
  invoice:{number:"DEMO-001",status:"PAID",sentAt:"2026-07-01",dueOn:"2026-07-31",amountMinor:75000}}]};
 const initial=[seed,{...seed,id:"cup",title:"Turniersponsoring",annual:false,event:{title:"Marcel Fischer Cup 2027"},
- eventId:"mfc",costCenter:"MFC 2027",amountMinor:30000,firstOn:"2026-12-01",endOn:"2027-01-24",requests:[]}];
+ eventId:"mfc",contractId:"cup-contract",contract:contracts[1],costCenter:"MFC 2027",amountMinor:30000,firstOn:"2026-12-01",endOn:"2027-01-24",requests:[]}];
 export function BillingExample({day}:{day:string}){
+ const simulationDay=day<"2026-12-21"?"2026-12-21":day;
  const [deals,set]=useState<Deal[]>(initial);
  const [finance,toggle]=useState(false);
  const [version,reset]=useState(0);
  async function simulate(raw:unknown){
    const d=raw as {action:string;items:{id:string;period:string}[];id:string;note:string;state:string;dueOn:string;
-   amount:string;title:string;firstOn:string;endOn:string;costCenter:string;annual:boolean;automatic:boolean;benefit:string;eventId:string|null;display:boolean};
+   amount:string;title:string;firstOn:string;contractId:string;costCenter:string;annual:boolean;automatic:boolean;benefit:string;eventId:string|null;display:boolean};
    if(d.action==="add"){
-     if(!rappen(d.amount)||d.endOn<d.firstOn||Number(d.endOn.slice(0,4))-Number(d.firstOn.slice(0,4))>10)return {error:"Betrag und Zeitraum prüfen."};
-     set([...deals,{...seed,...d,id:crypto.randomUUID(),amountMinor:rappen(d.amount),requests:[],event:d.eventId?{title:"Marcel Fischer Cup 2027"}:null}]);
+     const contract=contracts.find(c=>c.id===d.contractId);
+     const endOn=contract?.endDate;
+     if(!endOn||!rappen(d.amount)||endOn<d.firstOn||Number(endOn.slice(0,4))-Number(d.firstOn.slice(0,4))>10)return {error:"Betrag und Zeitraum prüfen."};
+     if(d.annual){const eligibility=recurringBillingEligibility(contract,d.firstOn,simulationDay);if(!eligibility.allowed)return {error:eligibility.reason};}
+     set([...deals,{...seed,...d,contract,endOn,id:crypto.randomUUID(),amountMinor:rappen(d.amount),requests:[],event:d.eventId?{title:"Marcel Fischer Cup 2027"}:null}]);
    }else set(deals.map(deal=>{
      if(d.action==="request"){
        const items=d.items.filter(i=>i.id===deal.id);
@@ -40,7 +50,8 @@ export function BillingExample({day}:{day:string}){
  <button className="fca-button-secondary" onClick={()=>{set(initial);toggle(false);reset(version+1)}}>Neu starten</button>
  <button className="fca-button-secondary" disabled={!deals.some(x=>x.requests.some(r=>r.invoice?.status==="OPEN"))}
  onClick={()=>set(deals.map(x=>({...x,requests:x.requests.map(r=>r.invoice?.status==="OPEN"?{...r,invoice:{...r.invoice,status:"PAID"}}:r)})))}>Zahlung simulieren</button></div>
- <EngagementDesk key={String(finance)+version} simulate={simulate} day={day<"2026-12-21"?"2026-12-21":day} finance={finance} manage={!finance} sponsorId={finance?undefined:"demo"} deals={deals}
+ <EngagementDesk key={String(finance)+version} simulate={simulate} day={simulationDay} finance={finance} manage={!finance} sponsorId={finance?undefined:"demo"} deals={deals}
+ contracts={contracts}
  events={[{id:"mfc",title:"Marcel Fischer Cup 2027"}]}
  debtors={[{key:"sponsor:demo",name:"Beispiel AG",email:"finance@example.org",street:"Musterweg",houseNumber:"1",postalCode:"4123",city:"Allschwil",countryCode:"CH"}]}/>
  </div>;

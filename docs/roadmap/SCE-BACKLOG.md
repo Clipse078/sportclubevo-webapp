@@ -4,6 +4,10 @@
 
 Owner explicitly requested that all FC Allschwil VL members can work in Sponsoring, not only view it. Production #1106 `14c0c8a` deployed; existing board role received only the additive `sponsoring.manage` grant and both switches were verified after reload. Four active assignments; inactive membership unchanged. Future VL invite preset and tenant-local role diagnostic add the corresponding operational grant. Do not automatically grant other tenants, expand finance/administration/sending authority or change live data. Verify actual user-context navigation separately; signed-in role preview transition did not complete in the test session. No separate code release authorized yet.
 
+## 23 December 2026 — Sponsor event labels
+
+Add reusable multi-value label pills, search/filter, and creation and editing on existing sponsor profiles. Keep category, engagements, contracts and billing independent. Migrate only explicit website-reconciliation note lines, retaining notes and existing records. The tenant-local label vocabulary is derived from assigned labels; a new label can be created as part of a sponsor assignment. Baseline `14c0c8a55d66d8d4bd6be206da3a5c39aedc2c1f`; signed-in live list confirmed 40 after an owner-authorized directory reconciliation; 16 missing official cup logos added, all 40 have a logo. Exact classifications: 24 club, 11 MFC, 12 BGV, with overlapping labels. Verified label normalization, case-insensitive reuse, empty deletion and input bounds in local Node assertions. Preview candidate only. Budgets: filter feedback ≤100ms, LCP ≤2.5s, no added per-row requests, one tenant-filtered vocabulary read on the editor, 320/390/1440/3440px layout. CI, isolated schema migration, signed-in preview and performance measurements pending; no release score claimed.
+
 ## 23 December 2026 — Invoice recipients and release panel regression coverage
 
 PR #1103 remains gated on signed-in preview review. Add independent Chromium tests for invoice recipient selection and approved/discovered player lists at eight viewport widths. Keep the real components, fixture-only records, read-only filters and locally mocked release data. Add a disposable PostgreSQL recipient test for membership eligibility, team metadata, CSV category labels and tenant scope; update legacy fixture columns. Retain synthetic screenshots in CI only. No live records, billing actions or dispatches. Before merging, check the current preview with an authorized session and run the signed-in verification separately.
@@ -1002,3 +1006,31 @@ Owner confirmed 22 December: club DPA/international-transfer review completed an
 
 ### Module access and administration review (2026-12-23)
 - Scope: access alignment and eight admin workspaces; see [module access review](MODULE-ACCESS-REVIEW.md). Candidate only; CI, signed-in preview, device and performance evidence pending. Retain sensitive permissions, role locks, tenant scope; no data deletion.
+
+### Sponsoring labels and billing master data (2026-12-23)
+- Candidate PR #1108: independent reusable sponsor labels, optional website, invoice address and invoice email; create/edit in existing Stammdaten, always visible billing fields, no additional invoice eligibility or automated dispatch. Existing tenant and sponsor authorization rules preserved.
+- Local normalization/omission/invalid input checks passed; read-only comparison of exact tenant-local migration predicates returned 44 classified sponsors, 52 labels, 8 multi-label and 5 confirmed website URLs. No inferred billing details. Four new sponsor logos and existing Tulip verified on signed-in live directory, separate from candidate code testing.
+- Browser fixture asserts accessible controls at 320–2560 px. CI, signed-in preview, isolated additive migration, permission checks, visual & performance measurements and explicit release approval remain pending. No verified design/performance score yet. Public-site content tracked separately in fc-allschwil-website PR #167.
+
+
+### Sponsor label colors (2026-12-23)
+- Owner request: edit label color in sponsor profile; one shared tenant-local color for each normalized label. Neutral default, seven restrained contrast-safe colors, explicit reset. Existing label membership unchanged; color changes apply to every sponsor with that label in the same tenant, never other tenants. Existing sponsor management permission only; no billing, sends or role changes.
+- User-authorized separate FCA record reconciliation: SportClubEvo, Tulip Digital and Visam Sport classified as Partner instead of Vereinssponsor; existing BGV/MFC labels retained. No automatic tenant data migration for that classification.
+- Baseline a344197ec116b11905898feb7f792626d61e60ae. One extra parallel tenant-filtered color-map read per sponsor page, zero requests per directory row, change-only atomic writes bounded to 30 labels. Budgets: visible feedback ≤100ms, 320/390/768/1440/2560/3440px no overflow; record isolated Chromium and deployed review separately. CI and preview verification pending. No production schema migration or release without separate approval.
+
+### 2026-12-23 — Sponsor Finance handoff (feature/sponsor-finance-handoff)
+Draft: dedicated structured billing address and email, recipient-source review, permanent Finance inbox, internal request/question notifications, non-payable PDF preview before issuance, grouped gross revenue by event/sponsor/calendar billing year. Legacy free-text addresses are retained and never inferred. Existing eligibility and permissions retained. Synthetic QR/PDF, fake transport, replay and tenant-scope checks added; CI and signed-in synthetic workflow verification are release gates, not claimed complete. No live migration, invoice creation or dispatch.
+
+
+### 2026-12-23 — Sponsor company master data (feature/sponsor-company-metadata)
+- Add optional, international-format organisation address, business email and phone. Reuse existing website URL. Expose saved contact data separately from invoice recipient and named contacts; editable during create and profile management.
+- Existing sponsor permissions and tenant-local API scope stay unchanged. No automatic backfill, no change to invoice eligibility or delivery.
+- Additive nullable migration; verify on isolated data and sign-in preview before separate release. Unit/API and responsive browser fixtures cover partial addresses, invalid fields, read-only access, cross-tenant protection, and accessible inputs.
+- Replace the nested native label-colour dropdown with the exact colour palette, visible swatches, checkmark and live draft pill; keep global tenant label semantics and explicit save. Keyboard focus, Escape, selection and six-width layout tests.
+
+### 2026-12-23 — Sponsor billing address link and contract-led engagements
+- Baseline 70181e36b1bfff3b177fe8513e2112507a49ff99. Add opt-in company-address linkage with QR validation and independent billing email; show saved source and clickable invoice email. Existing sponsors default unlinked. Company changes update canonical billing columns only when opted in; invoice snapshots unchanged.
+- Move engagements after contacts/contracts, before internal comments. New engagements select a sponsor-local contract with finite end date; derive read-only end on server and synchronize schedules atomically on contract end edits. Existing unlinked engagement dates remain intact; historical requests remain visible. No changes to role permissions, existing invoice eligibility, delivery or live data.
+- Additive migration and tenant/sponsor composite FK, synthetic unit/API and responsive controls checks. No extra page reads, draft feedback target ≤100ms; signed-in preview/device/performance review, isolated migration and green CI required before separate release approval. No final UX score claimed.
+
+- Follow-up: recurring annual billing activation requires an active, currently running contract with at least two annual invoice dates inside its finite term. Both manual and automatic annual modes are disabled until eligible; switching contract/date resets selection. Server action validates independently. New linked annual requests are held for non-active contracts or dates outside term; historical requests, legacy unlinked schedules and one-off invoices remain unchanged. No new schema, no billing, no sends, no release.

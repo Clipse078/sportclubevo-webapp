@@ -1,5 +1,6 @@
 import { resolveCampaignAuthorization } from "@/lib/communication/campaign/campaign-authorization";
 import Link from "next/link";
+import { readSponsorBillingAddress } from "@/lib/sponsoring/sponsor-billing-details";
 import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
 import { readDeals } from "@/lib/sponsoring/engagements/read";
 import { today } from "@/lib/finance/invoicing/model";
@@ -12,6 +13,8 @@ import { SponsorOrganisationInternalComments } from "@/components/admin/sponsori
 import {
   getSponsorOrganisationDetail,
   listActiveSponsorCategories,
+  listSponsorLabelsForTenant,
+  listSponsorLabelColorsForTenant,
 } from "@/lib/sponsoring/sponsor-organisation-service";
 import { listSponsorContractsForOrganisation } from "@/lib/sponsoring/sponsor-contract-service";
 import { requireSponsorRouteAccess } from "@/lib/sponsoring/sponsor-route-access";
@@ -24,12 +27,14 @@ export default async function SponsorOrganisationPage(props: PageProps) {
   const access = await requireSponsorRouteAccess();
   const { id } = await props.params;
 
-  const [organisation, categories, contracts] = await Promise.all([
+  const [organisation, categories, contracts, labelOptions, labelColors] = await Promise.all([
     getSponsorOrganisationDetail(access.tenant.id, id),
     access.authorization.canManageSponsorData
       ? listActiveSponsorCategories(access.tenant.id)
       : Promise.resolve([]),
     listSponsorContractsForOrganisation(access.tenant.id, id),
+    access.authorization.canManageSponsorData ? listSponsorLabelsForTenant(access.tenant.id) : Promise.resolve([]),
+    listSponsorLabelColorsForTenant(access.tenant.id),
   ]);
 
   if (!organisation || contracts === null) {
@@ -54,7 +59,6 @@ export default async function SponsorOrganisationPage(props: PageProps) {
         ]}
       >
         {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
-        {deals && <EngagementDesk canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} day={today()} manage={organisation.status==="ACTIVE"} />}
         <SponsorOrganisationWorkspace
           locale={access.tenant.locale}
           contracts={contracts}
@@ -63,6 +67,18 @@ export default async function SponsorOrganisationPage(props: PageProps) {
             name: organisation.name,
             status: organisation.status,
             notes: organisation.notes,
+            websiteUrl: organisation.websiteUrl,
+            companyStreet: organisation.companyStreet,
+            companyPostalCode: organisation.companyPostalCode,
+            companyCity: organisation.companyCity,
+            companyCountry: organisation.companyCountry,
+            companyPhone: organisation.companyPhone,
+            companyEmail: organisation.companyEmail,
+            invoiceAddress: organisation.invoiceAddress,
+            invoiceAddressSameAsCompany: organisation.invoiceAddressSameAsCompany,
+            invoiceBillingAddress: readSponsorBillingAddress(organisation),
+            invoiceEmail: organisation.invoiceEmail,
+            labels: organisation.labels,
             logoUrl: organisation.logoUrl,
             categoryId: organisation.categoryId,
             category: organisation.category,
@@ -77,8 +93,11 @@ export default async function SponsorOrganisationPage(props: PageProps) {
             })),
           }}
           categories={categories}
+          labelOptions={labelOptions}
+          labelColors={labelColors}
           canManage={access.authorization.canManageSponsorData}
         />
+        {deals && <EngagementDesk canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} contracts={contracts} day={today()} manage={organisation.status==="ACTIVE"} />}
         <SponsorOrganisationInternalComments
           tenantSlug={access.tenant.key}
           sponsorOrganisationId={organisation.id}
