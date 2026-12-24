@@ -1,0 +1,132 @@
+name: SCE remaining release gates · VL and build benchmark
+
+on:
+  push:
+    branches: [feature/qa-vl-and-build-2026-12-24]
+
+permissions:
+  contents: read
+
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: sce_access_test
+          POSTGRES_PASSWORD: local_synthetic_only
+          POSTGRES_DB: sce_sponsoring_access_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sce_access_test -d sce_sponsoring_access_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      NODE_ENV: test
+      APP_ENV: test
+      DATABASE_URL: postgresql://sce_access_test:local_synthetic_only@127.0.0.1:5432/sce_sponsoring_access_test
+      DIRECT_URL: postgresql://sce_access_test:local_synthetic_only@127.0.0.1:5432/sce_sponsoring_access_test
+      TEST_DATABASE_URL: postgresql://sce_access_test:local_synthetic_only@127.0.0.1:5432/sce_sponsoring_access_test
+      APP_BASE_URL: http://127.0.0.1:3210
+      AUTH_URL: http://127.0.0.1:3210
+      NEXTAUTH_URL: http://127.0.0.1:3210
+      NEXT_TELEMETRY_DISABLED: "1"
+      APPLY_DATABASE_MIGRATIONS: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Assert exact candidate and disposable database
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor 0a73f86297dfb6b5be1bb7299aa3d06f511847b1 HEAD
+          test "$(git diff --name-only 0a73f86297dfb6b5be1bb7299aa3d06f511847b1 HEAD | sort)" = "$(printf '%s\n' '.github/workflows/qa-vl-build-release.yml' 'scripts/qa/vl-diagnostic-isolated.ts')"
+          test "$(psql "$DATABASE_URL" -Atc 'SELECT current_database()')" = sce_sponsoring_access_test
+          test "$(find prisma/migrations -mindepth 1 -maxdepth 1 -type d | wc -l)" = 353
+      - run: npm ci --no-audit --no-fund
+      - name: Exact future VL permission and navigation tests
+        run: npx --no-install vitest run --maxWorkers=2 lib/roles/__tests__/fca-vereinsleitung-contributor-role.test.ts lib/roles/__tests__/module-access-review.test.ts lib/roles/__tests__/security-01k-delegation.test.ts
+      - name: Apply schema only to disposable local PostgreSQL
+        run: |
+          set -euo pipefail
+          APPLY_DATABASE_MIGRATIONS=true npm run db:migrate:deploy-if-enabled
+          test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL')" = 353
+      - name: Build and signed-in read-only role diagnostic
+        run: |
+          set -euo pipefail
+          export AUTH_SECRET="$(openssl rand -base64 48)"
+          export NEXTAUTH_SECRET="$AUTH_SECRET"
+          qa_script=scripts/qa/vl-diagnostic-isolated.ts
+          mv "$qa_script" /tmp/sce-vl-diagnostic-isolated.ts
+          trap 'mv /tmp/sce-vl-diagnostic-isolated.ts "$qa_script" 2>/dev/null || true' EXIT
+          NODE_ENV=production npm run build
+          mv /tmp/sce-vl-diagnostic-isolated.ts "$qa_script"
+          trap - EXIT
+          NODE_ENV=production NODE_OPTIONS=--max-old-space-size=6144 npm run start -- --hostname 127.0.0.1 --port 3210 >/tmp/sce-vl-server.log 2>&1 &
+          server="$!"
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 24); do
+            if curl --max-time 20 -fsS "$APP_BASE_URL/api/health" >/dev/null 2>&1; then ready=1; break; fi
+            kill -0 "$server" || break
+            sleep 2
+          done
+          if [ "$ready" != 1 ]; then tail -80 /tmp/sce-vl-server.log; exit 1; fi
+          if ! npx --no-install tsx "$qa_script"; then tail -100 /tmp/sce-vl-server.log; exit 1; fi
+  build-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://local:local@127.0.0.1:5432/sce_build_benchmark
+      DIRECT_URL: postgresql://local:local@127.0.0.1:5432/sce_build_benchmark
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4c322ed6f510f5f40691e2e287b46109024b5b7e
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Compare cold and warm install on one runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4c322ed6f510f5f40691e2e287b46109024b5b7e
+          node --version
+          npm --version
+          tmp="$(mktemp -d)"
+          mkdir -p "$tmp/baseline" "$tmp/candidate" "$tmp/cache-baseline" "$tmp/cache-candidate"
+          git archive HEAD | tar -x -C "$tmp/baseline"
+          git archive HEAD | tar -x -C "$tmp/candidate"
+          original="$(sha256sum package-lock.json | cut -d' ' -f1)"
+          run_install () {
+            local kind="$1" phase="$2"
+            (
+              cd "$tmp/$kind"
+              export npm_config_cache="$tmp/cache-$kind"
+              start="$(date +%s%3N)"
+              if [ "$kind" = baseline ]; then
+                npm install --no-audit --no-fund && npx --no-install prisma generate
+              else
+                npm ci --no-audit --no-fund
+              fi
+              end="$(date +%s%3N)"
+              test -f node_modules/.prisma/client/index.js
+              actual="$(sha256sum package-lock.json | cut -d' ' -f1)"
+              printf 'BUILD_BENCHMARK kind=%s phase=%s install_ms=%s lock_unchanged=%s\n' "$kind" "$phase" "$((end-start))" "$([ "$actual" = "$original" ] && echo true || echo false)"
+              node -e 'console.log("PRISMA_VERSION",require("@prisma/client/package.json").version)'
+              if [ "$kind" = candidate ]; then test "$actual" = "$original"; fi
+            )
+          }
+          run_install baseline cold
+          run_install candidate cold
+          run_install candidate warm
+          run_install baseline warm
+          echo 'Install-only controlled comparison; Vercel full-build timing is separate. No database connection or production provider credentials.'
