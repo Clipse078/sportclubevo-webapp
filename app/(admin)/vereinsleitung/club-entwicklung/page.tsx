@@ -174,7 +174,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
           <DetailPagePattern
             eyebrow={<DevelopmentTicket kind="Strategie" reference={group.publicReference}/>}
             title={group.title}
-            breadcrumbs={[{label:"Vereinsleitung",href:"/vereinsleitung"},{label:"Vereinsentwicklung",href:"/vereinsleitung/club-entwicklung"},{label:group.title}]}
+            breadcrumbs={[{label:"Vereinsleitung",href:"/vereinsleitung"},{label:"Vereinsentwicklung",href:"/vereinsleitung/club-entwicklung"},{label:"Strategie"}]}
             headerActions={<a className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]" href="/vereinsleitung/club-entwicklung">← Zurück zur Übersicht</a>}
           >
             <div className="grid min-w-0 gap-6 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
