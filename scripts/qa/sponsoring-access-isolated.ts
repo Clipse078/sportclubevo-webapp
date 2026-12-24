@@ -186,7 +186,7 @@ async function unchanged() {
 
 
 /** Browser lab: exact candidate, disposable fixture database, locally compiled
- * development server. These are not hosted/production Web Vitals or a score. */
+ * production-mode local server, not hosted field Web Vitals or a score. */
 async function browserLab(manager: TestClient, viewer: TestClient) {
   const { execFileSync } = await import("node:child_process");
   execFileSync("npx", ["--no-install", "playwright", "install", "--with-deps", "chromium"], { stdio: "inherit" });
@@ -194,7 +194,7 @@ async function browserLab(manager: TestClient, viewer: TestClient) {
   await db.query("INSERT INTO \"SponsorOrganisation\" (\"id\",\"tenantId\",\"name\",\"status\",\"updatedAt\") SELECT 'sce-acceptance-scale-' || i, $1, 'Fictional Scale Sponsor ' || lpad(i::text, 4, '0'), 'ACTIVE', now() FROM generate_series(1, 250) AS i", [alpha]);
   const scale = await db.query('SELECT count(*)::int AS n FROM "SponsorOrganisation" WHERE "tenantId"=$1',[alpha]);
   assert.equal(scale.rows[0].n,252);
-  const browser = await chromium.launch({headless:true});
+  const browser = await chromium.launch({headless:true,proxy:{server:"http://127.0.0.1:1",bypass:"127.0.0.1,localhost"}});
   const stats=(values:number[])=>{
     const x=[...values].sort((a,b)=>a-b);
     return {n:x.length,median:Math.round(x[Math.floor((x.length-1)/2)]),p75:Math.round(x[Math.ceil(x.length*0.75)-1]),worst:Math.round(x[x.length-1])};
@@ -207,7 +207,7 @@ async function browserLab(manager: TestClient, viewer: TestClient) {
   try {
     for (const width of [320,390,1440,3440]) {
       const ctx=await browser.newContext({ viewport:{width,height:width<500?844:900}, deviceScaleFactor:1, hasTouch:width<500, isMobile:width<500, reducedMotion:"reduce" });
-      await ctx.route("**/*", route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
+      // No interception: Chromium HTTP cache stays enabled. The browser proxy blocks all non-loopback destinations.
       await ctx.addCookies(authCookies(manager));
       await ctx.addInitScript(()=>{
         const metric={lcp:0,cls:0,long:0,event:0};
@@ -228,8 +228,9 @@ async function browserLab(manager: TestClient, viewer: TestClient) {
       const errors:string[]=[];
       p.on("pageerror",e=>errors.push(e.name));
       const cdp=await ctx.newCDPSession(p);
+      await cdp.send("Network.enable");
+      await cdp.send("Network.setCacheDisabled",{cacheDisabled:false});
       if(width===390) {
-        await cdp.send("Network.enable");
         await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:100,downloadThroughput:200000,uploadThroughput:100000});
         await cdp.send("Emulation.setCPUThrottlingRate",{rate:4});
       }
