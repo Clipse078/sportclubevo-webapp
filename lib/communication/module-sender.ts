@@ -29,6 +29,12 @@ export async function changeModuleSender(tenantId:string,actorUserId:string,raw:
   if ((previous?.revision??null)!==raw.revision) throw new Error("stale");
   const revision=randomUUID();
   const action=raw.operation;
+  if (action==="domain" && previous && !previous.enabled) {
+    const state=await checkModuleSender(previous);
+    if (state!=="PROVIDER") return {state};
+    const {prepareSendingDomain}=await import("./module-domain");
+    return prepareSendingDomain(previous.emailAddress.split("@")[1]!);
+  }
   let values;
   if (action==="save") {
     const input=validateTenantEmailSenderInput({displayName:raw.displayName,emailAddress:raw.emailAddress});
