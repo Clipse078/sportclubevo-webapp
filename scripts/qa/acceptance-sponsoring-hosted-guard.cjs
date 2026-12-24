@@ -1,4 +1,4 @@
-// Acceptance-only one-shot migration. Never merge this QA branch.
+// Acceptance-only read-only post-migration verification. Never merge this QA branch.
 // The explicit [preview] delivery marker requests a build; the environment/DB guard remains authoritative.
 
 const { Client } = require("pg");
@@ -48,15 +48,22 @@ async function main(){
     };
     check((await db.query("SELECT current_database() AS db")).rows[0].db===target,"Unexpected actual database");
     check(await count('SELECT count(*) AS n FROM "Tenant" WHERE key NOT LIKE \'sce-acceptance-%\'')===0&&await count('SELECT count(*) AS n FROM "User" WHERE email NOT LIKE \'%@acceptance.sportclubevo.com\'')===0,"Non-synthetic records detected");
-    const ledger=await readLedger();check([141,353].includes(ledger.applied)&&ledger.unfinished===0,"Unexpected migration ledger");
+    const ledger=await readLedger();check(ledger.applied===353&&ledger.unfinished===0,"Unexpected migration ledger");
+    const expectedInventory={"Tenant":{"count":3,"hash":"1fb9eafb4d26a9d85e55c09cee696d31"},"User":{"count":5,"hash":"f65be0b123178455d493f855d998535e"},"Person":{"count":4,"hash":"2fdddea4ffb96f7a6fdf48a743594265"},"TenantMembership":{"count":5,"hash":"63ff31496f6085992b75ce223bf6f9f8"},"Role":{"count":6,"hash":"6dda4504d1a4dd3d64704f7f61c7055a"},"RolePermission":{"count":308,"hash":"387859591832fa325e8717a14e1a1f20"},"UserRole":{"count":6,"hash":"c51401f7ea453994f6051a1c67ad602c"}};
+    for(const [table,expected] of Object.entries(expectedInventory)){
+      const result=(await db.query('SELECT count(*)::int AS n,md5(coalesce(string_agg(id::text,\',\' ORDER BY id),\'\')) AS hash FROM "'+table+'"')).rows[0];
+      check(result.n===expected.count&&result.hash===expected.hash,"Unexpected post-migration inventory: "+table);
+    }
+    const mapped=(await db.query(`SELECT md5(coalesce(string_agg(id::text || ':' || "roleId"::text || ':' || "permissionId"::text,',' ORDER BY id),'')) AS hash FROM "RolePermission"`)).rows[0].hash;
+    check(mapped==="43519aa9484772a1a089b6e0c64cbcbf","Unexpected role-permission mappings");
     const before=await snapshot();
     check(before.Tenant.count===3&&before.User.count===5&&before.Person.count===4&&before.TenantMembership.count===5&&before.Role.count===6,"Unexpected original synthetic fixture inventory");
     console.log("ACCEPTANCE GUARDED TARGET VERIFIED: 3 synthetic tenants, 5 users; "+ledger.applied+" applied, 0 unfinished; verified isolated fingerprint "+env.SCE_DATA_DATABASE_FINGERPRINT);
     execFileSync("npm",["run","deployment:preflight"],{env:{...env,NODE_ENV:"production",APPLY_DATABASE_MIGRATIONS:"false"},stdio:"inherit"});
-    if(ledger.applied===141)execFileSync("npm",["run","db:migrate:deploy-if-enabled"],{env:{...env,NODE_ENV:"production",APPLY_DATABASE_MIGRATIONS:"true"},stdio:"inherit"});
+    check(env.APPLY_DATABASE_MIGRATIONS!=="true","Unexpected migration enable flag");
     const after=await readLedger();check(after.applied===353&&after.unfinished===0,"Migration ledger did not reach exact candidate");
     const final=await snapshot();check(JSON.stringify(final)===JSON.stringify(before),"Original fixture identities or existing role assignments changed; do not release");
-    console.log("ACCEPTANCE GUARDED MIGRATION PASS: 353 applied, 0 unfinished; all seven original identity/grant inventories unchanged; no credentials exported and no other environment touched.");
+    console.log("ACCEPTANCE GUARDED READ-ONLY PASS: 353 applied, 0 unfinished; approved post-migration inventories and grant mappings unchanged; no migrations or other writes performed.");
   }finally{await db.end()}
 }
 main().catch(e=>{console.error("ACCEPTANCE GUARDED BUILD BLOCKED:",e?.message?.startsWith("Unexpected")||e?.message?.startsWith("Not the specifically")||e?.message?.startsWith("Canonical")||e?.message?.startsWith("Non-synthetic")||e?.message?.startsWith("Acceptance allowlist")||e?.message?.startsWith("Original fixture")||e?.message?.startsWith("Migration ledger")||e?.message?.startsWith("Missing or invalid")?e.message:"Guarded operation failed; inspect sanitized preceding logs");process.exitCode=1});
