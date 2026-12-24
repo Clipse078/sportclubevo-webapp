@@ -22,6 +22,12 @@ describe("Personal kalender URL", () => {
     expect(serverLocal.month).toBe("2025-12");
   });
 
+  it.each(["2026-00", "2026-13"])("resolves invalid month %s in the tenant zone", (monat) => {
+    const now = new Date("2025-12-31T20:00:00.000Z");
+    const state = parsePersonalKalenderUrlState({ monat, quelle: "termine" }, now, "Pacific/Kiritimati");
+    expect(state).toEqual({ month: "2026-01", quelle: "termine" });
+  });
+
   it("builds filter href without leaking authorization scope", () => {
     const href = buildPersonalKalenderHref(
       "/dashboard/kalender",
