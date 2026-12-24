@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   VEREINSLEITUNG_INNER_ROW_CLASS,
   VEREINSLEITUNG_PANEL_CLASS,
-  VEREINSLEITUNG_SECONDARY_CHROME_LINK,
+  
 } from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { notFound } from "next/navigation";
@@ -138,15 +138,13 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
         ]}
         headerActions={
           <div className="flex flex-wrap items-center gap-2">
-            {canDelete ? (
-              <TargetDeleteButton targetId={id} targetTitle={target.title} />
-            ) : null}
+            
             <Link
               href="/vereinsleitung/club-entwicklung"
-              className={VEREINSLEITUNG_SECONDARY_CHROME_LINK}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]"
             >
               <ArrowLeft className="h-4 w-4" />
-              Zurück zur Übersicht
+              Zurück<span className="hidden sm:inline"> zur Übersicht</span>
             </Link>
             {canManageTarget && <Link
               href={`/vereinsleitung/targets/${id}/edit`}
@@ -274,9 +272,9 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
           ) : null}
 
         </div>
-        <aside className="min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5">
+        <aside id="record-summary" tabIndex={-1} className="scroll-mt-24 min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5">
           <Section title="Zusammenfassung">
-            <dl className="space-y-3">
+            <dl className="space-y-3 [&_dt]:text-[11px] [&_dt]:font-semibold [&_dt]:uppercase [&_dt]:text-[var(--text-2)]">
               <div>
                 <dt className="text-xs text-slate-400 mb-1">{CD_TARGET_COPY.targetStatusLabel}</dt>
                 <dd>
@@ -335,6 +333,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                 </dd>
               </div>
             </dl>
+            {canDelete && <div className="mt-5 border-t border-[var(--border)] pt-4"><TargetDeleteButton targetId={id} targetTitle={target.title} /></div>}
           </Section>
 
           <section className={VEREINSLEITUNG_PANEL_CLASS}>
