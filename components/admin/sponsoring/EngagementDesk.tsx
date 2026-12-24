@@ -204,7 +204,7 @@ function RevenueOverview({rows}:{rows:Entry[]}){
  {data.length>limit&&<button type="button" className={secondary+" mt-2"} onClick={()=>setLimit(v=>v+20)}>Weitere Gruppen anzeigen ({data.length-limit})</button>}
  </details>;
 }
-export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId,manage,finance,events,debtors,contracts}:Props){
+export function EngagementDesk({canCampaign,simulate,deals,day,sponsorId,manage,finance,events,debtors,contracts}:Props){
  const router=useRouter();
  const [busy,start]=useTransition();
  const [feedback,setFeedback]=useState("");
@@ -213,8 +213,8 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  const [version,reset]=useState(0);
  const [scope,setScope]=useState("all");
  const entries=useMemo(()=>schedule(deals,day).filter(r=>!finance||r.request),[deals,day,finance]);
- const rows=entries.filter(r=>(scope==="all"||(r.d.eventId??"club")===scope)&&(year==="all"||r.period.startsWith(year))&&(filter==="all"||r.status===filter)&&
- [r.d.sponsor.name,r.d.title,r.d.costCenter,r.d.event?.title,r.invoice?.number].join(" ").toLowerCase().includes(q.toLowerCase().trim()));
+ const rows=useMemo(()=>entries.filter(r=>(scope==="all"||(r.d.eventId??"club")===scope)&&(year==="all"||r.period.startsWith(year))&&(filter==="all"||r.status===filter)&&
+ [r.d.sponsor.name,r.d.title,r.d.costCenter,r.d.event?.title,r.invoice?.number].join(" ").toLowerCase().includes(q.toLowerCase().trim())),[entries,scope,year,filter,q]);
  const total=totals(rows);
  const pendingRequests=entries.filter(r=>r.status==="Angefordert").length;
  const questions=entries.filter(r=>r.status==="Rückfrage").length;
@@ -222,8 +222,18 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  const {quarters,renewals}=outlook(rows,day);
  
  const key=(r:Entry)=>r.d.id+"/"+r.period;
- const due=rows.filter(r=>r.status==="Zu fakturieren");
- const picked=due.filter(r=>selected.includes(key(r)));
+ const [limit,more]=useState(30);
+ const visible=useMemo(()=>rows.slice(0,limit),[rows,limit]);
+ const amounts=useMemo(()=>visible.map(r=>money(r.amount)),[visible]);
+ const due=manage?visible.filter(r=>r.status==="Zu fakturieren"):[];
+ const maxBatch=100;
+ const selectionKey=(r:Entry)=>JSON.stringify([r.d.sponsorId,r.d.id,r.period,r.amount,r.d.eventId,r.d.contractId]);
+ const selectedKeys=new Set(selected);
+ const picked=selected.length?due.filter(r=>selectedKeys.has(selectionKey(r))):[];
+ // A refresh can move or change selected periods. Require a fresh decision
+ // instead of silently requesting a different batch or restoring hidden picks.
+ if(selected.length!==picked.length)choose([]);
+ const changeFilter=()=>{choose([]);more(30);};
  const submit=(data:unknown)=>start(async()=>{
    setFeedback("");
    try{
@@ -232,19 +242,21 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
      setFeedback("Gespeichert. Die Übersicht wird aktualisiert.");choose([]);reset(v=>v+1);if(!simulate)router.refresh();
    }catch{setFeedback("Verbindung unterbrochen. Vor dem nächsten Versuch bitte neu laden.");}
  });
- const request=(items:Entry[],note="")=>submit({action:"request",items:items.map(r=>({id:r.d.id,period:r.period})),note});
- const [limit,more]=useState(30);
+ const request=(items:Entry[],note="")=>submit({action:"request",items:items.map(r=>({
+   id:r.d.id,period:r.period,sponsorId:r.d.sponsorId,amountMinor:r.d.amountMinor,
+   contractId:r.d.contractId??null,eventId:r.d.eventId,questionId:r.request?.id??null,questionVersion:r.request?.workflowVersion??null,
+ })),note});
  return <section id="sponsor-invoice-requests" className="scroll-mt-24 mx-auto mb-5 max-w-[1180px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm md:px-6">
  <header className="flex flex-wrap items-center justify-between gap-3 py-2"><h2 className="text-lg font-semibold">{finance?"Rechnungsanforderungen":sponsorId?"Engagements & Rechnungen":"Sponsoring · Abrechnung"}</h2>
  <div className="flex flex-wrap items-center gap-2"><Pill tone={pendingRequests?"warning":"muted"} label={pendingRequests+" angefordert"}/><Pill tone={questions?"warning":"muted"} label={questions+" Rückfragen"}/></div>
- <Select aria-label="Verein oder Anlass" value={scope} onChange={e=>{setScope(e.target.value);choose([])}}>
+ <Select disabled={busy} aria-label="Verein oder Anlass" value={scope} onChange={e=>{setScope(e.target.value);changeFilter()}}>
  <option value="all">Alle Engagements</option><option value="club">Verein</option>
  {Array.from(new Map(deals.flatMap(d=>d.eventId&&d.event?[[d.eventId,d.event.title] as const]:[]))).map(([id,label])=><option key={id} value={id}>{label}</option>)}</Select>
- <Select aria-label="Abrechnungsjahr" value={year} onChange={e=>{setYear(e.target.value);choose([])}}>
+ <Select disabled={busy} aria-label="Abrechnungsjahr" value={year} onChange={e=>{setYear(e.target.value);changeFilter()}}>
  <option value="all">Alle Abrechnungsjahre</option>{Array.from(new Set(entries.map(r=>r.period.slice(0,4)))).map(y=><option key={y}>{y}</option>)}</Select></header>
  <div className="grid grid-cols-2 gap-3 py-4 sm:grid-cols-3 lg:grid-cols-6">
  {Object.entries(total).map(([label,value])=><div key={label}><div className="capitalize text-[var(--muted)]">{label}</div>
- <strong className="text-base tabular-nums">{money(value)}</strong></div>)}</div>
+ <strong className="text-base tabular-nums [overflow-wrap:anywhere]">{money(value)}</strong></div>)}</div>
  {!finance&&!sponsorId&&<RevenueOverview rows={rows}/>}
  {!finance&&rows.length>0&&<details className="mb-4 border-t border-[var(--border)] pt-3">
  <summary className="cursor-pointer font-semibold">Noch zu fakturieren · {renewals.length} Verlängerungen in 90 Tagen</summary>
@@ -257,26 +269,43 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  <fieldset disabled={busy} className="min-w-0" key={version}>
  {manage&&sponsorId&&<Create key={sponsorId} sponsorId={sponsorId} deals={finance?[]:deals} events={events} contracts={contracts} submit={submit} day={day}/>}
  {entries.length>0&&<div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] py-3">
- <div className="min-w-0 flex-1 basis-56"><Input type="search" aria-label="Engagement suchen" placeholder="Sponsor, Anlass, Kostenstelle oder Rechnung" value={q} onChange={e=>{setQ(e.target.value);choose([])}}/></div>
- <Select aria-label="Rechnungsstatus" value={filter} onChange={e=>{setFilter(e.target.value);choose([])}}>
+ <div className="min-w-0 flex-1 basis-56"><Input type="search" aria-label="Engagement suchen" placeholder="Engagement suchen" title="Sponsor, Anlass, Kostenstelle oder Rechnung" value={q} onChange={e=>{setQ(e.target.value);changeFilter()}}/></div>
+ <Select aria-label="Rechnungsstatus" value={filter} onChange={e=>{setFilter(e.target.value);changeFilter()}}>
  <option value="all">Alle Status</option>{Array.from(new Set(["Angefordert",...entries.map(r=>r.status)])).map(s=><option key={s}>{s}</option>)}</Select>
- {manage&&due.length>1&&<button className={secondary} onClick={()=>choose(due.slice(0,100).map(key))}>Fällige auswählen ({Math.min(100,due.length)})</button>}
- {manage&&picked.length>0&&<button className={primary} onClick={()=>request(picked)}>{picked.length} anfordern · {money(totals(picked).vereinbart)}</button>}
+ </div>}
+ {manage&&rows.length>0&&<div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
+ <p role="status" aria-atomic="true" className="min-w-0 flex-1 basis-56 tabular-nums">
+ {visible.length} von {rows.length} sichtbar · davon {due.length} fällig · {picked.length} ausgewählt
+ {due.length>maxBatch&&<span className="block text-xs">Maximal {maxBatch} pro Anfrage. Für andere Positionen die Auswahl aufheben oder filtern.</span>}
+ </p>
+ {due.length>1&&<button type="button" className={secondary+" min-h-11 w-full sm:w-auto max-w-full h-auto! whitespace-normal! py-2!"} onClick={()=>choose(due.slice(0,maxBatch).map(selectionKey))}>
+ {due.length>maxBatch?"Erste "+maxBatch+" fällige auswählen":"Fällige auswählen ("+due.length+")"}</button>}
+ {picked.length>0&&<>
+ <button type="button" className={secondary+" min-h-11 w-full sm:w-auto"} onClick={()=>choose([])}>Auswahl aufheben</button>
+ <button type="button" className={primary+" min-h-11 w-full sm:w-auto max-w-full h-auto! whitespace-normal! py-2!"} onClick={()=>request(picked)}>{picked.length} anfordern · {money(totals(picked).vereinbart)}</button>
+ </>}
  </div>}
  {campaign&&campaign.count>0&&<div className="flex flex-wrap items-center gap-3 pb-3">
  {campaign.href?<Link className={secondary} href={campaign.href}>Kampagne vorbereiten ({campaign.count})</Link>:<span>Für eine Kampagne auf höchstens 50 aktive Sponsoren eingrenzen.</span>}
  <span className="text-xs text-[var(--muted)]">Alle aktiven Sponsoren im Filter, je einmal. Kontakte vor dem Versand prüfen.</span>
  </div>}
  {!rows.length&&<p className="py-3">{!entries.length?(finance?"Keine Rechnungsanforderungen. Neue Anfragen aus dem Sponsoring erscheinen hier.":"Noch keine Engagements erfasst."):"Keine passenden Abrechnungen."}</p>}
- {rows.slice(0,limit).map(r=><div key={key(r)} className="border-t border-[var(--border)] py-3">
+ {visible.map((r,index)=>{
+ const rowKey=selectionKey(r);
+ const checked=selectedKeys.has(rowKey);
+ return <div key={key(r)} className="border-t border-[var(--border)] py-3">
  <div className="flex flex-wrap items-center gap-3">
- {manage&&r.status==="Zu fakturieren"&&<SceCheckbox aria-label={r.d.title+" "+r.period} checked={selected.includes(key(r))} onChange={e=>choose(e.target.checked?[...selected,key(r)].slice(0,100):selected.filter(k=>k!==key(r)))}/>}
+ {manage&&r.status==="Zu fakturieren"&&<label className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--sce-color-focus)]">
+ <SceCheckbox aria-label={[r.d.sponsor.name,r.d.title,dateLabel(r.period),amounts[index]].join(" · ")}
+ checked={checked} disabled={picked.length>=maxBatch&&!checked}
+ onChange={e=>choose(e.target.checked?[...selected,rowKey]:selected.filter(k=>k!==rowKey))}/>
+ </label>}
  <div className="min-w-0 flex-1 basis-56 [overflow-wrap:anywhere]">
  {!sponsorId&&(finance?<strong>{r.d.sponsor.name}</strong>:<Link className="font-semibold" href={"/dashboard/sponsoring/"+r.d.sponsorId}>{r.d.sponsor.name}</Link>)}
  <div className={sponsorId?"font-semibold":""}>{r.d.title} · {r.d.event?.title??(r.d.eventId?"Anlass":"Verein")}</div>
  <div className="text-xs text-[var(--muted)]">{dateLabel(r.period)} · {r.d.automatic?"Jährlich · automatisch":r.d.annual?"Jährlich":"Einmalig"} · {r.d.costCenter}{r.d.contractId&&<span> · Vertrag {sponsorId?<a className="underline" href={"#sponsor-contract-"+r.d.contractId}>{r.d.contract?.endDate?dateLabel(r.d.contract.endDate):"Unbefristet"}</a>:r.d.contract?.endDate?dateLabel(r.d.contract.endDate):"Unbefristet"}</span>}{sponsorId&&!r.d.contractId&&!r.d.eventId&&!simulate&&<span> · Ohne Vertragsverknüpfung (bisheriger Datensatz)</span>}</div>
  </div>
- <strong className="tabular-nums">{money(r.amount)}</strong><Status status={r.status}/>
+ <strong className="tabular-nums">{amounts[index]}</strong><Status status={r.status}/>
  {r.invoice&&<span className="text-xs">{r.invoice.number} · {r.invoice.sentAt?"Versendet":"Ohne Versand"} · Fällig {dateLabel(r.invoice.dueOn)}</span>}
  {manage&&r.status==="Zu fakturieren"&&<button className={secondary} onClick={()=>request([r])}>Rechnung anfordern</button>}
  </div>
@@ -286,10 +315,9 @@ export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId
  <Review simulate={!!simulate} entry={r} day={day} debtor={debtors?.find(d=>d.key==="sponsor:"+r.d.sponsorId)} submit={submit}/></details>}
  {sponsorId&&<div className="mt-2 flex flex-wrap gap-3 text-xs">
  {r.d.annual&&r.d.endOn>=day&&Date.parse(r.d.endOn)-Date.parse(day)<=90*86400000&&<strong>Verlängerung prüfen</strong>}
- {manage&&contact&&!simulate&&<a className="underline" href={"mailto:"+encodeURIComponent(contact)+"?subject="+encodeURIComponent(r.d.title+" · "+r.period)}>E-Mail vorbereiten</a>}
  {r.d.benefit&&<><span>{r.d.benefit}</span>{manage&&!simulate&&<Link className="underline" href={benefitHref(r.d,r.d.benefit+" · "+r.period)}>Aufgabe vorbereiten</Link>}</>}
  </div>}
- </div>)}
- {rows.length>limit&&<button className={secondary} onClick={()=>more(limit+30)}>Weitere anzeigen</button>}
+ </div>})}
+ {rows.length>limit&&<button type="button" className={secondary+" min-h-11"} onClick={()=>more(limit+30)}>Weitere anzeigen</button>}
  </fieldset></section>;
 }

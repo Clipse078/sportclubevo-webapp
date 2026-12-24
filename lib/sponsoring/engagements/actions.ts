@@ -26,7 +26,10 @@ const input=z.discriminatedUnion("action",[
  z.object({action:z.literal("add"),sponsorId:id,title:text.max(70),amount:z.string().transform(rappen).pipe(z.number().positive()),
  firstOn:z.string().date(),contractId:id.nullable(),annual:z.boolean(),automatic:z.boolean(),eventId:id.nullable(),costCenter:text.max(50),
  benefit:z.string().trim().max(180)}),
- z.object({action:z.literal("request"),items:z.array(z.object({id,period:z.string().date()})).min(1).max(100),note:z.string().trim().max(300)}),
+ z.object({action:z.literal("request"),sponsorId:id.optional(),items:z.array(z.object({
+   id,period:z.string().date(),sponsorId:id,amountMinor:z.number().int(),
+   contractId:id.nullable(),eventId:id.nullable(),questionId:id.nullable(),questionVersion:z.number().int().nullable(),
+ })).min(1).max(100),note:z.string().trim().max(300)}),
  z.object({action:z.literal("review"),id,state:z.enum(["QUESTION","REJECTED"]),note:text.max(300)}),
  reviewFields.extend({action:z.literal("issue"),previewToken:z.string().min(1).max(90)})
 ]);
@@ -66,20 +69,31 @@ export async function changeDeal(raw:unknown){
        return {error:""};
      });
    }else{
+     if(new Set(d.items.map(item=>JSON.stringify([item.id,item.period]))).size!==d.items.length)
+       return {error:"Bitte jede Position nur einmal auswählen."};
      await prisma.$transaction(async tx=>{
        // Lock contracts first, matching the contract-update lock order.
        await tx.$queryRaw`SELECT id FROM "SponsorContract" WHERE "tenantId"=${tenantId} AND id IN (SELECT "contractId" FROM "SponsorEngagement" WHERE "tenantId"=${tenantId} AND id IN (${Prisma.join([...new Set(d.items.map(x=>x.id))])})) ORDER BY id FOR SHARE`;
        await tx.$queryRaw`SELECT id FROM "SponsorEngagement" WHERE "tenantId"=${tenantId} AND id IN (${Prisma.join([...new Set(d.items.map(x=>x.id))])}) ORDER BY id FOR UPDATE`;
-       const deals=await tx.sponsorEngagement.findMany({where:{tenantId,id:{in:d.items.map(x=>x.id)},sponsor:{tenantId,status:"ACTIVE"}},include:{contract:{select:{status:true,startDate:true,endDate:true}}}});
+       const deals=await tx.sponsorEngagement.findMany({where:{tenantId,...(d.sponsorId?{sponsorId:d.sponsorId}:{}),id:{in:d.items.map(x=>x.id)},sponsor:{tenantId,status:"ACTIVE"}},include:{contract:{select:{status:true,startDate:true,endDate:true}}}});
        const lookup=new Map(deals.map(x=>[x.id,x]));
-       const events:{id:string;workflowVersion:number}[]=[];
-       for(const item of d.items){
+       // Client values are a stale-selection guard only. The locked rows remain authoritative.
+       const day=today();
+       const checked=d.items.map(item=>{
          const deal=lookup.get(item.id);
-         if(!deal||item.period>today()) throw Error();
+         if(!deal||item.period>day||deal.sponsorId!==item.sponsorId||
+            (d.sponsorId&&deal.sponsorId!==d.sponsorId)||deal.amountMinor!==item.amountMinor||
+            deal.contractId!==item.contractId||deal.eventId!==item.eventId)throw Error();
+         return {item,deal};
+       });
+       const events:{id:string;workflowVersion:number}[]=[];
+       for(const {item,deal} of checked){
          const key={tenantId,engagementId:item.id,period:item.period};
          const existing=await tx.clubInvoiceRequest.findUnique({where:{tenantId_engagementId_period:key}});
+         if((existing?.id??null)!==item.questionId||(existing?.workflowVersion??null)!==item.questionVersion||
+            (existing&&(existing.state!=="QUESTION"||existing.invoiceId!==null)))throw Error();
          if(existing?.state!=="QUESTION"&&(!periods(deal).includes(item.period)||!canRequestRecurringPeriod({...deal,contract:serializeBillingContract(deal.contract)},item.period))) throw Error();
-         const row=existing?await tx.clubInvoiceRequest.update({where:{id:existing.id,tenantId,state:"QUESTION"},data:{state:"REQUESTED",note:d.note,requestedBy:actorUserId,workflowVersion:{increment:1}}}):
+         const row=existing?await tx.clubInvoiceRequest.update({where:{id:existing.id,tenantId,state:"QUESTION",invoiceId:null,workflowVersion:existing.workflowVersion},data:{state:"REQUESTED",note:d.note,requestedBy:actorUserId,workflowVersion:{increment:1}}}):
            await tx.clubInvoiceRequest.create({data:{id:randomUUID(),...key,requestedBy:actorUserId,note:d.note}});
          await writeAuditRecord(tx,{...audit,entityType:"ClubInvoiceRequest",entityId:row.id,action:"invoice.requested",metadataJson:{note:d.note}});
          events.push({id:row.id,workflowVersion:row.workflowVersion});
