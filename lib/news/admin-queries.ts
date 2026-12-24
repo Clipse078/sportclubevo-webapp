@@ -180,6 +180,17 @@ export type ListNewsArticlesInput = {
   offset?: number;
 };
 
+/** Minimal directory projection. No staff notes, media or person joins. */
+export async function listNewsDirectory(input: ListNewsArticlesInput) {
+  return prisma.newsArticle.findMany({
+    where: {tenantId:input.tenantId,...(input.status ? {status:input.status} : {})},
+    orderBy: [{updatedAt:"desc"},{id:"desc"}],
+    take: Math.min(input.limit ?? 25, 200),
+    skip: input.offset ?? 0,
+    select: {id:true,title:true,slug:true,status:true,publishedAt:true,updatedAt:true},
+  });
+}
+
 export async function listNewsArticlesAdmin(
   input: ListNewsArticlesInput,
 ): Promise<NewsArticleAdminListItem[]> {
@@ -191,7 +202,7 @@ export async function listNewsArticlesAdmin(
       tenantId: input.tenantId,
       ...(input.status ? { status: input.status } : {}),
     },
-    orderBy: [{ updatedAt: "desc" }],
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     take: limit,
     skip: offset,
     select: adminListSelect,
