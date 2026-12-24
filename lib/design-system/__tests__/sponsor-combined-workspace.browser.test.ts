@@ -1,6 +1,8 @@
 // @vitest-environment node
 import {compile} from 'tailwindcss';
-import {existsSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {existsSync,readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
@@ -75,11 +77,13 @@ browserTest("keeps sponsor billing, private comments and external review indepen
     const errors:string[]=[];
     page.on("pageerror",error=>errors.push(error.message));
     await page.route("**/*",route=>{errors.push(route.request().url());return route.abort()});
-    await page.setContent('<!doctype html><html lang="de"><body data-sce-theme="white" class="sce-warm-layout"><main id="root"></main></body></html>');
+    const html='<!doctype html><html lang="de"><body data-sce-theme="white" class="sce-warm-layout"><main id="root"></main></body></html>';
+    await page.setContent(html);
     const globals=readFileSync("app/globals.css","utf8");
     const base=globals.match(/\.fca-button-(?:primary|secondary) \{[^}]*\}|\.fca-input,\s*\.fca-select,\s*\.fca-textarea\s*\{[^}]*\}|\.sce-toolbar-select\s*\{[^}]*\}/g);
     expect(base?.length).toBeGreaterThanOrEqual(4);
-    await page.addStyleTag({content:style+base!.join("\n")+"\n"+readFileSync("app/warm-layout.css","utf8")+"\n:root{--foreground:#18304a;--text-2:#52606f;--muted:#52606f;--sce-primary:#925024;--surface:#fff;--surface-2:#f5f7fa;--border:#d3d8df;--sce-surface-standard:#fff;--sce-surface-border:#d3d8df}body{padding:12px;color:var(--foreground)}#root{max-width:1200px;margin:auto}"});
+    const styles=style+base!.join("\n")+"\n"+readFileSync("app/warm-layout.css","utf8")+"\n:root{--foreground:#18304a;--text-2:#52606f;--muted:#52606f;--sce-primary:#925024;--surface:#fff;--surface-2:#f5f7fa;--border:#d3d8df;--sce-surface-standard:#fff;--sce-surface-border:#d3d8df}body{padding:12px;color:var(--foreground)}#root{max-width:1200px;margin:auto}";
+    await page.addStyleTag({content:styles});
     await page.addScriptTag({content:bundle.outputFiles[0]!.text});
 
     const panel=page.locator("#context-email-history");
@@ -134,5 +138,72 @@ browserTest("keeps sponsor billing, private comments and external review indepen
     }
     expect(await page.evaluate("window.calls")).toEqual([]);
     expect(errors).toEqual([]);
+    if(process.env.GITHUB_WORKFLOW==="SCE Design System governance" || process.env.SCE_TEST_FULL_CHROMIUM==="1"){
+      await checkNativeZoom(html,styles,bundle.outputFiles[0]!.text);
+    }
   }finally{await browser.close()}
-},30000);
+},60000);
+
+// A headless shell cannot load extensions. Governance CI installs full
+// Chromium. Exercise its real tab zoom in a disposable, network-isolated
+// profile with a permission-free worker. Both viewport and DPR must change.
+async function checkNativeZoom(html:string,styles:string,script:string) {
+  const dir=mkdtempSync(join(tmpdir(),"sce-sponsor-zoom-"));
+  try {
+    writeFileSync(join(dir,"manifest.json"),JSON.stringify({
+      name:"Synthetic sponsor zoom",version:"1.0",manifest_version:3,
+      background:{service_worker:"zoom.js"},
+    }));
+    writeFileSync(join(dir,"zoom.js"),"chrome.runtime.onInstalled.addListener(()=>{});");
+    const context=await chromium.launchPersistentContext("",{
+      channel:"chromium",headless:true,viewport:null,reducedMotion:"reduce",
+      ignoreDefaultArgs:["--disable-extensions"],
+      args:["--window-size=1280,960","--disable-extensions-except="+dir,"--load-extension="+dir],
+    });
+    try{
+      const origin="https://sponsor-fixture.invalid/";
+      const errors:string[]=[];
+      await context.route("**/*",route=>{
+        if(route.request().url()===origin&&route.request().isNavigationRequest()){
+          return route.fulfill({contentType:"text/html",body:html});
+        }
+        return route.abort();
+      });
+      const worker=context.serviceWorkers()[0]??await context.waitForEvent("serviceworker",{timeout:8000});
+      expect(worker.url()).toMatch(/^chrome-extension:\/\/[a-p]{32}\/zoom\.js$/);
+      const page=context.pages()[0]??await context.newPage();
+      page.setDefaultTimeout(6000);
+      page.on("pageerror",err=>errors.push(err.message));
+      await page.goto(origin);
+      await page.addStyleTag({content:styles});
+      await page.addScriptTag({content:script});
+      await page.getByText("+ Engagement hinzufügen").press("Enter");
+      await page.locator("input[name=amount]").fill("840.75");
+      const panel=page.locator("#context-email-history");
+      await panel.getByRole("button",{name:"Nachricht verfassen"}).press("Enter");
+      const editor=panel.getByRole("textbox",{name:"Nachricht",exact:true});
+      await editor.fill("Rückmeldung zum Vertrag");
+      await panel.getByRole("checkbox").first().press("Space");
+      await page.bringToFront();
+      const before=await page.evaluate(()=>({width:innerWidth,dpr:devicePixelRatio}));
+      const zoom=await worker.evaluate(`(async()=>{
+        const [tab]=await chrome.tabs.query({active:true});
+        await chrome.tabs.setZoom(tab.id,2);
+        return chrome.tabs.getZoom(tab.id);
+      })()`);
+      expect(zoom).toBeCloseTo(2,2);
+      await page.waitForFunction(({width,dpr})=>Math.abs(innerWidth*2-width)<=2&&
+        Math.abs(devicePixelRatio-2*dpr)<0.03,before,{timeout:5000});
+      await panel.getByRole("button",{name:"Nachricht prüfen"}).press("Enter");
+      const preview=panel.getByRole("region",{name:"Geprüfte Nachricht"});
+      await preview.waitFor();
+      expect(await preview.evaluate(el=>el===document.activeElement)).toBe(true);
+      expect(await editor.inputValue()).toBe("Rückmeldung zum Vertrag");
+      expect(await page.locator("input[name=amount]").inputValue()).toBe("840.75");
+      expect(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll("#sponsor-overview,#sponsor-contacts,#sponsor-invoice-requests,#context-email-history")].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.id||el.tagName))).toEqual([]);
+      expect(await page.evaluate("window.calls")).toEqual([]);
+      expect(errors).toEqual([]);
+      await preview.screenshot({path:"test-results/sce-list-selection/sponsor-native-zoom.png"});
+    } finally {await context.close()}
+  } finally {rmSync(dir,{recursive:true,force:true})}
+}
