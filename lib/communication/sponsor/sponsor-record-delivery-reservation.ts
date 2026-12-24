@@ -1,5 +1,6 @@
 import "server-only";
-import { matchesRecordParent, requireRecordReplySource, type RecordReplySource } from "@/lib/communication/record-reply-source";
+import { verifyBatchEvidence } from "../record-batch-evidence";
+import { requireRecordReplySource, type RecordReplySource } from "@/lib/communication/record-reply-source";
 import { documentStamp, matchesDocumentStamp, type RecordDocument } from "@/lib/communication/record-document-set";
 import { inspectRecordAttachmentFanout } from "@/lib/communication/record-attachment-fanout";
 import { MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE } from "@/lib/communication/attachment-constants";
@@ -8,7 +9,7 @@ import { prisma } from "@/lib/db/prisma";
 import { CommunicationServiceError } from "@/lib/communication/errors";
 import { isCurrentRecordSender, resolveVerifiedRecordSender } from "@/lib/communication/record-send-identity";
 import { generateInboundReplyToken } from "@/lib/communication/inbound-token";
-import { newRecipientReplyAddress, parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
+import { newRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
 import { matchReservedRecordDelivery, planRecordDelivery, requireRecordAttachmentIds, type RecordDeliveryPlan } from "@/lib/communication/record-delivery-plan";
 import { reviewSponsorRecordMessage, type SponsorRecordMessageReviewInput } from "@/lib/communication/sponsor/sponsor-record-message-review";
 
@@ -35,7 +36,7 @@ function readReservedAttempts(tx: Prisma.TransactionClient, scope: ReservationSc
     select: {
       id: true, threadId:true, inReplyTo:true, references:true, direction: true, channel: true, status: true, createdByUserId: true, subject: true,
       bodyText: true, attachments: true, replyToAddress: true, fromAddress: true, toAddresses: true, provider: true,
-      providerMessageId: true, sentAt: true,
+      providerMessageId: true, providerEventId: true, messageIdHeader: true, sentAt: true,
       attachmentLinks: { select: { attachmentId: true, sortOrder: true }, orderBy: { sortOrder: "asc" }, take: MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE + 1 },
     },
   });
@@ -97,26 +98,7 @@ async function resolveSponsorBatch(
     const rows = await readReservedAttempts(tx,scope,plan);
     const result = safeReplay(matchReservedRecordDelivery(plan,scope.actorUserId,rows));
     if (result.kind !== "RESERVED") return result;
-    // A status label by itself cannot establish a provider confirmation.
-    const confirmed = new Set<string>();
-    const routes = new Set<string>();
-    for (const row of rows) {
-      const route = parseRecipientReplyAddress([row.replyToAddress ?? ""]);
-      if (route.kind !== "CAPABILITY" || route.address !== row.replyToAddress || routes.has(route.address)) {
-        throw new CommunicationServiceError("INVALID_INPUT", "Antwortzuordnung ist nicht eindeutig.");
-      }
-      routes.add(route.address);
-      if (row.status === "SENT" || row.status === "DELIVERED") {
-        if (!row.sentAt || !row.providerMessageId || confirmed.has(row.providerMessageId)) {
-          throw new CommunicationServiceError("INVALID_INPUT", "Versandbestätigung ist nicht eindeutig.");
-        }
-        confirmed.add(row.providerMessageId);
-      }
-    }
-    if (rows.some(row => (source && row.threadId !== source.threadId) ||
-        !matchesRecordParent(row, source?.parent ?? null))) {
-      throw new CommunicationServiceError("INVALID_INPUT","Die reservierte Antwort gehört zu einer anderen Nachricht.");
-    }
+    verifyBatchEvidence(rows,source?.parent ?? null,source?.threadId);
     let files: readonly RecordDocument[] = [];
     await inspectRecordAttachmentFanout(tx,scope,plan,plan.attachmentIds,"RESERVED",selection=>{files=selection});
     if (rows.some((row,index)=>!matchesDocumentStamp(row.attachments,{

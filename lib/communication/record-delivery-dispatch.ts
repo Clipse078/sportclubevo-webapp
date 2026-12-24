@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db/prisma";
 import { CommunicationServiceError } from "@/lib/communication/errors";
 import { matchReservedRecordDelivery, RECORD_DELIVERY_ATTEMPT_TAG, type RecordDeliveryPlan } from "@/lib/communication/record-delivery-plan";
 import { writeRecordDeliveryConfirmationAudit } from "@/lib/communication/record-delivery-audit";
-import { parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
+import { verifyBatchEvidence, isRecordProviderReceipt } from "./record-batch-evidence";
 
 export type RecordDeliveryScope = {
   tenantId: string;
@@ -133,13 +133,11 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
       if ((source && source.threadId !== row.threadId) || !matchesRecordParent(row, parent)) {
         throw new CommunicationServiceError("INVALID_INPUT","Die Antwortzuordnung hat sich geändert.");
       }
-      if (row.status !== "DRAFT") return statusOnly(row.status);
-      const replyAddresses = rows.map(item => item.replyToAddress);
-      if (new Set(replyAddresses).size !== rows.length ||
-          replyAddresses.some(address => !address || parseRecipientReplyAddress([address]).kind !== "CAPABILITY") ||
-          row.providerMessageId !== null || row.providerEventId !== null || row.messageIdHeader !== null || row.sentAt !== null) {
-        throw new CommunicationServiceError("INVALID_INPUT", "Antwortzuordnung ist nicht eindeutig.");
+      if (row.status !== "DRAFT") {
+        verifyBatchEvidence(rows,parent,source?.threadId);
+        return statusOnly(row.status);
       }
+      const confirmedIds = verifyBatchEvidence(rows,parent,source?.threadId,attemptId);
       const replyTo = row.replyToAddress!;
       let files: readonly RecordDocument[] = [];
       if (plan.attachmentIds.length) {
@@ -164,7 +162,7 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
         data: { status: "QUEUED" },
       });
       if (update.count !== 1) return statusOnly("UNKNOWN");
-      return { kind: "CLAIMED" as const, replyTo, parent, threadId:row.threadId, documentWhere };
+      return { kind: "CLAIMED" as const, replyTo, parent, threadId:row.threadId, documentWhere, confirmedIds };
     }, { isolationLevel: "Serializable" });
   const attachments: RecordDocumentPayload[] = [];
   let claimed;
@@ -221,8 +219,8 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   } finally {
     clearTimeout(timer);
   }
-  if (accepted?.provider !== "resend" || typeof accepted.providerMessageId !== "string" ||
-      !/^[A-Za-z0-9_-]{1,128}$/.test(accepted.providerMessageId)) {
+  if (accepted?.provider !== "resend" || !isRecordProviderReceipt(accepted.providerMessageId) ||
+      claimed.confirmedIds.has(accepted.providerMessageId)) {
     return statusOnly("QUEUED");
   }
   const providerMessageId = accepted.providerMessageId;

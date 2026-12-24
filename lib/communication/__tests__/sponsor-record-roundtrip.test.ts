@@ -38,10 +38,11 @@ const scope={tenantId:"club-a",targetId:"sponsor-a",targetType:"SPONSOR_ORGANISA
 const actorUserId="actor-a";
 const thread={...scope,id:"thread-a"};
 const sender={id:"identity-a",tenantId:scope.tenantId,scopeKind:"TENANT_WIDE",displayName:"Club",emailAddress:"club@example.test"};
-const company="company@example.test",billing="billing@example.test";
+// The recovery fixture dispatches the first canonical envelope and leaves billing unclaimed.
+const company="a-company@example.test",billing="billing@example.test";
 const request={tenantId:scope.tenantId,tenantKey:"club",sponsorOrganisationId:scope.targetId,
   actorUserId,idempotencyKey:"synthetic-roundtrip-key",subject:"Sponsoring",bodyText:"Anbei der Entwurf.",
-  selectedEmails:[company,billing],attachmentIds:["file-a"]};
+  selectedEmails:[billing,company],attachmentIds:["file-a"]};
 const hash=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
 const bytes=Buffer.from("abc");
 const sentId="11111111-1111-4111-8111-111111111111";
@@ -409,7 +410,7 @@ it("delivers once per recipient using separate document envelopes and returns on
   expect(links).toHaveLength(2);
   expect(audits).toHaveLength(2);
   const envelopes=sendWithDocuments.mock.calls.map(([envelope])=>envelope);
-  expect(envelopes.map(e=>e.to)).toEqual([billing,company]);
+  expect(envelopes.map(e=>e.to)).toEqual([company,billing]);
   expect(new Set(envelopes.map(e=>e.replyTo)).size).toBe(2);
   expect(new Set(envelopes.map(e=>e.idempotencyKey)).size).toBe(2);
   for (const e of envelopes) {
@@ -597,4 +598,28 @@ it("requires the audience that actually cleared the private upload, including af
   expect(links).toHaveLength(2);
   expect(messages.every(row=>row.status==="DRAFT")).toBe(true);
   expect(storage.download).toHaveBeenCalledOnce();
+});
+
+it("does not count or audit a repeated provider receipt as a second acceptance",async()=>{
+  const {messages,storage,audits}=setup();
+  const sendWithDocuments=vi.fn().mockResolvedValue({provider:"resend",providerMessageId:sentId});
+  const delivery={intent:"SEND" as const,transport:vi.fn(),documents:{storage,sendWithDocuments}};
+  const counts={total:2,accepted:1,unclaimed:0,unresolved:1};
+  expect(await deliverSponsorRecordBatch(request,delivery)).toEqual({kind:"CHECK_STATUS",...counts});
+  expect(messages.map(m=>m.status)).toEqual(["SENT","QUEUED"]);
+  expect(messages[1]!.providerMessageId).toBeNull();
+  expect(audits).toHaveLength(1);
+  expect(await deliverSponsorRecordBatch(request,delivery)).toEqual({kind:"STATUS_ONLY",...counts});
+  expect(sendWithDocuments).toHaveBeenCalledTimes(2);
+});
+
+it.each(["timestamp","receipt","draft-receipt","thread"])("rejects inconsistent %s on inspection",async kind=>{
+  const {messages}=setup();
+  await reserveSponsorRecordDelivery(request);
+  Object.assign(messages[0]!,{status:"SENT",sentAt:new Date(),providerMessageId:sentId});
+  if(kind==="timestamp") messages[0]!.sentAt=new Date(NaN);
+  if(kind==="receipt") messages[0]!.providerMessageId="   ";
+  if(kind==="draft-receipt") messages[1]!.providerMessageId=receivedId;
+  if(kind==="thread") messages[1]!.threadId="another-thread";
+  await expect(inspectSponsorRecordBatch(request)).rejects.toMatchObject({code:"INVALID_INPUT"});
 });

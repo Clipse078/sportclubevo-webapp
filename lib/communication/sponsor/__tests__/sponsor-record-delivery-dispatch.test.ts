@@ -140,6 +140,9 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     rows[0].status = "QUEUED";
     expect(await dispatchReservedSponsorRecordAttempt(input,mocks.transport)).toEqual({kind:"STATUS_ONLY",status:"QUEUED"});
     rows[0].status = "SENT";
+    await expect(dispatchReservedSponsorRecordAttempt(input,mocks.transport)).rejects.toMatchObject({code:"INVALID_INPUT"});
+    rows[0].sentAt = new Date();
+    rows[0].providerMessageId = "provider-id-123";
     expect(await dispatchReservedSponsorRecordAttempt(input,mocks.transport)).toEqual({kind:"STATUS_ONLY",status:"SENT"});
     expect(mocks.claim).not.toHaveBeenCalled();
     expect(mocks.transport).not.toHaveBeenCalled();
@@ -154,6 +157,26 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     await expect(dispatchReservedSponsorRecordAttempt(input,mocks.transport)).rejects.toMatchObject({code:"TARGET_NOT_FOUND"});
     expect(mocks.transport).not.toHaveBeenCalled();
   });
+  it.each(["DRAFT","QUEUED","FAILED","SENT","DELIVERED"])("does not skip past a %s sibling without confirmation",async status=>{
+    rows[0]!.status=status;
+    const f=withDocuments();
+    await expect(f.send(second.id)).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(f.storage.download).not.toHaveBeenCalled();
+    expect(mocks.claim).not.toHaveBeenCalled();
+    expect(f.sendWithDocuments).not.toHaveBeenCalled();
+  });
+
+  it.each(["wrapped","uppercase","different-parent","draft-receipt"])("rejects %s sibling drift before claim",async kind=>{
+    const sibling=rows[1]!;
+    if(kind==="wrapped") sibling.replyToAddress="Club <"+sibling.replyToAddress+">";
+    if(kind==="uppercase") sibling.replyToAddress=sibling.replyToAddress.toUpperCase();
+    if(kind==="different-parent") Object.assign(sibling,{inReplyTo:"<other@example.test>"});
+    if(kind==="draft-receipt") sibling.providerMessageId="provider-id-123";
+    await expect(dispatchReservedSponsorRecordAttempt(input,mocks.transport)).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(mocks.claim).not.toHaveBeenCalled();
+    expect(mocks.transport).not.toHaveBeenCalled();
+  });
+
   it("only one of two simultaneous claimants invokes transport", async () => {
     const result = await Promise.all([
       dispatchReservedSponsorRecordAttempt(input,mocks.transport),
@@ -281,6 +304,7 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     expect(rows[1].status).toBe("DRAFT");
     expect(await f.send()).toEqual({kind:"STATUS_ONLY",status:"SENT"});
     expect(f.storage.download).toHaveBeenCalledOnce();
+    f.sendWithDocuments.mockResolvedValueOnce({provider:"resend",providerMessageId:"provider-document-002"});
     expect(await f.send(second.id)).toEqual({kind:"ACCEPTED",status:"SENT"});
     expect(f.sendWithDocuments.mock.calls[1][0].replyTo).toBe(rows[1].replyToAddress);
     expect(f.sendWithDocuments.mock.calls[1][0].to).toBe(second.email);
