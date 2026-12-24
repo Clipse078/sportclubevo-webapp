@@ -14,7 +14,7 @@ import { readSponsorRecordRecipientEvidence } from "@/lib/communication/sponsor/
 import { reviewSponsorRecordMessage } from "@/lib/communication/sponsor/sponsor-record-message-review";
 import { containsReplyRoute, hideReplyRoute } from "../record-route-privacy";
 
-const denied = { ok: false as const, message: "Keine Berechtigung für Nachrichten auf diesem Profil." };
+const denied = { ok: false as const, accessDenied: true as const, message: "Keine Berechtigung für Nachrichten auf diesem Profil." };
 const unavailable = { ok: false as const, message: "Nachrichtenprüfung nicht verfügbar. Bitte erneut versuchen." };
 const unavailableReply = { ok: false as const, message: "Diese Nachricht kann nicht sicher zugeordnet werden. Bitte eine neue Nachricht verfassen." };
 const invalid = { ok: false as const, message: "Bitte Empfänger, Betreff und Nachricht prüfen." };

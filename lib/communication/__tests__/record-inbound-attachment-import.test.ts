@@ -183,3 +183,91 @@ it("stops a stalled immutable recovery read without linking, deleting or auditin
     expect(mocks.delete).not.toHaveBeenCalled();
   }finally{vi.useRealTimers()}
 });
+
+it("leaves a timed-out write staged, ignores late success and recovers on verified replay",async()=>{
+  vi.useFakeTimers();
+  try {
+    let finish!: () => void;
+    mocks.upload.mockImplementationOnce(({storageKey,buffer})=>new Promise(resolve=>{
+      finish=()=>{
+        objects.set(storageKey,buffer);
+        resolve({storageKey,sizeBytes:buffer.byteLength,checksumSha256:digest(buffer)});
+      };
+    }));
+    const result=importVerifiedRecordInboundAttachments(args);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await result).toEqual({kind:"RETRY"});
+    finish();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mocks.download).not.toHaveBeenCalled();
+    expect(mocks.upload).toHaveBeenCalledOnce();
+    expect(rows.map(row=>row.lifecycleStatus)).toEqual(["STAGED","STAGED"]);
+    expect([links.length,audits.length]).toEqual([0,0]);
+    expect(await importVerifiedRecordInboundAttachments(args)).toEqual({kind:"QUARANTINED",count:2});
+    expect(mocks.download).toHaveBeenCalledOnce();
+    expect([links.length,audits.length]).toEqual([2,1]);
+    expect(mocks.delete).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {vi.useRealTimers()}
+});
+
+it("shares the remaining file budget with a delayed recovery open and cancels its late stream",async()=>{
+  vi.useFakeTimers();
+  try {
+    const cancel=vi.fn();
+    let open!:()=>void;
+    mocks.upload.mockImplementationOnce(()=>new Promise((_,reject)=>setTimeout(()=>reject(new Error("lost response")),14_000)));
+    mocks.download.mockImplementationOnce(()=>new Promise(resolve=>{
+      open=()=>resolve({sizeBytes:files[0].sizeBytes,contentType:"text/plain",stream:new ReadableStream({cancel})});
+    }));
+    const result=importVerifiedRecordInboundAttachments(args);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await result).toEqual({kind:"RETRY"});
+    open();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(mocks.upload).toHaveBeenCalledOnce();
+    expect([links.length,audits.length]).toEqual([0,0]);
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {vi.useRealTimers()}
+});
+
+it("rejects a mismatched recovery MIME before reading even identical bytes",async()=>{
+  const cancel=vi.fn();
+  mocks.upload.mockRejectedValueOnce(new Error("lost response"));
+  mocks.download.mockResolvedValueOnce({sizeBytes:files[0].sizeBytes,contentType:"application/pdf",
+    stream:new ReadableStream({start(c){c.enqueue(files[0].buffer)},cancel})});
+  expect(await importVerifiedRecordInboundAttachments(args)).toEqual({kind:"RETRY"});
+  expect(cancel).toHaveBeenCalledOnce();
+  expect([links.length,audits.length]).toEqual([0,0]);
+});
+
+it("caps cumulative storage waits at thirty seconds and does not start the next upload",async()=>{
+  vi.useFakeTimers();
+  try {
+    const batch=[...files,fixtureFile("33333333-3333-4333-8333-333333333333","third.txt","third"),
+      fixtureFile("44444444-4444-4444-8444-444444444444","fourth.txt","fourth")];
+    mocks.prepare.mockResolvedValueOnce({kind:"PREPARED",targetId:scope.targetId,files:batch});
+    mocks.upload.mockImplementation(({storageKey,buffer})=>new Promise(resolve=>setTimeout(()=>
+      resolve({storageKey,sizeBytes:buffer.length,checksumSha256:digest(buffer)}),11_000)));
+    const result=importVerifiedRecordInboundAttachments(args);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(await result).toEqual({kind:"RETRY"});
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(mocks.upload).toHaveBeenCalledTimes(3);
+    expect([links.length,audits.length]).toEqual([0,0]);
+    expect(rows.every(row=>row.lifecycleStatus==="STAGED")).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {vi.useRealTimers()}
+});
+
+it("pins the verified receipt and provider message before the first asynchronous lookup",async()=>{
+  const original={...args,receipt:{...receipt},email:structuredClone(input.email)};
+  const result=importVerifiedRecordInboundAttachments(original);
+  original.receipt.messageId="changed";
+  original.receipt.tenantId="other";
+  original.email.providerMessageId="different";
+  expect(await result).toEqual({kind:"QUARANTINED",count:2});
+  expect(links.every(link=>link.messageId===receipt.messageId&&link.tenantId===receipt.tenantId)).toBe(true);
+  expect(rows.every(row=>row.ingestionMetadata.providerMessageId===input.email.providerMessageId)).toBe(true);
+});

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { RecordTimelineView, type CheckRecordMessages } from "./RecordTimelineView";
-import { RecordReplyDraftButton } from "@/components/admin/communication/shared/RecordMessageComposer";
+import { RecordAccessBoundary, RecordReplyDraftButton } from "@/components/admin/communication/shared/RecordMessageComposer";
 import type { ReactNode } from "react";
 import { ArrowDownLeft, ArrowUpRight, Mail, Paperclip } from "lucide-react";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
@@ -84,6 +84,7 @@ export function ContextEmailHistoryPanel({
           {state === "ready" && recordHistory === undefined && <Link className={actionClass} href="/dashboard/communication/inbox">Kommunikationscenter öffnen</Link>}
         </header>
         <div className="min-w-0 space-y-3 p-4">
+          <RecordAccessBoundary key={JSON.stringify([baseHref, state, recordHistory !== undefined])}>
           {state==="ready" && (composer ? composer(timeline) : timeline)}
           {state === "ready" && recordHistory !== undefined && (legacyUnavailable || thread || items.length > 0 || threadUnavailable) &&
             <h3 className="border-t border-[var(--border)] pt-3 text-sm font-medium text-[var(--foreground)]">Frühere verknüpfte E-Mails</h3>}
@@ -130,6 +131,7 @@ export function ContextEmailHistoryPanel({
               </div>
             </>}
           {state === "ready" && !composer && <p className="text-xs text-[var(--text-2)] border-t border-[var(--border)] pt-3">Lesemodus · Nachrichten aus diesem Profil können noch nicht versendet werden.</p>}
+          </RecordAccessBoundary>
         </div>
       </CommunicationContentSurface>
     </section>

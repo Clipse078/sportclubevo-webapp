@@ -1,7 +1,6 @@
 import "server-only";
 import { recordInboundAttachmentId } from "./record-inbound-identity";
-import { readExactAttachmentBytes } from "@/lib/communication/attachment-integrity";
-import { createHash } from "node:crypto";
+import { verifyStagedAttachment } from "@/lib/communication/attachment-integrity";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
@@ -21,7 +20,6 @@ type PlannedFile = Prepared["files"][number] & {
   metadata: {provider:"resend"; inboundMessageId:string; providerMessageId:string; providerAttachmentId:string};
 };
 type ImportResult = {kind:"QUARANTINED";count:number}|{kind:"NO_FILES"|"UNAVAILABLE"|"RETRY"};
-const hash = (bytes:Uint8Array|string) => createHash("sha256").update(bytes).digest("hex");
 class ImportConflict extends Error {}
 
 function plan(input:VerifiedRecordInboundAttachmentInput, prepared:Prepared):PlannedFile[]{
@@ -74,20 +72,30 @@ async function verifyReservations(tx:Prisma.TransactionClient, input:VerifiedRec
  * even if the DB or later object failed. Failed attempts remain inaccessible
  * STAGED rows for audited operator recovery, not published partial files.
  */
-async function storeOrVerify(storage:CommunicationAttachmentStorage,file:PlannedFile):Promise<boolean>{
-  try{
-    const result=await storage.upload({storageKey:file.storageKey,contentType:file.contentType,buffer:file.buffer});
-    return result.storageKey===file.storageKey&&result.sizeBytes===file.sizeBytes&&result.checksumSha256===file.checksumSha256;
-  }catch{
-    try{
-      const stored=await storage.download({storageKey:file.storageKey,filename:file.sanitizedFilename,contentType:file.contentType});
-      if(stored.sizeBytes!==file.sizeBytes||stored.contentType!==file.contentType){
-        void stored.stream.cancel().catch(()=>undefined);
-        return false;
-      }
-      const bytes=await readExactAttachmentBytes(stored.stream,file.sizeBytes);
-      return hash(bytes)===file.checksumSha256;
-    }catch{return false}
+async function storeOrVerify(storage:CommunicationAttachmentStorage,file:PlannedFile,batchDeadline:number):Promise<boolean>{
+  const budget = Math.min(15_000, batchDeadline - Date.now());
+  if (budget <= 0) return false;
+  const deadline = Date.now() + budget;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // The immutable adapter cannot abort a write. On timeout leave the row
+  // staged and allow a later verified replay to recover the exact object.
+  // No delayed completion callback can link a file or initiate a read.
+  try {
+    const timeout = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), budget); });
+    const result = await Promise.race([
+      storage.upload({storageKey:file.storageKey,contentType:file.contentType,buffer:file.buffer}), timeout,
+    ]);
+    return !!result && Date.now() < deadline && result.storageKey === file.storageKey &&
+      result.sizeBytes === file.sizeBytes && result.checksumSha256 === file.checksumSha256;
+  } catch {
+    // Time spent waiting for the upload also counts against the recovery read.
+    clearTimeout(timer);
+    try {
+      await verifyStagedAttachment(storage, file, deadline - Date.now());
+      return Date.now() < deadline;
+    } catch { return false; }
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -101,9 +109,10 @@ async function storeOrVerify(storage:CommunicationAttachmentStorage,file:Planned
  * Canonical history replaces unimported metadata with locked file rows.
  */
 export async function importVerifiedRecordInboundAttachments(
-  input:VerifiedRecordInboundAttachmentInput & {storage:CommunicationAttachmentStorage},
+  request:VerifiedRecordInboundAttachmentInput & {storage:CommunicationAttachmentStorage},
 ):Promise<ImportResult>{
   try{
+    const input = {...request, ...structuredClone({receipt:request.receipt,email:request.email})};
     const prepared=await prepareVerifiedRecordInboundAttachments(input);
     if(prepared.kind!=="PREPARED")return {kind:"UNAVAILABLE"};
     if(!prepared.files.length)return {kind:"NO_FILES"};
@@ -127,7 +136,10 @@ export async function importVerifiedRecordInboundAttachments(
       await verifyReservations(tx,input,files);
     },{isolationLevel:"Serializable"});
 
-    for(const file of files)if(!await storeOrVerify(input.storage,file))return {kind:"RETRY"};
+    const batchDeadline = Date.now() + 30_000;
+    for (const file of files) {
+      if (!await storeOrVerify(input.storage, file, batchDeadline)) return {kind:"RETRY"};
+    }
 
     await prisma.$transaction(async tx=>{
       await recheck(tx);

@@ -82,6 +82,18 @@ export async function readExactAttachmentBytes(
 
 /** Caller verifies the complete snapshot and access scope before this read. */
 export async function readVerifiedCommunicationAttachment(storage: CommunicationAttachmentStorage, attachment: AttachmentSnapshot, remainingMs = 15_000) {
+  return readSnapshot(storage, attachment, remainingMs, false);
+}
+
+type PrivateFile = Pick<AttachmentSnapshot, "storageKey" | "sanitizedFilename" | "sizeBytes" | "contentType" | "checksumSha256">;
+
+/** Only for recovering an immutable staged upload. Require the original MIME
+ * and content digest. Never return quarantined bytes to the caller. */
+export async function verifyStagedAttachment(storage: CommunicationAttachmentStorage, file: PrivateFile, remainingMs: number): Promise<void> {
+  await readSnapshot(storage, file, remainingMs, true);
+}
+
+async function readSnapshot(storage: CommunicationAttachmentStorage, attachment: PrivateFile, remainingMs: number, strictMime: boolean) {
   // Share one budget across opening storage and consuming the body. The
   // storage adapter has no abort parameter. Cancel a late stream without
   // reading any bytes or waiting for the provider's cancellation callback.
@@ -103,6 +115,10 @@ export async function readVerifiedCommunicationAttachment(storage: Communication
   });
   const download = await Promise.race([opening, timeout]).finally(() => clearTimeout(timer));
   if (!download) throw new Error("Stored snapshot timed out.");
+  if (strictMime && download.contentType !== contentType) {
+    void download.stream.cancel().catch(() => undefined);
+    throw new Error("Stored snapshot type mismatch.");
+  }
   if (download.sizeBytes !== sizeBytes) {
     void download.stream.cancel().catch(() => undefined);
     throw new Error("Stored snapshot size mismatch.");

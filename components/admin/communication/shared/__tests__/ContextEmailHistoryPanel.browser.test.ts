@@ -52,10 +52,10 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
           <ContextEmailHistoryPanel baseHref="/dashboard/sponsoring/synthetic" state={mode==="denied"?"denied":mode==="unavailable"?"unavailable":"ready"}
             checkMessages={automatic && mode==="manager" ? checkMessages : undefined}
             composer={mode==="manager"?timeline=><RecordMessageComposer maxRecipients={25}
-              loadRecipients={async source=>({ok:true,candidates:source!=="record-inbound-"+"a".repeat(64)?[]:[{email:message.fromAddress,labels:["Firma","Rechnungen"]}],excludedCount:0})}
-              reviewDraft={async draft=>({ok:true,...draft,recipients:draft.selectedEmails})}>{timeline}</RecordMessageComposer>:undefined}
+              loadRecipients={async source=>window.denyLoad?{ok:false,accessDenied:true,message:"Kein Zugriff"}:({ok:true,candidates:source!=="record-inbound-"+"a".repeat(64)?[]:[{email:message.fromAddress,labels:["Firma","Rechnungen"]}],excludedCount:0})}
+              reviewDraft={async draft=>window.denyReview?{ok:false,accessDenied:true,message:"Kein Zugriff"}:({ok:true,...draft,recipients:draft.selectedEmails})}>{timeline}</RecordMessageComposer>:undefined}
             recordHistory={mode==="dense"?{messages:Array.from({length:20},(_,i)=>({...message,id:"r"+i,bodyText:"Eintrag "+(i+1),attachments:[],toAddresses:null})),beforeMessageId:null,invalidCursor:false}:mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:confirmed?"SENT":"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[{id:"pending",filename:"Vereinbarung.pdf",contentType:"application/pdf",sizeBytes:8072,downloadAvailable:false,previewAvailable:false,unavailableReason:confirmed?"Anhang gesperrt":"Sicherheitsprüfung ausstehend"}]},{...message,id:"record-inbound-"+"a".repeat(64),toAddresses:null,subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]},...(fresh?[{...message,id:"new-message",subject:"Aktualisierte Antwort",attachments:[]}]:[]),...(extra?[{...message,id:"second",subject:"Antwort aus dem Verlauf",attachments:[]}]:[])],beforeMessageId:"older-native",invalidCursor:false}:undefined}
-            items={mode==="empty"||mode==="manager"?[]:rows} nextCursor={mode==="list"?"next":null}
+            items={mode==="manager"&&automatic?[rows[1]]:mode==="empty"||mode==="manager"?[]:rows} nextCursor={mode==="list"?"next":null}
             thread={mode==="thread"?{id:"thread-0",subject:"LangesThema".repeat(16),status:"OPEN",messages:[message],beforeMessageId:"earlier"}:null}/>
         </main>;
       }
@@ -284,11 +284,41 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     expect(await draft.inputValue()).toBe("Lokaler Entwurf");
     expect(await page.getByRole("checkbox").isChecked()).toBe(true);
     await tick(20000);
+    await page.getByText("Anfrage 1",{exact:true}).waitFor();
+    await auto.press("Enter");
     await page.evaluate('window.finishCheck("stopped")');
-    await page.getByText(/Automatische Aktualisierung gestoppt/).waitFor();
+    const closed=page.getByText(/Der Zugriff auf die Kommunikation hat sich geändert/);
+    await closed.waitFor();
     expect(await auto.count()).toBe(0);
     expect(await page.evaluate("window.clockCheck")).toBeNull();
-    expect(await refresh.isEnabled()).toBe(true);
+    expect(await refresh.count()).toBe(0);
+    expect(await draft.count()).toBe(0);
+    expect(await page.locator("#context-email-history article,#context-email-history a,#context-email-history textarea").count()).toBe(0);
+    expect(await page.getByText("Anfrage 1",{exact:true}).count()).toBe(0);
+    const reload=page.getByRole("button",{name:"Seite neu laden"});
+    await reload.focus();
+    expect(await reload.evaluate(el=>document.activeElement===el)).toBe(true);
+    expect((await reload.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const width of widths) {
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth),"closed "+width).toBeLessThanOrEqual(width+1);
+    }
+    await page.setViewportSize({width:320,height:900});
+    await page.screenshot({path:"test-results/sce-list-selection/record-closed-320.png",fullPage:true});
+    for(const operation of ["load","review"]){
+      await page.getByRole("button",{name:"thread",exact:true}).click();
+      await page.evaluate(op=>{Object.assign(window,{denyLoad:op==="load",denyReview:op==="review"})},operation);
+      await page.getByRole("button",{name:"manager",exact:true}).click();
+      await reply.first().press("Enter");
+      if (operation==="review") {
+        await page.getByRole("checkbox").check();
+        await draft.fill("Nur Test");
+        await page.getByRole("button",{name:"Nachricht prüfen"}).press("Enter");
+      }
+      await closed.waitFor();
+      expect(await page.locator("#context-email-history article,#context-email-history a,#context-email-history textarea").count()).toBe(0);
+      expect(await reply.count()).toBe(0);
+    }
     await page.getByRole("button",{name:"thread",exact:true}).click();
     expect(await refresh.count()).toBe(0);
     expect(await reply.count()).toBe(0);

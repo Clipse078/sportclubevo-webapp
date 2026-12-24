@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { RecordAccessContext } from "./RecordMessageComposer";
+import { useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 export type CheckRecordMessages = () => Promise<"changed" | "unchanged" | "stopped" | "retry">;
@@ -17,6 +18,7 @@ const control = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1
 export function RecordTimelineView({ rows, navigation, latest, checkMessages }: {
   rows: Row[]; navigation: ReactNode; latest: boolean; checkMessages?: CheckRecordMessages;
 }) {
+  const closeAccess = useContext(RecordAccessContext);
   const [view,setView] = useState<View>("all");
   const [pending,startTransition] = useTransition();
   const router = useRouter();
@@ -78,12 +80,13 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
       } finally {
         checking.current = false;
       }
-      if (disposed) return;
       if (result === "stopped") {
-        setCheckState("stopped");
+        // Pausing updates during a check must not suppress a real denial.
+        closeAccess?.();
+        if (!disposed) setCheckState("stopped");
         return;
       }
-      if (!eligible()) return;
+      if (disposed || !eligible()) return;
       if (result === "retry") {
         setCheckState("retry");
         delay = Math.min(delay * 2, 120_000);
@@ -109,7 +112,7 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
       document.removeEventListener("visibilitychange", schedule);
       events.forEach(event => window.removeEventListener(event, schedule));
     };
-  }, [active, checkMessages, paused, pending, router, rows]);
+  }, [active, checkMessages, closeAccess, paused, pending, router, rows]);
 
   const counts = {all:rows.length, incoming:0, outgoing:0, files:0};
   const visible = rows.filter(row => {
@@ -150,7 +153,7 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
       {pending ? "Verlauf wird aktualisiert …" : !rows.length ? "Noch keine Nachrichten auf diesem Profil." :
         visible.length ? visible.length+" von "+rows.length+" auf dieser Seite · Älteste zuerst" :
         "Keine Treffer auf dieser Seite. Wähle «Alle», um den gesamten Abschnitt zu sehen."}
-      {stopped && <span className="block">Automatische Aktualisierung gestoppt. Bitte Zugriff prüfen.</span>}
+      {stopped && <span className="block">Automatische Aktualisierung nicht verfügbar. Bitte manuell aktualisieren.</span>}
       {active && checkState === "retry" && <span className="block">Verbindung unterbrochen. Nächster Versuch folgt.</span>}
       {!pending && additions.length > 0 && <span className="mt-1 block font-semibold text-[var(--foreground)]">
         {additions.length === 1 ? "Eine neue Antwort" : additions.length+" neue Antworten"} auf dieser Seite.

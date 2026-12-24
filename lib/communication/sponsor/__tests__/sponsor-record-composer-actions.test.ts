@@ -42,10 +42,10 @@ describe("read-only record composer server actions",()=>{
     mocks.auth.mockResolvedValue({user:{id,activeTenantId,effectiveUserId:id}});
     mocks.tenant.mockResolvedValue({id:activeTenantId,key:"valid"});
     expect(await checkSponsorMessagesAction(expected,input.sponsorId,emptyRevision)).toBe("stopped");
-    expect(await loadSponsorMessageRecipientsAction(expected,input.sponsorId)).toMatchObject({ok:false});
-    expect(await reviewSponsorMessageAction(expected,input)).toMatchObject({ok:false});
+    expect(await loadSponsorMessageRecipientsAction(expected,input.sponsorId)).toMatchObject({ok:false,accessDenied:true});
+    expect(await reviewSponsorMessageAction(expected,input)).toMatchObject({ok:false,accessDenied:true});
     const {sponsorId,...draft}=input;
-    expect(await reviewSponsorRecordDraftAction(expected,sponsorId,draft)).toMatchObject({ok:false});
+    expect(await reviewSponsorRecordDraftAction(expected,sponsorId,draft)).toMatchObject({ok:false,accessDenied:true});
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(mocks.evidence).not.toHaveBeenCalled();
     expect(mocks.review).not.toHaveBeenCalled();

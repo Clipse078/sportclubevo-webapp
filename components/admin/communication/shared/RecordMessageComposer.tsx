@@ -5,7 +5,7 @@ import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communication/constants";
 
 type Candidate = { email: string; labels: string[] };
-type Failure = { ok: false; message: string };
+type Failure = { ok: false; message: string; accessDenied?: boolean };
 type Draft = { replyToMessageId?: string; selectedEmails: string[]; subject: string; bodyText: string };
 type Review = { ok: true; recipients: string[]; subject: string; bodyText: string };
 type Props = {
@@ -27,6 +27,22 @@ async function boundedDraftRead<T>(reading: Promise<T>): Promise<T> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// A server-confirmed denial closes all record communication in this
+// mounted profile, including old mailbox links and any local draft.
+// Network failures and recipient validation errors must never close it.
+export const RecordAccessContext = createContext<(() => void) | null>(null);
+
+export function RecordAccessBoundary({children}: {children: ReactNode}) {
+  const [closed, setClosed] = useState(false);
+  const close = useMemo(() => () => setClosed(true), []);
+  if (!closed) return <RecordAccessContext.Provider value={close}>{children}</RecordAccessContext.Provider>;
+  return <div role="alert" className="space-y-2 text-sm text-[var(--foreground)] [overflow-wrap:anywhere]">
+    <p>Der Zugriff auf die Kommunikation hat sich geändert. Der Verlauf und lokale Entwürfe wurden geschlossen.</p>
+    <p className="text-xs text-[var(--text-2)]">Speichere andere Änderungen auf dieser Seite, bevor du sie neu lädst.</p>
+    <button type="button" className={action} onClick={() => window.location.reload()}>Seite neu laden</button>
+  </div>;
 }
 
 const PAGE_SIZE = 20;
@@ -57,6 +73,7 @@ function replySubject(value: string | null) {
 }
 
 export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipients, children }: Props) {
+  const closeAccess = useContext(RecordAccessContext);
   const id = useId();
   const [reply, setReply] = useState<ReplyHint | null>(null);
   const replyAddress = reply?.address;
@@ -161,6 +178,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     try {
       const result = await boundedDraftRead(loadRecipients(target?.messageId));
       if (!result.ok) {
+        if (result.accessDenied) closeAccess?.();
         setSelected([]);
         setCandidates(null);
         setError(result.message);
@@ -212,6 +230,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
           setError("Die Vorschau stimmt nicht mit deinem Entwurf überein. Bitte erneut prüfen.");
         } else setReview(result);
       } else {
+        if (result.accessDenied) closeAccess?.();
         setError(result.message);
         // Do not keep showing or reusing potentially revoked contacts.
         setCandidates(null);
