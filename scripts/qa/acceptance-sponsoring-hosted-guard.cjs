@@ -16,9 +16,19 @@ async function main(){
   check(env.SCE_DATA_ENVIRONMENT==="ACCEPTANCE"&&env.SCE_DATA_DATABASE_FINGERPRINT===fingerprint,"Canonical acceptance identity not configured");
   for(const key of ["DATABASE_URL","DIRECT_URL"]){
     let url;try{url=new URL(env[key])}catch{fail("Missing or invalid scoped acceptance DB configuration")}
-    check(["postgres:","postgresql:"].includes(url.protocol)&&url.hostname===host&&decodeURIComponent(url.pathname)==="/"+target,"Unexpected database target");
+    const pooledHost=host.replace(".", "-pooler.");
+    const exactDatabase=decodeURIComponent(url.pathname)==="/"+target;
+    const validProtocol=["postgres:","postgresql:"].includes(url.protocol);
+    const directMatch=url.hostname===host;
+    const poolerMatch=url.hostname===pooledHost;
+    // Only metadata classification and non-secret fingerprints; never log a
+    // connection URL, credentials, or an unexpected database hostname/name.
+    console.log("ACCEPTANCE DB IDENTITY OBSERVATION "+JSON.stringify({key,validProtocol,exactDatabase,directMatch,poolerMatch,configuredAllowlistMatch:url.hostname===env[key==="DATABASE_URL"?"ACCEPTANCE_DATABASE_HOST":"ACCEPTANCE_DIRECT_DATABASE_HOST"],fingerprint:createHash("sha256").update(url.hostname.toLowerCase()+":"+decodeURIComponent(url.pathname.slice(1))).digest("hex").slice(0,16)}));
+    check(validProtocol&&exactDatabase&&(key==="DATABASE_URL"?(directMatch||poolerMatch):directMatch),"Unexpected database target");
   }
-  check(env.ACCEPTANCE_DATABASE_HOST===host&&env.ACCEPTANCE_DIRECT_DATABASE_HOST===host,"Acceptance allowlist mismatch");
+  const runtimeHost=new URL(env.DATABASE_URL).hostname;
+  check(env.ACCEPTANCE_DATABASE_HOST===runtimeHost&&env.ACCEPTANCE_DIRECT_DATABASE_HOST===host,"Acceptance allowlist mismatch");
+  check(createHash("sha256").update(runtimeHost.toLowerCase()+":"+target).digest("hex").slice(0,16)===env.SCE_DATA_DATABASE_FINGERPRINT,"Canonical acceptance runtime fingerprint mismatch");
   check(env.APP_BASE_URL?.replace(/\/$/,"")==="https://acceptance.sportclubevo.com"&&env.NEXTAUTH_URL?.replace(/\/$/,"")==="https://acceptance.sportclubevo.com","Unexpected authentication origin");
   for(const key of ["STAGE_DB_URL","STAGE_DIRECT_URL","PROD_DB_URL","PROD_DIRECT_URL","PRODUCTION_DATABASE_URL","RESEND_API_KEY","STRIPE_SECRET_KEY","BLOB_READ_WRITE_TOKEN"]){check(!env[key]?.trim(),"Unexpected live/provider configuration: "+key)}
   check(readdirSync("prisma/migrations",{withFileTypes:true}).filter(d=>d.isDirectory()).length===353,"Unexpected migration tree");
