@@ -15,7 +15,7 @@ import {
 } from "react";
 import type { TaskContextType, TaskStatus } from "@prisma/client";
 import {
-  ArrowLeft,
+  ArrowLeft, Pencil, Target, Link2,
   MoreHorizontal,
   Repeat2,
   X,
@@ -67,7 +67,7 @@ import {
 import { TaskWorkspaceAssociationsSection } from "./TaskWorkspaceAssociationsSection";
 import { taskWorkspaceContextSectionLabel } from "@/lib/tasks/task-workspace-context-section-labels";
 import { CD_TASK_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
-import SceRecordPublicReferenceDetail from "@/components/admin/shared/SceRecordPublicReferenceDetail";
+import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
 import { PageShell } from "@/components/ui/page";
 import { DetailPagePattern } from "@/components/ui/patterns";
 import { TaskDeleteControl } from "./TaskDeleteControl";
@@ -175,7 +175,7 @@ function TaskContextSection({
 
   if (editing && canEdit) {
     return (
-      <section className="rounded-lg border border-[var(--border)]/70 px-3 py-2.5">
+      <section className="py-2">
         <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
           {sectionLabel}
         </p>
@@ -249,18 +249,21 @@ function TaskContextSection({
   }
 
   return (
-    <section className="rounded-lg border border-[var(--border)]/70 px-3 py-2.5">
+    <section className="py-2">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
-          {sectionLabel}
-        </p>
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          {contextType === "TARGET" ? <Target size={16} className="text-[var(--sce-primary)]"/> : <Link2 size={16}/>}
+          {contextType === "TARGET" ? "Ziel" : sectionLabel}
+          {context.publicReference && <DevelopmentTicket reference={context.publicReference}/>}
+        </div>
         {canEdit ? (
           <button
             type="button"
-            className="text-xs text-[var(--sce-primary)] hover:underline"
+            className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-[var(--surface-2)]"
+            aria-label="Verknüpfung bearbeiten" title="Verknüpfung bearbeiten"
             onClick={() => setEditing(true)}
           >
-            Bearbeiten
+            <Pencil size={16}/>
           </button>
         ) : null}
       </div>
@@ -543,7 +546,6 @@ export function TaskWorkspacePanel({
     seriesTitle,
     canOpenSeriesWorkspace,
     context,
-    provenance,
     creator,
     capabilities,
     follow,
@@ -705,7 +707,12 @@ export function TaskWorkspacePanel({
         <InlineDescription task={task} canEdit={capabilities.canEditDescription} />
       </SceClubDevelopmentSectionShell>
 
-      {!task.parentTaskId ? (
+      {!task.parentTaskId && !subtasks.length ? (
+        <section data-testid="task-workspace-subtasks-section" className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl border border-[var(--border)] px-4 py-3">
+          <h2 className="text-base font-semibold">Teilaufgaben <span className="ml-2 text-sm font-normal">0</span></h2>
+          <SubtaskCreateInline parentTaskId={task.id} canCreate={capabilities.canCreateSubtask} />
+        </section>
+      ) : !task.parentTaskId ? (
         <SceClubDevelopmentSectionShell
           title="Teilaufgaben"
           testId="task-workspace-subtasks-section"
@@ -788,6 +795,8 @@ export function TaskWorkspacePanel({
         </SceClubDevelopmentSectionShell>
       ) : null}
 
+      <SceClubDevelopmentSectionShell title="Verknüpfungen">
+      <div className="divide-y divide-[var(--border)]">
       <TaskContextSection
         taskId={task.id}
         context={context}
@@ -803,9 +812,12 @@ export function TaskWorkspacePanel({
         canLink={capabilities.canLinkDocuments}
       />
 
+      </div>
+      </SceClubDevelopmentSectionShell>
+
       <div>
-        <TaskFollowControl taskId={task.id} initialState={follow} />
         <TaskActivitySection
+          followControl={<TaskFollowControl taskId={task.id} initialState={follow} />}
           taskId={task.id}
           currentUserId={currentUserId}
           canCollaborate={capabilities.canCollaborate}
@@ -817,8 +829,7 @@ export function TaskWorkspacePanel({
   );
 
   const sidebarColumn = (
-    <aside
-      className="min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5"
+    <aside id={isPage ? "record-summary" : undefined} tabIndex={-1} className="scroll-mt-24 min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5"
       data-testid="task-workspace-summary-aside"
     >
       <SceClubDevelopmentSectionShell title="Zusammenfassung" testId="task-workspace-summary-section">
@@ -915,6 +926,7 @@ export function TaskWorkspacePanel({
       <PropertyRow label={CD_TASK_WORKSPACE_COPY.dueAt}>
         {capabilities.canEditDueAt ? (
           <TaskDeadlineReminderEditor
+            showReminders={false}
             task={task}
             timeZone={timeZone}
             disabled={pending}
@@ -957,23 +969,6 @@ export function TaskWorkspacePanel({
         </PropertyRow>
       ) : null}
 
-      {provenance && provenance.links.length > 0 ? (
-        <PropertyRow label="Entstanden in">
-          <ul className="space-y-1 text-sm text-[var(--text-2)]">
-            {provenance.links.map((link) => (
-              <li key={`${link.kind}-${link.label}`}>
-                {link.href && !link.restricted ? (
-                  <Link href={link.href} className="font-medium text-[var(--sce-primary)] hover:underline">
-                    {link.label}
-                  </Link>
-                ) : (
-                  <span>{link.restricted ? "Eingeschränkter Bezug" : link.label}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </PropertyRow>
-      ) : null}
       </dl>
 
       <TaskOrgVisibilityEditor
@@ -1034,15 +1029,9 @@ export function TaskWorkspacePanel({
     return (
       <PageShell fullWidth>
         <DetailPagePattern
-          eyebrow="Aufgabe"
+          eyebrow={<DevelopmentTicket kind="Aufgabe" reference={task.publicReference} testId="task-workspace-public-reference"/>}
           title={task.title}
-          summary={
-            <>
-              <SceRecordPublicReferenceDetail
-                reference={task.publicReference}
-                testId="task-workspace-public-reference"
-              />
-              {parentTask ? (
+          summary={parentTask ? (
                 <p className="text-sm text-[var(--muted)]">
                   Übergeordnete Aufgabe:{" "}
                   <button
@@ -1054,9 +1043,6 @@ export function TaskWorkspacePanel({
                   </button>
                 </p>
               ) : null}
-            </>
-          }
-          headerBadge={headerStatus}
           breadcrumbs={
             backHref === "/dashboard"
               ? [{ label: "Dashboard", href: backHref }, { label: task.title }]

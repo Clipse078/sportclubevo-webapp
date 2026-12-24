@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 export type DetailPagePatternProps = {
   // ── Header ────────────────────────────────────────────────────────────────
   /** Short uppercase eyebrow label above the title. */
-  eyebrow?: string;
+  eyebrow?: ReactNode;
   /** Primary page title (record name, document title, etc.). */
   title: string;
   /** Optional supporting description. */

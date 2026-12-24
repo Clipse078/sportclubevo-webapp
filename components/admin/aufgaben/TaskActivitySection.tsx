@@ -16,6 +16,7 @@ import { TaskCommentComposer } from "./TaskCommentComposer";
 import { TaskCommentBody } from "./TaskCommentBody";
 
 type Props = {
+  followControl?: import('react').ReactNode;
   taskId: string;
   currentUserId: string;
   canCollaborate: boolean;
@@ -186,6 +187,7 @@ export function TaskActivitySection(props: Props) {
 }
 
 function TaskActivitySectionBody({
+  followControl,
   taskId,
   currentUserId,
   canCollaborate,
@@ -302,8 +304,8 @@ function TaskActivitySectionBody({
   }
 
   return (
-    <section className="rounded-lg border border-[var(--border)]/60 px-3 py-4" data-testid="task-activity-section">
-      <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold text-[var(--foreground)]">Aktivität</h2><button type="button" className="min-h-11 text-sm text-[var(--sce-primary)]" aria-pressed={historyOnly} onClick={()=>setHistoryOnly(v=>!v)}>{historyOnly?"Alle Aktivitäten":"Verlauf"}</button></div>
+    <section className="rounded-2xl border border-[var(--border)] px-4 py-3" data-testid="task-activity-section">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3"><h2 className="mr-auto text-base font-semibold text-[var(--foreground)]">Aktivität</h2>{followControl}<button type="button" className="min-h-11 text-sm text-[var(--sce-primary)]" aria-pressed={historyOnly} onClick={()=>setHistoryOnly(v=>!v)}>{historyOnly?"Alle Aktivitäten":"Verlauf"}</button></div>
 
       {canCollaborate ? (
         <div className="mb-2">

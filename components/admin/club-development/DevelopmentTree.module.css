@@ -3,7 +3,7 @@
 .tools{flex-wrap:wrap;margin-bottom:20px}
 .tools input,.tools select{border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:14px;max-width:100%}
 .tools input{width:320px}.tools select{margin-right:auto}
-.head,.line{display:grid;grid-template-columns:minmax(0,1fr) 21% 16% 11%;gap:8px;align-items:center;border-bottom:1px solid var(--border);padding:8px 4px}
+.head,.line{display:grid;grid-template-columns:minmax(0,1fr) 122px 19% 14% 10% 44px;gap:8px;align-items:center;border-bottom:1px solid var(--border);padding:8px 4px}
 .head,.line>span,.tree p,.nest p{font-size:13px;color:var(--text-2);overflow-wrap:anywhere}
 .head{font-weight:600}.line{min-height:48px;font-size:14px}
 .line[data-level="0"]{min-height:60px;font-size:16px;font-weight:650}
@@ -31,3 +31,40 @@
 .primary{background:var(--sce-primary);color:white;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px}
 
 .controls[data-moving="true"]>span{display:none}
+
+.add{padding-inline-start:58px;min-width:0}
+.add[data-depth="1"]{padding-inline-start:82px}
+.add[data-depth="2"]{padding-inline-start:104px}
+.trigger:not([hidden]),.trash{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:44px;color:var(--text-2);font-size:14px;border-radius:7px}
+.trigger{padding:0 12px}.trigger svg,.trigger:hover{color:var(--sce-primary)}
+.trigger:hover{background:var(--surface-2)}
+.trash{width:44px;flex:none}
+.trash:hover,.trash:focus-visible{color:#b42318;background:#fff1ef}
+.editor,.confirm footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0}
+.editor input{min-width:0;flex:1 1 240px;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:15px}
+.editor button,.confirm button{min-height:44px;font-size:14px;padding:8px 12px;border-radius:8px}
+.editor button:disabled,.confirm button:disabled{opacity:.55;cursor:default}
+.editor [role="alert"],.confirm [role="alert"]{color:#b42318;font-size:14px;width:100%}
+.editor :focus-visible,.trigger:focus-visible,.trash:focus-visible,.confirm button:focus-visible{outline:2px solid var(--sce-primary);outline-offset:2px}
+.confirm{margin:auto;width:min(390px,calc(100% - 24px));border:1px solid var(--border);background:var(--surface,#fff);color:var(--text-1);border-radius:14px;padding:20px;box-shadow:0 12px 40px #10203022;overflow-wrap:anywhere;font-size:14px;font-weight:400}
+.confirm::backdrop{background:#11263b40}
+.tree .confirm h3{padding:0;margin:0 0 10px;font-size:18px;font-weight:650}
+.tree .confirm p{padding:12px 0;line-height:1.5}
+.confirm footer{justify-content:flex-end}
+.danger{color:white;background:#b42318}
+@media(max-width:850px){
+.line{position:relative;padding-right:44px}
+.trash{position:absolute;right:0;top:3px}
+.add{padding-inline-start:8px}.add[data-depth="1"]{padding-inline-start:20px}.add[data-depth="2"]{padding-inline-start:32px}
+.editor input{font-size:16px;flex-basis:100%}.editor{gap:4px}
+}
+
+.tree,.nest{container-type:inline-size}
+@container (max-width:850px){
+.head{display:none}
+.line{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 0}
+.title{width:100%;gap:4px}
+.line[data-level="2"] .title{padding-left:24px}
+.line>span{font-size:12px;font-weight:400}
+.line>span:nth-child(2){margin-left:36px}
+}
