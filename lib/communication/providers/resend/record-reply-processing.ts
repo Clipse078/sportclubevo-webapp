@@ -1,4 +1,5 @@
 import "server-only";
+import { readRecordProviderEvidence } from "./record-provider-read";
 import type { CommunicationAttachmentStorage } from "../../attachment-storage";
 import { RecordReplyEvidenceError, validRecordReplyManifest } from "./record-reply-evidence";
 import { isDirectRecordReply, parseRecipientReplyAddress } from "../../recipient-reply-address";
@@ -113,7 +114,7 @@ export async function processRecordReplyFromResend(
   try {
     // Re-fetch the provider copy and compare its direct recipient, sender,
     // domain authentication and message identity to the signed envelope.
-    const email = await normalizeResendEmailReceivedEvent({event, providerEventId});
+    const email = await readRecordProviderEvidence(normalizeResendEmailReceivedEvent({event, providerEventId}));
     if (!email || email.providerMessageId !== signed.id || email.providerEventId !== providerEventId ||
         email.recordReplyEvidence !== "RESEND_DMARC_BOUND" || !Number.isFinite(email.receivedAt.getTime())) {
       return "REVIEW_REQUIRED";

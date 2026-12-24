@@ -40,7 +40,7 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
             maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}>{timeline}</RecordMessageComposer> : undefined}
       checkMessages={!recordCursor && record?.revision && !record.invalidCursor && session?.user?.id === userId &&
         !session.user.isImpersonating && session.user.activeTenantId === tenantId
-        ? checkSponsorMessagesAction.bind(null, expected, sponsorId, record.revision) : undefined}
+        ? checkSponsorMessagesAction.bind(null, {...expected, composer:canReviewMessage}, sponsorId, record.revision) : undefined}
       recordHistory={record} recordCursor={recordCursor}
       legacyUnavailable={!legacy} thread={legacy?.thread} messageCursor={messageCursor}
       threadUnavailable={Boolean(conversationId && legacy && !legacy.thread)}

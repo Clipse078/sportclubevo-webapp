@@ -114,6 +114,7 @@ export async function importVerifiedRecordInboundAttachments(
   try{
     const input = {...request, ...structuredClone({receipt:request.receipt,email:request.email})};
     const prepared=await prepareVerifiedRecordInboundAttachments(input);
+    if(prepared.kind==="RETRY")return {kind:"RETRY"};
     if(prepared.kind!=="PREPARED")return {kind:"UNAVAILABLE"};
     if(!prepared.files.length)return {kind:"NO_FILES"};
     const files=plan(input,prepared);

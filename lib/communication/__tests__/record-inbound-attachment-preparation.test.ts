@@ -68,7 +68,7 @@ it.each([
 });
 it("provider list failure does not produce partial files",async()=>{
   mocks.list.mockRejectedValueOnce(new Error("provider unavailable"));
-  expect(await prepareVerifiedRecordInboundAttachments(args)).toEqual({kind:"UNAVAILABLE"});
+  expect(await prepareVerifiedRecordInboundAttachments(args)).toEqual({kind:"RETRY"});
   expect(mocks.prepare).not.toHaveBeenCalled();
 });
 
@@ -93,4 +93,22 @@ it("requires an exact ordered set of inbound links before resuming a scan",async
   mocks.find.mockResolvedValue({...row,attachmentLinks:[link]});
   expect(await readRecordDocumentProgress(args)).toEqual({kind:"LINKED",sponsorId:thread.targetId,pending:[id],blocked:0});
   expect(mocks.list).not.toHaveBeenCalled();
+});
+
+it("a late provider list cannot start a file read after the lookup expires",async()=>{
+  vi.useFakeTimers();
+  try{
+    let finish!:()=>void;
+    mocks.list.mockImplementationOnce(()=>new Promise(resolve=>{
+      finish=()=>resolve({object:"list",has_more:false,data:[]});
+    }));
+    const result=prepareVerifiedRecordInboundAttachments(args);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await result).toEqual({kind:"RETRY"});
+    finish();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mocks.prepare).not.toHaveBeenCalled();
+    expect(mocks.download).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {vi.useRealTimers()}
 });

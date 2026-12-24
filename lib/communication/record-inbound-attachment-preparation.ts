@@ -1,4 +1,5 @@
 import "server-only";
+import { readRecordProviderEvidence } from "./providers/resend/record-provider-read";
 import {recordInboundIdentity, recordInboundAttachmentId} from "@/lib/communication/record-inbound-identity";
 import type { Prisma } from "@prisma/client";
 import {prisma} from "@/lib/db/prisma";
@@ -107,7 +108,13 @@ export async function prepareVerifiedRecordInboundAttachments(input:VerifiedReco
   if(!context)return unavailable;
   const {email}=input;
   let providerList;
-  try{providerList=await input.listReceivedAttachments(email.providerMessageId)}catch{return unavailable}
+  try {
+    providerList = await readRecordProviderEvidence(input.listReceivedAttachments(email.providerMessageId));
+  } catch {
+    // No bytes or reservation on an interrupted provider lookup. A verified
+    // replay has to prove the original receipt and complete manifest again.
+    return {kind:"RETRY" as const};
+  }
   const prepared=await prepareReceivedRecordAttachmentBytes({emailId:email.providerMessageId,persistedVerifiedMetadata:context.metadata,providerList,download:input.download});
   return prepared.kind==="PREPARED" ? {...prepared,targetId:context.targetId} : prepared;
 }

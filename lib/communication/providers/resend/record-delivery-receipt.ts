@@ -1,5 +1,5 @@
 import "server-only";
-import { matchesRecordParent } from "@/lib/communication/record-reply-source";
+import { matchesRecordParent, safeRecordParent } from "@/lib/communication/record-reply-source";
 import { verifySentRecordAttachmentEvidence, type SentAttachmentSnapshot } from "@/lib/communication/providers/resend/sent-record-attachment-evidence";
 import { RECORD_DELIVERY_ATTEMPT_TAG, isRecordDeliveryAttemptId } from "@/lib/communication/record-delivery-plan";
 import { normalizeRecipientReplyMailbox, parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
@@ -15,7 +15,7 @@ function emptyArray(value: unknown): boolean {
   return Array.isArray(value) && value.length === 0;
 }
 function validMessageId(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 254 && /^<[^\s<>@]+@[^\s<>@]+>$/.test(value);
+  return typeof value === "string" && value.startsWith("<") && safeRecordParent(value) === value;
 }
 export type SignedRecordSentEvent = {
   attemptId: string; providerMessageId: string; messageIdHeader: string;

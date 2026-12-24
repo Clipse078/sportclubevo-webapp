@@ -1,4 +1,5 @@
 import "server-only";
+import { readRecordProviderEvidence } from "./providers/resend/record-provider-read";
 import { matchesRecordParent, recordParentWhere } from "./record-reply-source";
 import { boundDocumentWhere, documentLinkSelection, readBoundDocuments } from "@/lib/communication/record-document-set";
 import { prisma } from "@/lib/db/prisma";
@@ -30,6 +31,7 @@ export async function recoverRecordDeliveryFromResend(input: {
   const eventId = getResendWebhookEventId(input.headers);
   const event = parseVerifiedRecordSentEvent(verified);
   if (!event || !eventId || !/^[A-Za-z0-9_-]{1,200}$/.test(eventId)) return {kind:"IGNORED"};
+  const {retrieveSentEvidence,downloadSentAttachment} = input;
   const row = await prisma.communicationMessage.findFirst({
     where: {id:event.attemptId,provider:"resend",direction:"OUTBOUND",channel:"EMAIL",
       status:{in:["QUEUED","SENT","DELIVERED"]},thread:{targetType:"SPONSOR_ORGANISATION"}},
@@ -51,23 +53,27 @@ export async function recoverRecordDeliveryFromResend(input: {
   if (row.status !== "QUEUED") {
     // A previous exact confirmation wins; the incoming event cannot change
     // the accepted provider ID or regress DELIVERED to SENT.
-    return {kind:row.providerMessageId === event.providerMessageId && row.sentAt ? "ALREADY_CONFIRMED" : "CONFLICT"};
+    // Direct acceptance can predate any Message-ID header. Once a verified
+    // receipt has established one, a different header cannot be a replay.
+    const sameHeader = row.messageIdHeader === null || row.messageIdHeader === event.messageIdHeader;
+    return {kind:row.providerMessageId === event.providerMessageId && row.sentAt && sameHeader
+      ? "ALREADY_CONFIRMED" : "CONFLICT"};
   }
   if (row.providerMessageId !== null || row.providerEventId !== null || row.messageIdHeader !== null || row.sentAt !== null) return {kind:"CONFLICT"};
   let evidence;
   try {
-    evidence=await input.retrieveSentEvidence(event.providerMessageId);
+    evidence=await readRecordProviderEvidence(retrieveSentEvidence(event.providerMessageId));
   } catch {
     return {kind:"RETRY"};
   }
   if (!evidence) return {kind:"CONFLICT"};
   if (documents.length) {
-    if (!input.downloadSentAttachment) return {kind:"RETRY"};
+    if (!downloadSentAttachment) return {kind:"RETRY"};
     const expected=documents.map(file=>({
       filename:file.sanitizedFilename, contentType:file.contentType,
       sizeBytes:file.sizeBytes, checksumSha256:file.checksumSha256,
     }));
-    if (!await retrievedRecordDocumentsMatch(event,row,evidence,expected,input.downloadSentAttachment)) {
+    if (!await retrievedRecordDocumentsMatch(event,row,evidence,expected,downloadSentAttachment)) {
       // An expired URL or interrupted read is inconclusive. Keep QUEUED.
       // Only receipt processing may retry. It cannot re-dispatch mail.
       return {kind:"RETRY"};

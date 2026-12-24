@@ -50,6 +50,28 @@ describe("read-only record composer server actions",()=>{
     expect(mocks.evidence).not.toHaveBeenCalled();
     expect(mocks.review).not.toHaveBeenCalled();
   });
+  it("closes a mounted composer on downgrade while preserving separately authorized reader access",async()=>{
+    mocks.authority.mockResolvedValue(false);
+    expect(await checkSponsorMessagesAction({...expected,composer:true},input.sponsorId,emptyRevision)).toBe("stopped");
+    expect(mocks.authority).toHaveBeenCalledExactlyOnceWith(tx,scope);
+    expect(mocks.viewer).not.toHaveBeenCalled();
+    expect(tx.sponsorOrganisation.findFirst).not.toHaveBeenCalled();
+    expect(tx.communicationMessage.findMany).not.toHaveBeenCalled();
+    tx.communicationMessage.findMany.mockResolvedValue([]);
+    expect(await checkSponsorMessagesAction({...expected,composer:false},input.sponsorId,emptyRevision)).toBe("unchanged");
+    expect(mocks.viewer).toHaveBeenCalledExactlyOnceWith(tx,scope);
+    expect(await loadSponsorMessageRecipientsAction(expected,input.sponsorId)).toMatchObject({ok:false,accessDenied:true});
+    expect(mocks.evidence).not.toHaveBeenCalled();
+  });
+  it("requires the same active sponsor for composer checks without loading recipients or message contents",async()=>{
+    tx.sponsorOrganisation.findFirst.mockResolvedValueOnce(null);
+    expect(await checkSponsorMessagesAction({...expected,composer:true},input.sponsorId,emptyRevision)).toBe("stopped");
+    expect(tx.sponsorOrganisation.findFirst).toHaveBeenCalledExactlyOnceWith({
+      where:{tenantId:scope.tenantId,id:scope.targetId,status:"ACTIVE"},select:{id:true},
+    });
+    expect(tx.communicationMessage.findMany).not.toHaveBeenCalled();
+    expect(mocks.evidence).not.toHaveBeenCalled();
+  });
   it("compares the authorized page by revision without revealing another message, delivery detail or count", async () => {
     const check = (ids:unknown) => checkSponsorMessagesAction(expected, input.sponsorId,ids);
     const ids = Array.from({length:20}, (_,i) => "row-"+i);

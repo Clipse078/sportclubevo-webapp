@@ -126,7 +126,7 @@ export async function reviewSponsorRecordDraftAction(expected: RenderIdentity, s
 
 /** Compare only the latest authorized page. The caller's snapshot is not a cursor
  * or authority. Do not serialize new IDs, message data, addresses or counts. */
-export async function checkSponsorMessagesAction(expected: RenderIdentity, sponsorId: unknown, revision: unknown):
+export async function checkSponsorMessagesAction(expected: RenderIdentity & { composer?: boolean }, sponsorId: unknown, revision: unknown):
   Promise<"changed" | "unchanged" | "stopped" | "retry"> {
   if (typeof revision !== "string" || !/^[ft]-[0-9a-f]{64}$/.test(revision)) return "stopped";
   const includeFiles = revision.startsWith("f-");
@@ -134,10 +134,16 @@ export async function checkSponsorMessagesAction(expected: RenderIdentity, spons
     const scope = await resolveScope(expected, sponsorId);
     if (!scope) return "stopped";
     return await prisma.$transaction(async tx => {
-      if (!await hasSponsorRecordViewAuthority(tx, scope)) return "stopped" as const;
+      // A tab with a composer also holds recipient details. Check the
+      // stronger permission while mounted, even after a downgrade to reader.
+      // This flag can only narrow the status probe. Every draft action
+      // separately checks the live session and write role.
+      const needsComposer = expected.composer === true;
+      const authorized = needsComposer ? hasSponsorRecordSendAuthority : hasSponsorRecordViewAuthority;
+      if (!await authorized(tx, scope)) return "stopped" as const;
       const { tenantId, targetId } = scope;
       const sponsor = await tx.sponsorOrganisation.findFirst({
-        where: { id: targetId, tenantId }, select: { id: true },
+        where: { id: targetId, tenantId, ...(needsComposer ? {status:"ACTIVE" as const} : {}) }, select: { id: true },
       });
       if (sponsor?.id !== targetId) return "stopped" as const;
       const latest = {

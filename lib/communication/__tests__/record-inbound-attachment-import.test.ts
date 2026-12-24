@@ -271,3 +271,10 @@ it("pins the verified receipt and provider message before the first asynchronous
   expect(links.every(link=>link.messageId===receipt.messageId&&link.tenantId===receipt.tenantId)).toBe(true);
   expect(rows.every(row=>row.ingestionMetadata.providerMessageId===input.email.providerMessageId)).toBe(true);
 });
+
+it("passes a temporary manifest interruption back without reserving or storing files",async()=>{
+  mocks.prepare.mockResolvedValueOnce({kind:"RETRY"});
+  expect(await importVerifiedRecordInboundAttachments(args)).toEqual({kind:"RETRY"});
+  expect(mocks.transaction).not.toHaveBeenCalled();
+  expect(mocks.upload).not.toHaveBeenCalled();
+});

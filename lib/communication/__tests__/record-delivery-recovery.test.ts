@@ -103,6 +103,9 @@ describe("record sent receipt recovery (synthetic provider; no live transport)",
   it("does not overwrite a confirmed provider ID or regress delivered status",async()=>{
     mocks.read.mockResolvedValueOnce({...baseRow,status:"DELIVERED",providerMessageId:"email-001",sentAt});
     expect(await recoverRecordDeliveryFromResend(req)).toEqual({kind:"ALREADY_CONFIRMED"});
+    mocks.read.mockResolvedValueOnce({...baseRow,status:"SENT",providerMessageId:"email-001",sentAt,
+      messageIdHeader:"<different@example.com>"});
+    expect(await recoverRecordDeliveryFromResend(req)).toEqual({kind:"CONFLICT"});
     mocks.read.mockResolvedValueOnce({...baseRow,status:"SENT",providerMessageId:"different",sentAt});
     expect(await recoverRecordDeliveryFromResend(req)).toEqual({kind:"CONFLICT"});
     expect(mocks.retrieve).not.toHaveBeenCalled();
@@ -237,4 +240,34 @@ it("never attaches a provider reply to a new unthreaded record", async()=>{
   mocks.retrieve.mockResolvedValue({...evidence,email:{...evidence.email,headers:{References:"<foreign@example.test>"}}});
   expect(await recoverRecordDeliveryFromResend(req)).toEqual({kind:"CONFLICT"});
   expect(mocks.update).not.toHaveBeenCalled();
+});
+
+it.each(["<a\u0000b@test.local>", "<a..b@example.org>", "<reply+private@example.org>", "<ok@bad_domain.org>", " <id@example.com>"])(
+  "rejects a noncanonical receipt Message-ID before any record lookup %#", async message_id=>{
+    mocks.verify.mockReturnValue({...event,data:{...event.data,message_id}});
+    expect(await recoverRecordDeliveryFromResend(req)).toEqual({kind:"IGNORED"});
+    expect(mocks.read).not.toHaveBeenCalled();
+    expect(mocks.retrieve).not.toHaveBeenCalled();
+  },
+);
+
+it("keeps queued status after provider evidence times out, even on late success",async()=>{
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-12-23T22:01:00Z"));
+    let finish!:()=>void;
+    mocks.retrieve.mockImplementationOnce(()=>new Promise(resolve=>{finish=()=>resolve(evidence)}));
+    const result=recoverRecordDeliveryFromResend(req);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await result).toEqual({kind:"RETRY"});
+    finish();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(await recoverRecordDeliveryFromResend(req)).toEqual({kind:"CONFIRMED"});
+    expect(mocks.audit).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {vi.useRealTimers()}
 });

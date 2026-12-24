@@ -223,3 +223,23 @@ it("retains the original receipt and manifest while revalidating a recovery pass
     tenantId:"tenant",threadId:"thread",messageId:"msg",sponsorId:"s",attachmentId:"first",
   },docs.storage,docs.scanner);
 });
+
+it("never persists a late normalized reply and re-verifies a later receipt attempt",async()=>{
+  vi.useFakeTimers();
+  try{
+    let finish!:()=>void;
+    deps.normalize.mockImplementationOnce(()=>new Promise(resolve=>{finish=()=>resolve(email)}));
+    const result=processRecordReplyFromResend(request,docs);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await result).toBe("RETRY");
+    finish();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(deps.persist).not.toHaveBeenCalled();
+    expect(deps.ingest).not.toHaveBeenCalled();
+    expect(deps.scan).not.toHaveBeenCalled();
+    expect(await processRecordReplyFromResend(request,docs)).toBe("RECORDED");
+    expect(deps.verify).toHaveBeenCalledTimes(2);
+    expect(deps.persist).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  }finally{vi.useRealTimers()}
+});
