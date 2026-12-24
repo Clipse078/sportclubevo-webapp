@@ -1,3 +1,8 @@
+import {chromium} from "playwright";
+import {existsSync} from "node:fs";
+import {resolve} from "node:path";
+import {build} from "esbuild";
+import {recoverSponsorRecordStatus,sponsorRecoveryNamespace} from "@/lib/communication/sponsor/sponsor-record-status-recovery";
 import { handleSponsorRecordCommand } from "@/lib/communication/sponsor/sponsor-record-command";
 vi.mock("@/auth",()=>({auth:async()=>({user:{id:"actor-a",activeTenantId:"club-a"}})}));
 vi.mock("@/lib/tenants/active-tenant",()=>({getActiveTenant:async()=>({id:"club-a",key:"club"})}));
@@ -30,7 +35,7 @@ vi.mock("resend",()=>({Resend:class {emails={receiving:{get:mocks.receivingGet}}
 vi.mock("@/lib/db/prisma",()=>({prisma:mocks.prisma}));
 vi.mock("@/lib/communication/email-sender-service",()=>({resolveTenantEmailSender:mocks.sender}));
 vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({reviewSponsorRecordMessage:mocks.review}));
-vi.mock("@/lib/communication/sponsor/sponsor-record-delivery-guard",()=>({canClaimSponsorRecordDelivery:mocks.guard}));
+vi.mock("@/lib/communication/sponsor/sponsor-record-delivery-guard",()=>({canClaimSponsorRecordDelivery:mocks.guard,hasSponsorRecordSendAuthority:mocks.guard}));
 vi.mock("@/lib/communication/providers/resend/webhook-verification",()=>({
   verifyResendWebhookPayload:mocks.verify,getResendWebhookEventId:()=>"evt-sent",
 }));
@@ -412,6 +417,14 @@ it("runs explicitly confirmed profile commands with attachments and a read-only 
   expect(await command("SEND",proof)).toEqual({kind:"ACCEPTED",...counts});
   expect(await command("SEND",proof)).toEqual({kind:"STATUS_ONLY",...counts});
   expect(await command("STATUS")).toEqual({kind:"STATUS_ONLY",...counts});
+  const restored=()=>recoverSponsorRecordStatus({tenantId:scope.tenantId,actorUserId},scope.targetId,
+    {draftId:raw.draftId,total:2,statusReceipt:preview.statusReceipt},reviewKey);
+  const downloads=storage.download.mock.calls.length;
+  expect(await restored()).toEqual({kind:"STATUS_ONLY",...counts});
+  expect(storage.download).toHaveBeenCalledTimes(downloads);
+  const [removed]=links.splice(0,1);
+  expect(await restored()).toEqual({kind:"UNAVAILABLE"});
+  links.unshift(removed!);
   expect(await command("PREVIEW")).toEqual({kind:"REJECTED"});
   expect(sendWithDocuments).toHaveBeenCalledTimes(2);
   expect(sendWithDocuments.mock.calls.map(([m])=>m.to)).toEqual([company,billing]);
@@ -687,3 +700,98 @@ it.each(["timestamp","receipt","draft-receipt","thread"])("rejects inconsistent 
   if(kind==="thread") messages[1]!.threadId="another-thread";
   await expect(inspectSponsorRecordBatch(request)).rejects.toMatchObject({code:"INVALID_INPUT"});
 });
+
+// Drive the real client through the server-only command, lookup, reservation,
+// document fan-out and audit. Keep the actor, authorization, provider,
+// private storage and database fixtures above. No application route or network.
+const browserBinary=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
+it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(browserBinary))(
+  "restores an interrupted profile command from the persisted attempts without a second dispatch",async()=>{
+    const {messages,storage,audits,links}=setup();
+    const transport=vi.fn();
+    const sendWithDocuments=vi.fn()
+      .mockResolvedValueOnce({provider:"resend",providerMessageId:sentId})
+      .mockResolvedValueOnce({provider:"resend",providerMessageId:receivedId});
+    const identity={tenantId:scope.tenantId,actorUserId};
+    const namespace=sponsorRecoveryNamespace(identity,scope.targetId);
+    const bundle=await build({bundle:true,write:false,platform:"browser",jsx:"automatic",
+      alias:{"@":resolve(".")},define:{"process.env.NODE_ENV":'"production"'},
+      stdin:{loader:"tsx",resolveDir:resolve("."),contents:`
+        import {createRoot} from "react-dom/client";
+        import {RecordAccessBoundary} from "@/components/admin/communication/shared/RecordMessageComposer";
+        import {RecordDeliveryComposer} from "@/components/admin/communication/shared/RecordDeliveryComposer";
+        createRoot(document.getElementById("root")).render(<RecordAccessBoundary>
+          <RecordDeliveryComposer maxRecipients={25} documents={[{id:"file-a",filename:"file.txt",contentType:"text/plain",sizeBytes:3}]}
+            loadRecipients={async()=>({ok:true,excludedCount:0,candidates:[
+              {email:"billing@example.test",labels:["Rechnung"]},
+              {email:"a-company@example.test",labels:["Firma"]}]})}
+            recovery={{namespace:${JSON.stringify(namespace)},recover:window.lookup}}
+            command={window.command}/>
+        </RecordAccessBoundary>);
+      `},
+    });
+    const browser=await chromium.launch({executablePath:browserBinary});
+    try{
+      const page=await browser.newPage({viewport:{width:390,height:844}});
+      page.setDefaultTimeout(6000);
+      const url="http://localhost:43584/";
+      const errors:string[]=[];
+      page.on("pageerror",e=>errors.push(e.message));
+      await page.route("**/*",route=>{
+        if(route.request().url()===url && route.request().isNavigationRequest())
+          return route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="de"><main id="root"></main></html>'});
+        errors.push("Unexpected network request");
+        return route.abort();
+      });
+      const actions:string[]=[];
+      await page.exposeFunction("command",async (input:Row)=>{
+        actions.push(input.action);
+        const result=await handleSponsorRecordCommand(identity,scope.targetId,input,
+          {reviewKey,transport,documents:{storage,sendWithDocuments}});
+        if(input.action==="SEND") throw Error("Lost acknowledgement");
+        return result;
+      });
+      await page.exposeFunction("lookup",async (handle:Row)=>{
+        actions.push("RECOVER");
+        if(Object.keys(handle).sort().join(",")!=="draftId,statusReceipt,total") throw Error("Unexpected recovery fields");
+        return recoverSponsorRecordStatus(identity,scope.targetId,handle,reviewKey);
+      });
+      const mount=async()=>{
+        await page.goto(url);
+        await page.addScriptTag({content:bundle.outputFiles[0]!.text});
+      };
+      await mount();
+      await page.getByRole("button",{name:"Nachricht verfassen"}).press("Enter");
+      await page.getByRole("textbox",{name:"Nachricht",exact:true}).fill(request.bodyText);
+      await page.getByRole("textbox",{name:"Betreff"}).fill(request.subject);
+      for(const name of [/billing@example/,/a-company@example/,/file\.txt/])
+        await page.getByRole("checkbox",{name}).press("Space");
+      await page.getByRole("button",{name:"Nachricht prüfen"}).press("Enter");
+      const review=page.getByRole("region",{name:"Versand prüfen"});
+      await review.getByText("Einzelversand an 2 Adressen").waitFor();
+      expect(await review.innerText()).toContain("file.txt");
+      expect([messages,links,audits]).toEqual([[],[],[]]);
+      expect(sendWithDocuments).not.toHaveBeenCalled();
+      await review.getByRole("button",{name:"Nachricht jetzt senden"}).press("Enter");
+      await review.getByText(/Versandstatus offen/).waitFor();
+      expect(sendWithDocuments).toHaveBeenCalledTimes(2);
+      expect(messages.map(row=>row.toAddresses)).toEqual([[company],[billing]]);
+      expect(new Set(messages.map(row=>row.replyToAddress)).size).toBe(2);
+      const reads=storage.download.mock.calls.length;
+      await mount();
+      const status=page.getByRole("region",{name:"Offener Versand"});
+      await status.getByRole("button",{name:"Nur Status prüfen"}).press("Enter");
+      await status.getByText(/Vom E-Mail-Dienst angenommen/).waitFor();
+      expect(actions).toEqual(["PREVIEW","SEND","RECOVER"]);
+      expect(storage.download).toHaveBeenCalledTimes(reads);
+      expect(sendWithDocuments).toHaveBeenCalledTimes(2);
+      expect(transport).not.toHaveBeenCalled();
+      expect(links).toHaveLength(2);
+      expect(audits).toHaveLength(2);
+      await status.getByRole("button",{name:"Fertig"}).press("Enter");
+      await page.getByRole("button",{name:"Nachricht verfassen"}).waitFor();
+      expect(await page.evaluate(()=>sessionStorage.length)).toBe(0);
+      expect(errors).toEqual([]);
+    } finally {await browser.close()}
+  },35_000,
+);

@@ -1,3 +1,4 @@
+import {recoverSponsorRecordStatus,sponsorRecoveryNamespace} from "@/lib/communication/sponsor/sponsor-record-status-recovery";
 import { handleSponsorRecordCommand } from "@/lib/communication/sponsor/sponsor-record-command";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -208,6 +209,96 @@ describe("sponsor profile recipient selection through draft reservation", () => 
   }
 
   const profileDraft = {...draft,draftId:request.idempotencyKey,attachmentIds:[]};
+  it("restores only counts after reload, including pending and partially accepted attempts",async()=>{
+    const preview = await previewSponsorRecordDelivery(request,reviewKey);
+    if(preview.kind!=="PREVIEW") throw Error("Expected preview");
+    const handle = {draftId:profileDraft.draftId,total:2,statusReceipt:preview.statusReceipt};
+    const recover = (extra={}) => recoverSponsorRecordStatus(identity,sponsor.id,{...handle,...extra},reviewKey);
+    expect(await recover()).toEqual({kind:"UNAVAILABLE"});
+    expect(db.thread).not.toHaveBeenCalled();
+    await reserveSponsorRecordDelivery(request,{key:reviewKey,token:preview.confirmation});
+    const rows = db.create.mock.calls[0]![0].data.map((row:Record<string,unknown>)=>({...row,attachmentLinks:[]}));
+    db.existing.mockResolvedValue(rows);
+    db.inbound.mockResolvedValue(rows[0]);
+    expect(await recover()).toEqual({kind:"STATUS_ONLY",total:2,unclaimed:2,accepted:0,unresolved:0});
+    expect(db.inbound).toHaveBeenLastCalledWith(expect.objectContaining({where:expect.objectContaining({
+      tenantId:identity.tenantId,createdByUserId:identity.actorUserId,id:rows[0].id,provider:"resend",
+      direction:"OUTBOUND",channel:"EMAIL",thread:{tenantId:identity.tenantId,targetType:"SPONSOR_ORGANISATION",targetId:sponsor.id},
+    })}));
+    Object.assign(rows[0],{status:"SENT",sentAt:new Date(),providerMessageId:"receipt-a"});
+    Object.assign(rows[1],{status:"QUEUED"});
+    expect(await recover()).toEqual({kind:"STATUS_ONLY",total:2,unclaimed:0,accepted:1,unresolved:1});
+    Object.assign(rows[1],{status:"DELIVERED",sentAt:new Date(),providerMessageId:"receipt-b"});
+    expect(await recover()).toEqual({kind:"STATUS_ONLY",total:2,unclaimed:0,accepted:2,unresolved:0});
+    for (const changed of [{subject:"Replaced"},{bodyText:"Replaced"},{providerMessageId:"same-id"}]){
+      const original=rows.map((r:object)=>({...r}));
+      for(const row of rows) Object.assign(row,changed);
+      expect(await recover()).toEqual({kind:"UNAVAILABLE"});
+      rows.forEach((row:object,i:number)=>Object.assign(row,original[i]));
+    }
+    expect(await recover({total:1})).toEqual({kind:"UNAVAILABLE"});
+    expect(await recover({draftId:"different-draft-id"})).toEqual({kind:"UNAVAILABLE"});
+    expect(await recoverSponsorRecordStatus(identity,sponsor.id,handle,Buffer.alloc(32,7))).toEqual({kind:"UNAVAILABLE"});
+    db.roles.mockResolvedValue([]);
+    db.existing.mockClear();
+    expect(await recover()).toEqual({kind:"REJECTED",accessDenied:true});
+    expect(db.existing).not.toHaveBeenCalled();
+    expect(db.create).toHaveBeenCalledOnce();
+    expect(db.thread).toHaveBeenCalledOnce();
+  });
+
+  it("preserves reply binding and refuses a rewritten or missing parent on restoration",async()=>{
+    await reviewReply();
+    const response={...request,...reply};
+    const preview=await previewSponsorRecordDelivery(response,reviewKey);
+    if(preview.kind!=="PREVIEW") throw Error("Expected reply preview");
+    db.create.mockResolvedValue({count:1});
+    await reserveSponsorRecordDelivery(response,{key:reviewKey,token:preview.confirmation});
+    const first={...db.create.mock.calls[0]![0].data[0],attachmentLinks:[]};
+    db.existing.mockImplementation(async ({where})=>where.messageIdHeader?[{id:replyToMessageId}]:[first]);
+    db.inbound.mockImplementation(async ({where})=>where.id===replyToMessageId?parent:first);
+    const handle={draftId:request.idempotencyKey,total:1,statusReceipt:preview.statusReceipt};
+    const recover=(extra={})=>recoverSponsorRecordStatus(identity,sponsor.id,{...handle,...extra},reviewKey);
+    expect(await recover({replyToMessageId})).toEqual({kind:"STATUS_ONLY",total:1,accepted:0,unresolved:0,unclaimed:1});
+    expect(await recover()).toEqual({kind:"UNAVAILABLE"});
+    first.inReplyTo="<different@example.test>";
+    expect(await recover({replyToMessageId})).toEqual({kind:"UNAVAILABLE"});
+    expect(db.create).toHaveBeenCalledOnce();
+  });
+
+  it("keeps reload receipts separate from send proof, account, tenant and record",async()=>{
+    const preview=await previewSponsorRecordDelivery(request,reviewKey);
+    if(preview.kind!=="PREVIEW") throw Error("Expected preview");
+    const receipt=preview.statusReceipt;
+    expect(receipt).toMatch(/^s1\.\d{13}\.[a-f0-9]{64}$/);
+    const handle={draftId:profileDraft.draftId,total:2,statusReceipt:receipt};
+    const recover=(extra={})=>recoverSponsorRecordStatus(identity,sponsor.id,{...handle,...extra},reviewKey);
+    expect(new Set([sponsorRecoveryNamespace(identity,sponsor.id),
+      sponsorRecoveryNamespace({...identity,actorUserId:"b"},sponsor.id),
+      sponsorRecoveryNamespace({...identity,tenantId:"b"},sponsor.id),
+      sponsorRecoveryNamespace(identity,"b")]).size).toBe(4);
+    const clock=vi.spyOn(Date,"now");
+    try{
+      // Even when the receipt expiry lies inside the last ten minutes.
+      clock.mockReturnValue(Number(receipt.slice(3,16))-1);
+      await expect(reserveSponsorRecordDelivery(request,{key:reviewKey,token:receipt.slice(3)})).rejects.toThrow();
+      clock.mockReturnValue(Number(receipt.slice(3,16)));
+      db.auth.mockClear();
+      expect(await recover()).toEqual({kind:"UNAVAILABLE"});
+      expect(db.auth).not.toHaveBeenCalled();
+    } finally {clock.mockRestore()}
+    for(const extra of [{action:"SEND"},{selectedEmails:[billing]},{statusReceipt:preview.confirmation},
+      {confirmation:preview.confirmation},{actorUserId:"a"},{total:0},{total:26},{total:1.5},
+      {attachmentIds:[]},{replyToMessageId},{draftId:"!"},{bodyText:"private"}]){
+      expect(await recover(extra)).toEqual({kind:"UNAVAILABLE"});
+    }
+    expect(db.auth).not.toHaveBeenCalled();
+    db.auth.mockResolvedValue({user:{...user,activeTenantId:"tenant-b"}});
+    expect(await recover()).toEqual({kind:"REJECTED",accessDenied:true});
+    expect(db.create).not.toHaveBeenCalled();
+    expect(db.thread).not.toHaveBeenCalled();
+  });
+
   it("never trusts authority, internal comments, sender or delivery dependencies from a request",async()=>{
     const transport=vi.fn();
     for(const extra of [

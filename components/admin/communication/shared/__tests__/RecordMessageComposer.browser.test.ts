@@ -19,7 +19,17 @@ browserTest("record message composer: explicit scoped review, responsive and rec
       import {createRoot} from "react-dom/client";
       import {RecordMessageComposer,RecordReplyDraftButton,RecordAccessBoundary} from "./RecordMessageComposer";
       import {RecordDeliveryComposer} from "./RecordDeliveryComposer";
-      window.commands=[];
+      window.commands=[];window.lookups=[];
+      const recovery={
+        namespace:(location.search==="?other"?"e":"f").repeat(64),
+        recover:async input=>{
+          window.lookups.push(structuredClone(input));
+          if(window.holdRecovery) return new Promise(resolve=>{window.doneRecovery=resolve});
+          if(window.badCount) return {kind:"STATUS_ONLY",total:1,accepted:2,unresolved:0,unclaimed:0};
+          if(window.unknown) return {kind:"UNAVAILABLE"};
+          return {kind:"STATUS_ONLY",total:input.total,accepted:input.total,unresolved:0,unclaimed:0};
+        }
+      };
       const documents=[
         {id:"contract",filename:"Vertrag-"+ "d".repeat(70)+".pdf",sizeBytes:1024,contentType:"application/pdf"},
         {id:"private",filename:"Nicht ausgewählt.pdf",sizeBytes:2048,contentType:"application/pdf"}
@@ -29,6 +39,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
         if(input.action==="PREVIEW"){
           const expiresAt=Date.now()+600_000;
           return {kind:"PREVIEW",from:"Verein <club@example.test>",expiresAt,confirmation:expiresAt+"."+"a".repeat(64),
+            statusReceipt:"s1."+(Date.now()+86_400_000)+"."+"b".repeat(64),
             isReply:!!input.replyToMessageId,recipients:input.selectedEmails.slice().sort(),subject:input.subject,
             bodyText:input.bodyText.trim(),files:input.attachmentIds.map(id=>{
               const {filename,sizeBytes,contentType}=documents.find(d=>d.id===id);
@@ -44,9 +55,9 @@ browserTest("record message composer: explicit scoped review, responsive and rec
       const all=Array.from({length:48},(_,i)=>({email:i===0?"long"+"a".repeat(60)+"@example.test":"contact"+i+"@example.test",labels:["Kontakt "+i,"Firma"]}));
       createRoot(document.getElementById("root")).render(location.pathname==="/reader"?<p>Lesemodus</p>:
         location.pathname==="/delivery"?<RecordAccessBoundary>
-          <RecordDeliveryComposer command={command} documents={documents} maxRecipients={25}
+          <RecordDeliveryComposer command={command} recovery={recovery} documents={documents} maxRecipients={25}
             loadRecipients={async()=>({ok:true,candidates:all,excludedCount:0})}>
-            <RecordReplyDraftButton messageId="received-b" address="contact2@example.test" subject="Vertrag"/>
+            <RecordReplyDraftButton messageId={"record-inbound-"+"c".repeat(64)} address="contact2@example.test" subject="Vertrag"/>
           </RecordDeliveryComposer></RecordAccessBoundary>:
         <RecordAccessBoundary><RecordMessageComposer maxRecipients={25} loadRecipients={async()=>{
           window.loadCount++;
@@ -511,9 +522,106 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.evaluate("window.held=false");
     await signed.getByRole("button",{name:"Antwort jetzt senden"}).press("Enter");
     await signed.getByText(/Zustellung ist noch nicht bestätigt/).waitFor();
-    expect((await commands()).at(-1)).toMatchObject({action:"SEND",replyToMessageId:"received-b",
+    expect((await commands()).at(-1)).toMatchObject({action:"SEND",replyToMessageId:"record-inbound-"+"c".repeat(64),
       selectedEmails:["contact2@example.test"],attachmentIds:[]});
     expect(await send.count()).toBe(0);
+    await signed.getByRole("button",{name:"Fertig"}).press("Enter");
+    await body.waitFor();
+    // Real tab storage, mocked interrupted send. No message content, address,
+    // attachment metadata or dispatch proof may survive a fresh navigation.
+    const key="sce.record.pending.v1."+"f".repeat(64);
+    const stored=()=>page.evaluate(k=>sessionStorage.getItem(k),key);
+    const restored=page.getByRole("region",{name:"Offener Versand"});
+    const lookups=()=>page.evaluate(()=>(window as any).lookups);
+    await render("/delivery");
+    await compose.press("Enter");
+    await first.press("Space");
+    await documentBox.press("Space");
+    await body.fill("Nur in diesem Entwurf");
+    await review.press("Enter");
+    await signed.waitFor();
+    expect(await stored()).toBeNull();
+    await page.evaluate("window.held=true");
+    await send.press("Enter");
+    await signed.getByText("Versand läuft …").waitFor();
+    const persisted=await stored();
+    if(!persisted)throw Error("Receipt missing");
+    const handle=JSON.parse(persisted);
+    expect(handle).toEqual({draftId:(await commands()).at(-1).draftId,total:1,
+      statusReceipt:expect.stringMatching(/^s1\.\d{13}\.b{64}$/)});
+    expect(await page.evaluate(()=>[sessionStorage.length,localStorage.length])).toEqual([1,0]);
+    await render("/delivery?other");
+    await compose.waitFor();
+    expect(await restored.count()).toBe(0);
+    expect(await lookups()).toEqual([]);
+    await render("/delivery");
+    await restored.waitFor();
+    expect(await restored.innerText()).not.toMatch(/Entwurf|Vertrag|@|\.pdf/);
+    expect(await compose.count()).toBe(0);
+    expect(await send.count()).toBe(0);
+    expect(await lookups()).toEqual([]);
+    for(const width of [320,390,768,1180,1600,2560,3440,5120]) {
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+      if(width===320)await restored.screenshot({path:"test-results/sce-list-selection/record-restore-320.png"});
+    }
+    await page.setViewportSize({width:320,height:900});
+    await page.evaluate("window.holdRecovery=true");
+    await inspect.evaluate(el=>{(el as HTMLElement).click();(el as HTMLElement).click()});
+    expect(await lookups()).toEqual([handle]);
+    await page.clock.fastForward(15_100);
+    await restored.getByText(/Keine Bestätigung/).waitFor();
+    await page.evaluate("window.holdRecovery=false;window.badCount=true");
+    await inspect.press("Enter");
+    expect(await stored()).toBe(persisted);
+    expect(await restored.getByRole("button",{name:"Fertig"}).count()).toBe(0);
+    await page.evaluate("window.badCount=false");
+    await inspect.press("Enter");
+    await restored.getByText(/Zustellung ist noch nicht bestätigt/).waitFor();
+    expect(await lookups()).toEqual([handle,handle,handle]);
+    expect(await commands()).toEqual([]);
+    await restored.getByRole("button",{name:"Fertig"}).press("Enter");
+    await compose.waitFor();
+    expect(await stored()).toBeNull();
+
+    // Tampered data is never echoed, submitted or silently discarded.
+    await page.evaluate(k=>sessionStorage.setItem(k,JSON.stringify({action:"SEND",bodyText:"do-not-show"})),key);
+    await render("/delivery");
+    await restored.getByText(/nicht mehr verfügbar/).waitFor();
+    expect(await inspect.count()).toBe(0);
+    expect(await restored.innerText()).not.toContain("do-not-show");
+    await restored.getByRole("button",{name:"Hinweis ausblenden"}).press("Enter");
+    await restored.getByRole("button",{name:"Abbrechen"}).press("Enter");
+    expect(await stored()).not.toBeNull();
+    await restored.getByRole("button",{name:"Hinweis ausblenden"}).press("Enter");
+    await restored.getByRole("button",{name:"Hinweis in diesem Tab entfernen"}).press("Enter");
+    await compose.waitFor();
+    expect(await lookups()).toEqual([]);
+    expect(await commands()).toEqual([]);
+    await page.evaluate(k=>sessionStorage.setItem(k,JSON.stringify({draftId:"0".repeat(36),total:1,
+      statusReceipt:"s1."+(Date.now()+1000)+"."+"c".repeat(64)})),key);
+    await render("/delivery");
+    await restored.waitFor();
+    await page.clock.fastForward(2000);
+    await restored.getByText(/nicht mehr verfügbar/).waitFor();
+    expect(await inspect.count()).toBe(0);
+    expect(await lookups()).toEqual([]);
+    await page.evaluate(k=>sessionStorage.removeItem(k),key);
+
+    // If saving the receipt fails there must be no command after preview.
+    await render("/delivery");
+    await compose.press("Enter");
+    await first.press("Space");
+    await body.fill("Kein Speicher");
+    await review.press("Enter");
+    await signed.waitFor();
+    await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error("disabled")}});
+    await send.press("Enter");
+    await signed.getByRole("alert").waitFor();
+    expect(await send.isDisabled()).toBe(true);
+    expect((await commands()).map((c:any)=>c.action)).toEqual(["PREVIEW"]);
+    expect(await stored()).toBeNull();
+
     // An explicit late denial must also close a status-only result.
     await render("/delivery");
     await compose.press("Enter");

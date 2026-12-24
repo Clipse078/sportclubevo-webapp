@@ -14,7 +14,7 @@ type DocumentInfo = { filename: string; contentType: string; sizeBytes: number }
 type DocumentChoice = DocumentInfo & { id: string };
 type Preview = {
   kind: "PREVIEW"; from: string; subject: string; bodyText: string; recipients: string[];
-  files: DocumentInfo[]; isReply: boolean; confirmation: string; expiresAt: number;
+  files: DocumentInfo[]; isReply: boolean; confirmation: string; statusReceipt: string; expiresAt: number;
 };
 type Counts = { total: number; accepted: number; unclaimed: number; unresolved: number };
 type Result = Preview | ({ kind: "ACCEPTED" | "STATUS_ONLY" | "CHECK_STATUS" } & Counts)
@@ -22,6 +22,7 @@ type Result = Preview | ({ kind: "ACCEPTED" | "STATUS_ONLY" | "CHECK_STATUS" } &
 type Command = (input: Draft & ({ action: "PREVIEW" | "STATUS" } | { action: "SEND"; confirmation: string })) => Promise<Result>;
 type Props = Pick<Composer, "children" | "loadRecipients" | "maxRecipients"> & {
   command: Command;
+  recovery: Recovery;
   documents?: readonly DocumentChoice[];
 };
 
@@ -35,10 +36,133 @@ function fileLabel(file: DocumentInfo) {
   return file.filename+" · "+Math.ceil(file.sizeBytes/1024)+" KB";
 }
 
+type Pending = { draftId:string; total:number; statusReceipt:string; replyToMessageId?:string };
+type Recovery = { namespace:string; recover:(handle:Pending)=>Promise<Result> };
+const storageKey=(namespace:string)=>"sce.record.pending.v1."+namespace;
+
+// The browser is untrusted. Persist only an opaque lookup receipt and
+// correlation ids. Never store the command, confirmation, text or addresses.
+function readHandle(value:string): Pending | null {
+  try {
+    if(value.length>512) return null;
+    const data=JSON.parse(value);
+    if(!data || typeof data!=="object" || Array.isArray(data) ||
+      Object.keys(data).some(key=>!["draftId","total","statusReceipt","replyToMessageId"].includes(key)) ||
+      typeof data.draftId!=="string" || !/^[a-f0-9-]{36}$/.test(data.draftId) ||
+      !Number.isSafeInteger(data.total) || data.total<1 || data.total>25 ||
+      typeof data.statusReceipt!=="string" || !/^s1\.\d{13}\.[a-f0-9]{64}$/.test(data.statusReceipt) ||
+      (data.replyToMessageId!==undefined && (data.total!==1 ||
+        typeof data.replyToMessageId!=="string" || !/^record-inbound-[a-f0-9]{64}$/.test(data.replyToMessageId)))) return null;
+    return data;
+  } catch {return null}
+}
+
+function remember(key:string,raw:string) {
+  try {
+    if(!readHandle(raw) || sessionStorage.getItem(key)!==null) return false;
+    sessionStorage.setItem(key,raw);
+    return sessionStorage.getItem(key)===raw;
+  } catch {return false}
+}
+function forget(key:string,raw:string) {
+  try {
+    if(sessionStorage.getItem(key)===raw) sessionStorage.removeItem(key);
+    return sessionStorage.getItem(key)===null;
+  } catch {return false}
+}
+
+export function RecordDeliveryComposer(props:Props) {
+  return <DeliveryScope key={props.recovery.namespace} {...props}/>;
+}
+
+function DeliveryScope(props:Props) {
+  const key=storageKey(props.recovery.namespace);
+  const [pending,setPending]=useState<string|null>();
+  const [blocked,setBlocked]=useState(false);
+  useEffect(()=>{
+    try {
+      if(!/^[a-f0-9]{64}$/.test(props.recovery.namespace)) {setBlocked(true);return}
+      setPending(sessionStorage.getItem(key));
+    } catch {setBlocked(true)}
+  },[key,props.recovery.namespace]);
+  if(blocked) return <>
+    <p role="alert">Versand gesperrt. Der Versandstatus kann in diesem Tab nicht gesichert werden.</p>
+    {props.children}
+  </>;
+  if(pending===undefined) return <p role="status">Versandstatus wird geladen …</p>;
+  if(pending===null) return <DeliveryEditor {...props}/>;
+  return <>
+    <Restored raw={pending} recovery={props.recovery} finish={()=>{
+      if(forget(key,pending)) setPending(null);
+      else setBlocked(true);
+    }}/>
+    {props.children}
+  </>;
+}
+
+function Restored({raw,recovery,finish}:{raw:string;recovery:Recovery;finish:()=>void}) {
+  const handle=readHandle(raw);
+  const close=useContext(RecordAccessContext);
+  const [checking,setChecking]=useState(false);
+  const [checked,setChecked]=useState(false);
+  const [confirm,setConfirm]=useState(false);
+  const [expired,setExpired]=useState(false);
+  const [counts,setCounts]=useState<Counts|null>(null);
+  const locked=useRef(false);
+  const accepted=!!counts && counts.accepted===counts.total;
+  const until=Number(handle?.statusReceipt.slice(3,16));
+  useEffect(()=>{
+    if(!Number.isFinite(until)) return;
+    const timer=setTimeout(()=>setExpired(true),Math.max(0,Math.min(86_400_000,until-Date.now())));
+    return ()=>clearTimeout(timer);
+  },[until]);
+  async function inspect() {
+    if(!handle || locked.current || accepted || expired || Date.now()>=until) return;
+    locked.current=true;
+    setChecking(true);
+    setConfirm(false);
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    try {
+      const result=await Promise.race([
+        recovery.recover(handle).then(value=>{
+          if(value.kind==="REJECTED" && value.accessDenied) close?.();
+          return value;
+        }),
+        new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error("Status timeout")),15_000)}),
+      ]);
+      setCounts(countsFor(result,handle.total,true));
+    } catch {setCounts(null)}
+    finally {
+      clearTimeout(timer);
+      locked.current=false;
+      setChecking(false);
+      setChecked(true);
+    }
+  }
+  return <section aria-label="Offener Versand" className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--foreground)] [overflow-wrap:anywhere]">
+    <h3 className="font-semibold">Vorherige Nachricht</h3>
+    <p role="status" aria-atomic="true">{checking?"Status wird geprüft …":
+      accepted?"Vom E-Mail-Dienst angenommen. Die Zustellung ist noch nicht bestätigt.":
+      !handle || expired?"Statusprüfung nicht mehr verfügbar. Bitte Verlauf prüfen und nicht erneut senden.":
+      counts ? counts.accepted+" von "+counts.total+" angenommen · "+counts.unresolved+" ungeklärt · "+counts.unclaimed+" ausstehend" :
+      checked?"Keine Bestätigung. Bitte nicht erneut senden.":"Versandstatus offen. Es wird nichts erneut gesendet."}</p>
+    {accepted ? <button type="button" className={button} onClick={finish}>Fertig</button> : confirm ?
+      <div className="flex flex-wrap gap-2">
+        <p className="w-full">Das Ausblenden stoppt keinen Versand. Prüfe den Verlauf, bevor du eine neue Nachricht verfasst.</p>
+        <button type="button" className={button} onClick={()=>setConfirm(false)}>Abbrechen</button>
+        <button type="button" className={button} onClick={finish}>Hinweis in diesem Tab entfernen</button>
+      </div> : <div className="flex flex-wrap gap-2">
+        {handle && !expired && <button type="button" className={button} aria-disabled={checking}
+          onClick={()=>void inspect()}>Nur Status prüfen</button>}
+        <button type="button" className={button} disabled={checking} onClick={()=>{if(!locked.current)setConfirm(true)}}>Hinweis ausblenden</button>
+      </div>}
+  </section>;
+}
+
 // Opt-in adapter for an authorized record. No default command, route,
 // storage access or mailer. Supply only scoped, already scanned choices.
 // Mount per actor, tenant and record inside the record access boundary.
-export function RecordDeliveryComposer({ command, documents = [], ...props }: Props) {
+function DeliveryEditor({ command, recovery, documents = [], ...props }: Props) {
   const close = useContext(RecordAccessContext);
   // A late denial remains authoritative even after a timeout or a newer check.
   const checked: Command = async input => {
@@ -79,9 +203,13 @@ export function RecordDeliveryComposer({ command, documents = [], ...props }: Pr
           !/^\d{13}\.[a-f0-9]{64}$/.test(review.confirmation) ||
           !review.confirmation.startsWith(review.expiresAt+".") ||
           review.files.length!==selected.length || review.files.some((file,i)=>!sameFile(file,selected[i]!))) return failure;
+      const raw=JSON.stringify({draftId:draft.draftId,total:review.recipients.length,
+        statusReceipt:review.statusReceipt,replyToMessageId:draft.replyToMessageId});
+      if(!readHandle(raw) || Number(review.statusReceipt.slice(3,16))<=review.expiresAt) return failure;
       return {ok:true, recipients:review.recipients,subject:review.subject,bodyText:review.bodyText,
         nextStep:(edit,complete)=><Confirmation key={draft.draftId} command={checked}
-          draft={draft} review={review} edit={edit} complete={complete} />};
+          draft={draft} review={review} edit={edit} complete={complete}
+          pendingKey={storageKey(recovery.namespace)} raw={raw} />};
     }} />;
 }
 
@@ -95,13 +223,15 @@ function countsFor(result: Result, expected: number, statusOnly: boolean): Count
   return {total,accepted,unresolved,unclaimed};
 }
 
-function Confirmation({ command, draft, review, edit, complete }: {
+function Confirmation({ command, draft, review, edit, complete, pendingKey, raw }: {
+  pendingKey:string; raw:string;
   command: Command; draft: Draft; review: Preview; edit: () => void; complete: () => void;
 }) {
   const panel=useRef<HTMLDivElement>(null);
   const outcome=useRef<HTMLParagraphElement>(null);
   const locked=useRef(false);
   const attempted=useRef(false);
+  const [storageError,setStorageError]=useState(false);
   const [phase,setPhase]=useState<"ready"|"sending"|"checking"|"result">("ready");
   const [expired,setExpired]=useState(false);
   const [counts,setCounts]=useState<Counts|null>(null);
@@ -116,6 +246,10 @@ function Confirmation({ command, draft, review, edit, complete }: {
     if (locked.current || attempted.current!==statusOnly || accepted) return;
     if (!statusOnly && Date.now()>=review.expiresAt) {
       setExpired(true);
+      return;
+    }
+    if(!statusOnly && !remember(pendingKey,raw)) {
+      setStorageError(true);
       return;
     }
     locked.current=true;
@@ -162,11 +296,12 @@ function Confirmation({ command, draft, review, edit, complete }: {
           Versandstatus offen. Bitte Status prüfen und nicht erneut senden.</>}
     </p>
     <div className="flex flex-wrap gap-2">
+      {storageError && <p role="alert" className="w-full">Versandstatus kann nicht gesichert werden. Prüfe den Verlauf und die Tab-Einstellungen.</p>}
       {phase==="ready" ? <>
         <button type="button" className={button} onClick={()=>{if(!attempted.current)edit();}}>Zurück zum Entwurf</button>
         <button type="button" className={button+" border-[var(--sce-primary)] font-semibold"}
-          disabled={expired} onClick={()=>void run("SEND")}>{review.isReply?"Antwort":"Nachricht"} jetzt senden</button>
-      </> : accepted ? <button type="button" className={button} onClick={complete}>Fertig</button> :
+          disabled={expired || storageError} onClick={()=>void run("SEND")}>{review.isReply?"Antwort":"Nachricht"} jetzt senden</button>
+      </> : accepted ? <button type="button" className={button} onClick={()=>{if(forget(pendingKey,raw))complete();else setStorageError(true)}}>Fertig</button> :
         <button type="button" className={button} disabled={phase!=="result"} onClick={()=>void run("STATUS")}>Nur Status prüfen</button>}
     </div>
   </div>;

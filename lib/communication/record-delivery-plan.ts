@@ -18,6 +18,20 @@ export function requireRecordAttachmentIds(raw: readonly string[]): string[] {
   return [...raw];
 }
 
+/** Shared between initial planning and actor-bound status recovery. */
+export function recordBatchPrefix(input: {
+  tenantId: string; targetType: CommunicationTargetType; targetId: string;
+  actorUserId: string; idempotencyKey: string;
+}) {
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(input.idempotencyKey) ||
+      !input.tenantId || !input.targetId || !input.actorUserId) {
+    throw new CommunicationServiceError("INVALID_INPUT", "Ungültige Nachrichtenanforderung.");
+  }
+  return BATCH_ID_PREFIX + createHash("sha256").update(JSON.stringify([
+    input.tenantId, input.targetType, input.targetId, input.actorUserId, input.idempotencyKey,
+  ])).digest("hex") + "-";
+}
+
 /**
  * A single idempotency key represents a single reviewed message, NOT an
  * individual recipient or a retry. Deterministic message IDs are scoped to
@@ -29,9 +43,7 @@ export function planRecordDelivery(input: {
   recipients: readonly string[];
   attachmentIds?: readonly string[];
 }) {
-  if (!/^[A-Za-z0-9_-]{16,128}$/.test(input.idempotencyKey) ||
-      !input.tenantId || !input.targetId || !input.actorUserId ||
-      !input.recipients.length || input.recipients.length > MAX_RECORD_DELIVERY_RECIPIENTS) {
+  if (!input.recipients.length || input.recipients.length > MAX_RECORD_DELIVERY_RECIPIENTS) {
     throw new CommunicationServiceError("INVALID_INPUT", "Ungültige Nachrichtenanforderung.");
   }
   const recipients = input.recipients.map(normalizeCommunicationRecipientEmail);
@@ -40,9 +52,7 @@ export function planRecordDelivery(input: {
   }
   const sorted = [...new Set(recipients as string[])].sort();
   const attachmentIds = requireRecordAttachmentIds(input.attachmentIds ?? []);
-  const batchPrefix = BATCH_ID_PREFIX + createHash("sha256").update(JSON.stringify([
-    input.tenantId, input.targetType, input.targetId, input.actorUserId, input.idempotencyKey,
-  ])).digest("hex") + "-";
+  const batchPrefix = recordBatchPrefix(input);
   return {
     batchPrefix, attachmentIds, subject: input.subject, bodyText: input.bodyText, formattedFrom: input.formattedFrom,
     attempts: sorted.map((email, index) => ({ id: batchPrefix + String(index).padStart(2, "0"), email })),

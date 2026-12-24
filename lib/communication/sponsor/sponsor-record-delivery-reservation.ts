@@ -1,5 +1,5 @@
 import "server-only";
-import { previewRecordDelivery, requireRecordConfirmation } from "../record-delivery-confirmation";
+import { previewRecordDelivery, requireRecordConfirmation, requireRecordStatusReceipt } from "../record-delivery-confirmation";
 import { verifyBatchEvidence } from "../record-batch-evidence";
 import { requireRecordReplySource, type RecordReplySource } from "@/lib/communication/record-reply-source";
 import { documentStamp, matchesDocumentStamp, type RecordDocument } from "@/lib/communication/record-document-set";
@@ -136,7 +136,10 @@ async function resolveSponsorBatch(
     verifyBatchEvidence(rows,source?.parent ?? null,source?.threadId);
     let files: readonly RecordDocument[] = [];
     await inspectRecordAttachmentFanout(tx,scope,plan,plan.attachmentIds,"RESERVED",selection=>{files=selection});
-    if (proof) requireRecordConfirmation(evidence(source,files),proof.key,proof.token);
+    if (proof) {
+      const verify = mode === "LOOKUP" ? requireRecordStatusReceipt : requireRecordConfirmation;
+      verify(evidence(source,files),proof.key,proof.token);
+    }
     if (rows.some((row,index)=>!matchesDocumentStamp(row.attachments,{
       ...scope,attemptId:row.id,recipient:plan.attempts[index]!.email,replyTo:row.replyToAddress ?? "",
     },files))) throw new CommunicationServiceError("INVALID_INPUT","Die reservierten Anhänge wurden geändert.");
@@ -216,6 +219,6 @@ export async function reserveSponsorRecordDelivery(input: SponsorDeliveryRequest
 }
 
 /** Server-only lookup after a lost response. Never creates a missing batch. */
-export function lookupSponsorRecordDelivery(input: SponsorDeliveryRequest) {
-  return resolveSponsorBatch(input, "LOOKUP");
+export function lookupSponsorRecordDelivery(input: SponsorDeliveryRequest, statusProof?: Confirmation) {
+  return resolveSponsorBatch(input, "LOOKUP", statusProof);
 }
