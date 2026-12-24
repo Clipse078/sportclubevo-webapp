@@ -1,5 +1,5 @@
 import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
-import Section from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
+import DetailSection from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
 import { DetailPagePattern } from "@/components/ui/patterns";
 import { StrategyStatus } from "@/components/admin/club-development/DevelopmentTree";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
@@ -179,7 +179,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
           >
             <div className="grid min-w-0 gap-6 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
               <div className="min-w-0 space-y-4">
-                <Section title="Beschreibung">
+                <DetailSection title="Beschreibung">
                   <p className="whitespace-pre-wrap text-sm">{authoring.situationText || (!authoring.alignmentText && "Noch keine Beschreibung")}</p>
                   {authoring.alignmentText && <p className="mt-2 whitespace-pre-wrap text-sm">{authoring.alignmentText}</p>}
                   <details className="mt-3">
@@ -187,19 +187,19 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
                     <StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
           authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions} orgUnitOptions={orgUnitOptions}/>
                   </details>
-                </Section>
-                <Section title="Ziele">{hierarchy}</Section>
-                <Section title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={strategyId} strategy/></Section>
+                </DetailSection>
+                <DetailSection title="Ziele">{hierarchy}</DetailSection>
+                <DetailSection title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={strategyId} strategy/></DetailSection>
               </div>
               <aside className="min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5">
-                <Section title="Zusammenfassung">
+                <DetailSection title="Zusammenfassung">
                   <dl className="space-y-3 text-sm [&_dt]:text-xs [&_dt]:text-[var(--text-2)] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:p-3">
                     <div><dt>Status</dt><dd><StrategyStatus group={group} manage={common.canManageTargets}/></dd></div>
                     <div><dt>Verantwortlich</dt><dd>{authoring.responsibleLabel || "Nicht zugewiesen"}</dd></div>
                     <div><dt>Zeitraum</dt><dd>{authoring.periodLabel || "Nicht festgelegt"}</dd></div>
                     <div><dt>Fortschritt</dt><dd>{group.progress || group.goals.length+" Ziele"}</dd></div>
                   </dl>
-                </Section>
+                </DetailSection>
               </aside>
             </div>
           </DetailPagePattern>
