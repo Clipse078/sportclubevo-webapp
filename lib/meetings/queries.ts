@@ -231,6 +231,7 @@ export async function getMeetingSubEntities(
   return base;
 }
 
+export type MeetingCardItem = Awaited<ReturnType<typeof getMeetingCards>>[number];
 export type MeetingListItem = Awaited<ReturnType<typeof getMeetings>>[number];
 export type MeetingDetail = Awaited<ReturnType<typeof getMeetingBySlug>>;
 
