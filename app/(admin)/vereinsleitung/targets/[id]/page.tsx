@@ -39,7 +39,8 @@ import {
   formatTargetPeriodLabel,
   formatTargetStatusLabel,
 } from "@/lib/targets/target-presentation";
-import SceRecordPublicReferenceDetail from "@/components/admin/shared/SceRecordPublicReferenceDetail";
+import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
+import Section from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
 import { PageShell } from "@/components/ui/page";
 import { DetailPagePattern } from "@/components/ui/patterns";
 import { resolveTenantPublicReferenceDisplay } from "@/lib/tenant-public-reference/sce-tenant-public-reference";
@@ -71,6 +72,12 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
 
   // Resolve permanent-delete authority for delete button visibility
   const tenantId = session.user?.activeTenantId;
+  const person = tenantId ? (await prisma.target.findFirst({
+    where: { tenantId, id },
+    select: { responsiblePerson: { select: { tenantId:true, isActive:true, displayName:true, firstName:true, lastName:true } } },
+  }))?.responsiblePerson : null;
+  const owner = person?.isActive && person.tenantId === tenantId
+    ? person.displayName || [person.firstName, person.lastName].filter(Boolean).join(" ") : null;
   let canDelete = false;
   let canManageTarget = false;
   if (tenantId) {
@@ -122,47 +129,32 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
   return (
     <PageShell fullWidth>
       <DetailPagePattern
-        eyebrow="Ziele"
+        eyebrow={<DevelopmentTicket kind="Ziel" reference={targetPublicReference} testId="target-detail-public-reference"/>}
         title={target.title}
-        summary={
-          <SceRecordPublicReferenceDetail
-            reference={targetPublicReference}
-            testId="target-detail-public-reference"
-          />
-        }
-        description={target.description ?? undefined}
         breadcrumbs={[
           { label: "Vereinsleitung", href: "/vereinsleitung" },
-          { label: "Strategie & Ziele", href: "/vereinsleitung/strategie-und-ziele?ansicht=ziele" },
+          { label: "Vereinsentwicklung", href: "/vereinsleitung/club-entwicklung" },
           { label: target.title },
         ]}
-        headerBadge={
-          <span data-sce-status-tone={sceStatusTone(statusLabel)}
-            className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${statusClasses}`}
-            title={`${CD_TARGET_COPY.targetStatusLabel}: ${statusLabel}`}
-          >
-            {statusLabel}
-          </span>
-        }
         headerActions={
           <div className="flex flex-wrap items-center gap-2">
             {canDelete ? (
               <TargetDeleteButton targetId={id} targetTitle={target.title} />
             ) : null}
             <Link
-              href="/vereinsleitung/targets"
+              href="/vereinsleitung/club-entwicklung"
               className={VEREINSLEITUNG_SECONDARY_CHROME_LINK}
             >
               <ArrowLeft className="h-4 w-4" />
-              Zurück
+              Zurück zur Übersicht
             </Link>
-            <Link
+            {canManageTarget && <Link
               href={`/vereinsleitung/targets/${id}/edit`}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--sce-color-accent-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--sce-color-accent-hover)]"
             >
               <Edit className="h-4 w-4" />
               Bearbeiten
-            </Link>
+            </Link>}
           </div>
         }
       >
@@ -172,8 +164,23 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
         </div>
       ) : null}
 
-      <div className="grid min-w-0 grid-cols-1 gap-5 [overflow-wrap:anywhere] xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-5">
+      <div className="grid min-w-0 gap-6 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
+        <div className="min-w-0 space-y-4">
+          <Section title="Beschreibung">
+            <p className="whitespace-pre-wrap text-sm">{target.description || "Noch keine Beschreibung"}</p>
+          </Section>
+          <TargetTasksSection
+            targetId={id}
+            targetTitle={target.title}
+            tasks={connectedTasks}
+            canCreate={canCreateTargetTasks}
+            returnTo={detailReturnTo}
+            orgUnitId={orgUnitId}
+            showCreatedBanner={showCreatedBanner}
+            deliveryProgressCaption={targetDeliveryCaption}
+            deliveryProgressPercent={targetDeliveryPercent}
+          />
+          {tenantId && <Section title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={id}/></Section>}
           <section className={VEREINSLEITUNG_PANEL_CLASS}>
             <div className="mb-5 flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)]">
@@ -266,34 +273,10 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             </section>
           ) : null}
 
-          <TargetTasksSection
-            targetId={id}
-            targetTitle={target.title}
-            tasks={connectedTasks}
-            canCreate={canCreateTargetTasks}
-            returnTo={detailReturnTo}
-            orgUnitId={orgUnitId}
-            showCreatedBanner={showCreatedBanner}
-            deliveryProgressCaption={targetDeliveryCaption}
-            deliveryProgressPercent={targetDeliveryPercent}
-          />
-          {tenantId&&<DevelopmentHistory tenantId={tenantId} id={id}/>}
         </div>
-
-        <aside className="space-y-5">
-          <section className={VEREINSLEITUNG_PANEL_CLASS}>
-            <h3 className="mb-4 text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--text-2)]">
-              Details
-            </h3>
+        <aside className="min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5">
+          <Section title="Zusammenfassung">
             <dl className="space-y-3">
-              <div className="flex items-start gap-3">
-                <Tag className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <div>
-                  <dt className="text-xs text-slate-400">Kategorie</dt>
-                  <dd className="text-sm font-medium text-[var(--foreground)]">{categoryLabel}</dd>
-                </div>
-              </div>
-
               <div>
                 <dt className="text-xs text-slate-400 mb-1">{CD_TARGET_COPY.targetStatusLabel}</dt>
                 <dd>
@@ -303,6 +286,15 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                     {statusLabel}
                   </span>
                 </dd>
+              </div>
+
+              <div><dt className="text-xs text-[var(--text-2)]">Verantwortlich</dt><dd className="text-sm">{owner || "Nicht zugewiesen"}</dd></div>
+              <div className="flex items-start gap-3">
+                <Tag className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                <div>
+                  <dt className="text-xs text-slate-400">Kategorie</dt>
+                  <dd className="text-sm font-medium text-[var(--foreground)]">{categoryLabel}</dd>
+                </div>
               </div>
 
               <div className="flex items-start gap-3">
@@ -343,7 +335,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                 </dd>
               </div>
             </dl>
-          </section>
+          </Section>
 
           <section className={VEREINSLEITUNG_PANEL_CLASS}>
             <div className="mb-4 flex items-center gap-2">
