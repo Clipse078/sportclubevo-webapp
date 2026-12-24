@@ -182,6 +182,10 @@ async function main(){
  await db.connect();
  try{
    await seed();
+   // Migrations alone don't populate all production permission catalog rows.
+   for(const [perm,module] of [["people.view","PEOPLE"],["competitions.view","COMPETITIONS"],["events.view","EVENTS"],["trainings.view","TRAININGS"],["news.view","NEWS"]]){
+     await db.query('INSERT INTO "Permission" ("id","key","name","module","scope","grantableByAdmin","updatedAt") VALUES ($1,$2,$2,$3::"PermissionModule",\'TENANT\',true,now()) ON CONFLICT ("key") DO NOTHING',["qa-module-catalog-"+perm,perm,module]);
+   }
    await db.query('UPDATE "Tenant" SET "websiteEnabled"=true WHERE "id" IN ($1,$2)',[alpha,beta]);
    for(const k of ["viewer","beta-manager"]){
      for(const perm of ["people.view","competitions.view","events.view","trainings.view","news.view"]){
