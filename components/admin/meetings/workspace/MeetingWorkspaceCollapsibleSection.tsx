@@ -10,7 +10,8 @@ type Props = {sectionId:MeetingWorkspaceTabId;title:string;children:ReactNode;la
 export default function MeetingWorkspaceCollapsibleSection({sectionId,title,children,lazy=false}:Props) {
   const {highlightedSection,registerSectionHeading,registerSectionPanel,sectionScrollMarginPx,hasActivatedLazySection}=useMeetingWorkspaceSections();
   const domId=meetingWorkspaceSectionDomId(sectionId);
-  const active=highlightedSection===sectionId;
+  const protocol = (key: string) => ["beschluesse","pendenzen","details"].includes(key);
+  const active = highlightedSection === sectionId || (protocol(highlightedSection) && protocol(sectionId));
   const setHeadingRef = useCallback(
     (el: HTMLHeadingElement | null) => {
       registerSectionHeading(sectionId, el);
@@ -30,7 +31,7 @@ export default function MeetingWorkspaceCollapsibleSection({sectionId,title,chil
       className="min-w-0 scroll-mt-[var(--meeting-workspace-scroll-margin)]"
       style={{"--meeting-workspace-scroll-margin":sectionScrollMarginPx+"px"} as CSSProperties}
       data-testid={"meeting-workspace-section-"+sectionId} data-expanded={active}>
-      <h2 ref={setHeadingRef} id={domId+"-heading"} tabIndex={-1} className="h-px overflow-hidden text-transparent">{title}</h2>
+      <h2 ref={setHeadingRef} id={domId+"-heading"} tabIndex={-1} className={protocol(sectionId) ? "mb-3 mt-6 text-base font-semibold" : "sr-only"}>{title}</h2>
       <div ref={setPanelRef} className="min-w-0" data-testid={"meeting-workspace-panel-"+sectionId}>
         {(!lazy||active||hasActivatedLazySection(sectionId))&&children}
       </div>

@@ -1,4 +1,5 @@
-﻿import { CalendarDays } from "lucide-react";
+﻿import { CD_MEETINGS_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
+import { CalendarDays } from "lucide-react";
 import CreateMeetingTrigger from "@/components/admin/meetings/CreateMeetingTrigger";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
@@ -69,6 +70,7 @@ export default async function VereinsleitungMeetingsPage(props: PageProps) {
     <PageShell fullWidth>
       <ListPagePattern
         title="Sitzungen"
+        description={CD_MEETINGS_WORKSPACE_COPY.pageSubtitle}
         breadcrumbs={[
           { label: "Vereinsleitung", href: "/vereinsleitung" },
           { label: "Sitzungen" },

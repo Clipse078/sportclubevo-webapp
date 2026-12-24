@@ -33,8 +33,12 @@ function MeetingWorkspaceSectionNavLinks() {
 
   const config = useMemo(() => {
     const { tabs } = buildMeetingWorkspaceTabNavigationConfig(counts);
-    return {tabs: [...tabs.filter(t=>t.key==="traktanden"), ...tabs.filter(t=>t.key!=="traktanden")]};
+    return { tabs: ["traktanden","teilnehmer","beschluesse"].flatMap(key =>
+      tabs.filter(t => t.key === key).map(t => ({...t, label: key === "beschluesse" ? "Protokoll" : key === "teilnehmer" ? "Teilnehmende (" + counts.teilnehmer + ")" : t.label}))
+    ) };
   }, [counts]);
+
+  const current = highlightedSection === "details" || highlightedSection === "pendenzen" ? "beschluesse" : highlightedSection;
 
   function onNavClick(event: MouseEvent<HTMLAnchorElement>, tab: MeetingWorkspaceTabId) {
     event.preventDefault();
@@ -43,7 +47,7 @@ function MeetingWorkspaceSectionNavLinks() {
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     const tabs = config.tabs;
-    const index = tabs.findIndex((t) => t.key === highlightedSection);
+    const index = tabs.findIndex((t) => t.key === current);
     const focusLink = (tab: MeetingWorkspaceTabId) => {
       document.getElementById(`meeting-workspace-nav-${tab}`)?.focus();
     };
@@ -81,13 +85,13 @@ function MeetingWorkspaceSectionNavLinks() {
       <select
         aria-label="Sitzungsbereich"
         className="min-h-11 w-full min-w-0 rounded-lg bg-[var(--surface)] px-3 text-sm font-semibold md:hidden"
-        value={highlightedSection}
+        value={current}
         onChange={event => navigateToSection(event.target.value as MeetingWorkspaceTabId)}
       >
-        {config.tabs.map(tab=><option key={tab.key} value={tab.key}>{tab.key==="details" ? "Protokoll & Details" : tab.label}</option>)}
+        {config.tabs.map(tab=><option key={tab.key} value={tab.key}>{tab.label}</option>)}
       </select>
       {config.tabs.map((tab) => {
-        const isCurrent = tab.key === highlightedSection;
+        const isCurrent = tab.key === current;
         return (
           <Link
             key={tab.key}
@@ -98,7 +102,7 @@ function MeetingWorkspaceSectionNavLinks() {
             onClick={(event) => onNavClick(event, tab.key)}
             data-testid={`meeting-workspace-tab-${tab.key}`}
           >
-            {tab.key === "details" ? "Protokoll & Details" : tab.label}
+            {tab.label}
           </Link>
         );
       })}

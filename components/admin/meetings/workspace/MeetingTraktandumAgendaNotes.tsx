@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { Loader2 } from "lucide-react";
 import { meetingWorkspaceApi, MeetingWorkspaceApiError } from "@/lib/meetings/meeting-workspace-mutations";
 import { resolveMeetingAgendaTopicBackground } from "@/lib/meetings/meeting-agenda-topic-context";
-import { useTraktandumAgendaNotesDraft } from "@/lib/meetings/meeting-traktandum-agenda-notes-draft";
+import { readTraktandumAgendaNotesDraft, useTraktandumAgendaNotesDraft } from "@/lib/meetings/meeting-traktandum-agenda-notes-draft";
 import type { MeetingSubEntities } from "@/lib/meetings/queries";
 import {
   workspaceGhostButtonClass,
@@ -55,6 +55,22 @@ export function MeetingTraktandumAgendaNotes({
     setQuietSuccess(null);
   }, [draft.editing]);
 
+  const live = notesSectionTitle === "Protokollnotizen";
+  const dirty = draft.editing && normalizeNotes(draft.draftText) !== draft.baselineServerNotes;
+  const saveRef = useRef(saveEdit);
+  useEffect(() => { saveRef.current = saveEdit; });
+  useEffect(() => {
+    if (!live || !dirty || !canManage || pending || error || draft.conflictServerNotes !== null) return;
+    const id = window.setTimeout(() => saveRef.current(true), 850);
+    return () => window.clearTimeout(id);
+  }, [live, dirty, canManage, pending, error, draft, agendaItemId]);
+  useEffect(() => {
+    if (!dirty && !pending) return;
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = true; }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, pending]);
+
   if (!background && !serverNotes && !draft.editing && !canManage) {
     return null;
   }
@@ -80,7 +96,8 @@ export function MeetingTraktandumAgendaNotes({
     setError(null);
   }
 
-  function saveEdit() {
+  function saveEdit(automatic = false) {
+    if (!canManage) return;
     if (inFlightRef.current) return;
     setError(null);
     inFlightRef.current = true;
@@ -96,7 +113,13 @@ export function MeetingTraktandumAgendaNotes({
             ? normalizeNotes((result as { item: { notes: string | null } }).item.notes)
             : nextNotes;
         onNotesSaved(saved);
-        setQuietSuccess("Traktanden-Notizen gespeichert.");
+        const latest = readTraktandumAgendaNotesDraft(meetingId,agendaItemId);
+        const changed = latest.draftText !== draft.draftText;
+        setQuietSuccess(changed ? null : "Gespeichert");
+        if (automatic || changed) {
+          patch({ baselineServerNotes: saved, conflictServerNotes: null });
+          return;
+        }
         patch({
           editing: false,
           draftText: "",
@@ -147,7 +170,8 @@ export function MeetingTraktandumAgendaNotes({
             <textarea
               className={`${workspaceInputClass} mt-1 min-h-[88px]`}
               value={draft.draftText}
-              onChange={(e) => patch({ draftText: e.target.value })}
+              onChange={(e) => { setQuietSuccess(null); patch({ draftText: e.target.value }); }}
+              onBlur={() => { if (live && dirty && !error && draft.conflictServerNotes === null) saveEdit(true); }}
               data-testid={`${testIdPrefix}-notes-draft`}
             />
           </label>
@@ -162,15 +186,15 @@ export function MeetingTraktandumAgendaNotes({
               type="button"
               className={notesSavePrimaryButtonClass}
               disabled={pending}
-              onClick={saveEdit}
+              onClick={() => live && !dirty ? cancelEdit() : saveEdit()}
               data-testid={`${testIdPrefix}-notes-save`}
             >
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              <span className="ml-1">Notizen speichern</span>
+              <span className="ml-1">{live && !dirty ? "Fertig" : "Notizen speichern"}</span>
             </button>
-            <button type="button" className={workspaceGhostButtonClass} disabled={pending} onClick={cancelEdit}>
+            {!live || error ? <button type="button" className={workspaceGhostButtonClass} disabled={pending} onClick={cancelEdit}>
               Abbrechen
-            </button>
+            </button> : <span role="status" className="self-center text-xs">{pending ? "Speichert…" : dirty ? "Ungespeichert" : ""}</span>}
           </div>
         </div>
       ) : displayNotes || canManage ? (

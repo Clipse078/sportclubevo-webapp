@@ -503,7 +503,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
 
             {props.meeting.id && activeItem ? (
               <MotionSafe>
-                <MeetingTraktandumAgendaNotes
+                <MeetingTraktandumAgendaNotes key={activeItem.id}
                   meetingId={props.meeting.id}
                   agendaItemId={activeItem.id}
                   agendaItem={activeItem}
@@ -563,7 +563,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                       onClick={() => timer.nextTopic()}
                       data-testid="meeting-sitzungsmodus-continue-without-outcome"
                     >
-                      Überspringen
+                      Offen lassen
                     </button>
                     <button
                       type="button"

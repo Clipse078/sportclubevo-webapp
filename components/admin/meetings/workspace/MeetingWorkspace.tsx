@@ -263,6 +263,8 @@ export default function MeetingWorkspace({
             title={sectionLabels.traktanden}
           >
             <MeetingAgendaSection
+              startMs={new Date(meeting.meetingDate).getTime()}
+              zone={fmtCfg.timezone ?? undefined}
               hasHeaderStart={shouldOfferGuidedSitzungsmodusSummary({
                 canManage: effectiveCanManage,
                 hasTimerScope: Boolean(timerScope),

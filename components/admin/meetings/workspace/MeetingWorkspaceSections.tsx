@@ -131,6 +131,7 @@ function validMinutes(value: string) {
 }
 
 export function MeetingAgendaSection({
+  startMs, zone,
   hasHeaderStart = false,
   meetingId,
   meetingSlug,
@@ -149,6 +150,8 @@ export function MeetingAgendaSection({
   agendaLinkedTasks,
   onTasksChanged,
 }: SectionProps<AgendaItem> & {
+  startMs?: number;
+  zone?: string;
   hasHeaderStart?: boolean;
   meetingSlug: string;
   meetingTitle: string;
@@ -171,6 +174,35 @@ export function MeetingAgendaSection({
   const [newMinutes, setNewMinutes] = useState("");
   const budget = meetingPlannedDurationMin && meetingPlannedDurationMin > 0 ? meetingPlannedDurationMin : null;
   const untimed = items.filter(item => !item.durationMin).length;
+  const [dropAt,setDropAt] = useState<number | null>(null);
+  const moved = useRef(false);
+  const drag = useRef<number | null>(null);
+  const clock = new Intl.DateTimeFormat("de-CH",{timeZone:zone,hour:"2-digit",minute:"2-digit"});
+  let cursor = startMs;
+  const times = items.map(row => {
+    const time = cursor != null && Number.isFinite(cursor) ? clock.format(cursor) : "";
+    cursor = time && row.durationMin ? Number(cursor) + row.durationMin * 60000 : undefined;
+    return time;
+  });
+  function move(from:number,to:number) {
+    if (!canManage || pending || from===to || !items[from] || !items[to]) return;
+    const ordered = [...items];
+    ordered.splice(from,1);
+    ordered.splice(to,0,items[from]!);
+    setError(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch("/api/meetings/"+meetingId+"/agenda",{
+          method:"PATCH",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({before:items.map(i=>i.id),after:ordered.map(i=>i.id)})
+        });
+        if (!response.ok) throw new Error((await response.json()).error);
+        await refreshFromServer();
+      } catch(err) {
+        setError(err instanceof Error ? err.message : "Reihenfolge prüfen und neu laden.");
+      }
+    });
+  }
   function clearNew() {
     setNewTitle("");
     setNewOwner(null);
@@ -303,10 +335,37 @@ export function MeetingAgendaSection({
       {items.length === 0 ? (
         <p className="text-sm text-[var(--text-2)]">Noch keine Traktanden — erfasse den Ablauf der Sitzung.</p>
       ) : (
-        items.map((item) => (
+        items.map((item,i) => (
+            <div key={item.id} data-agenda-position={i} className={"flex items-center gap-1 rounded-lg " + (dropAt === i ? "ring-2 ring-[var(--sce-primary)]" : "")}>
+              {canManage && items.length>1 && <button type="button" disabled={pending}
+                className="min-h-11 min-w-8 touch-none cursor-grab rounded-lg text-[var(--text-2)] hover:bg-[var(--sce-sand)]"
+                aria-label={item.title+" verschieben"} title="Ziehen oder Position wählen"
+                onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId); moved.current=false;drag.current=i;}}
+                onPointerMove={event=>{
+                  if (drag.current!==i) return;
+                  const row=document.elementFromPoint(event.clientX,event.clientY)?.closest("[data-agenda-position]");
+                  setDropAt(row ? Number(row.getAttribute("data-agenda-position")) : null);
+                }}
+                onPointerCancel={()=>{drag.current=null;setDropAt(null);}}
+                onPointerUp={()=>{
+                  if(drag.current===i && dropAt!==null && dropAt!==i) {moved.current=true;move(i,dropAt);}
+                  drag.current=null;setDropAt(null);
+                }}
+                onKeyDown={event=>{
+                  if(["ArrowUp","ArrowDown"].includes(event.key)){
+                    event.preventDefault();move(i,i+(event.key==="ArrowUp"?-1:1));
+                  }
+                }}
+                onClick={event=>{
+                  if(event.detail && moved.current) return;
+                  const target=window.prompt("Position (1–"+items.length+")",String(i+1));
+                  if(target) move(i,Number(target)-1);
+                }}>⠿</button>}
+              <div className="min-w-0 flex-1">
           <AgendaItemRow
             key={item.id}
-            index={agendaDisplayOrder.get(item.id) ?? 0}
+            startLabel={times[i]}
+                index={agendaDisplayOrder.get(item.id) ?? 0}
             item={item}
             canManage={canManage}
             pending={pending}
@@ -337,7 +396,7 @@ export function MeetingAgendaSection({
             agendaLinkedTaskCountMap={agendaLinkedTaskCountMap}
             onTaskCreated={onTasksChanged}
           />
-        ))
+        </div></div>))
       )}
     </MeetingSectionBody>
   );
@@ -364,6 +423,7 @@ function AgendaItemTimerStartButton({ itemId }: { itemId: string }) {
 }
 
 function AgendaItemRow({
+  startLabel,
   index,
   item,
   canManage,
@@ -385,6 +445,7 @@ function AgendaItemRow({
   meetingTaskCreate,
   agendaLinkedTaskCountMap,
 }: {
+  startLabel?: string;
   index: number;
   item: AgendaItem;
   canManage: boolean;
@@ -461,7 +522,8 @@ function AgendaItemRow({
               {item.owner && <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-[var(--foreground)]">
                 <PersonAvatar name={item.owner} imageUrl={item.ownerImageUrl} size={24} />{item.owner}
               </span>}
-              {collapsedMetadata.map((part,i) => <span key={i}>{part}</span>)}
+              {startLabel && <span className="tabular-nums">{startLabel} Uhr</span>}
+                  {collapsedMetadata.map((part,i) => <span key={i}>{part}</span>)}
             </span>
             {initiativeFromItem && <span className="block text-xs font-normal text-[var(--text-2)]">↗ {initiativeFromItem.title}</span>}
           </span>
