@@ -26,6 +26,7 @@ export default function DevelopmentTicket({ reference, kind, testId }: {
       aria-label={reference + " kopieren"} title={feedback || "Ticketnummer kopieren"}>
       {reference}{feedback === "Kopiert" ? <Check size={13}/> : <Copy size={13}/>}
     </button>}
+    {kind && <a href="#record-summary" className="inline-flex min-h-10 items-center text-xs font-medium normal-case tracking-normal text-[var(--sce-primary)] hover:underline lg:hidden">Zusammenfassung ↓</a>}
     <span role="status" className={feedback.startsWith("Bitte") ? "text-xs" : "sr-only"}>{feedback}</span>
   </span>;
 }
