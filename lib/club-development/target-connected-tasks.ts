@@ -1,3 +1,4 @@
+import { resolveTenantPublicReferenceDisplay } from "@/lib/tenant-public-reference/sce-tenant-public-reference";
 import "server-only";
 
 import { type TaskStatus } from "@prisma/client";
@@ -8,6 +9,7 @@ import { TASK_STATUS_LABELS } from "@/lib/tasks/management-labels";
 import { computeTargetDeliveryProgress } from "./vereinsentwicklung-workspace-progress";
 
 export type TargetConnectedTaskRow = {
+  publicReference?: string | null;
   id: string;
   title: string;
   status: TaskStatus;
@@ -43,6 +45,7 @@ async function loadRows(
     where: { tenantId, id: { in: taskIds } },
     select: {
       id: true,
+      tenantPublicNumber: true, scePublicNumber: true, tenant: { select: { publicReferenceShortCode: true } },
       title: true,
       status: true, dueAt:true,
       assignees: {
@@ -66,6 +69,7 @@ async function loadRows(
         : null;
       return {
         id: row.id,
+        publicReference: resolveTenantPublicReferenceDisplay({tenantShortCode:row.tenant?.publicReferenceShortCode,tenantPublicNumber:row.tenantPublicNumber,legacyScePublicNumber:row.scePublicNumber}),
         title: row.title,
         status: row.status, dueAt:row.dueAt?.toISOString() ?? null,
         statusLabel: TASK_STATUS_LABELS[row.status] ?? row.status,
