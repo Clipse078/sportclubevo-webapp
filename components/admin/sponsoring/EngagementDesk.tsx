@@ -377,13 +377,13 @@ export function EngagementDesk({loadPricesAction,canCampaign,simulate,deals,day,
    id:r.d.id,period:r.period,sponsorId:r.d.sponsorId,amountMinor:r.d.amountMinor,
    contractId:r.d.contractId??null,eventId:r.d.eventId,questionId:r.request?.id??null,questionVersion:r.request?.workflowVersion??null,
  })),note});
- return <section id="sponsor-invoice-requests" className="scroll-mt-24 mx-auto mb-5 max-w-[1180px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm md:px-6">
+ return <section id="sponsor-invoice-requests" className="min-w-0 [overflow-wrap:anywhere] scroll-mt-24 mx-auto mb-5 max-w-[1180px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm md:px-6">
  <header className="flex flex-wrap items-center justify-between gap-3 py-2"><h2 className="text-lg font-semibold">{finance?"Rechnungsanforderungen":sponsorId?"Engagements & Rechnungen":"Sponsoring · Abrechnung"}</h2>
  <div className="flex flex-wrap items-center gap-2"><Pill tone={pendingRequests?"warning":"muted"} label={pendingRequests+" angefordert"}/><Pill tone={questions?"warning":"muted"} label={questions+" Rückfragen"}/></div>
- <Select disabled={busy} aria-label="Verein oder Anlass" value={scope} onChange={e=>{setScope(e.target.value);changeFilter()}}>
+ <Select wrapperClassName="max-w-full" className="min-h-11 max-w-full truncate pr-9!" disabled={busy} aria-label="Verein oder Anlass" value={scope} onChange={e=>{setScope(e.target.value);changeFilter()}}>
  <option value="all">Alle Engagements</option><option value="club">Verein</option>
  {Array.from(new Map(deals.flatMap(d=>d.eventId&&d.event?[[d.eventId,d.event.title] as const]:[]))).map(([id,label])=><option key={id} value={id}>{label}</option>)}</Select>
- <Select disabled={busy} aria-label="Abrechnungsjahr" value={year} onChange={e=>{setYear(e.target.value);changeFilter()}}>
+ <Select wrapperClassName="max-w-full" className="min-h-11 max-w-full truncate pr-9!" disabled={busy} aria-label="Abrechnungsjahr" value={year} onChange={e=>{setYear(e.target.value);changeFilter()}}>
  <option value="all">Alle Abrechnungsjahre</option>{Array.from(new Set(entries.map(r=>r.period.slice(0,4)))).map(y=><option key={y}>{y}</option>)}</Select></header>
  <div className="grid grid-cols-2 gap-3 py-4 sm:grid-cols-3 lg:grid-cols-6">
  {Object.entries(total).map(([label,value])=><div key={label}><div className="capitalize text-[var(--muted)]">{label}</div>
@@ -401,7 +401,7 @@ export function EngagementDesk({loadPricesAction,canCampaign,simulate,deals,day,
  {manage&&sponsorId&&<Create loadPricesAction={finance?undefined:loadPricesAction} key={sponsorId} sponsorId={sponsorId} deals={finance?[]:deals} events={events} contracts={contracts} submit={submit} day={day}/>}
  {entries.length>0&&<div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] py-3">
  <div className="min-w-0 flex-1 basis-56"><Input type="search" aria-label="Engagement suchen" placeholder="Engagement suchen" title="Sponsor, Anlass, Kostenstelle oder Rechnung" value={q} onChange={e=>{setQ(e.target.value);changeFilter()}}/></div>
- <Select aria-label="Rechnungsstatus" value={filter} onChange={e=>{setFilter(e.target.value);changeFilter()}}>
+ <Select wrapperClassName="max-w-full" className="min-h-11 max-w-full truncate pr-9!" aria-label="Rechnungsstatus" value={filter} onChange={e=>{setFilter(e.target.value);changeFilter()}}>
  <option value="all">Alle Status</option>{Array.from(new Set(["Angefordert",...entries.map(r=>r.status)])).map(s=><option key={s}>{s}</option>)}</Select>
  </div>}
  {manage&&rows.length>0&&<div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
@@ -434,7 +434,7 @@ export function EngagementDesk({loadPricesAction,canCampaign,simulate,deals,day,
  <div className="min-w-0 flex-1 basis-56 [overflow-wrap:anywhere]">
  {!sponsorId&&(finance?<strong>{r.d.sponsor.name}</strong>:<Link className="font-semibold" href={"/dashboard/sponsoring/"+r.d.sponsorId}>{r.d.sponsor.name}</Link>)}
  <div className={sponsorId?"font-semibold":""}>{r.d.title} · {r.d.event?.title??(r.d.eventId?"Anlass":"Verein")}</div>
- <div className="text-xs text-[var(--muted)]">{dateLabel(r.period)} · {r.d.automatic?"Jährlich · automatisch":r.d.annual?"Jährlich":"Einmalig"} · {r.d.costCenter}{r.d.contractId&&<span> · Vertrag {sponsorId?<a className="underline" href={"#sponsor-contract-"+r.d.contractId}>{r.d.contract?.endDate?dateLabel(r.d.contract.endDate):"Unbefristet"}</a>:r.d.contract?.endDate?dateLabel(r.d.contract.endDate):"Unbefristet"}</span>}{sponsorId&&!r.d.contractId&&!r.d.eventId&&!simulate&&<span> · Ohne Vertragsverknüpfung (bisheriger Datensatz)</span>}</div>
+ <div className="text-xs text-[var(--muted)]">{dateLabel(r.period)} · {r.d.automatic?"Jährlich · automatisch":r.d.annual?"Jährlich":"Einmalig"} · {r.d.costCenter}{r.d.contractId&&<span> · Vertrag {!r.d.contract?"nicht verfügbar":sponsorId?<a className="underline" href={"#sponsor-contract-"+r.d.contractId}>{r.d.contract.endDate?dateLabel(r.d.contract.endDate):"Unbefristet"}</a>:r.d.contract.endDate?dateLabel(r.d.contract.endDate):"Unbefristet"}</span>}{sponsorId&&!r.d.contractId&&!r.d.eventId&&!simulate&&<span> · Ohne Vertragsverknüpfung (bisheriger Datensatz)</span>}</div>
  </div>
  <strong className="tabular-nums">{amounts[index]}</strong><Status status={r.status}/>
  {r.invoice&&<span className="text-xs">{r.invoice.number} · {r.invoice.sentAt?"Versendet":"Ohne Versand"} · Fällig {dateLabel(r.invoice.dueOn)}</span>}
@@ -446,7 +446,7 @@ export function EngagementDesk({loadPricesAction,canCampaign,simulate,deals,day,
  <Review simulate={!!simulate} entry={r} day={day} debtor={debtors?.find(d=>d.key==="sponsor:"+r.d.sponsorId)} submit={submit}/></details>}
  {sponsorId&&<div className="mt-2 flex flex-wrap gap-3 text-xs">
  {r.d.annual&&r.d.endOn>=day&&Date.parse(r.d.endOn)-Date.parse(day)<=90*86400000&&<strong>Verlängerung prüfen</strong>}
- {r.d.benefit&&<><span>{r.d.benefit}</span>{manage&&!simulate&&<Link className="underline" href={benefitHref(r.d,r.d.benefit+" · "+r.period)}>Aufgabe vorbereiten</Link>}</>}
+ {r.d.benefit&&<><span className="min-w-0 max-w-full whitespace-pre-wrap">{r.d.benefit}</span>{manage&&!simulate&&<Link className="underline" href={benefitHref(r.d,r.d.benefit+" · "+r.period)}>Aufgabe vorbereiten</Link>}</>}
  </div>}
  </div>})}
  {rows.length>limit&&<button type="button" className={secondary+" min-h-11"} onClick={()=>more(limit+30)}>Weitere anzeigen</button>}
