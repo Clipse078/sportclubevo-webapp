@@ -67,7 +67,7 @@ import {
 import { TaskWorkspaceAssociationsSection } from "./TaskWorkspaceAssociationsSection";
 import { taskWorkspaceContextSectionLabel } from "@/lib/tasks/task-workspace-context-section-labels";
 import { CD_TASK_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
-import SceRecordPublicReferenceDetail from "@/components/admin/shared/SceRecordPublicReferenceDetail";
+import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
 import { PageShell } from "@/components/ui/page";
 import { DetailPagePattern } from "@/components/ui/patterns";
 import { TaskDeleteControl } from "./TaskDeleteControl";
@@ -1034,15 +1034,9 @@ export function TaskWorkspacePanel({
     return (
       <PageShell fullWidth>
         <DetailPagePattern
-          eyebrow="Aufgabe"
+          eyebrow={<DevelopmentTicket kind="Aufgabe" reference={task.publicReference} testId="task-workspace-public-reference"/>}
           title={task.title}
-          summary={
-            <>
-              <SceRecordPublicReferenceDetail
-                reference={task.publicReference}
-                testId="task-workspace-public-reference"
-              />
-              {parentTask ? (
+          summary={parentTask ? (
                 <p className="text-sm text-[var(--muted)]">
                   Übergeordnete Aufgabe:{" "}
                   <button
@@ -1054,9 +1048,6 @@ export function TaskWorkspacePanel({
                   </button>
                 </p>
               ) : null}
-            </>
-          }
-          headerBadge={headerStatus}
           breadcrumbs={
             backHref === "/dashboard"
               ? [{ label: "Dashboard", href: backHref }, { label: task.title }]
