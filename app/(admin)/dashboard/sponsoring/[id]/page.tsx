@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SponsorContextCommunication, type SponsorCommunicationSearch } from "@/components/admin/sponsoring/SponsorContextCommunication";
 import { readSponsorBillingAddress } from "@/lib/sponsoring/sponsor-billing-details";
+import { loadSponsorPricesAction } from "@/lib/sponsoring/engagements/sponsor-products";
 import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
 import { readDeals } from "@/lib/sponsoring/engagements/read";
 import { today } from "@/lib/finance/invoicing/model";
@@ -120,7 +121,10 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           labelColors={labelColors}
           canManage={access.authorization.canManageSponsorData}
         />
-        {deals && <div id="sponsor-engagements" className="scroll-mt-24 min-w-0"><EngagementDesk canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} contracts={contracts} day={today()} manage={organisation.status==="ACTIVE"} /></div>}
+        {deals && <div id="sponsor-engagements" className="scroll-mt-24 min-w-0"><EngagementDesk
+          loadPricesAction={access.canChangeSponsorStatus && organisation.status === "ACTIVE"
+            ? loadSponsorPricesAction.bind(null, access.tenant.id, id) : undefined}
+          canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} contracts={contracts} day={today()} manage={organisation.status==="ACTIVE"} /></div>}
         <div id="sponsor-comments" className="scroll-mt-24 min-w-0">
         <SponsorOrganisationInternalComments
           tenantSlug={access.tenant.key}

@@ -11,9 +11,11 @@ import {schedule,totals,campaignSelection,outlook,benefitHref,revenueBreakdown,t
 import {recurringBillingEligibility} from "@/lib/sponsoring/engagements/recurrence";
 import {presentSponsorContractStatus} from "@/lib/sponsoring/sponsor-contract-presentation";
 import type {SponsorContractRow} from "./SponsorContractsSection";
-import {dateLabel,money,type Contact} from "@/lib/finance/invoicing/model";
+import {dateLabel,money,rappen,type Contact} from "@/lib/finance/invoicing/model";
 
-type Props={canCampaign?:boolean;simulate?:(data:unknown)=>Promise<{error:string}>;deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
+import type { SponsorPrices } from "@/lib/sponsoring/engagements/sponsor-products";
+
+type Props={loadPricesAction?:()=>Promise<SponsorPrices>;canCampaign?:boolean;simulate?:(data:unknown)=>Promise<{error:string}>;deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
  contact?:string; contracts?:SponsorContractRow[]; events?:{id:string;title:string}[]; debtors?:Contact[]};
 const secondary="fca-button-secondary text-sm";
 const primary="fca-button-primary text-sm";
@@ -22,10 +24,11 @@ function Status({status}:{status:string}){
  if(["Überfällig","Abgelehnt"].includes(status))return <strong className="text-[var(--sce-danger)]">{status}</strong>;
  return <Pill label={status} tone={status==="Bezahlt"?"success":["Offen","Rückfrage","Zu fakturieren","Vertrag prüfen"].includes(status)?"warning":["Angefordert"].includes(status)?"default":"muted"}/>;
 }
-type Position = Pick<Deal,"title"|"costCenter"|"benefit"> & {amount:string};
+type Position = Pick<Deal,"title"|"costCenter"|"benefit"> & {amount:string;referencePrice?:number};
 const emptyPosition:Position={title:"",amount:"",costCenter:"",benefit:""};
 
-function Create({events,contracts,submit,day,deals,sponsorId}:{
+function Create({events,contracts,submit,day,deals,sponsorId,loadPricesAction}:{
+ loadPricesAction: Props["loadPricesAction"];
  events:Props["events"];contracts:Props["contracts"];submit:(data:unknown)=>void;day:string;deals:Deal[];sponsorId:string;
 }){
  const [position,setPosition]=useState(emptyPosition);
@@ -35,9 +38,32 @@ function Create({events,contracts,submit,day,deals,sponsorId}:{
  const sourceFieldId=useId();
  const amountField=useRef<HTMLInputElement>(null);
  const [showPositions,setShowPositions]=useState(false);
+ const [prices,setPrices]=useState<SponsorPrices|null>(null);
+ const loadVersion=useRef(0);
+ const loadProducts=async()=>{
+   if(!loadPricesAction)return;
+   const version=++loadVersion.current;
+   setPrices(null);
+   try{
+     const response=await loadPricesAction();
+     if(version===loadVersion.current)setPrices(response);
+   }catch{
+     if(version===loadVersion.current)setPrices({kind:"unavailable"});
+   }
+ };
+ const [search,setSearch]=useState("");
+ const [limit,setLimit]=useState(25);
+ const filterSearch=(value:string)=>{setSearch(value);setLimit(25);};
+ const term=search.trim().toLowerCase();
+ const products=prices?.kind==="ready"?prices.products:[];
+ const product=products.find(p=>sourceId==="price:"+p.name);
+ const matches=useMemo(()=>prices?.kind==="ready"?prices.products.filter(p=>!term||p.name.toLowerCase().includes(term)):[],[prices,term]);
+ const productOptions=useMemo(()=>matches.slice(0,limit).map(p=>
+   <option key={p.name} value={"price:"+p.name}>{p.name} · {money(p.amountMinor)}</option>
+ ),[matches,limit]);
  const sources=useMemo(()=>{
    if(!showPositions)return [];
-   // Already authorized profile data only. Never load the global billing catalogue.
+   // Previously agreed terms are always restricted to this sponsor.
    const seen=new Set<string>();
    return deals.filter(d=>{
      if(d.sponsorId!==sponsorId || d.sponsor.status!=="ACTIVE" || !d.title.trim() || d.title.length>70 ||
@@ -49,12 +75,14 @@ function Create({events,contracts,submit,day,deals,sponsorId}:{
      return true;
    });
  },[deals,sponsorId,showPositions]);
- const options=useMemo(()=>sources.map(d=><option key={d.id} value={d.id}>{d.title} · {money(d.amountMinor)} · {d.costCenter} · {dateLabel(d.firstOn)}</option>),[sources]);
+ const filtered=useMemo(()=>term?sources.filter(d=>[d.title,d.costCenter,d.benefit].some(v=>v.toLowerCase().includes(term))):sources,[term,sources]);
+ const shown=Math.min(matches.length,limit)+Math.min(filtered.length,limit);
+ const options=useMemo(()=>filtered.slice(0,limit).map(d=><option key={d.id} value={d.id}>{d.title} · {money(d.amountMinor)} · {d.costCenter} · {dateLabel(d.firstOn)}</option>),[filtered,limit]);
  const source=sources.find(d=>d.id===sourceId);
  const edit=(key:keyof Position,value:string)=>{
    setUndo(null);
    setNotice("");
-   setPosition(previous=>({...previous,[key]:value}));
+   setPosition(previous=>({...previous,[key]:value,referencePrice:key==="title"?undefined:previous.referencePrice}));
  };
  const eligible=contracts??[];
  const [contractId,setContractId]=useState(eligible.length===1?eligible[0].id:"");
@@ -66,19 +94,44 @@ function Create({events,contracts,submit,day,deals,sponsorId}:{
  const hintId=useId();
  const interval=recurrence.allowed&&mode.contractId===contract?.id&&mode.firstOn===firstOn?mode.value:"once";
  const hasBasis=!!contract||!!eventId;
- return <details className="border-t border-[var(--border)] py-3" onToggle={e=>{if(e.currentTarget.open)setShowPositions(true);}}>
+ return <details className="border-t border-[var(--border)] py-3" onToggle={e=>{
+   if(e.currentTarget.open){setShowPositions(true);void loadProducts();}
+   else {
+     loadVersion.current++;
+     setPrices(null);
+     if(!source){filterSearch("");setSourceId("");}
+   }
+ }}>
  <summary className="min-h-11 cursor-pointer py-3 font-semibold text-[var(--sce-color-accent-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">+ Engagement hinzufügen</summary>
  <form className="mt-1 min-w-0 space-y-4 [&_input]:min-h-11 [&_label]:min-w-0" onSubmit={e=>{
- e.preventDefault();if(!hasBasis||source)return;const data=Object.fromEntries(new FormData(e.currentTarget));
+ e.preventDefault();if(!hasBasis||source||product)return;const data=Object.fromEntries(new FormData(e.currentTarget));
  submit({...data,action:"add",contractId:contract?.id??null,eventId:eventId||null,annual:interval!=="once",automatic:interval==="auto"});
  }}>
- {sources.length>0&&<div className="min-w-0 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
-   <div className="flex flex-wrap items-end gap-2">
-     <label className="min-w-0 flex-1 basis-64">Bisherige Position dieses Sponsors
-       <Select className="min-h-11 max-w-full truncate pr-9! lg:w-full" id={sourceFieldId} value={source?.id??""}
+ {prices?.kind==="unavailable"&&<div className="flex flex-wrap items-center gap-2">
+   <p role="status" className="text-sm">Produktpreise nicht verfügbar. Du kannst die Position manuell erfassen.</p>
+   <button className={secondary+" min-h-11"} type="button" onClick={()=>void loadProducts()}>Erneut laden</button>
+ </div>}
+ {(sources.length>0||products.length>0||notice)&&<div className="min-w-0 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
+   {sources.length+products.length>12&&<div className="flex min-w-0 flex-wrap items-center gap-2">
+     <label className="min-w-0 flex-1 basis-48">
+       <span className="sr-only">Produkte und Positionen filtern</span>
+       <Input type="search" value={search} placeholder="Position suchen" disabled={!!source||!!product}
+         onKeyDown={e=>{if(e.key==="Enter")e.preventDefault();}} onChange={e=>filterSearch(e.target.value)}/>
+     </label>
+     <span role="status" className="text-xs tabular-nums text-[var(--text-2)]">{shown} von {matches.length+filtered.length}{term?" · Filter aktiv":""}</span>
+     {shown<matches.length+filtered.length&&!source&&!product&&<button type="button" className={secondary+" min-h-11"} onClick={()=>{
+       setLimit(previous=>previous+25);
+       document.getElementById(sourceFieldId)?.focus();
+     }}>Mehr anzeigen</button>}
+     {search&&!source&&!product&&<button type="button" className={secondary+" min-h-11"} onClick={()=>filterSearch("")}>Filter löschen</button>}
+   </div>}
+   {(sources.length>0||products.length>0)&&<div className="flex flex-wrap items-end gap-2">
+     <label className="min-w-0 flex-1 basis-64">{products.length?"Produkt oder bisherige Position":"Bisherige Position dieses Sponsors"}
+       <Select className="min-h-11 max-w-full truncate pr-9! lg:w-full" id={sourceFieldId} disabled={!matches.length&&!filtered.length} value={product?sourceId:source?.id??""}
          onChange={e=>{setSourceId(e.target.value);setNotice("");setUndo(null);}}>
          <option value="">Position auswählen</option>
-         {options}
+         {matches.length>0&&<optgroup label="Sponsoring · Produktkatalog">{productOptions}</optgroup>}
+         {filtered.length>0&&<optgroup label="Bisherige Positionen dieses Sponsors">{options}</optgroup>}
        </Select>
      </label>
      {source&&<button type="button" className={secondary+" min-h-11"} onClick={()=>{
@@ -89,10 +142,22 @@ function Create({events,contracts,submit,day,deals,sponsorId}:{
        setNotice("Position übernommen. Betrag prüfen und Abrechnung neu wählen.");
        amountField.current?.focus();
      }}>{Object.values(position).some(Boolean)?"Vier Felder ersetzen":"Position übernehmen"}</button>}
-     {source&&<button type="button" className={secondary+" min-h-11"} onClick={()=>{
+     {product&&<button type="button" className={secondary+" min-h-11"} onClick={()=>{
+       setUndo(position);
+       setPosition({...position,title:product.name,referencePrice:product.amountMinor,amount:(product.amountMinor/100).toFixed(2)});
+       setSourceId("");
+       setMode({value:"once",contractId:"",firstOn:""});
+       setNotice("Produkt übernommen. Betrag anpassbar. Der Katalogpreis bleibt unverändert.");
+       amountField.current?.focus();
+     }}>{position.title||position.amount?"Titel und Preis ersetzen":"Produkt übernehmen"}</button>}
+     {(source||product)&&<button type="button" className={secondary+" min-h-11"} onClick={()=>{
        setSourceId("");document.getElementById(sourceFieldId)?.focus();
      }}>Auswahl aufheben</button>}
-   </div>
+   </div>}
+   {product&&<div role="status" className="space-y-1 text-sm [overflow-wrap:anywhere]">
+     <p className="font-medium lg:sr-only">{product.name} · {money(product.amountMinor)}</p>
+     <p className="text-xs text-[var(--text-2)]">Übernimmt nur Bezeichnung und Katalogpreis. Die Abrechnung startet mit «Einmalig».</p>
+   </div>}
    {source&&<div role="status" className="space-y-1 text-sm [overflow-wrap:anywhere]">
      <p className="font-medium">{source.title} · {money(source.amountMinor)}</p>
      <p>Kostenstelle {source.costCenter} · {source.benefit||"Keine Gegenleistung"}</p>
@@ -110,7 +175,15 @@ function Create({events,contracts,submit,day,deals,sponsorId}:{
  <div className={fields}>
  <label>Bezeichnung<Input name="title" value={position.title} onChange={e=>edit("title",e.target.value)} required maxLength={70} placeholder="z. B. Trikotsponsor Saison 26/27"/></label>
  <label>Abrechnung<Select className="min-h-11 max-w-full truncate pr-9! lg:w-full" name="interval" value={interval} onChange={e=>{const value=e.target.value;if(value==="once"||recurrence.allowed)setMode({value,contractId:contract?.id??"",firstOn});}} aria-describedby={hintId}><option value="once">Einmalig</option><option value="year" disabled={!recurrence.allowed}>Jährlich · manuell anfordern</option><option value="auto" disabled={!recurrence.allowed}>Jährlich · automatisch anfordern</option></Select><span id={hintId} className="mt-1 block text-xs text-[var(--muted)]" aria-live="polite">{recurrence.reason}</span></label>
- <label>Betrag pro Rechnung · CHF<Input name="amount" ref={amountField} value={position.amount} onChange={e=>edit("amount",e.target.value)} inputMode="decimal" required placeholder="750.00"/></label>
+ <div className="min-w-0"><label>Betrag pro Rechnung · CHF<Input name="amount" ref={amountField} value={position.amount} onChange={e=>edit("amount",e.target.value)} inputMode="decimal" required placeholder="750.00"/></label>
+ {position.referencePrice!==undefined&&<div className="mt-1 text-xs text-[var(--text-2)]">
+   <span>Katalogpreis bei Auswahl · {money(position.referencePrice)}</span>
+   {rappen(position.amount)!==position.referencePrice&&<button type="button" className="block min-h-11 font-semibold text-[var(--sce-primary)] underline focus-visible:outline-2"
+     onClick={()=>{if(position.referencePrice!==undefined){edit("amount",(position.referencePrice/100).toFixed(2));amountField.current?.focus();}}}>
+     Katalogpreis einsetzen
+   </button>}
+ </div>}
+ </div>
  <label>Vertrag<Select className="min-h-11 max-w-full truncate pr-9! lg:w-full" name="contractId" value={contractId} onChange={e=>{setContractId(e.target.value);setMode({value:"once",contractId:"",firstOn:""});}}><option value="">Kein Vertrag</option>{eligible.map(c=><option key={c.id} value={c.id}>{dateLabel(c.startDate)} – {c.endDate?dateLabel(c.endDate):"Unbefristet"} · {presentSponsorContractStatus(c.status)}</option>)}</Select></label>
  <label>Zuordnung / Anlass<Select className="min-h-11 max-w-full truncate pr-9! lg:w-full" name="eventId" value={eventId} onChange={e=>setEventId(e.target.value)}><option value="">Verein · kein Anlass</option>{events?.map(e=><option value={e.id} key={e.id}>{e.title}</option>)}</Select></label>
  <label>Vertragsende inkl.<Input readOnly aria-readonly="true" value={contract?.endDate?dateLabel(contract.endDate):contract?"Unbefristet":"—"} className="bg-[var(--surface-2)]" /><span className="mt-1 block text-xs text-[var(--muted)]">Aus dem ausgewählten Vertrag</span></label>
@@ -120,7 +193,7 @@ function Create({events,contracts,submit,day,deals,sponsorId}:{
  </div>
  {!hasBasis&&<p className="text-sm text-[var(--muted)]">Für eine einmalige Rechnung einen Vertrag oder Anlass auswählen. Wiederkehrende Rechnungen benötigen einen laufenden Vertrag.</p>}
  <p className="text-sm text-[var(--muted)]">Pro Fälligkeit entsteht ein Vorschlag. Finanzen prüft, erstellt und versendet die Rechnung.</p>
- <button className={primary+" min-h-11"} disabled={!hasBasis||!!source}>Engagement speichern</button></form>
+ <button className={primary+" min-h-11"} disabled={!hasBasis||!!source||!!product}>Engagement speichern</button></form>
  </details>;
 }
 
@@ -204,7 +277,7 @@ function RevenueOverview({rows}:{rows:Entry[]}){
  {data.length>limit&&<button type="button" className={secondary+" mt-2"} onClick={()=>setLimit(v=>v+20)}>Weitere Gruppen anzeigen ({data.length-limit})</button>}
  </details>;
 }
-export function EngagementDesk({canCampaign,simulate,deals,day,sponsorId,manage,finance,events,debtors,contracts}:Props){
+export function EngagementDesk({loadPricesAction,canCampaign,simulate,deals,day,sponsorId,manage,finance,events,debtors,contracts}:Props){
  const router=useRouter();
  const [busy,start]=useTransition();
  const [feedback,setFeedback]=useState("");
@@ -267,7 +340,7 @@ export function EngagementDesk({canCampaign,simulate,deals,day,sponsorId,manage,
  </details>}
  <p role="status" className="font-medium">{busy?"Wird gespeichert …":feedback}</p>
  <fieldset disabled={busy} className="min-w-0" key={version}>
- {manage&&sponsorId&&<Create key={sponsorId} sponsorId={sponsorId} deals={finance?[]:deals} events={events} contracts={contracts} submit={submit} day={day}/>}
+ {manage&&sponsorId&&<Create loadPricesAction={finance?undefined:loadPricesAction} key={sponsorId} sponsorId={sponsorId} deals={finance?[]:deals} events={events} contracts={contracts} submit={submit} day={day}/>}
  {entries.length>0&&<div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] py-3">
  <div className="min-w-0 flex-1 basis-56"><Input type="search" aria-label="Engagement suchen" placeholder="Engagement suchen" title="Sponsor, Anlass, Kostenstelle oder Rechnung" value={q} onChange={e=>{setQ(e.target.value);changeFilter()}}/></div>
  <Select aria-label="Rechnungsstatus" value={filter} onChange={e=>{setFilter(e.target.value);changeFilter()}}>
