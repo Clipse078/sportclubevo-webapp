@@ -25,7 +25,7 @@ export async function persistVerifiedRecordReply(email:NormalizedInboundEmail, e
   const address=capability.address;
   const persist=(lookupOnly:boolean)=>prisma.$transaction(async (tx): Promise<InboundEmailPersistResult>=>{
     const thread=await resolveRecipientReplyThread({address,fromAddress:from,provider:"resend"},tx);
-    if(!thread || (expectedTenantId !== undefined && thread.tenantId !== expectedTenantId) || thread.targetType!=="SPONSOR_ORGANISATION")return unknown;
+    if(!thread || (expectedTenantId !== undefined && !expectedTenantId.split(",").includes(thread.tenantId)) || thread.targetType!=="SPONSOR_ORGANISATION")return unknown;
     const scope={tenantId:thread.tenantId,threadId:thread.id};
     const id=recordInboundIdentity(scope,address,from,providerMessageId);
     const existing=await tx.communicationMessage.findFirst({
