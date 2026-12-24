@@ -18,9 +18,36 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     stdin:{loader:"tsx",resolveDir:folder,contents:`
       import {createRoot} from "react-dom/client";
       import {RecordMessageComposer,RecordReplyDraftButton,RecordAccessBoundary} from "./RecordMessageComposer";
+      import {RecordDeliveryComposer} from "./RecordDeliveryComposer";
+      window.commands=[];
+      const documents=[
+        {id:"contract",filename:"Vertrag-"+ "d".repeat(70)+".pdf",sizeBytes:1024,contentType:"application/pdf"},
+        {id:"private",filename:"Nicht ausgewählt.pdf",sizeBytes:2048,contentType:"application/pdf"}
+      ];
+      const command=async input=>{
+        window.commands.push(structuredClone(input));
+        if(input.action==="PREVIEW"){
+          const expiresAt=Date.now()+600_000;
+          return {kind:"PREVIEW",from:"Verein <club@example.test>",expiresAt,confirmation:expiresAt+"."+"a".repeat(64),
+            isReply:!!input.replyToMessageId,recipients:input.selectedEmails.slice().sort(),subject:input.subject,
+            bodyText:input.bodyText.trim(),files:input.attachmentIds.map(id=>{
+              const {filename,sizeBytes,contentType}=documents.find(d=>d.id===id);
+              return {filename:window.changedFile?"Falsch.pdf":filename,sizeBytes,contentType};
+            })};
+        }
+        if(input.action==="SEND" && window.held) return new Promise(resolve=>{window.finishSend=resolve});
+        if(window.partial) return {kind:"STATUS_ONLY",total:2,accepted:1,unresolved:1,unclaimed:0};
+        return {kind:input.action==="SEND"?"ACCEPTED":"STATUS_ONLY",total:input.selectedEmails.length,
+          accepted:input.selectedEmails.length,unresolved:0,unclaimed:0};
+      };
       window.requests=[]; window.loadCount=0; window.fail=false; window.changed=false;
       const all=Array.from({length:48},(_,i)=>({email:i===0?"long"+"a".repeat(60)+"@example.test":"contact"+i+"@example.test",labels:["Kontakt "+i,"Firma"]}));
       createRoot(document.getElementById("root")).render(location.pathname==="/reader"?<p>Lesemodus</p>:
+        location.pathname==="/delivery"?<RecordAccessBoundary>
+          <RecordDeliveryComposer command={command} documents={documents} maxRecipients={25}
+            loadRecipients={async()=>({ok:true,candidates:all,excludedCount:0})}>
+            <RecordReplyDraftButton messageId="received-b" address="contact2@example.test" subject="Vertrag"/>
+          </RecordDeliveryComposer></RecordAccessBoundary>:
         <RecordAccessBoundary><RecordMessageComposer maxRecipients={25} loadRecipients={async()=>{
           window.loadCount++;
           if(window.holdAddresses) return new Promise(resolve=>{window.lateAddresses=resolve;});
@@ -397,6 +424,114 @@ browserTest("record message composer: explicit scoped review, responsive and rec
       expect(await page.locator("textarea,form,input,article").count()).toBe(0);
       expect(await page.getByText(/Geschützte Fassung|Nur serverseitig|example.test/).count()).toBe(0);
     }
+    // The optional record command is injected only here. No endpoint,
+    // cookies, provider SDK or actual delivery. The normal profile stays preview-only.
+    await render("/delivery");
+    await compose.press("Enter");
+    await first.press("Space");
+    await page.getByRole("checkbox").nth(1).press("Space");
+    await body.fill("Vertrag prüfen " + "x".repeat(180));
+    const documentBox=page.getByRole("checkbox",{name:/Vertrag-/});
+    expect(await documentBox.isChecked()).toBe(false);
+    await documentBox.press("Space");
+    const signed=page.getByRole("region",{name:"Versand prüfen"});
+    const send=page.getByRole("button",{name:"Nachricht jetzt senden"});
+    const edit=page.getByRole("button",{name:"Zurück zum Entwurf"});
+    const inspect=page.getByRole("button",{name:"Nur Status prüfen"});
+    const commands=()=>page.evaluate(()=>(window as any).commands);
+    await page.evaluate("window.changedFile=true");
+    await review.press("Enter");
+    await page.getByRole("alert").filter({hasText:"Anhänge erneut prüfen"}).waitFor();
+    expect(await signed.count()).toBe(0);
+    expect(await send.count()).toBe(0);
+    await page.evaluate("window.changedFile=false");
+    await page.getByRole("button",{name:"Adressen neu laden"}).press("Enter");
+    await first.press("Space");
+    await page.getByRole("checkbox").nth(1).press("Space");
+    await review.press("Enter");
+    await signed.waitFor();
+    expect(await signed.evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await page.getByText(/Nicht ausgewählt.pdf/).count()).toBe(0);
+    expect(await signed.getByText(/Einzelversand an 2 Adressen/).count()).toBe(1);
+    expect(await signed.getByText(/club@example.test/).count()).toBe(1);
+    expect(await signed.getByText(/Vertrag-/).count()).toBe(1);
+    expect(await signed.innerText()).not.toContain("a".repeat(64));
+    expect(await page.getByRole("button",{name:/Antwort vorbereiten/}).isDisabled()).toBe(true);
+    for(const width of [320,390,768,1180,1600,2560,3440,5120]){
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+      expect(await send.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+      if(width===320 || width===1180) await signed.screenshot({path:"test-results/sce-list-selection/record-delivery-"+width+".png"});
+    }
+    await page.setViewportSize({width:320,height:900});
+    await page.clock.fastForward(600_001);
+    await page.getByText(/Bestätigung ist abgelaufen/).waitFor();
+    expect(await send.isDisabled()).toBe(true);
+    await edit.press("Enter");
+    expect(await documentBox.isChecked()).toBe(true);
+    await body.fill("Zweite Fassung");
+    await review.press("Enter");
+    await signed.getByText("Zweite Fassung").waitFor();
+    const lastPreview=(await commands()).at(-1);
+    expect(lastPreview.draftId).not.toBe((await commands()).at(-2).draftId);
+    expect(lastPreview.attachmentIds).toEqual(["contract"]);
+    expect((await commands()).map((c:any)=>c.action)).toEqual(["PREVIEW","PREVIEW","PREVIEW"]);
+    await page.evaluate("window.held=true");
+    await send.evaluate(el=>{(el as HTMLElement).click();(el as HTMLElement).click()});
+    await signed.getByText("Versand läuft …").waitFor();
+    await page.getByRole("button",{name:"Entwurf einklappen"}).press("Enter");
+    await compose.press("Enter");
+    expect(await inspect.isDisabled()).toBe(true);
+    await page.clock.fastForward(15_100);
+    await signed.getByText(/Versandstatus offen/).waitFor();
+    expect(await edit.count()).toBe(0);
+    expect(await send.count()).toBe(0);
+    await page.evaluate("window.partial=true");
+    await inspect.press("Enter");
+    await signed.getByText(/1 von 2 angenommen/).waitFor();
+    await page.evaluate('window.finishSend({kind:"ACCEPTED",total:2,accepted:2,unresolved:0,unclaimed:0})');
+    await page.clock.fastForward(100);
+    expect(await signed.getByText(/1 von 2 angenommen/).count()).toBe(1);
+    await page.evaluate("window.partial=false");
+    await inspect.press("Enter");
+    await signed.getByText(/Zustellung ist noch nicht bestätigt/).waitFor();
+    const requests=(await commands()).slice(3);
+    expect(requests).toEqual([
+      {...lastPreview,action:"SEND",confirmation:expect.stringMatching(/^\d{13}\.[a-f0-9]{64}$/)},
+      {...lastPreview,action:"STATUS"},{...lastPreview,action:"STATUS"},
+    ]);
+    await signed.getByRole("button",{name:"Fertig"}).press("Enter");
+    expect(await body.inputValue()).toBe("");
+    expect(await documentBox.isChecked()).toBe(false);
+    expect(await first.isChecked()).toBe(false);
+    await page.getByRole("button",{name:/Antwort vorbereiten/}).press("Enter");
+    await first.press("Space");
+    await body.fill("Nur an die Absenderadresse");
+    await review.press("Enter");
+    await page.evaluate("window.held=false");
+    await signed.getByRole("button",{name:"Antwort jetzt senden"}).press("Enter");
+    await signed.getByText(/Zustellung ist noch nicht bestätigt/).waitFor();
+    expect((await commands()).at(-1)).toMatchObject({action:"SEND",replyToMessageId:"received-b",
+      selectedEmails:["contact2@example.test"],attachmentIds:[]});
+    expect(await send.count()).toBe(0);
+    // An explicit late denial must also close a status-only result.
+    await render("/delivery");
+    await compose.press("Enter");
+    await first.press("Space");
+    await body.fill("Rechte geändert");
+    await review.press("Enter");
+    await page.evaluate("window.held=true");
+    await send.press("Enter");
+    await signed.getByText("Versand läuft …").waitFor();
+    expect(await signed.getByRole("status").evaluate(el=>el===document.activeElement)).toBe(true);
+    await page.clock.fastForward(15_100);
+    await inspect.press("Enter");
+    await signed.getByText(/Zustellung ist noch nicht bestätigt/).waitFor();
+    await page.evaluate('window.finishSend({kind:"REJECTED",accessDenied:true})');
+    await page.getByRole("alert").filter({hasText:"Zugriff auf die Kommunikation"}).waitFor();
+    expect(await signed.count()).toBe(0);
+    expect(await page.getByText("Rechte geändert").count()).toBe(0);
+    expect(await unloadPrevented()).toBe(false);
     await render("/reader");
     expect(await page.getByRole("button",{name:"Nachricht verfassen"}).count()).toBe(0);
     expect(errors).toEqual([]);

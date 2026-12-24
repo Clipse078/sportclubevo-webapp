@@ -234,13 +234,27 @@ describe("sponsor profile recipient selection through draft reservation", () => 
     for(const invalid of [null,{user:{...user,id:"actor-b"}},{user:{...user,activeTenantId:"club-b"}},
       {user:{...user,isImpersonating:true}},{user:{...user,effectiveUserId:"actor-b"}}]){
       db.auth.mockResolvedValue(invalid);
-      expect(await command("PREVIEW")).toEqual({kind:"REJECTED"});
-      expect(await command("STATUS")).toEqual({kind:"REJECTED"});
-      expect(await command("SEND",{confirmation:preview.confirmation})).toEqual({kind:"REJECTED"});
+      expect(await command("PREVIEW")).toEqual({kind:"REJECTED",accessDenied:true});
+      expect(await command("STATUS")).toEqual({kind:"REJECTED",accessDenied:true});
+      expect(await command("SEND",{confirmation:preview.confirmation})).toEqual({kind:"REJECTED",accessDenied:true});
     }
     expect(db.transaction).toHaveBeenCalledOnce();
     expect(db.thread).not.toHaveBeenCalled();
     expect(transport).not.toHaveBeenCalled();
+  });
+
+  it("distinguishes actual access revocation from a changed sender or failed read",async()=>{
+    const read = () => handleSponsorRecordCommand(identity,sponsor.id,
+      {...profileDraft,action:"PREVIEW"},{reviewKey});
+    db.defaults.mockResolvedValueOnce([]);
+    expect(await read()).toEqual({kind:"REJECTED"});
+    db.freshMember.mockRejectedValueOnce(new Error("temporary database failure"));
+    expect(await read()).toEqual({kind:"REJECTED"});
+    db.roles.mockResolvedValue([]);
+    expect(await read()).toEqual({kind:"REJECTED",accessDenied:true});
+    db.member.mockResolvedValue(null);
+    expect(await read()).toEqual({kind:"REJECTED",accessDenied:true});
+    expect(db.thread).not.toHaveBeenCalled();
   });
 
   it("accepts only the exact confirmed message and server context before the first write",async()=>{

@@ -7,11 +7,16 @@ import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communica
 type Candidate = { email: string; labels: string[] };
 type Failure = { ok: false; message: string; accessDenied?: boolean };
 type Draft = { replyToMessageId?: string; selectedEmails: string[]; subject: string; bodyText: string };
-type Review = { ok: true; recipients: string[]; subject: string; bodyText: string };
+type Review = {
+  ok: true; recipients: string[]; subject: string; bodyText: string;
+  // Local component composition only. A server review returns plain data.
+  nextStep?: (edit: () => void, complete: () => void) => ReactNode;
+};
 type Props = {
   loadRecipients: (replyToMessageId?: string) => Promise<Failure | { ok: true; candidates: Candidate[]; excludedCount: number }>;
   reviewDraft: (draft: Draft) => Promise<Failure | Review>;
   maxRecipients: number;
+  deliveryOptions?: { fields: ReactNode; dirty: boolean; reset: () => void };
   children?: ReactNode;
 };
 
@@ -80,7 +85,7 @@ function replySubject(value: string | null) {
   return "Re: "+title;
 }
 
-export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipients, children }: Props) {
+export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipients, children, deliveryOptions }: Props) {
   const closeAccess = useContext(RecordAccessContext);
   const id = useId();
   const [reply, setReply] = useState<ReplyHint | null>(null);
@@ -134,7 +139,8 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
       editor.current?.focus();
     }
   });
-  const dirty = Boolean(replyAddress || subject || bodyText || selected.length);
+  const confirming = deliveryOptions && review?.nextStep;
+  const dirty = Boolean(deliveryOptions?.dirty || replyAddress || subject || bodyText || selected.length);
   // This is an in-memory draft, not a persisted message or a send authorization.
   // Register only while dirty so clean pages keep normal browser navigation.
   // Browser-native warning covers reload/close; client-side route transitions
@@ -152,7 +158,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
   const inFlight = useRef(false);
 
   function startReply(hint: ReplyHint) {
-    if (inFlight.current) return;
+    if (inFlight.current || confirming) return;
     focusEditor.current = true;
     setOpen(true);
     setConfirmDiscard(false);
@@ -260,6 +266,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
 
   function discardDraft() {
     if (inFlight.current) return;
+    deliveryOptions?.reset();
     setSubject("");
     if (replyAddress) {
       setReply(null);
@@ -308,19 +315,24 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
   }
   const canReview = Boolean(candidates && selected.length && bodyText.trim() && !busy && !confirmDiscard);
 
-  return <ReplyContext.Provider value={{busy:!!busy,start:startReply}}>
+  return <ReplyContext.Provider value={{busy:!!busy || !!confirming,start:startReply}}>
     <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 p-3">
       <button type="button" className={action} aria-expanded={open} aria-controls={id+"-composer"}
         onClick={() => { setOpen(!open); setConfirmDiscard(false); if (!open && candidates === null) void reload(); }}>
         {open ? "Entwurf einklappen" : replyAddress ? "Antwort weiter bearbeiten" : "Nachricht verfassen"}
       </button>
-      {dirty && <span className="text-xs text-[var(--text-2)]">Entwurf nicht gespeichert{!open && selected.length>0 ? " · "+selected.length+" ausgewählt" : ""}</span>}
+      {dirty && !confirming && <span className="text-xs text-[var(--text-2)]">Entwurf nicht gespeichert{!open && selected.length>0 ? " · "+selected.length+" ausgewählt" : ""}</span>}
     </div>
     <div ref={editor} tabIndex={-1} aria-label={replyAddress?"Antwortentwurf":"Nachrichtenentwurf"} role="group"
       id={id+"-composer"} hidden={!open} className="min-w-0 scroll-mt-24 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-primary)] border-t border-[var(--border)] p-3 sm:p-4">
-      <form className="min-w-0 max-w-5xl space-y-4" onSubmit={submit}>
-        <p className="text-sm text-[var(--text-2)]">Externe Nachricht · Nur Vorschau. Versand und Anhänge sind noch nicht freigegeben.</p>
+      {confirming ? confirming(
+        () => { focusEditor.current = true; setReview(null); },
+        () => { focusEditor.current = true; discardDraft(); },
+      ) : <form className="min-w-0 max-w-5xl space-y-4" onSubmit={submit}>
+        <p className="text-sm text-[var(--text-2)]">{deliveryOptions
+          ? "Externe Nachricht · Jede ausgewählte Adresse erhält eine eigene E-Mail. Prüfe die Nachricht vor dem Versand."
+          : "Externe Nachricht · Nur Vorschau. Versand und Anhänge sind noch nicht freigegeben."}</p>
         {error && <p role="alert" className="min-w-0 text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">{error}</p>}
         <fieldset disabled={busy==="review"} className="grid min-w-0 grid-cols-1 gap-4 items-start lg:grid-cols-2">
           <legend className="sr-only">Nachrichtenentwurf</legend>
@@ -417,6 +429,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
             </div>
           </>}
           </fieldset>
+          {deliveryOptions?.fields}
         </fieldset>
         {confirmDiscard && dirty && <div role="group" aria-label="Entwurf verwerfen bestätigen" className="min-w-0 space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3">
           <p className="text-sm">Ungespeicherten Entwurf und Empfängerauswahl verwerfen?</p>
@@ -442,7 +455,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
             <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{review.bodyText}</p>
           </div>
         </div>}
-      </form>
+      </form>}
     </div>
   </div>
     {children}

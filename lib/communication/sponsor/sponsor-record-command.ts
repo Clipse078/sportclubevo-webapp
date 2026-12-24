@@ -1,4 +1,7 @@
 import "server-only";
+import { prisma } from "@/lib/db/prisma";
+import { CommunicationServiceError } from "../errors";
+import { hasSponsorRecordSendAuthority } from "./sponsor-record-delivery-guard";
 import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "../constants";
 import { requireRecordAttachmentIds, MAX_RECORD_DELIVERY_RECIPIENTS } from "../record-delivery-plan";
 import { isNativeReplySourceId } from "../record-reply-source";
@@ -9,6 +12,7 @@ import { previewSponsorRecordDelivery } from "./sponsor-record-delivery-reservat
 type Delivery = Parameters<typeof deliverSponsorRecordBatch>[1];
 type Dependencies = Pick<Delivery, "reviewKey"> & Partial<Pick<Delivery, "documents" | "transport">>;
 const rejected = {kind:"REJECTED"} as const;
+const denied = {kind:"REJECTED",accessDenied:true} as const;
 const fields = new Set(["action","draftId","selectedEmails","subject","bodyText","replyToMessageId","attachmentIds"]);
 
 function parse(raw: unknown) {
@@ -43,11 +47,12 @@ export async function handleSponsorRecordCommand(
   expected: RenderIdentity, sponsorId: string, raw: unknown, server: Dependencies,
 ) {
   let sending = false;
+  let scope: Awaited<ReturnType<typeof resolveScope>> = null;
   try {
     const command = parse(raw);
     if (!command) return rejected;
-    const scope = await resolveScope(expected,sponsorId);
-    if (!scope) return rejected;
+    scope = await resolveScope(expected,sponsorId);
+    if (!scope) return denied;
     const request = {
       ...command.draft, tenantId:scope.tenantId, tenantKey:scope.tenantKey,
       actorUserId:scope.actorUserId, sponsorOrganisationId:scope.targetId,
@@ -63,7 +68,20 @@ export async function handleSponsorRecordCommand(
     return await deliverSponsorRecordBatch(request, {
       intent:"SEND", confirmation:command.confirmation, reviewKey, transport, documents,
     });
-  } catch {
+  } catch (error) {
+    if (scope && error instanceof CommunicationServiceError) {
+      if (error.code === "TENANT_FORBIDDEN" || error.code === "TARGET_NOT_FOUND") return denied;
+      // A sender or address change can also produce SEND_FORBIDDEN. Only
+      // close the entire record after an explicit fresh denial.
+      if (error.code === "SEND_FORBIDDEN") {
+        const current = scope;
+        try {
+          const allowed = await prisma.$transaction(tx=>hasSponsorRecordSendAuthority(tx,current),
+            {isolationLevel:"Serializable"});
+          if (!allowed) return denied;
+        } catch { /* A failed check cannot establish access revocation. */ }
+      }
+    }
     // Unknown database/transport outcomes must never prompt an automatic retry.
     // No raw provider errors, access details or private routing data in responses.
     return sending ? {kind:"UNKNOWN" as const} : rejected;
