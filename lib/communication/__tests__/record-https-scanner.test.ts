@@ -29,3 +29,13 @@ test('environment does not activate scanner without exact provider selection',()
  assert.equal(configuredRecordByteScanner({SCE_RECORD_SCANNER_ORIGIN:cfg.origin,SCE_RECORD_SCANNER_TOKEN:token}),undefined);
  assert.equal(configuredRecordByteScanner({SCE_RECORD_SCANNER_PROVIDER:'clamav-private',SCE_RECORD_SCANNER_ORIGIN:cfg.origin,SCE_RECORD_SCANNER_TOKEN:token})?.providerId,'clamav-private');
 });
+
+import { scanBytes } from '../record-attachment-scanner';
+test('real shared scan boundary validates the private adapter receipt and returns only the trusted result',async()=>{
+ for (const outcome of ['CLEAN','INFECTED','UNSCANNABLE'] as const) {
+  const adapter=createRecordHttpsScanner(cfg,async(_url,opts)=>response({providerId:'clamav-private',requestId:(opts!.headers as Record<string,string>)['x-scan-request-id'],checksumSha256:digest,outcome}))!;
+  assert.equal(await scanBytes(adapter,'clamav-private',bytes,'text/plain',digest),outcome);
+ }
+ const adapter=createRecordHttpsScanner(cfg,async(_url,opts)=>response({providerId:'clamav-private',requestId:(opts!.headers as Record<string,string>)['x-scan-request-id'],checksumSha256:'0'.repeat(64),outcome:'CLEAN'}))!;
+ assert.equal(await scanBytes(adapter,'clamav-private',bytes,'text/plain',digest),'FAILED');
+});

@@ -28,7 +28,7 @@ export function createRecordHttpsScanner(config: {origin?:string; token?:string}
       const {bytes,requestId,signal} = input;
       const checksumSha256 = bytes.byteLength <= MAX_BYTES ? sha256(bytes) : '';
       const rejected = ():Evidence => ({providerId:PROVIDER,requestId,checksumSha256,outcome:'FAILED',errorClass:'SCAN_SERVICE_UNAVAILABLE'});
-      if (signal.aborted || bytes.byteLength < 1 || bytes.byteLength > MAX_BYTES || !/^[a-f0-9-]{36}$/.test(requestId)) return rejected();
+      if (signal.aborted || bytes.byteLength < 1 || bytes.byteLength > MAX_BYTES || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(requestId)) return rejected();
       try {
         const r = await request(endpoint.toString(), {
           method:'POST', redirect:'error', cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer', signal,
