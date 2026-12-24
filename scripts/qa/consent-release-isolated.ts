@@ -189,7 +189,8 @@ async function main(){
  }
  const wording={locale:"de-CH",title:"Fictional approved wording",introduction:"Example introduction",controller:"Fictional club",withdrawalInstructions:"Contact the club",privacyNotice:"Example notice",choiceMode:"CLUB_MEDIA",purposes:CONSENT_CATEGORIES.map(category=>({category,label:"Example",description:"Example purpose"}))};
  const version=createConsentTemplateVersion({tenantId:beta,versionId:"qa-consent-beta-version"},wording);
- await db.query('INSERT INTO "PersonConsentTemplateVersion" ("id","tenantId","locale","wordingJson","wordingHash","status","approvedByPersonId","approvedAt") VALUES ($1,$2,\'de-CH\',$3::jsonb,$4,\'APPROVED\',$5,now())',["qa-consent-beta-version",beta,JSON.stringify(version.wording),version.wordingHash,"qa-consent-operator-Beta"]);
+ await db.query('INSERT INTO "PersonConsentTemplateVersion" ("id","tenantId","locale","wordingJson","wordingHash","status") VALUES ($1,$2,\'de-CH\',$3::jsonb,$4,\'DRAFT\')',["qa-consent-beta-version",beta,JSON.stringify(version.wording),version.wordingHash]);
+ await db.query('UPDATE "PersonConsentTemplateVersion" SET "status"=\'APPROVED\',"approvedByPersonId"=$2,"approvedAt"=now() WHERE "id"=$1',["qa-consent-beta-version","qa-consent-operator-Beta"]);
  const admin=client(),betaAdmin=client(),denied=client(),anonymous=client();
  await admin.login("admin",alpha);await betaAdmin.login("beta-manager",beta);await denied.login("denied",alpha);
  const before=await snapshot();
