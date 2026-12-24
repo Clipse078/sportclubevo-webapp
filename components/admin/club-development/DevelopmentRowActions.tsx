@@ -1,6 +1,6 @@
 "use client";
 
-import {useId,useRef,useState,type ReactNode} from "react";
+import {useId,useLayoutEffect,useRef,useState,type ReactNode} from "react";
 import {Plus,Trash2} from "lucide-react";
 import {useRouter} from "next/navigation";
 import s from "./DevelopmentTree.module.css";
@@ -37,12 +37,13 @@ export function InlineAdd({kind,parent,org,refresh,details}:{kind:Kind;parent?:s
    }catch{setError("Speicherstatus unklar. Bitte vor dem erneuten Erstellen die Liste prüfen.");}
    finally{lock.current=false;setBusy(false);requestAnimationFrame(()=>input.current?.focus());}
  }
- return <div className={s.add} data-depth={levels[kind]}>
+ return <div data-sce-contextual-create-flow="inline-collapsible" className={s.add} data-depth={levels[kind]}>
    <button type="button" ref={button} className={s.trigger} hidden={open} onClick={()=>{setOpen(true);announce("");}}>
      <Plus size={17} aria-hidden/>{kind} hinzufügen
    </button>
-   {open&&<form className={s.editor} onSubmit={e=>{e.preventDefault();void save();}}
+   {open&&!more&&<form className={s.editor} onSubmit={e=>{e.preventDefault();void save();}}
     onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing){e.preventDefault();close();}}}>
+     {kind==="Strategie"&&<span className="text-xs">{org?"Aktuelle Org-Einheit":"Gesamtverein"}</span>}
      <input autoFocus ref={input} aria-label={kind+" · Titel"} aria-invalid={!!error} aria-describedby={error?uid:undefined}
        value={text} maxLength={180} disabled={busy} placeholder={kind+" benennen …"}
        onChange={e=>{setText(e.target.value);setError("");announce("");}}/>
@@ -51,7 +52,7 @@ export function InlineAdd({kind,parent,org,refresh,details}:{kind:Kind;parent?:s
      {details&&!text&&<button type="button" aria-expanded={more} disabled={busy} onClick={()=>showMore(!more)}>Details</button>}
      {error&&<div role="alert" id={uid}>{error}</div>}
    </form>}
-   {open&&more&&details}
+   {open&&more&&<div>{details}<button type="button" className={s.trigger} onClick={()=>showMore(false)}>Zurück zur Schnellerfassung</button></div>}
    <span className="sr-only" role="status">{message}</span>
  </div>;
 }
@@ -59,7 +60,21 @@ export function InlineAdd({kind,parent,org,refresh,details}:{kind:Kind;parent?:s
 export function DeleteRow({kind,id,title,refresh}:{kind:Kind;id:string;title:string;refresh?:()=>void}){
  const router=useRouter(),dialog=useRef<HTMLDialogElement>(null),uid=useId();
  const [busy,wait]=useState(false),[error,fail]=useState("");
+ const trigger=useRef<HTMLButtonElement>(null);
  const [impact,setImpact]=useState<Record<string,number>>(),revision=useRef(""),lock=useRef(false);
+ useLayoutEffect(()=>{
+   const box=dialog.current,anchor=trigger.current;
+   if(!box?.open||!anchor)return;
+   const position=()=>{
+     const rect=anchor.getBoundingClientRect();
+     if(window.innerWidth<700){box.style.cssText="";return;}
+     const top=Math.min(innerHeight-box.offsetHeight-12,rect.bottom+4);
+     Object.assign(box.style,{margin:"0",inset:"auto",top:Math.max(12,top)+"px",
+       left:Math.max(12,Math.min(innerWidth-box.offsetWidth-12,rect.right-box.offsetWidth))+"px"});
+   };
+   position();window.addEventListener("resize",position);
+   return ()=>window.removeEventListener("resize",position);
+ },[impact,error,busy]);
  async function run(confirm:boolean){
    if(lock.current||confirm&&!impact)return;
    lock.current=true;wait(true);fail("");
@@ -82,13 +97,13 @@ export function DeleteRow({kind,id,title,refresh}:{kind:Kind;id:string;title:str
    finally{lock.current=false;wait(false);}
  }
  return <>
-   <button type="button" className={s.trash} title={kind+" löschen"} aria-label={kind+" löschen · "+title}
-    onClick={()=>void run(false)} disabled={busy}><Trash2 size={16} aria-hidden/></button>
+   <button type="button" ref={trigger} className={s.trash} title={kind+" löschen"} aria-label={kind+" löschen · "+title}
+    onClick={()=>void run(false)} aria-disabled={busy}><Trash2 size={16} aria-hidden/></button>
    <dialog ref={dialog} className={s.confirm} aria-labelledby={uid} onCancel={e=>{if(busy&&impact)e.preventDefault();}}>
      <h3 id={uid}>{kind} endgültig löschen?</h3>
      <strong>{title}</strong>
      {error?<div role="alert">{error}</div>:!impact?<p role="status">Verknüpfungen werden geprüft …</p>:
-       <p>{kind==="Strategie"?"Ziele und Aufgaben bleiben erhalten. Verknüpfungen werden entfernt.":
+       <p>{kind==="Strategie"?"Ziele und Aufgaben bleiben erhalten. Verknüpfungen zu Zielen und Dokumenten werden entfernt.":
         kind==="Ziel"?"Aufgaben bleiben erhalten. Gelöscht werden auch "+impact.metrics+" Kennzahlen und "+impact.dataPoints+" Messwerte.":
         "Die Aufgabe und ihre Verknüpfungen werden entfernt."} Dies kann nicht rückgängig gemacht werden.</p>}
      <footer><button type="button" autoFocus disabled={busy&&!!impact} onClick={()=>dialog.current?.close()}>Abbrechen</button>
