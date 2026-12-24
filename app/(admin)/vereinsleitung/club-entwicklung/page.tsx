@@ -175,7 +175,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
             eyebrow={<DevelopmentTicket kind="Strategie" reference={group.publicReference}/>}
             title={group.title}
             breadcrumbs={[{label:"Vereinsleitung",href:"/vereinsleitung"},{label:"Vereinsentwicklung",href:"/vereinsleitung/club-entwicklung"},{label:group.title}]}
-            headerActions={<a className="inline-flex min-h-11 items-center rounded-full border px-4 text-sm" href="/vereinsleitung/club-entwicklung">← Zurück zur Übersicht</a>}
+            headerActions={<a className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]" href="/vereinsleitung/club-entwicklung">← Zurück zur Übersicht</a>}
           >
             <div className="grid min-w-0 gap-6 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
               <div className="min-w-0 space-y-4">
@@ -191,9 +191,9 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
                 <DetailSection title="Ziele">{hierarchy}</DetailSection>
                 <DetailSection title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={strategyId} strategy/></DetailSection>
               </div>
-              <aside className="min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5">
+              <aside id="record-summary" tabIndex={-1} className="scroll-mt-24 min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5">
                 <DetailSection title="Zusammenfassung">
-                  <dl className="space-y-3 text-sm [&_dt]:text-xs [&_dt]:text-[var(--text-2)] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:p-3">
+                  <dl className="space-y-3 text-sm [&_dt]:text-[11px] [&_dt]:uppercase [&_dt]:font-semibold [&_select]:border-[var(--border)] [&_dt]:text-[var(--text-2)] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:p-3">
                     <div><dt>Status</dt><dd><StrategyStatus group={group} manage={common.canManageTargets}/></dd></div>
                     <div><dt>Verantwortlich</dt><dd>{authoring.responsibleLabel || "Nicht zugewiesen"}</dd></div>
                     <div><dt>Zeitraum</dt><dd>{authoring.periodLabel || "Nicht festgelegt"}</dd></div>
