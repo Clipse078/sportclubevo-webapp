@@ -1,3 +1,4 @@
+import { resolveTenantPublicReferenceDisplay } from "@/lib/tenant-public-reference/sce-tenant-public-reference";
 import type { TaskContextType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { canSeeMeeting } from "@/lib/meetings/queries";
@@ -18,6 +19,7 @@ export type TaskContextPresentation = {
   subtitle: string | null;
   compactSecondary: string | null;
   href: string | null;
+  publicReference?: string | null;
   unavailable: boolean;
 };
 
@@ -113,6 +115,7 @@ type ResolvedRow = {
   title: string | null;
   subtitle: string | null;
   href: string | null;
+  publicReference?: string | null;
   unavailable: boolean;
 };
 
@@ -422,6 +425,7 @@ export async function resolveTaskContextsBatch(
           prisma.target.findMany({
             where: { id: { in: ids }, tenantId: ctx.tenantId },
             select: {
+              tenantPublicNumber:true, scePublicNumber:true, tenant:{select:{publicReferenceShortCode:true}},
               id: true,
               title: true,
               visibilityScope: true,
@@ -476,6 +480,10 @@ export async function resolveTaskContextsBatch(
           resolvedRows.set(key, {
             title: row.title,
             subtitle: strategieTitle ? `Strategie · ${strategieTitle}` : null,
+            publicReference: resolveTenantPublicReferenceDisplay({
+              tenantShortCode:row.tenant?.publicReferenceShortCode,
+              tenantPublicNumber:row.tenantPublicNumber, legacyScePublicNumber:row.scePublicNumber,
+            }),
             href: buildOperationalContextHref("TARGET", { id: row.id }),
             unavailable: false,
           });
@@ -666,6 +674,7 @@ export async function resolveTaskContextsBatch(
       subtitle: row.subtitle,
       compactSecondary: buildCompactSecondary(typeLabel, row.unavailable ? null : row.title, row.unavailable),
       href: row.href,
+      ...(row.publicReference ? { publicReference: row.publicReference } : {}),
       unavailable: row.unavailable,
     });
   }
