@@ -260,22 +260,22 @@ async function browserLab(manager: TestClient, viewer: TestClient) {
       }
       await p.goto(base+page,{waitUntil:"domcontentloaded",timeout:120000});
       await p.getByRole("heading",{name:"Sponsoring",exact:true}).waitFor({timeout:120000});
-      const scrollInfo=await p.evaluate(async()=>{
-        const candidates=[document.scrollingElement,...document.querySelectorAll("main,main *")].filter((e):e is Element=>!!e && e.scrollHeight>e.clientHeight+24 && (e===document.scrollingElement || /auto|scroll/.test(getComputedStyle(e).overflowY)));
+      const scrollInfo=await p.evaluate(String.raw`(async () => {
+        const candidates=[document.scrollingElement,...document.querySelectorAll("main,main *")].filter(e=>!!e && e.scrollHeight>e.clientHeight+24 && (e===document.scrollingElement || /auto|scroll/.test(getComputedStyle(e).overflowY)));
         const el=candidates.sort((a,b)=>(b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))[0];
         if(!el)return {scrollable:false,p95Frame:null,worstFrame:null,maxLongTask:null};
-        const frames:number[]=[]; const start=performance.now(); let prev=start;
-        await new Promise<void>(resolve=>{
-          const tick=(now:number)=>{
+        const frames=[]; const start=performance.now(); let prev=start;
+        await new Promise(resolve=>{
+          function tick(now){
             frames.push(now-prev);prev=now;
             const pct=Math.min(1,(now-start)/5000);
             el.scrollTop=(el.scrollHeight-el.clientHeight)*(pct<0.5?pct*2:(1-pct)*2);
             if(pct<1)requestAnimationFrame(tick);else resolve();
-          };requestAnimationFrame(tick);
+          }requestAnimationFrame(tick);
         });
-        frames.sort((a,b)=>a-b); 
-        return {scrollable:true,p95Frame:frames[Math.ceil(frames.length*.95)-1],worstFrame:frames[frames.length-1],maxLongTask:(window as unknown as {__sceLab:{long:number}}).__sceLab.long};
-      });
+        frames.sort((a,b)=>a-b);
+        return {scrollable:true,p95Frame:frames[Math.ceil(frames.length*.95)-1],worstFrame:frames[frames.length-1],maxLongTask:window.__sceLab.long};
+      })()`);
       console.log("BROWSER LAB "+width+" "+JSON.stringify({profile:width===390?"4x CPU/100ms latency/1.6Mbps":"unthrottled",entry:stats(entry),lcp:stats(lcp),ttfb:stats(ttfb),transferBytes:stats(transfer),navigation:stats(nav),maxCls:Math.max(...cls),maxHorizontalOverflow:Math.max(...overflow),scroll:scrollInfo,pageErrors:errors.length}));
       if(errors.length)failures.push(width+": "+errors.length+" uncaught page errors");
       if(Math.max(...overflow)>1)failures.push(width+": document horizontal overflow");
