@@ -15,7 +15,7 @@ import {
 } from "react";
 import type { TaskContextType, TaskStatus } from "@prisma/client";
 import {
-  ArrowLeft,
+  ArrowLeft, Pencil, Target, Link2,
   MoreHorizontal,
   Repeat2,
   X,
@@ -175,7 +175,7 @@ function TaskContextSection({
 
   if (editing && canEdit) {
     return (
-      <section className="rounded-lg border border-[var(--border)]/70 px-3 py-2.5">
+      <section className="py-2">
         <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
           {sectionLabel}
         </p>
@@ -249,18 +249,21 @@ function TaskContextSection({
   }
 
   return (
-    <section className="rounded-lg border border-[var(--border)]/70 px-3 py-2.5">
+    <section className="py-2">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
-          {sectionLabel}
-        </p>
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          {contextType === "TARGET" ? <Target size={16} className="text-[var(--sce-primary)]"/> : <Link2 size={16}/>}
+          {contextType === "TARGET" ? "Ziel" : sectionLabel}
+          {context.publicReference && <DevelopmentTicket reference={context.publicReference}/>}
+        </div>
         {canEdit ? (
           <button
             type="button"
-            className="text-xs text-[var(--sce-primary)] hover:underline"
+            className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-[var(--surface-2)]"
+            aria-label="Verknüpfung bearbeiten" title="Verknüpfung bearbeiten"
             onClick={() => setEditing(true)}
           >
-            Bearbeiten
+            <Pencil size={16}/>
           </button>
         ) : null}
       </div>
@@ -705,7 +708,12 @@ export function TaskWorkspacePanel({
         <InlineDescription task={task} canEdit={capabilities.canEditDescription} />
       </SceClubDevelopmentSectionShell>
 
-      {!task.parentTaskId ? (
+      {!task.parentTaskId && !subtasks.length ? (
+        <section data-testid="task-workspace-subtasks-section" className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl border border-[var(--border)] px-4 py-3">
+          <h2 className="text-base font-semibold">Teilaufgaben <span className="ml-2 text-sm font-normal">0</span></h2>
+          <SubtaskCreateInline parentTaskId={task.id} canCreate={capabilities.canCreateSubtask} />
+        </section>
+      ) : !task.parentTaskId ? (
         <SceClubDevelopmentSectionShell
           title="Teilaufgaben"
           testId="task-workspace-subtasks-section"
@@ -788,6 +796,8 @@ export function TaskWorkspacePanel({
         </SceClubDevelopmentSectionShell>
       ) : null}
 
+      <SceClubDevelopmentSectionShell title="Verknüpfungen">
+      <div className="divide-y divide-[var(--border)]">
       <TaskContextSection
         taskId={task.id}
         context={context}
@@ -803,9 +813,12 @@ export function TaskWorkspacePanel({
         canLink={capabilities.canLinkDocuments}
       />
 
+      </div>
+      </SceClubDevelopmentSectionShell>
+
       <div>
-        <TaskFollowControl taskId={task.id} initialState={follow} />
         <TaskActivitySection
+          followControl={<TaskFollowControl taskId={task.id} initialState={follow} />}
           taskId={task.id}
           currentUserId={currentUserId}
           canCollaborate={capabilities.canCollaborate}
