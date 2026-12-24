@@ -3,25 +3,28 @@ import type { Prisma } from "@prisma/client";
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
-import { INBOX_REPLY_PERMISSIONS } from "@/lib/communication/inbox/authorization";
+import { INBOX_REPLY_PERMISSIONS, INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 import { resolveSponsorRecordRecipients } from "@/lib/communication/sponsor/sponsor-record-recipient-evidence";
 
 /**
- * Additional fail-closed check at the serializable mutation boundary, after
- * ordinary server review. Active exact-tenant membership, inbox reply AND
- * sponsoring management must still hold; no grant is created here. The
+ * Additional fail-closed check within a fresh transaction.
+ * Active exact-tenant membership and both domain permissions are required.
+ * Sending still requires inbox reply and sponsoring management. The
  * legacy admin fallback must also be an unarchived, correctly scoped role.
  * Fresh complete recipient evidence must cover the identical immutable batch.
  */
-export async function hasSponsorRecordSendAuthority(
+async function hasSponsorRecordAuthority(
   tx: Prisma.TransactionClient,
   scope: { tenantId: string; tenantKey: string; actorUserId: string; targetId: string },
+  mode: "VIEW" | "SEND",
 ): Promise<boolean> {
   const { tenantId, tenantKey, actorUserId } = scope;
   const effective = await readFreshRecordPermissions(tx, { tenantId, tenantKey, userId: actorUserId });
-  if (!effective || !INBOX_REPLY_PERMISSIONS.some(permission =>
+  const permissions = mode === "SEND" ? INBOX_REPLY_PERMISSIONS : INBOX_VIEW_PERMISSIONS;
+  if (!effective || !permissions.some(permission =>
       effective.tenant.includes(permission) || effective.platform.includes(permission))) return false;
-  if (!effective.tenant.includes(PERMISSIONS.SPONSORING_MANAGE)) {
+  if (!effective.tenant.includes(PERMISSIONS.SPONSORING_MANAGE) &&
+      !(mode === "VIEW" && effective.tenant.includes(PERMISSIONS.SPONSORING_VIEW))) {
     const admin = await tx.userRole.count({
       where: {
         userId: actorUserId, orgUnitId: null, scopeMode: null,
@@ -34,6 +37,17 @@ export async function hasSponsorRecordSendAuthority(
     if (!admin) return false;
   }
   return true;
+}
+
+type RecordScope = Parameters<typeof hasSponsorRecordAuthority>[1];
+
+export function hasSponsorRecordSendAuthority(tx: Prisma.TransactionClient, scope: RecordScope) {
+  return hasSponsorRecordAuthority(tx, scope, "SEND");
+}
+
+/** Only for checking an already authorized timeline. This grants no write or recipient access. */
+export function hasSponsorRecordViewAuthority(tx: Prisma.TransactionClient, scope: RecordScope) {
+  return hasSponsorRecordAuthority(tx, scope, "VIEW");
 }
 
 export async function canClaimSponsorRecordDelivery(

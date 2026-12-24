@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { RecordMessageComposer } from "@/components/admin/communication/shared/RecordMessageComposer";
-import { loadSponsorMessageRecipientsAction, reviewSponsorRecordDraftAction } from "@/lib/communication/sponsor/sponsor-record-composer-actions";
+import { checkSponsorMessagesAction, loadSponsorMessageRecipientsAction, reviewSponsorRecordDraftAction } from "@/lib/communication/sponsor/sponsor-record-composer-actions";
 import { SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS } from "@/lib/communication/sponsor/sponsor-context-recipient-selection";
 import { jsonAddressList } from "@/lib/communication/inbox/conversation-detail-client-dto";
 import { ContextEmailHistoryPanel } from "@/components/admin/communication/shared/ContextEmailHistoryPanel";
@@ -37,6 +37,9 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
             loadRecipients={loadSponsorMessageRecipientsAction.bind(null, sponsorId)}
             reviewDraft={reviewSponsorRecordDraftAction.bind(null, sponsorId)}
             maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}>{timeline}</RecordMessageComposer> : undefined}
+      checkMessages={!recordCursor && record && !record.invalidCursor && session?.user?.id === userId &&
+        !session.user.isImpersonating && session.user.activeTenantId === tenantId
+        ? checkSponsorMessagesAction.bind(null, sponsorId) : undefined}
       recordHistory={record} recordCursor={recordCursor}
       legacyUnavailable={!legacy} thread={legacy?.thread} messageCursor={messageCursor}
       threadUnavailable={Boolean(conversationId && legacy && !legacy.thread)}

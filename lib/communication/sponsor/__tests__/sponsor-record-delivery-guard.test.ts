@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { canClaimSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-guard";
+import { canClaimSponsorRecordDelivery, hasSponsorRecordViewAuthority } from "@/lib/communication/sponsor/sponsor-record-delivery-guard";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 // No cache during mutation. Exercise the actual canonical role/override
@@ -40,6 +40,20 @@ describe("fresh transactional sponsor send authority", () => {
     db.userRole.count.mockResolvedValue(0);
     db.userPermissionOverride.findMany.mockResolvedValue([]);
     db.sponsorOrganisation.findFirst.mockResolvedValue(sponsor());
+  });
+  it("allows a current reader with both view grants to check changes without conferring send rights", async () => {
+    db.userRole.findMany.mockResolvedValue([role([PERMISSIONS.SPONSORING_VIEW, PERMISSIONS.COMMUNICATION_INBOX_VIEW])]);
+    expect(await hasSponsorRecordViewAuthority(tx, scope)).toBe(true);
+    expect(await check()).toBe(false);
+    db.userPermissionOverride.findMany.mockResolvedValueOnce([override(PERMISSIONS.SPONSORING_VIEW, "DENY")]);
+    expect(await hasSponsorRecordViewAuthority(tx, scope)).toBe(false);
+    db.tenantMembership.findFirst.mockResolvedValueOnce(null);
+    expect(await hasSponsorRecordViewAuthority(tx, scope)).toBe(false);
+    db.userRole.findMany.mockResolvedValueOnce([role([PERMISSIONS.SPONSORING_MANAGE])]);
+    expect(await hasSponsorRecordViewAuthority(tx, scope)).toBe(false);
+    db.userRole.findMany.mockResolvedValueOnce([role([PERMISSIONS.COMMUNICATION_INBOX_VIEW])]);
+    expect(await hasSponsorRecordViewAuthority(tx, scope)).toBe(false);
+    expect(db.sponsorOrganisation.findFirst).not.toHaveBeenCalled();
   });
   it("requires fresh scoped role and bounded complete candidate evidence without legacy fallback for normal managers", async () => {
     expect(await check()).toBe(true);

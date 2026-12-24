@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { loadSponsorMessageRecipientsAction, reviewSponsorMessageAction, reviewSponsorRecordDraftAction } from "@/lib/communication/sponsor/sponsor-record-composer-actions";
-const mocks=vi.hoisted(()=>({auth:vi.fn(),tenant:vi.fn(),transaction:vi.fn(),authority:vi.fn(),evidence:vi.fn(),review:vi.fn()}));
+import { checkSponsorMessagesAction, loadSponsorMessageRecipientsAction, reviewSponsorMessageAction, reviewSponsorRecordDraftAction } from "@/lib/communication/sponsor/sponsor-record-composer-actions";
+const mocks=vi.hoisted(()=>({auth:vi.fn(),tenant:vi.fn(),transaction:vi.fn(),authority:vi.fn(),viewer:vi.fn(),evidence:vi.fn(),review:vi.fn()}));
 vi.mock("@/auth",()=>({auth:mocks.auth}));
 vi.mock("@/lib/tenants/active-tenant",()=>({getActiveTenant:mocks.tenant}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{$transaction:mocks.transaction}}));
-vi.mock("@/lib/communication/sponsor/sponsor-record-delivery-guard",()=>({hasSponsorRecordSendAuthority:mocks.authority}));
+vi.mock("@/lib/communication/sponsor/sponsor-record-delivery-guard",()=>({hasSponsorRecordSendAuthority:mocks.authority,hasSponsorRecordViewAuthority:mocks.viewer}));
 vi.mock("@/lib/communication/sponsor/sponsor-record-recipient-evidence",()=>({readSponsorRecordRecipientEvidence:mocks.evidence}));
 vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({reviewSponsorRecordMessage:mocks.review}));
 
 const user={id:"user-a",activeTenantId:"tenant-a",effectiveUserId:"user-a"};
 const tenant={id:"tenant-a",key:"a"};
 const scope={tenantId:"tenant-a",tenantKey:"a",actorUserId:"user-a",targetId:"sponsor-a"};
-const tx={communicationMessage:{findFirst:vi.fn(),findMany:vi.fn()}};
+const tx={sponsorOrganisation:{findFirst:vi.fn()},communicationMessage:{findFirst:vi.fn(),findMany:vi.fn()}};
 const replyToMessageId="record-inbound-"+"a".repeat(64);
 const receipt={threadId:"thread-a",messageIdHeader:"<original@example.test>"};
 const candidates=[
@@ -28,8 +28,49 @@ describe("read-only record composer server actions",()=>{
     mocks.tenant.mockResolvedValue(tenant);
     mocks.transaction.mockImplementation(async fn=>fn(tx));
     mocks.authority.mockResolvedValue(true);
+    mocks.viewer.mockResolvedValue(true);
+    tx.sponsorOrganisation.findFirst.mockResolvedValue({id:scope.targetId});
     mocks.evidence.mockResolvedValue({targetId:"sponsor-a",completeServerCandidateEvidence:true,candidates});
     mocks.review.mockResolvedValue({kind:"REVIEWED",recipients:[candidates[0]],subject:input.subject,bodyText:input.bodyText,attachmentIds:[]});
+  });
+  it("compares the authorized page by ID only without revealing another message, delivery detail or count", async () => {
+    const check = (ids:unknown) => checkSponsorMessagesAction(input.sponsorId,ids);
+    const ids = Array.from({length:20}, (_,i) => "row-"+i);
+    tx.communicationMessage.findMany.mockResolvedValue([...ids].reverse().map(id=>({id})));
+    expect(await check(ids)).toBe("unchanged");
+    expect(mocks.viewer).toHaveBeenCalledExactlyOnceWith(tx, scope);
+    expect(mocks.transaction.mock.calls[0]![1]).toEqual({isolationLevel:"RepeatableRead"});
+    expect(tx.sponsorOrganisation.findFirst).toHaveBeenCalledExactlyOnceWith({
+      where:{id:scope.targetId,tenantId:scope.tenantId},select:{id:true},
+    });
+    expect(tx.communicationMessage.findMany).toHaveBeenCalledExactlyOnceWith({
+      where:{tenantId:"tenant-a",channel:"EMAIL",status:{not:"DRAFT"},
+        thread:{tenantId:"tenant-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a"}},
+      select:{id:true},orderBy:[{createdAt:"desc"},{id:"desc"}],take:20,
+    });
+    expect(await check(["old", ...ids.slice(0,19)])).toBe("changed");
+    expect(await check([])).toBe("changed");
+    tx.communicationMessage.findMany.mockResolvedValueOnce([]);
+    expect(await check([])).toBe("unchanged");
+    expect(mocks.authority).not.toHaveBeenCalled();
+    expect(mocks.evidence).not.toHaveBeenCalled();
+  });
+  it("stops invalid, foreign and revoked checks before reading history and hides unexpected errors", async () => {
+    const check = (ids:unknown) => checkSponsorMessagesAction(input.sponsorId,ids);
+    for (const ids of [null, {}, "row", [null], ["a","a"], ["a/b"], Array.from({length:21},(_,i)=>String(i))]) {
+      expect(await check(ids)).toBe("stopped");
+    }
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    mocks.viewer.mockResolvedValueOnce(false);
+    expect(await check([])).toBe("stopped");
+    expect(tx.sponsorOrganisation.findFirst).not.toHaveBeenCalled();
+    tx.sponsorOrganisation.findFirst.mockResolvedValueOnce({id:"foreign"});
+    expect(await check([])).toBe("stopped");
+    tx.sponsorOrganisation.findFirst.mockResolvedValueOnce(null);
+    expect(await check([])).toBe("stopped");
+    expect(tx.communicationMessage.findMany).not.toHaveBeenCalled();
+    mocks.transaction.mockRejectedValueOnce(new Error("private database details"));
+    expect(await check([])).toBe("retry");
   });
   it("derives tenant/actor from the session and returns only explicitly eligible addresses and source labels",async()=>{
     expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toEqual({ok:true,candidates:[{email:"a@example.test",labels:["Firma","Alex"]}],excludedCount:2});
@@ -40,6 +81,7 @@ describe("read-only record composer server actions",()=>{
   });
   it.each([null,{user:{...user,isImpersonating:true}},{user:{...user,effectiveUserId:"other"}},{user:{...user,activeTenantId:"tenant-b"}}])("denies missing, impersonated or mismatched session %o",async session=>{
     mocks.auth.mockResolvedValue(session);
+    expect(await checkSponsorMessagesAction(input.sponsorId,[])).toBe("stopped");
     expect(await loadSponsorMessageRecipientsAction(input.sponsorId)).toMatchObject({ok:false});
     expect(await reviewSponsorMessageAction(input)).toMatchObject({ok:false});
     expect(mocks.transaction).not.toHaveBeenCalled();

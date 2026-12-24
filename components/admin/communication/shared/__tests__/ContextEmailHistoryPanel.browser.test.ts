@@ -34,16 +34,26 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       const message = {id:"m1",direction:"INBOUND",status:"RECEIVED",fromAddress:"kontakt-"+"x".repeat(75)+"@example.com",
         toAddresses:["club-"+"a".repeat(65)+"@example.com"],bodyText:"LangerInhalt".repeat(85),bodyHtmlSanitized:null,
         receivedAt:"2026-12-23T12:00:00Z",sentAt:null,deliveryError:null,attachments:[{id:"attach",filename:"vertrag-"+"x".repeat(120)+".pdf",contentType:"application/pdf",sizeBytes:25000,downloadAvailable:true,previewAvailable:true}]};
+      window.checks=[];
+      const checkMessages=ids=>new Promise(resolve=>{
+        window.checks.push(ids);
+        window.finishCheck=resolve;
+      });
+      window.updates=0;
       function Fixture(){
         const [mode,setMode]=useState("list");
         const [fresh,setFresh]=useState(false);
-        window.refreshFixture=()=>setFresh(true);
+        const [automatic,setAutomatic]=useState(false);
+        const [extra,setExtra]=useState(false);
+        window.automatic=()=>setAutomatic(true);
+        window.refreshFixture=()=>{window.updates++;if(automatic)setExtra(true);else setFresh(true)};
         return <main className="sce-premium-workspace"><div style={{display:"flex",flexWrap:"wrap",gap:8}}>{["list","thread","record","manager","dense","denied","unavailable","empty"].map(m=><button key={m} onClick={()=>setMode(m)}>{m}</button>)}</div>
           <ContextEmailHistoryPanel baseHref="/dashboard/sponsoring/synthetic" state={mode==="denied"?"denied":mode==="unavailable"?"unavailable":"ready"}
+            checkMessages={automatic && mode==="manager" ? checkMessages : undefined}
             composer={mode==="manager"?timeline=><RecordMessageComposer maxRecipients={25}
               loadRecipients={async source=>({ok:true,candidates:source!=="record-inbound-"+"a".repeat(64)?[]:[{email:message.fromAddress,labels:["Firma","Rechnungen"]}],excludedCount:0})}
               reviewDraft={async draft=>({ok:true,...draft,recipients:draft.selectedEmails})}>{timeline}</RecordMessageComposer>:undefined}
-            recordHistory={mode==="dense"?{messages:Array.from({length:20},(_,i)=>({...message,id:"r"+i,bodyText:"Eintrag "+(i+1),attachments:[],toAddresses:null})),beforeMessageId:null,invalidCursor:false}:mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[{id:"pending",filename:"Vereinbarung.pdf",contentType:"application/pdf",sizeBytes:8072,downloadAvailable:false,previewAvailable:false,unavailableReason:"Sicherheitsprüfung ausstehend"}]},{...message,id:"record-inbound-"+"a".repeat(64),toAddresses:null,subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]},...(fresh?[{...message,id:"new-message",subject:"Aktualisierte Antwort",attachments:[]}]:[])],beforeMessageId:"older-native",invalidCursor:false}:undefined}
+            recordHistory={mode==="dense"?{messages:Array.from({length:20},(_,i)=>({...message,id:"r"+i,bodyText:"Eintrag "+(i+1),attachments:[],toAddresses:null})),beforeMessageId:null,invalidCursor:false}:mode==="manager"||mode==="record"?{messages:[{...message,id:"native-out",direction:"OUTBOUND",status:"QUEUED",createdAt:"2026-12-23T12:00:00Z",receivedAt:null,bodyText:"Direkte Nachricht",attachments:[{id:"pending",filename:"Vereinbarung.pdf",contentType:"application/pdf",sizeBytes:8072,downloadAvailable:false,previewAvailable:false,unavailableReason:"Sicherheitsprüfung ausstehend"}]},{...message,id:"record-inbound-"+"a".repeat(64),toAddresses:null,subject:"Re: Vereinbarung",bodyText:"Vielen Dank. Ist der Entwurf so in Ordnung?",attachments:[{id:"metadata:m1:0",filename:"Eingang-"+"lang".repeat(40)+".pdf",contentType:"application/octet-stream",sizeBytes:null,downloadAvailable:false,previewAvailable:false,unavailableReason:"Datei noch nicht importiert"}]},...(fresh?[{...message,id:"new-message",subject:"Aktualisierte Antwort",attachments:[]}]:[]),...(extra?[{...message,id:"second",subject:"Antwort aus dem Verlauf",attachments:[]}]:[])],beforeMessageId:"older-native",invalidCursor:false}:undefined}
             items={mode==="empty"||mode==="manager"?[]:rows} nextCursor={mode==="list"?"next":null}
             thread={mode==="thread"?{id:"thread-0",subject:"LangesThema".repeat(16),status:"OPEN",messages:[message],beforeMessageId:"earlier"}:null}/>
         </main>;
@@ -52,7 +62,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     `},
     plugins:[{name:"fixture-next",setup(builder){
       builder.onResolve({filter:/^next\/navigation$/},()=>({path:"router",namespace:"fixture-router"}));
-      builder.onLoad({filter:/.*/,namespace:"fixture-router"},()=>({contents:"export const useRouter=()=>({refresh:()=>window.refreshFixture()});"}));
+      builder.onLoad({filter:/.*/,namespace:"fixture-router"},()=>({contents:"const router={refresh:()=>window.refreshFixture()};export const useRouter=()=>router;"}));
       builder.onResolve({filter:/^next\/(link|image)$/}, args=>({path:args.path,namespace:"fixture"}));
       builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"jsx",resolveDir:folder,contents:args.path==="next/link"?'import React from "react"; export default function Link({children,...props}){return <a {...props}>{children}</a>}':'export default ()=>null'}));
     }}],
@@ -159,7 +169,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     const draft=page.getByRole("textbox",{name:"Nachricht",exact:true});
     await draft.fill("Lokaler Entwurf");
     await page.getByRole("checkbox").check();
-    const refresh=page.getByRole("button",{name:"Aktualisieren"});
+    const refresh=page.getByRole("button",{name:"Aktualisieren",exact:true});
     const reveal=page.getByRole("button",{name:"Neue Antwort anzeigen"});
     expect(await reveal.count()).toBe(0);
     await page.getByRole("button",{name:"Ausgang",exact:true}).press("Enter");
@@ -191,6 +201,86 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     expect(await page.getByRole("checkbox").isChecked()).toBe(true);
     await page.getByRole("button",{name:"Alle",exact:true}).click();
     await page.getByText("Aktualisierte Antwort").waitFor();
+    // Only accelerate the long check delays. Intersection, React and focus
+    // use the real browser. Hold the promise to test cancellation and retries.
+    await page.evaluate(`{
+      const nativeTimer=window.setTimeout.bind(window);
+      const cancel=window.clearTimeout.bind(window);
+      let id=-1;
+      window.clockCheck=null;
+      window.setTimeout=(fn,ms,...rest)=>{
+        if (![20000,40000,80000,120000].includes(ms)) return nativeTimer(fn,ms,...rest);
+        window.clockCheck={fn,ms,id:--id};return id;
+      };
+      window.clearTimeout=key=>{
+        if (window.clockCheck?.id===key) window.clockCheck=null;
+        cancel(key);
+      };
+      window.tick=()=>{const fn=window.clockCheck.fn;window.clockCheck=null;fn()};
+      window.automatic();
+    }`);
+    const auto=page.getByRole("button",{name:"Automatisch aktualisieren"});
+    for (const width of widths) {
+      await page.setViewportSize({width,height:900});
+      await auto.scrollIntoViewIfNeeded();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth),"auto "+width).toBeLessThanOrEqual(width+1);
+      expect((await auto.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if (width===320) {
+        expect((await auto.boundingBox())!.y).toBeCloseTo((await refresh.boundingBox())!.y, 0);
+        const contrast = await auto.evaluate(button => {
+          const rgb = getComputedStyle(button.querySelector("span")!).backgroundColor.match(/\d+/g)!.map(Number);
+          const [r,g,b] = rgb.map(n=>n/255).map(c=>c<=.04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
+          return 1.05 / (.2126*r!+.7152*g!+.0722*b!+.05);
+        });
+        expect(contrast).toBeGreaterThanOrEqual(3);
+      }
+      if (width===320 || width===1180) await page.screenshot({path:"test-results/sce-list-selection/record-check-"+width+".png"});
+    }
+    await page.setViewportSize({width:320,height:900});
+    await auto.scrollIntoViewIfNeeded();
+    await page.waitForFunction("window.clockCheck?.ms===20000");
+    await page.context().setOffline(true);
+    await page.waitForFunction("window.clockCheck===null");
+    await page.context().setOffline(false);
+    const tick=async(ms:number)=>{
+      await page.waitForFunction("window.clockCheck?.ms==="+ms);
+      await page.evaluate("window.tick()");
+    };
+    const before=await page.evaluate("window.updates");
+    await tick(20000);
+    expect(await page.evaluate("window.checks")).toEqual([["native-out","record-inbound-"+"a".repeat(64),"new-message"]]);
+    expect(await page.evaluate("window.clockCheck")).toBeNull();
+    await auto.press("Enter");
+    await page.evaluate('window.finishCheck("changed")');
+    expect(await auto.getAttribute("aria-pressed")).toBe("false");
+    expect(await page.evaluate("window.updates")).toBe(before);
+    await auto.press("Enter");
+    await tick(20000);
+    await page.evaluate('window.finishCheck("retry")');
+    await page.getByText(/Nächster Versuch/).waitFor();
+    await tick(40000);
+    await page.evaluate('window.finishCheck("unchanged")');
+    await page.getByText(/Nächster Versuch/).waitFor({state:"detached"});
+    expect(await page.evaluate("window.updates")).toBe(before);
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await page.waitForFunction("window.clockCheck===null");
+    await page.getByRole("button",{name:"Ausgang",exact:true}).press("Enter");
+    await tick(20000);
+    await page.evaluate('window.finishCheck("changed")');
+    await reveal.waitFor();
+    expect(await page.evaluate("window.updates")).toBe(Number(before)+1);
+    expect(await page.getByRole("button",{name:"Ausgang",exact:true}).evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await draft.inputValue()).toBe("Lokaler Entwurf");
+    expect(await page.getByRole("checkbox").isChecked()).toBe(true);
+    await reveal.press("Enter");
+    await page.getByText("Antwort aus dem Verlauf").waitFor();
+    await auto.scrollIntoViewIfNeeded();
+    await tick(20000);
+    await page.evaluate('window.finishCheck("stopped")');
+    await page.getByText(/Automatische Aktualisierung gestoppt/).waitFor();
+    expect(await auto.count()).toBe(0);
+    expect(await page.evaluate("window.clockCheck")).toBeNull();
+    expect(await refresh.isEnabled()).toBe(true);
     await page.getByRole("button",{name:"thread",exact:true}).click();
     expect(await refresh.count()).toBe(0);
     expect(await reply.count()).toBe(0);

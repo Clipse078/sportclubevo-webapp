@@ -1,5 +1,6 @@
 "use server";
 
+import { RECORD_MESSAGE_PAGE_SIZE } from "@/lib/communication/record-message-history";
 import type { Prisma } from "@prisma/client";
 import { isNativeReplySourceId, readRecordReplySource } from "@/lib/communication/record-reply-source";
 import { auth } from "@/auth";
@@ -7,7 +8,7 @@ import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { prisma } from "@/lib/db/prisma";
 import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communication/constants";
 import { SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS } from "@/lib/communication/sponsor/sponsor-context-recipient-selection";
-import { hasSponsorRecordSendAuthority } from "@/lib/communication/sponsor/sponsor-record-delivery-guard";
+import { hasSponsorRecordSendAuthority, hasSponsorRecordViewAuthority } from "@/lib/communication/sponsor/sponsor-record-delivery-guard";
 import { readSponsorRecordRecipientEvidence } from "@/lib/communication/sponsor/sponsor-record-recipient-evidence";
 import { reviewSponsorRecordMessage } from "@/lib/communication/sponsor/sponsor-record-message-review";
 import { containsReplyRoute, hideReplyRoute } from "../record-route-privacy";
@@ -116,4 +117,37 @@ export async function reviewSponsorRecordDraftAction(sponsorId: unknown, draft: 
   if (!draft || typeof draft !== "object" || Array.isArray(draft) ||
       Object.keys(draft).some(key => !["selectedEmails","subject","bodyText","replyToMessageId"].includes(key))) return invalid;
   return reviewSponsorMessageAction({ ...draft, sponsorId });
+}
+
+/** Compare only the latest authorized page. The caller's snapshot is not a cursor
+ * or authority. Do not serialize new IDs, message data, addresses or counts. */
+export async function checkSponsorMessagesAction(sponsorId: unknown, knownIds: unknown):
+  Promise<"changed" | "unchanged" | "stopped" | "retry"> {
+  if (!Array.isArray(knownIds) || knownIds.length > RECORD_MESSAGE_PAGE_SIZE ||
+      !knownIds.every(safeId) || new Set(knownIds).size !== knownIds.length) return "stopped";
+  try {
+    const scope = await resolveScope(sponsorId);
+    if (!scope) return "stopped";
+    return await prisma.$transaction(async tx => {
+      if (!await hasSponsorRecordViewAuthority(tx, scope)) return "stopped" as const;
+      const { tenantId, targetId } = scope;
+      const sponsor = await tx.sponsorOrganisation.findFirst({
+        where: { id: targetId, tenantId }, select: { id: true },
+      });
+      if (sponsor?.id !== targetId) return "stopped" as const;
+      const rows = await tx.communicationMessage.findMany({
+        where: { tenantId, channel: "EMAIL", status: { not: "DRAFT" },
+          thread: { tenantId, targetType: "SPONSOR_ORGANISATION", targetId } },
+        select: { id: true },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: RECORD_MESSAGE_PAGE_SIZE,
+      });
+      // Display order is oldest first. A full page can rotate at constant length.
+      return rows.length !== knownIds.length ||
+        rows.some((row, index) => row.id !== knownIds[rows.length - 1 - index])
+        ? "changed" as const : "unchanged" as const;
+    }, { isolationLevel: "RepeatableRead" });
+  } catch {
+    return "retry";
+  }
 }

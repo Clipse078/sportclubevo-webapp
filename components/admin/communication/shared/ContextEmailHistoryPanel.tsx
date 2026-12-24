@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { RecordTimelineView } from "./RecordTimelineView";
+import { RecordTimelineView, type CheckRecordMessages } from "./RecordTimelineView";
 import { RecordReplyDraftButton } from "@/components/admin/communication/shared/RecordMessageComposer";
 import type { ReactNode } from "react";
 import { ArrowDownLeft, ArrowUpRight, Mail, Paperclip } from "lucide-react";
@@ -27,6 +27,7 @@ export type ContextEmailHistoryPanelProps = {
   /** Undefined for legacy-only call sites; null indicates a recoverable read failure. */
   recordHistory?: { messages: InboxConversationMessage[]; beforeMessageId: string | null; invalidCursor: boolean } | null;
   recordCursor?: string;
+  checkMessages?: CheckRecordMessages;
   legacyUnavailable?: boolean;
   composer?: (timeline: ReactNode) => ReactNode;
 };
@@ -41,7 +42,7 @@ export function contextEmailHistoryHref(baseHref: string, values: Record<string,
 /** A real context-bound read workspace using the canonical inbox DTO and message card. */
 export function ContextEmailHistoryPanel({
   baseHref, state, items = [], nextCursor, thread, threadUnavailable, historyCursor, messageCursor,
-  recordHistory, recordCursor, legacyUnavailable, composer,
+  recordHistory, recordCursor, legacyUnavailable, composer, checkMessages,
 }: ContextEmailHistoryPanelProps) {
   const href = (values: Record<string, string | null | undefined> = {}) => contextEmailHistoryHref(baseHref, { recordBefore: recordCursor, ...values });
   const listHref = href({ communicationCursor: historyCursor });
@@ -56,7 +57,7 @@ export function ContextEmailHistoryPanel({
     </div> : recordHistory.invalidCursor ? <div role="status" className="space-y-2">
       <p className="text-sm">Diese Verlaufseite ist nicht verfügbar.</p>
       <Link className={actionClass} href={recordHref()}>Neueste Nachrichten</Link>
-    </div> : <RecordTimelineView key={JSON.stringify([baseHref, recordCursor])} latest={!recordCursor}
+    </div> : <RecordTimelineView key={JSON.stringify([baseHref, recordCursor])} latest={!recordCursor} checkMessages={checkMessages}
       navigation={<>
         {recordCursor && <Link className={actionClass} href={recordHref()}>Neueste Profilnachrichten</Link>}
         {recordHistory.beforeMessageId && <Link className={actionClass} href={recordHref(recordHistory.beforeMessageId)}>Ältere Profilnachrichten</Link>}

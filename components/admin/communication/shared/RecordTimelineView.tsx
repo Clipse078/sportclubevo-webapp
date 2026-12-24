@@ -3,21 +3,29 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
+export type CheckRecordMessages = (ids: string[]) => Promise<"changed" | "unchanged" | "stopped" | "retry">;
+
 type Row = { id: string; incoming: boolean; hasFiles: boolean; content: ReactNode };
 const views = [
   ["all", "Alle"], ["incoming", "Eingang"], ["outgoing", "Ausgang"], ["files", "Mit Anhang"],
 ] as const;
 type View = typeof views[number][0];
-const control = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]";
+const control = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] px-2 py-2 sm:px-3 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]";
 
 /** Filter only the authorized page. Keep message bodies and attachment
  * rendering in server slots. A manual refresh reuses route authorization. */
-export function RecordTimelineView({ rows, navigation, latest }: {
-  rows: Row[]; navigation: ReactNode; latest: boolean;
+export function RecordTimelineView({ rows, navigation, latest, checkMessages }: {
+  rows: Row[]; navigation: ReactNode; latest: boolean; checkMessages?: CheckRecordMessages;
 }) {
   const [view,setView] = useState<View>("all");
   const [pending,startTransition] = useTransition();
   const router = useRouter();
+  const surface = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState<boolean | null>(null);
+  const [checkState, setCheckState] = useState<"ready" | "retry" | "stopped">("ready");
+  const stopped = checkState === "stopped";
+  const active = latest && !!checkMessages && !paused && !stopped;
+  const checking = useRef(false);
   const lastMessage = useRef<HTMLDivElement>(null);
   // Local comparison only. The parent remounts per record and cursor.
   // Never store read receipts or mark unrelated messages as read.
@@ -34,6 +42,75 @@ export function RecordTimelineView({ rows, navigation, latest }: {
       target.scrollIntoView({block:"start",behavior:"instant"});
     }
   }, [known, rows]);
+  // Opt-in adapter for the latest page only. Wait for the conversation to
+  // be visible. Never replace the current filter, move focus or mark read.
+  useEffect(() => {
+    const element = surface.current;
+    if (!active || !checkMessages || !element || pending) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (!window.IntersectionObserver) {
+      setCheckState("stopped");
+      return;
+    }
+    if (paused === null && connection?.saveData) {
+      setPaused(true);
+      return;
+    }
+    let visible = false;
+    let disposed = false;
+    let timer: number | undefined;
+    let delay = 20_000;
+    const eligible = () => !disposed && visible && document.visibilityState === "visible" &&
+      navigator.onLine && document.hasFocus();
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (eligible()) timer = window.setTimeout(check, delay);
+    };
+    async function check() {
+      if (!eligible() || !checkMessages) return;
+      if (checking.current) return schedule();
+      checking.current = true;
+      let result: Awaited<ReturnType<CheckRecordMessages>>;
+      try {
+        result = await checkMessages(rows.map(row => row.id));
+      } catch {
+        result = "retry";
+      } finally {
+        checking.current = false;
+      }
+      if (disposed) return;
+      if (result === "stopped") {
+        setCheckState("stopped");
+        return;
+      }
+      if (!eligible()) return;
+      if (result === "retry") {
+        setCheckState("retry");
+        delay = Math.min(delay * 2, 120_000);
+      } else {
+        setCheckState("ready");
+        delay = 20_000;
+        if (result === "changed") startTransition(() => router.refresh());
+      }
+      schedule();
+    }
+    const observer = new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1]?.isIntersecting ?? false;
+      schedule();
+    });
+    observer.observe(element);
+    document.addEventListener("visibilitychange", schedule);
+    const events = ["focus", "blur", "online", "offline"] as const;
+    events.forEach(event => window.addEventListener(event, schedule));
+    return () => {
+      disposed = true;
+      window.clearTimeout(timer);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", schedule);
+      events.forEach(event => window.removeEventListener(event, schedule));
+    };
+  }, [active, checkMessages, paused, pending, router, rows]);
+
   const counts = {all:rows.length, incoming:0, outgoing:0, files:0};
   const visible = rows.filter(row => {
     const direction = row.incoming ? "incoming" : "outgoing";
@@ -41,11 +118,20 @@ export function RecordTimelineView({ rows, navigation, latest }: {
     if (row.hasFiles) counts.files++;
     return view === "all" || view === direction || (view === "files" && row.hasFiles);
   });
-  return <div className="min-w-0 space-y-3">
+  return <div ref={surface} className="min-w-0 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="font-medium text-[var(--foreground)]">Nachrichten auf diesem Profil</h3>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {navigation}
+        {latest && checkMessages && !stopped && <button type="button" aria-pressed={active}
+          aria-label="Automatisch aktualisieren" className={control+" min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere] forced-colors:aria-pressed:outline"}
+          onClick={() => setPaused(active)}>
+          <span aria-hidden="true" className={"flex h-4 w-7 shrink-0 items-center rounded-full border p-0.5 "+
+            (active ? "justify-end border-[var(--sce-primary)] bg-[var(--sce-primary)] text-white" : "justify-start border-current")}>
+            <span className="size-2.5 rounded-full bg-current forced-colors:bg-[ButtonText]" />
+          </span>
+          Automatisch
+        </button>}
         {latest && <button type="button" className={control} aria-disabled={pending}
           onClick={()=>{if (!pending) startTransition(()=>router.refresh())}}>
           Aktualisieren
@@ -64,6 +150,8 @@ export function RecordTimelineView({ rows, navigation, latest }: {
       {pending ? "Verlauf wird aktualisiert …" : !rows.length ? "Noch keine Nachrichten auf diesem Profil." :
         visible.length ? visible.length+" von "+rows.length+" auf dieser Seite · Älteste zuerst" :
         "Keine Treffer auf dieser Seite. Wähle «Alle», um den gesamten Abschnitt zu sehen."}
+      {stopped && <span className="block">Automatische Aktualisierung gestoppt. Bitte Zugriff prüfen.</span>}
+      {active && checkState === "retry" && <span className="block">Verbindung unterbrochen. Nächster Versuch folgt.</span>}
       {!pending && additions.length > 0 && <span className="mt-1 block font-semibold text-[var(--foreground)]">
         {additions.length === 1 ? "Eine neue Antwort" : additions.length+" neue Antworten"} auf dieser Seite.
       </span>}
