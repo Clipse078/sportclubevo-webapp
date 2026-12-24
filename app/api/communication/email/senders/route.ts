@@ -66,6 +66,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const actorUserId = access.session.user.effectiveUserId ?? access.session.user.id;
 
   try {
+    if (Object.hasOwn(raw,"moduleKey")) {
+      if (!actorUserId || access.session.user.isImpersonating || actorUserId!==access.session.user.id ||
+          !request.headers.get("content-type")?.startsWith("application/json") ||
+          request.headers.get("sec-fetch-site")!=="same-origin") {
+        return NextResponse.json({error:"Nicht erlaubt."},{status:403});
+      }
+      const {changeModuleSender}=await import("@/lib/communication/module-sender");
+      return NextResponse.json(await changeModuleSender(tenantId,actorUserId,raw));
+    }
     const sender = await createTenantCommunicationSenderIdentity({
       tenantId,
       actorUserId,
