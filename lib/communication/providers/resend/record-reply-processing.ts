@@ -16,6 +16,67 @@ type Dependencies = Pick<VerifiedRecordInboundAttachmentInput, "listReceivedAtta
 };
 type Status = "IGNORED" | "REVIEW_REQUIRED" | "RETRY" | "RECORDED" | "SCAN_PENDING" | "BLOCKED";
 
+// A scanner can take up to 30 seconds per file. Allow one bounded wave of
+// two independent files, not ten sequential timeouts per webhook. All other
+// files stay quarantined. Replays re-authorize the complete ordered set.
+const SCAN_WAVE_SIZE = 2;
+const MAX_RECOVERY_ATTEMPTS = 10;
+type DocumentProgress = NonNullable<Awaited<ReturnType<typeof readRecordDocumentProgress>>>;
+type PersistedReply = VerifiedRecordInboundAttachmentInput["receipt"];
+
+async function scanPendingWave(
+  receipt: PersistedReply,
+  progress: Extract<DocumentProgress,{ kind: "LINKED" }>,
+  documents: Pick<Dependencies,"storage"|"scanner">,
+  offset: number,
+): Promise<Status> {
+  const {pending, blocked, sponsorId} = progress;
+  if (!pending.length) return blocked ? "BLOCKED" : "RECORDED";
+  if (!documents.scanner) return "SCAN_PENDING";
+  const start = offset % pending.length;
+  const wave = [...pending.slice(start), ...pending.slice(0,start)].slice(0,SCAN_WAVE_SIZE);
+  const outcomes = await Promise.allSettled(wave.map(attachmentId =>
+    scanQuarantinedRecordAttachment({
+      tenantId:receipt.tenantId, threadId:receipt.threadId, messageId:receipt.messageId,
+      sponsorId, attachmentId,
+    }, documents.storage, documents.scanner)
+  ));
+  if (outcomes.some(result=>result.status==="fulfilled" && result.value==="UNAVAILABLE")) {
+    // Association may have changed. Never authorize another file from stale evidence.
+    return "REVIEW_REQUIRED";
+  }
+  if (pending.length > wave.length || outcomes.some(result =>
+    result.status==="rejected" || (result.value!=="CLEARED" && result.value!=="BLOCKED")
+  )) return "SCAN_PENDING";
+  return blocked || outcomes.some(result=>result.status==="fulfilled" && result.value==="BLOCKED")
+    ? "BLOCKED" : "RECORDED";
+}
+
+/** Internal recovery only, never exposed as an action or route. The trusted
+ * caller retains the verified receipt and normalized provider evidence. No
+ * provider replay, re-import, delivery, or unbounded job discovery. Rotate
+ * the starting file so an outage on one file cannot starve others. */
+export async function resumeVerifiedRecordScans(
+  source: Pick<VerifiedRecordInboundAttachmentInput, "receipt" | "email">,
+  documents: Pick<Dependencies, "storage" | "scanner">,
+  attempt: number,
+): Promise<Status> {
+  if (!Number.isSafeInteger(attempt) || attempt < 1 || attempt > MAX_RECOVERY_ATTEMPTS ||
+      !validRecordReplyManifest(source.email.attachments) || !source.email.attachments?.length) {
+    return "REVIEW_REQUIRED";
+  }
+  try {
+    // Capture the exact evidence and scan targets before the first await.
+    const snapshot = structuredClone({receipt: source.receipt, email: source.email});
+    const progress = await readRecordDocumentProgress(snapshot);
+    if (progress?.kind !== "LINKED") return "REVIEW_REQUIRED";
+    const status = await scanPendingWave(snapshot.receipt, progress, documents, attempt * SCAN_WAVE_SIZE);
+    return attempt === MAX_RECOVERY_ATTEMPTS && status === "SCAN_PENDING" ? "REVIEW_REQUIRED" : status;
+  } catch {
+    return attempt === MAX_RECOVERY_ATTEMPTS ? "REVIEW_REQUIRED" : "RETRY";
+  }
+}
+
 function managedEvent(event: unknown) {
   if (!event || typeof event !== "object" || !("type" in event) || event.type !== "email.received" ||
       !("data" in event) || !event.data || typeof event.data !== "object") return null;
@@ -83,17 +144,7 @@ export async function processRecordReplyFromResend(
       progress = await readRecordDocumentProgress(source);
     }
     if (progress?.kind !== "LINKED") return "REVIEW_REQUIRED";
-    if (progress.pending.length && !documents.scanner) return "SCAN_PENDING";
-    let blocked = progress.blocked;
-    for (const attachmentId of progress.pending) {
-      const outcome = await scanQuarantinedRecordAttachment({
-        tenantId:receipt.tenantId, threadId:receipt.threadId, messageId:receipt.messageId,
-        sponsorId:progress.sponsorId, attachmentId,
-      }, documents.storage, documents.scanner);
-      if (outcome === "BLOCKED") blocked++;
-      else if (outcome !== "CLEARED") return "SCAN_PENDING";
-    }
-    return blocked ? "BLOCKED" : "RECORDED";
+    return await scanPendingWave(receipt, progress, documents, 0);
   } catch (error) {
     if (error instanceof RecordReplyEvidenceError) return "REVIEW_REQUIRED";
     // This may be an uncertain commit. A retry always starts with verified

@@ -1,6 +1,6 @@
 import { RecordReplyEvidenceError } from "../record-reply-evidence";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { processRecordReplyFromResend } from "../record-reply-processing";
+import { processRecordReplyFromResend, resumeVerifiedRecordScans } from "../record-reply-processing";
 
 const deps = vi.hoisted(() => ({
   verify: vi.fn(), id: vi.fn(), normalize: vi.fn(), persist: vi.fn(),
@@ -128,4 +128,98 @@ it.each([
   expect(deps.persist).not.toHaveBeenCalled();
   expect(deps.ingest).not.toHaveBeenCalled();
   expect(deps.scan).not.toHaveBeenCalled();
+});
+
+function source(count: number) {
+  return {receipt, email:{
+    ...email, recordReplyEvidence:"RESEND_DMARC_BOUND" as const,provider:"resend",toAddresses:to,
+    ccAddresses:[],bccAddresses:[],fromAddress:"sender@example.test",subject:null,bodyText:"answer",
+    bodyHtml:null,messageIdHeader:null,inReplyTo:null,references:null,
+    attachments:Array.from({length:count},(_,i)=>({
+      id:id.slice(0,-2)+String(i).padStart(2,"0"),filename:"test.txt",contentType:"text/plain",
+      contentDisposition:"attachment",contentId:null,size:12,
+    })),
+  }};
+}
+
+it("limits each pass to two private scans and moves past unavailable workers without redelivery",async()=>{
+  const valid=source(10);
+  const pending=Array.from({length:10},(_,i)=>"f"+i);
+  deps.normalize.mockResolvedValue(valid.email);
+  deps.persist.mockResolvedValue({...receipt,kind:"DUPLICATE"});
+  deps.progress.mockResolvedValue({kind:"LINKED",sponsorId:"s",pending,blocked:0});
+  deps.scan.mockResolvedValue("RETRY");
+  expect(await processRecordReplyFromResend(request,docs)).toBe("SCAN_PENDING");
+  expect(deps.scan).toHaveBeenCalledTimes(2);
+  for (let attempt=1;attempt<5;attempt++) {
+    expect(await resumeVerifiedRecordScans(valid,docs,attempt)).toBe("SCAN_PENDING");
+    expect(deps.scan).toHaveBeenCalledTimes((attempt+1)*2);
+  }
+  expect(deps.scan.mock.calls.map(([target])=>target.attachmentId)).toEqual(pending);
+  expect(deps.progress).toHaveBeenCalledTimes(5);
+  expect(deps.verify).toHaveBeenCalledOnce();
+  expect(deps.normalize).toHaveBeenCalledOnce();
+  expect(deps.persist).toHaveBeenCalledOnce();
+  expect(deps.ingest).not.toHaveBeenCalled();
+});
+it("requires a fresh receipt for every attempt and escalates ambiguous binding or exhausted recovery",async()=>{
+  const valid=source(2);
+  for(const n of [0,-1,NaN,1.5,11]) expect(await resumeVerifiedRecordScans(valid,docs,n)).toBe("REVIEW_REQUIRED");
+  expect(await resumeVerifiedRecordScans(source(0),docs,1)).toBe("REVIEW_REQUIRED");
+  const changed=source(2);
+  changed.email.attachments[1]!.id=changed.email.attachments[0]!.id;
+  expect(await resumeVerifiedRecordScans(changed,docs,1)).toBe("REVIEW_REQUIRED");
+  expect(deps.progress).not.toHaveBeenCalled();
+  deps.progress.mockResolvedValueOnce(null).mockResolvedValueOnce({kind:"UNLINKED"})
+    .mockRejectedValueOnce(new Error("private"));
+  for(const state of ["REVIEW_REQUIRED","REVIEW_REQUIRED","RETRY"]) {
+    expect(await resumeVerifiedRecordScans(valid,docs,1)).toBe(state);
+  }
+  expect(deps.scan).not.toHaveBeenCalled();
+  expect(deps.ingest).not.toHaveBeenCalled();
+  expect(deps.persist).not.toHaveBeenCalled();
+  expect(deps.normalize).not.toHaveBeenCalled();
+});
+it("keeps failed files private, retries only outstanding links and retains blocked outcomes",async()=>{
+  const valid=source(2);
+  const linked={kind:"LINKED",sponsorId:"s",pending:["first","second"],blocked:0};
+  deps.progress.mockResolvedValueOnce(linked).mockResolvedValueOnce({...linked,pending:["first"],blocked:1})
+    .mockResolvedValueOnce({...linked,pending:[],blocked:1});
+  deps.scan.mockRejectedValueOnce(new Error("private")).mockResolvedValueOnce("BLOCKED").mockResolvedValueOnce("CLEARED");
+  expect(await resumeVerifiedRecordScans(valid,docs,1)).toBe("SCAN_PENDING");
+  expect(await resumeVerifiedRecordScans(valid,docs,2)).toBe("BLOCKED");
+  expect(await resumeVerifiedRecordScans(valid,docs,3)).toBe("BLOCKED");
+  expect(deps.scan.mock.calls.map(([target])=>target.attachmentId)).toEqual(["first","second","first"]);
+  deps.progress.mockResolvedValueOnce({...linked,pending:["second"]});
+  deps.scan.mockResolvedValueOnce("UNAVAILABLE");
+  expect(await resumeVerifiedRecordScans(valid,docs,4)).toBe("REVIEW_REQUIRED");
+});
+
+it("stops retrying after the final attempt without exposing the underlying failure",async()=>{
+  const valid=source(2);
+  deps.progress.mockRejectedValueOnce(new Error("private")).mockResolvedValueOnce({
+    kind:"LINKED",sponsorId:"s",pending:["first"],blocked:0,
+  });
+  deps.scan.mockResolvedValueOnce("RETRY");
+  expect(await resumeVerifiedRecordScans(valid,docs,10)).toBe("REVIEW_REQUIRED");
+  expect(await resumeVerifiedRecordScans(valid,docs,10)).toBe("REVIEW_REQUIRED");
+  expect(deps.scan).toHaveBeenCalledOnce();
+});
+
+it("retains the original receipt and manifest while revalidating a recovery pass",async()=>{
+  const input=structuredClone(source(1));
+  const original=structuredClone(input);
+  deps.progress.mockResolvedValueOnce({kind:"LINKED",sponsorId:"s",pending:["first"],blocked:0});
+  deps.scan.mockResolvedValueOnce("CLEARED");
+  const pending=resumeVerifiedRecordScans(input,docs,1);
+  input.receipt.tenantId="other";
+  input.receipt.threadId="another-thread";
+  input.receipt.messageId="another-message";
+  input.email.attachments[0]!.id="different";
+  input.email.toAddresses.length=0;
+  expect(await pending).toBe("RECORDED");
+  expect(deps.progress).toHaveBeenCalledWith(original);
+  expect(deps.scan).toHaveBeenCalledWith({
+    tenantId:"tenant",threadId:"thread",messageId:"msg",sponsorId:"s",attachmentId:"first",
+  },docs.storage,docs.scanner);
 });

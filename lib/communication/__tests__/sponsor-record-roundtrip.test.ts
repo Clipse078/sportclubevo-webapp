@@ -1,4 +1,4 @@
-import {processRecordReplyFromResend} from "@/lib/communication/providers/resend/record-reply-processing";
+import {processRecordReplyFromResend,resumeVerifiedRecordScans} from "@/lib/communication/providers/resend/record-reply-processing";
 import { deliverSponsorRecordBatch, inspectSponsorRecordBatch } from "@/lib/communication/sponsor/sponsor-record-delivery-batch";
 import { dispatchNewRecordBatch } from "@/lib/communication/record-delivery-batch";
 import {createHash} from "node:crypto";
@@ -268,10 +268,26 @@ it("recovers a lost confirmation, binds the reply, and releases incoming documen
   })};
   expect(await scanQuarantinedRecordAttachment({...scanTarget,sponsorId:"sponsor-b"},storage,scanner)).toBe("UNAVAILABLE");
   expect(scanner.scan).not.toHaveBeenCalled();
-  expect(await scanQuarantinedRecordAttachment(scanTarget,storage,scanner)).toBe("CLEARED");
+  const resume = (value:{receipt:typeof receipt;email:NormalizedInboundEmail}) =>
+    resumeVerifiedRecordScans(value,{storage,scanner},1);
+  for (const changed of [
+    {receipt:{...receipt,tenantId:"club-b"},email},
+    {receipt:{...receipt,threadId:"other-thread"},email},
+    {receipt,email:{...email,fromAddress:billing}},
+    {receipt,email:{...email,bodyText:"stale"}},
+    {receipt,email:{...email,recordReplyEvidence:undefined}},
+    {receipt,email:{...email,attachments:[{...email.attachments![0]!,id:sentFile}]}},
+  ]) expect(await resume(changed)).toBe("REVIEW_REQUIRED");
+  expect(scanner.scan).not.toHaveBeenCalled();
+  expect(await resume({receipt,email})).toBe("RECORDED");
+  expect(await resume({receipt,email})).toBe("RECORDED");
+  expect(listReceivedAttachments).toHaveBeenCalledOnce();
+  expect(storage.upload).toHaveBeenCalledOnce();
   expect(await scanQuarantinedRecordAttachment(scanTarget,storage,scanner)).toBe("UNAVAILABLE");
   expect(scanner.scan).toHaveBeenCalledOnce();
   const cleared=await listAuthorizedRecordMessageHistory(scope);
+  expect(cleared.revision).not.toBe(timeline.revision);
+  expect(timeline.revision).not.toBe(before.revision);
   expect(cleared.messages[1]?.attachments).toMatchObject([{id:files[1].id,filename:"antwort.txt",
     downloadAvailable:true,scanStatus:"CLEAN"}]);
   expect(audits.filter(item=>item.action==="RECORD_INBOUND_ATTACHMENT_SCANNED")).toHaveLength(1);

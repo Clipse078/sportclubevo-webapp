@@ -82,17 +82,32 @@ export async function readExactAttachmentBytes(
 
 /** Caller verifies the complete snapshot and access scope before this read. */
 export async function readVerifiedCommunicationAttachment(storage: CommunicationAttachmentStorage, attachment: AttachmentSnapshot) {
-  const download = await storage.download({
-    storageKey: attachment.storageKey,
-    filename: attachment.sanitizedFilename,
-    contentType: attachment.contentType,
+  // Share one budget across opening storage and consuming the body. The
+  // storage adapter has no abort parameter. Cancel a late stream without
+  // reading any bytes or waiting for the provider's cancellation callback.
+  const budget = 15_000;
+  const deadline = Date.now() + budget;
+  let expired = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const {storageKey, sanitizedFilename, contentType, sizeBytes, checksumSha256} = attachment;
+  const opening = storage.download({
+    storageKey, filename: sanitizedFilename, contentType,
+  }).then(download => {
+    if (!expired && Date.now() < deadline) return download;
+    void download.stream.cancel().catch(() => undefined);
+    return null;
   });
-  if (download.sizeBytes !== attachment.sizeBytes) {
+  const timeout = new Promise<null>(resolve => {
+    timer = setTimeout(() => { expired = true; resolve(null); }, budget);
+  });
+  const download = await Promise.race([opening, timeout]).finally(() => clearTimeout(timer));
+  if (!download) throw new Error("Stored snapshot timed out.");
+  if (download.sizeBytes !== sizeBytes) {
     void download.stream.cancel().catch(() => undefined);
     throw new Error("Stored snapshot size mismatch.");
   }
-  const bytes = await readExactAttachmentBytes(download.stream, attachment.sizeBytes);
-  if (createHash("sha256").update(bytes).digest("hex") !== attachment.checksumSha256) {
+  const bytes = await readExactAttachmentBytes(download.stream, sizeBytes, Math.min(budget, deadline - Date.now()));
+  if (createHash("sha256").update(bytes).digest("hex") !== checksumSha256) {
     throw new Error("Stored snapshot integrity mismatch.");
   }
   return bytes;
