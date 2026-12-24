@@ -1,3 +1,4 @@
+import DevelopmentHistory from "@/components/admin/club-development/DevelopmentHistory";
 import DevelopmentTree from "@/components/admin/club-development/DevelopmentTree";
 import { goalBranches } from "@/lib/club-development/goal-branches";
 import { arrange } from "@/lib/club-development/development-order";
@@ -162,6 +163,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
           detail={!!strategyId} org={org?.id} manage={common.canManageTargets}
           editTasks={common.canCreateTargetTasks} readTasks={permissions.includes(P.TASKS_VIEW)||common.canCreateTargetTasks}
           options={orgUnitOptions} zone={common.timeZone} storageKey={tenantId+":"+userId} focus={targetId??query.fokus}/>}
+      {strategyId&&authoring&&<DevelopmentHistory tenantId={tenantId} id={strategyId} strategy/>}
       </ListPagePattern></PageShell>;
     }
     if (opened.has("strategie")) sections.push({

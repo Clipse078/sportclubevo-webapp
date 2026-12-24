@@ -1,3 +1,4 @@
+import DevelopmentHistory from "@/components/admin/club-development/DevelopmentHistory";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import {
@@ -276,6 +277,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             deliveryProgressCaption={targetDeliveryCaption}
             deliveryProgressPercent={targetDeliveryPercent}
           />
+          {tenantId&&<DevelopmentHistory tenantId={tenantId} id={id}/>}
         </div>
 
         <aside className="space-y-5">

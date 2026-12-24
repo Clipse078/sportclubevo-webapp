@@ -1,3 +1,4 @@
+import {writeAuditRecord} from "@/lib/audit/audit-record";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { TargetCategory, TargetStatus, TargetPeriod, VisibilityScope } from "@prisma/client";
@@ -98,7 +99,10 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
       normalizedMetrics = metricsResult;
     }
 
-    const updated = await prisma.target.update({
+    const updated=await prisma.$transaction(async tx=>{
+    const select={id:true,title:true,status:true,startsAt:true,endsAt:true,periodLabel:true,description:true,category:true,reviewStage:true} as const;
+    const previous=await tx.target.findUniqueOrThrow({where:{id,tenantId},select});
+    const next = await tx.target.update({
       where: { id, tenantId },
       data: {
         title: body?.title?.trim() || undefined,
@@ -127,21 +131,20 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
         visibleUserRefs: Array.isArray(body?.visibleUserRefs) ? body.visibleUserRefs : undefined,
         visibleTargetGroupRefs: Array.isArray(body?.visibleTargetGroupRefs) ? body.visibleTargetGroupRefs : undefined,
       },
-      select: { id: true, title: true },
+      select,
     });
+    const {description:oldText,...before}=previous;
+    const {description:newText,...after}=next;
+    await writeAuditRecord(tx,{actorUserId:actor.userId,tenantId,moduleKey:"targets",entityType:"Target",entityId:id,
+      action:"UPDATE",beforeJson:before,afterJson:oldText===newText?after:{...after,description:"changed"}});
+    return {id:next.id,title:next.title};
+    },{isolationLevel:"Serializable"});
 
     if (normalizedMetrics) {
       await syncTargetMetricsForTarget(prisma, id, normalizedMetrics.metrics);
     }
 
-    void logAuditEvent({
-      actorUserId: actor.userId,
-      module: "targets",
-      entityId: id,
-      action: "UPDATE",
-      before: { id: guard.entity.id, title: guard.entity.title, reviewStage: guard.entity.reviewStage },
-      after: { id: updated.id, title: updated.title },
-    });
+
 
     return NextResponse.json({ target: updated });
   } catch (error) {

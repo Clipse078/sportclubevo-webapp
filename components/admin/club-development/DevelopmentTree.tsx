@@ -20,6 +20,7 @@ const home="/vereinsleitung/club-entwicklung";
 const labels:Record<string,string>={DRAFT:"Entwurf",ACTIVE:"Aktiv",PAUSED:"Pausiert",COMPLETED:"Erreicht",CANCELLED:"Abgebrochen"};
 
 function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;edit:boolean;render:(row:T,handle:ReactNode)=>ReactNode}){
+ const router=useRouter();
  const [order,set]=useState<string[]>(),[busy,lock]=useState(false),[error,fail]=useState(""),[undo,remember]=useState<string[]>(),[over,mark]=useState(-1);
  const drag=useRef(-1);
  const sorted=arrange(rows,order),before=sorted.map(x=>x.id);
@@ -27,10 +28,10 @@ function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;ed
    if(busy||ids.length!==before.length||ids.some(id=>!before.includes(id)))return;
    set(ids);lock(true);fail("");remember(undefined);
    try{
-     const url=scope.startsWith("tasks:")?"/api/club-development/targets/"+encodeURIComponent(scope.slice(6))+"/tasks":"/api/club-development/order";
+     const url=scope.startsWith("tasks:")?"/api/club-development/targets/"+encodeURIComponent(scope.slice(6))+"/tasks":"/api/club-development/strategy-overview";
      const res=await fetch(url,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({scope,before,orderedIds:ids})});
      if(!res.ok)throw Error();
-     if(!back)remember(before);
+     if(!back)remember(before);router.refresh();
    }catch{set(before);fail("Reihenfolge nicht gespeichert. Bitte neu laden.");}
    finally{lock(false);}
  }
@@ -73,13 +74,14 @@ function Line({level,handle,title,href,owner,image,status,date,open,toggle,done}
 }
 
 function StrategyStatus({group,manage}:{group:Group;manage:boolean}){
+ const router=useRouter();
  const [state,set]=useState(group.state),[busy,wait]=useState(false),[error,fail]=useState(false);
  if(!manage)return <>{state??"—"}</>;
  return <div><select aria-label={"Status · "+group.title} disabled={busy} value={state??""} onChange={async e=>{
  const next=e.target.value;wait(true);fail(false);
  try{
- const res=await fetch("/api/club-development/order",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:group.id,before:state,next})});
- if(!res.ok)throw Error();set(next);
+ const res=await fetch("/api/club-development/strategy-overview",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:group.id,before:state,next})});
+ if(!res.ok)throw Error();set(next);router.refresh();
  }catch{fail(true);}finally{wait(false);}
  }}>
  <option value="" disabled>Status festlegen</option>
