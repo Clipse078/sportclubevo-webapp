@@ -24,8 +24,8 @@ export default async function DevelopmentHistory({tenantId,id,strategy=false}:{t
  if(key.endsWith("At")&&typeof v==="string"&&Number.isFinite(Date.parse(v)))return new Date(v).toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"});
  return typeof v==="string"||typeof v==="number"?String(v):"—";
  }
- return <details className="mt-5 border-t border-[var(--border)] py-4">
- <summary className="cursor-pointer font-semibold">Verlauf · {rows.length>100?"100 neueste Änderungen":rows.length}</summary>
+ return <details className="min-w-0">
+ <summary className="min-h-10 py-2 cursor-pointer font-semibold">Verlauf · {rows.length>100?"100 neueste Änderungen":rows.length}</summary>
  {!rows.length&&<p className="py-3 text-sm">Noch keine Änderungen protokolliert.</p>}
  <ol>{rows.slice(0,100).map(row=>{
  const user=row.actorUser,person=user?.person;

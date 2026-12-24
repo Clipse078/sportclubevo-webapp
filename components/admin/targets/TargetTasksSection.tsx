@@ -6,9 +6,8 @@ import { TaskList } from "@/components/admin/club-development/DevelopmentTree";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { TargetConnectedTaskRow } from "@/lib/club-development/target-connected-tasks";
-import { CD_VORHABEN_WORKSPACE_COPY, CD_TARGET_COPY } from "@/lib/club-development/product-copy";
+import { CD_TARGET_COPY } from "@/lib/club-development/product-copy";
 import Section from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
-import { VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS } from "@/components/admin/club-development/vereinsentwicklung-workspace-primary-button";
 import VereinsentwicklungAufgabeWorkspaceCreateCard from "@/components/admin/club-development/VereinsentwicklungAufgabeWorkspaceCreateCard";
 import StrategyProgressIndicator from "@/components/admin/club-development/StrategyProgressIndicator";
 import { CD_STRATEGY_PROGRESS_COPY } from "@/lib/club-development/strategy-progress-copy";
@@ -62,12 +61,12 @@ export default function TargetTasksSection({
         {canCreate ? (
           <button
             type="button"
-            className={`${VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS} shrink-0`}
+            className="inline-flex min-h-10 items-center text-sm font-medium text-[var(--sce-primary)] hover:underline" aria-expanded={createOpen}
             data-testid="target-aufgabe-erstellen"
             data-sce-contextual-create-flow="inline-collapsible"
-            onClick={() => setCreateOpen(true)}
+            onClick={() => setCreateOpen(open => !open)}
           >
-            {CD_VORHABEN_WORKSPACE_COPY.createTaskAction}
+            {createOpen ? "Formular schliessen" : "Aufgabe mit Details"}
           </button>
         ) : null}
       </div>
@@ -101,7 +100,7 @@ export default function TargetTasksSection({
         </div>
       ) : null}
 
-      <TaskList id={targetId} initial={tasks} edit={canCreate} create/>
+      <TaskList id={targetId} initial={tasks} edit={canCreate} create={!createOpen}/>
     </Section>
   );
 }

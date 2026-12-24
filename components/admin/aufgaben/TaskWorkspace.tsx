@@ -1044,18 +1044,24 @@ export function TaskWorkspacePanel({
                 </p>
               ) : null}
           breadcrumbs={
-            backHref === "/dashboard"
-              ? [{ label: "Dashboard", href: backHref }, { label: task.title }]
+            vereinsentwicklungStatusSurface && !returnContextLabel
+              ? [
+                  { label: "Vereinsleitung", href: "/vereinsleitung" },
+                  { label: "Vereinsentwicklung", href: backHref },
+                  { label: "Aufgabe" },
+                ]
+              : backHref === "/dashboard"
+              ? [{ label: "Dashboard", href: backHref }, { label: "Aufgabe" }]
               : returnContextLabel
               ? [
                   { label: "Dashboard", href: "/dashboard" },
                   { label: returnContextLabel, href: backHref },
-                  { label: task.title },
+                  { label: "Aufgabe" },
                 ]
               : [
                   { label: "Dashboard", href: "/dashboard" },
                   { label: "Aufgaben", href: "/dashboard/aufgaben" },
-                  { label: task.title },
+                  { label: "Aufgabe" },
                 ]
           }
           headerActions={
