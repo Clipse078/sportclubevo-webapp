@@ -24,6 +24,7 @@ export type SignedRecordSentEvent = {
 };
 export type TextRecordDeliverySnapshot = {
   tenantId?: string;
+  brand?: import("../../sponsor/sponsor-email-html").SponsorBrand;
   id: string; fromAddress: string | null; toAddresses: unknown; subject: string | null;
   inReplyTo?: string | null; references?: unknown;
   bodyText: string | null; replyToAddress: string | null; createdAt: Date;
@@ -85,8 +86,8 @@ function envelopeMatches(
       email.from !== row.fromAddress || singletonAddress(email.to) !== event.to ||
       email.subject !== row.subject || typeof row.bodyText !== "string" ||
       email.text !== row.bodyText || (email.html !== null && (!row.tenantId ||
-        row.tenantId !== process.env.SCE_SPONSOR_DELIVERY_TENANT ||
-        email.html !== sponsorEmailHtml(row.bodyText))) ||
+        !row.brand || !process.env.SCE_SPONSOR_DELIVERY_TENANT?.split(",").includes(row.tenantId) ||
+        email.html !== sponsorEmailHtml(row.bodyText,row.brand))) ||
       !emptyArray(email.cc) || !emptyArray(email.bcc) ||
       email.scheduled_at !== null || (email.last_event !== "sent" && email.last_event !== "delivered") ||
       attachments?.object !== "list" || attachments.has_more !== false || !Array.isArray(attachments.data) || attachments.data.length !== expectedCount ||
