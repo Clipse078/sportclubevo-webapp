@@ -1,0 +1,87 @@
+name: SCE isolated acceptance migration rehearsal (local PostgreSQL only)
+
+on:
+  push:
+    branches: [feature/acceptance-migration-rehearsal-2026-12-24]
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: sce_rehearsal
+          POSTGRES_PASSWORD: local_synthetic_only
+          POSTGRES_DB: sce_acceptance_rehearsal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sce_rehearsal -d sce_acceptance_rehearsal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      NODE_ENV: test
+      APP_ENV: test
+      DATABASE_URL: postgresql://sce_rehearsal:local_synthetic_only@127.0.0.1:5432/sce_acceptance_rehearsal
+      DIRECT_URL: postgresql://sce_rehearsal:local_synthetic_only@127.0.0.1:5432/sce_acceptance_rehearsal
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Replay exact acceptance ledger and next 212 migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(psql "$DATABASE_URL" -Atc 'SELECT current_database()')" = "sce_acceptance_rehearsal"
+          mapfile -t folders < <(find prisma/migrations -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+          test "${#folders[@]}" = "353"
+          test "${folders[140]}" = "20260905173000_security_01k_strategic_tenant_ownership"
+          test "${folders[141]}" = "20260908120000_add_dashboard_hero_persistence"
+          pending="$(mktemp -d)"
+          restore_pending() {
+            for d in "$pending"/*; do
+              [ -d "$d" ] || continue
+              mv "$d" prisma/migrations/
+            done
+          }
+          trap restore_pending EXIT
+          for name in "${folders[@]:141}"; do mv "prisma/migrations/$name" "$pending/"; done
+          APPLY_DATABASE_MIGRATIONS=true npm run db:migrate:deploy-if-enabled
+          test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL')" = "141"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO "Tenant" ("id","key","name","updatedAt")
+          VALUES ('rehearsal-alpha','acceptance-rehearsal-alpha','Fictional Alpha',now()),
+                 ('rehearsal-beta','acceptance-rehearsal-beta','Fictional Beta',now()),
+                 ('rehearsal-platform','acceptance-rehearsal-platform','Fictional Platform',now());
+          INSERT INTO "User" ("id","email","passwordHash","firstName","lastName","updatedAt")
+          SELECT 'rehearsal-user-' || n, 'fictional-' || n || '@example.invalid',
+                 'not-a-login-hash', 'Fictional', 'User ' || n, now()
+          FROM generate_series(1,5) AS n;
+          INSERT INTO "TenantMembership" ("id","tenantId","userId","updatedAt")
+          VALUES ('rehearsal-membership-1','rehearsal-alpha','rehearsal-user-1',now()),
+                 ('rehearsal-membership-2','rehearsal-alpha','rehearsal-user-2',now()),
+                 ('rehearsal-membership-3','rehearsal-beta','rehearsal-user-3',now()),
+                 ('rehearsal-membership-4','rehearsal-beta','rehearsal-user-4',now());
+          SQL
+          restore_pending
+          APPLY_DATABASE_MIGRATIONS=true npm run db:migrate:deploy-if-enabled
+          test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL')" = "353"
+          test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NULL AND rolled_back_at IS NULL')" = "0"
+          test "$(psql "$DATABASE_URL" -Atc "SELECT count(*) FROM \"Tenant\" WHERE id LIKE 'rehearsal-%'")" = "3"
+          test "$(psql "$DATABASE_URL" -Atc "SELECT count(*) FROM \"User\" WHERE id LIKE 'rehearsal-user-%'")" = "5"
+          test "$(psql "$DATABASE_URL" -Atc "SELECT count(*) FROM \"TenantMembership\" WHERE id LIKE 'rehearsal-membership-%'")" = "4"
+          psql "$DATABASE_URL" -Atc "SELECT to_regclass('public.\"SponsorOrganisation\"') IS NOT NULL, to_regclass('public.\"ConsentDispatchSetting\"') IS NOT NULL"
+          npx --no-install prisma migrate status
+          APPLY_DATABASE_MIGRATIONS=true npm run db:migrate:deploy-if-enabled
+          echo 'Disposable PostgreSQL 17 rehearsal complete; 353 ledger entries and synthetic tenant/user/membership IDs retained. No remote database or provider touched.'
