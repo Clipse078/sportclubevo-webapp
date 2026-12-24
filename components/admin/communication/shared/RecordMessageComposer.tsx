@@ -104,7 +104,9 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
   const [page, setPage] = useState(0);
   const [subject, setSubject] = useState("");
   const [bodyText, setBodyText] = useState("");
-  const [busy, setBusy] = useState<"load" | "review" | null>(null);
+  // The focused server render must not expose a clickable empty picker before
+  // the initial authenticated client lookup has completed. The overview stays lazy.
+  const [busy, setBusy] = useState<"load" | "review" | null>(recordContext?.initiallyOpen ? "load" : null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [review, setReview] = useState<Review | null>(null);
