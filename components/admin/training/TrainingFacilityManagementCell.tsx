@@ -29,7 +29,7 @@ export default function TrainingFacilityManagementCell({
   return (
     <div className={cn("flex min-w-0 items-center gap-2", className)} data-testid="training-facility-cell">
       <span
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-emerald-500/12 text-emerald-400 ring-1 ring-emerald-500/30"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-emerald-500/12 text-emerald-400 [[data-sce-theme=white]_&]:text-emerald-800 ring-1 ring-emerald-500/30"
         aria-hidden="true"
       >
         <SoccerPitchLineIcon className="h-[18px] w-[18px]" />
@@ -37,11 +37,11 @@ export default function TrainingFacilityManagementCell({
       <div className="min-w-0">
         {venue && resource && venue.toLowerCase() !== resource.toLowerCase() ? (
           <>
-            <p className="truncate text-sm font-medium text-[var(--foreground)]">{venue}</p>
-            <p className="truncate text-xs text-[var(--text-2)]">{resource}</p>
+            <p className="[overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">{venue}</p>
+            <p className="[overflow-wrap:anywhere] text-xs text-[var(--text-2)]">{resource}</p>
           </>
         ) : (
-          <span className="block min-w-0 truncate text-sm font-medium text-[var(--foreground)]">
+          <span className="block min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
             {venue ?? resource ?? displayLabel}
           </span>
         )}

@@ -10,12 +10,16 @@ import type { PersonMembershipStatus, PersonMembershipType } from "@prisma/clien
 const statuses = { ACTIVE: "Aktiv", INACTIVE: "Inaktiv", ENDED: "Beendet" };
 const types = { ACTIVE_MEMBER: "Aktivmitglied", PASSIVE_MEMBER: "Passivmitglied", HONORARY_MEMBER: "Ehrenmitglied", OTHER: "Sonstige" };
 
+const membershipDate = new Intl.DateTimeFormat("de-CH", { dateStyle: "short", timeZone: "Europe/Zurich" });
+
 type Entry = {
   id: string;
   status: PersonMembershipStatus;
   membershipType: PersonMembershipType;
   memberNumber: string | null;
-  person: { id: string; firstName: string; lastName: string; imageUrl: string | null };
+  startsAt?: Date;
+  endsAt?: Date | null;
+  person: { id: string; firstName: string; lastName: string; displayName?: string | null; imageUrl: string | null };
 };
 
 export default function MembershipDirectory({ entries, club, query, status, type, page, pages, count, canImport }: {
@@ -62,8 +66,8 @@ export default function MembershipDirectory({ entries, club, query, status, type
       </div>
       {entries.length ? (
         <ul className="sce-directory-results divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-          {entries.map(({id, person, membershipType, memberNumber, status: state}) => {
-            const name = [person.firstName, person.lastName].join(" ").trim();
+          {entries.map(({id, person, membershipType, memberNumber, status: state, startsAt, endsAt}) => {
+            const name = person.displayName?.trim() || [person.firstName, person.lastName].join(" ").trim();
             return (
               <li key={id}>
                 <IntentLink href={"/dashboard/persons/" + person.id} className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-4 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:px-5">
@@ -71,6 +75,12 @@ export default function MembershipDirectory({ entries, club, query, status, type
                   <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     <p className="text-sm font-semibold">{name}</p>
                     <p className="mt-1 text-sm text-[var(--text-2)]">{types[membershipType]}{memberNumber && <span className="block sm:inline"> Nr. {memberNumber}</span>}</p>
+                    {startsAt ? (
+                      <p className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-[var(--text-2)]">
+                        <span>Beginn <time dateTime={startsAt.toISOString()}>{membershipDate.format(startsAt)}</time></span>
+                        {endsAt ? <span>Ende <time dateTime={endsAt.toISOString()}>{membershipDate.format(endsAt)}</time></span> : null}
+                      </p>
+                    ) : null}
                   </div>
                   <span data-sce-status-tone={sceStatusTone(statuses[state])} className={state === "ACTIVE" ? "rounded-full bg-[var(--sce-sand)] px-2 py-1 text-xs font-semibold text-[var(--sce-ink-on-sand)]" : "text-xs text-[var(--text-2)]"}>{statuses[state]}</span>
                   <ChevronRight className="shrink-0 text-[var(--muted)]" size={16} aria-hidden />

@@ -1,7 +1,7 @@
 ﻿import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { hasPermission } from "@/lib/permissions/has-permission";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { PLANNING_ALLOCATIONS_VIEW_PERMISSIONS } from "@/lib/permissions/planning-allocation-permissions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
@@ -74,17 +74,23 @@ export default async function PlannerWeekPageRoute({
     import("@/lib/weekplanner/weekplanner-request-cache"),
   ]);
   const params = resolvedSearchParams ?? {};
-  if (!tenantContext) notFound();
+  const userId = session.user?.effectiveUserId ?? session.user?.id;
+  if (!tenantContext || !userId || tenantContext.id !== session.user?.activeTenantId) notFound();
+
+  // Same request cache and effective identity as requireAnyPermission.
+  // A stale sign-in snapshot must not re-enable management controls.
+  const { platform, tenant } = await getRequestEffectivePermissions(userId, tenantContext.id);
+  const allowed = (key: string) => platform.includes(key) || tenant.includes(key);
 
   perfTimer?.mark("auth-rbac-tenant");
 
-  const canManageTrainings = hasPermission(session, PERMISSIONS.TRAININGS_MANAGE);
-  const canManageEvents = hasPermission(session, PERMISSIONS.EVENTS_MANAGE);
+  const canManageTrainings = allowed(PERMISSIONS.TRAININGS_MANAGE);
+  const canManageEvents = allowed(PERMISSIONS.EVENTS_MANAGE);
   const canViewTrainings =
-    canManageTrainings || hasPermission(session, PERMISSIONS.TRAININGS_VIEW);
+    canManageTrainings || allowed(PERMISSIONS.TRAININGS_VIEW);
   const canViewEvents =
-    canManageEvents || hasPermission(session, PERMISSIONS.EVENTS_VIEW);
-  const canManageAllocations = hasPermission(session, PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE);
+    canManageEvents || allowed(PERMISSIONS.EVENTS_VIEW);
+  const canManageAllocations = allowed(PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE);
   const canCreateTraining = canManageTrainings;
   const canManagePlans = canManageTrainings || canManageEvents || canManageAllocations;
 
@@ -182,9 +188,6 @@ export default async function PlannerWeekPageRoute({
   if (perfTimer) {
     logPlannerServerTiming(perfTimer.finish());
   }
-
-  const userId = session.user?.effectiveUserId ?? session.user?.id;
-
 
   const createPermissions = resolveSceActivityCreatePermissionsFromFlags({
     canManageTrainings: canCreateTraining,

@@ -104,6 +104,17 @@ export async function listWebsitePagesAdmin(
   return rows as unknown as WebsitePageAdminListItem[];
 }
 
+/** Minimal, stable list projection. The full editor list remains available to legacy callers. */
+export async function listWebsitePageDirectory(input: ListWebsitePagesInput) {
+  return prisma.websitePage.findMany({
+    where: { tenantId: input.tenantId, ...(input.status ? { status: input.status } : {}) },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    take: Math.min(input.limit ?? 25, 200),
+    skip: input.offset ?? 0,
+    select: { id: true, title: true, slug: true, status: true, publishedAt: true, updatedAt: true },
+  });
+}
+
 export async function countWebsitePagesAdmin(
   tenantId: string,
   status?: PageStatus,

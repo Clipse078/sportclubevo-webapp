@@ -27,6 +27,7 @@ type Props = {
   weekParam: string;
   plans: WeekplannerPlanDto[];
   activePlanId: string | null;
+  canManagePlans?: boolean;
 };
 
 function buildDayHref(dayParam: string, planId: string | null): string {
@@ -35,7 +36,7 @@ function buildDayHref(dayParam: string, planId: string | null): string {
   return `/dashboard/planner/day?${params.toString()}`;
 }
 
-export function DayPlannerPlanSelect({ dayParam, weekParam, plans, activePlanId }: Props) {
+export function DayPlannerPlanSelect({ dayParam, weekParam, plans, activePlanId, canManagePlans = false }: Props) {
   const router = useRouter();
 
   const handleSelect = useCallback(
@@ -56,7 +57,7 @@ export function DayPlannerPlanSelect({ dayParam, weekParam, plans, activePlanId 
         data-testid="dayplanner-plan-select"
         value={activePlanId ?? STANDARDPLAN_VALUE}
         onChange={(e) => handleSelect(e.target.value)}
-        className="fca-select min-h-11 w-full min-w-0 max-w-full rounded-xl px-3 text-base font-medium sm:w-auto sm:max-w-72 sm:text-sm"
+        className="fca-select min-h-11 w-full min-w-0 max-w-full rounded-xl px-3 text-base font-medium sm:w-auto sm:max-w-72 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
       >
         <option value={STANDARDPLAN_VALUE}>Standardplan</option>
         {plans.map((plan) => (
@@ -66,13 +67,14 @@ export function DayPlannerPlanSelect({ dayParam, weekParam, plans, activePlanId 
         ))}
       </select>
 
-      {plans.length === 0 && (
+      {canManagePlans && plans.length === 0 && (
         <Link
+          prefetch={false}
           href={`/dashboard/planner/week?week=${encodeURIComponent(weekParam)}`}
           className="inline-flex min-h-11 min-w-0 items-center rounded-xl px-1 text-sm font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
           data-testid="dayplanner-manage-plans-link"
         >
-          Alternativplan im Wochenplanner erstellen
+          Alternativplan im Wochenplaner erstellen
         </Link>
       )}
     </div>

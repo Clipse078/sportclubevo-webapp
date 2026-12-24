@@ -8,7 +8,7 @@ import { TRAINING_MANAGEMENT_SORT_LABELS } from "@/lib/training/management-prese
 import { cn } from "@/lib/cn";
 
 const CONTROL =
-  "h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--foreground)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]";
+  "min-h-11 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--foreground)] motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]";
 
 const SORT_OPTIONS: TrainingSeriesManagementSort[] = [
   "TEAM_ASC",
@@ -46,7 +46,7 @@ export default function TrainingManagementSortControl({ value, archived = false 
   );
 
   return (
-    <label className="relative inline-flex min-w-[10.5rem] items-center">
+    <label className="relative inline-flex min-w-0 max-w-full items-center">
       <span className="sr-only">Sortierung</span>
       <ArrowDownUp className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" aria-hidden="true" />
       <select
