@@ -18,6 +18,7 @@ export async function dispatchReservedSponsorRecordAttempt(
   documents?: RecordDocumentDelivery,
 ) {
   const ids = requireRecordAttachmentIds(input.attachmentIds);
+  input = {...input, attachmentIds: ids, selectedEmails: [...input.selectedEmails]};
   const review = ids.length && documents
     ? await reviewSponsorRecordMessage(input,{deferAttachmentValidationToReservation:true})
     : await reviewSponsorRecordMessage(input);

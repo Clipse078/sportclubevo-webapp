@@ -63,3 +63,15 @@ it("checks the original authorised digest even if the caller changes it during s
   await expect(read).resolves.toEqual(payload);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("never opens storage after the message budget expires and limits time to the remainder",async()=>{
+  const {storage}=fixture();
+  for (const ms of [NaN,0,-1,Infinity]){
+    await expect(readVerifiedCommunicationAttachment(storage,snapshot,ms)).rejects.toThrow("timed out");
+  }
+  expect(storage.download).not.toHaveBeenCalled();
+  const finalRead=expect(readVerifiedCommunicationAttachment(storage,snapshot,800)).rejects.toThrow("timed out");
+  await vi.advanceTimersByTimeAsync(800);
+  await finalRead;
+  expect(vi.getTimerCount()).toBe(0);
+});

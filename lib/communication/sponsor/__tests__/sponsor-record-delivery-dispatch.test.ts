@@ -331,6 +331,77 @@ describe("record delivery dispatch: no real transport, one scoped claim", () => 
     expect(mocks.claim).not.toHaveBeenCalled();
     expect(mocks.transport).not.toHaveBeenCalled();
   });
+  it.each([false, true])("bounds provider waits and never treats late acceptance as permission to resend (files=%s)",async attached=>{
+    vi.useFakeTimers();
+    try {
+      const files=attached ? withDocuments() : null;
+      const provider=files?.sendWithDocuments ?? mocks.transport;
+      let deliver!: (result:{provider:string;providerMessageId:string})=>void;
+      provider.mockReturnValueOnce(new Promise(resolve=>{deliver=resolve;}));
+      const submit=()=>files ? files.send() : dispatchReservedSponsorRecordAttempt(input,mocks.transport);
+      const pending=submit();
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(provider).toHaveBeenCalledOnce();
+      expect(rows[0].status).toBe("QUEUED");
+      expect(mocks.confirm).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await pending).toEqual({kind:"STATUS_ONLY",status:"QUEUED"});
+      deliver({provider:"resend",providerMessageId:"arrived-late"});
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await submit()).toEqual({kind:"STATUS_ONLY",status:"QUEUED"});
+      expect(provider).toHaveBeenCalledOnce();
+      expect(mocks.confirm).not.toHaveBeenCalled();
+      expect(mocks.audit).not.toHaveBeenCalled();
+      expect(rows[1].status).toBe("DRAFT");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("losing storage before the claim leaves the draft untouched", async()=>{
+    vi.useFakeTimers();
+    try {
+      const f=withDocuments();
+      f.storage.download.mockImplementationOnce(()=>new Promise(()=>{}));
+      const pending=expect(f.send()).rejects.toThrow("timed out");
+      await vi.advanceTimersByTimeAsync(15_000);
+      await pending;
+      expect(rows[0].status).toBe("DRAFT");
+      expect(mocks.claim).not.toHaveBeenCalled();
+      expect(mocks.transport).not.toHaveBeenCalled();
+      expect(f.sendWithDocuments).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the first recipient and text fixed even if the plan changes during claim",async()=>{
+    const supplied=structuredClone({plan,scope});
+    mocks.claim.mockImplementationOnce(async()=>{
+      supplied.plan.bodyText="another message";
+      supplied.plan.attempts[0]!.email="another@example.com";
+      supplied.scope.tenantId="other";
+      rows[0].status="QUEUED";
+      return {count:1};
+    });
+    expect(await dispatchReviewedRecordDeliveryAttempt({...supplied,attemptId:first.id,
+      validateTarget:mocks.guard,transport:mocks.transport})).toEqual({kind:"ACCEPTED",status:"SENT"});
+    expect(mocks.transport).toHaveBeenCalledWith(expect.objectContaining({to:first.email,text:plan.bodyText}));
+    expect(mocks.audit).toHaveBeenCalledWith(tx,expect.objectContaining({tenantId:scope.tenantId}));
+  });
+
+  it("does not switch recipients if the sponsor input changes during review",async()=>{
+    const supplied=structuredClone(input);
+    const pending=dispatchReservedSponsorRecordAttempt(supplied,mocks.transport);
+    supplied.attemptId=second.id;
+    supplied.tenantKey="other";
+    expect(await pending).toEqual({kind:"ACCEPTED",status:"SENT"});
+    expect(mocks.transport).toHaveBeenCalledWith(expect.objectContaining({to:first.email}));
+    expect(mocks.guard).toHaveBeenCalledWith(tx,expect.objectContaining({tenantKey:"a"}),expect.any(Array));
+  });
+
   it("racing claimants only submit one document envelope",async()=>{
     const f=withDocuments();
     const result=await Promise.all([f.send(),f.send()]);

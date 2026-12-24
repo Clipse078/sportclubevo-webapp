@@ -76,10 +76,18 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   transport: RecordDeliveryTransport;
   documents?: RecordDocumentDelivery;
 }): Promise<DispatchResult> {
-  const { scope, plan, attemptId } = input;
+  // Keep the envelope bound to the same reviewed actor and recipients across
+  // all awaits, even if a caller reuses an object while storage is pending.
+  const {attemptId, replyToMessageId, validateTarget, transport} = input;
+  const scope = {...input.scope};
+  const plan = structuredClone(input.plan);
+  const documents = input.documents && {
+    storage: input.documents.storage,
+    sendWithDocuments: input.documents.sendWithDocuments?.bind(input.documents),
+  };
   // A text transport alone can never claim a message with documents.
   // Fail before any claim and never silently drop an attached file.
-  if (plan.attachmentIds.length && !input.documents) throw new CommunicationServiceError("INVALID_INPUT", "Der gemeinsame Anhangsversand ist noch nicht freigegeben.");
+  if (plan.attachmentIds.length && (!documents?.sendWithDocuments || !documents.storage?.download)) throw new CommunicationServiceError("INVALID_INPUT", "Der gemeinsame Anhangsversand ist noch nicht freigegeben.");
   const attempt = plan.attempts.find(item => item.id === attemptId);
   if (!attempt) throw new CommunicationServiceError("INVALID_INPUT", "Nachrichtenanforderung nicht gefunden.");
 
@@ -94,10 +102,10 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   const inspect = (prepare: boolean, preparedStamp?: string) =>
     prisma.$transaction(async tx => {
       // Revalidate live record authority before reading even status.
-      if (!await input.validateTarget(tx)) {
+      if (!await validateTarget(tx)) {
         throw new CommunicationServiceError("TARGET_NOT_FOUND", "Aktiver Nachrichtenkontext nicht gefunden.");
       }
-      const source = await requireRecordReplySource(tx, scope, input.replyToMessageId, plan.attempts.map(a=>a.email));
+      const source = await requireRecordReplySource(tx, scope, replyToMessageId, plan.attempts.map(a=>a.email));
       const parent = source?.parent ?? null;
       // Recheck the entire batch snapshot, not arbitrary message IDs or one
       // matching recipient supplied by the client.
@@ -162,13 +170,17 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   let claimed;
   try {
     let preparedStamp: string | undefined;
-    if (plan.attachmentIds.length && input.documents) {
+    if (plan.attachmentIds.length && documents) {
       const prepared = await inspect(true);
       if (prepared.kind === "STATUS_ONLY") return prepared;
       if (prepared.kind !== "PREPARED" || !prepared.stamp) return statusOnly("UNKNOWN");
       preparedStamp = prepared.stamp;
+      // Bound the whole document set before any claim, including a slow
+      // storage connection. A timeout leaves every file and the draft intact.
+      const deadline = Date.now() + 30_000;
       for (const file of prepared.files) {
-        const bytes = await readVerifiedCommunicationAttachment(input.documents.storage,file);
+        const bytes = await readVerifiedCommunicationAttachment(documents.storage, file, deadline - Date.now());
+        if (Date.now() >= deadline) return statusOnly("UNKNOWN");
         attachments.push({filename:file.sanitizedFilename,contentType:file.contentType,
           content:Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength)});
       }
@@ -184,8 +196,9 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   // Provider result is trusted only from the injected, internal transport.
   // No provider invocation happens unless the conditional claim committed.
   // An exception could occur after acceptance: never relabel QUEUED as failed
-  // or initiate another attempt until authoritative recovery is implemented.
-  let accepted;
+  // or resubmit. Late confirmations require the authenticated receipt path.
+  let accepted: Awaited<ReturnType<RecordDeliveryTransport>> | null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const envelope: Parameters<RecordDeliveryTransport>[0] = {
       idempotencyKey: attempt.id, from: plan.formattedFrom, to: attempt.email,
@@ -194,22 +207,31 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
       // Non-PII lookup key; a tag alone is never proof of delivery.
       tags: [{name: RECORD_DELIVERY_ATTEMPT_TAG, value: attempt.id}],
     };
-    accepted = attachments.length
-      ? await input.documents!.sendWithDocuments({...envelope,attachments})
-      : await input.transport(envelope);
+    const deadline = Date.now() + 30_000;
+    const timeout = new Promise<null>(resolve => {
+      timer = setTimeout(() => resolve(null), 30_000);
+    });
+    const sending = attachments.length
+      ? documents!.sendWithDocuments({...envelope,attachments})
+      : transport(envelope);
+    accepted = await Promise.race([sending, timeout]);
+    if (Date.now() >= deadline) return statusOnly("QUEUED");
   } catch {
     return statusOnly("QUEUED");
+  } finally {
+    clearTimeout(timer);
   }
   if (accepted?.provider !== "resend" || typeof accepted.providerMessageId !== "string" ||
       !/^[A-Za-z0-9_-]{1,128}$/.test(accepted.providerMessageId)) {
     return statusOnly("QUEUED");
   }
+  const providerMessageId = accepted.providerMessageId;
   try {
     const confirmed = await prisma.$transaction(async tx=>{
       const sentAt=new Date();
       const update=await tx.communicationMessage.updateMany({
         where:{...immutableWhere,...claimed.documentWhere,status:"QUEUED",replyToAddress:claimed.replyTo,threadId:claimed.threadId},
-        data:{providerMessageId:accepted.providerMessageId,status:"SENT",sentAt,deliveryError:null},
+        data:{providerMessageId,status:"SENT",sentAt,deliveryError:null},
       });
       if(update.count!==1)return false;
       await writeRecordDeliveryConfirmationAudit(tx,{...scope,threadId:claimed.threadId,

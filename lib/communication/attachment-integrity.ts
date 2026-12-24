@@ -81,11 +81,12 @@ export async function readExactAttachmentBytes(
 }
 
 /** Caller verifies the complete snapshot and access scope before this read. */
-export async function readVerifiedCommunicationAttachment(storage: CommunicationAttachmentStorage, attachment: AttachmentSnapshot) {
+export async function readVerifiedCommunicationAttachment(storage: CommunicationAttachmentStorage, attachment: AttachmentSnapshot, remainingMs = 15_000) {
   // Share one budget across opening storage and consuming the body. The
   // storage adapter has no abort parameter. Cancel a late stream without
   // reading any bytes or waiting for the provider's cancellation callback.
-  const budget = 15_000;
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) throw new Error("Stored snapshot timed out.");
+  const budget = Math.min(remainingMs, 15_000);
   const deadline = Date.now() + budget;
   let expired = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
