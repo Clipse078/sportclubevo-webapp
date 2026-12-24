@@ -817,8 +817,7 @@ export function TaskWorkspacePanel({
   );
 
   const sidebarColumn = (
-    <aside
-      className="min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5"
+    <aside id={isPage ? "record-summary" : undefined} tabIndex={-1} className="scroll-mt-24 min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5"
       data-testid="task-workspace-summary-aside"
     >
       <SceClubDevelopmentSectionShell title="Zusammenfassung" testId="task-workspace-summary-section">
