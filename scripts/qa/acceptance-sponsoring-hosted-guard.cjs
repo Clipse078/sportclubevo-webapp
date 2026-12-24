@@ -11,12 +11,14 @@ const check=(ok,reason)=>{if(!ok)fail(reason)};
 const host="ep-icy-scene-b21dwo4d.c-6.eu-central-1.aws.neon.tech";
 const target="sce_acceptance";
 const fingerprint="573bcc921ec07112";
+const pooledHost=host.replace(".", "-pooler.");
+const allowedFingerprints=new Set([fingerprint,createHash("sha256").update(pooledHost+":"+target).digest("hex").slice(0,16)]);
 async function main(){
   check(env.VERCEL==="1"&&env.VERCEL_ENV==="preview"&&env.VERCEL_TARGET_ENV==="acceptance"&&env.APP_ENV==="acceptance"&&env.VERCEL_PROJECT_ID==="prj_uZ3KZdQEakdAPuowIoG2QABgWB1G"&&env.VERCEL_GIT_COMMIT_REF==="feature/acceptance-sponsoring-hosted-guard-2026-12-24","Not the specifically authorized hosted acceptance deployment");
-  check(env.SCE_DATA_ENVIRONMENT==="ACCEPTANCE"&&env.SCE_DATA_DATABASE_FINGERPRINT===fingerprint,"Canonical acceptance identity not configured");
+  check(env.SCE_DATA_ENVIRONMENT==="ACCEPTANCE"&&allowedFingerprints.has(env.SCE_DATA_DATABASE_FINGERPRINT),"Canonical acceptance identity not configured");
+  const targetChecks=[];
   for(const key of ["DATABASE_URL","DIRECT_URL"]){
     let url;try{url=new URL(env[key])}catch{fail("Missing or invalid scoped acceptance DB configuration")}
-    const pooledHost=host.replace(".", "-pooler.");
     const exactDatabase=decodeURIComponent(url.pathname)==="/"+target;
     const validProtocol=["postgres:","postgresql:"].includes(url.protocol);
     const directMatch=url.hostname===host;
@@ -24,8 +26,9 @@ async function main(){
     // Only metadata classification and non-secret fingerprints; never log a
     // connection URL, credentials, or an unexpected database hostname/name.
     console.log("ACCEPTANCE DB IDENTITY OBSERVATION "+JSON.stringify({key,validProtocol,exactDatabase,directMatch,poolerMatch,configuredAllowlistMatch:url.hostname===env[key==="DATABASE_URL"?"ACCEPTANCE_DATABASE_HOST":"ACCEPTANCE_DIRECT_DATABASE_HOST"],fingerprint:createHash("sha256").update(url.hostname.toLowerCase()+":"+decodeURIComponent(url.pathname.slice(1))).digest("hex").slice(0,16)}));
-    check(validProtocol&&exactDatabase&&(key==="DATABASE_URL"?(directMatch||poolerMatch):directMatch),"Unexpected database target");
+    targetChecks.push(validProtocol&&exactDatabase&&(key==="DATABASE_URL"?(directMatch||poolerMatch):directMatch));
   }
+  check(targetChecks.every(Boolean),"Unexpected database target");
   const runtimeHost=new URL(env.DATABASE_URL).hostname;
   check(env.ACCEPTANCE_DATABASE_HOST===runtimeHost&&env.ACCEPTANCE_DIRECT_DATABASE_HOST===host,"Acceptance allowlist mismatch");
   check(createHash("sha256").update(runtimeHost.toLowerCase()+":"+target).digest("hex").slice(0,16)===env.SCE_DATA_DATABASE_FINGERPRINT,"Canonical acceptance runtime fingerprint mismatch");
@@ -48,7 +51,7 @@ async function main(){
     const ledger=await readLedger();check([141,353].includes(ledger.applied)&&ledger.unfinished===0,"Unexpected migration ledger");
     const before=await snapshot();
     check(before.Tenant.count===3&&before.User.count===5&&before.Person.count===4&&before.TenantMembership.count===5&&before.Role.count===6,"Unexpected original synthetic fixture inventory");
-    console.log("ACCEPTANCE GUARDED TARGET VERIFIED: 3 synthetic tenants, 5 users; "+ledger.applied+" applied, 0 unfinished; verified isolated fingerprint "+fingerprint);
+    console.log("ACCEPTANCE GUARDED TARGET VERIFIED: 3 synthetic tenants, 5 users; "+ledger.applied+" applied, 0 unfinished; verified isolated fingerprint "+env.SCE_DATA_DATABASE_FINGERPRINT);
     execFileSync("npm",["run","deployment:preflight"],{env:{...env,NODE_ENV:"production",APPLY_DATABASE_MIGRATIONS:"false"},stdio:"inherit"});
     if(ledger.applied===141)execFileSync("npm",["run","db:migrate:deploy-if-enabled"],{env:{...env,NODE_ENV:"production",APPLY_DATABASE_MIGRATIONS:"true"},stdio:"inherit"});
     const after=await readLedger();check(after.applied===353&&after.unfinished===0,"Migration ledger did not reach exact candidate");
