@@ -127,6 +127,9 @@ export function SponsorOrganisationWorkspace({
   });
   const [contactError, setContactError] = useState<string | null>(null);
   const [contactSaving, setContactSaving] = useState(false);
+  const contactInFlight = useRef(false);
+  const [uncertainCreate, setUncertainCreate] = useState(false);
+  const [original, setOriginal] = useState<ContactRow | null>(null);
 
   const [editingContactId, setEditingContactId] = useState<string | null>(null);
   const contactTrigger = useRef<HTMLButtonElement | null>(null);
@@ -176,8 +179,24 @@ export function SponsorOrganisationWorkspace({
     }
   }
 
+  const editDirty = !!editContactForm && !!original &&
+    (["firstName","lastName","email","phone","isPrimary","isActive"] as const)
+      .some(key => editContactForm[key] !== original[key]);
+  const createDirty = !!(contactForm.firstName || contactForm.lastName || contactForm.email || contactForm.phone || contactForm.isPrimary);
+  const contactDirty = canManage && (editDirty || createDirty);
+  useEffect(() => {
+    if (!contactDirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [contactDirty]);
+
   async function createContact() {
-    if (!canManage) return;
+    if (!canManage || contactInFlight.current || uncertainCreate) return;
+    contactInFlight.current = true;
     setContactSaving(true);
     setContactError(null);
     try {
@@ -192,20 +211,27 @@ export function SponsorOrganisationWorkspace({
           isPrimary: contactForm.isPrimary,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      const data = await res.json();
+      if (res.status >= 500 || res.redirected) throw new Error();
       if (!res.ok) {
-        setContactError(data.error ?? "Kontakt konnte nicht erstellt werden.");
+        setContactError(typeof data?.error === "string" ? data.error : "Kontakt konnte nicht erstellt werden.");
         return;
       }
+      if (res.status !== 201 || typeof data?.id !== "string" || !data.id.trim()) throw new Error();
       setContactForm({ firstName: "", lastName: "", email: "", phone: "", isPrimary: false });
       router.refresh();
+    } catch {
+      setUncertainCreate(true);
+      router.refresh();
     } finally {
+      contactInFlight.current = false;
       setContactSaving(false);
     }
   }
 
   async function saveContactEdit() {
-    if (!canManage || !editingContactId || !editContactForm) return;
+    if (!canManage || !editingContactId || !editContactForm || contactInFlight.current) return;
+    contactInFlight.current = true;
     setContactSaving(true);
     setContactError(null);
     try {
@@ -224,15 +250,20 @@ export function SponsorOrganisationWorkspace({
           }),
         },
       );
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      const data = await res.json();
+      if (res.status >= 500 || res.redirected) throw new Error();
       if (!res.ok) {
-        setContactError(data.error ?? "Kontakt konnte nicht gespeichert werden.");
+        setContactError(typeof data?.error === "string" ? data.error : "Kontakt konnte nicht gespeichert werden.");
         return;
       }
+      if (data?.id !== editingContactId) throw new Error();
       setEditingContactId(null);
       setEditContactForm(null);
       router.refresh();
+    } catch {
+      setContactError("Speichern nicht bestätigt. Dein Entwurf bleibt erhalten. Bitte den Kontakt vor einem erneuten Versuch prüfen.");
     } finally {
+      contactInFlight.current = false;
       setContactSaving(false);
     }
   }
@@ -316,6 +347,9 @@ export function SponsorOrganisationWorkspace({
       </section>
       <div id="sponsor-contacts" className="grid min-w-0 scroll-mt-24 items-start gap-4 lg:grid-cols-2" data-testid="sponsor-records">
         <SectionCard title="Kontakte">
+          {contactDirty && <p role="status" className="mb-3 text-sm text-[var(--text-2)]">
+            {editDirty ? "Ungespeicherte Änderungen. Bitte vor dem Kontaktwechsel speichern oder verwerfen." : "Neuer Kontakt noch nicht gespeichert."}
+          </p>}
           {organisation.contacts.length === 0 ? (
             <p className="text-sm text-[var(--text-2)]">Noch keine Kontakte erfasst.</p>
           ) : (
@@ -351,7 +385,11 @@ export function SponsorOrganisationWorkspace({
                       variant="secondary"
                       size="sm" className="min-h-11"
                       aria-label={`Bearbeiten: Kontakt ${contact.firstName} ${contact.lastName}`}
+                      disabled={contactSaving || editDirty}
                       onClick={(event) => {
+                        if (contactInFlight.current || editDirty) return;
+                        setOriginal(contact);
+                        setContactError(null);
                         contactTrigger.current = event.currentTarget;
                         setEditingContactId(contact.id);
                         setEditContactForm({ ...contact });
@@ -368,21 +406,26 @@ export function SponsorOrganisationWorkspace({
           {canManage && editingContactId && editContactForm ? (
             <div ref={contactEditor} role="group" aria-label="Kontakt bearbeiten" className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
               <h3 className="text-sm font-semibold text-[var(--foreground)]">Kontakt bearbeiten</h3>
-              <ContactFields value={editContactForm} onChange={setEditContactForm} />
+              <fieldset disabled={contactSaving} className="min-w-0">
+                <ContactFields value={editContactForm} onChange={setEditContactForm} />
+              </fieldset>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button type="button" size="sm" className="min-h-11" onClick={saveContactEdit} disabled={contactSaving}>
                   Speichern
                 </Button>
                 <Button
                   type="button"
-                  size="sm" className="min-h-11"
+                  size="sm" className="min-h-11 h-auto max-w-full whitespace-normal py-2"
                   variant="secondary"
+                  disabled={contactSaving}
                   onClick={() => {
+                    if (contactInFlight.current) return;
+                    setContactError(null);
                     setEditingContactId(null);
                     setEditContactForm(null);
                   }}
                 >
-                  Abbrechen
+                  {editDirty ? "Änderungen verwerfen" : "Abbrechen"}
                 </Button>
               </div>
             </div>
@@ -390,8 +433,8 @@ export function SponsorOrganisationWorkspace({
 
           {canManage ? (
             <details ref={addContact} className="mt-4 border-t border-[var(--border)]">
-              <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">Neuer Kontakt</summary>
-              <div id="neuer-kontakt" tabIndex={-1} className="scroll-mt-24">
+              <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">Neuer Kontakt{createDirty ? " · Entwurf" : ""}</summary>
+              <fieldset id="neuer-kontakt" tabIndex={-1} className="min-w-0 scroll-mt-24" disabled={contactSaving}>
                 <ContactFields
                   value={{
                     ...contactForm,
@@ -409,10 +452,20 @@ export function SponsorOrganisationWorkspace({
                   }
                   showPrimaryToggle
                 />
-                <Button type="button" className="mt-3" onClick={createContact} disabled={contactSaving}>
+                {uncertainCreate && <div className="mt-3 space-y-2">
+                  <p role="alert" className="text-sm">Erstellung nicht bestätigt. Bitte zuerst die Kontaktliste prüfen, damit kein Duplikat entsteht.</p>
+                  <Button type="button" variant="secondary" className="min-h-11" onClick={()=>setUncertainCreate(false)}>Liste geprüft</Button>
+                </div>}
+                <Button type="button" className="mt-3 min-h-11 h-auto max-w-full whitespace-normal py-2" onClick={createContact} disabled={contactSaving || uncertainCreate}>
                   {contactSaving ? "Erstellen…" : "Kontakt hinzufügen"}
                 </Button>
-              </div>
+                {(createDirty || uncertainCreate) && <Button type="button" variant="secondary" className="mt-3 min-h-11" onClick={()=>{
+                  setContactForm({firstName:"",lastName:"",email:"",phone:"",isPrimary:false});
+                  setUncertainCreate(false);
+                  setContactError(null);
+                  addContact.current?.querySelector("input")?.focus();
+                }}>Entwurf verwerfen</Button>}
+              </fieldset>
             </details>
           ) : null}
           {contactError ? <p role="alert" className="mt-2 text-sm text-[var(--sce-danger)]">{contactError}</p> : null}
