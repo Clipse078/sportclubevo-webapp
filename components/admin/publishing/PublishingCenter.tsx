@@ -3,18 +3,16 @@ import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { AttentionSceIcon } from "@/components/icons/domain-sce-icon-components";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { 
   PenLine,
   RefreshCw,
-  Send,
   CheckCircle,
   XCircle,
   Eye,
   EyeOff,
   Archive,
-  Newspaper,
   FileText } from "lucide-react";
 import type {
   FilterContentType,
@@ -33,12 +31,13 @@ import { SectionCard, EmptyState } from "@/components/ui/page";
 
 // ── Formatting ─────────────────────────────────────────────────────────────────
 
-function fmtDate(iso: string | null): string {
-  if (!iso) return "–";
-  return new Intl.DateTimeFormat("de-CH", {
+const dateFormatter = new Intl.DateTimeFormat("de-CH", {
     day: "2-digit",
     month: "2-digit",
-    year: "numeric" }).format(new Date(iso));
+    year: "numeric" });
+
+function fmtDate(iso: string | null): string {
+  return iso ? dateFormatter.format(new Date(iso)) : "–";
 }
 
 // ── Status badge ───────────────────────────────────────────────────────────────
@@ -87,7 +86,7 @@ function StatusCards({
   onSelect: (s: FilterStatus) => void;
 }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
       {STATUS_ORDER.map((s) => {
         const { cardBg, countColor, borderColor } = PUBLISHING_STATUS_CARD[s];
         const isActive = activeStatus === s;
@@ -97,14 +96,14 @@ function StatusCards({
             type="button"
             aria-pressed={isActive}
             onClick={() => onSelect(isActive ? "ALL" : s)}
-            className={`rounded-[var(--radius-xl)] border p-4 text-left [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] transition hover:shadow-sm ${cardBg} ${borderColor} ${
+            className={`min-h-11 min-w-0 last:col-span-2 sm:last:col-span-1 rounded-[var(--radius-xl)] border p-2.5 sm:p-3 text-left [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] motion-safe:transition hover:shadow-sm ${cardBg} ${borderColor} ${
               isActive ? "ring-2 ring-offset-1 ring-[var(--tenant-primary,theme(colors.blue.500))]" : ""
             }`}
           >
             <p className="text-sm font-medium text-[var(--text-2)]">
               <span data-sce-status-tone={sceStatusTone(PUBLISHING_STATUS_LABEL[s])}>{PUBLISHING_STATUS_LABEL[s]}</span>
             </p>
-            <p className={`mt-1.5 text-2xl font-bold tabular-nums ${countColor}`}>
+            <p className={`mt-1 text-lg sm:text-2xl font-bold tabular-nums ${countColor}`}>
               {counts[s]}
             </p>
           </button>
@@ -145,7 +144,7 @@ function WorkflowActions({
       {/* Edit link — always shown */}
       <Link
         href={item.editHref}
-        className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
+        className="sce-icon-button inline-flex items-center justify-center min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
         title="Bearbeiten"
         aria-label={`Bearbeiten · ${item.title}`}
       >
@@ -158,7 +157,7 @@ function WorkflowActions({
           type="button"
           disabled={pending}
           onClick={() => onAction(item, "submit")}
-          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-blue-600 hover:text-blue-800"
+          className="sce-icon-button inline-flex items-center justify-center min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-blue-600 hover:text-blue-800"
           title="Zur Prüfung einreichen"
           aria-label={`Zur Prüfung einreichen · ${item.title}`}
         >
@@ -172,7 +171,7 @@ function WorkflowActions({
           type="button"
           disabled={pending}
           onClick={() => onAction(item, "approve")}
-          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-emerald-600 hover:text-emerald-800"
+          className="sce-icon-button inline-flex items-center justify-center min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-emerald-600 hover:text-emerald-800"
           title="Genehmigen & veröffentlichen"
           aria-label={`Genehmigen & veröffentlichen · ${item.title}`}
         >
@@ -190,7 +189,7 @@ function WorkflowActions({
             if (notes === null) return; // cancelled
             onAction(item, "reject", notes);
           }}
-          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-rose-600 hover:text-rose-800"
+          className="sce-icon-button inline-flex items-center justify-center min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-rose-600 hover:text-rose-800"
           title="Ablehnen"
           aria-label={`Ablehnen · ${item.title}`}
         >
@@ -205,7 +204,7 @@ function WorkflowActions({
             type="button"
             disabled={pending}
             onClick={() => onAction(item, "publish")}
-            className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-emerald-600 hover:text-emerald-800"
+            className="sce-icon-button inline-flex items-center justify-center min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-emerald-600 hover:text-emerald-800"
             title="Veröffentlichen"
             aria-label={`Veröffentlichen · ${item.title}`}
           >
@@ -219,7 +218,7 @@ function WorkflowActions({
           type="button"
           disabled={pending}
           onClick={() => onAction(item, "unpublish")}
-          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
+          className="sce-icon-button inline-flex items-center justify-center min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
           title="Depublizieren (zurück zu Entwurf)"
           aria-label={`Depublizieren (zurück zu Entwurf) · ${item.title}`}
         >
@@ -236,7 +235,7 @@ function WorkflowActions({
             if (!window.confirm("Inhalt archivieren?")) return;
             onAction(item, "archive");
           }}
-          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] hover:text-[var(--foreground)]"
+          className="sce-icon-button inline-flex items-center justify-center min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] hover:text-[var(--foreground)]"
           title="Archivieren"
           aria-label={`Archivieren · ${item.title}`}
         >
@@ -266,9 +265,11 @@ const STATUS_FILTERS: { label: string; value: FilterStatus }[] = [
 
 type PublishingCenterProps = {
   readOnly?: boolean;
+  canReadNews?: boolean;
+  canReadPages?: boolean;
 };
 
-export default function PublishingCenter({ readOnly = false }: PublishingCenterProps) {
+export default function PublishingCenter({ readOnly = false, canReadNews = true, canReadPages = true }: PublishingCenterProps) {
   const [data, setData] = useState<PublishingOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -278,31 +279,67 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
   const [actionPending, setActionPending] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({
-        type: typeFilter,
-        status: statusFilter,
-        limit: "100",
-        offset: "0" });
-      const res = await fetch(`/api/publishing/overview?${params}`);
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error ?? "Ladefehler");
-      setData(json as PublishingOverviewResponse);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unbekannter Fehler");
-    } finally {
-      setLoading(false);
-    }
-  }, [typeFilter, statusFilter]);
+  const [cursors, setCursors] = useState<string[]>([]);
+  const [revision, setRevision] = useState(0);
+  const anchor = useRef<HTMLDivElement>(null);
+  const moveFocus = useRef(false);
+  const submitting = useRef(false);
+  const after = cursors.at(-1);
+  const filtered = typeFilter !== "ALL" || (!readOnly && statusFilter !== "ALL");
+  const reload = () => setRevision(value => value + 1);
+
+  function changeFilter(type: FilterContentType, status: FilterStatus) {
+    moveFocus.current = false;
+    setCursors([]);
+    setTypeFilter(type);
+    setStatusFilter(status);
+  }
+
+  function changePage(next?: string) {
+    moveFocus.current = true;
+    setCursors(stack => next ? [...stack, next] : stack.slice(0, -1));
+  }
 
   useEffect(() => {
-    load();
-  }, [load]);
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoading(true);
+    setError(null);
+    setData(null);
+    const params = new URLSearchParams({ type: typeFilter, status: statusFilter, limit: "25" });
+    if (after) params.set("after", after);
+    async function load() {
+      try {
+        const res = await fetch(`/api/publishing/overview?${params}`, { signal, cache: "no-store" });
+        if (!res.ok) throw new Error();
+        const result: PublishingOverviewResponse = await res.json();
+        if (signal.aborted) return;
+        if (!Array.isArray(result.items) || !result.context || !result.meta ||
+            result.items.some(item => (readOnly && item.status !== "PUBLISHED") ||
+              (typeFilter !== "ALL" && item.type !== typeFilter) ||
+              (statusFilter !== "ALL" && item.status !== statusFilter))) throw new Error();
+        setData(result);
+      } catch {
+        if (!signal.aborted) setError("Inhalte konnten nicht geladen werden. Bitte erneut aktualisieren.");
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [after, typeFilter, statusFilter, revision, readOnly]);
+
+  useEffect(() => {
+    if (loading || !moveFocus.current) return;
+    moveFocus.current = false;
+    anchor.current?.focus({ preventScroll: true });
+    anchor.current?.scrollIntoView({ block: "start" });
+  }, [data, error, loading]);
 
   async function handleAction(item: PublishableItem, action: string, notes?: string) {
+    if (submitting.current || loading || readOnly ||
+        !(item.type === "news" ? data?.context.canManageNews : data?.context.canManagePages)) return;
+    submitting.current = true;
     setActionPending(item.id);
     setActionError(null);
     try {
@@ -325,14 +362,18 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
       }
 
       // Refresh data after successful action
-      await load();
+      reload();
+    } catch {
+      setActionError("Ergebnis der Aktion unbekannt. Bitte vor einer weiteren Aktion aktualisieren.");
+      reload();
     } finally {
+      submitting.current = false;
       setActionPending(null);
     }
   }
 
   function handleStatusCardClick(s: FilterStatus) {
-    setStatusFilter(s);
+    changeFilter(typeFilter, s);
   }
 
   const counts = data?.counts;
@@ -372,18 +413,18 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
       )}
 
       {/* Status summary cards */}
-      {readOnly ? null : displayCounts ? (
+      {readOnly || error ? null : displayCounts ? (
         <StatusCards
           counts={displayCounts}
           activeStatus={statusFilter}
           onSelect={handleStatusCardClick}
         />
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {STATUS_ORDER.map((s) => (
             <div
               key={s}
-              className="h-20 motion-safe:animate-pulse rounded-[var(--radius-xl)] bg-[var(--surface-2)]"
+              className="min-h-16 last:col-span-2 sm:last:col-span-1 sm:min-h-20 motion-safe:animate-pulse rounded-[var(--radius-xl)] bg-[var(--surface-2)]"
             />
           ))}
         </div>
@@ -394,13 +435,13 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
         {/* Filters row */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3">
           {/* Type tabs */}
-          <div className="inline-flex flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-xs font-medium">
-            {TYPE_TABS.map((t) => (
+          <div role="group" aria-label="Inhaltstyp" className="inline-flex max-w-full flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-xs font-medium">
+            {TYPE_TABS.filter(t => t.value === "ALL" || (t.value === "news" ? canReadNews : canReadPages)).map((t) => (
               <button
                 key={t.value}
                 type="button"
                 aria-pressed={typeFilter === t.value}
-                onClick={() => setTypeFilter(t.value)}
+                onClick={() => changeFilter(t.value, statusFilter)}
                 className={`min-h-11 rounded-xl px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] motion-safe:transition-colors ${
                   typeFilter === t.value
                     ? "bg-[var(--surface)] shadow-sm sce-filter-tab-active"
@@ -417,31 +458,12 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
               <span className="min-w-0 text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">Veröffentlicht</span>
             ) : (
               <>
-                {/* Status quick-filter pills — desktop */}
-                <div className="hidden md:inline-flex flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-xs font-medium">
-                  {STATUS_FILTERS.map((f) => (
-                    <button
-                      key={f.value}
-                      type="button"
-                      aria-pressed={statusFilter === f.value}
-                      onClick={() => setStatusFilter(f.value)}
-                      className={`min-h-11 rounded-xl px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] motion-safe:transition-colors ${
-                        statusFilter === f.value
-                          ? "bg-[var(--surface)] shadow-sm sce-filter-tab-active"
-                          : "text-[var(--muted)] hover:text-[var(--foreground)]"
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-
                 {/* Status select — mobile */}
                 <select
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as FilterStatus)}
+                  onChange={(e) => changeFilter(typeFilter, e.target.value as FilterStatus)}
                   aria-label="Veröffentlichungsstatus"
-                  className="md:hidden fca-input min-h-11 min-w-0 max-w-full py-2 px-3 text-base"
+                  className="sm:hidden fca-input min-h-11 min-w-0 max-w-full py-2 px-3 text-base"
                 >
                   {STATUS_FILTERS.map((f) => (
                     <option key={f.value} value={f.value}>
@@ -452,12 +474,15 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
               </>
             )}
 
+            {filtered && <button type="button"
+              className="min-h-11 rounded-lg px-2 text-sm text-[var(--sce-primary)] focus-visible:outline-2"
+              onClick={() => changeFilter("ALL","ALL")}>Filter zurücksetzen</button>}
             {/* Refresh */}
             <button
               type="button"
-              onClick={load}
+              onClick={reload}
               disabled={loading}
-              className="fca-button-secondary min-h-11 min-w-11 shrink-0 px-2.5"
+              className="fca-button-secondary min-h-11 min-w-11 shrink-0 px-2.5 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
               aria-label="Aktualisieren"
               title="Aktualisieren"
             >
@@ -466,8 +491,15 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
           </div>
         </div>
 
+        <div ref={anchor} tabIndex={-1} data-publishing-page={cursors.length+1}
+          className="scroll-mt-28 px-4 py-3 text-sm text-[var(--text-2)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-primary)]">
+          <span role="status" className="tabular-nums">
+            {loading ? "Inhalte werden geladen …" : error ? "Laden fehlgeschlagen" :
+              `Seite ${cursors.length+1} · ${items.length} von ${meta?.total ?? 0} Einträgen`}
+          </span>
+        </div>
         {/* Table body */}
-        {loading && items.length === 0 ? (
+        {error ? null : loading && items.length === 0 ? (
           <div className="space-y-2 p-5">
             {Array.from({ length: 6 }).map((_, i) => (
               <div
@@ -492,13 +524,13 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
           />
         )}
 
-        {/* Count footer */}
-        {!loading && meta && meta.total > 0 && (
-          <div className="border-t border-[var(--border)] px-5 py-3">
-            <p className="text-xs text-[var(--muted)]">
-              {items.length} von {meta.total} Einträgen geladen
-            </p>
-          </div>
+        {(after || meta?.nextCursor) && (
+          <nav aria-label="Inhaltsseiten" className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3">
+            <button type="button" onClick={() => changePage()} disabled={!after || loading}
+              className="fca-button-secondary min-h-11 rounded-lg px-3 focus:outline-2 focus:outline-offset-2 focus:outline-[var(--sce-primary)] disabled:opacity-50">Zurück</button>
+            <button type="button" onClick={() => changePage(meta?.nextCursor ?? undefined)} disabled={!meta?.nextCursor || loading}
+              className="fca-button-secondary min-h-11 rounded-lg px-3 focus:outline-2 focus:outline-offset-2 focus:outline-[var(--sce-primary)] disabled:opacity-50">Weiter</button>
+          </nav>
         )}
       </SectionCard>
     </div>
@@ -524,16 +556,16 @@ export function PublishingItemTable({ items, readOnly, context, actionPending, h
             <th scope="col" className="px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
               Titel
             </th>
-            <th scope="col" className="px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
+            <th scope="col" className="w-36 px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
               Status
             </th>
             <th scope="col" className="px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
               Autor
             </th>
-            <th scope="col" className="px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
+            <th scope="col" className="w-28 px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
               Geändert
             </th>
-            <th scope="col" className="px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
+            <th scope="col" className="w-32 px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
               Veröff. / Geplant
             </th>
             {!readOnly ? (
@@ -553,12 +585,10 @@ export function PublishingItemTable({ items, readOnly, context, actionPending, h
                 <TypeChip type={item.type} />
               </td>
               <td className="block min-w-0 basis-full lg:table-cell lg:px-3 lg:py-3">
-                <Link href={item.editHref} className="group block min-w-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
-                  <p className="font-semibold text-[var(--foreground)] group-hover:text-[var(--tenant-primary)] group-hover:underline">
-                    {item.title}
-                  </p>
-                  <p className="mt-1 text-xs text-[var(--text-2)]">{item.slug}</p>
-                </Link>
+                {!readOnly && item.editHref && (item.type==="news" ? context?.canManageNews : context?.canManagePages)
+                  ? <Link href={item.editHref} className="block min-w-0 rounded-md font-semibold text-[var(--foreground)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">{item.title}</Link>
+                  : <p className="font-semibold text-[var(--foreground)]">{item.title}</p>}
+                <p className="mt-1 text-xs text-[var(--text-2)]">{item.slug}</p>
               </td>
               <td className="block lg:table-cell lg:px-3 lg:py-3">
                 <StatusBadge status={item.status} />
@@ -582,7 +612,7 @@ export function PublishingItemTable({ items, readOnly, context, actionPending, h
                     approvedDataOnly={context?.approvedDataOnly ?? false}
                     canManageNews={context?.canManageNews ?? false}
                     canManagePages={context?.canManagePages ?? false}
-                    pending={actionPending === item.id}
+                    pending={actionPending !== null}
                     onAction={handleAction}
                   />
                 </td>

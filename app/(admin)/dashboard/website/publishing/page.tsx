@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PUBLISHING_READ_PERMISSIONS } from "@/lib/permissions/content-view-permissions";
-import { sessionCanWriteNews, sessionCanWriteWebsite } from "@/lib/permissions/content-view-access";
+import { redirect } from "next/navigation";
+import { publishingAccess } from "@/lib/publishing/overview-access";
 import PublishingCenter from "@/components/admin/publishing/PublishingCenter";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
@@ -10,8 +11,9 @@ import { WebsiteWorkspaceTabs } from "@/components/admin/cms/WebsiteWorkspaceTab
 
 export default async function PublishingCenterPage() {
   const session = await requireAnyPermission([...PUBLISHING_READ_PERMISSIONS]);
-  const canCreatePage = sessionCanWriteWebsite(session);
-  const readOnly = !sessionCanWriteNews(session) && !canCreatePage;
+  const access = session && await publishingAccess(session);
+  if (!access) redirect("/dashboard");
+  const { canManagePages: canCreatePage, readOnly } = access;
 
   return (
     <PageShell fullWidth>
@@ -46,7 +48,7 @@ export default async function PublishingCenterPage() {
           ) : undefined
         }
       >
-        <PublishingCenter readOnly={readOnly} />
+        <PublishingCenter key={access.tenantId} readOnly={readOnly} canReadNews={access.canReadNews} canReadPages={access.canReadPages} />
       </ListPagePattern>
     </PageShell>
   );
