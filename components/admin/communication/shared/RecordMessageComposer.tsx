@@ -17,13 +17,21 @@ type Props = {
 
 // Both operations are read-only. Stop waiting on a lost response and
 // never let a late result overwrite a newer selection or review.
-async function boundedDraftRead<T>(reading: Promise<T>): Promise<T> {
+async function boundedDraftRead<T extends Failure | { ok: true }>(
+  reading: Promise<T>, closeAccess: (() => void) | null,
+): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error("Draft check timed out")), 15_000);
   });
   try {
-    return await Promise.race([reading, timeout]);
+    // Only the UI wait expires. Keep an explicit authorization denial
+    // authoritative for this record even after a later successful retry.
+    const checked = reading.then(result => {
+      if (!result.ok && result.accessDenied) closeAccess?.();
+      return result;
+    });
+    return await Promise.race([checked, timeout]);
   } finally {
     clearTimeout(timer);
   }
@@ -176,9 +184,8 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     setReview(null);
     setError("");
     try {
-      const result = await boundedDraftRead(loadRecipients(target?.messageId));
+      const result = await boundedDraftRead(loadRecipients(target?.messageId), closeAccess);
       if (!result.ok) {
-        if (result.accessDenied) closeAccess?.();
         setSelected([]);
         setCandidates(null);
         setError(result.message);
@@ -218,7 +225,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
       const result = await boundedDraftRead(reviewDraft({
         selectedEmails: [...selected], subject: notificationSubject, bodyText,
         ...(reply ? { replyToMessageId: reply.messageId } : {}),
-      }));
+      }), closeAccess);
       if (result.ok) {
         const expected = [...selected].sort();
         const actual = [...result.recipients].sort();
@@ -230,7 +237,6 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
           setError("Die Vorschau stimmt nicht mit deinem Entwurf überein. Bitte erneut prüfen.");
         } else setReview(result);
       } else {
-        if (result.accessDenied) closeAccess?.();
         setError(result.message);
         // Do not keep showing or reusing potentially revoked contacts.
         setCandidates(null);
@@ -279,6 +285,14 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
     return candidates.filter(candidate =>
       [candidate.email, ...candidate.labels].some(value => value.toLocaleLowerCase("de-CH").includes(search)));
   }, [candidates, search]);
+  const selectedRows = useMemo(() => {
+    if (!selected.length || !candidates || replyAddress) return [];
+    const byEmail = new Map(candidates.map(candidate => [candidate.email, candidate]));
+    return selected.flatMap(email => {
+      const row = byEmail.get(email);
+      return row ? [row] : [];
+    });
+  }, [selected, candidates, replyAddress]);
   const lastPage = Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1);
   const currentPage = Math.min(page, lastPage);
   const visible = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
@@ -332,17 +346,26 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
             {replyAddress
               ? <h3 className="min-w-0 flex-1 basis-28 text-sm font-semibold text-[var(--foreground)]">Antwort an</h3>
               : <span aria-live="polite" className="min-w-0 flex-1 basis-28 text-sm tabular-nums text-[var(--text-2)]">{selected.length} von max. {maxRecipients} ausgewählt</span>}
-            {!replyAddress && !!selected.length && <button type="button" className={action} onClick={()=>{setSelected([]);setReview(null);setError("");setNotice("");}}>Auswahl leeren</button>}
+            {!replyAddress && !!selected.length && <button type="button" className={action} onClick={()=>{setSelected([]);setReview(null);setError("");setNotice("");searchField.current?.focus();}}>Auswahl leeren</button>}
             <button type="button" className={action} onClick={()=>void reload()}>Adressen neu laden</button>
           </div>
           {replyAddress && candidates?.length===1 && !selected.length && <p className="text-sm text-[var(--text-2)]">Bitte bestätige die Absenderadresse.</p>}
           {notice && <p role="status" className="text-sm text-[var(--text-2)]">{notice}</p>}
           {candidates && !replyAddress && selected.length>0 && <details className="min-w-0 rounded-lg border border-[var(--border)] px-3">
             <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">Ausgewählte Adressen anzeigen</summary>
-            <ul className="max-h-48 divide-y divide-[var(--border)] overflow-y-auto" aria-label="Ausgewählte Adressen">
-              {selected.map(email=><li key={email} className="flex min-w-0 items-center gap-2 py-1">
-                <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">{email}</span>
-                <button type="button" className={action} aria-label={email+" aus Auswahl entfernen"} onClick={()=>toggle(email)}>Entfernen</button>
+            <ul className="max-h-48 divide-y divide-[var(--border)] overflow-y-auto px-1" aria-label="Ausgewählte Adressen">
+              {selectedRows.map(({email,labels})=><li key={email} className="flex min-w-0 flex-wrap items-center gap-2 py-1">
+                <span className="min-w-0 flex-1 basis-36 text-sm [overflow-wrap:anywhere]">
+                  {email}
+                  <span className="block text-xs text-[var(--text-2)]">{labels.join(" · ")}</span>
+                </span>
+                <button type="button" className={action} aria-label={email+" aus Auswahl entfernen"} onClick={event=>{
+                  // Move first, while the focused button is still in the DOM.
+                  const row=event.currentTarget.parentElement;
+                  const neighbor=row?.nextElementSibling ?? row?.previousElementSibling;
+                  (neighbor?.querySelector("button") ?? searchField.current)?.focus();
+                  toggle(email);
+                }}>Entfernen</button>
               </li>)}
             </ul>
           </details>}
@@ -351,7 +374,13 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
           </p>}
           {candidates !== null && candidates.length > 0 && <>
             {!replyAddress && <><label htmlFor={id+"-search"} className="block text-sm font-medium">Adressen suchen</label>
-            <input ref={searchField} id={id+"-search"} type="search" className={field+" min-h-11"} value={query} onChange={event=>updateSearch(event.target.value)} placeholder="Name oder E-Mail" /></>}
+            <input ref={searchField} id={id+"-search"} type="search" className={field+" min-h-11"} value={query} onChange={event=>updateSearch(event.target.value)}
+              onKeyDown={event=>{
+                if (event.key!=="Enter" || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                const list=recipientList.current;
+                if (visible.length) (list?.querySelector<HTMLInputElement>("input:enabled") ?? list)?.focus();
+              }} placeholder="Name oder E-Mail" /></>}
             {excludedCount>0 && <p className="text-xs text-[var(--text-2)]">{excludedCount} {excludedCount===1?"Adresse ist":"Adressen sind"} aufgrund der aktuellen Kontaktregeln nicht auswählbar.</p>}
             <div className="min-w-0 rounded-lg border border-[var(--border)]">
               {!replyAddress && <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-xs text-[var(--text-2)]">
@@ -406,6 +435,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
             <p className="text-sm font-medium">Entwurf geprüft · nicht gesendet</p>
             <p className="text-xs text-[var(--text-2)]">{review.recipients.length} bestätigte {review.recipients.length===1?"Adresse":"Adressen"}:</p>
           </div>
+          <button type="button" className={action} onClick={()=>messageField.current?.focus()}>Text bearbeiten</button>
           <ul className="space-y-1 text-sm [overflow-wrap:anywhere]">{review.recipients.map(email=><li key={email}>{email}</li>)}</ul>
           <div className="min-w-0 space-y-2 border-t border-[var(--border)] pt-2">
             <p className="font-medium text-sm [overflow-wrap:anywhere]">{review.subject}</p>

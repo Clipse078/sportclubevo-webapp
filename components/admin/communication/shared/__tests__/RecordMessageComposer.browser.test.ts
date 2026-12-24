@@ -17,11 +17,11 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:folder,contents:`
       import {createRoot} from "react-dom/client";
-      import {RecordMessageComposer,RecordReplyDraftButton} from "./RecordMessageComposer";
+      import {RecordMessageComposer,RecordReplyDraftButton,RecordAccessBoundary} from "./RecordMessageComposer";
       window.requests=[]; window.loadCount=0; window.fail=false; window.changed=false;
       const all=Array.from({length:48},(_,i)=>({email:i===0?"long"+"a".repeat(60)+"@example.test":"contact"+i+"@example.test",labels:["Kontakt "+i,"Firma"]}));
       createRoot(document.getElementById("root")).render(location.pathname==="/reader"?<p>Lesemodus</p>:
-        <RecordMessageComposer maxRecipients={25} loadRecipients={async()=>{
+        <RecordAccessBoundary><RecordMessageComposer maxRecipients={25} loadRecipients={async()=>{
           window.loadCount++;
           if(window.holdAddresses) return new Promise(resolve=>{window.lateAddresses=resolve;});
           if(window.deny)return {ok:false,message:"Berechtigung fehlt."}; return {ok:true,candidates:location.pathname==="/empty"?[]:window.changed?all.slice(1):all,excludedCount:2};
@@ -35,7 +35,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
         }}>
           <RecordReplyDraftButton messageId="received-a" address={all[0].email} subject="AW: Re: Vertrag" />
           <RecordReplyDraftButton messageId="received-b" address="contact2@example.test" subject="Re: [Antwortadresse]" />
-        </RecordMessageComposer>);
+        </RecordMessageComposer></RecordAccessBoundary>);
     `},
   });
   const source=Object.keys(bundle.metafile.inputs).filter(path=>/^(components|lib)\//.test(path)).map(path=>readFileSync(resolve(path),"utf8")).join(" ");
@@ -83,7 +83,13 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await filtered.check();
     await subject.fill(" Vertrag ");
     await body.fill(" Beispielnachricht ");
+    await search.press("Enter");
+    expect(await filtered.evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await page.evaluate(()=>(window as any).requests.length)).toBe(0);
     await search.fill("nobody@example.test");
+    await search.press("Enter");
+    expect(await search.evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await page.evaluate(()=>(window as any).requests.length)).toBe(0);
     await page.getByText("Keine passenden Adressen").waitFor();
     await page.getByText("2 ausserhalb dieser Seite ausgewählt").waitFor();
     await page.getByRole("button",{name:"Suche löschen"}).press("Enter");
@@ -113,6 +119,10 @@ browserTest("record message composer: explicit scoped review, responsive and rec
         await page.screenshot({path:`test-results/sce-list-selection/record-message-composer-${width}.png`,fullPage:true});
       }
     }
+    await preview.getByRole("button",{name:"Text bearbeiten"}).press("Enter");
+    expect(await body.evaluate(el=>el===document.activeElement)).toBe(true);
+    expect(await body.inputValue()).toBe(" Beispielnachricht ");
+    expect(await page.evaluate(()=>(window as any).requests.length)).toBe(1);
     // Canonical checkbox keeps a visible focus-within row outline even when
     // forced-colors removes decorative box shadows.
     await page.emulateMedia({forcedColors:"active",reducedMotion:"reduce"});
@@ -162,6 +172,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.getByText("Ausgewählte Adressen anzeigen",{exact:true}).click();
     await page.getByRole("button",{name:"contact40@example.test aus Auswahl entfernen"}).click();
     expect(await review.isDisabled()).toBe(true);
+    expect(await search.evaluate(el=>el===document.activeElement)).toBe(true);
     // Explicit 25-address safety cap: selected addresses remain removable.
     for(let i=0;i<20;i++) await page.getByRole("checkbox").nth(i).check();
     await page.getByRole("button",{name:"Weiter",exact:true}).click();
@@ -170,7 +181,25 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await page.getByRole("checkbox").nth(0).isEnabled()).toBe(true);
     await page.getByRole("checkbox").nth(0).uncheck();
     expect(await page.getByRole("checkbox").nth(5).isEnabled()).toBe(true);
+    await page.getByText("Ausgewählte Adressen anzeigen",{exact:true}).press("Enter");
+    const selection=page.getByRole("list",{name:"Ausgewählte Adressen",exact:true});
+    await selection.waitFor();
+    expect(await selection.getByText("Kontakt 1 · Firma",{exact:true}).count()).toBe(1);
+    const removeButtons=selection.getByRole("button");
+    await page.setViewportSize({width:320,height:900});
+    await removeButtons.first().focus();
+    expect(await selection.evaluate(list=>list.scrollWidth-list.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+    expect(await removeButtons.first().evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    await selection.screenshot({path:"test-results/sce-list-selection/record-selection-320.png"});
+    await removeButtons.first().press("Enter");
+    expect(await removeButtons.first().evaluate(el=>document.activeElement===el)).toBe(true);
+    await removeButtons.last().press("Space");
+    expect(await removeButtons.last().evaluate(el=>document.activeElement===el)).toBe(true);
+    expect(await removeButtons.count()).toBe(22);
+    await page.setViewportSize({width:768,height:900});
     await page.getByRole("button",{name:"Auswahl leeren"}).click();
+    expect(await search.evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await review.isDisabled()).toBe(true);
     expect(await page.getByRole("button",{name:/senden$/i}).count()).toBe(0);
     await page.getByRole("button",{name:"Entwurf verwerfen",exact:true}).click();
@@ -335,6 +364,39 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await preview.count()).toBe(0);
     expect(await review.isDisabled()).toBe(true);
     expect(await body.inputValue()).toBe("Neue Fassung");
+    // A delayed permission revocation still closes the mounted record,
+    // even after a timeout, successful retry and draft collapse.
+    for (const operation of ["addresses","review"]) {
+      await render();
+      if (operation==="addresses") await page.evaluate("window.holdAddresses=true");
+      await compose.press("Enter");
+      if (operation==="review") {
+        await first.press("Space");
+        await body.fill("Geschützte Fassung");
+        await page.evaluate("window.holdReview=true");
+        await review.press("Enter");
+        await page.getByText("Nachricht wird geprüft …").waitFor();
+      } else await page.getByText(/Adressen werden geladen/).waitFor();
+      await page.clock.fastForward(15_100);
+      await page.getByRole("alert").waitFor();
+      if (operation==="addresses") {
+        await page.evaluate("window.holdAddresses=false");
+        await page.getByRole("button",{name:"Adressen neu laden"}).press("Enter");
+        await first.press("Space");
+        await body.fill("Geschützte Fassung");
+      } else await page.evaluate("window.holdReview=false");
+      await review.press("Enter");
+      await preview.waitFor();
+      await page.getByRole("button",{name:"Entwurf einklappen"}).press("Enter");
+      await page.evaluate((key)=>{
+        const finish=key==="addresses"?(window as any).lateAddresses:(window as any).lateReview;
+        finish({ok:false,accessDenied:true,message:"Nur serverseitig"});
+      },operation);
+      await page.clock.fastForward(100);
+      await page.getByText(/Der Zugriff auf die Kommunikation hat sich geändert/).waitFor({timeout:2500});
+      expect(await page.locator("textarea,form,input,article").count()).toBe(0);
+      expect(await page.getByText(/Geschützte Fassung|Nur serverseitig|example.test/).count()).toBe(0);
+    }
     await render("/reader");
     expect(await page.getByRole("button",{name:"Nachricht verfassen"}).count()).toBe(0);
     expect(errors).toEqual([]);
