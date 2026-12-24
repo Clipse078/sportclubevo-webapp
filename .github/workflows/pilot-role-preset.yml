@@ -1,0 +1,50 @@
+name: SCE pilot role preset safety
+
+on:
+  pull_request:
+    paths:
+      - "lib/roles/**"
+      - "components/admin/roles/**"
+      - "app/api/tenant/roles/**"
+      - "lib/permissions/**"
+      - ".github/workflows/pilot-role-preset.yml"
+  push:
+    branches: [STAGE]
+    paths:
+      - "lib/roles/**"
+      - "components/admin/roles/**"
+      - "app/api/tenant/roles/**"
+      - "lib/permissions/**"
+      - ".github/workflows/pilot-role-preset.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pilot-role-preset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify preset, review, tenant delegation and explicit creation
+        run: >-
+          npx --no-install vitest run --maxWorkers=2
+          lib/roles/__tests__/pilot-staff-preset.test.ts
+          lib/roles/__tests__/security-01k-delegation.test.ts
+          components/admin/roles/__tests__/PilotStaffPreset.browser.test.ts
+      - name: Save synthetic preset screenshots
+        if: always() && hashFiles('test-results/pilot-role-preset/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: pilot-role-preset-synthetic
+          path: test-results/pilot-role-preset/*.png
+          retention-days: 3
