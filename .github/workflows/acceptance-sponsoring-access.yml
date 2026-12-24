@@ -85,7 +85,14 @@ jobs:
           export AUTH_SECRET="$(openssl rand -base64 48)"
           export NEXTAUTH_SECRET="$AUTH_SECRET"
           # Production-compiled candidate on isolated loopback; no provider credentials or live target.
+          # Exclude QA-only harness from Next's broad typecheck; restore it
+          # before test execution. This builds the identical application tree.
+          qa_script=scripts/qa/sponsoring-access-isolated.ts
+          mv "$qa_script" /tmp/sce-sponsoring-access-isolated.ts
+          trap 'mv /tmp/sce-sponsoring-access-isolated.ts "$qa_script" 2>/dev/null || true' EXIT
           NODE_ENV=production npm run build
+          mv /tmp/sce-sponsoring-access-isolated.ts "$qa_script"
+          trap - EXIT
           NODE_ENV=production NODE_OPTIONS=--max-old-space-size=6144 npm run start -- --hostname 127.0.0.1 --port 3210 > /tmp/sce-sponsoring-access-server.log 2>&1 &
           server="$!"
           trap 'kill "$server" 2>/dev/null || true' EXIT
