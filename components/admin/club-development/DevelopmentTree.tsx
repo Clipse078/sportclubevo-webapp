@@ -144,12 +144,12 @@ export default function DevelopmentTree({deleteTasks=false,deleteGoals=false,gro
  }
  const visible=groups.map(b=>matches(b.title+" "+(b.publicReference??""),b.owner)?b:{...b,goals:b.goals.filter(g=>matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt))}).filter(b=>b.goals.length||matches(b.title+" "+(b.publicReference??""),b.owner));
  const loose=independent.filter(g=>matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt));
- return <SceContextDirtyGuardProvider><section className={s.tree}>
+ return <SceContextDirtyGuardProvider><section className={s.tree} data-detail={detail}>
  {!detail&&<div className={s.tools}><input type="search" placeholder="Titel, Person oder Ticketnummer suchen" aria-label="Titel, Person oder Ticketnummer suchen" value={search} onChange={e=>find(e.target.value)}/>
  <select aria-label="Filter" value={filter} onChange={e=>choose(e.target.value)}><option value="">Alle anzeigen</option><option value="none">Ohne Verantwortung</option><option value="late">Überfällige Ziele</option><option value="PAUSED">Pausierte Ziele</option><option value="COMPLETED">Erreichte Ziele</option></select>
  {manage&&<button className={s.primary} onClick={()=>show(true)}>Strategie mit Details</button>}</div>}
  {!detail&&manage&&<Create canCreate hideToolbarTrigger expanded={creating} onExpandedChange={show} orgUnitOptions={options} timeZone={zone}/>}
- <div className={s.head}><span>{detail?"Ziele":"Titel"}</span><span>Ticket-Nr.</span><span>Verantwortlich</span><span>Stand</span><span>Termin</span></div>
+ {(!detail||visible.some(group=>group.goals.length>0))&&<div className={s.head}><span>{detail?"Ziele":"Titel"}</span><span>Ticket-Nr.</span><span>Verantwortlich</span><span>Stand</span><span>Termin</span></div>}
  <List rows={visible} scope="root" edit={edit&&!detail} render={(b,h)=>{
  const open=detail||filtered||expanded.includes(b.id)||focus===b.id||b.goals.some(g=>g.id===focus);
  return <>{!detail&&<Line level={0} reference={b.publicReference} remove={deleteGoals&&manage&&<DeleteRow kind="Strategie" id={b.id} title={b.title}/>} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} status={<div><StrategyStatus group={b} manage={manage}/><small>{b.progress||b.goals.length+" Ziele"}</small></div>} open={open} toggle={()=>toggle(b.id)}/>}
