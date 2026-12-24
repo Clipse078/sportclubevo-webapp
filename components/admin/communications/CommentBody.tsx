@@ -53,7 +53,7 @@ export function CommentBody({
   const nodes: ReactNode[] = segments.map((segment, index) => {
     if (segment.type === "mention") {
       return (
-        <span key={`m-${index}`} className="font-semibold text-[var(--blue)]">
+        <span key={`m-${index}`} className="font-bold text-[var(--foreground)] bg-[var(--tenant-primary)]/10 rounded px-0.5">
           @{segment.value}
         </span>
       );

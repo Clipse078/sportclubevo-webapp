@@ -1,9 +1,14 @@
+import { clubLabels } from "@/lib/people/directory-labels";
+import { familyEdges } from "@/lib/people/family-edges";
+import { getActiveTenant } from "@/lib/tenants/active-tenant";
+import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import {ConsentCampaignPanel} from "@/components/consent/ConsentCampaignPanel";
 import {UploadCloud} from "lucide-react";
 import Link from "next/link";
 import {importAccess} from "@/lib/people/member-import-service";
 ﻿import { requirePermission } from "@/lib/permissions/require-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { PERSON_CREATE_PERMISSIONS } from "@/lib/people/person-create-authorization";
 import { getActiveTenantId } from "@/lib/tenants/active-tenant";
 import {
   getPersonDirectoryRows,
@@ -29,6 +34,19 @@ export default async function PersonsPage() {
     tenantId ? getActiveSeasonForTenant(tenantId) : Promise.resolve(null),
   ]);
 
+  const labels = tenantId ? await clubLabels(tenantId) : undefined;
+  const childNames = new Map<string,string[]>();
+  if (tenantId && (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId)).kind==="granted") {
+    const tenant = await getActiveTenant();
+    if (tenant?.id===tenantId) {
+      const today = new Intl.DateTimeFormat("sv-SE",{timeZone:tenant.timezone || "UTC"}).format(new Date());
+      for (const edge of await familyEdges(tenantId,today)) {
+        const names = childNames.get(edge.parentId) ?? [];
+        names.push(edge.childName);
+        childNames.set(edge.parentId,names);
+      }
+    }
+  }
   const orgUnitOptions = orgUnits.map((ou) => ({ id: ou.id, name: ou.name }));
   const teamOptions = teams.map((t) => ({
     id: t.id,
@@ -40,6 +58,7 @@ export default async function PersonsPage() {
     ].filter(Boolean),
   }));
 
+  const canCreate = Boolean(tenantId && (await resolveRequestAnyPermission(PERSON_CREATE_PERMISSIONS,tenantId)).kind === "granted");
   let canDelete = false;
   if (tenantId) {
     const resolver = createEffectivePermissionResolver(prisma);
@@ -67,16 +86,18 @@ export default async function PersonsPage() {
             orgUnits={orgUnitOptions}
             teams={teamOptions}
             activeSeason={activeSeason}
+            canCreate={canCreate}
             ctaOnly
           /></>
         }
       >
         <PersonsPageClient
-          persons={persons}
+          persons={persons.map(p=>({...p,club:labels?.get(p.id),linkedChildren:childNames.get(p.id)}))}
           orgUnits={orgUnitOptions}
           teams={teamOptions}
           activeSeason={activeSeason}
           canDelete={canDelete}
+          canCreate={canCreate}
         />
         <ConsentCampaignPanel persons={persons.filter(p=>p.isActive).map(p=>({id:p.id,name:p.name,imageUrl:p.imageUrl}))}/>
       </ListPagePattern>

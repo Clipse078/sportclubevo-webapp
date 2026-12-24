@@ -10,9 +10,12 @@
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
+const transaction = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    $transaction: transaction,
     competition: {
+      count: vi.fn(),
       findMany: vi.fn(),
       findFirst: vi.fn(),
       findUnique: vi.fn(),
@@ -23,6 +26,7 @@ vi.mock("@/lib/db/prisma", () => ({
 import { prisma } from "@/lib/db/prisma";
 import {
   listCompetitions,
+  getCompetitionDirectoryPage,
   getCompetitionById,
   getEligibleCompetitions,
   resolveCompetitionByProviderIds,
@@ -254,5 +258,43 @@ describe("D. resolveCompetitionByProviderIds", () => {
       externalCompetitionId: 200,
       externalSeasonId: 2027,
     });
+  });
+});
+
+describe("Paged competition directory", () => {
+  beforeEach(() => {
+    transaction.mockImplementation(async (callback: (tx: typeof prisma) => unknown) => callback(prisma));
+  });
+
+  it("uses one snapshot, identical filters, a stable order and tenant-limited team counts", async () => {
+    vi.mocked(prisma.competition.count).mockResolvedValueOnce(51);
+    vi.mocked(prisma.competition.findMany).mockResolvedValueOnce([baseRow] as never);
+    const result = await getCompetitionDirectoryPage(TENANT_A, {
+      search: "Cup", provider: "SFV", externalSeasonId: 2027, competitionType: "CUP", gender: "FEMALE",
+    }, 100);
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {isolationLevel:"RepeatableRead"});
+    expect(result).toMatchObject({page:3, pageCount:3, pageSize:25, totalItems:51, competitions:[{assignedTeamCount:2}]});
+    const where = vi.mocked(prisma.competition.count).mock.calls[0]![0]!.where;
+    expect(where).toMatchObject({tenantId:TENANT_A,isArchived:false,provider:"SFV",externalSeasonId:2027,
+      competitionType:"CUP",gender:"FEMALE",OR:expect.arrayContaining([{officialName:{contains:"Cup",mode:"insensitive"}}])});
+    expect(prisma.competition.findMany).toHaveBeenCalledWith({
+      where, skip:50, take:25, orderBy:[{isArchived:"asc"},{officialName:"asc"},{id:"asc"}],
+      include:{_count:{select:{teamSeasonCompetitions:{where:{teamSeason:{team:{tenantId:TENANT_A}}}}}}},
+    });
+  });
+
+  it.each([NaN,-1,1.5,Infinity,0])("uses page one for an unsafe page %s",async page=>{
+    vi.mocked(prisma.competition.count).mockResolvedValueOnce(60);
+    vi.mocked(prisma.competition.findMany).mockResolvedValueOnce([]);
+    expect((await getCompetitionDirectoryPage(TENANT_B,{includeArchived:true},page)).page).toBe(1);
+    expect(prisma.competition.findMany).toHaveBeenCalledWith(expect.objectContaining({where:{tenantId:TENANT_B},skip:0,take:25}));
+  });
+
+  it("rejects missing scope before reading, and skips the list for zero hits",async()=>{
+    await expect(getCompetitionDirectoryPage(" ",{},1)).rejects.toThrow("Tenant required");
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    vi.mocked(prisma.competition.count).mockResolvedValueOnce(0);
+    expect(await getCompetitionDirectoryPage(TENANT_A,{},2)).toEqual({competitions:[],page:1,pageCount:1,pageSize:25,totalItems:0});
+    expect(prisma.competition.findMany).not.toHaveBeenCalled();
   });
 });

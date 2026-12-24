@@ -14,7 +14,8 @@ vi.mock("@/lib/server/request-cache", () => ({getTenantClubCrestUrlCached: async
 vi.mock("@/components/ui/page", () => ({PageShell: ({children}: React.PropsWithChildren) => children}));
 vi.mock("@/components/ui/patterns", () => ({ListPagePattern: ({children}: React.PropsWithChildren) => children}));
 
-vi.mock("@/lib/people/member-import-service", () => ({importAccess: async () => false}));
+vi.mock("@/lib/people/member-import-access", () => ({importAccess: async () => false}));
+vi.mock("@/lib/consent/campaign-review-access", () => ({canReviewConsentCampaign: async () => false, canSynchronizeConsentCsvRoutes: async () => false}));
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -67,4 +68,25 @@ it("distinguishes no matches from an empty club and lets the user clear filters"
   expect(screen.getByRole("status")).toHaveTextContent("Keine passenden Mitgliedschaften");
   expect(screen.getByText("Filter zurücksetzen")).toHaveAttribute("href","/dashboard/mitglieder");
   expect(screen.queryByText(/CSV-Datei/)).toBeNull();
+});
+
+it("finds the displayed identity and projects only the membership term dates", async () => {
+  db.access.mockResolvedValue({kind:"granted"});
+  const startsAt = new Date("2024-07-01T00:00:00.000Z");
+  const endsAt = new Date("2026-06-30T00:00:00.000Z");
+  db.findMany.mockResolvedValue([{
+    id: "former", status: "ENDED", memberNumber: null, membershipType: "OTHER", startsAt, endsAt,
+    person: { id: "p", firstName: "Alexander", lastName: "Test", displayName: "A. Test", imageUrl: null },
+  }]);
+  render(await MitgliederPage({searchParams: Promise.resolve({ q: "A. Test" })}));
+  const read = db.findMany.mock.calls[0][0];
+  expect(read.where.AND[0].OR).toContainEqual({ person: { displayName: { contains: "A.", mode: "insensitive" } } });
+  expect(read.select).toMatchObject({ startsAt: true, endsAt: true, person: { select: { displayName: true } } });
+  expect(read.select.person.select).not.toHaveProperty("email");
+  const row = screen.getByRole("link", { name: /A\. Test/ });
+  const times = row.querySelectorAll("time");
+  expect(times[0]).toHaveAttribute("datetime", startsAt.toISOString());
+  expect(times[1]).toHaveAttribute("datetime", endsAt.toISOString());
+  expect(row).toHaveTextContent("Beginn");
+  expect(row).toHaveTextContent("Ende");
 });

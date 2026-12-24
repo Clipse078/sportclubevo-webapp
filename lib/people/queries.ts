@@ -233,6 +233,8 @@ const PERSON_DETAIL_SELECT = {
       email: true,
       phone: true,
       dateOfBirth: true,
+      gender: true,
+      nationality: true,
       notes: true,
       imageUrl: true,
       isActive: true,
@@ -673,7 +675,9 @@ export async function getPersonDocuments(personId: string, tenantId: string) {
 }
 
 export type PersonListItem = Awaited<ReturnType<typeof getPersons>>[number];
-export type PersonDetail = NonNullable<Awaited<ReturnType<typeof getPersonById>>>;
+type LoadedPersonDetail = NonNullable<Awaited<ReturnType<typeof getPersonById>>>;
+// Older fixtures and minimal DTOs may predate the optional field.
+export type PersonDetail = Omit<LoadedPersonDetail, "gender" | "nationality"> & { gender?: string | null; nationality?: string | null };
 export type PersonDirectoryItem = Awaited<ReturnType<typeof getPersonsForDirectory>>[number];
 export type PersonAssignment = Awaited<ReturnType<typeof getPersonAssignments>>[number];
 export type PersonSquadMembership = Awaited<ReturnType<typeof getPersonSquadMemberships>>[number];

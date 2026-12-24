@@ -55,7 +55,11 @@ export const termsSchema = z.object({
 export type Issuer = z.infer<typeof issuerSchema>;
 export type Debtor = z.infer<typeof debtorSchema>;
 export type Contact = Debtor & {
+  billingAddressSource?: "sponsor" | "register" | "missing";
+  billingEmailSource?: "sponsor" | "register" | "contact" | "missing";
+  billingLegacyAddress?: boolean;
   categories?: string[];
+  groupLabels?: string[];
   age?: number | null;
   teams?: { id: string; name: string }[];
   family?: boolean;

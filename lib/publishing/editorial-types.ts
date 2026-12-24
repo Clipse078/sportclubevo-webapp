@@ -54,11 +54,14 @@ export type PublishingOverviewResponse = {
     approvedDataOnly: boolean;
     canManageNews: boolean;
     canManagePages: boolean;
+    readOnly: boolean;
   };
   meta: {
     total: number;
     limit: number;
     offset: number;
+    /** Opaque continuation for this filter, null on the final page. */
+    nextCursor: string | null;
   };
 };
 
@@ -77,7 +80,7 @@ export const PUBLISHING_STATUS_BADGE_CLASS: Record<PublishingStatus, string> = {
   IN_REVIEW: "bg-blue-50 text-blue-700 border-blue-200",
   SCHEDULED: "bg-amber-50 text-amber-700 border-amber-200",
   PUBLISHED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  ARCHIVED: "bg-[var(--surface-2)] text-[var(--muted)] border-[var(--border)] opacity-60",
+  ARCHIVED: "bg-[var(--surface-2)] text-[var(--text-2)] border-[var(--border)]",
 };
 
 export const PUBLISHING_STATUS_CARD: Record<

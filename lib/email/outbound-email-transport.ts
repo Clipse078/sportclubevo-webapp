@@ -3,6 +3,7 @@
  * Communication and other domains orchestrate; this module performs SMTP/API transport only.
  */
 
+import type { EmailReplyThread } from "@/lib/email/reply-headers";
 import {
   MailAttachmentPreflightError,
   MailConfigurationError,
@@ -17,6 +18,8 @@ import {
 
 export type OutboundEmailPayload = {
   from?: string;
+  requireExactFrom?: boolean;
+  replyThread?: EmailReplyThread;
   replyTo?: string;
   to: string;
   subject: string;
@@ -87,6 +90,8 @@ export async function sendOutboundEmail(
       "sendOutboundEmail",
       sendMail({
         from: payload.from,
+        requireExactFrom: payload.requireExactFrom,
+        replyThread: payload.replyThread,
         to: payload.to,
         replyTo: payload.replyTo,
         subject: payload.subject,

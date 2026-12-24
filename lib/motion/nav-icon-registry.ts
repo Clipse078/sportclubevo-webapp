@@ -92,6 +92,7 @@ const NAV_LABEL_TO_ICON_KEY: Record<string, NavIconKey> = {
   Settings: "einstellungen",
   Sponsoring: "sponsoring",
   Mitglieder: "mitglieder",
+  Datenschutzerklärungen: "mitglieder",
   Aufgaben: "aufgaben",
   Helfereinsätze: "helfereinsaetze",
   "Trainer & Staff": "trainer-staff",

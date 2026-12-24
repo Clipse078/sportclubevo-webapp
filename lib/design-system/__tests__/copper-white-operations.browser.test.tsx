@@ -217,11 +217,15 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
       await page.keyboard.press("Tab");
       const opener = page.getByRole("button", {name:"Details öffnen für Alex "+applicant.lastName});
       expect(await opener.evaluate(el => document.activeElement === el && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-      for (const name of ["Aufgaben paginieren", "Trainings paginieren"]) {
-        const nav = page.getByRole("navigation", {name});
-        expect(await nav.locator('[aria-current="page"]').getAttribute("href")).toBe("/p3");
-        expect(await nav.getByRole("link").evaluateAll(links => links.length === 7 && links.every(el =>
-          el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44))).toBe(true);
+      const taskPages = page.getByRole("navigation", {name:"Aufgaben paginieren"});
+      const trainingPages = page.getByRole("navigation", {name:"Trainings paginieren"});
+      expect(await taskPages.locator('[aria-current="page"]').textContent()).toBe("Aktuelle Seite 3");
+      expect(await taskPages.getByRole("link", {name:"Seite 3", exact:true}).count()).toBe(0);
+      expect(await taskPages.getByRole("link", {name:"Nächste Seite"}).getAttribute("href")).toBe("/p4#aufgaben-result-count");
+      expect(await trainingPages.locator('[aria-current="page"]').getAttribute("href")).toBe("/p3");
+      for (const [nav, linkCount] of [[taskPages, 6], [trainingPages, 7]] as const) {
+        expect(await nav.getByRole("link").evaluateAll((links, count) => links.length === count && links.every(el =>
+          el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44), linkCount)).toBe(true);
       }
       expect(await page.getByRole("button", {name:"Vorherige Seite",exact:true}).isDisabled()).toBe(true);
       const comms = page.getByRole("region",{name:"Kommunikation"});

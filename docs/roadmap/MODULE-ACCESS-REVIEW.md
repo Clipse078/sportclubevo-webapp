@@ -1,0 +1,75 @@
+# Module access review · 2026-12-23
+
+**Scope:** club administration and FC Allschwil's board access. Starting revision `6d18ac6393de6a5e8ab96cd7ebd6029af8a2ced6`. New code is a preview candidate, not a production release.
+
+## Approved access decisions
+
+| Destination | VL member | Responsible manager |
+| --- | --- | --- |
+| Sponsoring | sponsoring.view | sponsoring.manage, separate from campaign-send and finance |
+| Roles | roles.view | roles.manage / roles.assign, separate delete authority |
+| Seasons | seasons.view | seasons.manage |
+| Facilities | facilities.view | facilities.manage |
+| People & access | users.view | existing invite/manage/impersonation authority only |
+| Reference clubs | org.view | org.manage |
+| Competitions | competitions.view | competitions.manage |
+| Provider mapping | teams.view | teams.manage |
+| E-mail sender | restricted to existing tenant administration authorization | existing administrator authority |
+
+Do not expand members, sensitive consent, disciplinary, confidential person domains, platform, or outbound-send permissions by granting umbrella administration. Keep inactive users inactive. Existing operational roles otherwise remain unchanged. Every tenant retains its own authorization configuration.
+
+The upcoming VL invite preset includes the approved additive read supplement. Existing tenant role rows are not auto-synchronised by this code.
+
+The live FCA board role was updated through the role editor (nine read keys), plus sponsor view and a dedicated Nicole sponsor-manage override were added with scoped audit records. Nicole’s direct `/dashboard/sponsoring` route and write-capable “Neuer Sponsor” action were verified through the authorized built-in user preview on the current live deployment, without performing a write. Preview mode was ended. No send, invoicing, or deletion. Do not replay this live change automatically. For future reconciliation, compare only the additive approved keys against the tenant role, review affected active users and overrides, then apply through approved administrator workflow.
+
+## Release gate for future work
+
+1. Inventory changed routes, navigation entries and permissions. Explicitly classify each feature as common read, functional management, restricted, or unavailable.
+2. Compare menu visibility with actual server route and API gates. Check effective access (including overrides, scoped roles and active membership), not only a role name or stale token.
+3. Assess existing user/role gaps and new invite presets. Propose additive changes; do not silently broaden roles, enable private data, reactivate users or assign platform permissions.
+4. Regression tests: authorized reader, functional manager, unauthorized user, inactive membership, cross-tenant attempt, write/delete/send separation, and locked roles or selections.
+5. Update the access inventory test with review rationale when permissions or destinations change. Record signed-in previews and actual migration results. Release only with explicit approval.
+
+## Candidate UI work
+
+Active-first roles, facilities and accounts; filters preserve history. Read-only role details and appropriate action visibility. Provider mapping retains filters for empty results, corrects search input and reduces navigation history noise. Reference-club create action obeys manage rights. Competitions shows scope and filter reset. Email sender compatibility and technical details are collapsed without deleting active configuration. Seasons uses shorter descriptions and existing searchable status review.
+
+## Acceptance pending
+
+Independent Node execution of exact permission/navigation fixtures passed the inventory, delegated read navigation, sponsor read/manage separation, assignment tab visibility and future preset exclusions. The route lifecycle workflow runs the regression gate. CI, signed-in visual checks at 320/390/1440/3440px, keyboard and effective-role route checks; performance measurements and independent UX/UI 9.5/10 assessment are pending. No code promotion until these are verified. Existing protected administration-only destinations remain intentionally restricted.
+
+
+## Sponsor labels (feature/sponsor-cup-labels)
+
+Existing sponsoring page and organisation GET/PATCH/POST routes only. Read uses the existing sponsor view gate; create or change labels requires existing sponsor manage authorization and current tenant scope. No new permission or route, no change to roles, active-membership requirements, send/finance access, or navigation. The API resolves the current tenant, never accepts a tenant from the label payload. Labels are descriptive; no invoice, engagement, contact or public publication is created. Verify reader/manager/denied/other-tenant scenarios in preview before release.
+
+Sponsor billing master data extends these same existing read/manage routes and tenant predicates; fields are not included in the directory response or exported to public pages. No new role, billing eligibility, automated dispatch, engagement or invoice-routing change. Optional details are validated server-side, omitted PATCH fields are preserved, and existing records remain nullable. Signed-in matrix review remains required before release.
+
+
+Sponsor label colors: no new route, permission or navigation item. Existing sponsor view gate reads tenant-scoped display colors; the existing sponsor manage PATCH gate edits only labels assigned to the tenant-scoped sponsor after the update, inside a single transaction. Color keys are canonical, allowed palette values only, and no financial, send or membership permissions or roles change. Read-only, denied, cross-tenant and omission regression tests added; signed-in preview still required.
+
+### Sponsoring → Finance handoff (2026-12-23, draft)
+- Sponsor manage rights prepare/submit engagements; existing Finance view + admin rights approve, issue and send. Sponsor recipient visibility still also requires sponsoring.view. No role changes, member eligibility changes or tenant boundary changes.
+- New in-app-only notifications use active tenant membership and effective permission checks, and do not send email. Requests, questions, previews and issuance are tenant scoped. Preview tokens bind request version, user, recipient and reviewed snapshot; final issue is separate from dispatch.
+- Release requires CI, isolated migration verification, signed-in synthetic preview and explicit STAGE/PROD approval.
+
+### Sponsor lifecycle (2026-12-23)
+- Existing sponsor read/manage gates still govern profile/directory and renaming. Archive and restore use the tenant-scoped existing PATCH route, with a separate expected-status payload; admin-only DELETE on the existing organisation endpoint is denied during impersonation. Actual tenant Club Admin or platform Super Admin required for deletion, not board or sponsoring permissions alone. No new roles or permission grants.
+- Archive keeps all history; active recipient eligibility remains unchanged. Permanent removal requires prior archive, exact current name, absence of dependent records and transactional audit. No live deletion or invoice sending in verification.
+
+### Sponsor visibility and one-time event billing (2026-12-23)
+- Existing sponsor manage permission only; channel updates are tenant-scoped, non-impersonated, active-only and audited. Existing visibility remains legacy-scoped until explicit selection. No send permissions, no role grants. Website public-safe projection has no external consumer enabled in this release candidate. Event selection uses existing tenant-scoped published eligible event catalogue. Recurrence still needs an ongoing qualifying contract. One-off source selection never issues or sends an invoice.
+
+### Unified communication engine — contextual sponsor history draft #1116 (2026-12-23)
+- No new menu/route, permissions or grants. Existing `/dashboard/sponsoring/[id]` context section is independently authorized with existing sponsor read AND Communication Center view roles, using the effective actor and exact tenant/source context. Existing central inbox global role policy remains unchanged; sponsor permission alone grants no broader mailbox reading. A reader can only see explicit linked EMAIL records, not private SCE threads, trash, other sponsors or foreign-tenant attachments. Denied and unavailable states are separate. No send/reply controls in this context yet. Archive stays historical read-only. Existing comment, finance and consent policies remain separate.
+- Existing central inbox assignment/status, read/star, mailbox batch and reply service scope now require current tenant/conversation visibility; no bulk operation reaches invisible IDs. Preserve owner/idempotency and explicit mailbox sender. Provider reconciliation and selection prototypes have no route or scheduler, no permission changes and no live invocation. Role fixtures and synthetic Chromium tested; signed-in context/reader/manager/admin matrix remains pending because new preview origin requires independent login. No release or broad access change.
+
+- Inbox reply recovery keeps existing reply and mailbox gates. The client freezes the submitted request for a repeat, and the server applies the existing visibility, tenant, thread and actor ownership checks before returning its prior result. Tests use synthetic messages and a mocked provider.
+
+- Attachment reads now require the tenant on attachment links and both message and parent conversation. Private SCE threads use the same exact tenant/user participant scope for the inbox and its downloads. Existing role checks and published recipient-snapshot boundaries are retained. No grant or policy rollout.
+
+- Record-native sponsor draft review: existing sponsor manage AND inbox reply for active tenant/key, user and sponsor, independently verified on every server action; impersonation and mismatched actor or tenant blocked. No additional permission, route, menu or personal mailbox link. Only complete known eligible addresses, explicit cap 25; duplicate opted-out/linked-person sources are excluded. Profile eligibility derives from existing history read gates (no extra eager queries), not authorization; two read-only actions recheck fresh effective permissions and recipient evidence. No recipient mutation, storage upload, message persistence or external delivery enabled. Reader and archived history retained, no change to private comments or billing.
+
+
+### People directory create controls — 23 Dec 2026 independent draft
+Existing POST `/api/people` grants create through `people.manage` OR `teams.manage`. Extract those exact keys into a shared gate, use current active-tenant request authorization for both existing header and empty-state create affordances, and do not mount the create sheet for read-only users. No access expansion, role or permission changes. Independent DOM fixtures and CI pending; actual reader/manager/admin preview verification required. GET directory contact fields and existing contact-view policy require separate review, not a silent authorization change.

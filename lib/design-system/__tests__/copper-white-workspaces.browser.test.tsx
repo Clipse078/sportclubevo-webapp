@@ -15,8 +15,11 @@ import { DetailPagePattern } from "@/components/ui/patterns/DetailPagePattern";
 import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import { FormPagePattern } from "@/components/ui/patterns/FormPagePattern";
 import messages from "@/messages/de.json";
+import { SponsorLifecycleActions } from "@/components/admin/sponsoring/SponsorLifecycleActions";
+import { SponsorChannelVisibility } from "@/components/admin/sponsoring/SponsorChannelVisibility";
 import { SponsorDirectory } from "@/components/admin/sponsoring/SponsorDirectory";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
+import { SponsorLabelColorPalette } from "@/components/admin/sponsoring/SponsorLabelsField";
 import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
 import { SCE_MATCH_CARD_PREVIEW_MODELS } from "@/components/sporting-activity/__fixtures__/sce-match-card-fixtures";
 import { Button } from "@/components/ui/Button";
@@ -40,6 +43,9 @@ const executablePath = [chromium.executablePath(), "/usr/bin/google-chrome", "/u
 const organisation = {
   id: "sample", name: "Beispiel AG", status: "ACTIVE" as const,
   notes: null, logoUrl: null, categoryId: "a",
+  companyStreet: "Musterstrasse 12", companyPostalCode: "4123", companyCity: "Allschwil", companyCountry: "Schweiz",
+  companyPhone: "+41 61 555 00 00", companyEmail: "unternehmen@example.invalid", websiteUrl: "https://example.invalid",
+  invoiceEmail: "billing@example.invalid",
   category: { id: "a", name: "Vereinspartner".repeat(5) },
   contacts: [{
     id: "example", firstName: "Alex", lastName: "Muster",
@@ -55,7 +61,7 @@ function fixture(canManage: boolean) {
   return renderToStaticMarkup(
     <main lang="de" data-sce-theme="white" className="sce-warm-layout" style={{maxWidth: 1180, margin: "auto", padding: 16}}>
       <SceWorkspaceHeader title={organisation.name.repeat(6)} primaryAction={<button>Organisation bearbeiten</button>} />
-      <SponsorOrganisationWorkspace organisation={organisation} categories={[organisation.category]} contracts={[]} canManage={canManage} />
+      <SponsorOrganisationWorkspace organisation={{...organisation, labels:["Partner","Zukunft".repeat(12)]}} labelColors={{partner:"teal"}} categories={[organisation.category]} contracts={[]} canManage={canManage} />
       <div data-testid="personal-dashboard-workspace">
         <NextIntlClientProvider locale="de" messages={messages} timeZone="Europe/Zurich">
           <PersonalDayAgenda days={days} groups={[]} timeLabelById={{}} />
@@ -67,14 +73,17 @@ function fixture(canManage: boolean) {
         club={{ displayName: "Sportverein".repeat(6), fallbackIdentity: {kind: "initials", label: "SV"} }}
         page={1} pages={3} count={101} query="Alex" status="ACTIVE" />
       <PersonDirectory orgUnits={[]} teams={[]} canDelete={canManage}
-        persons={[{ id: "p", name: "Alex " + "Muster".repeat(12), firstName: "Alex", lastName: "Muster".repeat(12),
-          email: "abc".repeat(15) + "@example.invalid", phone: null, imageUrl: null, isActive: false,
+        persons={[{ id: "archived", name: "Archived example", firstName: "Archived", lastName: "example",
+          email: null, phone: null, imageUrl: null, isActive: false, isTrainer: false, isPlayer: false, assignments: [] },
+          { id: "p", name: "Alex " + "Muster".repeat(12), firstName: "Alex", lastName: "Muster".repeat(12),
+          email: "abc".repeat(15) + "@example.invalid", phone: null, imageUrl: null, isActive: true,
           isTrainer: false, isPlayer: false, assignments: [] }]} />
       <CommunicationHubView access={{
         inbox: true, mitteilungen: true, kampagnen: canManage, zielgruppen: canManage,
         vorlagen: canManage, mitteilungenSend: false, kampagnenSend: false, emailSender: canManage,
       }} />
       {canManage && <SponsorOrganisationCreateForm categories={[organisation.category]} />}
+      {canManage && <div data-testid="sponsor-color-palette"><SponsorLabelColorPalette label="Partner" color="teal" onSelect={() => {}} /></div>}
     </main>
   );
 }
@@ -82,7 +91,15 @@ function fixture(canManage: boolean) {
 it("keeps saved sponsor facts visible without offering creation to readers", () => {
   const markup = fixture(false);
   expect(markup).toContain("Hauptkontakt");
+  expect(fixture(true)).not.toContain("Logo hier ablegen");
+  expect(fixture(true)).toContain("Sponsorlogo auswählen");
+  expect(fixture(true)).toContain("sce-premium-surface");
+  expect(markup).toContain("Musterstrasse 12");
+  expect(markup).toContain("unternehmen@example.invalid");
+  expect(markup).toContain("billing@example.invalid");
   expect(markup).toContain("Noch keine Verträge");
+  expect(markup).toContain(`data-label-color="teal"`);
+  expect(markup).not.toContain("Farbe für Partner");
   expect(markup).not.toMatch(/Neuer Kontakt|Neuer Vertrag|Logo auswählen|Speichern|Sponsor anlegen|E-Mail-Absender öffnen/);
 });
 
@@ -106,6 +123,30 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       await edit.press("Enter");
       expect(await name.inputValue()).toBe(organisation.name);
       expect(await name.isVisible()).toBe(true);
+      const sponsorEditor = page.getByRole("region", { name: "Organisation" });
+      expect(await sponsorEditor.getByRole("combobox", {name:"Sponsoring-Labels",exact:true}).isVisible()).toBe(true);
+      const color = sponsorEditor.getByRole("button", { name: "Farbe für Partner: Petrol" });
+      expect(await color.isVisible()).toBe(true);
+      expect((await color.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await color.getAttribute("aria-expanded")).toBe("false");
+      const palette = page.getByTestId("sponsor-color-palette");
+      expect(await palette.getByRole("button").count()).toBe(8);
+      expect(await palette.getByRole("button",{name:"Petrol für Partner"}).getAttribute("aria-pressed")).toBe("true");
+      expect(await palette.getByRole("button",{name:"Kupfer für Partner"}).evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgb(252, 237, 224)");
+      for (const item of await palette.getByRole("button").all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await sponsorEditor.locator("[data-label-color]").filter({hasText:/^Partner$/}).getAttribute("data-label-color")).toBe("teal");
+      const companyEditor = sponsorEditor.getByRole("group", { name:"Firmenkontakt",exact:true });
+      expect(await companyEditor.isVisible()).toBe(true);
+      for (const [label, value] of [["Strasse und Hausnummer","Musterstrasse 12"],["PLZ","4123"],["Ort","Allschwil"],["Land","Schweiz"],["Firmentelefon","+41 61 555 00 00"],["Firmen-E-Mail","unternehmen@example.invalid"],["Website","https://example.invalid"]]) {
+        const field = companyEditor.getByLabel(label, {exact:true});
+        expect(await field.isVisible()).toBe(true);
+        expect(await field.inputValue()).toBe(value);
+        expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      expect(await sponsorEditor.getByRole("group", { name:"Rechnungsadresse",exact:true }).isVisible()).toBe(true);
+      expect(await sponsorEditor.getByRole("switch", {name:"Identisch mit Firmenadresse"}).isVisible()).toBe(true);
+      expect(await sponsorEditor.getByLabel("Rechnungs-E-Mail", { exact: true }).isVisible()).toBe(true);
+      for(const field of ["Strasse","Hausnummer","PLZ","Ort","Land (ISO-Code)"]){const control=sponsorEditor.getByRole("group",{name:"Rechnungsadresse",exact:true}).getByRole("textbox",{name:field,exact:true});expect(await control.isVisible()).toBe(true);expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);}
       const contact = page.getByText("Neuer Kontakt", {exact:true});
       const contract = page.getByText("Neuer Vertrag", {exact:true});
       for (const summary of [contact, contract]) {
@@ -115,6 +156,7 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       expect(await page.locator("#neuer-kontakt").isVisible()).toBe(true);
       expect(await page.getByRole("button", {name:"Vertrag anlegen"}).isVisible()).toBe(true);
       expect(await page.getByText("Weiter", {exact:true}).getAttribute("href")).toContain("q=Alex&status=ACTIVE&page=2");
+      expect(await page.locator('a[href="/dashboard/persons/archived"]').count()).toBe(0);
       expect(await page.getByLabel("Mehr Optionen").evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(44);
       expect(await page.getByRole("button", {name: "Sponsor anlegen"}).isVisible()).toBe(true);
       expect(await page.locator('a[href="/dashboard/communication/email-sender"]').count()).toBe(1);
@@ -289,7 +331,21 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
             expect(label!.x - link!.x - link!.width).toBeGreaterThanOrEqual(12);
           }
           const records = await page.getByTestId("sponsor-records").boundingBox();
-          expect(records!.y).toBeLessThan(650);
+          const premium = page.getByRole("region", {name:"Organisation"});
+          expect(await premium.evaluate(el => getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
+          expect(await page.getByText("Logo hier ablegen", {exact:false}).count()).toBe(0);
+          expect(records!.y, "Sponsor contacts at " + width).toBeLessThan(650);
+          const companyFacts = page.getByRole("region",{name:"Firmenkontakt",exact:true});
+          if (width < 1280) {
+            const reveal = page.getByText("Firmenkontakt & Rechnungsdaten",{exact:true});
+            expect(await reveal.isVisible()).toBe(true);
+            await reveal.press("Enter");
+            expect(await companyFacts.isVisible()).toBe(true);
+            expect(await companyFacts.getByText("Musterstrasse 12",{exact:false}).isVisible()).toBe(true);
+            await reveal.press("Space");
+          } else {
+            expect(await companyFacts.isVisible()).toBe(true);
+          }
           const mark = page.getByRole("img", {name:"Logo Beispiel AG"});
           expect(await mark.evaluate(el => el instanceof HTMLImageElement && el.naturalWidth > 0 && getComputedStyle(el).objectFit === "contain")).toBe(true);
           expect((await mark.boundingBox())!.width).toBeGreaterThanOrEqual(200);
@@ -301,7 +357,7 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
           const category = page.locator("dd").filter({hasText:"Hauptsponsor"});
           expect(await category.evaluate(el => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
         }
-        if (name !== "person" && process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
+        if (name !== "person" && (process.env.GITHUB_HEAD_REF === "design/copper-white-overnight" || process.env.GITHUB_HEAD_REF === "feature/sponsor-premium-workspace")) {
           mkdirSync("test-results/copper-white", {recursive:true});
           await page.screenshot({ path:"test-results/copper-white/" + name + "-" + width + ".png", fullPage:true });
         }
@@ -309,9 +365,9 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
     }
     const directory = renderToStaticMarkup(
       <main lang="de" data-sce-theme="white" className="sce-warm-layout" style={{maxWidth:1180, margin:"auto", padding:16}}>
-        <SponsorDirectory canManage sponsors={[
-          {id:"a", name:"Beispiel AG", active:true, logoUrl:sampleLogo, category:"Hauptsponsor", contacts:1},
-          {id:"b", name:"Nordtal Gebäudetechnik und Energieberatung GmbH", active:true, logoUrl:null, category:"Vereinspartner", contacts:0},
+        <SponsorDirectory canManage labelColors={{"vereinssponsor":"copper","marcel fischer cup 2027":"blue","bgv-cup 2027":"green"}} sponsors={[
+          {id:"a", name:"Beispiel AG", active:true, logoUrl:sampleLogo, category:"Hauptsponsor", contacts:1, labels:["Vereinssponsor","Marcel Fischer Cup 2027"]},
+          {id:"b", name:"Nordtal Gebäudetechnik und Energieberatung GmbH", active:true, logoUrl:null, category:"Vereinspartner", contacts:0, labels:["BGV-Cup 2027", "Zukunft".repeat(12)]},
           {id:"c", name:"Seeblick Architektur", active:false, logoUrl:null, category:"Partner", contacts:2},
         ]} />
       </main>,
@@ -324,11 +380,19 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
       const logo = page.locator(".profile img");
       expect((await logo.boundingBox())!.width).toBeGreaterThanOrEqual(width <= 768 ? 80 : 144);
       expect(await page.getByText("NG", {exact:true}).isVisible()).toBe(true);
-      expect(await page.locator(".identity strong").evaluateAll(names => names.length === 3 &&
+      expect(await page.locator(".identity").getByText("Marcel Fischer Cup 2027", {exact:true}).isVisible()).toBe(true);
+      expect(await page.locator(".identity").getByText("Vereinssponsor", {exact:true}).isVisible()).toBe(true);
+      expect(await page.locator(".identity").getByText("BGV-Cup 2027", {exact:true}).isVisible()).toBe(true);
+      expect(await page.locator(".identity").getByText("BGV-Cup 2027", {exact:true}).getAttribute("data-label-color")).toBe("green");
+      expect(await page.locator(".identity").getByText("Marcel Fischer Cup 2027", {exact:true}).getAttribute("data-label-color")).toBe("blue");
+      expect(await page.getByRole("combobox", {name:"Sponsoring-Label filtern"}).isVisible()).toBe(true);
+      expect(await page.getByRole("combobox", {name:"Sponsoren filtern"}).inputValue()).toBe("active");
+      expect(await page.getByText("Seeblick Architektur", {exact:true}).count()).toBe(0);
+      expect(await page.locator(".identity strong").evaluateAll(names => names.length === 2 &&
         names.every(el => parseFloat(getComputedStyle(el).fontSize) >= 18 && el.scrollWidth <= el.clientWidth + 1)
       )).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      if ([390,1440].includes(width) && process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
+      if ([390,1440].includes(width) && (process.env.GITHUB_HEAD_REF === "design/copper-white-overnight" || process.env.GITHUB_HEAD_REF === "feature/sponsor-premium-workspace")) {
         await page.screenshot({path:"test-results/copper-white/sponsor-directory-" + width + ".png", fullPage:true});
       }
     }
@@ -385,4 +449,47 @@ it.skipIf(!executablePath)("keeps notification channels aligned on narrow screen
   } finally {
     await browser.close();
   }
+}, 60000);
+
+it.skipIf(!executablePath)("keeps sponsor header lifecycle actions and publication switches responsive",async()=>{
+ const css=await bundleStyles();
+ const browser=await chromium.launch({executablePath});
+ try{
+  const page=await browser.newPage({serviceWorkers:"block"});
+  await page.route("**/*",route=>route.abort());
+  const markup=renderToStaticMarkup(<main data-sce-theme="white" className="sce-warm-layout" style={{maxWidth:1180,margin:"auto",padding:16}}>
+    <ListPagePattern title="Nordtal Gebäudetechnik und Energieberatung GmbH" className="[&_h1]:text-3xl! [&_h1]:font-bold [&_h1]:leading-tight! [&_h1]:tracking-tight [&_h1]:[overflow-wrap:anywhere] sm:[&_h1]:text-4xl!" headerActions={<SponsorLifecycleActions id="sample" name="Nordtal Gebäudetechnik und Energieberatung GmbH" status="INACTIVE" canChangeStatus canDelete/>}>
+      <SponsorChannelVisibility id="sample" infoboard={true} website={false} legacyDisplay={false} active={false} canManage/>
+    </ListPagePattern>
+  </main>);
+  await page.setContent("<!doctype html>"+markup);await page.addStyleTag({content:css});
+  for(const width of [320,390,768,1024,1440,2560]){
+    await page.setViewportSize({width,height:900});
+    for(const label of ["Stammdaten bearbeiten","Wiederherstellen","Endgültig löschen"]){
+      const box=await page.getByRole("button",{name:label,exact:true}).boundingBox();
+      expect(box).not.toBeNull();expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(width+1);
+    }
+    expect(await page.getByRole("switch",{name:"Infoboard"}).getAttribute("aria-checked")).toBe("false");
+    expect(await page.getByRole("switch",{name:"Website"}).getAttribute("aria-checked")).toBe("false");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+ }finally{await browser.close();}
+},60000);
+
+
+it.skipIf(!executablePath)("scopes premium light gradients to Copper White and preserves legacy and forced-colors fallbacks", async () => {
+  const css = await bundleStyles();
+  const browser = await chromium.launch({executablePath});
+  try {
+    const page = await browser.newPage({serviceWorkers:"block"});
+    await page.route("**/*", route => route.abort());
+    await page.setContent('<!doctype html><main class="sce-warm-layout"><section class="sce-premium-surface"><span class="sce-premium-icon-tile">A</span><div class="sce-premium-metric">B</div><div class="sce-premium-contact">C</div></section></main>');
+    await page.addStyleTag({content:css});
+    const selectors=[".sce-premium-surface",".sce-premium-icon-tile",".sce-premium-metric",".sce-premium-contact"];
+    for (const selector of selectors) expect(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage)).toBe("none");
+    await page.locator("main").evaluate(el=>el.setAttribute("data-sce-theme","white"));
+    for (const selector of selectors) expect(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
+    await page.emulateMedia({forcedColors:"active"});
+    for (const selector of selectors) expect(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage)).toBe("none");
+  } finally { await browser.close(); }
 }, 60000);

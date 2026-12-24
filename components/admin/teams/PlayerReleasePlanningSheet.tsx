@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronRight, ChevronUp, Loader2 } from "lucide-react";
+import { SelectionActions } from "@/components/sce/list-selector/SelectionActions";
+import { SelectedPeople } from "@/components/sce/list-selector/SelectedPeople";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { PLAYER_RELEASE_REASON_OPTIONS } from "@/lib/match-squad/player-release-presentation";
@@ -26,6 +28,7 @@ type Props = {
   teamSeasonId: string;
   personIds: string[];
   personLabels: Record<string, string>;
+  personImages?: Record<string, string | null | undefined>;
   onCompleted: () => void | Promise<void>;
   entryPoint?: PlayerReleasePlannerEntryPoint;
   sourceEventId?: string;
@@ -121,6 +124,7 @@ export default function PlayerReleasePlanningSheet({
   teamSeasonId,
   personIds,
   personLabels,
+  personImages,
   onCompleted,
   entryPoint = "TEAM_KADER",
   sourceEventId,
@@ -128,6 +132,7 @@ export default function PlayerReleasePlanningSheet({
 }: Props) {
   const detailsPanelId = useId();
   const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<PlayerReleasePlanningCandidatesResult | null>(null);
@@ -170,11 +175,13 @@ export default function PlayerReleasePlanningSheet({
       return;
     }
 
+    const request = new AbortController();
     let cancelled = false;
     setLoading(true);
     setError(null);
 
     void fetch(`${apiPlanBase}/candidates`, {
+      signal: request.signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
@@ -209,8 +216,9 @@ export default function PlayerReleasePlanningSheet({
 
     return () => {
       cancelled = true;
+      request.abort();
     };
-  }, [open, apiPlanBase, personIds, sourceEventId, entryPoint, reset]);
+  }, [open, apiPlanBase, personIds, sourceEventId, entryPoint, reset, attempt]);
 
   const flatActivities = useMemo(() => {
     const rows: PlayerReleasePlanningActivityCandidate[] = [];
@@ -318,11 +326,12 @@ export default function PlayerReleasePlanningSheet({
     });
   }
 
-  function selectAllDraftInTeam(activities: PlayerReleasePlanningActivityCandidate[]) {
+  function changeTeamDraft(add: boolean) {
     setDraftEventIds((prev) => {
       const next = new Set(prev);
-      for (const activity of activities) {
-        if (activity.selectable) next.add(activity.eventId);
+      for (const id of selectableIds) {
+        if (add) next.add(id);
+        else next.delete(id);
       }
       return next;
     });
@@ -446,6 +455,21 @@ export default function PlayerReleasePlanningSheet({
     return partitionTargetTeamActivities(activeTargetTeam, sourceStartAt, timeZone);
   }, [activeTargetTeam, activeTargetTeamSeasonId, sourceStartAt, timeZone]);
 
+  const activitiesById = useMemo(
+    () => new Map((activeTargetTeam?.activities ?? []).map(row => [row.eventId, row] as const)),
+    [activeTargetTeam],
+  );
+  const selectableIds = useMemo(
+    () => [...activitiesById.values()]
+      .filter(row => row.selectable && row.targetTeamSeasonId === activeTargetTeamSeasonId)
+      .map(row => row.eventId),
+    [activitiesById, activeTargetTeamSeasonId],
+  );
+  const selectedDraftCount = selectableIds.filter(id => draftEventIds.has(id)).length;
+  const hiddenEligible = showMoreActivities
+    ? 0
+    : activityPartition.more.filter(row => row.selectable && row.targetTeamSeasonId === activeTargetTeamSeasonId).length;
+
   const visibleTeamActivities = showMoreActivities
     ? [...activityPartition.primary, ...activityPartition.more]
     : activityPartition.primary;
@@ -538,7 +562,16 @@ export default function PlayerReleasePlanningSheet({
         </p>
       ) : null}
 
-      {error ? <p className="text-sm text-[var(--danger)]">{error}</p> : null}
+      {error && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-[var(--danger)]">{error}</span>
+          {!candidates && !loading && (
+            <Button variant="secondary" className="min-h-11" onClick={() => setAttempt(n => n + 1)}>
+              Erneut versuchen
+            </Button>
+          )}
+        </div>
+      )}
 
       {successCount == null && candidates?.sourceEventContext ? (
         <div
@@ -572,16 +605,9 @@ export default function PlayerReleasePlanningSheet({
         <div className="space-y-5">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">Spieler</p>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {personIds.map((id) => (
-                <li
-                  key={id}
-                  className="rounded-full border border-[var(--border)] px-2.5 py-1 text-xs font-medium text-[var(--text-1)]"
-                >
-                  {personLabels[id] ?? id}
-                </li>
-              ))}
-            </ul>
+            <SelectedPeople ids={personIds} disabled label="Spieler" testIdPrefix="release-players"
+              known={new Map(personIds.map(id => [id, { label: personLabels[id], imageUrl: personImages?.[id] }] as const))}
+              change={() => {}} />
           </div>
 
           {plannerView === "teams" ? (
@@ -689,16 +715,19 @@ export default function PlayerReleasePlanningSheet({
                 {activeTargetTeam.activityCount} passende Einsätze
               </p>
 
-              {activeTargetTeam.activities.filter((row) => row.selectable).length > 1 ? (
-                <button
-                  type="button"
-                  className="mt-3 text-xs font-semibold text-[var(--sce-primary)]"
-                  onClick={() => selectAllDraftInTeam(activeTargetTeam.activities)}
-                  data-testid={`player-release-plan-select-all-${activeTargetTeam.targetTeamSeasonId}`}
-                >
-                  Alle auswählen
-                </button>
-              ) : null}
+              {selectableIds.length > 1 && (
+                <SelectionActions
+                  total={selectableIds.length}
+                  selected={selectedDraftCount}
+                  scope={hiddenEligible
+                    ? `Einsätze dieses Teams · davon ${hiddenEligible} eingeklappt`
+                    : "Einsätze dieses Teams"}
+                  addTestId={`player-release-plan-select-all-${activeTargetTeam.targetTeamSeasonId}`}
+                  disabled={submitting}
+                  add={() => changeTeamDraft(true)}
+                  remove={() => changeTeamDraft(false)}
+                />
+              )}
 
               <ul className="mt-3 space-y-2">
                 {visibleTeamActivities.map((activity) => (
@@ -758,7 +787,7 @@ export default function PlayerReleasePlanningSheet({
                       </select>
                     </label>
                     {[...draftEventIds].map((eventId) => {
-                      const activity = activeTargetTeam.activities.find((row) => row.eventId === eventId);
+                      const activity = activitiesById.get(eventId);
                       const state = activityDefaults[eventId] ?? { maxMinutes: "", reason: defaultReason };
                       return (
                         <div

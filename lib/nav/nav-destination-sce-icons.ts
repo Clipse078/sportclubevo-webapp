@@ -27,6 +27,7 @@ export const NAV_DESTINATION_SCE_ICON_BY_KEY = {
   "communication-overview": "communication",
   "communication-email-sender": "communication",
   mitglieder: "member",
+  datenschutz: "member",
   anmeldungen: "invitation",
   registrierungen: "invitation",
   archiv: "archive",

@@ -47,6 +47,8 @@ type PersonFormProps = {
     email?: string;
     phone?: string;
     dateOfBirth?: string;
+    gender?: string | null;
+    nationality?: string | null;
     notes?: string;
     isActive?: boolean;
     isPlayer?: boolean;
@@ -75,6 +77,8 @@ export default function PersonForm({
   const [email, setEmail] = useState(defaultValues?.email ?? "");
   const [phone, setPhone] = useState(defaultValues?.phone ?? "");
   const [dateOfBirth, setDateOfBirth] = useState(defaultValues?.dateOfBirth ?? "");
+  const [nationality, setNationality] = useState(defaultValues?.nationality ?? "");
+  const [gender, setGender] = useState(defaultValues?.gender ?? "");
   const [notes, setNotes] = useState(defaultValues?.notes ?? "");
 
   // Capacities
@@ -176,6 +180,8 @@ export default function PersonForm({
           email: email.trim() || null,
           phone: phone.trim() || null,
           dateOfBirth: dateOfBirth || null,
+          nationality: nationality.trim() || null,
+          gender: gender.trim() || null,
           notes: notes.trim() || null,
           isActive,
           isPlayer,
@@ -294,6 +300,20 @@ export default function PersonForm({
                 max={new Date().toISOString().slice(0, 10)}
                 className="fca-input min-h-11 w-full min-w-0 max-w-full text-base sm:text-sm"
               />
+            </div>
+            <div>
+              <label className="fca-label block" htmlFor={fieldId + "-gender"}>Geschlecht</label>
+              <input id={fieldId + "-gender"} list={fieldId + "-gender-options"} value={gender}
+                onChange={e => setGender(e.target.value)} maxLength={80} placeholder="Nicht erfasst"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base sm:text-sm" />
+              <datalist id={fieldId + "-gender-options"}>
+                <option value="Weiblich" /><option value="Männlich" /><option value="Divers" /><option value="Keine Angabe" />
+              </datalist>
+            </div>
+            <div>
+              <label className="fca-label block" htmlFor={fieldId + "-nationality"}>Nationalität</label>
+              <input id={fieldId + "-nationality"} value={nationality} className="fca-input"
+                onChange={e => setNationality(e.target.value)} maxLength={80} placeholder="Land oder Ländercode, z. B. CH" />
             </div>
           </div>
         </FormSection>

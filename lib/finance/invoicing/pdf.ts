@@ -17,6 +17,7 @@ export async function renderClubInvoice(
   number: string,
   issued: string,
   appearance: Appearance = fallback,
+  options: { preview?: boolean } = {},
 ) {
   const { issuer, debtor, terms } = snapshot;
   const qr = isQrIban(issuer.iban);
@@ -110,8 +111,8 @@ export async function renderClubInvoice(
   line(split ? street : address, x, 773, 10, 425 - x);
   if (split) line(locality, x, 760, 10, 425 - x);
   if (issuer.vatId) line(issuer.vatId, x, split ? 747 : 757, 9, 425 - x);
-  line("RECHNUNG", 446, 795, 13, 108, true, accent);
-  line(number, 446, 773, 12, 110);
+  line(options.preview ? "VORSCHAU" : "RECHNUNG", 446, 795, 13, 108, true, accent);
+  line(options.preview ? "Keine Rechnungsnr." : number, 446, 773, 12, 110);
   line("Rechnungsdatum", 42, 692, 10, 180);
   line(dateLabel(issued), 42, 673, 12, 180, true);
   line("Zahlbar bis", 42, 646, 10, 180);
@@ -159,15 +160,22 @@ export async function renderClubInvoice(
       400,
     );
   line(
-    "Bitte verwenden Sie den QR-Zahlteil und die angegebene Referenz.",
+    options.preview ? "Entwurf zur Prüfung - nicht zur Zahlung bestimmt." : "Bitte verwenden Sie den QR-Zahlteil und die angegebene Referenz.",
     42,
     345,
     10,
     510,
   );
   line("Vielen Dank für Ihre Unterstützung.", 42, 329, 10, 510);
-  line("Vor der Einzahlung abzutrennen", 42, 309, 8, 260);
   const spcPayload = serializeCanonicalSwissQrPayloadFromBillData(bill);
+  if (options.preview) {
+    // Validate the bill data above, but never embed a payable QR or reference in a draft.
+    page.drawRectangle({x:42,y:50,width:510,height:236,color:rgb(0.97,0.97,0.97),borderWidth:1,borderColor:color(palette.divider)});
+    line("VORSCHAU - NICHT ZAHLBAR", 60, 248, 16, 474, true, accent);
+    line("QR-Zahlteil und Referenz werden erst nach Freigabe erstellt.", 60, 221, 10, 474);
+    return {pdf:await pdf.save(),reference,spcPayload};
+  }
+  line("Vor der Einzahlung abzutrennen", 42, 309, 8, 260);
   await drawSwissPaymentSlipOnPage(pdf, page, 0, {
     spcPayload,
     creditorAccount: issuer.iban,

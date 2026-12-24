@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import {ImportedGuardianSuggestions} from "./ImportedGuardianSuggestions";
 import {PersonImportedContacts} from "./PersonImportedContacts";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
@@ -36,7 +37,6 @@ import {
   Loader2,
   AlertCircle,
   Shield,
-  ArrowRight,
   Star,
 } from "lucide-react";
 import Link from "next/link";
@@ -103,6 +103,8 @@ type EmergencyContact = {
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
+const isSystemRouteNote=(notes:string|null)=>Boolean(notes?.startsWith("sce-csv-consent-route-v1:"));
+
 function ContactField({
   icon,
   label,
@@ -115,12 +117,12 @@ function ContactField({
   href?: string;
 }) {
   return (
-    <div className="flex items-start gap-4 py-3">
-      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)] text-[var(--muted)]">
+    <div className="flex min-w-0 items-start gap-3 px-4 py-3">
+      <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)] text-[var(--muted)]">
         {icon}
       </div>
       <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
+        <p className="text-xs font-medium text-[var(--muted)]">
           {label}
         </p>
         {value ? (
@@ -137,7 +139,7 @@ function ContactField({
             </p>
           )
         ) : (
-          <p className="mt-0.5 text-sm italic text-[var(--muted)]">
+          <p className="mt-0.5 text-sm text-[var(--muted)]">
             Nicht erfasst
           </p>
         )}
@@ -391,7 +393,8 @@ function GuardianEditSheet({
   const [relationshipType, setRelationshipType] =
     useState<GuardianRelationshipType>(relationship.relationshipType);
   const [isPrimary, setIsPrimary] = useState(relationship.isPrimary);
-  const [notes, setNotes] = useState(relationship.notes ?? "");
+  const systemRoute=isSystemRouteNote(relationship.notes);
+  const [notes, setNotes] = useState(systemRoute?"":relationship.notes ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -407,7 +410,7 @@ function GuardianEditSheet({
           body: JSON.stringify({
             relationshipType,
             isPrimary,
-            notes: notes.trim() || null,
+            notes: systemRoute?relationship.notes:notes.trim() || null,
           }),
         },
       );
@@ -484,7 +487,7 @@ function GuardianEditSheet({
             onChange={setIsPrimary}
           />
 
-          <div>
+          {!systemRoute&&<div>
             <label className="mb-1.5 block text-xs font-medium text-[var(--muted)]">
               Notiz (optional)
             </label>
@@ -496,7 +499,7 @@ function GuardianEditSheet({
               className="w-full resize-none rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--sce-primary)] focus:outline-none"
               placeholder="Optionale Bemerkung…"
             />
-          </div>
+          </div>}
 
           {error && <ApiError message={error} />}
 
@@ -677,7 +680,7 @@ function GuardianRow({
           )}
         </div>
 
-        {relationship.notes && (
+        {relationship.notes && !isSystemRouteNote(relationship.notes) && (
           <p className="mt-1 text-xs italic text-[var(--muted)]">
             {relationship.notes}
           </p>
@@ -1122,7 +1125,6 @@ function EmergencyContactRow({
 function LegacyGuardianBanner({
   person,
   hasCanonicalRelations,
-  canManageContact,
 }: {
   person: PersonDetail;
   hasCanonicalRelations: boolean;
@@ -1143,18 +1145,18 @@ function LegacyGuardianBanner({
     .join(" ");
 
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-      <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-amber-700">
-        Bisherige Kontaktdaten
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      <p className="mb-1 text-xs font-semibold text-[var(--muted)]">
+        Hinterlegte Kontaktdaten
       </p>
       <div className="space-y-1">
         {legacyName && (
-          <p className="text-sm font-medium text-amber-900">{legacyName}</p>
+          <p className="text-sm font-medium text-[var(--foreground)]">{legacyName}</p>
         )}
         {person.guardianPhone && (
           <a
             href={`tel:${person.guardianPhone}`}
-            className="flex items-center gap-1.5 text-sm text-amber-700 hover:underline"
+            className="flex items-center gap-1.5 text-sm text-[var(--sce-primary)] hover:underline"
           >
             <Phone className="h-3.5 w-3.5" />
             {person.guardianPhone}
@@ -1163,20 +1165,14 @@ function LegacyGuardianBanner({
         {person.guardianEmail && (
           <a
             href={`mailto:${person.guardianEmail}`}
-            className="flex items-center gap-1.5 text-sm text-amber-700 hover:underline"
+            className="flex items-center gap-1.5 text-sm text-[var(--sce-primary)] hover:underline"
           >
             <ProductDomainSceIcon name="communication" size={12} />
             {person.guardianEmail}
           </a>
         )}
       </div>
-      {canManageContact && (
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-amber-600">
-          <ArrowRight className="h-3 w-3" />
-          Um diese Daten zu verknüpfen, Person oben suchen und als
-          Erziehungsberechtigte/r hinzufügen.
-        </p>
-      )}
+
     </div>
   );
 }
@@ -1194,6 +1190,7 @@ function GuardiansSection({
   canManageContact: boolean;
   legacyPerson: PersonDetail;
 }) {
+  const router = useRouter();
   const [relationships, setRelationships] = useState<
     GuardianRelationship[] | null
   >(null);
@@ -1201,6 +1198,7 @@ function GuardiansSection({
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const [showAdd, setShowAdd] = useState(false);
+  const [showImported,setShowImported]=useState(false);
   const [editRelationship, setEditRelationship] =
     useState<GuardianRelationship | null>(null);
   const [removeRelationship, setRemoveRelationship] =
@@ -1294,12 +1292,13 @@ function GuardiansSection({
             </div>
           ) : (
             <div className="space-y-3">
-              <ImportedGuardianSuggestions key={personId} personId={personId} canViewContact={canViewContact}/>
               <LegacyGuardianBanner
                 person={legacyPerson}
                 hasCanonicalRelations={hasCanonical}
                 canManageContact={canManageContact}
               />
+              {!(legacyPerson.guardianEmail||legacyPerson.guardianFirstName||legacyPerson.guardianLastName||legacyPerson.guardianPhone)?<EmptyState message="Keine Erziehungsberechtigten hinterlegt."/>:null}
+              <details className="text-sm text-[var(--muted)]" onToggle={e=>setShowImported(e.currentTarget.open)}><summary className="cursor-pointer py-2">Weitere importierte Kontakte</summary>{showImported&&<ImportedGuardianSuggestions key={personId} personId={personId} canViewContact={canViewContact}/>}</details>
             </div>
           )}
         </>
@@ -1312,6 +1311,7 @@ function GuardiansSection({
           excludeIds={existingGuardianIds}
           onSuccess={() => {
             setShowAdd(false);
+            router.refresh();
             load();
           }}
           onClose={() => setShowAdd(false)}
@@ -1323,6 +1323,7 @@ function GuardiansSection({
           relationship={editRelationship}
           onSuccess={() => {
             setEditRelationship(null);
+            router.refresh();
             load();
           }}
           onClose={() => setEditRelationship(null)}
@@ -1334,6 +1335,7 @@ function GuardiansSection({
           relationship={removeRelationship}
           onSuccess={() => {
             setRemoveRelationship(null);
+            router.refresh();
             load();
           }}
           onClose={() => setRemoveRelationship(null)}
@@ -1496,13 +1498,20 @@ export default function PersonContactTab({
   canViewContact = false,
   canManageContact = false,
 }: PersonContactTabProps) {
-  const hasAddress = person.street || person.city || person.postalCode;
+  const hasAddress = person.street || person.city || person.postalCode || person.country;
+  const birth=person.dateOfBirth?new Date(person.dateOfBirth):null;
+  const today=new Date();
+  const age=birth?today.getFullYear()-birth.getFullYear()-Number(today.getMonth()<birth.getMonth()||today.getMonth()===birth.getMonth()&&today.getDate()<birth.getDate()):null;
+  const minor=age!==null&&age>=0&&age<18;
+  const guardians=<GuardiansSection key={person.id} personId={person.id} canViewContact={canViewContact} canManageContact={canManageContact} legacyPerson={person}/>;
 
   return (
     <div className="space-y-6">
+      {minor&&guardians}
       {/* ── Kontaktdaten ──────────────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-        <div className="divide-y divide-[var(--border)] px-4">
+      <section aria-label="Persönliche Daten" className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+        <h3 className="border-b border-[var(--border)] px-4 py-3 text-sm font-semibold">Persönliche Daten</h3>
+        <div className="grid gap-px bg-[var(--border)] sm:grid-cols-2 lg:grid-cols-3 [&>div]:bg-[var(--surface)]">
           <ContactField
             icon={<ProductDomainSceIcon name="communication" size={16} />}
             label="E-Mail"
@@ -1520,8 +1529,9 @@ export default function PersonContactTab({
             label="Geburtsdatum"
             value={formatDate(person.dateOfBirth)}
           />
+          <ContactField icon={<ProductDomainSceIcon name="people" size={16}/>} label="Geschlecht" value={person.gender ?? null} />
         </div>
-      </div>
+      </section>
 
       {/* ── Adresse ───────────────────────────────────────────────────── */}
       {hasAddress ? (
@@ -1529,8 +1539,8 @@ export default function PersonContactTab({
           <h3 className="mb-3 min-w-0 text-base font-semibold leading-snug text-[var(--foreground)] [overflow-wrap:anywhere]">
             Adresse
           </h3>
-          <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4">
-            <div className="divide-y divide-[var(--border)]">
+          <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+            <div className="grid gap-px bg-[var(--border)] sm:grid-cols-2 [&>div]:bg-[var(--surface)]">
               {person.street ? (
                 <ContactField
                   icon={<ProductDomainSceIcon name="facility" size={16} />}
@@ -1538,7 +1548,7 @@ export default function PersonContactTab({
                   value={`${person.street}${person.houseNumber ? " " + person.houseNumber : ""}`}
                 />
               ) : null}
-              {person.postalCode || person.city ? (
+              {person.postalCode || person.city || person.country ? (
                 <ContactField
                   icon={<ProductDomainSceIcon name="facility" size={16} />}
                   label="Ort"
@@ -1553,20 +1563,15 @@ export default function PersonContactTab({
       ) : null}
 
       {/* ── Eltern / Erziehungsberechtigte ────────────────────────────── */}
-      <GuardiansSection
-        personId={person.id}
-        canViewContact={canViewContact}
-        canManageContact={canManageContact}
-        legacyPerson={person}
-      />
+      {!minor&&guardians}
 
       {/* ── Notfallkontakte ───────────────────────────────────────────── */}
-      <PersonImportedContacts key={person.tenantId+":"+person.id+":"+canViewContact} personId={person.id} canViewContact={canViewContact}/>
       <EmergencyContactsSection
         personId={person.id}
         canViewContact={canViewContact}
         canManageContact={canManageContact}
       />
+      {canViewContact&&<details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"><summary className="cursor-pointer text-sm font-semibold">Importverlauf</summary><div className="mt-3"><PersonImportedContacts key={person.tenantId+":"+person.id+":"+canViewContact} personId={person.id} canViewContact={canViewContact}/></div></details>}
     </div>
   );
 }

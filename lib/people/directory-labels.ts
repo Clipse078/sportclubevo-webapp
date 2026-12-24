@@ -1,0 +1,47 @@
+import { prisma } from "@/lib/db/prisma";
+
+export type ClubLabels = {
+  player: boolean;
+  external: string[];
+  functions: string[];
+  memberships: string[];
+  account: boolean;
+};
+
+const categories: Record<string,string> = {
+  ACTIVE_MEMBER:"Aktivmitglied", PASSIVE_MEMBER:"Passivmitglied",
+  HONORARY_MEMBER:"Ehrenmitglied", OTHER:"Sonstige Mitgliedschaft",
+};
+
+// Only project display data. Never return membership notes, user IDs or raw sport data.
+export async function clubLabels(tenantId: string, id?: string) {
+  const day = new Date().toISOString().slice(0,10);
+  const people = await prisma.person.findMany({
+    where: { tenantId, ...(id ? {id} : {}) },
+    select: {
+      id:true, isPlayer:true, isFunctionary:true, isReferee:true, customFunctions:true,
+      userId:true, footballJson:true,
+      personMemberships: {
+        where:{tenantId,status:"ACTIVE"},
+        select:{membershipType:true,startsAt:true,endsAt:true,notes:true,id:true},
+      },
+    },
+  });
+  const result = new Map<string,ClubLabels>();
+  for (const p of people) {
+    const sport = p.footballJson;
+    const teams = sport && typeof sport === "object" && !Array.isArray(sport) ? sport.externalTeams : null;
+    const functions = [...p.customFunctions];
+    if (p.isReferee && !functions.some(f=>f.includes("Schiedsrichter") || f==="SR-Mini")) functions.push("Schiedsrichter/in");
+    if (p.isFunctionary && !functions.length) functions.push("Funktionär/in");
+    const memberships = p.personMemberships.filter(m=>m.startsAt.toISOString().slice(0,10)<=day &&
+      (!m.endsAt || m.endsAt.toISOString().slice(0,10)>=day)).map(m=>{
+        const label = m.id.startsWith("csv-membership-") && m.notes?.match(/^CSV-Kategorie: ([^\r\n]{1,80})$/u);
+        return label ? label[1] : categories[m.membershipType];
+      });
+    result.set(p.id, {player:p.isPlayer, account:!!p.userId, functions,
+      external:Array.isArray(teams) ? teams.filter((t):t is string=>typeof t==="string" && !!t.trim()) : [],
+      memberships:[...new Set(memberships)]});
+  }
+  return result;
+}

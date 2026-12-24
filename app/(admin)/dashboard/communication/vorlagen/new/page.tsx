@@ -45,7 +45,7 @@ export default async function NewPlatformTemplatePage() {
           id: true,
           name: true,
           contacts: {
-            where: { isActive: true },
+            where: { tenantId: tenant.id, isActive: true },
             select: { id: true, firstName: true, lastName: true, isPrimary: true },
             orderBy: [{ isPrimary: "desc" }, { lastName: "asc" }],
           },

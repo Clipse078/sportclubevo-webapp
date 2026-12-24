@@ -1,10 +1,8 @@
 import { prisma } from "@/lib/db/prisma";
 import type { PlatformCommunicationRecipientKind } from "@prisma/client";
 import type { CommunicationPreferenceCategory } from "@/lib/communication/platform/preference-categories";
-import {
-  evaluateCommunicationDeliveryPreferenceForSponsorContact,
-  evaluateCommunicationDeliveryPreferenceForUser,
-} from "@/lib/communication/preferences/delivery-preference-resolver";
+import { evaluateCommunicationDeliveryPreferenceForUser } from "@/lib/communication/preferences/delivery-preference-resolver";
+import { evaluateCommunicationDeliveryPreference } from "@/lib/communication/preferences/evaluate-communication-delivery-preference";
 import {
   EXTERNAL_EMAIL_DELIVERY_CANDIDATE,
   type ExternalSnapshotDeliveryCapability,
@@ -114,23 +112,11 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
 
   if (input.snapshot.recipientKind === "EXTERNAL_SPONSOR_CONTACT") {
     const sponsorContactId = input.snapshot.sponsorContactId?.trim();
-    if (sponsorContactId) {
-      const preference = await evaluateCommunicationDeliveryPreferenceForSponsorContact({
-        tenantId: input.tenantId,
-        sponsorContactId,
-        category: "SPONSOR_COMMERCIAL",
-        channel: "EMAIL",
-      });
-      if (!preference.allowed) {
-        return {
-          eligible: false,
-          email: null,
-          skipReason: preferenceSkipReasonFromEvaluation(preference.reason),
-        };
-      }
-    }
-    const capability = externalCapability(input.snapshot.externalSnapshotJson);
-    if (capability !== EXTERNAL_EMAIL_DELIVERY_CANDIDATE) {
+    // A snapshot is not an authorization or consent record. Resolve the
+    // active external identity and current email preference at delivery time.
+    // Linked persons must use the canonical person/guardian delivery path.
+    if (!sponsorContactId ||
+        externalCapability(input.snapshot.externalSnapshotJson) !== EXTERNAL_EMAIL_DELIVERY_CANDIDATE) {
       return { eligible: false, email: null, skipReason: "EXTERNAL_NOT_CANDIDATE" };
     }
     const rawEmail =
@@ -141,6 +127,41 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
     const email = normalizeEmailAddress(typeof rawEmail === "string" ? rawEmail : null);
     if (!email) {
       return { eligible: false, email: null, skipReason: "MISSING_EMAIL" };
+    }
+    const contact = await prisma.sponsorContact.findFirst({
+      where: {
+        id: sponsorContactId,
+        tenantId: input.tenantId,
+        isActive: true,
+        personId: null,
+        sponsorOrganisation: { tenantId: input.tenantId, status: "ACTIVE" },
+      },
+      select: {
+        email: true,
+        communicationPreferences: {
+          where: { tenantId: input.tenantId, category: "SPONSOR_COMMERCIAL", channel: "EMAIL" },
+          select: { explicitState: true },
+          take: 1,
+        },
+      },
+    });
+    // Do not silently redirect a queued message to a changed address.
+    if (!contact || normalizeEmailAddress(contact.email) !== email) {
+      return { eligible: false, email: null, skipReason: "EXTERNAL_NOT_CANDIDATE" };
+    }
+    const preference = evaluateCommunicationDeliveryPreference({
+      identity: { kind: "SPONSOR_CONTACT", tenantId: input.tenantId, sponsorContactId },
+      // A caller cannot downgrade a commercial recipient's consent requirement.
+      category: "SPONSOR_COMMERCIAL",
+      channel: "EMAIL",
+      explicitState: contact.communicationPreferences[0]?.explicitState ?? null,
+    });
+    if (!preference.allowed) {
+      return {
+        eligible: false,
+        email: null,
+        skipReason: preferenceSkipReasonFromEvaluation(preference.reason),
+      };
     }
     return { eligible: true, email, skipReason: null };
   }

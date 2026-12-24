@@ -411,7 +411,7 @@ async function loadTenantWidePermissionOverrides(
   return mapOverrideRows(await overrideRows(prisma, userId, tenantId));
 }
 
-function overrideRows(prisma: PrismaClient, userId: string | { in: string[] }, tenantId: string) {
+function overrideRows(prisma: Pick<PrismaClient, "userPermissionOverride">, userId: string | { in: string[] }, tenantId: string) {
   return prisma.userPermissionOverride.findMany({
     where: { tenantId, userId },
     select: {
@@ -453,7 +453,7 @@ async function resolveCombinedPlatformAndTenantRoleKeys(
   return mapRoleRows(await roleRows(prisma, userId, tenantId), tenantId);
 }
 
-function roleRows(prisma: PrismaClient, userId: string | { in: string[] }, tenantId: string) {
+function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in: string[] }, tenantId: string) {
   return prisma.userRole.findMany({
     where: {
       userId,
@@ -864,7 +864,7 @@ export function createEffectivePermissionResolver(
 
 // Same grant predicates and override rules as getEffectivePermissions.
 // Only used by isolated Preview request reads, never by mutation transactions.
-export async function readPermissionBatch(db: PrismaClient, tenantId: string, ids: string[]) {
+export async function readPermissionBatch(db: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">, tenantId: string, ids: string[]) {
   const users = { in: ids };
   const [members, roles, overrides] = await Promise.all([
     db.tenantMembership.findMany({
@@ -885,4 +885,34 @@ export async function readPermissionBatch(db: PrismaClient, tenantId: string, id
     });
   }
   return result;
+}
+
+
+/**
+ * Uncached exact-tenant authorization snapshot for a mutation transaction.
+ * Reuse the canonical role/override predicates, never Preview read pooling or
+ * render caches. The caller must pass the transaction handling the mutation.
+ * An inactive user, membership, tenant or mismatched tenant key denies even
+ * platform authorization in this record context.
+ */
+export async function readFreshRecordPermissions(
+  db: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">,
+  input: { tenantId: string; tenantKey: string; userId: string },
+): Promise<EffectivePermissionsResult | null> {
+  const { tenantId, tenantKey, userId } = input;
+  if (!tenantId || !tenantKey || !userId) return null;
+  const member = await db.tenantMembership.findFirst({
+    where: { tenantId, userId, isActive: true, user: { isActive: true },
+      tenant: { key: tenantKey, status: "ACTIVE" } },
+    select: { id: true },
+  });
+  if (!member) return null;
+  const [roles, overrides] = await Promise.all([
+    roleRows(db, userId, tenantId), overrideRows(db, userId, tenantId),
+  ]);
+  const role = mapRoleRows(roles, tenantId);
+  return {
+    platform: [...role.platform].sort(),
+    tenant: [...applyPermissionOverrides(role.tenantRoleBaseline, mapOverrideRows(overrides))].sort(),
+  };
 }

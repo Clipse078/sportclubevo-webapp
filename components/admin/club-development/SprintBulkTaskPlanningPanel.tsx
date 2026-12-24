@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectionActions } from "@/components/sce/list-selector/SelectionActions";
 import { ChevronDown, Loader2, Search } from "lucide-react";
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
 import { CD_SPRINT_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
@@ -105,6 +106,21 @@ export default function SprintBulkTaskPlanningPanel({ sprintId, disabled = false
     return filterCatalogBySearch(search, catalog.standaloneGroup.tasks);
   }, [catalog, search]);
 
+  const matchingIds = new Set([...filteredGroups.flatMap(group => group.tasks), ...standaloneTasks]
+    .filter(task => task.selectable).map(task => task.id));
+  const changeMatches = (add: boolean) => {
+    if (pending || disabled || submittingRef.current) return;
+    setSelectedIds(previous => {
+      const next = new Set(previous);
+      for (const id of matchingIds) {
+        if (add) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+    setInfo(null);
+    setError(null);
+  };
   const selectedCount = selectedIds.size;
 
   const clearSelection = () => {
@@ -211,6 +227,14 @@ export default function SprintBulkTaskPlanningPanel({ sprintId, disabled = false
             </div>
           ) : null}
 
+          {!loading && catalog && <SelectionActions
+            total={matchingIds.size}
+            selected={Array.from(matchingIds).filter(id => selectedIds.has(id)).length}
+            scope="auswählbare Treffer"
+            disabled={disabled || pending}
+            add={() => changeMatches(true)}
+            remove={() => changeMatches(false)}
+          />}
           {!loading && catalog ? (
             <div className="max-h-[28rem] space-y-3 overflow-y-auto pr-1">
               {filteredGroups.map((group) => (

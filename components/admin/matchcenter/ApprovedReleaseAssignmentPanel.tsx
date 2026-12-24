@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ReleaseCandidateList } from "./ReleaseCandidateList";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import MatchAvailabilityStatusBadge from "@/components/admin/matchcenter/MatchAvailabilityStatusBadge";
 import { Button } from "@/components/ui/Button";
@@ -42,6 +44,7 @@ export default function ApprovedReleaseAssignmentPanel({
   }
 
   async function assignOne(requestId: string) {
+    if (actingId || !canMutateSquad || !candidates.some(row => row.requestId === requestId && row.canAssign)) return;
     setActingId(requestId);
     setError(null);
     try {
@@ -71,20 +74,26 @@ export default function ApprovedReleaseAssignmentPanel({
       icon={UserCheck}
     >
       {error ? (
-        <p className="mb-2 text-sm text-[var(--destructive)]" data-testid="approved-release-error">
+        <p role="alert" className="mb-2 text-sm text-[var(--destructive)]" data-testid="approved-release-error">
           {error}
         </p>
       ) : null}
-      <ul className="space-y-2">
-        {candidates.map((row) => (
+      <ReleaseCandidateList key={variant + eventId} rows={candidates} label="Genehmigte Freigaben"
+        actionLabel="Jetzt aufbietbar" available={canAssign ? row => row.canAssign : undefined}>
+        {row => (
           <li
             key={row.requestId}
             className="flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 sm:flex-row sm:items-center sm:justify-between"
             data-testid={`approved-release-row-${row.requestId}`}
           >
             <div className="min-w-0">
-              <p className="text-sm font-medium text-[var(--foreground)]">{row.personDisplayName}</p>
-              <p className="text-xs text-[var(--muted)]">{row.sourceTeamLabel}</p>
+              <div className="flex items-center gap-2">
+                <PersonAvatar name={row.personDisplayName} size={32} />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-[var(--foreground)]">{row.personDisplayName}</p>
+                  <p className="text-xs text-[var(--muted)]">{row.sourceTeamLabel}</p>
+                </div>
+              </div>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <AdminStatusPill tone="success" label={row.statusLabel} />
                 <MatchAvailabilityStatusBadge
@@ -103,8 +112,9 @@ export default function ApprovedReleaseAssignmentPanel({
               <Button
                 type="button"
                 variant="secondary"
-                className={OPERATIONAL_ACTION_ACCENT_CLASS}
-                disabled={actingId === row.requestId}
+                className={OPERATIONAL_ACTION_ACCENT_CLASS + " min-h-11"}
+                disabled={actingId !== null}
+                aria-label={`Aufbieten · ${row.personDisplayName} · ${row.sourceTeamLabel}`}
                 onClick={() => void assignOne(row.requestId)}
                 data-testid={`approved-release-assign-${row.requestId}`}
               >
@@ -112,8 +122,8 @@ export default function ApprovedReleaseAssignmentPanel({
               </Button>
             ) : null}
           </li>
-        ))}
-      </ul>
+        )}
+      </ReleaseCandidateList>
     </SceWorkspaceSection>
   );
 }

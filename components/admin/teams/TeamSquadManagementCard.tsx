@@ -1,11 +1,13 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SquadEditor, { type Destination } from "./SquadEditor";
 import { Check, Pencil, Plus, Share2, UserMinus, X } from "lucide-react";
 import { useRosterFilter } from "./roster/useRosterFilter";
+import { RosterReleaseActions } from "./roster/RosterReleaseActions";
+import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
@@ -128,7 +130,20 @@ function formatBirthDate(dateOfBirth?: string | null) {
   return date.toLocaleDateString("de-CH");
 }
 
-export default function TeamSquadManagementCard({
+function releaseIds(rows: SquadMember[]) {
+  return new Set(rows.filter(canSelectForRelease).map(row => row.person.id));
+}
+
+function canSelectForRelease(row: SquadMember) {
+  return CURRENT_ROSTER_PLAYER_STATUSES.some(status => status === row.status);
+}
+
+export default function TeamSquadManagementCard(props: Props) {
+  const scope = JSON.stringify([props.teamId, props.teamSeason.id, props.teamSeason.status, props.canManage, props.canManagePeople]);
+  return <SeasonSquad key={scope} {...props} />;
+}
+
+function SeasonSquad({
   teamId,
   canManage,
   targets,
@@ -140,11 +155,8 @@ export default function TeamSquadManagementCard({
   const [editor, setEditor] = useState<SquadMember | null>(null);
   const [notice, setNotice] = useState("");
   const activeMembers = teamSeason.playerSquadMembers.filter((m) => m.status === "ACTIVE");
-  const releasableMembers = teamSeason.playerSquadMembers.filter((m) =>
-    ["ACTIVE", "INJURED", "ABSENT"].includes(m.status),
-  );
+  const releasableMembers = teamSeason.playerSquadMembers.filter(canSelectForRelease);
   const playerCount = teamSeason.playerSquadMembers.length;
-  const roster = useRosterFilter(teamSeason.playerSquadMembers, STATUS_OPTIONS, "Spieler");
 
   const saisonLabel = useMemo(() => {
     return getCanonicalSeasonLabel(teamSeason.season.startDate) ?? teamSeason.season.name;
@@ -185,6 +197,24 @@ export default function TeamSquadManagementCard({
     () => new Set(),
   );
   const [releasePlanningOpen, setReleasePlanningOpen] = useState(false);
+  const summary = useRef<HTMLDivElement>(null);
+  const roster = useRosterFilter(teamSeason.playerSquadMembers, STATUS_OPTIONS, "Spieler",
+    releaseSelectMode ? selectedReleasePersonIds : undefined);
+  const selectedIds = useMemo(() => [...selectedReleasePersonIds], [selectedReleasePersonIds]);
+  const eligible = new Set(releasableMembers.map(row => row.person.id));
+  const matchedIds = releaseIds(roster.matches);
+  const stale = selectedIds.filter(id => !eligible.has(id)).length;
+  const hidden = selectedIds.filter(id => eligible.has(id) && !matchedIds.has(id)).length;
+  const outsidePage = selectedIds.length - roster.results.filter(row =>
+    canSelectForRelease(row) && selectedReleasePersonIds.has(row.person.id)).length;
+  const canPlan = releaseSelectMode && selectedIds.length > 0 && !stale && !hidden;
+  function cancelRelease() {
+    setReleasePlanningOpen(false);
+    setReleaseSelectMode(false);
+    setSelectedReleasePersonIds(new Set());
+    if (roster.reviewing) roster.reset();
+  }
+
 
   const [removeTarget, setRemoveTarget] = useState<SquadMember | null>(null);
   const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
@@ -420,15 +450,14 @@ export default function TeamSquadManagementCard({
         </div>
 
         <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:w-full">
-          {canManage && seasonMutable && releasableMembers.length > 0 ? (
+          {canManage && seasonMutable && (releasableMembers.length > 0 || releaseSelectMode) ? (
             <Button
               variant={releaseSelectMode ? "primary" : "secondary"}
               className="min-h-11 max-w-full whitespace-normal rounded-xl"
               iconLeft={<Share2 className="h-3.5 w-3.5" />}
               onClick={() => {
                 if (releaseSelectMode) {
-                  setReleaseSelectMode(false);
-                  setSelectedReleasePersonIds(new Set());
+                  cancelRelease();
                 } else {
                   setReleaseSelectMode(true);
                 }
@@ -734,8 +763,20 @@ export default function TeamSquadManagementCard({
       ) : (
         <div className="mt-4 divide-y divide-[var(--border)]" data-testid="team-squad-list">
           {roster.controls}
+          {releaseSelectMode && (
+            <RosterReleaseActions page={releaseIds(roster.results)} matches={matchedIds}
+              key={roster.scopeKey}
+              selected={selectedReleasePersonIds} onChange={setSelectedReleasePersonIds}
+              excluded={roster.matches.filter(row => !canSelectForRelease(row)).length} reviewing={roster.reviewing} />
+          )}
+          {releaseSelectMode && selectedIds.length > 0 && (
+            <button type="button" className="min-h-11 w-full text-left text-sm font-medium text-[var(--sce-primary)] md:hidden"
+              onClick={() => summary.current?.focus()}>
+              Zur Auswahl ({selectedIds.length}){hidden > 0 && ` · ${hidden} ausserhalb des Filters`}
+            </button>
+          )}
           {roster.results.map((member) => {
-            const releasable = ["ACTIVE", "INJURED", "ABSENT"].includes(member.status);
+            const releasable = canSelectForRelease(member);
             const releaseSelected = selectedReleasePersonIds.has(member.person.id);
             return (
             <div
@@ -835,30 +876,37 @@ export default function TeamSquadManagementCard({
 
       {releaseSelectMode ? (
         <div
-          className="sticky bottom-20 md:bottom-3 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-sm"
+          className="md:sticky md:bottom-3 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-sm"
+          ref={summary} tabIndex={-1} role="group" aria-label="Auswahl für Freigaben"
           data-testid="team-squad-release-action-bar"
         >
-          <p className="text-sm font-medium text-[var(--text-1)]">
-            {selectedReleasePersonIds.size === 1
-              ? "1 Spieler ausgewählt"
-              : `${selectedReleasePersonIds.size} Spieler ausgewählt`}
-          </p>
+          <div role="status" className="min-w-0 text-sm font-medium text-[var(--text-1)]">
+            {selectedIds.length} Spieler ausgewählt
+            {hidden > 0 && <p className="text-xs">{hidden} ausserhalb des Filters</p>}
+            {!hidden && !stale && outsidePage > 0 && <p className="text-xs">{outsidePage} auf anderen Seiten</p>}
+            {stale > 0 && <p>{stale} nicht mehr wählbar. Bitte Auswahl neu beginnen.</p>}
+          </div>
+            {selectedIds.length > 0 && !stale && (
+              <Button variant="secondary" className="min-h-11" aria-pressed={roster.reviewing && !hidden}
+                onClick={() => roster.reset(!roster.reviewing || hidden > 0)}>
+                {roster.reviewing && !hidden ? "Ganzes Kader" : "Auswahl anzeigen"}
+              </Button>
+            )}
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
               size="sm"
               iconLeft={<X className="h-3.5 w-3.5" />}
-              onClick={() => {
-                setReleaseSelectMode(false);
-                setSelectedReleasePersonIds(new Set());
-              }}
+              className="min-h-11"
+              onClick={cancelRelease}
             >
               Abbrechen
             </Button>
             <Button
               variant="primary"
               size="sm"
-              disabled={selectedReleasePersonIds.size === 0}
+              className="min-h-11"
+              disabled={!canPlan}
               onClick={() => setReleasePlanningOpen(true)}
               data-testid="team-squad-release-plan-open"
             >
@@ -868,22 +916,20 @@ export default function TeamSquadManagementCard({
         </div>
       ) : null}
 
-      <PlayerReleasePlanningSheet
-        open={releasePlanningOpen}
-        onClose={() => {
-          setReleasePlanningOpen(false);
-          setReleaseSelectMode(false);
-          setSelectedReleasePersonIds(new Set());
-        }}
+      {releasePlanningOpen && canPlan && <PlayerReleasePlanningSheet
+        key={JSON.stringify(selectedIds)}
+        open
+        onClose={cancelRelease}
         teamId={teamId}
         teamSeasonId={teamSeason.id}
-        personIds={[...selectedReleasePersonIds]}
+        personIds={selectedIds}
+        personImages={Object.fromEntries(releasableMembers.map(row => [row.person.id, row.person.imageUrl]))}
         personLabels={Object.fromEntries(
           releasableMembers.map((member) => [member.person.id, getPersonName(member.person)]),
         )}
         entryPoint="TEAM_KADER"
         onCompleted={() => router.refresh()}
-      />
+      />}
     </section>
   );
 }

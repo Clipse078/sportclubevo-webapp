@@ -51,7 +51,7 @@ async function loadContactsForOrganisationIds(input: {
       id: true,
       name: true,
       contacts: {
-        where: { isActive: true },
+        where: { tenantId: input.tenantId, isActive: true },
         select: {
           id: true,
           tenantId: true,
@@ -142,7 +142,7 @@ export async function resolveSponsorAudienceSelectors(input: {
         tenantId,
         id: { in: contactIds },
         isActive: true,
-        sponsorOrganisation: { status: "ACTIVE" },
+        sponsorOrganisation: { tenantId, status: "ACTIVE" },
       },
       select: {
         id: true,

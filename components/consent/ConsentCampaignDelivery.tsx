@@ -12,14 +12,14 @@ import {selectCampaignApprovalItems,selectCampaignPendingItems,selectReviewedCam
 import s from "./ConsentForm.module.css";
 type Queue=Extract<Awaited<ReturnType<typeof readConsentCampaignQueue>>,{ok:true}>;
 const statuses:Record<string,string>={PREPARED:"Vorbereitet",SENDING:"Versand läuft",UNCERTAIN:"Zustellung ungeklärt",SENT:"Versendet",HELD:"Zurückgestellt",ANSWERED:"Antwort erfasst · kein weiterer Versand",EXPIRED:"Abgelaufen",CANCELLED:"Abgebrochen"};
-export function ConsentCampaignDelivery({review,selection}:{review:ReturnType<typeof buildCampaignRecipientReview>|null;selection:string[]}){
+export function ConsentCampaignDelivery({review,selection,firstOnly=false}:{firstOnly?:boolean;review:ReturnType<typeof buildCampaignRecipientReview>|null;selection:string[]}){
  const [data,setData]=useState<Queue|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[confirmed,setConfirmed]=useState(false),[cancelConfirmed,setCancelConfirmed]=useState(false),[notice,setNotice]=useState(""),[recent,setRecent]=useState<{campaignKey:string;createdAt:string}[]>([]);
  const request=useRef<string|null>(null),flight=useRef(false),approvalRequest=useRef<{campaignKey:string;fingerprint:string;requestKey:string}|null>(null);
  async function work(action:()=>Promise<Awaited<ReturnType<typeof readConsentCampaignQueue>>>){
   if(flight.current)return;flight.current=true;setBusy(true);setError("");setNotice("");setConfirmed(false);setCancelConfirmed(false);
   try{const r=await action();if(r.ok)setData(r);else setError("Nicht ausgeführt. Bitte den Prüfstand aktualisieren. Falls die Vorbereitung noch nicht verfügbar ist, wenden Sie sich an die Vereinsadministration.");}catch{setError("Verbindung unterbrochen. Bitte aktualisieren oder denselben Schritt erneut versuchen.");}finally{flight.current=false;setBusy(false);}
  }
- async function prepare(){if(!review)return;request.current??=crypto.randomUUID();const campaignKey=request.current;await work(()=>prepareConsentCampaign({campaignKey,selection,expectedFingerprint:review.fingerprint}));}
+ async function prepare(){if(!review)return;request.current??=crypto.randomUUID();const campaignKey=request.current;await work(()=>prepareConsentCampaign({campaignKey,selection,firstOnly,expectedFingerprint:review.fingerprint}));}
  async function approve(){
   if(!data||!confirmed||data.recoveryOnly)return;
   const current=approvalRequest.current;
@@ -36,7 +36,7 @@ export function ConsentCampaignDelivery({review,selection}:{review:ReturnType<ty
  const pending=data?selectCampaignPendingItems(data.queue.items):[],approved=!!data&&!data.recoveryOnly&&(selectReviewedCampaignDeliveryItems(data.queue.items)?.length??0)>0,canApprove=!!data&&!data.recoveryOnly&&!!selectCampaignApprovalItems(data.queue.items);
  return <section className={s.declarationForm} aria-label="Einladungen vorbereiten und versenden">
  <h3>Einladungen vorbereiten</h3><p>Die Vorbereitung speichert persönliche Einladungen ohne Versand. Zurückgestellte Kontakte bleiben ausgenommen. Prüfen Sie anschliessend die tatsächlichen Empfänger und geben Sie den Versand separat frei.</p>
- <div className={s.actions}>{review&&<Button className={s.action} disabled={busy||review.ready<1||review.ready>25} onClick={prepare}>Einladungen vorbereiten ({review.ready})</Button>}<Button variant="secondary" className={s.action} disabled={busy} onClick={loadRecent}>Letzte Vorbereitungen laden</Button></div>
+ <div className={s.actions}>{review&&<Button className={s.action} disabled={busy||(firstOnly&&!!data)||review.ready<1||review.ready>25} onClick={prepare}>Einladungen vorbereiten ({review.ready})</Button>}<Button variant="secondary" className={s.action} disabled={busy} onClick={loadRecent}>Letzte Vorbereitungen laden</Button></div>
  {review&&review.ready>25&&<p>Bitte weniger Personen auswählen: Pro Vorbereitung sind höchstens 25 Einladungskontakte möglich.</p>}
  {recent.length>0&&<div className={s.actions}>{recent.map(item=><Button key={item.campaignKey} variant="secondary" className={s.action} disabled={busy} onClick={()=>work(()=>readConsentCampaignQueue(item.campaignKey))}>Vorbereitung {new Intl.DateTimeFormat("de-CH",{dateStyle:"short",timeStyle:"short",timeZone:"UTC",hourCycle:"h23"}).format(new Date(item.createdAt))} UTC · {item.campaignKey.slice(0,8)}</Button>)}</div>}
  {notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}{busy&&<p role="status">Einladungen werden bearbeitet …</p>}

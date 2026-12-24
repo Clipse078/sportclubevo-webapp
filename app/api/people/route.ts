@@ -2,8 +2,11 @@
 import { prisma } from "@/lib/db/prisma";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { PERSON_CREATE_PERMISSIONS } from "@/lib/people/person-create-authorization";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
 import { getPersonsForDirectory, findDuplicateCandidates } from "@/lib/people/queries";
+import { validNationality } from "@/lib/people/person-nationality";
+import { normalizePersonGender, validPersonGender } from "@/lib/people/person-gender";
 import { logAction } from "@/lib/audit/log-action";
 
 function validateDateOfBirth(raw: string): { date: Date } | { error: string } {
@@ -22,6 +25,8 @@ function validateDateOfBirth(raw: string): { date: Date } | { error: string } {
 }
 
 function validatePersonBody(body: Record<string, unknown>): { error: string } | null {
+  if (!validNationality(body.nationality)) return { error: "Ungültige Nationalität (max. 80 Zeichen)." };
+    if (!validPersonGender(body.gender)) return { error: "Geschlecht darf maximal 80 Zeichen enthalten." };
   const firstName = String(body.firstName ?? "").trim();
   const lastName = String(body.lastName ?? "").trim();
   const displayName = String(body.displayName ?? "").trim();
@@ -77,10 +82,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const access = await requireApiAnyPermission([
-    PERMISSIONS.PEOPLE_MANAGE,
-    PERMISSIONS.TEAMS_MANAGE,
-  ]);
+  const access = await requireApiAnyPermission(PERSON_CREATE_PERMISSIONS);
   if (!access.ok) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
@@ -146,6 +148,8 @@ export async function POST(request: NextRequest) {
         phone,
         notes,
         dateOfBirth,
+        gender: normalizePersonGender(body.gender),
+        nationality: String(body.nationality ?? "").trim() || null,
         isActive,
         isPlayer,
         isTrainer,
@@ -164,6 +168,8 @@ export async function POST(request: NextRequest) {
         email: true,
         phone: true,
         dateOfBirth: true,
+        gender: true,
+        nationality: true,
         isActive: true,
         isPlayer: true,
         isTrainer: true,

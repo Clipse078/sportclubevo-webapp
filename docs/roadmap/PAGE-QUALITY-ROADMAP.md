@@ -1,4 +1,86 @@
 # SCE page quality roadmap · 12 December 2026
+
+## 23 December 2026 — Additional browser and recipient eligibility evidence
+
+At 35ffe690, the four CI workflows and preview were green. The signed-in preview redirected to the login page on 23 December at 07:57 Swiss time. The test-only follow-up adds 1,001 synthetic invoice recipients and 1,000 cross-team release rows; target 25 and 12 mounted rows respectively, 44px labelled row/control targets, no horizontal overflow at eight widths, preserved hidden picks, and no network writes. Run the invoice recipient query on an isolated PGlite database with both active and deliberately excluded records, no production DB connection. Collect only synthetic screenshots at phone, desktop and ultrawide widths. Actual signed-in screens, role-specific navigation and network timings remain unverified.
+
+## 23 December 2026 — Cross-team releases in match and tournament squads
+
+At 6e18528a the squad Chromium fixture passed at 320, 390, 768, 1180, 1600, 2560, 3440 and 5120 px, with touch and keyboard checks at 320. The adjacent discovery and approval lists were still unbounded. At e13b42e5 they render at most 12 players each. For discovery, target six Prisma reads per 1,000 applicable releases. A Node comparison using mock repositories and stubbed presentation and eligibility dependencies observed 4,003 reads at e13b42e5 versus six in the candidate. Results matched for 1,000 releases and a second set of 1,030 including repeated players from different sources. This measures ORM calls only. Real SQL timing, full-page layout with authenticated roles and network performance remain pending.
+
+## 23 December 2026 — Squad review across matches and tournaments
+
+At 624fc2e3 all matching rows rendered at once. Target 12 mounted rows per list, no requests on search, paging or drafting, and one existing versioned save only after group review. A Node exercise of the selection helpers compared 202 add/remove cases on 1,000 generated players. Chromium fixture covers eight widths, touch and keyboard. Signed-in page checks, device performance and end-to-end timing remain unverified.
+
+## 23 December 2026 — Season roster and release planner coverage
+
+Baseline 7ab974f9 renders every matching player and trainer. Target at most 20 roster rows and 12 read-only player chips per page, with no new network request for search or selection. For 1,000 players the previous eligibility lookup could issue 3,000 Prisma calls per pass. Budget three tenant-filtered discovery calls per pass, excluding activity and conflict checks. CI fixtures cover eight Chromium widths and mocked permission, eligibility and planning paths. Signed-in page checks, database latency, hardware scrolling and performance scores remain unverified.
+
+## 23 December 2026 — Communication audience checks
+
+PR #1103 replaces unbounded campaign and template checkbox lists with 12 rows per list. The offline Chromium fixture uses 1,000 synthetic contacts, eight widths from 320 to 5120 pixels, and touch and keyboard checks. Component tests cover locked, restored and off-filter IDs, contact-only template edits and obsolete sponsor preview responses. A local Node fixture checked resolver filters, deduplication and linked versus external counts for 1,000 generated contacts across organisation, category and all-active scopes. Signed-in preview, end-to-end authorisation and real device performance remain separate checks.
+
+## 23 December 2026 — Inline picker browser and bundle checks
+
+At 70ee57ab the blank contextual task form exceeded its 22,000-byte compressed budget by 607 bytes. Deferring the selected-person review at 5add549e still left the form 281 bytes over budget. Keep that review eager and defer the organisation picker until its visibility scope is chosen. Keep form IDs outside the deferred UI. The offline Chromium test exercises the shared selected-person component at 320, 390, 768, 1180, 1600, 2560, 3440 and 5120 pixels using generated Tailwind utilities and synthetic identities. It covers touch paging, keyboard filtering, hidden entries and locks. Signed-in layouts, theme and hardware measurements remain separate.
+
+## 23 December 2026 — Inline people pickers
+
+PR #1103 against e324c2d7. Selected people previously rendered in full. A Node 24 check passed 120 synthetic combinations with up to 10,000 records, varying filter, page and locks. At most 12 chips render together. Task discovery no longer appends selected account IDs to the search URL. Verify real scroll performance, mobile focus, long names and signed-in permission changes on the preview before scoring. The UI target remains ≤100 ms feedback and field INP ≤200 ms.
+
+## 23 December 2026 — Shared selector
+
+PR #1103 against f9534319. An overlapping page could leave a newly restricted item selectable. In the Node 24 fixture the old merge kept 3 of 6 locks in 12 rows. The candidate passed 210 checks with 0–10,000 records and repeated page entries. For 10,000 existing plus 20,000 overlapping entries the merge alone took 1.56 ms or less at p75 across 30 trials. The fixture excludes networking, React and layout. Pending signed-in mobile, desktop and ultrawide verification, field INP ≤200 ms and feedback ≤100 ms. No score assigned.
+
+## 23 December 2026 — Shared selected entries
+
+PR #1103 against 1255fa78. Bound chip rendering to 12 per page. Node 24 extracted handlers, 5,000 existing IDs plus 10,000 incoming picks with 50% overlap, 13 repetitions. Median confirmation processing fell from 118.27 ms to 1.07 ms using Set membership. Ordered IDs and new labels matched in every run. 160 synthetic checks covered scopes, locks, hidden matches and page bounds. These timings exclude React rendering, browser interaction and server work. Pending authenticated preview, reference widths and field INP ≤200 ms. No score claimed. The mixed-audience, locked selection and read-only component tests passed on dd8bcd8e.
+
+### Offline invoice browser coverage
+
+The design-system job runs InvoiceListSelection with its CSS module and 1,000 synthetic invoices in Chromium. It checks layout and target height at 320, 360, 390, 540, 541, 768, 1024 and 1440 CSS pixels, plus keyboard paging, review search and cancellation. The fixture blocks network requests, has no billing handler and excludes the authenticated dashboard shell. This leaves real device, tenant theme and signed-in verification open.
+
+## 23 December 2026 — Team rollover
+
+PR #1103 against 1195aab8. Candidate rendering went from all rows to at most 25 controls per page. A Node 24 check of the extracted client logic passed 432 combinations across 0–10,000 synthetic teams, including empty filters, last pages, hidden choices and scoped changes. No API or tenant data used. Browser interaction, responsive layout, focus and field INP ≤200 ms remain to verify before scoring. Existing invoice review passed all four workflows and the preview build at 1195aab8.
+
+## 23 December 2026 — Existing invoice review
+
+PR #1103 against 55d24a13. The previous confirmation rendered one paragraph per selected record. The new review bounds rendering to 25 records at once with a searchable full set. Node 24 synthetic checks compared 768 eligibility combinations with the original guard. Mocked callbacks checked concurrent confirmation and stale selection. No requests or database writes. Pending signed-in Preview, keyboard and touch across reference widths, field INP ≤200 ms and feedback ≤100 ms. No visual or performance score claimed.
+
+## 23 December 2026 — Communication inbox
+
+PR #1103 against b76db703. In Node 24.24 on Linux, 40 synthetic selection cases with 0–10,000 rows covered stale IDs, overlaps, retained manual choices and the 100-item cap. For 10,000 rows and the last 100 IDs selected, selection-only p95 over 100 samples after 10 warmups was 1.05 ms for the previous unbounded select-all and 0.20 ms for the bounded selection. Different output sizes by design. No real messages, requests or writes. CI on 38429bb2 passed the seven inbox, recipient and organisation picker component tests. A separate synthetic receipt test observed body focus after form replacement. Move focus to the mounted heading before paint and retain the original assertion. Pending signed-in Preview at reference widths, keyboard and touch checks, scroll and field timings. Targets visible feedback ≤100 ms and INP ≤200 ms. Visual and performance scores unverified.
+
+## 23 December 2026 — Invoice selection and inline search
+
+PR #1103, baseline d18bc4de, candidate with memoized contact labels. Node 24.24 Linux synthetic filtering only, 10,000 contacts, 10 warmups then 100 searches using 10 terms. p50/p95 3.24/4.83 ms before and 0.72/0.94 ms after, excluding initial index construction, rendering and network. Results matched across 70 query/scope combinations. Test first load, index rebuild on draft edits, page and filtered actions, keyboard focus, locked rows and cancellation in signed-in Preview at all reference widths. Targets INP ≤ 200 ms, LCP ≤ 2.5 s and CLS ≤ 0.1. Player release planning uses one lookup per draft row instead of scanning the team each time. Synthetic 1,001 activities and 500 eligible entries checked for repeat selection, removal and retention of disabled and unrelated entries. Check collapsed and expanded draft views before acceptance. No field, mobile, query or visual score verified.
+
+## 22 December 2026 — People profile overview and internal collaboration
+
+Owner requests richer Übersicht (including explicitly supplied gender) and internal @mentions. Nullable gender field, optional generic CSV mapping and manual editing, no inference from names, salutation or team, no rewriting of existing imported records. Summary surfaces identity/contact (permission-gated), membership and assignments; internal comments reuse the communication framework with a staff-only PERSON anchor, same-tenant active accounts plus people.view and people.manage; email/inbound paths explicitly deny PERSON, mention notification is in-app only and has no comment excerpt or profile name. Bounded recent history (50 + one cursor) and mention candidates, no invitation, consent, role or distribution changes.
+Baseline: `60b0633de8e61925a5a66fe9d45449bff35644fa`. Target ≤1 s useful tab and API completion, ≤100 ms input feedback, 50 comments/read (plus one cursor), bounded candidate lookup. Pending exact-head CI, controlled additive STAGE migration with guarded runner, signed-in visual review and synthetic create/edit/mention validation; responsive and comparative performance scores unverified.
+
+## 22 December 2026 — CI correction for split member/parent consent (D05 / D29 / D30)
+
+Exact revision `b042d371b1cc49108a1c06225df6b8502c7892e0`: Vercel Preview and three governance workflows passed. Clubcorner import verification reported 222/224 Vitest tests passing; two test assertions were outdated: a secure-mail test rejected every image, including the new trusted SCE wordmark, while the editor test matched both the textarea and visible preview. Tighten the image assertion to exactly one same-origin static platform logo and reject injected markup or unauthorized remote images; scope the team-photo assertion to the visible member or parent preview, testing both. No runtime code, authorization, policy, data, provider or sending configuration changes in this correction.
+
+The exact revision's independent CI runner passed the responsive synthetic flow at all 11 widths (320–5120 CSS px), with click-to-focus plus two animation frames 29–51 ms (median 38 ms; lab/single observation per width, not field INP). Re-run on the corrected revision. Signed-in hosted acceptance, baseline/candidate full-path metrics (including backend/database and resource efficiency), and score ≥9.5/10 remain unverified. Keep member distribution and scheduled/reminder sends disabled; no production promotion or test email before release gates.
+
+## 22 December 2026 — Invitation-bound audiences, team-photo proposal and compact email branding (D05 / D29 / D30)
+
+Follow-up to #1085 at `bba22d5ab143b0d04f90067e4b4df430dc8e868e`. Verified invitation subject/responder IDs now determine SELF vs GUARDIAN; public and synthetic forms do not offer the other role. Each retains explicit authority, objection, privacy and intent inputs, and the existing server verification. The synthetic admin preview allows separate Member and Parent journeys with reset on switching. Both email variants use the official SCE wordmark at 116×22 px, a same-origin static image (alt fallback, no invite token or tracking). FC Allschwil only: prospective, unsaved team-photo wording covers no response, refusal and withdrawal, effective face anonymisation and non-publication if still identifiable. Existing approved versions and sealed receipts are not changed; the replacement version needs separate approval. No automatic photo transformation is implemented.
+
+Local Node 24.24 exact candidate modules: 5 template + 29 mailbox regression tests passed; 9 email markup assertions passed. Synthetic 1,000 warm mail renders per variant (100 warmups) baseline p95 0.0451 ms / 1,815 bytes, candidate 0.0070 ms / 1,990 bytes; provisional pure render budget p95 1 ms (not a network/browser/provider or independent performance score). Official existing image is an additional static asset fetch when remote images are enabled. Full exact-head CI and signed-in responsive acceptance (mobile and desktop), both approved test emails, and independent score ≥9.5/10 remain release gates. No member distribution, scheduled sends, reminder activation, provider, DB or retention changes; no live member data. ClubCorner reconciliation awaits new paired exports.
+
+## 22 December 2026 — Consent introduction audience continuity (D05 / D29 / D30)
+
+Follow-up to merged #1084 at `cac71296ff48079cc845d262228ff086474152da`. Member test mail previously opened the parent-only demo; the shared preview kept the child's sample identity and rejected an otherwise valid self-declaration. Both test mails now link to the identical signed-in preview route with audience-specific fictional anchors. Subject and responder remain consistent through code, authority and media choices, with the same declaration and choice components. An objection or mismatched basis stays in simulated review. No real invitation, member record or decision is created; no live campaign, scheduler, permissions, database, environment or provider configuration changed.
+
+Local Node 24.24: 26 assertions passed against the pure candidate modules, including both anchors, identity bindings, mismatched authority, objection, unconfirmed authority/intent and rendered test CTA. Candidate-only 1,000 warm synthetic calculations (50 warmups, alternating audiences, one sample identity per calculation, no browser/database/network/provider) p95 0.033 ms, worst 1.871 ms; provisional pure-render p95 budget 1 ms. Full Vitest, exact-head CI, protected Preview and comparative responsive performance remain unverified. No 9.5/10 score assigned.
+
+Open: signed-in test email to the approved login address, one member and one parent; verify actual received content and both demo journeys. Browser authority unavailable after one retry. Keep member distribution, scheduled sends and automatic reminders disabled. Further gates: signed-in staff and campaign acceptance, 72 contact exceptions / 22 unresolved player-pass matches (reconcile against current source; prior counts only), additional-address authority approval, provider/retention/wording and independent performance clearance. Explicit approval required for release and any live member operation.
+
 ## 20 December 2026 — Combined synthetic acceptance and live-runtime boundary
 
 Draft #1061 integration baseline `b0be0e93bb92cfbf5964acc7a65a532da1f9d2e3`: all four exact-head CI workflows passed, including 429 native import/planning checks, 205 Vitest tests, 50 composed PostgreSQL checks, additive migration and immutability checks. Receipt download in simulated CI Chromium: 15 observations across 320–5120 CSS px, 25–55 ms, median 40 ms, all below the 300 ms budget. Not hosted or field evidence.
@@ -2589,3 +2671,54 @@ Current-source coverage also verifies each requested subject's exact snapshot-ID
 Baseline STAGE `d50d605f`: no reliable current-source association and no coverage comparison. Candidate preserves the Copper White card/controls and existing permission and preparation paths. Review-only counts distinguish known per-subject addresses, existing READY matches, unverified addresses and selected people outside the latest source review. Legacy, superseded and purged proof is unavailable. No new responder, grant, invitation or delivery.
 
 Linux Node 24.24 local synthetic data, no database/network: five native tests passed including 25 subjects and 925 linked snapshots, stale/malformed/misbound proof, subject-scoped shared mailboxes and three bounded Prisma delegate reads (not a measured SQL count). With 40 warmups and 100 alternating samples each, 25 subjects / 50 snapshots had median / p75 / p95 / worst 0.30 / 0.41 / 0.97 / 3.00 ms; 25 subjects / 925 snapshots 6.49 / 7.50 / 9.49 / 27.47 ms. Local CPU-only target p95 below 100 ms; deployed API p95 below 300 ms remains unverified. The prior planner and candidate ran 45 calls each with 724 synthetic people, 42 repeated registrations and 15 pages: median / p75 / worst 56.50 / 80.48 / 128.72 ms versus 42.86 / 55.68 / 202.74 ms. Both had three calls beyond 100 ms; the larger candidate outlier prevents independent performance clearance. No role or coverage-count regression in that fixture. New rendered and disposable PostgreSQL tests are required in CI; isolated signed-in staff review and phone/desktop/ultrawide measurements are pending. No final score, actual import, release or sending.
+
+## Consent initial load · 22 December 2026
+STAGE baseline 44e7be88, signed-in dashboard, 746 profiles, 1348×936 viewport. Five browser-control reload-to-visible samples (ms): 1260, 803, 745, 685, 649 (median 745; nearest-rank p75 803; not LCP). Vercel route GET initial bucket TTFB p75/max 2083 ms (2 invocations); warm bucket p75 75/57 ms (6/4 invocations), max 379/58 ms; mean function output 57,732 bytes per warm invocation. Budget: initial TTFB ≤800 ms, LCP ≤2.5 s; warm TTFB ≤800 ms and warm visible proxy ≤1 s; unchanged contact counts, read-only scope and no dispatch. Candidate defers unrelated member import, directory, guardian and template modules, preserves independent permissions, runs associated profile/history/CSV reads concurrently, selects only matching template IDs, omits empty NEW reports (retains mail state and all existing details). STAGE-only bounded count/timing diagnostic; no new collection of identity data. No schema, distribution, provider, invitation or source changes. Independent score remains unverified pending same-deployment measurements, CWV, query/concurrency and other viewport checks; missing metrics are not assigned passing scores.
+
+
+### Administration access/UX candidate · 2026-12-23
+Roles, seasons, facilities, people-access, reference clubs, competitions, provider mapping, and sender settings: active-first review, clearer filters and read-only controls. See [access review](MODULE-ACCESS-REVIEW.md). Target 9.5/10 UX/UI; device, signed-in and timing evidence pending. No verified score assigned.
+
+### 2026-12-23 — Sponsor Finance handoff (feature/sponsor-finance-handoff)
+Draft: dedicated structured billing address and email, recipient-source review, permanent Finance inbox, internal request/question notifications, non-payable PDF preview before issuance, grouped gross revenue by event/sponsor/calendar billing year. Legacy free-text addresses are retained and never inferred. Existing eligibility and permissions retained. Synthetic QR/PDF, fake transport, replay and tenant-scope checks added; CI and signed-in synthetic workflow verification are release gates, not claimed complete. No live migration, invoice creation or dispatch.
+
+
+## 23 December 2026 — People and Teams draft #1117
+
+| Entry route | Baseline | Candidate | Verification |
+| --- | --- | --- | --- |
+| /dashboard/persons | Reader saw create actions that the API would reject. Weighted score unverified. | Create controls and sheet follow the existing POST permission contract. | d5768dfa passed all four workflows. Signed-in reader, manager and admin review pending. |
+| /dashboard/teams | Existing filters work together but only offer one global reset. Accent-sensitive name search. Weighted score unverified. | Removable filter controls preserve the search and other filters. Accent-insensitive memoized search index. Dense team links avoid speculative prefetch. | DOM and eight-width Chromium fixtures cover 48 synthetic teams, long names, keyboard, actual filter scope, reset and empty state. CI, signed-in rendering and comparable performance pending. No access, team status, visibility or roster changes. |
+
+Team filter interaction target is visible feedback within 100 ms with dense data, with no extra requests during filtering. Teams retains existing STAGE theme styling until the shared Copper White tokens are available on the branch base.
+
+
+## 23 December 2026 — Registration results keyboard focus
+
+| Canonical entry | Baseline | Candidate | Evidence |
+| --- | --- | --- | --- |
+| /tenant/[tenantSlug]/cockpit/registrations | Shared 30-row window could move keyboard focus to an off-screen new result. | Focus transfers after commit and scrolls the first newly revealed row into view. | Local synthetic Chromium baseline failed and candidate passed at 320 px, 65 records over two load steps. Full signed-in and larger browser checks pending. |
+| /tenant/[tenantSlug]/cockpit/registrations/warteliste | The default active-only result scope was subtle. | Explicit matching versus total counts above the paged view, with active-scope label. | Source inspection. Route-level responsive and role review pending. |
+| /tenant/[tenantSlug]/cockpit/registrations/archiv | Uses the same window. | Same keyboard behavior. | Shared local fixture passed. Actual archive state pending. |
+
+Redirects under /dashboard/registrations remain unchanged. Existing tenant route gates, locked recipient, email workflow, terminal send restrictions and delete permissions are unchanged. No changes to recipient identity, app data or sending. User interaction target: visible feedback within 100 ms, app-specific measurement pending.
+
+
+## 23 December 2026 — Membership directory canonical name and validity
+
+On /dashboard/mitglieder the existing 30-row read excludes preferred display name and term dates. Candidate searches and displays the established preferred name when set and shows exact beginning and end from the membership record. The tenant scope, status meaning, eligibility, prefetch policy, permission checks and consent/import entries remain unchanged. No additional queries, just three fields on the existing bounded page projection. Existing tests exercise reader gating, page clamps, filters and empty states. Added eight-width Chromium fixture and focused read/formatting test. CI, signed-in comparative and performance evidence pending. Target: 100 ms visible feedback and 300 ms warm results under comparable conditions.
+
+
+## 23 December 2026 — Invoice recipient pagination focus
+
+/dashboard/finance/invoices uses a bounded 25-row picker with separate page and matching-all selection, selection outside filters and explicit review. The candidate focuses the newly displayed results after intentional pagination and identifies the range. This avoids losing keyboard focus when the next or previous button becomes disabled on the last or first page. Selection scope, hidden and edited recipients, undo, eligibility, billable group rules, invoice creation and confirmation code are untouched. Extended Chromium fixture checks paging focus and identical selection in the 1001-recipient case, across 320–5120 px. CI and actual signed-in comparative measurement pending. Interaction target: visible feedback ≤100 ms with no extra network or mounted recipients.
+
+
+## 23 December 2026 — Tenant roles overview metadata
+
+/dashboard/administration/roles already hides archived roles by default and uses the tenant read and delegated manager controls. Candidate counts tenant role assignments with active tenant membership in the database instead of returning every join-row ID to the application. Shows precise assignment labels and last update on both desktop and phone. Date uses the club workspace's Europe/Zurich format. Role gates, assignment policy, management controls, sort options and locking semantics are preserved. Added focused count projection test and an eight-width Chromium fixture. CI, signed-in reader/manager and realistic data performance are pending. Compare warm role list reads with 1000–5000 assignments against 300 ms budget, and confirm stable 100 ms scope feedback.
+
+
+## 23 December 2026 — Task management results pagination
+
+Show the result range above the current list when multiple pages exist. Page links retain existing query filters, point to the result count, and load when selected. The current page label and a one-page result avoid redundant controls. The exact component and filter navigation passed a local Chromium fixture at eight widths, including a keyboard transition after page 30. The fixture uses native links in place of the Next.js adapter. Follow-up exact GitHub CI, signed-in Next.js navigation and desktop/phone/ultrawide timings are pending.

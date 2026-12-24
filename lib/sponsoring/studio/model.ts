@@ -18,7 +18,7 @@ export const placements=z.array(z.object({
 }).refine(x=>!x.from||!x.to||x.from<=x.to)).max(300)
 .refine(xs=>new Set(xs.map(x=>x.id)).size===xs.length&&xs.filter(x=>x.tier==="Hauptsponsor").length<=1);
 export type Slot=z.infer<typeof placements>[number];
-export type Partner={id:string;name:string;logoUrl:string|null;engagements:{id:string;title:string;firstOn:string;endOn:string;display:boolean}[]};
+export type Partner={id:string;name:string;logoUrl:string|null;websiteVisible?:boolean;infoboardVisible?:boolean|null;engagements:{id:string;title:string;firstOn:string;endOn:string;display:boolean}[]};
 export function rearrange(rows:Slot[],from:number,to:number){
  if(!rows[from]||!rows[to]||rows[from].locked||rows[to].locked||from===to)return rows;
  const free=rows.filter(x=>!x.locked);
@@ -38,4 +38,20 @@ export function visible(x:Slot,p:Partner|undefined,day:string){
 
 export function supportsChannel(key:string,c:string){
  return !c.endsWith("-2027")||key==="fc-allschwil";
+}
+
+/** Studio placement is an additional restriction, never a publication grant. */
+export function channelApproved(c:Channel,p:Partner|undefined,deal=""){
+ if(!p)return false;
+ if(c!=="board")return p.websiteVisible===true;
+ if(p.infoboardVisible===false||p.infoboardVisible===undefined)return false;
+ if(p.infoboardVisible===true&&!deal)return true;
+ return p.engagements.some(d=>d.display&&(!deal||d.id===deal));
+}
+export function orderedBoardPartners(items:Slot[],approved:{id:string;name:string;engagements:{id:string}[]}[],day:string){
+ const lookup=new Map(approved.map(p=>[p.id,p]));
+ return items.flatMap(x=>{
+ const p=lookup.get(x.id);
+ return p&&(!x.deal||p.engagements.some(e=>e.id===x.deal))&&(!x.from||x.from<=day)&&(!x.to||day<=x.to)?[{name:p.name}]:[];
+ });
 }

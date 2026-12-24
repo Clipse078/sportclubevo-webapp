@@ -3,6 +3,7 @@ import {readCsv,planMembers,fields} from "../member-import";
 import {runMemberImport} from "../member-import-service";
 const db=vi.hoisted(()=>({
   teamSeason:{findMany:vi.fn()},person:{findMany:vi.fn(),createMany:vi.fn()},
+  personExternalIdentity:{createMany:vi.fn()},personImportContactSnapshot:{createMany:vi.fn()},
   personMembership:{findMany:vi.fn(),createMany:vi.fn()},playerSquadMember:{createMany:vi.fn()},auditLog:{create:vi.fn()}
 }));
 const permission=vi.hoisted(()=>vi.fn());
@@ -38,13 +39,30 @@ it("reviews 1,000 members and 1,200 private places, rechecks scope and prevents 
  vi.stubEnv("VERCEL_ENV","preview");
  try{await expect(runMemberImport("a",raw,review.digest)).rejects.toThrow("read-only")}finally{vi.unstubAllEnvs()}
  expect(db.person.createMany).not.toHaveBeenCalled();
+ expect(db.personExternalIdentity.createMany).not.toHaveBeenCalled();
+ expect(db.personImportContactSnapshot.createMany).not.toHaveBeenCalled();
  await expect(runMemberImport("b",raw,review.digest)).rejects.toThrow();
  await expect(runMemberImport("a",raw,"edited")).rejects.toThrow();
  permission.mockResolvedValueOnce({kind:"forbidden"});
  await expect(runMemberImport("a",raw,review.digest)).rejects.toThrow();
  expect((await runMemberImport("a",raw,review.digest)).done).toBe(true);
+ const identities=db.personExternalIdentity.createMany.mock.calls[0][0].data;
+ const snapshots=db.personImportContactSnapshot.createMany.mock.calls[0][0].data;
+ expect(identities).toHaveLength(1000);expect(snapshots).toHaveLength(1000);
+ expect(identities[0]).toMatchObject({source:"CSV:MEMBER",tenantId:"a",personId:db.person.createMany.mock.calls[0][0].data[0].id});
+ expect(snapshots[0]).toMatchObject({...identities[0],sourceRecordKind:"MEMBER_DIRECTORY",fingerprint:expect.stringMatching(/^[0-9a-f]{64}$/)});
  expect(db.playerSquadMember.createMany.mock.calls[0][0].data.every((p:{isWebsiteVisible:boolean})=>!p.isWebsiteVisible)).toBe(true);
  db.personMembership.findMany.mockResolvedValue([{memberNumber:"000"}]);
  expect((await runMemberImport("a",raw,review.digest)).done).toBe(false);
  expect(db.person.createMany).toHaveBeenCalledTimes(1);
+ expect(db.personExternalIdentity.createMany).toHaveBeenCalledTimes(1);
+ expect(db.personImportContactSnapshot.createMany).toHaveBeenCalledTimes(1);
+});
+it("recognises an explicit gender column without inferring from a name or salutation",()=>{
+ const csv=readCsv("Vorname;Nachname;Eintritt;Anrede;Geschlecht\nAlex;Beispiel;01.08.2024;Herr;w");
+ const plan=planMembers(csv.rows.map(row=>csv.mapping.map(index=>row[index]??"")),[],[],[],"2026-12-22");
+ expect(plan.issues).toEqual([]);
+ expect(plan.people[0].person.gender).toBe("Weiblich");
+ const noGender=readCsv("Vorname;Nachname;Eintritt;Anrede\nAlex;Beispiel;01.08.2024;Herr");
+ expect(planMembers(noGender.rows.map(row=>noGender.mapping.map(index=>row[index]??"")),[],[],[],"2026-12-22").people[0].person.gender).toBeNull();
 });

@@ -1,7 +1,7 @@
 "use client";
 import {SwitchThumb} from "@/components/ui/SwitchToggle";
 import {useState,useRef} from "react";
-import {supportsChannel,channels,tiers,rearrange,byTier,visible,safeUrl,type Slot,type Channel,type Partner} from "@/lib/sponsoring/studio/model";
+import {supportsChannel,channels,tiers,rearrange,byTier,visible,safeUrl,channelApproved,type Slot,type Channel,type Partner} from "@/lib/sponsoring/studio/model";
 import {saveEdition} from "@/lib/sponsoring/studio/save";
 import css from "./Studio.module.css";
 
@@ -73,7 +73,7 @@ export default function Studio({tenantKey,channel,focus,people,history,live,day,
  {!rows.length&&<p className={css.empty}>Sponsor auswählen und die Anzeige einschalten. Die erste Veröffentlichung ersetzt die gesamte Liste für diesen Bereich.</p>}
  <div className={css.grid} data-mobile={mobile}>
  {rows.map((x,i)=>{
- const p=lookup.get(x.id), active=visible(x,p,date)&&(!board||p?.engagements.some(d=>d.display&&(!x.deal||d.id===x.deal)));
+ const p=lookup.get(x.id), active=visible(x,p,date)&&channelApproved(channel,p,x.deal)&& (board||!!p?.logoUrl&&safeUrl(p.logoUrl)&&safeUrl(x.url));
  if(preview&&!active)return null;
  const metric=stats.find(s=>s.partner===x.id);
  const adjacent=(dir:number)=>{let j=i+dir;while(rows[j]?.locked)j+=dir;return j;};
@@ -90,13 +90,14 @@ export default function Studio({tenantKey,channel,focus,people,history,live,day,
  </article>})}</div></section>
  <aside><h2>Platzierung</h2>
  <label>Sponsor<select value={id} onChange={e=>select(e.target.value)}>{people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
- <label><SwitchThumb id="show-placement" checked={!!row} disabled={!person&&!row} onChange={()=>change(row?rows.filter(r=>r.id!==id):[...rows,{id,locked:false,tier:"Partner",scale:100,url:"",deal:"",from:"",to:""}])}/> {board?"Im Infoboard anzeigen":"Auf Website anzeigen"}</label>
+ <label><SwitchThumb id="show-placement" checked={!!row} disabled={!person&&!row} onChange={()=>change(row?rows.filter(r=>r.id!==id):[...rows,{id,locked:false,tier:"Partner",scale:100,url:"",deal:"",from:"",to:""}])}/> {board?"Infoboard-Platzierung":"Website-Platzierung"}</label>
  {row&&<>
  <label><SwitchThumb id="pin-placement" checked={row.locked} onChange={()=>patch({locked:!row.locked})}/> Position fixieren</label>
  <label>Stufe<select value={row.tier} onChange={e=>patch({tier:e.target.value as Slot["tier"]})}>{tiers.map(t=><option key={t}>{t}</option>)}</select></label>
  {!board?<><label>Zieladresse<input type="url" placeholder="https://" value={row.url} onChange={e=>patch({url:e.target.value})}/></label>
  {(!safeUrl(row.url)||!safeUrl(person?.logoUrl??""))&&<p>Zum Veröffentlichen sind eine HTTPS-Adresse und ein öffentliches Logo erforderlich.</p>}
- <label>Logogrösse · {row.scale} %<input type="range" min="60" max="140" step="5" value={row.scale} onChange={e=>patch({scale:Number(e.target.value)})}/></label></>:<p>Nur für bereits freigegebene Engagements im Tagesplan.</p>}
+ <label>Logogrösse · {row.scale} %<input type="range" min="60" max="140" step="5" value={row.scale} onChange={e=>patch({scale:Number(e.target.value)})}/></label></>:<p>Nur für freigegebene Sponsoren und passende Engagements im Tagesplan.</p>}
+ {!channelApproved(channel,person,row.deal)&&<p>Für die Veröffentlichung zuerst die Kanal-Freigabe im Sponsorprofil prüfen.</p>}
  <label>Engagement<select value={row.deal} onChange={e=>patch({deal:e.target.value})}><option value="">Ohne zusätzliche Bindung</option>{person?.engagements.map(d=><option key={d.id} value={d.id}>{d.title} · {d.firstOn} – {d.endOn}</option>)}</select></label>
  <label>Von<input type="date" value={row.from} onChange={e=>patch({from:e.target.value})}/></label>
  <label>Bis einschliesslich<input type="date" value={row.to} onChange={e=>patch({to:e.target.value})}/></label></>}

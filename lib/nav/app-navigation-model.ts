@@ -793,6 +793,12 @@ export function rankNavigationHrefMatch(
   search?: URLSearchParams | string | null,
 ): NavigationHrefMatchRank | null {
   const hrefPath = href.includes("?") ? href.slice(0, href.indexOf("?")) : href;
+  if (href === "/dashboard/mitglieder?datenschutz=1") {
+    const params = typeof search === "string" ? new URLSearchParams(search) : search;
+    const view = params?.get("datenschutz");
+    return pathname === hrefPath && (view === "1" || view === "vorlage")
+      ? { exact: true, hrefLength: href.length, order } : null;
+  }
   if (matchExact) {
     return pathname === hrefPath ? { exact: true, hrefLength: href.length, order } : null;
   }
@@ -931,6 +937,7 @@ function domainToLegacyPrimary(domain: NavigationDomain): AppNavigationPrimaryIt
 function resolveActiveDestination(
   pathname: string,
   domain: NavigationDomain,
+  search?: URLSearchParams | string | null,
 ): { destination: NavigationDestination; childKey: string | null } | null {
   type DestinationCandidate = {
     destination: NavigationDestination;
@@ -941,9 +948,9 @@ function resolveActiveDestination(
   const candidates: DestinationCandidate[] = [];
 
   for (const [destOrder, destination] of domain.destinations.entries()) {
-    const destRank = rankNavigationHrefMatch(pathname, destination.href, false, destOrder);
+    const destRank = rankNavigationHrefMatch(pathname, destination.href, false, destOrder, search);
     const childKey = destination.children?.length
-      ? resolvePrimaryActiveModuleLocalChildKey(pathname, destination.children)
+      ? resolvePrimaryActiveModuleLocalChildKey(pathname, destination.children, undefined, search)
       : null;
 
     if (childKey) {
@@ -953,6 +960,7 @@ function resolveActiveDestination(
         child.href,
         child.matchExact,
         destOrder,
+        search,
       );
       if (childRank) {
         candidates.push({ destination, rank: childRank, childKey });
@@ -975,6 +983,7 @@ function resolveActiveDestination(
 export function resolveActiveAppNavigation(
   pathname: string,
   model: AppNavigationModel,
+  search?: URLSearchParams | string | null,
 ): ActiveAppNavigation {
   let activeDomain: NavigationDomain | null = null;
   let activeDestination: NavigationDestination | null = null;
@@ -982,7 +991,7 @@ export function resolveActiveAppNavigation(
   let bestOverallRank: NavigationHrefMatchRank | null = null;
 
   for (const domain of model.domains) {
-    const match = resolveActiveDestination(pathname, domain);
+    const match = resolveActiveDestination(pathname, domain, search);
     if (!match) continue;
 
     const child = match.childKey
@@ -994,6 +1003,7 @@ export function resolveActiveAppNavigation(
       matchedHref,
       child?.matchExact,
       0,
+      search,
     );
     if (!rank) continue;
     if (!bestOverallRank || compareNavigationHrefMatchRank(rank, bestOverallRank) > 0) {

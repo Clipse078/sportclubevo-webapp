@@ -48,11 +48,21 @@ export function resolveInboxParticipantEmail(input: {
 }
 
 let conversationTime: Intl.DateTimeFormat | undefined;
+let conversationDate: Intl.DateTimeFormat | undefined;
+let conversationFullDate: Intl.DateTimeFormat | undefined;
 let messageTime: Intl.DateTimeFormat | undefined;
 
-export function formatConversationTimestamp(iso: string): string {
+export function formatConversationTimestamp(iso: string, now = new Date()): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
+  if (date.getFullYear() !== now.getFullYear()) {
+    conversationFullDate ??= new Intl.DateTimeFormat("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" });
+    return conversationFullDate.format(date);
+  }
+  if (date.getMonth() !== now.getMonth() || date.getDate() !== now.getDate()) {
+    conversationDate ??= new Intl.DateTimeFormat("de-CH", { day: "2-digit", month: "2-digit" });
+    return conversationDate.format(date);
+  }
   conversationTime ??= new Intl.DateTimeFormat("de-CH", {
     hour: "2-digit",
     minute: "2-digit",

@@ -14,6 +14,7 @@ import {
 } from "@/lib/communication/thread-service";
 import { recordCommunicationAuditEvent } from "@/lib/communication/audit-integration";
 import { notifyCommentMentions } from "@/lib/communication/mention-notifications";
+import { assertPersonMentionIds, canUserAccessPersonInternalComments, requirePersonInternalCommentTarget } from "@/lib/communication/person-internal-comment-access";
 import { assertSponsorEligibleMentionUserIds } from "@/lib/communication/sponsor-internal-comment-mentions";
 import { MAX_INTERNAL_COMMENT_BODY_LENGTH } from "@/lib/communication/constants";
 import type { CommunicationTargetType } from "@prisma/client";
@@ -62,6 +63,7 @@ async function validateMentionedUsersForThread(
   mentionedUserIds: string[],
 ): Promise<string[]> {
   const tenantValidated = await validateMentionedUsersForTenant(tenant.id, mentionedUserIds);
+  if (thread.targetType === "PERSON") return assertPersonMentionIds(tenant.id, tenantValidated);
   if (thread.targetType === "SPONSOR_ORGANISATION") {
     return assertSponsorEligibleMentionUserIds({
       tenantId: tenant.id,
@@ -152,9 +154,24 @@ async function recordCommentAudit(
 export async function listInternalComments(
   tenantId: string,
   threadId: string,
+  options: { personInternal?: boolean; before?: string | null } = {},
 ): Promise<InternalCommentRecord[]> {
   assertTenantId(tenantId);
-  await requireCommunicationThreadForTenant(tenantId, threadId);
+  const thread = await requireCommunicationThreadForTenant(tenantId, threadId, options.personInternal === true);
+  if (thread.targetType === "PERSON") {
+    await requirePersonInternalCommentTarget(tenantId, thread.targetId);
+    if (options.before) {
+      const cursor = await prisma.internalComment.findFirst({ where: { id: options.before, tenantId, threadId }, select: { id: true } });
+      if (!cursor) throw new CommunicationServiceError("COMMENT_NOT_FOUND", "Kommentar nicht gefunden.");
+    }
+    return prisma.internalComment.findMany({
+      where: { tenantId, threadId },
+      select: commentSelect,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 51,
+      ...(options.before ? { cursor: { id: options.before }, skip: 1 } : {}),
+    });
+  }
 
   return prisma.internalComment.findMany({
     where: {
@@ -197,8 +214,12 @@ export async function createInternalComment(
     throw new CommunicationServiceError("INVALID_INPUT", "authorUserId ist erforderlich.");
   }
 
-  const thread = await requireCommunicationThreadForTenant(tenantId, threadId);
+  const thread = await requireCommunicationThreadForTenant(tenantId, threadId, true);
 
+  if (thread.targetType === "PERSON") {
+    await requirePersonInternalCommentTarget(tenantId, thread.targetId);
+    if (!(await canUserAccessPersonInternalComments(tenantId, normalizedAuthorUserId))) throw new CommunicationServiceError("TENANT_FORBIDDEN", "Keine Berechtigung.");
+  }
   const authorMembership = await prisma.tenantMembership.findFirst({
     where: {
       tenantId,
@@ -287,7 +308,11 @@ export async function updateInternalComment(
   const normalizedBody = normalizeBody(body);
   const normalizedActorUserId = actorUserId.trim();
 
-  const thread = await requireCommunicationThreadForTenant(tenantId, threadId);
+  const thread = await requireCommunicationThreadForTenant(tenantId, threadId, true);
+  if (thread.targetType === "PERSON") {
+    await requirePersonInternalCommentTarget(tenantId, thread.targetId);
+    if (!(await canUserAccessPersonInternalComments(tenantId, normalizedActorUserId))) throw new CommunicationServiceError("TENANT_FORBIDDEN", "Keine Berechtigung.");
+  }
   const existing = await requireActiveCommentForTenant(tenantId, commentId);
 
   if (existing.threadId !== threadId) {
@@ -376,7 +401,11 @@ export async function softDeleteInternalComment(
   assertTenantId(tenantId);
   const normalizedActorUserId = actorUserId.trim();
 
-  const thread = await requireCommunicationThreadForTenant(tenantId, threadId);
+  const thread = await requireCommunicationThreadForTenant(tenantId, threadId, true);
+  if (thread.targetType === "PERSON") {
+    await requirePersonInternalCommentTarget(tenantId, thread.targetId);
+    if (!(await canUserAccessPersonInternalComments(tenantId, normalizedActorUserId))) throw new CommunicationServiceError("TENANT_FORBIDDEN", "Keine Berechtigung.");
+  }
   const existing = await requireActiveCommentForTenant(tenantId, commentId);
 
   if (existing.threadId !== threadId) {
@@ -435,6 +464,8 @@ export async function createCommentMentions(
     );
   }
 
+  const thread = await requireCommunicationThreadForTenant(tenantId, comment.threadId, true);
+  if (thread.targetType === "PERSON") throw new CommunicationServiceError("MENTION_FORBIDDEN", "Personenerwähnungen nur über autorisierte Kommentaränderungen.");
   const validatedMentionIds = await validateMentionedUsersForTenant(tenantId, mentionedUserIds);
 
   if (validatedMentionIds.length > 0) {

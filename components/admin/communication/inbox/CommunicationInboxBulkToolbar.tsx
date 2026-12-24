@@ -37,15 +37,16 @@ export function CommunicationInboxBulkToolbar({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--surface-2)]/50 px-3 py-2"
+      className="flex max-h-[35%] shrink-0 flex-wrap items-center gap-2 overflow-y-auto border-b border-[var(--border)] bg-[var(--surface-2)]/50 px-3 py-2"
       role="toolbar"
       aria-label="Massenaktionen"
     >
-      <span className="text-sm font-semibold tabular-nums text-[var(--foreground)]">
+      <span role="status" className="text-sm font-semibold tabular-nums text-[var(--foreground)]">
         {selectedCount} ausgewählt
       </span>
       <button
         type="button"
+        disabled={busy}
         onClick={onClearSelection}
         className="min-h-11 rounded-xl px-2 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] underline-offset-2 hover:underline"
       >

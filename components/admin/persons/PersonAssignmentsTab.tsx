@@ -49,7 +49,7 @@ function AssignmentRow({
 
   return (
     <div className="group flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 transition hover:bg-[var(--surface-2)]">
-      <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--sce-accent)] text-[var(--sce-primary)]">
+      <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--sce-accent-subtle)] text-[var(--sce-primary)]">
         {assignment.team ? <ProductDomainSceIcon name="people" size={16} /> : <ProductDomainSceIcon name="org-unit" size={16} />}
       </div>
 
@@ -58,7 +58,7 @@ function AssignmentRow({
           <span className="text-sm font-semibold text-[var(--foreground)]">
             {assignment.team?.name ?? assignment.orgUnit?.name ?? "—"}
           </span>
-          <span className="inline-flex items-center rounded-full bg-[var(--sce-accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
+          <span className="inline-flex items-center rounded-full bg-[var(--sce-accent-subtle)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
             {fn || assignment.functionKey || "—"}
           </span>
           <AssignmentStatusBadge status={assignment.status} />
@@ -84,11 +84,11 @@ function AssignmentRow({
       </div>
 
       {canManage ? (
-        <div className="flex flex-shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-1">
           <button
             type="button"
             onClick={() => onEdit(assignment)}
-            className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
+            className="flex size-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)] focus-visible:outline-2"
             title="Bearbeiten"
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -96,7 +96,7 @@ function AssignmentRow({
           <button
             type="button"
             onClick={() => onDelete(assignment)}
-            className="rounded-md p-1.5 text-[var(--muted)] hover:bg-red-50 hover:text-red-600"
+            className="flex size-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-red-50 hover:text-red-600 focus-visible:outline-2"
             title="Zuordnung entfernen"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -122,6 +122,7 @@ export default function PersonAssignmentsTab({
   const [addOpen, setAddOpen] = useState(false);
   const [addOrgUnitId, setAddOrgUnitId] = useState("");
   const [addTeamId, setAddTeamId] = useState("");
+  const [addCustomFunction, setAddCustomFunction] = useState("");
   const [addFunctionKey, setAddFunctionKey] = useState("");
   const [addSeasonId, setAddSeasonId] = useState(activeSeason?.id ?? "");
   const [addNotes, setAddNotes] = useState("");
@@ -130,6 +131,7 @@ export default function PersonAssignmentsTab({
 
   // Edit assignment sheet
   const [editTarget, setEditTarget] = useState<PersonAssignment | null>(null);
+  const [editCustomFunction, setEditCustomFunction] = useState("");
   const [editFunctionKey, setEditFunctionKey] = useState("");
   const [editNotes, setEditNotes] = useState("");
   const [editLoading, setEditLoading] = useState(false);
@@ -143,6 +145,7 @@ export default function PersonAssignmentsTab({
     setAddOrgUnitId("");
     setAddTeamId("");
     setAddFunctionKey("");
+    setAddCustomFunction("");
     setAddSeasonId(activeSeason?.id ?? "");
     setAddNotes("");
     setAddError(null);
@@ -151,13 +154,19 @@ export default function PersonAssignmentsTab({
 
   function openEdit(a: PersonAssignment) {
     setEditTarget(a);
-    setEditFunctionKey(a.functionKey ?? "");
+    const custom = a.functionKey?.startsWith("ANDERE:");
+    setEditFunctionKey(custom ? "ANDERE" : a.functionKey ?? "");
+    setEditCustomFunction(custom ? getPersonFunctionLabel(a.functionKey) : "");
     setEditNotes(a.notes ?? "");
     setEditError(null);
   }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
+    if (addFunctionKey === "ANDERE" && !addCustomFunction.trim()) {
+      setAddError("Bitte eine Funktionsbezeichnung eingeben.");
+      return;
+    }
     if (!addOrgUnitId || !addFunctionKey) {
       setAddError("Organisationseinheit und Funktion sind erforderlich.");
       return;
@@ -171,6 +180,7 @@ export default function PersonAssignmentsTab({
         body: JSON.stringify({
           orgUnitId: addOrgUnitId,
           teamId: addTeamId || null,
+          customFunction: addFunctionKey === "ANDERE" ? addCustomFunction.trim() : undefined,
           functionKey: addFunctionKey,
           seasonId: addSeasonId || null,
           notes: addNotes.trim() || null,
@@ -195,6 +205,10 @@ export default function PersonAssignmentsTab({
 
   async function handleEdit(e: React.FormEvent) {
     e.preventDefault();
+    if (editFunctionKey === "ANDERE" && !editCustomFunction.trim()) {
+      setEditError("Bitte eine Funktionsbezeichnung eingeben.");
+      return;
+    }
     if (!editTarget) return;
     setEditLoading(true);
     setEditError(null);
@@ -205,6 +219,7 @@ export default function PersonAssignmentsTab({
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            customFunction: editFunctionKey === "ANDERE" ? editCustomFunction.trim() : undefined,
             functionKey: editFunctionKey || null,
             notes: editNotes.trim() || null,
           }),
@@ -264,15 +279,15 @@ export default function PersonAssignmentsTab({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-lg font-semibold text-[var(--foreground)]">
           Aktive Zuordnungen
         </h3>
-        {canManage ? (
+        {canManage && activeAssignments.length>0 ? (
           <button
             type="button"
             onClick={openAdd}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--sce-primary)] bg-transparent px-3 py-1.5 text-xs font-semibold text-[var(--sce-primary)] transition hover:bg-[var(--sce-accent)]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--sce-primary)] transition hover:bg-[var(--surface-2)] focus-visible:outline-2"
           >
             <Plus className="h-3.5 w-3.5" />
             Zuordnung hinzufügen
@@ -302,7 +317,7 @@ export default function PersonAssignmentsTab({
         <div className="space-y-6">
           {Object.entries(byOrgUnit).map(([, { orgUnitName, assignments: grpAssignments }]) => (
             <div key={orgUnitName}>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+              <p className="mb-2 text-sm font-semibold text-[var(--muted)]">
                 {orgUnitName}
               </p>
               <div className="space-y-2">
@@ -324,10 +339,10 @@ export default function PersonAssignmentsTab({
       {/* Inactive assignments */}
       {inactiveAssignments.length > 0 ? (
         <div>
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">
+          <h3 className="mb-3 text-sm font-semibold text-[var(--muted)]">
             Frühere / Inaktive Zuordnungen
           </h3>
-          <div className="space-y-2 opacity-60">
+          <div className="space-y-2">
             {inactiveAssignments.map((a) => (
               <AssignmentRow
                 key={a.id}
@@ -412,6 +427,14 @@ export default function PersonAssignmentsTab({
               ))}
             </select>
           </div>
+          {addFunctionKey === "ANDERE" && (
+            <div>
+              <label className="fca-label block" htmlFor="add-custom-function">Funktionsbezeichnung *</label>
+              <input id="add-custom-function" className="fca-input" type="text" required maxLength={80}
+                placeholder="z. B. Materialverantwortliche/r"
+                value={addCustomFunction} onChange={(e) => setAddCustomFunction(e.target.value)} />
+            </div>
+          )}
 
           {activeSeason ? (
             <div>
@@ -481,6 +504,14 @@ export default function PersonAssignmentsTab({
               ))}
             </select>
           </div>
+          {editFunctionKey === "ANDERE" && (
+            <div>
+              <label className="fca-label block" htmlFor="edit-custom-function">Funktionsbezeichnung *</label>
+              <input id="edit-custom-function" className="fca-input" type="text" required maxLength={80}
+                placeholder="z. B. Materialverantwortliche/r"
+                value={editCustomFunction} onChange={(e) => setEditCustomFunction(e.target.value)} />
+            </div>
+          )}
 
           <div>
             <label className="fca-label block">Notizen</label>

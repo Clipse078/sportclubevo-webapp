@@ -244,6 +244,24 @@ export async function updateSponsorContract(input: {
       data.remindersEligibleFrom = new Date(sponsorReminderCalendarDate(new Date()));
     }
 
+    // Keep the existing scheduling column synchronized atomically with the contract.
+    // Legacy engagements (without a contract link) are deliberately untouched.
+    const nextEnd = endDate ? formatDateOnly(endDate) : null;
+    const previousEnd = existing.endDate ? formatDateOnly(existing.endDate) : null;
+    if (nextEnd !== previousEnd) {
+      const linked = await tx.sponsorEngagement.findMany({
+        where:{tenantId:input.tenantId,sponsorId:input.sponsorOrganisationId,contractId:input.contractId},
+        select:{id:true,annual:true,firstOn:true},
+      });
+      if (linked.some(row => !nextEnd ? row.annual : nextEnd < row.firstOn || Number(nextEnd.slice(0,4))-Number(row.firstOn.slice(0,4))>10)) {
+        throw new SponsorContractValidationError("Vertragsende muss nach der ersten Rechnungsanforderung aller verknüpften Engagements liegen (max. zehn Kalenderjahre Differenz).");
+      }
+      if (linked.length && nextEnd) await tx.sponsorEngagement.updateMany({
+        where:{tenantId:input.tenantId,sponsorId:input.sponsorOrganisationId,contractId:input.contractId},
+        data:{endOn:nextEnd},
+      });
+      if(!nextEnd)for(const row of linked)await tx.sponsorEngagement.updateMany({where:{tenantId:input.tenantId,sponsorId:input.sponsorOrganisationId,contractId:input.contractId,id:row.id,annual:false},data:{endOn:row.firstOn}});
+    }
     return tx.sponsorContract.update({
       where: { id: input.contractId },
       data,

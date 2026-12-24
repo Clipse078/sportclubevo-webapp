@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { cn } from "@/lib/cn";
 import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
@@ -51,7 +51,8 @@ function ClubCrestFallback({
   density,
   className,
   emphasized,
-}: Omit<ClubCrestProps, "decorative">) {
+  decorative,
+}: ClubCrestProps) {
   const sizeClass = FALLBACK_SIZE_CLASSES[density ?? "management"];
   const containerClassName = cn(
     sizeClass,
@@ -59,112 +60,82 @@ function ClubCrestFallback({
     emphasized
       ? "border-[var(--border-strong)] text-[var(--text-2)]"
       : "border-[var(--border)] bg-[var(--surface)]/40 text-[var(--muted)]",
+    "[[data-sce-theme=white]_&]:bg-linear-to-br from-[var(--surface)] to-[var(--surface-3)] forced-colors:bg-none!",
     className,
   );
+  const accessibility = decorative
+    ? { "aria-hidden": true as const }
+    : { role: "img", "aria-label": identity.displayName, title: identity.displayName };
 
   if (identity.fallbackIdentity.kind === "initials") {
     return (
       <span
-        role="img"
-        aria-label={identity.displayName}
-        title={identity.displayName}
+        {...accessibility}
         className={containerClassName}
         data-testid="club-crest-fallback-initials"
       >
-        {identity.fallbackIdentity.label}
+        {density === "micro"
+          ? Array.from(identity.fallbackIdentity.label).slice(0, 2).join("")
+          : identity.fallbackIdentity.label}
       </span>
     );
   }
 
   return (
     <span
-      role="img"
-      aria-label={identity.displayName}
-      title={identity.displayName}
+      {...accessibility}
       className={containerClassName}
       data-testid="club-crest-fallback-icon"
     >
       <ProductDomainSceIcon
-        name="roles-access"
+        name="club"
         size={ICON_SIZE[density ?? "management"]}
       />
     </span>
   );
 }
 
-function markImageLoaded(
-  img: HTMLImageElement | null,
-  setLoaded: (value: boolean) => void,
-): void {
-  if (img?.complete && img.naturalWidth > 0) {
-    setLoaded(true);
-  }
-}
+/** Keep error state local to a single URL when a fixture changes teams. */
+function CrestImage({ logoUrl, ...props }: ClubCrestProps & { logoUrl: string }) {
+  const { identity, density = "management", decorative, className } = props;
+  const [failed, setFailed] = useState(false);
+  const inspectImage = useCallback((image: HTMLImageElement | null) => {
+    // A cached failure can precede hydration and never fire another error.
+    if (image?.complete && image.naturalWidth === 0) setFailed(true);
+  }, []);
 
-/**
- * Canonical club crest primitive — resolved logo or intentional initials/icon fallback.
- * Real crests render naturally (object-contain); fallbacks may use circular treatment.
- * Never renders a broken image (failed loads revert to fallback).
- */
-export function ClubCrest({
-  identity,
-  density = "management",
-  decorative = false,
-  className,
-  emphasized = false,
-}: ClubCrestProps) {
-  const initialUrl = resolveClubIdentityEffectiveLogoUrl(identity);
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
-
-  useLayoutEffect(() => {
-    setFailedUrl(null);
-    markImageLoaded(imgRef.current, () => {
-      /* loaded state only needed when showing image — checked via ref on render */
-    });
-  }, [initialUrl]);
-
-  const onError = useCallback(() => {
-    if (initialUrl) {
-      setFailedUrl(initialUrl);
-    }
-  }, [initialUrl]);
-
-  const logoUrl = initialUrl && failedUrl !== initialUrl ? initialUrl : null;
-  const boundsClass = BOUNDS_CLASSES[density];
-
-  if (!logoUrl) {
-    return (
-      <ClubCrestFallback
-        identity={identity}
-        density={density}
-        className={className}
-        emphasized={emphasized}
-      />
-    );
-  }
+  if (failed) return <ClubCrestFallback {...props} />;
 
   return (
     <span
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center",
-        boundsClass,
+        BOUNDS_CLASSES[density],
         className,
       )}
       data-testid="club-crest-bounds"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- tenant/provider crest URLs */}
       <img
-        ref={imgRef}
+        ref={inspectImage}
         src={logoUrl}
         alt={decorative ? "" : identity.displayName}
         aria-hidden={decorative ? true : undefined}
-        title={identity.displayName}
-        onError={onError}
-        onLoad={(event) => markImageLoaded(event.currentTarget, () => undefined)}
+        title={decorative ? undefined : identity.displayName}
+        onError={() => setFailed(true)}
         className="max-h-full max-w-full object-contain"
         data-testid="club-crest-image"
       />
     </span>
+  );
+}
+
+/** Real crests keep their original artwork and natural aspect ratio. */
+export function ClubCrest(props: ClubCrestProps) {
+  const logoUrl = resolveClubIdentityEffectiveLogoUrl(props.identity);
+  return logoUrl ? (
+    <CrestImage key={logoUrl} logoUrl={logoUrl} {...props} />
+  ) : (
+    <ClubCrestFallback {...props} />
   );
 }

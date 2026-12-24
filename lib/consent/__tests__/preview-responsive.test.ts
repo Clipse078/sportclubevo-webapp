@@ -264,7 +264,8 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
    expect.soft(focus.width,width+" field focus width").toBeGreaterThanOrEqual(2);
    expect.soft(contrastRatio(hex(focus.colour),hex(boundary.canvas)),width+" field focus contrast").toBeGreaterThanOrEqual(3);
    await name.fill("S".repeat(180));
-   await page.getByLabel("Als gesetzliche Vertretung").check();
+   expect(await page.getByRole("radio",{name:"Als gesetzliche Vertretung"}).count()).toBe(0);
+   expect(await page.getByRole("radio",{name:"Für mich selbst"}).count()).toBe(0);
    const declarationSwitch=page.getByRole("switch").first();
    const trackAndThumb=()=>declarationSwitch.evaluate(el=>({
     track:getComputedStyle(el).backgroundColor,

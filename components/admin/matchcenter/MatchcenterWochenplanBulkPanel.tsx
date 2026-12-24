@@ -174,7 +174,9 @@ export default function MatchcenterWochenplanBulkPanel({
 }: MatchcenterWochenplanBulkPanelProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const [isPending, startTransition] = useTransition();
+  const [refreshing, startTransition] = useTransition();
+  const [saving, setSaving] = useState(false);
+  const isPending = saving || refreshing;
 
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -213,9 +215,9 @@ export default function MatchcenterWochenplanBulkPanel({
   }, []);
 
   async function applyBulkVisibility(wochenplanVisible: boolean) {
-    if (selectedIds.size === 0) return;
-
-    const ids = Array.from(selectedIds);
+    if (isPending || !selectedCount) return;
+    const ids = visibleIds;
+    setSaving(true);
 
     try {
       const res = await fetch("/api/matchcenter/bulk-wochenplan-visibility", {
@@ -250,10 +252,13 @@ export default function MatchcenterWochenplanBulkPanel({
           : "Wochenplan-Status konnte nicht aktualisiert werden.",
         { duration: 6000 },
       );
+    } finally {
+      setSaving(false);
     }
   }
 
-  const selectedCount = selectedIds.size;
+  const visibleIds = [...new Set(rows.map(row => row.match.id))].filter(id => selectedIds.has(id));
+  const selectedCount = visibleIds.length;
   const allSelected = selectedCount > 0 && selectedCount === rows.length;
 
   const filterLinkClass = (active: boolean) =>
@@ -359,23 +364,26 @@ export default function MatchcenterWochenplanBulkPanel({
 
         {/* Wochenplan management actions */}
         {canManage && (
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             {isSelecting ? (
               <>
                 <button
                   type="button"
-                  onClick={allSelected ? clearSelection : selectAll}
+                  disabled={isPending}
+                onClick={allSelected ? clearSelection : selectAll}
                   data-testid="matchcenter-bulk-select-all"
                   className="text-xs font-medium text-[var(--text-2)] underline-offset-2 hover:underline"
                 >
                   {allSelected ? "Alle abwählen" : "Alle auswählen"}
                 </button>
-                <span className="text-xs text-[var(--muted)]">
-                  {selectedCount} ausgewählt
-                </span>
+                <span role="status" className="text-xs text-[var(--muted)]">{selectedCount} von {rows.length} Spielen ausgewählt</span>
+              {selectedCount > 0 && !allSelected && (
+                <button type="button" disabled={isPending} onClick={clearSelection}
+                  className="min-h-11 px-2 text-sm font-medium hover:underline">Auswahl aufheben</button>
+              )}
                 <button
                   type="button"
-                  onClick={exitSelectionMode}
+                  disabled={isPending} onClick={exitSelectionMode}
                   data-testid="matchcenter-bulk-exit"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)]"
                 >
@@ -471,7 +479,7 @@ export default function MatchcenterWochenplanBulkPanel({
                     tenantLogoUrl={tenantLogoUrl}
                     isSelecting={isSelecting}
                     isSelected={selectedIds.has(row.match.id)}
-                    onToggleSelect={toggleSelection}
+                    onToggleSelect={isPending ? () => undefined : toggleSelection}
                     onInspect={(id) => setInspectorMatchId(id)}
                   />
                 ))}

@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import WebsitePageCreateTrigger from "@/components/admin/pages/WebsitePageCreateTrigger";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -13,9 +14,11 @@ export default async function WebsitePagesAdminPage() {
   const session = await requireAnyPermission([PERMISSIONS.WEBSITE_MANAGE]);
   const tenant = await requireTenantContext();
 
-  const resolver = createEffectivePermissionResolver(prisma);
-  const canDelete = await resolver.hasTenantDeletionAuthority({
-    userId: session.user.id,
+  const actor = session.user?.effectiveUserId ?? session.user?.id;
+  if (!actor || session.user?.activeTenantId !== tenant.id) notFound();
+  const canDelete = actor === session.user.id &&
+    await createEffectivePermissionResolver(prisma).hasTenantDeletionAuthority({
+    userId: actor,
     permission: PERMISSIONS.WEBSITE_DELETE,
     tenantId: tenant.id,
   });
@@ -36,7 +39,7 @@ export default async function WebsitePagesAdminPage() {
           <WebsitePageCreateTrigger requiresReview={tenant.approvedDataOnly} />
         }
       >
-        <WebsitePageList canDelete={canDelete} />
+        <WebsitePageList key={JSON.stringify([tenant.id, actor, canDelete])} canDelete={canDelete} />
       </ListPagePattern>
     </PageShell>
   );

@@ -47,7 +47,7 @@ function EmptyState({ icon, text }: { icon: ReactNode; text: string }) {
 // ---------------------------------------------------------------------------
 
 type Props = {
-  staleTargets: StaleTargetItem[];
+  staleTargets: StaleTargetItem[] | null;
   templateDrafts: TemplateDraftItem[];
 };
 
@@ -55,86 +55,90 @@ export default function GovernanceStaleCard({ staleTargets, templateDrafts }: Pr
   return (
     <section className={VEREINSLEITUNG_PANEL_CLASS}>
 
-      {/* ── Stale Targets ── */}
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
-            Stagnierende Ziele
-          </h3>
-          <p className="mt-0.5 text-xs text-[var(--muted)]">Aktiv, seit &gt;30 Tagen nicht aktualisiert</p>
-        </div>
-        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${staleTargets.length > 0 ? "border-amber-200 bg-amber-50 text-amber-700" : "border-slate-200 bg-slate-50 text-[var(--text-2)]"}`}>
-          {staleTargets.length}
-        </span>
-      </div>
+      {staleTargets !== null ? (
+        <>
+          {/* ── Stale Targets ── */}
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
+                Stagnierende Ziele
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--muted)]">Aktiv, seit &gt;30 Tagen nicht aktualisiert</p>
+            </div>
+            <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${staleTargets.length > 0 ? "border-amber-200 bg-amber-50 text-amber-700" : "border-slate-200 bg-[var(--surface-2)] text-[var(--text-2)]"}`}>
+              {staleTargets.length}
+            </span>
+          </div>
 
-      <div className="mt-4 space-y-2.5">
-        {staleTargets.length === 0 ? (
-          <EmptyState
-            icon={<Target className="h-4 w-4" />}
-            text="Alle Ziele sind aktuell."
-          />
-        ) : (
-          staleTargets.slice(0, 4).map((t) => {
-            const days = staleDays(t.updatedAt);
-            return (
-              <Link
-                key={t.id}
-                href={`/vereinsleitung/targets/${t.id}`}
-                className="block min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 motion-safe:transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
-                    {t.title}
-                  </p>
-                  <span className="shrink-0 text-xs font-semibold text-amber-600">
-                    {days}d
-                  </span>
-                </div>
-                <div className="mt-2 flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[var(--muted)]">
-                    {CATEGORY_LABELS[t.category] ?? t.category}
-                  </span>
-                  {t.progress !== null ? (
-                    <div className="flex items-center gap-1.5">
-                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className={`h-1.5 rounded-full ${t.progress >= 80 ? "bg-emerald-500" : t.progress >= 50 ? "bg-[var(--sce-primary)]" : "bg-amber-400"}`}
-                          style={{ width: `${t.progress}%` }}
-                        />
-                      </div>
-                      <span className="text-xs font-semibold text-[var(--text-2)]">
-                        {t.progress}%
+          <div className="mt-4 space-y-2.5">
+            {staleTargets.length === 0 ? (
+              <EmptyState
+                icon={<Target className="h-4 w-4" />}
+                text="Alle Ziele sind aktuell."
+              />
+            ) : (
+              staleTargets.slice(0, 4).map((t) => {
+                const days = staleDays(t.updatedAt);
+                return (
+                  <Link
+                    key={t.id}
+                    href={`/vereinsleitung/targets/${t.id}`}
+                    className="block min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 motion-safe:transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
+                        {t.title}
+                      </p>
+                      <span className="shrink-0 text-xs font-semibold text-amber-700">
+                        {days} Tage
                       </span>
                     </div>
-                  ) : null}
-                </div>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[var(--muted)]">
+                        {CATEGORY_LABELS[t.category] ?? t.category}
+                      </span>
+                      {t.progress !== null ? (
+                        <div className="flex items-center gap-1.5">
+                          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100">
+                            <div
+                              className={`h-1.5 rounded-full ${t.progress >= 80 ? "bg-emerald-500" : t.progress >= 50 ? "bg-[var(--sce-primary)]" : "bg-amber-400"}`}
+                              style={{ width: `${t.progress}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-semibold text-[var(--text-2)]">
+                            {t.progress}%
+                          </span>
+                        </div>
+                      ) : null}
+                    </div>
+                  </Link>
+                );
+              })
+            )}
+            {staleTargets.length > 4 && (
+              <Link
+                href="/vereinsleitung/targets"
+                className="flex min-h-11 items-center justify-center rounded-xl text-center text-sm font-semibold focus-visible:outline-2 text-[var(--sce-primary)] hover:underline"
+              >
+                + {staleTargets.length - 4} weitere anzeigen
               </Link>
-            );
-          })
-        )}
-        {staleTargets.length > 4 && (
-          <Link
-            href="/vereinsleitung/targets"
-            className="flex min-h-11 items-center justify-center rounded-xl text-center text-sm font-semibold focus-visible:outline-2 text-[var(--sce-primary)] hover:underline"
-          >
-            + {staleTargets.length - 4} weitere anzeigen
-          </Link>
-        )}
-      </div>
+            )}
+          </div>
 
-      {/* ── Divider ── */}
-      <div className="my-5 border-t border-slate-100" />
+          {/* ── Divider ── */}
+          <div className="my-5 border-t border-slate-100" />
+        </>
+      ) : null}
 
       {/* ── Template Drafts ── */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
+          <h2 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
             Vorlagen zur Prüfung
-          </h3>
+          </h2>
           <p className="mt-0.5 text-xs text-[var(--muted)]">Kommunikationsvorlagen in Prüfung</p>
         </div>
-        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${templateDrafts.length > 0 ? "border-violet-200 bg-violet-50 text-violet-700" : "border-slate-200 bg-slate-50 text-[var(--text-2)]"}`}>
+        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${templateDrafts.length > 0 ? "border-violet-200 bg-violet-50 text-violet-700" : "border-slate-200 bg-[var(--surface-2)] text-[var(--text-2)]"}`}>
           {templateDrafts.length}
         </span>
       </div>

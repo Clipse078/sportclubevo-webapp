@@ -27,6 +27,29 @@ STAGE migration** before manual Preview acceptance.
    - Spot-check new tables/columns; confirm row counts unchanged
 5. Re-test the PR Preview URL (no Production deploy required).
 
+### Schema deployment and permission changes are separate operations
+
+The guarded runner applies only the reviewed Prisma migration files. It must
+not trigger any broad role or permission-catalog reconciliation after the
+migration, including when older permission-sync environment flags are present.
+The former `scripts/post-deploy-tenant-club-admin-reconciliation.ts` entrypoint
+is retired and refuses execution. Existing explicit role-management workflows
+remain available for individually authorized tenant changes. A migration that
+contains permission or business-data changes requires separate scope review.
+
+For a schema-only release, record the exact pending migration names and SQL
+checksums, database identity, protected table counts and a deterministic
+assignment digest before and after the guarded run. Verify Role,
+RolePermission, UserRole, UserPermissionOverride and Permission rows are
+unchanged (including effective-access metadata), and verify the newly added
+schema and existing business rows. Investigate any unexpected difference
+before approving the release. Use
+`scripts/sce-cd-05-pkg-05-post-deploy-reconciliation-dry-run.ts` for read-only
+STAGE drift inventory. Drift is an access-review item, not implied permission
+to grant access. Do not run a write-mode sync or seed to resolve drift as part
+of a schema-only release. Backups and the original deployment/environment
+guards still apply.
+
 Do **not** use `prisma db push`, `migrate reset`, or manual DDL shortcuts.
 
 ## Finance (FIN-01E) — required column before Preview UAT

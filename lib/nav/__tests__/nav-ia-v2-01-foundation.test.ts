@@ -26,8 +26,8 @@ const CLUB_ADMIN_KEYS = Object.values(PERMISSIONS) as PermissionKey[];
 describe("SCE-NAV-IA-V2-01 foundation", () => {
   it("recalculates club-admin navigation completeness baseline on STAGE", () => {
     const baseline = computeCompletenessBaseline(CLUB_ADMIN_KEYS, "club");
-    expect(baseline.visibleDestinations).toBe(60);
-    expect(baseline.reachableDestinations).toBe(60);
+    expect(baseline.visibleDestinations).toBe(61);
+    expect(baseline.reachableDestinations).toBe(61);
     expect(baseline.orphanedDestinations).toEqual([]);
     expect(baseline.duplicateDestinations.length).toBeGreaterThan(0);
   });
@@ -81,9 +81,9 @@ describe("SCE-NAV-IA-V2-01 foundation", () => {
     };
     const outPath = join(process.cwd(), "docs/navigation/SCE-NAV-IA-V2-01-target-ia-matrix.json");
     writeFileSync(outPath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
-    expect(matrix).toHaveLength(60);
+    expect(matrix).toHaveLength(61);
     expect(matrix.map((row) => row.key)).toEqual(
-      expect.arrayContaining(["anliegen-meldungen", "tenant-documentation"]),
+      expect.arrayContaining(["anliegen-meldungen", "tenant-documentation", "datenschutz"]),
     );
   });
 

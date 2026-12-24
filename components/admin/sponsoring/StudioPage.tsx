@@ -11,7 +11,7 @@ import {PageShell} from "@/components/ui/page";
 
 export default async function Page({searchParams}:{searchParams:Promise<{channel?:string;sponsor?:string}>}){
  const a=await requireSponsorRouteAccess();
- if(!a.authorization.canManageSponsorData)notFound();
+ if(!a.canChangeSponsorStatus)notFound();
  const {channel:key,sponsor}=await searchParams;
  const c=channel.catch("home").parse(key);
  if(!supportsChannel(a.tenant.key,c))notFound();

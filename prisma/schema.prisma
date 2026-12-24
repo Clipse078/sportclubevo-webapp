@@ -680,6 +680,7 @@ enum NotificationCategory {
 }
 
 enum NotificationType {
+  SPONSOR_INVOICE_WORKFLOW
   SPONSOR_CONTRACT_EXPIRY
   TASK_ASSIGNED
   SUBTASK_ASSIGNED
@@ -1511,6 +1512,7 @@ model Tenant {
   communicationExternalContacts           CommunicationExternalContact[]
   sponsorCategories                       SponsorCategory[]
   sponsorOrganisations                    SponsorOrganisation[]
+  sponsorLabelColors                       SponsorLabelColor[]
   sponsorContracts                        SponsorContract[]
   sponsorContacts                         SponsorContact[]
   platformCommunicationReactions  PlatformCommunicationReaction[]
@@ -2552,6 +2554,8 @@ model TeamSeasonCompetition {
 }
 
 model Person {
+ dispatchJobs ConsentDispatchJob[]
+ dispatchSettings ConsentDispatchSetting[]
  consentCampaignAuditEvents ConsentCampaignAuditEvent[] @relation("CampaignAuditActor")
  selfConsentRoutes ConsentSelfRecipientRoute[] @relation("ConsentSelfRouteSubject")
  reviewedSelfConsentRoutes ConsentSelfRecipientRoute[] @relation("ConsentSelfRouteReviewer")
@@ -2577,6 +2581,9 @@ model Person {
   email       String?
   phone       String?
   dateOfBirth DateTime?
+  /// Optional self-reported or explicitly imported gender; never inferred.
+  gender      String? @db.VarChar(80)
+  nationality String? @db.VarChar(80)
   notes       String?
   isActive    Boolean   @default(true)
   isPlayer    Boolean   @default(false)
@@ -4683,6 +4690,16 @@ model CommunicationExternalContact {
 // Sponsoring domain (SCE-COMM-13 integration seam — Sponsor owns this data)
 // ---------------------------------------------------------------------------
 
+model SponsorLabelColor {
+  tenantId String
+  labelKey String
+  color    String
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([tenantId, labelKey])
+}
+
 model SponsorCategory {
   id        String   @id @default(cuid())
   tenantId  String
@@ -4699,7 +4716,27 @@ model SponsorCategory {
 }
 
 model SponsorOrganisation {
+  /// Null preserves legacy engagement-scoped Infoboard approval until explicitly changed.
+  infoboardVisible Boolean?
+  /// Explicit opt-in for a public sponsor-directory projection.
+  websiteVisible Boolean @default(false)
   engagements SponsorEngagement[]
+  labels     String[]                  @default([])
+  websiteUrl String?
+  companyStreet String?
+  companyPostalCode String?
+  companyCity String?
+  companyCountry String?
+  companyPhone String?
+  companyEmail String?
+  invoiceAddress String?
+  invoiceAddressSameAsCompany Boolean @default(false)
+  invoiceStreet String?
+  invoiceHouseNumber String?
+  invoicePostalCode String?
+  invoiceCity String?
+  invoiceCountryCode String?
+  invoiceEmail String?
   logoUrl    String?
   id         String                    @id @default(cuid())
   tenantId   String
@@ -4722,6 +4759,7 @@ model SponsorOrganisation {
 
 /// Sponsor-owned commercial contract (no billing linkage in SCE sponsoring slice).
 model SponsorContract {
+  engagements SponsorEngagement[]
   id                    String                @id @default(cuid())
   tenantId              String
   sponsorOrganisationId String
@@ -4739,6 +4777,7 @@ model SponsorContract {
   tenant              Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   sponsorOrganisation SponsorOrganisation @relation(fields: [sponsorOrganisationId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
+  @@unique([id, tenantId, sponsorOrganisationId])
   @@index([tenantId, sponsorOrganisationId])
   @@index([tenantId, status])
   @@index([sponsorOrganisationId, status])
@@ -13579,6 +13618,8 @@ model SponsorEngagement {
   tenantId String
   sponsorId String
   sponsor SponsorOrganisation @relation(fields:[sponsorId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  contractId String?
+  contract SponsorContract? @relation(fields:[contractId,tenantId,sponsorId],references:[id,tenantId,sponsorOrganisationId],onDelete:Restrict,onUpdate:NoAction)
   title String
   eventId String?
   event Event? @relation(fields:[eventId],references:[id],onDelete:Restrict,onUpdate:NoAction)
@@ -13596,6 +13637,7 @@ model SponsorEngagement {
   requests ClubInvoiceRequest[]
   @@unique([tenantId,id])
   @@unique([tenantId,sponsorId,title,firstOn])
+  @@index([tenantId,contractId])
 }
 
 model ClubInvoiceRequest {
@@ -13609,8 +13651,40 @@ model ClubInvoiceRequest {
   invoiceId String?
   invoice ClubInvoice? @relation(fields:[tenantId,invoiceId],references:[tenantId,id],onDelete:Restrict,onUpdate:NoAction)
   requestedBy String
+  workflowVersion Int @default(0)
   createdAt DateTime @default(now())
   @@unique([tenantId,engagementId,period])
   @@unique([tenantId,invoiceId])
   @@index([tenantId,state])
+}
+
+model ConsentDispatchJob {
+ tenantId String
+ actor String
+ operatorId String
+ campaign String
+ selection String[] @default([])
+ fingerprint String
+ state String @default("QUEUED")
+ due DateTime @db.Timestamptz(6)
+ created DateTime @default(now()) @db.Timestamptz(6)
+ operator Person @relation(fields:[tenantId,actor], references:[tenantId,id], onDelete:Restrict, onUpdate:NoAction)
+ @@id([tenantId,campaign])
+ @@index([state,due], map:"ConsentDispatchDue")
+}
+
+model ConsentDispatchSetting {
+ tenantId String
+ actor String
+ operatorId String
+ days Int[]
+ onboardingSince DateTime? @db.Timestamptz(6)
+ automaticReminders Boolean @default(false)
+ onboarding Boolean @default(false)
+ weekly Boolean
+ reminders Boolean
+ nextCheck DateTime @default(now()) @db.Timestamptz(6)
+ lastReport DateTime? @db.Timestamptz(6)
+ operator Person @relation(fields:[tenantId,actor], references:[tenantId,id], onDelete:Cascade, onUpdate:NoAction)
+ @@id([tenantId,actor])
 }

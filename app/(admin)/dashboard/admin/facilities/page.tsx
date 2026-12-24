@@ -65,13 +65,11 @@ export default async function FacilitiesPage() {
           eyebrow: "Administration",
           title: "Anlagen & Ressourcen",
           description:
-            "Sportanlagen, Plätze und Garderoben konfigurieren. Einmal gepflegt, werden die Bezeichnungen automatisch auf dem Infoboard und in der Wochenplanung verwendet.",
+            "Sportanlagen, buchbare Ressourcen und Betriebszeiten.",
         }}
       >
         <SceInformationSurface variant="flat" testId="facilities-admin-surface">
-          <div className="space-y-8">
-
-
+          <div className="space-y-5">
             <FacilityIntegrityAlerts findings={integrityFindings} />
 
             <FacilitiesAdminPanel

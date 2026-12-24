@@ -28,7 +28,7 @@ type Props = {
 };
 
 type ThreadResponse = { thread?: { id: string } };
-type CommentsResponse = { comments?: EnrichedInternalComment[] };
+type CommentsResponse = { comments?: EnrichedInternalComment[]; nextCursor?: string | null };
 type CommentResponse = { comment?: EnrichedInternalComment };
 
 function CommentActionsMenu({
@@ -163,6 +163,9 @@ function CommentsForTarget({
   const [threadId, setThreadId] = useState<string | null>(null);
   const [comments, setComments] = useState<EnrichedInternalComment[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const [earlierError, setEarlierError] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -171,10 +174,10 @@ function CommentsForTarget({
 
   const latestRead = useRef(0);
   const loadComments = useCallback(
-    async (resolvedThreadId: string, signal?: AbortSignal) => {
+    async (resolvedThreadId: string, signal?: AbortSignal, before?: string) => {
       const read = ++latestRead.current;
       const res = await fetch(
-        `/api/tenants/${encodeURIComponent(tenantSlug)}/communications/threads/${encodeURIComponent(resolvedThreadId)}/comments`,
+        `/api/tenants/${encodeURIComponent(tenantSlug)}/communications/threads/${encodeURIComponent(resolvedThreadId)}/comments${before ? `?before=${encodeURIComponent(before)}` : ""}`,
         { cache: "no-store", signal },
       );
       const payload = (await res.json()) as CommentsResponse & { error?: string };
@@ -182,7 +185,11 @@ function CommentsForTarget({
         throw new Error(payload.error ?? "Kommentare konnten nicht geladen werden.");
       }
       if (!Array.isArray(payload.comments)) throw new Error("Kommentare konnten nicht geladen werden.");
-      if (!signal?.aborted && read === latestRead.current) setComments(payload.comments);
+      if (!signal?.aborted && read === latestRead.current) {
+        const page = payload.comments;
+        setComments(current => before ? [...page.filter(item => !current?.some(existing => existing.id === item.id)), ...(current ?? [])] : page);
+        setNextCursor(payload.nextCursor ?? null);
+      }
     },
     [tenantSlug],
   );
@@ -231,9 +238,9 @@ function CommentsForTarget({
   }, [loadThread]);
 
   useEffect(() => {
-    if (!comments?.length) return;
+    if (!comments?.length || targetType === "PERSON") return;
     listEndRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
-  }, [comments?.length]);
+  }, [comments?.length, targetType]);
 
   const mutateComment = async (
     method: "POST" | "PATCH" | "DELETE",
@@ -350,6 +357,15 @@ function CommentsForTarget({
       ) : (
         <>
           <div className="flex-1">
+            {nextCursor && threadId ? <div className="mb-2">
+              <button type="button" disabled={loadingEarlier} className="min-h-11 text-sm font-semibold text-[var(--sce-primary)] hover:underline" onClick={async () => {
+                setLoadingEarlier(true); setEarlierError(false);
+                try { await loadComments(threadId, undefined, nextCursor); }
+                catch { setEarlierError(true); }
+                finally { setLoadingEarlier(false); }
+              }}>{loadingEarlier ? "Wird geladen…" : "Ältere Kommentare laden"}</button>
+              {earlierError ? <p role="alert" className="text-sm text-red-600">Ältere Kommentare konnten nicht geladen werden.</p> : null}
+            </div> : null}
             {comments && comments.length > 0 ? (
               <div>
                 {comments.map((comment) =>
@@ -402,6 +418,7 @@ function CommentsForTarget({
             <div className="mt-4 border-t border-[var(--border)] pt-4">
               <InternalCommentComposer
                 tenantSlug={tenantSlug}
+                placeholder={targetType === "PERSON" ? "Interner Kommentar · @Name zum Erwähnen" : undefined}
                 mentionTargetType={targetType}
                 mentionTargetId={targetId}
                 onSubmit={async (payload) => {

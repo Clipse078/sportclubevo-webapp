@@ -1,3 +1,4 @@
+import {initialMailStates} from "./initial-invitation-status";
 import type {Prisma} from "@prisma/client";
 import {setTimeout as delay} from "node:timers/promises";
 import {isConsentSerializationFailure} from "./transaction-retry";
@@ -9,7 +10,7 @@ import {prepareConsentInvitationDelivery,consentInvitationDeliveryFingerprint,ty
 
 type Command=Prepare&{expectedEmail:string};
 /** Internal, non-sending batch boundary. Every invitation and encrypted delivery commits together. */
-export async function prepareConsentInvitationCampaign(commands:readonly Command[],deps:ConsentOutboxDependencies){
+export async function prepareConsentInvitationCampaign(commands:readonly Command[],deps:ConsentOutboxDependencies,firstOnly=false){
  if(commands.length<1||commands.length>25)throw Error("Campaign must contain one to 25 deliveries");
  const first=commands[0],campaignKey=validateConsentCampaignKey(first.campaignKey);
  if(commands.some(command=>command.tenantId!==first.tenantId||command.campaignKey!==campaignKey||command.templateVersionId!==first.templateVersionId||command.wordingHash!==first.wordingHash||command.origin!==first.origin||command.from!==first.from||!!command.reminderOfInvitationId!==!!first.reminderOfInvitationId))throw Error("Mixed campaign scope");
@@ -32,6 +33,10 @@ export async function prepareConsentInvitationCampaign(commands:readonly Command
   if(existing.length){
    if(assertCompleteConsentCampaign(first.tenantId,campaignKey,existing)!==fingerprint||existing.some(row=>row.createdByPersonId!==access.actorPersonId))throw Error("Campaign key already bound");
    return {campaignKey,prepared:existing.length,replayed:true};
+  }
+  if(firstOnly){
+   const states=await initialMailStates(tx,first.tenantId,normalized.map(c=>c.subjectPersonId));
+   if([...states.values()].some(value=>value!=="NEW"))throw Error("Invitation history changed");
   }
   // Recheck authorization for every issue; a changed actor rolls back the entire batch.
   const authorize:ConsentOutboxDependencies["authorize"]=async operation=>{

@@ -68,6 +68,7 @@ export default function MatchSquadPlayerRow({
           >
             {player.displayName}
           </p>
+          {player.shirtNumber != null && <p className="mt-0.5 text-xs text-[var(--muted)]">Nr. {player.shirtNumber}</p>}
           {action === "add" && player.planningNote && (
             <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-[var(--foreground)] [overflow-wrap:anywhere]">
               <span className="font-semibold text-[var(--sce-color-accent-primary)]">Einsatzhinweis · </span>

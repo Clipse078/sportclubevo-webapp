@@ -1,10 +1,10 @@
 import {
-  CommunicationCenterChannel,
   CommunicationCenterConversationStatus,
   CommunicationCenterMailboxOrganization,
   CommunicationCenterMessageDirection,
   type Prisma,
 } from "@prisma/client";
+import { inboxConversationVisibility, inboxConversationAfter } from "@/lib/communication/inbox/conversation-scope";
 import type { InboxMailboxView } from "@/lib/communication/inbox/inbox-mailbox-constants";
 import { assertNotTrashedForSharedOperationalMutation } from "@/lib/communication/inbox/mailbox-organization-service";
 import { prisma } from "@/lib/db/prisma";
@@ -45,28 +45,29 @@ export async function listCommunicationCenterMailboxCounts(input: {
   tenantId: string;
   userId: string;
 }): Promise<Record<InboxMailboxView, number>> {
+  const visibility = inboxConversationVisibility(input);
   const [inbox, archive, trash, starred] = await Promise.all([
     prisma.communicationCenterConversation.count({
       where: {
-        tenantId: input.tenantId,
+        ...visibility,
         mailboxOrganization: CommunicationCenterMailboxOrganization.INBOX,
       },
     }),
     prisma.communicationCenterConversation.count({
       where: {
-        tenantId: input.tenantId,
+        ...visibility,
         mailboxOrganization: CommunicationCenterMailboxOrganization.ARCHIVED,
       },
     }),
     prisma.communicationCenterConversation.count({
       where: {
-        tenantId: input.tenantId,
+        ...visibility,
         mailboxOrganization: CommunicationCenterMailboxOrganization.TRASHED,
       },
     }),
     prisma.communicationCenterConversation.count({
       where: {
-        tenantId: input.tenantId,
+        ...visibility,
         mailboxOrganization: { not: CommunicationCenterMailboxOrganization.TRASHED },
         readStates: { some: { userId: input.userId, starredAt: { not: null } } },
       },
@@ -86,16 +87,7 @@ export async function listCommunicationCenterConversations(input: {
 }) {
   const limit = Math.min(Math.max(input.limit ?? 30, 1), 100);
   const mailbox = input.mailbox ?? "INBOX";
-  const where: Prisma.CommunicationCenterConversationWhereInput = {
-    tenantId: input.tenantId,
-    OR: [
-      { channel: CommunicationCenterChannel.EMAIL },
-      {
-        channel: CommunicationCenterChannel.SCE,
-        participants: { some: { userId: input.userId } },
-      },
-    ],
-  };
+  const where = inboxConversationVisibility(input);
 
   applyMailboxViewFilter(where, mailbox);
 
@@ -128,7 +120,18 @@ export async function listCommunicationCenterConversations(input: {
     where.searchText = { contains: input.search.trim(), mode: "insensitive" };
   }
   if (input.cursor) {
-    where.id = { lt: input.cursor };
+    // Cursor IDs are retained for existing clients. Resolve the anchor only
+    // within the caller's visibility boundary. Mutable search/read-state
+    // filters must not prevent continuing past an otherwise visible anchor.
+    const anchor = await prisma.communicationCenterConversation.findFirst({
+      where: { ...inboxConversationVisibility(input), id: input.cursor },
+      select: { id: true, lastMessageAt: true },
+    });
+    if (!anchor) return { items: [], nextCursor: null };
+    where.AND = [
+      ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+      inboxConversationAfter(anchor),
+    ];
   }
 
   const rows = await prisma.communicationCenterConversation.findMany({
@@ -198,20 +201,15 @@ export async function getCommunicationCenterConversationDetail(input: {
   const conversation = await prisma.communicationCenterConversation.findFirst({
     where: {
       id: input.conversationId,
-      tenantId: input.tenantId,
-      OR: [
-        { channel: CommunicationCenterChannel.EMAIL },
-        {
-          channel: CommunicationCenterChannel.SCE,
-          participants: { some: { userId: input.userId } },
-        },
-      ],
+      ...inboxConversationVisibility(input),
     },
     include: {
       messages: {
-        orderBy: { createdAt: "asc" },
+        where: { tenantId: input.tenantId },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         include: {
           attachmentLinks: {
+            where: { tenantId: input.tenantId, attachment: { tenantId: input.tenantId } },
             orderBy: { sortOrder: "asc" },
             include: { attachment: true },
           },
@@ -242,7 +240,7 @@ export async function markCommunicationCenterConversationRead(input: {
   userId: string;
 }): Promise<void> {
   const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
+    where: { ...inboxConversationVisibility(input), id: input.conversationId },
     select: { id: true },
   });
   if (!conversation) {
@@ -273,7 +271,7 @@ export async function assignCommunicationCenterConversation(input: {
   assignedToUserId: string | null;
 }): Promise<void> {
   const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId },
     select: { id: true, mailboxOrganization: true },
   });
   if (!conversation) {
@@ -292,7 +290,7 @@ export async function assignCommunicationCenterConversation(input: {
   }
 
   await prisma.communicationCenterConversation.update({
-    where: { id: input.conversationId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId, mailboxOrganization: conversation.mailboxOrganization },
     data: {
       assignedToUserId: input.assignedToUserId,
       assignedByUserId: input.assignedToUserId ? input.actorUserId : null,
@@ -317,7 +315,7 @@ export async function setCommunicationCenterConversationStatus(input: {
   status: CommunicationCenterConversationStatus;
 }): Promise<void> {
   const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { id: input.conversationId, tenantId: input.tenantId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId },
     select: { id: true, mailboxOrganization: true },
   });
   if (!conversation) {
@@ -326,7 +324,7 @@ export async function setCommunicationCenterConversationStatus(input: {
   assertNotTrashedForSharedOperationalMutation(conversation.mailboxOrganization);
 
   await prisma.communicationCenterConversation.update({
-    where: { id: input.conversationId },
+    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId, mailboxOrganization: conversation.mailboxOrganization },
     data: { status: input.status },
   });
 

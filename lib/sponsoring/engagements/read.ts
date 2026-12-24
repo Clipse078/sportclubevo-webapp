@@ -1,6 +1,8 @@
 import "server-only";
 import {prisma} from "@/lib/db/prisma";
+import {isMissingSponsorVisibilityColumn} from "../sponsor-channel-schema";
 import {today} from "@/lib/finance/invoicing/model";
+import {serializeBillingContract} from "./recurrence";
 import type {Deal} from "./periods";
 
 export async function available(){
@@ -13,13 +15,13 @@ export async function readDeals(tenantId:string,sponsorId?:string,finance=false)
  const rows=await prisma.sponsorEngagement.findMany({
    where:{tenantId,sponsorId,sponsor:{tenantId},...(finance?{requests:{some:{tenantId}}}:{})},
    orderBy:{firstOn:"desc"},
-   select:{id:true,title:true,amountMinor:true,annual:true,automatic:true,firstOn:true,endOn:true,sponsorId:true,
+   select:{id:true,title:true,amountMinor:true,annual:true,automatic:true,firstOn:true,endOn:true,contractId:true,sponsorId:true,contract:{select:{status:true,startDate:true,endDate:true}},
     costCenter:true,benefit:true,display:true,eventId:true,sponsor:{select:{name:true,status:true}},
     event:{select:{type:true,tenantId:true,title:true,reviewStage:true,websiteVisible:true}},
-    requests:{where:{tenantId},select:{id:true,period:true,state:true,note:true,
+    requests:{where:{tenantId},select:{id:true,period:true,state:true,workflowVersion:true,note:true,
      invoice:{select:{number:true,status:true,dueOn:true,sentAt:true,amountMinor:true}}}}}
  });
- return rows.map(({event,...row})=>({...row,event:event?.tenantId===tenantId&&event.websiteVisible&&event.reviewStage==="PUBLISHED"?{title:event.title,type:event.type}:null}));
+ return rows.map(({event,...row})=>({...row,contract:serializeBillingContract(row.contract),event:event?.tenantId===tenantId&&event.websiteVisible&&event.reviewStage==="PUBLISHED"?{title:event.title,type:event.type}:null}));
 }
 export async function eventChoices(tenantId:string){
  const rows=await prisma.event.findMany({where:{tenantId,...publicEvents},select:{id:true,title:true,startAt:true},orderBy:{startAt:"desc"},take:200});
@@ -27,17 +29,43 @@ export async function eventChoices(tenantId:string){
 }
 export async function displayPartners(tenantId:string,eventIds:string[],day:string){
  if(!await available()) return [];
- const approved=await prisma.sponsorOrganisation.findMany({where:{tenantId,status:"ACTIVE",engagements:{some:{
-   tenantId,display:true,firstOn:{lte:day},endOn:{gte:day},OR:[
+ const eligibleEngagement = {
+   tenantId, display:true, firstOn:{lte:day}, endOn:{gte:day}, OR:[
      {eventId:null},
      {eventId:{in:eventIds},event:{tenantId,...publicEvents,infoboardVisible:true}}
    ]
- }}},select:{id:true,name:true,engagements:{where:{tenantId,display:true,firstOn:{lte:day},endOn:{gte:day},OR:[{eventId:null},{eventId:{in:eventIds},event:{tenantId,...publicEvents,infoboardVisible:true}}]},select:{id:true}}},orderBy:[{name:"asc"},{id:"asc"}]});
+ };
+ const legacy = { engagements: { some: eligibleEngagement } };
+ const where = {tenantId,status:"ACTIVE" as const};
+ const select = {id:true,name:true,engagements:{where:eligibleEngagement,select:{id:true}}} as const;
+ const orderBy = [{name:"asc" as const},{id:"asc" as const}];
+ const approved = await (async () => {
+ try {
+   return await prisma.sponsorOrganisation.findMany({where:{...where,OR:[{infoboardVisible:true},{infoboardVisible:null,...legacy}]},select,orderBy});
+ } catch (error) {
+   if (!isMissingSponsorVisibilityColumn(error,"infoboardVisible")) throw error;
+   // Until the column exists, only the previously authorised event and date
+   // scoped engagements may appear. Do not enable any new sponsor.
+   return prisma.sponsorOrganisation.findMany({where:{...where,...legacy},select,orderBy});
+ }
+ })();
  const {current,installed}=await import("../studio/data");
  const edition=await installed()?await current(tenantId,"board"):null;
  if(!edition)return approved.map(({name})=>({name}));
- return edition.items.flatMap(x=>{
- const p=approved.find(a=>a.id===x.id);
- return p&&(!x.deal||p.engagements.some(e=>e.id===x.deal))&&(!x.from||x.from<=day)&&(!x.to||day<=x.to)?[{name:p.name}]:[];
- });
+ // Studio only orders/restricts the already-authorised tenant/day/event set.
+ const {orderedBoardPartners}=await import("../studio/model");
+ return orderedBoardPartners(edition.items,approved,day);
+}
+
+/** Public-safe projection for the website consumer. It never includes contacts,
+ * billing data, notes, contract amounts or invoices. The separate club site
+ * must consume this tenant-scoped projection before website publishing is live. */
+export async function websitePartners(tenantId:string){
+ try {
+   return await prisma.sponsorOrganisation.findMany({where:{tenantId,status:"ACTIVE",websiteVisible:true},select:{name:true,logoUrl:true,websiteUrl:true,labels:true},orderBy:[{name:"asc"},{id:"asc"}]});
+ } catch (error) {
+   if (!isMissingSponsorVisibilityColumn(error,"websiteVisible")) throw error;
+   // No stored approval exists before the schema is present; fail closed.
+   return [];
+ }
 }

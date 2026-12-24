@@ -137,6 +137,7 @@ export default function ClubEventValidatorPoolSection({
           label: pick.label,
           description: pick.description,
         })}
+        allowBulkRemove={false}
         disabled={!canManage || saving}
         addButtonLabel="Person hinzufügen"
         dialogTitle="Freigabeberechtigte Personen"

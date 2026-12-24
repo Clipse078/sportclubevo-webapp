@@ -13,7 +13,10 @@ import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { prisma } from "@/lib/db/prisma";
-import { listCompetitions } from "@/lib/competitions/queries";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
+import { competitionDirectoryFilters } from "@/lib/competitions/directory-filters";
+import { getCompetitionDirectoryPage } from "@/lib/competitions/queries";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
@@ -21,15 +24,12 @@ import CompetitionsListWorkspace from "@/components/admin/competitions/Competiti
 import type { CompetitionFilterParams } from "@/lib/competitions/dto";
 
 type CompetitionsPageProps = {
-  searchParams?: Promise<{
-    search?: string;
-    provider?: string;
-    externalSeasonId?: string;
-    includeArchived?: string;
-    competitionType?: string;
-    gender?: string;
-  }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
+
+function first(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 export default async function CompetitionsPage({ searchParams }: CompetitionsPageProps) {
   const session = await requireAnyPermission([
@@ -40,7 +40,8 @@ export default async function CompetitionsPage({ searchParams }: CompetitionsPag
   const tenant = await getActiveTenant();
   const tenantId = tenant?.id;
 
-  if (!tenantId) {
+  const userId = session.user.effectiveUserId ?? session.user.id;
+  if (!tenantId || !await getActiveRenderMembership(prisma, userId, tenantId)) {
     return (
       <PageShell fullWidth>
         <div className="text-red-600 text-sm">Kein Mandanten-Kontext verfügbar.</div>
@@ -49,48 +50,48 @@ export default async function CompetitionsPage({ searchParams }: CompetitionsPag
   }
 
   const params = (await searchParams) ?? {};
-
   const filters: CompetitionFilterParams = {
-    search: params.search,
-    provider: params.provider,
-    externalSeasonId: params.externalSeasonId
-      ? parseInt(params.externalSeasonId, 10)
-      : undefined,
-    includeArchived: params.includeArchived === "true",
-    competitionType: params.competitionType as CompetitionFilterParams["competitionType"],
-    gender: params.gender as CompetitionFilterParams["gender"],
+    search: first(params.search)?.trim(),
+    provider: first(params.provider),
+    includeArchived: first(params.includeArchived) === "true",
+    ...competitionDirectoryFilters(first(params.externalSeasonId), first(params.competitionType), first(params.gender)),
   };
 
-  const competitions = await listCompetitions(tenantId, filters);
-
-  const canManage = session.user.permissionKeys?.includes(PERMISSIONS.COMPETITIONS_MANAGE);
-
-  const resolver = createEffectivePermissionResolver(prisma);
-  const canDelete = await resolver.hasTenantDeletionAuthority({
-    userId: session.user.id,
-    permission: PERMISSIONS.COMPETITIONS_DELETE,
-    tenantId,
-  });
+  const { tenant: local, platform } = await getRequestEffectivePermissions(userId, tenantId);
+  const permissions = new Set([...local, ...platform]);
+  const canManage = permissions.has(PERMISSIONS.COMPETITIONS_MANAGE);
+  if (!canManage && !permissions.has(PERMISSIONS.COMPETITIONS_VIEW)) {
+    return <PageShell fullWidth><p role="alert">Kein Zugriff auf Wettkämpfe.</p></PageShell>;
+  }
+  const actingAsSelf = !session.user.isImpersonating && userId === session.user.id;
+  const [directory, canDelete] = await Promise.all([
+    getCompetitionDirectoryPage(tenantId, filters, Number(first(params.page))),
+    canManage && actingAsSelf && createEffectivePermissionResolver(prisma).hasTenantDeletionAuthority({
+      userId, permission: PERMISSIONS.COMPETITIONS_DELETE, tenantId,
+    }),
+  ]);
 
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        eyebrow="Wettkämpfe"
+        eyebrow="Administration"
         title="Wettkämpfe"
-        description="Ligen, Cups und Turnierserien — Wettkampfmetadaten für alle Saisons. Wird aus dem SFV-Provider synchronisiert oder manuell erfasst."
+        description="Ligen, Cups und Turnierserien nach Anbieter und Saison."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Wettkämpfe" },
         ]}
       >
         <CompetitionsListWorkspace
-          competitions={competitions}
+          key={JSON.stringify([tenantId, userId])}
+          {...directory}
+          canSync={actingAsSelf && canManage && permissions.has(PERMISSIONS.TENANTS_MANAGE)}
           canManage={canManage}
           canDelete={canDelete}
-          initialSearch={params.search ?? ""}
-          initialProvider={params.provider ?? ""}
-          initialIncludeArchived={params.includeArchived === "true"}
-          hasSearchFilter={Boolean(filters.search)}
+          initialSearch={first(params.search) ?? ""}
+          initialProvider={filters.provider ?? ""}
+          initialIncludeArchived={filters.includeArchived}
+          hasSearchFilter={Boolean(filters.search || filters.provider || filters.externalSeasonId || filters.competitionType || filters.gender || filters.includeArchived)}
         />
       </ListPagePattern>
     </PageShell>

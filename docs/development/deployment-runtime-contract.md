@@ -65,6 +65,17 @@ Plain Preview classification is authoritative over `APP_ENV`; therefore an
 not rejected. Preview targeting the configured persistent STAGE database is
 also intentionally allowed.
 
+## Schema deployment authority
+
+`db:migrate:deploy-if-enabled` retains its existing explicit intent,
+environment, Acceptance allowlist and production approval checks. Successful
+Prisma migration completion does not authorize any subsequent role
+reconciliation. New permission assignments are separately reviewed and
+approved through the role-management process. Existing role assignments and
+intentional omissions remain untouched during unrelated schema deployments.
+See the [STAGE migration runbook](../deployment/stage-preview-migration-runbook.md).
+The historical post-deploy reconciliation script has been retired.
+
 ## Protected persistent authentication
 
 `it@fcallschwil.ch` is protected persistent authentication data. Normal

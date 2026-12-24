@@ -3,8 +3,8 @@ import {z} from "zod";
 import {prisma} from "@/lib/db/prisma";
 import {requireSponsorApiManage} from "@/lib/sponsoring/sponsor-api-access";
 import {writeAuditRecord} from "@/lib/audit/audit-record";
-import {supportsChannel,channel,placements,safeUrl} from "./model";
-import {partners} from "./data";
+import {supportsChannel,channel,placements,safeUrl,channelApproved} from "./model";
+import {partners,installed} from "./data";
 
 export async function saveEdition(input:unknown){
  const access=await requireSponsorApiManage();
@@ -15,7 +15,7 @@ export async function saveEdition(input:unknown){
  const parsed=z.object({channel,items:placements,version:z.number().int().nonnegative(),mode:z.enum(["draft","now","schedule"]),at:z.string().datetime().nullable()}).safeParse(input);
  if(!parsed.success)return "Bitte Links, Zeiträume und Hauptsponsor prüfen.";
  const {channel:c,items,version,mode,at}=parsed.data;
- if(!supportsChannel(access.ctx.tenantKey,c))return "Platzierung nicht verfügbar.";
+ if(!supportsChannel(access.ctx.tenantKey,c)||!await installed())return "Platzierung nicht verfügbar.";
  if(c!=="board"&&mode!=="draft"&&!await prisma.tenant.count({where:{id:tenant,status:"ACTIVE",websiteEnabled:true}}))return "Die Vereinswebsite ist deaktiviert.";
  const live=mode==="draft"?null:mode==="now"?new Date():at?new Date(at):null;
  if(mode==="schedule"&&(!live||live.getTime()<=Date.now()))return "Bitte einen Zeitpunkt in der Zukunft wählen.";
@@ -23,7 +23,7 @@ export async function saveEdition(input:unknown){
  for(const x of items){
  const p=lookup.get(x.id);
  if(!p||x.deal&&!p.engagements.some(d=>d.id===x.deal))return "Sponsor oder Engagement nicht verfügbar.";
- if(live&&(c==="board"?!p.engagements.some(d=>d.display&&(!x.deal||d.id===x.deal)):!p.logoUrl||!safeUrl(p.logoUrl)||!safeUrl(x.url)))return p.name+" · Bitte Logo, HTTPS-Link oder Infoboard-Freigabe prüfen.";
+ if(live&&(!channelApproved(c,p,x.deal)||(c!=="board"&&(!p.logoUrl||!safeUrl(p.logoUrl)||!safeUrl(x.url)))))return p.name+" · Bitte zuerst die Kanal-Freigabe im Sponsorprofil sowie Logo, Link oder Engagement prüfen.";
  }
  try{
  await prisma.$transaction(async tx=>{

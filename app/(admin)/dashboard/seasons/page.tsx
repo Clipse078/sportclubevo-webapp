@@ -71,9 +71,9 @@ export default async function SeasonsPage({ searchParams }: SeasonsPageProps) {
   return (
     <PageShell widthMode="operational" className="mx-auto w-full max-w-[1280px]">
       <ListPagePattern
-        eyebrow="Saisons"
+        eyebrow="Administration"
         title="Saisonverwaltung"
-        description="Ordne Teams und Termine einer Saison zu. Mehrere Saisons können parallel laufen, eine davon ist aktuell."
+        description="Aktuelle, zukünftige und vergangene Saisons mit Teams und Terminen."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Saisons" },
