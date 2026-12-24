@@ -1,3 +1,7 @@
+import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
+import Section from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
+import { DetailPagePattern } from "@/components/ui/patterns";
+import { StrategyStatus } from "@/components/admin/club-development/DevelopmentTree";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import DevelopmentHistory from "@/components/admin/club-development/DevelopmentHistory";
 import DevelopmentTree from "@/components/admin/club-development/DevelopmentTree";
@@ -69,12 +73,12 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   const now = new Date();
   async function readGoals() {
     if (!needsTargets && !(targetId && goals && loadBacklog)) return { targets: [] };
-    if (!org) return loadStrategyOverview(actor, undefined, { includeStrategyMetadata: false });
+    if (!org) return loadStrategyOverview(actor, undefined, { includeStrategyMetadata: false, includeTicketIndex: tree && !strategyId && permissions.includes(P.TASKS_VIEW) });
     const [{getTargets},{filterTargetsForOrgEinheit}] = await Promise.all([
       import("@/lib/targets/queries"),import("@/lib/club-development/vereinsentwicklung-leadership-dashboard"),
     ]);
     const ids = new Set(filterTargetsForOrgEinheit(await getTargets(actor), org).map(t => t.id));
-    return loadStrategyOverview(actor, {ids, limit: ids.size}, { includeStrategyMetadata: false });
+    return loadStrategyOverview(actor, {ids, limit: ids.size}, { includeStrategyMetadata: false, includeTicketIndex: tree && !strategyId && permissions.includes(P.TASKS_VIEW) });
   }
   async function readDashboard(): Promise<Section | null> {
     if (!opened.has("uebersicht")) return null;
@@ -155,19 +159,57 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       const {branches,independent}=goalBranches(strategies,targets);
       const groups=arrange(branches,order.get("root")).filter(b=>!strategyId||strategyId===b.id).map(b=>{
         const s=strategies.find(row=>row.id===b.id)!;
-        return {id:b.id,state:states.get(b.id)??null,title:b.title,owner:s.responsibleLabel,image:s.responsibleImage,
+        return {id:b.id,state:states.get(b.id)??null,title:b.title,publicReference:s.publicReference,owner:s.responsibleLabel,image:s.responsibleImage,
           progress:s.goalAchievementTotalCount?s.goalAchievementCompletedCount+"/"+s.goalAchievementTotalCount+" Ziele":"",
           goals:arrange(b.goals,order.get("strategy:"+b.id))};
       });
+      const hierarchy = ((!strategyId||authoring)&&<DevelopmentTree deleteGoals={deleteGoals} deleteTasks={deleteTasks} key={strategyId??"root"} groups={groups}
+          independent={strategyId?[]:arrange(independent,order.get("independent"))}
+          detail={!!strategyId} org={org?.id} manage={common.canManageTargets}
+          editTasks={common.canCreateTargetTasks} readTasks={permissions.includes(P.TASKS_VIEW)||common.canCreateTargetTasks}
+          options={orgUnitOptions} zone={common.timeZone} storageKey={tenantId+":"+userId} focus={targetId??query.fokus}/>);
+      const group = groups[0];
+      if (strategyId && authoring && group) {
+        return <PageShell fullWidth>
+          <DetailPagePattern
+            eyebrow={<DevelopmentTicket kind="Strategie" reference={group.publicReference}/>}
+            title={group.title}
+            breadcrumbs={[{label:"Vereinsleitung",href:"/vereinsleitung"},{label:"Vereinsentwicklung",href:"/vereinsleitung/club-entwicklung"},{label:group.title}]}
+            headerActions={<a className="inline-flex min-h-11 items-center rounded-full border px-4 text-sm" href="/vereinsleitung/club-entwicklung">← Zurück zur Übersicht</a>}
+          >
+            <div className="grid min-w-0 gap-6 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
+              <div className="min-w-0 space-y-4">
+                <Section title="Beschreibung">
+                  <p className="whitespace-pre-wrap text-sm">{authoring.situationText || (!authoring.alignmentText && "Noch keine Beschreibung")}</p>
+                  {authoring.alignmentText && <p className="mt-2 whitespace-pre-wrap text-sm">{authoring.alignmentText}</p>}
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-sm text-[var(--sce-primary)]">{common.canManageTargets ? "Strategie bearbeiten" : "Strategiedetails"}</summary>
+                    <StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
+          authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions} orgUnitOptions={orgUnitOptions}/>
+                  </details>
+                </Section>
+                <Section title="Ziele">{hierarchy}</Section>
+                <Section title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={strategyId} strategy/></Section>
+              </div>
+              <aside className="min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5">
+                <Section title="Zusammenfassung">
+                  <dl className="space-y-3 text-sm [&_dt]:text-xs [&_dt]:text-[var(--text-2)] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:p-3">
+                    <div><dt>Status</dt><dd><StrategyStatus group={group} manage={common.canManageTargets}/></dd></div>
+                    <div><dt>Verantwortlich</dt><dd>{authoring.responsibleLabel || "Nicht zugewiesen"}</dd></div>
+                    <div><dt>Zeitraum</dt><dd>{authoring.periodLabel || "Nicht festgelegt"}</dd></div>
+                    <div><dt>Fortschritt</dt><dd>{group.progress || group.goals.length+" Ziele"}</dd></div>
+                  </dl>
+                </Section>
+              </aside>
+            </div>
+          </DetailPagePattern>
+        </PageShell>;
+      }
       return <PageShell fullWidth><ListPagePattern title="Vereinsentwicklung">
         {strategyId&&<><a className="text-sm underline" href="/vereinsleitung/club-entwicklung">← Vereinsentwicklung</a>
         <StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
           authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions} orgUnitOptions={orgUnitOptions}/></>}
-        {(!strategyId||authoring)&&<DevelopmentTree deleteGoals={deleteGoals} deleteTasks={deleteTasks} key={strategyId??"root"} groups={groups}
-          independent={strategyId?[]:arrange(independent,order.get("independent"))}
-          detail={!!strategyId} org={org?.id} manage={common.canManageTargets}
-          editTasks={common.canCreateTargetTasks} readTasks={permissions.includes(P.TASKS_VIEW)||common.canCreateTargetTasks}
-          options={orgUnitOptions} zone={common.timeZone} storageKey={tenantId+":"+userId} focus={targetId??query.fokus}/>}
+        {hierarchy}
       {strategyId&&authoring&&<DevelopmentHistory tenantId={tenantId} id={strategyId} strategy/>}
       </ListPagePattern></PageShell>;
     }
