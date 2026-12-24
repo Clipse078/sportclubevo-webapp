@@ -22,11 +22,13 @@ export function DispatchCenter({people,renderBatch}:{people:Recipient[];renderBa
  const groups:[string,string,(p:Recipient)=>boolean][]=[
  ["","Alle",()=>true],["new","Nicht versendet",p=>p.mail==="NEW"],["open","Ohne Antwort",p=>p.mail==="SENT"&&!p.report?.answer&&!p.report?.failure],["done","Beantwortet",p=>!!p.report?.answer],["check","Klärung",p=>!!(p.adulthood||p.report?.renewal||p.mail==="CHECK"||p.age==="UNKNOWN")],["fail","Zustellung prüfen",p=>!!p.report?.failure],["renew","Erneuerung",p=>!!(p.report?.renewal||p.adulthood)],["import","Nicht im Versandumfang",p=>!p.member&&!p.csvMember]];
  const rows=list.filter(groups.find(g=>g[0]===scope)![2]);
- const fresh=rows.filter(p=>(p.member||p.csvMember)&&p.mail==="NEW"&&!p.adulthood&&p.age!=="UNKNOWN");
+ const policyUnavailable=people.some(p=>p.report?.currentVersion===null);
+ const fresh=rows.filter(p=>(p.member||p.csvMember)&&p.mail==="NEW"&&!p.adulthood&&p.age!=="UNKNOWN"&&p.report?.currentVersion!==null);
  const filter=JSON.stringify([team,season,age,since,scope,query]);
  return <section className={s.panel}>
   <div className={s.tools}><h2>Versandcenter</h2><button type="button" aria-pressed={live} onClick={()=>watch(!live)}>Aktualisierung · {live?"jede Minute":"aus"}</button></div>
   <div className={s.tabs}>{tabs.map((t,i)=><button key={t} type="button" aria-pressed={tab===i} onClick={()=>view(i)}>{t}</button>)}</div>
+  {policyUnavailable&&<p role="status">Keine eindeutige freigegebene Datenschutzerklärung vorhanden. Vorlage prüfen; Ersteinladungen und Erneuerungen bleiben zurückgestellt.</p>}
   {tab===3?<><Options/><Jobs/></>:<>
   <div className={s.tools}>
    <input type="search" aria-label="Name filtern" placeholder="Name suchen" value={query} onChange={e=>search(e.target.value)}/>
