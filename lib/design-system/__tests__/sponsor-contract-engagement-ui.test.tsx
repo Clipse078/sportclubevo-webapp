@@ -17,7 +17,7 @@ it("shows a read-only date sourced from the selected contract, not custom input"
  fireEvent.change(choice,{target:{value:"contract"}});
  expect(end.value).toContain("2028");
  expect((screen.getByRole("button",{name:"Engagement speichern"}) as HTMLButtonElement).disabled).toBe(false);
- expect(Array.from((choice as HTMLSelectElement).options).some(o=>o.value==="open")).toBe(false);
+ expect(Array.from((choice as HTMLSelectElement).options).some(o=>o.value==="open")).toBe(true);
  cleanup();
 });
 it("auto-selects the single contract with a finite end date",()=>{
@@ -48,5 +48,18 @@ it("only enables annual billing for an ongoing contract covering two annual date
  expect(year.disabled).toBe(true);
  fireEvent.change(choice,{target:{value:"contract"}});
  expect(interval.value).toBe("once");
+ cleanup();
+});
+
+it("accepts an event instead of a contract for a one-time invoice, with annual choices locked",()=>{
+ render(<EngagementDesk manage sponsorId="synthetic" deals={[]} day="2026-12-23" contracts={[]} events={[{id:"cup",title:"BGV-Cup 2027"}]}/>);
+ (screen.getByText("+ Engagement hinzufügen").closest("details") as HTMLDetailsElement).open=true;
+ const save=screen.getByRole("button",{name:"Engagement speichern"}) as HTMLButtonElement;
+ expect(save.disabled).toBe(true);
+ fireEvent.change(screen.getByRole("combobox",{name:"Zuordnung / Anlass"}),{target:{value:"cup"}});
+ expect(save.disabled).toBe(false);
+ const interval=screen.getByRole("combobox",{name:/^Abrechnung(?:\s|$)/}) as HTMLSelectElement;
+ expect((interval.querySelector("option[value=year]") as HTMLOptionElement).disabled).toBe(true);
+ expect((interval.querySelector("option[value=auto]") as HTMLOptionElement).disabled).toBe(true);
  cleanup();
 });

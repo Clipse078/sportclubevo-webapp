@@ -8,6 +8,8 @@ import { eventChoices } from "@/lib/sponsoring/engagements/read";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
+import { SponsorChannelVisibility } from "@/components/admin/sponsoring/SponsorChannelVisibility";
+import { SponsorLifecycleActions } from "@/components/admin/sponsoring/SponsorLifecycleActions";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { SponsorOrganisationInternalComments } from "@/components/admin/sponsoring/SponsorOrganisationInternalComments";
 import {
@@ -51,14 +53,22 @@ export default async function SponsorOrganisationPage(props: PageProps) {
       <ListPagePattern
         eyebrow="Sponsoring"
         title={organisation.name}
-        className="[&_h1]:text-3xl! [&_h1]:font-bold [&_h1]:leading-tight! [&_h1]:tracking-tight [&_h1]:[overflow-wrap:anywhere] sm:[&_h1]:text-4xl!"
+        className="sce-premium-workspace [&_h1]:text-3xl! [&_h1]:font-bold [&_h1]:leading-tight! [&_h1]:tracking-tight [&_h1]:[overflow-wrap:anywhere] sm:[&_h1]:text-4xl!"
+        headerActions={access.authorization.canManageSponsorData ? <SponsorLifecycleActions key={organisation.id+organisation.status+organisation.name} id={organisation.id} name={organisation.name} status={organisation.status} canChangeStatus={access.canChangeSponsorStatus} canDelete={access.canDeleteSponsorData} /> : undefined}
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Sponsoring", href: "/dashboard/sponsoring" },
           { label: organisation.name },
         ]}
       >
+        <nav aria-label="Sponsorprofil-Bereiche" className="sce-premium-jumpnav mb-3 flex min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border)] p-1">
+          <a href="#sponsor-overview">Stammdaten</a>
+          <a href="#sponsor-contacts">Kontakte &amp; Verträge</a>
+          {deals && <a href="#sponsor-engagements">Engagements &amp; Rechnungen</a>}
+          <a href="#sponsor-comments">Interne Kommentare</a>
+        </nav>
         {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
+        <SponsorChannelVisibility key={organisation.id+String(organisation.infoboardVisible)+String(organisation.websiteVisible)+organisation.status+String(organisation.channelVisibilityAvailable)} available={organisation.channelVisibilityAvailable} id={organisation.id} infoboard={organisation.infoboardVisible} website={organisation.websiteVisible} legacyDisplay={organisation._count.engagements>0} active={organisation.status==="ACTIVE"} canManage={access.canChangeSponsorStatus}/>
         <SponsorOrganisationWorkspace
           locale={access.tenant.locale}
           contracts={contracts}
@@ -97,13 +107,15 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           labelColors={labelColors}
           canManage={access.authorization.canManageSponsorData}
         />
-        {deals && <EngagementDesk canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} contracts={contracts} day={today()} manage={organisation.status==="ACTIVE"} />}
+        {deals && <div id="sponsor-engagements" className="scroll-mt-24 min-w-0"><EngagementDesk canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} contracts={contracts} day={today()} manage={organisation.status==="ACTIVE"} /></div>}
+        <div id="sponsor-comments" className="scroll-mt-24 min-w-0">
         <SponsorOrganisationInternalComments
           tenantSlug={access.tenant.key}
           sponsorOrganisationId={organisation.id}
           canManage={access.authorization.canManageSponsorData}
           currentUserId={access.userId}
         />
+        </div>
       </ListPagePattern>
     </PageShell>
   );

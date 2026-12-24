@@ -24,7 +24,7 @@ const EMPTY_COLORS: SponsorLabelColors = {};
 
 export function SponsorDirectory({ sponsors, canManage, labelColors = EMPTY_COLORS }: { sponsors: Sponsor[]; canManage: boolean; labelColors?: SponsorLabelColors }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState("active");
   const [category, setCategory] = useState("");
   const [label, setLabel] = useState("");
   const labelOptions = useMemo(() => collectSponsorLabels(sponsors), [sponsors]);
@@ -48,6 +48,9 @@ export function SponsorDirectory({ sponsors, canManage, labelColors = EMPTY_COLO
     (!search || searchIndex[index].name.includes(search) || searchIndex[index].category?.includes(search) || searchIndex[index].labels.some(value => value.includes(sponsorLabelKey(search))))
   );
 
+  const filtersApplied = Boolean(query || category || label || filter !== "active");
+  function resetFilters() { setQuery(""); setFilter("active"); setCategory(""); setLabel(""); }
+
   return <section aria-label="Sponsorenverzeichnis" className={styles.directory}>
     <header>
       <strong aria-live="polite">{visible.length} {visible.length === 1 ? "Sponsor" : "Sponsoren"}</strong>
@@ -61,14 +64,15 @@ export function SponsorDirectory({ sponsors, canManage, labelColors = EMPTY_COLO
         {labelOptions.map(name => <option key={sponsorLabelKey(name)} value={sponsorLabelKey(name)}>{name}</option>)}
       </select>}
       <select aria-label="Sponsoren filtern" value={filter} onChange={event => setFilter(event.target.value)}>
+        <option value="active">Aktive Sponsoren</option>
+        <option value="inactive">Archiviert</option>
         <option value="all">Alle Sponsoren</option>
-        <option value="active">Aktiv</option>
         <option value="missing">Aktiv ohne Kontakt</option>
         <option value="logo">Aktiv ohne Logo</option>
-        <option value="inactive">Inaktiv</option>
       </select>
+      {filtersApplied && <button type="button" onClick={resetFilters}>Filter zurücksetzen</button>}
     </header>
-    {!visible.length && <div className={styles.empty}>Keine Treffer. <button type="button" onClick={() => {setQuery(""); setFilter("all"); setCategory(""); setLabel("");}}>Filter zurücksetzen</button></div>}
+    {!visible.length && <div className={styles.empty}>Keine Treffer.{!filtersApplied && " Keine aktiven Sponsoren vorhanden."}</div>}
     <ul>
       {visible.map((sponsor, index) => (
         <SponsorRow
@@ -107,14 +111,14 @@ const SponsorRow = memo(function SponsorRow({ sponsor, labelColors, canManage, n
           {!needsContact && (sponsor.contacts === 0 ? "Kein aktiver Kontakt" : sponsor.contacts === 1 ? "1 aktiver Kontakt" : sponsor.contacts + " aktive Kontakte")}
         </span>}
       </span>
-      <AdminStatusPill tone={sponsor.active ? "success" : "muted"} label={sponsor.active ? "Aktiv" : "Inaktiv"} />
+      <AdminStatusPill tone={sponsor.active ? "success" : "muted"} label={sponsor.active ? "Aktiv" : "Archiviert"} />
       <ChevronRight size={16} aria-hidden />
     </Link>
     {needsLogo && <Link className={styles.add} href={href+"#sponsor-logo"} prefetch={false} aria-label={"Logo hinzufügen für "+sponsor.name}>
-      <ImagePlus size={16} aria-hidden /> Logo hinzufügen
+      <span className="sce-premium-icon-tile" aria-hidden="true"><ImagePlus size={16} /></span> Logo hinzufügen
     </Link>}
     {needsContact && <Link className={styles.add} href={href+"#neuer-kontakt"} prefetch={false} aria-label={"Kontakt hinzufügen für "+sponsor.name}>
-      <UserPlus size={16} aria-hidden /> Kontakt hinzufügen
+      <span className="sce-premium-icon-tile" aria-hidden="true"><UserPlus size={16} /></span> Kontakt hinzufügen
     </Link>}
   </li>
 });

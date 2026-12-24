@@ -52,3 +52,10 @@ Sponsor label colors: no new route, permission or navigation item. Existing spon
 - Sponsor manage rights prepare/submit engagements; existing Finance view + admin rights approve, issue and send. Sponsor recipient visibility still also requires sponsoring.view. No role changes, member eligibility changes or tenant boundary changes.
 - New in-app-only notifications use active tenant membership and effective permission checks, and do not send email. Requests, questions, previews and issuance are tenant scoped. Preview tokens bind request version, user, recipient and reviewed snapshot; final issue is separate from dispatch.
 - Release requires CI, isolated migration verification, signed-in synthetic preview and explicit STAGE/PROD approval.
+
+### Sponsor lifecycle (2026-12-23)
+- Existing sponsor read/manage gates still govern profile/directory and renaming. Archive and restore use the tenant-scoped existing PATCH route, with a separate expected-status payload; admin-only DELETE on the existing organisation endpoint is denied during impersonation. Actual tenant Club Admin or platform Super Admin required for deletion, not board or sponsoring permissions alone. No new roles or permission grants.
+- Archive keeps all history; active recipient eligibility remains unchanged. Permanent removal requires prior archive, exact current name, absence of dependent records and transactional audit. No live deletion or invoice sending in verification.
+
+### Sponsor visibility and one-time event billing (2026-12-23)
+- Existing sponsor manage permission only; channel updates are tenant-scoped, non-impersonated, active-only and audited. Existing visibility remains legacy-scoped until explicit selection. No send permissions, no role grants. Website public-safe projection has no external consumer enabled in this release candidate. Event selection uses existing tenant-scoped published eligible event catalogue. Recurrence still needs an ongoing qualifying contract. One-off source selection never issues or sends an invoice.

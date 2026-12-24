@@ -81,3 +81,37 @@ describe("Linked sponsor billing address", () => {
     expect((await PATCH(request("PATCH",{companyCity:"Basel"}),ctx)).status).toBe(400);
   });
 });
+
+
+describe("Sponsor detail during publication migration", () => {
+  it("retries only known missing publication columns, retaining the active tenant", async () => {
+    db.findFirst.mockRejectedValueOnce({code:"P2022",message:"The column `SponsorOrganisation.infoboardVisible` does not exist in the current database.",meta:{modelName:"SponsorOrganisation"}});
+    db.findFirst.mockResolvedValueOnce({id:"synthetic",companyCity:"Basel"});
+    const response = await GET(request("POST",{}),ctx);
+    expect(response.status).toBe(200);
+    expect((await response.json()).organisation).toMatchObject({id:"synthetic",companyCity:"Basel",channelVisibilityAvailable:false,infoboardVisible:null,websiteVisible:false});
+    expect(db.findFirst).toHaveBeenCalledTimes(2);
+    const query = db.findFirst.mock.calls[1][0];
+    expect(query.where).toEqual({tenantId:"club-a",id:"synthetic"});
+    expect(query.select).not.toHaveProperty("infoboardVisible");
+    expect(query.select).not.toHaveProperty("websiteVisible");
+  });
+  it("retains stored approval after migration without a second query", async () => {
+    db.findFirst.mockResolvedValueOnce({id:"synthetic",infoboardVisible:false,websiteVisible:true});
+    const response=await GET(request("POST",{}),ctx);
+    expect((await response.json()).organisation).toMatchObject({channelVisibilityAvailable:true,infoboardVisible:false,websiteVisible:true});
+    expect(db.findFirst).toHaveBeenCalledTimes(1);
+  });
+  it("does not conflate other missing columns or connectivity failures with rollout", async () => {
+    for(const error of [{code:"P2022",message:"The column `SponsorOrganisation.invoiceEmail` does not exist."},{code:"P1001",message:"Database unavailable"}]){
+      db.findFirst.mockRejectedValueOnce(error);
+      await expect(GET(request("POST",{}),ctx)).rejects.toBe(error);
+    }
+    expect(db.findFirst).toHaveBeenCalledTimes(2);
+  });
+  it("keeps missing or cross-tenant sponsors not found in the legacy read",async()=>{
+    db.findFirst.mockRejectedValueOnce({code:"P2022",meta:{modelName:"SponsorOrganisation",column:"websiteVisible"}});
+    db.findFirst.mockResolvedValueOnce(null);
+    expect((await GET(request("POST",{}),ctx)).status).toBe(404);
+  });
+});

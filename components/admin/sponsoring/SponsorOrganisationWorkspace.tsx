@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Building2, ReceiptText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { Button } from "@/components/ui/Button";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SectionCard } from "@/components/ui/page";
@@ -89,7 +89,6 @@ export function SponsorOrganisationWorkspace({
   const organisationEditor = useRef<HTMLDetailsElement>(null);
   const [orgForm, setOrgForm] = useState({
     name: organisation.name,
-    status: organisation.status,
     categoryId: organisation.categoryId ?? "",
     notes: organisation.notes ?? "",
     ...readSponsorCompanyFields(organisation),
@@ -147,8 +146,7 @@ export function SponsorOrganisationWorkspace({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: orgForm.name,
-          status: orgForm.status,
+          ...(orgForm.name!==organisation.name?{name:orgForm.name}:{}),
           categoryId: orgForm.categoryId ? orgForm.categoryId : null,
           notes: orgForm.notes.trim() ? orgForm.notes : null,
           ...Object.fromEntries(SPONSOR_COMPANY_FORM_KEYS.filter(key => orgForm[key] !== (organisation[key] ?? "")).map(key => [key, orgForm[key]])),
@@ -172,7 +170,8 @@ export function SponsorOrganisationWorkspace({
         organisationEditor.current.querySelector("summary")?.focus();
       }
       router.refresh();
-    } finally {
+    } catch {setOrgError("Verbindung unterbrochen. Bitte erneut versuchen.");}
+    finally {
       setOrgSaving(false);
     }
   }
@@ -239,23 +238,23 @@ export function SponsorOrganisationWorkspace({
   }
 
   return (
-    <div className="space-y-4">
-      <section aria-label="Organisation" className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5">
-        <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:gap-6">
-          <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24">
+    <div className="sce-premium-workspace space-y-4">
+      <section id="sponsor-overview" aria-label="Organisation" className="sce-premium-surface scroll-mt-24 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm sm:p-5">
+        <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-5">
+          <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24 rounded-xl bg-white/85 p-1">
             <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
           </div>
           <div className="min-w-0 lg:border-l lg:border-[var(--border)] lg:pl-6">
-          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-x-4 gap-y-2 sm:grid-cols-[1fr_2fr_1fr_1fr]">
+          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-1.5 sm:gap-2 sm:grid-cols-[1fr_2fr_1fr_1fr]">
             {[
-              ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Inaktiv"],
+              ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Archiviert"],
               ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
               ["Kontakte", organisation.contacts.length],
               ["Verträge", contracts.length],
             ].map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="text-sm text-[var(--text-2)]">{label}</dt>
-                <dd className="mt-1 text-base font-semibold tabular-nums text-[var(--foreground)] [overflow-wrap:anywhere]">{value}</dd>
+              <div key={label} className="sce-premium-metric min-w-0 rounded-xl px-2 py-1 sm:px-3 sm:py-2">
+                <dt className="text-xs text-[var(--text-2)]">{label}</dt>
+                <dd className="mt-1 text-base font-semibold tabular-nums text-[var(--foreground)] [overflow-wrap:anywhere]">{label === "Status" ? <AdminStatusPill tone={organisation.status === "ACTIVE" ? "success" : "muted"} label={String(value)} /> : value}</dd>
               </div>
             ))}
           </dl>
@@ -272,17 +271,17 @@ export function SponsorOrganisationWorkspace({
         </div>
         {organisation.labels?.length ? <div className="mt-3 min-w-0"><SponsorLabelPills labels={organisation.labels} colors={labelColors} /></div> : null}
         {organisation.notes?.trim() ? (
-          <div className="mt-4 border-t border-[var(--border)] pt-4">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
+          <details open={organisation.notes.trim().length <= 180} className="mt-3 border-t border-[var(--border)]">
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2">Notizen</summary>
             <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)] [overflow-wrap:anywhere]">
               {organisation.notes}
             </p>
-          </div>
+          </details>
         ) : null}
         {canManage ? (
-          <details ref={organisationEditor} className="mt-3 border-t border-[var(--border)]" onToggle={event => {
+          <details id="sponsor-masterdata" ref={organisationEditor} className="mt-3 scroll-mt-24 border-t border-[var(--border)]" onToggle={event => {
             if (event.currentTarget.open && !orgSaving) {
-              setOrgForm({ name:organisation.name,status:organisation.status,categoryId:organisation.categoryId??"",notes:organisation.notes??"",...readSponsorCompanyFields(organisation),invoiceAddress:organisation.invoiceAddress??"",invoiceAddressSameAsCompany:organisation.invoiceAddressSameAsCompany??false,invoiceBillingAddress:organisation.invoiceBillingAddress??EMPTY_SPONSOR_BILLING_ADDRESS,invoiceEmail:organisation.invoiceEmail??"" });
+              setOrgForm({ name:organisation.name,categoryId:organisation.categoryId??"",notes:organisation.notes??"",...readSponsorCompanyFields(organisation),invoiceAddress:organisation.invoiceAddress??"",invoiceAddressSameAsCompany:organisation.invoiceAddressSameAsCompany??false,invoiceBillingAddress:organisation.invoiceBillingAddress??EMPTY_SPONSOR_BILLING_ADDRESS,invoiceEmail:organisation.invoiceEmail??"" });
               setLabelDraft(organisation.labels ?? []);
               setLabelsChanged(false);
               setColorChanges([]);
@@ -315,18 +314,20 @@ export function SponsorOrganisationWorkspace({
           </details>
         ) : null}
       </section>
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2" data-testid="sponsor-records">
+      <div id="sponsor-contacts" className="grid min-w-0 scroll-mt-24 items-start gap-4 lg:grid-cols-2" data-testid="sponsor-records">
         <SectionCard title="Kontakte">
           {organisation.contacts.length === 0 ? (
             <p className="text-sm text-[var(--text-2)]">Noch keine Kontakte erfasst.</p>
           ) : (
             <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
               {organisation.contacts.map((contact) => (
-                <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <li key={contact.id} className="sce-premium-contact flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0 [overflow-wrap:anywhere]">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--foreground)]">
                       <span className="inline-flex min-w-0 items-center gap-2">
-                        <PersonAvatar name={`${contact.firstName} ${contact.lastName}`} size={28} />
+                        <span className="sce-premium-avatar-frame inline-flex shrink-0 rounded-full p-0.5">
+                          <PersonAvatar name={`${contact.firstName} ${contact.lastName}`} size={28} />
+                        </span>
                         <span className="min-w-0">{contact.firstName} {contact.lastName}</span>
                       </span>
                       {contact.isPrimary ? (
@@ -426,9 +427,6 @@ export function SponsorOrganisationWorkspace({
         </div>
       </div>
 
-      <SceActionLink href="/dashboard/sponsoring" variant="secondary">
-        Zurück zur Übersicht
-      </SceActionLink>
     </div>
   );
 }
@@ -437,7 +435,7 @@ function CompanyAndBillingFacts({ organisation }: { organisation: OrganisationDe
   return (
     <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <section aria-label="Firmenkontakt" className="min-w-0">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Firmenkontakt</h2>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]"><span className="sce-premium-icon-tile" aria-hidden="true"><Building2 size={16} /></span>Firmenkontakt</h2>
             <dl className="mt-2 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2">
               <div className="min-w-0 sm:col-span-2">
                 <dt className="text-xs text-[var(--text-2)]">Firmenadresse</dt>
@@ -458,7 +456,7 @@ function CompanyAndBillingFacts({ organisation }: { organisation: OrganisationDe
             </dl>
           </section>
           <section aria-label="Rechnungsdaten" className="min-w-0 border-t border-[var(--border)] pt-3 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Rechnungsdaten</h2>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]"><span className="sce-premium-icon-tile" aria-hidden="true"><ReceiptText size={16} /></span>Rechnungsdaten</h2>
             <dl className="mt-2 grid min-w-0 gap-2">
               <div className="min-w-0">
                 <dt className="text-xs text-[var(--text-2)]">Rechnungsadresse</dt>
@@ -573,7 +571,6 @@ function OrganisationFields({
 }: {
   fields: {
     name: string;
-    status: "ACTIVE" | "INACTIVE";
     categoryId: string;
     notes: string;
   };
@@ -587,24 +584,12 @@ function OrganisationFields({
         Name
         <input
           className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
+          name="sponsor-name"
+          maxLength={160}
           value={fields.name}
           disabled={!canManage}
           onChange={(e) => onChange({ ...fields, name: e.target.value })}
         />
-      </label>
-      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
-        Status
-        <select
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
-          value={fields.status}
-          disabled={!canManage}
-          onChange={(e) =>
-            onChange({ ...fields, status: e.target.value as "ACTIVE" | "INACTIVE" })
-          }
-        >
-          <option value="ACTIVE">Aktiv</option>
-          <option value="INACTIVE">Inaktiv</option>
-        </select>
       </label>
       <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Kategorie

@@ -1,5 +1,23 @@
 # SCE product backlog
 
+## 23 December 2026 — Sponsor detail preview migration compatibility
+
+Signed-in Preview UAT on revision `791b2750` returned Prisma P2022 for missing `SponsorOrganisation.infoboardVisible` (runtime digest `3736381997`). Preserve tenant-scoped profile access during rollout: retry only the two exact missing publication columns, mark publication controls unavailable, keep prior date/event Infoboard approval rules, fail closed on website projection and reject new channel writes with 503 until the schema is ready. No runtime migration or live data changes. The additive migration and guarded STAGE procedure remain mandatory before publication acceptance/promotion. Verify exact candidate CI and authenticated profile access. 
+
+## 23 December 2026 — Premium Copper White rollout
+
+Pilot Sponsoring directory/detail with gentle reusable gradient tokens, scaled typography, compact status and metadata, section jump links, optional note disclosure, and no persistent logo format helper (upload validation stays intact). Shared SectionCard header opts into the gradient only inside a premium workspace. No permission or billing changes. Review synthetic and signed-in previews before expanding; prioritise people, registration, staff, finance, tasks, calendar, communication, administration and remaining route inventory. Keep sponsor external communication a separate security-reviewed slice: reuse Warteliste threads and attachment pipeline with explicit tenant-scoped sponsor recipient choices and send authorization. No live emails or invoices in development.
+
+## 23 December 2026 — Sponsor billing basis and publication controls
+
+Allow one-time engagements with a tenant-scoped contract or eligible event, independently of publication; annual manual/automatic modes still require an ongoing finite contract. Contract end is read-only; event-only engagements generate one period. Add sponsor-level channel switches with explicit independent Infoboard/website approval, atomic audit and archive suppression. Nullable Infoboard approval preserves existing event/date restrictions until explicitly overridden; website defaults off. Public-safe website projection prepared, external website consumer/synchronization is a separate rollout, no existing site data changed. Additive schema migration and preview verification only.
+
+Next recommendation: reuse the tenant's finance invoice product catalog (not platform subscription BillingProduct) for sponsor line-item suggestions. Product labels and default prices are editable catalog records; override the invoice-specific price without editing the catalog, snapshot product ID/description/price at preparation and never recalculate issued invoices. Finance retains final approval, explicit sends and manual payment process. Separate work item; no platform transaction fee.
+
+## 23 December 2026 — Sponsor lifecycle
+
+Expose the existing editable name at the profile header; use the existing inactive state as a reversible archive. Default the directory to active sponsors and offer explicit archive and all filters. Existing sponsoring managers can archive/restore; only actual tenant or platform admins can permanently delete, after archive and exact-name confirmation, and only without linked contacts, contracts, engagements, financial or communication records. No additional role, data migration, invoice eligibility expansion or live mutation. Audit lifecycle operations atomically and recheck active status during invoice issuance. CI and signed-in preview gates apply.
+
 ## 23 December 2026 — Sponsor event labels
 
 Add reusable multi-value label pills, search/filter, and creation and editing on existing sponsor profiles. Keep category, engagements, contracts and billing independent. Migrate only explicit website-reconciliation note lines, retaining notes and existing records. The tenant-local label vocabulary is derived from assigned labels; a new label can be created as part of a sponsor assignment. Baseline `14c0c8a55d66d8d4bd6be206da3a5c39aedc2c1f`; signed-in live list confirmed 40 after an owner-authorized directory reconciliation; 16 missing official cup logos added, all 40 have a logo. Exact classifications: 24 club, 11 MFC, 12 BGV, with overlapping labels. Verified label normalization, case-insensitive reuse, empty deletion and input bounds in local Node assertions. Preview candidate only. Budgets: filter feedback ≤100ms, LCP ≤2.5s, no added per-row requests, one tenant-filtered vocabulary read on the editor, 320/390/1440/3440px layout. CI, isolated schema migration, signed-in preview and performance measurements pending; no release score claimed.
