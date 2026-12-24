@@ -1,3 +1,9 @@
+import { canUserAccessPersonInternalComments } from "@/lib/communication/person-internal-comment-access";
+import { clubLabels } from "@/lib/people/directory-labels";
+import { PersonFamilyContacts } from "@/components/admin/persons/PersonFamilyContacts";
+import { nationalityLabel } from "@/lib/people/person-nationality";
+import { normalizePersonGender } from "@/lib/people/person-gender";
+import { membershipMediaDecision } from "@/app/(admin)/dashboard/mitglieder/media-status";
 import {ConsentAuthorityReviewPanel} from "@/components/consent/ConsentAuthorityReviewPanel";
 /**
  * PERSON-UX-01 — Canonical Person 360° Workspace.
@@ -14,8 +20,7 @@ import {ConsentAuthorityReviewPanel} from "@/components/consent/ConsentAuthority
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
-import { Pencil, ArrowLeft, Mail, Phone, Calendar } from "lucide-react";
+import { Pencil, Phone, Calendar } from "lucide-react";
 import { requirePermission } from "@/lib/permissions/require-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
@@ -31,7 +36,8 @@ import {
   getPersonDocuments,
   getTenantActiveCriteria,
 } from "@/lib/people/queries";
-import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
+import { PersonInternalComments } from "@/components/admin/persons/PersonInternalComments";
+import { getActiveTenant, requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { prisma } from "@/lib/db/prisma";
 import { PageShell } from "@/components/ui/page";
@@ -43,7 +49,6 @@ import { MetadataCard } from "@/components/ui/MetadataCard";
 import PersonHeaderPhotoAdmin from "@/components/admin/persons/PersonHeaderPhotoAdmin";
 import PersonDetailTabs from "@/components/admin/persons/PersonDetailTabs";
 import ContextRelatedTasksPanel from "@/components/admin/aufgaben/contextual/ContextRelatedTasksPanel";
-import ContextualTaskCreateTriggerServer from "@/components/admin/aufgaben/contextual/ContextualTaskCreateTriggerServer";
 import PersonDeleteButton from "@/components/admin/persons/PersonDeleteButton";
 import { TENANT_ROLES_ASSIGN, TENANT_ROLES_VIEW } from "@/lib/roles/access";
 import { getTenantRoleAssignmentForUser, getTenantRolesOverview } from "@/lib/roles/tenant-queries";
@@ -71,6 +76,7 @@ function calculateAge(dateOfBirth: Date): number {
 export default async function PersonDetailPage({ params }: PageProps) {
   const session = await requirePermission(PERMISSIONS.PEOPLE_VIEW);
   const tenantId = await requireActiveTenantId();
+  const currentUserId = session.user.effectiveUserId ?? session.user.id;
 
   const { id } = await params;
   const person = await getPersonByIdForTenant(id, tenantId);
@@ -91,7 +97,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
   // domainPermissions is resolved below — assessment data is fetched only when authorized.
   const domainPermissions = await resolvePersonDomainPermissions(
     prisma,
-    session.user.id,
+    currentUserId,
     tenantId,
   );
 
@@ -108,64 +114,89 @@ export default async function PersonDetailPage({ params }: PageProps) {
     ? await getPersonDocuments(id, tenantId)
     : [];
 
+  const [mediaStatus, federationIds] = await Promise.all([
+    membershipMediaDecision(person.id).catch(() => "Status nicht verfügbar"),
+    domainPermissions.canViewContact ? prisma.personExternalIdentity.findMany({
+      where: { tenantId, personId: person.id, source: { startsWith: "CLUBCORNER:" }, passNumber: { not: null } },
+      select: { passNumber: true },
+    }) : [],
+  ]);
+  const sfvNumbers = [...new Set(federationIds.map(row => row.passNumber?.trim()).filter(Boolean))];
+  const nationality = nationalityLabel(person.nationality);
+  const mediaLabel = mediaStatus === "Zugestimmt" ? "Ja"
+    : mediaStatus === "Nicht zugestimmt" ? "Nein"
+    : mediaStatus === "Widerrufen" ? "Nein (widerrufen)"
+    : mediaStatus === "Keine eindeutige Antwort" ? "Offen"
+    : mediaStatus === "Prüfung erforderlich" ? "In Prüfung"
+    : "Unklar";
   const fullName = person.displayName || `${person.firstName} ${person.lastName}`;
-  const tWork = await getTranslations("PlanningEditor.operational.work");
 
   // Resolve permissions
   const resolver = createEffectivePermissionResolver(prisma);
   const { platform, tenant } = tenantId
-    ? await resolver.getEffectivePermissions({ userId: session.user.id, tenantId })
+    ? await resolver.getEffectivePermissions({ userId: currentUserId, tenantId })
     : { platform: [] as string[], tenant: [] as string[] };
 
   const allPerms = [...platform, ...tenant];
+  const canOpenTeams = [PERMISSIONS.TEAMS_VIEW, PERMISSIONS.TEAMS_MANAGE, PERMISSIONS.TEAMS_DELETE]
+    .some(permission => allPerms.includes(permission));
   const canManage = allPerms.includes(PERMISSIONS.PEOPLE_MANAGE);
   const canDelete = allPerms.includes(PERMISSIONS.PEOPLE_DELETE);
+  const commentTenant = currentUserId && await canUserAccessPersonInternalComments(tenantId,currentUserId) ? await getActiveTenant() : null;
 
   // domainPermissions already resolved above (alongside assessment fetch).
 
-  // ── Header badges: capacities from ALL sources ──────────────────────────────
-  // PersonAssignment active functions
-  const assignmentFunctions = [
-    ...new Set(
-      assignments
-        .filter((a) => a.status === "ACTIVE" && a.functionKey)
-        .map((a) => getPersonFunctionLabel(a.functionKey))
-        .map((label) => normalizeOptionalPresentationLabel(label))
-        .filter((label): label is string => label != null),
-    ),
-  ];
-
-  // Squad (player) memberships
-  const activeSquads = squadMemberships.filter(
-    (m) => m.status === "ACTIVE" || m.status === "INJURED" || m.status === "ABSENT",
+  // Use only current assignments and the already loaded club teams.
+  const currentAssignments = assignments.filter(a =>
+    a.status === "ACTIVE" && (!a.seasonId || a.seasonId === activeSeason?.id)
   );
-  const isCurrentPlayer = activeSquads.length > 0;
-
-  // Trainer memberships
-  const activeTrainers = trainerMemberships.filter((m) => m.status === "ACTIVE");
-  const isCurrentTrainer = activeTrainers.length > 0;
-
-  // Deduplicated header capacity labels (max 4 to avoid overflow)
-  const capacityLabels: string[] = [];
-  if (isCurrentPlayer && !assignmentFunctions.includes("Spieler/in")) {
-    capacityLabels.push("Spieler/in");
+  const currentPlayers = squadMemberships.filter(m =>
+    m.teamSeason.season.isActive && ["ACTIVE", "INJURED", "ABSENT"].includes(m.status)
+  );
+  const currentTrainers = trainerMemberships.filter(m =>
+    m.teamSeason.season.isActive && m.status === "ACTIVE"
+  );
+  const teamIds = new Set([
+    ...currentPlayers.map(m => m.teamSeason.team.id),
+    ...currentTrainers.map(m => m.teamSeason.team.id),
+    ...currentAssignments.map(a => a.teamId),
+  ]);
+  // Positions belong to the tenant's roster entry, not the person or a global sport list.
+  const positionsByTeam = new Map<string, Set<string>>();
+  for (const { teamSeason, positionLabel, shirtNumber } of currentPlayers) {
+    const position = normalizeOptionalPresentationLabel(positionLabel);
+    if (!position && shirtNumber == null) continue;
+    const positions = positionsByTeam.get(teamSeason.team.id) ?? new Set<string>();
+    if (position) positions.add(position);
+    if (shirtNumber != null) positions.add(`#${shirtNumber}`);
+    positionsByTeam.set(teamSeason.team.id, positions);
   }
-  if (isCurrentTrainer) {
-    const trainerLabel =
-      normalizeOptionalPresentationLabel(activeTrainers[0]?.roleLabel) ?? "Trainer/in";
-    if (!assignmentFunctions.includes(trainerLabel)) {
-      capacityLabels.push(trainerLabel);
-    }
-  }
-  for (const fn of assignmentFunctions) {
-    if (capacityLabels.length >= 4) break;
-    const normalized = normalizeOptionalPresentationLabel(fn);
-    if (normalized) capacityLabels.push(normalized);
-  }
-  const headerCapacities = capacityLabels
-    .map((cap) => normalizeOptionalPresentationLabel(cap))
-    .filter((cap): cap is string => cap != null)
-    .slice(0, 4);
+  const headerTeams = teams.filter(team => teamIds.has(team.id));
+  const club = (await clubLabels(tenantId,id)).get(id);
+  const headerCapacities = [...new Set([
+    ...(club?.functions ?? []),
+    ...(club?.external.map(t=>t+" · Extern") ?? []),
+    ...(currentPlayers.length || club?.player ? ["Spieler/in"] : []),
+    ...currentTrainers.map(m => normalizeOptionalPresentationLabel(m.roleLabel) ?? "Trainer/in"),
+    ...currentAssignments.filter(a => a.functionKey).map(a => getPersonFunctionLabel(a.functionKey)),
+  ].map(label => normalizeOptionalPresentationLabel(label))
+    .filter((label): label is string => Boolean(label)))];
+  const missingTeam = person.isActive && !headerTeams.length && !club?.external.length && (club?.player || currentAssignments.some(a =>
+    ["SPIELER", "TRAINER", "CO_TRAINER", "TORWARTTRAINER"].includes(a.functionKey ?? "")
+  ));
+  const today = new Date().toISOString().slice(0, 10);
+  const currentMemberships = personMemberships.filter(m =>
+    m.tenantId === tenantId && m.status === "ACTIVE" &&
+    (!m.startsAt || m.startsAt.toISOString().slice(0, 10) <= today) &&
+    (!m.endsAt || m.endsAt.toISOString().slice(0, 10) >= today)
+  );
+  const categories: Record<string, string> = {
+    ACTIVE_MEMBER: "Aktivmitglied", PASSIVE_MEMBER: "Passivmitglied",
+    HONORARY_MEMBER: "Ehrenmitglied", OTHER: "Sonstige Mitgliedschaft",
+  };
+  const membershipLabels = club?.memberships ?? [...new Set(currentMemberships.map(m => categories[m.membershipType]).filter(Boolean))];
+  const since = currentMemberships.flatMap(m => m.startsAt ? [m.startsAt.getUTCFullYear()] : []);
+  const gender = normalizePersonGender(person.gender);
 
   // ── AccessRolesCard data — moved to Zugang tab ──────────────────────────────
   let accessRolesCard: {
@@ -214,7 +245,6 @@ export default async function PersonDetailPage({ params }: PageProps) {
   return (
     <PageShell fullWidth>
       <DetailPagePattern
-        eyebrow="Personen"
         title={fullName}
         headerBadge={
           <Badge variant={person.isActive ? "success" : "default"}>
@@ -227,88 +257,56 @@ export default async function PersonDetailPage({ params }: PageProps) {
         ]}
         headerActions={
           <div className="flex flex-wrap items-center gap-2">
-            <ContextualTaskCreateTriggerServer
-              contextType="PERSON"
-              contextId={person.id}
-              variant="button"
-              label={tWork("createTask")}
-              activation="inlinePanel"
-            />
             {canManage ? (
               <Link
                 href={`/dashboard/persons/${person.id}/edit`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Bearbeiten
               </Link>
             ) : null}
-            {canDelete ? (
-              <PersonDeleteButton personId={person.id} personName={fullName} />
-            ) : null}
-            <Link
-              href="/dashboard/persons"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Zurück
-            </Link>
           </div>
         }
-        summary={
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:gap-4 sm:px-5">
-            <PersonHeaderPhotoAdmin
-              personId={person.id}
-              personName={fullName}
-              initialImageUrl={person.imageUrl}
-              canManage={canManage}
-            />
-            <div className="min-w-0 flex-[1_1_16rem] [overflow-wrap:anywhere]">
-              <div className="flex flex-wrap items-center gap-2">
-                {headerCapacities.map((cap) => (
-                  <PersonSemanticPill key={cap} label={cap} size="sm" />
-                ))}
-              </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--text-2)]">
-                {person.dateOfBirth ? (
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5" />
-                    {formatDate(person.dateOfBirth)} ({calculateAge(person.dateOfBirth)} J.)
-                  </span>
-                ) : null}
-                {person.email ? (
-                  <a
-                    href={`mailto:${person.email}`}
-                    className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 underline-offset-4 hover:underline hover:text-[var(--sce-primary)]"
-                  >
-                    <ProductDomainSceIcon name="communication" size={12} />
-                    {person.email}
-                  </a>
-                ) : null}
-                {person.phone ? (
-                  <a
-                    href={`tel:${person.phone}`}
-                    className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 underline-offset-4 hover:underline hover:text-[var(--sce-primary)]"
-                  >
-                    <Phone className="h-3.5 w-3.5" />
-                    {person.phone}
-                  </a>
-                ) : null}
-              </div>
+        headerClassName="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6 shadow-sm"
+        headerLeading={<PersonHeaderPhotoAdmin personId={person.id} personName={fullName} initialImageUrl={person.imageUrl} canManage={canManage} large/>}
+        headerIdentityDetails={
+          <div className="space-y-2 [overflow-wrap:anywhere]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted)]">
+              {person.dateOfBirth?<span className="flex items-center gap-1.5"><Calendar className="h-4 w-4" aria-hidden/>{calculateAge(person.dateOfBirth)} Jahre</span>:null}
+              {gender && <PersonSemanticPill label={gender} size="sm" tone="neutral" className="min-w-0 max-w-full" />}
+              {nationality && <span title="Nationalität" className="min-w-0">{nationality}</span>}
+              {domainPermissions.canViewContact&&person.city?<span>{person.city}</span>:null}
+              {domainPermissions.canViewContact&&person.email?<a href={`mailto:${person.email}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><ProductDomainSceIcon name="communication" size={16}/><span className="min-w-0 break-all">{person.email}</span></a>:null}
+              {domainPermissions.canViewContact&&person.phone?<a href={`tel:${person.phone}`} className="flex items-center gap-1.5 hover:underline"><Phone className="h-4 w-4" aria-hidden/>{person.phone}</a>:null}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 empty:hidden [&>span]:max-w-full">
+              {headerCapacities.map(cap => <PersonSemanticPill key={cap} label={cap} size="sm" />)}
+              {headerTeams.map(team => {
+                const positions = [...(positionsByTeam.get(team.id) ?? [])];
+                const teamLabel = [team.name, ...positions].join(" · ");
+                const pill = <PersonSemanticPill label={teamLabel} size="sm" className="max-w-full normal-case" />;
+                return canOpenTeams ? (
+                  <Link key={team.id} href={`/dashboard/teams/${encodeURIComponent(team.id)}`}
+                    prefetch={false} aria-label={`Team ${teamLabel} öffnen`}
+                    className="inline-flex min-h-8 max-w-full items-center rounded-full hover:underline focus-visible:ring-2">
+                    {pill}
+                  </Link>
+                ) : <span key={team.id}>{pill}</span>;
+              })}
+              {sfvNumbers.map(number => <PersonSemanticPill key={`sfv-${number}`} label={`SFV-Nr. ${number}`} tone="neutral" size="sm" className="normal-case" />)}
+              {membershipLabels.map(label => <PersonSemanticPill key={label} label={label} tone="neutral" size="sm" />)}
+              {since.length > 0 && <PersonSemanticPill label={`Mitglied seit ${Math.min(...since)}`} tone="neutral" size="sm" />}
+              {mediaStatus && (
+                <span title={mediaStatus} className={`inline-flex max-w-full rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                  mediaLabel === "Ja" ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                  : mediaLabel.startsWith("Nein") ? "border-red-200 bg-red-50 text-red-900"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
+                }`}>Medienfreigabe · {mediaLabel}</span>
+              )}
+              {missingTeam && canManage && <PersonSemanticPill label="Keine Teamzuordnung" tone="warning" size="sm" />}
             </div>
           </div>
-        }
-        sidebar={
-          <>
-            <ContextRelatedTasksPanel contextType="PERSON" contextId={person.id} />
-            {/* Metadata only — AccessRolesCard moved to Zugang tab (PERSON-UX-01) */}
-            <MetadataCard
-              fields={[
-                { label: "Erstellt", value: formatDate(person.createdAt) },
-                { label: "Zuletzt geändert", value: formatDate(person.updatedAt) },
-              ]}
-            />
-          </>
         }
       >
         <PersonDetailTabs
@@ -324,8 +322,23 @@ export default async function PersonDetailPage({ params }: PageProps) {
           assessments={personAssessments}
           criteria={tenantCriteria}
           documents={personDocuments}
+          familyContacts={domainPermissions.canViewContact ? <PersonFamilyContacts personId={person.id} tenantId={tenantId}/> : null}
+          mediaReview={<ConsentAuthorityReviewPanel personId={person.id} compact status={mediaStatus}/>}
+          internalComments={commentTenant?.id === tenantId && currentUserId ? <PersonInternalComments tenantSlug={commentTenant.key} personId={person.id} currentUserId={currentUserId}/> : null}
+          sidebar={
+            <>
+              <ContextRelatedTasksPanel contextType="PERSON" contextId={person.id} />
+              <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <summary className="cursor-pointer text-sm font-semibold">Verwaltung</summary>
+                <div className="mt-3 space-y-3">
+                  <MetadataCard fields={[{label:"Erstellt",value:formatDate(person.createdAt)},{label:"Zuletzt geändert",value:formatDate(person.updatedAt)}]}/>
+                  {canDelete?<PersonDeleteButton personId={person.id} personName={fullName}/>:null}
+                </div>
+              </details>
+            </>
+          }
         />
-        <ConsentAuthorityReviewPanel personId={person.id}/>
+
       </DetailPagePattern>
     </PageShell>
   );

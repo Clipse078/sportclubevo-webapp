@@ -1,8 +1,9 @@
 import Papa from "papaparse";
+import { normalizePersonGender } from "./person-gender";
 import {evaluatePlayerBirthYearEligibility} from "@/lib/teams/player-birth-year-eligibility";
 
-export const fields=["Vorname","Nachname","Mitgliedsnummer","Eintritt","Geburtsdatum","E-Mail","Telefon","Strasse","Hausnummer","PLZ","Ort","Land","Teams","Mitgliedschaft","Vorname Elternteil","Nachname Elternteil","E-Mail Elternteil","Telefon Elternteil"];
-const aliases=["firstname|givenname","lastname|surname|familienname","mitgliednr|mitgliedsnr|memberid|membernumber","eintrittsdatum|startdate","geburtstag|birthdate|dateofbirth|dob","mail|emailadresse","mobile|phone|telefonnummer","street|straße","nr|housenumber","zip|postalcode","city|wohnort","country","team|mannschaft|mannschaften|kader","mitgliedsart|membershiptype","guardianfirstname","guardianlastname","guardianemail","guardianphone"];
+export const fields=["Vorname","Nachname","Mitgliedsnummer","Eintritt","Geburtsdatum","E-Mail","Telefon","Strasse","Hausnummer","PLZ","Ort","Land","Teams","Mitgliedschaft","Vorname Elternteil","Nachname Elternteil","E-Mail Elternteil","Telefon Elternteil","Geschlecht"];
+const aliases=["firstname|givenname","lastname|surname|familienname","mitgliednr|mitgliedsnr|memberid|membernumber","eintrittsdatum|startdate","geburtstag|birthdate|dateofbirth|dob","mail|emailadresse","mobile|phone|telefonnummer","street|straße","nr|housenumber","zip|postalcode","city|wohnort","country","team|mannschaft|mannschaften|kader","mitgliedsart|membershiptype","guardianfirstname","guardianlastname","guardianemail","guardianphone","gender|sex"];
 const norm=(s:string)=>s.normalize("NFC").trim().toLowerCase().replace(/\s+/g," ");
 const header=(s:string)=>norm(s).replace(/[-_ .]/g,"");
 export const template="\uFEFF"+fields.join(";")+"\r\n";
@@ -48,10 +49,11 @@ export function planMembers(rows:string[][],teams:Team[],existing:Existing[],num
  }
  const people=[];
  for(const {values,teams:tokens,row} of grouped.values()){
-   const [firstName,lastName,memberNumber,joined,dob,email,phone,street,houseNumber,postalCode,city,country,,kind,guardianFirstName,guardianLastName,guardianEmail,guardianPhone]=values;
+   const [firstName,lastName,memberNumber,joined,dob,email,phone,street,houseNumber,postalCode,city,country,,kind,guardianFirstName,guardianLastName,guardianEmail,guardianPhone,gender]=values;
    const startsAt=date(joined),birth=date(dob);
    const membershipType=kinds[norm(kind||"aktiv") as keyof typeof kinds];
    const fail=(reason:string)=>issues.push({row,reason});
+   if(gender && normalizePersonGender(gender)===null)fail("Geschlecht darf maximal 80 Zeichen enthalten.");
    if(!firstName||!lastName)fail("Vor- und Nachname fehlen oder sind unvollständig.");
    if(!Object.hasOwn(kinds,norm(kind||"aktiv")))fail("Mitgliedschaft prüfen.");
    if(!startsAt||startsAt>today||startsAt<"1800")fail("Eintritt fehlt, ist ungültig oder liegt in der Zukunft.");
@@ -69,7 +71,7 @@ export function planMembers(rows:string[][],teams:Team[],existing:Existing[],num
      if(!evaluatePlayerBirthYearEligibility({categoryCode:team.ageGroup,seasonStartDate:team.startDate,birthDate:birth?new Date(birth):null}).ok)fail("Jahrgang oder Altersklasse prüfen: "+team.displayName);
      squad.add(team.id);
    }
-   people.push({person:{firstName,lastName,email:email||null,phone:phone||null,street:street||null,houseNumber:houseNumber||null,postalCode:postalCode||null,city:city||null,country:country||null,guardianFirstName:guardianFirstName||null,guardianLastName:guardianLastName||null,guardianEmail:guardianEmail||null,guardianPhone:guardianPhone||null,dateOfBirth:birth?new Date(birth):null,isPlayer:squad.size>0},membership:{memberNumber:memberNumber||null,membershipType,startsAt:startsAt?new Date(startsAt):null},squad:[...squad]});
+   people.push({person:{firstName,lastName,email:email||null,phone:phone||null,street:street||null,houseNumber:houseNumber||null,postalCode:postalCode||null,city:city||null,country:country||null,guardianFirstName:guardianFirstName||null,guardianLastName:guardianLastName||null,guardianEmail:guardianEmail||null,guardianPhone:guardianPhone||null,dateOfBirth:birth?new Date(birth):null,gender:normalizePersonGender(gender),isPlayer:squad.size>0},membership:{memberNumber:memberNumber||null,membershipType,startsAt:startsAt?new Date(startsAt):null},squad:[...squad]});
  }
  return {people,issues};
 }

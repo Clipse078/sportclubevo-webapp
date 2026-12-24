@@ -288,6 +288,34 @@
       "migrationReason": "Semantische Zuordnung gemäss Verantwortungsdomäne V2."
     },
     {
+      "key": "datenschutz",
+      "route": "/dashboard/mitglieder?datenschutz=1",
+      "label": "Datenschutzerklärungen",
+      "labelV2": "Datenschutzerklärungen",
+      "icon": "member",
+      "targetL1": "club",
+      "targetL2": "Personen & Teams",
+      "targetLocalGroup": null,
+      "visibility": {
+        "header": true,
+        "explorer": true,
+        "mobileEligible": true
+      },
+      "permissionKeys": [
+        "users.manage_memberships",
+        "people.view",
+        "people.contact.view",
+        "consent.link.issue",
+        "people.manage",
+        "people.contact.manage",
+        "teams.manage"
+      ],
+      "classification": "SECONDARY_DESTINATION",
+      "workspace": "club",
+      "routePreserved": true,
+      "migrationReason": "Semantische Zuordnung gemäss Verantwortungsdomäne V2."
+    },
+    {
       "key": "anmeldungen",
       "route": "/dashboard/registrations",
       "label": "Anmeldungen",
@@ -1454,6 +1482,7 @@
         "teams",
         "personen",
         "mitglieder",
+        "datenschutz",
         "trainer-staff"
       ]
     },

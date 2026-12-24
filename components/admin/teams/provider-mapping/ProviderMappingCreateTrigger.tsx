@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Link2 } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
+import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 
 type Props = {
@@ -15,18 +16,16 @@ export default function ProviderMappingCreateTrigger({ className }: Props) {
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={
-          className ??
-          "inline-flex items-center gap-2 rounded-lg bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white"
-        }
+        variant="primary"
+        className={className}
+        iconLeft={<Link2 className="h-4 w-4" aria-hidden />}
         data-sce-create-flow="modal"
         onClick={() => setOpen(true)}
       >
-        <Link2 className="h-4 w-4" aria-hidden />
         Neue Zuordnung
-      </button>
+      </Button>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}

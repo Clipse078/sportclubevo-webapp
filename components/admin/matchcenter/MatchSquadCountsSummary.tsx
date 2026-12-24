@@ -1,5 +1,7 @@
 import MatchAvailabilityStatusBadge from "@/components/admin/matchcenter/MatchAvailabilityStatusBadge";
 
+import type { SquadFilter } from "./squad-list";
+
 type Counts = {
   rosterTotal: number;
   available: number;
@@ -10,7 +12,7 @@ type Counts = {
   conflicts: number;
 };
 
-export type MatchSquadAvailabilityFilter = "ALL" | "OPEN" | "MAYBE";
+export type MatchSquadAvailabilityFilter = SquadFilter;
 
 type Props = {
   counts: Counts;
@@ -51,7 +53,7 @@ function SummaryChip({
       type="button"
       onClick={onClick}
       aria-pressed={pressed}
-      className="rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+      className="inline-flex min-h-11 max-w-full items-center rounded-xl aria-pressed:ring-2 aria-pressed:ring-[var(--sce-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
     >
       {content}
     </button>
@@ -63,20 +65,23 @@ export default function MatchSquadCountsSummary({
   activeFilter = "ALL",
   onFilterChange,
 }: Props) {
+  const toggle = (filter: MatchSquadAvailabilityFilter) => onFilterChange
+    ? () => onFilterChange(activeFilter === filter ? "ALL" : filter)
+    : undefined;
   return (
     <div
-      className="mb-4 flex flex-wrap gap-2"
+      className="mb-2 flex flex-wrap items-center gap-2"
       data-testid="match-squad-counts-summary"
     >
       <SummaryChip label="Kader" value={counts.rosterTotal} tone="default" icon="circle" />
       {counts.available > 0 ? (
-        <SummaryChip label="Verfügbar" value={counts.available} tone="success" icon="check" />
+        <SummaryChip label="Verfügbar" value={counts.available} tone="success" icon="check" onClick={toggle("AVAILABLE")} pressed={activeFilter === "AVAILABLE"} />
       ) : null}
       {counts.unavailable > 0 ? (
-        <SummaryChip label="Nicht verfügbar" value={counts.unavailable} tone="danger" icon="x" />
+        <SummaryChip label="Nicht verfügbar" value={counts.unavailable} tone="danger" icon="x" onClick={toggle("UNAVAILABLE")} pressed={activeFilter === "UNAVAILABLE"} />
       ) : null}
       {counts.maybe > 0 ? (
-        <SummaryChip label="Unsicher" value={counts.maybe} tone="warning" icon="help" />
+        <SummaryChip label="Unsicher" value={counts.maybe} tone="warning" icon="help" onClick={toggle("MAYBE")} pressed={activeFilter === "MAYBE"} />
       ) : null}
       {counts.open > 0 ? (
         <SummaryChip
@@ -84,11 +89,7 @@ export default function MatchSquadCountsSummary({
           value={counts.open}
           tone="muted"
           icon="circle"
-          onClick={
-            onFilterChange
-              ? () => onFilterChange(activeFilter === "OPEN" ? "ALL" : "OPEN")
-              : undefined
-          }
+          onClick={toggle("OPEN")}
           pressed={activeFilter === "OPEN"}
         />
       ) : null}
@@ -96,7 +97,7 @@ export default function MatchSquadCountsSummary({
         <SummaryChip label="Aufgeboten" value={counts.selected} tone="default" icon="circle" />
       ) : null}
       {counts.conflicts > 0 ? (
-        <SummaryChip label="Zu prüfen" value={counts.conflicts} tone="warning" icon="help" />
+        <SummaryChip label="Zu prüfen" value={counts.conflicts} tone="warning" icon="help" onClick={toggle("CONFLICT")} pressed={activeFilter === "CONFLICT"} />
       ) : null}
     </div>
   );

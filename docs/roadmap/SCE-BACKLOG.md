@@ -1,4 +1,86 @@
 # SCE product backlog
+
+## 23 December 2026 — Sponsor event labels
+
+Add reusable multi-value label pills, search/filter, and creation and editing on existing sponsor profiles. Keep category, engagements, contracts and billing independent. Migrate only explicit website-reconciliation note lines, retaining notes and existing records. The tenant-local label vocabulary is derived from assigned labels; a new label can be created as part of a sponsor assignment. Baseline `14c0c8a55d66d8d4bd6be206da3a5c39aedc2c1f`; signed-in live list confirmed 40 after an owner-authorized directory reconciliation; 16 missing official cup logos added, all 40 have a logo. Exact classifications: 24 club, 11 MFC, 12 BGV, with overlapping labels. Verified label normalization, case-insensitive reuse, empty deletion and input bounds in local Node assertions. Preview candidate only. Budgets: filter feedback ≤100ms, LCP ≤2.5s, no added per-row requests, one tenant-filtered vocabulary read on the editor, 320/390/1440/3440px layout. CI, isolated schema migration, signed-in preview and performance measurements pending; no release score claimed.
+
+## 23 December 2026 — Invoice recipients and release panel regression coverage
+
+PR #1103 remains gated on signed-in preview review. Add independent Chromium tests for invoice recipient selection and approved/discovered player lists at eight viewport widths. Keep the real components, fixture-only records, read-only filters and locally mocked release data. Add a disposable PostgreSQL recipient test for membership eligibility, team metadata, CSV category labels and tenant scope; update legacy fixture columns. Retain synthetic screenshots in CI only. No live records, billing actions or dispatches. Before merging, check the current preview with an authorized session and run the signed-in verification separately.
+
+## 23 December 2026 — Cross-team player releases
+
+PR #1103 adds a 12-row view, name and team search, and action filters for discovery and approved assignments. Keep each request, withdrawal and assignment individual. Preserve version checks and the distinction between eligibility and a release. Use the tenant-scoped discovery batch for both event types. Confirm photo availability, actual query timing and signed-in navigation in an isolated preview.
+
+## 23 December 2026 — Match and tournament squads
+
+PR #1103 adds name and exact shirt number search, availability and conflict filters, separate page and all-match selection, and explicit review of additions or removals. Keep individual handling for external assignments. Reload on event changes, clear denied data and discard drafts after version conflicts. Verify both event types, read-only roles and permission changes in an isolated signed-in preview.
+
+## 23 December 2026 — Season rosters and release planning
+
+PR #1103 pages player and trainer rosters, supports exact shirt number and year queries, and separates selection of the current page from all matching current players. Filtered-out selections must be revealed before planning. A changed team, season or management scope starts a new draft. Confirm with synthetic readers and managers on Preview. Keep review and creation checks independent.
+
+## 23 December 2026 — Campaign and template audience selection
+
+PR #1103 separates sponsor organisations from direct contacts, labels primary contacts and keeps saved template contacts read-only. Bulk actions cover editable matches across loaded pages. The existing organisation query cap and server-side audience rules remain in place. Confirm the scope wording and preview counts with synthetic sponsor roles before release.
+
+## 23 December 2026 — Meeting, task and sponsorship pickers
+
+PR #1103 adds searchable pages of selected people. The removal count covers editable matches across pages. Task searches use the existing authorised person cursor and locally exclude selected and locked accounts. Organisation selection loads only for that visibility scope. The same grant field stays available during loading. Check end-of-list keyboard focus, mobile overlays and saved forms with synthetic users in a signed-in preview.
+
+## 23 December 2026 — Shared selector safety
+
+PR #1103 keeps disabled, already committed and out-of-scope results out of pending choices. The picker distinguishes loaded choices from those outside the current search, supports clearing hidden choices only and explains disabled rows. A single character shows the minimum search length. Verify keyboard, touch, failed retries and restricted roles in a signed-in preview before release.
+
+## 23 December 2026 — Event audiences and programme filters
+
+PR #1103 adds searchable pages of selected entries. Filtered removal affects editable matches across pages and keeps locked IDs. Mixed audiences show the target kind and commit readable labels in the same update as IDs. The auto-saving validator pool only allows individual removals. Verify long labels, touch, keyboard and read-only states in an isolated preview.
+
+## 23 December 2026 — Team rollover
+
+PR #1103 adds team search, selection review and a filter for teams without prior organisational assignments. All active candidates remain preselected. Selection actions cover all matches across pages and preserve other choices. Reveal hidden selections before confirming. Failed reloads clear candidates and allow retry. Verify keyboard navigation and touch in an isolated preview.
+
+## 23 December 2026 — Existing invoice review
+
+PR #1103 lets staff choose displayed rows or all matches when preparing a dispatch or reminder selection. Presets replace the selection with undo. The review is searchable and paginated, and confirmation requires an unchanged selection and a cleared review search. Payment and void stay single-record operations. Verify long names, short phone windows and authenticated tenant switching before release. No financial action is required for acceptance.
+
+## 23 December 2026 — Inbox selection
+
+PR #1103 scopes bulk actions to loaded conversations and the existing server limit. Preserve manual choices, handle overlapping pages and show the number updated. Keep all existing tenant and mailbox permissions. Verify signed-in search, folder switches, partial responses and short mobile windows on Preview before release.
+
+## 23 December 2026 — Large lists and recipient selection
+
+PR #1103 adds separate page and filtered selection, preserves hidden draft recipients and restores invoice mode on undo. Keep current membership eligibility, existing permission checks and the 1,000 recipient limit. Shared people, task and organisation pickers cancel replaced requests and expose keyboard focus. Player release drafts show the collapsed eligible count and allow clearing only editable entries for the current team. Pending signed-in Preview checks and device coverage are listed in the page quality roadmap.
+
+## 22 December 2026 — Person header metadata
+
+Show explicit gender, current functions and linked teams, active membership categories and earliest recorded current start year. Missing team warning only for managers viewing active players or coaches with no team. Keep sensitive domain alerts off this shared surface. Reuse existing reads, zero extra queries and no team prefetch. Synthetic isolated React header fragment checked with Chrome and Tailwind at phone and desktop widths. Signed-in full page, navigation, comparative timings and scores remain unverified. Target LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1.
+
+## 22 December 2026 — People profile overview and internal collaboration
+
+Owner requests richer Übersicht (including explicitly supplied gender) and internal @mentions. Nullable gender field, optional generic CSV mapping and manual editing, no inference from names, salutation or team, no rewriting of existing imported records. Summary surfaces identity/contact (permission-gated), membership and assignments; internal comments reuse the communication framework with a staff-only PERSON anchor, same-tenant active accounts plus people.view and people.manage; email/inbound paths explicitly deny PERSON, mention notification is in-app only and has no comment excerpt or profile name. Bounded recent history (50 + one cursor) and mention candidates, no invitation, consent, role or distribution changes.
+Baseline: `60b0633de8e61925a5a66fe9d45449bff35644fa`. Target ≤1 s useful tab and API completion, ≤100 ms input feedback, 50 comments/read (plus one cursor), bounded candidate lookup. Pending exact-head CI, controlled additive STAGE migration with guarded runner, signed-in visual review and synthetic create/edit/mention validation; responsive and comparative performance scores unverified.
+
+## 22 December 2026 — CI correction for split member/parent consent (D05 / D29 / D30)
+
+Exact revision `b042d371b1cc49108a1c06225df6b8502c7892e0`: Vercel Preview and three governance workflows passed. Clubcorner import verification reported 222/224 Vitest tests passing; two test assertions were outdated: a secure-mail test rejected every image, including the new trusted SCE wordmark, while the editor test matched both the textarea and visible preview. Tighten the image assertion to exactly one same-origin static platform logo and reject injected markup or unauthorized remote images; scope the team-photo assertion to the visible member or parent preview, testing both. No runtime code, authorization, policy, data, provider or sending configuration changes in this correction.
+
+The exact revision's independent CI runner passed the responsive synthetic flow at all 11 widths (320–5120 CSS px), with click-to-focus plus two animation frames 29–51 ms (median 38 ms; lab/single observation per width, not field INP). Re-run on the corrected revision. Signed-in hosted acceptance, baseline/candidate full-path metrics (including backend/database and resource efficiency), and score ≥9.5/10 remain unverified. Keep member distribution and scheduled/reminder sends disabled; no production promotion or test email before release gates.
+
+## 22 December 2026 — Invitation-bound audiences, team-photo proposal and compact email branding (D05 / D29 / D30)
+
+Follow-up to #1085 at `bba22d5ab143b0d04f90067e4b4df430dc8e868e`. Verified invitation subject/responder IDs now determine SELF vs GUARDIAN; public and synthetic forms do not offer the other role. Each retains explicit authority, objection, privacy and intent inputs, and the existing server verification. The synthetic admin preview allows separate Member and Parent journeys with reset on switching. Both email variants use the official SCE wordmark at 116×22 px, a same-origin static image (alt fallback, no invite token or tracking). FC Allschwil only: prospective, unsaved team-photo wording covers no response, refusal and withdrawal, effective face anonymisation and non-publication if still identifiable. Existing approved versions and sealed receipts are not changed; the replacement version needs separate approval. No automatic photo transformation is implemented.
+
+Local Node 24.24 exact candidate modules: 5 template + 29 mailbox regression tests passed; 9 email markup assertions passed. Synthetic 1,000 warm mail renders per variant (100 warmups) baseline p95 0.0451 ms / 1,815 bytes, candidate 0.0070 ms / 1,990 bytes; provisional pure render budget p95 1 ms (not a network/browser/provider or independent performance score). Official existing image is an additional static asset fetch when remote images are enabled. Full exact-head CI and signed-in responsive acceptance (mobile and desktop), both approved test emails, and independent score ≥9.5/10 remain release gates. No member distribution, scheduled sends, reminder activation, provider, DB or retention changes; no live member data. ClubCorner reconciliation awaits new paired exports.
+
+## 22 December 2026 — Consent introduction audience continuity (D05 / D29 / D30)
+
+Follow-up to merged #1084 at `cac71296ff48079cc845d262228ff086474152da`. Member test mail previously opened the parent-only demo; the shared preview kept the child's sample identity and rejected an otherwise valid self-declaration. Both test mails now link to the identical signed-in preview route with audience-specific fictional anchors. Subject and responder remain consistent through code, authority and media choices, with the same declaration and choice components. An objection or mismatched basis stays in simulated review. No real invitation, member record or decision is created; no live campaign, scheduler, permissions, database, environment or provider configuration changed.
+
+Local Node 24.24: 26 assertions passed against the pure candidate modules, including both anchors, identity bindings, mismatched authority, objection, unconfirmed authority/intent and rendered test CTA. Candidate-only 1,000 warm synthetic calculations (50 warmups, alternating audiences, one sample identity per calculation, no browser/database/network/provider) p95 0.033 ms, worst 1.871 ms; provisional pure-render p95 budget 1 ms. Full Vitest, exact-head CI, protected Preview and comparative responsive performance remain unverified. No 9.5/10 score assigned.
+
+Open: signed-in test email to the approved login address, one member and one parent; verify actual received content and both demo journeys. Browser authority unavailable after one retry. Keep member distribution, scheduled sends and automatic reminders disabled. Further gates: signed-in staff and campaign acceptance, 72 contact exceptions / 22 unresolved player-pass matches (reconcile against current source; prior counts only), additional-address authority approval, provider/retention/wording and independent performance clearance. Explicit approval required for release and any live member operation.
+
 ## 21 December 2026 — People access · account support
 
 Expanded rows distinguish login recovery, club contact changes, club roles, scope and effective permissions. The existing public recovery endpoint accepts the displayed login email after confirmation. UI eligibility is not a new server authorization policy. Password setting remains platform-only and changes to login email remain member verified. No change to account or membership policies.
@@ -906,3 +988,51 @@ The additive migration is a development candidate; it requires independent datab
 People & Access initiates a verified change. Only the account owner can complete it in Mein Konto. Contact data stays separate. Preview only, no live email or account mutation.
 
 Recovery option · The admin can request one code at the new address only. Owner session and current password remain required. The stored challenge separates recovery from ordinary two-inbox changes. No schema change.
+
+## 22 December 2026 — Bulk read-only member/CSV contact review
+Owner requested all filtered contacts be selectable for review (25, 100, 250 or all), without manually repeating 25 contacts. Baseline STAGE d981b218: 746 visible imported profiles, 112 contact data exceptions, 182 CSV parent assignments open; single invitation group capped at 25 and member distribution disabled. These are count-only observations, not eligibility evidence.
+
+Candidate: separate bulk panel with frozen selection, sequential read-only batches of at most 25, completed-count progress, stop after the current batch, exact response-set validation and manual resume from unresolved contacts. Recheck current tenant, issue-link authority, person/contact permissions and active member/import scope per request. CSV profile status and recipient suitability remain distinct; imported-only records are excluded from preparation, no membership/guardian/consent changes, message preparation or sending. Existing campaign/group/delivery and release-master controls are untouched. No live ClubCorner call or current source-reconciliation dependency.
+
+Budget: feedback ≤100 ms, first batch acknowledgment ≤1 s, ordinary warm request p75 ≤300 ms, 746-contact run 30 sequential requests (29×25 + 21), target ≤30 s end-to-end under warm realistic conditions; no parallel batch fan-out, response contains only ID, contact group, exception flag and eligibility. Native six-case synthetic run passed locally; UI, fresh auth, error and route checks added to CI. Browser, DB latency, responsive viewport/scrolling, concurrency and independent ≥9.5/10 performance remain unverified until measured on an authorized deployment. No release claimed on code-only evidence; test-only mails previously confirmed by SCE, distribution remains disabled.
+
+## Consent initial load · 22 December 2026
+STAGE baseline 44e7be88, signed-in dashboard, 746 profiles, 1348×936 viewport. Five browser-control reload-to-visible samples (ms): 1260, 803, 745, 685, 649 (median 745; nearest-rank p75 803; not LCP). Vercel route GET initial bucket TTFB p75/max 2083 ms (2 invocations); warm bucket p75 75/57 ms (6/4 invocations), max 379/58 ms; mean function output 57,732 bytes per warm invocation. Budget: initial TTFB ≤800 ms, LCP ≤2.5 s; warm TTFB ≤800 ms and warm visible proxy ≤1 s; unchanged contact counts, read-only scope and no dispatch. Candidate defers unrelated member import, directory, guardian and template modules, preserves independent permissions, runs associated profile/history/CSV reads concurrently, selects only matching template IDs, omits empty NEW reports (retains mail state and all existing details). STAGE-only bounded count/timing diagnostic; no new collection of identity data. No schema, distribution, provider, invitation or source changes. Independent score remains unverified pending same-deployment measurements, CWV, query/concurrency and other viewport checks; missing metrics are not assigned passing scores.
+
+## 22 December 2026 — Accepted SFV directory as consent campaign scope
+Owner explicitly accepted the existing SFV CSV as the membership/contact source of truth and approved deterministic CSV routing only. Supersedes the prior import-only exclusion for accepted, subject-bound member-directory records. No live ClubCorner reconciliation, membership changes, account grants, consent/authority acceptance, invitation preparation or member sending. Scope = active canonical membership or exact accepted member-directory binding; player-only rows do not establish scope. For an adult, bind the existing canonical own mailbox only when supported by accepted CSV. For a minor, choose one unambiguous explicit named parent slot; contact-only parent records and associations may be established without accounts. Existing account-linked people, conflicted source archives, changed/revoked routes, authority holds and unmatched existing relationships remain exceptions. Source fingerprint, subject ID, tenant, age, source identifiers, exact normalized email/name and approved policy bind routing; actual consent still requires recipient verification and declaration. No automatic role grants. Setup is explicitly confirmed, STAGE-only, 25 at a time, resumable and audit-counted; the existing distribution and reminder switches remain disabled. The summary distinguishes real route readiness, automatic setup pending, exclusions and unresolved routes. Do not equate contact availability with consent or completed delivery. 
+Verification: synthetic route tests for scope, conflicting records, adult versus parent workflow, sibling separation and 746 subject bindings passed locally; six bounded sequential native batch tests pass. CI, signed-in STAGE counts and all independent performance metrics remain to be verified before release. 
+Provider review (owner conditionally approved Resend subject to DPA/privacy review; no broader API key): Resend's current documentation states standard email/log retention is 30 days (https://resend.com/security/gdpr), and hard bounces/complaints suppress future sends (https://resend.com/docs/dashboard/emails/email-suppressions). Existing reminder checker rejects missing/ambiguous provider evidence, blocked events and unknown delivery. Provider handoff is not delivery; review suppressed/bounced/complaint cases and keep reminders disabled until provider evidence and privacy approval are complete; no automatic retry to an unresolved address. Owner decisions outstanding: document DPA and Swiss transfer review; approve operational bounce owner and review process; approve retention proposal only. Suggested retention: count-only inventory of expired, resolved transient challenges/session tokens, technical delivery metadata and obsolete drafts; retain verified consent receipts, current decisions, audit dependencies, unresolved delivery/authority cases and legal/dispute holds. No data removal, new key, retention change or provider purchase authorized. Signed-in stage performance and final explicit GO remain mandatory independently of these technical changes.
+
+Owner confirmed 22 December: club DPA/international-transfer review completed and Resend provider approved. Bounce/suppression/complaint procedure approved: hold further delivery and reminders, surface to IT/secretariat, verify any correction, explicitly review retry. No wider key. Retention principles approved for count-only review first, not deletion or settings. Add on-demand tenant- and audit-authorized inventory of expired unverified codes, expired rate windows, expired synthetic deliveries, receipts, decisions, delivery records including unresolved counts, authority declarations/reviews and campaign audit events. Candidate counts do not certify legal or dispute-hold clearance. Preserve all evidence and unresolved records; no purge action.
+
+### Module access and administration review (2026-12-23)
+- Scope: access alignment and eight admin workspaces; see [module access review](MODULE-ACCESS-REVIEW.md). Candidate only; CI, signed-in preview, device and performance evidence pending. Retain sensitive permissions, role locks, tenant scope; no data deletion.
+
+### Sponsoring labels and billing master data (2026-12-23)
+- Candidate PR #1108: independent reusable sponsor labels, optional website, invoice address and invoice email; create/edit in existing Stammdaten, always visible billing fields, no additional invoice eligibility or automated dispatch. Existing tenant and sponsor authorization rules preserved.
+- Local normalization/omission/invalid input checks passed; read-only comparison of exact tenant-local migration predicates returned 44 classified sponsors, 52 labels, 8 multi-label and 5 confirmed website URLs. No inferred billing details. Four new sponsor logos and existing Tulip verified on signed-in live directory, separate from candidate code testing.
+- Browser fixture asserts accessible controls at 320–2560 px. CI, signed-in preview, isolated additive migration, permission checks, visual & performance measurements and explicit release approval remain pending. No verified design/performance score yet. Public-site content tracked separately in fc-allschwil-website PR #167.
+
+
+### Sponsor label colors (2026-12-23)
+- Owner request: edit label color in sponsor profile; one shared tenant-local color for each normalized label. Neutral default, seven restrained contrast-safe colors, explicit reset. Existing label membership unchanged; color changes apply to every sponsor with that label in the same tenant, never other tenants. Existing sponsor management permission only; no billing, sends or role changes.
+- User-authorized separate FCA record reconciliation: SportClubEvo, Tulip Digital and Visam Sport classified as Partner instead of Vereinssponsor; existing BGV/MFC labels retained. No automatic tenant data migration for that classification.
+- Baseline a344197ec116b11905898feb7f792626d61e60ae. One extra parallel tenant-filtered color-map read per sponsor page, zero requests per directory row, change-only atomic writes bounded to 30 labels. Budgets: visible feedback ≤100ms, 320/390/768/1440/2560/3440px no overflow; record isolated Chromium and deployed review separately. CI and preview verification pending. No production schema migration or release without separate approval.
+
+### 2026-12-23 — Sponsor Finance handoff (feature/sponsor-finance-handoff)
+Draft: dedicated structured billing address and email, recipient-source review, permanent Finance inbox, internal request/question notifications, non-payable PDF preview before issuance, grouped gross revenue by event/sponsor/calendar billing year. Legacy free-text addresses are retained and never inferred. Existing eligibility and permissions retained. Synthetic QR/PDF, fake transport, replay and tenant-scope checks added; CI and signed-in synthetic workflow verification are release gates, not claimed complete. No live migration, invoice creation or dispatch.
+
+
+### 2026-12-23 — Sponsor company master data (feature/sponsor-company-metadata)
+- Add optional, international-format organisation address, business email and phone. Reuse existing website URL. Expose saved contact data separately from invoice recipient and named contacts; editable during create and profile management.
+- Existing sponsor permissions and tenant-local API scope stay unchanged. No automatic backfill, no change to invoice eligibility or delivery.
+- Additive nullable migration; verify on isolated data and sign-in preview before separate release. Unit/API and responsive browser fixtures cover partial addresses, invalid fields, read-only access, cross-tenant protection, and accessible inputs.
+- Replace the nested native label-colour dropdown with the exact colour palette, visible swatches, checkmark and live draft pill; keep global tenant label semantics and explicit save. Keyboard focus, Escape, selection and six-width layout tests.
+
+### 2026-12-23 — Sponsor billing address link and contract-led engagements
+- Baseline 70181e36b1bfff3b177fe8513e2112507a49ff99. Add opt-in company-address linkage with QR validation and independent billing email; show saved source and clickable invoice email. Existing sponsors default unlinked. Company changes update canonical billing columns only when opted in; invoice snapshots unchanged.
+- Move engagements after contacts/contracts, before internal comments. New engagements select a sponsor-local contract with finite end date; derive read-only end on server and synchronize schedules atomically on contract end edits. Existing unlinked engagement dates remain intact; historical requests remain visible. No changes to role permissions, existing invoice eligibility, delivery or live data.
+- Additive migration and tenant/sponsor composite FK, synthetic unit/API and responsive controls checks. No extra page reads, draft feedback target ≤100ms; signed-in preview/device/performance review, isolated migration and green CI required before separate release approval. No final UX score claimed.
+
+- Follow-up: recurring annual billing activation requires an active, currently running contract with at least two annual invoice dates inside its finite term. Both manual and automatic annual modes are disabled until eligible; switching contract/date resets selection. Server action validates independently. New linked annual requests are held for non-active contracts or dates outside term; historical requests, legacy unlinked schedules and one-off invoices remain unchanged. No new schema, no billing, no sends, no release.

@@ -3,7 +3,8 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { TENANT_ROLES_VIEW } from "@/lib/roles/access";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { TENANT_ROLES_VIEW, TENANT_ROLES_ASSIGN } from "@/lib/roles/access";
 import { PageShell } from "@/components/ui/page";
 import { SceInformationSurface } from "@/components/sce/information";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
@@ -30,7 +31,9 @@ type LayoutProps = { children: ReactNode };
  */
 export default async function TenantRolesLayout({ children }: LayoutProps) {
   const tenantId = await requireActiveTenantId();
-  await requireAnyPermission(TENANT_ROLES_VIEW, tenantId);
+  const session = await requireAnyPermission(TENANT_ROLES_VIEW, tenantId);
+  const rights = await getRequestEffectivePermissions(session.user.effectiveUserId ?? session.user.id, tenantId);
+  const canAssign = TENANT_ROLES_ASSIGN.some(key => rights.tenant.includes(key));
   const tenant = await getActiveTenant();
 
   return (
@@ -62,7 +65,7 @@ export default async function TenantRolesLayout({ children }: LayoutProps) {
             </div>
           ),
         }}
-        contextTabs={<RolesAdminTabs />}
+        contextTabs={<RolesAdminTabs canAssign={canAssign} />}
       >
         <SceInformationSurface variant="flat" testId="roles-admin-information-surface">
           {children}

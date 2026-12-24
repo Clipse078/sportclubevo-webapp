@@ -118,6 +118,18 @@ describe("PlayerReleasePlanningSheet", () => {
     vi.restoreAllMocks();
   });
 
+  it("retries failed candidate reads and closes the old request scope", async () => {
+    stubPlannerFetch();
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ error: "Testfehler" }, { status: 503 }));
+    const { unmount } = renderPlanner();
+    fireEvent.click(await screen.findByRole("button", { name: "Erneut versuchen" }));
+    expect(await screen.findByTestId("player-release-plan-team-ts-b2")).toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    unmount();
+    expect(vi.mocked(fetch).mock.calls[1]?.[1]?.signal?.aborted).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("loads candidates and shows review counts", async () => {
     stubPlannerFetch();
     renderPlanner();

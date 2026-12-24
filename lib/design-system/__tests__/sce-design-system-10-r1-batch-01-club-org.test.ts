@@ -38,9 +38,13 @@ describe("SCE-DESIGN-SYSTEM-10-R1 Batch 01 — Club / Organisation core", () => 
     expect(workspace).toContain("SceDataTable");
     expect(workspace).not.toContain("bg-white");
     expect(workspace).not.toContain("bg-gray-50");
-    expect(readSrc("app/(admin)/dashboard/teams/provider-mapping/page.tsx")).toContain(
-      "SceActionLink",
-    );
+    const page = readSrc("app/(admin)/dashboard/teams/provider-mapping/page.tsx");
+    expect(page).toMatch(/canManage\s*\?\s*\(\s*<ProviderMappingCreateTrigger/);
+    expect(page).toContain("PERMISSIONS.TEAMS_MANAGE");
+    const trigger = readSrc("components/admin/teams/provider-mapping/ProviderMappingCreateTrigger.tsx");
+    expect(trigger).toContain('import { Button } from "@/components/ui/Button"');
+    expect(trigger).toContain('variant="primary"');
+    expect(trigger).toContain('data-sce-create-flow="modal"');
   });
 
   it("preserves provider-mapping edit href contract (STAGE-OPS-02)", () => {

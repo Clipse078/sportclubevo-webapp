@@ -46,7 +46,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     return NextResponse.json({ error: tenantResult.error }, { status: tenantResult.status });
   }
 
-  const thread = await getCommunicationThreadByIdForTenant(tenantResult.tenantId, threadId);
+  const thread = await getCommunicationThreadByIdForTenant(tenantResult.tenantId, threadId, true);
   if (!thread) {
     return NextResponse.json({ error: "Kommunikations-Thread nicht gefunden." }, { status: 404 });
   }
@@ -55,6 +55,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     tenantId: tenantResult.tenantId,
     tenantKey: tenantResult.tenant.key,
     targetType: thread.targetType,
+    targetId: thread.targetId,
     mode: "write",
   });
   if (!access.ok) {
@@ -73,7 +74,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       mentionedUserIds?: string[];
     };
 
-    if (!body.body?.trim()) {
+    if (typeof body.body !== "string" || !body.body.trim() || (body.mentionedUserIds !== undefined && (!Array.isArray(body.mentionedUserIds) || body.mentionedUserIds.length > 20 || body.mentionedUserIds.some(id => typeof id !== "string" || id.length > 150)))) {
       return NextResponse.json({ error: "body ist erforderlich." }, { status: 400 });
     }
 
@@ -101,7 +102,7 @@ export async function DELETE(_request: NextRequest, context: Context) {
     return NextResponse.json({ error: tenantResult.error }, { status: tenantResult.status });
   }
 
-  const thread = await getCommunicationThreadByIdForTenant(tenantResult.tenantId, threadId);
+  const thread = await getCommunicationThreadByIdForTenant(tenantResult.tenantId, threadId, true);
   if (!thread) {
     return NextResponse.json({ error: "Kommunikations-Thread nicht gefunden." }, { status: 404 });
   }
@@ -110,6 +111,7 @@ export async function DELETE(_request: NextRequest, context: Context) {
     tenantId: tenantResult.tenantId,
     tenantKey: tenantResult.tenant.key,
     targetType: thread.targetType,
+    targetId: thread.targetId,
     mode: "write",
   });
   if (!access.ok) {

@@ -85,16 +85,20 @@ export function SceInlineOrgUnitMultiPicker({
     setError(null);
 
     if (query.trim().length < SCE_SELECTOR_MIN_SEARCH_LENGTH) {
+      setLoading(false);
       setResults([]);
       setOpen(false);
       return;
     }
 
+    const controller = new AbortController();
+    setLoading(true);
+    setOpen(false);
+    setResults([]);
     debounceRef.current = setTimeout(async () => {
-      setLoading(true);
       try {
         const url = `/api/sce/selector/discover?authContext=${encodeURIComponent(authContext)}&category=all&q=${encodeURIComponent(query.trim())}&sources=ORG_UNIT`;
-        const res = await fetchWithSceSelectorTimeout(url);
+        const res = await fetchWithSceSelectorTimeout(url, { signal: controller.signal });
         const data = (await res.json()) as {
           groups?: Array<{ type: string; items: SceSelectorItem[] }>;
           error?: string;
@@ -109,20 +113,30 @@ export function SceInlineOrgUnitMultiPicker({
         const eligible = items.filter(
           (item) => item.id && !selectedRef.current.includes(item.id),
         );
+        if (controller.signal.aborted) return;
         setResults(eligible);
         setOpen(eligible.length > 0);
         setFocusedIndex(0);
       } catch (err) {
+        if (controller.signal.aborted) return;
         setError(err instanceof Error ? err.message : "Suche fehlgeschlagen.");
         setResults([]);
         setOpen(false);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }, 250);
 
-    return () => clearTimeout(debounceRef.current);
+    return () => {
+      clearTimeout(debounceRef.current);
+      controller.abort();
+    };
   }, [authContext, query]);
+
+  useEffect(() => {
+    if (!open) return;
+    document.getElementById(`${listboxId}-${focusedIndex}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, listboxId, focusedIndex]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -160,11 +174,31 @@ export function SceInlineOrgUnitMultiPicker({
     onSelectedIdsChange(selectedIds.filter((entry) => entry !== id));
   }
 
+  function addLoaded() {
+    if (disabled || loading || !open) return;
+    const next = new Set(selectedIds);
+    const entries = results.flatMap(item=>{
+      const id=item.id;
+      if (!id || next.has(id)) return [];
+      next.add(id);
+      return [{id,label:item.label,description:hierarchyDescription(item),level:typeof item.metadata?.level==="number"?item.metadata.level:undefined}];
+    });
+    if (!entries.length) return;
+    onSelectedIdsChange([...next]);
+    onSelectionKnown?.(entries);
+    setQuery("");
+    setOpen(false);
+    setResults([]);
+    setFocusedIndex(0);
+    inputRef.current?.focus();
+  }
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
-        if (!open && results.length > 0) setOpen(true);
+        if (!results.length) break;
+        if (!open) setOpen(true);
         else setFocusedIndex((prev) => Math.min(prev + 1, results.length - 1));
         break;
       case "ArrowUp":
@@ -198,6 +232,10 @@ export function SceInlineOrgUnitMultiPicker({
           readOnly
         />
       )}
+      {!disabled && selectedIds.length>1 && <button type="button" className="min-h-11 text-sm font-medium text-[var(--sce-primary)]" disabled={selectedIds.every(id=>locked.has(id))}
+        onClick={()=>onSelectedIdsChange(selectedIds.filter(id=>locked.has(id)))}>
+        Alle bearbeitbaren abwählen ({selectedIds.filter(id=>!locked.has(id)).length})
+      </button>}
       <div ref={containerRef} className="relative w-full">
         {selectedIds.length > 0 ? (
           <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid={`${testIdPrefix}-chips`}>
@@ -255,7 +293,9 @@ export function SceInlineOrgUnitMultiPicker({
               aria-expanded={open}
               aria-haspopup="listbox"
               aria-autocomplete="list"
-              aria-controls={listboxId}
+              aria-busy={loading}
+              aria-controls={open ? listboxId : undefined}
+              aria-activedescendant={open && results[focusedIndex] ? `${listboxId}-${focusedIndex}` : undefined}
               aria-label={label}
               role="combobox"
               data-testid={`${testIdPrefix}-search`}
@@ -291,19 +331,23 @@ export function SceInlineOrgUnitMultiPicker({
           <p className="mt-1.5 text-xs italic text-[var(--muted)]">Keine Organisationseinheiten gefunden.</p>
         ) : null}
 
+        <span role="status" className="sr-only">
+          {loading ? "Suche läuft" : open ? `${results.length} Treffer geladen` : ""}
+        </span>
         {open && results.length > 0 ? (
-          <ul
-            id={listboxId}
-            role="listbox"
-            className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-56 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] py-1 shadow-[var(--shadow-lg)]"
-          >
+          <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-56 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] py-1 shadow-[var(--shadow-lg)]">
+            {results.length>1 && <button type="button" disabled={disabled || loading} onClick={addLoaded}
+              className="sticky top-0 z-10 min-h-11 w-full border-b border-[var(--border)] bg-[var(--surface)] px-3 text-left text-sm font-medium text-[var(--sce-primary)]">
+              Alle {results.length} geladenen Treffer auswählen
+            </button>}
+            <ul id={listboxId} role="listbox" aria-label={label}>
             {results.map((item, index) => {
               const level =
                 typeof item.metadata?.level === "number" ? Number(item.metadata.level) : 0;
               const subtitle = hierarchyDescription(item);
               const isFocused = index === focusedIndex;
               return (
-                <li key={item.id} role="option" aria-selected={isFocused}>
+                <li key={item.id} id={`${listboxId}-${index}`} role="option" aria-selected={isFocused} className="scroll-mt-14">
                   <button
                     type="button"
                     onMouseDown={(e) => {
@@ -333,7 +377,8 @@ export function SceInlineOrgUnitMultiPicker({
                 </li>
               );
             })}
-          </ul>
+            </ul>
+          </div>
         ) : null}
       </div>
     </div>

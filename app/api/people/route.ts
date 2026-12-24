@@ -4,6 +4,8 @@ import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permi
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
 import { getPersonsForDirectory, findDuplicateCandidates } from "@/lib/people/queries";
+import { validNationality } from "@/lib/people/person-nationality";
+import { normalizePersonGender, validPersonGender } from "@/lib/people/person-gender";
 import { logAction } from "@/lib/audit/log-action";
 
 function validateDateOfBirth(raw: string): { date: Date } | { error: string } {
@@ -22,6 +24,8 @@ function validateDateOfBirth(raw: string): { date: Date } | { error: string } {
 }
 
 function validatePersonBody(body: Record<string, unknown>): { error: string } | null {
+  if (!validNationality(body.nationality)) return { error: "Ungültige Nationalität (max. 80 Zeichen)." };
+    if (!validPersonGender(body.gender)) return { error: "Geschlecht darf maximal 80 Zeichen enthalten." };
   const firstName = String(body.firstName ?? "").trim();
   const lastName = String(body.lastName ?? "").trim();
   const displayName = String(body.displayName ?? "").trim();
@@ -146,6 +150,8 @@ export async function POST(request: NextRequest) {
         phone,
         notes,
         dateOfBirth,
+        gender: normalizePersonGender(body.gender),
+        nationality: String(body.nationality ?? "").trim() || null,
         isActive,
         isPlayer,
         isTrainer,
@@ -164,6 +170,8 @@ export async function POST(request: NextRequest) {
         email: true,
         phone: true,
         dateOfBirth: true,
+        gender: true,
+        nationality: true,
         isActive: true,
         isPlayer: true,
         isTrainer: true,

@@ -33,7 +33,7 @@ function mapServiceError(error: unknown) {
   return NextResponse.json({ error: "Kommentare konnten nicht verarbeitet werden." }, { status: 500 });
 }
 
-export async function GET(_request: NextRequest, context: Context) {
+export async function GET(request: NextRequest, context: Context) {
   const { tenantSlug, threadId } = await context.params;
 
   const tenantResult = await requireApiTenantContextForSlug(tenantSlug);
@@ -41,7 +41,7 @@ export async function GET(_request: NextRequest, context: Context) {
     return NextResponse.json({ error: tenantResult.error }, { status: tenantResult.status });
   }
 
-  const thread = await getCommunicationThreadByIdForTenant(tenantResult.tenantId, threadId);
+  const thread = await getCommunicationThreadByIdForTenant(tenantResult.tenantId, threadId, true);
   if (!thread) {
     return NextResponse.json({ error: "Kommunikations-Thread nicht gefunden." }, { status: 404 });
   }
@@ -50,6 +50,7 @@ export async function GET(_request: NextRequest, context: Context) {
     tenantId: tenantResult.tenantId,
     tenantKey: tenantResult.tenant.key,
     targetType: thread.targetType,
+    targetId: thread.targetId,
     mode: "view",
   });
   if (!access.ok) {
@@ -57,9 +58,12 @@ export async function GET(_request: NextRequest, context: Context) {
   }
 
   try {
-    const comments = await listInternalComments(tenantResult.tenantId, threadId);
-    const enriched = await enrichInternalComments(tenantResult.tenantId, comments);
-    return NextResponse.json({ comments: enriched });
+    const personInternal = thread.targetType === "PERSON";
+    const before = personInternal ? new URL(request.url).searchParams.get("before") : null;
+    const comments = await listInternalComments(tenantResult.tenantId, threadId, { personInternal, before });
+    const visible = personInternal ? comments.slice(0, 50).reverse() : comments;
+    const enriched = await enrichInternalComments(tenantResult.tenantId, visible);
+    return NextResponse.json({ comments: enriched, ...(personInternal ? { nextCursor: comments.length > 50 ? visible[0].id : null } : {}) });
   } catch (error) {
     return mapServiceError(error);
   }
@@ -73,7 +77,7 @@ export async function POST(request: NextRequest, context: Context) {
     return NextResponse.json({ error: tenantResult.error }, { status: tenantResult.status });
   }
 
-  const thread = await getCommunicationThreadByIdForTenant(tenantResult.tenantId, threadId);
+  const thread = await getCommunicationThreadByIdForTenant(tenantResult.tenantId, threadId, true);
   if (!thread) {
     return NextResponse.json({ error: "Kommunikations-Thread nicht gefunden." }, { status: 404 });
   }
@@ -82,6 +86,7 @@ export async function POST(request: NextRequest, context: Context) {
     tenantId: tenantResult.tenantId,
     tenantKey: tenantResult.tenant.key,
     targetType: thread.targetType,
+    targetId: thread.targetId,
     mode: "write",
   });
   if (!access.ok) {
@@ -100,7 +105,7 @@ export async function POST(request: NextRequest, context: Context) {
       mentionedUserIds?: string[];
     };
 
-    if (!body.body?.trim()) {
+    if (typeof body.body !== "string" || !body.body.trim() || (body.mentionedUserIds !== undefined && (!Array.isArray(body.mentionedUserIds) || body.mentionedUserIds.length > 20 || body.mentionedUserIds.some(id => typeof id !== "string" || id.length > 150)))) {
       return NextResponse.json({ error: "body ist erforderlich." }, { status: 400 });
     }
 

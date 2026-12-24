@@ -19,7 +19,7 @@ it("renders existing contact and held exception without a send action",async()=>
  vi.mocked(reviewConsentCampaignRecipients).mockResolvedValue({ok:true,checkedAt:"2026-12-15T12:00:00.000Z",review:{fingerprint:"a".repeat(64),templateVersionId:"policy",wordingHash:"a".repeat(64),subjectCount:1,ready:1,held:0,rows:[{subject:child,responder:parent,email:"alex@example.invalid",state:"READY",reason:null}]}});
  render(<ConsentCampaignReview persons={[child]}/>);open();fireEvent.click(screen.getByRole("switch",{name:"Sam Beispiel prüfen"}));fireEvent.click(screen.getByRole("button",{name:"Ausgewählte Kontakte prüfen"}));
  expect(await screen.findByText("Einladungskontakt: alex@example.invalid")).toBeTruthy();
- expect(reviewConsentCampaignRecipients).toHaveBeenCalledWith(["child"],true);
+ expect(reviewConsentCampaignRecipients).toHaveBeenCalledWith(["child"]);
  expect(screen.queryByRole("button",{name:/versenden|senden/i})).toBeNull();
  fireEvent.click(screen.getByRole("switch",{name:"Sam Beispiel prüfen"}));
  expect(screen.queryByText("Einladungskontakt: alex@example.invalid")).toBeNull();

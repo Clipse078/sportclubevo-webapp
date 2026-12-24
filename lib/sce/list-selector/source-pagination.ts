@@ -36,51 +36,25 @@ export function mergeSceSelectorResultGroups(
   hasMore?: boolean;
   nextCursor?: string | null;
 }> {
-  const order: SceSelectorItem["type"][] = [];
-  const map = new Map<
-    SceSelectorItem["type"],
-    {
-      type: SceSelectorItem["type"];
-      heading: string;
-      items: SceSelectorItem[];
-      hasMore?: boolean;
-      nextCursor?: string | null;
-    }
-  >();
-
-  for (const group of existing) {
-    order.push(group.type);
-    map.set(group.type, {
-      type: group.type,
+  const groups = new Map<SceSelectorItem["type"], {
+    heading: string;
+    items: Map<string, SceSelectorItem>;
+    hasMore?: boolean;
+    nextCursor?: string | null;
+  }>();
+  for (const group of [...existing, ...incoming]) {
+    const bucket = groups.get(group.type) ?? {
       heading: group.heading,
-      items: [...group.items],
-      hasMore: group.hasMore,
-      nextCursor: group.nextCursor,
-    });
-  }
-
-  for (const group of incoming) {
-    if (!map.has(group.type)) {
-      order.push(group.type);
-      map.set(group.type, {
-        type: group.type,
-        heading: group.heading,
-        items: [...group.items],
-        hasMore: group.hasMore,
-        nextCursor: group.nextCursor,
-      });
-      continue;
-    }
-    const prev = map.get(group.type)!;
-    const seen = new Set(prev.items.map((item) => item.id));
+      items: new Map<string, SceSelectorItem>(),
+    };
     for (const item of group.items) {
-      if (seen.has(item.id)) continue;
-      prev.items.push(item);
-      seen.add(item.id);
+      if (item.type !== group.type) continue;
+      // A repeated unlocked copy must never re-enable a restricted row.
+      if (!bucket.items.has(item.id) || item.disabled) bucket.items.set(item.id, item);
     }
-    prev.hasMore = group.hasMore;
-    prev.nextCursor = group.nextCursor;
+    groups.set(group.type, { ...bucket, hasMore: group.hasMore, nextCursor: group.nextCursor });
   }
-
-  return order.map((type) => map.get(type)!);
+  return [...groups].map(([type, { items, ...meta }]) => ({
+    type, ...meta, items: [...items.values()],
+  }));
 }

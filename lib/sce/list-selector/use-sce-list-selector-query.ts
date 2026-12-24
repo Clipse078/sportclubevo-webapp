@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { SceSelectorCategoryId } from "@/lib/sce/list-selector/entity-presentation";
 import type {
   SceSelectorGroupCursors,
@@ -17,6 +17,7 @@ export type SceListSelectorQueryStatus = "idle" | "loading" | "success" | "empty
 
 export type SceListSelectorQueryState = {
   query: string;
+  shortQuery: boolean;
   setQuery: (value: string) => void;
   category: SceSelectorCategoryId;
   setCategory: (category: SceSelectorCategoryId) => void;
@@ -80,6 +81,7 @@ export function useSceListSelectorQuery(options: {
   const [error, setError] = useState<string | null>(null);
   const [noAccess, setNoAccess] = useState(false);
 
+  const shortQuery = query.trim().length > 0 && query.trim().length < SCE_SELECTOR_MIN_SEARCH_LENGTH;
   const requestGeneration = useRef(0);
   const activeAbortRef = useRef<AbortController | null>(null);
 
@@ -121,7 +123,7 @@ export function useSceListSelectorQuery(options: {
         if (input.append) {
           setGroups((prev) => mergeSceSelectorResultGroups(prev, result.groups ?? []));
         } else {
-          setGroups(result.groups ?? []);
+          setGroups(mergeSceSelectorResultGroups([], result.groups ?? []));
         }
         if (result.error) {
           setError(result.error);
@@ -147,12 +149,6 @@ export function useSceListSelectorQuery(options: {
           if (activeAbortRef.current === controller) {
             activeAbortRef.current = null;
           }
-        } else if (activeAbortRef.current === null && !signal.aborted) {
-          setLoading(false);
-          setLoadingMore(false);
-        } else if (signal.aborted && activeAbortRef.current === null) {
-          setLoading(false);
-          setLoadingMore(false);
         }
       }
     },
@@ -176,10 +172,9 @@ export function useSceListSelectorQuery(options: {
 
   const loadMore = useCallback(
     (sourceType: SceSelectorSourceType) => {
+      if (!open || activeAbortRef.current || loading || loadingMore || error || noAccess) return;
       const group = groups.find((g) => g.type === sourceType);
       if (!group?.hasMore || !group.nextCursor) return;
-      activeAbortRef.current?.abort();
-      activeAbortRef.current = null;
       requestGeneration.current += 1;
       const generation = requestGeneration.current;
       void runFetch(query, category, generation, {
@@ -187,10 +182,10 @@ export function useSceListSelectorQuery(options: {
         append: true,
       });
     },
-    [category, groups, query, runFetch],
+    [category, groups, query, runFetch, open, loading, loadingMore, error, noAccess],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) {
       activeAbortRef.current?.abort();
       activeAbortRef.current = null;
@@ -206,6 +201,13 @@ export function useSceListSelectorQuery(options: {
       return undefined;
     }
 
+    // Revoke the previous result scope before the next paint, including the debounce interval.
+    setGroups([]);
+    setError(null);
+    setLoadingMore(false);
+    setLoading(!shortQuery);
+    if (shortQuery) return undefined;
+
     const debounceMs =
       query.trim().length >= SCE_SELECTOR_MIN_SEARCH_LENGTH ? SCE_SELECTOR_SEARCH_DEBOUNCE_MS : 0;
 
@@ -219,7 +221,7 @@ export function useSceListSelectorQuery(options: {
       activeAbortRef.current = null;
       requestGeneration.current += 1;
     };
-  }, [category, open, query, scheduleFetch]);
+  }, [category, open, query, scheduleFetch, shortQuery]);
 
   const resultCount = groups.reduce((sum, g) => sum + g.items.length, 0);
   const status = deriveStatus({ loading, error, noAccess, resultCount, open });
@@ -230,7 +232,9 @@ export function useSceListSelectorQuery(options: {
   } else if (loadingMore) {
     statusMessage = "Weitere Einträge werden geladen";
   } else if (!error && !noAccess) {
-    if (resultCount === 0) {
+    if (shortQuery) {
+      statusMessage = `Bitte mindestens ${SCE_SELECTOR_MIN_SEARCH_LENGTH} Zeichen eingeben.`;
+    } else if (resultCount === 0) {
       statusMessage =
         query.trim().length >= SCE_SELECTOR_MIN_SEARCH_LENGTH
           ? `Keine Ergebnisse für „${query.trim()}“`
@@ -242,6 +246,7 @@ export function useSceListSelectorQuery(options: {
 
   return {
     query,
+    shortQuery,
     setQuery,
     category,
     setCategory,

@@ -39,6 +39,7 @@ export default function CompetitionsListWorkspace({
         canManage={canManage}
       />
 
+      <p role="status" className="px-4 pb-2 text-sm text-[var(--muted)]">{competitions.length} Wettkämpfe in dieser Auswahl</p>
       {competitions.length === 0 ? (
         <SceEmptyState
           variant={hasSearchFilter ? "FILTERED_NO_RESULTS" : "NO_DATA"}
@@ -46,8 +47,8 @@ export default function CompetitionsListWorkspace({
           title={hasSearchFilter ? "Keine Treffer" : "Keine Wettkämpfe vorhanden"}
           description={
             hasSearchFilter
-              ? `Keine Wettkämpfe für „${initialSearch}" gefunden.`
-              : "Noch keine Wettkämpfe vorhanden. Erstellen Sie manuell einen Wettkampf oder starten Sie eine SFV-Synchronisation."
+              ? "Keine Wettkämpfe für diese Auswahl. Passe die Filter an."
+              : canManage ? "Erstelle einen Wettkampf oder synchronisiere den Anbieter." : "Noch keine Wettkämpfe vorhanden."
           }
           contained
         />

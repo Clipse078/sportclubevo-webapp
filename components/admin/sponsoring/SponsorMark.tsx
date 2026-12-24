@@ -22,7 +22,7 @@ export function SponsorMark({ name, logoUrl, compact = false, loading }: {
     // eslint-disable-next-line @next/next/no-img-element -- Tenant-uploaded logos have variable hosts and aspect ratios.
     <img src={logoUrl} alt={compact ? "" : `Logo ${name}`} loading={loading}
       onError={() => setFailed(logoUrl)}
-      className={`shrink-0 rounded-lg bg-white object-contain ${compact ? "h-20 w-32" : "h-28 w-full max-w-64"}`}
+      className={`shrink-0 rounded-lg bg-white object-contain ${compact ? "h-20 w-32" : "h-20 w-full max-w-64 sm:h-28"}`}
     />
   );
 }

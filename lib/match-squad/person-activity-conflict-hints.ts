@@ -28,14 +28,22 @@ function intervalsOverlap(
   return aStart.getTime() < bEnd.getTime() && bStart.getTime() < aEnd.getTime();
 }
 
-export async function loadPersonActivityConflictHints(input: {
+type ActivityWindow = {
   tenantId: string;
-  personId: string;
   targetEventId: string;
   targetStartAt: Date;
   targetEndAt: Date | null;
-}): Promise<PersonActivityConflictHint[]> {
-  const hints: PersonActivityConflictHint[] = [];
+};
+
+export async function loadPersonActivityConflictHints(input: ActivityWindow & { personId: string }) {
+  const results = await loadActivityConflictHintsByPerson({ ...input, personIds: [input.personId] });
+  return results.get(input.personId) ?? [];
+}
+
+export async function loadActivityConflictHintsByPerson(input: ActivityWindow & { personIds: string[] }) {
+  const result = new Map<string, PersonActivityConflictHint[]>();
+  for (const id of input.personIds) result.set(id, []);
+  if (!result.size) return result;
   const targetEnd = eventEffectiveEnd(input.targetStartAt, input.targetEndAt);
 
   const dayStart = new Date(input.targetStartAt);
@@ -45,7 +53,7 @@ export async function loadPersonActivityConflictHints(input: {
 
   const selections = await prisma.matchSquadMember.findMany({
     where: {
-      personId: input.personId,
+      personId: { in: [...result.keys()] },
       matchSquad: {
         tenantId: input.tenantId,
         eventId: { not: input.targetEventId },
@@ -56,6 +64,7 @@ export async function loadPersonActivityConflictHints(input: {
       },
     },
     select: {
+      personId: true,
       matchSquad: {
         select: {
           eventId: true,
@@ -80,6 +89,8 @@ export async function loadPersonActivityConflictHints(input: {
   });
 
   for (const row of selections) {
+    const hints = result.get(row.personId);
+    if (!hints) continue;
     const squad = row.matchSquad;
     const event = squad.event;
     const otherEnd = eventEffectiveEnd(event.startAt, event.endAt);
@@ -106,5 +117,5 @@ export async function loadPersonActivityConflictHints(input: {
     }
   }
 
-  return hints;
+  return result;
 }

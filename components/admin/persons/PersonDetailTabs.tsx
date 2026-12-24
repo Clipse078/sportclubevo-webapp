@@ -39,7 +39,7 @@
  * Trainer + Funktionär at once. No single "primary" capacity is selected.
  */
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { HeartPulse } from "lucide-react";
 import { FinanceSceIcon } from "@/components/icons/domain-sce-icon-components";
 import SceContextTabs from "@/components/sce/context-tabs/SceContextTabs";
@@ -101,6 +101,10 @@ type PersonDetailTabsProps = {
    * Only populated when viewer holds people.private_documents.view permission.
    */
   documents?: PersonDocumentItem[];
+  sidebar?: ReactNode;
+  familyContacts?: ReactNode;
+  mediaReview?: ReactNode;
+  internalComments?: ReactNode;
 };
 
 export default function PersonDetailTabs({
@@ -115,7 +119,7 @@ export default function PersonDetailTabs({
   memberships = [],
   assessments = [],
   criteria = [],
-  documents = [] }: PersonDetailTabsProps) {
+  documents = [], sidebar, familyContacts, mediaReview, internalComments }: PersonDetailTabsProps) {
   // ── Capacity resolution ────────────────────────────────────────────────────
   // PERSON-UX-07: Spieler / Trainer tab visibility is driven by explicit
   // capacity flags. Membership evidence is used as a secondary signal for the
@@ -193,18 +197,19 @@ export default function PersonDetailTabs({
     <div className="space-y-0">
       <SceContextTabs
         config={tabConfig}
-        ariaLabel="Person Workspace"
+        ariaLabel="Personenprofil"
         testId="person-detail-tabs"
         idPrefix="person-tab"
       />
 
       {/* Tab panels — only active tab content is mounted */}
-      <div className="pt-6">
+      <div className={sidebar?"grid min-w-0 gap-5 pt-5 xl:grid-cols-[minmax(0,1fr)_minmax(16rem,19rem)]":"pt-5"}>
+      <div className="min-w-0">
         {/* Übersicht */}
         <div
           role="tabpanel"
           id="tabpanel-uebersicht"
-          aria-labelledby="tab-uebersicht"
+          aria-labelledby="person-tab-uebersicht"
           hidden={safeActiveTab !== "uebersicht"}
         >
           {safeActiveTab === "uebersicht" ? (
@@ -214,6 +219,11 @@ export default function PersonDetailTabs({
               onNavigateToTab={navigateToPersonTab}
               documentCount={canViewPrivateDocuments ? documents.length : null}
               canManage={canManage}
+              canViewContact={canViewContact}
+              memberships={memberships}
+              familyContacts={familyContacts}
+              mediaReview={mediaReview}
+              internalComments={internalComments}
             />
           ) : null}
         </div>
@@ -222,7 +232,7 @@ export default function PersonDetailTabs({
         <div
           role="tabpanel"
           id="tabpanel-stammdaten"
-          aria-labelledby="tab-stammdaten"
+          aria-labelledby="person-tab-stammdaten"
           hidden={safeActiveTab !== "stammdaten"}
         >
           {safeActiveTab === "stammdaten" ? (
@@ -240,7 +250,7 @@ export default function PersonDetailTabs({
         <div
           role="tabpanel"
           id="tabpanel-organisation"
-          aria-labelledby="tab-organisation"
+          aria-labelledby="person-tab-organisation"
           hidden={safeActiveTab !== "organisation"}
         >
           {safeActiveTab === "organisation" ? (
@@ -260,7 +270,7 @@ export default function PersonDetailTabs({
           <div
             role="tabpanel"
             id="tabpanel-spieler"
-            aria-labelledby="tab-spieler"
+            aria-labelledby="person-tab-spieler"
             hidden={safeActiveTab !== "spieler"}
           >
             {safeActiveTab === "spieler" ? (
@@ -285,7 +295,7 @@ export default function PersonDetailTabs({
           <div
             role="tabpanel"
             id="tabpanel-trainer"
-            aria-labelledby="tab-trainer"
+            aria-labelledby="person-tab-trainer"
             hidden={safeActiveTab !== "trainer"}
           >
             {safeActiveTab === "trainer" ? (
@@ -305,7 +315,7 @@ export default function PersonDetailTabs({
           <div
             role="tabpanel"
             id="tabpanel-sport"
-            aria-labelledby="tab-sport"
+            aria-labelledby="person-tab-sport"
             hidden={safeActiveTab !== "sport"}
           >
             {safeActiveTab === "sport" ? (
@@ -329,7 +339,7 @@ export default function PersonDetailTabs({
         <div
           role="tabpanel"
           id="tabpanel-mitgliedschaft"
-          aria-labelledby="tab-mitgliedschaft"
+          aria-labelledby="person-tab-mitgliedschaft"
           hidden={safeActiveTab !== "mitgliedschaft"}
         >
           {safeActiveTab === "mitgliedschaft" ? (
@@ -346,7 +356,7 @@ export default function PersonDetailTabs({
           <div
             role="tabpanel"
             id="tabpanel-finanzen"
-            aria-labelledby="tab-finanzen"
+            aria-labelledby="person-tab-finanzen"
             hidden={safeActiveTab !== "finanzen"}
           >
             {safeActiveTab === "finanzen" ? (
@@ -368,7 +378,7 @@ export default function PersonDetailTabs({
           <div
             role="tabpanel"
             id="tabpanel-gesundheit"
-            aria-labelledby="tab-gesundheit"
+            aria-labelledby="person-tab-gesundheit"
             hidden={safeActiveTab !== "gesundheit"}
           >
             {safeActiveTab === "gesundheit" ? (
@@ -390,7 +400,7 @@ export default function PersonDetailTabs({
           <div
             role="tabpanel"
             id="tabpanel-dokumente"
-            aria-labelledby="tab-dokumente"
+            aria-labelledby="person-tab-dokumente"
             hidden={safeActiveTab !== "dokumente"}
           >
             {safeActiveTab === "dokumente" ? (
@@ -407,7 +417,7 @@ export default function PersonDetailTabs({
         <div
           role="tabpanel"
           id="tabpanel-zugang"
-          aria-labelledby="tab-zugang"
+          aria-labelledby="person-tab-zugang"
           hidden={safeActiveTab !== "zugang"}
         >
           {safeActiveTab === "zugang" ? (
@@ -417,6 +427,8 @@ export default function PersonDetailTabs({
             />
           ) : null}
         </div>
+      </div>
+      {sidebar?<aside aria-label="Aufgaben und Verwaltung" className="flex min-w-0 flex-col gap-4">{sidebar}</aside>:null}
       </div>
     </div>
   );

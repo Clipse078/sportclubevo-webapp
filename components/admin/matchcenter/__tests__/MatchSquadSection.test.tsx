@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { MatchSquadPlayerPresentation } from "@/lib/match-squad/types";
@@ -401,4 +401,124 @@ describe("MatchSquadSection", () => {
     expect(screen.getByTestId("match-squad-release-p-selected")).toBeInTheDocument();
   });
 
+});
+
+function available(i: number, overrides: Partial<MatchSquadPlayerPresentation> = {}) {
+  return player({
+    personId: "p" + i, displayName: "René Beispiel " + i, shirtNumber: i, sortOrder: i,
+    availability: "AVAILABLE", availabilityLabel: "Verfügbar", presentationStatus: "AVAILABLE",
+    presentationTone: "success", presentationIcon: "check", participationStatus: "YES", canSelect: true,
+    ...overrides,
+  });
+}
+const getButton = (name: string) => screen.getByRole("button", { name });
+const clickButton = (name: string) => fireEvent.click(getButton(name));
+const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const setSearch = (value: string) => fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
+
+describe("Squad scope and review", () => {
+  beforeEach(() => {
+    mockFetch.mockReset();
+    vi.stubGlobal("fetch", mockFetch);
+  });
+
+  it("combines status and exact shirt-number search and distinguishes a filtered empty list", async () => {
+    const selected = [available(1, { selected: true, canRemove: true })];
+    const maybe = available(10, { presentationStatus: "MAYBE", availabilityLabel: "Unsicher", availability: "UNKNOWN" });
+    mockFetch.mockResolvedValueOnce(response(squadPayload({ selected, remaining: [maybe, available(11)],
+      counts: { rosterTotal: 3, available: 2, maybe: 1, selected: 1 },
+    })));
+    render(<MatchSquadSection matchId="m" />);
+    await screen.findByRole("searchbox");
+    clickButton("Unsicher 1");
+    expect(getButton("Unsicher 1")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("match-squad-empty-selected")).toHaveTextContent("Keine Aufgebotenen für diesen Filter");
+    setSearch("rene #1");
+    expect(screen.getByTestId("match-squad-empty-remaining")).toHaveTextContent("Keine weiteren Kaderspieler für diesen Filter");
+    clickButton("Alle anzeigen");
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+    setSearch("rene #10");
+    expect(screen.getByTestId("match-squad-player-p10")).toHaveTextContent("Nr. 10");
+    expect(screen.queryByTestId("match-squad-player-p1")).toBeNull();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("confirms only the reviewed tournament changes in one versioned request", async () => {
+    const fixed = available(100, { selected: true, canRemove: false });
+    const rows = Array.from({ length: 15 }, (_, i) => available(i + 1));
+    const blocked = available(16, { canSelect: false });
+    mockFetch.mockResolvedValueOnce(response(squadPayload({ selected: [fixed], remaining: [...rows, blocked] })))
+      .mockResolvedValueOnce(response(squadPayload({ version: "v2", selected: [fixed, ...rows.slice(0, 12)], remaining: rows.slice(12) })));
+    render(<MatchSquadSection matchId="t" variant="tournament" />);
+    await screen.findByRole("searchbox");
+    expect(within(screen.getByTestId("match-squad-remaining-list")).getAllByRole("listitem")).toHaveLength(12);
+    clickButton("Mehrere aufbieten");
+    clickButton("Alle 12 auswählen");
+    setSearch("#16");
+    expect(screen.getByRole("checkbox")).toBeDisabled();
+    expect(screen.getByText(/12 ausgewählt ausserhalb/)).toBeInTheDocument();
+    clickButton("Auswahl prüfen");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(12);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    clickButton("12 Spieler aufbieten");
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Änderungen prüfen" })).toBeNull());
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    const [path, init] = mockFetch.mock.calls[1]!;
+    expect(path).toBe("/api/tournamentcenter/t/activity-squad");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(init.body)).toEqual({ expectedVersion: "v1", selectedPersonIds: ["p100", ...rows.slice(0, 12).map(p => p.personId)] });
+  });
+
+  it("retains locked and external assignments, drops obsolete review on conflict and never replays a save", async () => {
+    const selected = [1,2,3,4].map(i => available(i, { selected: true, canRemove: i !== 3 }));
+    selected[3]!.externalRelease = { sourceTeamSeasonId: "other", sourceTeamLabel: "B", playerReleaseRequestId: "r",
+      releaseRevoked: false, releaseRevokedLabel: null };
+    mockFetch.mockResolvedValueOnce(response(squadPayload({ selected, remaining: [] })))
+      .mockResolvedValueOnce(response({ error: "Neue Version", squad: squadPayload({ version: "v2", canEdit: false,
+        selected: [available(40, { selected: true })], remaining: [] }) }, 409));
+    render(<MatchSquadSection matchId="m" />);
+    await screen.findByRole("searchbox");
+    clickButton("Mehrere entfernen");
+    expect(screen.getAllByRole("checkbox").filter(el => el.hasAttribute("disabled"))).toHaveLength(2);
+    clickButton("Alle 2 auswählen");
+    clickButton("Auswahl prüfen");
+    clickButton("2 Spieler entfernen");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Neue Version");
+    expect(screen.getByTestId("match-squad-player-p40")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "2 Spieler entfernen" })).toBeNull();
+    expect(JSON.parse(mockFetch.mock.calls[1]![1].body).selectedPersonIds).toEqual(["p3", "p4"]);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("discards old events and late responses, even when a fetch ignores abort", async () => {
+    let finish!: (res: Response) => void;
+    const first = new Promise<Response>(resolve => { finish = resolve; });
+    mockFetch.mockReturnValueOnce(first).mockResolvedValueOnce(response(squadPayload({
+      canEdit: false, eventId: "second", remaining: [available(4), available(5)],
+    })));
+    const { rerender } = render(<MatchSquadSection matchId="first" />);
+    rerender(<MatchSquadSection matchId="second" />);
+    await screen.findByTestId("match-squad-player-p4");
+    expect(mockFetch.mock.calls[0]![1].signal.aborted).toBe(true);
+    await act(async () => { finish(response(squadPayload({ eventId: "first", remaining: [available(6)] }))); await first; });
+    expect(screen.queryByTestId("match-squad-player-p6")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mehrere aufbieten" })).toBeNull();
+    expect(screen.getByTestId("match-squad-add-p4")).toBeDisabled();
+  });
+
+  it("cancels drafts without saving and clears all player data on loss of access", async () => {
+    mockFetch.mockResolvedValueOnce(response(squadPayload({ remaining: [available(1), available(2)] })))
+      .mockResolvedValueOnce(new Response("", { status: 403 }));
+    render(<MatchSquadSection matchId="m" />);
+    await screen.findByRole("searchbox");
+    clickButton("Mehrere aufbieten");
+    clickButton("Alle 2 auswählen");
+    clickButton("Abbrechen");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("match-squad-add-p1"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Keine Berechtigung");
+    expect(screen.queryByTestId("match-squad-player-p1")).toBeNull();
+    expect(screen.queryByTestId("match-squad-player-p2")).toBeNull();
+  });
 });

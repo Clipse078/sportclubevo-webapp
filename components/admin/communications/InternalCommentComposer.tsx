@@ -39,6 +39,7 @@ export function InternalCommentComposer({
   onSubmit,
   onCancel,
 }: Props) {
+  const mirror = useRef<HTMLDivElement>(null);
   const instanceId = useId();
   const listboxId = `mention-listbox-${instanceId}`;
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -58,7 +59,7 @@ export function InternalCommentComposer({
     return res.ok && Array.isArray(payload.candidates) ? payload.candidates : [];
   }, [tenantSlug, mentionTargetId, mentionTargetType]);
   const {
-    body, textareaRef, clear, insert, tooLong, updateMentionState, mentionedUserIds,
+    body, marks, textareaRef, clear, insert, tooLong, updateMentionState, mentionedUserIds,
     mentionOpen, setMentionOpen, candidatesLoading, filteredCandidates, listActiveIndex, setActiveIndex,
   } = useCommentMentions(initialBody, initialMentions, MAX_INTERNAL_COMMENT_BODY_LENGTH, search);
   const trimmedBody = body.trim();
@@ -85,7 +86,10 @@ export function InternalCommentComposer({
 
   return (
     <div ref={anchorRef} className="relative">
+      <div className="relative">
       <textarea
+        onScroll={event => { if (mirror.current) mirror.current.scrollTop = event.currentTarget.scrollTop; }}
+        style={{ scrollbarGutter: "stable", overflowWrap: "break-word" }}
         ref={textareaRef}
         aria-label={placeholder}
         aria-autocomplete="list"
@@ -140,10 +144,25 @@ export function InternalCommentComposer({
           }
         }}
         className={cn(
-          "w-full resize-none rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--tenant-primary)]/20",
+          "block w-full resize-none rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--tenant-primary)]/20",
           disabled && "opacity-60",
         )}
       />
+      {/* Keep native selection and caret metrics. A stroke adds weight without changing glyph widths. */}
+      <div ref={mirror} aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-[var(--radius-lg)] border border-transparent px-3 py-2.5 text-sm text-transparent"
+        style={{scrollbarGutter:"stable",fontFamily:"inherit",color:"transparent"}}>
+        {(() => {
+          let offset = 0;
+          const parts = [...marks].sort((a,b) => a.start-b.start).flatMap(mark => {
+            const before = body.slice(offset,mark.start);
+            offset = mark.start + mark.displayName.length + 1;
+            return [before, <span key={mark.start} style={{color:"var(--foreground)",WebkitTextStroke:"0.65px currentColor",background:"color-mix(in srgb, var(--tenant-primary) 12%, transparent)",borderRadius:4}}>{body.slice(mark.start,offset)}</span>];
+          });
+          return [...parts,body.slice(offset),"\u200b"];
+        })()}
+      </div>
+      </div>
 
       {tooLong && <p role="alert">Zu wenig Platz für diese Erwähnung. Bitte Text kürzen.</p>}
       <PopoverContent

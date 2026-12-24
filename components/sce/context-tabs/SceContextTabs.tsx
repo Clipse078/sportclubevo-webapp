@@ -55,7 +55,8 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
   const candidates = listKeyboardNavigablePrimaryTabs(config);
   const secondary = listVisibleOverflowTabs(config);
   const finance = config.contextKind === "FINANCE_WORKSPACE";
-  const fitTabs = finance || (config.contextKind === "MATCH" && secondary.length > 0);
+  const adaptive = finance || config.contextKind === "PERSON_WORKSPACE";
+  const fitTabs = adaptive || (config.contextKind === "MATCH" && secondary.length > 0);
   const measureRef = useRef<HTMLDivElement>(null);
   const [fitted, setFitted] = useState<number[] | null>(null);
   const labels = candidates.map((tab) => formatTabLabel(tab.label, tab.count)).join("|");
@@ -70,7 +71,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
       let free = list.clientWidth - 2;
       const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
       const widths = Array.from(ruler.children, item => Math.ceil(item.getBoundingClientRect().width));
-      if (finance && list.parentElement) {
+      if (adaptive && list.parentElement) {
         // Test the entire strip before reserving Mehr so it can disappear on resize.
         const available = list.parentElement.clientWidth - 2;
         const required = widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1);
@@ -86,7 +87,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
       for (const index of [activeIndex, ...Array.from(ruler.children, (_, i) => i)]) {
         if (index < 0 || chosen.includes(index)) continue;
         const width = widths[index];
-        if (width > free && !(finance && index === activeIndex)) continue;
+        if (width > free && !(adaptive && index === activeIndex)) continue;
         chosen.push(index);
         free -= width + gap;
       }
@@ -97,7 +98,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
     observer.observe(ruler);
     measure();
     return () => observer.disconnect();
-  }, [activeIndex, finance, fitTabs, labels]);
+  }, [activeIndex, adaptive, fitTabs, labels]);
 
   const primaryTabs = fitTabs && fitted
     ? candidates.filter((_, i) => fitted.includes(i))
@@ -218,7 +219,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
           const isActive = activeTab === tab.key;
           const tabDomId = `${idPrefix}-${tab.key}`;
           const panelDomId = `${idPrefix}panel-${tab.key}`;
-          const tabAriaControls = localNavigation ? panelDomId : undefined;
+          const tabAriaControls = config.contextKind === "PERSON_WORKSPACE" ? `tabpanel-${tab.key}` : localNavigation ? panelDomId : undefined;
 
           const tabClassName = cn(sceContextTabClassName(isActive), fitTabs && "inline-flex min-h-11 items-center");
 

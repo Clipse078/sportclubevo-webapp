@@ -1,11 +1,14 @@
 "use server";
+import {readCsvRouteInputs} from "@/lib/consent/csv-recipient-reader";
 import {reviewRecipients} from "@/lib/consent/dispatch-review";
 import {dispatchMail,audienceIntro,swissExpiry} from "@/lib/consent/dispatch-mail";
+import {consentPreviewPath,consentPreviewExample} from "@/lib/consent/preview-audience";
 
 import {sendMail} from "@/lib/email/mailer";
 import {revalidatePath} from "next/cache";
 import {approveConsentInvitationCampaign} from "@/lib/consent/campaign-approval";
 import {loadConsentCampaignRecovery} from "@/lib/consent/campaign-recovery";
+import {issuedConsentDeliveryMailbox} from "@/lib/consent/self-recipient-routing";
 import {checkLiveConsentReminderDelivery} from "@/lib/consent/provider-delivery-runtime";
 
 import {reviewConsentSelfRecipient} from "@/lib/consent/self-recipient-review";
@@ -24,16 +27,11 @@ import {authorityPolicyHash,readAuthorityPolicyWording} from "@/lib/consent/auth
 import {getActiveTenantId} from "@/lib/tenants/active-tenant";
 import {prisma} from "@/lib/db/prisma";
 import {createSessionConsentWriteDependencies} from "@/lib/consent/session-write-dependencies";
-import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
-import {PERMISSIONS} from "@/lib/permissions/permissions";
+import {canReviewConsentCampaign as reviewAccess} from "@/lib/consent/campaign-review-access";
 import {verifyConsentTemplateVersion} from "@/lib/consent/template-version";
 
 import {readCurrentClubcornerContactCoverage,type CurrentContactCoverage} from "@/lib/clubcorner/current-contact-coverage";
 import {validateCampaignSelection} from "@/lib/consent/campaign-recipient-review";
-async function reviewAccess(tenantId:string){
- if(!await createSessionConsentWriteDependencies(tenantId).authorize("ISSUE_LINK"))return false;
- return (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId)).kind==="granted";
-}
 export async function canReviewConsentCampaign(){
  const tenantId=await getActiveTenantId();return tenantId?reviewAccess(tenantId):false;
 }
@@ -79,10 +77,20 @@ async function campaignAccess(){
 function outboxDependencies(access:Awaited<ReturnType<typeof campaignAccess>>,config:NonNullable<ReturnType<typeof consentCampaignRuntimePolicy>>,reviewFingerprint?:string){
  return {...access.deps,brand:access.brand,db:prisma,now:()=>new Date(),encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:config.deliveryEnabled,reviewFingerprint,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,checkReminderDelivery:config.mode==="SYNTHETIC"?async()=>({status:"UNKNOWN" as const,reason:"SYNTHETIC_DELIVERY_DISABLED"}):checkLiveConsentReminderDelivery,deliver:config.mode==="SYNTHETIC"?async()=>{throw Error("Synthetic campaign delivery disabled");}:deliverConsentInvitationWithSceMailer};
 }
+async function firstInvitationScope(tenantId:string,selection:unknown){
+ const ids=validateCampaignSelection(selection),now=new Date();
+ const [active,csv]=await Promise.all([
+  prisma.person.findMany({where:{tenantId,id:{in:ids},isActive:true,personMemberships:{some:{tenantId,status:"ACTIVE",startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]}}},select:{id:true}}),
+  readCsvRouteInputs(prisma,tenantId,ids,now)
+ ]);
+ const members=new Set(active.map(p=>p.id));
+ return ids.every(id=>members.has(id)||csv.plans.get(id)?.scope);
+}
 export async function prepareConsentCampaign(input:{firstOnly?:boolean;campaignKey:string;selection:unknown;expectedFingerprint:string}){
  try{
  if(isManualReminderRound(input.campaignKey))return {ok:false as const};
  const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
+ if(input.firstOnly===true&&!await firstInvitationScope(access.tenantId,input.selection))return {ok:false as const};
  const result=await reviewConsentCampaignRecipients(input.selection);
  if(!result.ok||result.review.fingerprint!==input.expectedFingerprint||result.review.templateVersionId!==config.templateVersionId||result.review.wordingHash!==config.templateWordingHash||result.review.ready<1||result.review.ready>25)return {ok:false as const};
  requireConsentCampaignRecipientScope(config,result.review.rows.filter(row=>row.state==="READY").map(row=>row.email??""));
@@ -224,16 +232,16 @@ export async function testDispatch(audience:"Mitglied"|"Eltern"="Eltern"){
   if(!person?.user)return false;
   const versions=await prisma.personConsentTemplateVersion.findMany({where:{tenantId,status:"APPROVED"},select:{id:true,wordingJson:true,wordingHash:true}});
   const approved=versions.map(v=>verifyConsentTemplateVersion({tenantId,versionId:v.id},{tenantId,versionId:v.id,wording:v.wordingJson,wordingHash:v.wordingHash}).wording).filter(w=>w.choiceMode==="CLUB_MEDIA");
-  const copy=approved.length===1&&approved[0].invitation||{subject:"Medienfreigabe · "+brand.name,body:"Guten Tag Alex Beispiel\n\nDies ist eine Testnachricht zur Medienfreigabe für Sam Beispiel. Es werden keine Antworten gespeichert."};
+  const copy=approved.length===1&&approved[0].invitation||{subject:"Medienfreigabe · "+brand.name,body:"Guten Tag\n\nBitte teilen Sie uns mit, ob wir Bilder und Videos von Ihnen oder Ihrem Kind auf unserer Website, in sozialen Medien und in gedruckten Vereinspublikationen verwenden dürfen.\n\nBeispieltext · Keine freigegebene E-Mail-Vorlage verfügbar. Es werden keine Antworten gespeichert."};
   const host=(await (await import("next/headers")).headers()).get("host")?.toLowerCase();
   if(!host||!/^[a-z0-9.-]+$/i.test(host))return false;
   const tenant=await prisma.tenant.findUniqueOrThrow({where:{id:tenantId},select:{key:true}});
   const key=tenant.key.toLowerCase();
   if(![key,key.replaceAll("-","")].some(slug=>host===slug+".sportclubevo.com"))return false;
   const origin="https://"+host;
-  const url=origin+"/dashboard/mitglieder?datenschutz=vorlage#elternvorschau";
+  const url=origin+consentPreviewPath(audience);
   const mail={subject:copy.subject,text:audienceIntro(copy.body,"Alex",audience==="Mitglied")+"\n\n"+url+"\n\nNur zur Vorschau · Keine Speicherung. Beispiel für die Gültigkeit einer Einladung bis "+swissExpiry(new Date(Date.now()+7*86400000))+"."};
-  await sendMail({clubLabel:brand.name,from:process.env.EMAIL_FROM??"",to:person.user.email,subject:"[TEST · "+audience+"] "+mail.subject,text:mail.text,html:dispatchMail(brand.name,brand.logoUrl,origin,mail.text,url,audience==="Mitglied"?"Alex Beispiel":"Sam Beispiel",true),idempotencyKey:"consent-test-"+audience+"-"+actor.actorPersonId+"-"+Math.floor(Date.now()/60000)});
+  await sendMail({clubLabel:brand.name,from:process.env.EMAIL_FROM??"",to:person.user.email,subject:"[TEST · "+audience+"] "+mail.subject,text:mail.text,html:dispatchMail(brand.name,brand.logoUrl,origin,mail.text,url,consentPreviewExample(audience).subjectName,true),idempotencyKey:"consent-test-"+audience+"-"+actor.actorPersonId+"-"+Math.floor(Date.now()/60000)});
   return true;
  }catch{return false}
 }
@@ -261,6 +269,7 @@ export async function scheduleFirstGroup(selection:string[],key:string,fingerpri
   const ids=validateCampaignSelection(selection),campaign=validateConsentCampaignKey(key);
   if(isManualReminderRound(campaign))return false;
   const {tenantId,actor}=await campaignAccess(),operatorId=await dispatchOperator(tenantId,actor.actorPersonId);
+  if(!await firstInvitationScope(tenantId,ids))return false;
   const review=await reviewRecipients(tenantId,ids);
   if(!review||review.fingerprint!==fingerprint||review.ready<1||review.ready>25)return false;
   return (await prisma.$executeRaw`INSERT INTO "ConsentDispatchJob" ("tenantId","actor","operatorId","campaign","fingerprint","selection","due") VALUES (${tenantId},${actor.actorPersonId},${operatorId},${campaign},${fingerprint},${ids}::text[],${new Date(due)}) ON CONFLICT DO NOTHING`)===1;
@@ -279,9 +288,11 @@ export async function checkDeliveryStatus(id:string){
  try{
   const {tenantId}=await campaignAccess();
   if(process.env.VERCEL_ENV!=="production"||typeof id!=="string"||!id)return false;
-  const row=await prisma.consentInvitationDelivery.findFirst({where:{tenantId,state:"SENT",invitation:{tenantId,subjectPersonId:id}},orderBy:{sentAt:"desc"},select:{id:true,providerCheckedAt:true,invitationId:true,reminderOfInvitationId:true,invitation:{select:{responder:{select:{email:true}}}}}});
-  if(!row?.invitation.responder.email||row.providerCheckedAt&&Date.now()-row.providerCheckedAt.getTime()<60000)return false;
-  const proof=await checkLiveConsentReminderDelivery({tenantId,originalInvitationId:row.reminderOfInvitationId??row.invitationId,recipient:row.invitation.responder.email});
+  const row=await prisma.consentInvitationDelivery.findFirst({where:{tenantId,state:"SENT",invitation:{tenantId,subjectPersonId:id}},orderBy:{sentAt:"desc"},select:{id:true,providerCheckedAt:true,invitationId:true,reminderOfInvitationId:true,envelopeJson:true,invitation:{select:{subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true,responder:{select:{email:true}}}}}});
+  if(!row||row.providerCheckedAt&&Date.now()-row.providerCheckedAt.getTime()<60000)return false;
+  const email=await issuedConsentDeliveryMailbox(prisma,tenantId,row.invitation,row.invitation.responder.email,row.envelopeJson,new Date());
+  if(!email)return false;
+  const proof=await checkLiveConsentReminderDelivery({tenantId,originalInvitationId:row.reminderOfInvitationId??row.invitationId,recipient:email});
   if(proof.status==="UNKNOWN")return false;
   await prisma.consentInvitationDelivery.updateMany({where:{tenantId,id:row.id,state:"SENT",providerCheckedAt:row.providerCheckedAt},data:{providerCheckedAt:new Date(),providerCheckState:proof.status,providerCheckReason:proof.reason}});
   revalidatePath("/dashboard/mitglieder");

@@ -816,7 +816,7 @@ export default function FacilitiesAdminPanel({
 }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState("active");
   const [facilities, setFacilities] = useState<FacilityRow[]>(initialFacilities);
   const active = facilities.filter(f => f.status === "ACTIVE");
   const groups: Record<string, FacilityRow[]> = {
@@ -860,19 +860,20 @@ export default function FacilitiesAdminPanel({
         open={showCreate}
         onClose={() => setShowCreate(false)}
         onCreated={(facility: CreateFacilityResult) => {
-          setQuery(""); setFilter("all");
+          setQuery(""); setFilter("active");
           setFacilities((prev) => [...prev, { ...facility, resources: [] }]);
         }}
         onRefresh={handleRefresh}
       />
 
       {facilities.length > 0 && <ReviewBar label="Anlage, Ressource oder Code suchen"
-        query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} count={visible.size}
+        query={query} setQuery={setQuery} filter={filter} defaultFilter="active" setFilter={setFilter} count={visible.size}
         options={[
           ["all", "Alle Anlagen", facilities.length], ["active", "Aktiv", active.length],
           ["empty", "Aktiv ohne aktive Ressourcen", groups.empty.length],
           ["inactive", "Inaktiv", groups.inactive.length], ["archived", "Archiviert", groups.archived.length],
         ]} />}
+      {facilities.length > 0 && visible.size === 0 && <p role="status" className="rounded-xl border border-[var(--border)] p-6 text-center text-sm text-[var(--muted)]">Keine Anlagen für diese Auswahl.</p>}
       {/* Facility list */}
       {facilities.length === 0 ? (
         <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 text-center">

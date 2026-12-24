@@ -14,7 +14,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
 import { logAction } from "@/lib/audit/log-action";
 import { PersonAssignmentStatus } from "@prisma/client";
-import { isPersonFunctionKey } from "@/lib/people/functions";
+import { assignmentFunctionKey, isPersonFunctionKey } from "@/lib/people/functions";
 
 type RouteContext = { params: Promise<{ id: string; assignmentId: string }> };
 
@@ -58,12 +58,16 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   }
 
   const body = await request.json().catch(() => ({})) as Record<string, unknown>;
-  const functionKey = String(body.functionKey ?? "").trim() || null;
+  const selectedKey = String(body.functionKey ?? "").trim() || null;
   const notes = String(body.notes ?? "").trim() || null;
   const statusRaw = String(body.status ?? "").trim();
 
-  if (functionKey && !isPersonFunctionKey(functionKey)) {
+  if (selectedKey && !isPersonFunctionKey(selectedKey)) {
     return NextResponse.json({ error: "Ungültige Funktion." }, { status: 400 });
+  }
+  const functionKey = assignmentFunctionKey(selectedKey, body.customFunction);
+  if (selectedKey && !functionKey) {
+    return NextResponse.json({ error: "Bitte eine gültige Funktionsbezeichnung mit maximal 80 Zeichen eingeben." }, { status: 400 });
   }
 
   const validStatuses = Object.values(PersonAssignmentStatus) as string[];

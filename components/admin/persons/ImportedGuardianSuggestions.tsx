@@ -15,8 +15,8 @@ export function ImportedGuardianSuggestions({personId,canViewContact}:{personId:
  if(!state.rows)return <p role="alert">Importierte Elternkontakte momentan nicht verfügbar.</p>;
  if(!state.rows.length)return <p>Keine Erziehungsberechtigten hinterlegt.</p>;
  return <section className="space-y-2 rounded-xl border border-[var(--border)] p-4">
-  <h3 className="font-semibold">Importierte Elternkontakte · Zu prüfen</h3>
-  <p className="text-sm">Noch keine bestätigte Zuordnung. Bitte prüfen Sie die Angaben vor dem Verknüpfen.</p>
+  <h3 className="font-semibold">Importierte Elternkontakte</h3>
+  <p className="text-sm">Kontaktdaten aus der hochgeladenen CSV.</p>
   {state.rows.map(g=><div key={JSON.stringify(g)} className="break-words border-t border-[var(--border)] pt-2 text-sm">
    <strong>{g.name||"Name fehlt"}</strong> · {g.source}
    {g.email&&<p>{g.email}</p>}{g.phone&&<p>{g.phone}</p>}

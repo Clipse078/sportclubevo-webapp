@@ -436,6 +436,14 @@ describe("isolated synthetic consent Preview", () => {
     expect(runDeploymentPreflight(env).pass).toBe(true);
     expect(runDeploymentPreflight({ ...env, NODE_ENV: undefined }).pass).toBe(true);
   });
+  it("recognizes only the exact PR #1085 branch with the approved QA database, tenant and explicit disabled flags", () => {
+    const followup = { ...env, VERCEL_GIT_COMMIT_REF: "feature/consent-audience-preview-continuity",
+      SCE_CLUBCORNER_LIVE_ENABLED:"false",SCE_CONSENT_LIVE_ENABLED:"false",SCE_CONSENT_LIVE_DELIVERY_ENABLED:"false",SCE_CONSENT_INVITATION_SEND_ENABLED:"false",SCE_CONSENT_REMINDER_SEND_ENABLED:"false" };
+    expect(runDeploymentPreflight(followup).pass).toBe(true);
+    expect(runDeploymentPreflight({ ...followup, SCE_CONSENT_INVITATION_SEND_ENABLED: "true" }).pass).toBe(false);
+    expect(runDeploymentPreflight({ ...followup, VERCEL_GIT_COMMIT_REF: "feature/consent-audience-preview-continuity-extra" }).pass).toBe(false);
+    expect(runDeploymentPreflight({ ...followup, SCE_CONSENT_LIVE_ENABLED: undefined }).pass).toBe(false);
+  });
   it.each([
     { STAGE_DB_URL: STAGE_DATABASE_URL }, { DIRECT_URL: STAGE_DATABASE_URL },
     { SCE_ISOLATED_PREVIEW_FINGERPRINT: "wrong" }, { SCE_DATA_DATABASE_FINGERPRINT: "wrong" },

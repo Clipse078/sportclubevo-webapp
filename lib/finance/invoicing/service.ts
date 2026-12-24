@@ -1,4 +1,6 @@
 import { productList } from "./pricing";
+import { SPONSOR_BILLING_ADDRESS_SELECT } from "@/lib/sponsoring/sponsor-billing-details";
+import { sponsorInvoiceRecipient } from "@/lib/sponsoring/engagements/recipient";
 import type { Appearance } from "./theme";
 import { ageOn, catalog, pricingSchema, quote } from "./pricing";
 import { randomUUID } from "node:crypto";
@@ -123,7 +125,7 @@ export async function contacts(
             dateOfBirth: true,
             personMemberships: {
               where: validMembership,
-              select: { membershipType: true },
+              select: { membershipType: true, id:true, notes:true },
             },
             firstName: true,
             lastName: true,
@@ -149,6 +151,9 @@ export async function contacts(
           select: {
             id: true,
             name: true,
+            invoiceAddress: true,
+            invoiceEmail: true,
+            ...SPONSOR_BILLING_ADDRESS_SELECT,
             contacts: {
               where: { tenantId, isActive: true, isPrimary: true },
               select: { email: true },
@@ -164,6 +169,7 @@ export async function contacts(
     }) : [],
   ]);
   const bySource=new Map(saved.filter(p=>p.source).map(p=>[p.source,p]));
+  const divisions = new Map<string,Set<string>>();
   const teamsByPerson = new Map<string, { id: string; name: string }[]>();
   if (showTeams && people.length) {
     const squads = await db.playerSquadMember.findMany({
@@ -172,18 +178,24 @@ export async function contacts(
         status: "ACTIVE",
         teamSeason: {
           status: "ACTIVE",
-          team: { tenantId },
+          team: { tenantId, isActive:true },
           season: { isActive: true },
         },
       },
       select: {
         personId: true,
-        teamSeason: { select: { team: { select: { id: true, name: true } } } },
+        teamSeason: { select: { team: { select: { id: true, name: true, category:true } } } },
       },
     });
     for (const squad of squads) {
       const list = teamsByPerson.get(squad.personId) ?? [];
-      list.push(squad.teamSeason.team);
+      const {id,name,category} = squad.teamSeason.team;
+      if (!list.some(team=>team.id===id)) list.push({id,name});
+      if (category) {
+        const values = divisions.get(squad.personId) ?? new Set<string>();
+        values.add(category.charAt(0).toUpperCase()+category.slice(1).toLowerCase().replaceAll("_"," "));
+        divisions.set(squad.personId,values);
+      }
       teamsByPerson.set(squad.personId, list);
     }
   }
@@ -196,6 +208,13 @@ export async function contacts(
       categories: [
         ...new Set(p.personMemberships.map((m) => m.membershipType)),
       ],
+      groupLabels: [...new Set([
+        ...(divisions.get(p.id) ?? []),
+        ...p.personMemberships.flatMap(m=>{
+          const label = m.id?.startsWith("csv-membership-") && m.notes?.match(/^CSV-Kategorie: ([^\r\n]{1,80})$/u);
+          return label ? [label[1]] : [];
+        }),
+      ])],
       age: ageOn(p.dateOfBirth, today()),
       teams: teamsByPerson.get(p.id) ?? [],
       street: p.street ?? "",
@@ -208,21 +227,12 @@ export async function contacts(
         ? "CH"
         : p.country?.toUpperCase() || "CH",
     })),
-    ...clubs.map((c) => ({
-      key: "sponsor:" + c.id,
-      name: c.name,
-      email: c.contacts.length === 1 ? (c.contacts[0].email ?? "") : "",
-      street: "",
-      houseNumber: "",
-      postalCode: "",
-      city: "",
-      countryCode: "CH",
-    })),
+    ...clubs.map(c => sponsorInvoiceRecipient(c, bySource.get("sponsor:"+c.id))),
   ];
   return [
     ...sourceContacts.filter(original=>!bySource.get(original.key)?.archived).map(original=>{
       const p=bySource.get(original.key);
-      if(!p || p.archived || !p.customer)return original;
+      if(original.key.startsWith("sponsor:") || !p || p.archived || !p.customer)return original;
       return {...original,...(p.address as object),email:p.email};
     }),
     ...saved.filter(p=>!p.source&&p.customer&&!p.archived).map(p=>({
@@ -289,6 +299,7 @@ export async function issue(
   appearance?: Appearance,
   checkpoint?: { id: string; version: number; end: number; total: number },
   sponsorRequestId?: string,
+  sponsorRequestVersion?: number,
 ) {
   authorize(ctx);
   const { tenantId, userId: actorId } = ctx;
@@ -456,8 +467,9 @@ export async function issue(
         if (sponsorRequestId) {
           const linked = await tx.clubInvoiceRequest.updateMany({
             where: { tenantId, id: sponsorRequestId, state: "REQUESTED", invoiceId: null,
+              ...(sponsorRequestVersion===undefined?{}:{workflowVersion:sponsorRequestVersion}),
               engagement: { tenantId, sponsorId: debtor.key.slice(8), amountMinor: calculated.amountMinor, sponsor: { tenantId, status:"ACTIVE" } } },
-            data: { invoiceId: id, state: "ISSUED" },
+            data: { invoiceId: id, state: "ISSUED", workflowVersion:{increment:1} },
           });
           assert(linked.count === 1, "Anfrage bereits verarbeitet oder geändert.");
         }

@@ -187,6 +187,7 @@ it(
       CREATE TYPE "PersonMembershipType" AS ENUM ('ACTIVE_MEMBER','PASSIVE_MEMBER','HONORARY_MEMBER','OTHER');
       ALTER TABLE "PersonMembership" ADD "id" text DEFAULT gen_random_uuid()::text;
       ALTER TABLE "PersonMembership" ADD "membershipType" "PersonMembershipType" DEFAULT 'ACTIVE_MEMBER';
+      ALTER TABLE "PersonMembership" ADD notes text;
       ALTER TABLE "Person" ADD "dateOfBirth" timestamp DEFAULT '2014-09-01';
     `);
       expect(await contacts(db, ctx)).toEqual([]);
@@ -206,11 +207,12 @@ it(
       await pg.exec(`
       CREATE TYPE "PlayerSquadStatus" AS ENUM ('ACTIVE');
       CREATE TYPE "TeamSeasonStatus" AS ENUM ('ACTIVE');
-      CREATE TABLE "Team" (id text primary key,"tenantId" text,name text);
+      CREATE TYPE "TeamCategory" AS ENUM ('JUNIOREN');
+      CREATE TABLE "Team" (id text primary key,"tenantId" text,name text,"isActive" boolean DEFAULT true, category "TeamCategory" DEFAULT 'JUNIOREN');
       CREATE TABLE "Season" (id text primary key,"isActive" boolean);
       CREATE TABLE "TeamSeason" (id text primary key,"teamId" text,"seasonId" text,status "TeamSeasonStatus");
       CREATE TABLE "PlayerSquadMember" (id text primary key,"personId" text,"teamSeasonId" text,status "PlayerSquadStatus");
-      INSERT INTO "Team" VALUES ('t','club','U16'),('u','other','Test');
+      INSERT INTO "Team" (id,"tenantId",name) VALUES ('t','club','U16'),('u','other','Test');
       INSERT INTO "Season" VALUES ('now',true);
       INSERT INTO "TeamSeason" VALUES ('ts','t','now','ACTIVE'),('us','u','now','ACTIVE');
       INSERT INTO "PlayerSquadMember" VALUES ('one','m','ts','ACTIVE'),('two','m','us','ACTIVE');

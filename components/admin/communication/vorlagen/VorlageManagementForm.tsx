@@ -1,6 +1,8 @@
 "use client";
 
-import { selectedOptionNames } from "../audience/selected-option-names";
+import { AudienceChoiceList } from "../audience/AudienceChoiceList";
+import { SponsorAudienceFields } from "../audience/SponsorAudienceFields";
+import { choiceSummary, sponsorChoices, sponsorSummary } from "../audience/sponsor-choices";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -119,9 +121,9 @@ export default function VorlageManagementForm({
   }
   const initialAudience = defaultValues?.audienceSpec ?? null;
   const isCampaignInitial = (defaultValues?.kind ?? "CAMPAIGN") === "CAMPAIGN";
-  const campaignAudience = initialAudience
+  const campaignAudience = useMemo(() => initialAudience
     ? inferKampagnenAudienceEditorState(initialAudience)
-    : { mode: "WHOLE_ORG" as const, selectedGroupIds: [] as string[], sponsorMode: "ALL_ACTIVE" as const, sponsorOrganisationIds: [] as string[], sponsorContactIds: [] as string[] };
+    : { mode: "WHOLE_ORG" as const, selectedGroupIds: [] as string[], sponsorMode: "ALL_ACTIVE" as const, sponsorOrganisationIds: [] as string[], sponsorContactIds: [] as string[] }, [initialAudience]);
   const mitteilungAudience = initialAudience
     ? inferMitteilungAudienceEditorState(initialAudience)
     : { mode: "WHOLE_ORG" as const, selectedGroupIds: [] as string[] };
@@ -147,6 +149,7 @@ export default function VorlageManagementForm({
   const [selectedSponsorOrgIds, setSelectedSponsorOrgIds] = useState<string[]>(
     campaignAudience.sponsorOrganisationIds,
   );
+  const savedContactIds = campaignAudience.sponsorContactIds;
   const orchestrationInitial =
     defaultValues?.orchestration ?? defaultCampaignOrchestrationMeta();
   const [inAppEnabled, setInAppEnabled] = useState(orchestrationInitial.channels.inApp);
@@ -172,7 +175,7 @@ export default function VorlageManagementForm({
           {
             sponsor: {
               sponsorOrganisationIds: selectedSponsorOrgIds,
-              sponsorContactIds: [],
+              sponsorContactIds: savedContactIds,
             },
           },
         ],
@@ -198,25 +201,26 @@ export default function VorlageManagementForm({
     };
   }
 
-  const selectedSponsorOrgIdsSet = useMemo(() => new Set(selectedSponsorOrgIds), [selectedSponsorOrgIds]);
-  const selectedGroupIdsSet = useMemo(() => new Set(selectedGroupIds), [selectedGroupIds]);
+  const choices = useMemo(() => sponsorChoices(sponsorOrganisations.map(org => ({
+    ...org,
+    contacts: org.contacts.map(c => ({ ...c, displayName: [c.firstName, c.lastName].filter(Boolean).join(" ") })),
+  })), selectedSponsorOrgIds, savedContactIds), [sponsorOrganisations, selectedSponsorOrgIds, savedContactIds]);
   const audienceSummaryLabel = useMemo(() => {
     if (isCampaign && audienceMode === "SPONSORS") {
       if (sponsorMode === "ALL_ACTIVE") return "Alle aktiven Sponsoren / Partner";
-      const names = selectedOptionNames(selectedSponsorOrgIds, sponsorOrganisations);
-      return names.length > 0 ? names.join(", ") : "Ausgewählte Sponsoren";
+      return sponsorSummary(selectedSponsorOrgIds, savedContactIds, choices);
     }
     if (audienceMode === "WHOLE_ORG") return "Ganzer Verein";
     if (selectedGroupIds.length === 0) return "Keine Zielgruppe ausgewählt";
-    const names = selectedOptionNames(selectedGroupIds, targetGroups);
-    return names.length > 0 ? names.join(", ") : `${selectedGroupIds.length} Zielgruppe(n)`;
+    return choiceSummary(selectedGroupIds, targetGroups);
   }, [
     audienceMode,
     isCampaign,
     selectedGroupIds,
     selectedSponsorOrgIds,
     sponsorMode,
-    sponsorOrganisations,
+    choices,
+    savedContactIds,
     targetGroups,
   ]);
 
@@ -236,7 +240,8 @@ export default function VorlageManagementForm({
     if (audienceMode === "TARGET_GROUPS" && selectedGroupIds.length === 0) {
       return "Bitte mindestens eine Zielgruppe wählen oder „Ganzer Verein“.";
     }
-    if (isCampaign && audienceMode === "SPONSORS" && sponsorMode === "SELECTED" && selectedSponsorOrgIds.length === 0) {
+    if (isCampaign && audienceMode === "SPONSORS" && sponsorMode === "SELECTED" &&
+        !selectedSponsorOrgIds.length && !savedContactIds.length) {
       return "Bitte mindestens einen Sponsor auswählen.";
     }
     if (!inAppEnabled && !pushEnabled && !emailEnabled) {
@@ -536,7 +541,7 @@ export default function VorlageManagementForm({
 
       {step === "defaults" ? (
         <div className="space-y-6">
-          <fieldset className="space-y-3">
+          <fieldset disabled={loading} className="min-w-0 space-y-3">
             <legend className={labelClass}>Standard-Zielgruppe</legend>
             <div className="flex flex-col gap-2">
               <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
@@ -573,26 +578,13 @@ export default function VorlageManagementForm({
               ) : null}
             </div>
             {audienceMode === "TARGET_GROUPS" ? (
-              <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-[var(--border)] p-3">
-                {targetGroups.map((tg) => (
-                  <label key={tg.id} className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
-                    <input
-                      type="checkbox"
-                      checked={selectedGroupIdsSet.has(tg.id)}
-                      onChange={(e) => {
-                        setSelectedGroupIds((prev) =>
-                          e.target.checked ? [...prev, tg.id] : prev.filter((id) => id !== tg.id),
-                        );
-                      }}
-                      disabled={readOnly || tg.status !== "ACTIVE"}
-                    />
-                    {tg.name}
-                    {tg.status !== "ACTIVE" ? (
-                      <span className="text-xs text-[var(--muted)]">(archiviert)</span>
-                    ) : null}
-                  </label>
-                ))}
-              </div>
+              <AudienceChoiceList label="Zielgruppen" selected={selectedGroupIds}
+                change={setSelectedGroupIds} limit={20} disabled={readOnly || loading}
+                options={targetGroups.map(group => ({
+                  ...group,
+                  locked: group.status !== "ACTIVE",
+                  badge: group.status !== "ACTIVE" ? "Archiviert" : undefined,
+                }))} />
             ) : null}
             {isCampaign && audienceMode === "SPONSORS" ? (
               <div className="space-y-2">
@@ -607,23 +599,8 @@ export default function VorlageManagementForm({
                   <option value="SELECTED">Ausgewählte Organisationen</option>
                 </select>
                 {sponsorMode === "SELECTED" ? (
-                  <div className="max-h-40 space-y-2 overflow-y-auto rounded-lg border border-[var(--border)] p-3">
-                    {sponsorOrganisations.map((org) => (
-                      <label key={org.id} className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
-                        <input
-                          type="checkbox"
-                          checked={selectedSponsorOrgIdsSet.has(org.id)}
-                          onChange={(e) => {
-                            setSelectedSponsorOrgIds((prev) =>
-                              e.target.checked ? [...prev, org.id] : prev.filter((id) => id !== org.id),
-                            );
-                          }}
-                          disabled={readOnly}
-                        />
-                        {org.name}
-                      </label>
-                    ))}
-                  </div>
+                  <SponsorAudienceFields choices={choices} orgIds={selectedSponsorOrgIds}
+                    contactIds={savedContactIds} onOrgs={setSelectedSponsorOrgIds} disabled={readOnly || loading} />
                 ) : null}
               </div>
             ) : null}
@@ -684,7 +661,7 @@ export default function VorlageManagementForm({
             </div>
             <div>
               <dt className="text-[var(--muted)]">Zielgruppe (Default)</dt>
-              <dd>{audienceSummaryLabel}</dd>
+              <dd className="[overflow-wrap:anywhere]">{audienceSummaryLabel}</dd>
             </div>
             <div>
               <dt className="text-[var(--muted)]">Kanäle (Default)</dt>

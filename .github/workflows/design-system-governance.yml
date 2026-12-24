@@ -6,6 +6,7 @@ on:
       - "components/**"
       - "app/(admin)/**"
       - "lib/design-system/**"
+      - "lib/nav/**"
       - "lib/ui/sce-overlay-layering.ts"
       - "app/globals.css"
       - "scripts/run-design-system-governance.ts"
@@ -20,6 +21,7 @@ on:
       - "components/**"
       - "app/(admin)/**"
       - "lib/design-system/**"
+      - "lib/nav/**"
 
 jobs:
   design-system-governance:
@@ -36,6 +38,12 @@ jobs:
         run: |
           npx playwright install --with-deps chromium || npx playwright install chromium
       - run: npm run test:design-system
+      - name: Verify navigation permissions, completeness and active destinations
+        run: >-
+          npx vitest run --maxWorkers=2
+          lib/nav/__tests__/nav-config.test.ts
+          lib/nav/__tests__/nav-ia-v2-01-foundation.test.ts
+          lib/nav/__tests__/nav-ia-v2-02-taxonomy-model.test.ts
       - name: Verify team and display components with fixtures
         if: github.event_name == 'pull_request' && github.head_ref == 'design/copper-white-overnight'
         run: >-
@@ -64,5 +72,14 @@ jobs:
             test-results/copper-white/website-*.png
             test-results/copper-white/publishing-*.png
             test-results/copper-white/inboard-*.png
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Save synthetic list selection screenshots
+        if: always() && hashFiles('test-results/sce-list-selection/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sce-list-selection-synthetic
+          path: test-results/sce-list-selection/*.png
           retention-days: 3
           if-no-files-found: error

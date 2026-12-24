@@ -32,6 +32,7 @@ export async function GET(request: NextRequest, context: Context) {
         tenantId: tenantResult.tenantId,
         tenantKey: tenantResult.tenant.key,
         targetType,
+        targetId: targetId ?? undefined,
         mode: "view",
       })
     : await requireApiAnyPermission(

@@ -64,3 +64,8 @@ Keep shared person, member and consent workflows provider- and country-neutral. 
 ## Performance for all future SCE work
 
 Read [the SCE performance manifest](docs/roadmap/PERFORMANCE-MANIFEST.md) before changing a feature, workflow, shared component, module, API or job. Aim for at least **9/10 on every critical path**. Define budgets, compare baseline and candidate, check clicks, taps and scrolling with realistic data at the relevant device sizes, and record evidence and unresolved gaps. Keep incomplete scores provisional and preserve tenant and role checks.
+
+
+## Required module access review
+
+For every new or changed module, feature, route or permission, review navigation and authoritative page/API gates together, tenant/scope and active membership, view versus write/delete/send rights, and existing user/role gaps. Use `lib/roles/board-module-access-policy.ts` for the approved additive FCA board read supplement. Never grant administration or sensitive-domain access simply to reveal a destination; provide an appropriate read path where possible. Update `docs/roadmap/MODULE-ACCESS-REVIEW.md` and the explicit access-inventory test when a new destination or permission is introduced. Test authorized and unauthorized users, cross-tenant denial, inactive membership, and migration/reconciliation of existing roles. Do not automatically apply new grants to users or tenants. Record owner-authorized role reconciliation and preview evidence before release.

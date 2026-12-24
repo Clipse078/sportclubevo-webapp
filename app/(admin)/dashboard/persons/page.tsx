@@ -1,3 +1,7 @@
+import { clubLabels } from "@/lib/people/directory-labels";
+import { familyEdges } from "@/lib/people/family-edges";
+import { getActiveTenant } from "@/lib/tenants/active-tenant";
+import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import {ConsentCampaignPanel} from "@/components/consent/ConsentCampaignPanel";
 import {UploadCloud} from "lucide-react";
 import Link from "next/link";
@@ -29,6 +33,19 @@ export default async function PersonsPage() {
     tenantId ? getActiveSeasonForTenant(tenantId) : Promise.resolve(null),
   ]);
 
+  const labels = tenantId ? await clubLabels(tenantId) : undefined;
+  const childNames = new Map<string,string[]>();
+  if (tenantId && (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId)).kind==="granted") {
+    const tenant = await getActiveTenant();
+    if (tenant?.id===tenantId) {
+      const today = new Intl.DateTimeFormat("sv-SE",{timeZone:tenant.timezone || "UTC"}).format(new Date());
+      for (const edge of await familyEdges(tenantId,today)) {
+        const names = childNames.get(edge.parentId) ?? [];
+        names.push(edge.childName);
+        childNames.set(edge.parentId,names);
+      }
+    }
+  }
   const orgUnitOptions = orgUnits.map((ou) => ({ id: ou.id, name: ou.name }));
   const teamOptions = teams.map((t) => ({
     id: t.id,
@@ -72,7 +89,7 @@ export default async function PersonsPage() {
         }
       >
         <PersonsPageClient
-          persons={persons}
+          persons={persons.map(p=>({...p,club:labels?.get(p.id),linkedChildren:childNames.get(p.id)}))}
           orgUnits={orgUnitOptions}
           teams={teamOptions}
           activeSeason={activeSeason}

@@ -1,9 +1,10 @@
 import type {ConsentAuthorityAnswer,ConsentAuthorityPolicyWording} from "./authority-policy";
+import type {ConsentAudienceBasis} from "./audience";
 import type {VerifiedConsentFormView} from "./form-view";
 import type {ConsentInvitationAnswers} from "./invitation-submission";
 import type {SealedConsentReceipt} from "./receipt-core";
 /** Public DTOs contain no mailbox session token, proof ID, IP or private audit metadata. */
-export type PublicConsentDeclarationView={sessionKey:string;expiresAt:string;subjectName:string;responderName:string;policyVersionId:string;policyWordingHash:string;wording:ConsentAuthorityPolicyWording};
+export type PublicConsentDeclarationView={sessionKey:string;expiresAt:string;subjectName:string;responderName:string;basis:ConsentAudienceBasis;policyVersionId:string;policyWordingHash:string;wording:ConsentAuthorityPolicyWording};
 export type PublicConsentState=
  |{stage:"EMAIL_REQUIRED"}
  |{stage:"DECLARATION";view:PublicConsentDeclarationView}

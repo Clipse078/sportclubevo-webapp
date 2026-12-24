@@ -1,20 +1,11 @@
 import {createHash,randomUUID} from "node:crypto";
 import {prisma} from "@/lib/db/prisma";
-import {getActiveTenant} from "@/lib/tenants/active-tenant";
-import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
-import {PERMISSIONS as P} from "@/lib/permissions/permissions";
-import {localDay} from "@/lib/finance/finance-season";
+import {importAccess} from "./member-import-access";
+export {importAccess} from "./member-import-access";
 import {fields,planMembers} from "./member-import";
+import {memberCsvArchive} from "./member-csv-archive";
 import type {Prisma} from "@prisma/client";
 
-export async function importAccess(){
- const tenant=await getActiveTenant();
- if(!tenant)return null;
- const checks=await Promise.all([P.USERS_MANAGE_MEMBERSHIPS,P.PEOPLE_VIEW,P.PEOPLE_MANAGE,P.PEOPLE_CONTACT_VIEW,P.PEOPLE_CONTACT_MANAGE,P.TEAMS_MANAGE].map(p=>resolveRequestAnyPermission([p],tenant.id)));
- const auth=checks[0];
- if(auth.kind!=="granted"||checks.some(x=>x.kind!=="granted")||auth.session.user.isImpersonating||auth.session.user.activeTenantId!==tenant.id)return null;
- return {tenantId:tenant.id,actorUserId:auth.session.user.id,today:localDay(new Date(),tenant.timezone)};
-}
 export async function availableTeams(db:Prisma.TransactionClient,tenantId:string){
  return db.teamSeason.findMany({where:{team:{tenantId,isActive:true},season:{isActive:true},status:"ACTIVE"},
  select:{id:true,displayName:true,team:{select:{name:true,ageGroup:true}},season:{select:{name:true,startDate:true}}},orderBy:[{displayName:"asc"},{id:"asc"}]});
@@ -25,12 +16,12 @@ export async function runMemberImport(tenantId:string,raw:string,confirmation:st
  const access=await importAccess();
  if(!access||access.tenantId!==tenantId||typeof raw!=="string"||Buffer.byteLength(raw)>750000)throw Error("Invalid import");
  const rows=JSON.parse(raw);
- if(!Array.isArray(rows)||!rows.length||rows.length>2000||rows.some(r=>!Array.isArray(r)||r.length!==fields.length||r.some(v=>typeof v!=="string"||v.length>180||v.includes("\0"))))throw Error("Invalid rows");
+ if(!Array.isArray(rows)||!rows.length||rows.length>2000||rows.some(r=>!Array.isArray(r)||(r.length!==fields.length && r.length!==fields.length-1)||r.some(v=>typeof v!=="string"||v.length>180||v.includes("\0"))))throw Error("Invalid rows");
  return prisma.$transaction(async tx=>{
    const teams=await availableTeams(tx,tenantId);
    const existing=await tx.person.findMany({where:{tenantId},select:{firstName:true,lastName:true,email:true}});
    const numbers=await tx.personMembership.findMany({where:{tenantId,memberNumber:{not:null}},select:{memberNumber:true}});
-   const {issues,people}=planMembers(rows.map(row=>row.map((v:string)=>v.trim())),teams.map(t=>({...t.team,id:t.id,displayName:t.displayName,startDate:t.season.startDate})),existing,numbers.map(n=>n.memberNumber??""),access.today);
+   const {issues,people}=planMembers(rows.map(row=>fields.map((_,index)=>(row[index]??"").trim())),teams.map(t=>({...t.team,id:t.id,displayName:t.displayName,startDate:t.season.startDate})),existing,numbers.map(n=>n.memberNumber??""),access.today);
    const links=people.reduce((n,p)=>n+p.squad.length,0);
    const digest=createHash("sha256").update(JSON.stringify([access,people,teams])).digest("hex");
    const counts=new Map<string,number>();
@@ -41,6 +32,9 @@ export async function runMemberImport(tenantId:string,raw:string,confirmation:st
    if(digest!==confirmation)throw Error("Stale review");
    const records=people.map(p=>({...p,id:randomUUID()}));
    await tx.person.createMany({data:records.map(r=>({...r.person,tenantId,id:r.id}))});
+   const archive=records.map(r=>memberCsvArchive(tenantId,r.id,r.person));
+   await tx.personExternalIdentity.createMany({data:archive.map(r=>r.identity)});
+   await tx.personImportContactSnapshot.createMany({data:archive.map(r=>({...r.snapshot,contactJson:r.snapshot.contactJson as Prisma.InputJsonValue}))});
    await tx.personMembership.createMany({data:records.map(r=>({...r.membership,startsAt:r.membership.startsAt!,personId:r.id,tenantId}))});
    if(links)await tx.playerSquadMember.createMany({data:records.flatMap(r=>r.squad.map(teamSeasonId=>({teamSeasonId,personId:r.id,isWebsiteVisible:false})))});
    await tx.auditLog.create({data:{tenantId,actorUserId:access.actorUserId,moduleKey:"people",entityType:"MemberImport",entityId:randomUUID(),action:"members.import",metadataJson:{count:records.length,links}}});

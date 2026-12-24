@@ -14,6 +14,7 @@ import { requireTenant } from "@/lib/tenants/require-tenant";
 import { matchesCoordinatorSearch } from "@/lib/registrations/coordinator-search";
 import type { AssignableUser } from "@/lib/registrations/workflow-types";
 import type { CommunicationTargetType } from "@prisma/client";
+import { canUserAccessPersonInternalComments } from "@/lib/communication/person-internal-comment-access";
 import { listSponsorInternalCommentMentionCandidates } from "@/lib/communication/sponsor-internal-comment-mentions";
 
 const MENTION_PERMISSION_KEYS = [
@@ -67,7 +68,8 @@ export async function listMentionCandidatesForTenant(
     return listSponsorInternalCommentMentionCandidates(tenant.id, tenant.key, query);
   }
 
-  const q = query.trim().toLowerCase();
+  const personInternal = options?.targetType === "PERSON";
+  const q = query.trim().toLowerCase().slice(0, 100);
   // Only prefilter on the first token. Full names can span two fields and the
   // displayed club identity takes precedence over account details.
   const token = q.split(/\s+/, 1)[0].replace(/[\\%_]/g, "\\$&");
@@ -104,7 +106,7 @@ export async function listMentionCandidatesForTenant(
                 rolePermissions: {
                   some: {
                     permission: {
-                      key: { in: [...MENTION_PERMISSION_KEYS] },
+                      key: { in: personInternal ? [PERMISSIONS.PEOPLE_VIEW, PERMISSIONS.PEOPLE_MANAGE] : [...MENTION_PERMISSION_KEYS] },
                       scope: "TENANT",
                     },
                   },
@@ -134,7 +136,9 @@ export async function listMentionCandidatesForTenant(
       },
       orderBy: [{ user: { lastName: "asc" } }, { user: { firstName: "asc" } }, { userId: "asc" }],
     });
+    const allowed = personInternal ? new Set((await Promise.all(memberships.map(async ({ user }) => (await canUserAccessPersonInternalComments(tenant.id, user.id)) ? user.id : null))).filter(Boolean)) : null;
     for (const { user } of memberships) {
+      if (allowed && !allowed.has(user.id)) continue;
       if (seen.has(user.id)) continue;
       seen.add(user.id);
       const person = toMentionCandidateDisplay(user);
@@ -143,6 +147,6 @@ export async function listMentionCandidatesForTenant(
       candidates.push(person);
       if (candidates.length === limit) return candidates;
     }
-    if (memberships.length < take) return candidates;
+    if (memberships.length < take || (personInternal && skip + take >= 60)) return candidates;
   }
 }

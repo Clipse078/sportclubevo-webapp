@@ -9,6 +9,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireTenant } from "@/lib/tenants/require-tenant";
 import { CommunicationServiceError, assertTenantId } from "@/lib/communication/errors";
 import { generateInboundReplyToken } from "@/lib/communication/inbound-token";
+import { requirePersonInternalCommentTarget } from "@/lib/communication/person-internal-comment-access";
 import { resolveCommunicationTargetForTenant } from "@/lib/communication/target-resolver";
 
 function isStableInboundReplyToken(token: string): boolean {
@@ -43,9 +44,10 @@ export type CommunicationThreadRecord = {
 async function getThreadForTenantOrNull(
   tenantId: string,
   threadId: string,
+  internalOnly = false,
 ): Promise<CommunicationThreadRecord | null> {
   return prisma.communicationThread.findFirst({
-    where: { id: threadId, tenantId },
+    where: { id: threadId, tenantId, ...(!internalOnly ? { targetType: { not: "PERSON" } } : {}) },
     select: threadSelect,
   });
 }
@@ -53,23 +55,22 @@ async function getThreadForTenantOrNull(
 export async function getCommunicationThreadByIdForTenant(
   tenantId: string,
   threadId: string,
+  internalOnly = false,
 ): Promise<CommunicationThreadRecord | null> {
   assertTenantId(tenantId);
-  return getThreadForTenantOrNull(tenantId, threadId);
+  return getThreadForTenantOrNull(tenantId, threadId, internalOnly);
 }
 
 export async function getCommunicationThreadForTarget(
   tenantSlug: string,
   targetType: CommunicationTargetType,
   targetId: string,
+  internalOnly = false,
 ): Promise<CommunicationThreadRecord | null> {
   const tenant = await requireTenant(tenantSlug);
 
-  await resolveCommunicationTargetForTenant({
-    tenantId: tenant.id,
-    targetType,
-    targetId,
-  });
+  if (internalOnly && targetType === "PERSON") await requirePersonInternalCommentTarget(tenant.id, targetId);
+  else await resolveCommunicationTargetForTenant({ tenantId: tenant.id, targetType, targetId });
 
   return prisma.communicationThread.findFirst({
     where: {
@@ -86,14 +87,12 @@ export async function getOrCreateCommunicationThreadForTarget(
   targetType: CommunicationTargetType,
   targetId: string,
   createdByUserId: string | null = null,
+  internalOnly = false,
 ): Promise<CommunicationThreadRecord> {
   const tenant = await requireTenant(tenantSlug);
 
-  await resolveCommunicationTargetForTenant({
-    tenantId: tenant.id,
-    targetType,
-    targetId,
-  });
+  if (internalOnly && targetType === "PERSON") await requirePersonInternalCommentTarget(tenant.id, targetId);
+  else await resolveCommunicationTargetForTenant({ tenantId: tenant.id, targetType, targetId });
 
   const existing = await prisma.communicationThread.findFirst({
     where: {
@@ -104,9 +103,14 @@ export async function getOrCreateCommunicationThreadForTarget(
     select: threadSelect,
   });
 
-  if (existing) {
-    return existing;
-  }
+  if (existing) return existing;
+
+  // The PERSON anchor is internal-only; concurrent first posts share one thread.
+  if (targetType === "PERSON" && internalOnly) return prisma.communicationThread.upsert({
+    where: { tenantId_targetType_targetId: { tenantId: tenant.id, targetType, targetId } },
+    create: { tenantId: tenant.id, targetType, targetId, inboundReplyToken: generateInboundReplyToken(), createdByUserId },
+    update: {}, select: threadSelect,
+  });
 
   return prisma.communicationThread.create({
     data: {
@@ -123,8 +127,9 @@ export async function getOrCreateCommunicationThreadForTarget(
 export async function requireCommunicationThreadForTenant(
   tenantId: string,
   threadId: string,
+  internalOnly = false,
 ): Promise<CommunicationThreadRecord> {
-  const thread = await getThreadForTenantOrNull(tenantId, threadId);
+  const thread = await getThreadForTenantOrNull(tenantId, threadId, internalOnly);
   if (!thread) {
     throw new CommunicationServiceError(
       "THREAD_NOT_FOUND",
@@ -149,7 +154,7 @@ export async function getCommunicationThreadByInboundTokenForTenant(
   }
 
   return prisma.communicationThread.findFirst({
-    where: { tenantId, inboundReplyToken: token },
+    where: { tenantId, inboundReplyToken: token, targetType: { not: "PERSON" } },
     select: threadSelect,
   });
 }
@@ -169,7 +174,7 @@ export async function getCommunicationThreadByInboundToken(
   }
 
   const thread = await prisma.communicationThread.findFirst({
-    where: { inboundReplyToken: token },
+    where: { inboundReplyToken: token, targetType: { not: "PERSON" } },
     select: threadSelect,
   });
   if (thread) return thread;
@@ -185,7 +190,7 @@ export async function getCommunicationThreadByInboundToken(
   if (!message) return null;
 
   return prisma.communicationThread.findFirst({
-    where: { id: message.threadId, tenantId: message.tenantId },
+    where: { id: message.threadId, tenantId: message.tenantId, targetType: { not: "PERSON" } },
     select: threadSelect,
   });
 }

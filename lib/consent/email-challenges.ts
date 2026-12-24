@@ -3,6 +3,7 @@ import {isConsentSerializationFailure} from "./transaction-retry";
 import type {Prisma,PrismaClient} from "@prisma/client";
 import {consentLinkTokenHash} from "./invitation-links";
 import {normalizedConsentEmail,consentRecipientHash,createConsentEmailCode,matchesConsentEmailCode,createConsentMailboxSession} from "./email-code-core";
+import {csvSelfDeliveryBinding,csvGuardianDeliveryBinding,issuedConsentDeliveryMailbox} from "./self-recipient-routing";
 export type ConsentEmailDependencies={
  db:Pick<PrismaClient,"$transaction">;now:()=>Date;deliveryEnabled:boolean;activeSecretVersion:string;
  secret:(version:string)=>Uint8Array|undefined;
@@ -17,10 +18,15 @@ async function transaction<T>(deps:ConsentEmailDependencies,work:(tx:Prisma.Tran
  for(let attempt=0;;attempt++){try{return await deps.db.$transaction(work,{isolationLevel:"Serializable"});}catch(error){if(attempt>=2||!isConsentSerializationFailure(error))throw error;}}
 }
 async function invitation(tx:Prisma.TransactionClient,tenantId:string,tokenHash:string,date:Date){
- return tx.personConsentInvitationLink.findFirst({where:{tenantId,tokenHash,revokedAt:null,expiresAt:{gt:date},template:{status:{in:["APPROVED","RETIRED"]}}},select:{id:true,tenantId:true,responderPersonId:true,subjectPersonId:true,templateVersionId:true,wordingHash:true,expiresAt:true}});
+ return tx.personConsentInvitationLink.findFirst({where:{tenantId,tokenHash,revokedAt:null,expiresAt:{gt:date},template:{status:{in:["APPROVED","RETIRED"]}}},select:{id:true,tenantId:true,responderPersonId:true,subjectPersonId:true,templateVersionId:true,wordingHash:true,expiresAt:true,deliveries:{take:1,select:{envelopeJson:true,state:true}}}});
 }
-async function recipient(tx:Prisma.TransactionClient,tenantId:string,personId:string){
- const person=await tx.person.findFirst({where:{tenantId,id:personId,isActive:true},select:{email:true}});
+type EmailLink=NonNullable<Awaited<ReturnType<typeof invitation>>>;
+async function recipient(tx:Prisma.TransactionClient,tenantId:string,link:EmailLink,date:Date){
+ const delivery=link.deliveries?.[0];
+ const binding=csvSelfDeliveryBinding(delivery?.envelopeJson)||csvGuardianDeliveryBinding(delivery?.envelopeJson);
+ if(delivery&&["CANCELLED","EXPIRED"].includes(delivery.state))return null;
+ if(binding)return issuedConsentDeliveryMailbox(tx,tenantId,link,null,delivery?.envelopeJson,date);
+ const person=await tx.person.findFirst({where:{tenantId,id:link.responderPersonId,isActive:true},select:{email:true}});
  return normalizedConsentEmail(person?.email);
 }
 async function entry(tenantId:string,token:unknown,phase:"ISSUE"|"VERIFY"|"SESSION",deps:ConsentEmailDependencies){
@@ -38,7 +44,7 @@ export async function issueConsentEmailChallenge(tenantId:string,token:unknown,d
   await tx.$queryRaw`SELECT "id" FROM "PersonConsentInvitationLink" WHERE "tenantId"=${tenantId} AND "id"=${link.id} FOR UPDATE`;
   const latest=await tx.personConsentEmailChallenge.findFirst({where:{tenantId,invitationId:link.id},orderBy:{createdAt:"desc"},select:{createdAt:true}});
   if(latest&&date.getTime()-latest.createdAt.getTime()<60000)throw Error("Consent email request too soon");
-  const email=await recipient(tx,tenantId,link.responderPersonId);if(!email)throw Error("Consent email unavailable");
+  const email=await recipient(tx,tenantId,link,date);if(!email)throw Error("Consent email unavailable");
   const id=randomUUID(),recipientHash=consentRecipientHash(tenantId,email,key);
   const generated=createConsentEmailCode({tenantId,invitationId:link.id,challengeId:id,recipientHash},key);
   const expiresAt=new Date(Math.min(date.getTime()+600000,link.expiresAt.getTime()));
@@ -61,10 +67,13 @@ export async function issueConsentEmailChallenge(tenantId:string,token:unknown,d
       subjectPersonId:prepared.subjectPersonId,responderPersonId:prepared.responderPersonId,
       templateVersionId:prepared.templateVersionId,wordingHash:prepared.wordingHash,
       template:{status:{in:["APPROVED","RETIRED"]}},responder:{tenantId,isActive:true}}},
-    select:{expiresAt:true,invitation:{select:{expiresAt:true,responder:{select:{email:true}}}}},
+    select:{expiresAt:true,invitation:{select:{expiresAt:true,responder:{select:{email:true}},deliveries:{take:1,select:{envelopeJson:true,state:true}}}}},
    });
-   if(!fresh||normalizedConsentEmail(fresh.invitation.responder.email)!==prepared.email||
-    fresh.expiresAt.getTime()!==prepared.expiresAt.getTime()||fresh.invitation.expiresAt<prepared.expiresAt)return null;
+   if(!fresh||fresh.expiresAt.getTime()!==prepared.expiresAt.getTime()||fresh.invitation.expiresAt<prepared.expiresAt)return null;
+   const delivery=fresh.invitation.deliveries?.[0],binding=csvSelfDeliveryBinding(delivery?.envelopeJson)||csvGuardianDeliveryBinding(delivery?.envelopeJson);
+   if(delivery&&["CANCELLED","EXPIRED"].includes(delivery.state))return null;
+   const email=binding?await issuedConsentDeliveryMailbox(tx,tenantId,prepared,null,delivery?.envelopeJson,date):normalizedConsentEmail(fresh.invitation.responder.email);
+   if(email!==prepared.email)return null;
    return Math.min(fresh.expiresAt.getTime(),fresh.invitation.expiresAt.getTime());
   });
   if(handoffUntil===null||now(deps).getTime()>=handoffUntil)throw Error("Consent email unavailable");
@@ -85,7 +94,7 @@ export async function verifyConsentEmailChallenge(tenantId:string,token:unknown,
   await tx.$queryRaw`SELECT "id" FROM "PersonConsentEmailChallenge" WHERE "tenantId"=${tenantId} AND "id"=${challengeId} FOR UPDATE`;
   const challenge=await tx.personConsentEmailChallenge.findFirst({where:{id:challengeId,tenantId,invitationId:link.id}});
   if(!challenge||challenge.invalidatedAt||challenge.verifiedAt||challenge.deliveryState!=="SENT"||challenge.attempts>=5||challenge.expiresAt<=date)return null;
-  const key=secret(deps,challenge.secretVersion),email=await recipient(tx,tenantId,link.responderPersonId);
+  const key=secret(deps,challenge.secretVersion),email=await recipient(tx,tenantId,link,date);
   if(!email||consentRecipientHash(tenantId,email,key)!==challenge.recipientHash){
    await tx.personConsentEmailChallenge.update({where:{id:challenge.id},data:{invalidatedAt:date}});return null;
   }
@@ -118,7 +127,7 @@ export async function readConsentMailboxSessionInTransaction(tx:Prisma.Transacti
  if(!challenge||!(challenge.sessionExpiresAt instanceof Date)||!Number.isFinite(+challenge.sessionExpiresAt)||
   !(challenge.verifiedAt instanceof Date)||!Number.isFinite(+challenge.verifiedAt)||challenge.verifiedAt>date||
   !(link.expiresAt instanceof Date)||!Number.isFinite(+link.expiresAt))return null;
- const key=secret(deps,challenge.secretVersion),email=await recipient(tx,tenantId,link.responderPersonId);
+ const key=secret(deps,challenge.secretVersion),email=await recipient(tx,tenantId,link,date);
  if(!email||consentRecipientHash(tenantId,email,key)!==challenge.recipientHash)return null;
  // The current invitation can have an earlier deadline than the original session.
  const expiresAt=new Date(Math.min(+challenge.sessionExpiresAt,+link.expiresAt));

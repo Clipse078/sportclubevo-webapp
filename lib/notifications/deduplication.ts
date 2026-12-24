@@ -77,6 +77,7 @@ export function internalCommentTargetHref(
   targetType: import("@prisma/client").CommunicationTargetType,
   targetId: string,
 ): string {
+  if (targetType === "PERSON") return `/dashboard/persons/${encodeURIComponent(targetId)}?tab=uebersicht#interne-kommentare`;
   if (targetType === "SPONSOR_ORGANISATION") {
     return `/dashboard/sponsoring/${encodeURIComponent(targetId)}`;
   }
@@ -211,6 +212,7 @@ export function notificationTypeCategory(
     type === "CLUB_ANNOUNCEMENT_PUBLISHED" ||
     type === "CLUB_ALERT_PUBLISHED" ||
     type === "CLUB_CAMPAIGN_PUBLISHED" ||
+    type === "SPONSOR_INVOICE_WORKFLOW" ||
     type === "SPONSOR_CONTRACT_EXPIRY" ||
     type === "INTERNAL_COMMENT_MENTION" ||
     type === "MELDUNG_MENTION" ||
