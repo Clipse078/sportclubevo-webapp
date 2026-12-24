@@ -24,9 +24,9 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  const root=createRoot(document.getElementById("root"));
  window.calls=[];window.lookups=[];
  const prices=()=>new Promise(resolve=>{window.lookups.push(resolve)});
- window.openFixture=(sponsorId,manage=true)=>root.render(<EngagementDesk sponsorId={sponsorId}
+ window.openFixture=(sponsorId,manage=true,endDate=contract.endDate,hasEvent=true)=>root.render(<EngagementDesk sponsorId={sponsorId}
    deals={sponsorId==="s"?deals:[]} day="2026-12-24" manage={manage} loadPricesAction={prices}
-   events={[{id:"new-event",title:"New event"}]} contracts={[contract,{...contract,id:"paused",status:"PAUSED"}]}
+   events={hasEvent?[{id:"new-event",title:"New event"}]:[]} contracts={[{...contract,endDate},{...contract,id:"paused",status:"PAUSED"}]}
    simulate={async data=>{window.calls.push(data);return {error:"Synthetic"}}}/>);
  window.openFixture("s");
   `},
@@ -48,6 +48,13 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  await page.setContent('<!doctype html><html lang="de"><body><main id="root"></main></body></html>');
  await page.addStyleTag({content:style+buttons!.join("\n")+'\n:root{--foreground:#18304a;--text-2:#52606f;--muted:#52606f;--border:#d3d8df;--surface:#fff;--surface-2:#f5f7fa;--sce-color-accent-primary:#925024;--sce-primary:#925024;}body{padding:8px 24px;color:var(--foreground)}.fca-input,.fca-select{padding:6px 8px;min-width:0;max-width:100%;border:1px solid #bbcbd4;border-radius:8px;}.fca-button-primary{background:#925024;color:white}'});
 
+ await page.evaluate(`(()=>{
+   const real=window.setTimeout.bind(window);
+   window.setTimeout=(fn,delay,...args)=>{
+     if(delay===15000)window.expirePrices=fn;
+     return real(fn,delay,...args);
+   };
+ })()`);
  await page.addScriptTag({content:bundle.outputFiles[0]!.text});
  const summary=page.getByText("+ Engagement hinzufügen");
  const toggle=()=>summary.press("Enter");
@@ -65,9 +72,11 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  await toggle();
  await toggle();
  await page.waitForFunction("window.lookups.length===2");
- await page.evaluate('window.lookups[1]({kind:"unavailable"})');
+ await page.getByText(/Produktpreise werden geladen/).waitFor();
+ await page.evaluate('window.expirePrices()');
  await page.getByText(/Produktpreise nicht verfügbar/).waitFor();
  await offer(0);
+ await offer(1);
  expect(await pick.count()).toBe(0);
  await page.getByRole("button",{name:"Erneut laden"}).press("Enter");
  await offer(2);
@@ -109,6 +118,52 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  await form.locator('input[name=firstOn]').fill("2027-01-01");
  await interval.selectOption("auto");
  await amount.fill("835.25");
+ const plan=form.getByRole("region",{name:"Vorschau der Rechnungsanforderungen"});
+ await plan.getByText("4 jährliche Anforderungen").waitFor();
+ const summaryAmount=await plan.getByRole("status").innerText();
+ expect(summaryAmount.replace(/[\s’']/g,"")).toContain("CHF835.25×4=CHF3341.00");
+ await form.locator('input[name=firstOn]').fill("2026-01-01");
+ await interval.selectOption("auto");
+ await plan.getByText(/alle bereits fälligen Anforderungen/).waitFor();
+ await plan.getByText(/Termine · 1 bereits fällig/).press("Enter");
+ expect(await plan.locator("time").allTextContents()).toEqual(["01.01.2026","01.01.2027","01.01.2028","01.01.2029","01.01.2030"]);
+ for (const width of [320,390,768,1180,1600,2560,3440,5120]){
+   await page.setViewportSize({width,height:950});
+   expect(await form.evaluate(el=>el.scrollWidth-el.clientWidth),"schedule "+width).toBeLessThanOrEqual(1);
+   if(width===320||width===1180)await plan.screenshot({path:"test-results/sce-list-selection/annual-plan-"+width+".png"});
+ }
+ await page.setViewportSize({width:768,height:900});
+ await page.evaluate(()=>{document.documentElement.style.fontSize="200%"});
+ expect(await form.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ await page.evaluate(()=>{document.documentElement.style.fontSize=""});
+ await page.evaluate('window.openFixture("s",true,"2031-12-31")');
+ await form.getByText(/Abrechnung neu wählen/).last().waitFor({state:"attached"});
+ expect(await save.isDisabled()).toBe(true);
+ expect(await plan.count()).toBe(0);
+ expect(await interval.inputValue()).toBe("");
+ await page.evaluate('window.openFixture("s",true,"2030-12-31")');
+ await page.waitForFunction('document.querySelector("form input[readonly]").value.includes("2030")');
+ expect(await interval.inputValue()).toBe("");
+ expect(await save.isDisabled()).toBe(true);
+ await page.evaluate('window.openFixture("s",true,"2031-12-31")');
+ await page.waitForFunction('document.querySelector("form input[readonly]").value.includes("2031")');
+ await interval.selectOption("year");
+ await plan.getByText("6 jährliche Anforderungen").waitFor();
+ expect(await plan.getByText(/alle bereits fälligen Anforderungen/).count()).toBe(0);
+ await form.locator('input[name=firstOn]').fill("2028-02-29");
+ await interval.selectOption("auto");
+ await plan.getByText(/^Termine · 0 bereits fällig/).press("Enter");
+ expect(await plan.locator("time").allTextContents()).toEqual(["29.02.2028","28.02.2029","28.02.2030","28.02.2031"]);
+ expect(await page.evaluate("window.lookups.length")).toBe(3);
+ await amount.fill("0");
+ expect(await save.isDisabled()).toBe(true);
+ await amount.fill("835.25");
+ await save.press("Enter");
+ await page.waitForFunction("window.calls.length===1");
+ expect(await page.evaluate("window.calls.shift()")).toMatchObject({
+   amount:"835.25",annual:true,automatic:true,contractId:"current",eventId:null,
+   reviewedPeriods:["2028-02-29","2029-02-28","2030-02-28","2031-02-28"],reviewedDueCount:0,
+ });
  const choose=async()=>{
    await pick.selectOption("price:"+values[0]!.name);
    expect(await save.isDisabled()).toBe(true);
@@ -130,6 +185,11 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  await form.locator('select[name=eventId]').selectOption("new-event");
  expect(await interval.locator('[value=auto]').isDisabled()).toBe(true);
  expect(await page.evaluate("window.calls")).toEqual([]);
+ await page.evaluate('window.openFixture("s",true,"2031-12-31",false)');
+ await form.getByText(/Die Zuordnung ist nicht mehr verfügbar/).waitFor();
+ expect(await save.isDisabled()).toBe(true);
+ await page.evaluate('window.openFixture("s",true,"2031-12-31",true)');
+ await form.getByText(/Die Zuordnung ist nicht mehr verfügbar/).waitFor({state:"detached"});
  await save.press("Enter");
  await page.waitForFunction("window.calls.length===1");
  expect(await page.evaluate("window.calls[0]")).toMatchObject({

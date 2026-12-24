@@ -99,3 +99,48 @@ describe("Sponsoring request selection",()=>{
     expectUntouched();
   });
 });
+
+describe("Reviewed sponsor schedules",()=>{
+  const add={action:"add",sponsorId:"one",title:"Trikotsponsor",amount:"811,25",firstOn:"2028-02-29",
+    eventId:null,contractId:"current",annual:true,automatic:true,benefit:"",costCenter:"ABC",
+    reviewedPeriods:["2028-02-29","2029-02-28","2030-02-28"],reviewedDueCount:1};
+  const active={status:"ACTIVE",startDate:new Date("2026-01-01"),endDate:new Date("2030-12-31")};
+  beforeEach(()=>{
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2029-02-27T20:00:00Z"));
+    db.sponsorOrganisation.findFirst.mockResolvedValue({id:"one"});
+    db.sponsorContract.findFirst.mockResolvedValue(active);
+    db.sponsorEngagement.create.mockResolvedValue({id:"engagement"});
+    return ()=>{vi.useRealTimers()};
+  });
+  it("derives annual periods from the locked contract and accepts an edited price without issuing",async()=>{
+    expect(await changeDeal(add)).toEqual({error:""});
+    expect(db.sponsorContract.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where:{tenantId:"club",id:"current",sponsorOrganisationId:"one"},
+    }));
+    const stored=db.sponsorEngagement.create.mock.calls[0]![0].data;
+    expect(stored).toMatchObject({tenantId:"club",sponsorId:"one",annual:true,automatic:true,amountMinor:81125,endOn:"2030-12-31"});
+    expect(stored).not.toHaveProperty("reviewedPeriods");
+    expect(db.clubInvoiceRequest.create).not.toHaveBeenCalled();
+    expect(issue).not.toHaveBeenCalled();
+  });
+  it.each([
+    {reviewedPeriods:["2028-02-29","2029-02-28"]},
+    {reviewedPeriods:["2028-02-29","2029-03-01","2030-02-28"]},
+    {reviewedDueCount:0},{reviewedDueCount:undefined},{reviewedPeriods:undefined},
+  ])("rejects a stale or partial preview %j",async patch=>{
+    expect((await changeDeal({...add,...patch})).error).toContain("Fälligkeiten");
+    expect(db.sponsorEngagement.create).not.toHaveBeenCalled();
+    expectUntouched();
+  });
+  it("detects a newly due period at Zurich midnight and a new contract anniversary",async()=>{
+    vi.setSystemTime(new Date("2029-02-27T23:00:01Z"));
+    expect((await changeDeal(add)).error).toContain("Fälligkeiten");
+    db.sponsorContract.findFirst.mockResolvedValue({...active,endDate:new Date("2031-12-31")});
+    expect((await changeDeal({...add,reviewedDueCount:2})).error).toContain("Fälligkeiten");
+    db.sponsorContract.findFirst.mockResolvedValue({...active,status:"PAUSED"});
+    expect((await changeDeal({...add,reviewedDueCount:2})).error).not.toBe("");
+    expect(db.sponsorEngagement.create).not.toHaveBeenCalled();
+    expectUntouched();
+  });
+});

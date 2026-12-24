@@ -25,6 +25,8 @@ const reviewFields=z.object({id,dueOn:z.string().date(),rate:termsSchema.shape.r
 const input=z.discriminatedUnion("action",[
  z.object({action:z.literal("add"),sponsorId:id,title:text.max(70),amount:z.string().transform(rappen).pipe(z.number().positive()),
  firstOn:z.string().date(),contractId:id.nullable(),annual:z.boolean(),automatic:z.boolean(),eventId:id.nullable(),costCenter:text.max(50),
+ reviewedPeriods:z.array(z.string().date()).min(2).max(11).optional(),
+ reviewedDueCount:z.number().int().min(0).max(11).optional(),
  benefit:z.string().trim().max(180)}),
  z.object({action:z.literal("request"),sponsorId:id.optional(),items:z.array(z.object({
    id,period:z.string().date(),sponsorId:id,amountMinor:z.number().int(),
@@ -62,7 +64,21 @@ export async function changeDeal(raw:unknown){
        // Event-only and open-ended one-off engagements have exactly one period.
        const endOn=contract?.endDate?.toISOString().slice(0,10)??d.firstOn;
        if(endOn<d.firstOn||Number(endOn.slice(0,4))-Number(d.firstOn.slice(0,4))>10)return {error:"Erste Rechnungsanforderung und Vertragsende prüfen (max. zehn Kalenderjahre Differenz)."};
-       if(d.annual){const eligibility=recurringBillingEligibility(serializeBillingContract(contract),d.firstOn,today());if(!eligibility.allowed)return {error:eligibility.reason};}
+       if(d.annual){
+         const day=today();
+         const eligibility=recurringBillingEligibility(serializeBillingContract(contract),d.firstOn,day);
+         if(!eligibility.allowed)return {error:eligibility.reason};
+         // Old clients have no preview. When shown, require the exact schedule
+         // under the same contract lock. Never use client dates to create it.
+         if(d.reviewedPeriods!==undefined||d.reviewedDueCount!==undefined){
+           const dates=periods({firstOn:d.firstOn,endOn,annual:true});
+           const reviewed=d.reviewedPeriods;
+           if(!reviewed||dates.length!==reviewed.length||dates.some((date,i)=>date!==reviewed[i])||
+               dates.filter(date=>date<=day).length!==d.reviewedDueCount){
+             return {error:"Die Fälligkeiten haben sich geändert. Bitte neu laden und die Abrechnung prüfen."};
+           }
+         }
+       }
        const row=await tx.sponsorEngagement.create({data:{id:randomUUID(),tenantId,createdBy:actorUserId,sponsorId:d.sponsorId,title:d.title,
        amountMinor:d.amount,firstOn:d.firstOn,endOn,contractId:d.contractId,annual:d.annual,automatic:d.annual&&d.automatic,eventId:d.eventId,benefit:d.benefit,display:false,costCenter:d.costCenter}});
        await writeAuditRecord(tx,{...audit,entityType:"SponsorEngagement",entityId:row.id,action:"engagement.created"});
