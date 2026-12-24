@@ -1,3 +1,4 @@
+import { isRecordFile } from "./record-attachment-boundary";
 import { containsReplyRoute } from "@/lib/communication/record-route-privacy";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -246,6 +247,7 @@ export async function validateOutboundAttachmentSelection(input: {
       id: true,
       lifecycleStatus: true,
       scanStatus: true,
+      ingestionMetadata: true,
       sizeBytes: true,
     },
   });
@@ -258,7 +260,7 @@ export async function validateOutboundAttachmentSelection(input: {
     );
   }
   for (const attachment of ordered) {
-    if (!attachment || attachment.lifecycleStatus !== "READY") {
+    if (!attachment || attachment.lifecycleStatus !== "READY" || isRecordFile(attachment.ingestionMetadata)) {
       throw new CommunicationAttachmentServiceError(
         "ATTACHMENT_UNAVAILABLE",
         "Eine Datei steht noch nicht für den Versand bereit.",
@@ -312,13 +314,13 @@ const deliveryAttachmentLinks = {
     tenantId: true, attachmentId: true, sortOrder: true,
     attachment: { select: {
       tenantId: true, storageKey: true, sanitizedFilename: true, contentType: true,
-      sizeBytes: true, checksumSha256: true, lifecycleStatus: true, scanStatus: true,
+      sizeBytes: true, checksumSha256: true, lifecycleStatus: true, scanStatus: true, ingestionMetadata: true,
     } },
   },
 } as const;
 
 type DeliveryAttachmentLink = {
-  tenantId: string; attachmentId: string; sortOrder: number; attachment: AttachmentSnapshot;
+  tenantId: string; attachmentId: string; sortOrder: number; attachment: AttachmentSnapshot & { ingestionMetadata: unknown };
 };
 
 /** Shared private-byte loader for all canonical existing message associations.
@@ -333,7 +335,7 @@ async function loadCanonicalDeliveryAttachments(
   if (new Set(links.map(link=>link.attachmentId)).size !== links.length ||
       new Set(links.map(link=>link.sortOrder)).size !== links.length) throw unavailable();
   for (const link of links) {
-    if (link.tenantId !== tenantId || !Number.isSafeInteger(link.sortOrder) || link.sortOrder < 0 ||
+    if (isRecordFile(link.attachment.ingestionMetadata) || link.tenantId !== tenantId || !Number.isSafeInteger(link.sortOrder) || link.sortOrder < 0 ||
         !isCanonicalReadyAttachment(link.attachment, tenantId, link.attachmentId)) throw unavailable();
   }
   validateCommunicationAttachmentSet(links.map(link=>link.attachment));
@@ -464,7 +466,7 @@ export async function attachToMessage(input: {
           lifecycleStatus: "READY",
           scanStatus: { notIn: ["QUARANTINED", "FAILED"] },
         },
-        select: { id: true, sizeBytes: true },
+        select: { id: true, sizeBytes: true, ingestionMetadata: true },
       }),
       tx.communicationMessageAttachment.findMany({
         where: { tenantId, messageId: input.messageId.trim() },
@@ -482,7 +484,7 @@ export async function attachToMessage(input: {
         "Nachricht nicht gefunden.",
       );
     }
-    if (!attachment) {
+    if (!attachment || isRecordFile(attachment.ingestionMetadata)) {
       throw new CommunicationAttachmentServiceError(
         "ATTACHMENT_NOT_FOUND",
         "Anhang nicht gefunden oder nicht verfügbar.",
@@ -557,7 +559,7 @@ export async function attachToPlatformCommunication(input: {
           lifecycleStatus: "READY",
           scanStatus: { notIn: ["QUARANTINED", "FAILED"] },
         },
-        select: { id: true, sizeBytes: true },
+        select: { id: true, sizeBytes: true, ingestionMetadata: true },
       }),
       tx.platformCommunicationAttachment.findMany({
         where: { tenantId, communicationId: input.communicationId.trim() },
@@ -575,7 +577,7 @@ export async function attachToPlatformCommunication(input: {
         "Kommunikation nicht gefunden.",
       );
     }
-    if (!attachment) {
+    if (!attachment || isRecordFile(attachment.ingestionMetadata)) {
       throw new CommunicationAttachmentServiceError(
         "ATTACHMENT_NOT_FOUND",
         "Anhang nicht gefunden oder nicht verfügbar.",
@@ -739,7 +741,7 @@ export async function attachToCommunicationCenterMessage(input: {
           lifecycleStatus: "READY",
           scanStatus: { notIn: ["QUARANTINED", "FAILED"] },
         },
-        select: { id: true, sizeBytes: true },
+        select: { id: true, sizeBytes: true, ingestionMetadata: true },
       }),
       tx.communicationCenterMessageAttachment.findMany({
         where: { tenantId, messageId: input.messageId.trim() },
@@ -756,7 +758,7 @@ export async function attachToCommunicationCenterMessage(input: {
         "Nachricht nicht gefunden.",
       );
     }
-    if (!attachment) {
+    if (!attachment || isRecordFile(attachment.ingestionMetadata)) {
       throw new CommunicationAttachmentServiceError(
         "ATTACHMENT_NOT_FOUND",
         "Anhang nicht gefunden oder nicht verfügbar.",
@@ -896,16 +898,19 @@ export async function cloneMessageAttachmentsForRetry(input: {
     const [sourceLinks, retryLinks] = await Promise.all([
       tx.communicationMessageAttachment.findMany({
         where: { tenantId, messageId: sourceMessageId },
-        select: { attachmentId: true, sortOrder: true },
+        select: { attachmentId: true, sortOrder: true, attachment: { select: { ingestionMetadata: true } } },
         orderBy: { sortOrder: "asc" },
       }),
       tx.communicationMessageAttachment.findMany({
         where: { tenantId, messageId: retryMessageId },
-        select: { attachmentId: true, sortOrder: true },
+        select: { attachmentId: true, sortOrder: true, attachment: { select: { ingestionMetadata: true } } },
         orderBy: { sortOrder: "asc" },
       }),
     ]);
 
+    if ([...sourceLinks,...retryLinks].some(link => isRecordFile(link.attachment?.ingestionMetadata))) {
+      throw new CommunicationAttachmentServiceError("ATTACHMENT_UNAVAILABLE","Anhänge einer Profilnachricht können nicht übernommen werden.");
+    }
     if (retryLinks.length > 0) {
       const same =
         retryLinks.length === sourceLinks.length &&
@@ -920,7 +925,7 @@ export async function cloneMessageAttachmentsForRetry(input: {
           "Die Wiederholungsnachricht besitzt bereits andere Anhänge.",
         );
       }
-      return retryLinks;
+      return retryLinks.map(({attachmentId,sortOrder})=>({attachmentId,sortOrder}));
     }
 
     if (sourceLinks.length > 0) {
@@ -933,6 +938,6 @@ export async function cloneMessageAttachmentsForRetry(input: {
         })),
       });
     }
-    return sourceLinks;
+    return sourceLinks.map(({attachmentId,sortOrder})=>({attachmentId,sortOrder}));
   });
 }

@@ -1,3 +1,4 @@
+import { visibleSponsorFileParent, isRecordFile } from "./record-attachment-boundary";
 import {
   type Prisma,
 } from "@prisma/client";
@@ -240,6 +241,8 @@ export async function authorizeCommunicationAttachmentAccess(input: {
       lifecycleStatus: true,
       scanStatus: true,
       checksumSha256: true,
+      ingestionMetadata: true,
+      sourceType: true, createdByUserId: true,
       messageLinks: { where: { tenantId }, select: { messageId: true } },
       communicationCenterMessageLinks: { where: { tenantId }, select: { messageId: true } },
       platformCommunicationLinks: { where: { tenantId }, select: { communicationId: true } },
@@ -253,15 +256,23 @@ export async function authorizeCommunicationAttachmentAccess(input: {
     );
   }
 
+  const scoped = isRecordFile(attachment.ingestionMetadata);
+  const parent = scoped && !attachment.communicationCenterMessageLinks.length &&
+    !attachment.platformCommunicationLinks.length &&
+    attachment.scanStatus==="CLEAN" && attachment.lifecycleStatus==="READY"
+      ? await visibleSponsorFileParent(prisma,attachment,actorUserId) : null;
+  if (scoped && !parent) {
+    throw new CommunicationAttachmentServiceError("FORBIDDEN", "Kein Zugriff auf diesen Anhang.");
+  }
   let authorized = false;
 
-  for (const link of attachment.messageLinks) {
+  for (const link of parent ? [{messageId:parent}] : attachment.messageLinks) {
     if (
-      await canAccessRegistrationThreadMessage({
+      (!scoped && await canAccessRegistrationThreadMessage({
         tenantId,
         actorUserId,
         messageId: link.messageId,
-      }) ||
+      })) ||
       // Sponsor files require positive scan evidence even if storage has
       // prematurely marked the bytes READY. Preserve the independent legacy
       // access policies for registration and explicitly linked inbox files.
@@ -322,7 +333,9 @@ export async function authorizeCommunicationAttachmentAccess(input: {
     );
   }
 
-  return attachment;
+  const { ingestionMetadata: _private, createdByUserId: _owner, sourceType: _origin,
+    messageLinks: _links, communicationCenterMessageLinks: _center, platformCommunicationLinks: _platform, ...file } = attachment;
+  return file;
 }
 
 export function attachmentLinkCounts(attachment: {
@@ -356,6 +369,7 @@ export async function assertOutboundAttachmentOwnership(input: {
     select: {
       id: true,
       createdByUserId: true,
+      ingestionMetadata: true,
       messageLinks: { select: { messageId: true } },
       communicationCenterMessageLinks: { select: { messageId: true } },
       platformCommunicationLinks: { select: { communicationId: true } },
@@ -370,6 +384,9 @@ export async function assertOutboundAttachmentOwnership(input: {
         "ATTACHMENT_NOT_FOUND",
         "Ein ausgewählter Anhang ist nicht mehr verfügbar.",
       );
+    }
+    if (isRecordFile(row.ingestionMetadata)) {
+      throw new CommunicationAttachmentServiceError("ATTACHMENT_UNAVAILABLE","Dieser Anhang ist an eine Profilnachricht gebunden.");
     }
     if (row.createdByUserId && row.createdByUserId !== input.actorUserId) {
       throw new CommunicationAttachmentServiceError(

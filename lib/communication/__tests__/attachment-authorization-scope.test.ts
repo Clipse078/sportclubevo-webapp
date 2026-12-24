@@ -1,7 +1,9 @@
+import {recordUploadScope} from "../record-upload-scope";
+import {recordInboundAttachmentId} from "../record-inbound-identity";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  membership: vi.fn(),
+  membership: vi.fn(), parents:vi.fn(),
   attachment: vi.fn(),
   inboxMessage: vi.fn(),
   registrationMessage: vi.fn(),
@@ -18,7 +20,7 @@ vi.mock("@/lib/db/prisma", () => ({
     tenantMembership: { findFirst: mocks.membership },
     communicationAttachment: { findFirst: mocks.attachment },
     communicationCenterMessage: { findFirst: mocks.inboxMessage },
-    communicationMessage: { findFirst: mocks.registrationMessage },
+    communicationMessage: { findFirst: mocks.registrationMessage, findMany:mocks.parents },
     sponsorOrganisation: { findFirst: mocks.sponsor },
     platformCommunication: { findFirst: mocks.platformMessage },
     platformCommunicationRecipientSnapshot: { findFirst: mocks.snapshot },
@@ -146,6 +148,82 @@ describe("shared attachment authorization scope", () => {
       where: { id: "sponsor-msg", tenantId: "club-a", thread: { tenantId: "club-a", targetType: { in: ["REGISTRATION", "WAITING_LIST_ENTRY"] } } },
     }));
     expect(mocks.sponsorAuth).not.toHaveBeenCalled();
+  });
+
+  const batch="record-delivery-"+"a".repeat(64)+"-";
+  const upload={recordUploadV1:"c".repeat(64)};
+  const inbound={inboundMessageId:"record-inbound-"+"b".repeat(64)};
+  const parent={messageId:batch+"00"};
+  it("rechecks the full sponsor audience before allowing a clean upload",async()=>{
+    const scope={tenantId:"club-a",actorUserId:"creator",targetId:"s1",targetType:"SPONSOR_ORGANISATION"};
+    const addresses=["a@example.test","b@example.test"];
+    const ingestionMetadata=recordUploadScope(scope,addresses,attachment);
+    const rows=addresses.map((address,i)=>({id:batch+"0"+i,threadId:"t",thread:{targetId:"s1"},
+      createdByUserId:"creator",direction:"OUTBOUND",status:"SENT",toAddresses:[address]}));
+    mocks.attachment.mockResolvedValue({...attachment,ingestionMetadata,sourceType:"UPLOAD",createdByUserId:"creator",
+      messageLinks:rows.map(r=>({messageId:r.id})),communicationCenterMessageLinks:[]});
+    mocks.parents.mockResolvedValue([...rows].reverse());
+    mocks.registrationMessage.mockResolvedValue({thread:{targetId:"s1"}});
+    const result=await authorizeCommunicationAttachmentAccess(actor);
+    expect(result).not.toHaveProperty("ingestionMetadata");
+    expect(mocks.permissions).not.toHaveBeenCalled();
+    expect(mocks.sponsorAuth).toHaveBeenCalledTimes(1);
+    expect(mocks.parents.mock.calls[0][0].where).toMatchObject({tenantId:"club-a",thread:{tenantId:"club-a",tenant:{status:"ACTIVE"}}});
+    for(const other of [{toAddresses:["foreign@example.test"]},{createdByUserId:"other"},{thread:{targetId:"s2"}},{threadId:"other"}]){
+      mocks.parents.mockResolvedValueOnce([rows[0],{...rows[1],...other}]);
+      await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({code:"FORBIDDEN"});
+    }
+  });
+  it("checks one visible parent for 25 attempts and keeps an all-draft batch private",async()=>{
+    const addresses=Array.from({length:25},(_,i)=>"s"+i+"@example.test");
+    const scope={tenantId:"club-a",actorUserId:"creator",targetId:"s1",targetType:"SPONSOR_ORGANISATION"};
+    const rows=addresses.map((address,i)=>({id:batch+String(i).padStart(2,"0"),threadId:"t",thread:{targetId:"s1"},
+      createdByUserId:"creator",direction:"OUTBOUND",status:"DRAFT",toAddresses:[address]}));
+    mocks.attachment.mockResolvedValue({...attachment,sourceType:"UPLOAD",createdByUserId:"creator",
+      ingestionMetadata:recordUploadScope(scope,addresses,attachment),messageLinks:rows.map(r=>({messageId:r.id})),communicationCenterMessageLinks:[]});
+    mocks.parents.mockResolvedValue(rows);
+    mocks.registrationMessage.mockResolvedValue({thread:{targetId:"s1"}});
+    await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({code:"FORBIDDEN"});
+    expect(mocks.sponsorAuth).not.toHaveBeenCalled();
+    rows[24]!.status="SENT";
+    await authorizeCommunicationAttachmentAccess(actor);
+    expect(mocks.registrationMessage).toHaveBeenCalledTimes(1);
+    expect(mocks.registrationMessage.mock.calls[0][0].where.id).toBe(batch+"24");
+    expect(mocks.sponsorAuth).toHaveBeenCalledTimes(1);
+    mocks.sponsorAuth.mockResolvedValueOnce({canViewSponsorData:false});
+    await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({code:"FORBIDDEN"});
+  });
+  it("requires the same provider document and received parent",async()=>{
+    const providerMessageId="00000000-0000-0000-0000-000000000001", providerAttachmentId="00000000-0000-0000-0000-000000000002";
+    const ingestionMetadata={...inbound,provider:"resend",providerMessageId,providerAttachmentId};
+    const scope={tenantId:"club-a",threadId:"t",messageId:inbound.inboundMessageId};
+    const id=recordInboundAttachmentId(scope,providerMessageId,providerAttachmentId);
+    const row={id:scope.messageId,threadId:"t",thread:{targetId:"s1"},direction:"INBOUND",status:"RECEIVED",providerMessageId};
+    mocks.attachment.mockResolvedValue({...attachment,id,ingestionMetadata,sourceType:"INBOUND",createdByUserId:null,
+      messageLinks:[{messageId:row.id}],communicationCenterMessageLinks:[]});
+    mocks.parents.mockResolvedValue([row]);
+    mocks.registrationMessage.mockResolvedValue({thread:{targetId:"s1"}});
+    expect((await authorizeCommunicationAttachmentAccess({...actor,attachmentId:id})).id).toBe(id);
+    mocks.parents.mockResolvedValueOnce([{...row,threadId:"other"}]);
+    await expect(authorizeCommunicationAttachmentAccess({...actor,attachmentId:id})).rejects.toMatchObject({code:"FORBIDDEN"});
+  });
+  it.each([
+    {ingestionMetadata:upload,messageLinks:[parent],communicationCenterMessageLinks:[{messageId:"unrelated"}]},
+    {ingestionMetadata:upload,messageLinks:[parent],platformCommunicationLinks:[{communicationId:"other"}]},
+    {ingestionMetadata:upload,messageLinks:[parent,{messageId:"record-delivery-"+"f".repeat(64)+"-01"}]},
+    {ingestionMetadata:upload,messageLinks:[{messageId:"waiting-list"}]},
+    {ingestionMetadata:inbound,messageLinks:[{messageId:"record-inbound-"+"e".repeat(64)}]},
+    {ingestionMetadata:inbound,messageLinks:[{messageId:inbound.inboundMessageId},parent]},
+    {ingestionMetadata:{recordUploadV1:null},messageLinks:[parent]},
+  ])("never uses an unrelated access path for a scoped file",async data=>{
+    mocks.attachment.mockResolvedValueOnce({...attachment,communicationCenterMessageLinks:[],...data});
+    mocks.inboxMessage.mockResolvedValue({id:"unrelated"});
+    mocks.permissions.mockResolvedValue({tenant:["registrations.view","communication.inbox.view"]});
+    mocks.registrationMessage.mockResolvedValue({id:"waiting-list"});
+    await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({code:"FORBIDDEN"});
+    expect(mocks.inboxMessage).not.toHaveBeenCalled();
+    expect(mocks.registrationMessage).not.toHaveBeenCalled();
+    expect(mocks.platformMessage).not.toHaveBeenCalled();
   });
 
   it("requires both sponsor and inbox access before a sponsor attachment read", async () => {

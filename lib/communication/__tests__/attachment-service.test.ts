@@ -190,6 +190,25 @@ describe("communication attachment domain service", () => {
     );
   });
 
+  it.each([{recordUploadV1:"a".repeat(64)},{inboundMessageId:"record-inbound-"+"b".repeat(64)}])(
+    "rejects record-scoped files before generic selection, linking and retry",async ingestionMetadata=>{
+      const actor={tenantId:"tenant-a",actorUserId:"user-a"};
+      const file={id:"document",ingestionMetadata,createdByUserId:"user-a",sizeBytes:10,lifecycleStatus:"READY",scanStatus:"CLEAN"};
+      mocks.attachmentFindMany.mockResolvedValueOnce([file]);
+      await expect(validateOutboundAttachmentSelection({...actor,attachmentIds:[file.id]})).rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
+      mocks.attachmentFindMany.mockResolvedValueOnce([{...file,ingestionMetadata:null}]).mockResolvedValueOnce([file]);
+      await expect(validateOutboundAttachmentSelection({...actor,attachmentIds:[file.id]})).rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
+      mocks.messageFindFirst.mockResolvedValue({id:"message-a",threadId:"thread-a"});
+      mocks.attachmentFindFirst.mockResolvedValue(file);
+      mocks.linkFindMany.mockResolvedValue([]);
+      await expect(attachToMessage({...actor,messageId:"message-a",attachmentId:file.id,sortOrder:0})).rejects.toMatchObject({code:"ATTACHMENT_NOT_FOUND"});
+      expect(mocks.linkCreate).not.toHaveBeenCalled();
+      mocks.messageFindMany.mockResolvedValue([{id:"source"},{id:"retry"}]);
+      mocks.linkFindMany.mockResolvedValueOnce([{attachmentId:file.id,sortOrder:0,attachment:file}]).mockResolvedValueOnce([]);
+      await expect(cloneMessageAttachmentsForRetry({...actor,sourceMessageId:"source",retryMessageId:"retry"})).rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
+      expect(mocks.linkCreateMany).not.toHaveBeenCalled();
+    });
+
   it("blocks cross-tenant linking and duplicate ordering conflicts", async () => {
     mocks.messageFindFirst.mockResolvedValue({
       id: "message-a",
@@ -566,6 +585,13 @@ describe("communication attachment domain service", () => {
       expect(provider.download).not.toHaveBeenCalled();
       find.mockResolvedValueOnce({attachmentLinks:[]});
       expect(await load(provider)).toEqual([]);
+    });
+    it("rejects a scoped file in a mixed set before downloading any bytes",async()=>{
+      const provider=storage(),second=linked("second",1);
+      Object.assign(second.attachment,{scanStatus:"CLEAN",ingestionMetadata:{recordUploadV1:"a".repeat(64)}});
+      find.mockResolvedValueOnce({attachmentLinks:[linked("first",0),second]});
+      await expect(load(provider)).rejects.toMatchObject({code:"ATTACHMENT_UNAVAILABLE"});
+      expect(provider.download).not.toHaveBeenCalled();
     });
     it("returns verified bytes in persisted order and no private keys",async()=>{
       const provider=storage();
