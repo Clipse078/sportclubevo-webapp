@@ -17,7 +17,7 @@ browserTest("week planner keeps filter scope, active day and keyboard context",a
     write:false,bundle:true,platform:"browser",jsx:"automatic",metafile:true,alias:{"@":resolve(".")},
     define:{"process.env.NODE_ENV":'"production"'},
     plugins:[{name:"planner-fixtures",setup(builder){
-      builder.onResolve({filter:/^next\/|\/(PlanningWeekNavigation|PlanningManagementPageHeader|WeekplannerPlanBar|SceActivityCreateMenu|PlanningHubPlannerViewOptions|PlanningHubConflictAttention|PlanningHubResourceScopeControl|adaptive-lanes|list-operational|route-prefetch-policy)$/},args=>({path:args.path,namespace:"fixture"}));
+      builder.onResolve({filter:/^next\/|\/(PlanningWeekNavigation|PlanningManagementPageHeader|WeekplannerPlanBar|SceActivityCreateMenu|PlanningHubPlannerViewOptions|PlanningHubConflictAttention|PlanningHubResourceScopeControl|PlanningHubListeView|adaptive-lanes|list-operational|route-prefetch-policy)$/},args=>({path:args.path,namespace:"fixture"}));
       builder.onLoad({filter:/.*/,namespace:"fixture"},({path})=>({loader:"jsx",resolveDir:resolve("."),contents:
         path==="next/navigation" ? "export const useRouter=()=>window.router" :
         path==="next/link" ? "export default function Link({href,prefetch,scroll,onClick,...rest}){return <a {...rest} href={href} onClick={e=>{onClick?.(e);if(!e.defaultPrevented){e.preventDefault();window.router.push(href)}}}/>}" :
