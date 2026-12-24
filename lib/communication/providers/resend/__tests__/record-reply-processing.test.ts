@@ -1,3 +1,4 @@
+import { RecordReplyEvidenceError } from "../record-reply-evidence";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { processRecordReplyFromResend } from "../record-reply-processing";
 
@@ -105,4 +106,26 @@ it("continues an interrupted import only after a fresh verified read and checks 
   expect(deps.scan).toHaveBeenCalledExactlyOnceWith({
     tenantId:"tenant",threadId:"thread",messageId:"msg",sponsorId:"s",attachmentId:"pending",
   },docs.storage,docs.scanner);
+});
+
+it("separates invalid identity evidence from transient receiving failures", async()=>{
+  deps.normalize.mockRejectedValueOnce(new RecordReplyEvidenceError()).mockRejectedValueOnce(new Error("transient"));
+  expect(await processRecordReplyFromResend(request,docs)).toBe("REVIEW_REQUIRED");
+  expect(await processRecordReplyFromResend(request,docs)).toBe("RETRY");
+  expect(deps.persist).not.toHaveBeenCalled();
+});
+
+it.each([
+  {files:[null]}, {files:[{id:""}]}, {files:[{id},{id}]},
+  {files:[{id:id.replace("1111","aaaa")},{id:id.replace("1111","AAAA")}]},
+  {files:Array.from({length:11},(_,i)=>({id:id.replace("1111",String(i).padStart(4,"0"))}))}
+])("requires an intact bounded attachment list before retrieving or persisting a record %#",async({files})=>{
+  deps.verify.mockReturnValueOnce({...event,data:{...event.data,attachments:files}});
+  expect(await processRecordReplyFromResend(request,docs)).toBe("REVIEW_REQUIRED");
+  expect(deps.normalize).not.toHaveBeenCalled();
+  deps.normalize.mockResolvedValueOnce({...email,attachments:files});
+  expect(await processRecordReplyFromResend(request,docs)).toBe("REVIEW_REQUIRED");
+  expect(deps.persist).not.toHaveBeenCalled();
+  expect(deps.ingest).not.toHaveBeenCalled();
+  expect(deps.scan).not.toHaveBeenCalled();
 });

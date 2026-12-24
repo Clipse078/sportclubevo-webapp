@@ -505,6 +505,21 @@ it.each(["CLEAN","INFECTED","UNSCANNABLE"] as const)(
       expect(Buffer.from(stored).toString()).toBe("xyz");
       return {providerId:"fixture",requestId,checksumSha256:hash(stored),outcome};
     })};
+    // Exercise provider normalization through the real processor before the
+    // good copy. A malformed extra file used to disappear during filtering.
+    for (const change of [
+      {authentication:{dmarc:"fail",dkim:"pass"}},
+      {attachments:[...envelope.attachments,{id:""}]},
+      {attachments:[...envelope.attachments,...envelope.attachments]},
+    ]) {
+      mocks.receivingGet.mockResolvedValueOnce({data:{...data,...change}});
+      expect(await processRecordReplyFromResend(input,documents)).toBe("REVIEW_REQUIRED");
+    }
+    expect(messages.filter(m=>m.direction==="INBOUND")).toHaveLength(0);
+    expect(audits.map(a=>a.action)).toEqual(["EMAIL_SENT"]);
+    expect(listReceivedAttachments).not.toHaveBeenCalled();
+    expect(documents.download).not.toHaveBeenCalled();
+    expect(storage.upload).not.toHaveBeenCalled();
     expect(await processRecordReplyFromResend(input,documents)).toBe("SCAN_PENDING");
     expect(files[1]).toMatchObject({lifecycleStatus:"QUARANTINED",scanStatus:"PENDING"});
     mocks.receivingGet.mockResolvedValueOnce({data:{...data,text:"Changed receipt"}});

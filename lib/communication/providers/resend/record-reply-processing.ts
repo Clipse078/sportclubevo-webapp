@@ -1,6 +1,6 @@
 import "server-only";
 import type { CommunicationAttachmentStorage } from "../../attachment-storage";
-import { MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE } from "../../attachment-constants";
+import { RecordReplyEvidenceError, validRecordReplyManifest } from "./record-reply-evidence";
 import { isDirectRecordReply, parseRecipientReplyAddress } from "../../recipient-reply-address";
 import { persistVerifiedRecordReply } from "../../record-inbound-persistence";
 import { readRecordDocumentProgress, readVerifiedRecordInboundAttachmentContext, type VerifiedRecordInboundAttachmentInput } from "../../record-inbound-attachment-preparation";
@@ -47,6 +47,7 @@ export async function processRecordReplyFromResend(
   }
   const signed = managedEvent(event);
   if (!signed) return "IGNORED";
+  if (signed.attachments !== undefined && !validRecordReplyManifest(signed.attachments)) return "REVIEW_REQUIRED";
 
   try {
     // Re-fetch the provider copy and compare its direct recipient, sender,
@@ -57,6 +58,7 @@ export async function processRecordReplyFromResend(
       return "REVIEW_REQUIRED";
     }
     const files = email.attachments ?? [];
+    if (!validRecordReplyManifest(files)) return "REVIEW_REQUIRED";
     if (signed.attachments !== undefined && (!Array.isArray(signed.attachments) ||
         signed.attachments.length !== files.length ||
         signed.attachments.some((item, index) => item?.id !== files[index]?.id))) return "REVIEW_REQUIRED";
@@ -68,9 +70,6 @@ export async function processRecordReplyFromResend(
       }
       return "RECORDED";
     }
-    if (files.length > MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE ||
-        files.some(file => !isResendAttachmentProviderId(file.id)) ||
-        new Set(files.map(file => file.id)).size !== files.length) return "REVIEW_REQUIRED";
     if (!documents) return "REVIEW_REQUIRED";
 
     const source = {email, receipt};
@@ -95,7 +94,8 @@ export async function processRecordReplyFromResend(
       else if (outcome !== "CLEARED") return "SCAN_PENDING";
     }
     return blocked ? "BLOCKED" : "RECORDED";
-  } catch {
+  } catch (error) {
+    if (error instanceof RecordReplyEvidenceError) return "REVIEW_REQUIRED";
     // This may be an uncertain commit. A retry always starts with verified
     // evidence and a duplicate-safe persistence lookup. No private errors.
     return "RETRY";

@@ -1,4 +1,27 @@
 import { isDirectRecordReply, normalizeRecipientReplyMailbox, parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
+import { MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE } from "../../attachment-constants";
+import { isResendAttachmentProviderId } from "./attachment-cdn-scope";
+
+/** An invalid managed envelope is a review case, never a provider outage. */
+export class RecordReplyEvidenceError extends Error {
+  constructor() {
+    super("Record reply evidence could not be verified.");
+  }
+}
+
+/** Validate the complete list before the legacy normalizer drops empty IDs.
+ * Repeated UUIDs, including case variants, cannot represent distinct files. */
+export function validRecordReplyManifest(files: unknown): boolean {
+  if (!Array.isArray(files) || files.length > MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE) return false;
+  const seen = new Set<string>();
+  for (const file of files) {
+    if (!file || typeof file !== "object" || Array.isArray(file) || !isResendAttachmentProviderId(file.id)) return false;
+    const id = file.id.toLowerCase();
+    if (seen.has(id)) return false;
+    seen.add(id);
+  }
+  return true;
+}
 
 type ReplyEnvelope = {
   id?: string;

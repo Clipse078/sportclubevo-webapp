@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Resend } from "resend";
 import type { NormalizedInboundEmail } from "@/lib/communication/inbound-email-types";
 import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
-import { verifyResendRecordReplyEvidence } from "@/lib/communication/providers/resend/record-reply-evidence";
+import { RecordReplyEvidenceError, validRecordReplyManifest, verifyResendRecordReplyEvidence } from "@/lib/communication/providers/resend/record-reply-evidence";
 import { normalizeStrictInternetMessageId } from "@/lib/email/reply-headers";
 
 const attachmentSchema = z
@@ -172,8 +172,9 @@ export async function normalizeResendEmailReceivedEvent(args: {
   );
   // Do not attach suspicious messages or fall back to an older thread token.
   // A future reviewed quarantine/reconciliation workflow is a release gate.
-  if (recordReply.kind === "REJECTED") {
-    throw new Error("Record reply evidence could not be verified.");
+  if (recordReply.kind === "REJECTED" ||
+      (recordReply.kind === "VERIFIED" && !validRecordReplyManifest(email.attachments ?? []))) {
+    throw new RecordReplyEvidenceError();
   }
   const fromAddress = recordReply.kind === "VERIFIED" ? recordReply.fromAddress :
     normalizeHeaderToString(headers?.["from"]) ?? (typeof email.from === "string" ? email.from : null);

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { RecordReplyEvidenceError } from "../record-reply-evidence";
+
 const mocks = vi.hoisted(() => ({
   receivingGet: vi.fn(),
   resendConstructorArgs: [] as string[],
@@ -170,6 +172,27 @@ describe("managed record reply normalization", () => {
     from: "customer@example.com", to: [address], headers: {from: "Customer <customer@example.com>"},
     authentication: {spf: "pass", dkim: "pass", dmarc: "pass"}, text: "Thanks",
   };
+  it.each([
+    { attachments: "unexpected" }, { attachments: [null] }, { attachments: [{id:""}] },
+    { attachments: [{id:"56761188-7520-42d8-8898-ff6fc54ce618"},{id:"56761188-7520-42D8-8898-FF6FC54CE618"}] }
+  ])("retains evidence of malformed managed manifests instead of dropping entries %#",async change=>{
+    mocks.receivingGet.mockResolvedValue({data:{...received,...change},error:null});
+    await expect(normalizeResendEmailReceivedEvent({event:makeEvent({to:[address]}),providerEventId:"evt_record"}))
+      .rejects.toBeInstanceOf(RecordReplyEvidenceError);
+  });
+  it("keeps all ten distinct document IDs at the managed limit", async()=>{
+    const attachments = Array.from({length:10},(_,i)=>({id:"56761188-7520-42d8-8898-ff6fc54ce61"+i}));
+    mocks.receivingGet.mockResolvedValue({data:{...received,attachments},error:null});
+    const result=await normalizeResendEmailReceivedEvent({event:makeEvent({to:[address],attachments}),providerEventId:"evt_record"});
+    expect(result?.attachments?.map(a=>a.id)).toEqual(attachments.map(a=>a.id));
+  });
+  it("leaves existing legacy attachment normalization unchanged",async()=>{
+    const to=["reply+token@gaupreniet.resend.app"];
+    mocks.receivingGet.mockResolvedValue({data:{...received,to,attachments:[{id:""},{id:"legacy-id"}]},error:null});
+    const result=await normalizeResendEmailReceivedEvent({event:makeEvent({to}),providerEventId:"evt_legacy"});
+    expect(result?.recordReplyEvidence).toBeUndefined();
+    expect(result?.attachments?.map(a=>a.id)).toEqual(["legacy-id"]);
+  });
   it("adds provenance only from matching provider event and receiving-server evidence", async () => {
     mocks.receivingGet.mockResolvedValue({ data: received, error: null });
     const result = await normalizeResendEmailReceivedEvent({ event: makeEvent({to:[address]}), providerEventId: "evt_record" });
