@@ -85,7 +85,7 @@ describe("canonical sponsor text message reservation",()=>{
       tenantId:"club-a",createdByUserId:"actor-a",direction:"OUTBOUND",channel:"EMAIL",provider:"resend",toAddresses:rows[index].toAddresses,
       thread:{tenantId:"club-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a"},
     }}))}]);
-    expect(await reserveSponsorRecordDelivery(withAttachment)).toEqual(result);
+    expect(await reserveSponsorRecordDelivery(withAttachment)).toEqual({...result, created:false});
     expect(mocks.createMany).toHaveBeenCalledOnce();
     expect(mocks.linkMany).toHaveBeenCalledOnce();
     mocks.existing.mockResolvedValueOnce(rows.map((row:any)=>({...row,attachments:rows[0].attachments,attachmentLinks:[{attachmentId:"file-a",sortOrder:0}]})));
@@ -134,7 +134,7 @@ describe("canonical sponsor text message reservation",()=>{
     await reserveSponsorRecordDelivery(request);
     const rows=mocks.createMany.mock.calls[0]![0].data.map((row:any)=>({...row,attachmentLinks:[]}));
     mocks.transaction.mockRejectedValueOnce({code:"P2034"});mocks.existing.mockResolvedValueOnce(rows);
-    expect(await reserveSponsorRecordDelivery(request)).toMatchObject({kind:"RESERVED"});
+    expect(await reserveSponsorRecordDelivery(request)).toMatchObject({kind:"RESERVED",created:false});
     expect(mocks.createMany).toHaveBeenCalledTimes(1);
     mocks.transaction.mockRejectedValueOnce({code:"P2002"});
     await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"INVALID_INPUT"});

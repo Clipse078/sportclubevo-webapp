@@ -1,3 +1,5 @@
+import { deliverSponsorRecordBatch, inspectSponsorRecordBatch } from "@/lib/communication/sponsor/sponsor-record-delivery-batch";
+import { dispatchNewRecordBatch } from "@/lib/communication/record-delivery-batch";
 import {createHash} from "node:crypto";
 import {afterEach,expect,it,vi} from "vitest";
 import {reserveSponsorRecordDelivery} from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
@@ -285,7 +287,7 @@ it("recovers a lost confirmation, binds the reply, and releases incoming documen
   expect(next).toMatchObject({threadId:receipt.threadId,status:"DRAFT",inReplyTo:email.messageIdHeader,
     references:[email.messageIdHeader],toAddresses:[company]});
   expect(next.replyToAddress).not.toBe(out.replyTo);
-  expect(await reserveSponsorRecordDelivery(followUp)).toEqual(reserved);
+  expect(await reserveSponsorRecordDelivery(followUp)).toEqual({...reserved, created:false});
   await expect(reserveSponsorRecordDelivery({...followUp,replyToMessageId:undefined})).rejects.toMatchObject({code:"INVALID_INPUT"});
   mocks.review.mockResolvedValue({...reviewed,recipients:[{email:company},{email:billing}]});
   await expect(reserveSponsorRecordDelivery({...followUp,selectedEmails:[company,billing]})).rejects.toMatchObject({code:"INVALID_INPUT"});
@@ -331,4 +333,146 @@ it("stops when actor authority changes between the file read and the claim",asyn
   expect(sendWithDocuments).not.toHaveBeenCalled();
   expect(messages.map(m=>m.status)).toEqual(["DRAFT","DRAFT"]);
   expect(audits).toEqual([]);
+});
+
+it("inspects a missing request without reserving, writing or creating reply capabilities",async()=>{
+  const {messages,links,audits,storage}=setup();
+  expect(await inspectSponsorRecordBatch(request)).toEqual({kind:"UNAVAILABLE"});
+  expect([messages,links,audits]).toEqual([[],[],[]]);
+  expect(storage.download).not.toHaveBeenCalled();
+});
+
+it("requires explicit send intent and a complete document transport before reserving",async()=>{
+  const {messages,links,storage}=setup();
+  const transport=vi.fn();
+  expect(await deliverSponsorRecordBatch(request,{intent:"SEND",transport})).toEqual({kind:"REJECTED"});
+  expect(await deliverSponsorRecordBatch(request,{
+    intent:"PREVIEW" as never,transport,documents:{storage,sendWithDocuments:transport},
+  })).toEqual({kind:"REJECTED"});
+  expect(messages).toHaveLength(0);
+  expect(links).toHaveLength(0);
+  expect(transport).not.toHaveBeenCalled();
+});
+
+it("delivers once per recipient using separate document envelopes and returns only counts",async()=>{
+  const {messages,links,storage,audits}=setup();
+  const transport=vi.fn();
+  const sendWithDocuments=vi.fn()
+    .mockResolvedValueOnce({provider:"resend",providerMessageId:sentId})
+    .mockResolvedValueOnce({provider:"resend",providerMessageId:receivedId});
+  const delivery={intent:"SEND" as const,transport,documents:{storage,sendWithDocuments}};
+  const summary={total:2,accepted:2,unclaimed:0,unresolved:0};
+  expect(await deliverSponsorRecordBatch(request,delivery)).toEqual({kind:"ACCEPTED",...summary});
+  expect(await deliverSponsorRecordBatch(request,delivery)).toEqual({kind:"STATUS_ONLY",...summary});
+  expect(await inspectSponsorRecordBatch(request)).toEqual({kind:"STATUS_ONLY",...summary});
+  expect(sendWithDocuments).toHaveBeenCalledTimes(2);
+  expect(transport).not.toHaveBeenCalled();
+  expect(messages.map(m=>m.status)).toEqual(["SENT","SENT"]);
+  expect(links).toHaveLength(2);
+  expect(audits).toHaveLength(2);
+  const envelopes=sendWithDocuments.mock.calls.map(([envelope])=>envelope);
+  expect(envelopes.map(e=>e.to)).toEqual([billing,company]);
+  expect(new Set(envelopes.map(e=>e.replyTo)).size).toBe(2);
+  expect(new Set(envelopes.map(e=>e.idempotencyKey)).size).toBe(2);
+  for (const e of envelopes) {
+    expect(e.attachments.map((a:{filename:string})=>a.filename)).toEqual(["file.txt"]);
+    expect(JSON.stringify(e)).not.toContain(e.to===billing?company:billing);
+  }
+  mocks.guard.mockResolvedValue(false);
+  await expect(inspectSponsorRecordBatch(request)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
+});
+
+it("stops on ambiguous acceptance and never claims the remaining draft on replay",async()=>{
+  const {messages,storage,audits}=setup();
+  const transport=vi.fn();
+  const sendWithDocuments=vi.fn().mockRejectedValue(new Error("Synthetic timeout"));
+  const delivery={intent:"SEND" as const,transport,documents:{storage,sendWithDocuments}};
+  const counts={total:2,accepted:0,unclaimed:1,unresolved:1};
+  expect(await deliverSponsorRecordBatch(request,delivery)).toEqual({kind:"CHECK_STATUS",...counts});
+  expect(await deliverSponsorRecordBatch(request,delivery)).toEqual({kind:"STATUS_ONLY",...counts});
+  expect(await inspectSponsorRecordBatch(request)).toEqual({kind:"STATUS_ONLY",...counts});
+  expect(sendWithDocuments).toHaveBeenCalledOnce();
+  expect(messages.map(m=>m.status)).toEqual(["QUEUED","DRAFT"]);
+  expect(audits).toHaveLength(0);
+  expect(transport).not.toHaveBeenCalled();
+});
+
+it("halts when authority is revoked after the first provider confirmation",async()=>{
+  const {messages,storage,audits}=setup();
+  const sendWithDocuments=vi.fn().mockImplementation(async()=>{
+    mocks.guard.mockResolvedValue(false);
+    return {provider:"resend",providerMessageId:sentId};
+  });
+  expect(await deliverSponsorRecordBatch(request,{
+    intent:"SEND",transport:vi.fn(),documents:{storage,sendWithDocuments},
+  })).toEqual({kind:"CHECK_STATUS",total:2,accepted:1,unresolved:1,unclaimed:0});
+  expect(messages.map(m=>m.status)).toEqual(["SENT","DRAFT"]);
+  expect(sendWithDocuments).toHaveBeenCalledOnce();
+  expect(audits).toHaveLength(1);
+});
+
+it("never resumes pre-existing drafts, even when no recipient was claimed",async()=>{
+  const {storage}=setup();
+  await reserveSponsorRecordDelivery(request);
+  const transport=vi.fn();
+  expect(await deliverSponsorRecordBatch(request,{
+    intent:"SEND",transport,documents:{storage,sendWithDocuments:transport},
+  })).toEqual({kind:"STATUS_ONLY",total:2,accepted:0,unresolved:0,unclaimed:2});
+  expect(transport).not.toHaveBeenCalled();
+  expect(storage.download).not.toHaveBeenCalled();
+});
+
+it("rejects an inconsistent set of new attempts before any claim",async()=>{
+  const dispatch=vi.fn();
+  const id="record-delivery-"+"a".repeat(64)+"-00";
+  const row={id,status:"DRAFT"};
+  for(const attempts of [[],[row,row],[{...row,status:"QUEUED"}],[{...row,id:"invalid"}],
+    [row,{...row,id:id.replace("aaaa","bbbb").replace(/00$/,"01")}]]){
+    expect(await dispatchNewRecordBatch({created:true,attempts},dispatch)).toEqual({kind:"REJECTED"});
+  }
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
+it.each(["missing-time","missing-provider","reused-provider","invalid-reply","shared-reply"])(
+  "does not report acceptance with inconsistent evidence (%s)",async issue=>{
+    const { messages }=setup();
+    await reserveSponsorRecordDelivery(request);
+    Object.assign(messages[0],{status:"SENT",sentAt:new Date(),providerMessageId:sentId});
+    Object.assign(messages[1],{status:"DELIVERED",sentAt:new Date(),providerMessageId:receivedId});
+    if(issue==="missing-time") messages[0]!.sentAt=null;
+    if(issue==="missing-provider") messages[0]!.providerMessageId=null;
+    if(issue==="reused-provider") messages[1]!.providerMessageId=sentId;
+    if(issue==="invalid-reply") messages[0]!.replyToAddress=billing;
+    if(issue==="shared-reply") messages[1]!.replyToAddress=messages[0]!.replyToAddress;
+    await expect(inspectSponsorRecordBatch(request)).rejects.toMatchObject({code:"INVALID_INPUT"});
+  },
+);
+
+it("permits only status reads while the first request is awaiting provider confirmation",async()=>{
+  const { messages, storage }=setup();
+  let acknowledge!: () => void;
+  let signal!: () => void;
+  const waiting=new Promise<void>(resolve=>{signal=resolve});
+  const response=new Promise<void>(resolve=>{acknowledge=resolve});
+  const sendWithDocuments=vi.fn()
+    .mockImplementationOnce(async()=>{
+      signal();
+      await response;
+      return {provider:"resend",providerMessageId:sentId};
+    })
+    .mockResolvedValueOnce({provider:"resend",providerMessageId:receivedId});
+  const delivery={intent:"SEND" as const,transport:vi.fn(),documents:{storage,sendWithDocuments}};
+  const first=deliverSponsorRecordBatch(request,delivery);
+  await waiting;
+  try {
+    const expected={kind:"STATUS_ONLY",total:2,accepted:0,unresolved:1,unclaimed:1};
+    expect(await inspectSponsorRecordBatch(request)).toEqual(expected);
+    expect(await deliverSponsorRecordBatch(request,delivery)).toEqual(expected);
+    expect(sendWithDocuments).toHaveBeenCalledOnce();
+    expect(messages.map(m=>m.status)).toEqual(["QUEUED","DRAFT"]);
+  } finally {
+    acknowledge();
+  }
+  expect(await first).toEqual({kind:"ACCEPTED",total:2,accepted:2,unresolved:0,unclaimed:0});
+  expect(sendWithDocuments).toHaveBeenCalledTimes(2);
 });
