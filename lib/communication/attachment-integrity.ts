@@ -27,11 +27,20 @@ export function isCanonicalReadyAttachment(attachment: AttachmentSnapshot, tenan
 }
 
 /**
- * Do not expose any private bytes before the immutable snapshot is verified.
+ * Internal byte reader only. Callers must verify the checksum or validate
+ * new content before exposing bytes.
  * Preallocate at most the canonical 10 MiB attachment limit, with no unbounded
  * chunk accumulation. The provider response-body read is time bounded.
  */
-async function readVerifiedBytes(stream: ReadableStream<Uint8Array>, size: number, checksum: string) {
+export async function readExactAttachmentBytes(
+  stream: ReadableStream<Uint8Array>, size: number, timeoutMs = 15_000,
+) {
+  if (!Number.isSafeInteger(size) || size < 1 || size > MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES ||
+      !Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > 15_000) {
+    void stream.cancel().catch(() => undefined);
+    throw new Error("Invalid attachment read budget.");
+  }
+  const deadline = Date.now() + timeoutMs;
   const reader = stream.getReader();
   const bytes = new Uint8Array(size);
   let offset = 0;
@@ -39,11 +48,11 @@ async function readVerifiedBytes(stream: ReadableStream<Uint8Array>, size: numbe
   const timeout = setTimeout(() => {
     expired = true;
     void reader.cancel().catch(() => undefined);
-  }, 15_000);
+  }, timeoutMs);
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (expired) throw new Error("Stored snapshot timed out.");
+      if (expired || Date.now() >= deadline) throw new Error("Stored snapshot timed out.");
       if (done) break;
       if (!(value instanceof Uint8Array) || value.byteLength > size - offset) {
         throw new Error("Stored snapshot exceeds expected length.");
@@ -51,7 +60,7 @@ async function readVerifiedBytes(stream: ReadableStream<Uint8Array>, size: numbe
       bytes.set(value, offset);
       offset += value.byteLength;
     }
-    if (offset !== size || createHash("sha256").update(bytes).digest("hex") !== checksum) {
+    if (offset !== size) {
       throw new Error("Stored snapshot integrity mismatch.");
     }
     return bytes;
@@ -75,5 +84,9 @@ export async function readVerifiedCommunicationAttachment(storage: Communication
     void download.stream.cancel().catch(() => undefined);
     throw new Error("Stored snapshot size mismatch.");
   }
-  return readVerifiedBytes(download.stream, attachment.sizeBytes, attachment.checksumSha256);
+  const bytes = await readExactAttachmentBytes(download.stream, attachment.sizeBytes);
+  if (createHash("sha256").update(bytes).digest("hex") !== attachment.checksumSha256) {
+    throw new Error("Stored snapshot integrity mismatch.");
+  }
+  return bytes;
 }

@@ -1,10 +1,11 @@
 import "server-only";
+import { readExactAttachmentBytes } from "@/lib/communication/attachment-integrity";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import {
-  getCommunicationStorageKey, readStorageStream,
+  getCommunicationStorageKey,
   type CommunicationAttachmentStorage,
 } from "@/lib/communication/attachment-storage";
 import {
@@ -85,8 +86,8 @@ async function storeOrVerify(storage:CommunicationAttachmentStorage,file:Planned
         void stored.stream.cancel().catch(()=>undefined);
         return false;
       }
-      const bytes=await readStorageStream(stored.stream,file.sizeBytes);
-      return bytes.byteLength===file.sizeBytes&&hash(bytes)===file.checksumSha256;
+      const bytes=await readExactAttachmentBytes(stored.stream,file.sizeBytes);
+      return hash(bytes)===file.checksumSha256;
     }catch{return false}
   }
 }

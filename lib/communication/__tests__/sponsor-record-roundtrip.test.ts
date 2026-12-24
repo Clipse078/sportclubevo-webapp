@@ -1,0 +1,237 @@
+import {createHash} from "node:crypto";
+import {afterEach,expect,it,vi} from "vitest";
+import {reserveSponsorRecordDelivery} from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
+import {dispatchReservedSponsorRecordAttempt} from "@/lib/communication/sponsor/sponsor-record-delivery-dispatch";
+import {createRecordDocumentResendTransport} from "@/lib/communication/providers/resend/record-text-transport";
+import {recoverRecordDeliveryFromResend} from "@/lib/communication/record-delivery-recovery";
+import {verifyResendRecordReplyEvidence} from "@/lib/communication/providers/resend/record-reply-evidence";
+import {persistInboundEmailReply} from "@/lib/communication/inbound-email-service";
+import {importVerifiedRecordInboundAttachments} from "@/lib/communication/record-inbound-attachment-import";
+import {listAuthorizedRecordMessageHistory} from "@/lib/communication/record-message-history";
+import type {NormalizedInboundEmail} from "@/lib/communication/inbound-email-types";
+
+// Keep actual service boundaries. Only the DB, actor review, provider signature,
+// private storage and network are doubles. Never import a configured mailer.
+const mocks=vi.hoisted(()=>({
+  prisma:{ $transaction:vi.fn(),communicationMessage:{findFirst:vi.fn(),findMany:vi.fn()},
+    sponsorOrganisation:{findFirst:vi.fn()} },
+  sender:vi.fn(),review:vi.fn(),guard:vi.fn(),verify:vi.fn(),
+}));
+vi.mock("@/lib/db/prisma",()=>({prisma:mocks.prisma}));
+vi.mock("@/lib/communication/email-sender-service",()=>({resolveTenantEmailSender:mocks.sender}));
+vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({reviewSponsorRecordMessage:mocks.review}));
+vi.mock("@/lib/communication/sponsor/sponsor-record-delivery-guard",()=>({canClaimSponsorRecordDelivery:mocks.guard}));
+vi.mock("@/lib/communication/providers/resend/webhook-verification",()=>({
+  verifyResendWebhookPayload:mocks.verify,getResendWebhookEventId:()=>"evt-sent",
+}));
+vi.mock("@/lib/communication/thread-service",()=>({getCommunicationThreadByInboundToken:vi.fn()}));
+vi.mock("@/lib/communication/audit-integration",()=>({recordCommunicationAuditEvent:vi.fn()}));
+
+const scope={tenantId:"club-a",targetId:"sponsor-a",targetType:"SPONSOR_ORGANISATION" as const};
+const actorUserId="actor-a";
+const thread={...scope,id:"thread-a"};
+const sender={id:"identity-a",tenantId:scope.tenantId,scopeKind:"TENANT_WIDE",displayName:"Club",emailAddress:"club@example.test"};
+const company="company@example.test",billing="billing@example.test";
+const request={tenantId:scope.tenantId,tenantKey:"club",sponsorOrganisationId:scope.targetId,
+  actorUserId,idempotencyKey:"synthetic-roundtrip-key",subject:"Sponsoring",bodyText:"Anbei der Entwurf.",
+  selectedEmails:[company,billing],attachmentIds:["file-a"]};
+const hash=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
+const bytes=Buffer.from("abc");
+const sentId="11111111-1111-4111-8111-111111111111";
+const receivedId="22222222-2222-4222-8222-222222222222";
+const sentFile="33333333-3333-4333-8333-333333333333";
+const receivedFile="44444444-4444-4444-8444-444444444444";
+function list(id:string,email:string,filename:string){
+  const prefix=email===sentId?"sending-iep/":"";
+  return {object:"list",has_more:false,data:[{id,filename,content_type:"text/plain",size:3,
+    content_id:null,content_disposition:"attachment",expires_at:new Date(Date.now()+60_000).toISOString(),
+    download_url:"https://cdn.resend.app/"+prefix+email+"/attachments/"+id+"?signature=test"}]};
+}
+const download=(text:string)=>async(url:string)=>{
+  const response=new Response(text,{headers:{"content-type":"text/plain"}});
+  Object.defineProperty(response,"url",{value:url});
+  return response;
+};
+
+// Reconstruct each relation from the writes of the previous phase. There
+// are no pre-fabricated provider IDs, routes, manifests or history rows.
+type Row=Record<string,any>;
+function setup(){
+  vi.stubEnv("EMAIL_INBOUND_DOMAIN","reply.example.test");
+  mocks.sender.mockResolvedValue({...sender,senderIdentityId:sender.id,source:"TENANT",
+    providerStatus:"VERIFIED",formattedFrom:"Club <club@example.test>"});
+  mocks.guard.mockResolvedValue(true);
+  mocks.review.mockResolvedValue({...scope,...request,kind:"REVIEWED",
+    recipients:request.selectedEmails.map(email=>({email}))});
+  const messages:Row[]=[],links:Row[]=[],audits:Row[]=[];
+  const files:Row[]=[{id:"file-a",tenantId:scope.tenantId,createdByUserId:actorUserId,sourceType:"UPLOAD",
+    lifecycleStatus:"READY",scanStatus:"CLEAN",sanitizedFilename:"file.txt",contentType:"text/plain",
+    storageKey:"communication/club-a/file-a/file.txt",sizeBytes:3,checksumSha256:hash(bytes)}];
+  function insert(data:Row){
+    messages.push({bodyHtml:null,sentAt:null,providerMessageId:null,providerEventId:null,messageIdHeader:null,
+      createdAt:new Date(),...data});
+    return {id:data.id};
+  }
+  function project(row:Row){
+    return {...row,thread,attachmentLinks:links.filter(link=>link.messageId===row.id)
+      .map(link=>({...link,attachment:files.find(file=>file.id===link.attachmentId)}))};
+  }
+  const {communicationMessage,sponsorOrganisation}=mocks.prisma;
+  sponsorOrganisation.findFirst.mockImplementation(({where})=>
+    where.tenantId===scope.tenantId&&where.id===scope.targetId?{id:scope.targetId}:null);
+  communicationMessage.findFirst.mockImplementation(({where})=>{
+    const row=messages.find(item=>where.id?item.id===where.id:item.providerMessageId===where.providerMessageId);
+    return row?project(row):null;
+  });
+  communicationMessage.findMany.mockImplementation(({where})=>{
+    if(where.replyToAddress){
+      expect(where.thread.tenant.status).toBe("ACTIVE");
+      return messages.filter(row=>row.replyToAddress===where.replyToAddress&&where.status.in.includes(row.status)
+        &&row.sentAt&&row.providerMessageId).map(project);
+    }
+    if(where.tenantId!==scope.tenantId||where.thread.targetId!==scope.targetId)return [];
+    if(where.id)return messages.filter(row=>row.id.startsWith(where.id.startsWith)).map(project);
+    expect(where.status.not).toBe("DRAFT");
+    return messages.filter(row=>row.status!==where.status.not).reverse().map(project);
+  });
+  const tx={
+    sponsorOrganisation,tenantCommunicationSenderIdentity:{findMany:()=>[sender]},
+    communicationThread:{upsert:()=>thread},
+    communicationMessage:{...communicationMessage,create:({data}:Row)=>insert(data),
+      createMany:({data}:Row)=>{data.forEach(insert);return {count:data.length}},
+      updateMany:({where,data}:Row)=>{
+        const row=messages.find(m=>m.id===where.id&&m.status===where.status&&m.tenantId===where.tenantId);
+        if(!row)return {count:0};
+        expect(where.attachments.equals).toEqual(row.attachments);
+        expect(where.replyToAddress).toBe(row.replyToAddress);
+        expect(where.toAddresses.equals).toEqual(row.toAddresses);
+        Object.assign(row,data);
+        return {count:1};
+      }},
+    communicationMessageAttachment:{createMany:({data}:Row)=>{links.push(...data);return {count:data.length}}},
+    communicationAttachment:{
+      createMany:({data}:Row)=>{files.push(...data);return {count:data.length}},
+      findMany:({where}:Row)=>files.filter(f=>where.id.in.includes(f.id)&&f.tenantId===where.tenantId)
+        .map(f=>({...f,sourceDocumentId:null,sourceDocumentVersionId:null,_count:{messageLinks:0,clubMeldungLinks:0},
+          messageLinks:links.filter(l=>l.attachmentId===f.id).map(l=>({...l,message:{...messages.find(m=>m.id===l.messageId),thread}}))})),
+      updateMany:({where,data}:Row)=>{
+        const rows=files.filter(f=>where.id.in.includes(f.id)&&f.lifecycleStatus===where.lifecycleStatus);
+        rows.forEach(f=>Object.assign(f,data));
+        return {count:rows.length};
+      }},
+    auditLog:{create:({data}:Row)=>{audits.push(data);return {id:"audit-"+audits.length}}},
+  };
+  mocks.prisma.$transaction.mockImplementation((fn,opts)=>{
+    expect(opts.isolationLevel).toBe("Serializable");
+    return fn(tx);
+  });
+  const storage={
+    download:vi.fn(async()=>({sizeBytes:3,contentType:"text/plain",
+      stream:new ReadableStream<Uint8Array>({start(c){c.enqueue(bytes);c.close()}})})),
+    upload:vi.fn(async({buffer,storageKey}:{buffer:Uint8Array;storageKey:string})=>({
+      storageKey,checksumSha256:hash(buffer),sizeBytes:buffer.byteLength})),
+    delete:vi.fn(),
+  };
+  return {messages,audits,files,links,storage};
+}
+
+afterEach(()=>{vi.unstubAllEnvs();vi.resetAllMocks()});
+
+it("recovers a lost confirmation, binds the reply, and keeps incoming documents locked in the record",async()=>{
+  const {messages,audits,files,links,storage}=setup();
+  const reservation=await reserveSponsorRecordDelivery(request);
+  if(reservation.kind!=="RESERVED")throw new Error("Expected a reservation");
+  expect(messages).toHaveLength(2);
+  expect(links).toHaveLength(2);
+  expect(new Set(messages.map(m=>m.replyToAddress)).size).toBe(2);
+  expect((await listAuthorizedRecordMessageHistory(scope)).messages).toEqual([]);
+  const attemptId=reservation.attempts.find(a=>a.recipient===company)!.id;
+  const textOnly=vi.fn();
+  const send=vi.fn().mockRejectedValue(new Error("Synthetic response lost"));
+  const dispatch=()=>dispatchReservedSponsorRecordAttempt({...request,attemptId},textOnly,
+    {storage,sendWithDocuments:createRecordDocumentResendTransport(send)});
+  expect(await dispatch()).toEqual({kind:"STATUS_ONLY",status:"QUEUED"});
+  expect(await dispatch()).toEqual({kind:"STATUS_ONLY",status:"QUEUED"});
+  expect(send).toHaveBeenCalledOnce();
+  expect(textOnly).not.toHaveBeenCalled();
+  const [out]=send.mock.calls[0];
+  expect(out).toMatchObject({to:company,idempotencyKey:attemptId,requireExactFrom:true,
+    attachments:[{filename:"file.txt",content:bytes,contentDisposition:"attachment"}]});
+  expect(JSON.stringify(out)).not.toContain(billing);
+  const envelope={id:receivedId,from:company,to:[out.replyTo]};
+  const verified=verifyResendRecordReplyEvidence(envelope,{...envelope,authentication:{dmarc:"pass",dkim:"pass"}});
+  if(verified.kind!=="VERIFIED")throw new Error("Expected a verified reply");
+  const email:NormalizedInboundEmail={provider:"resend",providerEventId:"evt-in",providerMessageId:receivedId,
+    fromAddress:verified.fromAddress,toAddresses:[verified.replyAddress],ccAddresses:[],bccAddresses:[],
+    subject:"Re: "+out.subject,bodyText:"Bestätigt.\n> "+out.replyTo,bodyHtml:null,messageIdHeader:null,
+    references:null,inReplyTo:null,receivedAt:new Date(),recordReplyEvidence:"RESEND_DMARC_BOUND",
+    attachments:[{id:receivedFile,filename:"antwort.txt",contentType:"text/plain",contentDisposition:"attachment",
+      contentId:null,size:3}]};
+  expect((await persistInboundEmailReply(email)).kind).toBe("UNKNOWN_TOKEN");
+  expect(audits).toHaveLength(0);
+
+  const sent={from:out.from,to:[out.to],message_id:"<synthetic@example.test>",subject:out.subject};
+  mocks.verify.mockReturnValue({type:"email.sent",created_at:new Date().toISOString(),
+    data:{...sent,email_id:sentId,tags:{sce_record_attempt:out.tags[0].value}}});
+  const recover=(body:string)=>recoverRecordDeliveryFromResend({
+    rawPayload:"fixture",headers:new Headers(),webhookSecret:"fixture",downloadSentAttachment:download(body),
+    retrieveSentEvidence:async id=>({email:{...sent,id,object:"email",text:out.text,html:null,
+      reply_to:[out.replyTo],cc:[],bcc:[],scheduled_at:null,last_event:"sent",tags:out.tags},
+      attachments:list(sentFile,id,out.attachments[0].filename)}),
+  });
+  expect(await recover("bad")).toEqual({kind:"RETRY"});
+  expect(audits).toHaveLength(0);
+  expect(await recover("abc")).toEqual({kind:"CONFIRMED"});
+  expect(await recover("abc")).toEqual({kind:"ALREADY_CONFIRMED"});
+  expect(await dispatch()).toEqual({kind:"STATUS_ONLY",status:"SENT"});
+  expect(messages.find(m=>m.toAddresses[0]===billing)?.status).toBe("DRAFT");
+  expect((await persistInboundEmailReply({...email,fromAddress:billing})).kind).toBe("UNKNOWN_TOKEN");
+  const receipt=await persistInboundEmailReply(email);
+  if(receipt.kind!=="PERSISTED")throw new Error("Expected persisted reply");
+  expect(await persistInboundEmailReply({...email,providerEventId:"evt-replay"})).toMatchObject({
+    kind:"DUPLICATE",messageId:receipt.messageId});
+  expect(messages).toHaveLength(3);
+  const before=await listAuthorizedRecordMessageHistory(scope);
+  expect(before.messages[1]?.attachments?.[0]).toMatchObject({filename:"antwort.txt",downloadAvailable:false,
+    unavailableReason:"Datei noch nicht importiert"});
+
+  const listReceivedAttachments=vi.fn(async(id:string)=>list(receivedFile,id,"antwort.txt"));
+  const input={storage,email,receipt,listReceivedAttachments,download:download("xyz")};
+  expect(await importVerifiedRecordInboundAttachments({...input,receipt:{...receipt,tenantId:"club-b"}}))
+    .toEqual({kind:"UNAVAILABLE"});
+  expect(listReceivedAttachments).not.toHaveBeenCalled();
+  expect(await importVerifiedRecordInboundAttachments(input)).toEqual({kind:"QUARANTINED",count:1});
+  expect(await importVerifiedRecordInboundAttachments(input)).toEqual({kind:"UNAVAILABLE"});
+  expect(storage.upload).toHaveBeenCalledOnce();
+  expect(files).toHaveLength(2);
+  expect(files[1]).toMatchObject({lifecycleStatus:"QUARANTINED",scanStatus:"PENDING",
+    checksumSha256:hash(Buffer.from("xyz"))});
+  const timeline=await listAuthorizedRecordMessageHistory(scope);
+  expect(timeline.messages).toMatchObject([
+    {direction:"OUTBOUND",status:"SENT",toAddresses:[company],attachments:[{filename:"file.txt"}]},
+    {direction:"INBOUND",status:"RECEIVED",toAddresses:null,bodyText:"Bestätigt.\n> [Antwortadresse]",
+      attachments:[{id:files[1].id,filename:"antwort.txt",downloadAvailable:false,previewAvailable:false}]},
+  ]);
+  expect((await listAuthorizedRecordMessageHistory({...scope,tenantId:"club-b"})).messages).toEqual([]);
+  expect((await listAuthorizedRecordMessageHistory({...scope,targetId:"sponsor-b"})).messages).toEqual([]);
+  expect(audits.map(row=>row.action)).toEqual(["EMAIL_SENT","EMAIL_RECEIVED","RECORD_INBOUND_ATTACHMENTS_QUARANTINED"]);
+  expect(JSON.stringify(audits)).not.toMatch(/example.test|Bestätigt|\.txt/);
+  for(const secret of [sentId,sentFile,receivedId,receivedFile,out.replyTo,billing,"signature=","communication/club-a"]){
+    expect(JSON.stringify({audits,timeline})).not.toContain(secret);
+  }
+  expect(send).toHaveBeenCalledOnce();
+});
+
+it("stops when actor authority changes between the file read and the claim",async()=>{
+  const {storage,messages,audits}=setup();
+  const reservation=await reserveSponsorRecordDelivery(request);
+  if(reservation.kind!=="RESERVED")throw new Error("Expected a reservation");
+  mocks.guard.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  const sendWithDocuments=vi.fn();
+  await expect(dispatchReservedSponsorRecordAttempt({...request,attemptId:reservation.attempts[0].id},
+    vi.fn(),{storage,sendWithDocuments})).rejects.toMatchObject({code:"TARGET_NOT_FOUND"});
+  expect(storage.download).toHaveBeenCalledOnce();
+  expect(sendWithDocuments).not.toHaveBeenCalled();
+  expect(messages.map(m=>m.status)).toEqual(["DRAFT","DRAFT"]);
+  expect(audits).toEqual([]);
+});

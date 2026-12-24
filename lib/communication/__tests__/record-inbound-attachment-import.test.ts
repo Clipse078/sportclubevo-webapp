@@ -164,3 +164,22 @@ it("a replay with existing links cannot overwrite the accepted batch",async()=>{
   expect(await importVerifiedRecordInboundAttachments(args)).toEqual({kind:"UNAVAILABLE"});
   expect(mocks.upload).toHaveBeenCalledTimes(2);expect(audits).toHaveLength(1);expect(links).toHaveLength(2);
 });
+
+it("stops a stalled immutable recovery read without linking, deleting or auditing partial content",async()=>{
+  vi.useFakeTimers();
+  try{
+    const cancel=vi.fn();
+    const stream=new ReadableStream<Uint8Array>({start(c){c.enqueue(files[0].buffer)},cancel});
+    mocks.upload.mockRejectedValueOnce(new Error("lost response"));
+    mocks.download.mockResolvedValueOnce({sizeBytes:files[0].sizeBytes,contentType:"text/plain",stream});
+    const result=importVerifiedRecordInboundAttachments(args);
+    await vi.advanceTimersByTimeAsync(15_001);
+    expect(await result).toEqual({kind:"RETRY"});
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(stream.locked).toBe(false);
+    expect(rows.map(row=>row.lifecycleStatus)).toEqual(["STAGED","STAGED"]);
+    expect(links).toHaveLength(0);
+    expect(audits).toHaveLength(0);
+    expect(mocks.delete).not.toHaveBeenCalled();
+  }finally{vi.useRealTimers()}
+});

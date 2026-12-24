@@ -100,3 +100,36 @@ it("does not fetch any bytes or expose URL for an empty complete metadata set",a
   expect(await prepareReceivedRecordAttachmentBytes({...params,persistedVerifiedMetadata:null,providerList:list([])})).toEqual({kind:"PREPARED",files:[]});
   expect(download).not.toHaveBeenCalled();
 });
+
+it("cancels a stalled CDN body even when the adapter ignores AbortSignal",async()=>{
+  vi.useFakeTimers();
+  try{
+    const cancel=vi.fn();
+    const res=new Response(new ReadableStream({start(c){c.enqueue(bytes)},cancel}));
+    Object.defineProperty(res,"url",{value:cdn()});
+    download.mockResolvedValueOnce(res);
+    const result=prepareReceivedRecordAttachmentBytes(params);
+    await vi.advanceTimersByTimeAsync(10_001);
+    expect(await result).toEqual({kind:"UNAVAILABLE"});
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(res.body?.locked).toBe(false);
+  }finally{vi.useRealTimers()}
+});
+
+it("uses the remaining URL lifetime after retrieval instead of starting another deadline",async()=>{
+  vi.useFakeTimers();
+  try{
+    const cancel=vi.fn();
+    file.expires_at=new Date(Date.now()+500).toISOString();
+    download.mockImplementationOnce(async()=>{
+      await new Promise(resolve=>setTimeout(resolve,300));
+      const res=new Response(new ReadableStream({cancel}));
+      Object.defineProperty(res,"url",{value:cdn()});
+      return res;
+    });
+    const result=prepareReceivedRecordAttachmentBytes(params);
+    await vi.advanceTimersByTimeAsync(501);
+    expect(await result).toEqual({kind:"UNAVAILABLE"});
+    expect(cancel).toHaveBeenCalledOnce();
+  }finally{vi.useRealTimers()}
+});

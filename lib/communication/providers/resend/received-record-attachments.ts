@@ -1,6 +1,6 @@
 import "server-only";
 import {createHash} from "node:crypto";
-import {readStorageStream} from "@/lib/communication/attachment-storage";
+import {readExactAttachmentBytes} from "@/lib/communication/attachment-integrity";
 import {validateCommunicationAttachment,validateCommunicationAttachmentSet,MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE,MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES} from "@/lib/communication/attachment-validation";
 import {readLegacyCommunicationAttachments} from "@/lib/communication/attachment-metadata";
 import type {CommunicationAttachmentMetadata} from "@/lib/communication/attachment-metadata";
@@ -88,8 +88,9 @@ export async function prepareReceivedRecordAttachmentBytes(input:{
     for(const item of plans){
       const now=Date.now(),remaining=deadline-now;
       if(item.expiresAt<=now||remaining<=0)return unavailable();
+      const fileDeadline=Math.min(now+DOWNLOAD_TIMEOUT_MS,deadline,item.expiresAt);
       const res=await input.download(item.url.href,{method:"GET",redirect:"error",credentials:"omit",cache:"no-store",
-        referrerPolicy:"no-referrer",signal:AbortSignal.timeout(Math.min(DOWNLOAD_TIMEOUT_MS,remaining))});
+        referrerPolicy:"no-referrer",signal:AbortSignal.timeout(fileDeadline-now)});
       if(!res.ok||res.status!==200||res.redirected||res.url!==item.url.href||!res.body){
         void res.body?.cancel().catch(()=>undefined);
         return unavailable();
@@ -100,8 +101,7 @@ export async function prepareReceivedRecordAttachmentBytes(input:{
         void res.body.cancel().catch(()=>undefined);
         return unavailable();
       }
-      const bytes=await readStorageStream(res.body,item.sizeBytes);
-      if(bytes.byteLength!==item.sizeBytes)return unavailable();
+      const bytes=await readExactAttachmentBytes(res.body,item.sizeBytes,fileDeadline-Date.now());
       const validated=await validateCommunicationAttachment({filename:item.filename,declaredContentType:item.contentType,buffer:bytes});
       files.push({providerAttachmentId:item.id,...validated,checksumSha256:createHash("sha256").update(bytes).digest("hex"),buffer:bytes});
     }
