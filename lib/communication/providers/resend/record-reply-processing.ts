@@ -95,7 +95,7 @@ function managedEvent(event: unknown) {
  * message, sponsor id, scan result, file path or tenant. Return status only.
  * Legacy events stay in the existing handler. Never send mail on receipt. */
 export async function processRecordReplyFromResend(
-  input: { rawPayload: string; headers: Headers; webhookSecret: string },
+  input: { rawPayload: string; headers: Headers; webhookSecret: string; expectedTenantId?: string },
   documents?: Dependencies,
 ): Promise<Status> {
   if (Buffer.byteLength(input.rawPayload, "utf8") > 100_000) return "IGNORED";
@@ -124,7 +124,7 @@ export async function processRecordReplyFromResend(
     if (signed.attachments !== undefined && (!Array.isArray(signed.attachments) ||
         signed.attachments.length !== files.length ||
         signed.attachments.some((item, index) => item?.id !== files[index]?.id))) return "REVIEW_REQUIRED";
-    const receipt = await persistVerifiedRecordReply(email);
+    const receipt = input.expectedTenantId === undefined ? await persistVerifiedRecordReply(email) : await persistVerifiedRecordReply(email,input.expectedTenantId);
     if (receipt.kind !== "PERSISTED" && receipt.kind !== "DUPLICATE") return "REVIEW_REQUIRED";
     if (!files.length) {
       if (receipt.kind === "DUPLICATE" && !await readVerifiedRecordInboundAttachmentContext({email, receipt})) {
