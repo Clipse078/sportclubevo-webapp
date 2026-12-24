@@ -6,6 +6,7 @@ import { readSponsorBillingAddress } from "@/lib/sponsoring/sponsor-billing-deta
 import { loadSponsorPricesAction } from "@/lib/sponsoring/engagements/sponsor-products";
 import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
 import { readDeals } from "@/lib/sponsoring/engagements/read";
+import { loadSponsorManagerDetail } from "@/lib/sponsoring/sponsor-manager-detail";
 import { today } from "@/lib/finance/invoicing/model";
 import { eventChoices } from "@/lib/sponsoring/engagements/read";
 import { notFound } from "next/navigation";
@@ -47,20 +48,14 @@ export default async function SponsorOrganisationPage(props: PageProps) {
     notFound();
   }
 
-  const canManage = access.authorization.canManageSponsorData;
-  // Only start manager-specific reads after the authorised sponsor exists.
-  // Campaign access and billing summary are independent; retain the schema
-  // availability check before loading the event catalogue.
-  const [canCampaign, { deals, events }] = await Promise.all([
-    canManage
-      ? resolveCampaignAuthorization({ tenantId: access.tenant.id, tenantKey: access.tenant.key, userId: access.userId }).then(result => result.canSend)
-      : Promise.resolve(false),
-    (async () => {
-      const deals = canManage ? await readDeals(access.tenant.id, id) : null;
-      const events = deals ? await eventChoices(access.tenant.id) : [];
-      return { deals, events };
-    })(),
-  ]);
+  const { canCampaign, deals, events } = await loadSponsorManagerDetail({
+    canManage: access.authorization.canManageSponsorData,
+    resolveCanCampaign: async () => (await resolveCampaignAuthorization({
+      tenantId: access.tenant.id, tenantKey: access.tenant.key, userId: access.userId,
+    })).canSend,
+    readDeals: () => readDeals(access.tenant.id, id),
+    eventChoices: () => eventChoices(access.tenant.id),
+  });
   return (
     <PageShell fullWidth>
       <ListPagePattern
