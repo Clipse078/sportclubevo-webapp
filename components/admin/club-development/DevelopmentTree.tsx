@@ -14,7 +14,7 @@ import {buildZielDetailHref} from "@/lib/club-development/vereinsentwicklung-tar
 import {arrange} from "@/lib/club-development/development-order";
 import s from "./DevelopmentTree.module.css";
 
-type Group={id:string;title:string;owner:string|null;image?:string|null;progress:string;goals:Goal[]};
+type Group={state:string|null;id:string;title:string;owner:string|null;image?:string|null;progress:string;goals:Goal[]};
 type Item={id:string;title:string};
 const home="/vereinsleitung/club-entwicklung";
 const labels:Record<string,string>={DRAFT:"Entwurf",ACTIVE:"Aktiv",PAUSED:"Pausiert",COMPLETED:"Erreicht",CANCELLED:"Abgebrochen"};
@@ -62,7 +62,7 @@ function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;ed
  </div>;
 }
 
-function Line({level,handle,title,href,owner,image,status,date,open,toggle,done}:{level:number;handle:ReactNode;title:string;href:string;owner?:string|null;image?:string|null;status?:string;date?:string|null;open?:boolean;toggle?:()=>void;done?:boolean}){
+function Line({level,handle,title,href,owner,image,status,date,open,toggle,done}:{level:number;handle:ReactNode;title:string;href:string;owner?:string|null;image?:string|null;status?:ReactNode;date?:string|null;open?:boolean;toggle?:()=>void;done?:boolean}){
  const Icon=[Flag,Target,done?CheckSquare:Square][level];
  return <div className={s.line} data-level={level}>
  <div className={s.title}>{handle??<span className={s.space}/>}
@@ -72,10 +72,25 @@ function Line({level,handle,title,href,owner,image,status,date,open,toggle,done}
  <span>{status}</span><span>{date&&new Date(date).toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"})}</span></div>;
 }
 
+function StrategyStatus({group,manage}:{group:Group;manage:boolean}){
+ const [state,set]=useState(group.state),[busy,wait]=useState(false),[error,fail]=useState(false);
+ if(!manage)return <>{state??"—"}</>;
+ return <div><select aria-label={"Status · "+group.title} disabled={busy} value={state??""} onChange={async e=>{
+ const next=e.target.value;wait(true);fail(false);
+ try{
+ const res=await fetch("/api/club-development/order",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:group.id,before:state,next})});
+ if(!res.ok)throw Error();set(next);
+ }catch{fail(true);}finally{wait(false);}
+ }}>
+ <option value="" disabled>Status festlegen</option>
+ {["Geplant","Aktiv","Pausiert","Abgeschlossen"].map(x=><option key={x}>{x}</option>)}
+ </select>{error&&<p role="alert">Nicht gespeichert. Bitte neu laden.</p>}</div>;
+}
+
 function GoalCreator({group}:{group:Group}){
  const [open,set]=useState(false),[failed,report]=useState("");
  const router=useRouter();
- return <div className="py-2 pl-6">{failed?<a href={buildZielDetailHref(failed)}>Ziel gespeichert, Verknüpfung fehlgeschlagen · Ziel öffnen</a>:
+ return <div className="py-2 pl-6">{!open&&!failed?<button className="min-h-11 text-sm text-[var(--sce-primary)]" onClick={()=>set(true)}>+ Ziel</button>:failed?<a href={buildZielDetailHref(failed)}>Ziel gespeichert, Verknüpfung fehlgeschlagen · Ziel öffnen</a>:
  <AddGoal expanded={open} onExpandedChange={set} clubStrategyId={group.id} strategyTitle={group.title}
  contextualFocus={{onFinished:r=>{if(!r.linkOk)report(r.targetId);router.refresh();}}}/>}</div>
 }
@@ -128,7 +143,7 @@ export default function DevelopmentTree({groups,independent,detail,manage,org,re
  <div className={s.head}><span>{detail?"Ziele":"Titel"}</span><span>Verantwortlich</span><span>Stand</span><span>Termin</span></div>
  <List rows={visible} scope="root" edit={edit&&!detail} render={(b,h)=>{
  const open=detail||filtered||expanded.includes(b.id)||focus===b.id||b.goals.some(g=>g.id===focus);
- return <>{!detail&&<Line level={0} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} status={b.progress||b.goals.length+" Ziele"} open={open} toggle={()=>toggle(b.id)}/>}
+ return <>{detail&&<StrategyStatus group={b} manage={manage}/>}{!detail&&<Line level={0} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} status={<div><StrategyStatus group={b} manage={manage}/><small>{b.progress||b.goals.length+" Ziele"}</small></div>} open={open} toggle={()=>toggle(b.id)}/>}
  {open&&(b.goals.length?goals(b.goals,"strategy:"+b.id):<p>Noch keine Ziele</p>)}{open&&manage&&!detail&&<GoalCreator group={b}/>}</>;
  }}/>
  {!!loose.length&&<><h3>Noch nicht zugeordnet</h3>{goals(loose,"independent")}</>}

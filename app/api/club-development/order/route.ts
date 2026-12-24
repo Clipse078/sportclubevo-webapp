@@ -33,3 +33,16 @@ export async function PUT(req:Request){
  });
  return new Response(null,{status:saved?204:409});
 }
+
+export async function PATCH(req:Request){
+ const access=await requireStrategicApiContext([P.TARGETS_MANAGE]);
+ if(!access.ok)return access.response;
+ const {actor,tenantId}=access.context;
+ if(actor.tenantId!==tenantId||!actor.permissionKeys.includes(P.TARGETS_MANAGE))return new Response(null,{status:403});
+ const body=await req.json().catch(()=>null);
+ const states=["Geplant","Aktiv","Pausiert","Abgeschlossen"];
+ if(typeof body?.id!=="string"||!states.includes(body.next)||(body.before!==null&&!states.includes(body.before)))return new Response(null,{status:400});
+ if(!(await listClubStrategies(actor,{skipDelivery:true})).some(x=>x.id===body.id))return new Response(null,{status:404});
+ const changed=await prisma.clubStrategy.updateMany({where:{tenantId,id:body.id,lifecycle:body.before},data:{lifecycle:body.next}});
+ return new Response(null,{status:changed.count?204:409});
+}

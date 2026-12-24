@@ -4,3 +4,4 @@ CREATE TABLE "DevelopmentOrder" (
   "ids" TEXT[] NOT NULL,
   PRIMARY KEY ("tenantId","scope")
 );
+ALTER TABLE "ClubStrategy" ADD COLUMN "lifecycle" TEXT CHECK ("lifecycle" IN ('Geplant','Aktiv','Pausiert','Abgeschlossen'));

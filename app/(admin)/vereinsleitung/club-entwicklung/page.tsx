@@ -144,11 +144,12 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
     };
     if(tree){
       const orders=await prisma.$queryRaw<{scope:string;ids:string[]}[]>`SELECT scope,ids FROM "DevelopmentOrder" WHERE "tenantId"=${tenantId}`;
+      const states=new Map((await prisma.clubStrategy.findMany({where:{tenantId,id:{in:strategies.map(x=>x.id)}},select:{id:true,lifecycle:true}})).map(x=>[x.id,x.lifecycle]));
       const order=new Map(orders.map(x=>[x.scope,x.ids]));
       const {branches,independent}=goalBranches(strategies,targets);
       const groups=arrange(branches,order.get("root")).filter(b=>!strategyId||strategyId===b.id).map(b=>{
         const s=strategies.find(row=>row.id===b.id)!;
-        return {id:b.id,title:b.title,owner:s.responsibleLabel,image:s.responsibleImage,
+        return {id:b.id,state:states.get(b.id)??null,title:b.title,owner:s.responsibleLabel,image:s.responsibleImage,
           progress:s.goalAchievementTotalCount?s.goalAchievementCompletedCount+"/"+s.goalAchievementTotalCount+" Ziele":"",
           goals:arrange(b.goals,order.get("strategy:"+b.id))};
       });

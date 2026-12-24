@@ -3857,6 +3857,7 @@ model ClubDevelopmentProcessApprovalVote {
 
 /// PKG-05 + connected workspace — tenant-scoped strategy records (club-wide or Org-Einheit).
 model ClubStrategy {
+  lifecycle String?
   id                    String   @id @default(cuid())
   tenantId              String
   /// Global SCE reference sequence number (display: SCE-000042).
