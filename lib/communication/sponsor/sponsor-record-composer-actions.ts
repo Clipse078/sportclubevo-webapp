@@ -4,8 +4,7 @@ import { MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE } from "@/lib/communication/a
 import { RECORD_MESSAGE_PAGE_SIZE, recordPageRevision, recordAttachmentScope } from "@/lib/communication/record-message-history";
 import type { Prisma } from "@prisma/client";
 import { isNativeReplySourceId, readRecordReplySource } from "@/lib/communication/record-reply-source";
-import { auth } from "@/auth";
-import { getActiveTenant } from "@/lib/tenants/active-tenant";
+import { resolveScope, safeId, type RenderIdentity } from "./sponsor-record-session";
 import { prisma } from "@/lib/db/prisma";
 import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communication/constants";
 import { SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS } from "@/lib/communication/sponsor/sponsor-context-recipient-selection";
@@ -18,22 +17,6 @@ const denied = { ok: false as const, accessDenied: true as const, message: "Kein
 const unavailable = { ok: false as const, message: "Nachrichtenprüfung nicht verfügbar. Bitte erneut versuchen." };
 const unavailableReply = { ok: false as const, message: "Diese Nachricht kann nicht sicher zugeordnet werden. Bitte eine neue Nachricht verfassen." };
 const invalid = { ok: false as const, message: "Bitte Empfänger, Betreff und Nachricht prüfen." };
-const safeId = (raw: unknown): raw is string => typeof raw === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(raw);
-
-// The rendering identity only narrows a new request. It can never supply
-// authority. Reject an old tab after an account or active club change.
-type RenderIdentity = {tenantId: string; actorUserId: string};
-async function resolveScope(expected: RenderIdentity, rawSponsorId: unknown) {
-  if (!safeId(rawSponsorId) || !safeId(expected?.tenantId) || !safeId(expected?.actorUserId)) return null;
-  const session = await auth();
-  const user = session?.user;
-  if (!user?.id || user.isImpersonating || (user.effectiveUserId && user.effectiveUserId !== user.id)) return null;
-  if (user.id !== expected.actorUserId || user.activeTenantId !== expected.tenantId) return null;
-  const actorUserId = user.id;
-  const tenant = await getActiveTenant();
-  if (!tenant || user.activeTenantId !== tenant.id) return null;
-  return { tenantId: tenant.id, tenantKey: tenant.key, actorUserId, targetId: rawSponsorId };
-}
 
 async function replySender(tx: Prisma.TransactionClient, scope: {tenantId:string; targetId:string}, id: string) {
   const source = await readRecordReplySource(tx, {...scope, targetType:"SPONSOR_ORGANISATION"}, id);

@@ -21,14 +21,15 @@ function snapshot(request: SponsorDeliveryRequest) {
 /** Server-only pilot. Deliberately not exposed as a server action or wired to a mailer. */
 export async function deliverSponsorRecordBatch(
   request: SponsorDeliveryRequest,
-  delivery: { intent: "SEND"; transport: RecordDeliveryTransport; documents?: RecordDocumentDelivery },
+  delivery: { intent: "SEND"; confirmation: string; reviewKey: Uint8Array; transport: RecordDeliveryTransport; documents?: RecordDocumentDelivery },
 ) {
   const input = snapshot(request);
-  const { intent, transport, documents } = delivery;
-  if (intent !== "SEND" || typeof transport !== "function" ||
+  const { intent, transport, documents, confirmation, reviewKey } = delivery;
+  if (intent !== "SEND" || typeof confirmation !== "string" || !confirmation ||
+      !(reviewKey instanceof Uint8Array) || reviewKey.byteLength < 32 || typeof transport !== "function" ||
       (input.attachmentIds.length && (typeof documents?.sendWithDocuments !== "function" ||
         typeof documents.storage?.download !== "function"))) return { kind: "REJECTED" as const };
-  const batch = await reserveSponsorRecordDelivery(input);
+  const batch = await reserveSponsorRecordDelivery(input, {key: reviewKey, token: confirmation});
   if (batch.kind !== "RESERVED") return { kind: "REJECTED" as const };
   return dispatchNewRecordBatch(batch, attemptId =>
     dispatchReservedSponsorRecordAttempt({ ...input, attemptId }, transport, documents));

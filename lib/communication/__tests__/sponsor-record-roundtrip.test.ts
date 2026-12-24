@@ -1,3 +1,6 @@
+import { handleSponsorRecordCommand } from "@/lib/communication/sponsor/sponsor-record-command";
+vi.mock("@/auth",()=>({auth:async()=>({user:{id:"actor-a",activeTenantId:"club-a"}})}));
+vi.mock("@/lib/tenants/active-tenant",()=>({getActiveTenant:async()=>({id:"club-a",key:"club"})}));
 import {scanSponsorRecordUpload} from "@/lib/communication/sponsor/sponsor-record-upload-scan";
 import { recordUploadScope } from "@/lib/communication/record-upload-scope";
 import {processRecordReplyFromResend,resumeVerifiedRecordScans} from "@/lib/communication/providers/resend/record-reply-processing";
@@ -5,7 +8,7 @@ import { deliverSponsorRecordBatch, inspectSponsorRecordBatch } from "@/lib/comm
 import { dispatchNewRecordBatch } from "@/lib/communication/record-delivery-batch";
 import {createHash} from "node:crypto";
 import {afterEach,expect,it,vi} from "vitest";
-import {reserveSponsorRecordDelivery} from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
+import {previewSponsorRecordDelivery,reserveSponsorRecordDelivery} from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
 import {dispatchReservedSponsorRecordAttempt} from "@/lib/communication/sponsor/sponsor-record-delivery-dispatch";
 import {createRecordDocumentResendTransport,createRecordTextResendTransport} from "@/lib/communication/providers/resend/record-text-transport";
 import {recoverRecordDeliveryFromResend} from "@/lib/communication/record-delivery-recovery";
@@ -64,6 +67,12 @@ const download=(text:string)=>async(url:string)=>{
 // Reconstruct each relation from the writes of the previous phase. There
 // are no pre-fabricated provider IDs, routes, manifests or history rows.
 type Row=Record<string,any>;
+const reviewKey = Buffer.alloc(32,23);
+async function confirmFixture() {
+  const preview = await previewSponsorRecordDelivery(request, reviewKey);
+  if (preview.kind !== "PREVIEW") throw Error("Expected a review");
+  return {reviewKey, confirmation:preview.confirmation};
+}
 function setup(){
   vi.stubEnv("EMAIL_INBOUND_DOMAIN","reply.example.test");
   mocks.sender.mockResolvedValue({...sender,senderIdentityId:sender.id,source:"TENANT",
@@ -381,12 +390,66 @@ it("inspects a missing request without reserving, writing or creating reply capa
   expect(storage.download).not.toHaveBeenCalled();
 });
 
+it("runs explicitly confirmed profile commands with attachments and a read-only replay",async()=>{
+  const {messages,storage,audits,links}=setup();
+  const transport=vi.fn();
+  const sendWithDocuments=vi.fn()
+    .mockResolvedValueOnce({provider:"resend",providerMessageId:sentId})
+    .mockResolvedValueOnce({provider:"resend",providerMessageId:receivedId});
+  const server={reviewKey,transport,documents:{storage,sendWithDocuments}};
+  const raw={draftId:request.idempotencyKey,attachmentIds:request.attachmentIds,subject:request.subject,
+    selectedEmails:request.selectedEmails,bodyText:request.bodyText};
+  const command=(action:string,extra={})=>handleSponsorRecordCommand(
+    {tenantId:scope.tenantId,actorUserId},scope.targetId,{...raw,action,...extra},server);
+  expect(await command("STATUS")).toEqual({kind:"UNAVAILABLE"});
+  expect(await command("SEND")).toEqual({kind:"REJECTED"});
+  const preview=await command("PREVIEW");
+  if(preview.kind!=="PREVIEW")throw Error("Expected a confirmed document preview");
+  expect([messages,links,audits]).toEqual([[],[],[]]);
+  expect(storage.download).not.toHaveBeenCalled();
+  const proof={confirmation:preview.confirmation};
+  const counts={total:2,accepted:2,unresolved:0,unclaimed:0};
+  expect(await command("SEND",proof)).toEqual({kind:"ACCEPTED",...counts});
+  expect(await command("SEND",proof)).toEqual({kind:"STATUS_ONLY",...counts});
+  expect(await command("STATUS")).toEqual({kind:"STATUS_ONLY",...counts});
+  expect(await command("PREVIEW")).toEqual({kind:"REJECTED"});
+  expect(sendWithDocuments).toHaveBeenCalledTimes(2);
+  expect(sendWithDocuments.mock.calls.map(([m])=>m.to)).toEqual([company,billing]);
+  expect(messages).toHaveLength(2);
+  expect(links).toHaveLength(2);
+  expect(audits).toHaveLength(2);
+  expect(transport).not.toHaveBeenCalled();
+});
+
+it("shows document metadata only and blocks a changed but freshly cleared file",async()=>{
+  const {files,messages,storage,links,audits}=setup();
+  const preview=await previewSponsorRecordDelivery(request,reviewKey);
+  expect(preview).toMatchObject({kind:"PREVIEW",from:"Club <club@example.test>",recipients:[company,billing],
+    files:[{filename:"file.txt",sizeBytes:3,contentType:"text/plain"}],isReply:false});
+  if(preview.kind!=="PREVIEW")throw Error("Expected preview");
+  expect(JSON.stringify(preview)).not.toMatch(/communication\/|reply\+|checksum|storageKey|file-a|actor-a|identity-a|synthetic-roundtrip/);
+  const file=files[0]!;
+  file.checksumSha256=hash(Buffer.from("xyz"));
+  file.ingestionMetadata=recordUploadScope({...scope,actorUserId},request.selectedEmails,{
+    id:"file-a",sanitizedFilename:"file.txt",contentType:"text/plain",sizeBytes:3,checksumSha256:file.checksumSha256,
+  });
+  expect((await previewSponsorRecordDelivery(request,reviewKey)).kind).toBe("PREVIEW");
+  const transport=vi.fn();
+  await expect(deliverSponsorRecordBatch(request,{
+    reviewKey,confirmation:preview.confirmation,intent:"SEND",transport,documents:{storage,sendWithDocuments:transport},
+  })).rejects.toMatchObject({code:"INVALID_INPUT"});
+  expect([messages,links,audits]).toEqual([[],[],[]]);
+  expect(storage.download).not.toHaveBeenCalled();
+  expect(transport).not.toHaveBeenCalled();
+});
+
 it("requires explicit send intent and a complete document transport before reserving",async()=>{
   const {messages,links,storage}=setup();
   const transport=vi.fn();
-  expect(await deliverSponsorRecordBatch(request,{intent:"SEND",transport})).toEqual({kind:"REJECTED"});
+  const confirmation=await confirmFixture();
+  expect(await deliverSponsorRecordBatch(request,{...confirmation,intent:"SEND",transport})).toEqual({kind:"REJECTED"});
   expect(await deliverSponsorRecordBatch(request,{
-    intent:"PREVIEW" as never,transport,documents:{storage,sendWithDocuments:transport},
+    ...confirmation,intent:"PREVIEW" as never,transport,documents:{storage,sendWithDocuments:transport},
   })).toEqual({kind:"REJECTED"});
   expect(messages).toHaveLength(0);
   expect(links).toHaveLength(0);
@@ -399,7 +462,7 @@ it("delivers once per recipient using separate document envelopes and returns on
   const sendWithDocuments=vi.fn()
     .mockResolvedValueOnce({provider:"resend",providerMessageId:sentId})
     .mockResolvedValueOnce({provider:"resend",providerMessageId:receivedId});
-  const delivery={intent:"SEND" as const,transport,documents:{storage,sendWithDocuments}};
+  const delivery={...await confirmFixture(),intent:"SEND" as const,transport,documents:{storage,sendWithDocuments}};
   const summary={total:2,accepted:2,unclaimed:0,unresolved:0};
   expect(await deliverSponsorRecordBatch(request,delivery)).toEqual({kind:"ACCEPTED",...summary});
   expect(await deliverSponsorRecordBatch(request,delivery)).toEqual({kind:"STATUS_ONLY",...summary});
@@ -425,7 +488,7 @@ it("stops on ambiguous acceptance and never claims the remaining draft on replay
   const {messages,storage,audits}=setup();
   const transport=vi.fn();
   const sendWithDocuments=vi.fn().mockRejectedValue(new Error("Synthetic timeout"));
-  const delivery={intent:"SEND" as const,transport,documents:{storage,sendWithDocuments}};
+  const delivery={...await confirmFixture(),intent:"SEND" as const,transport,documents:{storage,sendWithDocuments}};
   const counts={total:2,accepted:0,unclaimed:1,unresolved:1};
   expect(await deliverSponsorRecordBatch(request,delivery)).toEqual({kind:"CHECK_STATUS",...counts});
   expect(await deliverSponsorRecordBatch(request,delivery)).toEqual({kind:"STATUS_ONLY",...counts});
@@ -443,7 +506,7 @@ it("halts when authority is revoked after the first provider confirmation",async
     return {provider:"resend",providerMessageId:sentId};
   });
   expect(await deliverSponsorRecordBatch(request,{
-    intent:"SEND",transport:vi.fn(),documents:{storage,sendWithDocuments},
+    ...await confirmFixture(),intent:"SEND",transport:vi.fn(),documents:{storage,sendWithDocuments},
   })).toEqual({kind:"CHECK_STATUS",total:2,accepted:1,unresolved:1,unclaimed:0});
   expect(messages.map(m=>m.status)).toEqual(["SENT","DRAFT"]);
   expect(sendWithDocuments).toHaveBeenCalledOnce();
@@ -452,10 +515,11 @@ it("halts when authority is revoked after the first provider confirmation",async
 
 it("never resumes pre-existing drafts, even when no recipient was claimed",async()=>{
   const {storage}=setup();
+  const confirmation=await confirmFixture();
   await reserveSponsorRecordDelivery(request);
   const transport=vi.fn();
   expect(await deliverSponsorRecordBatch(request,{
-    intent:"SEND",transport,documents:{storage,sendWithDocuments:transport},
+    ...confirmation,intent:"SEND",transport,documents:{storage,sendWithDocuments:transport},
   })).toEqual({kind:"STATUS_ONLY",total:2,accepted:0,unresolved:0,unclaimed:2});
   expect(transport).not.toHaveBeenCalled();
   expect(storage.download).not.toHaveBeenCalled();
@@ -500,7 +564,7 @@ it("permits only status reads while the first request is awaiting provider confi
       return {provider:"resend",providerMessageId:sentId};
     })
     .mockResolvedValueOnce({provider:"resend",providerMessageId:receivedId});
-  const delivery={intent:"SEND" as const,transport:vi.fn(),documents:{storage,sendWithDocuments}};
+  const delivery={...await confirmFixture(),intent:"SEND" as const,transport:vi.fn(),documents:{storage,sendWithDocuments}};
   const first=deliverSponsorRecordBatch(request,delivery);
   await waiting;
   try {
@@ -603,7 +667,7 @@ it("requires the audience that actually cleared the private upload, including af
 it("does not count or audit a repeated provider receipt as a second acceptance",async()=>{
   const {messages,storage,audits}=setup();
   const sendWithDocuments=vi.fn().mockResolvedValue({provider:"resend",providerMessageId:sentId});
-  const delivery={intent:"SEND" as const,transport:vi.fn(),documents:{storage,sendWithDocuments}};
+  const delivery={...await confirmFixture(),intent:"SEND" as const,transport:vi.fn(),documents:{storage,sendWithDocuments}};
   const counts={total:2,accepted:1,unclaimed:0,unresolved:1};
   expect(await deliverSponsorRecordBatch(request,delivery)).toEqual({kind:"CHECK_STATUS",...counts});
   expect(messages.map(m=>m.status)).toEqual(["SENT","QUEUED"]);

@@ -1,3 +1,4 @@
+import { handleSponsorRecordCommand } from "@/lib/communication/sponsor/sponsor-record-command";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
@@ -5,7 +6,9 @@ import {
   reviewSponsorRecordDraftAction,
 } from "@/lib/communication/sponsor/sponsor-record-composer-actions";
 import { dispatchReservedSponsorRecordAttempt } from "@/lib/communication/sponsor/sponsor-record-delivery-dispatch";
-import { reserveSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
+import { deliverSponsorRecordBatch } from "@/lib/communication/sponsor/sponsor-record-delivery-batch";
+import { RECORD_CONFIRMATION_WINDOW_MS } from "@/lib/communication/record-delivery-confirmation";
+import { previewSponsorRecordDelivery, reserveSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
 
 // The profile stops at review. Exercise the internal reservation separately,
 // without adding a send action or providing any mail transport.
@@ -195,6 +198,116 @@ describe("sponsor profile recipient selection through draft reservation", () => 
     await expect(reserveSponsorRecordDelivery({...request, ...reply})).rejects.toMatchObject({code:"INVALID_INPUT"});
     expect(db.thread).not.toHaveBeenCalled();
     expect(db.create).not.toHaveBeenCalled();
+  });
+
+  const reviewKey = Buffer.alloc(32, 19);
+  async function reviewedDelivery(input: Parameters<typeof previewSponsorRecordDelivery>[0] = request) {
+    const preview = await previewSponsorRecordDelivery(input,reviewKey);
+    if (preview.kind !== "PREVIEW") throw Error("Expected a delivery preview");
+    return {intent:"SEND" as const, transport:vi.fn(), reviewKey, confirmation:preview.confirmation};
+  }
+
+  const profileDraft = {...draft,draftId:request.idempotencyKey,attachmentIds:[]};
+  it("never trusts authority, internal comments, sender or delivery dependencies from a request",async()=>{
+    const transport=vi.fn();
+    for(const extra of [
+      {tenantId:"club-b"},{actorUserId:"actor-b"},{sponsorId:"other"},{isAdmin:true},
+      {sender:"someone@example.test"},{reviewKey:"secret"},{transport:true},
+      {internalComment:"staff only"},{confirmation:"x"},{attachmentIds:["a","a"]},
+      {selectedEmails:[company, billing],replyToMessageId},{action:"send"},
+    ]) {
+      expect(await handleSponsorRecordCommand(identity,sponsor.id,{...profileDraft,action:"PREVIEW",...extra},
+        {reviewKey,transport})).toEqual({kind:"REJECTED"});
+    }
+    expect(db.auth).not.toHaveBeenCalled();
+    expect(db.transaction).not.toHaveBeenCalled();
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  it("binds the preview, send and status commands to the current signed-in account",async()=>{
+    const transport=vi.fn();
+    const command=(action:string,extra={})=>handleSponsorRecordCommand(identity,sponsor.id,
+      {...profileDraft,action,...extra},{reviewKey,transport});
+    const preview=await command("PREVIEW");
+    if (preview.kind!=="PREVIEW") throw Error("Expected authorized preview");
+    expect(preview).toMatchObject({recipients:[billing,company],subject:"Sponsor",bodyText:"Guten Tag\nDanke.",files:[]});
+    for(const invalid of [null,{user:{...user,id:"actor-b"}},{user:{...user,activeTenantId:"club-b"}},
+      {user:{...user,isImpersonating:true}},{user:{...user,effectiveUserId:"actor-b"}}]){
+      db.auth.mockResolvedValue(invalid);
+      expect(await command("PREVIEW")).toEqual({kind:"REJECTED"});
+      expect(await command("STATUS")).toEqual({kind:"REJECTED"});
+      expect(await command("SEND",{confirmation:preview.confirmation})).toEqual({kind:"REJECTED"});
+    }
+    expect(db.transaction).toHaveBeenCalledOnce();
+    expect(db.thread).not.toHaveBeenCalled();
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  it("accepts only the exact confirmed message and server context before the first write",async()=>{
+    const delivery = await reviewedDelivery();
+    expect(db.thread).not.toHaveBeenCalled();
+    expect(db.create).not.toHaveBeenCalled();
+    expect(delivery.confirmation).toMatch(/^[0-9]{13}[.][a-f0-9]{64}$/);
+    for(const changed of [
+      {subject:"Another subject"}, {bodyText:"Changed"}, {idempotencyKey:"different-request-id-123"},
+      {selectedEmails:[company]}, {tenantKey:"other-key"},
+      // The synthetic DB deliberately still returns the same membership.
+      {tenantId:"club-b"}, {actorUserId:"actor-b"},
+    ]){
+      await expect(deliverSponsorRecordBatch({...request,...changed},delivery)).rejects.toMatchObject({
+        code:expect.stringMatching(/^(INVALID_INPUT|SEND_FORBIDDEN)$/),
+      });
+    }
+    for (const changed of [
+      {reviewKey:Buffer.alloc(32,22)}, {confirmation:"invalid"},
+      {confirmation:delivery.confirmation.slice(0,-1)+(delivery.confirmation.endsWith("0")?"1":"0")},
+    ]) {
+      await expect(deliverSponsorRecordBatch(request,{...delivery,...changed}))
+        .rejects.toMatchObject({code:"INVALID_INPUT"});
+    }
+    for (const changed of [{confirmation:""},{reviewKey:new Uint8Array(0)}]) {
+      expect(await deliverSponsorRecordBatch(request,{...delivery,...changed})).toEqual({kind:"REJECTED"});
+    }
+    expect(db.thread).not.toHaveBeenCalled();
+    expect(db.create).not.toHaveBeenCalled();
+    expect(delivery.transport).not.toHaveBeenCalled();
+  });
+
+  it("rechecks expiry under the reservation lock and refuses old and future proofs",async()=>{
+    const now = vi.spyOn(Date,"now");
+    try {
+      const epoch = 1_800_000_000_000;
+      now.mockReturnValue(epoch);
+      const delivery = await reviewedDelivery();
+      for (const time of [epoch-1,epoch+RECORD_CONFIRMATION_WINDOW_MS]){
+        now.mockReturnValue(time);
+        await expect(deliverSponsorRecordBatch(request,delivery)).rejects.toMatchObject({code:"INVALID_INPUT"});
+      }
+      expect(db.thread).not.toHaveBeenCalled();
+      expect(delivery.transport).not.toHaveBeenCalled();
+    } finally { now.mockRestore(); }
+  });
+
+  it("requires a new review if a still-valid club identity replaces the original",async()=>{
+    const delivery = await reviewedDelivery();
+    const identity = {id:"sender-b", tenantId:"club-a", scopeKind:"TENANT_WIDE",
+      displayName:"Club", emailAddress:"club@example.test"};
+    db.defaults.mockResolvedValue([identity]);
+    db.sender.mockResolvedValue({...identity,senderIdentityId:identity.id,source:"TENANT",
+      providerStatus:"VERIFIED",formattedFrom:"Club <club@example.test>"});
+    await expect(deliverSponsorRecordBatch(request,delivery)).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(db.thread).not.toHaveBeenCalled();
+    expect(delivery.transport).not.toHaveBeenCalled();
+  });
+
+  it("rejects a changed parent receipt even when the intended address stays the same",async()=>{
+    await reviewReply();
+    const input = {...request,...reply};
+    const delivery = await reviewedDelivery(input);
+    db.inbound.mockResolvedValue({...parent, messageIdHeader:"updated@example.test"});
+    await expect(deliverSponsorRecordBatch(input,delivery)).rejects.toMatchObject({code:"INVALID_INPUT"});
+    expect(db.thread).not.toHaveBeenCalled();
+    expect(delivery.transport).not.toHaveBeenCalled();
   });
 
   it("checks duplicate origins past the visible page for a full 25-recipient selection", async () => {

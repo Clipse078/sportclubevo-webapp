@@ -1,4 +1,5 @@
 import "server-only";
+import { previewRecordDelivery, requireRecordConfirmation } from "../record-delivery-confirmation";
 import { verifyBatchEvidence } from "../record-batch-evidence";
 import { requireRecordReplySource, type RecordReplySource } from "@/lib/communication/record-reply-source";
 import { documentStamp, matchesDocumentStamp, type RecordDocument } from "@/lib/communication/record-document-set";
@@ -65,9 +66,7 @@ function isConcurrentReservation(error: unknown) {
  * Attachment links are reserved atomically with the newly created batch.
  * Each recipient has a separate immutable document binding for recovery.
  */
-async function resolveSponsorBatch(
-  input: SponsorDeliveryRequest, mode: "LOOKUP" | "RESERVE",
-) {
+async function prepareSponsorBatch(input: SponsorDeliveryRequest) {
   const requestedAttachments = requireRecordAttachmentIds(input.attachmentIds);
   const review = requestedAttachments.length
     ? await reviewSponsorRecordMessage(input, { deferAttachmentValidationToReservation: true })
@@ -94,6 +93,42 @@ async function resolveSponsorBatch(
     }
     return requireRecordReplySource(tx, scope, input.replyToMessageId, plan.attempts.map(a=>a.email));
   };
+
+  const evidence = (source: RecordReplySource | null, files: readonly RecordDocument[]) => ({
+    plan, tenantKey: input.tenantKey, senderIdentityId: sender.senderIdentityId,
+    replyToMessageId: input.replyToMessageId, source, files,
+  });
+  return {kind:"PREPARED" as const, plan, scope, validate, evidence};
+}
+
+/** Read-only. Call only with a server-derived actor, tenant and signing key.
+ * Existing attempts must be inspected instead of confirming a second send. */
+export async function previewSponsorRecordDelivery(request: SponsorDeliveryRequest, key: Uint8Array) {
+  const input = {...request, selectedEmails:[...request.selectedEmails], attachmentIds:[...request.attachmentIds]};
+  const prepared = await prepareSponsorBatch(input);
+  if (prepared.kind !== "PREPARED") return prepared;
+  const {scope, plan, validate, evidence} = prepared;
+  return prisma.$transaction(async tx => {
+    const source = await validate(tx);
+    if ((await readReservedAttempts(tx,scope,plan)).length) {
+      throw new CommunicationServiceError("INVALID_INPUT", "Bitte zuerst den Versandstatus prüfen.");
+    }
+    let files: readonly RecordDocument[] = [];
+    await inspectRecordAttachmentFanout(tx,scope,plan,plan.attachmentIds,"NEW",selection=>{files=selection});
+    return previewRecordDelivery(evidence(source,files),key);
+  }, {isolationLevel:"Serializable"});
+}
+
+type Confirmation = {key: Uint8Array; token: string};
+
+async function resolveSponsorBatch(
+  request: SponsorDeliveryRequest, mode: "LOOKUP" | "RESERVE", proof?: Confirmation,
+) {
+  const input = {...request, selectedEmails:[...request.selectedEmails], attachmentIds:[...request.attachmentIds]};
+  const prepared = await prepareSponsorBatch(input);
+  if (prepared.kind !== "PREPARED") return prepared;
+  const {scope, plan, validate, evidence} = prepared;
+
   async function readReplay(tx: Prisma.TransactionClient, source: RecordReplySource | null) {
     const rows = await readReservedAttempts(tx,scope,plan);
     const result = safeReplay(matchReservedRecordDelivery(plan,scope.actorUserId,rows));
@@ -101,6 +136,7 @@ async function resolveSponsorBatch(
     verifyBatchEvidence(rows,source?.parent ?? null,source?.threadId);
     let files: readonly RecordDocument[] = [];
     await inspectRecordAttachmentFanout(tx,scope,plan,plan.attachmentIds,"RESERVED",selection=>{files=selection});
+    if (proof) requireRecordConfirmation(evidence(source,files),proof.key,proof.token);
     if (rows.some((row,index)=>!matchesDocumentStamp(row.attachments,{
       ...scope,attemptId:row.id,recipient:plan.attempts[index]!.email,replyTo:row.replyToAddress ?? "",
     },files))) throw new CommunicationServiceError("INVALID_INPUT","Die reservierten Anhänge wurden geändert.");
@@ -125,6 +161,7 @@ async function resolveSponsorBatch(
       if (previous.kind === "RESERVED") return previous;
       let files: readonly RecordDocument[] = [];
       const { linksToCreate } = await inspectRecordAttachmentFanout(tx,scope,plan,plan.attachmentIds,"NEW",selection=>{files=selection});
+      if (proof) requireRecordConfirmation(evidence(source,files),proof.key,proof.token);
       const thread = await tx.communicationThread.upsert({
         where: { tenantId_targetType_targetId: { tenantId: scope.tenantId, targetType: scope.targetType, targetId: scope.targetId } },
         create: { tenantId: scope.tenantId, targetType: scope.targetType, targetId: scope.targetId,
@@ -168,8 +205,10 @@ async function resolveSponsorBatch(
 }
 
 
-export async function reserveSponsorRecordDelivery(input: SponsorDeliveryRequest) {
-  const batch = await resolveSponsorBatch(input, "RESERVE");
+/** A DRAFT alone cannot initiate batch delivery. The batch entry point
+ * always supplies the separate proof from the reviewed record. */
+export async function reserveSponsorRecordDelivery(input: SponsorDeliveryRequest, proof?: Confirmation) {
+  const batch = await resolveSponsorBatch(input, "RESERVE", proof);
   if (batch.kind === "NOT_RESERVED") {
     throw new CommunicationServiceError("INVALID_INPUT", "Nachricht wurde nicht reserviert.");
   }
