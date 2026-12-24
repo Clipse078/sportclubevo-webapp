@@ -136,22 +136,26 @@ export async function checkSponsorMessagesAction(sponsorId: unknown, revision: u
         where: { id: targetId, tenantId }, select: { id: true },
       });
       if (sponsor?.id !== targetId) return "stopped" as const;
-      const rows = await tx.communicationMessage.findMany({
+      const latest = {
         where: { tenantId, channel: "EMAIL", status: { not: "DRAFT" },
           thread: { tenantId, targetType: "SPONSOR_ORGANISATION", targetId } },
-        select: {
-          id: true, status: true,
-          ...(includeFiles ? {
-            attachmentLinks: {
-              ...recordAttachmentScope(tenantId),
-              take: MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE + 1,
-              select: { attachment: { select: { id: true, lifecycleStatus: true, scanStatus: true } } },
-            },
-          } : {}),
-        },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: RECORD_MESSAGE_PAGE_SIZE,
-      });
+      } satisfies Prisma.CommunicationMessageFindManyArgs;
+      // Keep both projections explicit so Prisma preserves the nested file type.
+      const rows = includeFiles
+        ? await tx.communicationMessage.findMany({
+            ...latest,
+            select: {
+              id: true, status: true,
+              attachmentLinks: {
+                ...recordAttachmentScope(tenantId),
+                take: MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE + 1,
+                select: { attachment: { select: { id: true, lifecycleStatus: true, scanStatus: true } } },
+              },
+            },
+          })
+        : await tx.communicationMessage.findMany({...latest, select: { id: true, status: true }});
       return recordPageRevision(rows, includeFiles) !== revision ? "changed" as const : "unchanged" as const;
     }, { isolationLevel: "RepeatableRead" });
   } catch {
