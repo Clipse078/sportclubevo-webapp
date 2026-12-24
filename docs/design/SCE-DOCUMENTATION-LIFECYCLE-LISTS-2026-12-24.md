@@ -10,3 +10,7 @@ Independent draft from STAGE `7a6c65175624370598c9ccf93dc23d1599df5ec8`. Routes 
 ## Independent checkpoint
 
 22 reachable independent previews, #1117–1137 and #1140, returned the SCE login on exact read-only route probes. #1140 passed all three workflows and both Chromium cases, including native zoom. The board candidate [#1141](https://github.com/Clipse078/sportclubevo-webapp/pull/1141) `f3affce75fc38442a66ba4f0ca5241d66a345346` had an exact READY preview and successful route governance. Design and performance jobs were in progress at this checkpoint. No signed-in acceptance or release.
+
+## Native zoom follow-up
+
+Added a native 200% Chromium fixture to verify the keyboard action, pending lock, announced failure and restored retry affordance. Added a fixture response with a different origin and verified that the mounted list refreshes and the router retains its previous destination. Wait for the asynchronous refresh in the assertion. Seven local checks passed. Native zoom runs in CI. Signed-in archive and trash behavior is still unverified.
