@@ -41,6 +41,22 @@ function expectUntouched(){
 }
 
 describe("Sponsoring request selection",()=>{
+  it("rejects a stale profile after an account, tenant or sponsor switch before locking anything",async()=>{
+    const profile={actorUserId:"actor",tenantId:"club",sponsorId:"one"};
+    const user={id:"actor",activeTenantId:"club"};
+    session.manage.mockResolvedValue({ok:true,ctx:{tenantId:"club",session:{user}}});
+    for(const patch of [{actorUserId:"other"},{tenantId:"elsewhere"},{sponsorId:"two"}]){
+      expect((await changeDeal({...payload,profile:{...profile,...patch}})).error).not.toBe("");
+    }
+    for(const patch of [{id:"other"},{activeTenantId:"other"},{effectiveUserId:"other"},{isImpersonating:true}]){
+      session.manage.mockResolvedValueOnce({ok:true,ctx:{tenantId:"club",session:{user:{...user,...patch}}}});
+      expect((await changeDeal({...payload,profile})).error).not.toBe("");
+    }
+    expect(db.$queryRaw).not.toHaveBeenCalled();
+    expect(db.sponsorEngagement.findMany).not.toHaveBeenCalled();
+    expectUntouched();
+    expect(await changeDeal({...payload,profile})).toEqual({error:""});
+  });
   it("checks the profile, active organisation and tenant before queueing for Finance",async()=>{
     expect(await changeDeal(payload)).toEqual({error:""});
     expect(db.sponsorEngagement.findMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -112,6 +128,20 @@ describe("Reviewed sponsor schedules",()=>{
     db.sponsorContract.findFirst.mockResolvedValue(active);
     db.sponsorEngagement.create.mockResolvedValue({id:"engagement"});
     return ()=>{vi.useRealTimers()};
+  });
+  it("stops stale annual drafts before any lock, audit, request or invoice",async()=>{
+    const profile={actorUserId:"actor",tenantId:"club",sponsorId:"one"};
+    const user={id:"actor",activeTenantId:"club"};
+    session.manage.mockResolvedValue({ok:true,ctx:{tenantId:"club",session:{user}}});
+    for(const patch of [{actorUserId:"other"},{tenantId:"elsewhere"},{sponsorId:"two"}]){
+      expect((await changeDeal({...add,profile:{...profile,...patch}})).error).not.toBe("");
+    }
+    expect(db.$queryRaw).not.toHaveBeenCalled();
+    expect(db.sponsorEngagement.create).not.toHaveBeenCalled();
+    expectUntouched();
+    expect(await changeDeal({...add,profile})).toEqual({error:""});
+    expect(db.sponsorEngagement.create.mock.calls[0]![0].data).not.toHaveProperty("profile");
+    expect(issue).not.toHaveBeenCalled();
   });
   it("derives annual periods from the locked contract and accepts an edited price without issuing",async()=>{
     expect(await changeDeal(add)).toEqual({error:""});

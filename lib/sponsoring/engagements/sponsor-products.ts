@@ -16,7 +16,7 @@ const unavailable = {kind:"unavailable"} as const;
 /** Optional reference prices for staff already authorized for both domains.
  * No invoice command, issuer, tariffs, membership data, or catalogue mutation.
  * A price is a suggestion. Creating an engagement still follows changeDeal. */
-export async function loadSponsorPricesAction(expectedTenant: unknown, sponsorId: unknown): Promise<SponsorPrices> {
+export async function loadSponsorPricesAction(expectedTenant: unknown, sponsorId: unknown, expectedActor: unknown): Promise<SponsorPrices> {
   if (typeof sponsorId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(sponsorId) ||
       typeof expectedTenant !== "string" || !expectedTenant) return hidden;
   try {
@@ -24,7 +24,7 @@ export async function loadSponsorPricesAction(expectedTenant: unknown, sponsorId
     if (!access.ok) return hidden;
     const {tenantId,tenantKey,session,authorization} = access.ctx;
     const user = session.user;
-    if (!authorization.canManageSponsorData || !user?.id || user.isImpersonating ||
+    if (!authorization.canManageSponsorData || !user?.id || expectedActor !== user.id || user.isImpersonating ||
         (user.effectiveUserId && user.effectiveUserId !== user.id) ||
         expectedTenant !== tenantId || user.activeTenantId !== tenantId) return hidden;
     const userId = user.id;

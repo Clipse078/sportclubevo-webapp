@@ -25,7 +25,7 @@ browserTest('Sponsoring limits batch requests to visible eligible rows and reset
  const root=createRoot(document.getElementById("root"));
  window.renderDesk=(manage=true,amountMinor=75035)=>root.render(<EngagementDesk sponsorId="s"
    deals={deals.map((d,i)=>i===1?{...d,amountMinor}:d)} day="2026-12-24" manage={manage}
-   simulate={data=>new Promise(resolve=>{window.calls.push(data);window.finish=()=>resolve({error:"Testfehler"})})}/>);
+   simulate={data=>new Promise(resolve=>{window.calls.push(data);window.finish=(error="Testfehler")=>resolve({error})})}/>);
  window.renderDesk();
  `},
  plugins:[{name:"synthetic",setup(b){
@@ -108,10 +108,23 @@ browserTest('Sponsoring limits batch requests to visible eligible rows and reset
  await page.getByLabel("Engagement suchen").fill("Position 42");
  await submit.waitFor({state:"detached"});
  expect(await page.getByRole("checkbox").count()).toBe(1);
+ // A different successful request must not reset the unsaved engagement.
+ await page.getByText("+ Engagement hinzufügen").press("Enter");
+ const draft=page.locator('input[name="title"]');
+ await draft.fill("Entwurf für die nächste Saison");
+ await page.getByRole("button",{name:"Rechnung anfordern",exact:true}).press("Enter");
+ await page.getByText("Wird gespeichert …").waitFor();
+ expect(await draft.isDisabled()).toBe(true);
+ await page.evaluate('window.finish("")');
+ await page.getByText(/^Gespeichert\./).waitFor();
+ expect(await draft.isVisible()).toBe(true);
+ expect(await draft.inputValue()).toBe("Entwurf für die nächste Saison");
+ expect(await draft.isEnabled()).toBe(true);
  await page.evaluate("window.renderDesk(false)");
+ await draft.waitFor({state:"detached"});
  await page.getByRole("checkbox").waitFor({state:"detached"});
  expect(await page.getByRole("button",{name:/anfordern|auswählen/}).count()).toBe(0);
- expect(await page.evaluate("window.calls.length")).toBe(1);
+ expect(await page.evaluate("window.calls.length")).toBe(2);
  expect(errors).toEqual([]);
  }finally{await browser.close()}
 },60000);

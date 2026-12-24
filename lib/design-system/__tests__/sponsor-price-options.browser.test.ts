@@ -25,9 +25,10 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  window.calls=[];window.lookups=[];
  const prices=()=>new Promise(resolve=>{window.lookups.push(resolve)});
  window.openFixture=(sponsorId,manage=true,endDate=contract.endDate,hasEvent=true)=>root.render(<EngagementDesk sponsorId={sponsorId}
+   profile={{tenantId:"club",actorUserId:"editor",sponsorId}}
    deals={sponsorId==="s"?deals:[]} day="2026-12-24" manage={manage} loadPricesAction={prices}
    events={hasEvent?[{id:"new-event",title:"New event"}]:[]} contracts={[{...contract,endDate},{...contract,id:"paused",status:"PAUSED"}]}
-   simulate={async data=>{window.calls.push(data);return {error:"Synthetic"}}}/>);
+   simulate={async data=>{window.calls.push(data);return {error:window.success?"":"Synthetic"}}}/>);
  window.openFixture("s");
   `},
  plugins:[{name:"synthetic",setup(b){
@@ -180,7 +181,16 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  await page.getByText("Katalogpreis einsetzen").press("Enter");
  expect(await amount.inputValue()).toBe("750.35");
  expect(await amount.evaluate(el=>el===document.activeElement)).toBe(true);
+ for(const wrong of ["0","-1","123.456","1 000.00","1000000"]){
+   await amount.fill(wrong);
+   await amount.press("Tab");
+   expect(await amount.getAttribute("aria-invalid")).toBe("true");
+   expect(await save.isDisabled()).toBe(true);
+   expect(await amount.ariaSnapshot()).toContain("Betrag pro Rechnung");
+   expect(await amount.evaluate(el=>el.getAttribute("aria-describedby")?.split(" ").some(id=>document.getElementById(id)?.textContent?.includes("CHF 0.01")))).toBe(true);
+ }
  await amount.fill("811,25");
+ expect(await amount.getAttribute("aria-invalid")).not.toBe("true");
  await form.locator('select[name=contractId]').selectOption("");
  await form.locator('select[name=eventId]').selectOption("new-event");
  expect(await interval.locator('[value=auto]').isDisabled()).toBe(true);
@@ -196,6 +206,12 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
    title:values[0]!.name,amount:"811,25",costCenter:"ABC",benefit:"Bandenwerbung",
    annual:false,automatic:false,contractId:null,eventId:"new-event",
  });
+ expect(await page.evaluate("window.calls[0].profile")).toEqual({tenantId:"club",actorUserId:"editor",sponsorId:"s"});
+ await page.evaluate("window.success=true");
+ await save.press("Enter");
+ await page.getByText(/^Gespeichert\./).waitFor();
+ expect(await amount.isVisible()).toBe(false);
+ expect(await amount.inputValue()).toBe("");
  await page.evaluate('window.openFixture("new")');
  await form.locator('input[name=amount]').waitFor({state:"hidden"});
  await toggle();

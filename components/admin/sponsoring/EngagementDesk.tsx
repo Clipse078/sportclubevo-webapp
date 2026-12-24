@@ -15,7 +15,7 @@ import {dateLabel,money,rappen,type Contact} from "@/lib/finance/invoicing/model
 
 import type { SponsorPrices } from "@/lib/sponsoring/engagements/sponsor-products";
 
-type Props={loadPricesAction?:()=>Promise<SponsorPrices>;canCampaign?:boolean;simulate?:(data:unknown)=>Promise<{error:string}>;deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
+type Props={profile?:{actorUserId:string;tenantId:string;sponsorId:string};loadPricesAction?:()=>Promise<SponsorPrices>;canCampaign?:boolean;simulate?:(data:unknown)=>Promise<{error:string}>;deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
  contact?:string; contracts?:SponsorContractRow[]; events?:{id:string;title:string}[]; debtors?:Contact[]};
 const secondary="fca-button-secondary text-sm";
 const primary="fca-button-primary text-sm";
@@ -122,7 +122,10 @@ function Create({events,contracts,submit,day,deals,sponsorId,loadPricesAction}:{
  const scheduleDates=annual&&hasBasis&&!outsideRange?periods({firstOn,endOn,annual}):[];
  const dueCount=scheduleDates.filter(date=>date<=day).length;
  const price=rappen(position.amount);
- const maySubmit=hasBasis&&!stale&&!outsideRange&&!source&&!product&&(!annual||price>0);
+ const amountHint=useId();
+ const [amountBlurred,setAmountBlurred]=useState(false);
+ const invalidAmount=!!position.amount&&price===0;
+ const maySubmit=!invalidAmount&&hasBasis&&!stale&&!outsideRange&&!source&&!product&&(!annual||price>0);
  return <details className="border-t border-[var(--border)] py-3" onToggle={e=>{
    if(e.target!==e.currentTarget)return;
    if(e.currentTarget.open){setShowPositions(true);void loadProducts();}
@@ -209,7 +212,12 @@ function Create({events,contracts,submit,day,deals,sponsorId,loadPricesAction}:{
  <div className={fields}>
  <label>Bezeichnung<Input name="title" value={position.title} onChange={e=>edit("title",e.target.value)} required maxLength={70} placeholder="z. B. Trikotsponsor Saison 26/27"/></label>
  <label>Abrechnung<Select className="min-h-11 max-w-full truncate pr-9! lg:w-full" name="interval" value={interval} onChange={e=>{const value=e.target.value;if(value==="once"||recurrence.allowed)setMode({value,basis});}} aria-describedby={hintId}>{stale&&<option disabled value="">Abrechnung neu wählen</option>}<option value="once">Einmalig</option><option value="year" disabled={!recurrence.allowed}>Jährlich · manuell anfordern</option><option value="auto" disabled={!recurrence.allowed}>Jährlich · automatisch anfordern</option></Select><span id={hintId} className="mt-1 block text-xs text-[var(--muted)]" aria-live="polite">{recurrence.reason}</span></label>
- <div className="min-w-0"><label>Betrag pro Rechnung · CHF<Input name="amount" ref={amountField} value={position.amount} onChange={e=>edit("amount",e.target.value)} inputMode="decimal" required placeholder="750.00"/></label>
+ <div className="min-w-0"><label>Betrag pro Rechnung · CHF<Input name="amount" ref={amountField} value={position.amount}
+   onBlur={()=>setAmountBlurred(true)} invalid={amountBlurred&&invalidAmount}
+   aria-describedby={amountBlurred&&invalidAmount?amountHint:undefined} onChange={e=>edit("amount",e.target.value)} inputMode="decimal" required placeholder="750.00"/></label>
+ {amountBlurred&&invalidAmount&&<p role="alert" id={amountHint} className="mt-1 text-sm text-[var(--foreground)]">
+   CHF 0.01 bis 999999.99 eingeben, z. B. 750,50. Keine Tausendertrennzeichen.
+ </p>}
  {position.referencePrice!==undefined&&<div className="mt-1 text-xs text-[var(--text-2)]">
    <span>Katalogpreis bei Auswahl · {money(position.referencePrice)}</span>
    {rappen(position.amount)!==position.referencePrice&&<button type="button" className="block min-h-11 font-semibold text-[var(--sce-primary)] underline focus-visible:outline-2"
@@ -335,13 +343,14 @@ function RevenueOverview({rows}:{rows:Entry[]}){
  {data.length>limit&&<button type="button" className={secondary+" mt-2"} onClick={()=>setLimit(v=>v+20)}>Weitere Gruppen anzeigen ({data.length-limit})</button>}
  </details>;
 }
-export function EngagementDesk({loadPricesAction,canCampaign,simulate,deals,day,sponsorId,manage,finance,events,debtors,contracts}:Props){
+export function EngagementDesk({profile,loadPricesAction,canCampaign,simulate,deals,day,sponsorId,manage,finance,events,debtors,contracts}:Props){
  const router=useRouter();
  const [busy,start]=useTransition();
  const [feedback,setFeedback]=useState("");
  const [year,setYear]=useState("all"),[filter,setFilter]=useState(finance?"Angefordert":"all"),[q,setQ]=useState("");
  const [selected,choose]=useState<string[]>([]);
  const [version,reset]=useState(0);
+ const [draftVersion,resetDraft]=useState(0);
  const [scope,setScope]=useState("all");
  const entries=useMemo(()=>schedule(deals,day).filter(r=>!finance||r.request),[deals,day,finance]);
  const rows=useMemo(()=>entries.filter(r=>(scope==="all"||(r.d.eventId??"club")===scope)&&(year==="all"||r.period.startsWith(year))&&(filter==="all"||r.status===filter)&&
@@ -365,11 +374,12 @@ export function EngagementDesk({loadPricesAction,canCampaign,simulate,deals,day,
  // instead of silently requesting a different batch or restoring hidden picks.
  if(selected.length!==picked.length)choose([]);
  const changeFilter=()=>{choose([]);more(30);};
- const submit=(data:unknown)=>start(async()=>{
+ const submit=(data:unknown,creating=false)=>start(async()=>{
    setFeedback("");
    try{
-     const result=await (simulate??changeDeal)({...data as object,sponsorId});
+     const result=await (simulate??changeDeal)({...data as object,sponsorId,...(profile?{profile}:{})});
      if(result.error){setFeedback(result.error);return;}
+     if(creating)resetDraft(v=>v+1);
      setFeedback("Gespeichert. Die Übersicht wird aktualisiert.");choose([]);reset(v=>v+1);if(!simulate)router.refresh();
    }catch{setFeedback("Verbindung unterbrochen. Vor dem nächsten Versuch bitte neu laden.");}
  });
@@ -397,8 +407,9 @@ export function EngagementDesk({loadPricesAction,canCampaign,simulate,deals,day,
  {manage&&!simulate&&<Link className="underline" href={benefitHref(d,"Verlängerung prüfen · "+d.title)}>Aufgabe vorbereiten</Link>}</div>)}
  </details>}
  <p role="status" className="font-medium">{busy?"Wird gespeichert …":feedback}</p>
+ {/* A saved request for a different engagement must not discard a draft. */}
+ {manage&&sponsorId&&<fieldset disabled={busy} className="min-w-0" key={"draft-"+draftVersion}><Create loadPricesAction={finance?undefined:loadPricesAction} key={sponsorId} sponsorId={sponsorId} deals={finance?[]:deals} events={events} contracts={contracts} submit={data=>submit(data,true)} day={day}/></fieldset>}
  <fieldset disabled={busy} className="min-w-0" key={version}>
- {manage&&sponsorId&&<Create loadPricesAction={finance?undefined:loadPricesAction} key={sponsorId} sponsorId={sponsorId} deals={finance?[]:deals} events={events} contracts={contracts} submit={submit} day={day}/>}
  {entries.length>0&&<div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] py-3">
  <div className="min-w-0 flex-1 basis-56"><Input type="search" aria-label="Engagement suchen" placeholder="Engagement suchen" title="Sponsor, Anlass, Kostenstelle oder Rechnung" value={q} onChange={e=>{setQ(e.target.value);changeFilter()}}/></div>
  <Select wrapperClassName="max-w-full" className="min-h-11 max-w-full truncate pr-9!" aria-label="Rechnungsstatus" value={filter} onChange={e=>{setFilter(e.target.value);changeFilter()}}>

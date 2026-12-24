@@ -12,7 +12,7 @@ vi.mock("@/lib/permissions/services/effective-permission-resolver",()=>({readFre
 const user={id:"user",activeTenantId:"club"};
 const ctx={tenantId:"club",tenantKey:"club-key",session:{user},authorization:{canManageSponsorData:true}};
 const price={name:"Trikotsponsor Saison 26/27",amountMinor:75035,category:"Sponsoring"};
-const read=()=>loadSponsorPricesAction("club","sponsor");
+const read=()=>loadSponsorPricesAction("club","sponsor","user");
 const tx={clubInvoiceProfile:{findUnique:m.read},sponsorOrganisation:{findFirst:m.sponsor},userRole:{count:m.admin}};
 const both=[P.FINANCE_VIEW,P.FINANCE_ADMIN];
 
@@ -38,10 +38,10 @@ it("projects only sponsoring name and reference price for active dual-authorized
   expect(m.read).toHaveBeenCalledExactlyOnceWith({where:{tenantId:"club"},select:{products:true}});
 });
 it("stops invalid scope, readers, impersonation and tenant switches before any catalogue lookup",async()=>{
-  expect(await loadSponsorPricesAction("club","a/b")).toEqual({kind:"hidden"});
-  expect(await loadSponsorPricesAction("other","sponsor")).toEqual({kind:"hidden"});
+  expect(await loadSponsorPricesAction("club","a/b","user")).toEqual({kind:"hidden"});
+  expect(await loadSponsorPricesAction("other","sponsor","user")).toEqual({kind:"hidden"});
   for(const result of [{ok:false},{ok:true,ctx:{...ctx,authorization:{canManageSponsorData:false}}},
-    ...[{isImpersonating:true},{activeTenantId:"other"},{effectiveUserId:"other"}].map(o=>
+    ...[{id:"other"},{isImpersonating:true},{activeTenantId:"other"},{effectiveUserId:"other"}].map(o=>
       ({ok:true,ctx:{...ctx,session:{user:{...user,...o}}}}))]){
     m.gate.mockResolvedValueOnce(result);
     expect(await read()).toEqual({kind:"hidden"});

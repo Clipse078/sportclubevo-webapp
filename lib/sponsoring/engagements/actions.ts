@@ -22,13 +22,16 @@ const id=z.string().min(1).max(128);
 const text=z.string().trim().min(1);
 const reviewFields=z.object({id,dueOn:z.string().date(),rate:termsSchema.shape.rate,
  street:text.max(38),houseNumber:z.string().trim().max(8),postalCode:text.max(10),city:text.max(30),countryCode:z.string().regex(/^[A-Z]{2}$/),email:z.string().trim().email().max(254).or(z.literal(""))});
+// A rendered profile only narrows an authenticated request. Legacy callers
+// without a profile still require the existing live management permission.
+const profile=z.object({actorUserId:id,tenantId:id,sponsorId:id}).strict().optional();
 const input=z.discriminatedUnion("action",[
- z.object({action:z.literal("add"),sponsorId:id,title:text.max(70),amount:z.string().transform(rappen).pipe(z.number().positive()),
+ z.object({action:z.literal("add"),profile,sponsorId:id,title:text.max(70),amount:z.string().transform(rappen).pipe(z.number().positive()),
  firstOn:z.string().date(),contractId:id.nullable(),annual:z.boolean(),automatic:z.boolean(),eventId:id.nullable(),costCenter:text.max(50),
  reviewedPeriods:z.array(z.string().date()).min(2).max(11).optional(),
  reviewedDueCount:z.number().int().min(0).max(11).optional(),
  benefit:z.string().trim().max(180)}),
- z.object({action:z.literal("request"),sponsorId:id.optional(),items:z.array(z.object({
+ z.object({action:z.literal("request"),profile,sponsorId:id.optional(),items:z.array(z.object({
    id,period:z.string().date(),sponsorId:id,amountMinor:z.number().int(),
    contractId:id.nullable(),eventId:id.nullable(),questionId:id.nullable(),questionVersion:z.number().int().nullable(),
  })).min(1).max(100),note:z.string().trim().max(300)}),
@@ -47,6 +50,15 @@ export async function changeDeal(raw:unknown){
    const access=await requireSponsorApiManage();
    if(!access.ok||access.ctx.tenantId!==session.user.activeTenantId) return {error:"Keine Berechtigung."};
    const {tenantId}=access.ctx;
+   if(d.profile){
+     const user=access.ctx.session?.user;
+     if(d.profile.tenantId!==tenantId||d.profile.sponsorId!==d.sponsorId||d.profile.actorUserId!==actorUserId||
+        (session.user.effectiveUserId&&session.user.effectiveUserId!==actorUserId)||
+        user?.id!==actorUserId||user.activeTenantId!==tenantId||user.isImpersonating||
+        (user.effectiveUserId&&user.effectiveUserId!==actorUserId)){
+       return {error:"Konto, Verein oder Sponsor hat sich geändert. Bitte das Profil neu laden."};
+     }
+   }
    const audit={actorUserId,tenantId,moduleKey:"sponsoring"};
    if(d.action==="add"){
      if(!d.contractId&&!d.eventId)return {error:"Bitte einen Vertrag oder Anlass auswählen."};

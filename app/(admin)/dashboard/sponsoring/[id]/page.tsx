@@ -124,8 +124,10 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           canManage={access.authorization.canManageSponsorData}
         />
         {deals && <div id="sponsor-engagements" className="scroll-mt-24 min-w-0"><EngagementDesk
+          key={JSON.stringify([access.tenant.id,access.userId,id,organisation.status,access.canChangeSponsorStatus])}
+          profile={{tenantId:access.tenant.id,actorUserId:access.userId,sponsorId:id}}
           loadPricesAction={access.canChangeSponsorStatus && organisation.status === "ACTIVE"
-            ? loadSponsorPricesAction.bind(null, access.tenant.id, id) : undefined}
+            ? loadSponsorPricesAction.bind(null, access.tenant.id, id, access.userId) : undefined}
           canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} contracts={contracts} day={today()} manage={organisation.status==="ACTIVE"} /></div>}
         <div id="sponsor-comments" className="scroll-mt-24 min-w-0">
         <SponsorOrganisationInternalComments
