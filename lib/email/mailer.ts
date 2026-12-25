@@ -1,3 +1,4 @@
+import { copperDelivery } from "@/lib/email/copper-delivery";
 /**
  * SportClubEvo — outbound email via Resend.
  *
@@ -195,6 +196,7 @@ export async function sendSponsorMail(tenantId:string,message:MailMessage):Promi
 }
 
 async function deliverMail(message: MailMessage, platformAlias?:string): Promise<MailDeliveryResult> {
+  message = copperDelivery(message);
   if (estimateEncodedMessageBytes(message) > RESEND_MAX_ENCODED_MESSAGE_BYTES) {
     throw new MailAttachmentPreflightError(
       "The encoded email payload exceeds Resend's 40 MiB message limit.",

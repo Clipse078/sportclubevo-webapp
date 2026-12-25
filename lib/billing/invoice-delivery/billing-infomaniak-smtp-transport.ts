@@ -1,3 +1,4 @@
+import { copperDelivery } from "@/lib/email/copper-delivery";
 import nodemailer from "nodemailer";
 import { mapMailAttachmentsForNodemailer } from "./nodemailer-mail-attachments";
 import {
@@ -72,6 +73,7 @@ export async function sendInfomaniakBillingEmail(
   const transport = createTransport(config);
 
   try {
+    const decorated = copperDelivery(payload);
     const info = await transport.sendMail({
       from: payload.from,
       to: payload.to,
@@ -79,9 +81,9 @@ export async function sendInfomaniakBillingEmail(
       replyTo: payload.replyTo,
       bcc: payload.bcc,
       subject: payload.subject,
-      html: payload.html,
+      html: decorated.html,
       text: payload.text,
-      attachments: mapMailAttachmentsForNodemailer(payload.attachments),
+      attachments: mapMailAttachmentsForNodemailer(decorated.attachments),
       inReplyTo: payload.inReplyTo,
       references: payload.references,
     });

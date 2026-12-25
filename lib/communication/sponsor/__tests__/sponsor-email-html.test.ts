@@ -19,3 +19,16 @@ it("never borrows another tenant's crest or loads external images",()=>{
   expect(html).not.toContain("https:");
   expect(html.match(/<img /g)).toHaveLength(2);
 });
+
+it("adds one pair of inline wordmarks without changing the text or regular files",async()=>{
+  const {copperDelivery}=await import("../../../email/copper-delivery");
+  const file={filename:"note.txt",content:Buffer.from("ok"),contentType:"text/plain"};
+  const input={html:"<html><body>Hallo</body></html>",text:"Hallo",attachments:[file]};
+  const result=copperDelivery(input);
+  expect(result.attachments).toHaveLength(3);
+  expect(result.attachments[0]).toBe(file);
+  expect(result.text).toBe(input.text);
+  expect(result.html).toContain("cid:tulip-v2@sportclubevo.com");
+  expect(copperDelivery(result)).toBe(result);
+  expect(copperDelivery({html:undefined,attachments:[file]}).attachments).toEqual([file]);
+});

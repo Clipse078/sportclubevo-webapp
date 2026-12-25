@@ -1,3 +1,4 @@
+import { copperHeader } from "./copper-light";
 import { SPORTCLUBEVO_WORDMARK_ON_LIGHT_SURFACE_ASPECT } from "@/lib/branding/sportclubevo-platform-wordmark";
 import { escapeHtml } from "@/lib/email/escape-html";
 
@@ -54,7 +55,7 @@ export function emailFrame(input: {
       <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
         style="max-width:560px;table-layout:fixed;background:#ffffff;border:1px solid ${rule};border-radius:14px;overflow-wrap:anywhere;word-wrap:break-word;">
-        <tr><td class="sce-pad" align="left" style="padding:24px 32px;border-bottom:1px solid ${rule};color:#334155;">
+        <tr><td class="sce-pad" align="left" style="padding:24px 32px;${copperHeader}color:#334155;">
           ${input.headerHtml}
         </td></tr>
         <tr><td class="sce-pad" align="left" style="padding:30px 32px;font-size:15px;line-height:1.6;color:#334155;">

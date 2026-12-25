@@ -1,3 +1,4 @@
+import { copperDelivery } from "@/lib/email/copper-delivery";
 import nodemailer from "nodemailer";
 import type { BillingEmailTransportPayload } from "./billing-email-transport";
 import { mapMailAttachmentsForNodemailer } from "./nodemailer-mail-attachments";
@@ -10,15 +11,16 @@ export async function compileInvoiceDeliveryNodemailerMessage(
   >,
 ): Promise<string> {
   const transport = nodemailer.createTransport({ streamTransport: true, buffer: true });
+  const decorated = copperDelivery(payload);
   const info = await transport.sendMail({
     from: payload.from ?? "SportClubEvo Billing <billing@sportclubevo.com>",
     to: payload.to,
     replyTo: payload.replyTo,
     bcc: payload.bcc,
     subject: payload.subject,
-    html: payload.html,
+    html: decorated.html,
     text: payload.text,
-    attachments: mapMailAttachmentsForNodemailer(payload.attachments),
+    attachments: mapMailAttachmentsForNodemailer(decorated.attachments),
   });
   return info.message.toString();
 }
