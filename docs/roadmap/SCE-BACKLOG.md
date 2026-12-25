@@ -1216,3 +1216,9 @@ Reject ambiguous uploads and invalid PDF boundaries. Added an internal scan adap
 
 Partial drafts plus direct submission in the editor, validated versioned answers, assigned reviewer pinned on new delegations, explicit confirmation, reasons and corrected resubmission. Availability check before submitting without reservation and atomic recheck at approval. Only full selected form read, reduced history and no team or stock lists for review. Changing back to no material removes stale values.
 49/49 local focused Vitest. PGlite adapters with synthetic accounts exercised real template SQL, version and owner binding, archive and retry, draft privacy, approval race rollback, issue once, denial, correction, rejection, withdrawal and reload. Isolated Chromium views and interactive material selection 320–5120 px. Compare af251a60 vs candidate on 400 applications x 4 revisions x 2 tenants in local PGlite, 5 warm-ups and 35 alternating pairs, identical 325 visible rows. JSON result 1,082,463 → 58,583 bytes, p50/p95 14.45/36.61 → 12.69/23.72 ms, no network. Browser lab with test styles, server gates mocked, no full build or live score.
+
+
+### 23h · Material access and browser coverage · 25 December 2026
+
+Apply both existing Material layout checks to stock actions and eligibility for team issues via Forms. Validate unique form fields and extensions to still-active holders. Keep returns possible for inactive holders. Replace the old static demo harness with the real client components and 500 synthetic items. Keyboard, forced colours, zoom, 8 widths, paging, local search, status and mandatory damage justification covered.
+Local extended Vitest 62/62 including existing material layout guards, new context and browser checks. PGlite synthetic workflow rerun passed with injected context, distinct from testing a real sign-in. Verify STAGE operator has all permissions before review. No new grants.

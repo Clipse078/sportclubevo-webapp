@@ -139,3 +139,8 @@ Require active sponsor, matching tenant, permitted operator and no impersonation
 ### 25 December · Internal requests
 
 Retain user administration gate and separate team permissions. Current assignment controls the list and detail. Original delegate cannot substitute their own reviewer on new directed assignments. Material issue remains gated by current team scope and approval. History excludes hidden drafts. No additional permissions, approvals, signatures, notifications or guardian writes.
+
+
+### 25 December · Material action parity
+
+Require the existing Vereinsleitung workspace and management gates plus active administrator membership for stock writes, with additional live tenant team permission for issue via approval. Ordinary requests remain independent. The Material navigation is still the older management group plus workspace and may show for managers without the stricter admin grant. Never relax the page gate for navigation.

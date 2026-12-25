@@ -1,0 +1,65 @@
+import {test,vi,expect,beforeEach} from "vitest";
+
+const m=vi.hoisted(()=>({
+  account:vi.fn(),admin:vi.fn(),workspace:vi.fn(),resolve:vi.fn(),
+  role:vi.fn(),read:vi.fn(),write:vi.fn()
+}));
+vi.mock("server-only",()=>({}));
+vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")},redirect:()=>{throw Error("redirect")}}));
+vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{
+  user:{findFirst:m.account},tenant:{findUnique:async()=>({timezone:"Europe/Zurich"})},
+  userRole:{findFirst:m.role},$queryRaw:m.read,$executeRaw:m.write
+}}));
+vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:async()=>"club"}));
+vi.mock("@/lib/permissions/require-any-permission",()=>({requireAnyPermission:m.admin}));
+vi.mock("@/lib/permissions/tenant-administration",()=>({TENANT_ADMINISTRATION_PERMISSIONS:["manage"]}));
+vi.mock("@/lib/permissions/resolve-request-any-permission",()=>({resolveRequestAnyPermission:m.resolve}));
+vi.mock("@/lib/permissions/vereinsleitung-workspace-access",()=>({userHasVereinsleitungWorkspaceAccess:m.workspace}));
+vi.mock("@/lib/nav/vereinsleitung-access",()=>({VEREINSLEITUNG_DEMO_PERMISSIONS:["management"]}));
+vi.mock("@/lib/permissions/permissions",()=>({PERMISSIONS:{USERS_MANAGE_MEMBERSHIPS:"manage",TEAMS_VIEW:"teams",PEOPLE_VIEW:"people"}}));
+import {inventoryContext} from "./access";
+import {saveInventory} from "./inventory-actions";
+
+const save=()=>saveInventory("club","a","item",0,new FormData());
+beforeEach(()=>{
+  vi.resetAllMocks();
+  m.admin.mockResolvedValue({user:{id:"a"}});
+  m.account.mockResolvedValue({id:"a"});
+  m.workspace.mockResolvedValue(true);
+  m.resolve.mockResolvedValue({kind:"granted"});
+  m.role.mockResolvedValue({id:"role"});
+});
+test("effective identity and active tenant membership precede stock reads",async()=>{
+  for(const user of [{id:"a",effectiveUserId:"x"},{id:"a",isImpersonating:true}]){
+    m.admin.mockResolvedValueOnce({user});
+    await expect(save()).rejects.toThrow("denied");
+  }
+  m.account.mockResolvedValueOnce(null);
+  await expect(save()).rejects.toThrow("denied");
+  expect(m.account).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({
+    id:"a",isActive:true,tenantMemberships:{some:{tenantId:"club",isActive:true}}
+  })}));
+  expect(m.workspace).not.toHaveBeenCalled();
+  expect(m.read).not.toHaveBeenCalled();
+});
+test("neither inventory action nor form-linked issue may bypass either layout gate",async()=>{
+  for(const permitted of [false,true]){
+    m.workspace.mockResolvedValue(permitted);
+    m.resolve.mockImplementation(async ([key])=>({kind:key==="management"?"forbidden":"granted"}));
+    await expect(save()).rejects.toThrow("denied");
+    expect(m.workspace).toHaveBeenCalledWith("a","club");
+    expect(await inventoryContext("forms")).toMatchObject({people:true,teams:false});
+  }
+  expect(m.resolve).toHaveBeenCalledWith(["management"],"club");
+  expect(m.read).not.toHaveBeenCalled();
+  expect(m.write).not.toHaveBeenCalled();
+});
+test("team assignment additionally needs a current tenant-wide team grant",async()=>{
+  expect(await inventoryContext()).toMatchObject({people:true,teams:true});
+  m.role.mockResolvedValue(null);
+  expect(await inventoryContext("forms")).toMatchObject({people:false,teams:false});
+  m.role.mockResolvedValue({id:"active"});
+  m.resolve.mockImplementation(async ([key])=>({kind:key==="teams"?"forbidden":"granted"}));
+  expect(await inventoryContext()).toMatchObject({people:true,teams:false});
+});

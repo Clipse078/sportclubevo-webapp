@@ -5,6 +5,8 @@ import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
 import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
+import { userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
+import { VEREINSLEITUNG_DEMO_PERMISSIONS } from "@/lib/nav/vereinsleitung-access";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 export function activeAdmin(tenantId: string) {
@@ -27,8 +29,13 @@ export async function operator() {
   return {t,user:user.id};
 }
 
-export async function inventoryContext() {
+// Both existing Material layout gates apply to every stock mutation, including
+// an issue via Forms. Ordinary requests and consent checks stay independent.
+export async function inventoryContext(scope:"material"|"forms"="material") {
   const {t,user} = await operator();
+  const inventory=await userHasVereinsleitungWorkspaceAccess(user,t) &&
+    (await resolveRequestAnyPermission(VEREINSLEITUNG_DEMO_PERMISSIONS,t)).kind==="granted";
+  if(!inventory && scope==="material")notFound();
   async function permitted(key: typeof PERMISSIONS.PEOPLE_VIEW | typeof PERMISSIONS.TEAMS_VIEW) {
     if((await resolveRequestAnyPermission([key],t)).kind!=="granted") return false;
     return Boolean(await prisma.userRole.findFirst({where:{
@@ -36,7 +43,7 @@ export async function inventoryContext() {
         rolePermissions:{some:{permission:{key}}}}
     },select:{id:true}}));
   }
-  const [people,teams,club] = await Promise.all([permitted(PERMISSIONS.PEOPLE_VIEW),permitted(PERMISSIONS.TEAMS_VIEW),
+  const [people,teams,club] = await Promise.all([permitted(PERMISSIONS.PEOPLE_VIEW),inventory && permitted(PERMISSIONS.TEAMS_VIEW),
     prisma.tenant.findUnique({where:{id:t},select:{timezone:true}})]);
   let today = new Date().toISOString().slice(0,10);
   try { today = new Intl.DateTimeFormat("sv-SE",{timeZone:club?.timezone||"UTC"}).format(new Date()); } catch { /* UTC */ }

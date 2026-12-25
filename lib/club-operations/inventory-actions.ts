@@ -8,7 +8,7 @@ import { book, moves, onLoan, requiresReason, type Inventory } from "./inventory
 
 const path = "/vereinsleitung/material";
 export async function findHolders(tenant:string, actor:string, term:string) {
-  const ctx = await inventoryContext();
+  const ctx = await inventoryContext("forms");
   if(tenant!==ctx.t || actor!==ctx.user || !ctx.people || typeof term!=="string") return [];
   const query = term.trim();
   if(query.length<2 || query.length>60 || /[%_\\]/.test(query)) return [];
@@ -26,6 +26,11 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   if(t!==tenant || user!==actor || typeof id!=="string" || !/^[\w-]{1,110}$/.test(id) || !Number.isSafeInteger(rev) || rev<0) notFound();
   const value=(key:string)=>String(data.get(key)??"").trim();
   const fail=(msg:string):never=>redirect(path+"?notice="+msg+(rev?"&item="+id:"")+"#inventory");
+  for(const key of ["action","holder","quantity","total","minimum","due","previousDue","movementNote",
+    "responsible","title","location","category","variant","note"]){
+    const fields=data.getAll(key);
+    if(fields.length>1 || fields.some(x=>typeof x!=="string" || x.includes("\0")))return fail("invalid");
+  }
   const number=(key:string)=>{
     if(!/^\d{1,7}$/.test(value(key))) return fail("invalid");
     return Number(value(key));
@@ -64,7 +69,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   } else {
     if(!Object.hasOwn(moves,action)) return fail("invalid");
     const key=action as keyof typeof moves, qty=number("quantity"), holder=value("holder");
-    if(key==="issue" && !await allowed(holder)) return fail("holder");
+    if((key==="issue" || key==="extend") && !await allowed(holder)) return fail("holder");
     if(onLoan(key) && (!Object.hasOwn(b.stock.loans,holder) ||
       !(holder.startsWith("team:")?ctx.teams:holder.startsWith("person:") && ctx.people))) return fail("holder");
     const note=value("movementNote");

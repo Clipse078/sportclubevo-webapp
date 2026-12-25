@@ -69,14 +69,14 @@ export function StockList({items}:{items:StockSummary[]}){
           onClick={()=>{setFilter(k);setOffset(0)}}>{filters[k]} <span className="tabular-nums">{results.filter(x=>match(x,k)).length}</span></button>)}
       </div>
     </div>
-    <section className="overflow-hidden rounded-2xl border border-slate-200">
+    <section aria-label="Materialbestand" className="overflow-hidden rounded-2xl border border-slate-200 [overflow-wrap:anywhere]">
       <div className="flex min-h-14 items-center justify-between px-4">
         <h2 className="font-semibold" role="status">Artikel · {matches.length}</h2>
         {(q||filter!=="all")&&<button type="button" className="min-h-11 underline" onClick={reset}>Zurücksetzen</button>}
       </div>
       {!matches.length&&<p className="border-t p-5">{!items.length?"Noch kein Material erfasst.":"Keine Artikel in dieser Ansicht."}</p>}
       {matches.slice(start,start+size).map(x=><a key={x.id} href={"/vereinsleitung/material?item="+encodeURIComponent(x.id)+"#inventory"}
-        className="grid items-center gap-2 border-t border-slate-200 p-4 hover:bg-slate-50 sm:grid-cols-[2fr_1fr_1fr_1fr]">
+        className="grid items-center gap-2 border-t border-slate-200 p-4 hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:grid-cols-[2fr_1fr_1fr_1fr]">
         <div><strong>{x.title}</strong><p>{x.sample&&"Testartikel · "}{x.category}</p></div>
         <div>{x.location}<p className="text-slate-600">{x.responsible}</p></div>
         <strong className="tabular-nums">{x.free} / {x.total} verfügbar</strong>
