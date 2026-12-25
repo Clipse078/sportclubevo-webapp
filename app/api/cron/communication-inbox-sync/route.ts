@@ -24,7 +24,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (process.env.SCE_SPONSOR_SYNC_OUTBOUND_ID) {
+  if (process.env.SCE_SPONSOR_SYNC_OUTBOUND_ID || process.env.SCE_SPONSOR_INBOUND_SCOPE) {
     try {
       const {syncSponsorTestReply}=await import("@/lib/communication/sponsor/sync-sponsor-test-reply");
       const status=await syncSponsorTestReply();
