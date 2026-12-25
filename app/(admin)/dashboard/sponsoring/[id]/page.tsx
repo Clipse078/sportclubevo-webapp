@@ -1,3 +1,4 @@
+import { prisma } from "@/lib/db/prisma";
 import { resolveCampaignAuthorization } from "@/lib/communication/campaign/campaign-authorization";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -39,7 +40,10 @@ export default async function SponsorOrganisationPage(props: PageProps) {
   if (communicationOnly) {
     // A dedicated record view: do not load unrelated contracts, finance data,
     // categories or internal comments while reading external communication.
-    const organisation = await getSponsorOrganisationDetail(access.tenant.id, id);
+    const organisation = await prisma.sponsorOrganisation.findFirst({
+      where: {tenantId: access.tenant.id, id},
+      select: {id: true, name: true},
+    });
     if (!organisation) notFound();
     return (
       <PageShell fullWidth>
