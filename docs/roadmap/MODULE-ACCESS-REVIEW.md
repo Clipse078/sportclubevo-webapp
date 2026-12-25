@@ -90,3 +90,7 @@ Existing admin routes. Active tenant membership plus active tenant-wide role req
 ### Internal website preview · 25 December 2026
 
 Within existing organisation route, require active account, membership and tenant-wide org.manage + teams.view + website.manage. Team assignment additionally requires teams.manage. Deny impersonation, scoped roles alone, invalid selections, same-author approval and changed structure. No grants or public endpoints. Verify signed-in admin and denied alternatives on isolated STAGE.
+
+### Sponsor files · 25 December 2026
+
+Additional live active membership and tenant-wide sponsoring.manage role check for nav, list, write and download. Archived items and inactive sponsors ineligible for download. No implicit platform grant. No scanner enabled or upload performed.

@@ -1137,3 +1137,7 @@ Additive OperationTemplate applied to isolated sce_acceptance only. Three fictio
 ### Organisation · Website & Teams · after 9431da49
 
 Internal ?view=website review, source is TeamSeasonOrgUnit for each tenant and season. Active unit/ancestor opt-in and public team opt-in. Approval separate actor, stale draft invalidation. No website connection/publication. Private data excluded. Inline primary and secondary assignment with version check, serializable write and audit. OrgWebsiteReview table created on isolated sce_acceptance only. Read-only count shows 28 active seasonal teams and one missing assignment, left for explicit review. Eleven local Vitest tests total. Synthetic chart preview at eight widths passed overflow and eligibility checks. Performance, signed-in review and independent approval pending. Next: communication recipients reuse existing policies. See other checkpoints above.
+
+### Sponsor documents · after fd2f2d86
+
+Private document UI and download now agree on active sponsor, archive and scan requirements. Active tenant-wide management guard, no impersonation. Four mocked route tests for scope, tamper, origin, upload, archive/restore. Fifteen local tests total. No private scanner executable available in worker. Do not claim CLEAN or release unscanned documents. Existing communication transitional PENDING policy must never apply here. No signed-in deployment this iteration.

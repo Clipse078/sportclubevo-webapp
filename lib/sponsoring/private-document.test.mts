@@ -1,0 +1,68 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { createHash } from "node:crypto";
+
+const mocks=vi.hoisted(()=>({read:vi.fn(),write:vi.fn(),access:vi.fn(),sponsor:vi.fn()}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{$queryRaw:mocks.read,$executeRaw:mocks.write,sponsorOrganisation:{findFirst:mocks.sponsor}}}));
+vi.mock("@/lib/sponsoring/document-access",()=>({documentAccess:mocks.access}));
+import { GET, POST } from "../../app/(admin)/dashboard/sponsoring/[id]/documents/route";
+
+const context={params:Promise.resolve({id:"s1"})};
+const url="https://example.invalid/dashboard/sponsoring/s1/documents?file=f1";
+const payload=Buffer.from("%PDF-1.4\n%%EOF");
+const digest=createHash("sha256").update(payload).digest("hex");
+beforeEach(()=>{
+  vi.resetAllMocks();
+  mocks.access.mockResolvedValue({tenant:{id:"tenant"},userId:"admin"});
+  mocks.sponsor.mockResolvedValue({id:"s1"});
+});
+test("private attachment requires scoped clean digest, active sponsor and unarchived file",async()=>{
+  mocks.read.mockResolvedValue([{payload,digest}]);
+  const response=await GET(new Request(url),context);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-disposition")).toContain("attachment");
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  const [strings,...params]=mocks.read.mock.calls[0];
+  expect(params).toEqual(["tenant","s1","f1"]);
+  for(const part of ["s.status='ACTIVE'","d.archived IS NULL","d.scan='CLEAN'",'d."scannedDigest"=d.digest'])expect(strings.join("")).toContain(part);
+  mocks.read.mockResolvedValue([{payload,digest:"different"}]);
+  expect((await GET(new Request(url),context)).status).toBe(404);
+  mocks.read.mockResolvedValue([]);
+  expect((await GET(new Request(url),context)).status).toBe(404);
+});
+test("unauthorised and cross-origin requests do not reach storage",async()=>{
+  mocks.access.mockResolvedValue(null);
+  expect((await GET(new Request(url),context)).status).toBe(404);
+  expect((await POST(new Request(url,{method:"POST",headers:{origin:"https://example.invalid"}}),context)).status).toBe(404);
+  expect((await POST(new Request(url,{method:"POST",headers:{origin:"https://other.invalid"}}),context)).status).toBe(404);
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(mocks.write).not.toHaveBeenCalled();
+});
+test("upload never grants itself clearance, non-PDF content rejected",async()=>{
+  async function submit(content:string){
+    const body=new FormData();
+    body.set("action","add");body.set("title","Test");body.set("category","Unterzeichneter Vertrag");
+    body.set("pdf",new File([content],"demo.pdf",{type:"application/pdf"}));
+    const req=new Request(url,{method:"POST",body,headers:{origin:"https://example.invalid"}});
+    req.headers.set("content-length",String((await req.clone().arrayBuffer()).byteLength));
+    return POST(req,context);
+  }
+  expect((await submit("invalid")).status).toBe(400);
+  expect(mocks.write).not.toHaveBeenCalled();
+  mocks.write.mockResolvedValue(1);
+  expect((await submit(payload.toString())).status).toBe(303);
+  expect(mocks.write.mock.calls[0][0].join("")).not.toContain("CLEAN");
+  expect(mocks.write.mock.calls[0]).toContain(digest);
+});
+test("archive and restore are tenant scoped and reject stale transitions",async()=>{
+  for(const action of ["archive","restore"]){
+    const body=new FormData();body.set("file","f1");body.set("action",action);
+    const req=new Request(url,{method:"POST",body,headers:{origin:"https://example.invalid"}});
+    req.headers.set("content-length",String((await req.clone().arrayBuffer()).byteLength));
+    mocks.write.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+    expect((await POST(req.clone(),context)).status).toBe(303);
+    expect((await POST(req,context)).status).toBe(409);
+    const [query,...params]=mocks.write.mock.calls.at(-1)!;
+    expect(query.join("")).toContain("archived IS NULL");
+    expect(params.slice(2)).toEqual(["f1","s1","tenant","s1","tenant",action==="archive"]);
+  }
+});
