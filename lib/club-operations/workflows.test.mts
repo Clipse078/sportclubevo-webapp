@@ -83,3 +83,49 @@ test("review requires exactly one explicit decision and a written reason",()=>{
   data.set("decision","submitted");
   assert.throws(()=>reviewChoice(data));
 });
+
+test("stock remains reconciled through 1,000 mixed bookings and rejected retries",()=>{
+  let item:Inventory={title:"Test",category:"A",location:"A",note:"",detail:"",minimum:1,
+    archived:false,stock:{total:50,repair:0,loans:{}}};
+  const actions=["receive","issue","issue","return","damage","repair","loss","missing"] as const;
+  const borrowers=["person:a","team:b","team:c"];
+  let seed=31;
+  const random=(n:number)=>{
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return Math.floor(n*seed/4294967296);
+  };
+  let total=50,service=0,free=50,accepted=0;
+  const custody=[0,0,0];
+  for(let i=0;i<1000;i++){
+    const op=actions[random(actions.length)],index=random(3),qty=1+random(4);
+    const before=JSON.stringify(item);
+    const attempt=()=>book(item,op,qty,borrowers[index],"2027-01-12","2026-12-25");
+    const permitted=op==="receive" || qty<=(op==="repair"?service:
+      op==="return"||op==="missing"?custody[index]:free);
+    if(!permitted){
+      assert.throws(attempt);
+      assert.equal(JSON.stringify(item),before);
+      continue;
+    }
+    const after=attempt();
+    assert.equal(JSON.stringify(item),before);
+    item=after;
+    accepted++;
+    switch(op){
+      case "receive":total+=qty;free+=qty;break;
+      case "issue":custody[index]+=qty;free-=qty;break;
+      case "return":custody[index]-=qty;free+=qty;break;
+      case "damage":service+=qty;free-=qty;break;
+      case "repair":service-=qty;free+=qty;break;
+      case "loss":total-=qty;free-=qty;break;
+      case "missing":total-=qty;custody[index]-=qty;break;
+    }
+    assert.equal(item.stock.total,total);
+    assert.equal(item.stock.repair,service);
+    assert.equal(available(item.stock),free);
+    const lots=loans(item);
+    borrowers.forEach((holder,j)=>assert.equal(
+      lots.filter(l=>l.holder===holder).reduce((sum,l)=>sum+l.quantity,0),custody[j]));
+  }
+  assert.ok(accepted>250 && accepted<900);
+});
