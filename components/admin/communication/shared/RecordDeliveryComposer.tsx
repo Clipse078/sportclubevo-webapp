@@ -28,7 +28,7 @@ type Props = Pick<Composer, "children" | "loadRecipients" | "maxRecipients" | "r
 };
 
 const button = "min-h-11 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-60";
-const failure = {ok:false, message:"Die Nachricht konnte nicht bestätigt werden. Bitte Adressen und Anhänge erneut prüfen."} as const;
+const failure = {ok:false, message:"Die Versandprüfung ist fehlgeschlagen. Es wurde keine E-Mail gesendet."} as const;
 
 function sameFile(a: DocumentInfo, b: DocumentInfo) {
   return a.filename === b.filename && a.contentType === b.contentType && a.sizeBytes === b.sizeBytes;
@@ -218,8 +218,10 @@ function DeliveryEditor({ command, recovery, upload, documents = [], ...props }:
       if (review.kind!=="PREVIEW" || !review.from.trim() || review.isReply!==!!draft.replyToMessageId ||
           !Number.isSafeInteger(review.expiresAt) || review.expiresAt<=Date.now() ||
           !/^\d{13}\.[a-f0-9]{64}$/.test(review.confirmation) ||
-          !review.confirmation.startsWith(review.expiresAt+".") ||
-          review.files.length!==choices.length || review.files.some((file,i)=>!sameFile(file,choices[i]!))) return failure;
+          !review.confirmation.startsWith(review.expiresAt+".")) return failure;
+      if (review.files.length!==choices.length || review.files.some((file,i)=>!sameFile(file,choices[i]!))) {
+        return {ok:false,message:"Die Dateiauswahl hat sich geändert. Bitte Anhänge erneut prüfen."};
+      }
       const raw=JSON.stringify({draftId:draft.draftId,total:review.recipients.length,
         statusReceipt:review.statusReceipt,replyToMessageId:draft.replyToMessageId});
       if(!readHandle(raw) || Number(review.statusReceipt.slice(3,16))<=review.expiresAt) return failure;
@@ -294,7 +296,11 @@ function Confirmation({ command, draft, review, edit, complete, pendingKey, raw 
   return <div ref={panel} role="region" tabIndex={-1} aria-label="Versand prüfen"
     className="min-w-0 max-w-5xl space-y-3 scroll-mt-24 rounded-xl border border-[var(--border)] p-3 text-sm text-[var(--foreground)] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
     <h3 className="rounded-lg bg-[var(--surface-2)] px-3 py-2 font-semibold [[data-sce-theme=white]_&]:bg-[linear-gradient(110deg,var(--surface),var(--sce-primary-light))] forced-colors:bg-none!">{review.isReply?"Externe Antwort":"Externe Nachricht"}</h3>
-    <p>Von · {review.from}</p>
+    <p className="min-w-0 [overflow-wrap:anywhere]"><span className="font-medium">Von </span>{review.from}</p>
+    {review.from.includes(".sponsoring@mail.sportclubevo.com") && (
+      <p className="text-sm">E-Mail-Design · Copper Light 2 · SportClubEvo by Tulip Digital</p>
+    )}
+    <p className="text-sm">Für Antworten bitte die Antwortfunktion der E-Mail verwenden.</p>
     <p>Einzelversand an {review.recipients.length} {review.recipients.length===1?"Adresse":"Adressen"}</p>
     <ul className="divide-y divide-[var(--border)]">{review.recipients.map(email=><li className="py-1" key={email}>{email}</li>)}</ul>
     <div className="space-y-2 border-t border-[var(--border)] pt-3">

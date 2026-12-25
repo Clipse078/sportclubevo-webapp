@@ -1,3 +1,4 @@
+import { copperHeader } from "@/lib/email/templates/copper-light";
 /**
  * FIN-06E — transactional publication distribution email (tenant-primary branding).
  */
@@ -64,17 +65,13 @@ function buildTenantHeaderBlock(input: BuildFinancePublicationDistributionEmailI
 }
 
 function buildSceFooterBlock(input: BuildFinancePublicationDistributionEmailInput): string {
-  const sceLogoSrc = escapeHtmlAttribute(input.sceLogoAbsoluteUrl);
+
   const footerText = input.labels.footer.replace("{tenant}", input.tenantName);
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
     <tr>
       <td style="padding-top:16px;border-top:1px solid #E2E8F0;">
         <table cellpadding="0" cellspacing="0">
-          <tr>
-            <td style="padding:0 10px 6px 0;vertical-align:middle;">
-              <img src="${sceLogoSrc}" alt="SportClubEvo" width="96" height="18" style="display:block;max-width:96px;height:auto;border:0;outline:none;opacity:0.85;" />
-            </td>
-          </tr>
+
           <tr>
             <td>
               <p style="margin:0;font-size:12px;color:#94A3B8;line-height:1.5;">${footerText}</p>
@@ -126,7 +123,7 @@ export function buildFinancePublicationDistributionEmail(
     <tr><td align="center">
       <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:12px;border:1px solid #E5E7EB;">
         <tr><td style="padding:28px 32px 8px;">
-          ${tenantHeader}
+          <div style="${copperHeader}padding:16px">${tenantHeader}</div>
           <h1 style="margin:0;font-size:22px;font-weight:700;color:#0F172A;line-height:1.35;">${input.reportTitle}</h1>
           <p style="margin:10px 0 0;font-size:14px;color:#64748B;line-height:1.5;">${input.financeYearLabel} · Version ${input.versionNumber} · ${input.publishedAtLabel}</p>
         </td></tr>

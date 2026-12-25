@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { RecordDeliveryComposer } from "@/components/admin/communication/shared/RecordDeliveryComposer";
+import { usesSponsorPlatformSender } from "@/lib/communication/record-send-identity";
 import { sponsorDeliveryConfig } from "@/lib/communication/sponsor/sponsor-delivery-config";
 import { sponsorRecoveryNamespace } from "@/lib/communication/sponsor/sponsor-record-status-recovery";
 import { sponsorDeliveryAction, sponsorRecoveryAction, sponsorUploadAction } from "@/lib/communication/sponsor/sponsor-delivery-actions";
@@ -25,11 +26,12 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
   const session = await auth();
   const userId = session?.user?.effectiveUserId ?? session?.user?.id;
   if (!userId || session?.user?.activeTenantId !== tenantId) return <ContextEmailHistoryPanel baseHref={baseHref} state="denied" />;
-  const deliveryEnabled = Boolean(sponsorDeliveryConfig(tenantId)) && Boolean(
-    await (await import("@/lib/db/prisma")).prisma.tenantModuleSender.findFirst({
-      where:{tenantId,moduleKey:"sponsoring",enabled:true},select:{revision:true},
-    }).catch(()=>null)
-  );
+  const delivery = sponsorDeliveryConfig(tenantId);
+  const sender = delivery ? await (await import("@/lib/db/prisma")).prisma.tenantModuleSender.findUnique({
+    where:{tenantId_moduleKey:{tenantId,moduleKey:"sponsoring"}},select:{enabled:true},
+  }).catch(()=>undefined) : undefined;
+  const deliveryEnabled = Boolean(delivery) && (sender?.enabled === true ||
+    (sender === null && usesSponsorPlatformSender(tenantId)));
   const signer=[session.user.firstName,session.user.lastName].filter(Boolean).join(" ").trim();
   const expected = {tenantId, actorUserId: userId};
   const context = { tenantId, tenantKey, sponsorOrganisationId: sponsorId, userId };
@@ -48,7 +50,7 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
         ? timeline => deliveryEnabled ? <RecordDeliveryComposer
             key={JSON.stringify([tenantId,userId,sponsorId])}
             command={sponsorDeliveryAction.bind(null,expected,sponsorId)}
-            upload={sponsorUploadAction.bind(null,expected,sponsorId)}
+            upload={delivery?.scanner ? sponsorUploadAction.bind(null,expected,sponsorId) : undefined}
             recovery={{namespace:sponsorRecoveryNamespace(expected,sponsorId), recover:sponsorRecoveryAction.bind(null,expected,sponsorId)}}
             loadRecipients={loadSponsorMessageRecipientsAction.bind(null,expected,sponsorId)}
             maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}

@@ -1,3 +1,4 @@
+import { copperFooterRow, copperHeader } from "@/lib/email/templates/copper-light";
 import { tenantEmailHeader, type EmailBrand } from "@/lib/email/templates/tenant-header";
 import { formatBillingDateDisplay } from "@/lib/billing/native-billing-presentation";
 import { formatBillingMoney } from "@/lib/billing/format-billing-money";
@@ -85,26 +86,7 @@ export function buildInvoiceDeliveryEmailContent(
           </tr>
           <tr>
             <td style="padding:28px 32px 20px;border-bottom:1px solid ${BRAND_BORDER};">
-              ${input.brand?.name ? tenantEmailHeader({ ...input.brand, wordmark: sceLogoSrc }) : ""}
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  ${input.brand?.name ? "" : `                  <td align="left" valign="middle" style="padding:0;">
-                    <img src="${sceLogoSrc}" width="168" height="32" alt="SportClubEvo" style="display:block;border:0;outline:none;text-decoration:none;max-width:168px;height:auto;" />
-                  </td>`}
-                  <td align="right" valign="middle" style="padding:0 0 0 16px;">
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="right">
-                      <tr>
-                        <td align="right" style="font-size:11px;line-height:1.4;color:${BRAND_MUTED};padding-bottom:6px;">powered by</td>
-                      </tr>
-                      <tr>
-                        <td align="right">
-                          <img src="${tulipLogoSrc}" width="88" height="23" alt="Tulip Digital" style="display:block;border:0;outline:none;text-decoration:none;max-width:88px;height:auto;opacity:0.92;" />
-                        </td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
+              ${input.brand?.name ? tenantEmailHeader({ ...input.brand, wordmark: sceLogoSrc }) : `<div style="${copperHeader}padding:16px;font-size:22px;font-weight:bold">SportClubEvo</div>`}
             </td>
           </tr>
           <tr>
@@ -141,6 +123,7 @@ export function buildInvoiceDeliveryEmailContent(
               SportClubEvo · Rechnungsstellung
             </td>
           </tr>
+          ${copperFooterRow.replace("cid:sce-v2@sportclubevo.com",sceLogoSrc).replace("cid:tulip-v2@sportclubevo.com",tulipLogoSrc)}
         </table>
       </td>
     </tr>

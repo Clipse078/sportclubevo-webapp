@@ -3,14 +3,14 @@ import {createHash} from "node:crypto";
 import {MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE,MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES,MAX_COMMUNICATION_ATTACHMENT_TOTAL_BYTES} from "@/lib/communication/attachment-constants";
 import {isResendAttachmentProviderId,scopedResendAttachmentUrl} from "@/lib/communication/providers/resend/attachment-cdn-scope";
 
-export type SentAttachmentSnapshot = {filename:string;contentType:string;sizeBytes:number;checksumSha256:string};
+export type SentAttachmentSnapshot = {cid?:string;filename:string;contentType:string;sizeBytes:number;checksumSha256:string};
 type Download = (url:string,init:RequestInit)=>Promise<Response>;
-type Plan = {url:URL;expiresAt:number;filename:string;contentType:string;sizeBytes:number};
+type Plan = {cid?:string;url:URL;expiresAt:number;filename:string;contentType:string;sizeBytes:number};
 const object = (value:unknown):Record<string,unknown>|null =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string,unknown> : null;
 const mime = (value:string)=>value.split(";")[0].trim().toLowerCase();
-const metadataKey = (file:Pick<SentAttachmentSnapshot,"filename"|"contentType"|"sizeBytes">)=>
-  JSON.stringify([file.filename,file.contentType,file.sizeBytes]);
+const metadataKey = (file:Pick<SentAttachmentSnapshot,"filename"|"contentType"|"sizeBytes"|"cid">)=>
+  JSON.stringify([file.filename,file.contentType,file.sizeBytes,file.cid??null]);
 const fullKey = (file:SentAttachmentSnapshot)=>JSON.stringify([metadataKey(file),file.checksumSha256]);
 function add(counts:Map<string,number>,key:string){counts.set(key,(counts.get(key)??0)+1)}
 function consume(counts:Map<string,number>,key:string){
@@ -32,7 +32,7 @@ function validMetadata(file:Pick<SentAttachmentSnapshot,"filename"|"contentType"
  * Validate the complete metadata multiset before opening any CDN connection. */
 function plan(input:{emailId:string;expected:readonly SentAttachmentSnapshot[];providerList:unknown}):Plan[]|null{
   if(!isResendAttachmentProviderId(input.emailId)||!Array.isArray(input.expected)||
-    input.expected.length===0||input.expected.length>MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE)return null;
+    input.expected.length===0||input.expected.length>MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE+3||input.expected.filter(f=>!f?.cid).length>MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE||input.expected.filter(f=>f?.cid).length>3)return null;
   const counts=new Map<string,number>();
   let total=0;
   for(const file of input.expected){
@@ -48,8 +48,11 @@ function plan(input:{emailId:string;expected:readonly SentAttachmentSnapshot[];p
     const entry=object(raw);
     if(!entry||!isResendAttachmentProviderId(entry.id)||seen.has(entry.id)||
       typeof entry.filename!=="string"||typeof entry.content_type!=="string"||typeof entry.size!=="number"||
-      entry.content_disposition!=="attachment"||entry.content_id!==null||typeof entry.expires_at!=="string")return null;
-    const file={filename:entry.filename,contentType:entry.content_type,sizeBytes:entry.size};
+      typeof entry.expires_at!=="string")return null;
+    const inline=entry.content_disposition==="inline";
+    if (inline ? (typeof entry.content_id!=="string"||! /^(sce|tulip|club)-v2@sportclubevo\.com$/.test(entry.content_id)) :
+        (entry.content_disposition!=="attachment"||entry.content_id!==null)) return null;
+    const file={...(inline?{cid:String(entry.content_id)}:{}),filename:entry.filename,contentType:entry.content_type,sizeBytes:entry.size};
     const url=scopedResendAttachmentUrl(entry.download_url,{direction:"SENT",emailId:input.emailId,attachmentId:entry.id});
     const expiry=Date.parse(entry.expires_at);
     if(!validMetadata(file)||!consume(counts,metadataKey(file))||!url||!Number.isFinite(expiry)||expiry<=now)return null;

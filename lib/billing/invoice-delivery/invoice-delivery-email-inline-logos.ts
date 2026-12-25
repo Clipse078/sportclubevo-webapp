@@ -1,6 +1,5 @@
 import type { MailAttachment } from "@/lib/email/mailer";
-import { loadSportClubEvoFooterLogoAssetBytesSync } from "@/lib/billing/invoice-pdf/sportclubevo-footer-logo-asset";
-import { loadTulipVisibleArtworkPngBytes } from "@/lib/billing/invoice-pdf/tulip-logo-visible-bounds";
+import { platformLogos } from "@/lib/email/platform-logos";
 
 /** Content-IDs referenced from the invoice delivery HTML (`cid:…`). */
 export const INVOICE_DELIVERY_EMAIL_SCE_LOGO_CID =
@@ -9,11 +8,11 @@ export const INVOICE_DELIVERY_EMAIL_TULIP_LOGO_CID =
   "tulip-digital-invoice-email-logo@tulip-digital.ch";
 
 function loadSportClubEvoEmailLogoBytes(): Buffer {
-  return Buffer.from(loadSportClubEvoFooterLogoAssetBytesSync());
+  return platformLogos()[0].content;
 }
 
 function loadTulipDigitalEmailLogoBytes(): Buffer {
-  return loadTulipVisibleArtworkPngBytes().pngBytes;
+  return platformLogos()[1].content;
 }
 
 let cachedLogoAttachments: MailAttachment[] | null = null;

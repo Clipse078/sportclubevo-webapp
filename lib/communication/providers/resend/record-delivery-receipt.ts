@@ -1,4 +1,5 @@
 import "server-only";
+import { legacySponsorEmailHtml } from "../../sponsor/legacy-sponsor-email-html";
 import { sponsorEmailHtml } from "../../sponsor/sponsor-email-html";
 import { matchesRecordParent, safeRecordParent } from "@/lib/communication/record-reply-source";
 import { verifySentRecordAttachmentEvidence, type SentAttachmentSnapshot } from "@/lib/communication/providers/resend/sent-record-attachment-evidence";
@@ -77,7 +78,7 @@ function threadEvidenceMatches(row: TextRecordDeliverySnapshot, raw: unknown): b
 
 function envelopeMatches(
   event: SignedRecordSentEvent, row: TextRecordDeliverySnapshot,
-  retrieved: {email: unknown; attachments: unknown}, expectedCount: number,
+  retrieved: {email: unknown; attachments: unknown}, expectedCount: number, branded=false,
 ): boolean {
   if (!signedEventMatchesRecord(event,row)) return false;
   const email = object(retrieved.email), attachments = object(retrieved.attachments);
@@ -87,7 +88,7 @@ function envelopeMatches(
       email.subject !== row.subject || typeof row.bodyText !== "string" ||
       email.text !== row.bodyText || (email.html !== null && (!row.tenantId ||
         !row.brand || !process.env.SCE_SPONSOR_DELIVERY_TENANT?.split(",").includes(row.tenantId) ||
-        email.html !== sponsorEmailHtml(row.bodyText,row.brand))) ||
+        email.html !== (branded?sponsorEmailHtml:legacySponsorEmailHtml)(row.bodyText,row.brand))) ||
       !emptyArray(email.cc) || !emptyArray(email.bcc) ||
       email.scheduled_at !== null || (email.last_event !== "sent" && email.last_event !== "delivered") ||
       attachments?.object !== "list" || attachments.has_more !== false || !Array.isArray(attachments.data) || attachments.data.length !== expectedCount ||
@@ -113,7 +114,9 @@ export async function retrievedRecordDocumentsMatch(
   expected: readonly SentAttachmentSnapshot[],
   download: (url:string,init:RequestInit)=>Promise<Response>,
 ) {
-  if (!expected.length || !envelopeMatches(event,row,retrieved,expected.length)) return false;
+  const branded=expected.some(file=>!!file.cid);
+  if (branded && !object(retrieved.email)?.html) return false;
+  if (!expected.length || !envelopeMatches(event,row,retrieved,expected.length,branded)) return false;
   return verifySentRecordAttachmentEvidence({
     emailId:event.providerMessageId, expected, providerList:retrieved.attachments, download,
   });

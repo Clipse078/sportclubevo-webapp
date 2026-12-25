@@ -1,3 +1,4 @@
+import { copperHeader } from "@/lib/email/templates/copper-light";
 /**
  * Password-reset email template — SportClubEvo branding.
  *
@@ -46,13 +47,13 @@ export function buildPasswordResetEmail(data: PasswordResetEmailData): {
 
           <!-- Header -->
           <tr>
-            <td style="padding:24px 40px;border-bottom:1px solid #F3F4F6;">
+            <td style="padding:24px 40px;${copperHeader}">
               <img
                 src="${logoUrl}"
                 alt="SportClubEvo"
                 width="147"
                 height="32"
-                style="display:block;width:147px;height:32px;border:0;outline:none;"
+                style="display:block;width:147px;height:auto;border:0;outline:none;"
               />
             </td>
           </tr>
@@ -71,7 +72,7 @@ export function buildPasswordResetEmail(data: PasswordResetEmailData): {
               <!-- CTA Button -->
               <table cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
                 <tr>
-                  <td style="border-radius:12px;background:linear-gradient(135deg,#FF6A00 0%,#FF8533 100%);box-shadow:0 2px 10px rgba(255,106,0,0.30);">
+                  <td style="border-radius:12px;background:linear-gradient(135deg,#a4471b 0%,#b85221 100%);box-shadow:0 2px 10px rgba(255,106,0,0.30);">
                     <a href="${resetUrl}"
                        style="display:inline-block;padding:12px 28px;font-size:0.9375rem;font-weight:600;color:#ffffff;text-decoration:none;border-radius:12px;">
                       Passwort zurücksetzen

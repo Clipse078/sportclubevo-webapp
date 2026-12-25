@@ -46,3 +46,32 @@ describe("record-native sender identity review and mutation boundary",()=>{
     await expect(isCurrentRecordSender(db,"club-a",sender)).rejects.toThrow("unavailable");
   });
 });
+
+it("pins the explicit platform sender to one tenant, deployment and mailbox",async()=>{
+  const {usesSponsorPlatformSender}=await import("../record-send-identity");
+  try {
+    vi.stubEnv("SCE_SPONSOR_PLATFORM_TENANT","club-a");
+    vi.stubEnv("SCE_SPONSOR_DELIVERY_TENANT","club-a,club-b");
+    vi.stubEnv("SCE_SPONSOR_DELIVERY_ENV","preview");
+    vi.stubEnv("VERCEL_ENV","preview");
+    vi.stubEnv("EMAIL_FROM","SportClubEvo <noreply@mail.sportclubevo.com>");
+    vi.stubEnv("SCE_SPONSOR_TEST_RECIPIENT","");
+    expect(usesSponsorPlatformSender("club-a")).toBe(false);
+    vi.stubEnv("SCE_SPONSOR_TEST_RECIPIENT","test@example.test");
+    expect(usesSponsorPlatformSender("club-a")).toBe(true);
+    expect(usesSponsorPlatformSender("club-b")).toBe(false);
+    vi.stubEnv("EMAIL_FROM","Other <other@example.test>");
+    expect(usesSponsorPlatformSender("club-a")).toBe(false);
+  } finally { vi.unstubAllEnvs(); }
+});
+
+it("separates tenants and modules and rejects unsafe or ambiguous aliases",async()=>{
+  const {moduleIdentity}=await import("../platform-module-identity");
+  const t={id:"a",key:"fc-test",name:"FC Test"};
+  const sender=moduleIdentity(t,"sponsoring")!;
+  expect(sender.formattedFrom).toBe("FC Test | Sponsoring <fc-test.sponsoring@mail.sportclubevo.com>");
+  expect(moduleIdentity(t,"warteliste")?.emailAddress).not.toBe(sender.emailAddress);
+  expect(moduleIdentity({...t,id:"b"},"sponsoring")?.senderIdentityId).not.toBe(sender.senderIdentityId);
+  for(const key of ["FC-Test","a.b","a+b","-a","a".repeat(55)]) expect(moduleIdentity({...t,key},"sponsoring")).toBeNull();
+  for(const name of ["","A\nB","A\u202eB","<evil>"]) expect(moduleIdentity({...t,name},"sponsoring")).toBeNull();
+});

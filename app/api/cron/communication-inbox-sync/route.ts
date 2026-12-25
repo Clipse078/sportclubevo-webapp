@@ -24,6 +24,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  if (process.env.SCE_SPONSOR_SYNC_OUTBOUND_ID) {
+    try {
+      const {syncSponsorTestReply}=await import("@/lib/communication/sponsor/sync-sponsor-test-reply");
+      const status=await syncSponsorTestReply();
+      if(status!=="IGNORED") console.info("[sponsor-reply-sync]",status);
+    } catch { console.warn("[sponsor-reply-sync] unavailable"); }
+  }
+
   try {
     const summary = await runCommunicationCenterInboundSync();
     console.info("[cron/communication-inbox-sync] completed", summary);

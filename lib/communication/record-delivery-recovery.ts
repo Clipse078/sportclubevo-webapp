@@ -1,4 +1,7 @@
 import "server-only";
+import { createHash } from "node:crypto";
+import { sponsorLogos } from "./sponsor/sponsor-logos";
+import { sponsorEmailHtml } from "./sponsor/sponsor-email-html";
 import { readRecordProviderEvidence } from "./providers/resend/record-provider-read";
 import { matchesRecordParent, recordParentWhere } from "./record-reply-source";
 import { boundDocumentWhere, documentLinkSelection, readBoundDocuments } from "@/lib/communication/record-document-set";
@@ -67,12 +70,18 @@ export async function recoverRecordDeliveryFromResend(input: {
     return {kind:"RETRY"};
   }
   if (!evidence) return {kind:"CONFLICT"};
-  if (documents.length) {
+  const branded = typeof row.bodyText==="string" &&
+    (evidence.email as {html?:unknown}|null)?.html===sponsorEmailHtml(row.bodyText,row.thread.tenant);
+  if (documents.length || branded) {
     if (!downloadSentAttachment) return {kind:"RETRY"};
-    const expected=documents.map(file=>({
+    const logos=branded?sponsorLogos(row.thread.tenant).map(file=>({
+      filename:file.filename,cid:file.cid,contentType:file.contentType,sizeBytes:file.content.length,
+      checksumSha256:createHash("sha256").update(file.content).digest("hex")
+    })):[];
+    const expected=[...logos,...documents.map(file=>({
       filename:file.sanitizedFilename, contentType:file.contentType,
       sizeBytes:file.sizeBytes, checksumSha256:file.checksumSha256,
-    }));
+    }))];
     if (!await retrievedRecordDocumentsMatch(event,{...row,brand:row.thread.tenant},evidence,expected,downloadSentAttachment)) {
       // An expired URL or interrupted read is inconclusive. Keep QUEUED.
       // Only receipt processing may retry. It cannot re-dispatch mail.

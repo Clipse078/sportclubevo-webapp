@@ -1,19 +1,22 @@
-// Fixed trusted assets only. Keep v1 deterministic for provider receipt checks.
+import { copperFooterRow } from "../../email/templates/copper-light";
 export type SponsorBrand={name:string;key:string;logoUrl:string|null};
-export function sponsorEmailHtml(text: string, brand:SponsorBrand={name:"FC Allschwil",key:"fc-allschwil",logoUrl:"/images/logos/fc-allschwil.png"}) {
-  const name=brand.name.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
-  const path=brand.logoUrl??"";
-  const origin=brand.key==="fc-allschwil"?"https://fcallschwil.sportclubevo.com":"https://app.sportclubevo.com";
-  const logo=/^\/images\/logos\/[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(path)
-    ? '<img src="'+origin+path+'" width="112" alt="'+name+'" style="display:block;width:112px;height:auto;border:0">'
-    : "";
-  const safe = text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replace(/\r?\n/g,"<br>");
-  return `<!doctype html><html lang="de"><body style="margin:0;background:#f3f6fa">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 8px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:white;border-top:5px solid #0b4aa2">
-<tr><td align="center" style="padding:28px 12px 18px">${logo}</td></tr>
-<tr><td align="center" style="font:bold 14px Arial,sans-serif;letter-spacing:2px;color:#0b4aa2;padding-bottom:22px">${name} &middot; SPONSORING</td></tr>
-<tr><td style="border-top:1px solid #e4e9ef;padding:28px;font:16px/1.6 Arial,sans-serif;color:#192a40;overflow-wrap:anywhere">${safe}</td></tr>
-<tr><td style="padding:18px 28px;background:#0b4aa2;color:white;font:14px/1.5 Arial,sans-serif">Sie können direkt auf diese E-Mail antworten und Dokumente anhängen.</td></tr>
-</table></td></tr></table></body></html>`;
+const escapeHtml=(s:string)=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+export const hasClubCrest=(b:SponsorBrand)=>b.key==="fc-allschwil" && b.logoUrl==="/images/logos/fc-allschwil.png";
+export function sponsorEmailHtml(text:string,brand:SponsorBrand={name:"SportClubEvo",key:"",logoUrl:null}) {
+  const name=escapeHtml(brand.name);
+  const safe=text.split(/\r?\n\r?\n/).map((p,i)=>'<p style="margin:'+(i?"16px":"0")+' 0 0">'+escapeHtml(p).replace(/\r?\n/g,"<br>")+'</p>').join("");
+  const crest=hasClubCrest(brand)?'<td width="108" valign="middle"><img src="cid:club-v2@sportclubevo.com" alt="FCA" width="80" height="80" style="display:block;border:6px solid #fff;box-shadow:0 2px 12px #eaded2;background-color:#fff;border-radius:9px;color:#282927"></td>':"";
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@media(max-width:480px){.pad{padding-left:18px!important;padding-right:18px!important}.outer{padding:8px 4px!important}.msg{font-size:16px!important}.title{font-size:21px!important}}</style></head>
+<body style="margin:0;background:#f5f4f1;color:#282927;font-family:Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#f5f4f1"><tr><td align="center" class="outer" style="padding:28px 8px">
+<!--[if mso]><table role="presentation" width="600"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="max-width:600px;border-radius:18px;overflow:hidden;border:1px solid #e6e2dd">
+<tr><td class="pad" bgcolor="#fff9f2" style="padding:22px 28px;border-radius:17px 17px 0 0;background-image:linear-gradient(112deg,#fff 0%,#fffaf5 53%,#f9e4d1 100%);color:#282927">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>${crest}<td valign="middle" style="color:#292d2e;font:700 28px/1.22 Arial,sans-serif;overflow-wrap:anywhere" class="title"><div style="color:#9b451d;font:700 10px/1.5 Arial,sans-serif;letter-spacing:2.2px;padding-bottom:3px">SPONSORING</div>${name}</td></tr></table>
+</td></tr>
+<tr><td bgcolor="#bf602e" height="3" style="height:3px;line-height:3px;font-size:1px;background-image:linear-gradient(90deg,#ae4318,#e58744 52%,#f6bd83)">&nbsp;</td></tr>
+<tr><td class="pad msg" style="padding:26px 28px 24px;font:16px/1.55 Arial,sans-serif;color:#303230;overflow-wrap:anywhere;word-break:break-word">${safe}</td></tr>
+
+${copperFooterRow}</table><!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table></body></html>`;
 }
