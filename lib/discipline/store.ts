@@ -40,14 +40,15 @@ export async function summaries({ tenant, actor }: Context) {
   return prisma.$queryRaw<Summary[]>`
     SELECT r.id::text AS id, body->>'title' AS title, body->>'owner' AS owner,
       body->>'state' AS state, body->>'occurred' AS occurred, body->>'category' AS category,
-      (body->>'sample')::boolean AS sample, coalesce((body->>'urgent')::boolean,false) AS urgent, m.pending,
+      (body->>'sample')::boolean AS sample, coalesce((body->>'urgent')::boolean,false) AS urgent, m.pending, m.mine,
       CASE WHEN body->>'state' IN ('new','active')
         THEN coalesce(least(nullif(body->>'due',''),m.due),'') ELSE '' END AS due
     FROM (
       SELECT DISTINCT ON (id) id,body,changed FROM "DisciplineRevision"
       WHERE tenant=${tenant} ORDER BY id,revision DESC
     ) r
-    CROSS JOIN LATERAL (SELECT count(*)::int AS pending, min(item->>'due') AS due
+    CROSS JOIN LATERAL (SELECT count(*)::int AS pending, min(item->>'due') AS due,
+        count(*) FILTER (WHERE coalesce(nullif(item->>'responsible',''),r.body->>'owner')=${actor})::int AS mine
       FROM jsonb_array_elements(r.body->'measures') item WHERE item->>'done'='false') m
     WHERE (r.body->'readers') @> jsonb_build_array(${actor}::text)
     ORDER BY r.changed DESC, r.id`;

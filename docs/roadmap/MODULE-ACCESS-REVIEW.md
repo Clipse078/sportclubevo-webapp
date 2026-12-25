@@ -169,3 +169,8 @@ Require active tenant in the membership relation for discipline, stock and form 
 ### 26 December · Sponsor documents
 
 Enhanced forms preserve the exact same origin and authorisation gates. The new inline request header changes only the successful response representation. Scanner grant is rechecked against current active membership and tenant-wide sponsorship management after inspection. Test covers role revocation in flight.
+
+
+### 26 December · Measure ownership
+
+An assigned participant must already be eligible and explicitly listed on the current private case. Assignment does not grant read access or change authority to close a case or measure. Counts use current case ACL and authenticated actor. No notifications or automatic sanctions.

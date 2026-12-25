@@ -138,3 +138,23 @@ test("single value case fields reject conflicting inputs",()=>{
   data.append("owner","lead");
   expect(()=>revise(initial,data,"owner",allowed,today)).toThrow();
 });
+
+test("responsibility is limited to the current case and never modifies reader or decision rights",()=>{
+  const fields={measure:"Test",deadline:"2026-12-26",responsible:"member"};
+  expect(()=>apply(initial,"add",fields)).toThrow();
+  const group=apply(initial,"assign",{owner:"lead",committee:"member"});
+  expect(()=>apply(group,"add",fields,"lead",["lead","owner"])).toThrow();
+  const task=apply(group,"add",fields,"lead");
+  expect(task.readers).toEqual(group.readers);
+  expect(task.measures[0].responsible).toBe("member");
+  expect(()=>apply(task,"complete",{index:"0"},"member")).toThrow();
+  expect(()=>apply(task,"delegate",{index:"0",responsible:"other",reason:"Test"})).toThrow();
+  const moved=apply(task,"delegate",{index:"0",responsible:"owner",reason:"Test"});
+  expect(moved.measures[0].responsible).toBe("owner");
+  const revoked=apply(task,"assign",{owner:"lead"});
+  expect(revoked.measures[0].responsible).toBeUndefined();
+  expect(canRead(revoked,"member",allowed)).toBe(false);
+  expect(task.measures[0].responsible).toBe("member");
+  const done=apply(task,"complete",{index:"0",result:"Test"});
+  expect(()=>apply(done,"delegate",{index:"0",responsible:"owner",reason:"Test"})).toThrow();
+});

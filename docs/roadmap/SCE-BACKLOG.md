@@ -1266,3 +1266,10 @@ Forms now consults the existing authority review hold reader. When unresolved or
 Native multipart submission retained. Enhanced upload, archive and restore use the same endpoint, private 204 acknowledgment and in-place refresh. Hold a selected PDF on validation failure, report duplicate conflicts inline, only clear the file after confirmed success. Additional role check after asynchronous scanning before verdict persistence.
 
 79 focused tests passed across 19 suites. Local Chromium 320–5120 px with mocked transport and permissions checked single clean link, large-file rejection, conflict retention, successful reset, archive and restore. PGlite actions passed with synthetic scanner. The existing HTTPS candidate requires separate approval and a protected service. No scanner activated, no external transmission. Pending PDF downloads remain blocked.
+
+
+### 26 December · Private case responsibilities
+
+Within the existing case team, allow an explicit responsible participant on open measures. Show personal pending counts, a personal filter, handover reasons, outcome and an access-change preview. When a person loses access, ongoing delegations follow the case lead. Existing completed entries remain historical. No schema changes.
+
+80/80 focused Vitest including the extended responsive workflow. Local PGlite synthetic integration reached revision 23 with two handovers, revocation, inaccessible history after removal, current personal counts, completion result and reload. Active membership, other-tenant and stale edit checks passed with synthetic sessions. Signed-in stage verification is pending.

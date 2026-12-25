@@ -21,9 +21,17 @@ export async function saveCase(tenant: string, actor: string, id: string, revisi
   } catch (error) {
     return error instanceof Invalid ? error.message : "Eingaben prüfen.";
   }
-  if (data.get("action") === "assign") {
-    const name = (id: string) => ctx.reviewers.find(r => r.id === id)?.name ?? "–";
+  const name = (id: string) => ctx.reviewers.find(r => r.id === id)?.name ?? "Frühere Zuständigkeit";
+  const action=data.get("action");
+  if(action==="add" || action==="delegate"){
+    const tasks=change.body.measures;
+    const task=tasks[action==="add"?tasks.length-1:Number(data.get("index"))];
+    change.detail+=" · Zuständig · "+(task.responsible?name(task.responsible):"Fallleitung");
+  }
+  if (action === "assign") {
     change.detail = "Leitung · " + name(change.body.owner) + " · Zugriff · " + change.body.readers.map(name).join(", ");
+    const reverted=old?.body.measures.filter(m=>!m.done&&m.responsible&&!change.body.readers.includes(m.responsible));
+    if(reverted?.length)change.detail+=" · Übernahme durch Fallleitung · "+reverted.map(m=>m.title).join(", ");
   }
   const key = id;
   const inserted = await prisma.$executeRaw`

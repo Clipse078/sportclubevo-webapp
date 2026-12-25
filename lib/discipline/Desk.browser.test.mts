@@ -25,7 +25,7 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
       const today="2026-12-25";
       const reviewers=["A","B","C"].map(id=>({id,name:"Test "+id}));
       const rows=Array.from({length:40},(_,i)=>({
-        id:String(i),title:"Testfall "+i,owner:"A",category:"Fairplay",pending:0,
+        id:String(i),title:"Testfall "+i,owner:"A",category:"Fairplay",pending:i===13?1:0,mine:i===13?1:0,
         due:i%2?"2026-12-24":"2026-12-26",state:"active",occurred:"2026-12-20",sample:true
       }));
       function show(selected=null){
@@ -63,6 +63,9 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     }
     await page.getByRole("searchbox").waitFor();
     await widths();
+    await page.selectOption('[aria-label="Status"]',"mine");
+    expect(await page.getByText("1 Massnahme offen · 1 für mich").count()).toBe(1);
+    await page.selectOption('[aria-label="Status"]',"open");
     await page.getByRole("searchbox").fill("Testfall 13");
     expect(await page.getByText("Testfall 13",{exact:true}).count()).toBe(1);
     expect(page.url()).not.toContain("Testfall");
@@ -83,17 +86,26 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await fill("deadline","2026-12-30");
     await click("Massnahme hinzufügen");
     expect(await page.getByText("Fall abschliessen",{exact:true}).count()).toBe(0);
+    await fill("result","Synthetisch erledigt");
     await click("Abschliessen");
+    await page.getByText("Testmassnahme · Synthetisch erledigt",{exact:true}).waitFor();
     await click("Zugriff und Zuständigkeit ändern");
     await page.selectOption('[name="owner"]',"B");
     await page.getByLabel("Test C zusätzlich einbeziehen").check();
     await page.getByText("Neu mit Zugriff · Test B · Test C").waitFor();
     await widths();
     await click("Fallteam speichern");
+    await fill("measure","Testauftrag");
+    await fill("deadline","2026-12-31");
+    await page.selectOption('[name="responsible"]:visible',"C");
+    await click("Massnahme hinzufügen");
     await click("Zugriff und Zuständigkeit ändern");
     await page.getByLabel("Test C zusätzlich einbeziehen").uncheck();
     await page.getByText("Ohne Zugriff · Test C").waitFor();
+    await page.getByText("Zurück an die Fallleitung · Testauftrag").waitFor();
+    await widths();
     await click("Fallteam speichern");
+    await click("Abschliessen");
     await click("Fall abschliessen");
     await fill("reason","Geklärt");
     await click("Abschluss bestätigen");

@@ -1,11 +1,11 @@
 export const states = { new: "Neu", active: "In Bearbeitung", closed: "Abgeschlossen", archived: "Archiviert" };
-export type Measure = { title: string; due: string; done: boolean };
+export type Measure = { title: string; due: string; done: boolean; responsible?:string };
 export type Report = {
   title: string; category: string; occurred: string; facts: string; due: string;
   creator: string; owner: string; readers: string[]; measures: Measure[];
   state: keyof typeof states; sample?: boolean; urgent?: boolean;
 };
-export type Summary = Omit<Report, "facts" | "creator" | "readers" | "measures"> & { id: string; pending: number };
+export type Summary = Omit<Report, "facts" | "creator" | "readers" | "measures"> & { id: string; pending: number; mine?:number };
 export type Reviewer = { id: string; name: string };
 export type Entry = { revision: number; action: string; actor: string; detail: string; changed: string };
 export type Ticket = { id: string; revision: number; body: Report; history: Entry[] };
@@ -53,6 +53,12 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
     state: "new", creator: actor, owner: actor, readers: [actor], measures: [],
     title: "", category: "", due: "", facts: "", occurred: ""
   };
+  function responsible() {
+    const id=field("responsible",120,true);
+    if(id && (!body.readers.includes(id)||!eligible.includes(id)))
+      throw new Invalid("Nur aktive Personen aus dem Fallteam wählen.");
+    return id;
+  }
   const save = (label: string, detail = "") => ({ body, label, detail });
   if (!previous && action !== "create") throw new Invalid("Fall fehlt.");
   if (previous && !canManage(previous,actor) && action!=="note")
@@ -116,6 +122,12 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
       if (readers.some(id => !eligible.includes(id))) throw new Invalid("Zuständigkeit prüfen.");
       body.owner = owner;
       body.readers = readers;
+      // Removing access also clears any unfinished delegation. Completed
+      // entries retain their historical assignment and never grant access.
+      for(const task of body.measures) {
+        if(!task.done && task.responsible && !readers.includes(task.responsible))
+          delete task.responsible;
+      }
       body.state = "active";
       return save("Fallteam und Zuständigkeit aktualisiert");
     }
@@ -130,18 +142,28 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
     }
     case "note": return save("Aktennotiz", field("reason", 1500));
     case "add": {
-      const measure = { title: field("measure", 180), due: date("deadline"), done: false };
+      const measure:Measure = { title: field("measure", 180), due: date("deadline"), done: false };
+      const person=responsible();
+      if(person)measure.responsible=person;
       if (measure.due < body.occurred) throw new Invalid("Frist liegt vor dem Vorfall.");
       body.measures.push(measure);
       body.state = "active";
       return save("Massnahme vereinbart", measure.title+" · Frist "+measure.due);
     }
+    case "delegate":
     case "reschedule":
     case "complete": {
       const index = field("index", 8);
       if (!/^\d+$/.test(index)) throw new Invalid("Massnahme prüfen.");
       const item = body.measures[Number(index)];
       if (!item || item.done) throw new Invalid("Massnahme prüfen.");
+      if(action==="delegate"){
+        const person=responsible();
+        if((item.responsible??"")===person)throw new Invalid("Andere Zuständigkeit wählen.");
+        if(person)item.responsible=person;
+        else delete item.responsible;
+        return save("Zuständigkeit geändert", item.title+" · "+field("reason",500));
+      }
       if(action==="reschedule"){
         const due=date("deadline");
         if(due<body.occurred || due===item.due)throw new Invalid("Neue Frist prüfen.");
@@ -150,7 +172,8 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
         return save("Frist angepasst", item.title+" · "+old+" → "+due+" · "+field("reason",1500));
       }
       item.done = true;
-      return save("Massnahme erledigt", item.title);
+      const result=field("result",1000,true);
+      return save("Massnahme erledigt", item.title+(result?" · "+result:""));
     }
     case "close":
       if (body.measures.some(m => !m.done)) throw new Invalid("Bitte offene Massnahmen zuerst abschliessen.");
