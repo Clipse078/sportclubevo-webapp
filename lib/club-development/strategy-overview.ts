@@ -51,6 +51,7 @@ export type StrategyTargetOverview = {
   publicReference: string | null;
   taskReferences?: string[];
   title: string;
+  priority?: import("@prisma/client").TaskPriority;
   status: string;
   responsibleLabel: string | null;
   endsAt?: string | null;
@@ -109,7 +110,7 @@ export async function loadStrategyOverview(
         responsiblePersonId: true,
         responsiblePerson: { select: { tenantId: true, isActive: true, firstName: true, lastName: true, displayName: true, imageUrl: true } },
         title: true,
-        status: true,
+        priority: true, status: true,
         linkedInitiativeRefs: true,
         visibilityScope: true,
         createdByUserId: true,
@@ -264,7 +265,7 @@ export async function loadStrategyOverview(
       publicReference: resolveTenantPublicReferenceDisplay({tenantShortCode:target.tenant?.publicReferenceShortCode,tenantPublicNumber:target.tenantPublicNumber,legacyScePublicNumber:target.scePublicNumber}),
       taskReferences: delivery.contributingTaskIds.flatMap(id => ticketIndex.get(id) || [] ),
       title: target.title,
-      status: target.status,
+      priority: target.priority, status: target.status,
       responsibleLabel,
       endsAt: target.endsAt?.toISOString() ?? null,
       ownerId: target.responsiblePersonId,
