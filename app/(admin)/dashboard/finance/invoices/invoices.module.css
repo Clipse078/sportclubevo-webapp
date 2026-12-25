@@ -785,3 +785,20 @@
 .desk .tools input,.desk .tools select{min-width:0}
 .pulse,.commit{padding:12px}
 }
+
+.root .rateLine{display:grid;grid-template-columns:minmax(0,1fr) 16% minmax(135px,21%) minmax(110px,16%);align-items:center;gap:14px;padding:9px 20px;border-top:1px solid var(--edge);font-variant-numeric:tabular-nums}
+.root .rateLine:first-child{background:#f8fafb;color:var(--text-2);font-size:13px;border:0;padding-block:12px}
+.root .rateLine label{display:flex;align-items:center;gap:8px}
+.root .rateLine label:first-of-type{display:grid;gap:3px}
+.root .rateLine input[inputmode]{width:100%;max-width:155px;text-align:right;background:white}
+.root .rateLine input[aria-invalid=true]{border-color:#b14218}
+.root .rateLine input:disabled{opacity:.45}
+.root .rateLine span small{display:none}
+.root .rateLine .locked{grid-column:span 2;color:var(--text-2)}
+@media(max-width:680px){
+.root .rateLine{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px}
+.root .rateLine:first-child{display:none}
+.root .rateLine span small{display:inline}
+.root .rateLine>span{text-align:right}
+.root .rateLine>label:last-child{justify-self:end}
+}

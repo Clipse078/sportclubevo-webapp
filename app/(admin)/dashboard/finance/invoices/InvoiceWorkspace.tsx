@@ -1,4 +1,5 @@
 "use client";
+import {FeeGrid,type Edits} from "./FeeGrid";
 import {FeeDesk} from "./FeeDesk";
 import {lazy,Suspense} from "react";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
@@ -164,6 +165,8 @@ export function InvoiceWorkspace({
   const [customMode,custom]=useState(false);
   const [seed,seedFamily]=useState<Contact[]>([]);
   const [familyMode,setFamilyMode]=useState(false);
+  const [quick,setQuick]=useState(false);
+  const [edits,updateEdits]=useState<Edits>(new Map());
   const [editRates,showRates]=useState(false);
   const [showDetails,expandDetails]=useState(false);
   const [showExtras,expandExtras]=useState(false);
@@ -238,6 +241,7 @@ export function InvoiceWorkspace({
   const [supplements, setSupplements] = useState<Extra[]>([]);
   const extras = automatic ? supplements : positions;
   const setExtras = automatic ? setSupplements : setPositions;
+  const grid=!!memberSeason&&!customMode&&!familyMode&&!editRates&&(!saved.length||quick)&&JSON.stringify(saved)===JSON.stringify(rules);
   const dirty = JSON.stringify(saved) !== JSON.stringify(rules);
   const normalized = useMemo(() => extrasSchema.safeParse(extras), [extras]);
   const pricing = useMemo(() => ({
@@ -292,8 +296,9 @@ export function InvoiceWorkspace({
   );
   const total = quotes.reduce((sum, q) => sum + q.amountMinor, 0);
   const runTerms = { ...terms, amountMinor: quotes[0]?.amountMinor ?? 0 };
-  async function saveRates() {
-    const parsed = catalog.safeParse(rules);
+  async function saveRates() {return persistRates(rules)}
+  async function persistRates(values:Tariff[]) {
+    const parsed = catalog.safeParse(values);
     fail("");
     notice("");
     if (!parsed.success) {
@@ -313,6 +318,7 @@ export function InvoiceWorkspace({
       else {
         setRules(parsed.data);
         setSaved(parsed.data);
+        setQuick(false);updateEdits(new Map());
         if(memberSeason && parsed.data.length){membership();showRates(false)}
         notice("Vereinstarife gespeichert.");
       }
@@ -320,7 +326,7 @@ export function InvoiceWorkspace({
       fail("Speichern nicht bestätigt. Seite neu laden.");
     } finally {
       progress("");
-      window.scrollTo(0, 0);
+      if(memberSeason)document.getElementById("finance-work")?.scrollIntoView();else window.scrollTo(0,0);
     }
   }
   const invalid = useMemo(
@@ -602,17 +608,20 @@ export function InvoiceWorkspace({
           <progress className="w-full" aria-label="Betrag vollständig bezahlter Rechnungen" value={fees.paid} max={fees.total}/>
           <div className={styles.bar}><strong>Bezahlt {money(fees.paid)}</strong><span>Offen {money(fees.total-fees.paid)}</span><span>Davon überfällig {money(fees.late)}</span></div>
           <p>Standardlauf · Rechnungsstatus ohne Teilzahlungen</p>
-          <button onClick={()=>{setFamilyMode(false);go("list")}}>Rechnungsliste und Zahlungseingänge</button>
+          <button disabled={!!edits.size} onClick={()=>{setFamilyMode(false);go("list")}}>Rechnungsliste und Zahlungseingänge</button>
         </details>}
         {memberSeason && screen==="new" && <div className={styles.feeTop}>
           <div className={styles.actions}>
             {(customMode||familyMode||editRates)&&<button onClick={()=>{custom(false);setFamilyMode(false);showRates(false);fail("")}}>‹ Beitragsübersicht</button>}
-            <button onClick={()=>showRates(!editRates)} aria-expanded={editRates}><Settings2 size={16}/> Beitragsregeln {saved.length||""}</button>
+            {!grid&&<button onClick={()=>{if(familyMode||customMode||dirty||editRates)showRates(!editRates);else setQuick(true)}}><Settings2 size={16}/> {editRates?"Regeln schliessen":"Beiträge bearbeiten"}</button>}
             <button onClick={()=>{setFamilyMode(false);go("list")}}>Rechnungsliste</button>
           </div>
         </div>}
-        {memberSeason && screen==="new"&&!familyMode&&!customMode&&!editRates&&<FeeDesk
-          people={people} rows={rows} rules={saved} season={memberSeason} day={day} due={terms.dueOn} dirty={dirty}
+        {memberSeason&&screen==="new"&&grid&&<FeeGrid people={people} saved={saved} season={memberSeason} edits={edits} update={updateEdits}
+          advanced={()=>showRates(true)} close={()=>setQuick(false)}
+          save={persistRates}/>}
+        {memberSeason && screen==="new"&&!grid&&!familyMode&&!customMode&&!editRates&&<FeeDesk
+          people={people} rows={rows} rules={saved} season={memberSeason} day={day} due={terms.dueOn} dirty={dirty||!!edits.size}
           setup={t=>{if(t&&rules.length<40&&!rules.some(r=>r.name===t.name))setRules([...rules,t]);showRates(true)}}
           list={()=>{search("");go("list")}}
           manual={p=>{custom(true);setSelected(p?[p]:[]);setAutomatic(!!p);setBatchMode(true);setEdit(p?.key??"");setTerms({...terms,batch:"Mitgliederbeitrag "+memberSeason,service:memberSeason,title:"Mitgliederbeitrag"})}}

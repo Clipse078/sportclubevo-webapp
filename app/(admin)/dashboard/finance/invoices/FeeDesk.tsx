@@ -73,7 +73,7 @@ export function FeeDesk({people,rows,rules,season,day,due,dirty,prepare,family,s
  <div className={styles.band}>{count.map((n,i)=>n>0&&<span key={i} style={{flex:n,background:colors[i]}}/>)}</div>
  </section>
  <div className={styles.tools}><input type="search" aria-label="Name oder Beitrag" placeholder="Name oder Beitrag suchen" value={search} onChange={e=>find(e.target.value)}/>
- <button onClick={()=>{find("");show(-1);exclude(new Set())}}>Zurücksetzen</button>
+ {(filter!==-1||search||skip.size>0)&&<button onClick={()=>{find("");show(-1);exclude(new Set())}}>Zurücksetzen</button>}
  <button onClick={()=>family([])}>Familienrechnung</button><button onClick={()=>manual()}>Eigene Positionen</button></div>
  {!rules.length&&<p>Lege pro Gruppe einen Beitrag oder eine Befreiung fest. Mehrfachzuordnungen werden geprüft.</p>}
  {dirty&&<p role="alert">Ungespeicherte Regeln · Vorschau mit den gespeicherten Tarifen</p>}
@@ -90,11 +90,11 @@ export function FeeDesk({people,rows,rules,season,day,due,dirty,prepare,family,s
  {state===0?<label>{money(amount)}<SceCheckbox checked={!skip.has(p.key)} onChange={e=>toggle([{p}],e.target.checked)} aria-label={p.name}/></label>:state===1&&(reason==="Zahlungspflichtige prüfen"&&cycle==="Saison"?<button onClick={()=>family(entries.filter(e=>e.state===1&&(e.p===p||p.relatedKeys?.includes(e.p.key))).map(e=>e.p).slice(0,10))}>Familie prüfen</button>:reason==="Adresse prüfen"?<button onClick={()=>manual(p)}>Adresse prüfen</button>:<button onClick={()=>setup()}>Regeln prüfen</button>)}
  </div>)}</details>})}
  {!visible.length&&<p>Keine Treffer für diese Auswahl.</p>}</div>
- <details className={styles.pulse}><summary>Zahlungen · {money(paid)} bezahlt · {money(total-paid)} offen · {unpaid} überfällig</summary>
+ {(total>0||forecast.length>0)&&<details className={styles.pulse}><summary>Zahlungen · {money(paid)} bezahlt · {money(total-paid)} offen · {unpaid} überfällig</summary>
  <div className={styles.band}>{[paid,total-paid,potential].map((n,i)=><span key={i} style={{flex:n,background:colors[i]}}/>)}</div>
  <div className={styles.tools}><strong>Potenzial inkl. Rechnungen · {money(total+potential)}</strong><button onClick={list}>Versand & Mahnungen</button></div>
  {forecast.length>0&&<><p>Simulation · nächste drei Perioden bei unverändertem Bestand und Tarif</p>{forecast.map(f=><div className={styles.tools} key={f.label}><strong>{f.label}</strong><meter min={0} max={Math.max(1,...forecast.map(v=>v.value))} value={f.value}/>{money(f.value)}</div>)}</>}
- <p>Aktiver Mitgliederbestand · ohne ungeklärte Fälle. Keine Zahlungszusage.</p></details>
- <div className={styles.commit} aria-live="polite"><strong>{ready.length} ausgewählt · {money(sum(ready))}</strong><button className={styles.primary} disabled={dirty||!ready.length||dueOn<day} onClick={()=>prepare(ready.map(e=>e.p),terms)}>{ready.length} QR-Rechnungen prüfen <ArrowRight size={16}/></button></div>
+ <p>Aktiver Mitgliederbestand · ohne ungeklärte Fälle. Keine Zahlungszusage.</p></details>}
+ {ready.length>0?<div className={styles.commit} aria-live="polite"><strong>{ready.length} ausgewählt · {money(sum(ready))}</strong><button className={styles.primary} disabled={dirty||!ready.length||dueOn<day} onClick={()=>prepare(ready.map(e=>e.p),terms)}>{ready.length} QR-Rechnungen prüfen <ArrowRight size={16}/></button></div>:<p>{count[1]?"Offene Fälle prüfen oder Beiträge bearbeiten.":"Keine Rechnungen ausgewählt."}</p>}
  </div>
 }

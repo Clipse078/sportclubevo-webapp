@@ -63,38 +63,6 @@ export function Tariffs({
       <p>
         Ein Grundbeitrag pro Mitglied, dazu passende Zusätze im selben Rhythmus. Preise gelten pro Zeitraum. Familien werden pro Saison geprüft.
       </p>
-      <div className={styles.actions}>
-        {["Kinderfussball", "Junioren", "Senioren"]
-          .filter(
-            (name) =>
-              !rules.some(
-                (r) => r.name.trim().toLowerCase() === name.toLowerCase(),
-              ),
-          )
-          .map((name) => (
-            <button
-              key={name}
-              disabled={rules.length >= 40}
-              onClick={() =>
-                setRules([
-                  ...rules,
-                  {
-                    name,
-                    category: "",
-                    team: "",
-                    min: null,
-                    max: null,
-                    amountMinor: 0,
-                    discount: 0,
-                  },
-                ])
-              }
-            >
-              <Plus size={16} />
-              {name}
-            </button>
-          ))}
-      </div>
       {rules.map((r, i) => {
         const assigned = r.team ? [r.team, ...(r.additionalTeams ?? [])] : [];
 
