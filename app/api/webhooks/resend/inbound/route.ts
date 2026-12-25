@@ -19,7 +19,8 @@ import { processRecordReplyFromResend } from "@/lib/communication/providers/rese
 import { communicationAttachmentStorage } from "@/lib/communication/attachment-storage";
 import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
 
-import { parseRecipientReplyAddress } from "@/lib/communication/recipient-reply-address";
+import { resolveRecipientReplyThread } from "@/lib/communication/recipient-reply-capability";
+import { parseRecipientReplyAddress, normalizeRecipientReplyMailbox } from "@/lib/communication/recipient-reply-address";
 export const maxDuration = 60;
 import { NextRequest, NextResponse } from "next/server";
 import { persistInboundEmailReply } from "@/lib/communication/inbound-email-service";
@@ -61,33 +62,48 @@ export async function POST(request: NextRequest) {
 
   // Route only signed record replies through the document-aware engine.
   // Keep existing non-record inbox traffic on its original path.
-  const tenant = process.env.SCE_SPONSOR_DELIVERY_TENANT;
-  const event = verifiedEvent as {type?:unknown;data?:{to?:unknown}};
-  const to = event?.data?.to;
-  if (tenant && event?.type==="email.received" && Array.isArray(to) &&
-      parseRecipientReplyAddress(to).kind==="CAPABILITY") {
-    const config = sponsorDeliveryConfig(tenant.split(",")[0] ?? "");
-    const key = process.env.RESEND_RECEIVING_API_KEY;
-    if (!config || !key || Buffer.byteLength(rawPayload)>100000 ||
-        !isExternalSideEffectConfigured("inbound-email",["RESEND_RECEIVING_API_KEY","EMAIL_INBOUND_DOMAIN"])) {
-      return NextResponse.json({ok:false},{status:503});
+  const allowed = process.env.SCE_SPONSOR_DELIVERY_TENANT?.split(",") ?? [];
+  const pilot = process.env.SCE_SPONSOR_TEST_RECIPIENT;
+  const event = verifiedEvent as {type?:unknown;data?:{to?:unknown;from?:unknown;cc?:unknown;bcc?:unknown}};
+  const {to,from,cc=[],bcc=[]} = event?.data ?? {};
+  const route = Array.isArray(to) ? parseRecipientReplyAddress(to) : null;
+  const ignore = () => NextResponse.json({ok:true});
+  if (event?.type==="email.received" && (pilot !== undefined || allowed.length)) {
+    // In an isolated deployment unrelated events must never reach the default inbox.
+    if (route?.kind !== "CAPABILITY") {
+      if (pilot !== undefined || route?.kind !== "LEGACY") return ignore();
+    } else {
+      if (Buffer.byteLength(rawPayload)>100000 || !Array.isArray(to) || to.length!==1 ||
+          !Array.isArray(cc) || cc.length || !Array.isArray(bcc) || bcc.length ||
+          typeof from!=="string") return ignore();
+      const sender = normalizeRecipientReplyMailbox(from);
+      if (!sender || (pilot !== undefined && sender!==normalizeRecipientReplyMailbox(pilot))) return ignore();
+      const thread = await resolveRecipientReplyThread({provider:"resend",address:route.address,fromAddress:sender});
+      if (!thread || !allowed.includes(thread.tenantId)) return ignore();
+      const tenant = thread.tenantId;
+      const config = sponsorDeliveryConfig(tenant);
+      const key = process.env.RESEND_RECEIVING_API_KEY;
+      if (!config || !key ||
+          !isExternalSideEffectConfigured("inbound-email",["RESEND_RECEIVING_API_KEY","EMAIL_INBOUND_DOMAIN"])) {
+        return NextResponse.json({ok:false},{status:503});
+      }
+      const status=await processRecordReplyFromResend({
+        rawPayload:rawPayload,headers:request.headers,webhookSecret,expectedTenantId:tenant,
+      },{
+        scanner:config.scanner ?? undefined,storage:communicationAttachmentStorage,
+        download:(url,init)=>fetch(url,init),
+        listReceivedAttachments:async id=>{
+          const result=await fetch("https://api.resend.com/emails/receiving/"+encodeURIComponent(id)+"/attachments",{
+            headers:{Authorization:"Bearer "+key},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000),
+          });
+          if(!result.ok) throw new Error("Attachment lookup unavailable");
+          return result.json();
+        },
+      });
+      if (status==="RETRY" || status==="SCAN_PENDING") return NextResponse.json({ok:false},{status:503});
+      if (status==="REVIEW_REQUIRED" || status==="BLOCKED") console.warn("Sponsor reply requires review",status);
+      return NextResponse.json({ok:true});
     }
-    const status=await processRecordReplyFromResend({
-      rawPayload:rawPayload,headers:request.headers,webhookSecret,expectedTenantId:tenant,
-    },{
-      scanner:config.scanner ?? undefined,storage:communicationAttachmentStorage,
-      download:(url,init)=>fetch(url,init),
-      listReceivedAttachments:async id=>{
-        const result=await fetch("https://api.resend.com/emails/receiving/"+encodeURIComponent(id)+"/attachments",{
-          headers:{Authorization:"Bearer "+key},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000),
-        });
-        if(!result.ok) throw new Error("Attachment lookup unavailable");
-        return result.json();
-      },
-    });
-    if (status==="RETRY" || status==="SCAN_PENDING") return NextResponse.json({ok:false},{status:503});
-    if (status==="REVIEW_REQUIRED" || status==="BLOCKED") console.warn("Sponsor reply requires review",status);
-    return NextResponse.json({ok:true});
   }
 
   const providerEventId = getResendWebhookEventId(request.headers);
