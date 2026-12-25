@@ -43,13 +43,9 @@ export async function resolveVerifiedRecordSender(tenantId: string): Promise<Ver
     if (!tenant) throw new CommunicationServiceError("SEND_FORBIDDEN","Verein nicht verfügbar.");
     const row=tenant.moduleSenders[0];
     if (!row && usesSponsorPlatformSender(tenantId)) {
-      const {getSenderDomainAuthorization} = await import("@/lib/email/mailer");
       const alias=moduleIdentity(tenant,"sponsoring");
-      const authorization = alias ? await getSenderDomainAuthorization(alias.emailAddress) : "INVALID_ALIAS";
       if (!alias || containsReplyRoute(alias.formattedFrom) ||
-          normalizeRecipientReplyMailbox(alias.formattedFrom)!==alias.emailAddress ||
-          authorization !== "VERIFIED") {
-        if(process.env.VERCEL_ENV==="preview") console.warn("SCE sponsor sender check",authorization);
+          normalizeRecipientReplyMailbox(alias.formattedFrom)!==alias.emailAddress) {
         throw new CommunicationServiceError("SEND_FORBIDDEN","Plattformabsender nicht bestätigt.");
       }
       return alias;

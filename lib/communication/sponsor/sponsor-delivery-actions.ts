@@ -1,7 +1,7 @@
 "use server";
 
 import { sponsorEmailHtml } from "./sponsor-email-html";
-import { sendMail } from "@/lib/email/mailer";
+import { sendMail, sendSponsorMail } from "@/lib/email/mailer";
 import { communicationAttachmentStorage as storage } from "../attachment-storage";
 import { createUploadedAttachment } from "../attachment-service";
 import { createRecordTextResendTransport, createRecordDocumentResendTransport } from "../providers/resend/record-text-transport";
@@ -12,12 +12,12 @@ import { resolveScope, type RenderIdentity } from "./sponsor-record-session";
 import { scanSponsorRecordUpload } from "./sponsor-record-upload-scan";
 import { reviewSponsorRecordDraftAction } from "./sponsor-record-composer-actions";
 
-function branded(brand: import("./sponsor-email-html").SponsorBrand):typeof sendMail {
+function branded(tenantId:string, brand: import("./sponsor-email-html").SponsorBrand):typeof sendMail {
  return async message => {
   const recipient = process.env.SCE_SPONSOR_TEST_RECIPIENT?.trim();
   if (recipient && (message.to !== recipient || message.cc || message.bcc)) throw new Error("Test recipient mismatch");
   if (!message.text || message.html !== undefined) throw new Error("Expected reviewed text");
-  return sendMail({...message, text:message.text, html:sponsorEmailHtml(message.text,brand)});
+  return sendSponsorMail(tenantId,{...message, text:message.text, html:sponsorEmailHtml(message.text,brand)});
  };
 }
 
@@ -37,7 +37,7 @@ export async function sponsorDeliveryAction(expected: RenderIdentity, sponsorId:
   const {prisma}=await import("@/lib/db/prisma");
   const brand=await prisma.tenant.findFirst({where:{id:scope.tenantId,status:"ACTIVE"},select:{name:true,key:true,logoUrl:true}});
   if (!brand) return {kind:"REJECTED" as const};
-  const sendBranded=branded(brand);
+  const sendBranded=branded(scope.tenantId,brand);
   return handleSponsorRecordCommand(expected, sponsorId, raw, {
     reviewKey:config.reviewKey, transport:createRecordTextResendTransport(sendBranded),
     ...(config.scanner ? {documents:{storage, sendWithDocuments:createRecordDocumentResendTransport(sendBranded)}} : {}),

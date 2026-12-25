@@ -172,6 +172,29 @@ export async function getSenderDomainAuthorization(
  * Never logs the message body, reset tokens, or reset URLs.
  */
 export async function sendMail(message: MailMessage): Promise<MailDeliveryResult> {
+  return deliverMail(message);
+}
+
+// The Resend sending key cannot enumerate domains. Only accept the exact
+// server-derived SCE alias on the configured platform domain. Resend
+// enforces domain access at submission. Custom identities keep their checks.
+export async function sendSponsorMail(tenantId:string,message:MailMessage):Promise<MailDeliveryResult> {
+  if (!message.requireExactFrom || !message.from || !message.replyTo || message.cc || message.bcc)
+    throw new MailConfigurationError("Invalid sponsor envelope.");
+  const {usesSponsorPlatformSender}=await import("@/lib/communication/record-send-identity");
+  if (!usesSponsorPlatformSender(tenantId)) return sendMail(message);
+  const {prisma}=await import("@/lib/db/prisma");
+  const tenant=await prisma.tenant.findFirst({where:{id:tenantId,status:"ACTIVE"},
+    select:{id:true,key:true,name:true,moduleSenders:{where:{moduleKey:"sponsoring"},select:{enabled:true},take:1}}});
+  if (!tenant || tenant.moduleSenders[0]?.enabled===false) throw new MailConfigurationError("Sponsor sender unavailable.");
+  if (tenant.moduleSenders.length) return sendMail(message);
+  const {moduleIdentity}=await import("@/lib/communication/platform-module-identity");
+  const alias=moduleIdentity(tenant,"sponsoring");
+  if (!alias || message.from!==alias.formattedFrom) throw new MailConfigurationError("Sponsor sender changed.");
+  return deliverMail(message,alias.formattedFrom);
+}
+
+async function deliverMail(message: MailMessage, platformAlias?:string): Promise<MailDeliveryResult> {
   if (estimateEncodedMessageBytes(message) > RESEND_MAX_ENCODED_MESSAGE_BYTES) {
     throw new MailAttachmentPreflightError(
       "The encoded email payload exceeds Resend's 40 MiB message limit.",
@@ -203,7 +226,10 @@ export async function sendMail(message: MailMessage): Promise<MailDeliveryResult
   if (message.requireExactFrom && !requestedFrom) {
     throw new MailConfigurationError("A verified mailbox sender is required.");
   }
-  if (requestedFrom && requestedFrom !== platformFrom) {
+  if (platformAlias && requestedFrom===platformAlias && message.requireExactFrom &&
+      extractEmailDomain(platformFrom)==="mail.sportclubevo.com" && extractEmailDomain(platformAlias)==="mail.sportclubevo.com") {
+    from=platformAlias;
+  } else if (requestedFrom && requestedFrom !== platformFrom) {
     const authorization = await getSenderDomainAuthorization(requestedFrom);
     if (authorization === "VERIFIED") {
       from = requestedFrom;
