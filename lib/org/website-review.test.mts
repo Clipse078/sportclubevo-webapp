@@ -1,0 +1,82 @@
+import {beforeEach,expect,test,vi} from "vitest";
+import {PERMISSIONS} from "@/lib/permissions/permissions";
+
+const m=vi.hoisted(()=>({
+  session:vi.fn(),tenant:vi.fn(),permissions:vi.fn(),account:vi.fn(),
+  units:vi.fn(),teams:vi.fn(),review:vi.fn()
+}));
+vi.mock("server-only",()=>({}));
+vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")}}));
+vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:m.tenant}));
+vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:m.session}));
+vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffectivePermissions:m.permissions}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{
+  user:{findFirst:m.account},orgUnit:{findMany:m.units},teamSeason:{findMany:m.teams},$queryRaw:m.review
+}}));
+import {reviewAccess,reviewContext,source} from "./website-review";
+
+const grants=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.WEBSITE_MANAGE];
+beforeEach(()=>{
+  vi.resetAllMocks();
+  m.tenant.mockResolvedValue("club");
+  m.session.mockResolvedValue({user:{id:"editor"}});
+  m.permissions.mockResolvedValue({tenant:grants});
+  m.account.mockResolvedValue({id:"editor"});
+  m.units.mockResolvedValue([]);
+  m.teams.mockResolvedValue([]);
+  m.review.mockResolvedValue([]);
+});
+
+test("website reviewers require an active tenant account and all explicit tenant grants",async()=>{
+  for(const user of [{id:"editor",isImpersonating:true},{id:"editor",effectiveUserId:"other"}]){
+    m.session.mockResolvedValueOnce({user});
+    await expect(reviewContext()).rejects.toThrow("denied");
+  }
+  for(const key of grants){
+    m.permissions.mockResolvedValueOnce({tenant:grants.filter(k=>k!==key),platform:grants});
+    await expect(reviewContext()).rejects.toThrow("denied");
+  }
+  expect(m.account).not.toHaveBeenCalled();
+  m.account.mockResolvedValueOnce(null);
+  await expect(reviewContext()).rejects.toThrow("denied");
+  expect(m.units).not.toHaveBeenCalled();
+  expect(m.teams).not.toHaveBeenCalled();
+  expect(m.review).not.toHaveBeenCalled();
+  expect(await reviewContext()).toEqual({tenant:"club",actor:"editor"});
+  const {where}=m.account.mock.calls[0][0];
+  expect(where).toMatchObject({id:"editor",isActive:true,
+    tenantMemberships:{some:{tenantId:"club",isActive:true,tenant:{status:"ACTIVE"}}}});
+  expect(where.AND).toHaveLength(grants.length);
+  for(const key of grants){
+    expect(where.AND).toContainEqual({userRoles:{some:{
+      tenantId:"club",orgUnitId:null,role:{tenantId:"club",scope:"TENANT",isArchived:false,isTemplate:false,
+        rolePermissions:{some:{permission:{key}}}}
+    }}});
+  }
+});
+
+test("website review does not grant seasonal team mutations",async()=>{
+  expect(await reviewAccess("club",true)).toBe(false);
+  expect(m.account).not.toHaveBeenCalled();
+  m.permissions.mockResolvedValue({tenant:[...grants,PERMISSIONS.TEAMS_MANAGE]});
+  expect(await reviewAccess("club",true)).toBe("editor");
+  expect(m.account.mock.calls[0][0].where.AND).toHaveLength(grants.length+1);
+});
+
+test("structure uses only active scoped sources, allowlisted fields and latest tenant-season review",async()=>{
+  const review={revision:3,approved:false};
+  m.review.mockResolvedValueOnce([review]);
+  expect(await source("club","season")).toEqual({units:[],teams:[],last:review});
+  const [units]=m.units.mock.calls[0];
+  expect(units.where).toEqual({tenantId:"club",status:"ACTIVE",archivedAt:null});
+  expect(units.select).toEqual({id:true,name:true,parentId:true});
+  const [teams]=m.teams.mock.calls[0];
+  expect(teams.where).toEqual({seasonId:"season",status:"ACTIVE",team:{tenantId:"club",isActive:true}});
+  expect(teams.select).toEqual({id:true,displayName:true,websiteVisible:true,orgUnits:{
+    where:{tenantId:"club",orgUnit:{tenantId:"club"}},
+    select:{orgUnitId:true,isPrimary:true,displayOrder:true}
+  }});
+  const [sql,...bindings]=m.review.mock.calls[0];
+  expect(bindings).toEqual(["club","season"]);
+  expect(sql.join("?")).toMatch(/WHERE tenant=\? AND season=\? ORDER BY revision DESC LIMIT 1/);
+});
