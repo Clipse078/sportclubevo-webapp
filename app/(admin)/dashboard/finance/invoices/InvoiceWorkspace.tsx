@@ -584,7 +584,7 @@ export function InvoiceWorkspace({
           <button aria-pressed={!familyMode} onClick={()=>setFamilyMode(false)}>Einzel- und Serienrechnung</button>
           <button aria-pressed={familyMode} className={familyMode?styles.primary:undefined} onClick={()=>setFamilyMode(true)}>Familienrechnung</button>
         </div>}
-        {memberSeason && familyMode && screen==="new" && <Suspense fallback={<p>Familienbeiträge laden …</p>}><FamilyFees tenantId={tenantId} people={people} rules={saved} season={memberSeason} due={terms.dueOn} done={()=>{setFamilyMode(false);go("list");router.refresh()}}/></Suspense>}
+        {memberSeason && familyMode && screen==="new" && <Suspense fallback={<p>Familienbeiträge laden …</p>}><FamilyFees tenantId={tenantId} people={people} rules={saved} canSave={JSON.stringify(saved)===JSON.stringify(rules)} onSaved={v=>{setSaved(v);setRules(v)}} season={memberSeason} due={terms.dueOn} done={()=>{setFamilyMode(false);go("list");router.refresh()}}/></Suspense>}
         {!familyMode && memberSeason !== undefined && (screen === "new" || screen === "review") && (
           <section aria-label="Mitgliederbeiträge" className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">

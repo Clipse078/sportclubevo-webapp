@@ -5,6 +5,7 @@ import {quote,type Tariff} from "./pricing";
 export const householdSchema=z.object({
   season:z.string().trim().min(1).max(30),
   guardian:z.string().min(1).max(100),
+  recipients:z.array(z.string().max(100)).max(10).optional(),
   mode:z.enum(["Gemeinsam","Getrennt","Kombiniert"]),
   from:z.number().int().min(1).max(10),
   percent:z.number().int().min(0).max(100),

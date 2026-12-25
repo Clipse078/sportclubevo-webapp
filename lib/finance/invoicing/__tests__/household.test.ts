@@ -16,3 +16,13 @@ it("rejects duplicate people, missing members and stale tariffs",()=>{
  expect(()=>calculateFamily(plan,people.slice(1),rules)).toThrow();
  expect(()=>calculateFamily(plan,people,rules.slice(1))).toThrow();
 });
+it("keeps a counted adult at full price and applies progressive reductions",()=>{
+ const members=plan.members.map((m,i)=>i?m:{...m,role:"count" as const});
+ expect(calculateFamily({...plan,members,later:30},people,rules).rows.map(r=>r.net)).toEqual([50000,32000,21000]);
+});
+it("uses fixed discounts instead of stacking rates",()=>{
+ expect(calculateFamily({...plan,fixed:1000},people,rules).net).toBe(119000);
+});
+it("preserves total when recipients and ordering change",()=>{
+ expect(calculateFamily({...plan,recipients:["A","G"],members:[...plan.members].reverse()},people,rules).net).toBe(114000);
+});

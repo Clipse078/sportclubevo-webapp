@@ -21,9 +21,9 @@ async function linked(tenantId:string,ids:string[]){
     where:{tenantId,childPersonId:{in:ids},childPerson:{tenantId,isActive:true},guardianPerson:{tenantId,isActive:true}},
     select:{childPersonId:true,guardianPerson:{select:{id:true,firstName:true,lastName:true,street:true,houseNumber:true,postalCode:true,city:true,country:true,email:true,imageUrl:true}}}
   });
-  return links.filter(({guardianPerson:p})=>ids.every(id=>id===p.id||links.some(l=>l.childPersonId===id&&l.guardianPerson.id===p.id)))
+  return links
     .filter((l,i)=>links.findIndex(x=>x.guardianPerson.id===l.guardianPerson.id)===i)
-    .map(({guardianPerson:p})=>({id:p.id,imageUrl:p.imageUrl,debtor:{key:"manual",name:[p.firstName,p.lastName].join(" "),street:p.street??"",houseNumber:p.houseNumber??"",postalCode:p.postalCode??"",city:p.city??"",countryCode:/^(schweiz|switzerland|suisse|svizzera)$/i.test(p.country??"")?"CH":p.country?.toUpperCase()??"",email:p.email??""}}));
+    .map(({guardianPerson:p})=>({id:p.id,eligible:ids.filter(id=>id===p.id||links.some(l=>l.childPersonId===id&&l.guardianPerson.id===p.id)).map(id=>"member:"+id),imageUrl:p.imageUrl,debtor:{key:"manual",name:[p.firstName,p.lastName].join(" "),street:p.street??"",houseNumber:p.houseNumber??"",postalCode:p.postalCode??"",city:p.city??"",countryCode:/^(schweiz|switzerland|suisse|svizzera)$/i.test(p.country??"")?"CH":p.country?.toUpperCase()??"",email:p.email??""}}));
 }
 export async function familyPayers(tenantId:string,keys:string[]){
   const {ctx}=await access(tenantId);
@@ -40,9 +40,10 @@ export async function confirmFamily(tenantId:string,input:Household,review:strin
     const issuedOn=today();
     const [people,appearance]=await Promise.all([contacts(prisma,ctx,keys),invoiceAppearance(tenant)]);
     if(h.due<issuedOn||appearance.unavailable)throw new InvoiceError("Fälligkeit oder Vereinslogo prüfen.");
-    const payer=(await linked(tenantId,keys.map(k=>k.slice(7)))).find(p=>p.id===h.guardian);
+    const options=await linked(tenantId,keys.map(k=>k.slice(7)));
+    const payer=options.find(p=>p.id===h.guardian&&keys.every(k=>p.eligible.includes(k)));
     if(!payer)throw new InvoiceError("Familienzuordnung prüfen.");
-    const debtor=debtorSchema.parse(payer.debtor);
+
     const numbers=await prisma.$transaction(async tx=>{
       await tx.$queryRaw`SELECT "tenantId" FROM "ClubInvoiceProfile" WHERE "tenantId"=${tenantId} FOR UPDATE`;
       const profile=await tx.clubInvoiceProfile.findUniqueOrThrow({where:{tenantId}});
@@ -52,7 +53,12 @@ export async function confirmFamily(tenantId:string,input:Household,review:strin
       const rules=catalog.parse(profile.tariffs);
       if(!ctx.permissionKeys.has(PERMISSIONS.TEAMS_VIEW)&&rules.some(t=>t.team))throw new InvoiceError("Teamrechte fehlen.");
       const result=calculateFamily(h,people,rules);
-      if(!result.net||JSON.stringify([payer.debtor,result])!==review)throw new InvoiceError("Daten geändert. Vorschau neu laden.");
+      const recipients=result.invoices.map((bill,j)=>{
+        const who=options.find(p=>p.id===(h.recipients?.[j]||h.guardian)&&bill.items.every(r=>p.eligible.includes(r.key)));
+        if(!who)throw new InvoiceError("Rechnungsempfänger prüfen.");
+        return who.debtor;
+      });
+      if(!result.net||JSON.stringify([recipients,result])!==review)throw new InvoiceError("Daten geändert. Vorschau neu laden.");
       const batch=("Mitgliederbeitrag "+h.season).toLowerCase().replace(/\s+/g," ");
       const previous=await tx.clubInvoice.findMany({where:{tenantId,status:{not:"VOID"},OR:[{batch},{snapshot:{path:["familyYear"],equals:years[0].id}},{snapshot:{path:["terms","service"],equals:h.season}}]},select:{target:true,snapshot:true}});
       if(previous.some(i=>keys.includes(i.target)||(i.snapshot as {memberKeys?:string[]}).memberKeys?.some(k=>keys.includes(k))))
@@ -61,7 +67,8 @@ export async function confirmFamily(tenantId:string,input:Household,review:strin
       const last=await tx.clubInvoice.findFirst({where:{tenantId,number:{startsWith:year+"-"}},orderBy:{number:"desc"},select:{number:true}});
       let seq=Number(last?.number.slice(-6)??0);
       const created:string[]=[];
-      for(const bill of result.invoices){
+      for(const [index,bill] of result.invoices.entries()){
+        const debtor=debtorSchema.parse(recipients[index]);
         if(bill.items.length>5||++seq>999999)throw new InvoiceError("Rechnung aufteilen oder Nummernkreis prüfen.");
         const id=randomUUID(),number=year+"-"+String(seq).padStart(6,"0");
         const terms=termsSchema.parse({batch:"Mitgliederbeitrag "+h.season,title:"Mitgliederbeitrag",service:h.season,rate:"none",amountMinor:bill.amount,dueOn:h.due});

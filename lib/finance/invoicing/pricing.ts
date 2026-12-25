@@ -15,10 +15,20 @@ const name = z
   .max(44)
   .regex(/^[ -~À-ÿŒœŠšŸŽž–’]+$/);
 const age = z.number().int().min(0).max(130).nullable();
+export const familyDefaults=z.object({
+  season:z.string().min(1).max(30),
+  role:z.enum(["normal","count","discount"]),
+  from:z.number().int().min(1).max(10),
+  percent:z.number().int().min(0).max(100),
+  later:z.number().int().min(0).max(100),
+  fixed:z.number().int().min(0).max(99999999),
+  cap:z.number().int().min(0).max(99999999)
+});
 const tariff = z
   .object({
     name,
     amountMinor: cents,
+    familyDefaults:familyDefaults.optional(),
     discount: cents.or(z.literal(0)),
     category: z.enum([
       "",
