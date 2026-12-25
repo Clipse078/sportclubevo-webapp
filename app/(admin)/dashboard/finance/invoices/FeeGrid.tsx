@@ -65,8 +65,13 @@ export function FeeGrid({people,season,saved,edits,update,save,close,advanced}:{
    else if((base[0].cycle??"Saison")==="Saison")gross+=base[0].amountMinor;
  }
  return <div className={s.desk}>
+ <div className={s.facts}>
+   <div><small>Mitglieder</small><strong>{members.length}</strong></div>
+   <div><small>Gruppen mit Tarif oder Befreiung</small><strong>{filled} / {groups.length}</strong></div>
+   <div><small>Ohne Tarif</small><strong>{unpriced}</strong></div>
+ </div>
  <section className={s.pulse}>
- <div className={s.tools}><strong>{season} · {members.length} Mitglieder</strong><span>{filled} von {groups.length} Gruppen eingerichtet</span></div>
+ <div className={s.tools}><strong>{season}</strong><span>Grundbeiträge vor Rabatten · {money(gross)}</span></div>
  <div className={s.band}><span style={{width:(100*filled/Math.max(1,groups.length))+"%",background:"#167969"}}/></div>
  <p>Pro Gruppe den Saisonbeitrag eingeben oder «Befreit» wählen. Enter springt zum nächsten Betrag. Leere Gruppen bleiben offen.</p>
  </section>
@@ -76,7 +81,7 @@ export function FeeGrid({people,season,saved,edits,update,save,close,advanced}:{
  {lines}
  {!lines.length&&<p>Keine Gruppen hinterlegt. Unter «Erweiterte Regeln» kannst du Beiträge nach Mitgliedschaft festlegen.</p>}
  </section>
- <div className={s.tools}><strong>{free} befreit · {unpriced} ohne Tarif{conflicts?" · "+conflicts+" Zuordnungen prüfen":""}</strong>
+ <div className={s.tools}><strong>{free} befreit{conflicts?" · "+conflicts+" Zuordnungen prüfen":""}</strong>
  <button disabled={!!edits.size} onClick={advanced}>Erweiterte Regeln</button>
  {saved.length>0&&<button disabled={!!edits.size} onClick={close}>Zur Übersicht</button>}</div>
  {!parsed.success&&<p role="alert">Tarifnamen, Beträge oder das Limit von 40 Tarifen prüfen.</p>}

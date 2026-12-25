@@ -21,3 +21,13 @@
 .option:first-child{background:color-mix(in srgb,var(--sce-primary) 5%,var(--surface));border-color:color-mix(in srgb,var(--sce-primary) 26%,var(--border))}
 @media(max-width:970px){.panel{grid-template-columns:1fr;gap:8px}.options{grid-template-columns:repeat(2,minmax(0,1fr))}.choice{align-items:flex-start;gap:8px}.choice strong{font-size:14px}}
 @media(max-width:600px){.choice small,.choice>svg{display:none}.choice{padding:10px}.choice b{margin-top:6px;font-size:12px}.choice b svg{display:none}.pending{padding:6px}.panel h2{font-size:17px}.panel{margin-bottom:10px}}
+
+@media(min-width:900px){
+.panel{display:flex;justify-content:flex-end;background:none;border:0;padding:0;margin:-54px 0 28px;box-shadow:none;pointer-events:none}
+.panel h2,.choice small,.choice b,.choice>svg{display:none}
+.panel .options{display:flex;gap:16px;pointer-events:auto}
+.panel .option{background:none;border:0;box-shadow:none}
+.panel .choice{min-height:52px;padding:0 28px;color:var(--sce-primary);border-radius:12px}
+.panel .choice strong{color:inherit;font-size:16px}
+.panel .option:first-child .choice{background:var(--sce-primary);color:white}
+}

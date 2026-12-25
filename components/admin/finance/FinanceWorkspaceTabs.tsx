@@ -81,6 +81,7 @@ export function FinanceWorkspaceTabs({
     <SceContextTabProvider config={config}>
       {(register==="customers"||register==="suppliers"||section==="reporting"||section==="settings") ? (
         <nav className={bar.oneBar} aria-label={ariaLabel} data-testid="finance-workspace-tabs">
+          <Link className={bar.brand} href="/dashboard"><b>S</b> SportClubEvo <span>/ {labels.overview==="Übersicht"?"Finanzen":"Finance"}</span></Link>
           <Link href={"/dashboard/finance"+period}>{labels.overview}</Link>
           {showInvoices && <><Link href="/dashboard/finance?work=invoices#finance-work" aria-current={register?"true":undefined}>{t("invoices")}</Link>
           <Link href="/dashboard/finance?work=banking#finance-work">{t("banking")}</Link></>}

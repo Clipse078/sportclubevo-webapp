@@ -33,6 +33,7 @@ function YearPicker({years, current}: {years: {id:string;name:string}[]; current
 export function PlanningComparison({ model, locale, years=[],manage=false,editors={budget:null,forecast:null,actual:null} }: { editors?:Editors; manage?:boolean; model: Model; locale: string; years?: {id:string;name:string}[] }) {
   const t = useTranslations("Finance");
   const [edit,setEdit]=useState<Edit|null>(null);
+  const [parent,chooseParent]=useState("");
   const [approved,setApproved]=useState(false);
   const de=locale.startsWith("de");
   const draft=editors.budget?.version&&!editors.budget.locked?editors.budget:null;
@@ -119,7 +120,9 @@ export function PlanningComparison({ model, locale, years=[],manage=false,editor
       </td>;
     });
   }
-  return <section className={s.panel}>
+  const target=rows.find(r=>r.id===parent);
+  const node=target?.node;
+  return <section className={s.ledger}>
     <header className={s.toolbar}>
       <div><h2><CalendarDays size={18} aria-hidden/>{year}</h2>
         <small>{t("financeHub.amounts")} {currency} · {draft&&!approved?(de?"Budgetentwurf":"Draft budget"):({de:"Nur genehmigte Budgets",en:"Approved budgets only",fr:"Budgets approuvés uniquement",it:"Solo budget approvati"} as Record<string,string>)[locale.slice(0,2)]??"Approved budgets only"}</small></div>
@@ -128,8 +131,16 @@ export function PlanningComparison({ model, locale, years=[],manage=false,editor
         {t(folded.size ? "financeHub.expand" : "financeHub.collapse")}</button>}
     </header>
 
-    <div className={s.resultStrip}>{totals.slice(0,3).map((value,i)=><div key={i}><small>{headings[i]}</small><strong>{value==null?"—":format(value)}</strong></div>)}</div>
-    <table className={s.matrix} aria-label={t("financeHub.comparison")}>
+    {manage&&<div id="new-plan-line" className={s.newLine}>
+      <label>{de?"Unterposition für":"Add line under"} <select value={parent} onChange={ev=>chooseParent(ev.target.value)}>
+        <option value="">{de?"Konto wählen":"Select account"}</option>
+        {rows.map(r=>r.node&&r.node.kind!=="unassigned_residual"&&<option key={r.id} value={r.id}>{r.name}</option>)}
+      </select></label>
+      {target&&node&&node.kind!=="unassigned_residual"&&<LineTools key={parent} adding name={target.name} expense={target.expense} group={node.kind==="reporting_group"} id={node.kind==="account"?node.accountId:node.groupId}/>}
+      <a href="#finance-work" onClick={()=>chooseParent("")}>{de?"Schliessen":"Close"}</a>
+    </div>}
+    <div className={s.resultStrip}>{totals.slice(0,3).map((value,i)=><div key={i}><small>{headings[i]}</small><strong data-positive={i===2&&value!=null&&value>0}>{value==null?"—":(value>0?"+":"")+format(value)}</strong></div>)}</div>
+    <div className={s.tableCard}><table className={s.matrix} aria-label={t("financeHub.comparison")}>
       <thead><tr><th scope="col">{t("financeHub.accounts")}</th>{headings.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
       <tbody>{rows.filter(r=>!r.hidden).map(r=>
         <Fragment key={r.id}><tr data-section={r.level===0} data-flow={r.level===0?(r.expense?"expense":"income"):undefined}>
@@ -149,7 +160,7 @@ export function PlanningComparison({ model, locale, years=[],manage=false,editor
           <PlanningEntry key={edit.id+":"+edit.column} edit={edit} editors={editors} close={()=>setEdit(null)} year={model.financeYearId!} currency={currency} divisor={divisor} de={de} label={headings[edit.column]!}/>
         </td></tr>}</Fragment>)}</tbody>
       <tfoot><tr><th scope="row">{t("financeHub.result")}</th>{cells(totals,false)}</tr></tfoot>
-    </table>
+    </table></div>
     {rows.some(r=>r.amounts.includes(null)) && <small>— {t("financeHub.missing")}</small>}
   </section>;
 }

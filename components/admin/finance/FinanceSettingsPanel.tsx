@@ -388,7 +388,7 @@ export function FinanceSettingsPanel({
         <h2 className="text-sm font-semibold">{t("settings.financeYearTitle")}</h2>
         <p className="mt-1 text-sm text-[var(--muted)]">{t("settings.financeYearHelp")}</p>
 
-        {period.control}
+        {(existingYears.length>1||period.active)&&period.control}
         {period.active&&!shownYears.length&&<p>Keine Geschäftsjahre in diesem Zeitraum.</p>}
         {existingYears.length > 0 ? (
           <ul className="mt-4 min-w-0 divide-y divide-[var(--sce-color-border-subtle)]" data-finance-year-list>
@@ -444,12 +444,12 @@ export function FinanceSettingsPanel({
 
       <FinanceCommitmentApprovalPolicySettingsSection {...commitmentApprovalPolicy} />
 
-      <section
+      <details
         className={FINANCE_SETTINGS_SECTION_CLASS}
         data-finance-surface="settings-capabilities"
         data-finance-capabilities-tenant-scope="true"
       >
-        <h2 className="text-sm font-semibold">{t("settings.capabilitiesTitle")}</h2>
+        <summary className="cursor-pointer py-2 font-semibold">{t("settings.capabilitiesTitle")}</summary>
         <p className="mt-1 text-sm text-[var(--muted)]">{t("settings.capabilitiesHelp")}</p>
         <div
           className="mt-4 rounded-lg border border-[var(--sce-color-border-subtle)] bg-[var(--surface-2)] px-3 py-2.5"
@@ -523,7 +523,7 @@ export function FinanceSettingsPanel({
           })}
         </ul>
         <button type="button" className="py-3 text-sm" aria-expanded={showUnavailable} onClick={()=>setShowUnavailable(!showUnavailable)}>{showUnavailable?"−":"+"} {t("settings.capabilityNotAvailable")}</button>
-      </section>
+      </details>
       {canCompleteSetup ? (
         <div>
           <Button

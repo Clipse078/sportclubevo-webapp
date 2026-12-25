@@ -697,6 +697,7 @@ export function FinanceCommitmentWorkspacePanel({
                 ))}
               </SceToolbarSelect>
             </label>
+            {(snapshot.items.length>0||snapshot.filters.lifecycleStatus||snapshot.filters.approvalStatus||snapshot.filters.search)&&<>
             <label className="flex min-w-[10.5rem] flex-col gap-1 text-[0.6875rem] font-medium text-[var(--muted)]">
               {t("filterLifecycle")}
               <SceToolbarSelect
@@ -745,6 +746,7 @@ export function FinanceCommitmentWorkspacePanel({
                 }}
               />
             </label>
+            </>}
           </div>
         </div>
 

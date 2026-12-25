@@ -511,3 +511,26 @@
 .oneBar{scroll-margin-top:76px}
 .overview [data-flow="income"] h2{color:#126855}
 .overview [data-flow="expense"] h2{color:#98481d}
+
+/* Gallery canvas at 1440 logical pixels. */
+.overview{max-width:1272px;--paper:#f7f9fa;--ink:#172f45;--line:#dfe6eb;--muted:#5c7185;--accent:var(--sce-primary,#a64d17);color:var(--ink);background:var(--paper);font-family:"Segoe UI",system-ui,sans-serif;box-shadow:0 0 0 100vmax var(--paper);clip-path:inset(0 -100vmax);padding-bottom:48px}
+.overview .oneBar{margin:0 0 36px;border:0;gap:clamp(16px,5vw,84px);background:white;box-shadow:0 0 0 100vmax white;clip-path:inset(0 -100vmax)}
+.oneBar a.brand{gap:14px;font-size:21px;font-weight:700;color:var(--ink);margin-right:auto}
+.brand b{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--sce-primary);color:white}
+.brand span{font-size:19px;font-weight:400;color:var(--muted);margin-left:24px}
+.overview .oneBar a,.overview .switches a{border-radius:0;background:none;padding-inline:2px;min-height:76px;font-size:17px;color:var(--muted)}
+.overview .switches{gap:clamp(20px,4.8vw,66px);margin:0 0 22px}
+.overview .switches a{font-weight:400;min-height:40px;font-size:16px}
+.overview :is(.oneBar,.switches) a:is(:hover,[aria-current]){color:var(--accent);box-shadow:inset 0 -3px var(--accent);font-weight:600}
+.overview .displayTitle{font-size:clamp(26px,3vw,38px);letter-spacing:-.025em;font-weight:700;line-height:1.23;margin:0 auto 0 0}
+.overview .inlineWork>header{margin:0 0 22px;gap:16px;align-items:center}
+.overview .inlineWork>header a.addLine{background:var(--accent);color:white;border-radius:12px;min-height:52px;padding-inline:40px;font-size:17px;margin:0}
+.overview :is(table,input,select){font-variant-numeric:tabular-nums}
+.overview .metrics,.overview .pair>section,.overview [data-finance-surface="summary"]{border:1px solid var(--line);border-radius:16px;background:white;box-shadow:none;padding:24px 32px}
+.overview .metrics strong{font-size:31px}
+.overview .metrics small{font-size:16px}
+@media(max-width:1100px){.overview .oneBar{gap:16px}.brand span{display:none}}
+@media(max-width:800px){.overview .oneBar{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:20px}.overview .oneBar .brand{width:100%;min-height:50px}.overview .oneBar a,.overview .switches a{font-size:14px;min-height:44px}.overview .switches{gap:0 14px}.overview .inlineWork>header{flex-wrap:wrap;gap:8px}.overview .inlineWork>header .displayTitle{width:100%}.overview .inlineWork>header a.addLine{min-height:44px;padding-inline:13px;font-size:14px}.overview .metrics,.overview .pair>section{padding:14px}.overview .metrics strong{font-size:20px}}
+
+@media(min-width:1024px){.overview .pair{grid-template-columns:minmax(0,788fr) minmax(0,464fr);gap:20px}.overview .metrics{margin-bottom:22px}.overview .pair h2{font-size:23px;letter-spacing:-.025em}}
+@media(max-width:640px){.overview .oneBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 44px;gap:0 6px}.overview .oneBar .brand{grid-column:1/3;grid-row:1}.overview .oneBar .gear{grid-column:3;grid-row:1}.overview .oneBar a:nth-child(4){grid-column:1}.overview .oneBar .brand span{display:none}.overview .switches{display:flex;gap:4px 12px;flex-wrap:wrap}}

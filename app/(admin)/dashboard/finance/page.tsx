@@ -36,6 +36,7 @@ function FinanceWorkspaceTabsInline({actions,active,yearId,workspace,t}:{
   const period=yearId?"?yearId="+encodeURIComponent(yearId):"";
   return (
         <nav id="finance-work" className={styles.oneBar} aria-label={t("contextTabsAria")}>
+          <Link className={styles.brand} href="/dashboard"><b>S</b> SportClubEvo <span>/ {t("nav.overview") === "Übersicht" ? "Finanzen" : "Finance"}</span></Link>
           <Link href={"/dashboard/finance"+period} aria-current={!active?"page":undefined} prefetch={false}>{t("nav.overview")}</Link>
           {primary.map(a=><Link key={a.id} prefetch={false} aria-current={(active?.id===a.id||(inPlan&&a.id===plans[0]?.id)||(a.id==="invoices"&&["invoice","fees"].includes(active?.id??"")))?"true":undefined} href={"/dashboard/finance?work="+a.id+(yearId?"&yearId="+encodeURIComponent(yearId):"")+"#finance-work"}>{a.label}</Link>)}
           {!plans.length&&workspace.showReportingNav&&<Link href={"/dashboard/finance/reports"+period}>{t("nav.reports")}</Link>}
@@ -93,19 +94,12 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
     <PageShell>
       <SceWorkspaceChrome
         className={styles.overview}
-        breadcrumbs={[
-          { label: t("breadcrumbs.dashboard"), href: "/dashboard" },
-          { label: t("breadcrumbs.finance") },
-        ]}
-        header={{
-
-          title: t("workspace.title"),
-        }}
       >
         <FinanceWorkspaceTabsInline actions={actions} active={active} yearId={yearId} workspace={workspace} t={t} />
+        {!active && <h1 className={styles.displayTitle}>{t("nav.overview")}</h1>}
         {workspace.canAdmin && !active && <InvoiceChoices locale={workspace.formattingLocale} tenantId={workspace.ctx.tenantId} season={season}/>}
         {active && <section data-view={active.id} key={active.id} className={styles.inlineWork}>
-          <header><h2>{active.label}</h2>{workspace.canStructure&&["planning","budget","actuals","forecast"].includes(active.id)&&<Link className="ms-auto me-4" href="/dashboard/finance/structure" prefetch={false}>{t("financeHub.accounts")} ↗</Link>}</header>
+          <header><h1 className={styles.displayTitle}>{active.label}</h1>{workspace.canStructure&&["planning","budget","actuals","forecast"].includes(active.id)&&<Link className="ms-auto me-4" href="/dashboard/finance/structure" prefetch={false}>{t("financeHub.accounts")}</Link>}{workspace.canStructure&&active.id==="planning"&&<a className={styles.addLine} href="#new-plan-line">{workspace.formattingLocale.startsWith("de")?"+ Unterposition":"+ Add line"}</a>}</header>
           {planningIds.includes(active.id)&&<div className={styles.switches}>
             {planningIds.map(id=>actions.find(a=>a.id===id)).map(item=>item&&<Link key={item.id} prefetch={false} aria-current={active.id===item.id?"page":undefined}
               href={"/dashboard/finance?work="+item.id+(yearId?"&yearId="+encodeURIComponent(yearId):"")+"#finance-work"}>

@@ -9,9 +9,9 @@ import {
   deleteFinancialAccountAction, deleteReportingGroupAction,
 } from "@/app/(admin)/dashboard/finance/structure/actions";
 
-export function LineTools({name,id,group,expense}:{name:string;id:string;group:boolean;expense:boolean}){
+export function LineTools({name,id,group,expense,adding=false}:{adding?:boolean;name:string;id:string;group:boolean;expense:boolean}){
   const router=useRouter();
-  const [mode,set]=useState<"add"|"edit"|"delete"|null>(null);
+  const [mode,set]=useState<"add"|"edit"|"delete"|null>(adding?"add":null);
   const [value,change]=useState("");
   const [busy,lock]=useState(false);
   const [error,warn]=useState("");

@@ -218,6 +218,7 @@ export function Receivables({
       )}
       </>}
       {panel === "Bankabgleich" && (
+        <div className={review?undefined:s.bankDesk}>
         <div className={s.card}>
           <h2 id="auszug" style={{scrollMarginTop:120}}>Zahlungen per Datei abgleichen</h2>
           <label className={s.drop}>
@@ -261,8 +262,11 @@ export function Receivables({
             <p>Im E-Banking «Zahlungen» → «Datentransfer» → «Download Kontodaten» öffnen. Vereinskonto und Zeitraum wählen, «XML (ISO)» mit Buchungsdetails auswählen und herunterladen.</p>
             <a href="https://www.raiffeisen.ch/rch/de/hilfe-und-kontakt/e-banking/camt-dateien-herunterladen.html" target="_blank" rel="noopener noreferrer">Anleitung von Raiffeisen öffnen ↗</a>
           </details>
+        </div>
+        <div className={s.card}>
           <h2>Automatischer Bankabgleich</h2>
           <BankLinks initial={initialBank} key={tenantId} tenantId={tenantId} />
+        </div>
         </div>
       )}
     </section>

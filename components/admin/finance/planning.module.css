@@ -116,3 +116,32 @@ p.panel{padding:24px}
 .entry button[data-primary]{color:white;background:var(--sce-primary)}
 .entry button[data-remove],.editor [role=alert]{color:var(--destructive)}
 @media(max-width:800px){.matrix tr.editRow{display:block}.matrix tr.editRow td{display:block;width:100%}.entry label{width:100%}.resultStrip{padding:12px;gap:6px}.resultStrip strong{font-size:14px}.resultStrip small{font-size:12px}}
+
+.ledger{display:grid;gap:20px;min-width:0;font-variant-numeric:tabular-nums}
+.ledger .toolbar{padding:0;gap:10px;font-size:14px}
+.ledger .toolbar h2{font-size:15px;text-transform:uppercase;letter-spacing:.02em;color:var(--muted)}
+.ledger .toolbar button{padding:6px 10px;font-weight:500}
+.ledger .resultStrip,.tableCard,.newLine{border:1px solid #dfe6eb;background:white;border-radius:16px}
+.tableCard{overflow:auto}
+.ledger .resultStrip{padding:24px 6px;gap:0}
+.ledger .resultStrip>div{padding:0 28px}
+.ledger .resultStrip>div+div{border-left:1px solid #dfe6eb}
+.ledger .resultStrip small{font-size:16px;color:var(--muted)}
+.ledger .resultStrip strong{font-size:31px}
+.ledger strong[data-positive="true"]{color:#007968}
+.ledger .matrix{font-size:16px}
+.ledger .matrix tr[data-flow="income"]{background:#eaf6f2;color:#007968}
+.ledger .matrix tr[data-flow="expense"]{background:#fdf2ea;color:var(--sce-primary)}
+.ledger .matrix tr[data-flow] :is(th,td,button){box-shadow:none;color:inherit;font-weight:600}
+.ledger .matrix thead th{background:white;color:var(--muted);font-size:15px}
+.ledger .matrix .amount span{display:none}
+.ledger .matrix .amount{padding:0;font-weight:400}
+.ledger .accountRow{justify-content:flex-start;gap:6px}
+.ledger .accountRow>a,.ledger .accountRow>button{flex:0 1 auto}
+.ledger .accountRow>a svg,.ledger .axis{display:none}
+.newLine{display:none;padding:20px;scroll-margin-top:94px}
+.newLine:target{display:grid;gap:12px}
+.newLine select{border:1px solid var(--border);padding:10px;border-radius:8px;max-width:100%}
+.newLine a{color:var(--sce-primary)}
+@media(min-width:801px){.ledger .matrix :is(td,th){height:60px;padding-inline:22px}.ledger .matrix :is(td,th):last-child{padding-right:34px}}
+@media(max-width:800px){.ledger .resultStrip{padding:14px 0}.ledger .resultStrip>div{padding:0 8px}.ledger .resultStrip small{font-size:12px}.ledger .resultStrip strong{font-size:16px}.ledger .matrix{font-size:14px}}
