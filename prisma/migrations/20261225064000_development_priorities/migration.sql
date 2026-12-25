@@ -1,0 +1,2 @@
+ALTER TABLE "ClubStrategy" ADD COLUMN IF NOT EXISTS "priority" "TaskPriority" NOT NULL DEFAULT 'NORMAL';
+ALTER TABLE "Target" ADD COLUMN IF NOT EXISTS "priority" "TaskPriority" NOT NULL DEFAULT 'NORMAL';

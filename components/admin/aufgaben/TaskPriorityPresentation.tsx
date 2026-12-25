@@ -2,9 +2,9 @@
 
 import type { TaskPriority } from "@prisma/client";
 import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUp,
+  ChevronDown,
+  Equal,
+  ChevronUp,
   ChevronsUp,
   type LucideIcon,
 } from "lucide-react";
@@ -13,9 +13,9 @@ import { TASK_PRIORITY_LABELS } from "@/lib/tasks/management-labels";
 import { taskPriorityVisual as resolveTaskPriorityVisual } from "@/lib/tasks/task-priority-visual";
 
 const ICON_BY_KEY = {
-  down: ArrowDown,
-  right: ArrowRight,
-  up: ArrowUp,
+  down: ChevronDown,
+  right: Equal,
+  up: ChevronUp,
   "up-double": ChevronsUp,
 } satisfies Record<string, LucideIcon>;
 
@@ -42,7 +42,7 @@ export function TaskPriorityIconLabel({
   const Icon = visual.Icon;
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)} data-priority={priority}>
-      <Icon className={cn("h-3.5 w-3.5 shrink-0", visual.className, iconClassName)} aria-hidden />
+      <Icon strokeWidth={2.7} className={cn("h-3.5 w-3.5 shrink-0", visual.className, iconClassName)} aria-hidden />
       {showLabel ? <span className={cn("text-sm", visual.className)}>{visual.label}</span> : null}
     </span>
   );

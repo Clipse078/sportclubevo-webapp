@@ -3871,6 +3871,7 @@ model ClubDevelopmentProcessApprovalVote {
 
 /// PKG-05 + connected workspace — tenant-scoped strategy records (club-wide or Org-Einheit).
 model ClubStrategy {
+  priority TaskPriority @default(NORMAL)
   lifecycle String?
   id                    String   @id @default(cuid())
   tenantId              String
@@ -6349,6 +6350,7 @@ model GoalTaskRank {
 }
 
 model Target {
+  priority TaskPriority @default(NORMAL)
   taskRanks GoalTaskRank[]
   workspaceRank Int?
   responsiblePersonId String?

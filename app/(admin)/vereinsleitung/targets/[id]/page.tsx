@@ -1,3 +1,4 @@
+import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
 import DevelopmentHistory from "@/components/admin/club-development/DevelopmentHistory";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
@@ -72,10 +73,11 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
 
   // Resolve permanent-delete authority for delete button visibility
   const tenantId = session.user?.activeTenantId;
-  const person = tenantId ? (await prisma.target.findFirst({
+  const meta = tenantId ? (await prisma.target.findFirst({
     where: { tenantId, id },
-    select: { responsiblePerson: { select: { tenantId:true, isActive:true, displayName:true, firstName:true, lastName:true } } },
-  }))?.responsiblePerson : null;
+    select: { priority:true, responsiblePerson: { select: { tenantId:true, isActive:true, displayName:true, firstName:true, lastName:true } } },
+  })) : null;
+  const person = meta?.responsiblePerson;
   const owner = person?.isActive && person.tenantId === tenantId
     ? person.displayName || [person.firstName, person.lastName].filter(Boolean).join(" ") : null;
   let canDelete = false;
@@ -289,6 +291,9 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                 </dd>
               </div>
 
+              <div>
+                <dt>Priorität</dt><dd><DevelopmentPriority kind="Target" id={id} label={target.title} value={meta?.priority} editable={canManageTarget && !session.user.isImpersonating}/></dd>
+              </div>
               <div>
                 <dt>Strategie</dt>
                 <dd><GoalStrategyPicker goalId={id} choices={choices} editable={canManageTarget && !session.user.isImpersonating}/></dd>

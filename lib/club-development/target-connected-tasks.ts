@@ -12,6 +12,7 @@ export type TargetConnectedTaskRow = {
   publicReference?: string | null;
   id: string;
   title: string;
+  priority?: import("@prisma/client").TaskPriority;
   status: TaskStatus;
   statusLabel: string;
   dueAt?: string | null;
@@ -47,7 +48,7 @@ async function loadRows(
       id: true,
       tenantPublicNumber: true, scePublicNumber: true, tenant: { select: { publicReferenceShortCode: true } },
       title: true,
-      status: true, dueAt:true,
+      priority: true, status: true, dueAt:true,
       assignees: {
         select: {
           user: { select: { firstName: true, lastName: true, isActive: true, person: { select: {tenantId:true, isActive:true, imageUrl:true} } } },
@@ -71,7 +72,7 @@ async function loadRows(
         id: row.id,
         publicReference: resolveTenantPublicReferenceDisplay({tenantShortCode:row.tenant?.publicReferenceShortCode,tenantPublicNumber:row.tenantPublicNumber,legacyScePublicNumber:row.scePublicNumber}),
         title: row.title,
-        status: row.status, dueAt:row.dueAt?.toISOString() ?? null,
+        priority: row.priority, status: row.status, dueAt:row.dueAt?.toISOString() ?? null,
         statusLabel: TASK_STATUS_LABELS[row.status] ?? row.status,
         responsibleLabel,
         people: row.assignees.map(({user}) => ({
