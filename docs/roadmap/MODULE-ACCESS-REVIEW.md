@@ -174,3 +174,8 @@ Enhanced forms preserve the exact same origin and authorisation gates. The new i
 ### 26 December · Measure ownership
 
 An assigned participant must already be eligible and explicitly listed on the current private case. Assignment does not grant read access or change authority to close a case or measure. Counts use current case ACL and authenticated actor. No notifications or automatic sanctions.
+
+
+### 26 December · Inventory return dates
+
+Overview sends stock quantities and date aggregates to client controls without borrower identities. Detail retains existing directory checks and server-side validation. Inactive borrowers cannot extend. No outbound reminders.

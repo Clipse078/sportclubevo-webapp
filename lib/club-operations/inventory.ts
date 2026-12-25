@@ -84,3 +84,25 @@ export function byBorrower(item:Inventory) {
     holder, quantity:item.stock.loans[holder], dates:Array.from(dates).sort(([a],[b])=>a.localeCompare(b))
   }));
 }
+
+// Calendar dates are already in the club's time zone. Count today plus six days.
+export function shiftDay(date:string, days:number) {
+  const d=new Date(date+"T00:00:00Z");
+  d.setUTCDate(d.getUTCDate()+days);
+  return d.toISOString().slice(0,10);
+}
+
+export function returnWindow(item:Inventory,today:string,until:string) {
+  let late=0, soon=0, firstLate="", firstSoon="";
+  for(const {quantity,due} of loans(item)){
+    if(!due)continue;
+    if(due<today){
+      late+=quantity;
+      if(!firstLate||due<firstLate)firstLate=due;
+    }else if(due<=until){
+      soon+=quantity;
+      if(!firstSoon||due<firstSoon)firstSoon=due;
+    }
+  }
+  return {late,soon,firstLate,firstSoon};
+}

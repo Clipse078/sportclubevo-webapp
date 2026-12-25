@@ -39,9 +39,9 @@ export function StockMovement({action,loan,free,repairs}:MovementProps){
 
 export type StockSummary={
   id:string; title:string; category:string; location:string; responsible:string; sample:boolean;
-  free:number; total:number; repair:number; late:boolean; borrowed:number; low:boolean; archive:boolean;
+  free:number; total:number; repair:number; late:number; soon:number; firstLate:string; firstSoon:string; borrowed:number; low:boolean; archive:boolean;
 };
-const filters={all:"Aktiv",late:"Überfällig",out:"Ausgeliehen",repair:"Reparatur",low:"Nachbestellen",archive:"Archiv"};
+const filters={all:"Aktiv",late:"Überfällig",soon:"Nächste 7 Tage",out:"Ausgeliehen",repair:"Reparatur",low:"Nachbestellen",archive:"Archiv"};
 type Filter=keyof typeof filters;
 const match=(x:StockSummary,key:Filter)=>key==="archive"?x.archive:!x.archive&&
   (key==="all"|| (key==="out"?x.borrowed>0:Boolean(x[key])));
@@ -56,6 +56,7 @@ export function StockList({items}:{items:StockSummary[]}){
   const index=useMemo(()=>items.map(x=>({x,text:[x.title,x.category,x.location,x.responsible].join(" ").toLocaleLowerCase("de")})),[items]);
   const results=index.filter(({text})=>terms.every(word=>text.includes(word))).map(({x})=>x);
   const matches=results.filter(x=>match(x,filter));
+  if(filter==="soon")matches.sort((a,b)=>a.firstSoon.localeCompare(b.firstSoon));
   const start=offset<matches.length?offset:0;
   const reset=()=>{search("");setFilter("all");setOffset(0)};
   return <>
@@ -80,7 +81,9 @@ export function StockList({items}:{items:StockSummary[]}){
         <div><strong>{x.title}</strong><p>{x.sample&&"Testartikel · "}{x.category}</p></div>
         <div>{x.location}<p className="text-slate-600">{x.responsible}</p></div>
         <strong className="tabular-nums">{x.free} / {x.total} verfügbar</strong>
-        <div>{x.late&&<p className="text-red-800">Überfällig</p>}{x.low&&!x.archive&&<p className="text-amber-900">Nachbestellen</p>}
+        <div>{x.late>0&&<p className="text-red-800">Überfällig · {x.late} Stück · älteste Frist {x.firstLate.split("-").reverse().join(".")}</p>}
+          {x.soon>0&&<p className="text-amber-900">{x.soon} in den nächsten 7 Tagen · erste Frist {x.firstSoon.split("-").reverse().join(".")}</p>}
+          {x.low&&!x.archive&&<p className="text-amber-900">Nachbestellen</p>}
           {x.repair>0&&<p>{x.repair} in Reparatur</p>}{x.borrowed>0&&<p>{x.borrowed} ausgeliehen</p>}</div>
       </a>)}
     </section>

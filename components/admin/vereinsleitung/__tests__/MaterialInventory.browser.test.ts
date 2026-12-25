@@ -21,7 +21,8 @@ browserTest("inventory keeps responsive metadata, keyboard navigation, local fil
       import {StockList,StockMovement} from "@/lib/club-operations/StockControls";
       const items=Array.from({length:500},(_,i)=>({
         id:"i"+i,title:"Test "+i,category:"Sport",location:i%2?"Süd":"Nord",
-        responsible:"Testteam",sample:true,free:2,total:10,repair:2,late:i%2===0,borrowed:6,low:false,archive:i>=400
+        responsible:"Testteam",sample:true,free:2,total:10,repair:2,late:i%2===0?2:0,firstLate:i%2===0?"2026-12-24":"",
+        soon:i%5===0?3:0,firstSoon:i===5?"2026-12-26":i%5===0?"2027-01-01":"",borrowed:6,low:false,archive:i>=400
       }));
       createRoot(document.getElementById("root")).render(<>
         <StockList items={items}/>
@@ -70,6 +71,10 @@ browserTest("inventory keeps responsive metadata, keyboard navigation, local fil
     await page.getByText("Test 358",{exact:true}).waitFor();
     expect(await rows.count()).toBe(1);
     expect(page.url()).not.toContain("Nord");
+    await page.getByRole("button",{name:"Zurücksetzen"}).click();
+    await page.getByRole("button",{name:"Nächste 7 Tage 80"}).click();
+    expect(await rows.first().innerText()).toContain("Test 5");
+    expect(await rows.first().innerText()).toContain("26.12.2026");
     await page.selectOption("select","broken");
     await page.locator("form button").click();
     expect(await page.locator("output").textContent()).toBe("");

@@ -6,7 +6,7 @@ import { inventoryContext } from "@/lib/club-operations/access";
 import { findHolders, saveInventory } from "@/lib/club-operations/inventory-actions";
 import { available } from "@/lib/club-operations/workflows";
 import { StockList, StockMovement } from "@/lib/club-operations/StockControls";
-import { loans, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
+import { shiftDay, returnWindow, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 
 export const dynamic = "force-dynamic";
@@ -29,9 +29,10 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
   const rows=creating?[]:await prisma.$queryRaw<Row[]>`
-    SELECT DISTINCT ON (id) id,revision,CASE WHEN ${id}='' THEN body - 'note' - 'movementNote' - 'detail' ELSE body END AS body FROM "ClubOperation"
+    SELECT id,revision,CASE WHEN ${id}='' THEN body - 'note' - 'movementNote' - 'detail' ELSE body END AS body FROM (
+    SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation"
     WHERE tenant=${t} AND kind='stock' AND (${id}='' OR id=${id})
-    ORDER BY id,revision DESC`;
+    ORDER BY id,revision DESC) latest`;
   const row=id?rows[0]:undefined;
   if(id && !row)notFound();
   const b=row?.body;
@@ -50,19 +51,21 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   if(b)for(const key of [...Object.keys(b.stock.loans),...history.map(h=>h.holder)]){
     if(key?.startsWith("person:"))personIds.add(key.slice(7));
   }
-  const people=ctx.people&&personIds.size?await prisma.person.findMany({where:{tenantId:t,id:{in:Array.from(personIds)}},select:{id:true,firstName:true,lastName:true}}):[];
+  const people=ctx.people&&personIds.size?await prisma.person.findMany({where:{tenantId:t,id:{in:Array.from(personIds)}},select:{id:true,firstName:true,lastName:true,isActive:true}}):[];
   const names=new Map<string,string>();
   for(const p of people)names.set("person:"+p.id,p.firstName+" "+p.lastName);
   for(const team of teams)names.set("team:"+team.id,team.name);
   const who=(key?:string)=>key?names.get(key)||"Nicht verfügbar":"Nicht zugewiesen";
-  const overdue=(item:Inventory)=>loans(item).some(l=>l.due && l.due<today);
+  const active=new Set([...people.filter(p=>p.isActive).map(p=>"person:"+p.id),
+    ...teams.filter(p=>p.isActive).map(p=>"team:"+p.id)]);
+  const until=shiftDay(today,6);
   const low=(item:Inventory)=>available(item.stock)<=item.minimum;
   const items=b?[]:rows.map(({id,body:x})=>{
     const free=available(x.stock);
     return {id,title:[x.title,x.variant].filter(Boolean).join(" "),category:x.category,location:x.location,
       responsible:who(x.responsible),sample:Boolean(x.sample),free,total:x.stock.total,repair:x.stock.repair,
-      late:overdue(x),low:free<=x.minimum,borrowed:x.stock.total-x.stock.repair-free,archive:x.archived};
-  }).sort((a,b)=>Number(b.late)-Number(a.late)||a.title.localeCompare(b.title,"de"));
+      ...returnWindow(x,today,until),low:free<=x.minimum,borrowed:x.stock.total-x.stock.repair-free,archive:x.archived};
+  }).sort((a,b)=>(a.firstLate||a.firstSoon||"9999-12-31").localeCompare(b.firstLate||b.firstSoon||"9999-12-31")||a.title.localeCompare(b.title,"de"));
   const quantity=<label>Menge<input className={input} type="number" name="quantity" min={1} max={9999999} defaultValue={1} required/></label>;
   const due=<label>Rückgabe bis<input className={input} type="date" name="due" min={today} required/></label>;
   const editor=<form action={send} className={grid}>
@@ -103,12 +106,14 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
               <span className={date&&date<today?"font-semibold text-red-800":""}>
                 {date&&date<today&&"Überfällig · "}{units} Stück · {date?date.split("-").reverse().join("."):"Ohne Frist"}
               </span>
-              {names.has(holder)&&<details><summary className="cursor-pointer py-3">Frist verlängern</summary>
+              {names.has(holder)&&!active.has(holder)&&<p className="text-slate-600">Inaktiv · nur Rücknahme und Ausbuchung möglich</p>}
+              {active.has(holder)&&date!=="9999-12-31"&&<details><summary className="cursor-pointer py-3">Frist verlängern</summary>
                 <form action={send} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="holder" value={holder}/>
                   <input type="hidden" name="quantity" value={units}/>
                   <input type="hidden" name="previousDue" value={date}/>
-                  {due}<button className={button} name="action" value="extend">Für {units} Stück verlängern</button>
+                  <label>Neue Frist<input className={input} type="date" name="due" min={date>=today?shiftDay(date,1):today} required/></label>
+                  <button className={button} name="action" value="extend">Für {units} Stück verlängern</button>
                 </form>
               </details>}
             </div>)}

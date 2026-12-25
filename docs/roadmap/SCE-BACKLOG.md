@@ -1273,3 +1273,10 @@ Native multipart submission retained. Enhanced upload, archive and restore use t
 Within the existing case team, allow an explicit responsible participant on open measures. Show personal pending counts, a personal filter, handover reasons, outcome and an access-change preview. When a person loses access, ongoing delegations follow the case lead. Existing completed entries remain historical. No schema changes.
 
 80/80 focused Vitest including the extended responsive workflow. Local PGlite synthetic integration reached revision 23 with two handovers, revocation, inaccessible history after removal, current personal counts, completion result and reload. Active membership, other-tenant and stale edit checks passed with synthetic sessions. Signed-in stage verification is pending.
+
+
+### 26 December · Inventory return deadlines
+
+Surface overlapping overdue and next-seven-day quantities in club-local calendar days. Show earliest repayment dates per filter and sort time-sensitive articles first. Extension now starts after the selected deadline and requires an active borrower. Existing permitted returns remain available. Limit summary transformations to current revisions.
+
+81/81 local tests including mixed dates, leap year, undated loans, partial returns and eight Chromium widths. Synthetic PGlite with real inventory server actions and SSR, stubbed session and directory passed inactive borrower, correct extension date, overview privacy, other tenant denial and competing issue checks. No migration or deployment.

@@ -186,3 +186,19 @@ test("submission checks loans without reserving stock and approval rechecks the 
   assert.throws(()=>decideRequest(record,"a","submitted","",day,{...item,archived:true}));
   assert.throws(()=>decideRequest(result.request,"b","approved","Test",day,{...item,stock:{...item.stock,repair:1}}));
 });
+
+import { returnWindow, shiftDay } from "./inventory";
+test("club-local return windows count units across borrowers, overlap and year boundaries without leaking names",()=>{
+  const day="2026-12-26",until=shiftDay(day,6);
+  assert.equal(until,"2027-01-01");
+  assert.equal(shiftDay("2028-02-28",1),"2028-02-29");
+  const x:Inventory={title:"Test",category:"Test",location:"Test",note:"",detail:"",minimum:1,archived:false,
+    stock:{total:20,repair:0,loans:{"person:legacy":1}}};
+  const a=book(x,"issue",3,"team:a",day,"2026-12-15");
+  const b=book(a,"issue",2,"team:a","2026-12-21","2026-12-15");
+  const c=book(b,"issue",5,"team:b",until,day);
+  const d=book(c,"issue",1,"team:b",shiftDay(until,1),day);
+  assert.deepEqual(returnWindow(d,day,until),{late:2,soon:8,firstLate:"2026-12-21",firstSoon:day});
+  const e=book(d,"return",4,"team:a","",day);
+  assert.deepEqual(returnWindow(e,day,until),{late:0,soon:6,firstLate:"",firstSoon:day});
+});
