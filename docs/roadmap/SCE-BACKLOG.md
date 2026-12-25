@@ -1280,3 +1280,10 @@ Within the existing case team, allow an explicit responsible participant on open
 Surface overlapping overdue and next-seven-day quantities in club-local calendar days. Show earliest repayment dates per filter and sort time-sensitive articles first. Extension now starts after the selected deadline and requires an active borrower. Existing permitted returns remain available. Limit summary transformations to current revisions.
 
 81/81 local tests including mixed dates, leap year, undated loans, partial returns and eight Chromium widths. Synthetic PGlite with real inventory server actions and SSR, stubbed session and directory passed inactive borrower, correct extension date, overview privacy, other tenant denial and competing issue checks. No migration or deployment.
+
+
+### 26 December · Material approvals
+
+Reviewers see available and remaining quantities or an exact blocker for stale items, team changes, elapsed due dates or shortages. Return and rejection remain possible. The editor suppresses unavailable edits after access loss. A live quantity hint and native constraints help requesters correct shortages. Existing transactional recheck and unique revision guard remain authoritative.
+
+83/83 local focused tests in 20 files including a new eight-width Chromium test. PGlite server actions and rendered forms passed synthetic approval, expiry, revoked team access, handback, resubmission, competing stock changes and duplicate prevention with stubbed session and directory. No deployment.

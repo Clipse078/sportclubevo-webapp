@@ -13,13 +13,17 @@ export function MaterialFields({articles,teams,today,initial}:{
   initial?:Prefill;
 }){
   const [id,select]=useState(initial?.article??"");
+  const [amount,setAmount]=useState(String(initial?.quantity??1));
   const current=articles.find(a=>a.id===id);
-  const selected=initial?.article===id?initial:undefined;
+  const remaining=(current?.free??0)-Number(amount);
   return <details className="sm:col-span-2" open={!!id}>
     <summary className="cursor-pointer py-3 font-semibold">Material für ein Team anfordern</summary>
     <div className="grid min-w-0 gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-2">
       <label className="min-w-0 sm:col-span-2">Artikel
-        <select className={input} name="article" value={id} onChange={e=>select(e.target.value)}>
+        <select className={input} name="article" value={id} onChange={e=>{
+          select(e.target.value);
+          setAmount(String(initial?.article===e.target.value?initial.quantity:1));
+        }}>
           <option value="">Kein Material</option>
           {id&&!current&&<option value={id}>Artikel nicht mehr verfügbar</option>}
           {articles.map(a=><option key={a.id} value={a.id}>{a.name} ({a.free} verfügbar)</option>)}
@@ -34,9 +38,11 @@ export function MaterialFields({articles,teams,today,initial}:{
           </select>
         </label>
         <label>Menge<input key={id} type="number" name="quantity" className={input} required min={1} max={current.free}
-          defaultValue={selected?.quantity??1}/></label>
+          value={amount} onChange={e=>setAmount(e.target.value)}/></label>
         <label>Rückgabe bis<input type="date" name="due" className={input} required min={today} defaultValue={initial?.due}/></label>
         <p aria-live="polite" className="sm:col-span-2">{current.free===0?"Kein Bestand frei. Entwurf speichern oder Artikel wechseln.":
+          Number.isSafeInteger(remaining)&&Number(amount)>0&&remaining<0?
+          "Es fehlen "+(-remaining)+" Stück. Menge reduzieren oder Entwurf speichern.":
           current.free+" verfügbar. Erst die Genehmigung bucht die Ausleihe."}</p>
       </>}
     </div>

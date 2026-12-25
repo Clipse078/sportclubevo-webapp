@@ -179,3 +179,8 @@ An assigned participant must already be eligible and explicitly listed on the cu
 ### 26 December · Inventory return dates
 
 Overview sends stock quantities and date aggregates to client controls without borrower identities. Detail retains existing directory checks and server-side validation. Inactive borrowers cannot extend. No outbound reminders.
+
+
+### 26 December · Request stock projection
+
+Only offer id, label components and aggregate free quantity leave the database for the picker. The reviewer preflight queries the selected article and team when permitted. Staff, borrower ids, stock notes and repair history are excluded. A disabled approval control never replaces server checks.

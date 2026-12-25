@@ -202,3 +202,21 @@ test("club-local return windows count units across borrowers, overlap and year b
   const e=book(d,"return",4,"team:a","",day);
   assert.deepEqual(returnWindow(e,day,until),{late:0,soon:6,firstLate:"",firstSoon:day});
 });
+
+import {issuePreview} from "./requests";
+test("approval preview is unavailable for changed teams, articles, expired dates and missing or insufficient balance",()=>{
+  const today="2026-12-26";
+  const request={title:"Set · M",article:"set",team:"t",teamName:"Test",quantity:2,due:today};
+  const offer={id:"set",name:"Set · M",free:2},team={id:"t",name:"Test"};
+  const preview=issuePreview(request,today,offer,team);
+  assert.equal(preview.ready,true);
+  assert.match(preview.message,/nach Ausgabe 0 frei/);
+  assert.equal(issuePreview(request,today,undefined,team).ready,false);
+  assert.equal(issuePreview(request,today,offer).ready,false);
+  for(const changed of [{id:"other"},{name:"Umbenannt"}]){
+    assert.equal(issuePreview(request,today,{...offer,...changed},team).ready,false);
+    assert.equal(issuePreview(request,today,offer,{...team,...changed}).ready,false);
+  }
+  for(const free of [-1,1,NaN,1.2])assert.equal(issuePreview(request,today,{...offer,free},team).ready,false);
+  assert.equal(issuePreview(request,"2026-12-27",offer,team).ready,false);
+});

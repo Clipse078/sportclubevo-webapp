@@ -1,0 +1,52 @@
+// @vitest-environment node
+import {existsSync,readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {compile} from "tailwindcss";
+import {build} from "esbuild";
+import {chromium} from "playwright";
+import {expect,it} from "vitest";
+
+const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
+const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
+
+browserTest("requester can correct stock shortages and omit material without sending stale hidden fields",async()=>{
+  const compiler=await compile(["theme","preflight","utilities"].map(part=>
+    readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
+  const css=compiler.build(readFileSync("lib/club-operations/MaterialFields.tsx","utf8").split(/[\s"'<>`]+/));
+  const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
+    define:{"process.env.NODE_ENV":'"production"'},
+    stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
+      import {createRoot} from "react-dom/client";
+      import {MaterialFields} from "./lib/club-operations/MaterialFields";
+      createRoot(document.getElementById("root")).render(<form>
+        <MaterialFields initial={{team:"blue",article:"box",quantity:5,due:"2027-01-01"}}
+          teams={[{id:"blue",name:"Team Blau"}]} today="2026-12-26"
+          articles={[{id:"box",name:"Testbox".repeat(20),free:3},{id:"bag",name:"Tasche",free:0}]}/>
+      </form>);
+    `}});
+  const browser=await chromium.launch({executablePath,headless:true});
+  try{
+    const page=await browser.newPage({locale:"de-CH"});
+    await page.route("**/*",r=>r.abort());
+    await page.setContent('<!doctype html><html lang="de"><body><div id="root" style="padding:16px"></div></body></html>');
+    await page.addStyleTag({content:css});
+    await page.addScriptTag({content:result.outputFiles[0]!.text});
+    await page.getByText(/Es fehlen 2 Stück/).waitFor();
+    const valid=()=>page.locator("form").evaluate(f=>(f as HTMLFormElement).checkValidity());
+    expect(await valid()).toBe(false);
+    for(const width of [320,390,768,1180,1600,2560,3440,5120]){
+      await page.setViewportSize({width,height:850});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+    }
+    await page.getByRole("spinbutton").fill("3");
+    expect(await valid()).toBe(true);
+    await page.locator('[name="due"]').fill("2026-12-25");
+    expect(await valid()).toBe(false);
+    await page.locator('[name="article"]').selectOption("bag");
+    await page.getByText(/Kein Bestand frei/).waitFor();
+    expect(await page.getByRole("spinbutton").inputValue()).toBe("1");
+    await page.locator('[name="article"]').selectOption("");
+    expect(await valid()).toBe(true);
+    expect(await page.locator("form").evaluate(f=>Object.fromEntries(new FormData(f as HTMLFormElement)))).toEqual({article:""});
+  }finally{await browser.close()}
+},45000);

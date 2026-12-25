@@ -12,9 +12,9 @@ import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { PageShell } from "@/components/ui/page";
 import { activeAdmin, inventoryContext } from "./access";
-import { available, type RequestState } from "./workflows";
+import type { RequestState } from "./workflows";
 import { type Inventory } from "./inventory";
-import { articleLabel, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
+import { articleLabel, issuePreview, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
 
 type Row = {id:string; revision:number; body:Application; action:string; changed:Date;actor:string};
 type Article = {id:string;revision:number;body:Inventory};
@@ -161,12 +161,25 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   const b=row?.body;
   const name=(id:string)=>{const p=people.find(p=>p.id===id);return p?p.firstName+" "+p.lastName:"Nicht zugewiesen"};
   const send=save.bind(null,t,user,row?.id??randomUUID(),row?.revision??0);
-  const editable=b?.owner===user && (b.state==="draft"||b.state==="returned");
-  const [articles,teams]:[Article[],{id:string;name:string}[]]=canIssue && (editable||(!item&&!inbox))?await Promise.all([
-    prisma.$queryRaw<Article[]>`SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation"
-      WHERE tenant=${t} AND kind='stock' ORDER BY id,revision DESC`,
-    prisma.team.findMany({where:{tenantId:t,isActive:true},select:{id:true,name:true},orderBy:{name:"asc"}}),
+  const ownerDraft=b?.owner===user && (b.state==="draft"||b.state==="returned");
+  const editable=ownerDraft&&(!b?.material||canIssue);
+  const check=canIssue&&b?.reviewer===user&&b.state==="submitted"?b.material:undefined;
+  // Fetch only a current display label and aggregate availability. Never pass
+  // stock notes, borrower keys or individual loans to the forms workspace.
+  const [articles,teams]=canIssue && (editable||(!item&&!inbox)||check)?await Promise.all([
+    prisma.$queryRaw<{id:string;title:string;variant?:string;location:string;free:number}[]>`
+      SELECT id,body->>'title' AS title,body->>'variant' AS variant,body->>'location' AS location,
+        ((body#>>'{stock,total}')::numeric-(body#>>'{stock,repair}')::numeric-
+        COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(body#>'{stock,loans}')),0))::float8 AS free
+      FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
+        WHERE tenant=${t} AND kind='stock' AND (${check?.article??""}='' OR id=${check?.article??""})
+        ORDER BY id,revision DESC) latest
+      WHERE COALESCE((body->>'archived')::boolean,false)=false ORDER BY title,variant,location,id`,
+    prisma.team.findMany({where:{tenantId:t,isActive:true,...(check?{id:check.team}:{})},select:{id:true,name:true},orderBy:{name:"asc"}}),
   ]):[[],[]];
+  const offers=articles.filter(a=>Number.isSafeInteger(a.free)&&a.free>=0)
+    .map(a=>({id:a.id,name:articleLabel(a),free:a.free}));
+  const preview=check?issuePreview(check,today,offers[0],teams[0]):undefined;
   const reviewers=people.filter(p=>p.id!==user && (!b?.assignedReviewer || b.assignedReviewer===p.id));
   const editor=<form key={row?.revision??0} action={send} className="grid gap-3 py-4 sm:grid-cols-2">
     {b?.sheet?<input type="hidden" name="title" value={b.title}/>:<label>Betreff<input className={input} name="title" required maxLength={100} defaultValue={b?.title}/></label>}
@@ -179,7 +192,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     {b?.assignedReviewer&&!reviewers.length&&<input type="hidden" name="reviewer" value={b.assignedReviewer}/>}
     {!reviewers.length&&<p>Für die Freigabe fehlt eine berechtigte zweite Person.</p>}
     {canIssue&&<MaterialFields today={today} teams={teams}
-      articles={articles.filter(a=>!a.body.archived).map(a=>({id:a.id,name:articleLabel(a.body),free:available(a.body.stock)}))}
+      articles={offers}
       initial={b?.material?{article:b.material.article,team:b.material.team,quantity:b.material.quantity,due:b.material.due}:undefined}/>}
     {b?.sheet&&reviewers.length>0&&<label className="flex min-h-11 items-center gap-3 sm:col-span-2">
       <input name="acknowledge" value="yes" type="checkbox" required/>Ich bestätige meine Angaben für Version {b.sheet.template.version}. Keine E-Signatur.</label>}
@@ -208,6 +221,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       <p>Von {name(b.owner)} · Freigabe durch {name(b.reviewer)}</p>
       {b.material&&<p className="rounded-xl bg-slate-50 p-3">{b.material.quantity} × {b.material.title} · {canIssue?b.material.teamName:"Team"} · bis {b.material.due}</p>}</>}
       {b.reason&&<p className="rounded-xl bg-slate-50 p-3"><strong>{b.state==="returned"?"Bitte ergänzen":"Begründung"}</strong> · {b.reason}</p>}
+      {ownerDraft&&!editable&&<p role="status" className="rounded-xl bg-amber-50 p-3">Für Änderungen am Materialantrag fehlt die Berechtigung für Material und Teams.</p>}
       {editable&&editor}
       <form action={send} className="flex flex-wrap gap-2">
         {b.owner===user&&["returned","submitted"].includes(b.state)&&<button name="action" value="withdrawn" formNoValidate className={button}>Zurückziehen</button>}
@@ -215,11 +229,14 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
           <fieldset className="min-w-0 w-full space-y-3 rounded-xl bg-slate-50 p-4">
             <legend className="font-semibold">Entscheidung</legend>
             <div className="flex flex-wrap gap-x-5">
-              <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="approved" disabled={!!b.material&&!canIssue}/>{b.material?"Genehmigen und ausgeben":"Genehmigen"}</label>
+              <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="approved" disabled={!!b.material&&!preview?.ready}/>{b.material?"Genehmigen und ausgeben":"Genehmigen"}</label>
               <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="returned"/>Ergänzung anfordern</label>
               <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="rejected"/>Ablehnen</label>
             </div>
-            {b.material&&<p>{canIssue?"Bei Genehmigung wird die Ausleihe sofort gebucht.":"Zur Ausgabe fehlt die Teamberechtigung."}</p>}
+            {b.material&&<p role="status" className={preview?.ready?"text-emerald-900":"text-amber-900"}>
+              {preview?.message??"Zur Ausgabe fehlt die Berechtigung für Material und Teams."}
+              {preview?.ready&&" Bei Genehmigung wird der Bestand erneut geprüft und die Ausleihe sofort gebucht."}
+            </p>}
             <label className="block">Begründung<textarea required name="reason" maxLength={500} rows={2} className={input}/></label>
             <button className={primary} name="action" value="review">Entscheidung bestätigen</button>
           </fieldset>

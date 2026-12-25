@@ -25,7 +25,7 @@ export function decideRequest(record:Application, actor:string, target:RequestSt
   // Submission checks availability but does not reserve or issue stock.
   return state==="approved"?{request,issued}:{request};
 }
-export const articleLabel=(item:Inventory)=>[item.title,item.variant,item.location].filter(Boolean).join(" · ");
+export const articleLabel=(item:Pick<Inventory,"title"|"variant"|"location">)=>[item.title,item.variant,item.location].filter(Boolean).join(" · ");
 
 export function reviewChoice(data:FormData) {
   const decisions=data.getAll("decision");
@@ -34,4 +34,19 @@ export function reviewChoice(data:FormData) {
   const reason=data.get("reason");
   if(data.getAll("reason").length!==1 || typeof reason!=="string" || !reason.trim() || reason.length>500 || reason.includes("\0"))throw Error("Begründung prüfen");
   return decisions[0];
+}
+
+export type StockOffer = {id:string;name:string;free:number};
+export function issuePreview(m:MaterialRequest,today:string,offer?:StockOffer,team?:{id:string;name:string}){
+  if(!offer||offer.id!==m.article||offer.name!==m.title)
+    return {ready:false,message:"Artikel geändert oder archiviert. Bitte Ergänzung anfordern."};
+  if(!team||team.id!==m.team||team.name!==m.teamName)
+    return {ready:false,message:"Team geändert oder inaktiv. Bitte Ergänzung anfordern."};
+  if(m.due<today)
+    return {ready:false,message:"Rückgabefrist verstrichen. Bitte ein neues Datum anfordern."};
+  if(!Number.isSafeInteger(offer.free)||offer.free<0||!Number.isSafeInteger(m.quantity)||m.quantity<1)
+    return {ready:false,message:"Bestand und Menge prüfen."};
+  if(offer.free<m.quantity)
+    return {ready:false,message:"Nur "+offer.free+" verfügbar. Es fehlen "+(m.quantity-offer.free)+" Stück."};
+  return {ready:true,message:offer.free+" verfügbar · nach Ausgabe "+(offer.free-m.quantity)+" frei."};
 }
