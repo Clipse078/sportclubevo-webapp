@@ -21,11 +21,11 @@ import TargetStageActions from "@/components/admin/targets/TargetStageActions";
 import TargetLinksPanel from "@/components/admin/targets/TargetLinksPanel";
 import TargetTasksSection from "@/components/admin/targets/TargetTasksSection";
 import { loadTargetTaskOverview } from "@/lib/club-development/target-connected-tasks";
-import { loadTargetLinkedClubStrategy } from "@/lib/club-development/target-linked-club-strategy";
+import GoalStrategyPicker from "@/components/admin/targets/GoalStrategyPicker";
+import { resolveStrategyTitle } from "@/lib/club-development/club-strategy-service";
 import {
   formatProgressCountLabel,
 } from "@/lib/club-development/vereinsentwicklung-workspace-progress";
-import { buildStrategieReturnHref } from "@/lib/club-development/vereinsentwicklung-create-routing";
 import { resolveTargetCreatorDisplayName } from "@/lib/club-development/target-creator-display";
 import { buildZielDetailHref } from "@/lib/club-development/vereinsentwicklung-target-task-create-routing";
 import { parseOrgEinheitQuery } from "@/lib/club-development/vereinsentwicklung-workspace-org-filter";
@@ -101,11 +101,19 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
   const canCreateTargetTasks =
     actor.permissionKeys.includes(PERMISSIONS.TARGETS_VIEW) &&
     actor.permissionKeys.includes(PERMISSIONS.TASKS_MANAGE);
-  const [{connectedTasks, targetDelivery}, creatorDisplayName, linkedStrategy, tenantRow] =
+  const [{connectedTasks, targetDelivery}, creatorDisplayName, strategies, tenantRow] =
     await Promise.all([
     loadTargetTaskOverview(actor, id, detailReturnTo),
     tenantId ? resolveTargetCreatorDisplayName(tenantId, target.createdByUserId) : Promise.resolve(null),
-    tenantId ? loadTargetLinkedClubStrategy(tenantId, id) : Promise.resolve(null),
+    tenantId ? prisma.clubStrategy.findMany({
+      where: { tenantId, ...(!canManageTarget ? { focusTargets: { some: { tenantId, targetId: id } } } : {}) },
+      select: {
+        id: true, title: true, scopeType: true, scePublicNumber: true, tenantPublicNumber: true,
+        orgUnitAssignments: { select: { orgUnit: { select: { name: true } } } },
+        focusTargets: { where: { tenantId, targetId: id }, select: { id: true } },
+      },
+      orderBy: [{ title: "asc" }, { id: "asc" }],
+    }) : [],
     tenantId
       ? prisma.tenant.findUnique({
           where: { id: tenantId },
@@ -121,9 +129,16 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
   const targetDeliveryCaption = formatProgressCountLabel(targetDelivery);
   const targetDeliveryPercent =
     targetDelivery.totalCount > 0 ? targetDelivery.percent : 0;
-  const linkedStrategyHref = linkedStrategy
-    ? buildStrategieReturnHref({ orgUnitId, strategyId: linkedStrategy.id })
-    : null;
+  const choices = strategies.map(s => ({
+    id: s.id,
+    title: resolveStrategyTitle(s.title, s.scopeType, s.orgUnitAssignments.map(a => a.orgUnit.name)),
+    publicReference: resolveTenantPublicReferenceDisplay({
+      tenantShortCode: tenantRow?.publicReferenceShortCode,
+      tenantPublicNumber: s.tenantPublicNumber,
+      legacyScePublicNumber: s.scePublicNumber,
+    }),
+    assigned: s.focusTargets.length > 0,
+  }));
   const showCreatedBanner = qp.created === "1";
 
   return (
@@ -257,19 +272,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             )}
           </section>
 
-          {linkedStrategy && linkedStrategyHref ? (
-            <section className={VEREINSLEITUNG_PANEL_CLASS} data-testid="target-linked-strategie">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-2)]">
-                Verknüpfte Strategie
-              </p>
-              <Link
-                href={linkedStrategyHref}
-                className="text-base font-semibold text-[var(--sce-primary)] hover:underline"
-              >
-                {linkedStrategy.title}
-              </Link>
-            </section>
-          ) : null}
+
 
         </div>
         <aside id="record-summary" tabIndex={-1} className="scroll-mt-24 min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5">
@@ -286,6 +289,10 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                 </dd>
               </div>
 
+              <div>
+                <dt>Strategie</dt>
+                <dd><GoalStrategyPicker goalId={id} choices={choices} editable={canManageTarget && !session.user.isImpersonating}/></dd>
+              </div>
               <div><dt className="text-xs text-[var(--text-2)]">Verantwortlich</dt><dd className="text-sm">{owner || "Nicht zugewiesen"}</dd></div>
               <div className="flex items-start gap-3">
                 <Tag className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
