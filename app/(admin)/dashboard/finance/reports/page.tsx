@@ -93,7 +93,7 @@ export default async function FinanceReportingPnlPage({ searchParams }: PageProp
         ]}
         header={{
           title: t("reporting.pnl.pageTitle"),
-          description: t("reporting.investigation.pageDescription"),
+
         }}
         contextTabs={
           <FinanceWorkspaceTabs

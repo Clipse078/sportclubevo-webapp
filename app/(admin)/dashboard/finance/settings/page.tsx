@@ -4,6 +4,7 @@ import { storedIssuerSchema } from "@/lib/finance/invoicing/model";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
+import financeStyles from "@/components/admin/finance/overview.module.css";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { FinanceSettingsPanel } from "@/components/admin/finance/FinanceSettingsPanel";
 import { FinanceWorkspaceTabs } from "@/components/admin/finance/FinanceWorkspaceTabs";
@@ -71,14 +72,14 @@ export default async function FinanceSettingsPage() {
 
   return (
     <PageShell>
-      <SceWorkspaceChrome
+      <SceWorkspaceChrome className={financeStyles.overview}
         breadcrumbs={[
           { label: t("breadcrumbs.dashboard"), href: "/dashboard" },
           { label: t("breadcrumbs.finance"), href: "/dashboard/finance" },
           { label: t("breadcrumbs.settings") },
         ]}
         header={{
-          eyebrow: t("workspace.eyebrow"),
+
           title: t("settings.title"),
           description: t("settings.description"),
         }}

@@ -163,6 +163,9 @@ export async function updateFinanceActualEntry(
     throw new FinanceDomainError("FINANCE_NOT_FOUND", "Actual entry not found.", 404);
   }
   assertSameTenant(existing.tenantId, ctx.tenantId, "Actual entry");
+  if (existing.source !== "MANUAL") {
+    throw new FinanceDomainError("FINANCE_NOT_FOUND", "Manual actual entry not found.", 404);
+  }
 
   const year = await getFinanceYearOrThrow(db, ctx, existing.financeYearId);
 
@@ -201,6 +204,9 @@ export async function deleteFinanceActualEntry(
     throw new FinanceDomainError("FINANCE_NOT_FOUND", "Actual entry not found.", 404);
   }
   assertSameTenant(existing.tenantId, ctx.tenantId, "Actual entry");
+  if (existing.source !== "MANUAL") {
+    throw new FinanceDomainError("FINANCE_NOT_FOUND", "Manual actual entry not found.", 404);
+  }
   await db.financeActualEntry.delete({ where: { id: entryId } });
 }
 

@@ -73,3 +73,75 @@ p.panel{padding:24px}
 .months i{height:6px;display:block;border-radius:6px;background:var(--surface-2)}
 .months i i{background:linear-gradient(90deg,#9d4619,#d98546)}
 @media(max-width:620px){.months>div{grid-template-columns:1fr 1fr}.months i{grid-row:2;grid-column:1/-1}.months summary b{display:block;float:none}}
+
+.accountRow{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.accountRow>a,.accountRow>button{min-width:0;flex:1;overflow-wrap:anywhere}
+.matrix .lineActions button{justify-content:center;width:36px;min-height:36px;border-radius:10px;color:var(--muted)}
+.matrix .lineActions button:first-child{color:var(--sce-primary)}
+.matrix .lineActions button:hover,.matrix .lineActions button:focus-visible{background:var(--surface-2)}
+.lineEditor{flex-basis:100%;min-width:0;padding:8px 10px;font-size:13px;font-weight:400;background:var(--surface-2);border-radius:12px}
+.matrix .lineEditor button{font-weight:600;padding-inline:6px}
+.matrix .lineEditor button:first-of-type{color:var(--sce-primary)}
+.matrix td{font-variant-numeric:tabular-nums}
+@media(min-width:801px){
+.matrix tbody th,.matrix tbody td{padding-block:7px}
+.matrix th:first-child{width:38%}
+.matrix tbody tr:hover{background:var(--surface-2)}
+}
+@media(max-width:800px){.matrix .lineActions button{width:44px;min-height:44px}}
+
+.matrix tbody tr[data-flow="income"]{--flow-accent:#106953}
+.matrix tbody tr[data-flow="expense"]{--flow-accent:var(--sce-primary)}
+.matrix tbody tr[data-flow]{background:color-mix(in srgb,var(--flow-accent) 6%,transparent)}
+.matrix tbody tr[data-flow] th{color:var(--flow-accent);box-shadow:inset 3px 0 color-mix(in srgb,var(--flow-accent) 68%,transparent)}
+.matrix tbody tr[data-flow]:hover{background:color-mix(in srgb,var(--flow-accent) 9%,transparent)}
+
+.matrix tbody tr:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
+@media(min-width:900px){.matrix tbody tr:hover{background-color:color-mix(in srgb,var(--accent) 4%,transparent)}}
+
+.resultStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 18px;border-top:1px solid var(--border);gap:10px}
+.resultStrip>div{display:grid;gap:4px;overflow-wrap:anywhere}
+.resultStrip small{font-size:13px;color:var(--text-2)}
+.resultStrip strong{font-size:clamp(16px,2vw,25px);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.matrix button.amount{display:inline-flex;align-items:center;justify-content:flex-end;min-height:38px;min-width:54px;gap:7px;border-radius:7px;color:inherit;font-weight:550;padding-inline:6px}
+.amount span{color:var(--sce-primary);font-size:13px}
+.matrix button.amount:is(:hover,:focus-visible,[aria-expanded=true]){background:color-mix(in srgb,var(--sce-primary) 8%,var(--surface))}
+.matrix .editRow td{text-align:start;white-space:normal;padding:10px;grid-column:1/-1}
+.matrix .editRow td:before{display:none}
+.editor{min-width:0;padding:12px;border:1px solid var(--border);background:var(--surface);border-radius:12px}
+.editor legend{font-size:15px;font-weight:650;padding-inline:6px}
+.entry{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:6px 0;font-size:14px}
+.entry label{display:grid;gap:4px;max-width:100%;color:var(--text-2)}
+.entry input,.entry button{min-height:42px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;color:var(--foreground);min-width:0;max-width:100%;background:var(--surface)}
+.entry button[data-primary]{color:white;background:var(--sce-primary)}
+.entry button[data-remove],.editor [role=alert]{color:var(--destructive)}
+@media(max-width:800px){.matrix tr.editRow{display:block}.matrix tr.editRow td{display:block;width:100%}.entry label{width:100%}.resultStrip{padding:12px;gap:6px}.resultStrip strong{font-size:14px}.resultStrip small{font-size:12px}}
+
+.ledger{display:grid;gap:20px;min-width:0;font-variant-numeric:tabular-nums}
+.ledger .toolbar{padding:0;gap:10px;font-size:14px}
+.ledger .toolbar h2{font-size:15px;text-transform:uppercase;letter-spacing:.02em;color:var(--muted)}
+.ledger .toolbar button{padding:6px 10px;font-weight:500}
+.ledger .resultStrip,.tableCard,.newLine{border:1px solid #dfe6eb;background:white;border-radius:16px}
+.tableCard{overflow:auto}
+.ledger .resultStrip{padding:24px 6px;gap:0}
+.ledger .resultStrip>div{padding:0 28px}
+.ledger .resultStrip>div+div{border-left:1px solid #dfe6eb}
+.ledger .resultStrip small{font-size:16px;color:var(--muted)}
+.ledger .resultStrip strong{font-size:31px}
+.ledger strong[data-positive="true"]{color:#007968}
+.ledger .matrix{font-size:16px}
+.ledger .matrix tr[data-flow="income"]{background:#eaf6f2;color:#007968}
+.ledger .matrix tr[data-flow="expense"]{background:#fdf2ea;color:var(--sce-primary)}
+.ledger .matrix tr[data-flow] :is(th,td,button){box-shadow:none;color:inherit;font-weight:600}
+.ledger .matrix thead th{background:white;color:var(--muted);font-size:15px}
+.ledger .matrix .amount span{display:none}
+.ledger .matrix .amount{padding:0;font-weight:400}
+.ledger .accountRow{justify-content:flex-start;gap:6px}
+.ledger .accountRow>a,.ledger .accountRow>button{flex:0 1 auto}
+.ledger .accountRow>a svg,.ledger .axis{display:none}
+.newLine{display:none;padding:20px;scroll-margin-top:94px}
+.newLine:target{display:grid;gap:12px}
+.newLine select{border:1px solid var(--border);padding:10px;border-radius:8px;max-width:100%}
+.newLine a{color:var(--sce-primary)}
+@media(min-width:801px){.ledger .matrix :is(td,th){height:60px;padding-inline:22px}.ledger .matrix :is(td,th):last-child{padding-right:34px}}
+@media(max-width:800px){.ledger .resultStrip{padding:14px 0}.ledger .resultStrip>div{padding:0 8px}.ledger .resultStrip small{font-size:12px}.ledger .resultStrip strong{font-size:16px}.ledger .matrix{font-size:14px}}

@@ -1,6 +1,6 @@
 "use client";
 
-import { DraftOutlook } from "./DraftOutlook";
+import { SeasonCharts } from "./SeasonCharts";
 import {LiquidityLine} from "./LiquidityLine";
 import { FinanceTrends } from "./FinanceTrends";
 import { ChartNoAxesCombined, CalendarDays, CircleAlert, ChartColumn, CalendarRange } from "lucide-react";
@@ -236,8 +236,9 @@ export function FinanceOverviewPanel({
     !(showDraft && item.kind === "MISSING_APPROVED_BUDGET") &&
     !(item.kind === "MISSING_CURRENT_FORECAST" && (!capabilities.canOpenForecast || showDraft))
   );
-  const showForecastStep = showDraft && capabilities.canOpenForecast &&
-    management.currentForecast.availability === "NO_CURRENT_FORECAST";
+  const plan = showDraft && draft ? {income:draft.totalIncomeMinor,expense:draft.totalExpenseMinor} :
+    capabilities.canOpenBudget && management.approvedBudget.availability === "AVAILABLE" && management.approvedBudget.summary ?
+    {income:management.approvedBudget.summary.incomeMinor,expense:management.approvedBudget.summary.expenseMinor}:null;
   const showMovement = expectedMovement.availability === "ZERO_TIMING" ||
     (expectedMovement.availability === "PARTIAL_OR_FULL_TIMING" &&
       (expectedMovement.visualModel != null || (expectedMovement.untimedRemainderMinor ?? 0) > 0));
@@ -314,7 +315,12 @@ export function FinanceOverviewPanel({
 
   return (
     <div className={cn(FINANCE_WORKSPACE_STACK_CLASS, "overflow-x-hidden")} data-finance-overview-panel data-finance-responsive-root>
-      {showDraft && <DraftOutlook draft={draft} currency={currency} locale={formattingLocale} forecastLabel={showForecastStep ? labels.openForecast : undefined} />}
+      {plan && currency && management.financeYearId && plan.income != null && plan.expense != null &&
+        <SeasonCharts key={management.financeYearId} income={plan.income} expense={plan.expense}
+          year={management.financeYearId} season={management.financeYearName ?? ""} currency={currency}
+          locale={formattingLocale} draft={!!showDraft} canForecast={capabilities.canOpenForecast}
+          actual={management.actual.availability==="AVAILABLE"?management.actual.summary?.resultMinor:null}
+          forecast={management.currentForecast.availability==="AVAILABLE"?management.currentForecast.summary?.resultMinor:null} />}
       {management.availability === "NO_BASE_CURRENCY" ? (
         <div className={FINANCE_FUNCTIONAL_SURFACE_CLASS} data-finance-reporting-state="no-base-currency">
           <h2 className="text-base font-semibold text-[var(--foreground)]">{labels.noCurrencyTitle}</h2>
@@ -363,7 +369,7 @@ export function FinanceOverviewPanel({
       {management.availability === "AVAILABLE" ||
       management.availability === "PARTIAL_SOURCE_AVAILABILITY" ? (
         <>
-          {(!showDraft || management.currentForecast.availability === "AVAILABLE" || management.actual.availability === "AVAILABLE") && <section
+          {(!showDraft || management.currentForecast.availability === "AVAILABLE") && <section
             className={cn(FINANCE_SUMMARY_STRIP_SURFACE_CLASS, "pb-4 sm:pb-5")}
             data-finance-overview-section="financial-conclusion"
             aria-labelledby="finance-overview-outlook-heading"

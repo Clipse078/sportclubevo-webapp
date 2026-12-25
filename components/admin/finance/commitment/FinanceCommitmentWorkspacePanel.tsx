@@ -644,8 +644,7 @@ export function FinanceCommitmentWorkspacePanel({
 
   return (
     <div className={FINANCE_WORKSPACE_STACK_CLASS} data-finance-commitment-workspace>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted)]">{t("intro")}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
         {snapshot.capabilities.canManage ? (
           <Button
             type="button"
@@ -698,6 +697,7 @@ export function FinanceCommitmentWorkspacePanel({
                 ))}
               </SceToolbarSelect>
             </label>
+            {(snapshot.items.length>0||snapshot.filters.lifecycleStatus||snapshot.filters.approvalStatus||snapshot.filters.search)&&<>
             <label className="flex min-w-[10.5rem] flex-col gap-1 text-[0.6875rem] font-medium text-[var(--muted)]">
               {t("filterLifecycle")}
               <SceToolbarSelect
@@ -746,6 +746,7 @@ export function FinanceCommitmentWorkspacePanel({
                 }}
               />
             </label>
+            </>}
           </div>
         </div>
 
@@ -763,16 +764,6 @@ export function FinanceCommitmentWorkspacePanel({
             >
               <h3 className="text-sm font-semibold text-[var(--foreground)]">{t("emptyTitle")}</h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-[var(--muted)]">{t("emptyBody")}</p>
-              {snapshot.capabilities.canManage ? (
-                <Button
-                  type="button"
-                  className="mt-5 h-9"
-                  onClick={openCreate}
-                  disabled={!selectedYearId}
-                >
-                  {t("newAction")}
-                </Button>
-              ) : null}
             </div>
           ) : (
             <div data-finance-commitment-list className="min-w-0">

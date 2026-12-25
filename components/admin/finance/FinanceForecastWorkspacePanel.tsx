@@ -295,6 +295,18 @@ export function FinanceForecastWorkspacePanel({
 
       {yearSelected && hasForecast && snapshot && displayTotals ? (
         <>
+          {!rollingUx ? (
+            <ForecastSummarySection
+              totals={displayTotals}
+              currency={workspaceCurrency}
+              formattingLocale={formattingLocale}
+              labels={{
+                income: t("totalIncome"),
+                expense: t("totalExpense"),
+                result: t("plannedResult"),
+              }}
+            />
+          ) : null}
           {/* Keep active inputs above the changing comparison and chart content. */}
           <ForecastEditableSection
             key={snapshot.versionId}
@@ -329,18 +341,6 @@ export function FinanceForecastWorkspacePanel({
             />
           ) : null}
 
-          {!rollingUx ? (
-            <ForecastSummarySection
-              totals={displayTotals}
-              currency={workspaceCurrency}
-              formattingLocale={formattingLocale}
-              labels={{
-                income: t("totalIncome"),
-                expense: t("totalExpense"),
-                result: t("plannedResult"),
-              }}
-            />
-          ) : null}
 
           {comparisonSnapshot && needsRefresh ? (
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -373,12 +373,12 @@ export function FinanceForecastWorkspacePanel({
       ) : null}
 
       {yearSelected && projection ? (
-        <FinanceProjectionWorkspaceSection
+        <details className="rounded-xl border border-[var(--border)] p-4"><summary className="cursor-pointer font-semibold">{formattingLocale.startsWith("de")?"Automatische Prognose":"Automatic forecast"}</summary><FinanceProjectionWorkspaceSection
           projection={projection}
           currency={workspaceCurrency}
           formattingLocale={formattingLocale}
           canGenerate={canGenerateProjection}
-        />
+        /></details>
       ) : null}
 
       <Dialog
@@ -522,10 +522,10 @@ function ForecastEditableSection(props: {
   useEffect(() => { onPersistencePhaseChange(phase); }, [phase, onPersistencePhaseChange]);
   useEffect(() => () => onPersistencePhaseChange("hidden"), [onPersistencePhaseChange]);
 
-  const persistLine = useCallback((accountId: string, amountMinor: number | null) => {
-    if (!versionId || readOnly || amountMinor === null) return;
+  const persistLine = useCallback((accountId: string, amountMinor: number | null, expectedMinor?:number) => {
+    if (!versionId || readOnly) return;
     save(accountId, () => saveForecastLineAction({
-      forecastVersionId: versionId, financialAccountId: accountId, amountMinor,
+      forecastVersionId: versionId, financialAccountId: accountId, amountMinor, expectedMinor,
     }), t("persistenceError"));
   }, [versionId, readOnly, save, t]);
 
@@ -597,7 +597,7 @@ function ForecastAccountTable(props: {
   workspaceCurrency: string | null;
   showComparison: boolean;
   onLocalDraftChange: (accountId: string, amountMinor: number | null) => void;
-  onPersist: (accountId: string, amountMinor: number | null) => void;
+  onPersist: (accountId: string, amountMinor: number | null, expectedMinor?:number) => void;
   t: ReturnType<typeof useTranslations<"Finance.forecast">>;
   tVariance: ReturnType<typeof useTranslations<"Finance.actuals">>;
   lineErrors: Record<string, string>;
@@ -777,10 +777,13 @@ function ForecastAmountCell(props: {
   label: string;
   error?: string;
   onLocalDraftChange: (accountId: string, amountMinor: number | null) => void;
-  onPersist: (accountId: string, amountMinor: number | null) => void;
+  onPersist: (accountId: string, amountMinor: number | null, expectedMinor?:number) => void;
 }) {
   const inputId = useId();
   const edited = useRef(false);
+  const original=useRef(props.amountMinor);
+  const lang=props.formattingLocale.slice(0,2);
+  const [add,change,remove]=({de:["Hinzufügen","Bearbeiten","Betrag löschen"],fr:["Ajouter","Modifier","Supprimer le montant"],it:["Aggiungi","Modifica","Elimina importo"],en:["Add","Edit","Remove amount"]} as Record<string,string[]>)[lang]??["Add","Edit","Remove amount"];
   const [focused, setFocused] = useState(false);
   const [editValue, setEditValue] = useState(() => budgetDraftInputFromMinor(props.amountMinor));
 
@@ -815,6 +818,7 @@ function ForecastAmountCell(props: {
     <div className="ms-auto flex max-w-[9rem] flex-col items-end gap-0.5">
       <input
         id={inputId}
+        placeholder={add} title={props.amountMinor==null?add:change}
         type="text"
         inputMode="numeric"
         aria-label={props.label}
@@ -823,27 +827,36 @@ function ForecastAmountCell(props: {
         className={FINANCE_FORECAST_MONEY_CELL_INPUT_CLASS}
         value={displayValue}
         onFocus={() => {
-          setFocused(true);
+          original.current=props.amountMinor;setFocused(true);
           if (!invalid) setEditValue(budgetDraftInputFromMinor(props.amountMinor));
         }}
         onChange={(e) => {
           edited.current = true;
           const next = normalizeBudgetAmountInput(e.target.value);
+          if(!e.target.value.trim()){setEditValue("");setInvalid(false);return}
           const minor = parseBudgetInputToMinor(next);
           setEditValue(minor === null ? e.target.value : next);
           setInvalid(minor === null);
-          props.onLocalDraftChange(props.accountId, minor);
+          
         }}
         onBlur={() => {
           setFocused(false);
           if (!edited.current && !errorText) return;
           edited.current = false;
           if (editValue.trim() === "") {
-            props.onLocalDraftChange(props.accountId, null);
+            const prior=original.current;
+            if(prior!=null&&window.confirm(remove+" · "+props.label+"?")){
+              props.onLocalDraftChange(props.accountId,null);
+              props.onPersist(props.accountId,null,prior);
+            }else{
+              setEditValue(budgetDraftInputFromMinor(prior));
+              
+            }
             return;
           }
           const minor = parseBudgetInputToMinor(editValue);
           if (minor === null) return;
+          props.onLocalDraftChange(props.accountId, minor);
           props.onPersist(props.accountId, minor);
         }}
         onKeyDown={(e) => {
@@ -852,6 +865,12 @@ function ForecastAmountCell(props: {
           }
         }}
       />
+        {props.amountMinor!=null&&!focused&&!invalid&&<button type="button" className="text-xs font-medium text-[var(--text-2)] hover:underline" aria-label={remove+" · "+props.label} onClick={()=>{
+          if(!window.confirm(remove+" · "+props.label+"?"))return;
+          setEditValue("");setInvalid(false);edited.current=false;
+          props.onLocalDraftChange(props.accountId,null);
+          props.onPersist(props.accountId,null,props.amountMinor??undefined);
+        }}>{remove}</button>}
       {errorText ? (
         <span role="alert" id={inputId + "-error"} className="text-xs text-[var(--destructive)]">{errorText}</span>
       ) : null}

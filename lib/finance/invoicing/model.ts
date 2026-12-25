@@ -59,6 +59,7 @@ export type Contact = Debtor & {
   billingEmailSource?: "sponsor" | "register" | "contact" | "missing";
   billingLegacyAddress?: boolean;
   categories?: string[];
+  relatedKeys?:string[];
   groupLabels?: string[];
   age?: number | null;
   teams?: { id: string; name: string }[];
@@ -77,6 +78,8 @@ export type Snapshot = {
   terms: Terms;
 };
 export type Row = {
+  memberKeys?:string[];
+  service?:string;
   id: string;
   target: string;
   number: string;

@@ -723,3 +723,140 @@
   .root .groupBar select,
   .groupBar .actions button { width: 100%; }
 }
+
+.root button.primary[aria-pressed="true"]{color:white;background:var(--brand)}
+.root fieldset.household{display:block;width:100%;min-inline-size:0;max-width:100%;container-type:inline-size}
+.household .card{gap:12px;margin-top:12px}
+.household label{grid-template-columns:minmax(0,1fr)}
+.household :is(input,select,article,details){width:100%;min-width:0}
+.household summary{cursor:pointer;font-weight:600}
+.household .memberLine{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--edge)}
+.memberLine label{grid-column:1/-1}
+.memberLine button{grid-column:2;grid-row:1}
+.household .billGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px}
+.household .billGrid article{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px;background:linear-gradient(135deg,var(--surface-2),var(--surface))}
+.household .billGrid article>strong:last-child{border-top:1px solid var(--edge);padding-top:8px;font-size:18px;text-align:right}
+@container (min-width:780px){
+ .household .memberLine{grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:14px}
+ .memberLine label,.memberLine button{grid-column:auto;grid-row:auto}
+}
+
+.root [hidden]{display:none}
+.feeTop,.feeIntro,.segment,.searchHits{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.feeTop,.feeIntro{justify-content:space-between;margin:12px 0}
+.feeIntro{border:1px solid var(--edge);border-radius:16px;padding:18px;background:linear-gradient(115deg,var(--surface),var(--surface-2))}
+.feeIntro>div{flex:1 1 230px}
+.feeIntro strong{font-size:16px;font-variant-numeric:tabular-nums}
+.segment{padding:4px;background:var(--surface-2);border-radius:14px;gap:4px}
+.root .segment button{flex:1 1 auto;border:1px solid transparent;background:transparent;box-shadow:none}
+.root .segment button[aria-pressed="true"]{background:var(--surface);border-color:var(--edge);color:var(--brand);box-shadow:0 2px 5px #1428420d}
+.searchHits:empty{display:none}
+.household .card>div:first-child strong{color:var(--brand);font-size:18px;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.feeTop .actions,.segment,.feeIntro>button{width:100%}.root .segment button{padding:7px;font-size:12px}}
+
+.desk{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums}
+.pulse,.feeRows,.commit{border:1px solid var(--edge);border-radius:18px;background:white;overflow:hidden}
+.pulse{padding:18px;background:linear-gradient(118deg,#fff9f3,#fff 58%,#f6f9fb)}
+.tools,.commit,.desk .tools label,.feeLine label,.feeLine strong{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tools strong,.tools input[type=search]{margin-right:auto}
+.desk .tools input,.desk .tools select{width:auto;max-width:100%}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);margin:16px 0;gap:4px}
+.desk .metrics button{display:grid;justify-items:start;justify-content:start;font-size:13px;border:1px solid transparent;background:none;color:var(--text-2);padding:10px;min-width:0}
+.desk .metrics button[aria-pressed=true]{border-color:var(--edge);background:white}
+.metrics b{font-size:clamp(20px,2vw,30px);letter-spacing:-.04em;color:var(--foreground)}
+.band{display:flex;height:7px;border-radius:8px;gap:3px;overflow:hidden;margin:12px 0;background:#eef2f6}
+.desk summary{cursor:pointer}
+.feeLine{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) minmax(0,1.3fr);align-items:center;padding:10px 18px;min-height:62px;gap:8px}
+.feeRows>div:first-child{background:#f7f9fb;font-size:12px;min-height:40px;color:var(--text-2)}
+.feeRows details,.feeRows .tools{border-top:1px solid var(--edge)}
+.feeRows .tools,.feeRows p{padding:10px 20px;background:#fafbfc}
+.feeLine>*:nth-child(n+3){justify-self:end}
+.feeRows details[open] summary svg{transform:rotate(180deg)}
+.desk input[type=checkbox]{height:18px;width:18px;min-height:0;accent-color:var(--brand)}
+.commit{position:sticky;bottom:12px;z-index:3;padding:14px 18px;justify-content:space-between;box-shadow:0 6px 24px #122f4712}
+@media(max-width:760px){
+.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.desk .metrics button{padding:4px;font-size:12px}
+.feeLine{grid-template-columns:1fr auto;padding:10px}
+.feeLine>*:nth-child(2),.feeLine>*:nth-child(4),.feeRows>div:first-child{display:none}
+.feeLine>*:nth-child(3)::after{content:" Pers."}
+.feeLine>*:last-child{grid-column:1/-1}
+.desk .tools label,.commit button{width:100%;justify-content:space-between}
+.desk .tools input,.desk .tools select{min-width:0}
+.pulse,.commit{padding:12px}
+}
+
+.root .rateLine{display:grid;grid-template-columns:minmax(0,1fr) 16% minmax(135px,21%) minmax(110px,16%);align-items:center;gap:14px;padding:9px 20px;border-top:1px solid var(--edge);font-variant-numeric:tabular-nums}
+.root .rateLine:has(>b:first-child){background:#f8fafb;color:var(--text-2);font-size:13px;border:0;padding-block:12px}
+.root .rateLine label{display:flex;align-items:center;gap:8px}
+.root .rateLine label:first-of-type{display:grid;gap:3px}
+.root .rateLine input[inputmode]{width:100%;max-width:155px;text-align:right;background:white}
+.root .rateLine input[aria-invalid=true]{border-color:#b14218}
+.root .rateLine input:disabled{opacity:.45}
+.root .rateLine span small{display:none}
+.root .rateLine .locked{grid-column:span 2;color:var(--text-2)}
+@media(max-width:680px){
+.root .rateLine{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px}
+.root .rateLine:has(>b:first-child){display:none}
+.root .rateLine span small{display:inline}
+.root .rateLine>span{text-align:right}
+.root .rateLine>label:last-child{justify-self:end}
+}
+
+@media(max-width:767px){
+  .root .commit{bottom:calc(72px + env(safe-area-inset-bottom,0px));padding:10px 12px;gap:6px}
+  .root .commit button{justify-content:center;min-height:44px}
+  .root .rateLine input{scroll-margin-bottom:calc(230px + env(safe-area-inset-bottom,0px))}
+  .root .commit:has(.primary:disabled){position:static}
+  .root .commit{margin-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-height:600px){.root .commit{position:static}}
+
+.root{margin-block:6px 32px;font-variant-numeric:tabular-nums}
+.root .card,.root .feeRows,.root .pulse{border-radius:14px;box-shadow:none}
+.root .rateLine:focus-within{background:color-mix(in srgb,var(--brand) 5%,var(--surface))}
+.root .rateLine input[inputmode]:focus{outline:2px solid var(--brand);outline-offset:2px}
+@media(min-width:800px){
+.root .rateLine{padding:6px 18px;min-height:52px}
+.root .card,.root .pulse{padding:16px 20px}
+.root .metrics{gap:8px;margin-block:12px}
+.root .commit{padding:12px 18px}
+}
+
+@media(min-width:801px){
+.root{color:var(--ink);max-width:1272px}
+.root .card,.root .feeRows,.root .pulse{border:1px solid var(--line);background:white;border-radius:16px;box-shadow:none}
+.root .rateLine,.root .feeLine{padding:8px 32px;min-height:60px;font-size:16px}
+.root .rateLine:has(>b:first-child){color:var(--muted);font-size:15px;background:white}
+.root .metrics{border-radius:16px;border:1px solid var(--line);padding:22px 0;background:white;gap:0}
+.root .metrics>button{background:none;box-shadow:none;border:0;border-radius:0;padding:0 24px}
+.root .metrics>button+button{border-left:1px solid var(--line)}
+.root .metrics>button[aria-pressed=true]{color:var(--sce-primary);text-decoration:underline}
+}
+.root .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border:1px solid var(--border);padding:22px 0;border-radius:16px;margin:0 0 18px}
+.root .facts>*{display:grid;align-content:start;gap:7px;min-width:0;padding:0 28px;color:var(--foreground);overflow-wrap:anywhere}
+.root .facts>*+*{border-left:1px solid var(--border)}
+.root .facts small{color:var(--text-2);font-size:15px}
+.root .facts strong{font-size:clamp(19px,2vw,30px);line-height:1.2;letter-spacing:-.025em}
+.root .facts a:is(:hover,:focus-visible) strong{color:var(--sce-primary)}
+.root .compose{display:grid;gap:16px;align-items:start}
+.root .compose>.card{margin:0;min-width:0;scroll-margin-top:100px}
+.root .compose h2{scroll-margin-top:100px}
+@media(min-width:1080px){
+.root .compose{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.root .compose>.card:nth-child(3){grid-column:2;grid-row:1/3}
+.root .compose>.card:nth-child(2){grid-column:1}
+.root .compose .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.root .compose :is(input,select,textarea){min-width:0;max-width:100%}
+}
+@media(max-width:720px){
+.root .facts{padding:12px 0;gap:0}
+.root .facts>*{padding:0 8px}
+.root .facts small{font-size:12px}
+.root .facts strong{font-size:15px}
+}
+.bankDesk{display:grid;gap:18px;align-items:start;min-width:0}
+.bankDesk>.card{margin:0;min-width:0}
+.bankDesk .drop{min-height:132px;display:flex;align-items:center;justify-content:center;text-align:center;flex-wrap:wrap;padding:20px;background:var(--surface-2);border:1px dashed var(--sce-primary);border-radius:14px}
+.bankDesk .pilot{flex-wrap:wrap}
+@media(min-width:1100px){.bankDesk{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}

@@ -59,3 +59,16 @@
   .lookup button span{display:none}
   .lookup .search input{font-size:16px}
 }
+
+.metrics{font-variant-numeric:tabular-nums;gap:6px}
+.metrics button{box-shadow:none;border-radius:12px;gap:5px}
+.metrics button:focus-visible{outline:2px solid var(--sce-primary)}
+@media(min-width:800px){.metrics button{padding:13px 18px}}
+
+@media(min-width:801px){
+.metrics{background:white;border-radius:16px;border:1px solid #dfe6eb;padding:24px 0;gap:0}
+.metrics button{padding:0 28px;border:0;border-radius:0;background:none;font-size:16px}
+.metrics button+button{border-left:1px solid #dfe6eb}
+.metrics button b{font-size:30px}
+.metrics button[aria-pressed=true]{color:var(--sce-primary);text-decoration:underline}
+}
