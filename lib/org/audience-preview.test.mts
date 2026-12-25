@@ -1,0 +1,89 @@
+import {beforeEach,expect,test,vi} from "vitest";
+import {PERMISSIONS} from "@/lib/permissions/permissions";
+const m=vi.hoisted(()=>({
+  session:vi.fn(),tenant:vi.fn(),permissions:vi.fn(),account:vi.fn(),count:vi.fn(),
+  recipients:vi.fn(),memberships:vi.fn()
+}));
+vi.mock("server-only",()=>({}));
+vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:m.tenant}));
+vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:m.session}));
+vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffectivePermissions:m.permissions}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{
+  user:{findFirst:m.account},orgUnit:{count:m.count},tenantMembership:{findMany:m.memberships}
+}}));
+vi.mock("@/lib/communication/platform/recipient-resolution/resolve-recipients",()=>({
+  resolveCommunicationRecipients:m.recipients
+}));
+import {previewAudience} from "./audience-preview";
+const all=[PERMISSIONS.ORG_VIEW,PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_VIEW,
+  PERMISSIONS.COMMUNICATION_CLUB_VIEW,PERMISSIONS.COMMUNICATION_CLUB_SEND];
+const preview=(units=["u"],actor="admin")=>{
+  const data=new FormData();
+  for(const id of units)data.append("units",id);
+  return previewAudience("tenant",actor,null,data);
+};
+beforeEach(()=>{
+  vi.resetAllMocks();
+  m.tenant.mockResolvedValue("tenant");
+  m.session.mockResolvedValue({user:{id:"admin"}});
+  m.permissions.mockResolvedValue({tenant:all});
+  m.account.mockResolvedValue({id:"admin"});
+  m.count.mockResolvedValue(1);
+  m.memberships.mockResolvedValue([]);
+});
+test("denies context changes, inactive accounts, missing grants and impersonation before audience queries",async()=>{
+  m.tenant.mockResolvedValueOnce("other");
+  expect(await preview()).toBeNull();
+  expect(m.session).not.toHaveBeenCalled();
+  for(const user of [{id:"admin",isImpersonating:true},{id:"admin",effectiveUserId:"another"}]){
+    m.session.mockResolvedValueOnce({user});
+    expect(await preview()).toBeNull();
+  }
+  for(const permission of all){
+    m.permissions.mockResolvedValueOnce({tenant:all.filter(x=>x!==permission),platform:all});
+    expect(await preview()).toBeNull();
+  }
+  m.account.mockResolvedValueOnce(null);
+  expect(await preview()).toBeNull();
+  expect(await preview(["u"],"someone")).toBeNull();
+  const where=m.account.mock.calls[0][0].where;
+  expect(where.tenantMemberships.some).toEqual({tenantId:"tenant",isActive:true,tenant:{status:"ACTIVE"}});
+  expect(where.AND).toHaveLength(4);
+  expect(m.count).not.toHaveBeenCalled();
+  expect(m.recipients).not.toHaveBeenCalled();
+});
+test("rejects invalid, inactive or foreign units before resolution, including stale canonical selector failures",async()=>{
+  for(const ids of [[],[" "],["a\0b"],Array.from({length:101},(_,i)=>String(i))]){
+    expect(await preview(ids)).toBeNull();
+  }
+  expect(m.count).not.toHaveBeenCalled();
+  m.count.mockResolvedValueOnce(0);
+  expect(await preview()).toBeNull();
+  m.count.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+  expect(await preview()).toBeNull();
+  expect(m.recipients).not.toHaveBeenCalled();
+});
+test("uses canonical app preview with deduplicated selectors and exposes only active totals",async()=>{
+  m.recipients.mockImplementation(async(_input,port)=>{
+    port.previewRoutes("guardian",true);
+    port.previewRoutes("guardian",true);
+    port.previewRoutes("guardian",false);
+    port.previewRoutes("member",false);
+    port.previewRoutes("expired",true);
+  });
+  m.memberships.mockResolvedValue([{userId:"guardian"},{userId:"member"}]);
+  expect(await preview(["u","u"])).toEqual({total:2,viaGuardian:1,units:1});
+  expect(m.count.mock.calls[0][0].where).toEqual({tenantId:"tenant",status:"ACTIVE",archivedAt:null,id:{in:["u"]}});
+  expect(m.recipients).toHaveBeenCalledTimes(1);
+  expect(m.recipients.mock.calls[0][0]).toEqual({
+    tenantId:"tenant",senderActor:{userId:"admin"},context:{kind:"ORGANISATION",tenantId:"tenant"},
+    audience:{composition:"UNION",components:[{structural:{orgUnitIds:["u"]}}]},
+    mode:"PREVIEW",category:"CLUB_INFORMATION",channel:"IN_APP"
+  });
+  expect(m.memberships.mock.calls[0][0]).toEqual({
+    where:{tenantId:"tenant",isActive:true,user:{isActive:true},userId:{in:["guardian","member","expired"]}},
+    select:{userId:true}
+  });
+  m.recipients.mockRejectedValueOnce(new Error("unavailable"));
+  expect(await preview()).toBeNull();
+});

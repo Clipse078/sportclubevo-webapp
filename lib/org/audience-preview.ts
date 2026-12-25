@@ -19,7 +19,7 @@ export async function previewActor(tenantId:string) {
   const permissions=await getRequestEffectivePermissions(userId,tenantId);
   if(!keys.every(k=>permissions.tenant.includes(k)))return null;
   return prisma.user.findFirst({
-    where:{id:userId,isActive:true,tenantMemberships:{some:{tenantId,isActive:true}},
+    where:{id:userId,isActive:true,tenantMemberships:{some:{tenantId,isActive:true,tenant:{status:"ACTIVE"}}},
       AND:keys.map(key=>({userRoles:{some:{tenantId,orgUnitId:null,role:{
         tenantId,scope:"TENANT" as const,isArchived:false,isTemplate:false,
         rolePermissions:{some:{permission:{key}}}
@@ -30,8 +30,12 @@ export async function previewActor(tenantId:string) {
 export type Counts={total:number;viaGuardian:number;units:number}|null;
 export async function previewAudience(tenantId:string,actor:string,_previous:Counts,data:FormData):Promise<Counts> {
   "use server";
-  if(await requireActiveTenantId()!==tenantId || (await previewActor(tenantId))?.id!==actor)return null;
-  const orgUnitIds=Array.from(new Set(data.getAll("units").map(String)));
+  if(!tenantId || !actor || await requireActiveTenantId()!==tenantId)return null;
+  const account=await previewActor(tenantId);
+  if(!account || account.id!==actor)return null;
+  const values=data.getAll("units");
+  if(values.length>100 || values.some(x=>typeof x!=="string" || /[\u0000-\u001f]/.test(x)))return null;
+  const orgUnitIds=Array.from(new Set(values.map(String)));
   if(!orgUnitIds.length || orgUnitIds.length>100 || orgUnitIds.some(id=>!id.trim() || id.length>120))return null;
   const count=await prisma.orgUnit.count({where:{tenantId,id:{in:orgUnitIds},archivedAt:null,status:"ACTIVE"}});
   if(count!==orgUnitIds.length)return null;

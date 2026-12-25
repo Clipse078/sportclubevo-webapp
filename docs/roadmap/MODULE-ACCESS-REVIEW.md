@@ -149,3 +149,8 @@ Require the existing Vereinsleitung workspace and management gates plus active a
 ### 25 December · Case review
 
 Only a creator or explicitly authorised lead can record a follow-up result. Outside actors and committee participants cannot change deadlines. Team grant and removal summaries stay within the private case. Existing admin and creator-only grant checks unchanged.
+
+
+### 25 December · In-app preview
+
+Require tenant-wide org view, audience view, club view and club send grants plus active membership and tenant on each preview. Counts only. No additional route, message, delivery channel or grant.

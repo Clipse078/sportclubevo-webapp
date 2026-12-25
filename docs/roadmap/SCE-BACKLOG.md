@@ -1228,3 +1228,9 @@ Local extended Vitest 62/62 including existing material layout guards, new conte
 
 Show the new lead and exactly who gains or loses private history access before saving. No implicit first option if an owner is no longer eligible. Add a dated follow-up result and optional next appointment, independent of action deadlines. Reject ambiguous case field values. Keep sensitive search local, disable spellchecking on free-text facts and notes.
 65/65 extended focused Vitest including new Chromium client workflow at 320–5120 px. Synthetic case action SQL run reached revision 17 with reloads, revocation surviving reopening, overdue follow-up, next date, clear and stale denial. No real case, live access, email, upload or publication.
+
+
+### 23h · Organisation audience verification · 25 December 2026
+
+Filter large unit lists locally, disclose retained hidden selections, send only selected unit IDs to the preview action and clear stale counts. Deny inactive tenant, ambiguous account, invalid and oversize selection. No send or dispatch.
+68 focused Vitest tests passed including preview scope, canonical selector validation, duplicate guardian count and inactive account filtering. Local esbuild harness executed branch resolver, safeguarding evaluation and preference rules with six synthetic scenarios, covering siblings, multiple guardians, combined member and guardian, blocked preference, primary-only policy and inactive account. Candidate set, permission source, Prisma and scope ports simulated. Chromium selection, hidden choices, clear and 8 widths checked. No real recipients or STAGE dispatch.
