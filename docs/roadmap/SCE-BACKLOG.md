@@ -1322,3 +1322,12 @@ Focused suite 92/92 in 22 files. The five new tests run real communication valid
 The canonical organisational recipient selector now constrains unit reads by tenant before validating every ID. ACTIVE appointments must already have begun and not yet ended. This affects all consumers of this shared selector including task audiences. It does not grant membership, send or publish.
 
 94/94 focused local tests in 23 files. Two new query-contract tests cover tenant lookup, deduplicated direct and login-linked people, open time bounds, exact interval comparisons and denial before membership reads. Mocked Prisma, pending integration.
+
+
+### 26 December 2026 · 00h Zurich verification and handoff
+
+- Head before this docs checkpoint a5a892db. Organisation 3684b7e5, d613f651, 7cf8ddb1, 5dce3127 and a5a892db. Operations 3fe21659, 82aea8d1 and 5a7bedc5. Sponsor documents b23933ba. Discipline 17bd3c4a and 9020d9de. No merges or deployments this session.
+- 94/94 focused local Vitest checks across 23 files. Compared all 83 non-doc changes since eccf6e2b with GitHub in batches, including previously unchanged files. All 75 TS/JS sources transformed with esbuild. No GitHub workflow runs found at a5a892db. This workspace has a partial checkout, without a full Next build, Prisma generation or project typecheck.
+- See PAGE-QUALITY-ROADMAP for synthetic browser, PGlite and performance evidence. Additional local checks covered two case seed executions retaining nine cases/31 revisions and refusing foreign or ambiguous contexts, consent history, website opt-out and stale approval, reviewer separation and revoked grants. All locally simulated actor and directory data. Pending real guardian, separate reviewer, scanner and authenticated route verification. No legal signature, no canonical consent write and no website publication.
+- Vercel metadata only around 00:31 Zurich. Custom environment limited to stage.sportclubevo.com at eccf6e2b. fcallschwil.sportclubevo.com at 33972264. No database access or new grants. Do not replay existing migrations or seed real profiles.
+- Next check latest branch, real fixture coverage and stale form input retention. Check season-bound team edits and preview freshness, approval expiry and denied unrelated users. Keep batching. Reconfirm alias isolation, database, tenant and outbound safeguards before the 06h/07h release window. No PROD, messages, banking or public release.

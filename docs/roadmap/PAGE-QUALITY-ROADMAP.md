@@ -2750,3 +2750,15 @@ On /dashboard/mitglieder the existing 30-row read excludes preferred display nam
 ## 23 December 2026 — Task management results pagination
 
 Show the result range above the current list when multiple pages exist. Page links retain existing query filters, point to the result count, and load when selected. The current page label and a one-page result avoid redundant controls. The exact component and filter navigation passed a local Chromium fixture at eight widths, including a keyboard transition after page 30. The fixture uses native links in place of the Next.js adapter. Follow-up exact GitHub CI, signed-in Next.js navigation and desktop/phone/ultrawide timings are pending.
+
+
+## 26 December 2026 — Organisation, operations and private records
+
+Feature branch only, code through a5a892db. Local synthetic evidence under controlled adapters. Follow with the signed-in STAGE checks below.
+
+- Organisation. Local production-mode React static render of SeasonAssignments for 250 synthetic teams with one primary assignment each and 80 units. Same fixture in ddf3e096 and the new single editor. HTML dropped from 1,159,299 to 19,313 bytes, options from 21,000 to 334 and forms from 500 to 2. One cold sample and 25 subsequent renders per version on the same host. Cold 91.65 to 8.12 ms, warm median 39.38 to 1.13 ms, p75 71.42 to 2.55 ms, p95 95.49 to 3.78 ms. Component only. No Next payload, network, TTFB or field measurements. Local Chromium inspected 320 through 5120 px, conflict resolution and keyboard use. Two browser contexts at 320 and 1440 px exercised the real editor and save handler with a temporary SQL adapter. One stale edit was rejected. Primary, secondary, promotion and order persisted across rereads with four audit records.
+- Material and forms. Synthetic Chromium form controls with actual server handlers against temporary PGlite covered a stock item, submission, handback with reason, correction, approval with issue, partial return and fresh reads at five widths. Session and directory adapters were synthetic. SQL scenarios checked stock competition, duplicate prevention, rollback, stale templates and scoped queues.
+- Private cases. Synthetic Chromium with a local action bridge and PGlite at 390 and 1440 px exercised ten revisions and four reloads through assignment, recorded outcome, closure, archive and reopening. Separate actor and tenant denials passed. Synthetic list and detail checks over 300 cases with ten revisions each measured 25.51/84.05 ms and 4.76/26.69 ms respectively for median/p95 on the temporary database. No hosted latency claim.
+- Sponsor documents. Inline retries retained the selection on conflict. Synthetic UI checks at eight widths, tenant and sponsor isolation, pending rejection, fixture clean scan, restricted retrieval and archive/restore passed locally. No real scan evidence. Keep pending files inaccessible.
+
+Next check the exact candidate build, signed-in access, persistence after real route reloads, tenant and role boundaries, keyboard and phone layout, and response timings on the isolated STAGE alias. No public-site release, dispatch or scanner activation.
