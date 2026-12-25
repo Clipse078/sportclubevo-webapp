@@ -77,7 +77,8 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
           units={orgUnits.filter(u=>u.status==="ACTIVE").map(u=>({id:u.id,name:u.name}))}
           preview={previewAudience.bind(null,tenant.id,audienceActor.id)}/>}
         <OrgUnitBuilderWorkspace
-          key={view === "list" || showArchived ? "list" : "canvas"}
+          key={showArchived?"archived":view==="list"?"list":view==="canvas"?"canvas":"overview"}
+          initialCanvas={view==="canvas"}
           club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}
           initialList={view === "list" || showArchived}
           tenantId={tenant.id}

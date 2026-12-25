@@ -1,0 +1,18 @@
+import {test,expect} from "vitest";
+import {unitOutline,visibleOutline} from "./unit-outline";
+const line=(id:string,parentId:string|null=null)=>({id,name:id,parentId});
+const groups=unitOutline([line("Club"),line("Sport","Club"),line("Jugend","Sport"),line("Team","Jugend"),line("Geschäftsstelle","Club"),line("Extern","missing")]);
+const visible=(term:string)=>visibleOutline(groups,term,new Set(["Sport"])).flatMap(g=>g.rows.map(r=>r.unit.id));
+test("branches collapse independently and search restores only a match and its path",()=>{
+  expect(visible("")).toEqual(["Club","Sport","Geschäftsstelle","Extern"]);
+  expect(visible(" TEAM ")).toEqual(["Club","Sport","Jugend","Team"]);
+  expect(visible("")).not.toContain("Jugend");
+  expect(visible("fehlend")).toHaveLength(0);
+});
+test("deep and cyclic legacy paths render once with no recursive descent",()=>{
+  const chain=Array.from({length:12000},(_,i)=>line(String(i),i?String(i-1):null));
+  const outline=unitOutline([...chain,line("A","B"),line("B","A"),line("Z","Z")]);
+  expect(outline.map(g=>g.rows.length)).toEqual([12000,2,1]);
+  expect(outline[1].rows[1].children).toBe(0);
+  expect(visibleOutline(outline,"11999",new Set())[0].rows.length).toBe(12000);
+});

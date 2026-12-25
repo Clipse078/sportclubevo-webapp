@@ -1161,3 +1161,8 @@ Bounded read-only consent lookup (latest 50 decisions). Reuses canonical PersonC
 ### Request review · after 09765117
 
 Three unsubmitted test drafts seeded twice on isolated sce_acceptance. No acknowledgments or reviews fabricated. Review choice and non-empty reason required, no default approval on Enter. Status filtering, search and 25-row pages run client-side on summaries only. No template or stock fetch in review list. 400 synthetic rows across eight widths passed search/filter/pagination. Local 21 Vitest tests. Executed temporary SQL rehearsal scripts/stage/approval-atomicity.sql on isolated DB, replay and stale stock collision left one issue and no stale approvals. This tests conflicting snapshots, not concurrent HTTP sessions. End-to-end two-account test needs second eligible administrator. No permission changes, no deploy.
+
+
+### Organisation usability · after 925b17cc
+
+Collapsible branches, search restores ancestor paths without losing folds, mobile focus return, archive/list to correct chart view. Iterative outline covers cyclic legacy paths and 12k levels without stack recursion. Local 23 tests across eight files. Chromium synthetic 70-unit workspace with stubbed inspector/list/canvas and router passed selection, folding, search, focus restoration and 8 widths. Real inspector, team links and responsive shell remain to verify on STAGE.
