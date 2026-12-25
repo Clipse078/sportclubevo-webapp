@@ -43,13 +43,13 @@ export default async function ClubInvoicesPage({searchParams}:{searchParams:Prom
     ledger(prisma, ctx),
     invoiceAppearance(tenant),
     listRuns(prisma, ctx),
-    readDeals(ctx.tenantId,undefined,true),
+    compose === "invoice" ? null : readDeals(ctx.tenantId,undefined,true),
   ]);
   return (
     <PageShell>
       <SceWorkspaceChrome header={header} contextTabs={<FinanceSectionNav />}>
-      {deals!==null ? <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
-        <section id="sponsor-invoice-requests" className="mb-5 rounded-2xl border border-[var(--border)] p-4"><h2 className="font-semibold">Rechnungsanforderungen</h2><p role="alert" className="text-sm">Sponsoring-Abrechnung derzeit nicht verfügbar.</p></section>}
+      {compose !== "invoice" && (deals!==null ? <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
+        <section id="sponsor-invoice-requests" className="mb-5 rounded-2xl border border-[var(--border)] p-4"><h2 className="font-semibold">Rechnungsanforderungen</h2><p role="alert" className="text-sm">Sponsoring-Abrechnung derzeit nicht verfügbar.</p></section>)}
       <InvoiceWorkspace
         createInvoice={compose==="invoice"}
         recipient={people.find(p=>p.key===recipient)}
