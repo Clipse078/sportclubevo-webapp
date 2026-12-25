@@ -740,3 +740,16 @@
  .household .memberLine{grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:14px}
  .memberLine label,.memberLine button{grid-column:auto;grid-row:auto}
 }
+
+.root [hidden]{display:none}
+.feeTop,.feeIntro,.segment,.searchHits{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.feeTop,.feeIntro{justify-content:space-between;margin:12px 0}
+.feeIntro{border:1px solid var(--edge);border-radius:16px;padding:18px;background:linear-gradient(115deg,var(--surface),var(--surface-2))}
+.feeIntro>div{flex:1 1 230px}
+.feeIntro strong{font-size:16px;font-variant-numeric:tabular-nums}
+.segment{padding:4px;background:var(--surface-2);border-radius:14px;gap:4px}
+.root .segment button{flex:1 1 auto;border:1px solid transparent;background:transparent;box-shadow:none}
+.root .segment button[aria-pressed="true"]{background:var(--surface);border-color:var(--edge);color:var(--brand);box-shadow:0 2px 5px #1428420d}
+.searchHits:empty{display:none}
+.household .card>div:first-child strong{color:var(--brand);font-size:18px;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.feeTop .actions,.segment,.feeIntro>button{width:100%}.root .segment button{padding:7px;font-size:12px}}

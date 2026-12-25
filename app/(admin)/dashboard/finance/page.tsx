@@ -48,7 +48,13 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
   const copy = ({
     de: "Rechnung erstellen", fr: "Créer une facture", it: "Crea fattura", en: "Create invoice",
   } as Record<string,string>)[workspace.formattingLocale.slice(0,2)] ?? "Create invoice";
-  const decisionModel = await loadFinanceOverviewDecisionIntelligenceReadModel(
+  const feeYear = work==="fees" && workspace.canAdmin
+    ? await prisma.financeConfiguration.findUnique({
+      where:{tenantId:workspace.ctx.tenantId},select:{currentFinanceYearId:true}
+    }).then(c=>c?.currentFinanceYearId ? prisma.financeYear.findFirst({
+      where:{tenantId:workspace.ctx.tenantId,id:c.currentFinanceYearId,archivedAt:null,status:"ACTIVE"},select:{name:true}
+    }):null) : null;
+  const decisionModel = feeYear ? null : await loadFinanceOverviewDecisionIntelligenceReadModel(
     prisma,
     workspace.ctx,
     {
@@ -63,10 +69,10 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
     },
   );
 
-  const serialized = serializeFinanceOverviewDecisionIntelligenceReadModel(decisionModel);
+  const serialized = decisionModel && serializeFinanceOverviewDecisionIntelligenceReadModel(decisionModel);
 
   const params = Promise.resolve({yearId});
-  const season = serialized.management.financeYearName ?? "";
+  const season = feeYear?.name ?? serialized?.management.financeYearName ?? "";
   const actions = [
     {id:"fees",label:"Mitgliederbeiträge · QR-Rechnungen",enabled:workspace.canAdmin,view:<ClubInvoicesPage inline memberSeason={season} searchParams={Promise.resolve({compose:"invoice"})}/>},
     {id:"invoice",label:copy,enabled:workspace.canAdmin,view:<ClubInvoicesPage inline searchParams={Promise.resolve({compose:"invoice"})}/>},
@@ -90,7 +96,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
         header={{
 
           title: t("workspace.title"),
-          primaryAction: workspace.canAdmin ? (
+          primaryAction: workspace.canAdmin && work!=="fees" ? (
             <Link href="/dashboard/finance?work=invoice#finance-work" prefetch={false} data-icon-tone="inherit" className={styles.invoices}>
               <Plus size={17} aria-hidden /> {copy}
             </Link>
@@ -100,7 +106,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
         {workspace.canAdmin && !active && <Link className={styles.fees} prefetch={false} href="/dashboard/finance?work=fees#finance-work">
           <QrCode size={32} aria-hidden/>
           <div><strong>Mitgliederbeiträge fakturieren</strong>
-            <span>{season} · Einzelrechnung oder Sammellauf mit eigener QR-Referenz pro Mitglied</span>
+            <span>{season} · Einzel-, Serien- und Familienrechnungen mit QR-Zahlteil</span>
           </div>
           <b>QR-Rechnungen erstellen <ArrowRight size={17} aria-hidden/></b>
         </Link>}
@@ -109,8 +115,8 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
           <header><h2>{active.label}</h2><Link href="/dashboard/finance" prefetch={false}>{t("nav.overview")} ×</Link></header>
           {active.view}
         </section>}
-        {workspace.canAdmin && <FinanceDesk ctx={workspace.ctx} locale={workspace.formattingLocale} />}
-        <FinanceOverviewPanel
+        {work!=="fees" && workspace.canAdmin && <FinanceDesk ctx={workspace.ctx} locale={workspace.formattingLocale} />}
+        {work!=="fees" && serialized && <FinanceOverviewPanel
           state={workspace.overviewState}
           canAdmin={workspace.canAdmin}
           model={serialized}
@@ -185,7 +191,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
             favorabilityOnPlan: t("actuals.favorabilityOnPlan"),
             measureUnavailable: t("overview.decision.measureUnavailable"),
           }}
-        />
+        />}
         <p className="sr-only" data-finance-route={FINANCE_WORKSPACE_ROUTE_V1} />
       </SceWorkspaceChrome>
     </PageShell>

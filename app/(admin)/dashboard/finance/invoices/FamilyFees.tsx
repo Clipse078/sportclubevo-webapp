@@ -18,11 +18,20 @@ export function FamilyFees({tenantId,people,rules,season,due,done,canSave,onSave
  const [busy,wait]=useState(false),[error,fail]=useState(""),[review,check]=useState(false);
  const [issued,finish]=useState<string[]>([]);
  const members=useMemo(()=>people.filter(p=>p.key.startsWith("member:")),[people]);
- const found=q.trim()?members.filter(p=>p.name.toLowerCase().includes(q.trim().toLowerCase())&&!draft.members.some(m=>m.key===p.key)).slice(0,8):[];
+ const index=useMemo(()=>members.map(p=>({p,term:p.name.toLocaleLowerCase()})),[members]);
+ const found=useMemo(()=>{
+  const term=q.trim().toLocaleLowerCase();
+  const hits:Contact[]=[];
+  if(term)for(const item of index){
+    if(item.term.includes(term)&&!draft.members.some(m=>m.key===item.p.key))hits.push(item.p);
+    if(hits.length===8)break;
+  }
+  return hits;
+ },[q,index,draft.members]);
  const common=payers.filter(p=>draft.members.every(m=>p.eligible.includes(m.key)));
  const payer=common.find(p=>p.id===draft.guardian);
- const calc=useMemo(()=>{try{return calculateFamily(draft, members,rules)}catch{return null}},[draft,members,rules]);
- function patch(value:Partial<Household>){tell("");set({...draft,recipients:[],...value});fail("");check(false)}
+ const calc=useMemo(()=>{if(!draft.guardian||!draft.members.length)return null;try{return calculateFamily(draft, members,rules)}catch{return null}},[draft,members,rules]);
+ function patch(value:Partial<Household>){tell("");set({...draft,recipients:value.mode||value.members||value.guardian?[]:draft.recipients,...value});fail("");check(false)}
  function selection(list:Household["members"]){choose([]);patch({members:list,guardian:""});search("")}
  async function save(){
   const {from,percent,later,fixed,cap}=draft;
@@ -55,14 +64,14 @@ export function FamilyFees({tenantId,people,rules,season,due,done,canSave,onSave
  const valid=!!calc?.net&&payer&&recipients.every(p=>p&&debtorSchema.safeParse(p.debtor).success)&&calc.invoices.every(i=>i.items.length<=5);
  return <fieldset className={styles.household} disabled={busy}>
  <section className={styles.card}>
- <div className={styles.bar}><h2>Familienbeitrag · {season}</h2><strong>{calc?money(calc.net):"Zu prüfen"}</strong></div>
+ <div className={styles.bar}><h2>{review?"Vorschau":"Familie"} · {season}</h2><strong>{calc?money(calc.net):draft.members.length+" ausgewählt"}</strong></div>
  {!review&&<>
- {!rules.length&&<p role="alert">Zuerst unter Einzel- und Serienrechnung die Mitgliedertarife speichern.</p>}
- <label>Mitglieder suchen<input type="search" value={q} onChange={e=>search(e.target.value)} placeholder="Name eingeben"/></label>
- {found.map(p=><button key={p.key} type="button" disabled={draft.members.length>=10} onClick={()=>{
+
+ <label>Mitglieder suchen<input type="search" value={q} onChange={e=>search(e.target.value)} placeholder="Elternteil oder Kind hinzufügen"/></label>
+ <div className={styles.searchHits}>{found.map(p=><button key={p.key} type="button" disabled={draft.members.length>=10} onClick={()=>{
  const ts=choices(p,rules);
  selection([...draft.members,{key:p.key,tariff:ts.length===1?ts[0].name:"",role:ts.length===1?roles.get(ts[0].name)??"normal":"normal"}])
- }}><PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32}/>{p.name} +</button>)}
+ }}><PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32}/>{p.name} +</button>)}</div>
  {q&&!found.length&&<p>Kein weiteres Mitglied gefunden.</p>}
  {draft.members.map((m,i)=>{
  const p=members.find(x=>x.key===m.key)!;
@@ -74,7 +83,7 @@ export function FamilyFees({tenantId,people,rules,season,due,done,canSave,onSave
  <label>Familienrabatt<select value={m.role} onChange={e=>update({role:e.target.value as typeof m.role})}><option value="normal">Ohne Rabatt</option><option value="count">Nur mitzählen</option><option value="discount">Rabattberechtigt</option></select></label>
  <button aria-label={p.name+" entfernen"} onClick={()=>selection(draft.members.filter((_,j)=>j!==i))}>Entfernen</button></div>
  })}
- {!!draft.members.length&&!payers.length&&<button onClick={find}>Verknüpfte Eltern prüfen</button>}
+ {!!draft.members.length&&!common.length&&<button className={styles.primary} onClick={find}>{busy?"Prüfung läuft …":"Bezugspersonen prüfen"}</button>}
  {!!common.length&&<label>Familie verknüpft über<select value={draft.guardian} onChange={e=>patch({guardian:e.target.value})}><option value="">Bezugsperson wählen</option>{common.map(p=><option key={p.id} value={p.id}>{p.debtor.name} · {p.debtor.city}</option>)}</select></label>}
  <details className="my-4 rounded-xl bg-[var(--surface-2)] p-4"><summary>Beitragsregeln · {draft.fixed?money(draft.fixed):draft.percent+" %"} ab Platz {draft.from}</summary>
  <p>Höchster Beitrag zuerst. Der Fixbetrag ersetzt die Prozente. Die Obergrenze gilt für die ganze Familie.</p>
@@ -92,9 +101,9 @@ export function FamilyFees({tenantId,people,rules,season,due,done,canSave,onSave
  <button disabled={!canSave||!rules.length} onClick={save}>Vereinsvorlage speichern</button>
  <span role="status">{notice}</span>
  </details>
- <div className={styles.bar}><div className={styles.actions}>{(["Gemeinsam","Getrennt","Kombiniert"] as const).map(mode=><button key={mode} aria-pressed={draft.mode===mode} className={draft.mode===mode?styles.primary:undefined} onClick={()=>patch({mode})}>{mode}</button>)}</div>
- <label>Fällig am<input type="date" value={draft.due} onChange={e=>patch({due:e.target.value,recipients:draft.recipients})}/></label></div>
- <p>Gemeinsam für alle, getrennt pro Mitglied oder kombiniert für Elternteil und Kinder. Die Bezugsperson lässt sich pro Beleg ändern.</p></>}
+ {!!draft.members.length&&<div className={styles.bar}><div className={styles.segment}>{(["Gemeinsam","Getrennt","Kombiniert"] as const).map(mode=><button key={mode} aria-pressed={draft.mode===mode} className={draft.mode===mode?styles.primary:undefined} onClick={()=>patch({mode})}>{mode}</button>)}</div>
+ <label>Fällig am<input type="date" value={draft.due} onChange={e=>patch({due:e.target.value,recipients:draft.recipients})}/></label></div>}
+ {!!draft.members.length&&<p>{draft.mode==="Gemeinsam"?"Eine Rechnung für alle.":draft.mode==="Getrennt"?"Eine Rechnung pro Mitglied.":"Separate Rechnungen für Elternteil und Kinder."} Empfänger pro Rechnung wählbar.</p>}</>}
  {payer&&review&&<p className="my-3">Fällig am {draft.due}</p>}
  {calc&&<><div className={styles.billGrid}>{calc.invoices.map((bill,i)=><article key={i} className="rounded-xl border border-[var(--border)] p-4">
  <strong>QR-Rechnung {i+1}</strong>
@@ -103,6 +112,6 @@ export function FamilyFees({tenantId,people,rules,season,due,done,canSave,onSave
  {calc.rows.filter(r=>r.net===0).map(r=><p key={r.key}>{r.name} · beitragsfrei</p>)}<p aria-live="polite">{money(calc.gross)} · Rabatt {money(calc.gross-calc.net)} · <strong>{money(calc.net)}</strong></p></>}
  {payer&&!valid&&<p role="alert">Tarife, Adresse und Beträge prüfen. Maximal fünf Personen pro Beleg.</p>}
  {error&&<p role="alert">{error}</p>}
- <div className={styles.actions}>{review?<><button onClick={()=>check(false)}>Bearbeiten</button><button className={styles.primary} disabled={!valid} onClick={create}>Geprüft · {calc?.invoices.length} QR-Rechnung(en) erstellen</button></>:<button className={styles.primary} disabled={!valid} onClick={()=>check(true)}>Vorschau prüfen</button>}</div>
+ {(payer||review)&&<div className={styles.actions}>{review?<><button onClick={()=>check(false)}>Bearbeiten</button><button className={styles.primary} disabled={!valid} onClick={create}>Geprüft · {calc?.invoices.length} QR-Rechnung(en) erstellen</button></>:<button className={styles.primary} disabled={!valid} onClick={()=>check(true)}>Vorschau prüfen</button>}</div>}
  </section></fieldset>
 }

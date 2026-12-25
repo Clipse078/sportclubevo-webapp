@@ -161,6 +161,9 @@ export function InvoiceWorkspace({
     return {list,total,paid,late};
   },[rows,memberSeason,day]);
   const [familyMode,setFamilyMode]=useState(false);
+  const [editRates,showRates]=useState(false);
+  const [showDetails,expandDetails]=useState(false);
+  const [showExtras,expandExtras]=useState(false);
   const [screen, go] = useState<"list" | "profile" | "new" | "review">(
     initial ? (recipient || createInvoice ? "new" : "list") : "profile",
   );
@@ -307,6 +310,7 @@ export function InvoiceWorkspace({
       else {
         setRules(parsed.data);
         setSaved(parsed.data);
+        if(memberSeason && parsed.data.length){membership();showRates(false)}
         notice("Vereinstarife gespeichert.");
       }
     } catch {
@@ -508,7 +512,7 @@ export function InvoiceWorkspace({
     setSelected(selected.map((p) => (p.key === edit ? { ...p, ...patch } : p)));
   return (
     <section className={styles.root} aria-busy={!!busy}>
-      <header className={styles.bar}>
+      {(!memberSeason || screen!=="new") && <header className={styles.bar}>
         <div>
           <small>{name} · CHF</small>
           <h2 className="sce-type-section-title">
@@ -558,7 +562,7 @@ export function InvoiceWorkspace({
             Zurück
           </button>
         )}
-      </header>
+      </header>}
       {message && (
         <p role="status" className={styles.note}>
           {message}
@@ -596,25 +600,44 @@ export function InvoiceWorkspace({
           <p>Standardlauf · Rechnungsstatus ohne Teilzahlungen</p>
           <button onClick={()=>{setFamilyMode(false);go("list")}}>Rechnungsliste und Zahlungseingänge</button>
         </details>}
-        {memberSeason && screen==="new" && <div className={styles.actions}>
-          <button aria-pressed={!familyMode} onClick={()=>setFamilyMode(false)}>Einzel- und Serienrechnung</button>
+        {memberSeason && screen==="new" && <div className={styles.feeTop}>
+          <div className={styles.segment} aria-label="Rechnungsart">
+          <button aria-pressed={!familyMode} onClick={()=>setFamilyMode(false)}>Einzeln & Serie</button>
           <button aria-pressed={familyMode} className={familyMode?styles.primary:undefined} onClick={()=>setFamilyMode(true)}>Familienrechnung</button>
+          </div>
+          <div className={styles.actions}>
+            <button onClick={()=>showRates(!editRates)} aria-expanded={editRates}><Settings2 size={16}/> Tarife {saved.length ? "("+saved.length+")" : "einrichten"}</button>
+            <button onClick={()=>{setFamilyMode(false);go("list")}}>Rechnungsliste</button>
+          </div>
         </div>}
-        {memberSeason && familyMode && screen==="new" && <Suspense fallback={<p>Familienbeiträge laden …</p>}><FamilyFees tenantId={tenantId} people={people} rules={saved} canSave={JSON.stringify(saved)===JSON.stringify(rules)} onSaved={v=>{setSaved(v);setRules(v)}} season={memberSeason} due={terms.dueOn} done={()=>{setFamilyMode(false);go("list");router.refresh()}}/></Suspense>}
-        {!familyMode && memberSeason !== undefined && (screen === "new" || screen === "review") && (
+        {memberSeason && screen==="new" && editRates && <Tariffs rules={rules} setRules={setRules} people={people} dirty={dirty} save={saveRates}/>}
+        {memberSeason && screen==="new" && familyMode && !saved.length && !editRates &&
+          <section className={styles.feeIntro}>
+            <Users size={26} aria-hidden/>
+            <div><h2>Familienbeiträge einrichten</h2><p>Hinterlege zuerst die Beiträge pro Mitgliedschaft. Danach kannst du Eltern und Kinder zusammen oder getrennt abrechnen.</p></div>
+            <button className={styles.primary} onClick={()=>showRates(true)}>Tarife einrichten</button>
+          </section>}
+        {memberSeason && saved.length>0 && familyMode && screen==="new" && <Suspense fallback={<p>Familienbeiträge laden …</p>}><FamilyFees tenantId={tenantId} people={people} rules={saved} canSave={!dirty} onSaved={v=>{setSaved(v);setRules(v)}} season={memberSeason} due={terms.dueOn} done={()=>{setFamilyMode(false);go("list");router.refresh()}}/></Suspense>}
+        {!familyMode && memberSeason !== undefined && screen === "review" && (
           <section aria-label="Mitgliederbeiträge" className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <strong>{screen==="review"?"Vorschau prüfen":"Mitgliederbeitrag vorbereiten"}</strong>
+              <strong>Vorschau prüfen</strong>
               <span aria-live="polite">{selected.length} ausgewählt · {money(total)}</span>
             </div>
-            <p className="mt-2 text-sm">{screen==="review" ? "Empfänger, Beträge und QR-Referenzen vor der Freigabe prüfen." :
-              automatic ? "Mitgliedertarife prüfen, Mitglieder auswählen und Lauf kontrollieren." :
-              "Betrag erfassen oder Mitgliedertarife wählen. Danach Mitglieder auswählen und Lauf prüfen."}</p>
+            <p className="mt-2 text-sm">Empfänger, Beträge und QR-Referenzen vor der Freigabe prüfen.</p>
+
+
+
           </section>
         )}
         {!familyMode && screen === "new" && (
           <>
-            <div className={styles.card}>
+            {memberSeason && <div className={styles.feeIntro}>
+              <div><h2>{memberSeason}</h2><p>{automatic?"Mitgliedertarife":"Einheitlicher Beitrag"} · Fällig am {dateLabel(terms.dueOn)}</p></div>
+              <strong aria-live="polite">{selected.length} ausgewählt · {money(total)}</strong>
+              <button aria-expanded={showDetails} onClick={()=>expandDetails(!showDetails)}>Rechnungsdetails</button>
+            </div>}
+            <div className={styles.card} hidden={!!memberSeason&&!showDetails}>
               <div className={styles.bar}>
                 <h2>1 · Rechnungsdetails</h2>
                 <div className={styles.actions}>
@@ -707,7 +730,7 @@ export function InvoiceWorkspace({
             </div>
             <div className={styles.card}>
               <div className={styles.bar}>
-                <h2>2 · Positionen</h2>
+                <h2>{memberSeason?"Beitrag":"2 · Positionen"}</h2>
                 <div className={styles.actions}>
                   <button
                     aria-pressed={!automatic}
@@ -719,12 +742,13 @@ export function InvoiceWorkspace({
                   >
                     Eigene Positionen
                   </button>
-                  <button aria-pressed={automatic} onClick={membership}>
+                  <button aria-pressed={automatic} onClick={()=>{membership();if(memberSeason&&!saved.length)showRates(true)}}>
                     Mitgliedertarife
                   </button>
                 </div>
               </div>
-              <ProductCatalogue
+              {memberSeason && automatic && <button aria-expanded={showExtras} onClick={()=>expandExtras(!showExtras)}>Zusatzpositionen ({extras.length})</button>}
+              {(!memberSeason || showExtras || !automatic) && <ProductCatalogue
                 tenantId={tenantId}
                 products={products}
                 change={setProducts}
@@ -738,8 +762,8 @@ export function InvoiceWorkspace({
                   if (!automatic && !terms.title.trim())
                     setTerms({ ...terms, title });
                 }}
-              />
-              {automatic && (
+              />}
+              {automatic && !memberSeason && (
                 <Tariffs
                   rules={rules}
                   setRules={setRules}
@@ -748,20 +772,20 @@ export function InvoiceWorkspace({
                   save={saveRates}
                 />
               )}
-              <Extras
+              {(!memberSeason || !automatic || showExtras) && <Extras
                 key={String(automatic) + lineVersion}
                 items={extras}
                 automatic={automatic}
                 change={setExtras}
-              />
+              />}
               <small>
                 Pro Lauf und Empfänger wird nur eine Rechnung erstellt. Für eine
                 neue Forderung einen neuen Lauf wählen.
               </small>
             </div>
             <div className={styles.card}>
-              <h2>3 · Empfänger</h2>
-              <div className={styles.actions}>
+              <h2>{memberSeason?"Mitglieder auswählen":"3 · Empfänger"}</h2>
+              <div className={styles.actions} hidden={!!memberSeason}>
                 {["Mitglieder", "Sponsoren", "Debitoren", "Andere"].map((title, i) => {
                   const key = ["member", "sponsor", "party", "manual"][i];
                   return (
