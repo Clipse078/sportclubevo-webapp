@@ -218,8 +218,10 @@ function DeliveryEditor({ command, recovery, upload, documents = [], ...props }:
       if (review.kind!=="PREVIEW" || !review.from.trim() || review.isReply!==!!draft.replyToMessageId ||
           !Number.isSafeInteger(review.expiresAt) || review.expiresAt<=Date.now() ||
           !/^\d{13}\.[a-f0-9]{64}$/.test(review.confirmation) ||
-          !review.confirmation.startsWith(review.expiresAt+".") ||
-          review.files.length!==choices.length || review.files.some((file,i)=>!sameFile(file,choices[i]!))) return failure;
+          !review.confirmation.startsWith(review.expiresAt+".")) return failure;
+      if (review.files.length!==choices.length || review.files.some((file,i)=>!sameFile(file,choices[i]!))) {
+        return {ok:false,message:"Die Dateiauswahl hat sich geändert. Bitte Anhänge erneut prüfen."};
+      }
       const raw=JSON.stringify({draftId:draft.draftId,total:review.recipients.length,
         statusReceipt:review.statusReceipt,replyToMessageId:draft.replyToMessageId});
       if(!readHandle(raw) || Number(review.statusReceipt.slice(3,16))<=review.expiresAt) return failure;
