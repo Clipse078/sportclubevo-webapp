@@ -31,6 +31,7 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
   const [income, change] = useState(data.rows.some(r=>r.income));
   const money = (n: number) =>
     formatFinanceManagementMoneyMinor(n, currency, locale);
+  const [lines,setLines] = useState(true);
   const [range, setRange] = useState<string[]|null>(null);
   const keys = data.series.map(x=>x.key);
   const first = keys[0], last = keys.at(-1) ?? "";
@@ -59,6 +60,10 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
   const min = Math.min(0, ...amounts),
     max = Math.max(0, ...amounts),
     span = max - min || 1;
+  const showLines = lines && series.length > 1 && max !== min;
+  const chartNames = ({
+    de:["Linien","Säulen"], fr:["Lignes","Colonnes"], it:["Linee","Colonne"], en:["Lines","Columns"],
+  } as Record<string,string[]>)[locale.slice(0,2)] ?? ["Lines","Columns"];
   const groups = new Map<string, typeof rows>();
   for (const row of rows.filter((x) => x.income === income)) {
     const items = groups.get(row.groupId) ?? [];
@@ -106,6 +111,9 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
               {t("trend")}
             </h2>
             <small>{year} · {currency}</small>
+            {series.length > 1 && max !== min && <div className={s.switcher}>
+              {chartNames.map((name,i)=><button type="button" key={name} aria-pressed={lines===(i===0)} onClick={()=>setLines(i===0)}>{name}</button>)}
+            </div>}
           </header>
           <div className={s.key}>
             <span>{t("income")}</span>
@@ -133,9 +141,16 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
               }}
             >
               <div
-                className={s.columns}
+                className={s.columns} data-lines={showLines}
                 style={{ minWidth: series.length * 36 }}
               >
+                {showLines && <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className={s.curves}>
+                  {(["incomeMinor","expenseMinor"] as const).map((field,j)=>
+                    <path key={field} d={series.map(({current},i)=>current
+                      ? ((i && series[i-1].current) ? "L" : "M") + (100*(i+.5)/series.length) + " " + (100*(max-current[field])/span)
+                      : "").join(" ")} fill="none" stroke={j ? "#b75721" : "#136f60"} strokeDasharray={j?"6 4":undefined} strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+                  )}
+                </svg>}
                 {series.map(({ key, current }) => (
                   <button
                     key={key}
@@ -168,7 +183,7 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
                               key={i}
                               style={{
                                 bottom:
-                                  (100 * (Math.min(0, n) - min)) / span + "%",
+                                  (100 * ((showLines ? n : Math.min(0, n)) - min)) / span + "%",
                                 height: (100 * Math.abs(n)) / span + "%",
                               }}
                             />
