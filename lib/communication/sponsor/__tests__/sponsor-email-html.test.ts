@@ -3,7 +3,7 @@ import { sponsorEmailHtml } from "../sponsor-email-html";
 const club={key:"fc-allschwil",name:"FC Allschwil",logoUrl:"/images/logos/fc-allschwil.png"};
 it("keeps the club readable with gradients disabled and escapes composer markup",()=>{
   const html=sponsorEmailHtml("Guten Tag\n<img src='fake'> & Test",club);
-  expect(html).toContain('bgcolor="#282927"');
+  expect(html).toContain('bgcolor="#fff9f2"');
   expect(html).toContain("linear-gradient");
   expect(html).toContain("#bf602e");
   expect(html).not.toContain("border-radius:50%");

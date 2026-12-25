@@ -298,7 +298,7 @@ function Confirmation({ command, draft, review, edit, complete, pendingKey, raw 
     <h3 className="rounded-lg bg-[var(--surface-2)] px-3 py-2 font-semibold [[data-sce-theme=white]_&]:bg-[linear-gradient(110deg,var(--surface),var(--sce-primary-light))] forced-colors:bg-none!">{review.isReply?"Externe Antwort":"Externe Nachricht"}</h3>
     <p className="min-w-0 [overflow-wrap:anywhere]"><span className="font-medium">Von </span>{review.from}</p>
     {review.from.includes(".sponsoring@mail.sportclubevo.com") && (
-      <p className="text-sm">E-Mail-Design · Farbverlauf · SportClubEvo by Tulip Digital</p>
+      <p className="text-sm">E-Mail-Design · Copper Light · SportClubEvo by Tulip Digital</p>
     )}
     <p className="text-sm">Für Antworten bitte die Antwortfunktion der E-Mail verwenden.</p>
     <p>Einzelversand an {review.recipients.length} {review.recipients.length===1?"Adresse":"Adressen"}</p>
