@@ -53,7 +53,8 @@
 .confirm footer{justify-content:flex-end}
 .danger{color:white;background:#b42318}
 @media(max-width:850px){
-.line{position:relative;padding-right:44px}
+.line{position:relative}
+.line:has(.trash) .title{padding-right:44px}
 .trash{position:absolute;right:0;top:3px}
 .add{padding-inline-start:8px}.add[data-depth="1"]{padding-inline-start:20px}.add[data-depth="2"]{padding-inline-start:32px}
 .editor input{font-size:16px;flex-basis:100%}.editor{gap:4px}
