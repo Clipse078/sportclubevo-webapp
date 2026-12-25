@@ -14,6 +14,8 @@ import { reviewSponsorRecordDraftAction } from "./sponsor-record-composer-action
 
 function branded(brand: import("./sponsor-email-html").SponsorBrand):typeof sendMail {
  return async message => {
+  const recipient = process.env.SCE_SPONSOR_TEST_RECIPIENT?.trim();
+  if (recipient && (message.to !== recipient || message.cc || message.bcc)) throw new Error("Test recipient mismatch");
   if (!message.text || message.html !== undefined) throw new Error("Expected reviewed text");
   return sendMail({...message, text:message.text, html:sponsorEmailHtml(message.text,brand)});
  };
@@ -27,6 +29,9 @@ function isTextOnlyRequest(raw: unknown) {
 
 export async function sponsorDeliveryAction(expected: RenderIdentity, sponsorId: string, raw: unknown) {
   const config = sponsorDeliveryConfig(expected?.tenantId);
+  const recipient = process.env.SCE_SPONSOR_TEST_RECIPIENT?.trim();
+  const emails = (raw as {selectedEmails?:unknown} | null)?.selectedEmails;
+  if (recipient && (!Array.isArray(emails) || emails.length !== 1 || emails[0] !== recipient)) return {kind:"REJECTED" as const};
   const scope = await resolveScope(expected,sponsorId);
   if (!config || !scope || (!config.scanner && !isTextOnlyRequest(raw))) return {kind:"REJECTED" as const};
   const {prisma}=await import("@/lib/db/prisma");

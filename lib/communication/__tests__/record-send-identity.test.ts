@@ -46,3 +46,21 @@ describe("record-native sender identity review and mutation boundary",()=>{
     await expect(isCurrentRecordSender(db,"club-a",sender)).rejects.toThrow("unavailable");
   });
 });
+
+it("pins the explicit platform sender to one tenant, deployment and mailbox",async()=>{
+  const {usesSponsorPlatformSender}=await import("../record-send-identity");
+  try {
+    vi.stubEnv("SCE_SPONSOR_PLATFORM_TENANT","club-a");
+    vi.stubEnv("SCE_SPONSOR_DELIVERY_TENANT","club-a,club-b");
+    vi.stubEnv("SCE_SPONSOR_DELIVERY_ENV","preview");
+    vi.stubEnv("VERCEL_ENV","preview");
+    vi.stubEnv("EMAIL_FROM","SportClubEvo <noreply@mail.sportclubevo.com>");
+    vi.stubEnv("SCE_SPONSOR_TEST_RECIPIENT","");
+    expect(usesSponsorPlatformSender("club-a")).toBe(false);
+    vi.stubEnv("SCE_SPONSOR_TEST_RECIPIENT","test@example.test");
+    expect(usesSponsorPlatformSender("club-a")).toBe(true);
+    expect(usesSponsorPlatformSender("club-b")).toBe(false);
+    vi.stubEnv("EMAIL_FROM","Other <other@example.test>");
+    expect(usesSponsorPlatformSender("club-a")).toBe(false);
+  } finally { vi.unstubAllEnvs(); }
+});

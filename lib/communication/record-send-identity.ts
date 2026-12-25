@@ -6,6 +6,19 @@ import { CommunicationServiceError } from "@/lib/communication/errors";
 import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
 import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-email-candidates";
 
+const platformAddress = "noreply@mail.sportclubevo.com";
+const platformFrom = "SportClubEvo <" + platformAddress + ">";
+const platformId = "sce-platform-mail-v1";
+
+export function usesSponsorPlatformSender(tenantId:string) {
+  return !!tenantId && process.env.SCE_SPONSOR_PLATFORM_TENANT === tenantId &&
+    process.env.SCE_SPONSOR_DELIVERY_TENANT?.split(",").includes(tenantId) === true &&
+    process.env.EMAIL_FROM?.trim() === platformFrom &&
+    process.env.SCE_SPONSOR_DELIVERY_ENV === process.env.VERCEL_ENV &&
+    ["preview","production"].includes(process.env.VERCEL_ENV ?? "") &&
+    (process.env.VERCEL_ENV !== "preview" || !!process.env.SCE_SPONSOR_TEST_RECIPIENT?.trim());
+}
+
 type VerifiedRecordSender = {
   moduleRevision?: string;
   senderIdentityId: string;
@@ -26,6 +39,13 @@ export async function resolveVerifiedRecordSender(tenantId: string): Promise<Ver
     const {prisma}=await import("@/lib/db/prisma");
     const {checkModuleSender}=await import("./module-sender");
     const row=await prisma.tenantModuleSender.findUnique({where:{tenantId_moduleKey:{tenantId,moduleKey:"sponsoring"}}});
+    if (!row && usesSponsorPlatformSender(tenantId)) {
+      const {getSenderDomainAuthorization} = await import("@/lib/email/mailer");
+      if (await getSenderDomainAuthorization(platformAddress) !== "VERIFIED") {
+        throw new CommunicationServiceError("SEND_FORBIDDEN","Plattformabsender nicht bestätigt.");
+      }
+      return {senderIdentityId:platformId,formattedFrom:platformFrom,displayName:"SportClubEvo",emailAddress:platformAddress};
+    }
     if (!row?.enabled || await checkModuleSender(row)!=="READY") {
       throw new CommunicationServiceError("SEND_FORBIDDEN","Bitte den Sponsoring-Absender unter Kommunikation prüfen.");
     }
@@ -59,6 +79,14 @@ export async function isCurrentRecordSender(
   tenantId: string,
   sender: VerifiedRecordSender,
 ): Promise<boolean> {
+  if (sender.senderIdentityId === platformId) {
+    if (!usesSponsorPlatformSender(tenantId) || sender.moduleRevision || sender.formattedFrom !== platformFrom ||
+        sender.displayName !== "SportClubEvo" || sender.emailAddress !== platformAddress) return false;
+    const configured = await (db as Prisma.TransactionClient).tenantModuleSender.findUnique({
+      where:{tenantId_moduleKey:{tenantId,moduleKey:"sponsoring"}},select:{revision:true}
+    });
+    return !configured;
+  }
   if (sender.moduleRevision) {
     const tx=db as Prisma.TransactionClient;
     const row=await tx.tenantModuleSender.findFirst({where:{tenantId,moduleKey:"sponsoring",enabled:true,
