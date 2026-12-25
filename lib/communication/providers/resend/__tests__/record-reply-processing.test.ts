@@ -1,6 +1,6 @@
 import { RecordReplyEvidenceError } from "../record-reply-evidence";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { processRecordReplyFromResend, resumeVerifiedRecordScans } from "../record-reply-processing";
+import { pollSponsorReply, processRecordReplyFromResend, resumeVerifiedRecordScans } from "../record-reply-processing";
 
 const deps = vi.hoisted(() => ({
   verify: vi.fn(), id: vi.fn(), normalize: vi.fn(), persist: vi.fn(),
@@ -36,7 +36,7 @@ beforeEach(() => {
   deps.normalize.mockResolvedValue(email);
   deps.persist.mockResolvedValue(receipt);
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {vi.unstubAllEnvs(); vi.unstubAllGlobals();});
 
 it("checks signatures, bounded input and event identity before any provider retrieval", async () => {
   deps.id.mockReturnValueOnce(null).mockReturnValueOnce("wrong\nkind");
@@ -242,4 +242,44 @@ it("never persists a late normalized reply and re-verifies a later receipt attem
     expect(deps.persist).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
   }finally{vi.useRealTimers()}
+});
+
+const pilot={sender:"tester@example.org",tenantId:"tenant",address:to[0],sentAt:new Date(0)};
+const listed={id,to,from:pilot.sender,cc:[],bcc:[],created_at:new Date().toISOString(),attachments:[]};
+function listFixture(rows:unknown[],more=false){
+  vi.stubEnv("RESEND_RECEIVING_API_KEY","fixture");
+  const lookup=vi.fn().mockResolvedValue({ok:true,json:async()=>({object:"list",has_more:more,data:rows})});
+  vi.stubGlobal("fetch",lookup);
+  return lookup;
+}
+it("filters by exact encoded reply address and binds the independently normalized copy to its tenant",async()=>{
+  const lookup=listFixture([listed]);
+  deps.normalize.mockResolvedValue({...email,providerEventId:"resend_poll_"+id});
+  expect(await pollSponsorReply(pilot)).toBe("RECORDED");
+  const url=lookup.mock.calls[0][0] as URL;
+  expect(url.searchParams.get("to")).toBe(to[0]);
+  expect(url.search).toContain("reply%2B");
+  expect(deps.persist).toHaveBeenCalledWith(expect.objectContaining({providerMessageId:id}),"tenant");
+  expect(deps.verify).not.toHaveBeenCalled();
+});
+it("never polls unscoped or accepts copies, unrelated recipients, duplicate candidates or unscanned files",async()=>{
+  const lookup=listFixture([listed]);
+  expect(await pollSponsorReply({...pilot,address:""})).toBe("IGNORED");
+  expect(lookup).not.toHaveBeenCalled();
+  for(const bad of [{cc:["extra@example.org"]},{bcc:["extra@example.org"]},{from:"other@example.org"},{to:["other@example.org"]}]){
+    listFixture([{...listed,...bad}]);
+    expect(await pollSponsorReply(pilot)).toBe("IGNORED");
+  }
+  listFixture([listed,listed]);
+  expect(await pollSponsorReply(pilot)).toBe("REVIEW_REQUIRED");
+  listFixture([{...listed,attachments:[{id}]}]);
+  expect(await pollSponsorReply(pilot)).toBe("SCAN_PENDING");
+  expect(deps.normalize).not.toHaveBeenCalled();
+  expect(deps.persist).not.toHaveBeenCalled();
+});
+it("rejects a mismatched or unauthenticated provider copy",async()=>{
+  listFixture([listed]);
+  deps.normalize.mockResolvedValue({...email,providerEventId:"resend_poll_"+id,recordReplyEvidence:undefined});
+  expect(await pollSponsorReply(pilot)).toBe("REVIEW_REQUIRED");
+  expect(deps.persist).not.toHaveBeenCalled();
 });
