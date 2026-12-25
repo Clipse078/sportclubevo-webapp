@@ -15,7 +15,7 @@ const copy: Record<string,string[]> = {
 
 export default async function FinanceDesk({ctx,locale}:{ctx:FinanceAuthContext;locale:string}) {
   authorize(ctx);
-  const [title,period,late,sponsors,bank] = copy[locale.slice(0,2)] ?? copy.en;
+  const [title,period,late,,bank] = copy[locale.slice(0,2)] ?? copy.en;
   const where = {tenantId:ctx.tenantId,status:"OPEN" as const};
   const [open,overdue] = await Promise.all([
     prisma.clubInvoice.aggregate({where,_sum:{amountMinor:true},_count:true}),
@@ -30,7 +30,6 @@ export default async function FinanceDesk({ctx,locale}:{ctx:FinanceAuthContext;l
           <strong>{total}</strong>
           {overdue>0 && <b>{overdue} {late}</b>}
         </Link>
-        <Link prefetch={false} href="/dashboard/finance?work=invoices#finance-work">{sponsors} ↗</Link>
         <Link prefetch={false} href="/dashboard/finance?work=banking#finance-work">{bank} ↗</Link>
       </div>
     </Section>

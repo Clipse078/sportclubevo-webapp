@@ -1,5 +1,5 @@
 import { localDay } from "@/lib/finance/finance-season";
-import { Plus, QrCode, ArrowRight } from "lucide-react";
+import InvoiceChoices, { invoiceLabels } from "./InvoiceChoices";
 import styles from "@/components/admin/finance/overview.module.css";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -52,9 +52,8 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
   const {work,yearId}=await searchParams;
   const [t, workspace] = await Promise.all([getTranslations("Finance"), loadFinanceWorkspaceContext()]);
 
-  const copy = ({
-    de: "Rechnung erstellen", fr: "Créer une facture", it: "Crea fattura", en: "Create invoice",
-  } as Record<string,string>)[workspace.formattingLocale.slice(0,2)] ?? "Create invoice";
+  const labels = invoiceLabels(workspace.formattingLocale);
+  const copy = labels.create;
   const feeYear = work==="fees" && workspace.canAdmin
     ? await prisma.financeConfiguration.findUnique({
       where:{tenantId:workspace.ctx.tenantId},select:{currentFinanceYearId:true}
@@ -81,7 +80,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
   const params = Promise.resolve({yearId});
   const season = feeYear?.name ?? serialized?.management.financeYearName ?? "";
   const actions = [
-    {id:"fees",label:"Mitgliederbeiträge · QR-Rechnungen",enabled:workspace.canAdmin,view:<ClubInvoicesPage inline memberSeason={season} searchParams={Promise.resolve({compose:"invoice"})}/>},
+    {id:"fees",label:labels.fees,enabled:workspace.canAdmin,view:<ClubInvoicesPage inline memberSeason={season} searchParams={Promise.resolve({compose:"invoice"})}/>},
     {id:"invoice",label:copy,enabled:workspace.canAdmin,view:<ClubInvoicesPage inline searchParams={Promise.resolve({compose:"invoice"})}/>},
     {id:"invoices",label:t("overview.decision.invoicesLink"),enabled:workspace.canAdmin,view:<ClubInvoicesPage inline searchParams={Promise.resolve({})}/>},
     {id:"banking",label:t("financeHub.banking"),enabled:workspace.canAdmin,view:<BankingPage inline/>},
@@ -103,20 +102,9 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
         header={{
 
           title: t("workspace.title"),
-          primaryAction: workspace.canAdmin && !active ? (
-            <Link href="/dashboard/finance?work=invoice#finance-work" prefetch={false} data-icon-tone="inherit" className={styles.invoices}>
-              <Plus size={17} aria-hidden /> {copy}
-            </Link>
-          ) : undefined,
         }}
       >
-        {workspace.canAdmin && !active && <Link className={styles.fees} prefetch={false} href="/dashboard/finance?work=fees#finance-work">
-          <QrCode size={32} aria-hidden/>
-          <div><strong>Mitgliederbeiträge fakturieren</strong>
-            <span>{season} · Einzel-, Serien- und Familienrechnungen mit QR-Zahlteil</span>
-          </div>
-          <b>QR-Rechnungen erstellen <ArrowRight size={17} aria-hidden/></b>
-        </Link>}
+        {workspace.canAdmin && !active && <InvoiceChoices locale={workspace.formattingLocale} tenantId={workspace.ctx.tenantId} season={season}/>}
         <FinanceWorkspaceTabsInline actions={actions} active={active} yearId={yearId} workspace={workspace} t={t} />
         {active && <section id="finance-work" key={active.id} className={styles.inlineWork}>
           <header><h2>{active.label}</h2>{workspace.canStructure&&["planning","budget","actuals","forecast"].includes(active.id)&&<Link className="ms-auto me-4" href="/dashboard/finance/structure" prefetch={false}>{t("financeHub.accounts")} ↗</Link>}<Link href="/dashboard/finance" prefetch={false}>{t("nav.overview")} ×</Link></header>

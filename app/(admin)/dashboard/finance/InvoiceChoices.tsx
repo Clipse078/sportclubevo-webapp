@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { ArrowRight, Users, ReceiptText } from "lucide-react";
+import { prisma } from "@/lib/db/prisma";
+import s from "./invoice-choices.module.css";
+
+const languages = {
+  de: ["Rechnungen erstellen","Mitgliederbeiträge","Einzel-, Serien- und Familienrechnungen","Beiträge fakturieren","Weitere Rechnungen","Sponsoring, Anlässe, Material und Leistungen","Rechnung erstellen","Sponsoring prüfen"],
+  fr: ["Créer des factures","Cotisations","Factures individuelles, groupées et familiales","Facturer les cotisations","Autres factures","Sponsoring, événements, matériel et prestations","Créer une facture","Vérifier le sponsoring"],
+  it: ["Crea fatture","Quote associative","Fatture individuali, collettive e familiari","Fattura le quote","Altre fatture","Sponsor, eventi, materiale e servizi","Crea fattura","Verifica sponsor"],
+  en: ["Create invoices","Membership fees","Individual, bulk and family invoices","Bill membership fees","Other invoices","Sponsorships, events, equipment and services","Create invoice","Review sponsorship"],
+};
+export function invoiceLabels(locale:string){
+  const lang=locale.slice(0,2);
+  const [title,fees,detail,bill,other,examples,create,requests]=languages[lang as keyof typeof languages]??languages.en;
+  return {title,fees,detail,bill,other,examples,create,requests};
+}
+
+export default async function InvoiceChoices({locale,tenantId,season}:{locale:string;tenantId:string;season:string}){
+  const t=invoiceLabels(locale);
+  const pending=await prisma.clubInvoiceRequest.count({
+    where:{tenantId,state:{notIn:["QUESTION","REJECTED"]},invoice:null},
+  }).catch(()=>null);
+  const otherFirst=(process.env.SCE_OTHER_INVOICE_FIRST_TENANTS??"").split(",").some(id=>id.trim()===tenantId);
+  const cards=[
+    {id:"fees",icon:Users,title:t.fees,body:[season,t.detail].filter(Boolean).join(" · "),action:t.bill},
+    {id:"invoice",icon:ReceiptText,title:t.other,body:t.examples,action:t.create},
+  ];
+  return <section className={s.panel} aria-labelledby="invoice-heading">
+    <h2 id="invoice-heading">{t.title}</h2>
+    <div className={s.options}>
+      {(otherFirst?cards.reverse():cards).map(({id,icon:Icon,title,body,action})=>
+        <div key={id} className={s.option}>
+          <Link className={s.choice} href={"/dashboard/finance?work="+id+"#finance-work"} prefetch={false}>
+            <Icon size={21} aria-hidden/>
+            <span><strong>{title}</strong><small>{body}</small><b>{action} <ArrowRight size={15} aria-hidden/></b></span>
+          </Link>
+          {id==="invoice" && pending!==0 && <Link className={s.pending} href="/dashboard/finance?work=invoices#sponsor-invoice-requests" prefetch={false}>{t.requests}{pending===null?"":" · "+pending} ↗</Link>}
+        </div>)}
+    </div>
+  </section>;
+}

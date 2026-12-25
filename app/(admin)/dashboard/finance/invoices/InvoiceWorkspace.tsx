@@ -64,6 +64,7 @@ import styles from "./invoices.module.css";
 const FamilyFees=lazy(()=>import("./FamilyFees").then(m=>({default:m.FamilyFees})));
 type Props = {
   memberSeason?: string;
+  unified?: boolean;
   createInvoice?: boolean;
   recipient?:Contact;
   runs?: RunSummary[];
@@ -139,6 +140,7 @@ function state(row: Row, day: string) {
 const manual: Contact = { ...blank, key: "manual", email: "" };
 export function InvoiceWorkspace({
   memberSeason,
+  unified,
   createInvoice,
   recipient,
   tenantId,
@@ -549,7 +551,7 @@ export function InvoiceWorkspace({
               <Settings2 size={16} />
               Bankdaten
             </button>
-            <button
+            {!unified && <button
               className={styles.primary}
               disabled={!!busy}
               onClick={() => {
@@ -559,7 +561,7 @@ export function InvoiceWorkspace({
             >
               <Plus size={16} />
               Rechnung erstellen
-            </button>
+            </button>}
           </div>
         ) : (
           <button
