@@ -53,10 +53,11 @@ export function FamilyFees({tenantId,people,rules,season,due,done,canSave,onSave
  if(issued.length)return <section className={styles.card}><h2>Erstellt · {issued.join(", ")}</h2><p>Noch nicht versendet.</p><button className={styles.primary} onClick={done}>Rechnungen öffnen</button></section>;
  const recipients=calc?.invoices.map((bill,i)=>payers.find(p=>p.id===(draft.recipients?.[i]||draft.guardian)&&bill.items.every(r=>p.eligible.includes(r.key))))??[];
  const valid=!!calc?.net&&payer&&recipients.every(p=>p&&debtorSchema.safeParse(p.debtor).success)&&calc.invoices.every(i=>i.items.length<=5);
- return <fieldset className="min-w-0 space-y-4" disabled={busy}>
+ return <fieldset className={styles.household} disabled={busy}>
  <section className={styles.card}>
  <div className={styles.bar}><h2>Familienbeitrag · {season}</h2><strong>{calc?money(calc.net):"Zu prüfen"}</strong></div>
  {!review&&<>
+ {!rules.length&&<p role="alert">Zuerst unter Einzel- und Serienrechnung die Mitgliedertarife speichern.</p>}
  <label>Mitglieder suchen<input type="search" value={q} onChange={e=>search(e.target.value)} placeholder="Name eingeben"/></label>
  {found.map(p=><button key={p.key} type="button" disabled={draft.members.length>=10} onClick={()=>{
  const ts=choices(p,rules);
@@ -67,7 +68,7 @@ export function FamilyFees({tenantId,people,rules,season,due,done,canSave,onSave
  const p=members.find(x=>x.key===m.key)!;
  const ts=choices(p,rules);
  const update=(v:Partial<typeof m>)=>patch({members:draft.members.map(a=>a.key===m.key?{...a,...v}:a)});
- return <div key={m.key} className="grid items-center gap-3 border-b border-[var(--border)] py-3 md:grid-cols-[1fr_1fr_1fr_auto]">
+ return <div key={m.key} className={styles.memberLine}>
  <span className="flex items-center gap-2"><PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32}/>{p.name}</span>
  <label>Beitragsklasse<select value={m.tariff} onChange={e=>update({tariff:e.target.value,role:roles.get(e.target.value)??"normal"})}><option value="">{ts.length?"Tarif wählen":"Kein passender Tarif"}</option>{ts.map(t=><option key={t.name} value={t.name}>{t.name} · {money(t.amountMinor)}</option>)}</select></label>
  <label>Familienrabatt<select value={m.role} onChange={e=>update({role:e.target.value as typeof m.role})}><option value="normal">Ohne Rabatt</option><option value="count">Nur mitzählen</option><option value="discount">Rabattberechtigt</option></select></label>
@@ -94,12 +95,12 @@ export function FamilyFees({tenantId,people,rules,season,due,done,canSave,onSave
  <div className={styles.bar}><div className={styles.actions}>{(["Gemeinsam","Getrennt","Kombiniert"] as const).map(mode=><button key={mode} aria-pressed={draft.mode===mode} className={draft.mode===mode?styles.primary:undefined} onClick={()=>patch({mode})}>{mode}</button>)}</div>
  <label>Fällig am<input type="date" value={draft.due} onChange={e=>patch({due:e.target.value,recipients:draft.recipients})}/></label></div>
  <p>Gemeinsam für alle, getrennt pro Mitglied oder kombiniert für Elternteil und Kinder. Die Bezugsperson lässt sich pro Beleg ändern.</p></>}
- {payer&&<p className="my-3">Fällig am {draft.due}</p>}
- {calc&&<><div className="my-4 grid gap-3 md:grid-cols-2">{calc.invoices.map((bill,i)=><article key={i} className="rounded-xl border border-[var(--border)] p-4">
+ {payer&&review&&<p className="my-3">Fällig am {draft.due}</p>}
+ {calc&&<><div className={styles.billGrid}>{calc.invoices.map((bill,i)=><article key={i} className="rounded-xl border border-[var(--border)] p-4">
  <strong>QR-Rechnung {i+1}</strong>
  {payer&&!review&&<label>Rechnung an<select value={recipients[i]?.id??""} onChange={e=>{const list=recipients.map(r=>r?.id??"");list[i]=e.target.value;patch({recipients:list})}}>{payers.filter(p=>bill.items.every(r=>p.eligible.includes(r.key))).map(p=><option key={p.id} value={p.id}>{p.debtor.name} · {p.debtor.city}</option>)}</select></label>}
  {recipients[i]&&<p>{[recipients[i]?.debtor.name,recipients[i]?.debtor.street,recipients[i]?.debtor.houseNumber,recipients[i]?.debtor.postalCode,recipients[i]?.debtor.city,recipients[i]?.debtor.email||"Nur PDF"].join(" ")}</p>}{bill.items.map(r=><div key={r.key} className={styles.bar}><span>{r.name} · {r.tariff}{r.gross>r.net&&<small> (Rabatt {money(r.gross-r.net)})</small>}</span><span>{money(r.net)}</span></div>)}<strong>{money(bill.amount)}</strong></article>)}</div>
- <p aria-live="polite">{money(calc.gross)} · Rabatt {money(calc.gross-calc.net)} · <strong>{money(calc.net)}</strong></p></>}
+ {calc.rows.filter(r=>r.net===0).map(r=><p key={r.key}>{r.name} · beitragsfrei</p>)}<p aria-live="polite">{money(calc.gross)} · Rabatt {money(calc.gross-calc.net)} · <strong>{money(calc.net)}</strong></p></>}
  {payer&&!valid&&<p role="alert">Tarife, Adresse und Beträge prüfen. Maximal fünf Personen pro Beleg.</p>}
  {error&&<p role="alert">{error}</p>}
  <div className={styles.actions}>{review?<><button onClick={()=>check(false)}>Bearbeiten</button><button className={styles.primary} disabled={!valid} onClick={create}>Geprüft · {calc?.invoices.length} QR-Rechnung(en) erstellen</button></>:<button className={styles.primary} disabled={!valid} onClick={()=>check(true)}>Vorschau prüfen</button>}</div>

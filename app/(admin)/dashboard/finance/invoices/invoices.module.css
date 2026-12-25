@@ -723,3 +723,20 @@
   .root .groupBar select,
   .groupBar .actions button { width: 100%; }
 }
+
+.root button.primary[aria-pressed="true"]{color:white;background:var(--brand)}
+.root fieldset.household{display:block;width:100%;min-inline-size:0;max-width:100%;container-type:inline-size}
+.household .card{gap:12px;margin-top:12px}
+.household label{grid-template-columns:minmax(0,1fr)}
+.household :is(input,select,article,details){width:100%;min-width:0}
+.household summary{cursor:pointer;font-weight:600}
+.household .memberLine{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--edge)}
+.memberLine label{grid-column:1/-1}
+.memberLine button{grid-column:2;grid-row:1}
+.household .billGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px}
+.household .billGrid article{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px;background:linear-gradient(135deg,var(--surface-2),var(--surface))}
+.household .billGrid article>strong:last-child{border-top:1px solid var(--edge);padding-top:8px;font-size:18px;text-align:right}
+@container (min-width:780px){
+ .household .memberLine{grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:14px}
+ .memberLine label,.memberLine button{grid-column:auto;grid-row:auto}
+}

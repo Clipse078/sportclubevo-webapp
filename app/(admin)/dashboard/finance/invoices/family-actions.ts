@@ -61,7 +61,7 @@ export async function confirmFamily(tenantId:string,input:Household,review:strin
       if(!result.net||JSON.stringify([recipients,result])!==review)throw new InvoiceError("Daten geändert. Vorschau neu laden.");
       const batch=("Mitgliederbeitrag "+h.season).toLowerCase().replace(/\s+/g," ");
       const previous=await tx.clubInvoice.findMany({where:{tenantId,status:{not:"VOID"},OR:[{batch},{snapshot:{path:["familyYear"],equals:years[0].id}},{snapshot:{path:["terms","service"],equals:h.season}}]},select:{target:true,snapshot:true}});
-      if(previous.some(i=>keys.includes(i.target)||(i.snapshot as {memberKeys?:string[]}).memberKeys?.some(k=>keys.includes(k))))
+      if(previous.some(i=>(keys.includes(i.target)&&((i.snapshot as {terms?:{title?:string}}).terms?.title?.toLowerCase().startsWith("mitgliederbeitrag")||!!(i.snapshot as {familyYear?:string}).familyYear))||(i.snapshot as {memberKeys?:string[]}).memberKeys?.some(k=>keys.includes(k))))
         throw new InvoiceError("Bereits fakturiert. Bestehende Rechnungen prüfen.");
       const year=issuedOn.slice(0,4);
       const last=await tx.clubInvoice.findFirst({where:{tenantId,number:{startsWith:year+"-"}},orderBy:{number:"desc"},select:{number:true}});
@@ -73,7 +73,7 @@ export async function confirmFamily(tenantId:string,input:Household,review:strin
         const id=randomUUID(),number=year+"-"+String(seq).padStart(6,"0");
         const terms=termsSchema.parse({batch:"Mitgliederbeitrag "+h.season,title:"Mitgliederbeitrag",service:h.season,rate:"none",amountMinor:bill.amount,dueOn:h.due});
         const lines=bill.items.map(r=>({name:r.name+" · "+r.tariff+(r.net<r.gross?" (-"+((r.gross-r.net)/100).toFixed(2)+")":""),amountMinor:r.net,quantity:1}));
-        const snapshot={issuer,debtor,terms,lines,familyYear:years[0].id,memberKeys:bill.items.map(r=>r.key),family:h,allocation:bill.items};
+        const snapshot={issuer,debtor,terms,lines,familyYear:years[0].id,memberKeys:[...bill.items.map(r=>r.key),...(index===0?result.rows.filter(r=>!r.net).map(r=>r.key):[])],family:h,allocation:bill.items};
         const pdf=await renderClubInvoice(snapshot,tenantId,id,number,issuedOn,appearance);
         await tx.clubInvoice.create({data:{tenantId,id,number,batch,target:bill.items[0].key,snapshot,reference:pdf.reference,amountMinor:bill.amount,issuedOn,dueOn:h.due,pdf:Buffer.from(pdf.pdf),events:{create:{actorId:ctx.userId,kind:"Erstellt",detail:terms.batch+" · "+h.mode}}},select:{id:true}});
         created.push(number);

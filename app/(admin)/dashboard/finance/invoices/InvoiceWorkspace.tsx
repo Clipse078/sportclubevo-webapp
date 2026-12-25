@@ -151,6 +151,15 @@ export function InvoiceWorkspace({
   day,
 }: Props) {
   const router = useRouter();
+  const fees=useMemo(()=>{
+    if(!memberSeason) return null;
+    const batch=("Mitgliederbeitrag "+memberSeason).toLowerCase().replace(/\s+/g," ");
+    const list=rows.filter(r=>r.batch===batch&&r.status!=="VOID");
+    const total=list.reduce((s,r)=>s+r.amountMinor,0);
+    const paid=list.reduce((s,r)=>s+(r.status==="PAID"?r.amountMinor:0),0);
+    const late=list.reduce((s,r)=>s+(r.status==="OPEN"&&r.dueOn<day?r.amountMinor:0),0);
+    return {list,total,paid,late};
+  },[rows,memberSeason,day]);
   const [familyMode,setFamilyMode]=useState(false);
   const [screen, go] = useState<"list" | "profile" | "new" | "review">(
     initial ? (recipient || createInvoice ? "new" : "list") : "profile",
@@ -580,6 +589,13 @@ export function InvoiceWorkspace({
             }}
           />
         )}
+        {fees && screen==="new" && fees.total>0 && <details className={styles.card}>
+          <summary className="cursor-pointer">Mitgliederbeiträge · {memberSeason} · {fees.list.length} Rechnungen</summary>
+          <progress className="w-full" aria-label="Betrag vollständig bezahlter Rechnungen" value={fees.paid} max={fees.total}/>
+          <div className={styles.bar}><strong>Bezahlt {money(fees.paid)}</strong><span>Offen {money(fees.total-fees.paid)}</span><span>Davon überfällig {money(fees.late)}</span></div>
+          <p>Standardlauf · Rechnungsstatus ohne Teilzahlungen</p>
+          <button onClick={()=>{setFamilyMode(false);go("list")}}>Rechnungsliste und Zahlungseingänge</button>
+        </details>}
         {memberSeason && screen==="new" && <div className={styles.actions}>
           <button aria-pressed={!familyMode} onClick={()=>setFamilyMode(false)}>Einzel- und Serienrechnung</button>
           <button aria-pressed={familyMode} className={familyMode?styles.primary:undefined} onClick={()=>setFamilyMode(true)}>Familienrechnung</button>
