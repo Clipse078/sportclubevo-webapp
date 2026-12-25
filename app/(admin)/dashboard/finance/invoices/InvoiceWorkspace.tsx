@@ -1,4 +1,5 @@
 "use client";
+import {lazy,Suspense} from "react";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { ageingBand, ageingBands } from "./ageing";
@@ -58,6 +59,7 @@ import {
 import { runInvoiceCommand } from "./actions";
 import styles from "./invoices.module.css";
 
+const FamilyFees=lazy(()=>import("./FamilyFees").then(m=>({default:m.FamilyFees})));
 type Props = {
   memberSeason?: string;
   createInvoice?: boolean;
@@ -149,6 +151,7 @@ export function InvoiceWorkspace({
   day,
 }: Props) {
   const router = useRouter();
+  const [familyMode,setFamilyMode]=useState(false);
   const [screen, go] = useState<"list" | "profile" | "new" | "review">(
     initial ? (recipient || createInvoice ? "new" : "list") : "profile",
   );
@@ -577,7 +580,12 @@ export function InvoiceWorkspace({
             }}
           />
         )}
-        {memberSeason !== undefined && (screen === "new" || screen === "review") && (
+        {memberSeason && screen==="new" && <div className={styles.actions}>
+          <button aria-pressed={!familyMode} onClick={()=>setFamilyMode(false)}>Einzel- und Serienrechnung</button>
+          <button aria-pressed={familyMode} className={familyMode?styles.primary:undefined} onClick={()=>setFamilyMode(true)}>Familienrechnung</button>
+        </div>}
+        {memberSeason && familyMode && screen==="new" && <Suspense fallback={<p>Familienbeiträge laden …</p>}><FamilyFees tenantId={tenantId} people={people} rules={saved} season={memberSeason} due={terms.dueOn} done={()=>{setFamilyMode(false);go("list");router.refresh()}}/></Suspense>}
+        {!familyMode && memberSeason !== undefined && (screen === "new" || screen === "review") && (
           <section aria-label="Mitgliederbeiträge" className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <strong>{screen==="review"?"Vorschau prüfen":"Mitgliederbeitrag vorbereiten"}</strong>
@@ -588,7 +596,7 @@ export function InvoiceWorkspace({
               "Betrag erfassen oder Mitgliedertarife wählen. Danach Mitglieder auswählen und Lauf prüfen."}</p>
           </section>
         )}
-        {screen === "new" && (
+        {!familyMode && screen === "new" && (
           <>
             <div className={styles.card}>
               <div className={styles.bar}>

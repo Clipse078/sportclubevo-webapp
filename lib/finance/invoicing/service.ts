@@ -358,6 +358,11 @@ export async function issue(
           !rules.some((t) => t.team),
         "Teamrechte für diese Tarife fehlen.",
       );
+      const memberTargets=debtors.map(d=>d.key).filter(k=>k.startsWith("member:"));
+      if(memberTargets.length && terms.title.toLowerCase().startsWith("mitgliederbeitrag")){
+        const prior=await tx.clubInvoice.findMany({where:{tenantId,status:{not:"VOID"},OR:[{batch},{snapshot:{path:["terms","service"],equals:terms.service}}]},select:{snapshot:true}});
+        assert(!prior.some(p=>(p.snapshot as {memberKeys?:string[]}).memberKeys?.some(k=>memberTargets.includes(k))),"Bereits in einer Familienrechnung enthalten.");
+      }
       for (const d of debtors) {
         if(d.key.startsWith("sponsor:")){
           const sponsorId=d.key.slice(8);

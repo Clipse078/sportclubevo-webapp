@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Family contributions · Finance draft #1162
+
+Review mixed adult and child discounts independently of grouping. Preview only. Verify separate payer cases, durable seasonal settings, membership dates, cross-tenant denial, QR rendering, duplicate races and responsive performance before release. No grants or migration requested.
+
 ## 23 December 2026 — Shared communication engine and contextual sponsor inbox (draft #1116)
 
 Replace module-specific mailbox implementations incrementally; retain PlatformCommunication dispatch/snapshot semantics, Communication Center canonical conversation/history, shared attachment transport and existing tenant preference safeguards. Sponsor profile now reads an explicitly linked bounded history (separate inbox + sponsor gates) and common message cards. Reading does not mark mail read. Send controls remain unavailable: verified single-recipient parent matching, fresh explicit recipient selection and provider identity reconciliation are prototypes, not live dispatch. Verify trusted mailbox sender authentication, mailbox-scoped uniqueness migration, complete selection/consent/purpose resolution, idempotent drafts/transport/archive policy, reply and attachment security, actual signed-in preview/roles and independent performance gate before enabling sending. No real emails, permission grant, invoice or business mutation. See [communication audit and evidence](../communication/SCE-COMM-21-UNIFIED-ENGINE-2026-12-23.md).
