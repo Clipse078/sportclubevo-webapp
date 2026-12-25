@@ -16,11 +16,11 @@ import { InvoiceWorkspace } from "./InvoiceWorkspace";
 
 
 
-export async function ClubInvoicesPage({inline=false, memberSeason, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome, searchParams}:{inline?:boolean;memberSeason?:string;SceWorkspaceChrome?:typeof SceWorkspaceChrome;searchParams:Promise<{register?:string;recipient?:string;compose?:string}>}) {
+export async function ClubInvoicesPage({inline=false, header, memberSeason, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome, searchParams}:{inline?:boolean;header?:{title:string};memberSeason?:string;SceWorkspaceChrome?:typeof SceWorkspaceChrome;searchParams:Promise<{register?:string;recipient?:string;compose?:string}>}) {
   const { ctx, tenant } = await invoiceContext();
   const {register,recipient,compose}=await searchParams;
   const mode=register==="customers"||register==="suppliers" ? register : null;
-  const header = {title:"Rechnungsverwaltung"};
+
   if (mode) {
     const [profile, people, rows, initial] = await Promise.all([
       prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId }, select: {tenantId: true} }),

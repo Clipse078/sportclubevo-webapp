@@ -11,7 +11,7 @@ import { getTranslations } from "next-intl/server";
 
 
 
-export async function BankingPage({inline=false, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome}: {inline?:boolean;SceWorkspaceChrome?:typeof SceWorkspaceChrome}) {
+export async function BankingPage({inline=false, header, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome}: {inline?:boolean;header?:{title:string};SceWorkspaceChrome?:typeof SceWorkspaceChrome}) {
   const access = await invoiceContext();
   const { ctx } = access;
   const [t, pilot, overview] = await Promise.all([
@@ -21,14 +21,14 @@ export async function BankingPage({inline=false, SceWorkspaceChrome:FrameSceWork
   ]);
   const content = <>
     <section className={styles.root}>
-      <h1 className="sce-type-page-title">{t("banking")}</h1>
+      {inline && <h2 className="sce-type-page-title">{t("banking")}</h2>}
       <BankPilot initial={pilot} key={"pilot-"+ctx.tenantId} tenantId={ctx.tenantId} />
       <Receivables initialBank={overview} key={ctx.tenantId} bankOnly tenantId={ctx.tenantId} rows={[]} day={today()} filter="" />
     </section>
   </>;
   if (inline) return content;
   return <PageShell>
-    <FrameSceWorkspaceChrome contextTabs={<FinanceSectionNav />}>
+    <FrameSceWorkspaceChrome header={header} contextTabs={<FinanceSectionNav />}>
       {content}
     </FrameSceWorkspaceChrome>
     </PageShell>;
