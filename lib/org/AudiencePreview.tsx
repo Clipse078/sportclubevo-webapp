@@ -16,7 +16,7 @@ export function AudiencePreview({units,preview,seasonName}:{
   const hidden=chosen.length-matches.filter(u=>chosen.includes(u.id)).length;
   return <details className="mb-3 rounded-xl border border-slate-200 bg-white px-4 text-sm">
     <summary className="cursor-pointer py-3 font-semibold">Zielgruppe prüfen</summary>
-    <form onSubmit={event=>{
+    <form method="post" autoComplete="off" onSubmit={event=>{
       event.preventDefault();
       if(pending)return;
       if(!chosen.length||chosen.length>100)return;

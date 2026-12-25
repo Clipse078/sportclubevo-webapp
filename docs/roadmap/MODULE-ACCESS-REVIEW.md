@@ -194,3 +194,8 @@ Reuse the existing org, website and team read/manage gate including tenant-level
 ### 26 December · Seasonal audience scope
 
 Existing tenant-wide communication and org checks plus people and team view permissions for optional roster expansion. Active season links, active tenant team, active tenant persons only. Server ignores browser person and season fields. Resolve with existing sender scope, safeguarding, preferences and active delivery memberships. Recheck actor grants after resolution. Return counts only. No recipient persistence or delivery.
+
+
+### 26 December · Case timeline safeguards
+
+Current case ACL and active tenant admin checks remain the source of access. Search uses only the authorised history already rendered, with no query string, storage, or general feed. Private edits wait for hydration before accepting input. Native submission no longer defaults to URL parameters.

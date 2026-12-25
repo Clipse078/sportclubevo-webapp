@@ -85,6 +85,7 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await fill("measure","Testmassnahme");
     await fill("deadline","2026-12-30");
     await click("Massnahme hinzufügen");
+    await page.getByText("Massnahme vereinbart",{exact:true}).first().waitFor();
     expect(await page.getByText("Fall abschliessen",{exact:true}).count()).toBe(0);
     await fill("result","Synthetisch erledigt");
     await click("Abschliessen");
@@ -114,6 +115,36 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await fill("reason","Neue Prüfung");
     await click("Wiedereröffnen");
     await page.getByText("Wiedereröffnet",{exact:true}).waitFor();
+    expect(await page.locator("form").evaluateAll(forms=>forms.every(f=>f.getAttribute("method")==="post"))).toBe(true);
+    const lookup=page.getByRole("searchbox",{name:"Fallverlauf durchsuchen"});
+    await lookup.fill("Fiktives Ergebnis");
+    expect(await page.locator("aside li").count()).toBe(1);
+    expect(page.url()).not.toContain("Fiktiv");
+    await lookup.fill("unbekannt");
+    expect(await page.locator("aside li").count()).toBe(0);
+    await lookup.clear();
+    expect(await page.locator("aside li").count()).toBeGreaterThan(5);
+    await widths();
     expect(errors).toEqual([]);
   }finally{await browser.close()}
 },45000);
+
+it("server rendering leaves all private case forms locked and avoids native URL submission",async()=>{
+  const {renderToStaticMarkup}=await import("react-dom/server");
+  const {createElement}=await import("react");
+  const {Desk}=await import("./Desk");
+  const html=renderToStaticMarkup(createElement(Desk,{
+    actor:"a",reviewers:[{id:"a",name:"Test"}],rows:[],categories:["Demo"],
+    today:"2026-12-26",zone:"Europe/Zurich",save:async()=>"",configure:async()=>"",
+    selected:{id:"demo",revision:1,history:[],body:{
+      creator:"a",owner:"a",readers:["a"],title:"Test",category:"Demo",facts:"Test",
+      occurred:"2026-12-26",due:"",measures:[],state:"active"
+    }}
+  }));
+  const forms=html.match(/<form[^>]*>/g)??[];
+  expect(forms.length).toBeGreaterThan(3);
+  expect(forms.every(tag=>tag.includes('method="post"')&&tag.includes('autoComplete="off"'))).toBe(true);
+  expect(html).toMatch(/<fieldset disabled=""/);
+  expect(html.indexOf("<fieldset")).toBeLessThan(html.indexOf("<form"));
+  expect(html.lastIndexOf("</fieldset>")).toBeGreaterThan(html.lastIndexOf("</form>"));
+});

@@ -72,7 +72,7 @@ export default function InlineStaff({tenantId,actor,unitId}:Scope){
     <p className="text-slate-600">Für diese Einheit, ohne Saison oder Team. Zugriffsrechte bleiben unverändert.</p>
     {notice&&<p role="status" className="rounded-xl bg-slate-50 p-3">{notice}</p>}
     {!entries?!notice&&<p role="status">Laden …</p>:editing||selection?
-      <form key={editing?.id??selection?.id} className="min-w-0 space-y-3" onSubmit={submit}>
+      <form method="post" autoComplete="off" key={editing?.id??selection?.id} className="min-w-0 space-y-3" onSubmit={submit}>
         <strong>{editing?.name??selection?.name}</strong>
         {editing?<><input type="hidden" name="assignment" value={editing.id}/><input type="hidden" name="version" value={editing.version}/></>:
           <input type="hidden" name="person" value={selection?.id}/>}

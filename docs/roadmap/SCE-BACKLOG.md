@@ -1301,3 +1301,10 @@ A shared searchable editor on the org overview and internal website preview repl
 The default remains selected units. An optional roster switch derives active players and coaches from the selected season and primary links only. The standard team selector would include every active season, so this server builds a union of scoped person ids plus selected units through the existing recipient resolver. No delivery. Counts clear on context and scope changes.
 
 86/86 focused tests passed locally. New resolver-port tests cover deduplication, wrong actors, ambiguous primary links, grant loss, canonical batch limits and forged fields. Synthetic Chromium run passed eight widths, filtered selections, roster toggle and clearing. Actual signed-in guardian delivery preferences still need read-only verification.
+
+
+### 26 December · Private incident forms and timeline
+
+Private incident edits stay disabled while React hydrates. All case forms have an explicit POST fallback and suppress autocomplete. Shared staff and audience controls also avoid native query-string submission. Authorised case detail has an in-memory search over the visible timeline with numbered entries and 20 at a time.
+
+87/87 focused local tests. Server-render test checks initial fieldset protection and all form methods. Chromium covers filtering and clearing after reopening at mobile and desktop sizes. A racing assertion now waits for the added measure's history entry before checking the close control. No schema, deployment or external actions.
