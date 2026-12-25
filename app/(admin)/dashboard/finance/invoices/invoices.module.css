@@ -753,3 +753,35 @@
 .searchHits:empty{display:none}
 .household .card>div:first-child strong{color:var(--brand);font-size:18px;font-variant-numeric:tabular-nums}
 @media(max-width:640px){.feeTop .actions,.segment,.feeIntro>button{width:100%}.root .segment button{padding:7px;font-size:12px}}
+
+.desk{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums}
+.pulse,.feeRows,.commit{border:1px solid var(--edge);border-radius:18px;background:white;overflow:hidden}
+.pulse{padding:18px;background:linear-gradient(118deg,#fff9f3,#fff 58%,#f6f9fb)}
+.tools,.commit,.desk .tools label,.feeLine label,.feeLine strong{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tools strong,.tools input[type=search]{margin-right:auto}
+.desk .tools input,.desk .tools select{width:auto;max-width:100%}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);margin:16px 0;gap:4px}
+.desk .metrics button{display:grid;justify-items:start;justify-content:start;font-size:13px;border:1px solid transparent;background:none;color:var(--text-2);padding:10px;min-width:0}
+.desk .metrics button[aria-pressed=true]{border-color:var(--edge);background:white}
+.metrics b{font-size:clamp(20px,2vw,30px);letter-spacing:-.04em;color:var(--foreground)}
+.band{display:flex;height:7px;border-radius:8px;gap:3px;overflow:hidden;margin:12px 0;background:#eef2f6}
+.desk summary{cursor:pointer}
+.feeLine{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) minmax(0,1.3fr);align-items:center;padding:10px 18px;min-height:62px;gap:8px}
+.feeRows>div:first-child{background:#f7f9fb;font-size:12px;min-height:40px;color:var(--text-2)}
+.feeRows details,.feeRows .tools{border-top:1px solid var(--edge)}
+.feeRows .tools,.feeRows p{padding:10px 20px;background:#fafbfc}
+.feeLine>*:nth-child(n+3){justify-self:end}
+.feeRows details[open] summary svg{transform:rotate(180deg)}
+.desk input[type=checkbox]{height:18px;width:18px;min-height:0;accent-color:var(--brand)}
+.commit{position:sticky;bottom:12px;z-index:3;padding:14px 18px;justify-content:space-between;box-shadow:0 6px 24px #122f4712}
+@media(max-width:760px){
+.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.desk .metrics button{padding:4px;font-size:12px}
+.feeLine{grid-template-columns:1fr auto;padding:10px}
+.feeLine>*:nth-child(2),.feeLine>*:nth-child(4),.feeRows>div:first-child{display:none}
+.feeLine>*:nth-child(3)::after{content:" Pers."}
+.feeLine>*:last-child{grid-column:1/-1}
+.desk .tools label,.commit button{width:100%;justify-content:space-between}
+.desk .tools input,.desk .tools select{min-width:0}
+.pulse,.commit{padding:12px}
+}

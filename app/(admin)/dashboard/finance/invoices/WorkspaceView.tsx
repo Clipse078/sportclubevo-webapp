@@ -39,7 +39,7 @@ export async function ClubInvoicesPage({inline=false, header, memberSeason, SceW
   }
   const [profile, people, rows, appearance, runs, deals] = await Promise.all([
     prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId } }),
-    contacts(prisma, ctx),
+    contacts(prisma, ctx, undefined, Boolean(memberSeason)),
     ledger(prisma, ctx),
     invoiceAppearance(tenant),
     listRuns(prisma, ctx),

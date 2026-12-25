@@ -24,10 +24,15 @@ export const familyDefaults=z.object({
   fixed:z.number().int().min(0).max(99999999),
   cap:z.number().int().min(0).max(99999999)
 });
+export const cycles=["Saison","Jahr","Quartal","Monat","Einmalig"] as const;
+export type Cycle=typeof cycles[number];
 const tariff = z
   .object({
     name,
-    amountMinor: cents,
+    amountMinor: cents.or(z.literal(0)),
+    group:z.string().trim().min(1).max(100).optional(),
+    cycle:z.enum(cycles).optional(),
+    kind:z.enum(["Grundbeitrag","Zusatz","Befreit"]).optional(),
     familyDefaults:familyDefaults.optional(),
     discount: cents.or(z.literal(0)),
     category: z.enum([
@@ -43,7 +48,7 @@ const tariff = z
     additionalTeams: z.array(z.string().min(1).max(100)).max(99).optional(),
   })
   .refine((t) => !t.additionalTeams?.length || Boolean(t.team))
-  .refine((t) => t.discount < t.amountMinor && (t.min ?? 0) <= (t.max ?? 130));
+  .refine((t) => (t.kind==="Befreit"?t.amountMinor===0&&t.discount===0:t.discount < t.amountMinor) && (t.min ?? 0) <= (t.max ?? 130));
 export const catalog = tariff
   .array()
   .max(40)
@@ -68,6 +73,7 @@ export type Pricing = {
 };
 export type Line = { name: string; amountMinor: number; quantity: number };
 export const pricingSchema = z.object({
+  desk:z.boolean().optional(),
   automatic: z.boolean(),
   itemized: z.boolean().optional(),
   extras: extrasSchema,
@@ -98,6 +104,16 @@ export function ageOn(birth: Date | null, day: string) {
     +day.slice(0, 4) - +iso.slice(0, 4) - Number(day.slice(5) < iso.slice(5))
   );
 }
+export function period(c:Cycle,season:string,date:string){
+ const year=date.slice(0,4);
+ return c==="Saison"?season:c==="Monat"?date.slice(0,7):c==="Quartal"?year+" Q"+Math.ceil(Number(date.slice(5,7))/3):c==="Jahr"?year:"Einmalig";
+}
+export function applicable(person:Contact,rules:Tariff[]){
+ return rules.filter(t=>(!t.group||person.groupLabels?.includes(t.group))&&
+   (!t.category||person.categories?.includes(t.category))&&
+   (!t.team||person.teams?.some(team=>team.id===t.team||t.additionalTeams?.includes(team.id)))&&
+   (person.age==null||((t.min===null||person.age>=t.min)&&(t.max===null||person.age<=t.max))));
+}
 export function quote(
   person: Contact,
   terms: Terms,
@@ -110,31 +126,17 @@ export function quote(
   if (options.automatic) {
     if (!person.key.startsWith("member:"))
       return invalid("Nur Mitglieder im Tariflauf");
-    const candidates = rules.filter(
-      (t) =>
-        (!t.category || person.categories?.includes(t.category)) &&
-        (!t.team ||
-          person.teams?.some(
-            (team) =>
-              team.id === t.team || t.additionalTeams?.includes(team.id),
-          )),
-    );
-    if (
-      person.age == null &&
-      candidates.some((t) => t.min !== null || t.max !== null)
-    )
-      return invalid("Geburtsdatum fehlt");
-    const matches = candidates.filter(
-      (t) =>
-        (t.min === null || person.age! >= t.min) &&
-        (t.max === null || person.age! <= t.max),
-    );
-    if (matches.length !== 1)
-      return invalid(
-        matches.length ? "Mehrere Tarife passen" : "Kein passender Tarif",
-      );
-    const t = matches[0];
-    lines.push({ name: t.name, amountMinor: t.amountMinor, quantity: 1 });
+    const matches=applicable(person,rules);
+    if(person.age==null&&matches.some(t=>t.min!==null||t.max!==null))return invalid("Geburtsdatum fehlt");
+    const base=matches.filter(t=>t.kind!=="Zusatz");
+    if(base.length!==1)return invalid(base.length?"Mehrere Grundtarife":"Tarif fehlt");
+    const t=base[0];
+    if(t.kind==="Befreit")return invalid("Beitragsfrei");
+    const cycle=t.cycle??"Saison";
+    if(matches.some(m=>(m.cycle??"Saison")!==cycle))return invalid("Rhythmus der Zusätze prüfen");
+    if(cycle!=="Saison" && !(cycle==="Jahr"?/^\d{4}$/:cycle==="Monat"?/^\d{4}-(0[1-9]|1[0-2])$/:cycle==="Quartal"?/^\d{4} Q[1-4]$/:/^Einmalig$/).test(terms.service))return invalid("Abrechnungszeitraum prüfen");
+    for(const item of [t,...matches.filter(m=>m.kind==="Zusatz")])
+      lines.push({name:item.name,amountMinor:item.amountMinor,quantity:1});
     if (family) {
       if (!t.discount) return invalid("Kein Familienrabatt hinterlegt");
       lines.push({

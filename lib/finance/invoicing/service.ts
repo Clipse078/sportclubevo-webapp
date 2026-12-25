@@ -93,6 +93,7 @@ export async function contacts(
   db: PrismaClient,
   ctx: FinanceAuthContext,
   keys?: string[],
+  households=false,
 ): Promise<Contact[]> {
   authorize(ctx);
   const { tenantId, permissionKeys } = ctx;
@@ -199,6 +200,23 @@ export async function contacts(
       teamsByPerson.set(squad.personId, list);
     }
   }
+  const related=new Map<string,Set<string>>();
+  if(households&&people.length&&permissionKeys.has(PERMISSIONS.PEOPLE_VIEW)){
+    const ids=people.map(p=>p.id),members=new Set(ids);
+    const links=await db.guardianRelationship.findMany({
+      where:{tenantId,childPersonId:{in:ids},childPerson:{tenantId,isActive:true},guardianPerson:{tenantId,isActive:true}},
+      select:{childPersonId:true,guardianPerson:{select:{id:true}}}
+    });
+    const homes=new Map<string,Set<string>>();
+    for(const {guardianPerson:{id:g},childPersonId:c} of links){
+      if(!homes.has(g))homes.set(g,new Set(members.has(g)?[g]:[]));
+      homes.get(g)!.add(c);
+    }
+    for(const home of homes.values())for(const id of home){
+      if(!related.has(id))related.set(id,new Set());
+      for(const key of home)related.get(id)!.add("member:"+key);
+    }
+  }
   const sourceContacts:Contact[] = [
     ...people.map((p) => ({
       key: "member:" + p.id,
@@ -208,6 +226,7 @@ export async function contacts(
       categories: [
         ...new Set(p.personMemberships.map((m) => m.membershipType)),
       ],
+      relatedKeys:related.has(p.id)?Array.from(related.get(p.id)!):undefined,
       groupLabels: [...new Set([
         ...(divisions.get(p.id) ?? []),
         ...p.personMemberships.flatMap(m=>{
@@ -275,6 +294,8 @@ export async function ledger(
     return {
       ...row,
       name: debtor.name,
+      service:terms.service,
+      memberKeys:ctx.permissionKeys.has(PERMISSIONS.PEOPLE_VIEW)?(snapshot as {memberKeys?:string[]}).memberKeys:undefined,
       email: debtor.email,
       title: terms.title,
       sent: !!sentAt,
@@ -359,8 +380,9 @@ export async function issue(
         "Teamrechte für diese Tarife fehlen.",
       );
       const memberTargets=debtors.map(d=>d.key).filter(k=>k.startsWith("member:"));
-      if(memberTargets.length && (terms.title.toLowerCase().startsWith("mitgliederbeitrag")||batch.startsWith("mitgliederbeitrag"))){
-        const prior=await tx.clubInvoice.findMany({where:{tenantId,status:{not:"VOID"},OR:[{batch},{snapshot:{path:["terms","service"],equals:terms.service}}]},select:{snapshot:true}});
+      if(memberTargets.length && (pricing?.automatic||terms.title.toLowerCase().startsWith("mitgliederbeitrag")||batch.startsWith("mitgliederbeitrag"))){
+        const prior=await tx.clubInvoice.findMany({where:{tenantId,status:{not:"VOID"},OR:[{batch},{snapshot:{path:["terms","service"],equals:terms.service}}]},select:{snapshot:true,target:true,batch:true}});
+        assert(!prior.some(p=>p.batch!==batch&&memberTargets.includes(p.target)&&p.batch.startsWith("mitgliederbeitrag")),"Beitrag für diesen Zeitraum bereits erstellt.");
         assert(!prior.some(p=>(p.snapshot as {memberKeys?:string[]}).memberKeys?.some(k=>memberTargets.includes(k))),"Bereits in einer Familienrechnung enthalten.");
       }
       for (const d of debtors) {
@@ -391,6 +413,10 @@ export async function issue(
           where: { tenantId_batch_target: { tenantId, batch, target } },
           select: { number: true, snapshot: true },
         });
+        if(pricing?.desk){
+          const current=allowed.get(debtor.key);
+          assert(pricing.automatic&&current?.age!=null&&current.age>=18&&current.key.startsWith("member:")&&terms.batch==="Mitgliederbeitrag "+terms.service,"Mitglied und Zeitraum erneut prüfen.");
+        }
         const review = pricing?.review.find((r) => r.key === debtor.key);
         const result =
           pricing && review

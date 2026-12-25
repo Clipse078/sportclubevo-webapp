@@ -8,11 +8,14 @@ import {familyPayers,confirmFamily} from "./family-actions";
 import {runInvoiceCommand} from "./actions";
 import styles from "./invoices.module.css";
 
-export function FamilyFees({tenantId,people,rules,season,due,done,canSave,onSaved}:{canSave:boolean;onSaved:(v:Tariff[])=>void;tenantId:string;people:Contact[];rules:Tariff[];season:string;due:string;done:()=>void}){
+export function FamilyFees({seed=[],tenantId,people,rules,season,due,done,canSave,onSaved}:{seed?:Contact[];canSave:boolean;onSaved:(v:Tariff[])=>void;tenantId:string;people:Contact[];rules:Tariff[];season:string;due:string;done:()=>void}){
  const defaults=rules.find(t=>t.familyDefaults?.season===season)?.familyDefaults;
  const [notice,tell]=useState("");
  const [roles,assign]=useState(()=>new Map<string,Household["members"][number]["role"]>(rules.map(r=>[r.name,r.familyDefaults?.season===season?r.familyDefaults.role:"normal"] as const)));
- const [draft,set]=useState<Household>({season,due,guardian:"",members:[],mode:"Gemeinsam",percent:defaults?.percent??0,later:defaults?.later??0,from:defaults?.from??2,cap:defaults?.cap??0,fixed:defaults?.fixed??0});
+ const [draft,set]=useState<Household>({season,due,guardian:"",members:seed.map(p=>{
+ const ts=choices(p,rules);
+ return {key:p.key,tariff:ts.length===1?ts[0].name:"",role:ts.length===1?roles.get(ts[0].name)??"normal":"normal"};
+ }),mode:"Gemeinsam",percent:defaults?.percent??0,later:defaults?.later??0,from:defaults?.from??2,cap:defaults?.cap??0,fixed:defaults?.fixed??0});
  const [q,search]=useState("");
  const [payers,choose]=useState<Awaited<ReturnType<typeof familyPayers>>>([]);
  const [busy,wait]=useState(false),[error,fail]=useState(""),[review,check]=useState(false);

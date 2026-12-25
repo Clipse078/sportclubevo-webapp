@@ -1,6 +1,6 @@
 import {z} from "zod";
 import type {Contact} from "./model";
-import {quote,type Tariff} from "./pricing";
+import {applicable,quote,type Tariff} from "./pricing";
 
 export const householdSchema=z.object({
   season:z.string().trim().min(1).max(30),
@@ -21,7 +21,9 @@ export const householdSchema=z.object({
 }).refine(x=>new Set(x.members.map(m=>m.key)).size===x.members.length);
 export type Household=z.infer<typeof householdSchema>;
 export function choices(p:Contact,tariffs:Tariff[]){
-  return tariffs.filter(t=>!quote(p,{batch:"x",title:"x",service:"x",amountMinor:1,rate:"none",dueOn:"2099-01-01"},{automatic:true,extras:[]},[t],false).error);
+  const matching=applicable(p,tariffs);
+  if(matching.some(t=>t.kind==="Befreit"||t.kind==="Zusatz"&&t.cycle&&t.cycle!=="Saison"))return [];
+  return tariffs.filter(t=>!quote(p,{batch:"x",title:"x",service:"x",amountMinor:1,rate:"none",dueOn:"2099-01-01"},{automatic:true,extras:[]},[t],false).error).map(t=>({...t,amountMinor:t.amountMinor+matching.filter(m=>m.kind==="Zusatz"&&(m.cycle??"Saison")==="Saison").reduce((s,m)=>s+m.amountMinor,0)}));
 }
 export function calculateFamily(input:Household, people:Contact[], rules:Tariff[]){
   const h=householdSchema.parse(input);

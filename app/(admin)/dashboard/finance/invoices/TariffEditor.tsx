@@ -3,7 +3,7 @@ import { useState } from "react";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import { Plus, Trash2 } from "lucide-react";
 import {
-  kinds,
+  kinds, cycles,
   type Tariff,
   type Extra,
 } from "@/lib/finance/invoicing/pricing";
@@ -61,8 +61,7 @@ export function Tariffs({
     <div className={styles.card}>
       <h2>Mitgliedertarife</h2>
       <p>
-        Genau ein Tarif je Mitglied. Massgebend sind das Alter am Rechnungstag
-        und die aktiven Kader. Familienrabatt pro Person bestätigen.
+        Ein Grundbeitrag pro Mitglied, dazu passende Zusätze im selben Rhythmus. Preise gelten pro Zeitraum. Familien werden pro Saison geprüft.
       </p>
       <div className={styles.actions}>
         {["Kinderfussball", "Junioren", "Senioren"]
@@ -114,9 +113,16 @@ export function Tariffs({
               {r.name || "Neuer Tarif"} ·{" "}
               {r.category ? kinds[r.category] : "Alle Kategorien"} ·{" "}
               {assigned.length ? assigned.length + " Teams · " : ""}
-              {r.amountMinor > 0 ? money(r.amountMinor) : "Beitrag festlegen"}
+              {r.group && r.group+" · "}{r.cycle??"Saison"} · {r.kind==="Befreit"?"Beitragsfrei":r.amountMinor > 0 ? money(r.amountMinor) : "Beitrag festlegen"}
             </summary>
             <div className={styles.grid}>
+              <label>
+                Tarifart
+                <select value={r.kind??"Grundbeitrag"} onChange={e=>patch({kind:e.target.value as Tariff["kind"],...(e.target.value==="Befreit"?{amountMinor:0,discount:0}:{})})}>
+                  <option>Grundbeitrag</option><option>Zusatz</option><option>Befreit</option>
+                </select></label>
+              <label>Rhythmus<select value={r.cycle??"Saison"} onChange={e=>patch({cycle:e.target.value as Tariff["cycle"]})}>{cycles.map(c=><option key={c}>{c}</option>)}</select></label>
+              <label>Gruppe<select value={r.group??""} onChange={e=>patch({group:e.target.value||undefined})}><option value="">Alle Gruppen</option>{Array.from(new Set([...(r.group?[r.group]:[]),...people.flatMap(p=>p.groupLabels??[])])).sort().map(g=><option key={g}>{g}</option>)}</select></label>
               <label>
                 Tarifname
                 <input
@@ -194,7 +200,7 @@ export function Tariffs({
                   />
                 </label>
               ))}
-              <Price
+              {r.kind!=="Befreit"&&<><Price
                 label="Beitrag (CHF)"
                 value={r.amountMinor}
                 update={(amountMinor) => patch({ amountMinor })}
@@ -204,7 +210,7 @@ export function Tariffs({
                 value={r.discount}
                 optional
                 update={(discount) => patch({ discount })}
-              />
+              /></>}
             </div>
             <button onClick={() => setRules(rules.filter((_, j) => i !== j))}>
               <Trash2 size={15} />
