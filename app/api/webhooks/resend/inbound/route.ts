@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
     const status=await processRecordReplyFromResend({
       rawPayload:rawPayload,headers:request.headers,webhookSecret,expectedTenantId:tenant,
     },{
-      scanner:config.scanner,storage:communicationAttachmentStorage,
+      scanner:config.scanner ?? undefined,storage:communicationAttachmentStorage,
       download:(url,init)=>fetch(url,init),
       listReceivedAttachments:async id=>{
         const result=await fetch("https://api.resend.com/emails/receiving/"+encodeURIComponent(id)+"/attachments",{
