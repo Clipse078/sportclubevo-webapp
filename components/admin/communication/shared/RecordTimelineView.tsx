@@ -16,8 +16,8 @@ const control = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1
 
 /** Filter only the authorized page. Keep message bodies and attachment
  * rendering in server slots. A manual refresh reuses route authorization. */
-export function RecordTimelineView({ rows, navigation, latest, checkMessages }: {
-  rows: Row[]; navigation: ReactNode; latest: boolean; checkMessages?: CheckRecordMessages;
+export function RecordTimelineView({ rows, navigation, latest, checkMessages, adaptive = false }: {
+  adaptive?: boolean; rows: Row[]; navigation: ReactNode; latest: boolean; checkMessages?: CheckRecordMessages;
 }) {
   const closeAccess = useContext(RecordAccessContext);
   const [view,setView] = useState<View>("all");
@@ -65,6 +65,7 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
     let disposed = false;
     let timer: number | undefined;
     let delay = 20_000;
+    let quietChecks = 0;
     const eligible = () => !disposed && visible && document.visibilityState === "visible" &&
       navigator.onLine && document.hasFocus();
     const schedule = () => {
@@ -95,7 +96,8 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
         delay = Math.min(delay * 2, 120_000);
       } else {
         setCheckState("ready");
-        delay = 20_000;
+        quietChecks = result === "unchanged" ? quietChecks + 1 : 0;
+        delay = adaptive && quietChecks >= 3 ? 60_000 : 20_000;
         if (result === "changed") startTransition(() => router.refresh());
       }
       schedule();
@@ -115,7 +117,7 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages }: 
       document.removeEventListener("visibilitychange", schedule);
       events.forEach(event => window.removeEventListener(event, schedule));
     };
-  }, [active, checkMessages, closeAccess, paused, pending, router, rows]);
+  }, [active, adaptive, checkMessages, closeAccess, paused, pending, router, rows]);
 
   // Never put a correspondent in a URL or reuse a delivery address as
   // authorization. A refreshed page can lose the selected correspondent.

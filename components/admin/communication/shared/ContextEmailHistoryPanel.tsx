@@ -70,12 +70,14 @@ export function ContextEmailHistoryPanel({
     </div> : recordHistory.invalidCursor ? <div role="status" className="space-y-2">
       <p className="text-sm">Diese Verlaufseite ist nicht verfügbar.</p>
       <Link className={actionClass} href={recordHref()}>Neueste Nachrichten</Link>
-    </div> : <RecordTimelineView key={JSON.stringify([baseHref, recordCursor])} latest={!recordCursor} checkMessages={checkMessages}
+    </div> : <RecordTimelineView adaptive={!!contextLabel} key={JSON.stringify([baseHref, recordCursor])} latest={!recordCursor} checkMessages={checkMessages}
       navigation={<>
         {recordCursor && <Link className={actionClass} href={recordHref()}>Neueste Profilnachrichten</Link>}
         {recordHistory.beforeMessageId && <Link className={actionClass} href={recordHref(recordHistory.beforeMessageId)}>Ältere Profilnachrichten</Link>}
       </>}
-      rows={recordHistory.messages.map(message => ({
+      rows={(contextLabel ? [...recordHistory.messages].sort((a,b) =>
+        Date.parse(a.sentAt ?? a.receivedAt ?? a.createdAt) - Date.parse(b.sentAt ?? b.receivedAt ?? b.createdAt)
+      ) : recordHistory.messages).map(message => ({
         id: message.id, address:historyAddress(message), incoming: message.direction==="INBOUND", hasFiles: Boolean(message.attachments?.length),
         content: <>
           <CommunicationMessageCard message={message} recordDelivery recordContext={!!contextLabel} />
