@@ -89,3 +89,9 @@ p.panel{padding:24px}
 .matrix tbody tr:hover{background:var(--surface-2)}
 }
 @media(max-width:800px){.matrix .lineActions button{width:44px;min-height:44px}}
+
+.matrix tbody tr[data-flow="income"]{--flow-accent:#106953}
+.matrix tbody tr[data-flow="expense"]{--flow-accent:var(--sce-primary)}
+.matrix tbody tr[data-flow]{background:color-mix(in srgb,var(--flow-accent) 6%,transparent)}
+.matrix tbody tr[data-flow] th{color:var(--flow-accent);box-shadow:inset 3px 0 color-mix(in srgb,var(--flow-accent) 68%,transparent)}
+.matrix tbody tr[data-flow]:hover{background:color-mix(in srgb,var(--flow-accent) 9%,transparent)}

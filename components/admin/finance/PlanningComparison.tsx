@@ -97,7 +97,7 @@ export function PlanningComparison({ model, locale, years=[],manage=false }: { m
     <table className={s.matrix} aria-label={t("financeHub.comparison")}>
       <thead><tr><th scope="col">{t("financeHub.accounts")}</th>{headings.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
       <tbody>{rows.filter(r=>!r.hidden).map(r=>
-        <tr key={r.id} data-section={r.level===0}>
+        <tr key={r.id} data-section={r.level===0} data-flow={r.level===0?(r.expense?"expense":"income"):undefined}>
           <th scope="row" style={{paddingInlineStart:16+Math.min(4,r.level)*16}}>
             <div className={s.accountRow}>{r.group ? <button type="button" aria-expanded={!folded.has(r.id)} onClick={()=>{
               const next = new Set(folded);
