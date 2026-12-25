@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { Loader2, Pencil } from "lucide-react";
-import { CD_TARGET_COPY } from "@/lib/club-development/product-copy";
-import { useRouter, useSearchParams } from "next/navigation";
-import CreateTargetContextualCollapsibleCard from "@/components/admin/targets/CreateTargetContextualCollapsibleCard";
-import { CD_WORKSPACE_ORG_UNIT_QUERY } from "@/lib/club-development/vereinsentwicklung-connected-workspace";
+import { useRouter } from "next/navigation";
+import TaskDescriptionContent from "@/components/admin/aufgaben/TaskDescriptionContent";
+import { storedTaskDescriptionIsEmpty } from "@/lib/tasks/task-description";
 import {
   useCallback,
   useEffect,
@@ -18,35 +16,23 @@ import {
 import type { ClubStrategyDocumentReferenceDto } from "@/lib/club-development/club-strategy-service";
 import { strategySupportingMaterialCounts } from "@/lib/club-development/initiative-delivery-progress-presentation";
 import type { ClubStrategyAuthoringDto, ClubStrategyListItemDto } from "@/lib/club-development/club-strategy-service";
-import StrategyProgressIndicator from "./StrategyProgressIndicator";
-import SceCompletionProgressInline from "./SceCompletionProgressInline";
-import { CD_STRATEGY_PROGRESS_COPY } from "@/lib/club-development/strategy-progress-copy";
 import {
-  formatStrategyDateLabel,
-  formatStrategyPeriodSummary,
   hasPersistedClubStrategy,
 } from "@/lib/club-development/club-strategy-presentation";
 import { CD_STRATEGY_AUTHORING_COPY } from "@/lib/club-development/product-copy";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
-import ClubDevelopmentTargetSearchPicker from "./ClubDevelopmentTargetSearchPicker";
 import StrategyAssociationLinkEditor, {
   entityRefsFromAuthoring,
 } from "./StrategyAssociationLinkEditor";
 import StrategyDocumentReferencesSection from "./StrategyDocumentReferencesSection";
 import StrategySupportingMaterialsCard from "./StrategySupportingMaterialsCard";
-import SceClubDevelopmentSectionShell from "./SceClubDevelopmentSectionShell";
-import SceClubDevelopmentEmptyState from "./SceClubDevelopmentEmptyState";
 import TaskDescriptionFormField from "@/components/admin/aufgaben/TaskDescriptionFormField";
-import VereinsentwicklungWorkspaceRecordRow from "./VereinsentwicklungWorkspaceRecordRow";
-import { SCE_CD_WORKSPACE_PANEL_CLASS } from "./sce-club-development-surface-styles";
-import { formatTargetStatusLabel } from "@/lib/targets/target-presentation";
 import type { StrategyTargetOverview } from "@/lib/club-development/strategy-overview";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
 import type { TaskOrgUnitPickerOption } from "@/lib/tasks/task-org-options";
 import { ClubStrategyScopeType } from "@prisma/client";
 import ClubStrategyOrgUnitScopePicker from "./ClubStrategyOrgUnitScopePicker";
-import SceRecordPublicReferenceDetail from "@/components/admin/shared/SceRecordPublicReferenceDetail";
 import {
   defaultClubStrategyOrgScopeSelection,
   parseClubStrategyOrgScopeSelection,
@@ -98,9 +84,7 @@ function narrativeSnapshot(dto: ClubStrategyAuthoringDto) {
 
 export default function StrategyAuthoringPanel({
   initial,
-  strategyProgress,
   canManage,
-  targets,
   availableMeetings,
   availableDecisions,
   orgUnitOptions,
@@ -134,22 +118,16 @@ export default function StrategyAuthoringPanel({
         }
       : null,
   );
-  const [focusTargets, setFocusTargets] = useState(initial.focusTargets);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [focusError, setFocusError] = useState<string | null>(null);
   const [pendingSave, startSave] = useTransition();
-  const [pendingFocus, startFocus] = useTransition();
-  const [focusLinkRetryTargetId, setFocusLinkRetryTargetId] = useState<string | null>(null);
-  const [createTargetOpen, setCreateTargetOpen] = useState(false);
-  const searchParams = useSearchParams();
-  const orgQuery = searchParams.get(CD_WORKSPACE_ORG_UNIT_QUERY);
   const [supportingCounts, setSupportingCounts] = useState(() => strategySupportingMaterialCounts(initial));
   const [documentReferences, setDocumentReferences] = useState(initial.documentReferences);
 
   useEffect(() => {
-    setFocusTargets(initial.focusTargets);
     if (!editing) {
+      setStrategyTitle(initial.title?.trim() || (initial.scopeOrgUnitLabels[0] ? "Strategie "+initial.scopeOrgUnitLabels[0] : "Strategie"));
+      setOrgScope(initialOrgScopeFromAuthoring(initial));
       setSituationText(initial.situationText ?? "");
       setAlignmentText(initial.alignmentText ?? "");
       setPeriodLabel(initial.periodLabel ?? "");
@@ -195,15 +173,6 @@ export default function StrategyAuthoringPanel({
     [],
   );
 
-  const linkedTargetIds = useMemo(() => focusTargets.map((f) => f.target.id), [focusTargets]);
-
-  const focusTargetOverviews = useMemo(() => {
-    const byId = new Map(targets.map((row) => [row.id, row]));
-    return focusTargets.map((row) => ({
-      focus: row,
-      overview: byId.get(row.target.id) ?? null,
-    }));
-  }, [focusTargets, targets]);
 
   const unsavedNarrative = useMemo(() => {
     if (!editing) return false;
@@ -228,11 +197,6 @@ export default function StrategyAuthoringPanel({
     nextReviewAt,
     responsiblePerson,
   ]);
-
-  const responsibleReadLabel =
-    initial.responsibleLabel?.trim() ||
-    responsiblePerson?.displayName?.trim() ||
-    CD_STRATEGY_AUTHORING_COPY.unassignedResponsible;
 
   const onSave: FormEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
@@ -282,88 +246,6 @@ export default function StrategyAuthoringPanel({
     });
   };
 
-  const addFocusTarget = (target: { id: string; title: string; status: string }) => {
-    if (!canManage) return;
-    setFocusError(null);
-    startFocus(async () => {
-      const res = await fetch("/api/club-development/club-strategy/focus-targets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetId: target.id, ...strategyPayloadId }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setFocusError(typeof data.error === "string" ? data.error : "Schwerpunkt konnte nicht verknüpft werden.");
-        return;
-      }
-      setFocusTargets((prev) => [
-        ...prev,
-        {
-          id: `local-${target.id}`,
-          sortOrder: prev.length,
-          target: { id: target.id, title: target.title, status: target.status },
-        },
-      ]);
-      router.refresh();
-    });
-  };
-
-  const retryFocusLink = () => {
-    if (!focusLinkRetryTargetId) return;
-    setFocusError(null);
-    startFocus(async () => {
-      const res = await fetch("/api/club-development/club-strategy/focus-targets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetId: focusLinkRetryTargetId, ...strategyPayloadId }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setFocusError(
-          typeof data.error === "string" ? data.error : CD_TARGET_COPY.focusLinkRetry,
-        );
-        return;
-      }
-      setFocusLinkRetryTargetId(null);
-      setFocusTargets((prev) => {
-        if (prev.some((f) => f.target.id === focusLinkRetryTargetId)) return prev;
-        return [
-          ...prev,
-          {
-            id: `local-${focusLinkRetryTargetId}`,
-            sortOrder: prev.length,
-            target: {
-              id: focusLinkRetryTargetId,
-              title: "Ziel",
-              status: "DRAFT",
-            },
-          },
-        ];
-      });
-      router.refresh();
-    });
-  };
-
-  const removeFocusTarget = (targetId: string) => {
-    if (!canManage || !editing) return;
-    setFocusError(null);
-    startFocus(async () => {
-      const res = await fetch(
-        `/api/club-development/club-strategy/focus-targets?targetId=${encodeURIComponent(targetId)}${
-          strategyId ? `&clubStrategyId=${encodeURIComponent(strategyId)}` : ""
-        }`,
-        { method: "DELETE" },
-      );
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setFocusError(typeof data.error === "string" ? data.error : "Entfernen fehlgeschlagen.");
-        return;
-      }
-      setFocusTargets((prev) => prev.filter((f) => f.target.id !== targetId));
-      router.refresh();
-    });
-  };
-
   const strategyEditAside =
     canManage && persisted ? (
       <button
@@ -380,50 +262,41 @@ export default function StrategyAuthoringPanel({
         {editing ? CD_STRATEGY_AUTHORING_COPY.cancelEditAction : CD_STRATEGY_AUTHORING_COPY.editAction}
       </button>
     ) : null;
-
+  const empty = storedTaskDescriptionIsEmpty(initial.situationText);
   return (
-    <div className={`mb-8 ${SCE_CD_WORKSPACE_PANEL_CLASS} space-y-5`} data-testid="strategy-authoring-panel">
-      <section className="space-y-4" data-testid="strategy-detail-section">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold text-[var(--foreground)]">{strategyTitle}</h2>
-            <SceRecordPublicReferenceDetail
-              reference={strategyProgress?.publicReference}
-              testId="strategy-detail-public-reference"
-            />
-          </div>
-          {strategyEditAside}
-        </div>
-        {strategyProgress ? (
-          <div className="border-b border-[var(--border)]/60 pb-4" data-testid="strategy-detail-progress">
-            <p className="sr-only">{CD_STRATEGY_PROGRESS_COPY.goalAchievementLabel}</p>
-            {strategyProgress.goalAchievementTotalCount > 0 ? (
-              <SceCompletionProgressInline
-                metricLabel={CD_STRATEGY_PROGRESS_COPY.goalAchievementLabel}
-                completedCount={strategyProgress.goalAchievementCompletedCount}
-                totalCount={strategyProgress.goalAchievementTotalCount}
-                countCaption={null}
-                emptyLabel={CD_STRATEGY_PROGRESS_COPY.goalAchievementEmpty}
-                countSuffix="erledigt"
-                testId="strategy-detail-goal-progress"
-              />
-            ) : (
-              <SceCompletionProgressInline
-                metricLabel={CD_STRATEGY_PROGRESS_COPY.goalAchievementLabel}
-                countCaption={
-                  strategyProgress.goalAchievementCaption === CD_STRATEGY_PROGRESS_COPY.goalAchievementEmpty
-                    ? null
-                    : strategyProgress.goalAchievementCaption
-                }
-                emptyLabel={CD_STRATEGY_PROGRESS_COPY.goalAchievementEmpty}
-                countSuffix="erledigt"
-                testId="strategy-detail-goal-progress"
-              />
-            )}
-          </div>
-        ) : null}
+    <div className="min-w-0 space-y-3" data-testid="strategy-authoring-panel">
+      <section className="min-w-0" data-testid="strategy-detail-section">
         {editing && canManage ? (
           <form onSubmit={onSave} className="max-w-3xl space-y-4" data-testid="strategy-narrative-form">
+            <TaskDescriptionFormField
+              key={`strategy-situation-${strategyId}-${editing}`}
+              label="Beschreibung"
+              optional
+              initialStored={initial.situationText}
+              inputId="strategy-situation"
+              placeholder="Strategie beschreiben …"
+              enableMentions
+              mentionScope="tenant"
+              compact
+              onSerializedChange={setSituationText}
+            />
+            {!!initial.alignmentText && (
+            <TaskDescriptionFormField
+              key={`strategy-alignment-${strategyId}-${editing}`}
+              label={CD_STRATEGY_AUTHORING_COPY.alignmentLabel}
+              optional
+              initialStored={initial.alignmentText}
+              inputId="strategy-alignment"
+              placeholder={CD_STRATEGY_AUTHORING_COPY.alignmentPlaceholder}
+              enableMentions
+              mentionScope="tenant"
+              compact
+              onSerializedChange={setAlignmentText}
+            />
+            )}
+            <details className="text-sm">
+              <summary className="min-h-10 cursor-pointer py-2 text-[var(--sce-primary)]">Titel, Verantwortung und Zeitraum</summary>
+              <div className="space-y-3">
             <label className="block text-sm">
               <span className="mb-1 block text-xs text-[var(--muted)]">Titel</span>
               <input
@@ -482,194 +355,31 @@ export default function StrategyAuthoringPanel({
                 />
               </MotionMetaField>
             </div>
-
-            <TaskDescriptionFormField
-              key={`strategy-situation-${strategyId}-${editing}`}
-              label={CD_STRATEGY_AUTHORING_COPY.situationLabel}
-              optional
-              initialStored={initial.situationText}
-              inputId="strategy-situation"
-              placeholder={CD_STRATEGY_AUTHORING_COPY.situationPlaceholder}
-              enableMentions
-              mentionScope="tenant"
-              compact
-              onSerializedChange={setSituationText}
-            />
-
-            <TaskDescriptionFormField
-              key={`strategy-alignment-${strategyId}-${editing}`}
-              label={CD_STRATEGY_AUTHORING_COPY.alignmentLabel}
-              optional
-              initialStored={initial.alignmentText}
-              inputId="strategy-alignment"
-              placeholder={CD_STRATEGY_AUTHORING_COPY.alignmentPlaceholder}
-              enableMentions
-              mentionScope="tenant"
-              compact
-              onSerializedChange={setAlignmentText}
-            />
-
+              </div>
+            </details>
+            <div className="flex flex-wrap items-end justify-end gap-3">
+              {strategyEditAside}
             <MotionSaveStatus
               unsaved={unsavedNarrative}
               saveError={saveError}
               saveSuccess={saveSuccess}
               pendingSave={pendingSave}
             />
+            </div>
           </form>
         ) : (
-          <div data-testid="strategy-narrative-read">
-            <StrategyMetaReadLine
-              responsible={responsibleReadLabel}
-              period={formatStrategyPeriodSummary({
-                periodLabel: initial.periodLabel,
-                periodStartsAt: initial.periodStartsAt,
-                periodEndsAt: initial.periodEndsAt,
-              })}
-              nextReview={formatStrategyDateLabel(initial.nextReviewAt)}
-            />
-            <div className="max-w-3xl space-y-4">
-              <NarrativeBlock
-                label={CD_STRATEGY_AUTHORING_COPY.situationLabel}
-                text={initial.situationText}
-                empty="Noch keine Ausgangslage erfasst."
-              />
-              <NarrativeBlock
-                label={CD_STRATEGY_AUTHORING_COPY.alignmentLabel}
-                text={initial.alignmentText}
-                empty="Noch keine Ausrichtung erfasst."
-              />
-            </div>
+          <div data-testid="strategy-narrative-read" className="space-y-2 text-sm">
+            {!empty && <TaskDescriptionContent description={initial.situationText ?? ""}/>}
+            {initial.alignmentText && <TaskDescriptionContent description={initial.alignmentText}/>}
+            {empty && !initial.alignmentText && !canManage && <p>Noch keine Beschreibung</p>}
+            {canManage && <button type="button" data-testid="strategy-edit-toggle"
+              className="inline-flex min-h-10 items-center gap-2 text-[var(--sce-primary)] hover:underline"
+              onClick={() => { setSaveSuccess(false); setSaveError(null); setEditing(true); }}>
+              <Pencil size={15} aria-hidden/>{empty && !initial.alignmentText ? "Beschreibung hinzufügen" : "Bearbeiten"}
+            </button>}
           </div>
         )}
       </section>
-
-      <section className="space-y-3 border-t border-[var(--border)]/60 pt-4" data-testid="strategy-focus-section">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[var(--foreground)]">{CD_STRATEGY_AUTHORING_COPY.focusHeading}</h3>
-          {focusTargets.length > 0 ? (
-            <span className="text-xs text-[var(--muted)] tabular-nums">{focusTargets.length}</span>
-          ) : null}
-        </div>
-        {focusError ? (
-          <div className="space-y-1">
-            <ClubDevelopmentFormError message={focusError} />
-            {focusLinkRetryTargetId ? (
-              <button
-                type="button"
-                className="text-xs font-medium text-[var(--sce-primary)] underline"
-                onClick={retryFocusLink}
-                disabled={pendingFocus}
-              >
-                {CD_TARGET_COPY.focusLinkRetry}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-
-        {focusTargets.length === 0 ? (
-          <SceClubDevelopmentEmptyState message={CD_STRATEGY_AUTHORING_COPY.focusEmpty} />
-        ) : (
-          <ul className="mb-3 space-y-2" data-testid="strategy-focus-cards">
-            {focusTargetOverviews.map(({ focus, overview }) => (
-              <li key={focus.target.id} className="space-y-1">
-                {overview ? (
-                  <VereinsentwicklungWorkspaceRecordRow
-                    variant="legacy"
-                    title={overview.title}
-                    titleHref={`/vereinsleitung/targets/${focus.target.id}`}
-                    responsibleLabel={overview.responsibleLabel}
-                    orgUnitLabel={overview.orgUnitLabel}
-                    progressSlot={
-                      <StrategyProgressIndicator
-                        variant="compact"
-                        label={CD_STRATEGY_PROGRESS_COPY.taskProgressLabel}
-                        percent={
-                          overview.deliveryProgressCaption === "Noch keine Aufgaben"
-                            ? null
-                            : overview.deliveryProgressPercent
-                        }
-                        unknownReason={
-                          overview.deliveryProgressCaption === "Noch keine Aufgaben" ? "Noch keine Aufgaben" : null
-                        }
-                        countCaption={
-                          overview.deliveryProgressCaption === "Noch keine Aufgaben"
-                            ? null
-                            : overview.deliveryProgressCaption
-                        }
-                        accentClass="bg-[var(--sce-info)]"
-                        testId={`strategy-focus-task-progress-${focus.target.id}`}
-                      />
-                    }
-                    statusLabel={formatTargetStatusLabel(overview.status)}
-                    testId={`strategy-focus-row-${focus.target.id}`}
-                  />
-                ) : (
-                  <VereinsentwicklungWorkspaceRecordRow
-                    variant="legacy"
-                    title={focus.target.title}
-                    titleHref={`/vereinsleitung/targets/${focus.target.id}`}
-                    responsibleLabel={null}
-                    orgUnitLabel="—"
-                    progressPercent={null}
-                    testId={`strategy-focus-row-${focus.target.id}`}
-                  />
-                )}
-                {canManage && editing ? (
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      className="text-xs text-[var(--muted)] hover:text-rose-700"
-                      disabled={pendingFocus}
-                      onClick={() => removeFocusTarget(focus.target.id)}
-                    >
-                      Schwerpunkt entfernen
-                    </button>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {canManage ? (
-          <div className="space-y-3">
-            <button
-              type="button"
-              className="inline-flex items-center rounded-lg bg-[var(--sce-primary)] px-3 py-2 text-sm font-medium text-white"
-              data-testid="strategy-focus-create-target"
-              data-sce-contextual-create-flow="inline-collapsible"
-              onClick={() => setCreateTargetOpen(true)}
-            >
-              {CD_TARGET_COPY.createTargetInStrategy}
-            </button>
-            <CreateTargetContextualCollapsibleCard
-              expanded={createTargetOpen}
-              onExpandedChange={setCreateTargetOpen}
-              clubStrategyId={strategyId}
-              strategyTitle={strategyTitle}
-              contextualFocus={{
-                onFinished: (payload) => {
-                  if (payload.linkOk) {
-                    setFocusLinkRetryTargetId(null);
-                    router.refresh();
-                  } else if (payload.linkError) {
-                    setFocusLinkRetryTargetId(payload.targetId);
-                  }
-                },
-              }}
-            />
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-[var(--muted)]">{CD_TARGET_COPY.linkExistingTargetToStrategy}</p>
-              <ClubDevelopmentTargetSearchPicker
-                excludeTargetIds={linkedTargetIds}
-                onSelect={addFocusTarget}
-                testId="strategy-focus-target-picker"
-              />
-            </div>
-          </div>
-        ) : null}
-      </section>
-
       <StrategySupportingMaterialsCard
         meetingCount={supportingCounts.meetings}
         decisionCount={supportingCounts.decisions}
@@ -703,54 +413,6 @@ function MotionMetaField({ label, children }: { label: string; children: ReactNo
     <div>
       <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">{label}</p>
       {children}
-    </div>
-  );
-}
-
-function StrategyMetaReadLine({
-  responsible,
-  period,
-  nextReview,
-}: {
-  responsible: string;
-  period: string;
-  nextReview: string;
-}) {
-  return (
-    <p
-      className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted)]"
-      data-testid="strategy-meta-read-line"
-    >
-      <span>
-        <span className="font-medium text-[var(--text-2)]">
-          {CD_STRATEGY_AUTHORING_COPY.responsibleLabel}:
-        </span>{" "}
-        {responsible}
-      </span>
-      <span>
-        <span className="font-medium text-[var(--text-2)]">
-          {CD_STRATEGY_AUTHORING_COPY.periodLabel}:
-        </span>{" "}
-        {period}
-      </span>
-      <span>
-        <span className="font-medium text-[var(--text-2)]">
-          {CD_STRATEGY_AUTHORING_COPY.nextReviewLabel}:
-        </span>{" "}
-        {nextReview}
-      </span>
-    </p>
-  );
-}
-
-function NarrativeBlock({ label, text, empty }: { label: string; text: string | null; empty: string }) {
-  const content = text?.trim();
-  return (
-    <div>
-      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{label}</p>
-      <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--foreground)]">
-        {content || <span className="text-[var(--muted)]">{empty}</span>}
-      </p>
     </div>
   );
 }
