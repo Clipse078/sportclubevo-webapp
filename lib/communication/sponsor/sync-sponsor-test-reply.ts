@@ -8,18 +8,35 @@ import { pollSponsorReply } from "../providers/resend/record-reply-processing";
 
 // Disabled unless the deployment explicitly selects a single outbound provider receipt.
 // Only the server supplies IDs. Never list the account inbox or accept client addresses.
-export async function syncSponsorTestReply() {
-  const providerMessageId=process.env.SCE_SPONSOR_SYNC_OUTBOUND_ID;
-  const tenantId=process.env.SCE_SPONSOR_DELIVERY_TENANT;
-  const sender=normalizeRecipientReplyMailbox(process.env.SCE_SPONSOR_TEST_RECIPIENT??"");
+export async function syncSponsorTestReply(): Promise<string> {
+  const scope = process.env.SCE_SPONSOR_INBOUND_SCOPE;
+  if (scope) {
+    if (process.env.VERCEL_ENV !== "production") return "IGNORED";
+    const { tenant, sponsor, email, receipts } = JSON.parse(scope);
+    if (![tenant,sponsor].every(v=>typeof v==="string" && /^[a-z0-9]{20,40}$/.test(v)) ||
+        typeof email !== "string" || !email || normalizeRecipientReplyMailbox(email)!==email ||
+        !Array.isArray(receipts) || !receipts.length || receipts.length>3 ||
+        !receipts.every(id=>typeof id==="string" && /^[a-f0-9-]{36}$/.test(id)) ||
+        new Set(receipts).size!==receipts.length) return "IGNORED";
+    const statuses:string[]=[];
+    for (const id of receipts) {
+      statuses.push(await syncOne(id,tenant,email,sponsor));
+    }
+    return statuses.join(",");
+  }
+  return syncOne(process.env.SCE_SPONSOR_SYNC_OUTBOUND_ID,process.env.SCE_SPONSOR_DELIVERY_TENANT,
+    normalizeRecipientReplyMailbox(process.env.SCE_SPONSOR_TEST_RECIPIENT??""));
+}
+
+async function syncOne(providerMessageId:string|undefined,tenantId:string|undefined,sender:string|null|undefined,sponsor?:string) {
   const key=process.env.RESEND_RECEIVING_API_KEY?.trim();
   if (!providerMessageId || !/^[0-9a-f-]{36}$/i.test(providerMessageId) || !key ||
       !tenantId || tenantId.includes(",") || !sender) return "IGNORED";
-  const config=sponsorDeliveryConfig(tenantId);
+  const config=sponsor ? {scanner:null} : sponsorDeliveryConfig(tenantId);
   if (!config) return "IGNORED";
   const rows=await prisma.communicationMessage.findMany({
     where:{providerMessageId,tenantId,provider:"resend",direction:"OUTBOUND",channel:"EMAIL",
-      status:{in:["SENT","DELIVERED"]},thread:{targetType:"SPONSOR_ORGANISATION",tenantId}},
+      status:{in:["SENT","DELIVERED"]},thread:{targetType:"SPONSOR_ORGANISATION",tenantId,...(sponsor ? {targetId:sponsor} : {})}},
     select:{replyToAddress:true,sentAt:true,threadId:true},take:2,
   });
   const [outbound]=rows;
