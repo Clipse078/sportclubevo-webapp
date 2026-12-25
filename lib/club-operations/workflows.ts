@@ -37,15 +37,15 @@ export function decide(record: RequestRecord, actor: string, target: RequestStat
   if (!actor || !record.owner || !record.reviewer || record.owner === record.reviewer)
     throw Error("Unabhängige Freigabe erforderlich");
   if (actor === record.owner) {
-    if (target === "submitted" && ["draft", "returned"].includes(record.state)) return target;
+    if (target === "submitted" && record.state === "draft") return target;
     if (target === "withdrawn" && ["submitted", "returned"].includes(record.state)) return target;
   }
   if (actor === record.reviewer && record.state === "submitted") {
-    if (target === "approved") return target;
-    if (target === "returned" || target === "rejected") {
+    if (target === "approved" || target === "returned" || target === "rejected") {
       if (!reason.trim()) throw Error("Begründung erforderlich");
       return target;
     }
   }
   throw Error("Diese Aktion ist nicht zulässig");
 }
+

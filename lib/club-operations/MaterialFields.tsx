@@ -1,0 +1,44 @@
+"use client";
+
+import {useState} from "react";
+
+type Option={id:string;name:string};
+type Prefill={article:string;team:string;quantity:number;due:string};
+const input="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-white px-3 text-base";
+
+export function MaterialFields({articles,teams,today,initial}:{
+  articles:(Option&{free:number})[];
+  teams:Option[];
+  today:string;
+  initial?:Prefill;
+}){
+  const [id,select]=useState(initial?.article??"");
+  const current=articles.find(a=>a.id===id);
+  const selected=initial?.article===id?initial:undefined;
+  return <details className="sm:col-span-2" open={!!id}>
+    <summary className="cursor-pointer py-3 font-semibold">Material für ein Team anfordern</summary>
+    <div className="grid min-w-0 gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-2">
+      <label className="min-w-0 sm:col-span-2">Artikel
+        <select className={input} name="article" value={id} onChange={e=>select(e.target.value)}>
+          <option value="">Kein Material</option>
+          {id&&!current&&<option value={id}>Artikel nicht mehr verfügbar</option>}
+          {articles.map(a=><option key={a.id} value={a.id}>{a.name} ({a.free} verfügbar)</option>)}
+        </select>
+      </label>
+      {id&&(!current||!teams.length)&&<p role="alert" className="sm:col-span-2">Bitte Artikel und Team prüfen oder «Kein Material» wählen.</p>}
+      {current&&teams.length>0&&<>
+        <label className="min-w-0 sm:col-span-2">Team
+          <select required name="team" className={input} defaultValue={initial?.team}>
+            <option value="">Team wählen</option>
+            {teams.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}
+          </select>
+        </label>
+        <label>Menge<input key={id} type="number" name="quantity" className={input} required min={1} max={current.free}
+          defaultValue={selected?.quantity??1}/></label>
+        <label>Rückgabe bis<input type="date" name="due" className={input} required min={today} defaultValue={initial?.due}/></label>
+        <p aria-live="polite" className="sm:col-span-2">{current.free===0?"Kein Bestand frei. Entwurf speichern oder Artikel wechseln.":
+          current.free+" verfügbar. Erst die Genehmigung bucht die Ausleihe."}</p>
+      </>}
+    </div>
+  </details>;
+}

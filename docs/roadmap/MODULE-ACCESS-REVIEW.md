@@ -134,3 +134,8 @@ No new destination or permission. Inline unit edits reuse existing ORG_MANAGE AP
 ### 25 December · Sponsor documents
 
 Require active sponsor, matching tenant, permitted operator and no impersonation. Browser supplies no scan verdict. No new role grants or public file URLs. Recheck stale scanner responses against sponsor, file content, digest, archive flag and pending state.
+
+
+### 25 December · Internal requests
+
+Retain user administration gate and separate team permissions. Current assignment controls the list and detail. Original delegate cannot substitute their own reviewer on new directed assignments. Material issue remains gated by current team scope and approval. History excludes hidden drafts. No additional permissions, approvals, signatures, notifications or guardian writes.

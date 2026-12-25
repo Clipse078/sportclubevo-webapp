@@ -4,6 +4,7 @@ export type Definition = { title:string; instructions:string; fields:Question[];
 export type Template = { id:string; version:number; definition:Definition };
 export type ResponseSheet = { template:Template; answers:string[]; acknowledged?:boolean };
 function read(data:FormData,name:string,length:number) {
+  if(data.getAll(name).length>1)throw Error("Mehrfachwert");
   const value=data.get(name)??"";
   if(typeof value!=="string" || value.length>length || value.includes("\0"))throw Error("Ungültiger Wert");
   return value.trim();
@@ -23,10 +24,10 @@ export function definition(data:FormData):Definition {
   if(!title || !instructions || !fields.length)throw Error("Vorlage unvollständig");
   return {title,instructions,fields,archived:false};
 }
-export function answers(template:Template,data:FormData):ResponseSheet {
+export function answers(template:Template,data:FormData,partial=false):ResponseSheet {
   const result=template.definition.fields.map((field,i)=>{
     const value=read(data,"answer"+i,800);
-    if(!value && !field.required)return "";
+    if(!value && (partial || !field.required))return "";
     if(!value)throw Error("Pflichtfeld fehlt");
     if(field.type==="check" && value!=="yes")throw Error("Bestätigung fehlt");
     if(field.type==="number" && !/^-?\d{1,12}([.]\d{1,5})?$/.test(value))throw Error("Zahl prüfen");
@@ -36,4 +37,16 @@ export function answers(template:Template,data:FormData):ResponseSheet {
     return value;
   });
   return {template,answers:result};
+}
+
+// A full-length answer array can still be an unfinished draft.
+// Always validate against the assigned snapshot, even after a template update.
+export function completeSheet(sheet:ResponseSheet) {
+  if(sheet.acknowledged!==true || sheet.answers.length!==sheet.template.definition.fields.length)return false;
+  const fields=new FormData();
+  for(const [i,v] of sheet.answers.entries()){
+    if(typeof v!=="string")return false;
+    fields.set("answer"+i,v);
+  }
+  try {answers(sheet.template,fields);return true} catch {return false}
 }

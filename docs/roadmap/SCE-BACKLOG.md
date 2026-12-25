@@ -1210,3 +1210,9 @@ Inspector now uses existing edit form in place, lazy-loads an active unit's func
 ### 23h · Sponsor documents · 25 December 2026
 
 Reject ambiguous uploads and invalid PDF boundaries. Added an internal scan adapter with content and verdict binding and conditional update. 46 local focused tests plus a PGlite route exercise with mocked identity and synthetic scanner passed upload, duplicate, pending lock, clean download, scoped denial, archive, restore and inactive sponsor. No live scanner connected. Keep downloads locked until a trusted scanner is configured and verified. No deployment or migrations.
+
+
+### 23h · Formulare & Freigaben · 25 December 2026
+
+Partial drafts plus direct submission in the editor, validated versioned answers, assigned reviewer pinned on new delegations, explicit confirmation, reasons and corrected resubmission. Availability check before submitting without reservation and atomic recheck at approval. Only full selected form read, reduced history and no team or stock lists for review. Changing back to no material removes stale values.
+49/49 local focused Vitest. PGlite adapters with synthetic accounts exercised real template SQL, version and owner binding, archive and retry, draft privacy, approval race rollback, issue once, denial, correction, rejection, withdrawal and reload. Isolated Chromium views and interactive material selection 320–5120 px. Compare af251a60 vs candidate on 400 applications x 4 revisions x 2 tenants in local PGlite, 5 warm-ups and 35 alternating pairs, identical 325 visible rows. JSON result 1,082,463 → 58,583 bytes, p50/p95 14.45/36.61 → 12.69/23.72 ms, no network. Browser lab with test styles, server gates mocked, no full build or live score.

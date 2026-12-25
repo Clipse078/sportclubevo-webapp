@@ -27,3 +27,21 @@ test("submission requires acknowledgement and answers for the assigned version",
   expect(submitted.sheet?.template.version).toBe(1);
   expect(submitted.state).toBe("submitted");
 });
+
+test("partial drafts do not count as complete even with an acknowledgement",()=>{
+  const sheet=answers(template,form({answer1:"B"}),true);
+  expect(sheet.answers).toEqual(["","B","",""]);
+  const draft:Application={title:"Test",category:"",note:"",reason:"",owner:"a",reviewer:"b",state:"draft",
+    sheet:{...sheet,acknowledged:true}};
+  expect(()=>decideRequest(draft,"a","submitted","","2026-12-25")).toThrow();
+  expect(()=>decideRequest({...draft,state:"submitted"},"b","approved","Grund","2026-12-25")).toThrow();
+  expect(()=>answers(template,form({answer0:"2026-12-32"}),true)).toThrow();
+  const repeated=form(valid);
+  repeated.append("answer1","B");
+  expect(()=>answers(template,repeated,true)).toThrow();
+});
+test("assigned reviewer cannot be replaced on submission or approval",()=>{
+  const req:Application={title:"Test",category:"",note:"A",reason:"",owner:"a",reviewer:"c",assignedReviewer:"b",state:"draft"};
+  expect(()=>decideRequest(req,"a","submitted","","2026-12-25")).toThrow();
+  expect(()=>decideRequest({...req,state:"submitted"},"c","approved","Grund","2026-12-25")).toThrow();
+});

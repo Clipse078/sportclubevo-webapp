@@ -14,7 +14,7 @@ async function update(tenant:string,actor:string,id:string,version:number,archiv
   if(t!==tenant||user!==actor||typeof id!=="string"||!valid(id)||!Number.isSafeInteger(version)||version<0)notFound();
   const [prior]=await prisma.$queryRaw<Template[]>`SELECT id,version,definition FROM "OperationTemplate"
     WHERE tenant=${t} AND id=${id}::uuid ORDER BY version DESC LIMIT 1`;
-  if((prior?.version??0)!==version || (archive && !prior))redirect(path+"?notice=stale");
+  if((prior?.version??0)!==version || (archive && !prior) || (!archive && prior?.definition.archived))redirect(path+"?notice=stale");
   let def;
   try{def=archive?{...prior.definition,archived:!prior.definition.archived}:definition(data)}
   catch{redirect(path+"?notice=template")}
@@ -34,7 +34,7 @@ async function assign(tenant:string,actor:string,id:string,version:number,reques
     INSERT INTO "ClubOperation"(tenant,id,kind,revision,actor,action,body)
     SELECT ${t},${requestId},'request',1,${user},'Vorlage zugewiesen',
       jsonb_build_object('title',definition->>'title','category','Formular','owner',${owner}::text,
-        'reviewer',${owner===user?"":user}::text,'state','draft','reason','','note','',
+        'assignedReviewer',${owner===user?"":user}::text,'reviewer',${owner===user?"":user}::text,'state','draft','reason','','note','',
         'sheet',jsonb_build_object('template',jsonb_build_object('id',id,'version',version,'definition',definition),'answers','[]'::jsonb))
     FROM (SELECT * FROM "OperationTemplate" WHERE tenant=${t} AND id=${id}::uuid ORDER BY version DESC LIMIT 1) latest
     WHERE version=${version} AND definition->>'archived'='false'

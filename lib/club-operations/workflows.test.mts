@@ -14,12 +14,13 @@ assert.throws(()=>move(issued,"loss",3));
 assert.throws(()=>move(stock,"repair",2));
 assert.throws(()=>move(stock,"receive",0.5));
 const x = {owner:"a",reviewer:"b",state:"submitted"} as const;
-assert.equal(decide(x,"b","approved",""),"approved");
+assert.equal(decide(x,"b","approved","Grund"),"approved");
 assert.throws(()=>decide(x,"a","approved",""));
 assert.throws(()=>decide(x,"c","approved",""));
 assert.throws(()=>decide(x,"b","rejected"," "));
 assert.equal(decide(x,"b","returned","Bitte ergänzen"),"returned");
-assert.equal(decide({...x,state:"returned"},"a","submitted",""),"submitted");
+assert.throws(()=>decide({...x,state:"returned"},"a","submitted",""));
+assert.throws(()=>decide(x,"b","approved"," "));
 assert.throws(()=>decide({...x,state:"approved"},"b","rejected","nein"));
 
 });
@@ -51,15 +52,15 @@ test("material request requires independent approval, current stock and unchange
   const req:Application={title:"Test",category:"Sport",note:"Test",reason:"",owner:"a",reviewer:"b",state:"submitted",
     material:{article:"id",title:"Ball · Lager",quantity:4,due:"2027-01-01",team:"x",teamName:"Test"}};
   const day="2026-12-25";
-  const ok=decideRequest(req,"b","approved","",day,item);
+  const ok=decideRequest(req,"b","approved","Grund",day,item);
   assert.equal(ok.issued?.stock.loans["team:x"],4);
   assert.equal(available(item.stock),12);
   assert.equal(decideRequest(req,"b","rejected","Nein",day,item).issued,undefined);
-  assert.throws(()=>decideRequest(ok.request,"b","approved","",day,item));
-  assert.throws(()=>decideRequest(req,"a","approved","",day,item));
-  assert.throws(()=>decideRequest(req,"b","approved","",day,{...item,variant:"XL"}));
-  assert.throws(()=>decideRequest(req,"b","approved","",day,{...item,stock:{...item.stock,total:2}}));
-  assert.throws(()=>decideRequest(req,"b","approved","","2027-03-01",item));
+  assert.throws(()=>decideRequest(ok.request,"b","approved","Grund",day,item));
+  assert.throws(()=>decideRequest(req,"a","approved","Grund",day,item));
+  assert.throws(()=>decideRequest(req,"b","approved","Grund",day,{...item,variant:"XL"}));
+  assert.throws(()=>decideRequest(req,"b","approved","Grund",day,{...item,stock:{...item.stock,total:2}}));
+  assert.throws(()=>decideRequest(req,"b","approved","Grund","2027-03-01",item));
   assert.equal(visibleTo({...req,reviewer:"c"},"b"),false);
   assert.equal(visibleTo({...req,state:"draft"},"b"),false);
   assert.equal(visibleTo(req,"b"),true);
@@ -170,4 +171,18 @@ test("extension applies to exactly one holder and due date, then FIFO considers 
   assert.deepEqual(byBorrower(y)[1].dates,[[first,5]]);
   assert.deepEqual(byBorrower(book(y,"return",6,"team:t","",today))[0].dates,[[last,3]]);
   assert.deepEqual(byBorrower(x)[0].dates,[[first,5],[next,4]]);
+});
+
+test("submission checks loans without reserving stock and approval rechecks the balance",()=>{
+  const record:Application={owner:"a",reviewer:"b",state:"draft",note:"Test",title:"Test",category:"Material",reason:"",
+    material:{article:"id",title:"Kegel",team:"t",teamName:"Team",quantity:4,due:"2026-12-30"}};
+  const item:Inventory={title:"Kegel",category:"",location:"",note:"",detail:"",minimum:0,archived:false,
+    stock:{total:4,repair:0,loans:{}}};
+  const day="2026-12-25";
+  const result=decideRequest(record,"a","submitted","",day,item);
+  assert.equal(result.issued,undefined);
+  assert.equal(available(item.stock),4);
+  assert.throws(()=>decideRequest(record,"a","submitted","","2027-01-01",item));
+  assert.throws(()=>decideRequest(record,"a","submitted","",day,{...item,archived:true}));
+  assert.throws(()=>decideRequest(result.request,"b","approved","Test",day,{...item,stock:{...item.stock,repair:1}}));
 });
