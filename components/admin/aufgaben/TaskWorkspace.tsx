@@ -31,6 +31,7 @@ import { useSceModalDialog } from "@/lib/ui/use-sce-modal-dialog";
 import { presentTaskDeadline } from "@/lib/tasks/management-deadline";
 import { formatAssigneeName } from "@/lib/tasks/management-labels";
 import TaskPeopleMultiPicker from "./TaskPeopleMultiPicker";
+import PriorityMenu from "./PriorityMenu";
 import TaskPriorityField from "./TaskPriorityField";
 import { TaskPriorityIconLabel } from "./TaskPriorityPresentation";
 import { taskStatusBadgeClass, taskStatusPresentation } from "@/lib/tasks/management-presentation";
@@ -896,12 +897,10 @@ export function TaskWorkspacePanel({
 
       <PropertyRow label="Priorität">
         {capabilities.canEditPriority ? (
-          <TaskPriorityField
+          <div data-testid="task-workspace-priority"><PriorityMenu
             value={task.priority}
-            omitName
             disabled={pending}
-            testId="task-workspace-priority"
-            onValueChange={(next) =>
+            onChange={(next) =>
               runAction(() => {
                 const fd = new FormData();
                 fd.set("taskId", task.id);
@@ -909,7 +908,7 @@ export function TaskWorkspacePanel({
                 return updateAufgabePriorityAction(fd);
               })
             }
-          />
+          /></div>
         ) : (
           <TaskPriorityIconLabel priority={task.priority} />
         )}
