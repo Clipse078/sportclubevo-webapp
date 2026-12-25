@@ -219,19 +219,7 @@ export function Receivables({
       </>}
       {panel === "Bankabgleich" && (
         <div className={s.card}>
-          <h2>Automatischer Bankabgleich</h2>
-          <BankLinks initial={initialBank} key={tenantId} tenantId={tenantId} />
           <h2 id="auszug" style={{scrollMarginTop:120}}>Zahlungen per Datei abgleichen</h2>
-          <details className={s.guide}><summary>Wie funktioniert der Abgleich?</summary><ol className={s.steps}>
-            <li><strong>Auszug herunterladen</strong><p>Vereinskonto und Zeitraum im E-Banking auswählen. XML mit Buchungsdetails herunterladen.</p></li>
-            <li><strong>Vorschau prüfen</strong><p>SCE vergleicht Konto, Referenz und Betrag mit offenen Rechnungen.</p></li>
-            <li><strong>Treffer bestätigen</strong><p>Erst nach Ihrer Bestätigung markiert SCE passende Rechnungen als bezahlt.</p></li>
-          </ol></details>
-          <details className={s.guide}>
-            <summary>Wo finde ich die Datei bei Raiffeisen?</summary>
-            <p>Im E-Banking «Zahlungen» → «Datentransfer» → «Download Kontodaten» öffnen. Vereinskonto und Zeitraum wählen, «XML (ISO)» mit Buchungsdetails auswählen und herunterladen.</p>
-            <a href="https://www.raiffeisen.ch/rch/de/hilfe-und-kontakt/e-banking/camt-dateien-herunterladen.html" target="_blank" rel="noopener noreferrer">Anleitung von Raiffeisen öffnen ↗</a>
-          </details>
           <label className={s.drop}>
             <Upload size={18} /> {review?"Andere XML wählen":"Kontoauszug hinzufügen · XML"}
             <input
@@ -263,6 +251,18 @@ export function Receivables({
               confirm={() => upload(review.file, review.data.token)}
             />
           )}
+          <details className={s.guide}><summary>Wie funktioniert der Abgleich?</summary><ol className={s.steps}>
+            <li><strong>Auszug herunterladen</strong><p>Vereinskonto und Zeitraum im E-Banking auswählen. XML mit Buchungsdetails herunterladen.</p></li>
+            <li><strong>Vorschau prüfen</strong><p>SCE vergleicht Konto, Referenz und Betrag mit offenen Rechnungen.</p></li>
+            <li><strong>Treffer bestätigen</strong><p>Erst nach Ihrer Bestätigung markiert SCE passende Rechnungen als bezahlt.</p></li>
+          </ol></details>
+          <details className={s.guide}>
+            <summary>Wo finde ich die Datei bei Raiffeisen?</summary>
+            <p>Im E-Banking «Zahlungen» → «Datentransfer» → «Download Kontodaten» öffnen. Vereinskonto und Zeitraum wählen, «XML (ISO)» mit Buchungsdetails auswählen und herunterladen.</p>
+            <a href="https://www.raiffeisen.ch/rch/de/hilfe-und-kontakt/e-banking/camt-dateien-herunterladen.html" target="_blank" rel="noopener noreferrer">Anleitung von Raiffeisen öffnen ↗</a>
+          </details>
+          <h2>Automatischer Bankabgleich</h2>
+          <BankLinks initial={initialBank} key={tenantId} tenantId={tenantId} />
         </div>
       )}
     </section>

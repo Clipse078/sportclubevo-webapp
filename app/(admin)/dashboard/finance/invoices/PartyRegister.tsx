@@ -154,6 +154,8 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
   </header>
   {message&&<p role="status">{message}</p>}
   {!mode&&!current&&<>
+    <div className={s.lookup}><label className={s.search}><Search size={17}/><input type="search" aria-label="Kontakte und Rechnungen suchen" placeholder={supplier?"Lieferant oder Rechnungsnr.":"Debitor oder Rechnungsnr."} value={search} onChange={e=>{query(e.target.value);more(30)}}/></label>
+      <button title="Archiv" aria-label="Archiv" aria-pressed={filter==="archive"} onClick={()=>{setFilter(filter==="archive"?"all":"archive");more(30)}}><Archive size={17}/><span>Archiv</span></button></div>
     {period.control}
     {period.active&&(supplier?data.bills:rows).some(r=>open(r)&&!period.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. <button type="button" onClick={period.showAll}>Alle anzeigen</button></p>}
     <div className={s.metrics}>{metrics.map(([id,title,val])=><button key={id} type="button" aria-pressed={filter===id}
@@ -161,8 +163,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
       <span>{id==="all"?(supplier?<Building2/>:<Users/>):id==="late"?<Clock3/>:<FileText/>}{title}</span><b>{val}</b>
     </button>)}</div>
     <div className={s.card}>
-     <div className={s.lookup}><label className={s.search}><Search size={17}/><input type="search" aria-label="Kontakte und Rechnungen suchen" placeholder={supplier?"Lieferant oder Rechnungsnr.":"Debitor oder Rechnungsnr."} value={search} onChange={e=>{query(e.target.value);more(30)}}/></label>
-      <button title="Archiv" aria-label="Archiv" aria-pressed={filter==="archive"} onClick={()=>{setFilter(filter==="archive"?"all":"archive");more(30)}}><Archive size={17}/><span>Archiv</span></button></div>
+     
      {(filter!=="all"||search)&&<button className={s.reset} onClick={()=>{query("");setFilter("all");more(30)}}>Filter zurücksetzen</button>}<small role="status">{Math.min(visible.length,limit)} von {visible.length} angezeigt · Fälligkeit zuerst</small>
      {visible.slice(0,limit).map(({p,documents,outstanding,deadline})=><button className={s.row} key={p.key} onClick={()=>navigate(p.key)}>
        <span className={s.avatar}>{p.name.slice(0,1).toUpperCase()}</span>
