@@ -194,16 +194,26 @@ export async function upsertBudgetLine(
   input: {
     budgetVersionId: string;
     financialAccountId: string;
-    amountMinor: number;
+    amountMinor: number | null; expectedMinor?: number;
   },
 ) {
   requireFinanceBudgetManage(ctx);
-  assertSafeAmountMinor(input.amountMinor);
+  if(input.amountMinor!==null) assertSafeAmountMinor(input.amountMinor);
 
   const version = await getVersionOrThrow(db, ctx, input.budgetVersionId);
   assertVersionEditable(version.status);
   await getAccountForBudgetOrThrow(db, ctx, input.financialAccountId);
 
+  if(input.amountMinor===null){
+    const {budgetVersionId,financialAccountId}=input;
+    if(typeof budgetVersionId!=="string"||typeof financialAccountId!=="string"||!Number.isSafeInteger(input.expectedMinor))throw new FinanceDomainError("FINANCE_NOT_FOUND","Missing planning line.",404);
+    const removed=await db.financeBudgetLine.deleteMany({
+      where:{budgetVersionId,financialAccountId,amountMinor:input.expectedMinor,
+        budgetVersion:{status:"DRAFT",budget:{tenantId:ctx.tenantId}}}
+    });
+    if(removed.count!==1)throw new FinanceDomainError("FINANCE_NOT_FOUND","Planning line changed. Reload before retrying.",409);
+    return removed;
+  }
   return db.financeBudgetLine.upsert({
     where: {
       budgetVersionId_financialAccountId: {

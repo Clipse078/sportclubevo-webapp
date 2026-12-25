@@ -80,7 +80,7 @@ export async function createAnnualBudgetAction(input: {
 export async function saveBudgetLineAction(input: {
   budgetVersionId: string;
   financialAccountId: string;
-  amountMinor: number;
+  amountMinor: number | null; expectedMinor?: number;
 }): Promise<FinanceBudgetActionResult> {
   const ctx = await loadFinanceActionContext();
   return mapResult(() =>

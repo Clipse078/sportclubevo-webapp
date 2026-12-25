@@ -417,9 +417,11 @@ export function InvoiceWorkspace({
     go("review");
     window.scrollTo(0, 0);
   }
-  async function execute(operation?: Operation) {
+  async function execute(operation?: Operation, one?:Row) {
+    const targets=one?[one]:chosen;
+    if(one&&(screen!=="list"||!visible.includes(one)||picked.length))return;
     if (executing.current || busy || (screen === "review" && reviewTerm)) return;
-    if (screen === "list" && (!operation || chosen.length !== picked.length || !canOperate(chosen, operation, day))) return;
+    if (screen === "list" && (!operation || (!one&&chosen.length !== picked.length) || !canOperate(targets, operation, day))) return;
     executing.current = true;
     window.scrollTo(0, 0);
     notice("");
@@ -470,8 +472,8 @@ export function InvoiceWorkspace({
         search(terms.batch.trim().replace(/\s+/g, " "));
         setFilter("");
       } else if (operation) {
-        for (const row of chosen) {
-          progress(count + " / " + chosen.length + " verarbeitet");
+        for (const row of targets) {
+          progress(count + " / " + targets.length + " verarbeitet");
           const res = await runInvoiceCommand(tenantId, {
             kind: "operate",
             action: operation,
@@ -1212,6 +1214,7 @@ export function InvoiceWorkspace({
                     <small>Fällig {dateLabel(r.dueOn)}</small>
                   </div>
                   <span data-sce-status-tone={sceStatusTone(state(r, day))} data-state={state(r, day)}>{state(r, day)}</span>
+                  <div className={styles.actions}>
                   <a
                     href={"/dashboard/finance/invoices/" + r.id}
                     target="_blank"
@@ -1220,6 +1223,10 @@ export function InvoiceWorkspace({
                   >
                     <Download size={16} /> PDF
                   </a>
+                  {!picked.length&&(["paid","void"] as const).map(op=>eligible(r,op,day)&&<button type="button" key={op} onClick={()=>{
+                    if(window.confirm([labels[op]+"?",r.number+" · "+r.name,money(r.amountMinor),op==="void"?"Die Rechnung bleibt als storniert erhalten. Dies kann nicht rückgängig gemacht werden.":"Nur bei vollständigem Zahlungseingang bestätigen."].join("\n")))void execute(op,r);
+                  }}>{labels[op]}</button>)}
+                  </div>
                   <details>
                     <summary>Verlauf und Referenz</summary>
                     <p>{r.reference}</p>

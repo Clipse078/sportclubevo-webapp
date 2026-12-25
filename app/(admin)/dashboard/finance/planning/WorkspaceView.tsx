@@ -26,7 +26,7 @@ export async function PlanningPage({ inline=false, header, SceWorkspaceChrome:Fr
   });
   const content = <>
       <FinanceActivity workspace={workspace} yearId={model.financeYearId}/>
-        <PlanningComparison key={model.financeYearId} years={years} model={serializeFinanceManagementPnlReadModel(model)} locale={workspace.formattingLocale}/>
+        <PlanningComparison enabled={[workspace.showBudgetNav,workspace.showActualsNav,workspace.showForecastNav]} key={model.financeYearId} years={years} model={serializeFinanceManagementPnlReadModel(model)} locale={workspace.formattingLocale}/>
     </>;
   if (inline) return content;
   return <PageShell>

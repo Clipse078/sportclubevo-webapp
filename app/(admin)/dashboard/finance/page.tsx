@@ -20,7 +20,8 @@ import { loadFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/
 import FinanceDesk from "@/components/admin/finance/FinanceDesk";
 import { prisma } from "@/lib/db/prisma";
 
-function FinanceWorkspaceTabsInline({actions,active,workspace,t}:{
+function FinanceWorkspaceTabsInline({actions,active,yearId,workspace,t}:{
+  yearId?:string;
   actions:Array<{id:string;label:string}>;
   active?:{id:string};
   workspace:Awaited<ReturnType<typeof loadFinanceWorkspaceContext>>;
@@ -28,7 +29,7 @@ function FinanceWorkspaceTabsInline({actions,active,workspace,t}:{
 }) {
   return (
         <nav className={styles.oneBar} aria-label={t("contextTabsAria")}>
-          {actions.filter(a=>a.id!=="invoice" && a.id!=="fees").map(a=><Link key={a.id} prefetch={false} aria-current={active===a?"true":undefined} href={"/dashboard/finance?work="+a.id+"#finance-work"}>{a.label}</Link>)}
+          {actions.filter(a=>a.id!=="invoice" && a.id!=="fees").map(a=><Link key={a.id} prefetch={false} aria-current={active===a?"true":undefined} href={"/dashboard/finance?work="+a.id+(yearId?"&yearId="+encodeURIComponent(yearId):"")+"#finance-work"}>{a.label}</Link>)}
           <details><summary>Mehr</summary><div>
             {workspace.showReportingNav && <Link href="/dashboard/finance/reports">{t("nav.reports")}</Link>}
             {workspace.canAdmin && <Link href="/dashboard/finance/invoices?register=customers">Debitoren</Link>}
@@ -54,7 +55,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
     }).then(c=>c?.currentFinanceYearId ? prisma.financeYear.findFirst({
       where:{tenantId:workspace.ctx.tenantId,id:c.currentFinanceYearId,archivedAt:null,status:"ACTIVE"},select:{name:true}
     }):null) : null;
-  const decisionModel = feeYear ? null : await loadFinanceOverviewDecisionIntelligenceReadModel(
+  const decisionModel = feeYear || (work&&["budget","actuals","forecast","planning","commitments","invoices","invoice","banking"].includes(work)) ? null : await loadFinanceOverviewDecisionIntelligenceReadModel(
     prisma,
     workspace.ctx,
     {
@@ -82,7 +83,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
     {id:"actuals",label:t("nav.actuals"),enabled:workspace.showActualsNav,view:<FinanceActualsPage inline searchParams={params}/>},
     {id:"forecast",label:t("nav.forecast"),enabled:workspace.showForecastNav,view:<FinanceForecastPage inline searchParams={params}/>},
     {id:"commitments",label:t("nav.commitments"),enabled:workspace.showCommitmentsNav,view:<FinanceCommitmentsPage inline searchParams={params}/>},
-    {id:"planning",label:t("financeHub.planning"),enabled:workspace.showBudgetNav,view:<PlanningPage inline searchParams={params}/>},
+    {id:"planning",label:t("financeHub.planning"),enabled:workspace.showReportingNav&&(workspace.showBudgetNav||workspace.showActualsNav||workspace.showForecastNav),view:<PlanningPage inline searchParams={params}/>},
   ].filter(a=>a.enabled);
   const active=actions.find(a=>a.id===work);
   return (
@@ -96,7 +97,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
         header={{
 
           title: t("workspace.title"),
-          primaryAction: workspace.canAdmin && work!=="fees" ? (
+          primaryAction: workspace.canAdmin && !active ? (
             <Link href="/dashboard/finance?work=invoice#finance-work" prefetch={false} data-icon-tone="inherit" className={styles.invoices}>
               <Plus size={17} aria-hidden /> {copy}
             </Link>
@@ -110,13 +111,13 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
           </div>
           <b>QR-Rechnungen erstellen <ArrowRight size={17} aria-hidden/></b>
         </Link>}
-        <FinanceWorkspaceTabsInline actions={actions} active={active} workspace={workspace} t={t} />
+        <FinanceWorkspaceTabsInline actions={actions} active={active} yearId={yearId} workspace={workspace} t={t} />
         {active && <section id="finance-work" key={active.id} className={styles.inlineWork}>
-          <header><h2>{active.label}</h2><Link href="/dashboard/finance" prefetch={false}>{t("nav.overview")} ×</Link></header>
+          <header><h2>{active.label}</h2>{workspace.canStructure&&["planning","budget","actuals","forecast"].includes(active.id)&&<Link className="ms-auto me-4" href="/dashboard/finance/structure" prefetch={false}>{t("financeHub.accounts")} ↗</Link>}<Link href="/dashboard/finance" prefetch={false}>{t("nav.overview")} ×</Link></header>
           {active.view}
         </section>}
-        {work!=="fees" && workspace.canAdmin && <FinanceDesk ctx={workspace.ctx} locale={workspace.formattingLocale} />}
-        {work!=="fees" && serialized && <FinanceOverviewPanel
+        {!active && workspace.canAdmin && <FinanceDesk ctx={workspace.ctx} locale={workspace.formattingLocale} />}
+        {!active && serialized && <FinanceOverviewPanel
           state={workspace.overviewState}
           canAdmin={workspace.canAdmin}
           model={serialized}

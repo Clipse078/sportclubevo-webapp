@@ -22,13 +22,13 @@ function subscribeWidth(update:()=>void) {
 function YearPicker({years, current}: {years: {id:string;name:string}[]; current:string}) {
   const router=useRouter();
   const t=useTranslations("Finance.financeHub");
-  return <select aria-label={t("year")} value={current} onChange={e=>router.push("/dashboard/finance/planning?yearId="+encodeURIComponent(e.target.value))}>
+  return <select aria-label={t("year")} value={current} onChange={e=>router.push("/dashboard/finance?work=planning&yearId="+encodeURIComponent(e.target.value)+"#finance-work")}>
     {!current && <option value="" disabled>{t("year")}</option>}
     {years.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}
   </select>;
 }
 
-export function PlanningComparison({ model, locale, years=[] }: { model: Model; locale: string; years?: {id:string;name:string}[] }) {
+export function PlanningComparison({ model, locale, years=[],enabled=[] }: { enabled?:boolean[]; model: Model; locale: string; years?: {id:string;name:string}[] }) {
   const t = useTranslations("Finance");
   const mobile = useSyncExternalStore(subscribeWidth,()=>window.matchMedia?.(narrow).matches ?? false,()=>false);
   const [selection, fold] = useState<Set<string> | null>(null);
@@ -92,6 +92,9 @@ export function PlanningComparison({ model, locale, years=[] }: { model: Model; 
       {!!groups.length && <button type="button" onClick={()=>fold(new Set(folded.size ? [] : groups))}>
         {t(folded.size ? "financeHub.expand" : "financeHub.collapse")}</button>}
     </header>
+    <div className="flex flex-wrap gap-2 px-4 py-3">
+      {["budget","actuals","forecast"].map((work,i)=>enabled[i]&&<Link key={work} prefetch={false} className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm font-medium" href={"/dashboard/finance?work="+work+"&yearId="+encodeURIComponent(model.financeYearId!)+"#finance-work"}>{headings[i]} <ArrowUpRight size={14} aria-hidden/></Link>)}
+    </div>
     <table className={s.matrix} aria-label={t("financeHub.comparison")}>
       <thead><tr><th scope="col">{t("financeHub.accounts")}</th>{headings.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
       <tbody>{rows.filter(r=>!r.hidden).map(r=>

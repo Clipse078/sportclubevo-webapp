@@ -270,38 +270,10 @@ export function FinanceCommitmentDetailSheetBody({
           >
             {t("rejectAction")}
           </Button>
-          {showLifecycleOverflow && mode === "workspace" ? (
-            <div className="sm:ms-auto" data-finance-commitment-lifecycle-menu>
-              <SceOverflowMenu
-                open={detailMenuOpen}
-                onOpenChange={onDetailMenuOpenChange}
-                anchorRef={detailMenuTriggerRef}
-                triggerLabel={t("detailMenuTrigger")}
-                menuLabel={t("detailMenuLabel")}
-                triggerIcon={<MoreHorizontal className="h-4 w-4" aria-hidden="true" />}
-                floatingLayer="composer"
-              >
-                {showCancelInOverflowMenu && onCancelOpen ? (
-                  <SceOverflowMenuItem
-                    icon={<Ban className="h-4 w-4" />}
-                    label={t("cancelAction")}
-                    onSelect={onCancelOpen}
-                  />
-                ) : null}
-                {showDeleteInOverflowMenu && onDeleteOpen ? (
-                  <>
-                    {showCancelInOverflowMenu ? <SceOverflowMenuDivider /> : null}
-                    <SceOverflowMenuItem
-                      icon={<Trash2 className="h-4 w-4" />}
-                      label={t("deleteDraftAction")}
-                      destructive
-                      onSelect={onDeleteOpen}
-                    />
-                  </>
-                ) : null}
-              </SceOverflowMenu>
-            </div>
-          ) : null}
+          {mode==="workspace"&&showLifecycleOverflow&&<>
+            {showDeleteInOverflowMenu&&onDeleteOpen&&<Button type="button" variant="secondary" onClick={onDeleteOpen}>{t("deleteDraftAction")}</Button>}
+            {showCancelInOverflowMenu&&onCancelOpen&&<Button type="button" variant="secondary" onClick={onCancelOpen}>{t("cancelAction")}</Button>}
+          </>}
         </div>
       ) : null}
 

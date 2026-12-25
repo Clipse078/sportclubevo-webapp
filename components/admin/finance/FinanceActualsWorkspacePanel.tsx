@@ -273,6 +273,8 @@ export function FinanceActualsWorkspacePanel({
   }
 
   async function handleDelete(entryId: string) {
+    const entry=snapshot.entries.find(e=>e.id===entryId);
+    if(!entry||pending||!window.confirm(t("deleteAction")+" · "+entry.account.name+" · "+formatMoney(entry.amountMinor)+"?"))return;
     startTransition(async () => {
       setFeedback(null);
       const result = await deleteActualEntryAction(entryId);
@@ -566,43 +568,6 @@ export function FinanceActualsWorkspacePanel({
         ) : null}
       </section>
 
-      {snapshot.variance.approvedBudgetVersionId && periodic ? (
-        <>
-          <PeriodicComparisonSection
-            title={
-              comparisonMode === "FULL_YEAR" || comparisonMode === "YTD"
-                ? t("incomeSectionWithYear", { year: selectedYearName })
-                : t("incomeSectionWithPeriodAndYear", {
-                    period: periodLabel,
-                    year: selectedYearName,
-                  })
-            }
-            rows={periodic.accounts.filter((row) => row.canonicalSemantic === "INCOME")}
-            comparisonMode={comparisonMode}
-            formatMoney={formatMoney}
-            t={t}
-            legacyRows={incomeComparisonRows}
-          />
-          <PeriodicComparisonSection
-            title={
-              comparisonMode === "FULL_YEAR" || comparisonMode === "YTD"
-                ? t("expenseSectionWithYear", { year: selectedYearName })
-                : t("expenseSectionWithPeriodAndYear", {
-                    period: periodLabel,
-                    year: selectedYearName,
-                  })
-            }
-            rows={periodic.accounts.filter((row) => row.canonicalSemantic === "EXPENSE")}
-            comparisonMode={comparisonMode}
-            formatMoney={formatMoney}
-            t={t}
-            legacyRows={expenseComparisonRows}
-          />
-        </>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t("noApprovedBaseline")}</p>
-      )}
-
       <section className={FINANCE_SECTION_SURFACE_CLASS}>
         <h2 className={cn(FINANCE_SECTION_HEADER_CLASS, "break-words")}>
           {comparisonMode === "FULL_YEAR" || comparisonMode === "YTD"
@@ -696,6 +661,44 @@ export function FinanceActualsWorkspacePanel({
           </div>
         )}
       </section>
+      {snapshot.variance.approvedBudgetVersionId && periodic ? (
+        <>
+          <PeriodicComparisonSection
+            title={
+              comparisonMode === "FULL_YEAR" || comparisonMode === "YTD"
+                ? t("incomeSectionWithYear", { year: selectedYearName })
+                : t("incomeSectionWithPeriodAndYear", {
+                    period: periodLabel,
+                    year: selectedYearName,
+                  })
+            }
+            rows={periodic.accounts.filter((row) => row.canonicalSemantic === "INCOME")}
+            comparisonMode={comparisonMode}
+            formatMoney={formatMoney}
+            t={t}
+            legacyRows={incomeComparisonRows}
+          />
+          <PeriodicComparisonSection
+            title={
+              comparisonMode === "FULL_YEAR" || comparisonMode === "YTD"
+                ? t("expenseSectionWithYear", { year: selectedYearName })
+                : t("expenseSectionWithPeriodAndYear", {
+                    period: periodLabel,
+                    year: selectedYearName,
+                  })
+            }
+            rows={periodic.accounts.filter((row) => row.canonicalSemantic === "EXPENSE")}
+            comparisonMode={comparisonMode}
+            formatMoney={formatMoney}
+            t={t}
+            legacyRows={expenseComparisonRows}
+          />
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("noApprovedBaseline")}</p>
+      )}
+
+
 
       <Dialog
         open={dialogOpen}

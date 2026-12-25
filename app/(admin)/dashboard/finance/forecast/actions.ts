@@ -77,7 +77,7 @@ export async function createForecastAction(input: {
 export async function saveForecastLineAction(input: {
   forecastVersionId: string;
   financialAccountId: string;
-  amountMinor: number;
+  amountMinor: number | null; expectedMinor?: number;
 }): Promise<FinanceForecastActionResult> {
   const ctx = await forecastCtx();
   return mapResult(() => upsertForecastLine(prisma, ctx, input));

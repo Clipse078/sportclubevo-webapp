@@ -268,11 +268,11 @@ export async function upsertForecastLine(
   input: {
     forecastVersionId: string;
     financialAccountId: string;
-    amountMinor: number;
+    amountMinor: number | null; expectedMinor?: number;
   },
 ) {
   requireFinanceForecastManage(ctx);
-  assertSafeAmountMinor(input.amountMinor);
+  if(input.amountMinor!==null) assertSafeAmountMinor(input.amountMinor);
 
   const version = await getVersionOrThrow(db, ctx, input.forecastVersionId);
   if (version.status !== "CURRENT") {
@@ -303,6 +303,16 @@ export async function upsertForecastLine(
     );
   }
 
+  if(input.amountMinor===null){
+    const {forecastVersionId,financialAccountId}=input;
+    if(typeof forecastVersionId!=="string"||typeof financialAccountId!=="string"||!Number.isSafeInteger(input.expectedMinor))throw new FinanceDomainError("FINANCE_NOT_FOUND","Missing planning line.",404);
+    const removed=await db.financeForecastLine.deleteMany({
+      where:{forecastVersionId,financialAccountId,amountMinor:input.expectedMinor,
+        forecastVersion:{status:"CURRENT",forecast:{tenantId:ctx.tenantId,currentVersionId:forecastVersionId}}}
+    });
+    if(removed.count!==1)throw new FinanceDomainError("FINANCE_NOT_FOUND","Planning line changed. Reload before retrying.",409);
+    return removed;
+  }
   return db.financeForecastLine.upsert({
     where: {
       forecastVersionId_financialAccountId: {
