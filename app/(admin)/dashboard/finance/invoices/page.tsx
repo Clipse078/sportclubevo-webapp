@@ -16,9 +16,9 @@ import { InvoiceWorkspace } from "./InvoiceWorkspace";
 
 export const dynamic = "force-dynamic";
 
-export default async function ClubInvoicesPage({searchParams}:{searchParams:Promise<{register?:string;recipient?:string}>}) {
+export default async function ClubInvoicesPage({searchParams}:{searchParams:Promise<{register?:string;recipient?:string;compose?:string}>}) {
   const { ctx, tenant } = await invoiceContext();
-  const {register,recipient}=await searchParams;
+  const {register,recipient,compose}=await searchParams;
   const mode=register==="customers"||register==="suppliers" ? register : null;
   const header = {title:"Rechnungsverwaltung"};
   if (mode) {
@@ -51,8 +51,9 @@ export default async function ClubInvoicesPage({searchParams}:{searchParams:Prom
       {deals!==null ? <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
         <section id="sponsor-invoice-requests" className="mb-5 rounded-2xl border border-[var(--border)] p-4"><h2 className="font-semibold">Rechnungsanforderungen</h2><p role="alert" className="text-sm">Sponsoring-Abrechnung derzeit nicht verfügbar.</p></section>}
       <InvoiceWorkspace
+        createInvoice={compose==="invoice"}
         recipient={people.find(p=>p.key===recipient)}
-        key={ctx.tenantId+(recipient??"")}
+        key={JSON.stringify([ctx.tenantId,recipient,compose==="invoice"])}
         tenantId={ctx.tenantId}
         name={tenant.name}
         products={productList.parse(profile?.products ?? [])}

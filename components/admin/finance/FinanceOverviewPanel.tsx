@@ -314,7 +314,9 @@ export function FinanceOverviewPanel({
 
   return (
     <div className={cn(FINANCE_WORKSPACE_STACK_CLASS, "overflow-x-hidden")} data-finance-overview-panel data-finance-responsive-root>
-      {showDraft && <DraftOutlook draft={draft} currency={currency} locale={formattingLocale} forecastLabel={showForecastStep ? labels.openForecast : undefined} />}
+      {showDraft && <DraftOutlook draft={draft}
+        actual={management.actual.availability === "AVAILABLE" && management.actual.summary ? [management.actual.summary.incomeMinor, management.actual.summary.expenseMinor] : undefined}
+        actualLabel={labels.actualLabel} currency={currency} locale={formattingLocale} forecastLabel={showForecastStep ? labels.openForecast : undefined} />}
       {management.availability === "NO_BASE_CURRENCY" ? (
         <div className={FINANCE_FUNCTIONAL_SURFACE_CLASS} data-finance-reporting-state="no-base-currency">
           <h2 className="text-base font-semibold text-[var(--foreground)]">{labels.noCurrencyTitle}</h2>

@@ -10,7 +10,8 @@ export type DraftSummary = {
   resultMinor: number;
 };
 
-export function DraftOutlook({ draft, currency, locale, forecastLabel }: {
+export function DraftOutlook({ draft, currency, locale, actual, actualLabel, forecastLabel }: {
+  actual?: readonly (number | null | undefined)[]; actualLabel?: string;
   draft: DraftSummary; currency: string; locale: string; forecastLabel?: string;
 }) {
   const copy = {
@@ -37,7 +38,11 @@ export function DraftOutlook({ draft, currency, locale, forecastLabel }: {
         <dt>{index ? expense : income}</dt>
         <dd>{format.format(amount / 100)} {currency}</dd>
         {draft.totalIncomeMinor >= 0 && draft.totalExpenseMinor >= 0 &&
-          <div aria-hidden className={s.track}><span style={{ width: (100 * amount / scale) + "%" }} /></div>}
+          <div aria-hidden className={s.track}><span style={{ width: (100 * (actual?.[index] != null && amount > 0 ? Math.min(1, Math.max(0, actual[index] / amount)) : amount / scale)) + "%" }} /></div>}
+        {actual?.[index] != null && <dd className={s.realized}>
+          {actualLabel} · {format.format(actual[index] / 100)} {currency}
+          {amount > 0 && <> · {format.format(100 * actual[index] / amount)} %</>}
+        </dd>}
       </div>)}</dl>
     <Link href={"/dashboard/finance/budget?yearId=" + encodeURIComponent(draft.year)}>
       {open} <ArrowUpRight aria-hidden size={16} />

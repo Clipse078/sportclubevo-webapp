@@ -1,3 +1,11 @@
+.desk {margin-block: 0 14px;}
+.actions {display:flex;gap:12px 24px;align-items:center;flex-wrap:wrap;font-size:14px;}
+.actions a {display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-height:44px;font-weight:600;color:var(--accent);}
+.actions a:first-child {margin-right:auto;color:var(--ink);}
+.actions strong {font-size:21px;letter-spacing:-.03em;}
+.actions b {color:var(--accent);}
+.actions a:hover {text-decoration:underline;}
+@media(max-width:640px){.actions {gap:0 16px;} .actions span{width:100%;}}
 .overview {
   max-width: 1180px;
   margin: auto;

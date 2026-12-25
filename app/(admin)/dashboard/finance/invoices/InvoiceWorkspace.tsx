@@ -59,6 +59,7 @@ import { runInvoiceCommand } from "./actions";
 import styles from "./invoices.module.css";
 
 type Props = {
+  createInvoice?: boolean;
   recipient?:Contact;
   runs?: RunSummary[];
   tenantId: string;
@@ -132,6 +133,7 @@ function state(row: Row, day: string) {
 }
 const manual: Contact = { ...blank, key: "manual", email: "" };
 export function InvoiceWorkspace({
+  createInvoice,
   recipient,
   tenantId,
   name,
@@ -146,7 +148,7 @@ export function InvoiceWorkspace({
 }: Props) {
   const router = useRouter();
   const [screen, go] = useState<"list" | "profile" | "new" | "review">(
-    initial ? (recipient ? "new" : "list") : "profile",
+    initial ? (recipient || createInvoice ? "new" : "list") : "profile",
   );
   const [account, setAccount] = useState(initial);
   const [issuer, setIssuer] = useState<Issuer>(

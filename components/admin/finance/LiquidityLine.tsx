@@ -86,7 +86,7 @@ export function LiquidityLine({visual,currency,locale}:{visual:Model;currency:st
    </div>
    {invalid&&<p role="alert">{w[10]}</p>}
    <p>{w[8]}</p>
-   <div className={s.plot}>
+   {!invalid && <><div className={s.plot}>
     <div className={s.axis}>{[top+pad,(top+bottom)/2,bottom-pad].map(v=><span key={v}>{money(Math.round(v))}</span>)}</div>
     <div className={s.viewport}>
      <div className={s.canvas} style={{minWidth:(points.length-1)*30}}>
@@ -95,7 +95,7 @@ export function LiquidityLine({visual,currency,locale}:{visual:Model;currency:st
        {[0,50,100].map(n=><path key={n} d={"M0 "+n+"H100"} stroke="#e6dfd6" vectorEffect="non-scaling-stroke"/>)}
        {bottom-pad<=0&&top+pad>=0&&<path d={"M0 "+y(0)+"H100"} stroke="#975629" strokeDasharray="4 4" vectorEffect="non-scaling-stroke"/>}
        <path d={path+" L100 100 H0 Z"} fill={"url(#"+id+")"}/>
-       <path d={path} fill="none" stroke="#087562" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+       <path d={path} fill="none" stroke="var(--sce-primary, #a3501a)" strokeDasharray="7 5" strokeLinecap="round" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
       </svg>
       {points.map((p,i)=><button key={p.key} type="button" aria-label={label(p.key)+" · "+money(p.value)+" "+currency} aria-pressed={active===p} style={{left:x(i)+"%",width:100/points.length+"%"}} onClick={()=>select(p.key)} onFocus={()=>select(p.key)} onPointerEnter={()=>select(p.key)}>
        <i style={{top:y(p.value)+"%"}}/><span>{i===0?label(p.key).split(" ").slice(0,2).join(" "):label(p.key).split(" ")[0]}</span>
@@ -104,6 +104,6 @@ export function LiquidityLine({visual,currency,locale}:{visual:Model;currency:st
     </div>
    </div>
    <div className={s.info} aria-live="polite"><strong>{label(active.key)}</strong><div>{w[5]}{amount(active.income)}</div><div>{w[6]}{amount(-active.expenses)}</div><div>{title}{amount(active.value)}</div></div>
-   <details><summary>{w[7]}</summary><table><thead><tr>{[w[7],w[5],w[6],title].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{points.map(p=><tr key={p.key}><th scope="row">{label(p.key)}</th><td>{money(p.income)}</td><td>{money(-p.expenses||0)}</td><td>{money(p.value)}</td></tr>)}</tbody></table></details>
+   <details><summary>{w[7]}</summary><table><thead><tr>{[w[7],w[5],w[6],title].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{points.map(p=><tr key={p.key}><th scope="row">{label(p.key)}</th><td>{money(p.income)}</td><td>{money(-p.expenses||0)}</td><td>{money(p.value)}</td></tr>)}</tbody></table></details></>}
  </section>
 }

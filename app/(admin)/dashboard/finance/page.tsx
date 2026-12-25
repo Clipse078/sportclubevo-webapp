@@ -1,5 +1,5 @@
 import { localDay } from "@/lib/finance/finance-season";
-import { ReceiptText, ArrowUpRight } from "lucide-react";
+import { Plus } from "lucide-react";
 import styles from "@/components/admin/finance/overview.module.css";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -11,6 +11,7 @@ import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-c
 import { FINANCE_WORKSPACE_ROUTE_V1 } from "@/lib/finance/finance-architecture";
 import { serializeFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/presentation/serialize-finance-overview-decision-intelligence-read-model";
 import { loadFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/services/finance-overview-decision-intelligence-query-service";
+import FinanceDesk from "@/components/admin/finance/FinanceDesk";
 import { prisma } from "@/lib/db/prisma";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,9 @@ export const dynamic = "force-dynamic";
 export default async function FinanceOverviewPage() {
   const [t, workspace] = await Promise.all([getTranslations("Finance"), loadFinanceWorkspaceContext()]);
 
+  const copy = ({
+    de: "Rechnung erstellen", fr: "Créer une facture", it: "Crea fattura", en: "Create invoice",
+  } as Record<string,string>)[workspace.formattingLocale.slice(0,2)] ?? "Create invoice";
   const decisionModel = await loadFinanceOverviewDecisionIntelligenceReadModel(
     prisma,
     workspace.ctx,
@@ -47,8 +51,8 @@ export default async function FinanceOverviewPage() {
 
           title: t("workspace.title"),
           primaryAction: workspace.canAdmin ? (
-            <Link href="/dashboard/finance/invoices" data-icon-tone="inherit" className={styles.invoices}>
-              <ReceiptText size={17} aria-hidden /> {t("overview.decision.invoicesLink")} <ArrowUpRight size={16} aria-hidden />
+            <Link href="/dashboard/finance/invoices?compose=invoice" prefetch={false} data-icon-tone="inherit" className={styles.invoices}>
+              <Plus size={17} aria-hidden /> {copy}
             </Link>
           ) : undefined,
         }}
@@ -76,6 +80,7 @@ export default async function FinanceOverviewPage() {
           />
         }
       >
+        {workspace.canAdmin && <FinanceDesk ctx={workspace.ctx} locale={workspace.formattingLocale} />}
         <FinanceOverviewPanel
           state={workspace.overviewState}
           canAdmin={workspace.canAdmin}
