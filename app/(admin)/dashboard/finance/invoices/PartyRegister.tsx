@@ -75,8 +75,9 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
  const {active: limited, contains}=period;
  const late=(r:Entry)=>open(r)&&r.dueOn<day;
  // Build one index per reporting period. Search and status filters share the same documents.
+ const registerItems=useMemo(()=>items.filter(p=>supplier ? p.master?.supplier : p.invoices.length||p.master?.customer||p.contact&&!p.key.startsWith("party:")),[items,supplier]);
  const scoped=useMemo(()=>{
-   const list=items.filter(p=>supplier ? p.master?.supplier : p.invoices.length||p.master?.customer||p.contact&&!p.key.startsWith("party:"));
+   const list=registerItems;
    return list.map(p=>{
      const documents=(supplier?p.bills:p.invoices).filter(r=>contains(r.issuedOn));
      const outstanding=documents.filter(open);
@@ -85,7 +86,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
      return {p,documents,outstanding,deadline,text};
    }).filter(entry=>!limited||entry.documents.length)
      .sort((a,b)=>(a.deadline??"z").localeCompare(b.deadline??"z")||a.p.name.localeCompare(b.p.name,"de"));
- },[items,supplier,contains,limited]);
+ },[registerItems,supplier,contains,limited]);
  const metrics=useMemo(()=>{
    const active=scoped.filter(({p})=>!p.master?.archived);
    const outstanding=active.flatMap(entry=>entry.outstanding);
@@ -133,6 +134,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
   }catch{fail("Verbindung unterbrochen. Bitte vor einem neuen Versuch neu laden.")}
   finally{wait(false)}
  }
+ const emptyRegister=registerItems.length===0 && !(supplier?data.bills:rows).length;
  const heading=mode==="save"?(party?"Kontakt bearbeiten":"Kontakt hinzufügen"):mode==="bill"?"Eingangsrechnung erfassen":
   mode==="paid"?"Zahlung dokumentieren":mode==="approve"?"Rechnung freigeben":mode==="void"?"Rechnung stornieren":
   mode==="archive"?(party?.archived?"Kontakt wiederherstellen":"Kontakt archivieren"):
@@ -153,7 +155,8 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
     </div>}
   </header>
   {message&&<p role="status">{message}</p>}
-  {!mode&&!current&&<>
+  {!mode&&!current&&emptyRegister&&<div className={s.card} role="status"><strong>{supplier?"Noch keine Lieferanten":"Noch keine Debitoren"}</strong><p>{supplier?"Füge einen Kontakt hinzu, um die erste Eingangsrechnung zu erfassen.":"Füge einen Kontakt hinzu, um die erste Rechnung zu erstellen."}</p></div>}
+  {!mode&&!current&&!emptyRegister&&<>
     <div className={s.lookup}><label className={s.search}><Search size={17}/><input type="search" aria-label="Kontakte und Rechnungen suchen" placeholder={supplier?"Lieferant oder Rechnungsnr.":"Debitor oder Rechnungsnr."} value={search} onChange={e=>{query(e.target.value);more(30)}}/></label>
       <button title="Archiv" aria-label="Archiv" aria-pressed={filter==="archive"} onClick={()=>{setFilter(filter==="archive"?"all":"archive");more(30)}}><Archive size={17}/><span>Archiv</span></button></div>
     {period.control}
@@ -170,7 +173,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
        <span><b>{p.name}</b><small>{p.key.startsWith("single:")?"Einmalrechnung · "+p.invoices[0].number:p.email||"Keine E-Mail"}</small></span>
        <span className={s.right}><b data-late={outstanding.length>0&&outstanding.every(late)}>{totals(outstanding)}</b><small data-late={documents.some(late)}>{deadline?(deadline<day?"Überfällig":"Fällig")+" · "+dateLabel(deadline):documents.length?"Ausgeglichen":"Keine Belege"}</small></span>
        <ChevronRight size={16}/></button>)}
-     {!visible.length&&<p>Keine passenden Einträge. Suchbegriff oder Filter ändern oder einen Kontakt hinzufügen.</p>}
+     {!visible.length&&<p>{filter==="archive"&&!search&&!limited?"Das Archiv ist leer.":limited?"Keine Treffer im gewählten Zeitraum. Zeitraum oder Filter ändern.":"Keine Treffer. Suche oder Filter zurücksetzen."}</p>}
      {visible.length>limit&&<button onClick={()=>more(limit+50)}>Mehr anzeigen</button>}
     </div>
   </>}
