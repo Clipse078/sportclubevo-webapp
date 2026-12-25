@@ -102,10 +102,13 @@ async function deliveryUserReachableForChannel(input: {
 export async function resolveCommunicationRecipients(
   input: RecipientResolutionInput,
   options?: {
+    /** Internal IN_APP preview only. Counts all eligible guardian routes without sending. */
+    previewRoutes?: (userId: string, viaGuardian: boolean) => void;
     structuralExclusionSelectors?: import("@/lib/communication/platform/audience/structural-targets").StructuralAudienceSelectors;
   },
 ): Promise<EffectiveRecipientResolutionResult> {
   assertValidInput(input);
+  const collect = input.mode === "PREVIEW" && input.channel === "IN_APP" ? options?.previewRoutes : undefined;
   const resolvedAt = new Date().toISOString();
   const fingerprint = computeAudienceFingerprint(input.audience);
   const exclusionMap = new Map<string, Set<RecipientExclusionReasonCode>>();
@@ -231,7 +234,8 @@ export async function resolveCommunicationRecipients(
       });
       if (!reachable) continue;
       deliverable = true;
-      break;
+      if (!collect) break;
+      collect(target.deliveryUserId, target.viaGuardianSubstitution);
     }
 
     if (!deliverable) {
@@ -335,3 +339,4 @@ export async function resolveCommunicationRecipientsForDispatch(
 
   return { core, pipeline, communicationDispatchRef };
 }
+

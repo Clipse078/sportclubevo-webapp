@@ -1,3 +1,5 @@
+import { AudiencePreview } from "@/lib/org/AudiencePreview";
+import { previewActor,previewAudience } from "@/lib/org/audience-preview";
 import { reviewAccess } from "@/lib/org/website-review";
 import { WebsiteReviewPanel } from "@/lib/org/WebsiteReviewPanel";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
@@ -33,11 +35,12 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
     </ListPagePattern></PageShell>;
   }
 
-  const [orgUnits, archivedOrgUnits, logoUrl, mayReview] = await Promise.all([
+  const [orgUnits, archivedOrgUnits, logoUrl, mayReview, audienceActor] = await Promise.all([
     getOrgUnits(tenant.id),
     canManage ? getArchivedOrgUnits(tenant.id) : Promise.resolve([]),
     getTenantClubCrestUrlCached(tenant.id),
     canManage && !showArchived ? reviewAccess(tenant.id) : Promise.resolve(false),
+    !showArchived ? previewActor(tenant.id) : Promise.resolve(null),
   ]);
 
   const parentOptions = orgUnits.map((u) => ({
@@ -70,6 +73,9 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
         ]}
       >
         {mayReview&&<div className="mb-3 flex justify-end"><a href="/dashboard/org-units?view=website" className="fca-button-secondary min-h-11">Website & Teams</a></div>}
+        {audienceActor&&<AudiencePreview
+          units={orgUnits.filter(u=>u.status==="ACTIVE").map(u=>({id:u.id,name:u.name}))}
+          preview={previewAudience.bind(null,tenant.id,audienceActor.id)}/>}
         <OrgUnitBuilderWorkspace
           key={view === "list" || showArchived ? "list" : "canvas"}
           club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}

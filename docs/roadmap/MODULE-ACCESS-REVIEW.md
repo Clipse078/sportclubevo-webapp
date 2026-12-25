@@ -94,3 +94,8 @@ Within existing organisation route, require active account, membership and tenan
 ### Sponsor files · 25 December 2026
 
 Additional live active membership and tenant-wide sponsoring.manage role check for nav, list, write and download. Archived items and inactive sponsors ineligible for download. No implicit platform grant. No scanner enabled or upload performed.
+
+
+### Audience preview · 25 December 2026
+
+Only active tenant-wide organisation viewers with target group view plus club communication view/send may preview the counts. Recheck tenant, actor, effective grants, live roles and selected active units on each preview. No impersonation or send. No permissions changed.

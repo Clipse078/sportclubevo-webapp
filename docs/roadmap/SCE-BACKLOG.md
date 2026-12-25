@@ -1141,3 +1141,8 @@ Internal ?view=website review, source is TeamSeasonOrgUnit for each tenant and s
 ### Sponsor documents · after fd2f2d86
 
 Private document UI and download now agree on active sponsor, archive and scan requirements. Active tenant-wide management guard, no impersonation. Four mocked route tests for scope, tamper, origin, upload, archive/restore. Fifteen local tests total. No private scanner executable available in worker. Do not claim CLEAN or release unscanned documents. Existing communication transitional PENDING policy must never apply here. No signed-in deployment this iteration.
+
+
+### Organisation audiences · after 36cc5259
+
+Org unit selection reuses canonical recipient resolution, including safeguarding and delivery preferences. Count unique active in-app users and guardian routes without disclosing identities or sending. Local 16 tests plus Chromium synthetic client at 8 widths. Fixed checkbox reset after preview and verified stale totals clear on edit. Live actor, actual route counts and performance pending. No deployment.
