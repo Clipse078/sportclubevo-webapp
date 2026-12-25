@@ -283,3 +283,21 @@ it("rejects a mismatched or unauthenticated provider copy",async()=>{
   expect(await pollSponsorReply(pilot)).toBe("REVIEW_REQUIRED");
   expect(deps.persist).not.toHaveBeenCalled();
 });
+
+it("text-only mode registers a verified reply without signature images, HTML or download calls",async()=>{
+  listFixture([{...listed,attachments:[{id}]}]);
+  deps.normalize.mockResolvedValue({...email,providerEventId:"resend_poll_"+id,bodyText:"design erhalten",
+    bodyHtml:"<img src='cid:signature'>",attachments:[{id}]});
+  const isolated={...docs,textOnly:true,scanner:undefined};
+  expect(await pollSponsorReply(pilot,isolated)).toBe("RECORDED_WITHOUT_FILES");
+  expect(deps.persist).toHaveBeenCalledWith(expect.objectContaining({
+    bodyText:"design erhalten",bodyHtml:null,attachments:null
+  }),"tenant");
+  for(const call of [docs.listReceivedAttachments,docs.download,deps.ingest,deps.scan]) expect(call).not.toHaveBeenCalled();
+});
+it("text-only mode holds mail with no plain-text body for review",async()=>{
+  listFixture([listed]);
+  deps.normalize.mockResolvedValue({...email,providerEventId:"resend_poll_"+id,bodyHtml:"<p>html</p>",bodyText:null});
+  expect(await pollSponsorReply(pilot,{...docs,textOnly:true})).toBe("REVIEW_REQUIRED");
+  expect(deps.persist).not.toHaveBeenCalled();
+});

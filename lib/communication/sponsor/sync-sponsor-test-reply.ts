@@ -28,7 +28,7 @@ export async function syncSponsorTestReply() {
   const thread=await resolveRecipientReplyThread({provider:"resend",address,fromAddress:sender});
   if(thread?.tenantId!==tenantId || thread.id!==outbound.threadId) return "IGNORED";
   return pollSponsorReply({address,sender,tenantId,sentAt:outbound.sentAt},{
-    scanner:config.scanner??undefined,storage:communicationAttachmentStorage,
+    textOnly:config.scanner===null,scanner:config.scanner??undefined,storage:communicationAttachmentStorage,
     download:(url,init)=>fetch(url,init),
     listReceivedAttachments:async id=>{
       const response=await fetch("https://api.resend.com/emails/receiving/"+encodeURIComponent(id)+"/attachments",{

@@ -15,8 +15,9 @@ import { getResendWebhookEventId, verifyResendWebhookPayload } from "./webhook-v
 type Dependencies = Pick<VerifiedRecordInboundAttachmentInput, "listReceivedAttachments" | "download"> & {
   storage: CommunicationAttachmentStorage;
   scanner?: RecordByteScanner;
+  textOnly?: boolean;
 };
-type Status = "IGNORED" | "REVIEW_REQUIRED" | "RETRY" | "RECORDED" | "SCAN_PENDING" | "BLOCKED";
+type Status = "RECORDED_WITHOUT_FILES" | "IGNORED" | "REVIEW_REQUIRED" | "RETRY" | "RECORDED" | "SCAN_PENDING" | "BLOCKED";
 
 // A scanner can take up to 30 seconds per file. Allow one bounded wave of
 // two independent files, not ten sequential timeouts per webhook. All other
@@ -91,7 +92,7 @@ function managedEvent(event: unknown) {
   return {id:data.email_id, attachments:data.attachments};
 }
 
-/** Internal pilot only. No route or scheduler calls this function. The trusted
+/** Signed webhook entry point. The trusted
  * caller supplies server-owned adapters and secret, never a parsed client
  * message, sponsor id, scan result, file path or tenant. Return status only.
  * Legacy events stay in the existing handler. Never send mail on receipt. */
@@ -140,7 +141,7 @@ export async function pollSponsorReply(input:{
     // The isolated pilot expects a single reply. Ambiguity requires review.
     if (rows.length!==1) return "REVIEW_REQUIRED";
     const row=rows[0];
-    if (row.attachments.length && !documents?.scanner) return "SCAN_PENDING";
+    if (row.attachments.length && !documents?.scanner && !documents?.textOnly) return "SCAN_PENDING";
     return await processProviderEnvelope({type:"email.received",data:{...row,email_id:row.id}},
       "resend_poll_"+row.id,input.tenantId,documents,input.sentAt);
   } catch {return "RETRY"}
@@ -165,6 +166,15 @@ async function processProviderEnvelope(event:unknown,providerEventId:string,expe
     if (signed.attachments !== undefined && (!Array.isArray(signed.attachments) ||
         signed.attachments.length !== files.length ||
         signed.attachments.some((item, index) => item?.id !== files[index]?.id))) return "REVIEW_REQUIRED";
+    // Validate both manifests first. In explicit text-only mode retain no HTML,
+    // inline content, filenames or download handles, even for signature images.
+    if (documents?.textOnly) {
+      if (!expectedTenantId || !email.bodyText?.trim() || Buffer.byteLength(email.bodyText)>100_000)
+        return "REVIEW_REQUIRED";
+      const textReceipt=await persistVerifiedRecordReply({...email,bodyHtml:null,attachments:null},expectedTenantId);
+      if (textReceipt.kind!=="PERSISTED" && textReceipt.kind!=="DUPLICATE") return "REVIEW_REQUIRED";
+      return files.length ? "RECORDED_WITHOUT_FILES" : "RECORDED";
+    }
     const receipt = expectedTenantId === undefined ? await persistVerifiedRecordReply(email) : await persistVerifiedRecordReply(email,expectedTenantId);
     if (receipt.kind !== "PERSISTED" && receipt.kind !== "DUPLICATE") return "REVIEW_REQUIRED";
     if (!files.length) {
