@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { scanBytes,validScannerId,type RecordByteScanner } from "@/lib/communication/record-attachment-scanner";
-import { documentAccess } from "./document-access";
+import { currentDocumentGrant, documentAccess } from "./document-access";
 
 // Trusted server integration only. Never accept a verdict, service destination
 // or scanner identity from an upload, form action or browser callback.
@@ -27,6 +27,9 @@ export async function scanPendingSponsorDocument(
   if(result!=="CLEAN" && result!=="INFECTED" && result!=="UNSCANNABLE")return "pending";
   const state=result==="CLEAN"?"CLEAN":"REJECTED";
   // Re-check scope and the exact payload after the asynchronous inspection.
+  // A remote check may outlive an administrator's grant. Bypass only
+  // the React request memo, never the membership and role query.
+  if(!await currentDocumentGrant(tenant,access.userId))return "unavailable";
   const count=await prisma.$executeRaw`
     UPDATE "SponsorPrivateDocument" d SET scan=${state},"scannedDigest"=${file.digest}
     FROM "SponsorOrganisation" s

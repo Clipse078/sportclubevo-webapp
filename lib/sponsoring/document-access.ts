@@ -11,7 +11,7 @@ export async function documentAccess() {
   return await mayManageDocuments(access.tenant.id,access.userId)?access:null;
 }
 
-export const mayManageDocuments=cache(async (tenantId:string,userId:string)=>{
+export async function currentDocumentGrant(tenantId:string,userId:string){
   const session=await getRequestAuthSession();
   if(!session || session.user.id!==userId || session.user.isImpersonating ||
     (session.user.effectiveUserId && session.user.effectiveUserId!==userId))return false;
@@ -25,4 +25,5 @@ export const mayManageDocuments=cache(async (tenantId:string,userId:string)=>{
     },select:{id:true}
   });
   return Boolean(authorised);
-});
+}
+export const mayManageDocuments=cache(currentDocumentGrant);

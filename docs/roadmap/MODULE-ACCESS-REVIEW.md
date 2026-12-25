@@ -164,3 +164,8 @@ Same organisation view and manage gates. Season choices require an active team i
 ### 26 December · Consent and tenant status
 
 Require active tenant in the membership relation for discipline, stock and form operator queries. Retain tenant-wide consent audit, media view, person view and person audit checks. Read canonical review holds only for the selected active subject. No additional personal fields in the client, no change to grants or decision authority.
+
+
+### 26 December · Sponsor documents
+
+Enhanced forms preserve the exact same origin and authorisation gates. The new inline request header changes only the successful response representation. Scanner grant is rechecked against current active membership and tenant-wide sponsorship management after inspection. Test covers role revocation in flight.

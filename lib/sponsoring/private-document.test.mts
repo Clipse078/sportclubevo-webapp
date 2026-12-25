@@ -80,3 +80,18 @@ test("metadata cannot override scan state or mix actions, ambiguous downloads ar
   expect(mocks.read).not.toHaveBeenCalled();
   expect(mocks.write).not.toHaveBeenCalled();
 });
+
+test("inline form gets a bodyless private response only on a confirmed write",async()=>{
+  const body=new FormData();body.set("file","f1");body.set("action","archive");
+  const req=new Request(url,{method:"POST",body,headers:{origin:"https://example.invalid","X-SCE-Document-Request":"inline"}});
+  req.headers.set("content-length",String((await req.clone().arrayBuffer()).byteLength));
+  mocks.write.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+  const ok=await POST(req.clone(),context);
+  expect(ok.status).toBe(204);
+  expect(ok.headers.get("cache-control")).toContain("no-store");
+  expect(await ok.text()).toBe("");
+  expect((await POST(req.clone(),context)).status).toBe(409);
+  mocks.access.mockResolvedValueOnce(null);
+  expect((await POST(req,context)).status).toBe(404);
+  expect(mocks.write).toHaveBeenCalledTimes(2);
+});

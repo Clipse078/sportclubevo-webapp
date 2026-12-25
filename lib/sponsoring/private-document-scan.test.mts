@@ -58,3 +58,10 @@ test("only current pending bytes with valid evidence may transition and infectio
   expect(await check()).toBe("unavailable");
   expect(await check({...scanner,scan:async x=>({...await scanner.scan(x),outcome:"INFECTED"})})).toBe("REJECTED");
 });
+
+test("a role revoked during inspection cannot release the file",async()=>{
+  mocks.account.mockResolvedValueOnce({id:"a"}).mockResolvedValueOnce(null);
+  expect(await check()).toBe("unavailable");
+  expect(mocks.account).toHaveBeenCalledTimes(2);
+  expect(mocks.write).not.toHaveBeenCalled();
+});

@@ -50,5 +50,8 @@ export async function POST(req:Request,ctx:Context) {
     }
   } catch { return fail("Speichern fehlgeschlagen. Bitte Bestand prüfen.",409); }
   if(!changed)return fail("Dokument bereits vorhanden oder geändert.",409);
+  if(req.headers.get("X-SCE-Document-Request")==="inline"){
+    return new Response(null,{status:204,headers:{"Cache-Control":"private, no-store"}});
+  }
   return Response.redirect(new URL("/dashboard/sponsoring/"+encodeURIComponent(id)+"#dokumente",url),303);
 }

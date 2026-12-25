@@ -1259,3 +1259,10 @@ Local 74 focused tests in 18 files passed. PGlite fixture runs exercised the rev
 Forms now consults the existing authority review hold reader. When unresolved or over limit, no positive guardian attribution appears. Current active actor tenant, relationship, evidence validity and original wording bindings remain mandatory. A purpose filter is applied before limiting to 50 rows, in sequence order for a single purpose. The read path cannot issue consent, change decisions or infer authority from a normal request.
 
 77/77 local focused Vitest. Synthetic Chromium at eight widths (320–5120) showed the review hold and cleared stale results when changing purpose or person. Local case, forms and inventory action runs passed on ephemeral PGlite with synthetic session ports. No live writes or notifications. Canonical authenticated consent submission and receipt journey still independent.
+
+
+### 26 December · Sponsor documents
+
+Native multipart submission retained. Enhanced upload, archive and restore use the same endpoint, private 204 acknowledgment and in-place refresh. Hold a selected PDF on validation failure, report duplicate conflicts inline, only clear the file after confirmed success. Additional role check after asynchronous scanning before verdict persistence.
+
+79 focused tests passed across 19 suites. Local Chromium 320–5120 px with mocked transport and permissions checked single clean link, large-file rejection, conflict retention, successful reset, archive and restore. PGlite actions passed with synthetic scanner. The existing HTTPS candidate requires separate approval and a protected service. No scanner activated, no external transmission. Pending PDF downloads remain blocked.
