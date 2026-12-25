@@ -12,7 +12,7 @@ export type TaskPriorityVisual = {
 const PRIORITY_VISUALS: Record<TaskPriority, Omit<TaskPriorityVisual, "priority" | "label">> = {
   LOW: {
     iconKey: "down",
-    className: "text-sky-400/90",
+    className: "text-sky-700",
     emphasis: true,
   },
   NORMAL: {
@@ -22,12 +22,12 @@ const PRIORITY_VISUALS: Record<TaskPriority, Omit<TaskPriorityVisual, "priority"
   },
   HIGH: {
     iconKey: "up",
-    className: "text-amber-400",
+    className: "text-amber-700",
     emphasis: true,
   },
   URGENT: {
     iconKey: "up-double",
-    className: "text-red-400",
+    className: "text-red-700",
     emphasis: true,
   },
 };
