@@ -34,6 +34,7 @@ export type OrgUnitInspectorUnit = OrgUnitCanvasNodeData & {
 type ParentOption = { id: string; key: string; name: string; level: number; type: string };
 
 type Props = {
+  teamBreakdown?:{teamCount:number;secondaryTeamCount?:number};
   unit: OrgUnitInspectorUnit | null;
   canManage: boolean;
   staffContext?:{tenantId:string;actor:string};
@@ -50,6 +51,7 @@ export default function OrgUnitInspectorPanel({
   unit,
   canManage,
   staffContext,
+  teamBreakdown,
   hierarchyUnits,
   parentOptions,
   onClose,
@@ -196,6 +198,13 @@ export default function OrgUnitInspectorPanel({
             )}
           </section>
 
+          {teamBreakdown && (teamBreakdown.teamCount>0 || !!teamBreakdown.secondaryTeamCount) && (
+            <section aria-label="Teamzuordnung" className="space-y-1 text-sm">
+              <h3 className="font-semibold">Teams</h3>
+              <p>{teamBreakdown.teamCount} direkt zugeordnet</p>
+              {!!teamBreakdown.secondaryTeamCount&&<p>{teamBreakdown.secondaryTeamCount} zusätzlich zugeordnet</p>}
+            </section>
+          )}
           {unit.childUnits.length > 0 ? (
             <section aria-labelledby="org-inspector-structure">
               <h3

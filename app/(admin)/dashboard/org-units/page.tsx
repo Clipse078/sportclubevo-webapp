@@ -1,3 +1,5 @@
+import { orgSeasons,loadSeasonCounts } from "@/lib/org/season-source";
+import { seasonFor } from "@/lib/org/season-summary";
 import { AudiencePreview } from "@/lib/org/AudiencePreview";
 import { previewActor,previewAudience } from "@/lib/org/audience-preview";
 import { reviewAccess,staffAccess } from "@/lib/org/website-review";
@@ -35,13 +37,14 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
     </ListPagePattern></PageShell>;
   }
 
-  const [orgUnits, archivedOrgUnits, logoUrl, mayReview, staffActor, audienceActor] = await Promise.all([
+  const [orgUnits, archivedOrgUnits, logoUrl, mayReview, staffActor, audienceActor, seasons] = await Promise.all([
     getOrgUnits(tenant.id),
     canManage ? getArchivedOrgUnits(tenant.id) : Promise.resolve([]),
     getTenantClubCrestUrlCached(tenant.id),
     canManage && !showArchived ? reviewAccess(tenant.id) : Promise.resolve(false),
     canManage && !showArchived ? staffAccess(tenant.id) : Promise.resolve(false as const),
     !showArchived ? previewActor(tenant.id) : Promise.resolve(null),
+    showArchived ? [] : orgSeasons(tenant.id),
   ]);
 
   const parentOptions = orgUnits.map((u) => ({
@@ -53,12 +56,16 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
   }));
 
   const orgUnitIds = orgUnits.map((u) => u.id);
-  const [builderEnrichment, tenantRoles] = await Promise.all([
-    loadOrgUnitBuilderEnrichment(tenant.id, orgUnitIds),
+  const selected = seasonFor(seasons,season);
+  const counts = selected ? loadSeasonCounts(tenant.id,selected.id,
+    orgUnits.filter(u=>u.status==="ACTIVE" && !u.archivedAt).map(u=>u.id)) : undefined;
+  const [builderEnrichment, tenantRoles,summary] = await Promise.all([
+    loadOrgUnitBuilderEnrichment(tenant.id, orgUnitIds, counts),
     prisma.role.findMany({
       where: { tenantId: tenant.id },
       select: { key: true, name: true },
     }),
+    counts,
   ]);
   const roleKeyToName = Object.fromEntries(tenantRoles.map((r) => [r.key, r.name]));
 
@@ -73,7 +80,23 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
           { label: "Organisation" },
         ]}
       >
-        {mayReview&&<div className="mb-3 flex justify-end"><a href="/dashboard/org-units?view=website" className="fca-button-secondary min-h-11">Website & Teams</a></div>}
+        {(selected||mayReview)&&<div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+          {selected&&summary&&<>
+            {seasons.length>1?<form className="flex max-w-full items-center gap-2" method="get">
+              {(view==="canvas"||view==="list")&&<input type="hidden" name="view" value={view}/>}
+              <select name="season" aria-label="Teamsaison" className="min-h-11 min-w-0 rounded-xl border px-3" defaultValue={selected.id}>
+                {seasons.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+              <button className="fca-button-secondary min-h-11">Anzeigen</button>
+            </form>:<strong className="[overflow-wrap:anywhere]">{selected.name}</strong>}
+            <span>{summary.assigned} {summary.assigned===1?"Team zugeordnet":"Teams zugeordnet"}</span>
+            {summary.conflicts>0&&<span className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+              {summary.conflicts} ohne eindeutige Haupteinheit
+            </span>}
+          </>}
+          {mayReview&&<a href={"/dashboard/org-units?view=website"+(selected?"&season="+encodeURIComponent(selected.id):"")}
+            className="fca-button-secondary ml-auto min-h-11">Website & Teams</a>}
+        </div>}
         {audienceActor&&<AudiencePreview
           units={orgUnits.filter(u=>u.status==="ACTIVE").map(u=>({id:u.id,name:u.name}))}
           preview={previewAudience.bind(null,tenant.id,audienceActor.id)}/>}

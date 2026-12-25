@@ -154,3 +154,8 @@ Only a creator or explicitly authorised lead can record a follow-up result. Outs
 ### 25 December · In-app preview
 
 Require tenant-wide org view, audience view, club view and club send grants plus active membership and tenant on each preview. Counts only. No additional route, message, delivery channel or grant.
+
+
+### 26 December · Seasonal team totals
+
+Same organisation view and manage gates. Season choices require an active team in this tenant. Count-only team projection in the inspector. Keep website and assignment permissions separate and deny public team selection if either the parent or seasonal visibility is off. No destination, grant or role changes.

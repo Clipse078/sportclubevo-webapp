@@ -72,11 +72,22 @@ test("structure uses only active scoped sources, allowlisted fields and latest t
   expect(units.select).toEqual({id:true,name:true,parentId:true});
   const [teams]=m.teams.mock.calls[0];
   expect(teams.where).toEqual({seasonId:"season",status:"ACTIVE",team:{tenantId:"club",isActive:true}});
-  expect(teams.select).toEqual({id:true,displayName:true,websiteVisible:true,orgUnits:{
+  expect(teams.select).toEqual({id:true,displayName:true,websiteVisible:true,team:{select:{websiteVisible:true}},orgUnits:{
     where:{tenantId:"club",orgUnit:{tenantId:"club"}},
     select:{orgUnitId:true,isPrimary:true,displayOrder:true}
   }});
   const [sql,...bindings]=m.review.mock.calls[0];
   expect(bindings).toEqual(["club","season"]);
   expect(sql.join("?")).toMatch(/WHERE tenant=\? AND season=\? ORDER BY revision DESC LIMIT 1/);
+});
+
+test("both seasonal and team visibility are required and the parent stays server-side",async()=>{
+  for(const parent of [true,false]){
+    for(const seasonal of [true,false]){
+      m.teams.mockResolvedValueOnce([{id:"x",displayName:"Fixture",websiteVisible:seasonal,team:{websiteVisible:parent},orgUnits:[]}]);
+      expect((await source("club","season")).teams).toEqual([
+        {id:"x",displayName:"Fixture",websiteVisible:parent&&seasonal,orgUnits:[]}
+      ]);
+    }
+  }
 });

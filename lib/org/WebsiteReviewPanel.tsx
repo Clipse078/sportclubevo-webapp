@@ -1,3 +1,5 @@
+import { orgSeasons } from "./season-source";
+import { seasonFor } from "./season-summary";
 import { SeasonAssignments } from "./SeasonAssignments";
 import { redirect,notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -35,11 +37,8 @@ async function write(tenant:string,actor:string,season:string,revision:number,ap
 
 export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boolean}){
   const {tenant,actor}=await reviewContext();
-  const seasons=await prisma.season.findMany({
-    where:{teamSeasons:{some:{status:"ACTIVE",team:{tenantId:tenant,isActive:true}}}},
-    select:{id:true,name:true},orderBy:[{isActive:"desc"},{startDate:"desc"}]
-  });
-  const selected=seasons.find(s=>s.id===season)??seasons[0];
+  const seasons=await orgSeasons(tenant);
+  const selected=seasonFor(seasons,season);
   if(!selected)return <div>Keine Teams mit aktiver Saison. <a href={path}>Zur Struktur</a></div>;
   const [{units,teams,last},history,canAssign]=await Promise.all([
     source(tenant,selected.id),
@@ -59,7 +58,7 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
     teams:initial.teams.filter(id=>safeTeams.has(id)&&preview.assignments.has(id))};
   return <section className="mx-auto max-w-[1200px] space-y-4 text-sm">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <a href={path} className="fca-button-secondary min-h-11">Zur Vereinsstruktur</a>
+      <a href={path+"?season="+encodeURIComponent(selected.id)} className="fca-button-secondary min-h-11">Zur Vereinsstruktur</a>
       <div className="flex flex-wrap gap-2">{seasons.map(s=><a key={s.id} href={url(s.id)} aria-current={selected.id===s.id?"page":undefined}
         className="rounded-xl border px-4 py-3 aria-[current=page]:bg-slate-100">{s.name}</a>)}</div>
     </div>

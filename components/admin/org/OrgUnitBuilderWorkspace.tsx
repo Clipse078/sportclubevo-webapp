@@ -263,6 +263,7 @@ export default function OrgUnitBuilderWorkspace({
                         </span>
                         <span className="text-xs text-[var(--muted)]">{[
                           teams ? teams + (teams === 1 ? " Team" : " Teams") : "",
+                          extra?.secondaryTeamCount ? extra.secondaryTeamCount+" zusätzlich" : "",
                           staff ? staff + " Mitarbeitende" : "",
                           members ? members + (members === 1 ? " Mitglied" : " Mitglieder") : ""
                         ].filter(Boolean).join(" · ")}</span>
@@ -295,6 +296,7 @@ export default function OrgUnitBuilderWorkspace({
               key={[tenantId,staffActor,inspectorUnit.id].join(":")}
               staffContext={staffActor?{tenantId,actor:staffActor}:undefined}
               unit={inspectorUnit}
+              teamBreakdown={builderEnrichment[inspectorUnit.id]}
               canManage={canManage}
               hierarchyUnits={orgUnits.map((u) => ({ id: u.id, parentId: u.parentId }))}
               parentOptions={parentOptions}

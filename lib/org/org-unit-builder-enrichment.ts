@@ -2,6 +2,7 @@
  * Batched Organisation Builder enrichment — one load per page, no per-node hover fetching.
  */
 
+import type { TeamCounts } from "./season-summary";
 import { prisma } from "@/lib/db/prisma";
 import type { OrgUnitStaffAssignmentInput } from "@/lib/org/org-unit-people";
 import type { OrgUnitMembershipResponsibleInput } from "@/lib/org/org-unit-responsibility";
@@ -11,6 +12,7 @@ export type OrgUnitBuilderEnrichmentMap = Record<
   {
     primaryMemberships: OrgUnitMembershipResponsibleInput[];
     teamCount: number;
+    secondaryTeamCount?: number;
     /** Unique persons with ACTIVE PersonAssignment in this OrgUnit. */
     staffCount: number;
     /** Active OrgUnitMembership rows (governance — not staff semantics). */
@@ -22,6 +24,7 @@ export type OrgUnitBuilderEnrichmentMap = Record<
 export async function loadOrgUnitBuilderEnrichment(
   tenantId: string,
   orgUnitIds: string[],
+  seasonCounts?: Promise<{byUnit:Map<string,TeamCounts>}>,
 ): Promise<OrgUnitBuilderEnrichmentMap> {
   if (orgUnitIds.length === 0) return {};
 
@@ -72,7 +75,7 @@ export async function loadOrgUnitBuilderEnrichment(
       },
       _count: { _all: true },
     }),
-    prisma.team.groupBy({
+    seasonCounts ? [] : prisma.team.groupBy({
       by: ["orgUnitId"],
       where: {
         tenantId,
@@ -111,6 +114,7 @@ export async function loadOrgUnitBuilderEnrichment(
     }),
   ]);
 
+  const seasonal = await seasonCounts;
   const teamCountByOrg = new Map<string, number>();
   for (const row of teamGroups) {
     if (row.orgUnitId) teamCountByOrg.set(row.orgUnitId, row._count._all);
@@ -159,7 +163,8 @@ export async function loadOrgUnitBuilderEnrichment(
   for (const id of orgUnitIds) {
     result[id] = {
       primaryMemberships: membershipsByOrg.get(id) ?? [],
-      teamCount: teamCountByOrg.get(id) ?? 0,
+      teamCount: seasonal?.byUnit.get(id)?.primary ?? teamCountByOrg.get(id) ?? 0,
+      secondaryTeamCount: seasonal?.byUnit.get(id)?.secondary ?? 0,
       staffCount: staffPersonIdsByOrg.get(id)?.size ?? 0,
       membershipCount: membershipCountByOrg.get(id) ?? 0,
       staffAssignments: assignmentsByOrg.get(id) ?? [],

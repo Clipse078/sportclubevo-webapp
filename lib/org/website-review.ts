@@ -40,16 +40,21 @@ export async function reviewContext() {
 
 type Review={revision:number;actor:string;approved:boolean;selection:Selection;snapshot:PublicBranch[];changed:Date};
 export async function source(tenant:string,seasonId:string) {
-  const [units,teams,[last]]=await Promise.all([
+  const [units,records,[last]]=await Promise.all([
     prisma.orgUnit.findMany({where:{tenantId:tenant,status:"ACTIVE",archivedAt:null},
       select:{id:true,name:true,parentId:true},orderBy:[{sortOrder:"asc"},{name:"asc"},{id:"asc"}]}),
     prisma.teamSeason.findMany({where:{seasonId,status:"ACTIVE",team:{tenantId:tenant,isActive:true}},
-      select:{id:true,displayName:true,websiteVisible:true,orgUnits:{
+      select:{id:true,displayName:true,websiteVisible:true,team:{select:{websiteVisible:true}},orgUnits:{
         where:{tenantId:tenant,orgUnit:{tenantId:tenant}},
         select:{orgUnitId:true,isPrimary:true,displayOrder:true}
       }},orderBy:[{displayName:"asc"},{id:"asc"}]}),
     prisma.$queryRaw<Review[]>`SELECT revision,actor,approved,selection,snapshot,changed FROM "OrgWebsiteReview"
       WHERE tenant=${tenant} AND season=${seasonId} ORDER BY revision DESC LIMIT 1`
   ]);
+  // Both the parent team and this season must opt in. Never send the
+  // parent object to a client or reuse an earlier approval after opt-out.
+  const teams=records.map(({team,...row})=>({
+    ...row,websiteVisible:row.websiteVisible===true && team.websiteVisible===true
+  }));
   return {units,teams,last};
 }
