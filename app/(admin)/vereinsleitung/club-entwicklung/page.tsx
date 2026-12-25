@@ -177,7 +177,11 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
           progress:s.goalAchievementTotalCount?s.goalAchievementCompletedCount+"/"+s.goalAchievementTotalCount+" Ziele":"",
           goals:arrange(b.goals,order.get("strategy:"+b.id))};
       });
-      const hierarchy = ((!strategyId||authoring)&&<DevelopmentTree canAssign={!session.user.isImpersonating} deleteGoals={deleteGoals} deleteTasks={deleteTasks} key={strategyId??"root"} groups={groups}
+      const linkedGoalIds = new Set(groups[0]?.goals.map(goal => goal.id));
+      const availableGoals = strategyId && common.canManageTargets && !session.user.isImpersonating
+        ? targets.filter(goal => !linkedGoalIds.has(goal.id)).map(({id,title,publicReference}) => ({id,title,publicReference}))
+        : undefined;
+      const hierarchy = ((!strategyId||authoring)&&<DevelopmentTree availableGoals={availableGoals} canAssign={!session.user.isImpersonating} deleteGoals={deleteGoals} deleteTasks={deleteTasks} key={strategyId??"root"} groups={groups}
           independent={strategyId?[]:arrange(independent,order.get("independent"))}
           detail={!!strategyId} org={org?.id} manage={common.canManageTargets}
           editTasks={common.canCreateTargetTasks} readTasks={permissions.includes(P.TASKS_VIEW)||common.canCreateTargetTasks}
