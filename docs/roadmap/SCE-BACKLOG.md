@@ -1294,3 +1294,10 @@ Reviewers see available and remaining quantities or an exact blocker for stale i
 A shared searchable editor on the org overview and internal website preview replaces repeated per-team forms. Filter to ambiguous, missing and inactive primary assignments. Edit order, add a secondary link or promote a unit while retaining the prior assignment. Explicit duplicate feedback. Only a single editor is mounted. Counts reuse the same seasonal rows when the full editor is allowed.
 
 84/84 local focused checks in 21 files. Chromium exercised 250 synthetic teams and 80 units across eight widths, keyboard opening, conflict resolution, ordering, duplicate guard, rejected save and retry. PGlite-backed test adapter covered concurrent edits, inactive primary, actor and tenant checks, ordering and rollback on audit failure. Full application build and authenticated checks remain pending.
+
+
+### 26 December · Communication audience preview
+
+The default remains selected units. An optional roster switch derives active players and coaches from the selected season and primary links only. The standard team selector would include every active season, so this server builds a union of scoped person ids plus selected units through the existing recipient resolver. No delivery. Counts clear on context and scope changes.
+
+86/86 focused tests passed locally. New resolver-port tests cover deduplication, wrong actors, ambiguous primary links, grant loss, canonical batch limits and forged fields. Synthetic Chromium run passed eight widths, filtered selections, roster toggle and clearing. Actual signed-in guardian delivery preferences still need read-only verification.

@@ -2,7 +2,7 @@ import { orgSeasons,loadSeasonCounts,assignmentRows } from "@/lib/org/season-sou
 import { SeasonAssignments } from "@/lib/org/SeasonAssignments";
 import { seasonFor,seasonSummary } from "@/lib/org/season-summary";
 import { AudiencePreview } from "@/lib/org/AudiencePreview";
-import { previewActor,previewAudience } from "@/lib/org/audience-preview";
+import { previewActor,previewForSeason } from "@/lib/org/audience-preview";
 import { reviewAccess,staffAccess } from "@/lib/org/website-review";
 import { WebsiteReviewPanel } from "@/lib/org/WebsiteReviewPanel";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
@@ -104,9 +104,10 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
         </div>}
         {editorActor&&selected&&teams&&teams.length>0&&<SeasonAssignments tenant={tenant.id} actor={editorActor}
           season={selected.id} teams={teams} units={activeUnits}/>}
-        {audienceActor&&<AudiencePreview
-          units={orgUnits.filter(u=>u.status==="ACTIVE").map(u=>({id:u.id,name:u.name}))}
-          preview={previewAudience.bind(null,tenant.id,audienceActor.id)}/>}
+        {audienceActor&&<AudiencePreview key={JSON.stringify([tenant.id,audienceActor.id,selected?.id,audienceActor.canPreviewTeams,activeIds])}
+          seasonName={audienceActor.canPreviewTeams?selected?.name:undefined}
+          units={activeUnits}
+          preview={previewForSeason.bind(null,tenant.id,audienceActor.id,selected?.id??"")}/>}
         <OrgUnitBuilderWorkspace
           key={showArchived?"archived":view==="list"?"list":view==="canvas"?"canvas":"overview"}
           staffActor={staffActor || undefined}

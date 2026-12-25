@@ -2,11 +2,13 @@
 import {startTransition,useActionState,useState} from "react";
 import type {Counts} from "./audience-preview";
 
-export function AudiencePreview({units,preview}:{
+export function AudiencePreview({units,preview,seasonName}:{
+  seasonName?:string;
   units:{id:string;name:string}[];preview:(previous:Counts,data:FormData)=>Promise<Counts>;
 }){
   const [result,action,pending]=useActionState<Counts,FormData>(preview,null);
   const [chosen,set]=useState<string[]>([]);
+  const [roster,include]=useState(false);
   const [requested,show]=useState(false);
   const [query,search]=useState("");
   const term=query.trim().toLocaleLowerCase("de");
@@ -21,10 +23,15 @@ export function AudiencePreview({units,preview}:{
       // The visible filter must not silently change the intended scope.
       const data=new FormData();
       for(const id of chosen)data.append("units",id);
+      if(roster&&seasonName)data.set("roster","yes");
       show(true);
       startTransition(()=>action(data));
     }} className="space-y-3 pb-4">
       <p>Vereinsinformation in der App · Nur Vorschau. Mehrfachzuordnungen zählen einmal.</p>
+      {seasonName&&<label className="flex min-h-11 items-center gap-2 [overflow-wrap:anywhere]">
+        <input type="checkbox" disabled={pending} checked={roster} onChange={e=>{include(e.target.checked);show(false)}}/>
+        Kader und Trainerteams der Haupteinheiten einbeziehen · {seasonName}
+      </label>}
       {units.length>8&&<div className="flex flex-wrap items-center gap-3">
         <input type="search" className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 text-base sm:w-72"
           aria-label="Einheiten filtern" placeholder="Einheit suchen" autoComplete="off" disabled={pending}
@@ -43,10 +50,12 @@ export function AudiencePreview({units,preview}:{
         {pending?"Prüfung läuft …":"Vorschau berechnen · "+chosen.length}
       </button>
       {!!chosen.length&&<button type="button" className="min-h-11 px-3 underline" disabled={pending}
-        onClick={()=>{show(false);set([])}}>Auswahl löschen</button>}
+        onClick={()=>{show(false);set([]);include(false)}}>Auswahl löschen</button>}
       {chosen.length>=100&&<p>Maximal 100 Einheiten pro Vorschau.</p>}
       {requested&&!pending&&<div role="status" className="rounded-xl bg-slate-50 p-3">
         {result?<><strong>{result.total} {result.total===1?"erreichbares Konto":"erreichbare Konten"}</strong> · davon {result.viaGuardian} über Erziehungsberechtigte
+          <p>{result.units} {result.units===1?"Einheit":"Einheiten"}{result.teams!==undefined&&
+            " · "+result.teams+(result.teams===1?" Team":" Teams")+" · "+seasonName}</p>
           <p>Aktive Konten nach Berechtigungen, Schutzregeln und Benachrichtigungseinstellungen. Kein Versand.</p></>:
           "Vorschau nicht verfügbar. Auswahl und Zugriffsrechte prüfen."}
       </div>}

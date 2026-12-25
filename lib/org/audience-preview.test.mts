@@ -2,19 +2,19 @@ import {beforeEach,expect,test,vi} from "vitest";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
 const m=vi.hoisted(()=>({
   session:vi.fn(),tenant:vi.fn(),permissions:vi.fn(),account:vi.fn(),count:vi.fn(),
-  recipients:vi.fn(),memberships:vi.fn()
+  recipients:vi.fn(),memberships:vi.fn(),teams:vi.fn()
 }));
 vi.mock("server-only",()=>({}));
 vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:m.tenant}));
 vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:m.session}));
 vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffectivePermissions:m.permissions}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{
-  user:{findFirst:m.account},orgUnit:{count:m.count},tenantMembership:{findMany:m.memberships}
+  teamSeason:{findMany:m.teams},user:{findFirst:m.account},orgUnit:{count:m.count},tenantMembership:{findMany:m.memberships}
 }}));
 vi.mock("@/lib/communication/platform/recipient-resolution/resolve-recipients",()=>({
   resolveCommunicationRecipients:m.recipients
 }));
-import {previewAudience} from "./audience-preview";
+import {previewAudience,previewForSeason} from "./audience-preview";
 const all=[PERMISSIONS.ORG_VIEW,PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_VIEW,
   PERMISSIONS.COMMUNICATION_CLUB_VIEW,PERMISSIONS.COMMUNICATION_CLUB_SEND];
 const preview=(units=["u"],actor="admin")=>{
@@ -86,4 +86,48 @@ test("uses canonical app preview with deduplicated selectors and exposes only ac
   });
   m.recipients.mockRejectedValueOnce(new Error("unavailable"));
   expect(await preview()).toBeNull();
+});
+
+const rosterPreview=()=>{
+  const data=new FormData();
+  data.set("units","u");data.set("roster","yes");
+  data.set("seasonId","forged");data.set("personId","forged");
+  return previewForSeason("tenant","admin","current",null,data);
+};
+const rosterKeys=[...all,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.PEOPLE_VIEW];
+const row={orgUnits:[{orgUnitId:"u"}],playerSquadMembers:[{personId:"p1"}],
+  trainerTeamMembers:[{personId:"p1"},{personId:"p2"}]};
+test("seasonal audience uses only scoped primary links and never expands by global team id",async()=>{
+  expect(await rosterPreview()).toBeNull();
+  expect(m.teams).not.toHaveBeenCalled();
+  m.permissions.mockResolvedValue({tenant:rosterKeys});
+  m.teams.mockResolvedValue([row,row]);
+  m.recipients.mockImplementation(async(_input,port)=>{port.previewRoutes("g",true);port.previewRoutes("g",false)});
+  m.memberships.mockResolvedValue([{userId:"g"}]);
+  expect(await rosterPreview()).toEqual({units:1,teams:2,total:1,viaGuardian:1});
+  expect(m.account.mock.calls[0][0].where.AND).toHaveLength(6);
+  const q=m.teams.mock.calls[0][0];
+  expect(q.where).toEqual({seasonId:"current",status:"ACTIVE",team:{tenantId:"tenant",isActive:true},orgUnits:{some:{
+    tenantId:"tenant",isPrimary:true,orgUnitId:{in:["u"]},orgUnit:{tenantId:"tenant",status:"ACTIVE",archivedAt:null}
+  }}});
+  expect(q.select.playerSquadMembers).toEqual({where:{status:"ACTIVE",person:{tenantId:"tenant",isActive:true}},select:{personId:true}});
+  expect(q.select.trainerTeamMembers).toEqual(q.select.playerSquadMembers);
+  expect(m.recipients.mock.calls[0][0].audience.components).toEqual([
+    {structural:{orgUnitIds:["u"]}},{explicit:{includePersonIds:["p1","p2"]}}
+  ]);
+});
+test("ambiguous assignments, oversize rosters and revoked grants withhold totals",async()=>{
+  m.permissions.mockResolvedValue({tenant:rosterKeys});
+  m.teams.mockResolvedValueOnce([{...row,orgUnits:[...row.orgUnits,{orgUnitId:"v"}]}]);
+  expect(await rosterPreview()).toBeNull();
+  const many=Array.from({length:9501},(_,i)=>({personId:"p"+i}));
+  m.teams.mockResolvedValueOnce([{...row,playerSquadMembers:many}]);
+  expect(await rosterPreview()).toBeNull();
+  expect(m.recipients).not.toHaveBeenCalled();
+  m.teams.mockResolvedValue([{...row,playerSquadMembers:many.slice(0,501)}]);
+  m.account.mockResolvedValueOnce({id:"admin"}).mockResolvedValueOnce(null);
+  expect(await rosterPreview()).toBeNull();
+  const parts=m.recipients.mock.calls[0][0].audience.components;
+  expect(parts[1].explicit.includePersonIds).toHaveLength(500);
+  expect(parts[2].explicit.includePersonIds).toHaveLength(1);
 });

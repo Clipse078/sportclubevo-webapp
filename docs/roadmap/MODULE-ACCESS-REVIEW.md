@@ -189,3 +189,8 @@ Only offer id, label components and aggregate free quantity leave the database f
 ### 26 December · Team assignment editor
 
 Reuse the existing org, website and team read/manage gate including tenant-level grants. Only eligible managers load the team names with season links on the overview. Save rechecks active context and team, unit and season scope plus link version in a serializable transaction. Server-side audit, no deletions or public integration.
+
+
+### 26 December · Seasonal audience scope
+
+Existing tenant-wide communication and org checks plus people and team view permissions for optional roster expansion. Active season links, active tenant team, active tenant persons only. Server ignores browser person and season fields. Resolve with existing sender scope, safeguarding, preferences and active delivery memberships. Recheck actor grants after resolution. Return counts only. No recipient persistence or delivery.
