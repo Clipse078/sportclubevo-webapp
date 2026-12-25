@@ -1,0 +1,40 @@
+import { prisma } from "@/lib/db/prisma";
+import { requireSponsorRouteAccess } from "@/lib/sponsoring/sponsor-route-access";
+
+export async function SponsorDocuments({id,active}:{id:string;active:boolean}) {
+  const access = await requireSponsorRouteAccess();
+  if (!access.canChangeSponsorStatus) return null;
+  const base = "/dashboard/sponsoring/"+encodeURIComponent(id)+"/documents";
+  const [schema] = await prisma.$queryRaw<{ready:boolean}[]>`SELECT to_regclass('public."SponsorPrivateDocument"') IS NOT NULL AS ready`;
+  if (!schema?.ready) return <section id="dokumente">Dokumente · Einrichtung ausstehend</section>;
+  const rows = await prisma.$queryRaw<{id:string;title:string;category:string;created:Date;scan:string;archived:Date|null}[]>
+    `SELECT id,title,category,created,scan,archived FROM "SponsorPrivateDocument"
+      WHERE tenant=${access.tenant.id} AND sponsor=${id} ORDER BY created DESC`;
+  function entry(row:typeof rows[number]) {
+    return <div key={row.id} className="flex flex-wrap items-center gap-3 border-t border-[var(--border)] py-3">
+      <div className="min-w-0 flex-1"><strong className="break-words">{row.title}</strong>
+        <p className="text-xs text-[var(--muted)]">{row.category} · {row.created.toLocaleDateString("de-CH")}</p></div>
+      {row.scan==="CLEAN" ? <a className="fca-button-secondary" href={base+"?file="+encodeURIComponent(row.id)}>PDF herunterladen</a> :
+        <span className="text-xs">{row.scan==="PENDING"?"Sicherheitsprüfung ausstehend":"Gesperrt"}</span>}
+      {active && <form method="post" action={base}>
+        <input type="hidden" name="file" value={row.id}/>
+        <button className="fca-button-secondary" name="action" value={row.archived?"restore":"archive"}>{row.archived?"Wiederherstellen":"Archivieren"}</button>
+      </form>}
+    </div>;
+  }
+  const archived = rows.filter(x=>x.archived);
+  return <section id="dokumente" className="my-4 scroll-mt-24 rounded-2xl border border-[var(--border)] p-5 text-sm">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Dokumente · {rows.length-archived.length}</h2>
+      <span className="text-xs text-[var(--muted)]">Privat · Nur Sponsoring-Verwaltung</span></div>
+    {active && <details className="mb-3"><summary className="cursor-pointer font-semibold text-[var(--sce-accent)]">+ Dokument hinzufügen</summary>
+      <form className="mt-3 flex flex-wrap items-end gap-3" method="post" encType="multipart/form-data" action={base}>
+        <label>Kategorie<select className="block rounded-lg border p-2" name="category">{["Unterzeichneter Vertrag","Nachtrag","Offerte","Sonstiges"].map(k=><option key={k}>{k}</option>)}</select></label>
+        <label>Titel<input className="block rounded-lg border p-2" required maxLength={100} name="title"/></label>
+        <label>PDF · bis 3 MB<input className="block max-w-full py-2" type="file" accept="application/pdf" required name="pdf"/></label>
+        <button className="fca-button-primary" name="action" value="add">Speichern</button>
+      </form><p className="mt-2 text-xs">Downloads erst nach erfolgreicher Sicherheitsprüfung. Ohne aktiven Scanner bleibt die Datei gesperrt.</p>
+    </details>}
+    {rows.filter(x=>!x.archived).map(entry)}
+    {!!archived.length && <details><summary className="cursor-pointer">Archiv · {archived.length}</summary>{archived.map(entry)}</details>}
+  </section>;
+}

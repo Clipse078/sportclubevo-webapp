@@ -1,3 +1,4 @@
+import { SponsorDocuments } from "./SponsorDocuments";
 import { prisma } from "@/lib/db/prisma";
 import { resolveCampaignAuthorization } from "@/lib/communication/campaign/campaign-authorization";
 import Link from "next/link";
@@ -54,6 +55,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
             <Link href={baseHref+"#sponsor-overview"}>Stammdaten</Link>
             <Link href={baseHref+"#sponsor-contacts"}>Kontakte &amp; Verträge</Link>
             {access.authorization.canManageSponsorData && <Link href={baseHref+"#sponsor-engagements"}>Engagements &amp; Rechnungen</Link>}
+          {access.canChangeSponsorStatus && <Link href={baseHref+"#dokumente"}>Dokumente</Link>}
             <Link href={baseHref+"#sponsor-comments"}>Interne Kommentare</Link>
             <Link aria-current="page" className="border-[var(--sce-primary)]! bg-[var(--surface-2)]! font-semibold text-[var(--sce-primary)]!" href={baseHref+"?bereich=kommunikation#context-email-history"}>Kommunikation</Link>
           </nav>
@@ -104,6 +106,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           <a href="#sponsor-overview">Stammdaten</a>
           <a href="#sponsor-contacts">Kontakte &amp; Verträge</a>
           {deals && <a href="#sponsor-engagements">Engagements &amp; Rechnungen</a>}
+          {access.canChangeSponsorStatus && <Link href={baseHref+"#dokumente"}>Dokumente</Link>}
           <a href="#sponsor-comments">Interne Kommentare</a>
           <Link href={baseHref+"?bereich=kommunikation#context-email-history"}>Kommunikation</Link>
         </nav>
@@ -163,6 +166,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           currentUserId={access.userId}
         />
         </div>
+        {access.canChangeSponsorStatus && <SponsorDocuments id={organisation.id} active={organisation.status==="ACTIVE"} />}
         <Suspense fallback={<section id="context-email-history" className="scroll-mt-24 min-w-0 rounded-xl border border-[var(--border)] p-4" role="status">Nachrichten werden geladen …</section>}>
           <SponsorContextCommunication tenantId={access.tenant.id} tenantKey={access.tenant.key} sponsorId={organisation.id} sponsorName={organisation.name} search={search} />
         </Suspense>
