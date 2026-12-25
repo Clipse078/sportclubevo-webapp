@@ -1,6 +1,7 @@
 import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
 import DetailSection from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
 import { DetailPagePattern } from "@/components/ui/patterns";
+import { formatStrategyPeriodSummary, formatStrategyDateLabel } from "@/lib/club-development/club-strategy-presentation";
 import { StrategyStatus } from "@/components/admin/club-development/DevelopmentTree";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import DevelopmentHistory from "@/components/admin/club-development/DevelopmentHistory";
@@ -198,13 +199,8 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
             <div className="grid min-w-0 gap-6 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
               <div className="min-w-0 space-y-4">
                 <DetailSection title="Beschreibung">
-                  <p className="whitespace-pre-wrap text-sm">{authoring.situationText || (!authoring.alignmentText && "Noch keine Beschreibung")}</p>
-                  {authoring.alignmentText && <p className="mt-2 whitespace-pre-wrap text-sm">{authoring.alignmentText}</p>}
-                  <details className="mt-3">
-                    <summary className="cursor-pointer text-sm text-[var(--sce-primary)]">{common.canManageTargets ? "Strategie bearbeiten" : "Strategiedetails"}</summary>
-                    <StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
+                  <StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
           authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions} orgUnitOptions={orgUnitOptions}/>
-                  </details>
                 </DetailSection>
                 <DetailSection title="Ziele">{hierarchy}</DetailSection>
                 <DetailSection title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={strategyId} strategy/></DetailSection>
@@ -214,7 +210,8 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
                   <dl className="space-y-3 text-sm [&_dt]:text-[11px] [&_dt]:uppercase [&_dt]:font-semibold [&_select]:border-[var(--border)] [&_dt]:text-[var(--text-2)] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:p-3">
                     <div><dt>Status</dt><dd><StrategyStatus group={group} manage={common.canManageTargets}/></dd></div>
                     <div><dt>Verantwortlich</dt><dd>{authoring.responsibleLabel || "Nicht zugewiesen"}</dd></div>
-                    <div><dt>Zeitraum</dt><dd>{authoring.periodLabel || "Nicht festgelegt"}</dd></div>
+                    <div><dt>Zeitraum</dt><dd>{formatStrategyPeriodSummary(authoring) || "Nicht festgelegt"}</dd></div>
+                    {authoring.nextReviewAt && <div><dt>Nächste Überprüfung</dt><dd>{formatStrategyDateLabel(authoring.nextReviewAt)}</dd></div>}
                     <div><dt>Fortschritt</dt><dd>{group.progress || group.goals.length+" Ziele"}</dd></div>
                   </dl>
                 </DetailSection>
