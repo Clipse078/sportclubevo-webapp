@@ -177,7 +177,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
           progress:s.goalAchievementTotalCount?s.goalAchievementCompletedCount+"/"+s.goalAchievementTotalCount+" Ziele":"",
           goals:arrange(b.goals,order.get("strategy:"+b.id))};
       });
-      const hierarchy = ((!strategyId||authoring)&&<DevelopmentTree deleteGoals={deleteGoals} deleteTasks={deleteTasks} key={strategyId??"root"} groups={groups}
+      const hierarchy = ((!strategyId||authoring)&&<DevelopmentTree canAssign={!session.user.isImpersonating} deleteGoals={deleteGoals} deleteTasks={deleteTasks} key={strategyId??"root"} groups={groups}
           independent={strategyId?[]:arrange(independent,order.get("independent"))}
           detail={!!strategyId} org={org?.id} manage={common.canManageTargets}
           editTasks={common.canCreateTargetTasks} readTasks={permissions.includes(P.TASKS_VIEW)||common.canCreateTargetTasks}
