@@ -1156,3 +1156,8 @@ Club-wide category suggestions via versioned DisciplineCategories, additive tabl
 ### Forms · after 0c922b0e
 
 Bounded read-only consent lookup (latest 50 decisions). Reuses canonical PersonConsentDecision, evidence and category labels. Current relationship alone cannot create a decision. No legal or publication entitlement implied. Missing linkage or expired proof marked for review. No invite, decision or withdrawal writes and no synthetic signatures. Local tests 20 across 7 files. Synthetic Chromium history, clearing a subject, 8 widths and rendered main forms/stock passed. Authenticated verification and actual authorised user availability pending.
+
+
+### Request review · after 09765117
+
+Three unsubmitted test drafts seeded twice on isolated sce_acceptance. No acknowledgments or reviews fabricated. Review choice and non-empty reason required, no default approval on Enter. Status filtering, search and 25-row pages run client-side on summaries only. No template or stock fetch in review list. 400 synthetic rows across eight widths passed search/filter/pagination. Local 21 Vitest tests. Executed temporary SQL rehearsal scripts/stage/approval-atomicity.sql on isolated DB, replay and stale stock collision left one issue and no stale approvals. This tests conflicting snapshots, not concurrent HTTP sessions. End-to-end two-account test needs second eligible administrator. No permission changes, no deploy.

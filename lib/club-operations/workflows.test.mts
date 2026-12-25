@@ -64,3 +64,22 @@ test("material request requires independent approval, current stock and unchange
   assert.equal(visibleTo({...req,state:"draft"},"b"),false);
   assert.equal(visibleTo(req,"b"),true);
 });
+
+import {reviewChoice} from "./requests";
+test("review requires exactly one explicit decision and a written reason",()=>{
+  const data=new FormData();
+  assert.throws(()=>reviewChoice(data));
+  data.set("decision","approved");
+  assert.throws(()=>reviewChoice(data));
+  data.set("reason","  ");
+  assert.throws(()=>reviewChoice(data));
+  data.set("reason","Test");
+  for(const choice of ["approved","returned","rejected"]){
+    data.set("decision",choice);
+    assert.equal(reviewChoice(data),choice);
+  }
+  data.append("decision","approved");
+  assert.throws(()=>reviewChoice(data));
+  data.set("decision","submitted");
+  assert.throws(()=>reviewChoice(data));
+});

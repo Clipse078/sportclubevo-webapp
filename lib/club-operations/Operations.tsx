@@ -1,3 +1,4 @@
+import { RequestQueue } from "./RequestQueue";
 import { ConsentHistory } from "./ConsentHistory";
 import { canAudit, reviewConsent } from "./consent-review";
 import { findHolders } from "./inventory-actions";
@@ -12,7 +13,7 @@ import { PageShell } from "@/components/ui/page";
 import { activeAdmin, inventoryContext } from "./access";
 import { available, type RequestState } from "./workflows";
 import { type Inventory } from "./inventory";
-import { articleLabel, decideRequest, visibleTo, type Application } from "./requests";
+import { articleLabel, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
 
 type Row = {id:string; revision:number; body:Application; action:string; changed:Date;actor:string};
 type Article = {id:string;revision:number;body:Inventory};
@@ -32,8 +33,11 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
   const {t,user,today,teams}=await inventoryContext();
   if(t!==tenant||actor!==user||typeof id!=="string"||!/^[\w-]{1,110}$/.test(id)||!Number.isSafeInteger(rev)||rev<0) notFound();
   const value=(k:string)=>String(data.get(k)??"").trim();
-  const action=value("action");
-  const fail=(code:string):never=>redirect(path+"?notice="+code+"#desk");
+  let action=value("action");
+  const fail=(code:string):never=>redirect(path+"?notice="+code+(rev?"&item="+encodeURIComponent(id):"")+"#desk");
+  if(action==="review"){
+    try{action=reviewChoice(data)}catch{return fail("decision")}
+  }else if(!["edit","withdrawn","submitted"].includes(action))return fail("decision");
   const [old]=await prisma.$queryRaw<Row[]>`
     SELECT * FROM (SELECT body,revision FROM "ClubOperation" WHERE tenant=${t} AND kind='request' AND id=${id}
       ORDER BY revision DESC LIMIT 1) latest
@@ -120,14 +124,14 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       WHERE body->>'owner'=${user} OR (body->>'reviewer'=${user} AND body->>'state'<>'draft')
       ORDER BY changed DESC`,
     prisma.user.findMany({where:activeAdmin(t),select:{id:true,firstName:true,lastName:true},orderBy:{lastName:"asc"}}),
-    canIssue?prisma.$queryRaw<Article[]>`SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation"
+    canIssue&&(!inbox||item)?prisma.$queryRaw<Article[]>`SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation"
       WHERE tenant=${t} AND kind='stock' ORDER BY id,revision DESC`:[],
-    canIssue?prisma.team.findMany({where:{tenantId:t,isActive:true},select:{id:true,name:true},orderBy:{name:"asc"}}):[],
+    canIssue&&(!inbox||item)?prisma.team.findMany({where:{tenantId:t,isActive:true},select:{id:true,name:true},orderBy:{name:"asc"}}):[],
     canLookup&&!item&&!inbox?canAudit(t,user):false
   ]);
   const current=rows.filter(r=>visibleTo(r.body,user));
   const review=current.filter(r=>r.body.reviewer===user&&r.body.state==="submitted");
-  const list=(inbox?review:current).filter(({body:b})=>[b.title,b.category].join(" ").toLowerCase().includes(q.toLowerCase()));
+  const list=inbox?review:current;
   const row=current.find(r=>r.id===item);
   if(item&&!row)notFound();
   const history=row?await prisma.$queryRaw<Row[]>`SELECT revision,action,changed,actor,body FROM "ClubOperation" h
@@ -181,14 +185,21 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       {b.reason&&<p>{b.reason}</p>}
       {b.owner===user&&["draft","returned"].includes(b.state)&&<details open={!!b.sheet&&!b.sheet.answers.length}><summary className="cursor-pointer py-3 font-semibold">Entwurf bearbeiten</summary>{editor}</details>}
       <form action={send} className="flex flex-wrap gap-2">
-        {b.sheet&&b.owner===user&&["draft","returned"].includes(b.state)&&<label className="flex min-h-11 w-full items-center gap-2"><input name="acknowledge" value="yes" type="checkbox"/>Ich bestätige meine Angaben für diese Version.</label>}
+        {b.sheet&&b.owner===user&&["draft","returned"].includes(b.state)&&<label className="flex min-h-11 w-full items-center gap-2"><input name="acknowledge" value="yes" type="checkbox" required/>Ich bestätige meine Angaben für diese Version.</label>}
         {b.owner===user&&["draft","returned"].includes(b.state)&&<button disabled={!b.reviewer||!!(b.sheet&&!b.sheet.answers.length)} name="action" value="submitted" className={primary}>{b.reviewer?"Einreichen":"Zuerst Freigabeperson wählen"}</button>}
         {b.owner===user&&["returned","submitted"].includes(b.state)&&<button name="action" value="withdrawn" formNoValidate className={button}>Zurückziehen</button>}
         {b.reviewer===user&&b.state==="submitted"&&<>
-          <input name="reason" maxLength={500} className={input} placeholder="Begründung bei Rückfrage oder Ablehnung" aria-label="Begründung"/>
-          <button className={primary} name="action" value="approved" disabled={!!b.material&&!canIssue}>{b.material?"Genehmigen und ausgeben":"Genehmigen"}</button>
-          <button className={button} name="action" value="returned">Ergänzung anfordern</button>
-          <button className={button} name="action" value="rejected">Ablehnen</button>
+          <fieldset className="min-w-0 w-full space-y-3 rounded-xl bg-slate-50 p-4">
+            <legend className="font-semibold">Entscheidung</legend>
+            <div className="flex flex-wrap gap-x-5">
+              <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="approved" disabled={!!b.material&&!canIssue}/>{b.material?"Genehmigen und ausgeben":"Genehmigen"}</label>
+              <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="returned"/>Ergänzung anfordern</label>
+              <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="rejected"/>Ablehnen</label>
+            </div>
+            {b.material&&<p>{canIssue?"Bei Genehmigung wird die Ausleihe sofort gebucht.":"Zur Ausgabe fehlt die Teamberechtigung."}</p>}
+            <label className="block">Begründung<textarea required name="reason" maxLength={500} rows={2} className={input}/></label>
+            <button className={primary} name="action" value="review">Entscheidung bestätigen</button>
+          </fieldset>
         </>}
       </form>
       <details><summary className="cursor-pointer py-3">Verlauf · {history.length}</summary>
@@ -196,12 +207,11 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     </article>:<>
       {!inbox&&await TemplatePanel({t,user,people,expanded})}
       {audit&&<ConsentHistory lookup={findHolders.bind(null,t,user)} review={reviewConsent.bind(null,t,user)}/>}
-      <details className={panel}><summary className="cursor-pointer font-semibold">+ Antrag erstellen</summary>{editor}</details>
-      <form className="flex items-end gap-2">{inbox&&<input type="hidden" name="inbox" value="1"/>}<input name="q" aria-label="Suche" className={input} defaultValue={q} placeholder="Betreff oder Kategorie"/><button className={button}>Suchen</button></form>
-      <section className={panel}>
-        {!list.length&&<p>{q?"Keine Treffer":inbox?"Keine offenen Freigaben.":"Keine eigenen oder zugewiesenen Anträge."}</p>}
-        {list.map(r=><a key={r.id} href={path+"?item="+encodeURIComponent(r.id)+"#desk"} className="flex flex-wrap justify-between gap-2 border-b py-3"><strong>{r.body.title}</strong>{r.body.category}<span>{states[r.body.state]}</span></a>)}
-      </section>
+      {!inbox&&<details className={panel}><summary className="cursor-pointer font-semibold">+ Antrag erstellen</summary>{editor}</details>}
+      <RequestQueue inbox={inbox} initial={q.slice(0,100)} rows={list.map(r=>({
+        id:r.id,title:r.body.title,category:r.body.category,state:r.body.state,material:Boolean(r.body.material),
+        changed:r.changed.toLocaleString("de-CH",{timeZone:"UTC",dateStyle:"medium",timeStyle:"short"})+" UTC"
+      }))}/>
     </>}
   </div></PageShell>;
 }

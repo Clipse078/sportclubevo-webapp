@@ -23,3 +23,12 @@ export function decideRequest(record:Application, actor:string, target:RequestSt
   return {request,issued:book(item,"issue",m.quantity,"team:"+m.team,m.due,today)};
 }
 export const articleLabel=(item:Inventory)=>[item.title,item.variant,item.location].filter(Boolean).join(" · ");
+
+export function reviewChoice(data:FormData) {
+  const decisions=data.getAll("decision");
+  if(decisions.length!==1 || typeof decisions[0]!=="string" || !["approved","returned","rejected"].includes(decisions[0]))
+    throw Error("Entscheidung fehlt");
+  const reason=data.get("reason");
+  if(typeof reason!=="string" || !reason.trim() || reason.length>500 || reason.includes("\0"))throw Error("Begründung prüfen");
+  return decisions[0];
+}
