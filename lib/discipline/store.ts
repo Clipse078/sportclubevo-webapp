@@ -43,11 +43,13 @@ export async function summaries({ tenant, actor }: Context) {
       (body->>'sample')::boolean AS sample, coalesce((body->>'urgent')::boolean,false) AS urgent, m.pending,
       CASE WHEN body->>'state' IN ('new','active')
         THEN coalesce(least(nullif(body->>'due',''),m.due),'') ELSE '' END AS due
-    FROM "DisciplineRevision" r
+    FROM (
+      SELECT DISTINCT ON (id) id,body,changed FROM "DisciplineRevision"
+      WHERE tenant=${tenant} ORDER BY id,revision DESC
+    ) r
     CROSS JOIN LATERAL (SELECT count(*)::int AS pending, min(item->>'due') AS due
       FROM jsonb_array_elements(r.body->'measures') item WHERE item->>'done'='false') m
-    WHERE r.tenant=${tenant} AND (r.body->'readers') @> jsonb_build_array(${actor}::text)
-      AND NOT EXISTS (SELECT 1 FROM "DisciplineRevision" n WHERE n.tenant=r.tenant AND n.id=r.id AND n.revision>r.revision)
+    WHERE (r.body->'readers') @> jsonb_build_array(${actor}::text)
     ORDER BY r.changed DESC, r.id`;
 }
 

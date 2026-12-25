@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { ArrowLeft, ChevronRight, LockKeyhole, Plus, Search } from "lucide-react";
-import { standardCategories, openCase, states, type Summary, type Ticket, type Reviewer } from "./workflow";
+import { standardCategories, openCase, canManage, upcoming, states, type Summary, type Ticket, type Reviewer } from "./workflow";
 
 type Props = {
   actor: string; reviewers: Reviewer[]; rows: Summary[]; selected: Ticket | null;
@@ -33,13 +33,16 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
   const [error, fail] = useState("");
   const [page, setPage] = useState(1);
   const b = selected?.body;
+  const manager = b && canManage(b,actor);
+  const editable = manager && b && openCase(b.state);
+  const pendingMeasures = b?.measures.filter(m=>!m.done).length ?? 0;
   const names = new Map(reviewers.map(r => [r.id, r.id === actor ? "Ich" : r.name]));
   const who = (id: string) => names.get(id) || "Frühere Zuständigkeit";
   const late = (r: Summary) => Boolean(r.due && r.due < today && openCase(r.state));
   const match = rows.filter(r => (!urgent || (r.urgent && openCase(r.state))) && (!owner || r.owner === owner) &&
     [r.title, r.category, who(r.owner)].join(" ").toLocaleLowerCase("de").includes(q.trim().toLocaleLowerCase("de")));
   const visible = match.filter(r => status === "open" ? openCase(r.state) : status === "late" ? late(r) :
-    status === "all" || r.state === status).sort((a,b) => Number(Boolean(b.urgent && openCase(b.state)))-Number(Boolean(a.urgent && openCase(a.state))) || (a.due || "z").localeCompare(b.due || "z"));
+    status === "week" ? openCase(r.state) && upcoming(r.due,today) : status === "all" || r.state === status).sort((a,b) => Number(Boolean(b.urgent && openCase(b.state)))-Number(Boolean(a.urgent && openCase(a.state))) || (a.due || "z").localeCompare(b.due || "z"));
   const choices = reviewers.map(r => <option key={r.id} value={r.id}>{r.name}{r.id === actor ? " (ich)" : ""}</option>);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -85,8 +88,8 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
             {b.urgent && openCase(b.state) && <strong className="text-red-800">Dringend</strong>}
             <p className="whitespace-pre-wrap leading-relaxed">{b.facts}</p>
             <p>Zuständig · <strong>{who(b.owner)}</strong>{b.due && " · Wiedervorlage "+showDate(b.due)}</p>
-            {b.state === "new" && <form onSubmit={submit}><button className={primary} name="action" value="start">Bearbeitung beginnen</button></form>}
-            {openCase(b.state) && <details>
+            {manager && b.state === "new" && <form onSubmit={submit}><button className={primary} name="action" value="start">Bearbeitung beginnen</button></form>}
+            {editable && <details>
               <summary className="cursor-pointer py-3 font-semibold">Priorität und Wiedervorlage</summary>
               <form className="space-y-3" onSubmit={submit}>
                 <div className={grid}>
@@ -98,7 +101,7 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
                 <label className="block">Grund der Einstufung<textarea name="reason" className={field} required maxLength={1500}/></label>
                 <button className={secondary} name="action" value="triage">Einstufung speichern</button>
               </form></details>}
-            {openCase(b.state) && <details><summary className="cursor-pointer py-3 font-semibold">Falldaten bearbeiten</summary>{fields}</details>}
+            {editable && <details><summary className="cursor-pointer py-3 font-semibold">Falldaten bearbeiten</summary>{fields}</details>}
           </article>
           <div className={panel}>
             <h3 className="text-base font-semibold">Massnahmen</h3>
@@ -106,9 +109,9 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
             {b.measures.map((m,i)=><div key={i}><form className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3" onSubmit={submit}>
               <input type="hidden" name="index" value={i}/>
               <div><strong>{m.title}</strong><p className={!m.done && m.due<today?"text-red-800":"text-slate-600"}>{!m.done && m.due<today && "Überfällig · "}{showDate(m.due)}</p></div>
-              {m.done ? <span className="text-emerald-800">Erledigt</span> : <button className={secondary} name="action" value="complete">Abschliessen</button>}
+              {m.done ? <span className="text-emerald-800">Erledigt</span> : editable && <button className={secondary} name="action" value="complete">Abschliessen</button>}
             </form>
-            {!m.done&&openCase(b.state)&&<details>
+            {!m.done&&editable&&<details>
               <summary className="cursor-pointer py-3 font-semibold text-slate-600">Frist ändern</summary>
               <form onSubmit={submit} className="space-y-3">
                 <input name="index" type="hidden" value={i}/>
@@ -117,7 +120,7 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
                 <button className={secondary} name="action" value="reschedule">Neue Frist speichern</button>
               </form>
             </details>}</div>)}
-            {openCase(b.state) && <form onSubmit={submit} className="space-y-3">
+            {editable && <form onSubmit={submit} className="space-y-3">
               <div className={grid}><label>Neue Massnahme<input className={field} name="measure" required maxLength={180}/></label>
                 <label>Frist<input className={field} name="deadline" type="date" required min={b.occurred}/></label></div>
               <button className={secondary} name="action" value="add">Massnahme hinzufügen</button>
@@ -126,23 +129,33 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
           <div className={panel}>
             <h3 className="font-semibold">Fallteam · {b.readers.length}</h3>
             <p>{b.readers.map(who).join(" · ")}</p>
+            {!manager&&<p>Du kannst die Akte einsehen und bei offenen Fällen Notizen ergänzen.</p>}
+            {b.creator===actor && !openCase(b.state) && b.readers.length>1 && <details>
+              <summary className="cursor-pointer py-3 font-semibold">Zugriff einschränken</summary>
+              <form onSubmit={submit} className="space-y-3">
+                <p>Nur du behältst Zugriff auf diese Akte und ihren Verlauf. Du übernimmst die Fallleitung. Der Status bleibt erhalten.</p>
+                <label className="block">Begründung<textarea className={field} name="reason" maxLength={500} required/></label>
+                <button className={secondary} name="action" value="restrict">Zugriff für alle anderen entziehen</button>
+              </form>
+            </details>}
             {b.creator===actor && openCase(b.state) && <details><summary className="cursor-pointer py-3 font-semibold">Zugriff und Zuständigkeit ändern</summary>
               <form onSubmit={submit} className="space-y-3">
-                <p>Alle ausgewählten Personen erhalten Zugriff auf die gesamte Akte und ihren Verlauf. Dein Zugriff bleibt bestehen.</p>
+                <p>Alle ausgewählten Personen erhalten Zugriff auf die gesamte Akte und ihren Verlauf. Zusätzliche Personen dürfen Notizen ergänzen. Du und die Fallleitung dürfen den Fall bearbeiten.</p>
                 <label className="block">Fallleitung<select name="owner" required className={field} defaultValue={b.owner}>{choices}</select></label>
                 {reviewers.filter(r=>r.id!==actor).map(r=><label key={r.id} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="committee" value={r.id} defaultChecked={b.readers.includes(r.id) && b.owner!==r.id}/>{r.name} zusätzlich einbeziehen</label>)}
                 <button className={secondary} name="action" value="assign">Fallteam speichern</button>
               </form></details>}
           </div>
-          <div className={panel}>
+          {manager && <div className={panel}>
+            {pendingMeasures>0 && openCase(b.state) ? <p>Vor dem Abschluss noch {pendingMeasures} {pendingMeasures===1?"Massnahme":"Massnahmen"} erledigen.</p> :
             <details><summary className="cursor-pointer py-2 font-semibold">{openCase(b.state)?"Fall abschliessen":"Fall wiedereröffnen"}</summary>
               <form onSubmit={submit} className="space-y-3">
                 <label className="block">Begründung<textarea className={field} name="reason" maxLength={1500} required/></label>
                 {!openCase(b.state) && <label className="block">Wiedervorlage (optional)<input type="date" className={field} name="due"/></label>}
                 <button className={primary} name="action" value={openCase(b.state)?"close":"reopen"}>{openCase(b.state)?"Abschluss bestätigen":"Wiedereröffnen"}</button>
-              </form></details>
+              </form></details>}
             {b.state==="closed" && <form onSubmit={submit}><button className={secondary} name="action" value="archive">Archivieren</button></form>}
-          </div>
+          </div>}
         </div>
         <aside className={panel}>
           <h3 className="text-base font-semibold">Verlauf</h3>
@@ -160,9 +173,9 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
     {!selected && !creating && <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       <div className="sce-premium-surface space-y-3 border-b border-slate-200 p-4">
         <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr]">
-          <label className="relative"><Search size={16} className="absolute top-[18px] left-3"/><input className={field+" pl-10"} type="search" value={q} aria-label="Fälle durchsuchen" placeholder="Titel oder Kategorie suchen" onChange={e=>{search(e.target.value);setPage(1)}}/></label>
+          <label className="relative"><Search size={16} className="absolute top-[18px] left-3"/><input className={field+" pl-10"} type="search" autoComplete="off" value={q} aria-label="Fälle durchsuchen" placeholder="Titel oder Kategorie suchen" onChange={e=>{search(e.target.value);setPage(1)}}/></label>
           <select aria-label="Status" className={field} value={status} onChange={e=>{filter(e.target.value);onlyUrgent(false);setPage(1)}}>
-            <option value="open">Offene Fälle</option><option value="late">Überfällig</option>
+            <option value="open">Offene Fälle</option><option value="late">Überfällig</option><option value="week">Nächste 7 Tage</option>
             {Object.entries(states).map(([s,label])=><option key={s} value={s}>{label}</option>)}<option value="all">Alle Fälle</option>
           </select>
           <select aria-label="Zuständigkeit" className={field} value={owner} onChange={e=>{setOwner(e.target.value);setPage(1)}}><option value="">Alle Zuständigen</option>{choices}</select>
@@ -171,13 +184,14 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
           <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={urgent} onChange={e=>{
             onlyUrgent(e.target.checked);if(e.target.checked)filter("open");setPage(1)
           }}/>Nur dringende offene Fälle</label>
+          {(q||owner||urgent||status!=="open")&&<button className="min-h-11 underline" onClick={()=>{search("");filter("open");setOwner("");onlyUrgent(false);setPage(1)}}>Filter löschen</button>}
           <button className="min-h-11 font-semibold text-[#914415]" onClick={()=>{filter(status==="late"?"open":"late");setPage(1)}}>{status==="late"?"Alle offenen Fälle":match.filter(late).length+" überfällig"}</button></div>
       </div>
       {!visible.length && <p className="p-6">{rows.length?"Keine passenden Fälle. Prüfe Status und Suchbegriff.":"Noch keine Fallakten für dich."}</p>}
       {visible.slice((page-1)*25,page*25).map(r=><a key={r.id} className="grid items-center gap-2 border-b border-slate-100 p-4 hover:bg-slate-50 sm:grid-cols-[2fr_1fr_1fr_auto]" href={path+"?fall="+r.id+"#akte"}>
         <div><strong className="text-base">{r.title}</strong><p className="mt-1 text-slate-600">{r.sample && "Testfall · "}{r.category} · {showDate(r.occurred)}</p></div>
         <div><Status state={r.state}/>{r.urgent && openCase(r.state)&&<strong className="ml-2 text-red-800">Dringend</strong>}<p className="mt-1">{who(r.owner)}</p></div>
-        <div className={late(r)?"text-red-800":"text-slate-600"}>{r.due && (late(r)?"Überfällig · ":"Fällig · ")+showDate(r.due)}{r.pending>0 && <p>{r.pending} {r.pending===1?"Massnahme":"Massnahmen"} offen</p>}</div>
+        <div className={late(r)?"text-red-800":"text-slate-600"}>{r.due && (late(r)?"Überfällig · ":r.due===today?"Heute · ":"Fällig · ")+showDate(r.due)}{r.pending>0 && <p>{r.pending} {r.pending===1?"Massnahme":"Massnahmen"} offen</p>}</div>
         <ChevronRight className="hidden sm:block" size={16}/>
       </a>)}
       {visible.length>25 && <div className="flex items-center justify-between p-3"><button className={secondary} disabled={page===1} onClick={()=>setPage(page-1)}>Zurück</button>{page}<button className={secondary} disabled={page*25>=visible.length} onClick={()=>setPage(page+1)}>Weiter</button></div>}

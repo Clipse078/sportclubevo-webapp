@@ -21,6 +21,17 @@ export function canRead(body: Report, actor: string, eligible: string[]) {
   return eligible.includes(actor) && body.readers.includes(actor);
 }
 
+// Additional case members can record observations. Decisions remain with the
+// creator and assigned lead. Only the creator can change the list of readers.
+export function canManage(body:Report, actor:string) {
+  return body.readers.includes(actor) && (body.creator===actor || body.owner===actor);
+}
+
+export function upcoming(due:string,today:string) {
+  const days=(Date.parse(due)-Date.parse(today))/86400000;
+  return days>=0 && days<7;
+}
+
 export function revise(previous: Report | null, data: FormData, actor: string, eligible: string[], today: string) {
   if (!eligible.includes(actor) || (previous && !canRead(previous, actor, eligible))) throw new Invalid("Kein Zugriff.");
   function field(key: string, max: number, optional = false) {
@@ -44,6 +55,14 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
   };
   const save = (label: string, detail = "") => ({ body, label, detail });
   if (!previous && action !== "create") throw new Invalid("Fall fehlt.");
+  if (previous && !canManage(previous,actor) && action!=="note")
+    throw new Invalid("Änderungen sind der Fallleitung und der erfassenden Person vorbehalten.");
+  if (action==="restrict" && !openCase(body.state)) {
+    if(body.creator!==actor || body.readers.length<2) throw new Invalid("Zugriff prüfen.");
+    body.owner=actor;
+    body.readers=[actor];
+    return save("Zugriff auf erfassende Person begrenzt",field("reason",500));
+  }
   if (action === "reopen" && (body.state === "closed" || body.state === "archived")) {
     body.state = "active";
     body.due = date("due", true);
@@ -66,7 +85,16 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
       body.due = date("due", true);
       if (body.occurred > today || (body.due && body.due < body.occurred) || body.measures.some(m => m.due < body.occurred))
         throw new Invalid("Vorfallsdatum und Wiedervorlage prüfen.");
-      return save(previous ? "Falldaten bearbeitet" : "Vertraulich erfasst");
+      if(!previous) return save("Vertraulich erfasst");
+      const changed=[
+        body.title!==previous.title && "Kurztitel",
+        body.category!==previous.category && "Kategorie",
+        body.occurred!==previous.occurred && "Vorfallsdatum",
+        body.facts!==previous.facts && "Sachverhalt",
+        body.due!==previous.due && "Wiedervorlage"
+      ].filter(Boolean);
+      if(!changed.length) throw new Invalid("Keine Änderungen.");
+      return save("Falldaten bearbeitet",changed.join(" · "));
     }
     case "triage": {
       const priority = field("priority", 8);
@@ -97,7 +125,7 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
       if (measure.due < body.occurred) throw new Invalid("Frist liegt vor dem Vorfall.");
       body.measures.push(measure);
       body.state = "active";
-      return save("Massnahme vereinbart", measure.title);
+      return save("Massnahme vereinbart", measure.title+" · Frist "+measure.due);
     }
     case "reschedule":
     case "complete": {

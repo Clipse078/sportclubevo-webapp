@@ -114,3 +114,8 @@ Admin gate plus active linked Person, explicit tenant-wide people view, people a
 ### 25 December 2026 · Material movements
 
 Same route and operator gate. Extension/defective return require an existing scoped loan plus explicit team or person read capability. No extra grants. Search is in-memory, no borrower IDs or history notes in list props. Actor/tenant binding, stale writes and denial covered using synthetic local contexts only.
+
+
+### 25 December · Private cases
+
+Existing admin requirement and explicit case grant retained. Only creator or assigned lead can change outcomes or measures. Additional case members may append notes to open cases. Only creator can adjust membership and can revoke others after closure without reopening. Tested local denied writes, stale revisions and prior access revoked. No new permissions or routes.

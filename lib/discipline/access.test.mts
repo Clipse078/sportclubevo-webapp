@@ -76,3 +76,10 @@ test("a racing revocation or update cannot return stale history or overwrite the
   expect(mocks.write.mock.calls[0][0].join("")).toContain("ON CONFLICT (tenant,id,revision) DO NOTHING");
   expect(mocks.refresh).not.toHaveBeenCalled();
 });
+test("case member without leadership cannot change the outcome through the server action",async()=>{
+  mocks.read.mockResolvedValue([{body:{...report,creator:"b",owner:"b",readers:["a","b"]},revision:2}]);
+  const data=note();
+  data.set("action","close");
+  expect(await saveCase("t","a",id,2,"",data)).toContain("Fallleitung");
+  expect(mocks.write).not.toHaveBeenCalled();
+});

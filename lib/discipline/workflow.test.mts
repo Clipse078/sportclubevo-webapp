@@ -74,3 +74,41 @@ test("club category suggestions are bounded, normalized and distinct",()=>{
     expect(()=>categoriesFromText(raw)).toThrow();
   }
 });
+
+import { canManage, upcoming } from "./workflow";
+test("additional readers may document observations but cannot decide, edit or change access",()=>{
+  const body=apply(initial,"assign",{owner:"lead",committee:"member"});
+  expect(canManage(body,"member")).toBe(false);
+  expect(canManage(body,"lead")).toBe(true);
+  expect(canManage(body,"owner")).toBe(true);
+  expect(apply(body,"note",{reason:"Test"},"member")).toEqual(body);
+  for(const action of ["edit","triage","add","assign","close","restrict"]){
+    expect(()=>apply(body,action,{...fields,title:"Änderung",reason:"Test",measure:"Test",deadline:today,priority:"urgent",owner:"member"},"member")).toThrow(/Fallleitung/);
+  }
+  const closed=apply(body,"close",{reason:"Test"},"lead");
+  expect(()=>apply(closed,"reopen",{reason:"Test"},"member")).toThrow();
+  expect(()=>apply(closed,"archive",{},"member")).toThrow();
+  expect(()=>apply(closed,"restrict",{reason:"Test"},"lead")).toThrow();
+  for(const previous of [closed,apply(closed,"archive")]){
+    expect(()=>apply(previous,"restrict")).toThrow();
+    const restricted=apply(previous,"restrict",{reason:"Test"});
+    expect(restricted.state).toEqual(previous.state);
+    expect(restricted.owner).toBe("owner");
+    expect(restricted.readers).toEqual(["owner"]);
+    expect(canRead(restricted,"lead",allowed)).toBe(false);
+    expect(()=>apply(restricted,"reopen",{reason:"Test"},"lead")).toThrow();
+    expect(previous.readers).toHaveLength(3);
+  }
+});
+test("seven local calendar days including today, excluding overdue dates and blanks",()=>{
+  for(const date of ["","2026-12-24","2027-01-01","invalid"])expect(upcoming(date,today)).toBe(false);
+  for(const date of [today,"2026-12-31"])expect(upcoming(date,today)).toBe(true);
+  expect(upcoming("2027-01-02","2026-12-28")).toBe(true);
+});
+test("edits list changed fields without repeating private text in labels or details",()=>{
+  const f=new FormData();
+  for(const [k,v] of Object.entries({...fields,action:"edit",facts:"Privater Testtext",title:"Vertraulich"}))f.set(k,v);
+  const result=revise(initial,f,"owner",allowed,today);
+  expect(result.detail).toEqual("Kurztitel · Sachverhalt");
+  expect(()=>apply(initial,"edit",fields)).toThrow(/Keine Änderungen/);
+});
