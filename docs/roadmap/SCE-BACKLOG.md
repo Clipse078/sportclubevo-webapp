@@ -1146,3 +1146,8 @@ Private document UI and download now agree on active sponsor, archive and scan r
 ### Organisation audiences · after 36cc5259
 
 Org unit selection reuses canonical recipient resolution, including safeguarding and delivery preferences. Count unique active in-app users and guardian routes without disclosing identities or sending. Local 16 tests plus Chromium synthetic client at 8 widths. Fixed checkbox reset after preview and verified stale totals clear on edit. Live actor, actual route counts and performance pending. No deployment.
+
+
+### Discipline follow-up · after 8113ed73
+
+Club-wide category suggestions via versioned DisciplineCategories, additive table applied only to sce_acceptance. Priority and follow-up changes include reasons in case history. Detail request skips unrelated summaries. 18 local Vitest tests. Rendered 8 sizes with mock saves incl priority, date change, closure and reopen. On isolated DB used temporary synthetic table with actual summary SQL, 12 revisions including revoked reviewer. Visibility 1 before revocation, 0 after, creator 1, foreign tenant 0. Retried last four inserts, remained 12. Versioned category save replay left one version. No real record edits. End-to-end authenticated role and reload tests still pending.

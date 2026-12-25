@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
-import { canRead, type Report, type Ticket, type Summary } from "./workflow";
+import { standardCategories, canRead, type Report, type Ticket, type Summary } from "./workflow";
 
 export async function caseContext() {
   const tenant = await requireActiveTenantId();
@@ -40,7 +40,7 @@ export async function summaries({ tenant, actor }: Context) {
   return prisma.$queryRaw<Summary[]>`
     SELECT r.id::text AS id, body->>'title' AS title, body->>'owner' AS owner,
       body->>'state' AS state, body->>'occurred' AS occurred, body->>'category' AS category,
-      (body->>'sample')::boolean AS sample, m.pending,
+      (body->>'sample')::boolean AS sample, coalesce((body->>'urgent')::boolean,false) AS urgent, m.pending,
       CASE WHEN body->>'state' IN ('new','active')
         THEN coalesce(least(nullif(body->>'due',''),m.due),'') ELSE '' END AS due
     FROM "DisciplineRevision" r
@@ -74,4 +74,11 @@ export async function ticket(ctx: Context, id: string): Promise<Ticket> {
     ORDER BY revision DESC`;
   if (!history.length) notFound();
   return { id, ...record, history };
+}
+
+// Suggestions are club-wide settings. Never infer them from private cases.
+export async function getCategories(ctx: Context) {
+  const [row]=await prisma.$queryRaw<{version:number;categories:string[]}[]>`
+    SELECT version,categories FROM "DisciplineCategories" WHERE tenant=${ctx.tenant} ORDER BY version DESC LIMIT 1`;
+  return row ?? {version:0,categories:standardCategories};
 }

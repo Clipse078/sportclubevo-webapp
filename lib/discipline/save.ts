@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { caseContext, current } from "./store";
-import { Invalid, revise } from "./workflow";
+import { Invalid, categoriesFromText, revise } from "./workflow";
 
 const path = "/dashboard/vorfaelle-disziplin";
 
@@ -34,4 +34,21 @@ export async function saveCase(tenant: string, actor: string, id: string, revisi
   if (!inserted) return conflict;
   revalidatePath(path);
   redirect(path + "?fall=" + key + "#akte");
+}
+
+export async function saveCategories(tenant:string,actor:string,version:number,data:FormData):Promise<string>{
+  const ctx=await caseContext();
+  if(actor!==ctx.actor || tenant!==ctx.tenant || !Number.isSafeInteger(version) || version<0 || version>2147483646)
+    return "Kontext hat sich geändert. Bitte neu laden.";
+  let categories;
+  try{categories=categoriesFromText(data.get("categories"))}
+  catch(error){return error instanceof Invalid?error.message:"Kategorien prüfen."}
+  const saved=await prisma.$executeRaw`
+    INSERT INTO "DisciplineCategories"(tenant,version,categories,actor)
+    SELECT ${tenant},${version+1},ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(categories)}::jsonb)),${actor}
+    WHERE (SELECT coalesce(max(version),0) FROM "DisciplineCategories" WHERE tenant=${tenant})=${version}
+    ON CONFLICT (tenant,version) DO NOTHING`;
+  if(!saved)return "Kategorien wurden zwischenzeitlich geändert. Bitte neu laden.";
+  revalidatePath(path);
+  redirect(path);
 }

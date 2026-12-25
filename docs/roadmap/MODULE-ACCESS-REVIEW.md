@@ -99,3 +99,8 @@ Additional live active membership and tenant-wide sponsoring.manage role check f
 ### Audience preview · 25 December 2026
 
 Only active tenant-wide organisation viewers with target group view plus club communication view/send may preview the counts. Recheck tenant, actor, effective grants, live roles and selected active units on each preview. No impersonation or send. No permissions changed.
+
+
+### Discipline categories · 25 December 2026
+
+Same active tenant administration gate. Only explicit settings are shared across managers. Case content never populates shared category suggestions. Recheck tenant, actor and current settings version. Priorities and deadlines require case access.

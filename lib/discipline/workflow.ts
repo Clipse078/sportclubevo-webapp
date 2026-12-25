@@ -3,7 +3,7 @@ export type Measure = { title: string; due: string; done: boolean };
 export type Report = {
   title: string; category: string; occurred: string; facts: string; due: string;
   creator: string; owner: string; readers: string[]; measures: Measure[];
-  state: keyof typeof states; sample?: boolean;
+  state: keyof typeof states; sample?: boolean; urgent?: boolean;
 };
 export type Summary = Omit<Report, "facts" | "creator" | "readers" | "measures"> & { id: string; pending: number };
 export type Reviewer = { id: string; name: string };
@@ -68,6 +68,15 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
         throw new Invalid("Vorfallsdatum und Wiedervorlage prüfen.");
       return save(previous ? "Falldaten bearbeitet" : "Vertraulich erfasst");
     }
+    case "triage": {
+      const priority = field("priority", 8);
+      if(priority!=="normal" && priority!=="urgent")throw new Invalid("Priorität prüfen.");
+      body.urgent = priority === "urgent";
+      body.due = date("due",true);
+      if(body.due && body.due<body.occurred)throw new Invalid("Wiedervorlage prüfen.");
+      body.state = "active";
+      return save("Eingestuft · "+(body.urgent?"Dringend":"Normal"), "Wiedervorlage · "+(body.due || "keine")+" · "+field("reason", 1500));
+    }
     case "start":
       if (body.state !== "new") throw new Invalid("Bereits in Bearbeitung.");
       body.state = "active";
@@ -90,11 +99,19 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
       body.state = "active";
       return save("Massnahme vereinbart", measure.title);
     }
+    case "reschedule":
     case "complete": {
       const index = field("index", 8);
       if (!/^\d+$/.test(index)) throw new Invalid("Massnahme prüfen.");
       const item = body.measures[Number(index)];
       if (!item || item.done) throw new Invalid("Massnahme prüfen.");
+      if(action==="reschedule"){
+        const due=date("deadline");
+        if(due<body.occurred || due===item.due)throw new Invalid("Neue Frist prüfen.");
+        const old=item.due;
+        item.due=due;
+        return save("Frist angepasst", item.title+" · "+old+" → "+due+" · "+field("reason",1500));
+      }
       item.done = true;
       return save("Massnahme erledigt", item.title);
     }
@@ -105,4 +122,15 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
       return save("Abgeschlossen", field("reason", 1500));
     default: throw new Invalid("Unbekannte Aktion.");
   }
+}
+
+export const standardCategories = ["Fairplay", "Material", "Sicherheit", "Verhalten"];
+export function categoriesFromText(value: unknown) {
+  if(typeof value !== "string" || value.length>1800)throw new Invalid("Kategorien prüfen.");
+  const labels = value.split(/\r?\n/).map(v=>v.trim().normalize("NFC")).filter(Boolean);
+  if(!labels.length || labels.length>30 || labels.some(label=>label.length>50 || /[\u0000-\u001f]/.test(label)))
+    throw new Invalid("1 bis 30 Kategorien mit je maximal 50 Zeichen eingeben.");
+  if(new Set(labels.map(v=>v.toLocaleLowerCase("de"))).size!==labels.length)
+    throw new Invalid("Jede Kategorie nur einmal angeben.");
+  return labels;
 }

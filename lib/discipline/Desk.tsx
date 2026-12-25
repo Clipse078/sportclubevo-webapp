@@ -2,11 +2,11 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { ArrowLeft, ChevronRight, LockKeyhole, Plus, Search } from "lucide-react";
-import { openCase, states, type Summary, type Ticket, type Reviewer } from "./workflow";
+import { standardCategories, openCase, states, type Summary, type Ticket, type Reviewer } from "./workflow";
 
 type Props = {
   actor: string; reviewers: Reviewer[]; rows: Summary[]; selected: Ticket | null;
-  today: string; zone: string; save: (error: string, data: FormData) => Promise<string>;
+  today: string; zone: string; categories:string[]; configure:(data:FormData)=>Promise<string>; save: (error: string, data: FormData) => Promise<string>;
 };
 const field = "block mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 min-h-11 text-base font-normal text-slate-900 focus:outline-2 focus:outline-[#A3501A]";
 const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
@@ -23,10 +23,11 @@ const tones = {
 function Status({ state }: { state: Summary["state"] }) {
   return <span className={"inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + tones[state]}>{states[state]}</span>;
 }
-export function Desk({ actor, reviewers, rows, selected, today, zone, save }: Props) {
+export function Desk({ actor, reviewers, rows, selected, today, zone, save, categories=standardCategories, configure }: Props) {
   const [creating, setCreating] = useState(false);
   const [q, search] = useState("");
   const [status, filter] = useState("open");
+  const [urgent, onlyUrgent] = useState(false);
   const [owner, setOwner] = useState("");
   const [pending, start] = useTransition();
   const [error, fail] = useState("");
@@ -35,10 +36,10 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save }: Pr
   const names = new Map(reviewers.map(r => [r.id, r.id === actor ? "Ich" : r.name]));
   const who = (id: string) => names.get(id) || "Frühere Zuständigkeit";
   const late = (r: Summary) => Boolean(r.due && r.due < today && openCase(r.state));
-  const match = rows.filter(r => (!owner || r.owner === owner) &&
+  const match = rows.filter(r => (!urgent || (r.urgent && openCase(r.state))) && (!owner || r.owner === owner) &&
     [r.title, r.category, who(r.owner)].join(" ").toLocaleLowerCase("de").includes(q.trim().toLocaleLowerCase("de")));
   const visible = match.filter(r => status === "open" ? openCase(r.state) : status === "late" ? late(r) :
-    status === "all" || r.state === status).sort((a,b) => (a.due || "z").localeCompare(b.due || "z"));
+    status === "all" || r.state === status).sort((a,b) => Number(Boolean(b.urgent && openCase(b.state)))-Number(Boolean(a.urgent && openCase(a.state))) || (a.due || "z").localeCompare(b.due || "z"));
   const choices = reviewers.map(r => <option key={r.id} value={r.id}>{r.name}{r.id === actor ? " (ich)" : ""}</option>);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -57,7 +58,7 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save }: Pr
     <label className="block">Kurztitel<input className={field} name="title" maxLength={110} required defaultValue={b?.title} placeholder="Ohne Namen oder sensible Details" /></label>
     <div className={grid}>
       <label>Kategorie<input className={field} name="category" maxLength={50} required list="kategorien" defaultValue={b?.category} placeholder="Wählen oder eingeben" /></label>
-      <datalist id="kategorien">{Array.from(new Set(["Fairplay","Material","Sicherheit","Verhalten",...rows.map(r=>r.category)])).map(k=><option key={k} value={k}/>)}</datalist>
+      <datalist id="kategorien">{categories.map(k=><option key={k} value={k}/>)}</datalist>
       <label>Vorfallsdatum<input type="date" className={field} name="occurred" required max={today} defaultValue={b?.occurred ?? today} /></label>
     </div>
     <label className="block">Sachverhalt<textarea name="facts" className={field} required rows={4} maxLength={4000} defaultValue={b?.facts} placeholder="Was wurde beobachtet? Nur notwendige Angaben festhalten." /></label>
@@ -81,19 +82,41 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save }: Pr
           <article className={panel}>
             <div className="flex flex-wrap items-center gap-3"><Status state={b.state}/>{b.sample && <strong>Testfall</strong>}{b.category} · {showDate(b.occurred)}</div>
             <h2 className="text-xl font-bold">{b.title}</h2>
+            {b.urgent && openCase(b.state) && <strong className="text-red-800">Dringend</strong>}
             <p className="whitespace-pre-wrap leading-relaxed">{b.facts}</p>
             <p>Zuständig · <strong>{who(b.owner)}</strong>{b.due && " · Wiedervorlage "+showDate(b.due)}</p>
             {b.state === "new" && <form onSubmit={submit}><button className={primary} name="action" value="start">Bearbeitung beginnen</button></form>}
+            {openCase(b.state) && <details>
+              <summary className="cursor-pointer py-3 font-semibold">Priorität und Wiedervorlage</summary>
+              <form className="space-y-3" onSubmit={submit}>
+                <div className={grid}>
+                  <label>Priorität<select name="priority" className={field} defaultValue={b.urgent?"urgent":"normal"}>
+                    <option value="normal">Normal</option><option value="urgent">Dringend</option>
+                  </select></label>
+                  <label>Wiedervorlage<input className={field} type="date" name="due" defaultValue={b.due} min={b.occurred}/></label>
+                </div>
+                <label className="block">Grund der Einstufung<textarea name="reason" className={field} required maxLength={1500}/></label>
+                <button className={secondary} name="action" value="triage">Einstufung speichern</button>
+              </form></details>}
             {openCase(b.state) && <details><summary className="cursor-pointer py-3 font-semibold">Falldaten bearbeiten</summary>{fields}</details>}
           </article>
           <div className={panel}>
             <h3 className="text-base font-semibold">Massnahmen</h3>
             {!b.measures.length && <p>Noch keine Massnahmen.</p>}
-            {b.measures.map((m,i)=><form key={i} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3" onSubmit={submit}>
+            {b.measures.map((m,i)=><div key={i}><form className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3" onSubmit={submit}>
               <input type="hidden" name="index" value={i}/>
               <div><strong>{m.title}</strong><p className={!m.done && m.due<today?"text-red-800":"text-slate-600"}>{!m.done && m.due<today && "Überfällig · "}{showDate(m.due)}</p></div>
               {m.done ? <span className="text-emerald-800">Erledigt</span> : <button className={secondary} name="action" value="complete">Abschliessen</button>}
-            </form>)}
+            </form>
+            {!m.done&&openCase(b.state)&&<details>
+              <summary className="cursor-pointer py-3 font-semibold text-slate-600">Frist ändern</summary>
+              <form onSubmit={submit} className="space-y-3">
+                <input name="index" type="hidden" value={i}/>
+                <label className="block">Neue Frist<input className={field} type="date" name="deadline" required min={b.occurred} defaultValue={m.due}/></label>
+                <label className="block">Grund der Änderung<textarea className={field} name="reason" required maxLength={1500}/></label>
+                <button className={secondary} name="action" value="reschedule">Neue Frist speichern</button>
+              </form>
+            </details>}</div>)}
             {openCase(b.state) && <form onSubmit={submit} className="space-y-3">
               <div className={grid}><label>Neue Massnahme<input className={field} name="measure" required maxLength={180}/></label>
                 <label>Frist<input className={field} name="deadline" type="date" required min={b.occurred}/></label></div>
@@ -138,23 +161,38 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save }: Pr
       <div className="sce-premium-surface space-y-3 border-b border-slate-200 p-4">
         <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr]">
           <label className="relative"><Search size={16} className="absolute top-[18px] left-3"/><input className={field+" pl-10"} type="search" value={q} aria-label="Fälle durchsuchen" placeholder="Titel oder Kategorie suchen" onChange={e=>{search(e.target.value);setPage(1)}}/></label>
-          <select aria-label="Status" className={field} value={status} onChange={e=>{filter(e.target.value);setPage(1)}}>
+          <select aria-label="Status" className={field} value={status} onChange={e=>{filter(e.target.value);onlyUrgent(false);setPage(1)}}>
             <option value="open">Offene Fälle</option><option value="late">Überfällig</option>
             {Object.entries(states).map(([s,label])=><option key={s} value={s}>{label}</option>)}<option value="all">Alle Fälle</option>
           </select>
           <select aria-label="Zuständigkeit" className={field} value={owner} onChange={e=>{setOwner(e.target.value);setPage(1)}}><option value="">Alle Zuständigen</option>{choices}</select>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2"><strong>{visible.length} {visible.length===1?"Fall":"Fälle"}</strong>
+          <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={urgent} onChange={e=>{
+            onlyUrgent(e.target.checked);if(e.target.checked)filter("open");setPage(1)
+          }}/>Nur dringende offene Fälle</label>
           <button className="min-h-11 font-semibold text-[#914415]" onClick={()=>{filter(status==="late"?"open":"late");setPage(1)}}>{status==="late"?"Alle offenen Fälle":match.filter(late).length+" überfällig"}</button></div>
       </div>
       {!visible.length && <p className="p-6">{rows.length?"Keine passenden Fälle. Prüfe Status und Suchbegriff.":"Noch keine Fallakten für dich."}</p>}
       {visible.slice((page-1)*25,page*25).map(r=><a key={r.id} className="grid items-center gap-2 border-b border-slate-100 p-4 hover:bg-slate-50 sm:grid-cols-[2fr_1fr_1fr_auto]" href={path+"?fall="+r.id+"#akte"}>
         <div><strong className="text-base">{r.title}</strong><p className="mt-1 text-slate-600">{r.sample && "Testfall · "}{r.category} · {showDate(r.occurred)}</p></div>
-        <div><Status state={r.state}/><p className="mt-1">{who(r.owner)}</p></div>
+        <div><Status state={r.state}/>{r.urgent && openCase(r.state)&&<strong className="ml-2 text-red-800">Dringend</strong>}<p className="mt-1">{who(r.owner)}</p></div>
         <div className={late(r)?"text-red-800":"text-slate-600"}>{r.due && (late(r)?"Überfällig · ":"Fällig · ")+showDate(r.due)}{r.pending>0 && <p>{r.pending} {r.pending===1?"Massnahme":"Massnahmen"} offen</p>}</div>
         <ChevronRight className="hidden sm:block" size={16}/>
       </a>)}
       {visible.length>25 && <div className="flex items-center justify-between p-3"><button className={secondary} disabled={page===1} onClick={()=>setPage(page-1)}>Zurück</button>{page}<button className={secondary} disabled={page*25>=visible.length} onClick={()=>setPage(page+1)}>Weiter</button></div>}
     </div>}
+    {!selected&&!creating&&configure&&<details className="px-1 text-slate-700">
+      <summary className="cursor-pointer py-3 font-semibold">Kategorievorschläge verwalten</summary>
+      <form className="max-w-xl space-y-3" onSubmit={e=>{
+        e.preventDefault();if(pending)return;
+        const data=new FormData(e.currentTarget);
+        fail("");start(async()=>{const message=await configure(data);if(message){fail(message);document.getElementById("akte")?.scrollIntoView()}});
+      }}>
+        <p>Diese Vorschläge gelten für den ganzen Verein. Keine Personen oder Falldetails eintragen. Bestehende Akten bleiben unverändert.</p>
+        <label className="block">Eine Kategorie pro Zeile<textarea className={field} rows={5} name="categories" required maxLength={1800} defaultValue={categories.join("\n")}/></label>
+        <button className={secondary} disabled={pending}>Vorschläge speichern</button>
+      </form>
+    </details>}
   </section>;
 }
