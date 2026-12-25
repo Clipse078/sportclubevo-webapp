@@ -1,0 +1,24 @@
+name: Private scanner package
+on:
+  pull_request:
+    paths:
+      - 'scripts/private-attachment-scanner/**'
+      - '.github/workflows/private-scanner-package.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: scripts/private-attachment-scanner
+        run: |
+          bash -n install-debian13.sh
+          node --check verify-https.mjs
+          node --test scanner-gateway.test.mjs
