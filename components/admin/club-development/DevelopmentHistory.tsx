@@ -1,7 +1,8 @@
+import { TASK_PRIORITY_LABELS } from "@/lib/tasks/management-labels";
 import {prisma} from "@/lib/db/prisma";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
-const fields:Record<string,string>={category:"Kategorie",title:"Titel",status:"Status",position:"Position",periodLabel:"Zeitraum",periodStartsAt:"Beginn",periodEndsAt:"Ende",nextReviewAt:"Nächste Prüfung",startsAt:"Beginn",endsAt:"Termin",personId:"Verantwortlich",responsiblePersonId:"Verantwortlich",contentRevision:"Version",reviewStage:"Freigabe"};
-const actions:Record<string,string>={UPDATE:"Bearbeitet",GOAL_CREATED:"Ziel erstellt",GOAL_ASSIGNED:"Verantwortung zugewiesen",GOAL_UNASSIGNED:"Zuweisung entfernt",DATAPOINT_CREATE:"Messwert erfasst",LINKS_UPDATE:"Verknüpfungen geändert",ORDER_CHANGED:"Priorität geändert",STATUS_CHANGED:"Status geändert",CREATE:"Erstellt",STAGE_CHANGE:"Freigabe geändert"};
+const fields:Record<string,string>={priority:"Priorität",category:"Kategorie",title:"Titel",status:"Status",position:"Position",periodLabel:"Zeitraum",periodStartsAt:"Beginn",periodEndsAt:"Ende",nextReviewAt:"Nächste Prüfung",startsAt:"Beginn",endsAt:"Termin",personId:"Verantwortlich",responsiblePersonId:"Verantwortlich",contentRevision:"Version",reviewStage:"Freigabe"};
+const actions:Record<string,string>={UPDATE:"Bearbeitet",GOAL_CREATED:"Ziel erstellt",GOAL_ASSIGNED:"Verantwortung zugewiesen",GOAL_UNASSIGNED:"Zuweisung entfernt",DATAPOINT_CREATE:"Messwert erfasst",LINKS_UPDATE:"Verknüpfungen geändert",UPDATED:"Bearbeitet",ORDER_CHANGED:"Reihenfolge geändert",STATUS_CHANGED:"Status geändert",CREATE:"Erstellt",STAGE_CHANGE:"Freigabe geändert"};
 const status:Record<string,string>={ACTIVE:"Aktiv",DRAFT:"Entwurf",PAUSED:"Pausiert",COMPLETED:"Erreicht",CANCELLED:"Abgebrochen"};
 function record(v:unknown):Record<string,unknown>{return v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{}}
 
@@ -20,6 +21,7 @@ export default async function DevelopmentHistory({tenantId,id,strategy=false}:{t
  if(v===undefined)return "Nicht protokolliert";
  if(v===null||v==="")return "—";
  if(key==="personId"||key==="responsiblePersonId")return people.get(String(v))??"Unbekannt";
+ if(key==="priority")return typeof v==="string"&&Object.prototype.hasOwnProperty.call(TASK_PRIORITY_LABELS,v)?TASK_PRIORITY_LABELS[v as keyof typeof TASK_PRIORITY_LABELS]:"—";
  if(key==="status")return status[String(v)]??String(v);
  if(key.endsWith("At")&&typeof v==="string"&&Number.isFinite(Date.parse(v)))return new Date(v).toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"});
  return typeof v==="string"||typeof v==="number"?String(v):"—";
@@ -34,7 +36,7 @@ export default async function DevelopmentHistory({tenantId,id,strategy=false}:{t
  const changed=Object.keys(fields).filter(k=>k in after&&before[k]!==after[k]);
  return <li key={row.id} className="border-b border-[var(--border)] py-3 text-sm [overflow-wrap:anywhere]">
  <div className="flex flex-wrap items-center gap-2"><PersonAvatar name={name} imageUrl={person?.tenantId===tenantId&&person.isActive?person.imageUrl:null} size={24}/><strong>{name}</strong>
- <span>{actions[row.action]}</span><time className="text-xs text-[var(--muted)]" dateTime={row.createdAt.toISOString()}>{row.createdAt.toLocaleString("de-CH",{timeZone:"Europe/Zurich"})}</time></div>
+ <span>{changed.includes("priority")?"Priorität geändert":actions[row.action]}</span><time className="text-xs text-[var(--muted)]" dateTime={row.createdAt.toISOString()}>{row.createdAt.toLocaleString("de-CH",{timeZone:"Europe/Zurich"})}</time></div>
  {changed.map(k=><p key={k} className="mt-1 pl-8">{fields[k]} · {value(k,before[k])} → <strong>{value(k,after[k])}</strong></p>)}
  {["situationText","alignmentText","description"].some(k=>k in after&&before[k]!==after[k])&&<p className="pl-8">Dokumentation geändert</p>}
  </li>;
