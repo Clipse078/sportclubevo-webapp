@@ -4,7 +4,7 @@ import { SponsorMetadataExample } from "@/components/admin/sponsoring/SponsorMet
 import {schedule,totals} from "@/lib/sponsoring/engagements/periods";
 import {money} from "@/lib/finance/invoicing/model";
 import Link from "next/link";
-import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
+import { DeferredEngagementDesk } from "@/components/admin/sponsoring/DeferredEngagementDesk";
 import { readDeals } from "@/lib/sponsoring/engagements/read";
 import { today } from "@/lib/finance/invoicing/model";
 import { SponsorDirectory } from "@/components/admin/sponsoring/SponsorDirectory";
@@ -69,7 +69,7 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
           <Link className="fca-button-secondary" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>
           <Link className="fca-button-secondary" href="/dashboard/sponsoring?demo=stammdaten">Stammdaten mit Beispieldaten testen</Link>
         </div>}
-        {deals!==null && <details className="sce-premium-surface mb-4 rounded-2xl border border-[var(--border)] px-4"><summary className="cursor-pointer font-semibold py-3 focus-visible:outline-2 focus-visible:outline-offset-2">Abrechnung & Jahresplanung · {deals.length} Engagements</summary><EngagementDesk canCampaign={canCampaign} deals={deals} day={today()} manage /></details>}
+        {deals!==null && <DeferredEngagementDesk canCampaign={canCampaign} deals={deals} day={today()} manage />}
         {organisations.length === 0 ? (
           <EmptyState
             icon={<Building2 className="h-10 w-10" aria-hidden />}

@@ -27,11 +27,9 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
   const userId = session?.user?.effectiveUserId ?? session?.user?.id;
   if (!userId || session?.user?.activeTenantId !== tenantId) return <ContextEmailHistoryPanel baseHref={baseHref} state="denied" />;
   const delivery = sponsorDeliveryConfig(tenantId);
-  const sender = delivery ? await (await import("@/lib/db/prisma")).prisma.tenantModuleSender.findUnique({
+  const senderRead = delivery ? import("@/lib/db/prisma").then(({prisma})=>prisma.tenantModuleSender.findUnique({
     where:{tenantId_moduleKey:{tenantId,moduleKey:"sponsoring"}},select:{enabled:true},
-  }).catch(()=>undefined) : undefined;
-  const deliveryEnabled = Boolean(delivery) && (sender?.enabled === true ||
-    (sender === null && usesSponsorPlatformSender(tenantId)));
+  })).catch(()=>undefined) : undefined;
   const signer=[session.user.firstName,session.user.lastName].filter(Boolean).join(" ").trim();
   const expected = {tenantId, actorUserId: userId};
   const context = { tenantId, tenantKey, sponsorOrganisationId: sponsorId, userId };
@@ -40,10 +38,12 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
   const messageCursor = safeId(search?.communicationBefore);
   try {
     const recordCursor = safeId(search?.recordBefore);
-    const { record, legacy, canReviewMessage } = await loadSponsorCommunicationWorkspace({
+    const [{ record, legacy, canReviewMessage }, sender] = await Promise.all([loadSponsorCommunicationWorkspace({
       ...context, cursor: historyCursor, conversationId, beforeMessageId: messageCursor,
       recordBeforeMessageId: recordCursor,
-    });
+    }), senderRead]);
+  const deliveryEnabled = Boolean(delivery) && (sender?.enabled === true ||
+    (sender === null && usesSponsorPlatformSender(tenantId)));
     return <ContextEmailHistoryPanel
       baseHref={baseHref} state="ready" historyCursor={historyCursor} contextLabel={sponsorName}
       composer={canReviewMessage && session?.user?.id === userId && !session?.user?.isImpersonating
