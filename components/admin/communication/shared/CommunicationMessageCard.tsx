@@ -31,16 +31,16 @@ export function CommunicationMessageCard({ message, recordDelivery = false, reco
     <article
       className={cn(
         "min-w-0 rounded-xl border px-3 py-3 text-sm [overflow-wrap:anywhere]",
-        recordContext ? "border-[var(--border)] bg-[var(--surface)]" : outbound ? "sm:ml-4 border-[var(--sce-primary)]/25 bg-[var(--surface-2)]/80" : "sm:mr-4 border-[var(--border)] bg-[var(--surface)]",
+        recordContext ? (outbound ? "border-[#ebd7c5] bg-[#fff6ed]" : "border-[#cfdfef] bg-[#eff6fe]") : outbound ? "sm:ml-4 border-[var(--sce-primary)]/25 bg-[var(--surface-2)]/80" : "sm:mr-4 border-[var(--border)] bg-[var(--surface)]",
       )}
       aria-label={outbound ? "Ausgehende Nachricht" : "Eingehende Nachricht"}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="sce-premium-icon-tile inline-flex shrink-0 items-center justify-center rounded-lg p-2" aria-hidden="true">
+        <span className={cn("inline-flex shrink-0 items-center justify-center rounded-lg p-2",recordContext ? (outbound ? "bg-[#ffe5cf] text-[#914011]" : "bg-[#d9ebff] text-[#174b8d]") : "sce-premium-icon-tile")} aria-hidden="true">
           {outbound ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownLeft className="h-4 w-4" />}
         </span>
         <div className="min-w-0 flex-1 basis-32">
-          <p className="font-medium text-[var(--foreground)]">{recordContext && (message.fromDisplayName?.trim() || message.fromAddress) ? message.fromDisplayName?.trim() || message.fromAddress : <>{outbound ? "Ausgehend" : "Eingehend"}{message.fromDisplayName?.trim() ? ` · ${message.fromDisplayName.trim()}` : ""}</>}</p>
+          <p className="font-medium text-[var(--foreground)]">{recordContext && (message.fromDisplayName?.trim() || message.fromAddress) ? message.fromDisplayName?.trim() || message.fromAddress : <>{outbound ? "Ausgehend" : "Eingehend"}{message.fromDisplayName?.trim() ? ` · ${message.fromDisplayName.trim()}` : ""}</>}{recordContext && <span className={cn("ms-2 inline-flex rounded-full px-2 py-0.5 text-xs font-medium",outbound ? "bg-[#ffe5cf] text-[#914011]" : "bg-[#d9ebff] text-[#174b8d]")}>{outbound ? "Ausgehend" : "Eingehend"}</span>}</p>
           {message.fromAddress && (!recordContext || message.fromDisplayName?.trim()) && <p className="text-xs text-[var(--text-2)]">{message.fromAddress}</p>}
         </div>
         {timestamp && <time className="text-xs text-[var(--text-2)]" dateTime={timestamp} title={timestamp}>{formatMessageTimestamp(timestamp)}</time>}
