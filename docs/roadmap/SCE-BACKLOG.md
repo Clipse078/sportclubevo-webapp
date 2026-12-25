@@ -1193,3 +1193,9 @@ Local only: 30/30 focused Vitest. PGlite with actual action queries, stubbed con
 
 Added server-enforced case leadership boundaries and matching UI, restriction without reopening, a seven-day calendar view, filter reset and concise change history. Latest revision selected before reader check and measure aggregation. No schema or fixture writes.
 34/34 local focused Vitest. Local PGlite actual queries + test-only Prisma/session adapter: revision reload, concurrent edit, unrelated / other tenant / deactivated / impersonating denial, triage, actions, close/archive/reopen, withdrawal of committee and prior lead access after archive verified against list and detail. Chromium workflow in component harness, 320–5120 px. At 11cc2834 plus candidate, identical 300 x 10 synthetic list results, 5 warm-up pairs + 50 alternating in-process pairs, p50/p95 32.10/45.54 → 12.79/22.54 ms. No network, signed-in server or production performance claims. Confirm real STAGE admin context after batched release.
+
+
+### 23h · Organisation · 25 December 2026
+
+Only visible opted-in primary assignments enter internal team navigation. Added menu view, preview reset and independently checked label confirmation for second-person internal approval. Reject common contact-like labels, hidden characters and invalid parents on server. Active paths only, fallback to existing design when selection or snapshot drifts. One primary assignment may be reordered with a serializable update, version check and tenant audit. New secondary links require an active primary. No external consumer or publication.
+37 focused Vitest checks including unsafe labels, withdrawn visibility, reordered teams and stale links. Local preview harness toggled menu, rejected hidden and unassigned teams, saved selected IDs at 320–5120 px. Still need authenticated DB writes, 2nd reviewer, actual website integration and explicit approval for publication.

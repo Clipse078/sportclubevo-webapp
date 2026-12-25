@@ -7,6 +7,15 @@ export type Selection = {units:string[];teams:string[]};
 export type PublicBranch = {label:string; teams:string[]; children:PublicBranch[]};
 export type Conflict = {team:string; reason:string};
 
+// Reject common contact values even when pasted into otherwise public labels.
+// A second reviewer must still check for personal names and contextual details.
+export function publicLabel(label:string) {
+  const value=label.normalize("NFKC").trim();
+  if(!value || /[<>@\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(value))return false;
+  if(/(?:https?:|www\.|mailto:|tel:|\b[\w-]+\.[a-z]{2,}(?:[/?#]|\b))/iu.test(value))return false;
+  return !/(?:\p{Nd}[\s()+./-]*){7}/u.test(value);
+}
+
 // Only labels cross the preview boundary. Do not pass memberships, descriptions,
 // photos, contact details or internal route keys to a website consumer.
 export function projectStructure(units:PublicUnitSource[],teams:PublicTeamSource[],selected:Selection) {
@@ -16,26 +25,33 @@ export function projectStructure(units:PublicUnitSource[],teams:PublicTeamSource
   const branches=new Map<string,PublicBranch>();
   const roots:PublicBranch[]=[];
   const blocked:string[]=[];
+  const children=new Map<string,PublicUnitSource[]>();
+  const queue:PublicUnitSource[]=[];
   for(const unit of units){
-    if(!allowed.has(unit.id))continue;
-    let cursor:PublicUnitSource|undefined=unit;
-    const path=new Set<string>();
-    while(cursor && allowed.has(cursor.id) && !path.has(cursor.id)){
-      path.add(cursor.id);
-      if(!cursor.parentId)break;
-      cursor=nodes.get(cursor.parentId);
+    if(!allowed.has(unit.id)||!publicLabel(unit.name))continue;
+    if(!unit.parentId)queue.push(unit);
+    else{
+      const group=children.get(unit.parentId)??[];
+      group.push(unit);
+      children.set(unit.parentId,group);
     }
-    if(!cursor || cursor.parentId || !allowed.has(cursor.id)){
-      blocked.push(unit.name);
-      continue;
-    }
-    branches.set(unit.id,{label:unit.name,teams:[],children:[]});
   }
-  for(const unit of units){
-    const branch=branches.get(unit.id);
-    if(!branch)continue;
-    if(unit.parentId)branches.get(unit.parentId)?.children.push(branch);
-    else roots.push(branch);
+  // Walk from visible roots. Orphans, cycles and descendants of a private
+  // parent never enter the chart, irrespective of selection or input order.
+  for(let i=0;i<queue.length;i++){
+    const unit=queue[i];
+    if(branches.has(unit.id))continue;
+    const node:PublicBranch={label:unit.name,teams:[],children:[]};
+    branches.set(unit.id,node);
+    if(unit.parentId)branches.get(unit.parentId)?.children.push(node);
+    else roots.push(node);
+    for(const child of children.get(unit.id)??[])queue.push(child);
+  }
+  for(const id of allowed){
+    if(!branches.has(id)){
+      const name=nodes.get(id)?.name;
+      blocked.push(name&&publicLabel(name)?name:"Einheit nicht freigabefähig");
+    }
   }
   const conflicts:Conflict[]=[];
   const assignments=new Map<string,{primary:string;secondary:string[];order:number}>();
@@ -52,19 +68,48 @@ export function projectStructure(units:PublicUnitSource[],teams:PublicTeamSource
   for(const team of sorted){
     if(!included.has(team.id))continue;
     const parent=branches.get(assignments.get(team.id)?.primary??"");
+    if(!publicLabel(team.displayName)){blocked.push("Teamname prüfen");continue}
     if(!team.websiteVisible||!parent){blocked.push(team.displayName);continue}
     parent.teams.push(team.displayName);
   }
+  const teamIds=new Set(teams.map(t=>t.id));
+  for(const id of included)if(!teamIds.has(id))blocked.push("Team nicht mehr verfügbar");
   return {roots,blocked,conflicts,assignments};
 }
 export function validSelection(selection:Selection,units:PublicUnitSource[],teams:PublicTeamSource[]){
-  const visible=new Set(teams.filter(t=>t.websiteVisible).map(t=>t.id));
-  const current=new Set(units.map(u=>u.id));
-  return selection.units.every(id=>current.has(id)) && selection.teams.every(id=>visible.has(id));
+  const visible=new Set(teams.filter(t=>t.websiteVisible&&publicLabel(t.displayName)).map(t=>t.id));
+  const current=new Set(units.filter(u=>publicLabel(u.name)).map(u=>u.id));
+  return new Set(selection.units).size===selection.units.length &&
+    new Set(selection.teams).size===selection.teams.length &&
+    selection.units.every(id=>current.has(id)) && selection.teams.every(id=>visible.has(id));
 }
 export function sameStructure(a:PublicBranch[],b:PublicBranch[]):boolean{
   if(a.length!==b.length)return false;
   return a.every((branch,i)=>branch.label===b[i].label &&
     branch.teams.length===b[i].teams.length && branch.teams.every((name,j)=>name===b[i].teams[j]) &&
     sameStructure(branch.children,b[i].children));
+}
+
+
+// A navigation preview needs only these labels and their hierarchy. The
+// website keeps its own URLs and presentation. Never derive paths from IDs.
+export function navigationGroups(roots:PublicBranch[]) {
+  const groups:{path:string[];teams:string[]}[]=[];
+  const stack=roots.slice().reverse().map(node=>({node,path:[node.label]}));
+  while(stack.length){
+    const {node,path}=stack.pop()!;
+    if(node.teams.length)groups.push({path,teams:node.teams.slice()});
+    for(let i=node.children.length-1;i>=0;i--){
+      const child=node.children[i];
+      stack.push({node:child,path:[...path,child.label]});
+    }
+  }
+  return groups;
+}
+
+type StoredReview={approved:boolean;selection:Selection;snapshot:PublicBranch[]};
+export function reviewedStructure(units:PublicUnitSource[],teams:PublicTeamSource[],review?:StoredReview) {
+  if(!review?.approved || !validSelection(review.selection,units,teams))return null;
+  const {roots,blocked}=projectStructure(units,teams,review.selection);
+  return roots.length&&!blocked.length&&sameStructure(roots,review.snapshot) ? roots : null;
 }

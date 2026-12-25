@@ -3,7 +3,7 @@ import { redirect,notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { reviewContext,source,reviewAccess } from "./website-review";
-import { projectStructure,validSelection,sameStructure,type Selection } from "./website-projection";
+import { projectStructure,validSelection,sameStructure,publicLabel,reviewedStructure,type Selection } from "./website-projection";
 import { WebsitePreview } from "./WebsitePreview";
 
 const path="/dashboard/org-units";
@@ -16,7 +16,7 @@ async function write(tenant:string,actor:string,season:string,revision:number,ap
   if(!teams.length)notFound();
   const fail=():never=>redirect(url(season)+"&stale=1");
   if((last?.revision??0)!==revision)return fail();
-  if(approve&&!last)return fail();
+  if(approve&&(!last||data.get("checkedLabels")!=="yes"))return fail();
   const selection:Selection=approve?last.selection:{
     units:Array.from(new Set(data.getAll("units").map(String))),
     teams:Array.from(new Set(data.getAll("teams").map(String)))
@@ -50,10 +50,13 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
   ]);
   const initial=last?.selection??{units:[],teams:[]};
   const preview=projectStructure(units,teams,initial);
-  const valid=last&&validSelection(initial,units,teams)&&!preview.blocked.length&&sameStructure(preview.roots,last.snapshot);
+  const valid=last && (last.approved ? Boolean(reviewedStructure(units,teams,last)) :
+    validSelection(initial,units,teams)&&!preview.blocked.length&&sameStructure(preview.roots,last.snapshot));
   const revision=last?.revision??0;
-  const visible={units:initial.units.filter(id=>units.some(u=>u.id===id)),
-    teams:initial.teams.filter(id=>teams.some(t=>t.id===id&&t.websiteVisible)&&preview.assignments.has(id))};
+  const safeUnits=new Set(units.filter(u=>publicLabel(u.name)).map(u=>u.id));
+  const safeTeams=new Set(teams.filter(t=>t.websiteVisible&&publicLabel(t.displayName)).map(t=>t.id));
+  const visible={units:initial.units.filter(id=>safeUnits.has(id)),
+    teams:initial.teams.filter(id=>safeTeams.has(id)&&preview.assignments.has(id))};
   return <section className="mx-auto max-w-[1200px] space-y-4 text-sm">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <a href={path} className="fca-button-secondary min-h-11">Zur Vereinsstruktur</a>
@@ -66,7 +69,7 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
     </div>
     {stale&&<p role="alert">Änderung nicht gespeichert. Bitte aktuellen Stand und Berechtigung prüfen.</p>}
     {canAssign&&<SeasonAssignments actor={actor} tenant={tenant} season={selected.id} teams={teams} units={units}/>}
-    <WebsitePreview key={selected.id+":"+revision} teams={teams} units={units} initial={visible}
+    <WebsitePreview key={[tenant,actor,selected.id,revision,stale].join(":")} teams={teams} units={units} initial={visible}
       save={write.bind(null,tenant,actor,selected.id,revision,false)}
       approve={valid&&last&&last.actor!==actor&&!last.approved&&preview.roots.length>0
         ? write.bind(null,tenant,actor,selected.id,revision,true) : undefined}/>

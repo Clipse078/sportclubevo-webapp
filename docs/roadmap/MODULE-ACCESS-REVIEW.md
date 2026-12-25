@@ -119,3 +119,8 @@ Same route and operator gate. Extension/defective return require an existing sco
 ### 25 December · Private cases
 
 Existing admin requirement and explicit case grant retained. Only creator or assigned lead can change outcomes or measures. Additional case members may append notes to open cases. Only creator can adjust membership and can revoke others after closure without reopening. Tested local denied writes, stale revisions and prior access revoked. No new permissions or routes.
+
+
+### 25 December · Website & Teams
+
+Existing restricted review route only. Order action repeats tenant, actor, season, team, unit and management checks. Internal approval requires a second eligible actor and explicit label review. No grant or website changes. Automatic screening cannot recognize every personal name.

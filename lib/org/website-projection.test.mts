@@ -38,3 +38,44 @@ test("season change keeps prior unit as secondary and refuses stale writes",()=>
   expect(()=>addLink([],"c",false,"[]")).toThrow();
   expect(addLink([],"c",true,"[]")[0].isPrimary).toBe(true);
 });
+
+import { navigationGroups,publicLabel,reviewedStructure } from "./website-projection";
+test("contact data, hidden formatting and unsafe parent labels block the whole subtree",()=>{
+  for(const label of ["Test＠example.invalid","Test +41 00 000 00 00","www.example.invalid","https://example.invalid","\u202eTest","   ","<b>Test</b>"]){
+    expect(publicLabel(label)).toBe(false);
+    const tainted=[{...units[0],name:label},units[1]];
+    expect(validSelection(select,tainted,[team])).toBe(false);
+    const result=projectStructure(tainted,[team],select);
+    expect(result.roots).toEqual([]);
+    expect(result.blocked.length).toBeGreaterThan(0);
+    expect(projectStructure(units,[{...team,displayName:label}],select).roots[0].children[0].teams).toEqual([]);
+  }
+  for(const name of ["U15 / U17","Seniorinnen 40+","Jugend · 2026/27","1. Mannschaft","Équipe A","チーム A"])expect(publicLabel(name)).toBe(true);
+});
+test("menu follows primary order only and fallback survives draft, revoked, moved or renamed inputs",()=>{
+  const first={...team,id:"other",displayName:"Mannschaft B",orgUnits:[{orgUnitId:"b",displayOrder:1,isPrimary:true}]};
+  const selected={units:select.units,teams:["one","other"]};
+  const projected=projectStructure(units.slice().reverse(),[team,first],selected);
+  expect(navigationGroups(projected.roots)).toEqual([{path:["Verein","Aktive"],teams:["Mannschaft B","Team 1"]}]);
+  const approved={selection:selected,snapshot:projected.roots,approved:true};
+  expect(reviewedStructure(units,[team,first],approved)).toEqual(projected.roots);
+  expect(reviewedStructure(units,[team,first],{...approved,approved:false})).toBeNull();
+  for(const patch of [{websiteVisible:false},{displayName:"Andere"},{orgUnits:[{orgUnitId:"a",displayOrder:1,isPrimary:true}]}]){
+    expect(reviewedStructure(units,[team,{...first,...patch}],approved)).toBeNull();
+  }
+  expect(reviewedStructure(units,[first],approved)).toBeNull();
+  expect(reviewedStructure(units,[team,first])).toBeNull();
+  expect(validSelection({units:["a","a"],teams:[]},units,[])).toBe(false);
+});
+import {changeOrder} from "./season-links";
+test("season ordering only changes the current primary and detects stale or conflicting edits",()=>{
+  const prev=team.orgUnits, version=linkVersion(prev);
+  const next=changeOrder(prev,"b","20",version);
+  expect(next.map(x=>x.displayOrder)).toEqual([1,20]);
+  expect(prev.map(x=>x.displayOrder)).toEqual([1,2]);
+  expect(()=>changeOrder(next,"b","21",version)).toThrow();
+  expect(()=>changeOrder(prev,"a","0",version)).toThrow();
+  for(const raw of [null,"","2.1","-2","1000000","2"])expect(()=>changeOrder(prev,"b",raw,version)).toThrow();
+  const conflict=prev.map(l=>({...l,isPrimary:true}));
+  expect(()=>changeOrder(conflict,"b","20",linkVersion(conflict))).toThrow();
+});

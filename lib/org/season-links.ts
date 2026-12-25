@@ -11,3 +11,14 @@ export function addLink(existing:Link[],unit:string,primary:boolean,version:stri
   if(!match)next.push({orgUnitId:unit,isPrimary:primary,displayOrder:0});
   return next;
 }
+
+// Order is local to the selected season's single primary assignment.
+export function changeOrder(existing:Link[],unit:string,raw:FormDataEntryValue|null,version:string) {
+  const primary=existing.filter(link=>link.isPrimary);
+  if(linkVersion(existing)!==version || primary.length!==1 || primary[0].orgUnitId!==unit)
+    throw Error("Haupteinheit prüfen");
+  if(typeof raw!=="string"||!/^\d{1,6}$/.test(raw))throw Error("Reihenfolge prüfen");
+  const displayOrder=Number(raw);
+  if(primary[0].displayOrder===displayOrder)throw Error("Bereits gespeichert");
+  return existing.map(link=>link.isPrimary?{...link,displayOrder}:link);
+}
