@@ -177,10 +177,10 @@ export function collectVereinsentwicklungWorkspaceViolations(
   }
 
   if (normalized === "components/admin/club-development/StrategyAuthoringPanel.tsx") {
-    if (!src.includes(SCE_VEREINSENTWICKLUNG_VISUAL_SURFACE_MARKERS.sectionShell)) {
+    if (!src.includes("<TaskDescriptionFormField") || !src.includes("<TaskDescriptionContent")) {
       findings.push({
         file: normalized,
-        reason: "Strategie & Ziele authoring must use section shells.",
+        reason: "Strategy authoring inside the detail section must share the task description editor and viewer.",
       });
     }
     if (src.includes("focusHint")) {

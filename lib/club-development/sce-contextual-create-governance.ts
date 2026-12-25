@@ -7,7 +7,7 @@
 export const SCE_CONTEXTUAL_CREATE_INLINE_ENTRY_PATHS = [
   "components/admin/targets/TargetInitiativeLinksSection.tsx",
   "components/admin/club-development/StrategienWorkspaceListPanel.tsx",
-  "components/admin/club-development/StrategyAuthoringPanel.tsx",
+  "components/admin/club-development/DevelopmentTree.tsx",
   "components/admin/club-development/ZieleWorkspacePanel.tsx",
   "components/admin/club-development/VorhabenAufgabenWorkspace.tsx",
   "components/admin/club-development/InitiativeBacklogWorkspace.tsx",

@@ -249,41 +249,33 @@ function TaskContextSection({
   }
 
   return (
-    <section className="py-2">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+    <section className="min-w-0 py-1">
+      <div className="flex min-w-0 items-center gap-2 text-sm">
+        <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold">
           {contextType === "TARGET" ? <Target size={16} className="text-[var(--sce-primary)]"/> : <Link2 size={16}/>}
-          {contextType === "TARGET" ? "Ziel" : sectionLabel}
-          {context.publicReference && <DevelopmentTicket reference={context.publicReference}/>}
-        </div>
-        {canEdit ? (
-          <button
-            type="button"
-            className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-[var(--surface-2)]"
-            aria-label="Verknüpfung bearbeiten" title="Verknüpfung bearbeiten"
-            onClick={() => setEditing(true)}
-          >
+          <span className="hidden sm:inline">{contextType === "TARGET" ? "Ziel" : sectionLabel}</span>
+        </span>
+        {context.publicReference && <span className="shrink-0 rounded-md bg-[var(--surface-2)] px-1.5">
+          <DevelopmentTicket reference={context.publicReference}/>
+        </span>}
+        {context.href ? (
+          <Link href={context.href} className="min-w-0 flex-1 truncate py-2 font-medium text-[var(--sce-primary)] hover:underline focus:whitespace-normal"
+            title={context.title ?? context.typeLabel} aria-label={sectionLabel+" · "+(context.title ?? context.typeLabel)+" öffnen"}>
+            {context.title ?? context.typeLabel}
+          </Link>
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-[var(--text-2)]" title={context.title ?? context.typeLabel}>
+            {context.title ?? context.typeLabel}
+          </span>
+        )}
+        {context.subtitle && <span className="hidden max-w-[25%] truncate text-xs text-[var(--muted)] xl:block" title={context.subtitle}>{context.subtitle}</span>}
+        {canEdit && (
+          <button type="button" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-[var(--surface-2)]"
+            aria-label="Verknüpfung bearbeiten" title="Verknüpfung bearbeiten" onClick={() => setEditing(true)}>
             <Pencil size={16}/>
           </button>
-        ) : null}
+        )}
       </div>
-      {context.href ? (
-        <Link
-          href={context.href}
-          className="sce-link-primary mt-1.5 inline-block text-sm font-medium"
-          aria-label={`${context.title ?? context.typeLabel} öffnen`}
-        >
-          {context.title ?? context.typeLabel}
-        </Link>
-      ) : (
-        <p className="mt-1.5 text-sm text-[var(--text-2)]">
-          {context.typeLabel}
-          {context.title ? ` · ${context.title}` : ""}
-        </p>
-      )}
-      {context.subtitle ? (
-        <p className="text-xs text-[var(--muted)]">{context.subtitle}</p>
-      ) : null}
     </section>
   );
 }
