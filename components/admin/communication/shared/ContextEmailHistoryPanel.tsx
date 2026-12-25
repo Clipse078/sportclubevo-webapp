@@ -76,7 +76,7 @@ export function ContextEmailHistoryPanel({
         {recordHistory.beforeMessageId && <Link className={actionClass} href={recordHref(recordHistory.beforeMessageId)}>Ältere Profilnachrichten</Link>}
       </>}
       rows={(contextLabel ? [...recordHistory.messages].sort((a,b) =>
-        Date.parse(a.sentAt ?? a.receivedAt ?? a.createdAt) - Date.parse(b.sentAt ?? b.receivedAt ?? b.createdAt)
+        (Date.parse(a.sentAt ?? a.receivedAt ?? a.createdAt ?? "") || 0) - (Date.parse(b.sentAt ?? b.receivedAt ?? b.createdAt ?? "") || 0)
       ) : recordHistory.messages).map(message => ({
         id: message.id, address:historyAddress(message), incoming: message.direction==="INBOUND", hasFiles: Boolean(message.attachments?.length),
         content: <>
