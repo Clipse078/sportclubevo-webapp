@@ -529,7 +529,7 @@ export function InvoiceWorkspace({
       {(!memberSeason || screen!=="new") && <header className={styles.bar}>
         <div>
           <small>{name} · CHF</small>
-          <h2 className="sce-type-section-title">
+          {!(unified && screen==="new") && <h2 className="sce-type-section-title">
             {screen === "profile"
               ? "Bankdaten & Design"
               : screen === "list"
@@ -537,7 +537,7 @@ export function InvoiceWorkspace({
                 : screen === "new"
                   ? "Neue Rechnung"
                   : "Lauf prüfen"}
-          </h2>
+          </h2>}
         </div>
         {screen === "list" ? (
           <div className={styles.actions}>
@@ -573,7 +573,7 @@ export function InvoiceWorkspace({
             }}
           >
             <ChevronLeft size={16} />
-            Zurück
+            {unified && screen==="new" ? "Rechnungsliste" : "Zurück"}
           </button>
         )}
       </header>}
@@ -696,7 +696,7 @@ export function InvoiceWorkspace({
                 <label>
                   Rechnungslauf
                   <input
-                    placeholder="Mitglieder 2027"
+                    placeholder={memberSeason ? `Beiträge ${memberSeason}` : "z. B. Sommerfest"}
                     value={terms.batch}
                     onChange={(e) =>
                       setTerms({ ...terms, batch: e.target.value })
@@ -706,7 +706,7 @@ export function InvoiceWorkspace({
                 <label>
                   Rechnungstitel
                   <input
-                    placeholder="Mitgliederbeitrag"
+                    placeholder={memberSeason ? "Mitgliederbeitrag" : "z. B. Standmiete"}
                     value={terms.title}
                     onChange={(e) => {
                       setCustomTitle(Boolean(e.target.value.trim()));
@@ -717,7 +717,7 @@ export function InvoiceWorkspace({
                 <label>
                   Leistungszeitraum
                   <input
-                    placeholder="Saison 2026/27"
+                    placeholder={memberSeason || "Datum oder Zeitraum"}
                     value={terms.service}
                     onChange={(e) =>
                       setTerms({ ...terms, service: e.target.value })
@@ -760,7 +760,7 @@ export function InvoiceWorkspace({
             <div className={styles.card}>
               <div className={styles.bar}>
                 <h2>{memberSeason?"Beitrag":"2 · Positionen"}</h2>
-                <div className={styles.actions}>
+                {(!unified || memberSeason || automatic) && <div className={styles.actions}>
                   <button
                     aria-pressed={!automatic}
                     onClick={() => {
@@ -774,7 +774,7 @@ export function InvoiceWorkspace({
                   <button aria-pressed={automatic} onClick={()=>{membership();if(memberSeason&&!saved.length)showRates(true)}}>
                     Mitgliedertarife
                   </button>
-                </div>
+                </div>}
               </div>
               {memberSeason && automatic && <button aria-expanded={showExtras} onClick={()=>expandExtras(!showExtras)}>Zusatzpositionen ({extras.length})</button>}
               {(!memberSeason || showExtras || !automatic) && <ProductCatalogue

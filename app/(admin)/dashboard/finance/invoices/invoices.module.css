@@ -802,3 +802,12 @@
 .root .rateLine>span{text-align:right}
 .root .rateLine>label:last-child{justify-self:end}
 }
+
+@media(max-width:767px){
+  .root .commit{bottom:calc(72px + env(safe-area-inset-bottom,0px));padding:10px 12px;gap:6px}
+  .root .commit button{justify-content:center;min-height:44px}
+  .root .rateLine input{scroll-margin-bottom:calc(230px + env(safe-area-inset-bottom,0px))}
+  .root .commit:has(.primary:disabled){position:static}
+  .root .commit{margin-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-height:600px){.root .commit{position:static}}
