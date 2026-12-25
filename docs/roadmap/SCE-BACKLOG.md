@@ -1166,3 +1166,8 @@ Three unsubmitted test drafts seeded twice on isolated sce_acceptance. No acknow
 ### Organisation usability · after 925b17cc
 
 Collapsible branches, search restores ancestor paths without losing folds, mobile focus return, archive/list to correct chart view. Iterative outline covers cyclic legacy paths and 12k levels without stack recursion. Local 23 tests across eight files. Chromium synthetic 70-unit workspace with stubbed inspector/list/canvas and router passed selection, folding, search, focus restoration and 8 widths. Real inspector, team links and responsive shell remain to verify on STAGE.
+
+
+### Test discovery and persistence · after d7e7da2f
+
+Include the module .test.mts files under the existing Vitest config in addition to all existing tests. Focused isolated Vitest using same include glob and resolver stubs: 27/27 in 9 files. Local in-memory PGlite executed actual save.ts/store.ts against both migrations with synthetic session, directory and Prisma adapters. Ten revisions with readback including parallel same-revision edit (one winner), unrelated actor read/write denial, foreign tenant read denial, revocation, assignment, triage, completion, closure, archive and reopening, invalidated account, impersonation, category CAS. Not a deployed login test. No runtime dependency added. No full CI, TypeScript or Next build here.

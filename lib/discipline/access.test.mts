@@ -1,0 +1,78 @@
+import { beforeEach, expect, test, vi } from "vitest";
+
+const mocks=vi.hoisted(()=>({
+  session:vi.fn(),tenant:vi.fn(),reviewers:vi.fn(),club:vi.fn(),read:vi.fn(),write:vi.fn(),refresh:vi.fn()
+}));
+vi.mock("server-only",()=>({}));
+vi.mock("next/navigation",()=>({
+  notFound:()=>{throw Error("denied")},
+  redirect:()=>{throw Error("redirect")}
+}));
+vi.mock("next/cache",()=>({revalidatePath:mocks.refresh}));
+vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:mocks.tenant}));
+vi.mock("@/lib/permissions/require-any-permission",()=>({requireAnyPermission:mocks.session}));
+vi.mock("@/lib/permissions/tenant-administration",()=>({TENANT_ADMINISTRATION_PERMISSIONS:["admin"]}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{
+  $queryRaw:mocks.read,$executeRaw:mocks.write,
+  user:{findMany:mocks.reviewers},tenant:{findUnique:mocks.club}
+}}));
+import { caseContext,ticket } from "./store";
+import { saveCase } from "./save";
+
+const id="00000000-0000-4000-8000-000000000001";
+const report={creator:"a",owner:"a",readers:["a"],measures:[],state:"active",title:"Demo",
+  facts:"Fiktiv",category:"Test",occurred:"2026-01-01",due:""};
+const note=()=>{
+  const data=new FormData();
+  data.set("action","note");data.set("reason","Fiktiv");
+  return data;
+};
+beforeEach(()=>{
+  vi.resetAllMocks();
+  mocks.tenant.mockResolvedValue("t");
+  mocks.session.mockResolvedValue({user:{id:"a"}});
+  mocks.reviewers.mockResolvedValue([{id:"a",firstName:"Test",lastName:"A"}]);
+  mocks.club.mockResolvedValue({timezone:"UTC"});
+});
+test("case context rejects impersonation and revoked membership before loading any case",async()=>{
+  for(const patch of [{isImpersonating:true},{effectiveUserId:"b"}]){
+    mocks.session.mockResolvedValueOnce({user:{id:"a",...patch}});
+    await expect(caseContext()).rejects.toThrow("denied");
+  }
+  mocks.reviewers.mockResolvedValue([]);
+  await expect(caseContext()).rejects.toThrow("denied");
+  const where=mocks.reviewers.mock.calls[0][0].where;
+  expect(where.tenantMemberships.some).toMatchObject({tenantId:"t",isActive:true});
+  expect(where.userRoles.some).toMatchObject({tenantId:"t",orgUnitId:null,role:{tenantId:"t",scope:"TENANT",isArchived:false}});
+  expect(mocks.read).not.toHaveBeenCalled();
+});
+test("tenant switch and actor switch cannot write",async()=>{
+  expect(await saveCase("other","a",id,1,"",note())).toContain("Konto");
+  expect(await saveCase("t","other",id,1,"",note())).toContain("Konto");
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(mocks.write).not.toHaveBeenCalled();
+});
+test("a missing current grant prevents both history and mutation",async()=>{
+  const ctx=await caseContext();
+  mocks.read.mockResolvedValue([{body:{...report,readers:["b"]},revision:1}]);
+  await expect(ticket(ctx,id)).rejects.toThrow("denied");
+  expect(mocks.read).toHaveBeenCalledTimes(1);
+  expect(mocks.read.mock.calls[0].slice(1)).toEqual(["t",id,"a"]);
+  await expect(saveCase("t","a",id,1,"",note())).rejects.toThrow("denied");
+  expect(mocks.write).not.toHaveBeenCalled();
+});
+test("a racing revocation or update cannot return stale history or overwrite the new revision",async()=>{
+  const ctx=await caseContext();
+  mocks.read.mockResolvedValueOnce([{body:report,revision:1}]).mockResolvedValueOnce([]);
+  await expect(ticket(ctx,id)).rejects.toThrow("denied");
+  const history=mocks.read.mock.calls[1][0].join("");
+  expect(history).toContain("max(revision)");
+  expect(history).toContain("latest.body->'readers'");
+  mocks.read.mockResolvedValue([{body:report,revision:2}]);
+  expect(await saveCase("t","a",id,1,"",note())).toContain("geändert");
+  expect(mocks.write).not.toHaveBeenCalled();
+  mocks.write.mockResolvedValue(0);
+  expect(await saveCase("t","a",id,2,"",note())).toContain("geändert");
+  expect(mocks.write.mock.calls[0][0].join("")).toContain("ON CONFLICT (tenant,id,revision) DO NOTHING");
+  expect(mocks.refresh).not.toHaveBeenCalled();
+});

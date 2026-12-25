@@ -7,7 +7,10 @@ export default defineConfig({
   test: {
     environment: "node",
     globals: true,
-    include: ["**/__tests__/**/*.test.ts", "**/__tests__/**/*.test.tsx"],
+    include: [
+      "**/__tests__/**/*.test.ts", "**/__tests__/**/*.test.tsx",
+      "lib/{club-operations,discipline,org,sponsoring}/*.test.mts",
+    ],
     exclude: ["node_modules", ".next"],
     setupFiles: ["./vitest.setup.ts"],
     coverage: {
