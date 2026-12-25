@@ -159,3 +159,8 @@ Require tenant-wide org view, audience view, club view and club send grants plus
 ### 26 December · Seasonal team totals
 
 Same organisation view and manage gates. Season choices require an active team in this tenant. Count-only team projection in the inspector. Keep website and assignment permissions separate and deny public team selection if either the parent or seasonal visibility is off. No destination, grant or role changes.
+
+
+### 26 December · Consent and tenant status
+
+Require active tenant in the membership relation for discipline, stock and form operator queries. Retain tenant-wide consent audit, media view, person view and person audit checks. Read canonical review holds only for the selected active subject. No additional personal fields in the client, no change to grants or decision authority.

@@ -1,11 +1,12 @@
 "use client";
 import {useState,useTransition} from "react";
 import type {LogResult} from "./consent-review";
+import {CONSENT_CATEGORIES,CONSENT_CATEGORY_LABELS} from "../consent/categories";
 import {PersonPicker} from "./PersonPicker";
 
 export function ConsentHistory({lookup,review}:{
   lookup:(term:string)=>Promise<{id:string;name:string}[]>;
-  review:(value:string)=>Promise<LogResult>;
+  review:(value:string,purpose:string)=>Promise<LogResult>;
 }){
   const [result,show]=useState<LogResult>(null);
   const [failed,fail]=useState(false);
@@ -16,27 +17,38 @@ export function ConsentHistory({lookup,review}:{
     <p className="my-3">Historische Nachweise für eine Person. Vor einer Veröffentlichung ist die aktuelle Berechtigung gesondert zu prüfen.</p>
     <form onSubmit={e=>{
       e.preventDefault();
-      const value=new FormData(e.currentTarget).get("holder");
+      const data=new FormData(e.currentTarget);
+      const value=data.get("holder");
+      const purpose=String(data.get("purpose")??"");
       clear();
       if(typeof value!=="string"||!value){fail(true);return}
       start(async()=>{
-        try{const history=await review(value);show(history);fail(!history)}
+        try{const history=await review(value,purpose);show(history);fail(!history)}
         catch{fail(true)}
       });
     }}>
       <fieldset disabled={pending} className="min-w-0 space-y-3">
         <div onClick={clear} onChange={clear}><PersonPicker lookup={lookup}/></div>
+        <label className="block min-w-0">Zweck
+          <select name="purpose" onChange={clear} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3">
+            <option value="">Alle Zwecke</option>
+            {CONSENT_CATEGORIES.map(key=><option key={key} value={key}>{CONSENT_CATEGORY_LABELS[key]}</option>)}
+          </select>
+        </label>
         <button className="fca-button-secondary min-h-11">{pending?"Wird geprüft …":"Verlauf prüfen"}</button>
       </fieldset>
     </form>
     <div aria-live="polite" className="mt-3 space-y-2">
       {failed&&<p>Bitte eine berechtigte Person auswählen oder den Zugriff prüfen.</p>}
       {result&&<>
-        <strong>{result.name} · {result.limited?"Letzte 50 Einträge":result.entries.length+" Einträge"}</strong>
+        {result.hold&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-900">
+          Vertretungsbefugnis offen. Vor der Verwendung den Nachweis prüfen.
+        </p>}
+        <strong className="[overflow-wrap:anywhere]">{result.name} · {result.limited?"Letzte 50 Einträge":result.entries.length+" Einträge"}</strong>
         {!result.entries.length&&<p>Keine dokumentierte Entscheidung.</p>}
         {result.entries.map((entry,i)=><div key={i} className="grid gap-1 border-t border-slate-100 py-3 sm:grid-cols-[2fr_1fr_1fr]">
           <div>{entry.category}<p className="text-xs text-slate-600">{entry.time} · Nr. {entry.sequence}</p></div>
-          <strong>{entry.decision}</strong><span>{entry.source}</span>
+          <strong className={entry.decision==="Widerrufen"?"text-amber-900":""}>{entry.decision}</strong><span>{entry.source}</span>
         </div>)}
       </>}
     </div>

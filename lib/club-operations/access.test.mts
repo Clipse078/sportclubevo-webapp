@@ -38,7 +38,7 @@ test("effective identity and active tenant membership precede stock reads",async
   m.account.mockResolvedValueOnce(null);
   await expect(save()).rejects.toThrow("denied");
   expect(m.account).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({
-    id:"a",isActive:true,tenantMemberships:{some:{tenantId:"club",isActive:true}}
+    id:"a",isActive:true,tenantMemberships:{some:{tenantId:"club",isActive:true,tenant:{status:"ACTIVE"}}}
   })}));
   expect(m.workspace).not.toHaveBeenCalled();
   expect(m.read).not.toHaveBeenCalled();

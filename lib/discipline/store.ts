@@ -14,7 +14,7 @@ export async function caseContext() {
     prisma.user.findMany({
       where: {
         isActive: true,
-        tenantMemberships: { some: { tenantId: tenant, isActive: true } },
+        tenantMemberships: { some: { tenantId: tenant, isActive: true, tenant: { status: "ACTIVE" } } },
         userRoles: { some: {
           tenantId: tenant, orgUnitId: null,
           role: { tenantId: tenant, scope: "TENANT", isArchived: false, isTemplate: false,

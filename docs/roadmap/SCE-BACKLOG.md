@@ -1252,3 +1252,10 @@ Feature branch only. Code through 77232fb4. Inventory 11cc2834, discipline 416c8
 The organisation selector and internal website review share the same active team seasons and default. A team contributes to its single active primary unit. Show additional assignments separately. Zero, multiple or inactive primary links need review and do not inflate totals. Use the legacy team aggregate only for clubs with no eligible season. Team and season website flags must both permit preview. No live changes.
 
 Local 74 focused tests in 18 files passed. PGlite fixture runs exercised the review SQL and seasonal action with synthetic permission and data ports, including rollback on audit failure, competing edits, stale order and inactive primary. Chromium overview at eight widths and 70 synthetic units passed with mocked dependencies. Aim for zero per-unit queries and <=300ms p95. One season metadata query plus a batched, ID-only link read replacing the legacy group query. Live latency, signed-in controls, full Next build and Prisma typecheck remain unverified.
+
+
+### 26 December · 00h · Guardian evidence
+
+Forms now consults the existing authority review hold reader. When unresolved or over limit, no positive guardian attribution appears. Current active actor tenant, relationship, evidence validity and original wording bindings remain mandatory. A purpose filter is applied before limiting to 50 rows, in sequence order for a single purpose. The read path cannot issue consent, change decisions or infer authority from a normal request.
+
+77/77 local focused Vitest. Synthetic Chromium at eight widths (320–5120) showed the review hold and cleared stale results when changing purpose or person. Local case, forms and inventory action runs passed on ephemeral PGlite with synthetic session ports. No live writes or notifications. Canonical authenticated consent submission and receipt journey still independent.
