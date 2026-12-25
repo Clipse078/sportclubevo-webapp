@@ -3,13 +3,19 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { PERMISSIONS,type PermissionKey } from "@/lib/permissions/permissions";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import type { PublicBranch, Selection } from "./website-projection";
 
 const requiredKeys=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.WEBSITE_MANAGE];
 export async function reviewAccess(tenantId:string,modifyTeams=false) {
   const needed=modifyTeams?[...requiredKeys,PERMISSIONS.TEAMS_MANAGE]:requiredKeys;
+  return authorisedActor(tenantId,needed);
+}
+export async function staffAccess(tenantId:string) {
+  return authorisedActor(tenantId,[PERMISSIONS.ORG_MANAGE,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.PEOPLE_MANAGE]);
+}
+async function authorisedActor(tenantId:string,needed:PermissionKey[]) {
   const session=await getRequestAuthSession();
   if(!session || session.user.isImpersonating ||
     (session.user.effectiveUserId && session.user.effectiveUserId!==session.user.id))return false;
@@ -17,7 +23,7 @@ export async function reviewAccess(tenantId:string,modifyTeams=false) {
   const {tenant}=await getRequestEffectivePermissions(actor,tenantId);
   if(!needed.every(key=>tenant.includes(key)))return false;
   const account=await prisma.user.findFirst({where:{id:actor,isActive:true,
-    tenantMemberships:{some:{tenantId,isActive:true}},
+    tenantMemberships:{some:{tenantId,isActive:true,tenant:{status:"ACTIVE"}}},
     AND:needed.map(key=>({userRoles:{some:{tenantId,orgUnitId:null,role:{
       tenantId,scope:"TENANT" as const,isArchived:false,isTemplate:false,rolePermissions:{some:{permission:{key}}}
     }}}}))

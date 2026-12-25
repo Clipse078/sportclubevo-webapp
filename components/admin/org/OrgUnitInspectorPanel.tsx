@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Pencil, X, Plus, ExternalLink, Move, Trash2, ChevronRight } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
@@ -15,6 +16,9 @@ import SceOrgUnitPersonRow from "@/components/sce/org/SceOrgUnitPersonRow";
 import type { OrgHierarchyUnit } from "@/lib/org/org-hierarchy-layout";
 import type { OrgUnitPersonIdentity } from "@/lib/org/org-unit-people";
 import { pickInspectorStaffPreview } from "@/lib/org/org-unit-people";
+
+const InlineStaff = dynamic(()=>import("@/lib/org/InlineStaff"),{loading:()=> <p role="status">Funktionen laden …</p>});
+const UnitForm = dynamic(()=>import("./OrgUnitForm"),{loading:()=> <p role="status">Einheit laden …</p>});
 
 export type OrgUnitInspectorUnit = OrgUnitCanvasNodeData & {
   key: string;
@@ -32,6 +36,7 @@ type ParentOption = { id: string; key: string; name: string; level: number; type
 type Props = {
   unit: OrgUnitInspectorUnit | null;
   canManage: boolean;
+  staffContext?:{tenantId:string;actor:string};
   hierarchyUnits: Pick<OrgHierarchyUnit, "id" | "parentId">[];
   parentOptions: ParentOption[];
   onClose: () => void;
@@ -44,6 +49,7 @@ type Props = {
 export default function OrgUnitInspectorPanel({
   unit,
   canManage,
+  staffContext,
   hierarchyUnits,
   parentOptions,
   onClose,
@@ -55,9 +61,23 @@ export default function OrgUnitInspectorPanel({
   const router = useRouter();
   const [reparentOpen, setReparentOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editor,setEditor]=useState<"unit"|"staff"|null>(null);
   const [technicalOpen, setTechnicalOpen] = useState(false);
 
   if (!unit) return null;
+
+  if (editor && canManage) {
+    const back=()=>setEditor(null);
+    return <aside className="min-h-0 w-full min-w-0 shrink-0 space-y-4 overflow-y-auto border-l border-[var(--border)] bg-white p-4 text-sm [overflow-wrap:anywhere] lg:w-[min(100%,26rem)]"
+        aria-label="Einheit bearbeiten">
+      <button type="button" className="min-h-11 font-semibold text-[var(--sce-primary)]" onClick={back}>‹ Zurück zur Einheit</button>
+      <h2 className="text-lg font-semibold">{unit.name}</h2>
+      {editor==="unit"?<UnitForm mode="edit" layout="composer" orgUnitId={unit.id} parentOptions={parentOptions}
+        defaultValues={{name:unit.name,key:unit.key,type:unit.type,parentId:unit.parentId??"",description:unit.description??"",status:unit.status}}
+        onCancel={back} onSuccess={()=>{back();router.refresh()}}/>:
+        staffContext&&unit.status==="ACTIVE"&&<InlineStaff {...staffContext} unitId={unit.id}/>}
+    </aside>;
+  }
 
   if (peopleViewOpen) {
     return (
@@ -237,13 +257,13 @@ export default function OrgUnitInspectorPanel({
             </Link>
             {canManage ? (
               <>
-                <Link
-                  href={`/dashboard/org-units/${unit.id}/edit`}
-                  className="fca-button-secondary inline-flex items-center justify-center gap-2"
-                >
+                <button type="button" className="fca-button-secondary inline-flex min-h-11 items-center justify-center gap-2"
+                  onClick={()=>setEditor("unit")}>
                   <Pencil className="h-4 w-4" aria-hidden />
                   Bearbeiten
-                </Link>
+                </button>
+                {staffContext&&unit.status==="ACTIVE"&&<button type="button" className="fca-button-secondary min-h-11"
+                  onClick={()=>setEditor("staff")}>Personen & Funktionen</button>}
                 <button
                   type="button"
                   className="fca-button-secondary inline-flex items-center justify-center gap-2"

@@ -1199,3 +1199,9 @@ Added server-enforced case leadership boundaries and matching UI, restriction wi
 
 Only visible opted-in primary assignments enter internal team navigation. Added menu view, preview reset and independently checked label confirmation for second-person internal approval. Reject common contact-like labels, hidden characters and invalid parents on server. Active paths only, fallback to existing design when selection or snapshot drifts. One primary assignment may be reordered with a serializable update, version check and tenant audit. New secondary links require an active primary. No external consumer or publication.
 37 focused Vitest checks including unsafe labels, withdrawn visibility, reordered teams and stale links. Local preview harness toggled menu, rejected hidden and unassigned teams, saved selected IDs at 320–5120 px. Still need authenticated DB writes, 2nd reviewer, actual website integration and explicit approval for publication.
+
+
+### 23h · Inline organisation · 25 December 2026
+
+Inspector now uses existing edit form in place, lazy-loads an active unit's functions, and permits assigning and changing non-authorising person functions. Checked current actor and tenant, serializable duplicate and stale-edit guard, transactional audit. Team/season-specific staff remain in the dedicated workflow. Builder staff and governance joins constrained to active identities in the current tenant, membership period checked, contact emails omitted.
+42/42 local focused Vitest, isolated Chromium staff add/change and custom label fixture plus 70-unit workspace at 8 widths. Real router, canonical unit endpoint and database-backed permission and concurrency tests still pending. No destructive action, grants or external workflows.

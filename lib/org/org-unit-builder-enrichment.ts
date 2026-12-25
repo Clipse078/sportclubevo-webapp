@@ -26,15 +26,23 @@ export async function loadOrgUnitBuilderEnrichment(
   if (orgUnitIds.length === 0) return {};
 
   const now = new Date();
-  const expiryFilter = { OR: [{ endsAt: null }, { endsAt: { gt: now } }] };
+  // A unit id is not a tenant or identity check. Scope both ends of each
+  // relation, including the aggregate used in the inspector.
+  const membershipScope = {
+    tenantId,orgUnitId:{in:orgUnitIds},orgUnit:{tenantId},status:"ACTIVE" as const,
+    AND:[
+      {OR:[{startsAt:null},{startsAt:{lte:now}}]},
+      {OR:[{endsAt:null},{endsAt:{gt:now}}]},
+      {OR:[{personId:null},{person:{tenantId,isActive:true}}]},
+      {OR:[{userId:null},{user:{isActive:true,tenantMemberships:{some:{tenantId,isActive:true}}}}]}
+    ]
+  };
 
   const [primaryMemberships, membershipGroups, teamGroups, assignmentRows] = await Promise.all([
     prisma.orgUnitMembership.findMany({
       where: {
-        orgUnitId: { in: orgUnitIds },
-        status: "ACTIVE",
+        ...membershipScope,
         isPrimary: true,
-        ...expiryFilter,
       },
       orderBy: [{ createdAt: "asc" }],
       select: {
@@ -43,7 +51,7 @@ export async function loadOrgUnitBuilderEnrichment(
         isPrimary: true,
         roleKey: true,
         user: {
-          select: { id: true, firstName: true, lastName: true, email: true },
+          select: { id: true, firstName: true, lastName: true },
         },
         person: {
           select: {
@@ -53,7 +61,6 @@ export async function loadOrgUnitBuilderEnrichment(
             displayName: true,
             imageUrl: true,
             tenantId: true,
-            email: true,
           },
         },
       },
@@ -61,9 +68,7 @@ export async function loadOrgUnitBuilderEnrichment(
     prisma.orgUnitMembership.groupBy({
       by: ["orgUnitId"],
       where: {
-        orgUnitId: { in: orgUnitIds },
-        status: "ACTIVE",
-        ...expiryFilter,
+        ...membershipScope,
       },
       _count: { _all: true },
     }),
@@ -80,7 +85,9 @@ export async function loadOrgUnitBuilderEnrichment(
       where: {
         tenantId,
         orgUnitId: { in: orgUnitIds },
-        status: "ACTIVE",
+        status:"ACTIVE",
+        orgUnit:{tenantId},person:{tenantId,isActive:true},
+        OR:[{teamId:null},{team:{tenantId,isActive:true}}],
       },
       select: {
         id: true,
@@ -142,8 +149,8 @@ export async function loadOrgUnitBuilderEnrichment(
       id: m.id,
       isPrimary: m.isPrimary,
       roleKey: m.roleKey,
-      user: m.user,
-      person: m.person && { ...m.person, imageUrl: m.person.tenantId === tenantId ? m.person.imageUrl : null },
+      user: m.user && {...m.user,email:null},
+      person: m.person && { ...m.person, email:null, imageUrl: m.person.tenantId === tenantId ? m.person.imageUrl : null },
     });
     membershipsByOrg.set(m.orgUnitId, list);
   }

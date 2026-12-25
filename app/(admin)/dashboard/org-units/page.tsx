@@ -1,6 +1,6 @@
 import { AudiencePreview } from "@/lib/org/AudiencePreview";
 import { previewActor,previewAudience } from "@/lib/org/audience-preview";
-import { reviewAccess } from "@/lib/org/website-review";
+import { reviewAccess,staffAccess } from "@/lib/org/website-review";
 import { WebsiteReviewPanel } from "@/lib/org/WebsiteReviewPanel";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
@@ -35,11 +35,12 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
     </ListPagePattern></PageShell>;
   }
 
-  const [orgUnits, archivedOrgUnits, logoUrl, mayReview, audienceActor] = await Promise.all([
+  const [orgUnits, archivedOrgUnits, logoUrl, mayReview, staffActor, audienceActor] = await Promise.all([
     getOrgUnits(tenant.id),
     canManage ? getArchivedOrgUnits(tenant.id) : Promise.resolve([]),
     getTenantClubCrestUrlCached(tenant.id),
     canManage && !showArchived ? reviewAccess(tenant.id) : Promise.resolve(false),
+    canManage && !showArchived ? staffAccess(tenant.id) : Promise.resolve(false as const),
     !showArchived ? previewActor(tenant.id) : Promise.resolve(null),
   ]);
 
@@ -78,6 +79,7 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
           preview={previewAudience.bind(null,tenant.id,audienceActor.id)}/>}
         <OrgUnitBuilderWorkspace
           key={showArchived?"archived":view==="list"?"list":view==="canvas"?"canvas":"overview"}
+          staffActor={staffActor || undefined}
           initialCanvas={view==="canvas"}
           club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}
           initialList={view === "list" || showArchived}

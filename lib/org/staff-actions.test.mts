@@ -1,0 +1,111 @@
+import {vi,expect,beforeEach,test} from "vitest";
+const mock=vi.hoisted(()=>({
+  actor:vi.fn(),permissions:vi.fn(),account:vi.fn(),tenant:vi.fn(),refresh:vi.fn(),
+  tx:vi.fn(),unit:vi.fn(),person:vi.fn(),search:vi.fn(),list:vi.fn(),
+  read:vi.fn(),insert:vi.fn(),update:vi.fn(),audit:vi.fn()
+}));
+vi.mock("server-only",()=>({}));
+vi.mock("next/cache",()=>({revalidatePath:mock.refresh}));
+vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")}}));
+vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:mock.actor}));
+vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffectivePermissions:mock.permissions}));
+vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:mock.tenant}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{
+  user:{findFirst:mock.account},orgUnit:{findFirst:mock.unit},person:{findMany:mock.search},
+  personAssignment:{findMany:mock.list},$transaction:mock.tx
+}}));
+import { searchStaff,saveStaff,unitStaff } from "./staff-actions";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+const scope={tenantId:"t",actor:"manager",unitId:"u"};
+const permissions=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.PEOPLE_MANAGE];
+const form=(values:Record<string,string>={person:"p",function:"TRAINER"})=>{
+  const data=new FormData();
+  Object.entries(values).forEach(([k,v])=>data.set(k,v));
+  return data;
+};
+beforeEach(()=>{
+  vi.resetAllMocks();
+  mock.tenant.mockResolvedValue("t");
+  mock.actor.mockResolvedValue({user:{id:"manager"}});
+  mock.permissions.mockResolvedValue({tenant:permissions});
+  mock.account.mockResolvedValue({id:"manager"});
+  mock.unit.mockResolvedValue({id:"u"});
+  mock.person.mockResolvedValue({id:"p"});
+  mock.insert.mockResolvedValue({id:"a"});
+  mock.search.mockResolvedValue([]);
+  mock.list.mockResolvedValue([]);
+  mock.tx.mockImplementation(fn=>fn({
+    person:{findFirst:mock.person},orgUnit:{findFirst:mock.unit},
+    personAssignment:{findFirst:mock.read,create:mock.insert,updateMany:mock.update},auditLog:{create:mock.audit}
+  }));
+});
+
+test("binding and current tenant-wide permissions are checked before reads and writes",async()=>{
+  const deny=async(ctx=scope)=>{
+    expect(await unitStaff(ctx)).toBeNull();
+    expect(await searchStaff(ctx,"Test")).toEqual([]);
+    expect(await saveStaff(ctx,form())).toContain("Zugriff");
+  };
+  await deny({...scope,tenantId:"other"});
+  await deny({...scope,actor:"other"});
+  mock.actor.mockResolvedValue({user:{id:"manager",isImpersonating:true}});
+  await deny();
+  mock.actor.mockResolvedValue({user:{id:"manager"}});
+  for(const key of permissions){
+    mock.permissions.mockResolvedValue({tenant:permissions.filter(v=>v!==key)});
+    await deny();
+  }
+  mock.permissions.mockResolvedValue({tenant:permissions});
+  mock.account.mockResolvedValue(null);
+  await deny();
+  expect(mock.account.mock.calls[0][0].where).toMatchObject({isActive:true,tenantMemberships:{some:{tenantId:"t",isActive:true}}});
+  expect(mock.list).not.toHaveBeenCalled();
+  expect(mock.search).not.toHaveBeenCalled();
+  expect(mock.tx).not.toHaveBeenCalled();
+});
+test("lookup and list remain scoped, active, limited and free of contacts",async()=>{
+  await unitStaff(scope);
+  expect(mock.list.mock.calls[0][0].where).toMatchObject({tenantId:"t",orgUnitId:"u",status:"ACTIVE",teamId:null,seasonId:null,
+    person:{tenantId:"t",isActive:true},orgUnit:{tenantId:"t",status:"ACTIVE",archivedAt:null}});
+  for(const query of ["x","%%","__","a".repeat(61)])await searchStaff(scope,query);
+  expect(mock.search).not.toHaveBeenCalled();
+  await searchStaff(scope,"Test");
+  expect(mock.search.mock.calls[0][0]).toMatchObject({where:{tenantId:"t",isActive:true},take:15});
+  expect(mock.search.mock.calls[0][0].select).toEqual({firstName:true,lastName:true,id:true});
+});
+test("non-authorising function creation is scoped, audited atomically and duplicate-safe",async()=>{
+  expect(await saveStaff(scope,form({person:"p",function:"ORG_MANAGE"}))).toBeTruthy();
+  mock.unit.mockResolvedValueOnce(null);
+  expect(await saveStaff(scope,form())).toBeTruthy();
+  mock.person.mockResolvedValueOnce(null);
+  expect(await saveStaff(scope,form())).toBeTruthy();
+  mock.read.mockResolvedValueOnce({id:"a"});
+  expect(await saveStaff(scope,form())).toBeTruthy();
+  expect(mock.insert).not.toHaveBeenCalled();
+  expect(await saveStaff(scope,form())).toBe("");
+  expect(mock.tx.mock.calls[0][1]).toEqual({isolationLevel:"Serializable"});
+  expect(mock.insert.mock.calls[0][0].data).toEqual({
+    tenantId:"t",orgUnitId:"u",personId:"p",status:"ACTIVE",functionKey:"TRAINER",teamId:null,seasonId:null
+  });
+  expect(mock.audit.mock.calls[0][0].data).toMatchObject({actorUserId:"manager",entityId:"a",tenantId:"t"});
+});
+test("stale or reassigned staff edits fail before any grant, insert or audit",async()=>{
+  const updatedAt=new Date("2026-12-20T00:00:00Z");
+  const change={assignment:"a",version:updatedAt.toISOString(),function:"ANDERE",custom:"Testleitung"};
+  const old={personId:"p",functionKey:"TRAINER",updatedAt};
+  expect(await saveStaff(scope,form({...change,person:"other"}))).toBeTruthy();
+  mock.read.mockResolvedValueOnce(old);
+  expect(await saveStaff(scope,form({...change,version:"stale"}))).toBeTruthy();
+  expect(mock.update).not.toHaveBeenCalled();
+  mock.read.mockResolvedValueOnce(old);
+  mock.update.mockResolvedValueOnce({count:0});
+  expect(await saveStaff(scope,form(change))).toBeTruthy();
+  expect(mock.audit).not.toHaveBeenCalled();
+  mock.read.mockResolvedValueOnce(old);
+  mock.update.mockResolvedValueOnce({count:1});
+  expect(await saveStaff(scope,form(change))).toBe("");
+  expect(mock.update.mock.calls[1][0]).toMatchObject({where:{id:"a",personId:"p",updatedAt,tenantId:"t",orgUnitId:"u",teamId:null,seasonId:null},
+    data:{functionKey:"ANDERE:Testleitung"}});
+  expect(mock.insert).not.toHaveBeenCalled();
+  expect(mock.audit).toHaveBeenCalledTimes(1);
+});

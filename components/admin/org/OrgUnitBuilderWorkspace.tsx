@@ -24,6 +24,7 @@ type OrgUnitListItem = OrgUnitCanvasItem;
 type Props = {
   club?: ClubIdentity;
   tenantId: string;
+  staffActor?: string;
   orgUnits: OrgUnitListItem[];
   builderEnrichment: OrgUnitBuilderEnrichmentMap;
   roleKeyToName?: Record<string, string>;
@@ -39,6 +40,7 @@ type ViewMode = "overview" | "canvas" | "list";
 
 export default function OrgUnitBuilderWorkspace({
   tenantId,
+  staffActor,
   orgUnits,
   builderEnrichment,
   roleKeyToName,
@@ -290,6 +292,8 @@ export default function OrgUnitBuilderWorkspace({
           {inspectorUnit && <span id="org-panel-anchor" aria-hidden />}
           {inspectorUnit ? (
             <OrgUnitInspectorPanel
+              key={[tenantId,staffActor,inspectorUnit.id].join(":")}
+              staffContext={staffActor?{tenantId,actor:staffActor}:undefined}
               unit={inspectorUnit}
               canManage={canManage}
               hierarchyUnits={orgUnits.map((u) => ({ id: u.id, parentId: u.parentId }))}

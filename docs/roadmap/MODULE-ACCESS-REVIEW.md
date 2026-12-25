@@ -124,3 +124,8 @@ Existing admin requirement and explicit case grant retained. Only creator or ass
 ### 25 December · Website & Teams
 
 Existing restricted review route only. Order action repeats tenant, actor, season, team, unit and management checks. Internal approval requires a second eligible actor and explicit label review. No grant or website changes. Automatic screening cannot recognize every personal name.
+
+
+### 25 December · Organisation inspector
+
+No new destination or permission. Inline unit edits reuse existing ORG_MANAGE API. Inline functions require ORG_MANAGE, PEOPLE_VIEW, PEOPLE_MANAGE, active tenant membership and direct tenant-wide grants, no impersonation. Read/write check current unit and active tenant-scoped identity. Only seasonless teamless PersonAssignment changes, never role grants, new logins or governance. Added mocked permission, active identity, scope, stale update and duplicate tests. No reconciliation or assignments executed against live data.
