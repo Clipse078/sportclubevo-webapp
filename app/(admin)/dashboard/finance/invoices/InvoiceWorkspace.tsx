@@ -161,7 +161,7 @@ export function InvoiceWorkspace({
     const late=list.reduce((s,r)=>s+(r.status==="OPEN"&&r.dueOn<day?r.amountMinor:0),0);
     return {list,total,paid,late};
   },[rows,memberSeason,day]);
-  const [manual,custom]=useState(false);
+  const [customMode,custom]=useState(false);
   const [seed,seedFamily]=useState<Contact[]>([]);
   const [familyMode,setFamilyMode]=useState(false);
   const [editRates,showRates]=useState(false);
@@ -429,7 +429,7 @@ export function InvoiceWorkspace({
           terms: runTerms,
           pricing: {
             ...pricing,
-            ...(memberSeason&&!manual?{desk:true}:{}),
+            ...(memberSeason&&!customMode?{desk:true}:{}),
             review: selected.map((p, i) => ({
               key: p.key,
               family: automatic && !!p.family,
@@ -597,7 +597,7 @@ export function InvoiceWorkspace({
             }}
           />
         )}
-        {manual && fees && screen==="new" && fees.total>0 && <details className={styles.card}>
+        {customMode && fees && screen==="new" && fees.total>0 && <details className={styles.card}>
           <summary className="cursor-pointer">Mitgliederbeiträge · {memberSeason} · {fees.list.length} Rechnungen</summary>
           <progress className="w-full" aria-label="Betrag vollständig bezahlter Rechnungen" value={fees.paid} max={fees.total}/>
           <div className={styles.bar}><strong>Bezahlt {money(fees.paid)}</strong><span>Offen {money(fees.total-fees.paid)}</span><span>Davon überfällig {money(fees.late)}</span></div>
@@ -606,12 +606,12 @@ export function InvoiceWorkspace({
         </details>}
         {memberSeason && screen==="new" && <div className={styles.feeTop}>
           <div className={styles.actions}>
-            {(manual||familyMode||editRates)&&<button onClick={()=>{custom(false);setFamilyMode(false);showRates(false);fail("")}}>‹ Beitragsübersicht</button>}
+            {(customMode||familyMode||editRates)&&<button onClick={()=>{custom(false);setFamilyMode(false);showRates(false);fail("")}}>‹ Beitragsübersicht</button>}
             <button onClick={()=>showRates(!editRates)} aria-expanded={editRates}><Settings2 size={16}/> Beitragsregeln {saved.length||""}</button>
             <button onClick={()=>{setFamilyMode(false);go("list")}}>Rechnungsliste</button>
           </div>
         </div>}
-        {memberSeason && screen==="new"&&!familyMode&&!manual&&!editRates&&<FeeDesk
+        {memberSeason && screen==="new"&&!familyMode&&!customMode&&!editRates&&<FeeDesk
           people={people} rows={rows} rules={saved} season={memberSeason} day={day} due={terms.dueOn} dirty={dirty}
           setup={t=>{if(t&&rules.length<40&&!rules.some(r=>r.name===t.name))setRules([...rules,t]);showRates(true)}}
           list={()=>{search("");go("list")}}
@@ -646,7 +646,7 @@ export function InvoiceWorkspace({
 
           </section>
         )}
-        {!familyMode && (!memberSeason||manual) && screen === "new" && (
+        {!familyMode && (!memberSeason||customMode) && screen === "new" && (
           <>
             {memberSeason && <div className={styles.feeIntro}>
               <div><h2>{memberSeason}</h2><p>{automatic?"Mitgliedertarife":"Einheitlicher Beitrag"} · Fällig am {dateLabel(terms.dueOn)}</p></div>
