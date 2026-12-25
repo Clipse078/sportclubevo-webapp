@@ -160,9 +160,20 @@ export default function OrgUnitBuilderWorkspace({
     return groups;
   }, [orgUnits, unitById]);
   const term = query.trim().toLocaleLowerCase();
-  const visibleGroups = overview.filter(group =>
-    group.rows.some(({ unit }) => unit.name.toLocaleLowerCase().includes(term))
-  );
+  const visibleGroups = useMemo(() => {
+    if (!term) return overview;
+    const keep = new Set<string>();
+    for (const unit of orgUnits) {
+      if (!unit.name.toLocaleLowerCase().includes(term)) continue;
+      let current: OrgUnitListItem | undefined = unit;
+      while (current && !keep.has(current.id)) {
+        keep.add(current.id);
+        current = current.parentId ? unitById.get(current.parentId) : undefined;
+      }
+    }
+    return overview.map(group => ({...group, rows:group.rows.filter(row=>keep.has(row.unit.id))}))
+      .filter(group=>group.rows.length>0);
+  }, [term, overview, orgUnits, unitById]);
 
   function openCreate(parentId?: string) {
     setCreateParentId(parentId);
@@ -236,7 +247,7 @@ export default function OrgUnitBuilderWorkspace({
                   className="min-h-11 w-full rounded-xl border border-[var(--border)] px-3 text-sm sm:max-w-xs"
                   value={query} onChange={event => setQuery(event.target.value)} />
               </div>
-              {!visibleGroups.length && <p role="status">Keine passende Einheit gefunden.</p>}
+              {!visibleGroups.length && <p role="status">{orgUnits.length ? "Keine passende Einheit gefunden." : "Noch keine Organisationseinheiten."}</p>}
               <div className="space-y-4">
                 {visibleGroups.map(({root, rows}) => <section key={root.id} aria-label={root.name}
                   className="overflow-hidden rounded-xl border border-[var(--border)]">
@@ -327,3 +338,4 @@ export default function OrgUnitBuilderWorkspace({
     </OrgBuilderHistoryProvider>
   );
 }
+

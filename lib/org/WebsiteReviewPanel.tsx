@@ -1,0 +1,77 @@
+import { SeasonAssignments } from "./SeasonAssignments";
+import { redirect,notFound } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/db/prisma";
+import { reviewContext,source,reviewAccess } from "./website-review";
+import { projectStructure,validSelection,sameStructure,type Selection } from "./website-projection";
+import { WebsitePreview } from "./WebsitePreview";
+
+const path="/dashboard/org-units";
+const url=(season:string)=>path+"?view=website&season="+encodeURIComponent(season);
+async function write(tenant:string,actor:string,season:string,revision:number,approve:boolean,data:FormData) {
+  "use server";
+  const ctx=await reviewContext();
+  if(ctx.tenant!==tenant||ctx.actor!==actor||typeof season!=="string"||typeof approve!=="boolean")notFound();
+  const {units,teams,last}=await source(tenant,season);
+  if(!teams.length)notFound();
+  const fail=():never=>redirect(url(season)+"&stale=1");
+  if((last?.revision??0)!==revision)return fail();
+  if(approve&&!last)return fail();
+  const selection:Selection=approve?last.selection:{
+    units:Array.from(new Set(data.getAll("units").map(String))),
+    teams:Array.from(new Set(data.getAll("teams").map(String)))
+  };
+  if(!selection||!validSelection(selection,units,teams))return fail();
+  const plan=projectStructure(units,teams,selection);
+  if(plan.blocked.length)return fail();
+  if(approve&&(!last||last.approved||last.actor===actor||!plan.roots.length||!sameStructure(plan.roots,last.snapshot)))return fail();
+  const saved=await prisma.$executeRaw`INSERT INTO "OrgWebsiteReview"(tenant,season,revision,actor,selection,snapshot,approved)
+    VALUES(${tenant},${season},${revision+1},${actor},${JSON.stringify(selection)}::jsonb,${JSON.stringify(plan.roots)}::jsonb,${approve})
+    ON CONFLICT DO NOTHING`;
+  if(!saved)return fail();
+  revalidatePath(path);
+  redirect(url(season));
+}
+
+export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boolean}){
+  const {tenant,actor}=await reviewContext();
+  const seasons=await prisma.season.findMany({
+    where:{teamSeasons:{some:{status:"ACTIVE",team:{tenantId:tenant,isActive:true}}}},
+    select:{id:true,name:true},orderBy:[{isActive:"desc"},{startDate:"desc"}]
+  });
+  const selected=seasons.find(s=>s.id===season)??seasons[0];
+  if(!selected)return <div>Keine Teams mit aktiver Saison. <a href={path}>Zur Struktur</a></div>;
+  const [{units,teams,last},history,canAssign]=await Promise.all([
+    source(tenant,selected.id),
+    prisma.$queryRaw<{revision:number;changed:Date;approved:boolean;actor:string}[]>`
+      SELECT revision,actor,changed,approved FROM "OrgWebsiteReview"
+      WHERE tenant=${tenant} AND season=${selected.id} ORDER BY revision DESC LIMIT 20`,
+    reviewAccess(tenant,true)
+  ]);
+  const initial=last?.selection??{units:[],teams:[]};
+  const preview=projectStructure(units,teams,initial);
+  const valid=last&&validSelection(initial,units,teams)&&!preview.blocked.length&&sameStructure(preview.roots,last.snapshot);
+  const revision=last?.revision??0;
+  const visible={units:initial.units.filter(id=>units.some(u=>u.id===id)),
+    teams:initial.teams.filter(id=>teams.some(t=>t.id===id&&t.websiteVisible)&&preview.assignments.has(id))};
+  return <section className="mx-auto max-w-[1200px] space-y-4 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <a href={path} className="fca-button-secondary min-h-11">Zur Vereinsstruktur</a>
+      <div className="flex flex-wrap gap-2">{seasons.map(s=><a key={s.id} href={url(s.id)} aria-current={selected.id===s.id?"page":undefined}
+        className="rounded-xl border px-4 py-3 aria-[current=page]:bg-slate-100">{s.name}</a>)}</div>
+    </div>
+    <div className="sce-premium-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4">
+      <div><strong>{!last?"Noch kein Entwurf":!valid?"Struktur geändert · erneut prüfen":last.approved?"Intern freigegeben":"Entwurf"}{last&&" · Version "+revision}</strong>
+        <p>Interne Prüfung durch eine zweite Person. Es wird nichts veröffentlicht.</p></div>
+    </div>
+    {stale&&<p role="alert">Änderung nicht gespeichert. Bitte aktuellen Stand und Berechtigung prüfen.</p>}
+    {canAssign&&<SeasonAssignments actor={actor} tenant={tenant} season={selected.id} teams={teams} units={units}/>}
+    <WebsitePreview key={selected.id+":"+revision} teams={teams} units={units} initial={visible}
+      save={write.bind(null,tenant,actor,selected.id,revision,false)}
+      approve={valid&&last&&last.actor!==actor&&!last.approved&&preview.roots.length>0
+        ? write.bind(null,tenant,actor,selected.id,revision,true) : undefined}/>
+    {history.length>0&&<details><summary className="cursor-pointer py-3">Verlauf · letzte {history.length} Änderungen</summary>
+      {history.map(h=><p key={h.revision}>Version {h.revision} · {h.approved?"Freigabe":"Entwurf"} · {h.actor===actor?"Ich":"Vereinsverwaltung"} · {h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC</p>)}
+    </details>}
+  </section>;
+}

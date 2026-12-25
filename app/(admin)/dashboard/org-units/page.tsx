@@ -1,3 +1,5 @@
+import { reviewAccess } from "@/lib/org/website-review";
+import { WebsiteReviewPanel } from "@/lib/org/WebsiteReviewPanel";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
 import { notFound } from "next/navigation";
@@ -12,21 +14,30 @@ import OrgUnitBuilderWorkspace from "@/components/admin/org/OrgUnitBuilderWorksp
 import { ListPagePattern } from "@/components/ui/patterns";
 import { PageShell } from "@/components/ui/page";
 
-type PageProps = { searchParams: Promise<{ view?: string }> };
+type PageProps = { searchParams: Promise<{ view?: string; season?: string; stale?: string }> };
 
 export default async function OrgUnitsPage({ searchParams }: PageProps) {
   await requireAnyPermission([PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
   const tenant = await getActiveTenant();
   if (!tenant) notFound();
 
-  const { view } = await searchParams;
+  const { view,season,stale } = await searchParams;
   const canManage = (await resolveRequestAnyPermission([PERMISSIONS.ORG_MANAGE], tenant.id)).kind === "granted";
   const showArchived = canManage && view === "archived";
 
-  const [orgUnits, archivedOrgUnits, logoUrl] = await Promise.all([
+  if(view==="website"){
+    return <PageShell fullWidth><ListPagePattern title="Website & Teams" eyebrow="Vereinsorganisation"
+      description="Organigramm und Teamnavigation nach Saison vorbereiten."
+      breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:"Vereinsorganisation",href:"/dashboard/org-units"},{label:"Website & Teams"}]}>
+      <WebsiteReviewPanel season={typeof season==="string"?season:""} stale={stale==="1"}/>
+    </ListPagePattern></PageShell>;
+  }
+
+  const [orgUnits, archivedOrgUnits, logoUrl, mayReview] = await Promise.all([
     getOrgUnits(tenant.id),
     canManage ? getArchivedOrgUnits(tenant.id) : Promise.resolve([]),
     getTenantClubCrestUrlCached(tenant.id),
+    canManage && !showArchived ? reviewAccess(tenant.id) : Promise.resolve(false),
   ]);
 
   const parentOptions = orgUnits.map((u) => ({
@@ -58,6 +69,7 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
           { label: "Organisation" },
         ]}
       >
+        {mayReview&&<div className="mb-3 flex justify-end"><a href="/dashboard/org-units?view=website" className="fca-button-secondary min-h-11">Website & Teams</a></div>}
         <OrgUnitBuilderWorkspace
           key={view === "list" || showArchived ? "list" : "canvas"}
           club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}
@@ -75,3 +87,4 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
     </PageShell>
   );
 }
+

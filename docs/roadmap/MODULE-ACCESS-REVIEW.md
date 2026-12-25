@@ -86,3 +86,7 @@ Existing Vorfälle & Disziplin route, same tenant administration gate. Additiona
 ### Stock and approval revision · 25 December 2026
 
 Existing admin routes. Active tenant membership plus active tenant-wide role required. Tenant-wide teams.view or people.view and effective permission checked for recipient lookup and issue. Requests limited to current owner or assigned reviewer after submission. No self-approval or automatic access grants. Archive only with no outstanding loans or repairs. UI and permission test on isolated STAGE pending.
+
+### Internal website preview · 25 December 2026
+
+Within existing organisation route, require active account, membership and tenant-wide org.manage + teams.view + website.manage. Team assignment additionally requires teams.manage. Deny impersonation, scoped roles alone, invalid selections, same-author approval and changed structure. No grants or public endpoints. Verify signed-in admin and denied alternatives on isolated STAGE.
