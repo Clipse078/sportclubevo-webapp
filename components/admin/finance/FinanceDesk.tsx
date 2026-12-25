@@ -25,13 +25,13 @@ export default async function FinanceDesk({ctx,locale}:{ctx:FinanceAuthContext;l
   return <div className={s.desk}>
     <Section title={title} visuallyHideTitle>
       <div className={s.actions}>
-        <Link prefetch={false} href="/dashboard/finance/invoices">
+        <Link prefetch={false} href="/dashboard/finance?work=invoices#finance-work">
           <span>{title} ({open._count}) · {period}</span>
           <strong>{total}</strong>
           {overdue>0 && <b>{overdue} {late}</b>}
         </Link>
-        <Link prefetch={false} href="/dashboard/finance/invoices#sponsor-invoice-requests">{sponsors} ↗</Link>
-        <Link prefetch={false} href="/dashboard/finance/banking">{bank} ↗</Link>
+        <Link prefetch={false} href="/dashboard/finance?work=invoices#finance-work">{sponsors} ↗</Link>
+        <Link prefetch={false} href="/dashboard/finance?work=banking#finance-work">{bank} ↗</Link>
       </div>
     </Section>
   </div>;

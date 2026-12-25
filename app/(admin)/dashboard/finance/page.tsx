@@ -6,7 +6,13 @@ import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { FinanceOverviewPanel } from "@/components/admin/finance/FinanceOverviewPanel";
-import { FinanceWorkspaceTabs } from "@/components/admin/finance/FinanceWorkspaceTabs";
+import { ClubInvoicesPage } from "./invoices/WorkspaceView";
+import { BankingPage } from "./banking/WorkspaceView";
+import { FinanceBudgetPage } from "./budget/WorkspaceView";
+import { FinanceActualsPage } from "./actuals/WorkspaceView";
+import { FinanceForecastPage } from "./forecast/WorkspaceView";
+import { FinanceCommitmentsPage } from "./commitments/WorkspaceView";
+import { PlanningPage } from "./planning/WorkspaceView";
 import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
 import { FINANCE_WORKSPACE_ROUTE_V1 } from "@/lib/finance/finance-architecture";
 import { serializeFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/presentation/serialize-finance-overview-decision-intelligence-read-model";
@@ -16,7 +22,8 @@ import { prisma } from "@/lib/db/prisma";
 
 export const dynamic = "force-dynamic";
 
-export default async function FinanceOverviewPage() {
+export default async function FinanceOverviewPage({searchParams}:{searchParams:Promise<{work?:string;yearId?:string}>}) {
+  const {work,yearId}=await searchParams;
   const [t, workspace] = await Promise.all([getTranslations("Finance"), loadFinanceWorkspaceContext()]);
 
   const copy = ({
@@ -39,6 +46,18 @@ export default async function FinanceOverviewPage() {
 
   const serialized = serializeFinanceOverviewDecisionIntelligenceReadModel(decisionModel);
 
+  const params = Promise.resolve({yearId});
+  const actions = [
+    {id:"invoice",label:copy,enabled:workspace.canAdmin,view:<ClubInvoicesPage inline searchParams={Promise.resolve({compose:"invoice"})}/>},
+    {id:"invoices",label:t("overview.decision.invoicesLink"),enabled:workspace.canAdmin,view:<ClubInvoicesPage inline searchParams={Promise.resolve({})}/>},
+    {id:"banking",label:t("financeHub.banking"),enabled:workspace.canAdmin,view:<BankingPage inline/>},
+    {id:"budget",label:t("nav.budget"),enabled:workspace.showBudgetNav,view:<FinanceBudgetPage inline searchParams={params}/>},
+    {id:"actuals",label:t("nav.actuals"),enabled:workspace.showActualsNav,view:<FinanceActualsPage inline searchParams={params}/>},
+    {id:"forecast",label:t("nav.forecast"),enabled:workspace.showForecastNav,view:<FinanceForecastPage inline searchParams={params}/>},
+    {id:"commitments",label:t("nav.commitments"),enabled:workspace.showCommitmentsNav,view:<FinanceCommitmentsPage inline searchParams={params}/>},
+    {id:"planning",label:t("financeHub.planning"),enabled:workspace.showBudgetNav,view:<PlanningPage inline searchParams={params}/>},
+  ].filter(a=>a.enabled);
+  const active=actions.find(a=>a.id===work);
   return (
     <PageShell>
       <SceWorkspaceChrome
@@ -51,35 +70,25 @@ export default async function FinanceOverviewPage() {
 
           title: t("workspace.title"),
           primaryAction: workspace.canAdmin ? (
-            <Link href="/dashboard/finance/invoices?compose=invoice" prefetch={false} data-icon-tone="inherit" className={styles.invoices}>
+            <Link href="/dashboard/finance?work=invoice#finance-work" prefetch={false} data-icon-tone="inherit" className={styles.invoices}>
               <Plus size={17} aria-hidden /> {copy}
             </Link>
           ) : undefined,
         }}
-        contextTabs={
-          <FinanceWorkspaceTabs
-            showInvoices={workspace.canAdmin}
-            showStructure={workspace.canStructure}
-            showReporting={workspace.showReportingNav}
-            showBudget={workspace.showBudgetNav}
-            showActuals={workspace.showActualsNav}
-            showForecast={workspace.showForecastNav}
-            showCommitments={workspace.showCommitmentsNav}
-            showSettings={workspace.canAdmin || workspace.canStructure}
-            labels={{
-              overview: t("nav.overview"),
-              structure: t("nav.structure"),
-              reporting: t("nav.reports"),
-              budget: t("nav.budget"),
-              actuals: t("nav.actuals"),
-              forecast: t("nav.forecast"),
-              commitments: t("nav.commitments"),
-              settings: t("nav.structure_settings"),
-            }}
-            ariaLabel={t("contextTabsAria")}
-          />
-        }
       >
+        <nav className={styles.oneBar} aria-label={t("contextTabsAria")}>
+          {actions.filter(a=>a.id!=="invoice").map(a=><Link key={a.id} prefetch={false} aria-current={active===a?"true":undefined} href={"/dashboard/finance?work="+a.id+"#finance-work"}>{a.label}</Link>)}
+          <details><summary>Mehr</summary><div>
+            {workspace.showReportingNav && <Link href="/dashboard/finance/reports">{t("nav.reports")}</Link>}
+            {workspace.canAdmin && <Link href="/dashboard/finance/invoices?register=customers">Debitoren</Link>}
+            {workspace.canAdmin && <Link href="/dashboard/finance/invoices?register=suppliers">Kreditoren</Link>}
+            {(workspace.canAdmin || workspace.canStructure) && <Link href="/dashboard/finance/settings">{t("nav.structure_settings")}</Link>}
+          </div></details>
+        </nav>
+        {active && <section id="finance-work" key={active.id} className={styles.inlineWork}>
+          <header><h2>{active.label}</h2><Link href="/dashboard/finance" prefetch={false}>{t("nav.overview")} ×</Link></header>
+          {active.view}
+        </section>}
         {workspace.canAdmin && <FinanceDesk ctx={workspace.ctx} locale={workspace.formattingLocale} />}
         <FinanceOverviewPanel
           state={workspace.overviewState}

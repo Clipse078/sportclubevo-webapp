@@ -1,0 +1,65 @@
+"use client";
+import {useId,useState} from "react";
+import Link from "next/link";
+import s from "./overview.module.css";
+
+type Props={income:number;expense:number;currency:string;locale:string;season:string;year:string;draft:boolean;actual?:number|null;forecast?:number|null;canForecast:boolean};
+
+export function SeasonCharts({income,expense,currency,locale,season,year,draft,actual,forecast,canForecast}:Props){
+  const id=useId();
+  const [offset,setOffset]=useState(0);
+  const [opening,setOpening]=useState("");
+  const [month,setMonth]=useState(12);
+  const number=new Intl.NumberFormat(locale,{maximumFractionDigits:2});
+  const money=(v:number)=>number.format(v/100)+" "+currency;
+  const base=opening.trim()?Number(opening.replace(",",".")):0;
+  const valid=Number.isFinite(base)&&Math.abs(base)<=1e10;
+  const start=valid?Math.round(base*100):0;
+  const net=income-expense;
+  const points=Array.from({length:13},(_,i)=>start+Math.round(i*(net+offset*100)/12));
+  const low=Math.min(...points),high=Math.max(...points);
+  const pad=Math.max((high-low)*.18,100);
+  const y=(v:number)=>152-138*(v-low+pad)/(high-low+2*pad);
+  const x=(i:number)=>12+i*46;
+  const line=points.map((v,i)=>(i?"L":"M")+x(i)+" "+y(v)).join(" ");
+  const scale=Math.max(Math.abs(income),Math.abs(expense),1);
+  const link=(key:string)=>"/dashboard/finance?work="+key+"&yearId="+encodeURIComponent(year)+"#finance-work";
+  return <div className={s.season}>
+    <div className={s.metrics}>
+      {[[draft?"Budgetentwurf":"Budget",net],["Ergebnis bisher",actual],["Prognose",forecast]].map(([label,v])=>
+        <div key={label as string}><small>{label}</small><strong>{typeof v==="number"?money(v):"—"}</strong></div>)}
+    </div>
+    <div className={s.pair}>
+      <section>
+        <header><h2>Liquidität</h2><span>Simulation</span></header>
+        <small>Gleichmässig auf 12 Monate verteilt · kein Bankstand</small>
+        {valid ? <>
+          <div className={s.readout}>{opening.trim()?"Simulierter Saldo":"Veränderung"} · {month===0?"Start":"Monat "+month} <b>{money(points[month])}</b></div>
+          <svg viewBox="0 0 576 182" role="img" aria-label={"Modellrechnung von "+money(start)+" bis "+money(points[12])}>
+            <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#16816f" stopOpacity=".22"/><stop offset="1" stopColor="#16816f" stopOpacity=".01"/></linearGradient></defs>
+            {[16,60,104,150].map(v=><path key={v} d={"M12 "+v+"H564"} stroke="var(--border)" strokeDasharray="3 5"/>)}
+            <path d={line+"L564 152H12Z"} fill={"url(#"+id+")"}/>
+            <path d={line} stroke="#147766" strokeWidth="3" fill="none" strokeDasharray="7 5"/>
+            {points.map((v,i)=><circle key={i} cx={x(i)} cy={y(v)} r={month===i?7:4} fill={month===i?"#a3501a":"#157766"} stroke="white" strokeWidth="2"/>)}
+            {[0,3,6,9,12].map(i=><text key={i} x={x(i)} y="177" fontSize="17" textAnchor="middle" fill="currentColor">{i}</text>)}
+          </svg>
+          <input aria-label="Monat der Simulation" type="range" min="0" max="12" value={month} onChange={e=>setMonth(+e.target.value)}/>
+        </>:<p role="alert">Startsaldo prüfen</p>}
+        <div className={s.model}>
+          <label>Startsaldo ({currency})<input inputMode="decimal" value={opening} placeholder="Optional" onChange={e=>setOpening(e.target.value)}/></label>
+          <label>Einnahmen pro Saison<select value={offset} onChange={e=>setOffset(+e.target.value)}>{[-10000,-5000,0,5000,10000].map(v=><option key={v} value={v}>{v===0?"Wie budgetiert":(v>0?"+":"")+number.format(v)+" "+currency}</option>)}</select></label>
+        </div>
+      </section>
+      <section>
+        <header><h2>{season}</h2><Link href={link("budget")} prefetch={false}>Budget öffnen</Link></header>
+        <small>{draft?"Entwurf · noch nicht genehmigt":"Genehmigtes Budget"}</small>
+        {[income,expense].map((v,i)=><div className={s.barRow} key={i}>
+          <div>{i?"Ausgaben":"Einnahmen"} <b>{money(v)}</b></div>
+          <div aria-hidden="true"><i style={{width:100*Math.abs(v)/scale+"%",background:i?"linear-gradient(90deg,#ad531e,#e39659)":"linear-gradient(90deg,#116957,#40ad98)"}}/></div>
+        </div>)}
+        <div className={s.balance}>Geplantes Ergebnis <strong>{money(net)}</strong></div>
+        {canForecast && <Link prefetch={false} href={link("forecast")}>{forecast==null?"Prognose erfassen":"Prognose öffnen"} →</Link>}
+      </section>
+    </div>
+  </div>;
+}
