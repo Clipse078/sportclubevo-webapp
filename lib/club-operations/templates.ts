@@ -1,0 +1,39 @@
+export const types = { text:"Text", number:"Zahl", date:"Datum", check:"Bestätigung", choice:"Auswahl" };
+export type Question = { label:string; type:keyof typeof types; required:boolean; options:string[] };
+export type Definition = { title:string; instructions:string; fields:Question[]; archived:boolean };
+export type Template = { id:string; version:number; definition:Definition };
+export type ResponseSheet = { template:Template; answers:string[]; acknowledged?:boolean };
+function read(data:FormData,name:string,length:number) {
+  const value=data.get(name)??"";
+  if(typeof value!=="string" || value.length>length || value.includes("\0"))throw Error("Ungültiger Wert");
+  return value.trim();
+}
+export function definition(data:FormData):Definition {
+  const title=read(data,"title",100), instructions=read(data,"instructions",1500);
+  const fields:Question[]=[];
+  for(let i=0;i<20;i++){
+    const label=read(data,"label"+i,120);
+    if(!label)continue;
+    const type=read(data,"type"+i,12) as Question["type"];
+    if(!Object.hasOwn(types,type) || fields.some(f=>f.label===label))throw Error("Feld prüfen");
+    const options=type==="choice"?read(data,"options"+i,500).split("|").map(s=>s.trim()).filter(Boolean):[];
+    if(type==="choice" && (options.length<2 || new Set(options).size!==options.length))throw Error("Optionen prüfen");
+    fields.push({label,type,options,required:data.has("required"+i)});
+  }
+  if(!title || !instructions || !fields.length)throw Error("Vorlage unvollständig");
+  return {title,instructions,fields,archived:false};
+}
+export function answers(template:Template,data:FormData):ResponseSheet {
+  const result=template.definition.fields.map((field,i)=>{
+    const value=read(data,"answer"+i,800);
+    if(!value && !field.required)return "";
+    if(!value)throw Error("Pflichtfeld fehlt");
+    if(field.type==="check" && value!=="yes")throw Error("Bestätigung fehlt");
+    if(field.type==="number" && !/^-?\d{1,12}([.]\d{1,5})?$/.test(value))throw Error("Zahl prüfen");
+    if(field.type==="date" && (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0,10)!==value))throw Error("Datum prüfen");
+    if(field.type==="choice" && !field.options.includes(value))throw Error("Auswahl prüfen");
+    return value;
+  });
+  return {template,answers:result};
+}

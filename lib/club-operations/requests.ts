@@ -1,3 +1,4 @@
+import type { ResponseSheet } from "./templates";
 import { book, type Inventory } from "./inventory";
 import { decide, type RequestState, type RequestRecord } from "./workflows";
 
@@ -5,7 +6,7 @@ export type MaterialRequest = {
   article: string; title: string; team: string; teamName: string; quantity: number; due: string;
 };
 export type Application = RequestRecord & {
-  title:string; category:string; note:string; reason:string; material?:MaterialRequest;
+  title:string; category:string; note:string; reason:string; material?:MaterialRequest; sheet?:ResponseSheet;
 };
 export function visibleTo(record:RequestRecord, actor:string) {
   return Boolean(actor) && (record.owner===actor || (record.reviewer===actor && record.state!=="draft"));
@@ -13,6 +14,8 @@ export function visibleTo(record:RequestRecord, actor:string) {
 export function decideRequest(record:Application, actor:string, target:RequestState, reason:string,
   today:string, item?:Inventory) {
   const state=decide(record,actor,target,reason);
+  if(record.sheet && target==="submitted" && (!record.sheet.acknowledged || record.sheet.answers.length!==record.sheet.template.definition.fields.length))
+    throw Error("Formular ausfüllen und bestätigen");
   const m=record.material;
   const request={...record,state,reason};
   if(!m || state!=="approved")return {request};

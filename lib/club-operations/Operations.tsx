@@ -1,3 +1,6 @@
+import { TemplatePanel } from "./TemplatePanel";
+import { Questions } from "./TemplateEditor";
+import { answers } from "./templates";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect, notFound } from "next/navigation";
@@ -13,6 +16,8 @@ type Article = {id:string;revision:number;body:Inventory};
 const path="/dashboard/formulare-freigaben";
 const states = {draft:"Entwurf",submitted:"Eingereicht",returned:"Zur Ergänzung",approved:"Genehmigt",rejected:"Abgelehnt",withdrawn:"Zurückgezogen"};
 const notices:Record<string,string>={
+  assigned:"Formular zugewiesen. Der Entwurf ist nur für die zuständige Person sichtbar.",
+  template:"Bitte eindeutige Feldnamen, Pflichtfelder und Auswahloptionen prüfen.",
   invalid:"Bitte Pflichtfelder und Zuständigkeit prüfen.",stale:"Antrag oder Bestand inzwischen geändert. Bitte erneut prüfen.",
   stock:"Artikel, Team, verfügbare Menge oder Rückgabefrist prüfen. Es wurde nichts gebucht.",
   decision:"Unabhängige Freigabeperson und Begründung prüfen."
@@ -37,7 +42,10 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
   if(action==="edit"){
     if(b.owner!==user || !["draft","returned"].includes(b.state))notFound();
     b.title=value("title");b.category=value("category");b.note=value("note");b.reviewer=value("reviewer");
-    if(!b.title||b.title.length>100||!b.note||b.note.length>1600||b.category.length>70)return fail("invalid");
+    if(b.sheet){
+      try {b.sheet=answers(b.sheet.template,data)}catch{return fail("template")}
+    }
+    if(!b.title||b.title.length>100||(!b.sheet&&!b.note)||b.note.length>1600||b.category.length>70)return fail("invalid");
     if(b.reviewer && (b.reviewer===user || !await prisma.user.findFirst({where:{...activeAdmin(t),id:b.reviewer},select:{id:true}})))return fail("invalid");
     if(b.material && !teams)return fail("stock");
     delete b.material;
@@ -56,6 +64,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
   }else{
     if(!old || !visibleTo(b,user))notFound();
     const reason=value("reason");
+    if(b.sheet && action==="submitted")b.sheet.acknowledged=data.get("acknowledge")==="yes";
     if(reason.length>500)return fail("invalid");
     if(action==="submitted"&&!await prisma.user.findFirst({where:{...activeAdmin(t),id:b.reviewer},select:{id:true}}))return fail("decision");
     let article:Article|undefined;
@@ -99,7 +108,7 @@ const button="fca-button-secondary min-h-11";
 const primary="fca-button-primary min-h-11";
 const panel="space-y-4 rounded-2xl border border-[var(--border)] bg-white p-4 sm:p-5";
 
-export default async function Operations({notice,q="",item="",inbox=false}:{kind:"request";notice?:string;q?:string;item?:string;inbox?:boolean}){
+export default async function Operations({notice,q="",item="",inbox=false,expanded=false}:{kind:"request";notice?:string;q?:string;item?:string;inbox?:boolean;expanded?:boolean}){
   const {t,user,teams:canIssue,today}=await inventoryContext();
   const [rows,people,articles,teams]=await Promise.all([
     prisma.$queryRaw<Row[]>`
@@ -128,7 +137,8 @@ export default async function Operations({notice,q="",item="",inbox=false}:{kind
   const editor=<form action={send} className="grid gap-3 py-4 sm:grid-cols-2">
     <label>Betreff<input className={input} name="title" required maxLength={100} defaultValue={b?.title}/></label>
     <label>Kategorie<input className={input} name="category" maxLength={70} defaultValue={b?.category}/></label>
-    <label className="sm:col-span-2">Antrag<textarea className={input} name="note" required rows={3} maxLength={1600} defaultValue={b?.note}/></label>
+    {b?.sheet&&<div className="sm:col-span-2"><Questions fields={b.sheet.template.definition.fields} values={b.sheet.answers}/></div>}
+    <label className="sm:col-span-2">{b?.sheet?"Ergänzung (optional)":"Antrag"}<textarea className={input} name="note" required={!b?.sheet} rows={3} maxLength={1600} defaultValue={b?.note}/></label>
     <label>Freigabe durch<select className={input} name="reviewer" defaultValue={b?.reviewer}><option value="">Später zuweisen</option>{people.filter(p=>p.id!==user).map(p=><option key={p.id} value={p.id}>{name(p.id)}</option>)}</select></label>
     {people.length<2&&<p>Für die Freigabe ist eine zweite berechtigte Person erforderlich. Du kannst einen Entwurf speichern.</p>}
     {canIssue&&<details className="sm:col-span-2" open={!!b?.material}>
@@ -147,19 +157,29 @@ export default async function Operations({notice,q="",item="",inbox=false}:{kind
   </form>;
   return <PageShell fullWidth><div id="desk" className="mx-auto max-w-6xl scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">Formulare & Freigaben</h1>
-    {notice&&Object.hasOwn(notices,notice)&&<p role="alert" className="rounded-xl bg-amber-50 p-3">{notices[notice]}</p>}
+    {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={notice==="assigned"?"rounded-xl bg-emerald-50 p-3":"rounded-xl bg-amber-50 p-3"}>{notices[notice]}</p>}
     <div className="flex flex-wrap gap-2"><a href={path} className={button}>Alle Anträge · {current.length}</a>
       <a href={path+"?inbox=1"} className={button}>Zur Freigabe · {review.length}</a></div>
     {b&&row?<article className={panel}>
       <p>{states[b.state]} · {b.category} · {row.id.slice(-8)}</p><h2 className="text-xl font-semibold">{b.title}</h2>
+      {b.sheet&&<section className="space-y-2 rounded-xl bg-slate-50 p-4">
+        <strong>{b.sheet.template.definition.title} · Version {b.sheet.template.version}</strong>
+        <p className="whitespace-pre-wrap">{b.sheet.template.definition.instructions}</p>
+        {b.sheet.answers.length>0&&<dl>{b.sheet.template.definition.fields.map((field,i)=><div className="border-t py-2" key={i}>
+          <dt className="font-semibold">{field.label}</dt>
+          <dd>{field.type==="check"?(b.sheet?.answers[i]==="yes"?"Bestätigt":"Nicht bestätigt"):b.sheet?.answers[i]||"–"}</dd>
+        </div>)}</dl>}
+        {b.sheet.acknowledged&&<p>Angaben bei Einreichung bestätigt · keine E-Signatur</p>}
+      </section>}
       <p className="whitespace-pre-wrap">{b.note}</p>
       <p>Von {name(b.owner)} · Freigabe durch {name(b.reviewer)}</p>
       {b.material&&<p className="rounded-xl bg-slate-50 p-3">{b.material.quantity} × {b.material.title} · {canIssue?b.material.teamName:"Team"} · bis {b.material.due}</p>}
       {b.reason&&<p>{b.reason}</p>}
-      {b.owner===user&&["draft","returned"].includes(b.state)&&<details><summary className="cursor-pointer py-3 font-semibold">Entwurf bearbeiten</summary>{editor}</details>}
+      {b.owner===user&&["draft","returned"].includes(b.state)&&<details open={!!b.sheet&&!b.sheet.answers.length}><summary className="cursor-pointer py-3 font-semibold">Entwurf bearbeiten</summary>{editor}</details>}
       <form action={send} className="flex flex-wrap gap-2">
-        {b.owner===user&&["draft","returned"].includes(b.state)&&<button disabled={!b.reviewer} name="action" value="submitted" className={primary}>{b.reviewer?"Einreichen":"Zuerst Freigabeperson wählen"}</button>}
-        {b.owner===user&&["returned","submitted"].includes(b.state)&&<button name="action" value="withdrawn" className={button}>Zurückziehen</button>}
+        {b.sheet&&b.owner===user&&["draft","returned"].includes(b.state)&&<label className="flex min-h-11 w-full items-center gap-2"><input name="acknowledge" value="yes" type="checkbox"/>Ich bestätige meine Angaben für diese Version.</label>}
+        {b.owner===user&&["draft","returned"].includes(b.state)&&<button disabled={!b.reviewer||!!(b.sheet&&!b.sheet.answers.length)} name="action" value="submitted" className={primary}>{b.reviewer?"Einreichen":"Zuerst Freigabeperson wählen"}</button>}
+        {b.owner===user&&["returned","submitted"].includes(b.state)&&<button name="action" value="withdrawn" formNoValidate className={button}>Zurückziehen</button>}
         {b.reviewer===user&&b.state==="submitted"&&<>
           <input name="reason" maxLength={500} className={input} placeholder="Begründung bei Rückfrage oder Ablehnung" aria-label="Begründung"/>
           <button className={primary} name="action" value="approved" disabled={!!b.material&&!canIssue}>{b.material?"Genehmigen und ausgeben":"Genehmigen"}</button>
@@ -170,6 +190,7 @@ export default async function Operations({notice,q="",item="",inbox=false}:{kind
       <details><summary className="cursor-pointer py-3">Verlauf · {history.length}</summary>
         {history.map(h=><p key={h.revision} className="py-1">{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC · {name(h.actor)} · {h.action} {h.body.reason}</p>)}</details>
     </article>:<>
+      {await TemplatePanel({t,user,people,expanded})}
       <details className={panel}><summary className="cursor-pointer font-semibold">+ Antrag erstellen</summary>{editor}</details>
       <form className="flex items-end gap-2">{inbox&&<input type="hidden" name="inbox" value="1"/>}<input name="q" aria-label="Suche" className={input} defaultValue={q} placeholder="Betreff oder Kategorie"/><button className={button}>Suchen</button></form>
       <section className={panel}>

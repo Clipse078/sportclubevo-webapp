@@ -1,0 +1,71 @@
+import { randomUUID } from "node:crypto";
+import { notFound, redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/db/prisma";
+import { operator, activeAdmin } from "./access";
+import { TemplateEditor } from "./TemplateEditor";
+import { definition, type Template } from "./templates";
+
+const path="/dashboard/formulare-freigaben";
+const valid=(key:string)=>/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(key);
+async function update(tenant:string,actor:string,id:string,version:number,archive:boolean,data:FormData) {
+  "use server";
+  const {t,user}=await operator();
+  if(t!==tenant||user!==actor||typeof id!=="string"||!valid(id)||!Number.isSafeInteger(version)||version<0)notFound();
+  const [prior]=await prisma.$queryRaw<Template[]>`SELECT id,version,definition FROM "OperationTemplate"
+    WHERE tenant=${t} AND id=${id}::uuid ORDER BY version DESC LIMIT 1`;
+  if((prior?.version??0)!==version || (archive && !prior))redirect(path+"?notice=stale");
+  let def;
+  try{def=archive?{...prior.definition,archived:!prior.definition.archived}:definition(data)}
+  catch{redirect(path+"?notice=template")}
+  const ok=await prisma.$executeRaw`INSERT INTO "OperationTemplate"(tenant,id,version,actor,definition)
+    VALUES(${t},${id}::uuid,${version+1},${user},${JSON.stringify(def)}::jsonb) ON CONFLICT DO NOTHING`;
+  if(!ok)redirect(path+"?notice=stale");
+  revalidatePath(path);redirect(path+"?templates=1#templates");
+}
+
+async function assign(tenant:string,actor:string,id:string,version:number,requestId:string,data:FormData) {
+  "use server";
+  const {t,user}=await operator();
+  if(t!==tenant||user!==actor||!valid(id)||!valid(requestId)||!Number.isSafeInteger(version))notFound();
+  const owner=String(data.get("owner")??"");
+  if(!await prisma.user.findFirst({where:{...activeAdmin(t),id:owner},select:{id:true}}))notFound();
+  const ok=await prisma.$executeRaw`
+    INSERT INTO "ClubOperation"(tenant,id,kind,revision,actor,action,body)
+    SELECT ${t},${requestId},'request',1,${user},'Vorlage zugewiesen',
+      jsonb_build_object('title',definition->>'title','category','Formular','owner',${owner}::text,
+        'reviewer',${owner===user?"":user}::text,'state','draft','reason','','note','',
+        'sheet',jsonb_build_object('template',jsonb_build_object('id',id,'version',version,'definition',definition),'answers','[]'::jsonb))
+    FROM (SELECT * FROM "OperationTemplate" WHERE tenant=${t} AND id=${id}::uuid ORDER BY version DESC LIMIT 1) latest
+    WHERE version=${version} AND definition->>'archived'='false'
+    ON CONFLICT DO NOTHING`;
+  if(!ok)redirect(path+"?notice=stale");
+  revalidatePath(path);
+  redirect(owner===user?path+"?item="+requestId:path+"?notice=assigned");
+}
+
+export async function TemplatePanel({t,user,people,expanded}:{t:string;user:string;people:{id:string;firstName:string;lastName:string}[];expanded:boolean}){
+  const templates=await prisma.$queryRaw<Template[]>`
+    SELECT * FROM (SELECT DISTINCT ON (id) id,version,definition FROM "OperationTemplate"
+      WHERE tenant=${t} ORDER BY id,version DESC) current_version ORDER BY definition->>'title'`;
+  return <details id="templates" open={expanded} className="scroll-mt-24 rounded-2xl border border-slate-200 p-4">
+    <summary className="cursor-pointer font-semibold">Formularvorlagen · {templates.length}</summary>
+    <p className="my-3">Für interne Anträge. Bestehende Zuweisungen behalten ihre Version. Keine rechtsgültige E-Signatur.</p>
+    <details><summary className="cursor-pointer py-3 font-semibold">+ Vorlage erstellen</summary>
+      <TemplateEditor save={update.bind(null,t,user,randomUUID(),0,false)}/></details>
+    {templates.map(({id,version,definition:d})=><details key={id+version} className="border-t py-3">
+      <summary className="cursor-pointer py-2">{d.title} · Version {version}{d.archived?" · Archiv":""}</summary>
+      <p className="my-3 whitespace-pre-wrap">{d.instructions}</p>
+      {!d.archived&&<>
+        <form action={assign.bind(null,t,user,id,version,randomUUID())} className="flex flex-wrap items-end gap-3">
+          <label>Ausfüllen durch<select className="mt-1 block min-h-11 w-full rounded-xl border px-3" name="owner" defaultValue={user}>
+            {people.map(p=><option key={p.id} value={p.id}>{p.id===user?"Mich selbst":p.firstName+" "+p.lastName}</option>)}</select></label>
+          <button className="fca-button-primary min-h-11">Formular zuweisen</button>
+        </form>
+        <details><summary className="cursor-pointer py-3 font-semibold">Vorschau und Bearbeitung</summary>
+          <TemplateEditor initial={d} save={update.bind(null,t,user,id,version,false)}/></details>
+      </>}
+      <form action={update.bind(null,t,user,id,version,true)}><button className="fca-button-secondary min-h-11">{d.archived?"Wiederherstellen":"Archivieren"}</button></form>
+    </details>)}
+  </details>;
+}
