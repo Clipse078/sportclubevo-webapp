@@ -199,3 +199,8 @@ Existing tenant-wide communication and org checks plus people and team view perm
 ### 26 December · Case timeline safeguards
 
 Current case ACL and active tenant admin checks remain the source of access. Search uses only the authorised history already rendered, with no query string, storage, or general feed. Private edits wait for hydration before accepting input. Native submission no longer defaults to URL parameters.
+
+
+### 26 December 2026 · Organisation guardian counts
+
+IN_APP previews derive identities from current active, tenant-scoped rows without fetching names or email. The shared guardian lookup now verifies both person tenants as well as the relationship tenant. No new grants. Only the aggregate survives the request after a membership and actor recheck. Synthetic tests cover stale contexts, detached accounts, blocked preferences, primary-only policies and collector isolation. Neither dispatch nor external traffic was run.

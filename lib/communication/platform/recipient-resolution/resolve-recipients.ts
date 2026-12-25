@@ -141,36 +141,52 @@ export async function resolveCommunicationRecipients(
     }
   }
 
-  const profiles = await loadPersonChannelProfiles(input.tenantId, scopedIds);
-  const notificationContexts = await loadSubjectPersonNotificationContexts(
-    input.tenantId,
-    scopedIds,
-  );
+  // An in-app count needs no email addresses or notification display names.
+  // Build the profile and preference lookup from the same active accounts as
+  // safeguarding. A second, older roster can reintroduce a detached account
+  // or miss a newly linked guardian's opt-out.
+  const channelProfiles = collect ? null : await loadPersonChannelProfiles(input.tenantId, scopedIds);
   const deliveryUserIdsForPrefs = new Set<string>();
-  for (const personId of scopedIds) {
-    const ctx = notificationContexts.get(personId);
-    if (ctx?.selfUserId) deliveryUserIdsForPrefs.add(ctx.selfUserId);
-    for (const guardianUserId of ctx?.guardianUserIds ?? []) {
-      deliveryUserIdsForPrefs.add(guardianUserId);
-    }
-  }
-  const explicitPreferenceMap = await loadExplicitUserPreferenceMap({
+  const loadPreferences = () => loadExplicitUserPreferenceMap({
     tenantId: input.tenantId,
     userIds: [...deliveryUserIdsForPrefs],
     categories: [input.category],
     channels: [input.channel],
   });
-
+  if (!collect) {
+    const notificationContexts = await loadSubjectPersonNotificationContexts(input.tenantId, scopedIds);
+    for (const personId of scopedIds) {
+      const ctx = notificationContexts.get(personId);
+      if (ctx?.selfUserId) deliveryUserIdsForPrefs.add(ctx.selfUserId);
+      for (const guardianUserId of ctx?.guardianUserIds ?? []) {
+        deliveryUserIdsForPrefs.add(guardianUserId);
+      }
+    }
+  }
+  const notificationPreferences = collect ? null : await loadPreferences();
   const policyConfig = await loadTenantCommunicationSafeguardingPolicy(input.tenantId);
   const personRows = await prisma.person.findMany({
-    where: { tenantId: input.tenantId, id: { in: scopedIds } },
+    where: { tenantId: input.tenantId, id: { in: scopedIds }, ...(collect ? { isActive: true } : {}) },
     select: { id: true, dateOfBirth: true, userId: true },
   });
   const personById = new Map(personRows.map((r) => [r.id, r]));
+  const profiles = channelProfiles ?? new Map(personRows.map(row => [row.id, {
+    personId: row.id, userId: row.userId, email: null, isActive: true,
+  }] as const));
   const guardianMap = await loadGuardianRecipientsForSubjects({
     tenantId: input.tenantId,
-    subjectPersonIds: scopedIds,
+    subjectPersonIds: collect ? personRows.map(row => row.id) : scopedIds,
   });
+  if (collect) {
+    for (const row of personRows) {
+      if (row.userId?.trim()) deliveryUserIdsForPrefs.add(row.userId);
+      for (const guardian of guardianMap.get(row.id) ?? []) {
+        const id = guardian.guardianUserId?.trim();
+        if (id) deliveryUserIdsForPrefs.add(id);
+      }
+    }
+  }
+  const explicitPreferenceMap = notificationPreferences ?? await loadPreferences();
   const now = new Date();
 
   const effectiveRecipientPersonIds: string[] = [];
@@ -256,13 +272,22 @@ export async function resolveCommunicationRecipients(
   }
 
   const sortedEffective = sortPersonIds(effectiveRecipientPersonIds);
-  const guardianExpansions = await loadGuardianExpansionsForSubjects({
-    tenantId: input.tenantId,
-    subjectPersonIds: sortedEffective,
-  });
+  const guardianExpansions = collect
+    ? sortedEffective.flatMap(sourcePersonId =>
+        (guardianMap.get(sourcePersonId) ?? []).map(guardian => ({
+          sourcePersonId,
+          guardianPersonId: guardian.guardianPersonId,
+          policyReason: guardian.isPrimary ? "PRIMARY_GUARDIAN" : "GUARDIAN",
+        })),
+      )
+    : await loadGuardianExpansionsForSubjects({
+        tenantId: input.tenantId,
+        subjectPersonIds: sortedEffective,
+      });
 
+  const effectiveSet = new Set(sortedEffective);
   const excludedRecipientsFixed = [...exclusionMap.entries()]
-    .filter(([personId]) => !sortedEffective.includes(personId))
+    .filter(([personId]) => !effectiveSet.has(personId))
     .map(([personId, codes]) => ({
       personId,
       reasonCodes: [...codes].sort() as RecipientExclusionReasonCode[],

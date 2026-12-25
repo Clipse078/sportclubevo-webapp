@@ -1308,3 +1308,10 @@ The default remains selected units. An optional roster switch derives active pla
 Private incident edits stay disabled while React hydrates. All case forms have an explicit POST fallback and suppress autocomplete. Shared staff and audience controls also avoid native query-string submission. Authorised case detail has an in-memory search over the visible timeline with numbered entries and 20 at a time.
 
 87/87 focused local tests. Server-render test checks initial fieldset protection and all form methods. Chromium covers filtering and clearing after reopening at mobile and desktop sizes. A racing assertion now waits for the added measure's history entry before checking the close control. No schema, deployment or external actions.
+
+
+### 26 December 2026 · Organisation audience preview safeguards
+
+Reproduced an opted-out guardian counted after a stale notification lookup and a detached account counted from an older profile. IN_APP organisation counts now use the same tenant-active subject projection and guardian links for preference lookup, safeguarding and expansion. Skip redundant channel profile, display name and second guardian queries. Check both Person tenants on the shared guardian lookup. The preview collector stays unreachable from dispatch. The normal non-collector preference path still uses notification contexts. No messages or publication.
+
+Focused suite 92/92 in 22 files. The five new tests run real communication validation, sender intersection, preferences, safeguarding, identity mapping and aggregate counters with synthetic candidate, policy, directory and preference storage ports. Covered siblings with overlapping guardians, dual role, opt-outs, absent guardians, scope exclusion, expired membership, detached accounts and channel isolation. No live resolver or send test.
