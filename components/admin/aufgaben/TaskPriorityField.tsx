@@ -1,5 +1,6 @@
 "use client";
 
+import PriorityMenu from "./PriorityMenu";
 import { useState } from "react";
 import type { TaskPriority } from "@prisma/client";
 import { TASK_PRIORITY_LABELS } from "@/lib/tasks/management-labels";
@@ -38,6 +39,10 @@ export default function TaskPriorityField({
     onValueChange?.(next);
   }
 
+  if (onValueChange) return <div data-testid={testId}>
+    {!omitName && <input type="hidden" name={name} disabled={disabled} value={value}/>}
+    <PriorityMenu value={value} disabled={disabled} className={className} onChange={handleChange}/>
+  </div>;
   const showAdjacentIcon = controlledValue === undefined && onValueChange === undefined;
 
   return (
