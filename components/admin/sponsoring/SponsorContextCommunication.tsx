@@ -25,7 +25,8 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
   const session = await auth();
   const userId = session?.user?.effectiveUserId ?? session?.user?.id;
   if (!userId || session?.user?.activeTenantId !== tenantId) return <ContextEmailHistoryPanel baseHref={baseHref} state="denied" />;
-  const deliveryEnabled = Boolean(sponsorDeliveryConfig(tenantId)) && Boolean(
+  const delivery = sponsorDeliveryConfig(tenantId);
+  const deliveryEnabled = Boolean(delivery) && Boolean(
     await (await import("@/lib/db/prisma")).prisma.tenantModuleSender.findFirst({
       where:{tenantId,moduleKey:"sponsoring",enabled:true},select:{revision:true},
     }).catch(()=>null)
@@ -48,7 +49,7 @@ export async function SponsorContextCommunication({ tenantId, tenantKey, sponsor
         ? timeline => deliveryEnabled ? <RecordDeliveryComposer
             key={JSON.stringify([tenantId,userId,sponsorId])}
             command={sponsorDeliveryAction.bind(null,expected,sponsorId)}
-            upload={sponsorUploadAction.bind(null,expected,sponsorId)}
+            upload={delivery?.scanner ? sponsorUploadAction.bind(null,expected,sponsorId) : undefined}
             recovery={{namespace:sponsorRecoveryNamespace(expected,sponsorId), recover:sponsorRecoveryAction.bind(null,expected,sponsorId)}}
             loadRecipients={loadSponsorMessageRecipientsAction.bind(null,expected,sponsorId)}
             maxRecipients={SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS}

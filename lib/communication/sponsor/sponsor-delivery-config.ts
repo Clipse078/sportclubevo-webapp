@@ -8,7 +8,8 @@ export function sponsorDeliveryConfig(tenantId: string, env: NodeJS.ProcessEnv =
       !secret || !/^[a-f0-9]{64}$/.test(secret) ||
       !["preview", "production"].includes(env.VERCEL_ENV ?? "") ||
       env.SCE_SPONSOR_DELIVERY_ENV !== env.VERCEL_ENV) return null;
-  const scanner = configuredRecordByteScanner(env);
-  if (!scanner) return null;
+  const textOnly = env.SCE_SPONSOR_TEXT_ONLY === "true";
+  const scanner = textOnly ? null : configuredRecordByteScanner(env);
+  if (!scanner && !textOnly) return null;
   return { scanner, reviewKey: Buffer.from(secret, "hex") };
 }
