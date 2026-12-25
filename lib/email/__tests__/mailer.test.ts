@@ -143,6 +143,12 @@ describe("Resend sender authorization", () => {
             contentType: "application/pdf",
             content,
           },
+          ...["sce","tulip"].map(name => expect.objectContaining({
+            contentType: "image/png",
+            content: expect.any(Buffer),
+            contentId: name+"-v2@sportclubevo.com",
+            contentDisposition: "inline",
+          })),
         ],
       }),
       undefined,
