@@ -14,9 +14,11 @@ export function CommunicationMessageCard({ message, recordDelivery = false, reco
   const quoteStart = lines.findIndex(line => line.startsWith(">"));
   let quoteEnd = quoteStart;
   while (quoteEnd >= 0 && quoteEnd < lines.length && (lines[quoteEnd].startsWith(">") || !lines[quoteEnd].trim())) quoteEnd++;
-  const attribution = quoteStart > 0 && /(?:wrote|schrieb|a écrit|ha scritto)\s*:\s*$/i.test(lines[quoteStart-1])
-    ? lines.slice(Math.max(0,quoteStart-3),quoteStart).findIndex(line=>/^(On |Am |Le |Il )/.test(line)) : -1;
-  const start = attribution < 0 ? quoteStart : Math.max(0,quoteStart-3)+attribution;
+  let headerEnd = quoteStart;
+  while (headerEnd > 0 && !lines[headerEnd-1].trim()) headerEnd--;
+  const attribution = headerEnd > 0 && /(?:wrote|schrieb|a écrit|ha scritto)\s*:\s*$/i.test(lines[headerEnd-1])
+    ? lines.slice(Math.max(0,headerEnd-3),headerEnd).findIndex(line=>/^(On |Am |Le |Il )/.test(line)) : -1;
+  const start = attribution < 0 ? quoteStart : Math.max(0,headerEnd-3)+attribution;
   const fold = start > 0 && quoteEnd-quoteStart >= 3 && lines.slice(0,start).join("").trim().length > 0 &&
     !lines.slice(quoteEnd).some(line=>line.startsWith(">"));
   const timestamp = message.sentAt ?? message.receivedAt ?? message.createdAt;
