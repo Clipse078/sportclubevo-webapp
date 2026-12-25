@@ -1205,3 +1205,8 @@ Only visible opted-in primary assignments enter internal team navigation. Added 
 
 Inspector now uses existing edit form in place, lazy-loads an active unit's functions, and permits assigning and changing non-authorising person functions. Checked current actor and tenant, serializable duplicate and stale-edit guard, transactional audit. Team/season-specific staff remain in the dedicated workflow. Builder staff and governance joins constrained to active identities in the current tenant, membership period checked, contact emails omitted.
 42/42 local focused Vitest, isolated Chromium staff add/change and custom label fixture plus 70-unit workspace at 8 widths. Real router, canonical unit endpoint and database-backed permission and concurrency tests still pending. No destructive action, grants or external workflows.
+
+
+### 23h · Sponsor documents · 25 December 2026
+
+Reject ambiguous uploads and invalid PDF boundaries. Added an internal scan adapter with content and verdict binding and conditional update. 46 local focused tests plus a PGlite route exercise with mocked identity and synthetic scanner passed upload, duplicate, pending lock, clean download, scoped denial, archive, restore and inactive sponsor. No live scanner connected. Keep downloads locked until a trusted scanner is configured and verified. No deployment or migrations.

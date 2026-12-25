@@ -1,0 +1,37 @@
+import "server-only";
+import { prisma } from "@/lib/db/prisma";
+import { scanBytes,validScannerId,type RecordByteScanner } from "@/lib/communication/record-attachment-scanner";
+import { documentAccess } from "./document-access";
+
+// Trusted server integration only. Never accept a verdict, service destination
+// or scanner identity from an upload, form action or browser callback.
+export async function scanPendingSponsorDocument(
+  sponsor:string, documentId:string, scanner:RecordByteScanner|null, expectedProvider:string
+) {
+  if(!scanner || !validScannerId(expectedProvider) || scanner.providerId!==expectedProvider)return "unavailable";
+  const access=await documentAccess();
+  if(!access)return "unavailable";
+  const tenant=access.tenant.id;
+  const [file]=await prisma.$queryRaw<{payload:Uint8Array;digest:string}[]>`
+    SELECT d.payload,d.digest FROM "SponsorPrivateDocument" d
+    JOIN "SponsorOrganisation" s ON s.id=d.sponsor AND s."tenantId"=d.tenant
+    WHERE d.tenant=${tenant} AND d.sponsor=${sponsor} AND d.id=${documentId}
+      AND s.status='ACTIVE' AND d.archived IS NULL AND d.scan='PENDING'`;
+  if(!file)return "unavailable";
+  let result;
+  try {
+    result=await scanBytes(scanner,expectedProvider,file.payload,"application/pdf",file.digest);
+  } catch {
+    return "pending";
+  }
+  if(result!=="CLEAN" && result!=="INFECTED" && result!=="UNSCANNABLE")return "pending";
+  const state=result==="CLEAN"?"CLEAN":"REJECTED";
+  // Re-check scope and the exact payload after the asynchronous inspection.
+  const count=await prisma.$executeRaw`
+    UPDATE "SponsorPrivateDocument" d SET scan=${state},"scannedDigest"=${file.digest}
+    FROM "SponsorOrganisation" s
+    WHERE d.tenant=${tenant} AND d.sponsor=${sponsor} AND d.id=${documentId}
+      AND s.id=d.sponsor AND s."tenantId"=d.tenant AND s.status='ACTIVE'
+      AND d.archived IS NULL AND d.scan='PENDING' AND d.digest=${file.digest} AND d.payload=${file.payload}`;
+  return count===1?state:"unavailable";
+}

@@ -8,7 +8,7 @@ export async function GET(req:Request,ctx:Context) {
   const a=await documentAccess();
   if(!a) return fail();
   const {id}=await ctx.params, file=new URL(req.url).searchParams.get("file");
-  if(!file) return fail();
+  if(!file || !/^[\w-]{1,110}$/.test(file) || new URL(req.url).searchParams.getAll("file").length!==1) return fail();
   const [row]=await prisma.$queryRaw<{payload:Uint8Array;digest:string}[]>
     `SELECT d.payload,d.digest FROM "SponsorPrivateDocument" d JOIN "SponsorOrganisation" s ON s.id=d.sponsor AND s."tenantId"=d.tenant
       WHERE d.tenant=${a.tenant.id} AND d.sponsor=${id} AND d.id=${file} AND s.status='ACTIVE' AND d.archived IS NULL AND d.scan='CLEAN' AND d."scannedDigest"=d.digest`;
@@ -25,20 +25,24 @@ export async function POST(req:Request,ctx:Context) {
   const length=Number(req.headers.get("content-length"));
   if(!Number.isSafeInteger(length)||length<1||length>3200000) return fail("Dateigrösse prüfen",413);
   const data=await req.formData().catch(()=>null);
-  if(!data)return fail("Eingaben prüfen",400);
+  if(!data||data.getAll("action").length!==1)return fail("Eingaben prüfen",400);
+  const allowed=data.get("action")==="add"?["action","pdf","title","category"]:["action","file"];
+  if(Array.from(data.keys()).some(key=>!allowed.includes(key))||allowed.some(key=>data.getAll(key).length!==1))
+    return fail("Eingaben prüfen",400);
   const action=data.get("action"),file=data.get("file");
   let changed=0;
   try {
     if(action==="add"){
       const pdf=data.get("pdf"),title=String(data.get("title")??"").trim(),category=String(data.get("category"));
-      if(!title||title.length>100||!["Unterzeichneter Vertrag","Nachtrag","Offerte","Sonstiges"].includes(category)
+      if(typeof data.get("title")!=="string"||!title||title.length>100||/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(title)||!["Unterzeichneter Vertrag","Nachtrag","Offerte","Sonstiges"].includes(category)
         ||!(pdf instanceof File)||pdf.size>3145728||pdf.type!=="application/pdf") return fail("Titel und PDF prüfen",400);
       const bytes=Buffer.from(await pdf.arrayBuffer());
-      if(bytes.subarray(0,5).toString()!=="%PDF-"||!bytes.subarray(-1024).includes("%%EOF"))return fail("PDF prüfen",400);
+      if(!/^%PDF-(?:1\.[0-7]|2\.0)[\r\n]/.test(bytes.subarray(0,10).toString("latin1"))||
+        !/%%EOF[\t\r\n ]*$/.test(bytes.subarray(-1024).toString("latin1")))return fail("PDF prüfen",400);
       changed=await prisma.$executeRaw`INSERT INTO "SponsorPrivateDocument"(id,tenant,sponsor,title,category,payload,digest,author)
         SELECT ${randomUUID()},${t},${id},${title},${category},${bytes},${hash(bytes)},${a.userId}
         FROM "SponsorOrganisation" WHERE id=${id} AND "tenantId"=${t} AND status='ACTIVE' ON CONFLICT DO NOTHING`;
-    }else if(typeof file==="string" && (action==="archive"||action==="restore")){
+    }else if(typeof file==="string" && /^[\w-]{1,110}$/.test(file) && (action==="archive"||action==="restore")){
       changed=await prisma.$executeRaw`UPDATE "SponsorPrivateDocument" SET archived=${action==="archive"?new Date():null},"archivedBy"=${action==="archive"?a.userId:null}
         WHERE id=${file} AND sponsor=${id} AND tenant=${t} AND EXISTS (
           SELECT 1 FROM "SponsorOrganisation" WHERE id=${id} AND "tenantId"=${t} AND status='ACTIVE'

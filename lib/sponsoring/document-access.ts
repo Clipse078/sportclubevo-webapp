@@ -1,4 +1,5 @@
 import "server-only";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -11,9 +12,12 @@ export async function documentAccess() {
 }
 
 export const mayManageDocuments=cache(async (tenantId:string,userId:string)=>{
+  const session=await getRequestAuthSession();
+  if(!session || session.user.id!==userId || session.user.isImpersonating ||
+    (session.user.effectiveUserId && session.user.effectiveUserId!==userId))return false;
   const authorised=await prisma.user.findFirst({
     where:{
-      id:userId,isActive:true,tenantMemberships:{some:{tenantId,isActive:true}},
+      id:userId,isActive:true,tenantMemberships:{some:{tenantId,isActive:true,tenant:{status:"ACTIVE"}}},
       userRoles:{some:{tenantId,orgUnitId:null,role:{
         tenantId,scope:"TENANT",isArchived:false,isTemplate:false,
         rolePermissions:{some:{permission:{key:PERMISSIONS.SPONSORING_MANAGE}}}

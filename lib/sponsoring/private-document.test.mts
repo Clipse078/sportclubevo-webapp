@@ -66,3 +66,17 @@ test("archive and restore are tenant scoped and reject stale transitions",async(
     expect(params.slice(2)).toEqual(["f1","s1","tenant","s1","tenant",action==="archive"]);
   }
 });
+test("metadata cannot override scan state or mix actions, ambiguous downloads are denied",async()=>{
+  for(const [key,value] of [["scan","CLEAN"],["action","restore"],["title","Test"]]){
+    const body=new FormData();
+    body.set("action","add");body.set("title","Test");body.set("category","Nachtrag");
+    body.set("pdf",new File(["%PDF-1.5\n%%EOF"],"test.pdf",{type:"application/pdf"}));
+    body.append(key,value);
+    const req=new Request(url,{method:"POST",body,headers:{origin:"https://example.invalid"}});
+    req.headers.set("content-length",String((await req.clone().arrayBuffer()).byteLength));
+    expect((await POST(req,context)).status).toBe(400);
+  }
+  expect((await GET(new Request(url+"&file=f2"),context)).status).toBe(404);
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(mocks.write).not.toHaveBeenCalled();
+});

@@ -129,3 +129,8 @@ Existing restricted review route only. Order action repeats tenant, actor, seaso
 ### 25 December · Organisation inspector
 
 No new destination or permission. Inline unit edits reuse existing ORG_MANAGE API. Inline functions require ORG_MANAGE, PEOPLE_VIEW, PEOPLE_MANAGE, active tenant membership and direct tenant-wide grants, no impersonation. Read/write check current unit and active tenant-scoped identity. Only seasonless teamless PersonAssignment changes, never role grants, new logins or governance. Added mocked permission, active identity, scope, stale update and duplicate tests. No reconciliation or assignments executed against live data.
+
+
+### 25 December · Sponsor documents
+
+Require active sponsor, matching tenant, permitted operator and no impersonation. Browser supplies no scan verdict. No new role grants or public file URLs. Recheck stale scanner responses against sponsor, file content, digest, archive flag and pending state.
