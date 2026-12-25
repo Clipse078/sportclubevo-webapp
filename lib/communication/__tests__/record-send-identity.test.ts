@@ -64,3 +64,14 @@ it("pins the explicit platform sender to one tenant, deployment and mailbox",asy
     expect(usesSponsorPlatformSender("club-a")).toBe(false);
   } finally { vi.unstubAllEnvs(); }
 });
+
+it("separates tenants and modules and rejects unsafe or ambiguous aliases",async()=>{
+  const {moduleIdentity}=await import("../platform-module-identity");
+  const t={id:"a",key:"fc-test",name:"FC Test"};
+  const sender=moduleIdentity(t,"sponsoring")!;
+  expect(sender.formattedFrom).toBe("FC Test | Sponsoring <fc-test.sponsoring@mail.sportclubevo.com>");
+  expect(moduleIdentity(t,"warteliste")?.emailAddress).not.toBe(sender.emailAddress);
+  expect(moduleIdentity({...t,id:"b"},"sponsoring")?.senderIdentityId).not.toBe(sender.senderIdentityId);
+  for(const key of ["FC-Test","a.b","a+b","-a","a".repeat(55)]) expect(moduleIdentity({...t,key},"sponsoring")).toBeNull();
+  for(const name of ["","A\nB","A\u202eB","<evil>"]) expect(moduleIdentity({...t,name},"sponsoring")).toBeNull();
+});

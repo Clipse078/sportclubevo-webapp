@@ -294,7 +294,8 @@ function Confirmation({ command, draft, review, edit, complete, pendingKey, raw 
   return <div ref={panel} role="region" tabIndex={-1} aria-label="Versand prüfen"
     className="min-w-0 max-w-5xl space-y-3 scroll-mt-24 rounded-xl border border-[var(--border)] p-3 text-sm text-[var(--foreground)] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
     <h3 className="rounded-lg bg-[var(--surface-2)] px-3 py-2 font-semibold [[data-sce-theme=white]_&]:bg-[linear-gradient(110deg,var(--surface),var(--sce-primary-light))] forced-colors:bg-none!">{review.isReply?"Externe Antwort":"Externe Nachricht"}</h3>
-    <p>Von · {review.from}</p>
+    <p className="min-w-0 [overflow-wrap:anywhere]"><span className="font-medium">Von </span>{review.from}</p>
+    <p className="text-sm">Für Antworten bitte die Antwortfunktion der E-Mail verwenden.</p>
     <p>Einzelversand an {review.recipients.length} {review.recipients.length===1?"Adresse":"Adressen"}</p>
     <ul className="divide-y divide-[var(--border)]">{review.recipients.map(email=><li className="py-1" key={email}>{email}</li>)}</ul>
     <div className="space-y-2 border-t border-[var(--border)] pt-3">
