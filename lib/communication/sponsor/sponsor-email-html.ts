@@ -1,19 +1,24 @@
-// Fixed trusted assets only. Keep v1 deterministic for provider receipt checks.
 export type SponsorBrand={name:string;key:string;logoUrl:string|null};
-export function sponsorEmailHtml(text: string, brand:SponsorBrand={name:"FC Allschwil",key:"fc-allschwil",logoUrl:"/images/logos/fc-allschwil.png"}) {
-  const name=brand.name.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
-  const path=brand.logoUrl??"";
-  const origin=brand.key==="fc-allschwil"?"https://fcallschwil.sportclubevo.com":"https://app.sportclubevo.com";
-  const logo=/^\/images\/logos\/[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(path)
-    ? '<img src="'+origin+path+'" width="112" alt="'+name+'" style="display:block;width:112px;height:auto;border:0">'
-    : "";
-  const safe = text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replace(/\r?\n/g,"<br>");
-  return `<!doctype html><html lang="de"><body style="margin:0;background:#f3f6fa">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 8px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:white;border-top:5px solid #0b4aa2">
-<tr><td align="center" style="padding:28px 12px 18px">${logo}</td></tr>
-<tr><td align="center" style="font:bold 14px Arial,sans-serif;letter-spacing:2px;color:#0b4aa2;padding-bottom:22px">${name} &middot; SPONSORING</td></tr>
-<tr><td style="border-top:1px solid #e4e9ef;padding:28px;font:16px/1.6 Arial,sans-serif;color:#192a40;overflow-wrap:anywhere">${safe}</td></tr>
-<tr><td style="padding:18px 28px;background:#0b4aa2;color:white;font:14px/1.5 Arial,sans-serif">Sie können direkt auf diese E-Mail antworten und Dokumente anhängen.</td></tr>
-</table></td></tr></table></body></html>`;
+const escapeHtml=(s:string)=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+export const hasClubCrest=(b:SponsorBrand)=>b.key==="fc-allschwil" && b.logoUrl==="/images/logos/fc-allschwil.png";
+export function sponsorEmailHtml(text:string,brand:SponsorBrand={name:"SportClubEvo",key:"",logoUrl:null}) {
+  const name=escapeHtml(brand.name);
+  const safe=escapeHtml(text).replace(/\r?\n/g,"<br>");
+  const crest=hasClubCrest(brand)?'<td width="62" valign="middle"><img src="cid:club-v2@sportclubevo.com" alt="" width="48" height="48" style="display:block;border:0"></td>':"";
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@media(max-width:480px){.pad{padding-left:18px!important;padding-right:18px!important}.outer{padding:8px 4px!important}.msg{font-size:16px!important}.title{font-size:21px!important}}</style></head>
+<body style="margin:0;background:#eff3f9;color:#152946;font-family:Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#eff3f9"><tr><td align="center" class="outer" style="padding:28px 8px">
+<!--[if mso]><table role="presentation" width="600"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="max-width:600px;border-radius:18px;overflow:hidden;border:1px solid #dfe6f2">
+<tr><td class="pad" bgcolor="#113e88" style="padding:22px 28px;border-radius:17px 17px 0 0;background-image:linear-gradient(112deg,#082950 0%,#104ead 55%,#6046bf 100%);color:#fff">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>${crest}<td valign="middle" style="color:#ffffff;font:700 23px/1.22 Arial,sans-serif;overflow-wrap:anywhere" class="title"><div style="color:#dcefff;font:700 10px/1.5 Arial,sans-serif;letter-spacing:2.2px;padding-bottom:3px">SPONSORING</div>${name}</td></tr></table>
+</td></tr>
+<tr><td bgcolor="#3b8cf7" height="3" style="height:3px;line-height:3px;font-size:1px;background-image:linear-gradient(90deg,#29cede,#5086ff 52%,#b281fa)">&nbsp;</td></tr>
+<tr><td class="pad msg" style="padding:26px 28px 24px;font:16px/1.55 Arial,sans-serif;color:#192d48;overflow-wrap:anywhere;word-break:break-word">${safe}</td></tr>
+<tr><td class="pad" style="padding:0 28px 22px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td bgcolor="#edf4ff" style="border-radius:10px;padding:12px 14px;background-image:linear-gradient(100deg,#eaf5ff,#f3efff);font:14px/1.5 Arial,sans-serif;color:#203e74">Du kannst <strong>direkt auf diese E-Mail antworten</strong>.</td></tr></table></td></tr>
+<tr><td align="center" style="border-top:1px solid #e7ebf3;padding:16px 8px 18px;border-radius:0 0 17px 17px;background:#fff">
+<div style="color:#586a82;font:11px/1.4 Arial,sans-serif;padding-bottom:9px">Versendet mit</div>
+<table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td><img width="104" alt="SportClubEvo" src="cid:sce-v2@sportclubevo.com" style="display:block;border:0;height:auto;color:#36445b;font:12px Arial"></td><td style="padding:0 11px;color:#68788e;font:11px Arial">von</td><td><img width="76" alt="Tulip Digital" src="cid:tulip-v2@sportclubevo.com" style="display:block;border:0;height:auto;color:#36445b;font:12px Arial"></td></tr></table>
+</td></tr></table><!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table></body></html>`;
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { sponsorLogos } from "./sponsor-logos";
 import { sponsorEmailHtml } from "./sponsor-email-html";
 import { sendMail, sendSponsorMail } from "@/lib/email/mailer";
 import { communicationAttachmentStorage as storage } from "../attachment-storage";
@@ -17,7 +18,7 @@ function branded(tenantId:string, brand: import("./sponsor-email-html").SponsorB
   const recipient = process.env.SCE_SPONSOR_TEST_RECIPIENT?.trim();
   if (recipient && (message.to !== recipient || message.cc || message.bcc)) throw new Error("Test recipient mismatch");
   if (!message.text || message.html !== undefined) throw new Error("Expected reviewed text");
-  return sendSponsorMail(tenantId,{...message, text:message.text, html:sponsorEmailHtml(message.text,brand)});
+  return sendSponsorMail(tenantId,{...message, text:message.text, html:sponsorEmailHtml(message.text,brand),attachments:[...sponsorLogos(brand),...(message.attachments??[])]});
  };
 }
 
