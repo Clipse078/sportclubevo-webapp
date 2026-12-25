@@ -69,6 +69,8 @@ export async function handleSponsorRecordCommand(
       intent:"SEND", confirmation:command.confirmation, reviewKey, transport, documents,
     });
   } catch (error) {
+    if(process.env.VERCEL_ENV==="preview") console.warn("SCE sponsor command rejected",
+      error instanceof CommunicationServiceError ? error.code : error instanceof Error ? error.name : "unknown");
     if (scope && error instanceof CommunicationServiceError) {
       if (error.code === "TENANT_FORBIDDEN" || error.code === "TARGET_NOT_FOUND") return denied;
       // A sender or address change can also produce SEND_FORBIDDEN. Only

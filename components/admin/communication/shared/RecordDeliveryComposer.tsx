@@ -28,7 +28,7 @@ type Props = Pick<Composer, "children" | "loadRecipients" | "maxRecipients" | "r
 };
 
 const button = "min-h-11 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-60";
-const failure = {ok:false, message:"Die Nachricht konnte nicht bestätigt werden. Bitte Adressen und Anhänge erneut prüfen."} as const;
+const failure = {ok:false, message:"Die Versandprüfung ist fehlgeschlagen. Es wurde keine E-Mail gesendet."} as const;
 
 function sameFile(a: DocumentInfo, b: DocumentInfo) {
   return a.filename === b.filename && a.contentType === b.contentType && a.sizeBytes === b.sizeBytes;

@@ -106,9 +106,13 @@ async function prepareSponsorBatch(input: SponsorDeliveryRequest) {
 export async function previewSponsorRecordDelivery(request: SponsorDeliveryRequest, key: Uint8Array) {
   const input = {...request, selectedEmails:[...request.selectedEmails], attachmentIds:[...request.attachmentIds]};
   const prepared = await prepareSponsorBatch(input);
-  if (prepared.kind !== "PREPARED") return prepared;
+  if (prepared.kind !== "PREPARED") {
+    if(process.env.VERCEL_ENV==="preview") console.warn("SCE sponsor selection rejected");
+    return prepared;
+  }
   const {scope, plan, validate, evidence} = prepared;
   return prisma.$transaction(async tx => {
+    if(process.env.VERCEL_ENV==="preview") console.info("SCE sponsor review transaction");
     const source = await validate(tx);
     if ((await readReservedAttempts(tx,scope,plan)).length) {
       throw new CommunicationServiceError("INVALID_INPUT", "Bitte zuerst den Versandstatus prüfen.");

@@ -45,9 +45,11 @@ export async function resolveVerifiedRecordSender(tenantId: string): Promise<Ver
     if (!row && usesSponsorPlatformSender(tenantId)) {
       const {getSenderDomainAuthorization} = await import("@/lib/email/mailer");
       const alias=moduleIdentity(tenant,"sponsoring");
+      const authorization = alias ? await getSenderDomainAuthorization(alias.emailAddress) : "INVALID_ALIAS";
       if (!alias || containsReplyRoute(alias.formattedFrom) ||
           normalizeRecipientReplyMailbox(alias.formattedFrom)!==alias.emailAddress ||
-          await getSenderDomainAuthorization(alias.emailAddress) !== "VERIFIED") {
+          authorization !== "VERIFIED") {
+        if(process.env.VERCEL_ENV==="preview") console.warn("SCE sponsor sender check",authorization);
         throw new CommunicationServiceError("SEND_FORBIDDEN","Plattformabsender nicht bestätigt.");
       }
       return alias;
