@@ -9,7 +9,7 @@ type Kind="Strategie"|"Ziel"|"Aufgabe";
 const club="/api/club-development/";
 const levels={Strategie:0,Ziel:1,Aufgabe:2};
 
-export function InlineAdd({kind,parent,org,refresh,details}:{kind:Kind;parent?:string;org?:string;refresh?:()=>void;details?:ReactNode}){
+export function InlineAdd({kind,parent,org,refresh,details,existing}:{existing?:ReactNode;kind:Kind;parent?:string;org?:string;refresh?:()=>void;details?:ReactNode}){
  const router=useRouter(),button=useRef<HTMLButtonElement>(null),input=useRef<HTMLInputElement>(null);
  const [open,setOpen]=useState(false),[text,setText]=useState(""),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[message,announce]=useState(""),[more,showMore]=useState(false);
@@ -38,9 +38,12 @@ export function InlineAdd({kind,parent,org,refresh,details}:{kind:Kind;parent?:s
    finally{lock.current=false;setBusy(false);requestAnimationFrame(()=>input.current?.focus());}
  }
  return <div data-sce-contextual-create-flow="inline-collapsible" className={s.add} data-depth={levels[kind]}>
+   <div className="flex flex-wrap items-center gap-x-5">
    <button type="button" ref={button} className={s.trigger} hidden={open} onClick={()=>{setOpen(true);announce("");}}>
-     <Plus size={17} aria-hidden/>{kind} hinzufügen
+     <Plus size={17} aria-hidden/>{existing ? "Neues Ziel erstellen" : kind+" hinzufügen"}
    </button>
+   {!open && existing}
+   </div>
    {open&&!more&&<form className={s.editor} onSubmit={e=>{e.preventDefault();void save();}}
     onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing){e.preventDefault();close();}}}>
      {kind==="Strategie"&&<span className="text-xs">{org?"Aktuelle Org-Einheit":"Gesamtverein"}</span>}
