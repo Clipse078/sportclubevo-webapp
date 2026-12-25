@@ -1,3 +1,4 @@
+import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
 import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
 import DetailSection from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
 import { DetailPagePattern } from "@/components/ui/patterns";
@@ -169,12 +170,12 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
         userId && !session.user.isImpersonating ? resolver.hasTenantDeletionAuthority({userId,tenantId,permission}).catch(()=>false) : false
       ));
       const orders=await prisma.$queryRaw<{scope:string;ids:string[]}[]>`SELECT scope,ids FROM "DevelopmentOrder" WHERE "tenantId"=${tenantId}`;
-      const states=new Map((await prisma.clubStrategy.findMany({where:{tenantId,id:{in:strategies.map(x=>x.id)}},select:{id:true,lifecycle:true}})).map(x=>[x.id,x.lifecycle]));
+      const states=new Map((await prisma.clubStrategy.findMany({where:{tenantId,id:{in:strategies.map(x=>x.id)}},select:{id:true,lifecycle:true,priority:true}})).map(x=>[x.id,x] as const));
       const order=new Map(orders.map(x=>[x.scope,x.ids]));
       const {branches,independent}=goalBranches(strategies,targets);
       const groups=arrange(branches,order.get("root")).filter(b=>!strategyId||strategyId===b.id).map(b=>{
         const s=strategies.find(row=>row.id===b.id)!;
-        return {id:b.id,state:states.get(b.id)??null,title:b.title,publicReference:s.publicReference,owner:s.responsibleLabel,image:s.responsibleImage,
+        return {id:b.id,priority:states.get(b.id)?.priority,state:states.get(b.id)?.lifecycle??null,title:b.title,publicReference:s.publicReference,owner:s.responsibleLabel,image:s.responsibleImage,
           progress:s.goalAchievementTotalCount?s.goalAchievementCompletedCount+"/"+s.goalAchievementTotalCount+" Ziele":"",
           goals:arrange(b.goals,order.get("strategy:"+b.id))};
       });
@@ -209,6 +210,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
                 <DetailSection title="Zusammenfassung">
                   <dl className="space-y-3 text-sm [&_dt]:text-[11px] [&_dt]:uppercase [&_dt]:font-semibold [&_select]:border-[var(--border)] [&_dt]:text-[var(--text-2)] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:p-3">
                     <div><dt>Status</dt><dd><StrategyStatus group={group} manage={common.canManageTargets}/></dd></div>
+                    <div><dt>Priorität</dt><dd><DevelopmentPriority kind="ClubStrategy" id={group.id} label={group.title} value={group.priority} editable={common.canManageTargets && !session.user.isImpersonating}/></dd></div>
                     <div><dt>Verantwortlich</dt><dd>{authoring.responsibleLabel || "Nicht zugewiesen"}</dd></div>
                     <div><dt>Zeitraum</dt><dd>{formatStrategyPeriodSummary(authoring) || "Nicht festgelegt"}</dd></div>
                     {authoring.nextReviewAt && <div><dt>Nächste Überprüfung</dt><dd>{formatStrategyDateLabel(authoring.nextReviewAt)}</dd></div>}
