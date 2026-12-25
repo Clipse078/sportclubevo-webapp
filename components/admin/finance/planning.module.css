@@ -73,3 +73,19 @@ p.panel{padding:24px}
 .months i{height:6px;display:block;border-radius:6px;background:var(--surface-2)}
 .months i i{background:linear-gradient(90deg,#9d4619,#d98546)}
 @media(max-width:620px){.months>div{grid-template-columns:1fr 1fr}.months i{grid-row:2;grid-column:1/-1}.months summary b{display:block;float:none}}
+
+.accountRow{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.accountRow>a,.accountRow>button{min-width:0;flex:1;overflow-wrap:anywhere}
+.matrix .lineActions button{justify-content:center;width:36px;min-height:36px;border-radius:10px;color:var(--muted)}
+.matrix .lineActions button:first-child{color:var(--sce-primary)}
+.matrix .lineActions button:hover,.matrix .lineActions button:focus-visible{background:var(--surface-2)}
+.lineEditor{flex-basis:100%;min-width:0;padding:8px 10px;font-size:13px;font-weight:400;background:var(--surface-2);border-radius:12px}
+.matrix .lineEditor button{font-weight:600;padding-inline:6px}
+.matrix .lineEditor button:first-of-type{color:var(--sce-primary)}
+.matrix td{font-variant-numeric:tabular-nums}
+@media(min-width:801px){
+.matrix tbody th,.matrix tbody td{padding-block:7px}
+.matrix th:first-child{width:38%}
+.matrix tbody tr:hover{background:var(--surface-2)}
+}
+@media(max-width:800px){.matrix .lineActions button{width:44px;min-height:44px}}

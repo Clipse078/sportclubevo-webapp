@@ -89,7 +89,7 @@ export function PlanningComparison({ model, locale, years=[],manage=false }: { m
   return <section className={s.panel}>
     <header className={s.toolbar}>
       <div><h2><CalendarDays size={18} aria-hidden/>{year}</h2>
-        <small>{t("financeHub.amounts")} {currency} · {t("financeHub.delta")}</small></div>
+        <small>{t("financeHub.amounts")} {currency} · {({de:"Nur genehmigte Budgets",en:"Approved budgets only",fr:"Budgets approuvés uniquement",it:"Solo budget approvati"} as Record<string,string>)[locale.slice(0,2)]??"Approved budgets only"}</small></div>
       {!!groups.length && <button type="button" onClick={()=>fold(new Set(folded.size ? [] : groups))}>
         {t(folded.size ? "financeHub.expand" : "financeHub.collapse")}</button>}
     </header>
@@ -99,7 +99,7 @@ export function PlanningComparison({ model, locale, years=[],manage=false }: { m
       <tbody>{rows.filter(r=>!r.hidden).map(r=>
         <tr key={r.id} data-section={r.level===0}>
           <th scope="row" style={{paddingInlineStart:16+Math.min(4,r.level)*16}}>
-            {r.group ? <button type="button" aria-expanded={!folded.has(r.id)} onClick={()=>{
+            <div className={s.accountRow}>{r.group ? <button type="button" aria-expanded={!folded.has(r.id)} onClick={()=>{
               const next = new Set(folded);
               if (!next.delete(r.id)) next.add(r.id);
               fold(next);
@@ -108,7 +108,7 @@ export function PlanningComparison({ model, locale, years=[],manage=false }: { m
           {manage && r.node && r.node.kind!=="unassigned_residual" && <LineTools
               name={r.name} expense={r.expense} group={r.node.kind==="reporting_group"}
               id={r.node.kind==="account"?r.node.accountId:r.node.groupId}/>}
-          </th>{cells(r.amounts,r.expense)}
+          </div></th>{cells(r.amounts,r.expense)}
         </tr>)}</tbody>
       <tfoot><tr><th scope="row">{t("financeHub.result")}</th>{cells(totals,false)}</tr></tfoot>
     </table>

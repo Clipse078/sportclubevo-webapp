@@ -1,4 +1,6 @@
 "use client";
+import {Plus,Pencil} from "lucide-react";
+import s from "./planning.module.css";
 import {useState} from "react";
 import {useRouter} from "next/navigation";
 import {
@@ -30,13 +32,13 @@ export function LineTools({name,id,group,expense}:{name:string;id:string;group:b
     }catch{warn("Änderung nicht bestätigt. Bitte neu laden.")}
     finally{lock(false)}
   }
-  return <div className="mt-1 text-xs font-normal">
-    {!mode?<div className="flex flex-wrap items-center gap-3">
-      <button type="button" aria-label={"Unterposition hinzufügen · "+name} onClick={()=>{change("");set("add")}}>+ Unterposition</button>
-      <button type="button" aria-label={"Bearbeiten · "+name} onClick={()=>{change(name);set("edit")}}>Bearbeiten</button>
+  return <div className={mode?s.lineEditor:s.lineActions}>
+    {!mode?<div className="flex items-center gap-1">
+      <button type="button" title="Unterposition hinzufügen" aria-label={"Unterposition hinzufügen · "+name} onClick={()=>{change("");set("add")}}><Plus size={16} aria-hidden/></button>
+      <button type="button" title="Bearbeiten" aria-label={"Bearbeiten · "+name} onClick={()=>{change(name);set("edit")}}><Pencil size={14} aria-hidden/></button>
     </div>:<div className="flex flex-wrap items-center gap-2 py-2">
       <span className="w-full whitespace-normal">Kontenplan · alle Geschäftsjahre. {mode==="delete"?"«"+name+"» endgültig löschen? Nur ungenutzte Positionen können gelöscht werden.":mode==="add"&&!group?"Die bestehende Position bleibt mit allen Beträgen in einer neuen Gruppe «"+name+"» erhalten.":""}</span>
-      {mode!=="delete"&&<input className="min-w-0 w-full rounded-lg border p-2" aria-label={mode==="edit"?"Name":"Neue Unterposition"} maxLength={100} disabled={busy} placeholder="Bezeichnung" value={value} onChange={e=>change(e.target.value)}/>}
+      {mode!=="delete"&&<input autoFocus className="min-w-0 w-full rounded-lg border p-2" aria-label={mode==="edit"?"Name":"Neue Unterposition"} maxLength={100} disabled={busy} placeholder="Bezeichnung" value={value} onChange={e=>change(e.target.value)}/>}
       <button type="button" disabled={busy||(mode!=="delete"&&!value.trim())} onClick={save}>{mode==="delete"?"Endgültig löschen":"Speichern"}</button>
       <button type="button" disabled={busy} onClick={()=>{set(null);warn("")}}>Abbrechen</button>
       {mode==="edit"&&<button type="button" disabled={busy} onClick={()=>{warn("");set("delete")}}>Löschen</button>}

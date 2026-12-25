@@ -124,7 +124,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
             {planningIds.map(id=>actions.find(a=>a.id===id)).map(item=>item&&<Link key={item.id} prefetch={false} aria-current={active.id===item.id?"page":undefined}
               className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3 text-sm font-medium aria-[current=page]:bg-[var(--surface-2)] aria-[current=page]:font-bold"
               href={"/dashboard/finance?work="+item.id+(yearId?"&yearId="+encodeURIComponent(yearId):"")+"#finance-work"}>
-              {item.id==="planning"?t("nav.overview"):item.label}</Link>)}
+              {item.id==="planning"?(({de:"Vergleich",en:"Compare",fr:"Comparatif",it:"Confronto"} as Record<string,string>)[workspace.formattingLocale.slice(0,2)]??"Compare"):item.label}</Link>)}
           </div>}
           {active.view}
         </section>}
