@@ -192,7 +192,6 @@ export function FinanceReportingInvestigationWorkspace({
           distributionLabels={publicationDistributionLabels}
         />
       ) : null}
-      <ReportChart model={model} locale={formattingLocale} open={accountId=>void openInvestigation({accountId,groupId:null})}/>
       <FinanceManagementPnlPanel
         model={model}
         formattingLocale={formattingLocale}
@@ -209,6 +208,7 @@ export function FinanceReportingInvestigationWorkspace({
           })
         }
       />
+      <ReportChart model={model} locale={formattingLocale} open={accountId=>void openInvestigation({accountId,groupId:null})}/>
       <FinanceManagementReportingDetailSheet
         open={detailOpen}
         onClose={closeDetail}

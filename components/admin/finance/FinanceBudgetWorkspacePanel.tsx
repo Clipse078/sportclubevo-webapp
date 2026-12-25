@@ -548,6 +548,90 @@ function BudgetWorkspaceEditor(props: {
 
   return (
     <>
+      <section
+        className={FINANCE_SUMMARY_SURFACE_CLASS}
+        data-finance-surface="summary"
+        data-budget-editable-scope={
+          props.snapshot.status === "WORKING_REVISION"
+            ? "working-revision"
+            : props.snapshot.status === "DRAFT"
+              ? "draft"
+              : undefined
+        }
+      >
+        {props.snapshot.status === "WORKING_REVISION" ? (
+          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+            {t("workingRevisionTotalsScope")}
+          </p>
+        ) : props.snapshot.status === "DRAFT" ? (
+          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+            {t("draftTotalsScope")}
+          </p>
+        ) : null}
+        <dl className={FINANCE_SUMMARY_GRID_CLASS}>
+          <div>
+            <dt className={FINANCE_SUMMARY_LABEL_CLASS}>{t("totalIncome")}</dt>
+            <dd className={FINANCE_SUMMARY_VALUE_CLASS}>
+              {formatFinanceManagementPlanningMinor(
+                localTotals.totalIncomeMinor,
+                props.workspaceCurrency,
+                props.formattingLocale,
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className={FINANCE_SUMMARY_LABEL_CLASS}>{t("totalExpense")}</dt>
+            <dd className={FINANCE_SUMMARY_VALUE_CLASS}>
+              {formatFinanceManagementPlanningMinor(
+                localTotals.totalExpenseMinor,
+                props.workspaceCurrency,
+                props.formattingLocale,
+              )}
+            </dd>
+          </div>
+          <div className="sm:border-s sm:border-[var(--sce-surface-border-subtle)] sm:ps-4">
+            <dt className={FINANCE_SUMMARY_LABEL_CLASS}>{t("plannedResult")}</dt>
+            <dd
+              className={cn(
+                FINANCE_SUMMARY_RESULT_VALUE_CLASS,
+                financeResultSemanticTextClass(localTotals.resultMinor),
+              )}
+              data-budget-summary="result"
+              data-finance-result="working-totals"
+            >
+              {formatFinanceManagementPlanningMinor(
+                localTotals.resultMinor,
+                props.workspaceCurrency,
+                props.formattingLocale,
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
+<div data-flow="income">      <BudgetSection
+        title={t("incomeSectionWithYear", { year: props.snapshot.financeYearName })}
+        rows={props.incomeRows}
+        currency={props.workspaceCurrency}
+        formattingLocale={props.formattingLocale}
+        readOnly={props.readOnly}
+        draftAmounts={draftAmounts}
+        lineErrors={lineErrors}
+        onLocalDraftChange={updateLocalDraftAmount}
+        onPersist={persistDraftAmount}
+      />
+</div><div data-flow="expense">      <BudgetSection
+        title={t("expenseSectionWithYear", { year: props.snapshot.financeYearName })}
+        rows={props.expenseRows}
+        currency={props.workspaceCurrency}
+        formattingLocale={props.formattingLocale}
+        readOnly={props.readOnly}
+        draftAmounts={draftAmounts}
+        lineErrors={lineErrors}
+        onLocalDraftChange={updateLocalDraftAmount}
+        onPersist={persistDraftAmount}
+      />
+
+</div>
       {props.workspaceCurrency && props.snapshot.versionId &&
         <DepartmentPlan key={props.snapshot.versionId} load={readPlan} persist={savePlan} onDirty={setAllocationDirty}
           pending={dirtyAccountCount>0||inFlightSaveCount>0||countFailedBudgetLineSaves(lineErrors)>0}
@@ -689,89 +773,7 @@ function BudgetWorkspaceEditor(props: {
         </section>
       ) : null}
 
-      <BudgetSection
-        title={t("incomeSectionWithYear", { year: props.snapshot.financeYearName })}
-        rows={props.incomeRows}
-        currency={props.workspaceCurrency}
-        formattingLocale={props.formattingLocale}
-        readOnly={props.readOnly}
-        draftAmounts={draftAmounts}
-        lineErrors={lineErrors}
-        onLocalDraftChange={updateLocalDraftAmount}
-        onPersist={persistDraftAmount}
-      />
-      <BudgetSection
-        title={t("expenseSectionWithYear", { year: props.snapshot.financeYearName })}
-        rows={props.expenseRows}
-        currency={props.workspaceCurrency}
-        formattingLocale={props.formattingLocale}
-        readOnly={props.readOnly}
-        draftAmounts={draftAmounts}
-        lineErrors={lineErrors}
-        onLocalDraftChange={updateLocalDraftAmount}
-        onPersist={persistDraftAmount}
-      />
 
-      <section
-        className={FINANCE_SUMMARY_SURFACE_CLASS}
-        data-finance-surface="summary"
-        data-budget-editable-scope={
-          props.snapshot.status === "WORKING_REVISION"
-            ? "working-revision"
-            : props.snapshot.status === "DRAFT"
-              ? "draft"
-              : undefined
-        }
-      >
-        {props.snapshot.status === "WORKING_REVISION" ? (
-          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-            {t("workingRevisionTotalsScope")}
-          </p>
-        ) : props.snapshot.status === "DRAFT" ? (
-          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-            {t("draftTotalsScope")}
-          </p>
-        ) : null}
-        <dl className={FINANCE_SUMMARY_GRID_CLASS}>
-          <div>
-            <dt className={FINANCE_SUMMARY_LABEL_CLASS}>{t("totalIncome")}</dt>
-            <dd className={FINANCE_SUMMARY_VALUE_CLASS}>
-              {formatFinanceManagementPlanningMinor(
-                localTotals.totalIncomeMinor,
-                props.workspaceCurrency,
-                props.formattingLocale,
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className={FINANCE_SUMMARY_LABEL_CLASS}>{t("totalExpense")}</dt>
-            <dd className={FINANCE_SUMMARY_VALUE_CLASS}>
-              {formatFinanceManagementPlanningMinor(
-                localTotals.totalExpenseMinor,
-                props.workspaceCurrency,
-                props.formattingLocale,
-              )}
-            </dd>
-          </div>
-          <div className="sm:border-s sm:border-[var(--sce-surface-border-subtle)] sm:ps-4">
-            <dt className={FINANCE_SUMMARY_LABEL_CLASS}>{t("plannedResult")}</dt>
-            <dd
-              className={cn(
-                FINANCE_SUMMARY_RESULT_VALUE_CLASS,
-                financeResultSemanticTextClass(localTotals.resultMinor),
-              )}
-              data-budget-summary="result"
-              data-finance-result="working-totals"
-            >
-              {formatFinanceManagementPlanningMinor(
-                localTotals.resultMinor,
-                props.workspaceCurrency,
-                props.formattingLocale,
-              )}
-            </dd>
-          </div>
-        </dl>
-      </section>
 
       {props.isDraft &&
       props.canApprove &&

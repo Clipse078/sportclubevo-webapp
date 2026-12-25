@@ -98,3 +98,21 @@ p.panel{padding:24px}
 
 .matrix tbody tr:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
 @media(min-width:900px){.matrix tbody tr:hover{background-color:color-mix(in srgb,var(--accent) 4%,transparent)}}
+
+.resultStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 18px;border-top:1px solid var(--border);gap:10px}
+.resultStrip>div{display:grid;gap:4px;overflow-wrap:anywhere}
+.resultStrip small{font-size:13px;color:var(--text-2)}
+.resultStrip strong{font-size:clamp(16px,2vw,25px);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.matrix button.amount{display:inline-flex;align-items:center;justify-content:flex-end;min-height:38px;min-width:54px;gap:7px;border-radius:7px;color:inherit;font-weight:550;padding-inline:6px}
+.amount span{color:var(--sce-primary);font-size:13px}
+.matrix button.amount:is(:hover,:focus-visible,[aria-expanded=true]){background:color-mix(in srgb,var(--sce-primary) 8%,var(--surface))}
+.matrix .editRow td{text-align:start;white-space:normal;padding:10px;grid-column:1/-1}
+.matrix .editRow td:before{display:none}
+.editor{min-width:0;padding:12px;border:1px solid var(--border);background:var(--surface);border-radius:12px}
+.editor legend{font-size:15px;font-weight:650;padding-inline:6px}
+.entry{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:6px 0;font-size:14px}
+.entry label{display:grid;gap:4px;max-width:100%;color:var(--text-2)}
+.entry input,.entry button{min-height:42px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;color:var(--foreground);min-width:0;max-width:100%;background:var(--surface)}
+.entry button[data-primary]{color:white;background:var(--sce-primary)}
+.entry button[data-remove],.editor [role=alert]{color:var(--destructive)}
+@media(max-width:800px){.matrix tr.editRow{display:block}.matrix tr.editRow td{display:block;width:100%}.entry label{width:100%}.resultStrip{padding:12px;gap:6px}.resultStrip strong{font-size:14px}.resultStrip small{font-size:12px}}

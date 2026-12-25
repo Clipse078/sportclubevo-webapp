@@ -1,7 +1,8 @@
 "use client";
 
 import { LineTools } from "./PlanningLineTools";
-import { useState, useSyncExternalStore } from "react";
+import { PlanningEntry, type Editors, type Edit } from "./PlanningEntry";
+import { Fragment, useState, useSyncExternalStore } from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -29,8 +30,12 @@ function YearPicker({years, current}: {years: {id:string;name:string}[]; current
   </select>;
 }
 
-export function PlanningComparison({ model, locale, years=[],manage=false }: { manage?:boolean; model: Model; locale: string; years?: {id:string;name:string}[] }) {
+export function PlanningComparison({ model, locale, years=[],manage=false,editors={budget:null,forecast:null,actual:null} }: { editors?:Editors; manage?:boolean; model: Model; locale: string; years?: {id:string;name:string}[] }) {
   const t = useTranslations("Finance");
+  const [edit,setEdit]=useState<Edit|null>(null);
+  const [approved,setApproved]=useState(false);
+  const de=locale.startsWith("de");
+  const draft=editors.budget?.version&&!editors.budget.locked?editors.budget:null;
   const mobile = useSyncExternalStore(subscribeWidth,()=>window.matchMedia?.(narrow).matches ?? false,()=>false);
   const [selection, fold] = useState<Set<string> | null>(null);
   const folded = selection ?? new Set(mobile ? ["INCOME","EXPENSE"] : []);
@@ -70,11 +75,39 @@ export function PlanningComparison({ model, locale, years=[],manage=false }: { m
     visit(section.nodes,id,1,i===1,folded.has(id));
   });
   const totals = values(model.managementResult);
+  if(draft&&!approved){
+    const apply=(amounts:(number|null)[],budget:number|null)=>{
+      amounts[0]=budget;
+      const forecast=amounts[2];
+      amounts[3]=forecast==null||budget==null?null:forecast-budget;
+    };
+    const stack:typeof rows=[];
+    const sums=new Map<string,number>();
+    for(const row of rows){
+      stack.length=row.level;
+      if(row.node?.kind==="account"){
+        const amount=draft.all[row.node.accountId]??null;
+        apply(row.amounts,amount);
+        if(amount!=null)for(const parent of stack)sums.set(parent.id,(sums.get(parent.id)??0)+amount);
+      }
+      stack.push(row);
+    }
+    for(const row of rows)if(row.node?.kind!=="account")apply(row.amounts,sums.get(row.id)??null);
+    apply(totals,sums.size?(sums.get("INCOME")??0)-(sums.get("EXPENSE")??0):null);
+  }
   const max = Math.max(1,...rows.map(r=>Math.abs(r.amounts[3] ?? 0)),Math.abs(totals[3] ?? 0));
   const groups = rows.filter(r=>r.group).map(r=>r.id);
-  function cells(amounts:(number|null)[], expense:boolean) {
+  function cells(amounts:(number|null)[], expense:boolean,account?:{id:string;name:string}) {
     return amounts.map((amount,i)=>{
       const delta = i===3 && amount != null && amount!==0;
+      const editable=account&&(i===0?(!draft||!approved)&&editors.budget?.lines:i===1?editors.actual:i===2?editors.forecast?.lines:null);
+      if(account&&editable&&Object.hasOwn(editable,account.id))return <td key={i} data-label={headings[i]}>
+        <button type="button" className={s.amount} aria-label={headings[i]+" · "+account.name+" · "+(amount==null?"+":format(amount))}
+          aria-expanded={edit?.id===account.id&&edit.column===i}
+          disabled={!!edit} onClick={()=>setEdit({...account,column:i})}>
+          {amount==null?"＋":format(amount)}<span aria-hidden> ✎</span>
+        </button>
+      </td>;
       return <td key={i} data-label={headings[i]}>
         <span data-tone={delta ? ((amount>0)!==expense ? "good":"bad") : undefined}>
           {amount == null ? <span aria-label={t("financeHub.missing")}>—</span> :
@@ -89,17 +122,19 @@ export function PlanningComparison({ model, locale, years=[],manage=false }: { m
   return <section className={s.panel}>
     <header className={s.toolbar}>
       <div><h2><CalendarDays size={18} aria-hidden/>{year}</h2>
-        <small>{t("financeHub.amounts")} {currency} · {({de:"Nur genehmigte Budgets",en:"Approved budgets only",fr:"Budgets approuvés uniquement",it:"Solo budget approvati"} as Record<string,string>)[locale.slice(0,2)]??"Approved budgets only"}</small></div>
-      {!!groups.length && <button type="button" onClick={()=>fold(new Set(folded.size ? [] : groups))}>
+        <small>{t("financeHub.amounts")} {currency} · {draft&&!approved?(de?"Budgetentwurf":"Draft budget"):({de:"Nur genehmigte Budgets",en:"Approved budgets only",fr:"Budgets approuvés uniquement",it:"Solo budget approvati"} as Record<string,string>)[locale.slice(0,2)]??"Approved budgets only"}</small></div>
+      {draft&&<button type="button" disabled={!!edit} onClick={()=>setApproved(!approved)}>{approved?(de?"Entwurf bearbeiten":"Edit draft"):(de?"Genehmigte Werte":"Approved values")}</button>}
+      {!!groups.length && <button type="button" disabled={!!edit} onClick={()=>fold(new Set(folded.size ? [] : groups))}>
         {t(folded.size ? "financeHub.expand" : "financeHub.collapse")}</button>}
     </header>
 
+    <div className={s.resultStrip}>{totals.slice(0,3).map((value,i)=><div key={i}><small>{headings[i]}</small><strong>{value==null?"—":format(value)}</strong></div>)}</div>
     <table className={s.matrix} aria-label={t("financeHub.comparison")}>
       <thead><tr><th scope="col">{t("financeHub.accounts")}</th>{headings.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
       <tbody>{rows.filter(r=>!r.hidden).map(r=>
-        <tr key={r.id} data-section={r.level===0} data-flow={r.level===0?(r.expense?"expense":"income"):undefined}>
+        <Fragment key={r.id}><tr data-section={r.level===0} data-flow={r.level===0?(r.expense?"expense":"income"):undefined}>
           <th scope="row" style={{paddingInlineStart:16+Math.min(4,r.level)*16}}>
-            <div className={s.accountRow}>{r.group ? <button type="button" aria-expanded={!folded.has(r.id)} onClick={()=>{
+            <div className={s.accountRow}>{r.group ? <button type="button" disabled={!!edit} aria-expanded={!folded.has(r.id)} onClick={()=>{
               const next = new Set(folded);
               if (!next.delete(r.id)) next.add(r.id);
               fold(next);
@@ -108,8 +143,11 @@ export function PlanningComparison({ model, locale, years=[],manage=false }: { m
           {manage && r.node && r.node.kind!=="unassigned_residual" && <LineTools
               name={r.name} expense={r.expense} group={r.node.kind==="reporting_group"}
               id={r.node.kind==="account"?r.node.accountId:r.node.groupId}/>}
-          </div></th>{cells(r.amounts,r.expense)}
-        </tr>)}</tbody>
+          </div></th>{cells(r.amounts,r.expense,r.node?.kind==="account"?{id:r.node.accountId,name:r.name}:undefined)}
+        </tr>
+        {edit&&r.node?.kind==="account"&&edit.id===r.node.accountId&&<tr className={s.editRow}><td colSpan={5}>
+          <PlanningEntry key={edit.id+":"+edit.column} edit={edit} editors={editors} close={()=>setEdit(null)} year={model.financeYearId!} currency={currency} divisor={divisor} de={de} label={headings[edit.column]!}/>
+        </td></tr>}</Fragment>)}</tbody>
       <tfoot><tr><th scope="row">{t("financeHub.result")}</th>{cells(totals,false)}</tr></tfoot>
     </table>
     {rows.some(r=>r.amounts.includes(null)) && <small>— {t("financeHub.missing")}</small>}

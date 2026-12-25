@@ -446,32 +446,6 @@ export function FinanceActualsWorkspacePanel({
         </p>
       ) : null}
 
-      <details className="rounded-xl border border-[var(--border)] p-3"><summary className="cursor-pointer text-sm font-semibold">{formattingLocale.startsWith("de")?"Diagramm nach Konto":"Chart by account"}</summary><AccountChart kind="actuals" scope={periodLabel} currency={baseCurrency} locale={formattingLocale}
-        rows={periodic ? periodic.accounts.map(r=>({id:r.accountId,name:r.accountName,income:r.canonicalSemantic==="INCOME",value:r.periodActualMinor})):comparisonRows.map(r=>({id:r.accountId,name:r.accountName,income:r.canonicalSemantic==="INCOME",value:r.metrics.hasActual?r.metrics.actualMinor:null}))}/></details>
-      {snapshot.managementSignals.length > 0 ? (
-        <div
-          className="flex flex-col gap-1.5"
-          data-finance-management-signals
-        >
-          {snapshot.managementSignals.map((signal) => {
-            const { tone, Icon } = financeManagementSignalPresentation(signal.kind);
-            return (
-              <p
-                key={signal.kind}
-                className="flex items-start gap-1.5 text-xs text-[var(--muted)]"
-                role="status"
-              >
-                <Icon
-                  className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", sceSemanticIconClass(tone))}
-                  aria-hidden
-                />
-                <span>{t(`managementSignal.${signal.kind}`)}</span>
-              </p>
-            );
-          })}
-        </div>
-      ) : null}
-
       {feedback ? <p role="alert">{feedback}</p> : null}
 
       <section className={FINANCE_SECTION_SURFACE_CLASS}>
@@ -634,7 +608,7 @@ export function FinanceActualsWorkspacePanel({
                       </td>
                       {canMutate ? (
                         <td className={FINANCE_ACTUALS_BOOKINGS_CELL_ACTIONS_CLASS}>
-                          <div className="inline-flex flex-wrap justify-end gap-2">
+                          {entry.source==="MANUAL" ? <div className="inline-flex flex-wrap justify-end gap-2">
                             <Button
                               variant="secondary"
                               size="sm"
@@ -650,7 +624,7 @@ export function FinanceActualsWorkspacePanel({
                             >
                               {t("deleteAction")}
                             </Button>
-                          </div>
+                          </div> : "—"}
                         </td>
                       ) : null}
                     </tr>
@@ -661,6 +635,32 @@ export function FinanceActualsWorkspacePanel({
           </div>
         )}
       </section>
+      <details className="rounded-xl border border-[var(--border)] p-3"><summary className="cursor-pointer text-sm font-semibold">{formattingLocale.startsWith("de")?"Diagramm nach Konto":"Chart by account"}</summary><AccountChart kind="actuals" scope={periodLabel} currency={baseCurrency} locale={formattingLocale}
+        rows={periodic ? periodic.accounts.map(r=>({id:r.accountId,name:r.accountName,income:r.canonicalSemantic==="INCOME",value:r.periodActualMinor})):comparisonRows.map(r=>({id:r.accountId,name:r.accountName,income:r.canonicalSemantic==="INCOME",value:r.metrics.hasActual?r.metrics.actualMinor:null}))}/></details>
+      {snapshot.managementSignals.length > 0 ? (
+        <div
+          className="flex flex-col gap-1.5"
+          data-finance-management-signals
+        >
+          {snapshot.managementSignals.map((signal) => {
+            const { tone, Icon } = financeManagementSignalPresentation(signal.kind);
+            return (
+              <p
+                key={signal.kind}
+                className="flex items-start gap-1.5 text-xs text-[var(--muted)]"
+                role="status"
+              >
+                <Icon
+                  className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", sceSemanticIconClass(tone))}
+                  aria-hidden
+                />
+                <span>{t(`managementSignal.${signal.kind}`)}</span>
+              </p>
+            );
+          })}
+        </div>
+      ) : null}
+
       {snapshot.variance.approvedBudgetVersionId && periodic ? (
         <>
           <PeriodicComparisonSection

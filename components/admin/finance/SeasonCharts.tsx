@@ -1,4 +1,5 @@
 "use client";
+import {iso4217MinorUnitsPerMajor} from "@/lib/finance/presentation/finance-money-presentation";
 import {useId,useState} from "react";
 import Link from "next/link";
 import s from "./overview.module.css";
@@ -10,14 +11,15 @@ export function SeasonCharts({income,expense,currency,locale,season,year,draft,a
   const [offset,setOffset]=useState(0);
   const [opening,setOpening]=useState("");
   const [month,setMonth]=useState(12);
-  const number=new Intl.NumberFormat(locale,{maximumFractionDigits:2});
-  const money=(v:number)=>number.format(v/100)+" "+currency;
+  const divisor=iso4217MinorUnitsPerMajor(currency);
+  const number=new Intl.NumberFormat(locale,{maximumFractionDigits:Math.log10(divisor)});
+  const money=(v:number)=>number.format(v/divisor)+" "+currency;
   const base=opening.trim()?Number(opening.replace(",",".")):0;
   const valid=Number.isFinite(base)&&Math.abs(base)<=1e10;
-  const start=valid?Math.round(base*100):0;
+  const start=valid?Math.round(base*divisor):0;
   const net=income-expense;
-  const monthly=Array.from({length:13},(_,i)=>start+Math.round(i*(net+offset*100)/12));
-  const points=monthly.map((_,i)=>start+Math.round((Math.floor(i/3)*3*(income+offset*100)-i*expense)/12));
+  const monthly=Array.from({length:13},(_,i)=>start+Math.round(i*(net+offset*divisor)/12));
+  const points=monthly.map((_,i)=>start+Math.round((Math.floor(i/3)*3*(income+offset*divisor)-i*expense)/12));
   const low=Math.min(...points,...monthly),high=Math.max(...points,...monthly);
   const pad=Math.max((high-low)*.18,100);
   const y=(v:number)=>152-138*(v-low+pad)/(high-low+2*pad);
@@ -43,6 +45,7 @@ export function SeasonCharts({income,expense,currency,locale,season,year,draft,a
             <path d={line+"L564 152H12Z"} fill={"url(#"+id+")"}/>
             <path d={line} stroke="#147766" strokeWidth="3" strokeLinejoin="round" fill="none"/>
             <path d={reference} stroke="#ad531e" strokeDasharray="7 5" strokeWidth="2.4" fill="none"/>
+            <line x1={x(month)} x2={x(month)} y1="8" y2="169" stroke="currentColor" strokeOpacity=".24" strokeDasharray="3 4"/>
             {points.map((v,i)=><circle key={i} cx={x(i)} cy={y(v)} r={month===i?7:4} fill={month===i?"#a3501a":"#157766"} stroke="white" strokeWidth="2"/>)}
             {[0,3,6,9,12].map(i=><text key={i} x={x(i)} y="177" fontSize="17" textAnchor="middle" fill="currentColor">{i}</text>)}
           </svg>

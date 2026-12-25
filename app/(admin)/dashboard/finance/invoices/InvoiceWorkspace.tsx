@@ -529,7 +529,7 @@ export function InvoiceWorkspace({
       {(!memberSeason || screen!=="new") && <header className={styles.bar}>
         <div>
           <small>{name} · CHF</small>
-          {!(unified && screen==="new") && <h2 className="sce-type-section-title">
+          {(!unified || (screen!=="list" && screen!=="new")) && <h2 className="sce-type-section-title">
             {screen === "profile"
               ? "Bankdaten & Design"
               : screen === "list"

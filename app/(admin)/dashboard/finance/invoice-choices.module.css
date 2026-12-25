@@ -12,3 +12,12 @@
 .pending{padding:0 16px 12px 51px;width:fit-content;min-height:40px}
 .choice:hover b,.pending:hover{text-decoration:underline}
 @media(max-width:760px){.options{grid-template-columns:1fr;gap:8px}.panel{padding:12px}.choice{padding:13px;gap:10px}.pending{padding-inline-start:44px}}
+
+.panel{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px;padding:0;margin:0 0 16px;border:0;background:none}
+.panel h2{margin:0;letter-spacing:-.025em}
+.choice{align-items:center;padding:12px}
+.choice small{margin:2px 0}
+.choice b{font-size:13px}
+.option:first-child{background:color-mix(in srgb,var(--sce-primary) 5%,var(--surface));border-color:color-mix(in srgb,var(--sce-primary) 26%,var(--border))}
+@media(max-width:970px){.panel{grid-template-columns:1fr;gap:8px}.options{grid-template-columns:repeat(2,minmax(0,1fr))}.choice{align-items:flex-start;gap:8px}.choice strong{font-size:14px}}
+@media(max-width:600px){.choice small,.choice>svg{display:none}.choice{padding:10px}.choice b{margin-top:6px;font-size:12px}.choice b svg{display:none}.pending{padding:6px}.panel h2{font-size:17px}.panel{margin-bottom:10px}}

@@ -367,6 +367,7 @@ export function FinanceSettingsPanel({
   const locale = useLocale();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [showUnavailable,setShowUnavailable]=useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [editRow, setEditRow] = useState<FinanceYearSettingsRow | null>(null);
 
@@ -470,6 +471,7 @@ export function FinanceSettingsPanel({
             const titleId = `finance-cap-title-${presentation.key}`;
             const statusId = `finance-cap-status-${presentation.key}`;
             const available = row.configurable;
+            if(!available&&!showUnavailable)return null;
 
             return (
               <li
@@ -520,8 +522,8 @@ export function FinanceSettingsPanel({
             );
           })}
         </ul>
+        <button type="button" className="py-3 text-sm" aria-expanded={showUnavailable} onClick={()=>setShowUnavailable(!showUnavailable)}>{showUnavailable?"−":"+"} {t("settings.capabilityNotAvailable")}</button>
       </section>
-
       {canCompleteSetup ? (
         <div>
           <Button

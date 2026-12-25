@@ -295,6 +295,18 @@ export function FinanceForecastWorkspacePanel({
 
       {yearSelected && hasForecast && snapshot && displayTotals ? (
         <>
+          {!rollingUx ? (
+            <ForecastSummarySection
+              totals={displayTotals}
+              currency={workspaceCurrency}
+              formattingLocale={formattingLocale}
+              labels={{
+                income: t("totalIncome"),
+                expense: t("totalExpense"),
+                result: t("plannedResult"),
+              }}
+            />
+          ) : null}
           {/* Keep active inputs above the changing comparison and chart content. */}
           <ForecastEditableSection
             key={snapshot.versionId}
@@ -329,18 +341,6 @@ export function FinanceForecastWorkspacePanel({
             />
           ) : null}
 
-          {!rollingUx ? (
-            <ForecastSummarySection
-              totals={displayTotals}
-              currency={workspaceCurrency}
-              formattingLocale={formattingLocale}
-              labels={{
-                income: t("totalIncome"),
-                expense: t("totalExpense"),
-                result: t("plannedResult"),
-              }}
-            />
-          ) : null}
 
           {comparisonSnapshot && needsRefresh ? (
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">

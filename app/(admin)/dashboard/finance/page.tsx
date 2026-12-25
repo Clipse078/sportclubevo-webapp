@@ -1,4 +1,5 @@
 import { localDay } from "@/lib/finance/finance-season";
+import { Settings } from "lucide-react";
 import InvoiceChoices, { invoiceLabels } from "./InvoiceChoices";
 import styles from "@/components/admin/finance/overview.module.css";
 import Link from "next/link";
@@ -20,28 +21,25 @@ import { loadFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/
 import FinanceDesk from "@/components/admin/finance/FinanceDesk";
 import { prisma } from "@/lib/db/prisma";
 
-const planningIds = ["planning","budget","actuals","forecast"];
+const planningIds = ["planning","budget","actuals","forecast","commitments"];
 function FinanceWorkspaceTabsInline({actions,active,yearId,workspace,t}:{
   yearId?:string;
   actions:Array<{id:string;label:string}>;
   active?:{id:string};
   workspace:Awaited<ReturnType<typeof loadFinanceWorkspaceContext>>;
-  t:(key:"financeHub.planning"|"contextTabsAria"|"nav.reports"|"nav.structure_settings")=>string;
+  t:(key:"nav.overview"|"financeHub.planning"|"contextTabsAria"|"nav.reports"|"nav.structure_settings")=>string;
 }) {
   const plans=planningIds.flatMap(id=>actions.filter(a=>a.id===id));
   const inPlan=plans.some(a=>a.id===active?.id);
   const primary=actions.filter(a=>!["invoice","fees",...planningIds].includes(a.id));
-  const position=primary.findIndex(a=>a.id==="commitments");
-  if(plans.length) primary.splice(position<0?primary.length:position,0,{id:plans[0].id,label:t("financeHub.planning")});
+  if(plans.length) primary.push({id:plans[0].id,label:t("financeHub.planning")});
+  const period=yearId?"?yearId="+encodeURIComponent(yearId):"";
   return (
-        <nav className={styles.oneBar} aria-label={t("contextTabsAria")}>
+        <nav id="finance-work" className={styles.oneBar} aria-label={t("contextTabsAria")}>
+          <Link href={"/dashboard/finance"+period} aria-current={!active?"page":undefined} prefetch={false}>{t("nav.overview")}</Link>
           {primary.map(a=><Link key={a.id} prefetch={false} aria-current={(active?.id===a.id||(inPlan&&a.id===plans[0]?.id)||(a.id==="invoices"&&["invoice","fees"].includes(active?.id??"")))?"true":undefined} href={"/dashboard/finance?work="+a.id+(yearId?"&yearId="+encodeURIComponent(yearId):"")+"#finance-work"}>{a.label}</Link>)}
-          <details><summary>Mehr</summary><div>
-            {workspace.showReportingNav && <Link href="/dashboard/finance/reports">{t("nav.reports")}</Link>}
-            {workspace.canAdmin && <Link href="/dashboard/finance/invoices?register=customers">Debitoren</Link>}
-            {workspace.canAdmin && <Link href="/dashboard/finance/invoices?register=suppliers">Kreditoren</Link>}
-            {(workspace.canAdmin || workspace.canStructure) && <Link href="/dashboard/finance/settings">{t("nav.structure_settings")}</Link>}
-          </div></details>
+          {!plans.length&&workspace.showReportingNav&&<Link href={"/dashboard/finance/reports"+period}>{t("nav.reports")}</Link>}
+          {(workspace.canAdmin || workspace.canStructure) && <Link className={styles.gear} href="/dashboard/finance/settings" aria-label={t("nav.structure_settings")} title={t("nav.structure_settings")}><Settings size={19} aria-hidden/></Link>}
         </nav>
   );
 }
@@ -104,19 +102,23 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
           title: t("workspace.title"),
         }}
       >
-        {workspace.canAdmin && !active && <InvoiceChoices locale={workspace.formattingLocale} tenantId={workspace.ctx.tenantId} season={season}/>}
         <FinanceWorkspaceTabsInline actions={actions} active={active} yearId={yearId} workspace={workspace} t={t} />
-        {active && <section id="finance-work" key={active.id} className={styles.inlineWork}>
-          <header><h2>{active.label}</h2>{workspace.canStructure&&["planning","budget","actuals","forecast"].includes(active.id)&&<Link className="ms-auto me-4" href="/dashboard/finance/structure" prefetch={false}>{t("financeHub.accounts")} ↗</Link>}<Link href="/dashboard/finance" prefetch={false}>{t("nav.overview")} ×</Link></header>
-          {planningIds.includes(active.id)&&<div className="flex flex-wrap gap-2 pb-3">
+        {workspace.canAdmin && !active && <InvoiceChoices locale={workspace.formattingLocale} tenantId={workspace.ctx.tenantId} season={season}/>}
+        {active && <section data-view={active.id} key={active.id} className={styles.inlineWork}>
+          <header><h2>{active.label}</h2>{workspace.canStructure&&["planning","budget","actuals","forecast"].includes(active.id)&&<Link className="ms-auto me-4" href="/dashboard/finance/structure" prefetch={false}>{t("financeHub.accounts")} ↗</Link>}</header>
+          {planningIds.includes(active.id)&&<div className={styles.switches}>
             {planningIds.map(id=>actions.find(a=>a.id===id)).map(item=>item&&<Link key={item.id} prefetch={false} aria-current={active.id===item.id?"page":undefined}
-              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3 text-sm font-medium aria-[current=page]:bg-[var(--surface-2)] aria-[current=page]:font-bold"
               href={"/dashboard/finance?work="+item.id+(yearId?"&yearId="+encodeURIComponent(yearId):"")+"#finance-work"}>
               {item.id==="planning"?(({de:"Vergleich",en:"Compare",fr:"Comparatif",it:"Confronto"} as Record<string,string>)[workspace.formattingLocale.slice(0,2)]??"Compare"):item.label}</Link>)}
+            {workspace.showReportingNav&&<Link prefetch={false} href={"/dashboard/finance/reports"+(yearId?"?yearId="+encodeURIComponent(yearId):"")}>{t("nav.reports")}</Link>}
           </div>}
+          {workspace.canAdmin&&["fees","invoice","invoices"].includes(active.id)&&<nav className={styles.switches} aria-label={labels.title}>
+            {["invoices","fees","invoice"].map(id=>actions.find(a=>a.id===id)).map(a=>a&&<Link key={a.id} prefetch={false} aria-current={active.id===a.id?"page":undefined} href={"/dashboard/finance?work="+a.id+"#finance-work"}>{a.id==="invoice"?labels.other:a.label}</Link>)}
+            <Link prefetch={false} href="/dashboard/finance/invoices?register=customers">Debitoren</Link>
+            <Link prefetch={false} href="/dashboard/finance/invoices?register=suppliers">Kreditoren</Link>
+          </nav>}
           {active.view}
         </section>}
-        {!active && workspace.canAdmin && <FinanceDesk ctx={workspace.ctx} locale={workspace.formattingLocale} />}
         {!active && serialized && <FinanceOverviewPanel
           state={workspace.overviewState}
           canAdmin={workspace.canAdmin}
@@ -193,6 +195,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
             measureUnavailable: t("overview.decision.measureUnavailable"),
           }}
         />}
+        {!active && workspace.canAdmin && <FinanceDesk ctx={workspace.ctx} locale={workspace.formattingLocale} />}
         <p className="sr-only" data-finance-route={FINANCE_WORKSPACE_ROUTE_V1} />
       </SceWorkspaceChrome>
     </PageShell>

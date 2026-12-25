@@ -1,5 +1,6 @@
 "use client";
 
+import { Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -83,11 +84,8 @@ export function FinanceWorkspaceTabs({
           <Link href={"/dashboard/finance"+period}>{labels.overview}</Link>
           {showInvoices && <><Link href="/dashboard/finance?work=invoices#finance-work" aria-current={register?"true":undefined}>{t("invoices")}</Link>
           <Link href="/dashboard/finance?work=banking#finance-work">{t("banking")}</Link></>}
-          {(showBudget||showActuals||showForecast)&&<Link href={"/dashboard/finance?work="+(showReporting?"planning":showBudget?"budget":showActuals?"actuals":"forecast")+(period?period.replace("?","&"):"")+"#finance-work"}>{t("planning")}</Link>}
-          {showCommitments&&<Link href={"/dashboard/finance?work=commitments"+period.replace("?","&")+"#finance-work"}>{labels.commitments}</Link>}
-          <details><summary>Mehr</summary><div>{showReporting&&<Link href={"/dashboard/finance/reports"+period}>{labels.reporting}</Link>}
-          {showSettings&&<Link href="/dashboard/finance/settings">{labels.settings}</Link>}
-          {showStructure&&<Link href="/dashboard/finance/structure">{t("accounts")}</Link>}</div></details>
+          {(showBudget||showActuals||showForecast||showCommitments||showReporting)&&<Link aria-current={section==="reporting"?"true":undefined} href={showReporting&&!showBudget&&!showActuals&&!showForecast?"/dashboard/finance/reports"+period:"/dashboard/finance?work="+(showReporting?"planning":showBudget?"budget":showActuals?"actuals":showForecast?"forecast":"commitments")+period.replace("?","&")+"#finance-work"}>{t("planning")}</Link>}
+          {(showSettings||showStructure)&&<Link className={bar.gear} aria-label={labels.settings} title={labels.settings} aria-current={section==="settings"?"page":undefined} href="/dashboard/finance/settings"><Settings size={19} aria-hidden/></Link>}
         </nav>
       ) : (<SceContextTabs<FinanceWorkspaceTabId>
         config={config}
@@ -95,10 +93,14 @@ export function FinanceWorkspaceTabs({
         testId="finance-workspace-tabs"
         idPrefix="finance-tab"
       />)}
+      {section==="reporting"&&<nav className={bar.switches} aria-label={t("planning")}>
+        {[[showBudget||showActuals||showForecast,"planning",t("comparison")],[showBudget,"budget",labels.budget],[showActuals,"actuals",labels.actuals],[showForecast,"forecast",labels.forecast],[showCommitments,"commitments",labels.commitments]].map(([visible,id,label])=>visible?<Link key={String(id)} prefetch={false} href={"/dashboard/finance?work="+id+period.replace("?","&")+"#finance-work"}>{label}</Link>:null)}
+        <Link href={"/dashboard/finance/reports"+period} aria-current="page">{labels.reporting}</Link>
+      </nav>}
       {showInvoices && (section==="invoices" || section==="commitments") && (
-        <nav className={s.subnav} aria-label="Nebenbücher">
+        <nav className={bar.switches} aria-label="Nebenbücher">
           {section==="commitments" && <Link href={"/dashboard/finance/commitments"+period} aria-current="page">{labels.commitments}</Link>}
-          {section==="invoices" && <Link href="/dashboard/finance/invoices" aria-current={!register?"page":undefined}>Rechnungen</Link>}
+          {section==="invoices" && <Link href="/dashboard/finance?work=invoices#finance-work" aria-current={!register?"page":undefined}>Rechnungen</Link>}
           <Link href="/dashboard/finance/invoices?register=customers" aria-current={register==="customers"?"page":undefined}>Debitoren</Link>
           <Link href="/dashboard/finance/invoices?register=suppliers" aria-current={register==="suppliers"?"page":undefined}>Kreditoren</Link>
         </nav>

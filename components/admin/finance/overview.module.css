@@ -481,3 +481,33 @@
 .fees span{font-size:14px;color:var(--text-2)}
 .fees b{background:var(--sce-action-fill,#a3501a);color:white;border-radius:11px;display:inline-flex;align-items:center;gap:12px;padding:12px 16px;font-size:14px;font-weight:600;min-height:44px}
 @media(max-width:580px){.fees{padding:14px}.fees b{justify-content:center;width:100%}.fees>svg{width:24px}.fees>div{flex-basis:175px}}
+
+.oneBar{--accent:var(--sce-primary);align-items:center;gap:6px;margin-bottom:18px}
+.oneBar .gear{margin-inline-start:auto}
+.oneBar a[aria-current],.switches a[aria-current]{color:var(--sce-primary);background:color-mix(in srgb,var(--sce-primary) 6%,var(--surface));box-shadow:inset 0 -2px var(--sce-primary)}
+.switches{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 14px}
+.switches a{display:inline-flex;align-items:center;padding:0 12px;min-height:42px;border-radius:9px;font-size:14px;font-weight:550;color:var(--text-2)}
+.switches a:hover{background:var(--surface-2)}
+.inlineWork>header h2{font-size:clamp(20px,2vw,26px);letter-spacing:-.025em}
+.inlineWork>header{padding-bottom:6px}
+.inlineWork :is([data-finance-surface="context"],[data-finance-surface="summary"]){background:var(--surface);border-radius:14px;padding:14px 18px}
+.inlineWork [data-finance-commitment-empty]{padding-block:24px}
+.inlineWork [data-finance-surface="budget-section"] h2,.inlineWork [data-finance-surface="forecast-section"] h2{font-size:16px}
+.inlineWork [data-flow] h2{padding:10px 14px;background:color-mix(in srgb,var(--tone) 7%,var(--surface));color:var(--tone);border-radius:8px}
+.inlineWork [data-flow="income"]{--tone:#107562}
+.inlineWork [data-flow="expense"]{--tone:var(--sce-primary)}
+.metrics strong{font-variant-numeric:tabular-nums}
+.pair>section,.metrics{box-shadow:none;border-radius:16px}
+@media(max-width:660px){
+.oneBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 40px;gap:2px;padding-bottom:4px;margin-bottom:10px}
+.oneBar .gear{grid-column:3;grid-row:1;width:40px;justify-content:center}
+.oneBar a,.switches a{font-size:13px;min-height:41px;padding-inline:8px;overflow-wrap:anywhere}
+.switches{gap:1px;margin-bottom:9px}
+.inlineWork>header{padding-bottom:4px}
+.inlineWork>header a{margin:0}
+.inlineWork [data-finance-surface="context"]{padding:9px}
+}
+
+.oneBar{scroll-margin-top:76px}
+.overview [data-flow="income"] h2{color:#126855}
+.overview [data-flow="expense"] h2{color:#98481d}

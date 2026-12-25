@@ -811,3 +811,14 @@
   .root .commit{margin-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-height:600px){.root .commit{position:static}}
+
+.root{margin-block:6px 32px;font-variant-numeric:tabular-nums}
+.root .card,.root .feeRows,.root .pulse{border-radius:14px;box-shadow:none}
+.root .rateLine:focus-within{background:color-mix(in srgb,var(--brand) 5%,var(--surface))}
+.root .rateLine input[inputmode]:focus{outline:2px solid var(--brand);outline-offset:2px}
+@media(min-width:800px){
+.root .rateLine{padding:6px 18px;min-height:52px}
+.root .card,.root .pulse{padding:16px 20px}
+.root .metrics{gap:8px;margin-block:12px}
+.root .commit{padding:12px 18px}
+}
