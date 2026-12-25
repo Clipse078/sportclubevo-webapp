@@ -1,4 +1,5 @@
 "use client";
+import GoalStrategyPicker from "@/components/admin/targets/GoalStrategyPicker";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {ChevronRight,GripVertical,Flag,Target,Square,CheckSquare,ArrowUp,ArrowDown} from "lucide-react";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
@@ -121,8 +122,8 @@ export function TaskList({id,edit,initial,create=false,canDelete=false}:{canDele
  </div>;
 }
 
-export default function DevelopmentTree({deleteTasks=false,deleteGoals=false,groups,independent,detail,manage,org,readTasks,editTasks,options,zone,storageKey,focus}:{
- deleteTasks?:boolean;deleteGoals?:boolean;groups:Group[];independent:Goal[];detail:boolean;manage:boolean;org?:string;readTasks:boolean;editTasks:boolean;
+export default function DevelopmentTree({canAssign=false,deleteTasks=false,deleteGoals=false,groups,independent,detail,manage,org,readTasks,editTasks,options,zone,storageKey,focus}:{
+ canAssign?:boolean;deleteTasks?:boolean;deleteGoals?:boolean;groups:Group[];independent:Goal[];detail:boolean;manage:boolean;org?:string;readTasks:boolean;editTasks:boolean;
  options:TaskOrgUnitPickerOption[];zone:string;storageKey:string;focus?:string
 }){
  const [creating,show]=useState(false);
@@ -139,6 +140,8 @@ export default function DevelopmentTree({deleteTasks=false,deleteGoals=false,gro
  const id=scope+":"+g.id,open=!!(q&&g.taskReferences?.some(ref=>ref.toLowerCase().includes(q)))||expanded.includes(id)||focus===g.id&&!expanded.includes("hide:"+id);
  return <><Line level={1} reference={g.publicReference} remove={deleteGoals&&<DeleteRow kind="Ziel" id={g.id} title={g.title}/>} handle={h} title={g.title} href={buildZielDetailHref(g.id,org??null)} owner={g.responsibleLabel} image={g.ownerImage}
  status={labels[g.status]??g.status} date={g.endsAt} open={open} toggle={readTasks?()=>toggle(focus===g.id?"hide:"+id:id):undefined}/>
+ {scope==="independent"&&canAssign&&manage&&!org&&groups.length>0&&
+   <div className="ml-4 max-w-md sm:ml-24"><GoalStrategyPicker compact goalId={g.id} choices={groups} editable/></div>}
  {open&&readTasks&&<TaskList canDelete={deleteTasks} id={g.id} edit={editTasks&&!filtered} create/>}</>;
  }}/>;
  }
