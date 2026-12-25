@@ -68,9 +68,10 @@ export function FeeGrid({people,season,saved,edits,update,save,close,advanced}:{
  <section className={s.pulse}>
  <div className={s.tools}><strong>{season} · {members.length} Mitglieder</strong><span>{filled} von {groups.length} Gruppen eingerichtet</span></div>
  <div className={s.band}><span style={{width:(100*filled/Math.max(1,groups.length))+"%",background:"#167969"}}/></div>
- <p>Pro Gruppe den Saisonbeitrag eingeben oder «Befreit» wählen. Leere Gruppen bleiben offen.</p>
+ <p>Pro Gruppe den Saisonbeitrag eingeben oder «Befreit» wählen. Enter springt zum nächsten Betrag. Leere Gruppen bleiben offen.</p>
  </section>
  <section className={s.feeRows}>
+ {filled<groups.length&&<button type="button" className="m-2 text-sm text-[var(--accent)]" onClick={e=>Array.from(e.currentTarget.parentElement!.querySelectorAll<HTMLInputElement>("input[inputmode]:enabled")).find(el=>!el.value.trim()||el.getAttribute("aria-invalid")==="true")?.focus()}>Zum ersten offenen Betrag ↓</button>}
  <div className={s.rateLine}><b>Gruppe</b><span>Anzahl</span><span>Beitrag · CHF</span><span>Beitragsfrei</span></div>
  {lines}
  {!lines.length&&<p>Keine Gruppen hinterlegt. Unter «Erweiterte Regeln» kannst du Beiträge nach Mitgliedschaft festlegen.</p>}

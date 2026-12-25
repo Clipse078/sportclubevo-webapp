@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import bar from "./overview.module.css";
 import s from "./planning.module.css";
 import SceContextTabs from "@/components/sce/context-tabs/SceContextTabs";
 import { SceContextTabProvider } from "@/lib/context-tabs/use-context-detail-tab";
@@ -77,12 +78,23 @@ export function FinanceWorkspaceTabs({
 
   return (
     <SceContextTabProvider config={config}>
-      <SceContextTabs<FinanceWorkspaceTabId>
+      {(register==="customers"||register==="suppliers"||section==="reporting"||section==="settings") ? (
+        <nav className={bar.oneBar} aria-label={ariaLabel} data-testid="finance-workspace-tabs">
+          <Link href={"/dashboard/finance"+period}>{labels.overview}</Link>
+          {showInvoices && <><Link href="/dashboard/finance?work=invoices#finance-work" aria-current={register?"true":undefined}>{t("invoices")}</Link>
+          <Link href="/dashboard/finance?work=banking#finance-work">{t("banking")}</Link></>}
+          {(showBudget||showActuals||showForecast)&&<Link href={"/dashboard/finance?work="+(showReporting?"planning":showBudget?"budget":showActuals?"actuals":"forecast")+(period?period.replace("?","&"):"")+"#finance-work"}>{t("planning")}</Link>}
+          {showCommitments&&<Link href={"/dashboard/finance?work=commitments"+period.replace("?","&")+"#finance-work"}>{labels.commitments}</Link>}
+          <details><summary>Mehr</summary><div>{showReporting&&<Link href={"/dashboard/finance/reports"+period}>{labels.reporting}</Link>}
+          {showSettings&&<Link href="/dashboard/finance/settings">{labels.settings}</Link>}
+          {showStructure&&<Link href="/dashboard/finance/structure">{t("accounts")}</Link>}</div></details>
+        </nav>
+      ) : (<SceContextTabs<FinanceWorkspaceTabId>
         config={config}
         ariaLabel={ariaLabel}
         testId="finance-workspace-tabs"
         idPrefix="finance-tab"
-      />
+      />)}
       {showInvoices && (section==="invoices" || section==="commitments") && (
         <nav className={s.subnav} aria-label="Nebenbücher">
           {section==="commitments" && <Link href={"/dashboard/finance/commitments"+period} aria-current="page">{labels.commitments}</Link>}

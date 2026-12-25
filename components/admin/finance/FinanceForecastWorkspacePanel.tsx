@@ -373,12 +373,12 @@ export function FinanceForecastWorkspacePanel({
       ) : null}
 
       {yearSelected && projection ? (
-        <FinanceProjectionWorkspaceSection
+        <details className="rounded-xl border border-[var(--border)] p-4"><summary className="cursor-pointer font-semibold">{formattingLocale.startsWith("de")?"Automatische Prognose":"Automatic forecast"}</summary><FinanceProjectionWorkspaceSection
           projection={projection}
           currency={workspaceCurrency}
           formattingLocale={formattingLocale}
           canGenerate={canGenerateProjection}
-        />
+        /></details>
       ) : null}
 
       <Dialog

@@ -46,7 +46,7 @@ export async function ClubInvoicesPage({inline=false, header, memberSeason, SceW
     compose === "invoice" ? null : readDeals(ctx.tenantId,undefined,true),
   ]);
   const content = <>
-      {compose !== "invoice" && (deals!==null ? <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
+      {compose !== "invoice" && (deals!==null ? !!deals.length && <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
         <section id="sponsor-invoice-requests" className="mb-5 rounded-2xl border border-[var(--border)] p-4"><h2 className="font-semibold">Rechnungsanforderungen</h2><p role="alert" className="text-sm">Sponsoring-Abrechnung derzeit nicht verfügbar.</p></section>)}
       <InvoiceWorkspace
         unified={inline}

@@ -23,13 +23,13 @@ export async function BankingPage({inline=false, header, SceWorkspaceChrome:Fram
   const plan=ebicsPlan(ctx.tenantId,process.env.SCE_EBICS_PROFILES);
   const content = <>
     <section className={styles.root}>
+      <Receivables initialBank={overview} key={ctx.tenantId} bankOnly tenantId={ctx.tenantId} rows={[]} day={today()} filter="" />
+      <BankPilot initial={pilot} key={"pilot-"+ctx.tenantId} tenantId={ctx.tenantId} />
       <details className="rounded-xl border border-[var(--border)] px-4 py-3 text-sm">
         <summary className="cursor-pointer font-medium">EBICS · {plan?"Vorbereitet · nicht verbunden":"Nicht eingerichtet"}</summary>
         <p className="pt-2">Nur Lesezugriff · {plan?plan.downloads.map(d=>d.report).join(" / "):"camt.053 / camt.054"}. Kein automatischer Abruf und keine Zahlungsaufträge.</p>
         <p>Für die Einrichtung muss die Bank den Lesezugriff ohne Zusatzkosten bestätigen. Bis dahin den Kontoauszug als XML importieren.</p>
       </details>
-      <BankPilot initial={pilot} key={"pilot-"+ctx.tenantId} tenantId={ctx.tenantId} />
-      <Receivables initialBank={overview} key={ctx.tenantId} bankOnly tenantId={ctx.tenantId} rows={[]} day={today()} filter="" />
     </section>
   </>;
   if (inline) return content;

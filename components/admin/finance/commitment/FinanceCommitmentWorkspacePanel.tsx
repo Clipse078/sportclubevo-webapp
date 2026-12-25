@@ -644,8 +644,7 @@ export function FinanceCommitmentWorkspacePanel({
 
   return (
     <div className={FINANCE_WORKSPACE_STACK_CLASS} data-finance-commitment-workspace>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted)]">{t("intro")}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
         {snapshot.capabilities.canManage ? (
           <Button
             type="button"
@@ -763,16 +762,6 @@ export function FinanceCommitmentWorkspacePanel({
             >
               <h3 className="text-sm font-semibold text-[var(--foreground)]">{t("emptyTitle")}</h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-[var(--muted)]">{t("emptyBody")}</p>
-              {snapshot.capabilities.canManage ? (
-                <Button
-                  type="button"
-                  className="mt-5 h-9"
-                  onClick={openCreate}
-                  disabled={!selectedYearId}
-                >
-                  {t("newAction")}
-                </Button>
-              ) : null}
             </div>
           ) : (
             <div data-finance-commitment-list className="min-w-0">

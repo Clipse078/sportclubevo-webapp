@@ -666,6 +666,9 @@ export function InvoiceWorkspace({
               <strong aria-live="polite">{selected.length} ausgewählt · {money(total)}</strong>
               <button aria-expanded={showDetails} onClick={()=>expandDetails(!showDetails)}>Rechnungsdetails</button>
             </div>}
+            {!memberSeason&&<nav className="flex flex-wrap gap-4 text-sm font-medium text-[var(--accent)]" aria-label="Direkt zu">
+              <a href="#bill-lines">Zu den Positionen ↓</a><a href="#bill-recipients">Zu den Empfängern ↓</a>
+            </nav>}
             <div className={styles.card} hidden={!!memberSeason&&!showDetails}>
               <div className={styles.bar}>
                 <h2>1 · Rechnungsdetails</h2>
@@ -759,7 +762,7 @@ export function InvoiceWorkspace({
             </div>
             <div className={styles.card}>
               <div className={styles.bar}>
-                <h2>{memberSeason?"Beitrag":"2 · Positionen"}</h2>
+                <h2 className="scroll-mt-28" id="bill-lines">{memberSeason?"Beitrag":"2 · Positionen"}</h2>
                 {(!unified || memberSeason || automatic) && <div className={styles.actions}>
                   <button
                     aria-pressed={!automatic}
@@ -813,7 +816,7 @@ export function InvoiceWorkspace({
               </small>
             </div>
             <div className={styles.card}>
-              <h2>{memberSeason?"Mitglieder auswählen":"3 · Empfänger"}</h2>
+              <h2 className="scroll-mt-28" id="bill-recipients">{memberSeason?"Mitglieder auswählen":"3 · Empfänger"}</h2>
               <div className={styles.actions} hidden={!!memberSeason}>
                 {["Mitglieder", "Sponsoren", "Debitoren", "Andere"].map((title, i) => {
                   const key = ["member", "sponsor", "party", "manual"][i];

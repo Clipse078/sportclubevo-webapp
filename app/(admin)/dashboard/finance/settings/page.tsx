@@ -78,7 +78,7 @@ export default async function FinanceSettingsPage() {
           { label: t("breadcrumbs.settings") },
         ]}
         header={{
-          eyebrow: t("workspace.eyebrow"),
+
           title: t("settings.title"),
           description: t("settings.description"),
         }}

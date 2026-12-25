@@ -95,3 +95,6 @@ p.panel{padding:24px}
 .matrix tbody tr[data-flow]{background:color-mix(in srgb,var(--flow-accent) 6%,transparent)}
 .matrix tbody tr[data-flow] th{color:var(--flow-accent);box-shadow:inset 3px 0 color-mix(in srgb,var(--flow-accent) 68%,transparent)}
 .matrix tbody tr[data-flow]:hover{background:color-mix(in srgb,var(--flow-accent) 9%,transparent)}
+
+.matrix tbody tr:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
+@media(min-width:900px){.matrix tbody tr:hover{background-color:color-mix(in srgb,var(--accent) 4%,transparent)}}
