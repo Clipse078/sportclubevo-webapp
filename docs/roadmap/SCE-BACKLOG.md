@@ -1151,3 +1151,8 @@ Org unit selection reuses canonical recipient resolution, including safeguarding
 ### Discipline follow-up · after 8113ed73
 
 Club-wide category suggestions via versioned DisciplineCategories, additive table applied only to sce_acceptance. Priority and follow-up changes include reasons in case history. Detail request skips unrelated summaries. 18 local Vitest tests. Rendered 8 sizes with mock saves incl priority, date change, closure and reopen. On isolated DB used temporary synthetic table with actual summary SQL, 12 revisions including revoked reviewer. Visibility 1 before revocation, 0 after, creator 1, foreign tenant 0. Retried last four inserts, remained 12. Versioned category save replay left one version. No real record edits. End-to-end authenticated role and reload tests still pending.
+
+
+### Forms · after 0c922b0e
+
+Bounded read-only consent lookup (latest 50 decisions). Reuses canonical PersonConsentDecision, evidence and category labels. Current relationship alone cannot create a decision. No legal or publication entitlement implied. Missing linkage or expired proof marked for review. No invite, decision or withdrawal writes and no synthetic signatures. Local tests 20 across 7 files. Synthetic Chromium history, clearing a subject, 8 widths and rendered main forms/stock passed. Authenticated verification and actual authorised user availability pending.

@@ -104,3 +104,8 @@ Only active tenant-wide organisation viewers with target group view plus club co
 ### Discipline categories · 25 December 2026
 
 Same active tenant administration gate. Only explicit settings are shared across managers. Case content never populates shared category suggestions. Recheck tenant, actor and current settings version. Priorities and deadlines require case access.
+
+
+### Forms history · 25 December 2026
+
+Admin gate plus active linked Person, explicit tenant-wide people view, people audit, consent audit and consent media view for consent history. Tenant membership, role and actor rechecked on server. No contact details, guardian names or evidence IDs returned. No write permissions added.

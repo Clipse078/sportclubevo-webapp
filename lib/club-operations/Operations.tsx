@@ -1,3 +1,6 @@
+import { ConsentHistory } from "./ConsentHistory";
+import { canAudit, reviewConsent } from "./consent-review";
+import { findHolders } from "./inventory-actions";
 import { TemplatePanel } from "./TemplatePanel";
 import { Questions } from "./TemplateEditor";
 import { answers } from "./templates";
@@ -109,8 +112,8 @@ const primary="fca-button-primary min-h-11";
 const panel="space-y-4 rounded-2xl border border-[var(--border)] bg-white p-4 sm:p-5";
 
 export default async function Operations({notice,q="",item="",inbox=false,expanded=false}:{kind:"request";notice?:string;q?:string;item?:string;inbox?:boolean;expanded?:boolean}){
-  const {t,user,teams:canIssue,today}=await inventoryContext();
-  const [rows,people,articles,teams]=await Promise.all([
+  const {t,user,teams:canIssue,people:canLookup,today}=await inventoryContext();
+  const [rows,people,articles,teams,audit]=await Promise.all([
     prisma.$queryRaw<Row[]>`
       SELECT * FROM (SELECT DISTINCT ON (id) id,revision,body,changed,actor,action FROM "ClubOperation"
         WHERE tenant=${t} AND kind='request' ORDER BY id,revision DESC) latest
@@ -119,7 +122,8 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     prisma.user.findMany({where:activeAdmin(t),select:{id:true,firstName:true,lastName:true},orderBy:{lastName:"asc"}}),
     canIssue?prisma.$queryRaw<Article[]>`SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation"
       WHERE tenant=${t} AND kind='stock' ORDER BY id,revision DESC`:[],
-    canIssue?prisma.team.findMany({where:{tenantId:t,isActive:true},select:{id:true,name:true},orderBy:{name:"asc"}}):[]
+    canIssue?prisma.team.findMany({where:{tenantId:t,isActive:true},select:{id:true,name:true},orderBy:{name:"asc"}}):[],
+    canLookup&&!item&&!inbox?canAudit(t,user):false
   ]);
   const current=rows.filter(r=>visibleTo(r.body,user));
   const review=current.filter(r=>r.body.reviewer===user&&r.body.state==="submitted");
@@ -190,7 +194,8 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       <details><summary className="cursor-pointer py-3">Verlauf · {history.length}</summary>
         {history.map(h=><p key={h.revision} className="py-1">{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC · {name(h.actor)} · {h.action} {h.body.reason}</p>)}</details>
     </article>:<>
-      {await TemplatePanel({t,user,people,expanded})}
+      {!inbox&&await TemplatePanel({t,user,people,expanded})}
+      {audit&&<ConsentHistory lookup={findHolders.bind(null,t,user)} review={reviewConsent.bind(null,t,user)}/>}
       <details className={panel}><summary className="cursor-pointer font-semibold">+ Antrag erstellen</summary>{editor}</details>
       <form className="flex items-end gap-2">{inbox&&<input type="hidden" name="inbox" value="1"/>}<input name="q" aria-label="Suche" className={input} defaultValue={q} placeholder="Betreff oder Kategorie"/><button className={button}>Suchen</button></form>
       <section className={panel}>
