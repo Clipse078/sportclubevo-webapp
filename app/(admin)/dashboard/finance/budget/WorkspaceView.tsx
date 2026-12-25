@@ -17,7 +17,7 @@ type PageProps = {
   searchParams: Promise<{ yearId?: string }>;
 };
 
-export async function FinanceBudgetPage({ inline = false, searchParams }: PageProps & {inline?: boolean}) {
+export async function FinanceBudgetPage({ inline=false, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome, FinanceWorkspaceTabs:FrameFinanceWorkspaceTabs=FinanceWorkspaceTabs, searchParams }: PageProps & {inline?:boolean;SceWorkspaceChrome?:typeof SceWorkspaceChrome;FinanceWorkspaceTabs?:typeof FinanceWorkspaceTabs}) {
   const [t, workspace, params] = await Promise.all([getTranslations("Finance"), loadFinanceWorkspaceContext(), searchParams]);
 
   const budgetingEnabled = workspace.enabledCapabilities.has("BUDGETING");
@@ -52,7 +52,7 @@ export async function FinanceBudgetPage({ inline = false, searchParams }: PagePr
   if (inline) return content;
   return (
     <PageShell>
-      <SceWorkspaceChrome
+      <FrameSceWorkspaceChrome
         className={financeStyles.overview}
         breadcrumbs={[
           { label: t("breadcrumbs.dashboard"), href: "/dashboard" },
@@ -64,7 +64,7 @@ export async function FinanceBudgetPage({ inline = false, searchParams }: PagePr
           description: t("budget.pageDescription"),
         }}
         contextTabs={
-          <FinanceWorkspaceTabs
+          <FrameFinanceWorkspaceTabs
             showInvoices={workspace.canAdmin}
             showStructure={workspace.canStructure}
             showReporting={workspace.showReportingNav}
@@ -88,7 +88,7 @@ export async function FinanceBudgetPage({ inline = false, searchParams }: PagePr
         }
       >
       {content}
-    </SceWorkspaceChrome>
+    </FrameSceWorkspaceChrome>
     </PageShell>
   );
 }

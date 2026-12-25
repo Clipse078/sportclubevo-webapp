@@ -59,6 +59,7 @@ import { runInvoiceCommand } from "./actions";
 import styles from "./invoices.module.css";
 
 type Props = {
+  memberSeason?: string;
   createInvoice?: boolean;
   recipient?:Contact;
   runs?: RunSummary[];
@@ -133,6 +134,7 @@ function state(row: Row, day: string) {
 }
 const manual: Contact = { ...blank, key: "manual", email: "" };
 export function InvoiceWorkspace({
+  memberSeason,
   createInvoice,
   recipient,
   tenantId,
@@ -155,14 +157,14 @@ export function InvoiceWorkspace({
     initial ?? { ...blank, name, iban: "", vatId: "" },
   );
   const [terms, setTerms] = useState<Terms>({
-    batch: "",
-    title: "",
-    service: "",
+    batch: memberSeason ? "Mitgliederbeitrag "+memberSeason : "",
+    title: memberSeason !== undefined ? "Mitgliederbeitrag" : "",
+    service: memberSeason ?? "",
     amountMinor: 0,
     rate: "none",
     dueOn: new Date(Date.parse(day) + 30 * 86400000).toISOString().slice(0, 10),
   });
-  const [batchMode, setBatchMode] = useState(false);
+  const [batchMode, setBatchMode] = useState(memberSeason !== undefined);
   const [selected, setSelected] = useState<Contact[]>(recipient?[recipient]:[]);
   const [category, setCategory] = useState(recipient?.key.split(":")[0] ?? "member");
   const [query, search] = useState("");
@@ -211,9 +213,9 @@ export function InvoiceWorkspace({
     if (!customTitle) setTerms({ ...terms, title: "Mitgliederbeitrag" });
   }
   const [rules, setRules] = useState(tariffs);
-  const [automatic, setAutomatic] = useState(false);
+  const [automatic, setAutomatic] = useState(memberSeason !== undefined && tariffs.length > 0);
   const [positions, setPositions] = useState<Extra[]>([
-    { name: "", amountMinor: 0, quantity: 1 },
+    { name: memberSeason !== undefined ? "Mitgliederbeitrag" : "", amountMinor: 0, quantity: 1 },
   ]);
   const [supplements, setSupplements] = useState<Extra[]>([]);
   const extras = automatic ? supplements : positions;
@@ -574,6 +576,17 @@ export function InvoiceWorkspace({
               go("list");
             }}
           />
+        )}
+        {memberSeason !== undefined && (screen === "new" || screen === "review") && (
+          <section aria-label="Mitgliederbeiträge" className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <strong>{screen==="review"?"Vorschau prüfen":"Mitgliederbeitrag vorbereiten"}</strong>
+              <span aria-live="polite">{selected.length} ausgewählt · {money(total)}</span>
+            </div>
+            <p className="mt-2 text-sm">{screen==="review" ? "Empfänger, Beträge und QR-Referenzen vor der Freigabe prüfen." :
+              automatic ? "Mitgliedertarife prüfen, Mitglieder auswählen und Lauf kontrollieren." :
+              "Betrag erfassen oder Mitgliedertarife wählen. Danach Mitglieder auswählen und Lauf prüfen."}</p>
+          </section>
         )}
         {screen === "new" && (
           <>

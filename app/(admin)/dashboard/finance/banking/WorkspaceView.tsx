@@ -11,7 +11,7 @@ import { getTranslations } from "next-intl/server";
 
 
 
-export async function BankingPage({inline = false}: {inline?: boolean}) {
+export async function BankingPage({inline=false, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome}: {inline?:boolean;SceWorkspaceChrome?:typeof SceWorkspaceChrome}) {
   const access = await invoiceContext();
   const { ctx } = access;
   const [t, pilot, overview] = await Promise.all([
@@ -28,8 +28,8 @@ export async function BankingPage({inline = false}: {inline?: boolean}) {
   </>;
   if (inline) return content;
   return <PageShell>
-    <SceWorkspaceChrome contextTabs={<FinanceSectionNav />}>
+    <FrameSceWorkspaceChrome contextTabs={<FinanceSectionNav />}>
       {content}
-    </SceWorkspaceChrome>
+    </FrameSceWorkspaceChrome>
     </PageShell>;
 }

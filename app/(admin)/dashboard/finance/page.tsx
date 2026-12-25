@@ -1,5 +1,5 @@
 import { localDay } from "@/lib/finance/finance-season";
-import { Plus } from "lucide-react";
+import { Plus, QrCode, ArrowRight } from "lucide-react";
 import styles from "@/components/admin/finance/overview.module.css";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -19,6 +19,25 @@ import { serializeFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/fin
 import { loadFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/services/finance-overview-decision-intelligence-query-service";
 import FinanceDesk from "@/components/admin/finance/FinanceDesk";
 import { prisma } from "@/lib/db/prisma";
+
+function FinanceWorkspaceTabsInline({actions,active,workspace,t}:{
+  actions:Array<{id:string;label:string}>;
+  active?:{id:string};
+  workspace:Awaited<ReturnType<typeof loadFinanceWorkspaceContext>>;
+  t:(key:"contextTabsAria"|"nav.reports"|"nav.structure_settings")=>string;
+}) {
+  return (
+        <nav className={styles.oneBar} aria-label={t("contextTabsAria")}>
+          {actions.filter(a=>a.id!=="invoice" && a.id!=="fees").map(a=><Link key={a.id} prefetch={false} aria-current={active===a?"true":undefined} href={"/dashboard/finance?work="+a.id+"#finance-work"}>{a.label}</Link>)}
+          <details><summary>Mehr</summary><div>
+            {workspace.showReportingNav && <Link href="/dashboard/finance/reports">{t("nav.reports")}</Link>}
+            {workspace.canAdmin && <Link href="/dashboard/finance/invoices?register=customers">Debitoren</Link>}
+            {workspace.canAdmin && <Link href="/dashboard/finance/invoices?register=suppliers">Kreditoren</Link>}
+            {(workspace.canAdmin || workspace.canStructure) && <Link href="/dashboard/finance/settings">{t("nav.structure_settings")}</Link>}
+          </div></details>
+        </nav>
+  );
+}
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +66,9 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
   const serialized = serializeFinanceOverviewDecisionIntelligenceReadModel(decisionModel);
 
   const params = Promise.resolve({yearId});
+  const season = serialized.management.financeYearName ?? "";
   const actions = [
+    {id:"fees",label:"Mitgliederbeiträge · QR-Rechnungen",enabled:workspace.canAdmin,view:<ClubInvoicesPage inline memberSeason={season} searchParams={Promise.resolve({compose:"invoice"})}/>},
     {id:"invoice",label:copy,enabled:workspace.canAdmin,view:<ClubInvoicesPage inline searchParams={Promise.resolve({compose:"invoice"})}/>},
     {id:"invoices",label:t("overview.decision.invoicesLink"),enabled:workspace.canAdmin,view:<ClubInvoicesPage inline searchParams={Promise.resolve({})}/>},
     {id:"banking",label:t("financeHub.banking"),enabled:workspace.canAdmin,view:<BankingPage inline/>},
@@ -76,15 +97,14 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
           ) : undefined,
         }}
       >
-        <nav className={styles.oneBar} aria-label={t("contextTabsAria")}>
-          {actions.filter(a=>a.id!=="invoice").map(a=><Link key={a.id} prefetch={false} aria-current={active===a?"true":undefined} href={"/dashboard/finance?work="+a.id+"#finance-work"}>{a.label}</Link>)}
-          <details><summary>Mehr</summary><div>
-            {workspace.showReportingNav && <Link href="/dashboard/finance/reports">{t("nav.reports")}</Link>}
-            {workspace.canAdmin && <Link href="/dashboard/finance/invoices?register=customers">Debitoren</Link>}
-            {workspace.canAdmin && <Link href="/dashboard/finance/invoices?register=suppliers">Kreditoren</Link>}
-            {(workspace.canAdmin || workspace.canStructure) && <Link href="/dashboard/finance/settings">{t("nav.structure_settings")}</Link>}
-          </div></details>
-        </nav>
+        {workspace.canAdmin && !active && <Link className={styles.fees} prefetch={false} href="/dashboard/finance?work=fees#finance-work">
+          <QrCode size={32} aria-hidden/>
+          <div><strong>Mitgliederbeiträge fakturieren</strong>
+            <span>{season} · Einzelrechnung oder Sammellauf mit eigener QR-Referenz pro Mitglied</span>
+          </div>
+          <b>QR-Rechnungen erstellen <ArrowRight size={17} aria-hidden/></b>
+        </Link>}
+        <FinanceWorkspaceTabsInline actions={actions} active={active} workspace={workspace} t={t} />
         {active && <section id="finance-work" key={active.id} className={styles.inlineWork}>
           <header><h2>{active.label}</h2><Link href="/dashboard/finance" prefetch={false}>{t("nav.overview")} ×</Link></header>
           {active.view}

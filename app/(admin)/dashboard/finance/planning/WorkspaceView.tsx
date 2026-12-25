@@ -13,7 +13,7 @@ import { loadFinanceManagementPnlReadModel } from "@/lib/finance/services/financ
 import { prisma } from "@/lib/db/prisma";
 
 
-export async function PlanningPage({ inline = false,searchParams}:{searchParams:Promise<{yearId?:string}>} & {inline?: boolean}) {
+export async function PlanningPage({ inline=false, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome,searchParams}:{searchParams:Promise<{yearId?:string}>} & {inline?:boolean;SceWorkspaceChrome?:typeof SceWorkspaceChrome}) {
   const workspace = await loadFinanceWorkspaceContext();
   if (!workspace.showReportingNav || !(workspace.showBudgetNav || workspace.showActualsNav || workspace.showForecastNav))
     redirect("/dashboard/finance");
@@ -30,12 +30,12 @@ export async function PlanningPage({ inline = false,searchParams}:{searchParams:
     </>;
   if (inline) return content;
   return <PageShell>
-    <SceWorkspaceChrome className={styles.overview}
+    <FrameSceWorkspaceChrome className={styles.overview}
       breadcrumbs={[{label:t("breadcrumbs.dashboard"),href:"/dashboard"},
         {label:t("breadcrumbs.finance"),href:"/dashboard/finance"},{label:t("financeHub.planning")}]}
       header={{title:t("financeHub.planning")}}
       contextTabs={<FinanceSectionNav workspace={workspace}/>}>
       {content}
-    </SceWorkspaceChrome>
+    </FrameSceWorkspaceChrome>
   </PageShell>;
 }

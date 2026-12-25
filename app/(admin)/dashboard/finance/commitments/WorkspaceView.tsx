@@ -22,7 +22,7 @@ type PageProps = {
   }>;
 };
 
-export async function FinanceCommitmentsPage({ inline = false, searchParams }: PageProps & {inline?: boolean}) {
+export async function FinanceCommitmentsPage({ inline=false, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome, FinanceWorkspaceTabs:FrameFinanceWorkspaceTabs=FinanceWorkspaceTabs, searchParams }: PageProps & {inline?:boolean;SceWorkspaceChrome?:typeof SceWorkspaceChrome;FinanceWorkspaceTabs?:typeof FinanceWorkspaceTabs}) {
   const t = await getTranslations("Finance");
   const workspace = await loadFinanceWorkspaceContext();
   const params = await searchParams;
@@ -66,7 +66,7 @@ export async function FinanceCommitmentsPage({ inline = false, searchParams }: P
   if (inline) return content;
   return (
     <PageShell>
-      <SceWorkspaceChrome
+      <FrameSceWorkspaceChrome
         className={financeStyles.overview}
         breadcrumbs={[
           { label: t("breadcrumbs.dashboard"), href: "/dashboard" },
@@ -78,7 +78,7 @@ export async function FinanceCommitmentsPage({ inline = false, searchParams }: P
           description: t("commitments.workspace.pageDescription"),
         }}
         contextTabs={
-          <FinanceWorkspaceTabs
+          <FrameFinanceWorkspaceTabs
             showInvoices={workspace.canAdmin}
             showStructure={workspace.canStructure}
             showReporting={workspace.showReportingNav}
@@ -102,7 +102,7 @@ export async function FinanceCommitmentsPage({ inline = false, searchParams }: P
         }
       >
       {content}
-    </SceWorkspaceChrome>
+    </FrameSceWorkspaceChrome>
     </PageShell>
   );
 }

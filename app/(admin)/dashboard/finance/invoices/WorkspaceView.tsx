@@ -16,7 +16,7 @@ import { InvoiceWorkspace } from "./InvoiceWorkspace";
 
 
 
-export async function ClubInvoicesPage({inline=false, searchParams}:{inline?:boolean;searchParams:Promise<{register?:string;recipient?:string;compose?:string}>}) {
+export async function ClubInvoicesPage({inline=false, memberSeason, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome, searchParams}:{inline?:boolean;memberSeason?:string;SceWorkspaceChrome?:typeof SceWorkspaceChrome;searchParams:Promise<{register?:string;recipient?:string;compose?:string}>}) {
   const { ctx, tenant } = await invoiceContext();
   const {register,recipient,compose}=await searchParams;
   const mode=register==="customers"||register==="suppliers" ? register : null;
@@ -30,10 +30,10 @@ export async function ClubInvoicesPage({inline=false, searchParams}:{inline?:boo
     ]);
     return (
       <PageShell>
-        <SceWorkspaceChrome header={header} contextTabs={<FinanceSectionNav />}>
+        <FrameSceWorkspaceChrome header={header} contextTabs={<FinanceSectionNav />}>
           <PartyRegister key={ctx.tenantId+mode} initial={initial} role={mode}
             tenantId={ctx.tenantId} day={today()} rows={rows} people={people} configured={!!profile} />
-        </SceWorkspaceChrome>
+        </FrameSceWorkspaceChrome>
       </PageShell>
     );
   }
@@ -49,9 +49,10 @@ export async function ClubInvoicesPage({inline=false, searchParams}:{inline?:boo
       {compose !== "invoice" && (deals!==null ? <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
         <section id="sponsor-invoice-requests" className="mb-5 rounded-2xl border border-[var(--border)] p-4"><h2 className="font-semibold">Rechnungsanforderungen</h2><p role="alert" className="text-sm">Sponsoring-Abrechnung derzeit nicht verfügbar.</p></section>)}
       <InvoiceWorkspace
+        memberSeason={memberSeason}
         createInvoice={compose==="invoice"}
         recipient={people.find(p=>p.key===recipient)}
-        key={JSON.stringify([ctx.tenantId,recipient,compose==="invoice"])}
+        key={JSON.stringify([ctx.tenantId,recipient,memberSeason,compose==="invoice"])}
         tenantId={ctx.tenantId}
         name={tenant.name}
         products={productList.parse(profile?.products ?? [])}
@@ -67,9 +68,9 @@ export async function ClubInvoicesPage({inline=false, searchParams}:{inline?:boo
   if (inline) return content;
   return (
     <PageShell>
-      <SceWorkspaceChrome header={header} contextTabs={<FinanceSectionNav />}>
+      <FrameSceWorkspaceChrome header={header} contextTabs={<FinanceSectionNav />}>
       {content}
-    </SceWorkspaceChrome>
+    </FrameSceWorkspaceChrome>
     </PageShell>
   );
 }

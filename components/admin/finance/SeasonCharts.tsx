@@ -16,12 +16,14 @@ export function SeasonCharts({income,expense,currency,locale,season,year,draft,a
   const valid=Number.isFinite(base)&&Math.abs(base)<=1e10;
   const start=valid?Math.round(base*100):0;
   const net=income-expense;
-  const points=Array.from({length:13},(_,i)=>start+Math.round(i*(net+offset*100)/12));
-  const low=Math.min(...points),high=Math.max(...points);
+  const monthly=Array.from({length:13},(_,i)=>start+Math.round(i*(net+offset*100)/12));
+  const points=monthly.map((_,i)=>start+Math.round((Math.floor(i/3)*3*(income+offset*100)-i*expense)/12));
+  const low=Math.min(...points,...monthly),high=Math.max(...points,...monthly);
   const pad=Math.max((high-low)*.18,100);
   const y=(v:number)=>152-138*(v-low+pad)/(high-low+2*pad);
   const x=(i:number)=>12+i*46;
   const line=points.map((v,i)=>(i?"L":"M")+x(i)+" "+y(v)).join(" ");
+  const reference=monthly.map((v,i)=>(i?"L":"M")+x(i)+" "+y(v)).join(" ");
   const scale=Math.max(Math.abs(income),Math.abs(expense),1);
   const link=(key:string)=>"/dashboard/finance?work="+key+"&yearId="+encodeURIComponent(year)+"#finance-work";
   return <div className={s.season}>
@@ -32,17 +34,19 @@ export function SeasonCharts({income,expense,currency,locale,season,year,draft,a
     <div className={s.pair}>
       <section>
         <header><h2>Liquidität</h2><span>Simulation</span></header>
-        <small>Gleichmässig auf 12 Monate verteilt · kein Bankstand</small>
+        <small>Ausgaben monatlich · kein Bankstand</small>
         {valid ? <>
-          <div className={s.readout}>{opening.trim()?"Simulierter Saldo":"Veränderung"} · {month===0?"Start":"Monat "+month} <b>{money(points[month])}</b></div>
+          <div className={s.readout}>{opening.trim()?"Quartalsmodell · Saldo":"Quartalsmodell · Veränderung"} · {month===0?"Start":"Monat "+month} <b>{money(points[month])}</b></div>
           <svg viewBox="0 0 576 182" role="img" aria-label={"Modellrechnung von "+money(start)+" bis "+money(points[12])}>
             <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#16816f" stopOpacity=".22"/><stop offset="1" stopColor="#16816f" stopOpacity=".01"/></linearGradient></defs>
             {[16,60,104,150].map(v=><path key={v} d={"M12 "+v+"H564"} stroke="var(--border)" strokeDasharray="3 5"/>)}
             <path d={line+"L564 152H12Z"} fill={"url(#"+id+")"}/>
-            <path d={line} stroke="#147766" strokeWidth="3" fill="none" strokeDasharray="7 5"/>
+            <path d={line} stroke="#147766" strokeWidth="3" strokeLinejoin="round" fill="none"/>
+            <path d={reference} stroke="#ad531e" strokeDasharray="7 5" strokeWidth="2.4" fill="none"/>
             {points.map((v,i)=><circle key={i} cx={x(i)} cy={y(v)} r={month===i?7:4} fill={month===i?"#a3501a":"#157766"} stroke="white" strokeWidth="2"/>)}
             {[0,3,6,9,12].map(i=><text key={i} x={x(i)} y="177" fontSize="17" textAnchor="middle" fill="currentColor">{i}</text>)}
           </svg>
+          <div className={s.legend}><span>━━ Eingang zum Quartalsende</span><span>┅ Monatlich</span></div>
           <input aria-label="Monat der Simulation" type="range" min="0" max="12" value={month} onChange={e=>setMonth(+e.target.value)}/>
         </>:<p role="alert">Startsaldo prüfen</p>}
         <div className={s.model}>
@@ -58,6 +62,7 @@ export function SeasonCharts({income,expense,currency,locale,season,year,draft,a
           <div aria-hidden="true"><i style={{width:100*Math.abs(v)/scale+"%",background:i?"linear-gradient(90deg,#ad531e,#e39659)":"linear-gradient(90deg,#116957,#40ad98)"}}/></div>
         </div>)}
         <div className={s.balance}>Geplantes Ergebnis <strong>{money(net)}</strong></div>
+        <p className={s.low}>Tiefpunkt im Quartalsmodell <b>{money(Math.min(...points.slice(1)))}</b></p>
         {canForecast && <Link prefetch={false} href={link("forecast")}>{forecast==null?"Prognose erfassen":"Prognose öffnen"} →</Link>}
       </section>
     </div>
