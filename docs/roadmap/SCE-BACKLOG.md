@@ -1315,3 +1315,10 @@ Private incident edits stay disabled while React hydrates. All case forms have a
 Reproduced an opted-out guardian counted after a stale notification lookup and a detached account counted from an older profile. IN_APP organisation counts now use the same tenant-active subject projection and guardian links for preference lookup, safeguarding and expansion. Skip redundant channel profile, display name and second guardian queries. Check both Person tenants on the shared guardian lookup. The preview collector stays unreachable from dispatch. The normal non-collector preference path still uses notification contexts. No messages or publication.
 
 Focused suite 92/92 in 22 files. The five new tests run real communication validation, sender intersection, preferences, safeguarding, identity mapping and aggregate counters with synthetic candidate, policy, directory and preference storage ports. Covered siblings with overlapping guardians, dual role, opt-outs, absent guardians, scope exclusion, expired membership, detached accounts and channel isolation. No live resolver or send test.
+
+
+### 26 December · Unit appointment dates
+
+The canonical organisational recipient selector now constrains unit reads by tenant before validating every ID. ACTIVE appointments must already have begun and not yet ended. This affects all consumers of this shared selector including task audiences. It does not grant membership, send or publish.
+
+94/94 focused local tests in 23 files. Two new query-contract tests cover tenant lookup, deduplicated direct and login-linked people, open time bounds, exact interval comparisons and denial before membership reads. Mocked Prisma, pending integration.

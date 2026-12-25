@@ -88,7 +88,7 @@ export async function resolveOrgUnitAudiencePersonIds(
   if (uniqueOrgUnitIds.length === 0) return [];
 
   const orgUnits = await prisma.orgUnit.findMany({
-    where: { id: { in: uniqueOrgUnitIds } },
+    where: { tenantId, id: { in: uniqueOrgUnitIds } },
     select: { id: true, tenantId: true, archivedAt: true, status: true },
   });
   if (orgUnits.length !== uniqueOrgUnitIds.length) {
@@ -105,7 +105,11 @@ export async function resolveOrgUnitAudiencePersonIds(
       orgUnitId: { in: uniqueOrgUnitIds },
       tenantId,
       status: "ACTIVE",
-      OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+      // ACTIVE can also describe an appointment scheduled for next season.
+      AND: [
+        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+        { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+      ],
     },
     select: { personId: true, userId: true },
   });
