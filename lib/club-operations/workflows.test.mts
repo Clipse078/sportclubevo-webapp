@@ -1,5 +1,7 @@
+import { test } from "vitest";
 import {strict as assert} from "node:assert";
-import {available, move, decide} from "./workflows.ts";
+import {available, move, decide} from "./workflows";
+test("stock accounting and independent review", () => {
 const stock = {total:10, repair:1, loans:{}};
 const issued = move(stock,"issue",7,"team:a");
 assert.equal(available(issued),2);
@@ -19,3 +21,5 @@ assert.throws(()=>decide(x,"b","rejected"," "));
 assert.equal(decide(x,"b","returned","Bitte ergänzen"),"returned");
 assert.equal(decide({...x,state:"returned"},"a","submitted",""),"submitted");
 assert.throws(()=>decide({...x,state:"approved"},"b","rejected","nein"));
+
+});
