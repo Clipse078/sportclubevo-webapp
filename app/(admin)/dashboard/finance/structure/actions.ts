@@ -291,3 +291,23 @@ export async function previewStructureTemplateAction(templateKey: string) {
     return { ok: false as const, error: e instanceof FinanceDomainError ? e.message : "Action failed." };
   }
 }
+
+export async function splitPlanningAccount(id:string, originalName:string, name:string):Promise<FinanceStructureActionResult>{
+  try {
+    const ctx=await structureActionContext();
+    if(typeof id!=="string" || typeof name!=="string" || !name.trim() || name.length>100)
+      return {ok:false,error:"Ungültige Position."};
+    await prisma.$transaction(async tx=>{
+      const account=await tx.financialAccount.findFirst({where:{id,tenantId:ctx.tenantId}});
+      if(!account || !account.reportingGroupId || account.lifecycle==="ARCHIVED" || account.name!==originalName ||
+        !isFinanceStructureAccountSemantic(account.canonicalSemantic)) throw new Error();
+      const parent=await tx.financialReportingGroup.findFirst({where:{tenantId:ctx.tenantId,id:account.reportingGroupId}});
+      if(!parent || parent.lifecycle==="ARCHIVED") throw new Error();
+      const group=parent.name===account.name?parent:await createFinancialReportingGroup(tx,ctx,{name:account.name,parentId:parent.id});
+      if(group.id!==parent.id) await moveFinancialAccountToReportingGroup(tx,ctx,id,group.id);
+      await createFinancialAccount(tx,ctx,{name:name.trim(),reportingGroupId:group.id,canonicalSemantic:account.canonicalSemantic});
+    },{isolationLevel:"Serializable"});
+    revalidateFinanceStructure();
+    return {ok:true};
+  } catch(e){return toResult(e)}
+}

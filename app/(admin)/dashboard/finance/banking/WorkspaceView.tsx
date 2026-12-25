@@ -1,3 +1,4 @@
+import { ebicsPlan } from "@/lib/finance/ebics-plan";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { readBankOverview, readPilotStatus } from "../invoices/bank-read";
 import { BankPilot } from "../invoices/BankPilot";
@@ -14,14 +15,19 @@ import { getTranslations } from "next-intl/server";
 export async function BankingPage({inline=false, header, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome}: {inline?:boolean;header?:{title:string};SceWorkspaceChrome?:typeof SceWorkspaceChrome}) {
   const access = await invoiceContext();
   const { ctx } = access;
-  const [t, pilot, overview] = await Promise.all([
+  const [, pilot, overview] = await Promise.all([
     getTranslations("Finance.financeHub"),
     readPilotStatus(access).catch(() => null),
     readBankOverview(ctx).catch(() => null),
   ]);
+  const plan=ebicsPlan(ctx.tenantId,process.env.SCE_EBICS_PROFILES);
   const content = <>
     <section className={styles.root}>
-      {inline && <h2 className="sce-type-page-title">{t("banking")}</h2>}
+      <details className="rounded-xl border border-[var(--border)] px-4 py-3 text-sm">
+        <summary className="cursor-pointer font-medium">EBICS · {plan?"Vorbereitet · nicht verbunden":"Nicht eingerichtet"}</summary>
+        <p className="pt-2">Nur Lesezugriff · {plan?plan.downloads.map(d=>d.report).join(" / "):"camt.053 / camt.054"}. Kein automatischer Abruf und keine Zahlungsaufträge.</p>
+        <p>Für die Einrichtung muss die Bank den Lesezugriff ohne Zusatzkosten bestätigen. Bis dahin den Kontoauszug als XML importieren.</p>
+      </details>
       <BankPilot initial={pilot} key={"pilot-"+ctx.tenantId} tenantId={ctx.tenantId} />
       <Receivables initialBank={overview} key={ctx.tenantId} bankOnly tenantId={ctx.tenantId} rows={[]} day={today()} filter="" />
     </section>

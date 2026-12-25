@@ -20,16 +20,22 @@ import { loadFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/
 import FinanceDesk from "@/components/admin/finance/FinanceDesk";
 import { prisma } from "@/lib/db/prisma";
 
+const planningIds = ["planning","budget","actuals","forecast"];
 function FinanceWorkspaceTabsInline({actions,active,yearId,workspace,t}:{
   yearId?:string;
   actions:Array<{id:string;label:string}>;
   active?:{id:string};
   workspace:Awaited<ReturnType<typeof loadFinanceWorkspaceContext>>;
-  t:(key:"contextTabsAria"|"nav.reports"|"nav.structure_settings")=>string;
+  t:(key:"financeHub.planning"|"contextTabsAria"|"nav.reports"|"nav.structure_settings")=>string;
 }) {
+  const plans=planningIds.flatMap(id=>actions.filter(a=>a.id===id));
+  const inPlan=plans.some(a=>a.id===active?.id);
+  const primary=actions.filter(a=>!["invoice","fees",...planningIds].includes(a.id));
+  const position=primary.findIndex(a=>a.id==="commitments");
+  if(plans.length) primary.splice(position<0?primary.length:position,0,{id:plans[0].id,label:t("financeHub.planning")});
   return (
         <nav className={styles.oneBar} aria-label={t("contextTabsAria")}>
-          {actions.filter(a=>a.id!=="invoice" && a.id!=="fees").map(a=><Link key={a.id} prefetch={false} aria-current={active===a?"true":undefined} href={"/dashboard/finance?work="+a.id+(yearId?"&yearId="+encodeURIComponent(yearId):"")+"#finance-work"}>{a.label}</Link>)}
+          {primary.map(a=><Link key={a.id} prefetch={false} aria-current={(active?.id===a.id||(inPlan&&a.id===plans[0]?.id)||(a.id==="invoices"&&["invoice","fees"].includes(active?.id??"")))?"true":undefined} href={"/dashboard/finance?work="+a.id+(yearId?"&yearId="+encodeURIComponent(yearId):"")+"#finance-work"}>{a.label}</Link>)}
           <details><summary>Mehr</summary><div>
             {workspace.showReportingNav && <Link href="/dashboard/finance/reports">{t("nav.reports")}</Link>}
             {workspace.canAdmin && <Link href="/dashboard/finance/invoices?register=customers">Debitoren</Link>}
@@ -114,6 +120,12 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
         <FinanceWorkspaceTabsInline actions={actions} active={active} yearId={yearId} workspace={workspace} t={t} />
         {active && <section id="finance-work" key={active.id} className={styles.inlineWork}>
           <header><h2>{active.label}</h2>{workspace.canStructure&&["planning","budget","actuals","forecast"].includes(active.id)&&<Link className="ms-auto me-4" href="/dashboard/finance/structure" prefetch={false}>{t("financeHub.accounts")} ↗</Link>}<Link href="/dashboard/finance" prefetch={false}>{t("nav.overview")} ×</Link></header>
+          {planningIds.includes(active.id)&&<div className="flex flex-wrap gap-2 pb-3">
+            {planningIds.map(id=>actions.find(a=>a.id===id)).map(item=>item&&<Link key={item.id} prefetch={false} aria-current={active.id===item.id?"page":undefined}
+              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3 text-sm font-medium aria-[current=page]:bg-[var(--surface-2)] aria-[current=page]:font-bold"
+              href={"/dashboard/finance?work="+item.id+(yearId?"&yearId="+encodeURIComponent(yearId):"")+"#finance-work"}>
+              {item.id==="planning"?t("nav.overview"):item.label}</Link>)}
+          </div>}
           {active.view}
         </section>}
         {!active && workspace.canAdmin && <FinanceDesk ctx={workspace.ctx} locale={workspace.formattingLocale} />}

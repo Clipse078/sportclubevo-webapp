@@ -1,5 +1,6 @@
 "use client";
 
+import { LineTools } from "./PlanningLineTools";
 import { useState, useSyncExternalStore } from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
@@ -28,7 +29,7 @@ function YearPicker({years, current}: {years: {id:string;name:string}[]; current
   </select>;
 }
 
-export function PlanningComparison({ model, locale, years=[],enabled=[] }: { enabled?:boolean[]; model: Model; locale: string; years?: {id:string;name:string}[] }) {
+export function PlanningComparison({ model, locale, years=[],manage=false }: { manage?:boolean; model: Model; locale: string; years?: {id:string;name:string}[] }) {
   const t = useTranslations("Finance");
   const mobile = useSyncExternalStore(subscribeWidth,()=>window.matchMedia?.(narrow).matches ?? false,()=>false);
   const [selection, fold] = useState<Set<string> | null>(null);
@@ -50,13 +51,13 @@ export function PlanningComparison({ model, locale, years=[],enabled=[] }: { ena
   };
   const sections = [model.incomeSection, model.expenseSection];
   const rows: { id:string; name:string; level:number; amounts:(number|null)[]; expense:boolean;
-    group:boolean; href?:string; hidden:boolean }[] = [];
+    node?:Node; group:boolean; href?:string; hidden:boolean }[] = [];
   const report = "/dashboard/finance/reports?yearId=" + encodeURIComponent(model.financeYearId);
   function visit(nodes:Node[], parent:string, level:number, expense:boolean, hidden:boolean) {
     for (const n of nodes) {
       const id = parent + "/" + (n.kind === "account" ? n.accountId : n.kind === "reporting_group" ? n.groupId : n.residualGroupId);
       const children = n.kind === "account" ? [] : n.kind === "reporting_group" ? n.children : n.accounts;
-      rows.push({id, level, expense, hidden, group:children.length > 0, amounts:values(n),
+      rows.push({node:n,id, level, expense, hidden, group:children.length > 0, amounts:values(n),
         name:n.kind === "unassigned_residual" ? t("financeHub.unassigned") : n.name,
         href:n.kind === "account" ? report + "&account=" + encodeURIComponent(n.accountId) : undefined});
       visit(children,id,level+1,expense,hidden || folded.has(id));
@@ -92,9 +93,7 @@ export function PlanningComparison({ model, locale, years=[],enabled=[] }: { ena
       {!!groups.length && <button type="button" onClick={()=>fold(new Set(folded.size ? [] : groups))}>
         {t(folded.size ? "financeHub.expand" : "financeHub.collapse")}</button>}
     </header>
-    <div className="flex flex-wrap gap-2 px-4 py-3">
-      {["budget","actuals","forecast"].map((work,i)=>enabled[i]&&<Link key={work} prefetch={false} className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm font-medium" href={"/dashboard/finance?work="+work+"&yearId="+encodeURIComponent(model.financeYearId!)+"#finance-work"}>{headings[i]} <ArrowUpRight size={14} aria-hidden/></Link>)}
-    </div>
+
     <table className={s.matrix} aria-label={t("financeHub.comparison")}>
       <thead><tr><th scope="col">{t("financeHub.accounts")}</th>{headings.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
       <tbody>{rows.filter(r=>!r.hidden).map(r=>
@@ -106,6 +105,9 @@ export function PlanningComparison({ model, locale, years=[],enabled=[] }: { ena
               fold(next);
             }}><ChevronRight size={15} aria-hidden/>{r.name}</button> :
             r.href ? <Link href={r.href}>{r.name}<ArrowUpRight size={13} aria-hidden/></Link> : r.name}
+          {manage && r.node && r.node.kind!=="unassigned_residual" && <LineTools
+              name={r.name} expense={r.expense} group={r.node.kind==="reporting_group"}
+              id={r.node.kind==="account"?r.node.accountId:r.node.groupId}/>}
           </th>{cells(r.amounts,r.expense)}
         </tr>)}</tbody>
       <tfoot><tr><th scope="row">{t("financeHub.result")}</th>{cells(totals,false)}</tr></tfoot>
