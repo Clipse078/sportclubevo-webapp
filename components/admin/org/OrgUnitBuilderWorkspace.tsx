@@ -32,7 +32,7 @@ type Props = {
   parentOptions: { id: string; key: string; name: string; level: number; type: string }[];
 };
 
-type ViewMode = "canvas" | "list";
+type ViewMode = "overview" | "canvas" | "list";
 
 export default function OrgUnitBuilderWorkspace({
   tenantId,
@@ -47,7 +47,7 @@ export default function OrgUnitBuilderWorkspace({
   parentOptions,
 }: Props) {
   const router = useRouter();
-  const [view, setView] = useState<ViewMode>(initialList || showArchived ? "list" : "canvas");
+  const [view, setView] = useState<ViewMode>(initialList || showArchived ? "list" : orgUnits.length ? "overview" : "canvas");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inspectorPeopleOpen, setInspectorPeopleOpen] = useState(false);
   const focusOrgUnitRef = useRef<(id: string) => void>(() => {});
@@ -131,6 +131,39 @@ export default function OrgUnitBuilderWorkspace({
     };
   }, [selectedId, unitById, orgUnits, builderEnrichment, roleKeyToName]);
 
+  const [query, setQuery] = useState("");
+  const overview = useMemo(() => {
+    const children = new Map<string, OrgUnitListItem[]>();
+    const roots: OrgUnitListItem[] = [];
+    for (const unit of orgUnits) {
+      if (!unit.parentId || !unitById.has(unit.parentId)) roots.push(unit);
+      else {
+        const group = children.get(unit.parentId) ?? [];
+        group.push(unit);
+        children.set(unit.parentId, group);
+      }
+    }
+    const seen = new Set<string>();
+    const groups: { root: OrgUnitListItem; rows: { unit: OrgUnitListItem; depth: number }[] }[] = [];
+    for (const root of [...roots, ...orgUnits]) {
+      if (seen.has(root.id)) continue;
+      const rows: { unit: OrgUnitListItem; depth: number }[] = [];
+      function visit(unit: OrgUnitListItem, depth: number) {
+        if (seen.has(unit.id)) return;
+        seen.add(unit.id);
+        rows.push({ unit, depth });
+        for (const child of children.get(unit.id) ?? []) visit(child, depth + 1);
+      }
+      visit(root, 0);
+      groups.push({ root, rows });
+    }
+    return groups;
+  }, [orgUnits, unitById]);
+  const term = query.trim().toLocaleLowerCase();
+  const visibleGroups = overview.filter(group =>
+    group.rows.some(({ unit }) => unit.name.toLocaleLowerCase().includes(term))
+  );
+
   function openCreate(parentId?: string) {
     setCreateParentId(parentId);
     setCreateOpen(true);
@@ -149,6 +182,9 @@ export default function OrgUnitBuilderWorkspace({
           role="tablist"
           aria-label="Organisationsansicht"
         >
+          {!showArchived && <button type="button" role="tab" aria-selected={view === "overview"}
+            className="min-h-11 rounded-lg px-3 text-sm font-medium aria-selected:bg-[var(--surface-1)] aria-selected:shadow-sm"
+            onClick={() => setView("overview")}>Übersicht</button>}
           <button
             type="button"
             role="tab"
@@ -184,16 +220,59 @@ export default function OrgUnitBuilderWorkspace({
         {canManage ? (
           <OrgUnitCreateTrigger
             parentOptions={parentOptions}
-            label="Organisationseinheit erstellen"
+            label="Einheit erstellen"
             className="fca-button-primary inline-flex items-center gap-2"
           />
         ) : null}
       </div>
 
-      {view === "canvas" ? (
-        <div className="flex min-h-[min(70vh,640px)] flex-col gap-0 overflow-hidden rounded-xl border border-[var(--border)] lg:flex-row">
-          <div className="min-h-0 min-w-0 flex-1">
-            <OrgUnitCanvasView
+      {view !== "list" ? (
+        <div className={cn("flex flex-col gap-0 overflow-hidden rounded-xl border border-[var(--border)] lg:flex-row",view === "canvas" && "min-h-[min(70vh,640px)]")}>
+          <div className={cn("min-h-0 min-w-0 flex-1",view === "overview" && inspectorUnit && "max-lg:hidden")}>
+            {view === "overview" ? <section aria-label="Vereinsstruktur" className="p-4 sm:p-5">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <strong>{orgUnits.length} Einheiten</strong>
+                <input type="search" aria-label="Einheit suchen" placeholder="Einheit suchen …"
+                  className="min-h-11 w-full rounded-xl border border-[var(--border)] px-3 text-sm sm:max-w-xs"
+                  value={query} onChange={event => setQuery(event.target.value)} />
+              </div>
+              {!visibleGroups.length && <p role="status">Keine passende Einheit gefunden.</p>}
+              <div className="space-y-4">
+                {visibleGroups.map(({root, rows}) => <section key={root.id} aria-label={root.name}
+                  className="overflow-hidden rounded-xl border border-[var(--border)]">
+                  {rows.map(({unit, depth}) => {
+                    const extra = builderEnrichment[unit.id];
+                    const teams = extra?.teamCount ?? 0;
+                    const staff = extra?.staffCount ?? 0;
+                    const members = extra?.membershipCount ?? unit._count.memberships;
+                    return <div key={unit.id} className={cn("flex items-center gap-1 border-b border-[var(--border)] pr-2 last:border-0",
+                      !depth && "bg-[var(--surface-2)]", selectedId === unit.id && "ring-2 ring-inset ring-[var(--sce-accent)]")}>
+                      <button type="button" aria-pressed={selectedId === unit.id}
+                        style={{paddingInlineStart: 14 + Math.min(depth, 5) * 17}}
+                        className="flex min-h-12 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-left text-sm hover:text-[var(--sce-accent)]"
+                        onClick={() => {
+                          selectOrgUnit(unit.id);
+                          if (window.innerWidth < 1024) requestAnimationFrame(() =>
+                            document.getElementById("org-panel-anchor")?.scrollIntoView({block:"center"}));
+                        }}>
+                        <span className={cn("min-w-0 [overflow-wrap:anywhere]", depth < 2 && "font-semibold",
+                          term && unit.name.toLocaleLowerCase().includes(term) && "text-[var(--sce-accent)]")}>
+                          {depth > 0 && <span aria-hidden className="mr-2 opacity-40">└</span>}{unit.name}
+                        </span>
+                        <span className="text-xs text-[var(--muted)]">{[
+                          teams ? teams + (teams === 1 ? " Team" : " Teams") : "",
+                          staff ? staff + " Mitarbeitende" : "",
+                          members ? members + (members === 1 ? " Mitglied" : " Mitglieder") : ""
+                        ].filter(Boolean).join(" · ")}</span>
+                      </button>
+                      {canManage && <button type="button" className="h-11 w-11 shrink-0 rounded-lg text-xl text-[var(--sce-accent)] hover:bg-[var(--surface-2)]"
+                        title="Untereinheit hinzufügen" aria-label={"Untereinheit hinzufügen unter " + unit.name}
+                        onClick={() => openCreate(unit.id)}>+</button>}
+                    </div>;
+                  })}
+                </section>)}
+              </div>
+            </section> : <OrgUnitCanvasView
               tenantId={tenantId}
               orgUnits={orgUnits}
               builderEnrichment={builderEnrichment}
@@ -206,8 +285,9 @@ export default function OrgUnitBuilderWorkspace({
               onAddChild={(parentId) => openCreate(parentId)}
               onReparentSuccess={() => router.refresh()}
               parentOptions={parentOptions}
-            />
+            />}
           </div>
+          {inspectorUnit && <span id="org-panel-anchor" aria-hidden />}
           {inspectorUnit ? (
             <OrgUnitInspectorPanel
               unit={inspectorUnit}
@@ -220,7 +300,7 @@ export default function OrgUnitBuilderWorkspace({
               onAddChild={(parentId) => openCreate(parentId)}
               onFocusChild={(childId) => {
                 selectOrgUnit(childId);
-                focusOrgUnitRef.current(childId);
+                if (view === "canvas") focusOrgUnitRef.current(childId);
               }}
             />
           ) : null}
