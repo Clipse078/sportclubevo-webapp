@@ -184,3 +184,8 @@ Overview sends stock quantities and date aggregates to client controls without b
 ### 26 December · Request stock projection
 
 Only offer id, label components and aggregate free quantity leave the database for the picker. The reviewer preflight queries the selected article and team when permitted. Staff, borrower ids, stock notes and repair history are excluded. A disabled approval control never replaces server checks.
+
+
+### 26 December · Team assignment editor
+
+Reuse the existing org, website and team read/manage gate including tenant-level grants. Only eligible managers load the team names with season links on the overview. Save rechecks active context and team, unit and season scope plus link version in a serializable transaction. Server-side audit, no deletions or public integration.

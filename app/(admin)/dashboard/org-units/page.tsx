@@ -1,5 +1,6 @@
-import { orgSeasons,loadSeasonCounts } from "@/lib/org/season-source";
-import { seasonFor } from "@/lib/org/season-summary";
+import { orgSeasons,loadSeasonCounts,assignmentRows } from "@/lib/org/season-source";
+import { SeasonAssignments } from "@/lib/org/SeasonAssignments";
+import { seasonFor,seasonSummary } from "@/lib/org/season-summary";
 import { AudiencePreview } from "@/lib/org/AudiencePreview";
 import { previewActor,previewAudience } from "@/lib/org/audience-preview";
 import { reviewAccess,staffAccess } from "@/lib/org/website-review";
@@ -57,15 +58,19 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
 
   const orgUnitIds = orgUnits.map((u) => u.id);
   const selected = seasonFor(seasons,season);
-  const counts = selected ? loadSeasonCounts(tenant.id,selected.id,
-    orgUnits.filter(u=>u.status==="ACTIVE" && !u.archivedAt).map(u=>u.id)) : undefined;
-  const [builderEnrichment, tenantRoles,summary] = await Promise.all([
+  const activeUnits = orgUnits.filter(u=>u.status==="ACTIVE" && !u.archivedAt).map(u=>({id:u.id,name:u.name}));
+  const activeIds = activeUnits.map(u=>u.id);
+  const editorActor = mayReview && selected ? await reviewAccess(tenant.id,true) : false;
+  const assignments = editorActor && selected ? assignmentRows(tenant.id,selected.id) : undefined;
+  const counts = assignments ? assignments.then(rows=>seasonSummary(activeIds,rows))
+    : selected ? loadSeasonCounts(tenant.id,selected.id,activeIds) : undefined;
+  const [builderEnrichment, tenantRoles,summary,teams] = await Promise.all([
     loadOrgUnitBuilderEnrichment(tenant.id, orgUnitIds, counts),
     prisma.role.findMany({
       where: { tenantId: tenant.id },
       select: { key: true, name: true },
     }),
-    counts,
+    counts,assignments,
   ]);
   const roleKeyToName = Object.fromEntries(tenantRoles.map((r) => [r.key, r.name]));
 
@@ -97,6 +102,8 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
           {mayReview&&<a href={"/dashboard/org-units?view=website"+(selected?"&season="+encodeURIComponent(selected.id):"")}
             className="fca-button-secondary ml-auto min-h-11">Website & Teams</a>}
         </div>}
+        {editorActor&&selected&&teams&&teams.length>0&&<SeasonAssignments tenant={tenant.id} actor={editorActor}
+          season={selected.id} teams={teams} units={activeUnits}/>}
         {audienceActor&&<AudiencePreview
           units={orgUnits.filter(u=>u.status==="ACTIVE").map(u=>({id:u.id,name:u.name}))}
           preview={previewAudience.bind(null,tenant.id,audienceActor.id)}/>}

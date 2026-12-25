@@ -21,3 +21,16 @@ export async function loadSeasonCounts(tenantId:string,seasonId:string,activeUni
   });
   return seasonSummary(activeUnits,rows);
 }
+
+// Called only after the tenant-wide team assignment gate. Share these rows
+// with the counts rather than fetching separate per-team or per-unit totals.
+export function assignmentRows(tenantId:string,seasonId:string) {
+  return prisma.teamSeason.findMany({
+    where:{seasonId,status:"ACTIVE",team:{tenantId,isActive:true}},
+    select:{id:true,displayName:true,orgUnits:{
+      where:{tenantId,orgUnit:{tenantId}},
+      select:{orgUnitId:true,isPrimary:true,displayOrder:true}
+    }},
+    orderBy:[{displayName:"asc"},{id:"asc"}]
+  });
+}

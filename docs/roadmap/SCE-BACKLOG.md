@@ -1287,3 +1287,10 @@ Surface overlapping overdue and next-seven-day quantities in club-local calendar
 Reviewers see available and remaining quantities or an exact blocker for stale items, team changes, elapsed due dates or shortages. Return and rejection remain possible. The editor suppresses unavailable edits after access loss. A live quantity hint and native constraints help requesters correct shortages. Existing transactional recheck and unique revision guard remain authoritative.
 
 83/83 local focused tests in 20 files including a new eight-width Chromium test. PGlite server actions and rendered forms passed synthetic approval, expiry, revoked team access, handback, resubmission, competing stock changes and duplicate prevention with stubbed session and directory. No deployment.
+
+
+### 26 December · Seasonal team editor
+
+A shared searchable editor on the org overview and internal website preview replaces repeated per-team forms. Filter to ambiguous, missing and inactive primary assignments. Edit order, add a secondary link or promote a unit while retaining the prior assignment. Explicit duplicate feedback. Only a single editor is mounted. Counts reuse the same seasonal rows when the full editor is allowed.
+
+84/84 local focused checks in 21 files. Chromium exercised 250 synthetic teams and 80 units across eight widths, keyboard opening, conflict resolution, ordering, duplicate guard, rejected save and retry. PGlite-backed test adapter covered concurrent edits, inactive primary, actor and tenant checks, ordering and rollback on audit failure. Full application build and authenticated checks remain pending.
