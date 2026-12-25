@@ -1,0 +1,22 @@
+import { book, type Inventory } from "./inventory";
+import { decide, type RequestState, type RequestRecord } from "./workflows";
+
+export type MaterialRequest = {
+  article: string; title: string; team: string; teamName: string; quantity: number; due: string;
+};
+export type Application = RequestRecord & {
+  title:string; category:string; note:string; reason:string; material?:MaterialRequest;
+};
+export function visibleTo(record:RequestRecord, actor:string) {
+  return Boolean(actor) && (record.owner===actor || (record.reviewer===actor && record.state!=="draft"));
+}
+export function decideRequest(record:Application, actor:string, target:RequestState, reason:string,
+  today:string, item?:Inventory) {
+  const state=decide(record,actor,target,reason);
+  const m=record.material;
+  const request={...record,state,reason};
+  if(!m || state!=="approved")return {request};
+  if(!item || m.title!==articleLabel(item))throw Error("Artikel geändert");
+  return {request,issued:book(item,"issue",m.quantity,"team:"+m.team,m.due,today)};
+}
+export const articleLabel=(item:Inventory)=>[item.title,item.variant,item.location].filter(Boolean).join(" · ");

@@ -82,3 +82,7 @@ Five duplicate navigation children removed. The parent retains board membership 
 ### Private case files · 25 December 2026
 
 Existing Vorfälle & Disziplin route, same tenant administration gate. Additionally require active account, current membership and explicit active tenant-wide membership management role. No impersonation, board or team shortcut. Creator and designated case team only, current ACL controls all revisions and counts. Only creator may change access. No delete, sends, publication or uploads. No new grants. One eligible STAGE admin. Verify existing admin, revoked and inactive accounts in signed-in shell before release.
+
+### Stock and approval revision · 25 December 2026
+
+Existing admin routes. Active tenant membership plus active tenant-wide role required. Tenant-wide teams.view or people.view and effective permission checked for recipient lookup and issue. Requests limited to current owner or assigned reviewer after submission. No self-approval or automatic access grants. Archive only with no outstanding loans or repairs. UI and permission test on isolated STAGE pending.
