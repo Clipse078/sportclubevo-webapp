@@ -77,3 +77,8 @@ Existing POST `/api/people` grants create through `people.manage` OR `teams.mana
 ## 24 December 2026 · Vereinsentwicklung
 
 Five duplicate navigation children removed. The parent retains board membership and strategic view gates. Sitzungen retains independent meeting permissions. Existing deep links remain. Strategy lifecycle and strategy/goal order require targets.manage and tenant-scoped visible records. Task order retains targets.view plus tasks.manage. History loads only after the corresponding detail authorization, scoped by tenant and entity. No grants or membership changes. Signed-in role matrix and migration rehearsal remain pending.
+
+
+### Private case files · 25 December 2026
+
+Existing Vorfälle & Disziplin route, same tenant administration gate. Additionally require active account, current membership and explicit active tenant-wide membership management role. No impersonation, board or team shortcut. Creator and designated case team only, current ACL controls all revisions and counts. Only creator may change access. No delete, sends, publication or uploads. No new grants. One eligible STAGE admin. Verify existing admin, revoked and inactive accounts in signed-in shell before release.

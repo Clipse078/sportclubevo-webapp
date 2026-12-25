@@ -1,0 +1,77 @@
+import "server-only";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/db/prisma";
+import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
+import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
+import { canRead, type Report, type Ticket, type Summary } from "./workflow";
+
+export async function caseContext() {
+  const tenant = await requireActiveTenantId();
+  const { user } = await requireAnyPermission(TENANT_ADMINISTRATION_PERMISSIONS, tenant);
+  if (user.isImpersonating || (user.effectiveUserId && user.effectiveUserId !== user.id)) notFound();
+  const [accounts, club] = await Promise.all([
+    prisma.user.findMany({
+      where: {
+        isActive: true,
+        tenantMemberships: { some: { tenantId: tenant, isActive: true } },
+        userRoles: { some: {
+          tenantId: tenant, orgUnitId: null,
+          role: { tenantId: tenant, scope: "TENANT", isArchived: false, isTemplate: false,
+            rolePermissions: { some: { permission: { key: "users.manage_memberships" } } } }
+        } }
+      },
+      select: { id: true, firstName: true, lastName: true }, orderBy: { lastName: "asc" }
+    }),
+    prisma.tenant.findUnique({ where: { id: tenant }, select: { timezone: true } })
+  ]);
+  const reviewers = accounts.map(u => ({ id: u.id, name: [u.firstName, u.lastName].join(" ").trim() }));
+  const eligible = reviewers.map(u => u.id);
+  if (!eligible.includes(user.id)) notFound();
+  let zone = club?.timezone || "UTC";
+  try { new Intl.DateTimeFormat("de", { timeZone: zone }); } catch { zone = "UTC"; }
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: zone }).format(new Date());
+  return { tenant, actor: user.id, eligible, reviewers, today, zone };
+}
+type Context = Awaited<ReturnType<typeof caseContext>>;
+
+// The ACL on the current revision governs the entire case, including earlier entries.
+export async function summaries({ tenant, actor }: Context) {
+  return prisma.$queryRaw<Summary[]>`
+    SELECT r.id::text AS id, body->>'title' AS title, body->>'owner' AS owner,
+      body->>'state' AS state, body->>'occurred' AS occurred, body->>'category' AS category,
+      (body->>'sample')::boolean AS sample, m.pending,
+      CASE WHEN body->>'state' IN ('new','active')
+        THEN coalesce(least(nullif(body->>'due',''),m.due),'') ELSE '' END AS due
+    FROM "DisciplineRevision" r
+    CROSS JOIN LATERAL (SELECT count(*)::int AS pending, min(item->>'due') AS due
+      FROM jsonb_array_elements(r.body->'measures') item WHERE item->>'done'='false') m
+    WHERE r.tenant=${tenant} AND (r.body->'readers') @> jsonb_build_array(${actor}::text)
+      AND NOT EXISTS (SELECT 1 FROM "DisciplineRevision" n WHERE n.tenant=r.tenant AND n.id=r.id AND n.revision>r.revision)
+    ORDER BY r.changed DESC, r.id`;
+}
+
+export async function current(ctx: Context, id: string) {
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)) notFound();
+  const [record] = await prisma.$queryRaw<{body: Report; revision: number}[]>`
+    SELECT body,revision FROM (
+      SELECT body,revision FROM "DisciplineRevision" WHERE tenant=${ctx.tenant} AND id=${id}::uuid
+      ORDER BY revision DESC LIMIT 1
+    ) latest WHERE (body->'readers') @> jsonb_build_array(${ctx.actor}::text)`;
+  if (!record || !canRead(record.body, ctx.actor, ctx.eligible)) notFound();
+  return record;
+}
+
+export async function ticket(ctx: Context, id: string): Promise<Ticket> {
+  const record = await current(ctx, id);
+  const history = await prisma.$queryRaw<Ticket["history"]>`
+    SELECT revision,action,actor,detail,to_char(changed AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS changed
+    FROM "DisciplineRevision" WHERE tenant=${ctx.tenant} AND id=${id}::uuid
+    AND (SELECT max(revision) FROM "DisciplineRevision" WHERE tenant=${ctx.tenant} AND id=${id}::uuid)=${record.revision}
+    AND EXISTS (SELECT 1 FROM "DisciplineRevision" latest WHERE latest.tenant=${ctx.tenant}
+      AND latest.id=${id}::uuid AND latest.revision=${record.revision}
+      AND (latest.body->'readers') @> jsonb_build_array(${ctx.actor}::text))
+    ORDER BY revision DESC`;
+  if (!history.length) notFound();
+  return { id, ...record, history };
+}

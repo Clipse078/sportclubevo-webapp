@@ -1,0 +1,160 @@
+"use client";
+
+import { useState, useTransition, type FormEvent } from "react";
+import { ArrowLeft, ChevronRight, LockKeyhole, Plus, Search } from "lucide-react";
+import { openCase, states, type Summary, type Ticket, type Reviewer } from "./workflow";
+
+type Props = {
+  actor: string; reviewers: Reviewer[]; rows: Summary[]; selected: Ticket | null;
+  today: string; zone: string; save: (error: string, data: FormData) => Promise<string>;
+};
+const field = "block mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 min-h-11 text-base font-normal text-slate-900 focus:outline-2 focus:outline-[#A3501A]";
+const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
+const primary = btn + " bg-[#A3501A] text-white hover:bg-[#813C12]";
+const secondary = btn + " bg-white border border-slate-200 hover:bg-slate-50";
+const panel = "rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 min-w-0";
+const grid = "grid gap-4 sm:grid-cols-2";
+const path = "/dashboard/vorfaelle-disziplin";
+const showDate = (iso: string) => iso ? iso.split("-").reverse().join(".") : "–";
+const tones = {
+  new: "bg-amber-50 text-amber-900", active: "bg-blue-50 text-blue-900",
+  closed: "bg-emerald-50 text-emerald-900", archived: "bg-slate-100 text-slate-700"
+};
+function Status({ state }: { state: Summary["state"] }) {
+  return <span className={"inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + tones[state]}>{states[state]}</span>;
+}
+export function Desk({ actor, reviewers, rows, selected, today, zone, save }: Props) {
+  const [creating, setCreating] = useState(false);
+  const [q, search] = useState("");
+  const [status, filter] = useState("open");
+  const [owner, setOwner] = useState("");
+  const [pending, start] = useTransition();
+  const [error, fail] = useState("");
+  const [page, setPage] = useState(1);
+  const b = selected?.body;
+  const names = new Map(reviewers.map(r => [r.id, r.id === actor ? "Ich" : r.name]));
+  const who = (id: string) => names.get(id) || "Frühere Zuständigkeit";
+  const late = (r: Summary) => Boolean(r.due && r.due < today && openCase(r.state));
+  const match = rows.filter(r => (!owner || r.owner === owner) &&
+    [r.title, r.category, who(r.owner)].join(" ").toLocaleLowerCase("de").includes(q.trim().toLocaleLowerCase("de")));
+  const visible = match.filter(r => status === "open" ? openCase(r.state) : status === "late" ? late(r) :
+    status === "all" || r.state === status).sort((a,b) => (a.due || "z").localeCompare(b.due || "z"));
+  const choices = reviewers.map(r => <option key={r.id} value={r.id}>{r.name}{r.id === actor ? " (ich)" : ""}</option>);
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+    fail("");
+    start(async () => {
+      const message = await save("", data);
+      if (message) {
+        fail(message);
+        document.getElementById("akte")?.scrollIntoView({ block: "start" });
+      }
+    });
+  }
+  const fields = <form className="space-y-4" onSubmit={submit}>
+    <label className="block">Kurztitel<input className={field} name="title" maxLength={110} required defaultValue={b?.title} placeholder="Ohne Namen oder sensible Details" /></label>
+    <div className={grid}>
+      <label>Kategorie<input className={field} name="category" maxLength={50} required list="kategorien" defaultValue={b?.category} placeholder="Wählen oder eingeben" /></label>
+      <datalist id="kategorien">{Array.from(new Set(["Fairplay","Material","Sicherheit","Verhalten",...rows.map(r=>r.category)])).map(k=><option key={k} value={k}/>)}</datalist>
+      <label>Vorfallsdatum<input type="date" className={field} name="occurred" required max={today} defaultValue={b?.occurred ?? today} /></label>
+    </div>
+    <label className="block">Sachverhalt<textarea name="facts" className={field} required rows={4} maxLength={4000} defaultValue={b?.facts} placeholder="Was wurde beobachtet? Nur notwendige Angaben festhalten." /></label>
+    <label className="block">Wiedervorlage (optional)<input type="date" name="due" className={field} defaultValue={b?.due}/></label>
+    <button className={primary} name="action" value={b ? "edit" : "create"}>{b ? "Änderungen speichern" : "Vertraulich erfassen"}</button>
+  </form>;
+  return <section id="akte" className="sce-premium-workspace mx-auto max-w-[1200px] scroll-mt-24 space-y-4 text-sm text-slate-800 [overflow-wrap:anywhere]">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="flex items-center gap-2 text-slate-600"><LockKeyhole size={16}/>Nur für das jeweilige Fallteam</p>
+      {selected ? <a className={secondary} href={path}><ArrowLeft size={16}/>Alle Fälle</a> :
+        <button className={creating ? secondary : primary} onClick={()=>{setCreating(!creating);fail("")}} disabled={pending}>
+          {!creating && <Plus size={17}/>}{creating ? "Abbrechen" : "Vorfall erfassen"}</button>}
+    </div>
+    {error && <div role="alert" className="rounded-xl bg-red-50 p-3 text-red-900">{error} <a className="underline" href={selected ? path+"?fall="+selected.id : path}>Neu laden</a></div>}
+    {pending && <p role="status">Speichern …</p>}
+    <fieldset disabled={pending} className="min-w-0 space-y-4">
+      {creating && <div className={panel+" mx-auto max-w-2xl"}><h2 className="text-lg font-semibold">Neuer Vorfall</h2>
+        <p>Du hast zunächst allein Zugriff. Weitere Personen kannst du nach dem Speichern hinzufügen.</p>{fields}</div>}
+      {selected && b && <div className="grid items-start gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <div className="min-w-0 space-y-4">
+          <article className={panel}>
+            <div className="flex flex-wrap items-center gap-3"><Status state={b.state}/>{b.sample && <strong>Testfall</strong>}{b.category} · {showDate(b.occurred)}</div>
+            <h2 className="text-xl font-bold">{b.title}</h2>
+            <p className="whitespace-pre-wrap leading-relaxed">{b.facts}</p>
+            <p>Zuständig · <strong>{who(b.owner)}</strong>{b.due && " · Wiedervorlage "+showDate(b.due)}</p>
+            {b.state === "new" && <form onSubmit={submit}><button className={primary} name="action" value="start">Bearbeitung beginnen</button></form>}
+            {openCase(b.state) && <details><summary className="cursor-pointer py-3 font-semibold">Falldaten bearbeiten</summary>{fields}</details>}
+          </article>
+          <div className={panel}>
+            <h3 className="text-base font-semibold">Massnahmen</h3>
+            {!b.measures.length && <p>Noch keine Massnahmen.</p>}
+            {b.measures.map((m,i)=><form key={i} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3" onSubmit={submit}>
+              <input type="hidden" name="index" value={i}/>
+              <div><strong>{m.title}</strong><p className={!m.done && m.due<today?"text-red-800":"text-slate-600"}>{!m.done && m.due<today && "Überfällig · "}{showDate(m.due)}</p></div>
+              {m.done ? <span className="text-emerald-800">Erledigt</span> : <button className={secondary} name="action" value="complete">Abschliessen</button>}
+            </form>)}
+            {openCase(b.state) && <form onSubmit={submit} className="space-y-3">
+              <div className={grid}><label>Neue Massnahme<input className={field} name="measure" required maxLength={180}/></label>
+                <label>Frist<input className={field} name="deadline" type="date" required min={b.occurred}/></label></div>
+              <button className={secondary} name="action" value="add">Massnahme hinzufügen</button>
+            </form>}
+          </div>
+          <div className={panel}>
+            <h3 className="font-semibold">Fallteam · {b.readers.length}</h3>
+            <p>{b.readers.map(who).join(" · ")}</p>
+            {b.creator===actor && openCase(b.state) && <details><summary className="cursor-pointer py-3 font-semibold">Zugriff und Zuständigkeit ändern</summary>
+              <form onSubmit={submit} className="space-y-3">
+                <p>Alle ausgewählten Personen erhalten Zugriff auf die gesamte Akte und ihren Verlauf. Dein Zugriff bleibt bestehen.</p>
+                <label className="block">Fallleitung<select name="owner" required className={field} defaultValue={b.owner}>{choices}</select></label>
+                {reviewers.filter(r=>r.id!==actor).map(r=><label key={r.id} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="committee" value={r.id} defaultChecked={b.readers.includes(r.id) && b.owner!==r.id}/>{r.name} zusätzlich einbeziehen</label>)}
+                <button className={secondary} name="action" value="assign">Fallteam speichern</button>
+              </form></details>}
+          </div>
+          <div className={panel}>
+            <details><summary className="cursor-pointer py-2 font-semibold">{openCase(b.state)?"Fall abschliessen":"Fall wiedereröffnen"}</summary>
+              <form onSubmit={submit} className="space-y-3">
+                <label className="block">Begründung<textarea className={field} name="reason" maxLength={1500} required/></label>
+                {!openCase(b.state) && <label className="block">Wiedervorlage (optional)<input type="date" className={field} name="due"/></label>}
+                <button className={primary} name="action" value={openCase(b.state)?"close":"reopen"}>{openCase(b.state)?"Abschluss bestätigen":"Wiedereröffnen"}</button>
+              </form></details>
+            {b.state==="closed" && <form onSubmit={submit}><button className={secondary} name="action" value="archive">Archivieren</button></form>}
+          </div>
+        </div>
+        <aside className={panel}>
+          <h3 className="text-base font-semibold">Verlauf</h3>
+          {openCase(b.state) && <form onSubmit={submit} className="space-y-3">
+            <label className="block">Aktennotiz<textarea className={field} name="reason" rows={3} required maxLength={1500}/></label>
+            <button name="action" className={secondary} value="note">Notiz speichern</button>
+          </form>}
+          <ol>{selected.history.map(h=><li className="space-y-1 border-t border-slate-100 py-3" key={h.revision}>
+            <strong>{h.action}</strong><p className="text-xs text-slate-600">{who(h.actor)} · {new Date(h.changed).toLocaleString("de-CH",{timeZone:zone,dateStyle:"medium",timeStyle:"short"})}</p>
+            {h.detail && <p className="whitespace-pre-wrap">{h.detail}</p>}
+          </li>)}</ol>
+        </aside>
+      </div>}
+    </fieldset>
+    {!selected && !creating && <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="sce-premium-surface space-y-3 border-b border-slate-200 p-4">
+        <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr]">
+          <label className="relative"><Search size={16} className="absolute top-[18px] left-3"/><input className={field+" pl-10"} type="search" value={q} aria-label="Fälle durchsuchen" placeholder="Titel oder Kategorie suchen" onChange={e=>{search(e.target.value);setPage(1)}}/></label>
+          <select aria-label="Status" className={field} value={status} onChange={e=>{filter(e.target.value);setPage(1)}}>
+            <option value="open">Offene Fälle</option><option value="late">Überfällig</option>
+            {Object.entries(states).map(([s,label])=><option key={s} value={s}>{label}</option>)}<option value="all">Alle Fälle</option>
+          </select>
+          <select aria-label="Zuständigkeit" className={field} value={owner} onChange={e=>{setOwner(e.target.value);setPage(1)}}><option value="">Alle Zuständigen</option>{choices}</select>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><strong>{visible.length} {visible.length===1?"Fall":"Fälle"}</strong>
+          <button className="min-h-11 font-semibold text-[#914415]" onClick={()=>{filter(status==="late"?"open":"late");setPage(1)}}>{status==="late"?"Alle offenen Fälle":match.filter(late).length+" überfällig"}</button></div>
+      </div>
+      {!visible.length && <p className="p-6">{rows.length?"Keine passenden Fälle. Prüfe Status und Suchbegriff.":"Noch keine Fallakten für dich."}</p>}
+      {visible.slice((page-1)*25,page*25).map(r=><a key={r.id} className="grid items-center gap-2 border-b border-slate-100 p-4 hover:bg-slate-50 sm:grid-cols-[2fr_1fr_1fr_auto]" href={path+"?fall="+r.id+"#akte"}>
+        <div><strong className="text-base">{r.title}</strong><p className="mt-1 text-slate-600">{r.sample && "Testfall · "}{r.category} · {showDate(r.occurred)}</p></div>
+        <div><Status state={r.state}/><p className="mt-1">{who(r.owner)}</p></div>
+        <div className={late(r)?"text-red-800":"text-slate-600"}>{r.due && (late(r)?"Überfällig · ":"Fällig · ")+showDate(r.due)}{r.pending>0 && <p>{r.pending} {r.pending===1?"Massnahme":"Massnahmen"} offen</p>}</div>
+        <ChevronRight className="hidden sm:block" size={16}/>
+      </a>)}
+      {visible.length>25 && <div className="flex items-center justify-between p-3"><button className={secondary} disabled={page===1} onClick={()=>setPage(page-1)}>Zurück</button>{page}<button className={secondary} disabled={page*25>=visible.length} onClick={()=>setPage(page+1)}>Weiter</button></div>}
+    </div>}
+  </section>;
+}

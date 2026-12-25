@@ -1120,3 +1120,8 @@ Show and search the canonical display name and render beginning/end dates in the
 ## 23 December 2026 — Task management paginated results
 
 Verify keyboard page transitions and focus in the signed-in task manager, including an empty result after a restrictive filter, a one-page result, a deep page link, reader and manager view boundaries, and the intercepted task detail back action. Compare linked-page network activity and the original result count before acceptance.
+
+
+## 25 December 2026 · Organisation hub checkpoint · private discipline workflow
+
+From eccf6e2b, existing /dashboard/vorfaelle-disziplin. Private per-case ACL on current revision, tenant roles, factual timeline, measures, reasons, archive and reopen. No outbound activity. Applied additive DisciplineRevision only to isolated sce_acceptance on crimson-wave-79566060 and ran guarded scripts/stage/discipline-fixtures.mjs output twice. Nine synthetic cases, no duplicate rows. Do not replay existing tables. Actual SQL checks for list/detail/history returned 9/1/3 for authorised actor and zero for each unrelated actor or foreign tenant. Three Vitest workflow tests passed. Local Chromium with React/Tailwind and mocked save, 35 synthetic rows, 320/390/768/1180/1600/2560/3440/5120 widths no horizontal overflow in list, create or detail. Created, started, added and completed measure, assigned, closed, archived and reopened locally. Signed-in STAGE release, reload, denial tests, responsive shell and performance still pending. No full Next build or project typecheck here. Provisional only, target LCP 2.5s, INP 200ms, CLS .1, API p95 300ms. No PROD. Batch release later.

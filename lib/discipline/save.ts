@@ -1,0 +1,37 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/db/prisma";
+import { caseContext, current } from "./store";
+import { Invalid, revise } from "./workflow";
+
+const path = "/dashboard/vorfaelle-disziplin";
+
+export async function saveCase(tenant: string, actor: string, id: string, revision: number, _error: string, data: FormData): Promise<string> {
+  const ctx = await caseContext();
+  if (tenant !== ctx.tenant || actor !== ctx.actor) return "Konto gewechselt. Bitte neu laden.";
+  if (typeof id !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id) || !Number.isSafeInteger(revision) || revision < 0) return "Ungültige Anfrage.";
+  const old = revision ? await current(ctx, id) : null;
+  const conflict = "Der Fall wurde inzwischen geändert. Bitte neu laden und prüfen.";
+  if ((old?.revision ?? 0) !== revision) return conflict;
+  let change;
+  try {
+    change = revise(old?.body ?? null, data, ctx.actor, ctx.eligible, ctx.today);
+  } catch (error) {
+    return error instanceof Invalid ? error.message : "Eingaben prüfen.";
+  }
+  if (data.get("action") === "assign") {
+    const name = (id: string) => ctx.reviewers.find(r => r.id === id)?.name ?? "–";
+    change.detail = "Leitung · " + name(change.body.owner) + " · Zugriff · " + change.body.readers.map(name).join(", ");
+  }
+  const key = id;
+  const inserted = await prisma.$executeRaw`
+    INSERT INTO "DisciplineRevision"(tenant,id,revision,body,actor,action,detail)
+    VALUES (${ctx.tenant},${key}::uuid,${revision + 1},${JSON.stringify(change.body)}::jsonb,
+      ${ctx.actor},${change.label},${change.detail})
+    ON CONFLICT (tenant,id,revision) DO NOTHING`;
+  if (!inserted) return conflict;
+  revalidatePath(path);
+  redirect(path + "?fall=" + key + "#akte");
+}

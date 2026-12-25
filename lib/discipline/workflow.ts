@@ -1,0 +1,108 @@
+export const states = { new: "Neu", active: "In Bearbeitung", closed: "Abgeschlossen", archived: "Archiviert" };
+export type Measure = { title: string; due: string; done: boolean };
+export type Report = {
+  title: string; category: string; occurred: string; facts: string; due: string;
+  creator: string; owner: string; readers: string[]; measures: Measure[];
+  state: keyof typeof states; sample?: boolean;
+};
+export type Summary = Omit<Report, "facts" | "creator" | "readers" | "measures"> & { id: string; pending: number };
+export type Reviewer = { id: string; name: string };
+export type Entry = { revision: number; action: string; actor: string; detail: string; changed: string };
+export type Ticket = { id: string; revision: number; body: Report; history: Entry[] };
+export class Invalid extends Error {}
+export function openCase(state: Report["state"]) {
+  return state === "new" || state === "active";
+}
+export function deadline(body: Report) {
+  if (!openCase(body.state)) return "";
+  return [body.due, ...body.measures.filter(m => !m.done).map(m => m.due)].filter(Boolean).sort()[0] || "";
+}
+export function canRead(body: Report, actor: string, eligible: string[]) {
+  return eligible.includes(actor) && body.readers.includes(actor);
+}
+
+export function revise(previous: Report | null, data: FormData, actor: string, eligible: string[], today: string) {
+  if (!eligible.includes(actor) || (previous && !canRead(previous, actor, eligible))) throw new Invalid("Kein Zugriff.");
+  function field(key: string, max: number, optional = false) {
+    const raw = data.get(key) ?? "";
+    if (typeof raw !== "string" || raw.includes("\0") || raw.trim().length > max || (!optional && !raw.trim()))
+      throw new Invalid("Bitte Pflichtfelder und Textlängen prüfen.");
+    return raw.trim();
+  }
+  function date(key: string, optional = false) {
+    const s = field(key, 10, optional);
+    if (!s && optional) return "";
+    const d = new Date(s + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !Number.isFinite(+d) || d.toISOString().slice(0,10) !== s)
+      throw new Invalid("Bitte ein gültiges Datum eingeben.");
+    return s;
+  }
+  const action = field("action", 20);
+  const body: Report = previous ? structuredClone(previous) : {
+    state: "new", creator: actor, owner: actor, readers: [actor], measures: [],
+    title: "", category: "", due: "", facts: "", occurred: ""
+  };
+  const save = (label: string, detail = "") => ({ body, label, detail });
+  if (!previous && action !== "create") throw new Invalid("Fall fehlt.");
+  if (action === "reopen" && (body.state === "closed" || body.state === "archived")) {
+    body.state = "active";
+    body.due = date("due", true);
+    if (body.due && body.due < body.occurred) throw new Invalid("Wiedervorlage prüfen.");
+    return save("Wiedereröffnet", field("reason", 1500));
+  }
+  if (action === "archive" && body.state === "closed") {
+    body.state = "archived";
+    return save("Archiviert");
+  }
+  if (!openCase(body.state)) throw new Invalid("Dieser Fall ist abgeschlossen.");
+  switch (action) {
+    case "create":
+    case "edit": {
+      if ((action === "create") === Boolean(previous)) throw new Invalid("Ungültige Änderung.");
+      body.title = field("title", 110);
+      body.category = field("category", 50);
+      body.occurred = date("occurred");
+      body.facts = field("facts", 4000);
+      body.due = date("due", true);
+      if (body.occurred > today || (body.due && body.due < body.occurred) || body.measures.some(m => m.due < body.occurred))
+        throw new Invalid("Vorfallsdatum und Wiedervorlage prüfen.");
+      return save(previous ? "Falldaten bearbeitet" : "Vertraulich erfasst");
+    }
+    case "start":
+      if (body.state !== "new") throw new Invalid("Bereits in Bearbeitung.");
+      body.state = "active";
+      return save("Bearbeitung begonnen");
+    case "assign": {
+      if (body.creator !== actor) throw new Invalid("Nur die erfassende Person darf Zugriff vergeben.");
+      const owner = field("owner", 120);
+      const readers = Array.from(new Set([actor, owner, ...data.getAll("committee").map(String)]));
+      if (readers.some(id => !eligible.includes(id))) throw new Invalid("Zuständigkeit prüfen.");
+      body.owner = owner;
+      body.readers = readers;
+      body.state = "active";
+      return save("Fallteam und Zuständigkeit aktualisiert");
+    }
+    case "note": return save("Aktennotiz", field("reason", 1500));
+    case "add": {
+      const measure = { title: field("measure", 180), due: date("deadline"), done: false };
+      if (measure.due < body.occurred) throw new Invalid("Frist liegt vor dem Vorfall.");
+      body.measures.push(measure);
+      body.state = "active";
+      return save("Massnahme vereinbart", measure.title);
+    }
+    case "complete": {
+      const index = field("index", 8);
+      if (!/^\d+$/.test(index)) throw new Invalid("Massnahme prüfen.");
+      const item = body.measures[Number(index)];
+      if (!item || item.done) throw new Invalid("Massnahme prüfen.");
+      item.done = true;
+      return save("Massnahme erledigt", item.title);
+    }
+    case "close":
+      if (body.measures.some(m => !m.done)) throw new Invalid("Bitte offene Massnahmen zuerst abschliessen.");
+      body.state = "closed";
+      body.due = "";
+      return save("Abgeschlossen", field("reason", 1500));
+    default: throw new Invalid("Unbekannte Aktion.");
+  }
+}

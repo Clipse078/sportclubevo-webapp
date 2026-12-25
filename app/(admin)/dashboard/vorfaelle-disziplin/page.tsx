@@ -1,35 +1,25 @@
-import { ShieldAlert } from "lucide-react";
-import { FutureModulePageContent } from "@/components/admin/future-modules/FutureModulePageContent";
-import { Badge } from "@/components/ui/Badge";
+import { randomUUID } from "node:crypto";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
-import { VORFAELLE_DISZIPLIN_CAPABILITIES } from "@/lib/nav/future-modules";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
+import { caseContext, summaries, ticket } from "@/lib/discipline/store";
+import { saveCase } from "@/lib/discipline/save";
+import { Desk } from "@/lib/discipline/Desk";
 
 export const dynamic = "force-dynamic";
 
-export default async function VorfaelleDisziplinPage() {
-  await requireAnyPermission(TENANT_ADMINISTRATION_PERMISSIONS);
-
-  return (
-    <PageShell fullWidth>
-      <ListPagePattern
-        eyebrow="Vorfälle & Disziplin"
-        title="Vorfälle & Disziplin"
-        description="Vorfälle, Disziplinarfälle und Schutzprozesse strukturiert und diskret bearbeiten."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Vorfälle & Disziplin" },
-        ]}
-        headerBadge={<Badge variant="warning">In Vorbereitung</Badge>}
-      >
-        <FutureModulePageContent
-          icon={ShieldAlert}
-          capabilities={VORFAELLE_DISZIPLIN_CAPABILITIES}
-          footerNote="Dieses Modul ist für professionelle, neutrale und kontrollierte Fallbearbeitung vorgesehen. Es werden keine Vorfälle, Fälle oder vertrauliche Akten angezeigt."
-        />
-      </ListPagePattern>
-    </PageShell>
-  );
+export default async function VorfaelleDisziplinPage({ searchParams }: {
+  searchParams: Promise<{ fall?: string }>
+}) {
+  const [ctx, query] = await Promise.all([caseContext(), searchParams]);
+  const id = typeof query.fall === "string" ? query.fall : "";
+  const [rows, selected] = await Promise.all([summaries(ctx), id ? ticket(ctx, id) : null]);
+  return <PageShell fullWidth>
+    <ListPagePattern title="Vorfälle & Disziplin" eyebrow="Verein"
+      description="Vertrauliche Fallakten, Massnahmen und Fristen."
+      breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Vorfälle & Disziplin" }]}>
+      <Desk key={[ctx.tenant,ctx.actor,id,selected?.revision].join(":")} rows={rows} selected={selected}
+        actor={ctx.actor} reviewers={ctx.reviewers} today={ctx.today} zone={ctx.zone}
+        save={saveCase.bind(null, ctx.tenant, ctx.actor, id || randomUUID(), selected?.revision ?? 0)} />
+    </ListPagePattern>
+  </PageShell>;
 }
