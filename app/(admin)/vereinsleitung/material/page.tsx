@@ -5,7 +5,8 @@ import { prisma } from "@/lib/db/prisma";
 import { inventoryContext } from "@/lib/club-operations/access";
 import { findHolders, saveInventory } from "@/lib/club-operations/inventory-actions";
 import { available } from "@/lib/club-operations/workflows";
-import { loans, moves, type Inventory } from "@/lib/club-operations/inventory";
+import { StockList, StockMovement } from "@/lib/club-operations/StockControls";
+import { loans, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 
 export const dynamic = "force-dynamic";
@@ -19,15 +20,16 @@ const grid="grid gap-4 sm:grid-cols-2";
 const notices:Record<string,string>={
   stale:"Bestand inzwischen geändert. Bitte erneut prüfen.",invalid:"Bitte Eingaben prüfen.",
   holder:"Bitte eine berechtigte Person oder ein Team auswählen.",open:"Zuerst Ausleihen und Reparaturen abschliessen.",
+  reason:"Bitte den Grund für diese Bewegung erfassen.",
   stock:"Menge, Bestand und Rückgabedatum prüfen."
 };
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
   const [ctx,params]=await Promise.all([inventoryContext(),searchParams]);
   const {t,user,today}=ctx;
   const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
-  const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice"),q=pick("q").trim().slice(0,100),filter=pick("filter");
-  const rows=await prisma.$queryRaw<Row[]>`
-    SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation"
+  const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
+  const rows=creating?[]:await prisma.$queryRaw<Row[]>`
+    SELECT DISTINCT ON (id) id,revision,CASE WHEN ${id}='' THEN body - 'note' - 'movementNote' - 'detail' ELSE body END AS body FROM "ClubOperation"
     WHERE tenant=${t} AND kind='stock' AND (${id}='' OR id=${id})
     ORDER BY id,revision DESC`;
   const row=id?rows[0]:undefined;
@@ -37,8 +39,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const lookup=findHolders.bind(null,t,user);
   const [teams,history]=await Promise.all([
     ctx.teams&&b?prisma.team.findMany({where:{tenantId:t},select:{id:true,name:true,isActive:true},orderBy:{name:"asc"}}):[],
-    b?prisma.$queryRaw<{action:string;revision:number;changed:Date;holder:string;actor:string}[]>`
-      SELECT action,revision,changed,body->>'detail' AS holder,actor FROM "ClubOperation"
+    b?prisma.$queryRaw<{action:string;revision:number;changed:Date;holder:string;actor:string;note:string|null}[]>`
+      SELECT action,revision,changed,body->>'detail' AS holder,actor,body->>'movementNote' AS note FROM "ClubOperation"
       WHERE tenant=${t} AND kind='stock' AND id=${id} ORDER BY revision DESC`:[]
   ]);
   const personIds=new Set<string>();
@@ -55,13 +57,12 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const who=(key?:string)=>key?names.get(key)||"Nicht verfügbar":"Nicht zugewiesen";
   const overdue=(item:Inventory)=>loans(item).some(l=>l.due && l.due<today);
   const low=(item:Inventory)=>available(item.stock)<=item.minimum;
-  const matches=rows.filter(({body:x})=>[x.title,x.variant,x.category,x.location,who(x.responsible)].join(" ").toLowerCase().includes(q.toLowerCase())
-    && (filter==="archive"?x.archived:!x.archived)
-    && (filter!=="late"||overdue(x)) && (filter!=="low"||low(x)) && (filter!=="repair"||x.stock.repair)
-    && (filter!=="out"||Object.keys(x.stock.loans).length))
-    .sort((a,b)=>Number(overdue(b.body))-Number(overdue(a.body))||a.body.title.localeCompare(b.body.title,"de"));
-  const page=Math.max(1,Math.min(Math.ceil(matches.length/25),Number.parseInt(pick("p"),10)||1));
-  const url=(p:number)=>path+"?"+new URLSearchParams({q,filter,p:String(p)});
+  const items=b?[]:rows.map(({id,body:x})=>{
+    const free=available(x.stock);
+    return {id,title:[x.title,x.variant].filter(Boolean).join(" "),category:x.category,location:x.location,
+      responsible:who(x.responsible),sample:Boolean(x.sample),free,total:x.stock.total,repair:x.stock.repair,
+      late:overdue(x),low:free<=x.minimum,borrowed:x.stock.total-x.stock.repair-free,archive:x.archived};
+  }).sort((a,b)=>Number(b.late)-Number(a.late)||a.title.localeCompare(b.title,"de"));
   const quantity=<label>Menge<input className={input} type="number" name="quantity" min={1} max={9999999} defaultValue={1} required/></label>;
   const due=<label>Rückgabe bis<input className={input} type="date" name="due" min={today} required/></label>;
   const editor=<form action={send} className={grid}>
@@ -96,25 +97,27 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         </section>
         {Object.keys(b.stock.loans).length>0&&<section className={panel}>
           <h3 className="font-semibold">Offene Ausleihen</h3>
-          {Object.entries(b.stock.loans).map(([holder,n])=><div key={holder} className="space-y-2 border-t pt-3">
+          {byBorrower(b).map(({holder,quantity:n,dates})=><div key={holder} className="space-y-2 border-t pt-3">
             <strong>{who(holder)} · {n} Stück</strong>
-            {loans(b).filter(l=>l.holder===holder).map((l,i)=><p key={i} className={l.due&&l.due<today?"text-red-800":""}>
-              {l.due&&l.due<today&&"Überfällig · "}{l.quantity} Stück · {l.due?l.due.split("-").reverse().join("."):"Ohne Frist"}
-            </p>)}
-            {names.has(holder)&&<form action={send} className="flex flex-wrap items-end gap-2">
-              <input type="hidden" name="holder" value={holder}/>
-              <label>Älteste Frist zuerst<input className={input} type="number" min={1} max={n} name="quantity" required/></label>
-              <button name="action" value="return" className={primary}>Rückgabe</button>
-              <button name="action" value="missing" className={button}>Verlust buchen</button>
-            </form>}
+            {dates.map(([date,units])=><div key={date} className="rounded-xl bg-slate-50 px-3 py-2">
+              <span className={date&&date<today?"font-semibold text-red-800":""}>
+                {date&&date<today&&"Überfällig · "}{units} Stück · {date?date.split("-").reverse().join("."):"Ohne Frist"}
+              </span>
+              {names.has(holder)&&<details><summary className="cursor-pointer py-3">Frist verlängern</summary>
+                <form action={send} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="holder" value={holder}/>
+                  <input type="hidden" name="quantity" value={units}/>
+                  <input type="hidden" name="previousDue" value={date}/>
+                  {due}<button className={button} name="action" value="extend">Für {units} Stück verlängern</button>
+                </form>
+              </details>}
+            </div>)}
+            {names.has(holder)&&<StockMovement key={row?.revision} action={send} loan={{holder,quantity:n}} free={available(b.stock)} repairs={b.stock.repair}/>}
           </div>)}
         </section>}
         {!b.archived&&<section className={panel}>
           <h3 className="font-semibold">Bestand verändern</h3>
-          <form action={send} className="flex flex-wrap items-end gap-3">
-            <label>Bewegung<select className={input} name="action">{(["receive","damage","repair","loss"] as const).map(k=><option key={k} value={k}>{moves[k]}</option>)}</select></label>
-            {quantity}<button className={button}>Buchen</button>
-          </form>
+          <StockMovement key={row?.revision} action={send} free={available(b.stock)} repairs={b.stock.repair}/>
         </section>}
       </div>
       <div className="min-w-0 space-y-4">
@@ -131,31 +134,10 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
           </details>}
         </section>}
         <details className={panel}><summary className="cursor-pointer font-semibold">Verlauf · {history.length}</summary>
-          {history.map(h=><p key={h.revision}>{h.action} {h.holder&&who(h.holder)}<br/><small>{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC · {h.actor===user?"Ich":"Vereinsverwaltung"}</small></p>)}
+          {history.map(h=><p key={h.revision}>{h.action} {h.holder&&who(h.holder)}{h.note&&<span className="block text-slate-700">{h.note}</span>}<br/><small>{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC · {h.actor===user?"Ich":"Vereinsverwaltung"}</small></p>)}
         </details>
         <form action={send}><button name="action" value={b.archived?"restore":"archive"} className={button}>{b.archived?"Wiederherstellen":"Artikel archivieren"}</button></form>
       </div>
-    </div>:<>
-      <form className="flex flex-wrap items-end gap-3" action={path}>
-        <label className="min-w-0 grow">Suche<input className={input} name="q" placeholder="Artikel, Standort oder Person" defaultValue={q} maxLength={100}/></label>
-        <label>Bestand<select className={input} name="filter" defaultValue={filter}>
-          <option value="">Alle aktiven Artikel</option><option value="late">Rückgabe überfällig</option>
-          <option value="out">Ausgeliehen</option><option value="repair">In Reparatur</option>
-          <option value="low">Nachbestellen</option><option value="archive">Archiv</option></select></label>
-        <button className={button}>Filtern</button>{(q||filter)&&<a className={button} href={path}>Zurücksetzen</a>}
-      </form>
-      <section className="overflow-hidden rounded-2xl border border-slate-200">
-        <h2 className="sce-premium-surface p-4 font-semibold">Artikel · {matches.length}</h2>
-        {!matches.length&&<p className="p-5">Keine Artikel in dieser Ansicht.</p>}
-        {matches.slice((page-1)*25,page*25).map(({id,body:x})=><a key={id} href={path+"?item="+encodeURIComponent(id)+"#inventory"} className="grid items-center gap-2 border-t border-slate-200 p-4 hover:bg-slate-50 sm:grid-cols-[2fr_1fr_1fr_1fr]">
-          <div><strong>{x.title} {x.variant}</strong><p>{x.sample&&"Testartikel · "}{x.category}</p></div>
-          <div>{x.location}<p className="text-slate-600">{who(x.responsible)}</p></div>
-          <strong>{available(x.stock)} / {x.stock.total} verfügbar</strong>
-          <div>{overdue(x)&&<p className="text-red-800">Überfällig</p>}{low(x)&&<p className="text-amber-900">Nachbestellen</p>}
-            {x.stock.repair>0&&<p>{x.stock.repair} in Reparatur</p>}{Object.keys(x.stock.loans).length>0&&<p>Ausgeliehen</p>}</div>
-        </a>)}
-      </section>
-      {matches.length>25&&<div className="flex items-center justify-between">{page>1&&<a className={button} href={url(page-1)}>Zurück</a>}Seite {page}{page*25<matches.length&&<a className={button} href={url(page+1)}>Weiter</a>}</div>}
-    </>}
+    </div>:<StockList key={t+":"+user} items={items}/>}
   </div></PageShell>;
 }

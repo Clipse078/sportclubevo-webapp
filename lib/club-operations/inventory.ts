@@ -1,14 +1,15 @@
-import { available, move, type Stock, type Movement } from "./workflows";
+import { available, move, type Stock } from "./workflows";
 
 export type Inventory = {
   title: string; category: string; location: string; variant?: string; note: string;
   responsible?: string; minimum: number; archived: boolean; stock: Stock;
   lots?: { holder: string; quantity: number; due: string }[];
-  detail: string; sample?: boolean;
+  detail: string; movementNote?: string; sample?: boolean;
 };
 export const moves = {
   receive: "Zugang", issue: "Ausgabe", return: "Rückgabe", damage: "In Reparatur",
-  repair: "Repariert", loss: "Verlust im Lager", missing: "Verlust bei Ausleihe"
+  repair: "Repariert", loss: "Verlust im Lager", missing: "Verlust bei Ausleihe",
+  broken: "Defekt zurück", discard: "Reparatur ausgebucht", extend: "Frist verlängert"
 };
 export function loans(item: Inventory) {
   const entries = item.lots ?? Object.entries(item.stock.loans).map(([holder,quantity])=>({holder,quantity,due:""}));
@@ -21,18 +22,33 @@ export function loans(item: Inventory) {
       Array.from(totals).some(([key,qty])=>item.stock.loans[key]!==qty)) throw Error("Bestand prüfen");
   return entries;
 }
-export function book(item: Inventory, action: keyof typeof moves, quantity: number, holder: string, due: string, today: string): Inventory {
-  if (item.archived || !Object.hasOwn(moves,action)) throw Error("Keine Buchung möglich");
+export function requiresReason(action: keyof typeof moves) {
+  return ["broken","damage","loss","missing","discard"].includes(action);
+}
+
+export function onLoan(action: keyof typeof moves) {
+  return ["return","broken","missing","extend"].includes(action);
+}
+
+export function book(item: Inventory, action: keyof typeof moves, quantity: number, holder: string, due: string,
+  today: string, previousDue = "", note = ""): Inventory {
+  if (item.archived || !Object.hasOwn(moves,action) || !Number.isSafeInteger(quantity) || quantity < 1)
+    throw Error("Keine Buchung möglich");
+  if (note.length > 300 || note.includes("\0")) throw Error("Vermerk prüfen");
   const next = structuredClone(item);
   const lots = loans(next);
-  const borrowed = action === "issue" || action === "return" || action === "missing";
-  if (action === "issue") {
+  if (action === "issue" || action === "extend") {
     const d = new Date(due+"T00:00:00Z");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(due) || !Number.isFinite(+d) || d.toISOString().slice(0,10)!==due || due < today)
       throw Error("Rückgabefrist prüfen");
-    lots.push({holder,quantity,due});
   }
-  if (action === "return" || action === "missing") {
+  if (action === "extend") {
+    // Affect only this holder's units due on the selected day. Never move another term.
+    const selected = lots.filter(l=>l.holder===holder && l.due===previousDue);
+    if (due <= previousDue || selected.reduce((sum,lot)=>sum+lot.quantity,0)!==quantity)
+      throw Error("Ausleihe oder Frist prüfen");
+    for (const lot of selected) lot.due=due;
+  } else if (action === "return" || action === "missing" || action === "broken") {
     let remaining = quantity;
     for (const lot of lots.filter(l=>l.holder===holder).sort((a,b)=>a.due.localeCompare(b.due))) {
       const part = Math.min(lot.quantity,remaining);
@@ -40,13 +56,31 @@ export function book(item: Inventory, action: keyof typeof moves, quantity: numb
       remaining -= part;
     }
     if (remaining) throw Error("Zu viele Rückgaben");
+    const returned = move(next.stock,"return",quantity,holder);
+    next.stock = action==="return" ? returned : move(returned,action==="missing"?"loss":"damage",quantity);
+  } else if (action === "discard") {
+    next.stock = move(move(next.stock,"repair",quantity),"loss",quantity);
+  } else {
+    next.stock = move(next.stock,action,quantity,holder);
+    if (action==="issue") lots.push({holder,quantity,due});
   }
-  next.stock = action === "missing"
-    ? move(move(next.stock,"return",quantity,holder),"loss",quantity)
-    : move(next.stock,action as Movement,quantity,holder);
-  next.detail = borrowed ? holder : "";
+  next.detail = action==="issue" || onLoan(action) ? holder : "";
+  next.movementNote = note.trim();
   next.lots = lots.filter(l=>l.quantity>0);
   loans(next);
   available(next.stock);
   return next;
+}
+
+// Group repeat issues to one borrower on the same day in a single pass.
+export function byBorrower(item:Inventory) {
+  const groups = new Map<string, Map<string,number>>();
+  for(const {holder,due,quantity} of loans(item)){
+    let dates = groups.get(holder);
+    if(!dates) groups.set(holder,dates=new Map());
+    dates.set(due,(dates.get(due)??0)+quantity);
+  }
+  return Array.from(groups,([holder,dates])=>({
+    holder, quantity:item.stock.loans[holder], dates:Array.from(dates).sort(([a],[b])=>a.localeCompare(b))
+  }));
 }

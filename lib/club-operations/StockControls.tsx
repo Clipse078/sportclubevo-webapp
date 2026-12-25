@@ -1,0 +1,93 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { moves, requiresReason } from "./inventory";
+
+const field="min-h-11 block mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base";
+const button="fca-button-secondary min-h-11";
+type Movement=keyof typeof moves;
+type MovementProps={
+  action:(data:FormData)=>Promise<void>;
+  loan?:{holder:string;quantity:number};
+  free:number;
+  repairs:number;
+};
+
+export function StockMovement({action,loan,free,repairs}:MovementProps){
+  const [kind,setKind]=useState<Movement>(loan?"return":"receive");
+  const limit=loan?.quantity ?? (kind==="receive"?9999999:kind==="repair"||kind==="discard"?repairs:free);
+  const options:Movement[]=loan?["return","broken","missing"]:["receive","damage","repair","loss","discard"];
+  const reason=requiresReason(kind);
+  return <form action={action} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-end">
+    {loan&&<input type="hidden" name="holder" value={loan.holder}/>}
+    <label className="min-w-0">Bewegung
+      <select className={field} name="action" value={kind} onChange={e=>setKind(e.target.value as Movement)}>
+        {options.map(k=><option key={k} value={k}
+          disabled={k==="repair"||k==="discard"?!repairs:k==="damage"||k==="loss"?!free:false}>{moves[k]}</option>)}
+      </select>
+    </label>
+    <label className="min-w-0">Menge<input className={field} type="number" name="quantity" min={1} max={limit} defaultValue={1} required/></label>
+    {reason&&<label className="sm:col-span-full">Grund
+      <input className={field} required maxLength={300} name="movementNote" placeholder="Kurzer Sachverhalt ohne Personendaten"/>
+    </label>}
+    {loan&&loan.quantity>1&&<small className="text-slate-600 sm:col-span-full sm:row-start-3">Die älteste Frist wird zuerst berücksichtigt.</small>}
+    <button className={(loan?"fca-button-primary min-h-11":button)+(reason?" sm:col-span-full sm:justify-self-start":" sm:row-start-1 sm:col-start-3")}>
+      {kind==="return"?"Zurücknehmen":kind==="broken"?"In Reparatur übernehmen":kind==="loss"||kind==="missing"||kind==="discard"?"Ausbuchung bestätigen":"Buchen"}
+    </button>
+  </form>;
+}
+
+export type StockSummary={
+  id:string; title:string; category:string; location:string; responsible:string; sample:boolean;
+  free:number; total:number; repair:number; late:boolean; borrowed:number; low:boolean; archive:boolean;
+};
+const filters={all:"Aktiv",late:"Überfällig",out:"Ausgeliehen",repair:"Reparatur",low:"Nachbestellen",archive:"Archiv"};
+type Filter=keyof typeof filters;
+const match=(x:StockSummary,key:Filter)=>key==="archive"?x.archive:!x.archive&&
+  (key==="all"|| (key==="out"?x.borrowed>0:Boolean(x[key])));
+const size=25;
+
+export function StockList({items}:{items:StockSummary[]}){
+  const [q,search]=useState("");
+  const [filter,setFilter]=useState<Filter>("all");
+  const [offset,setOffset]=useState(0);
+  const keys=Object.keys(filters) as Filter[];
+  const terms=q.trim().toLocaleLowerCase("de").split(/\s+/);
+  const index=useMemo(()=>items.map(x=>({x,text:[x.title,x.category,x.location,x.responsible].join(" ").toLocaleLowerCase("de")})),[items]);
+  const results=index.filter(({text})=>terms.every(word=>text.includes(word))).map(({x})=>x);
+  const matches=results.filter(x=>match(x,filter));
+  const start=offset<matches.length?offset:0;
+  const reset=()=>{search("");setFilter("all");setOffset(0)};
+  return <>
+    <div className="flex flex-wrap items-center gap-2">
+      <input type="search" className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base md:max-w-xs"
+        aria-label="Material suchen" placeholder="Artikel, Standort oder Person" maxLength={100} autoComplete="off" value={q}
+        onChange={e=>{search(e.target.value);setOffset(0)}}/>
+      <div role="group" aria-label="Bestand" className="flex flex-wrap gap-1">
+        {keys.map(k=><button key={k} type="button" aria-pressed={filter===k}
+          className={"min-h-11 rounded-xl px-3 "+(filter===k?"bg-orange-50 font-semibold text-amber-950 ring-1 ring-orange-200":"hover:bg-slate-50")}
+          onClick={()=>{setFilter(k);setOffset(0)}}>{filters[k]} <span className="tabular-nums">{results.filter(x=>match(x,k)).length}</span></button>)}
+      </div>
+    </div>
+    <section className="overflow-hidden rounded-2xl border border-slate-200">
+      <div className="flex min-h-14 items-center justify-between px-4">
+        <h2 className="font-semibold" role="status">Artikel · {matches.length}</h2>
+        {(q||filter!=="all")&&<button type="button" className="min-h-11 underline" onClick={reset}>Zurücksetzen</button>}
+      </div>
+      {!matches.length&&<p className="border-t p-5">{!items.length?"Noch kein Material erfasst.":"Keine Artikel in dieser Ansicht."}</p>}
+      {matches.slice(start,start+size).map(x=><a key={x.id} href={"/vereinsleitung/material?item="+encodeURIComponent(x.id)+"#inventory"}
+        className="grid items-center gap-2 border-t border-slate-200 p-4 hover:bg-slate-50 sm:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div><strong>{x.title}</strong><p>{x.sample&&"Testartikel · "}{x.category}</p></div>
+        <div>{x.location}<p className="text-slate-600">{x.responsible}</p></div>
+        <strong className="tabular-nums">{x.free} / {x.total} verfügbar</strong>
+        <div>{x.late&&<p className="text-red-800">Überfällig</p>}{x.low&&!x.archive&&<p className="text-amber-900">Nachbestellen</p>}
+          {x.repair>0&&<p>{x.repair} in Reparatur</p>}{x.borrowed>0&&<p>{x.borrowed} ausgeliehen</p>}</div>
+      </a>)}
+    </section>
+    {matches.length>size&&<div className="flex items-center justify-between">
+      <button type="button" className={button} disabled={!start} onClick={()=>setOffset(start-size)}>Zurück</button>
+      <span aria-live="polite">{start+1}–{Math.min(matches.length,start+size)} von {matches.length}</span>
+      <button type="button" className={button} disabled={start+size>=matches.length} onClick={()=>setOffset(start+size)}>Weiter</button>
+    </div>}
+  </>;
+}

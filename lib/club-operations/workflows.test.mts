@@ -129,3 +129,45 @@ test("stock remains reconciled through 1,000 mixed bookings and rejected retries
   }
   assert.ok(accepted>250 && accepted<900);
 });
+
+import { byBorrower, requiresReason } from "./inventory";
+test("defective returns stay unavailable, including simultaneous repair write-off",()=>{
+  const item:Inventory={title:"Test",category:"A",location:"A",note:"",detail:"",minimum:1,
+    archived:false,stock:{total:8,repair:0,loans:{}}};
+  const today="2026-12-25";
+  const out=book(item,"issue",8,"team:t","2026-12-27",today);
+  const damaged=book(out,"broken",3,"team:t","",today,"","Ventil defekt");
+  assert.equal(damaged.movementNote,"Ventil defekt");
+  assert.deepEqual(damaged.stock,{total:8,repair:3,loans:{"team:t":5}});
+  assert.equal(available(damaged.stock),0);
+  assert.throws(()=>book(damaged,"issue",1,"team:w","2027-01-01",today));
+  assert.throws(()=>book(damaged,"broken",6,"team:t","",today));
+  assert.throws(()=>book(damaged,"discard",4,"","",today));
+  const writtenOff=book(damaged,"discard",2,"","",today);
+  assert.equal(available(writtenOff.stock),0);
+  assert.equal(writtenOff.stock.total,6);
+  assert.equal(writtenOff.stock.repair,1);
+  assert.equal(writtenOff.movementNote,"");
+  assert.equal(available(book(writtenOff,"repair",1,"","",today).stock),1);
+  assert.ok(requiresReason("broken") && requiresReason("discard") && requiresReason("loss"));
+  assert.equal(out.stock.loans["team:t"],8);
+});
+test("extension applies to exactly one holder and due date, then FIFO considers new terms",()=>{
+  const item:Inventory={title:"Test",category:"A",location:"A",note:"",detail:"",minimum:1,
+    archived:false,stock:{total:15,repair:0,loans:{}}};
+  const today="2026-12-25", first="2026-12-26", next="2026-12-29", last="2027-01-15";
+  let x=book(item,"issue",3,"team:t",first,today);
+  x=book(x,"issue",2,"team:t",first,today);
+  x=book(x,"issue",4,"team:t",next,today);
+  x=book(x,"issue",5,"person:b",first,today);
+  assert.throws(()=>book(x,"extend",4,"team:t",last,today,first));
+  assert.throws(()=>book(x,"extend",5,"team:t",first,today,first));
+  assert.throws(()=>book(x,"extend",5,"team:t","2027-02-29",today,first));
+  assert.throws(()=>book(x,"extend",5,"team:w",last,today,first));
+  const y=book(x,"extend",5,"team:t",last,next,first);
+  assert.deepEqual(y.stock,x.stock);
+  assert.deepEqual(byBorrower(y)[0].dates,[[next,4],[last,5]]);
+  assert.deepEqual(byBorrower(y)[1].dates,[[first,5]]);
+  assert.deepEqual(byBorrower(book(y,"return",6,"team:t","",today))[0].dates,[[last,3]]);
+  assert.deepEqual(byBorrower(x)[0].dates,[[first,5],[next,4]]);
+});

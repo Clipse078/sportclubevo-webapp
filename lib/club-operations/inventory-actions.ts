@@ -4,7 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { inventoryContext } from "./access";
-import { book, moves, type Inventory } from "./inventory";
+import { book, moves, onLoan, requiresReason, type Inventory } from "./inventory";
 
 const path = "/vereinsleitung/material";
 export async function findHolders(tenant:string, actor:string, term:string) {
@@ -38,6 +38,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   if(!old && action!=="edit") notFound();
   if(b.archived && action!=="restore") return fail("invalid");
   b.detail="";
+  delete b.movementNote;
   async function allowed(key:string) {
     const where={tenantId:t,id:key.slice(7),isActive:true};
     if(key.startsWith("person:") && ctx.people) return Boolean(await prisma.person.findFirst({where,select:{id:true}}));
@@ -64,10 +65,13 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
     if(!Object.hasOwn(moves,action)) return fail("invalid");
     const key=action as keyof typeof moves, qty=number("quantity"), holder=value("holder");
     if(key==="issue" && !await allowed(holder)) return fail("holder");
-    if((key==="return" || key==="missing") && (!Object.hasOwn(b.stock.loans,holder) ||
-      !(holder.startsWith("team:")?ctx.teams:ctx.people))) return fail("holder");
-    try { b=book(b,key,qty,holder,value("due"),ctx.today); } catch { return fail("stock"); }
-    label=moves[key]+" · "+qty+(key==="issue"?" · bis "+value("due"):"");
+    if(onLoan(key) && (!Object.hasOwn(b.stock.loans,holder) ||
+      !(holder.startsWith("team:")?ctx.teams:holder.startsWith("person:") && ctx.people))) return fail("holder");
+    const note=value("movementNote");
+    if(requiresReason(key) && !note) return fail("reason");
+    try { b=book(b,key,qty,holder,value("due"),ctx.today,value("previousDue"),note); } catch { return fail("stock"); }
+    label=moves[key]+" · "+qty+(key==="extend"?" · "+(value("previousDue")||"ohne Frist")+" → "+value("due"):
+      key==="issue"?" · bis "+value("due"):"");
   }
   const ok=await prisma.$executeRaw`
     INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)

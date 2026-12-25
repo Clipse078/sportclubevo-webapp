@@ -109,3 +109,8 @@ Same active tenant administration gate. Only explicit settings are shared across
 ### Forms history · 25 December 2026
 
 Admin gate plus active linked Person, explicit tenant-wide people view, people audit, consent audit and consent media view for consent history. Tenant membership, role and actor rechecked on server. No contact details, guardian names or evidence IDs returned. No write permissions added.
+
+
+### 25 December 2026 · Material movements
+
+Same route and operator gate. Extension/defective return require an existing scoped loan plus explicit team or person read capability. No extra grants. Search is in-memory, no borrower IDs or history notes in list props. Actor/tenant binding, stale writes and denial covered using synthetic local contexts only.
