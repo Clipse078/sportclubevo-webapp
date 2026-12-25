@@ -23,6 +23,39 @@ const tones = {
 function Status({ state }: { state: Summary["state"] }) {
   return <span className={"inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + tones[state]}>{states[state]}</span>;
 }
+function AccessEditor({body,reviewers,submit}:{
+  body:Ticket["body"];reviewers:Reviewer[];submit:(e:FormEvent<HTMLFormElement>)=>void;
+}){
+  const eligible=new Map(reviewers.map(person=>[person.id,person.name]));
+  const [owner,lead]=useState(eligible.has(body.owner)?body.owner:"");
+  const [extra,include]=useState(()=>body.readers.filter(id=>eligible.has(id)&&id!==body.creator&&id!==body.owner));
+  const next=new Set([body.creator,owner,...extra].filter(Boolean));
+  const added=Array.from(next).filter(id=>!body.readers.includes(id));
+  const removed=body.readers.filter(id=>!next.has(id));
+  const names=(ids:string[])=>ids.map(id=>eligible.get(id)??"Nicht mehr berechtigt").join(" · ");
+  return <details><summary className="cursor-pointer py-3 font-semibold">Zugriff und Zuständigkeit ändern</summary>
+    <form autoComplete="off" onSubmit={submit} className="space-y-3">
+      <p>Alle im Fallteam sehen die gesamte Akte und den Verlauf. Du und die Fallleitung dürfen den Fall bearbeiten.</p>
+      <label className="block">Fallleitung<select name="owner" required className={field} value={owner} onChange={e=>lead(e.target.value)}>
+        {!eligible.has(body.owner)&&<option value="">Neue Fallleitung wählen</option>}
+        {reviewers.map(r=><option key={r.id} value={r.id}>{r.name}{r.id===body.creator?" (ich)":""}</option>)}
+      </select></label>
+      {reviewers.filter(r=>r.id!==body.creator&&r.id!==owner).map(r=>
+        <label key={r.id} className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" name="committee" value={r.id} checked={extra.includes(r.id)}
+            onChange={e=>include(e.target.checked?[...extra,r.id]:extra.filter(id=>id!==r.id))}/>
+          {r.name} zusätzlich einbeziehen
+        </label>)}
+      <div aria-live="polite" className="space-y-1 rounded-xl bg-slate-50 p-3">
+        <strong>Nach dem Speichern · {next.size} {next.size===1?"Person":"Personen"}</strong>
+        {!!added.length&&<p>Neu mit Zugriff · {names(added)}</p>}
+        {!!removed.length&&<p>Ohne Zugriff · {names(removed)}</p>}
+        {owner!==body.owner&&owner&&<p>Neue Leitung · {names([owner])}</p>}
+      </div>
+      <button className={secondary} disabled={!owner||(!added.length&&!removed.length&&owner===body.owner)} name="action" value="assign">Fallteam speichern</button>
+    </form>
+  </details>;
+}
 export function Desk({ actor, reviewers, rows, selected, today, zone, save, categories=standardCategories, configure }: Props) {
   const [creating, setCreating] = useState(false);
   const [q, search] = useState("");
@@ -39,8 +72,9 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
   const names = new Map(reviewers.map(r => [r.id, r.id === actor ? "Ich" : r.name]));
   const who = (id: string) => names.get(id) || "Frühere Zuständigkeit";
   const late = (r: Summary) => Boolean(r.due && r.due < today && openCase(r.state));
+  const term=q.trim().toLocaleLowerCase("de");
   const match = rows.filter(r => (!urgent || (r.urgent && openCase(r.state))) && (!owner || r.owner === owner) &&
-    [r.title, r.category, who(r.owner)].join(" ").toLocaleLowerCase("de").includes(q.trim().toLocaleLowerCase("de")));
+    [r.title, r.category, who(r.owner)].join(" ").toLocaleLowerCase("de").includes(term));
   const visible = match.filter(r => status === "open" ? openCase(r.state) : status === "late" ? late(r) :
     status === "week" ? openCase(r.state) && upcoming(r.due,today) : status === "all" || r.state === status).sort((a,b) => Number(Boolean(b.urgent && openCase(b.state)))-Number(Boolean(a.urgent && openCase(a.state))) || (a.due || "z").localeCompare(b.due || "z"));
   const choices = reviewers.map(r => <option key={r.id} value={r.id}>{r.name}{r.id === actor ? " (ich)" : ""}</option>);
@@ -57,14 +91,14 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
       }
     });
   }
-  const fields = <form className="space-y-4" onSubmit={submit}>
+  const fields = <form autoComplete="off" className="space-y-4" onSubmit={submit}>
     <label className="block">Kurztitel<input className={field} name="title" maxLength={110} required defaultValue={b?.title} placeholder="Ohne Namen oder sensible Details" /></label>
     <div className={grid}>
       <label>Kategorie<input className={field} name="category" maxLength={50} required list="kategorien" defaultValue={b?.category} placeholder="Wählen oder eingeben" /></label>
       <datalist id="kategorien">{categories.map(k=><option key={k} value={k}/>)}</datalist>
       <label>Vorfallsdatum<input type="date" className={field} name="occurred" required max={today} defaultValue={b?.occurred ?? today} /></label>
     </div>
-    <label className="block">Sachverhalt<textarea name="facts" className={field} required rows={4} maxLength={4000} defaultValue={b?.facts} placeholder="Was wurde beobachtet? Nur notwendige Angaben festhalten." /></label>
+    <label className="block">Sachverhalt<textarea spellCheck={false} name="facts" className={field} required rows={4} maxLength={4000} defaultValue={b?.facts} placeholder="Was wurde beobachtet? Nur notwendige Angaben festhalten." /></label>
     <label className="block">Wiedervorlage (optional)<input type="date" name="due" className={field} defaultValue={b?.due}/></label>
     <button className={primary} name="action" value={b ? "edit" : "create"}>{b ? "Änderungen speichern" : "Vertraulich erfassen"}</button>
   </form>;
@@ -88,17 +122,30 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
             {b.urgent && openCase(b.state) && <strong className="text-red-800">Dringend</strong>}
             <p className="whitespace-pre-wrap leading-relaxed">{b.facts}</p>
             <p>Zuständig · <strong>{who(b.owner)}</strong>{b.due && " · Wiedervorlage "+showDate(b.due)}</p>
-            {manager && b.state === "new" && <form onSubmit={submit}><button className={primary} name="action" value="start">Bearbeitung beginnen</button></form>}
+            {editable && b.due && <details className="rounded-xl bg-slate-50 px-3">
+              <summary className={"cursor-pointer py-3 font-semibold "+(b.due<today?"text-red-800":"")}>
+                {b.due<today?"Überfällig · ":b.due===today?"Heute · ":""}Wiedervorlage bearbeiten
+              </summary>
+              <form autoComplete="off" onSubmit={submit} className="space-y-3 pb-3">
+                <label className="block">Ergebnis<textarea className={field} required spellCheck={false} name="reason" maxLength={1500} rows={2}/></label>
+                <label className="block">Nächste Wiedervorlage (optional)
+                  <input className={field} name="next" type="date" min={new Date(Date.parse(today)+86400000).toISOString().slice(0,10)}/>
+                </label>
+                <p>Ohne neuen Termin entfällt die Wiedervorlage. Offene Massnahmen bleiben bestehen.</p>
+                <button className={secondary} name="action" value="followup">Wiedervorlage erledigen</button>
+              </form>
+            </details>}
+            {manager && b.state === "new" && <form autoComplete="off" onSubmit={submit}><button className={primary} name="action" value="start">Bearbeitung beginnen</button></form>}
             {editable && <details>
               <summary className="cursor-pointer py-3 font-semibold">Priorität und Wiedervorlage</summary>
-              <form className="space-y-3" onSubmit={submit}>
+              <form autoComplete="off" className="space-y-3" onSubmit={submit}>
                 <div className={grid}>
                   <label>Priorität<select name="priority" className={field} defaultValue={b.urgent?"urgent":"normal"}>
                     <option value="normal">Normal</option><option value="urgent">Dringend</option>
                   </select></label>
                   <label>Wiedervorlage<input className={field} type="date" name="due" defaultValue={b.due} min={b.occurred}/></label>
                 </div>
-                <label className="block">Grund der Einstufung<textarea name="reason" className={field} required maxLength={1500}/></label>
+                <label className="block">Grund der Einstufung<textarea spellCheck={false} name="reason" className={field} required maxLength={1500}/></label>
                 <button className={secondary} name="action" value="triage">Einstufung speichern</button>
               </form></details>}
             {editable && <details><summary className="cursor-pointer py-3 font-semibold">Falldaten bearbeiten</summary>{fields}</details>}
@@ -106,21 +153,21 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
           <div className={panel}>
             <h3 className="text-base font-semibold">Massnahmen</h3>
             {!b.measures.length && <p>Noch keine Massnahmen.</p>}
-            {b.measures.map((m,i)=><div key={i}><form className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3" onSubmit={submit}>
+            {b.measures.map((m,i)=><div key={i}><form autoComplete="off" className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3" onSubmit={submit}>
               <input type="hidden" name="index" value={i}/>
               <div><strong>{m.title}</strong><p className={!m.done && m.due<today?"text-red-800":"text-slate-600"}>{!m.done && m.due<today && "Überfällig · "}{showDate(m.due)}</p></div>
               {m.done ? <span className="text-emerald-800">Erledigt</span> : editable && <button className={secondary} name="action" value="complete">Abschliessen</button>}
             </form>
             {!m.done&&editable&&<details>
               <summary className="cursor-pointer py-3 font-semibold text-slate-600">Frist ändern</summary>
-              <form onSubmit={submit} className="space-y-3">
+              <form autoComplete="off" onSubmit={submit} className="space-y-3">
                 <input name="index" type="hidden" value={i}/>
                 <label className="block">Neue Frist<input className={field} type="date" name="deadline" required min={b.occurred} defaultValue={m.due}/></label>
-                <label className="block">Grund der Änderung<textarea className={field} name="reason" required maxLength={1500}/></label>
+                <label className="block">Grund der Änderung<textarea className={field} spellCheck={false} name="reason" required maxLength={1500}/></label>
                 <button className={secondary} name="action" value="reschedule">Neue Frist speichern</button>
               </form>
             </details>}</div>)}
-            {editable && <form onSubmit={submit} className="space-y-3">
+            {editable && <form autoComplete="off" onSubmit={submit} className="space-y-3">
               <div className={grid}><label>Neue Massnahme<input className={field} name="measure" required maxLength={180}/></label>
                 <label>Frist<input className={field} name="deadline" type="date" required min={b.occurred}/></label></div>
               <button className={secondary} name="action" value="add">Massnahme hinzufügen</button>
@@ -132,35 +179,29 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
             {!manager&&<p>Du kannst die Akte einsehen und bei offenen Fällen Notizen ergänzen.</p>}
             {b.creator===actor && !openCase(b.state) && b.readers.length>1 && <details>
               <summary className="cursor-pointer py-3 font-semibold">Zugriff einschränken</summary>
-              <form onSubmit={submit} className="space-y-3">
+              <form autoComplete="off" onSubmit={submit} className="space-y-3">
                 <p>Nur du behältst Zugriff auf diese Akte und ihren Verlauf. Du übernimmst die Fallleitung. Der Status bleibt erhalten.</p>
-                <label className="block">Begründung<textarea className={field} name="reason" maxLength={500} required/></label>
+                <label className="block">Begründung<textarea className={field} spellCheck={false} name="reason" maxLength={500} required/></label>
                 <button className={secondary} name="action" value="restrict">Zugriff für alle anderen entziehen</button>
               </form>
             </details>}
-            {b.creator===actor && openCase(b.state) && <details><summary className="cursor-pointer py-3 font-semibold">Zugriff und Zuständigkeit ändern</summary>
-              <form onSubmit={submit} className="space-y-3">
-                <p>Alle ausgewählten Personen erhalten Zugriff auf die gesamte Akte und ihren Verlauf. Zusätzliche Personen dürfen Notizen ergänzen. Du und die Fallleitung dürfen den Fall bearbeiten.</p>
-                <label className="block">Fallleitung<select name="owner" required className={field} defaultValue={b.owner}>{choices}</select></label>
-                {reviewers.filter(r=>r.id!==actor).map(r=><label key={r.id} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="committee" value={r.id} defaultChecked={b.readers.includes(r.id) && b.owner!==r.id}/>{r.name} zusätzlich einbeziehen</label>)}
-                <button className={secondary} name="action" value="assign">Fallteam speichern</button>
-              </form></details>}
+            {b.creator===actor && openCase(b.state) && <AccessEditor body={b} reviewers={reviewers} submit={submit}/>}
           </div>
           {manager && <div className={panel}>
             {pendingMeasures>0 && openCase(b.state) ? <p>Vor dem Abschluss noch {pendingMeasures} {pendingMeasures===1?"Massnahme":"Massnahmen"} erledigen.</p> :
             <details><summary className="cursor-pointer py-2 font-semibold">{openCase(b.state)?"Fall abschliessen":"Fall wiedereröffnen"}</summary>
-              <form onSubmit={submit} className="space-y-3">
-                <label className="block">Begründung<textarea className={field} name="reason" maxLength={1500} required/></label>
+              <form autoComplete="off" onSubmit={submit} className="space-y-3">
+                <label className="block">Begründung<textarea className={field} spellCheck={false} name="reason" maxLength={1500} required/></label>
                 {!openCase(b.state) && <label className="block">Wiedervorlage (optional)<input type="date" className={field} name="due"/></label>}
                 <button className={primary} name="action" value={openCase(b.state)?"close":"reopen"}>{openCase(b.state)?"Abschluss bestätigen":"Wiedereröffnen"}</button>
               </form></details>}
-            {b.state==="closed" && <form onSubmit={submit}><button className={secondary} name="action" value="archive">Archivieren</button></form>}
+            {b.state==="closed" && <form autoComplete="off" onSubmit={submit}><button className={secondary} name="action" value="archive">Archivieren</button></form>}
           </div>}
         </div>
         <aside className={panel}>
           <h3 className="text-base font-semibold">Verlauf</h3>
-          {openCase(b.state) && <form onSubmit={submit} className="space-y-3">
-            <label className="block">Aktennotiz<textarea className={field} name="reason" rows={3} required maxLength={1500}/></label>
+          {openCase(b.state) && <form autoComplete="off" onSubmit={submit} className="space-y-3">
+            <label className="block">Aktennotiz<textarea className={field} spellCheck={false} name="reason" rows={3} required maxLength={1500}/></label>
             <button name="action" className={secondary} value="note">Notiz speichern</button>
           </form>}
           <ol>{selected.history.map(h=><li className="space-y-1 border-t border-slate-100 py-3" key={h.revision}>
@@ -198,7 +239,7 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
     </div>}
     {!selected&&!creating&&configure&&<details className="px-1 text-slate-700">
       <summary className="cursor-pointer py-3 font-semibold">Kategorievorschläge verwalten</summary>
-      <form className="max-w-xl space-y-3" onSubmit={e=>{
+      <form autoComplete="off" className="max-w-xl space-y-3" onSubmit={e=>{
         e.preventDefault();if(pending)return;
         const data=new FormData(e.currentTarget);
         fail("");start(async()=>{const message=await configure(data);if(message){fail(message);document.getElementById("akte")?.scrollIntoView()}});

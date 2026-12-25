@@ -1,0 +1,107 @@
+// @vitest-environment node
+import {existsSync,readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {compile} from "tailwindcss";
+import {build} from "esbuild";
+import {chromium} from "playwright";
+import {expect,it} from "vitest";
+
+const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
+const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
+
+// Real client and reducer with ephemeral synthetic records. Server permissions
+// are exercised separately in access.test.mts.
+browserTest("private case workflow, follow-ups and explicit access preview across viewports",async()=>{
+  const compiler=await compile(["theme","preflight","utilities"].map(part=>
+    readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
+  const css=compiler.build(readFileSync("lib/discipline/Desk.tsx","utf8").split(/[\s"'<>\x60]+/));
+  const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
+    define:{"process.env.NODE_ENV":'"production"'},
+    stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
+      import {createRoot} from "react-dom/client";
+      import {Desk} from "./lib/discipline/Desk";
+      import {revise} from "./lib/discipline/workflow";
+      const root=createRoot(document.getElementById("root"));
+      const today="2026-12-25";
+      const reviewers=["A","B","C"].map(id=>({id,name:"Test "+id}));
+      const rows=Array.from({length:40},(_,i)=>({
+        id:String(i),title:"Testfall "+i,owner:"A",category:"Fairplay",pending:0,
+        due:i%2?"2026-12-24":"2026-12-26",state:"active",occurred:"2026-12-20",sample:true
+      }));
+      function show(selected=null){
+        root.render(<Desk key={selected?.revision??0} rows={rows} selected={selected}
+          today={today} zone="Europe/Zurich" actor="A" reviewers={reviewers}
+          save={async(_,form)=>{
+            const {body,label,detail}=revise(selected?.body??null,form,"A",["A","B","C"],today);
+            const revision=(selected?.revision??0)+1;
+            show({id:"synthetic",body,revision,history:[
+              {actor:"A",revision,action:label,detail,changed:"2026-12-25T10:00:00Z"},
+              ...(selected?.history??[])
+            ]});
+            return "";
+          }}/>);
+      }
+      show();
+    `}});
+  const browser=await chromium.launch({executablePath,headless:true});
+  try{
+    const page=await browser.newPage({locale:"de-CH",viewport:{width:390,height:840}});
+    const errors:string[]=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    await page.route("**/*",r=>r.abort());
+    await page.setContent('<!doctype html><html lang="de"><body style="padding:16px"><div id="root"></div></body></html>');
+    await page.addStyleTag({content:css});
+    await page.addScriptTag({content:result.outputFiles[0]!.text});
+    const click=(text:string)=>page.getByText(text,{exact:true}).first().click();
+    const fill=(name:string,value:string)=>page.locator('[name="'+name+'"]:visible').first().fill(value);
+    async function widths(){
+      for(const width of [320,390,768,1180,1600,2560,3440,5120]){
+        await page.setViewportSize({width,height:900});
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+      }
+      await page.setViewportSize({width:390,height:840});
+    }
+    await page.getByRole("searchbox").waitFor();
+    await widths();
+    await page.getByRole("searchbox").fill("Testfall 13");
+    expect(await page.getByText("Testfall 13",{exact:true}).count()).toBe(1);
+    expect(page.url()).not.toContain("Testfall");
+    await click("Vorfall erfassen");
+    await widths();
+    await fill("title","Test");
+    await fill("category","Fairplay");
+    await fill("facts","Fiktiver Fall");
+    await fill("due","2026-12-25");
+    await click("Vertraulich erfassen");
+    await click("Bearbeitung beginnen");
+    await click("Heute · Wiedervorlage bearbeiten");
+    await page.getByLabel("Ergebnis").fill("Fiktives Ergebnis");
+    await fill("next","2026-12-30");
+    await click("Wiedervorlage erledigen");
+    await page.getByText("Wiedervorlage erledigt",{exact:true}).waitFor();
+    await fill("measure","Testmassnahme");
+    await fill("deadline","2026-12-30");
+    await click("Massnahme hinzufügen");
+    expect(await page.getByText("Fall abschliessen",{exact:true}).count()).toBe(0);
+    await click("Abschliessen");
+    await click("Zugriff und Zuständigkeit ändern");
+    await page.selectOption('[name="owner"]',"B");
+    await page.getByLabel("Test C zusätzlich einbeziehen").check();
+    await page.getByText("Neu mit Zugriff · Test B · Test C").waitFor();
+    await widths();
+    await click("Fallteam speichern");
+    await click("Zugriff und Zuständigkeit ändern");
+    await page.getByLabel("Test C zusätzlich einbeziehen").uncheck();
+    await page.getByText("Ohne Zugriff · Test C").waitFor();
+    await click("Fallteam speichern");
+    await click("Fall abschliessen");
+    await fill("reason","Geklärt");
+    await click("Abschluss bestätigen");
+    await click("Archivieren");
+    await click("Fall wiedereröffnen");
+    await fill("reason","Neue Prüfung");
+    await click("Wiedereröffnen");
+    await page.getByText("Wiedereröffnet",{exact:true}).waitFor();
+    expect(errors).toEqual([]);
+  }finally{await browser.close()}
+},45000);

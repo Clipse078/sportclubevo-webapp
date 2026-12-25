@@ -36,7 +36,7 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
   if (!eligible.includes(actor) || (previous && !canRead(previous, actor, eligible))) throw new Invalid("Kein Zugriff.");
   function field(key: string, max: number, optional = false) {
     const raw = data.get(key) ?? "";
-    if (typeof raw !== "string" || raw.includes("\0") || raw.trim().length > max || (!optional && !raw.trim()))
+    if (data.getAll(key).length>1 || typeof raw !== "string" || raw.includes("\0") || raw.trim().length > max || (!optional && !raw.trim()))
       throw new Invalid("Bitte Pflichtfelder und Textlängen prüfen.");
     return raw.trim();
   }
@@ -118,6 +118,15 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
       body.readers = readers;
       body.state = "active";
       return save("Fallteam und Zuständigkeit aktualisiert");
+    }
+    case "followup": {
+      if(!body.due)throw new Invalid("Keine Wiedervorlage offen.");
+      const next=date("next",true);
+      if(next && next<=today)throw new Invalid("Bitte ein künftiges Datum wählen.");
+      const old=body.due;
+      body.due=next;
+      body.state="active";
+      return save("Wiedervorlage erledigt",old+(next?" → "+next:"")+" · "+field("reason",1500));
     }
     case "note": return save("Aktennotiz", field("reason", 1500));
     case "add": {

@@ -1222,3 +1222,9 @@ Partial drafts plus direct submission in the editor, validated versioned answers
 
 Apply both existing Material layout checks to stock actions and eligibility for team issues via Forms. Validate unique form fields and extensions to still-active holders. Keep returns possible for inactive holders. Replace the old static demo harness with the real client components and 500 synthetic items. Keyboard, forced colours, zoom, 8 widths, paging, local search, status and mandatory damage justification covered.
 Local extended Vitest 62/62 including existing material layout guards, new context and browser checks. PGlite synthetic workflow rerun passed with injected context, distinct from testing a real sign-in. Verify STAGE operator has all permissions before review. No new grants.
+
+
+### 23h · Follow-ups and explicit team changes · 25 December 2026
+
+Show the new lead and exactly who gains or loses private history access before saving. No implicit first option if an owner is no longer eligible. Add a dated follow-up result and optional next appointment, independent of action deadlines. Reject ambiguous case field values. Keep sensitive search local, disable spellchecking on free-text facts and notes.
+65/65 extended focused Vitest including new Chromium client workflow at 320–5120 px. Synthetic case action SQL run reached revision 17 with reloads, revocation surviving reopening, overdue follow-up, next date, clear and stale denial. No real case, live access, email, upload or publication.

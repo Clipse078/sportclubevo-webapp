@@ -144,3 +144,8 @@ Retain user administration gate and separate team permissions. Current assignmen
 ### 25 December · Material action parity
 
 Require the existing Vereinsleitung workspace and management gates plus active administrator membership for stock writes, with additional live tenant team permission for issue via approval. Ordinary requests remain independent. The Material navigation is still the older management group plus workspace and may show for managers without the stricter admin grant. Never relax the page gate for navigation.
+
+
+### 25 December · Case review
+
+Only a creator or explicitly authorised lead can record a follow-up result. Outside actors and committee participants cannot change deadlines. Team grant and removal summaries stay within the private case. Existing admin and creator-only grant checks unchanged.

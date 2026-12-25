@@ -112,3 +112,29 @@ test("edits list changed fields without repeating private text in labels or deta
   expect(result.detail).toEqual("Kurztitel · Sachverhalt");
   expect(()=>apply(initial,"edit",fields)).toThrow(/Keine Änderungen/);
 });
+
+test("follow-up records an outcome and keeps independent measures and deadlines",()=>{
+  const team=apply({...initial,due:"2026-12-23"},"assign",{owner:"lead",committee:"member"});
+  const before=apply(team,"add",{measure:"Besprechen",deadline:"2026-12-28"});
+  const result={reason:"Termin geprüft",next:"2027-01-06"};
+  const updated=apply(before,"followup",result,"lead");
+  expect(before.due).toBe("2026-12-23");
+  expect(updated.due).toBe(result.next);
+  expect(deadline(updated)).toBe("2026-12-28");
+  expect(updated.measures).toEqual(before.measures);
+  expect(()=>apply(before,"followup",result,"member")).toThrow();
+  expect(()=>apply(before,"followup",{reason:" "})).toThrow();
+  expect(()=>apply(before,"followup",{...result,next:today})).toThrow();
+  const cleared=apply(before,"followup",{reason:"Geprüft"});
+  expect(cleared.due).toBe("");
+  expect(()=>apply(cleared,"followup",result)).toThrow();
+  expect(()=>apply(cleared,"close",{reason:"Test"})).toThrow();
+});
+
+test("single value case fields reject conflicting inputs",()=>{
+  const data=new FormData();
+  data.set("action","assign");
+  data.append("owner","owner");
+  data.append("owner","lead");
+  expect(()=>revise(initial,data,"owner",allowed,today)).toThrow();
+});
