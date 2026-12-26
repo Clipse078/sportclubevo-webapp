@@ -3,7 +3,7 @@ import { compareMembershipAccess } from "../access-review";
 import { PERMISSIONS } from "../permissions";
 
 const team = { permission: PERMISSIONS.TRAININGS_VIEW, scope: "team", targetId: "F2" } as const;
-const snapshot = { tenantId: "club", userId: "user", effectiveAt: 100, role: "USER", rights: [team] } as const;
+const snapshot = { tenantId: "club", membershipBinding: "current", userId: "user", effectiveAt: 100, role: "USER", rights: [team] } as const;
 const review = (patch: Partial<Parameters<typeof compareMembershipAccess>[1]>) =>
   compareMembershipAccess(snapshot, { ...snapshot, ...patch });
 
@@ -34,4 +34,18 @@ test.each([{ userId: "other" }, { tenantId: "foreign" }, { effectiveAt: 101 }])(
 
 test.each(["tenant", "self"] as const)("rejects a foreign %s target", scope => {
   expect(() => review({ rights: [{ ...team, scope, targetId: "other" }] })).toThrow();
+});
+
+test("a rejoined user cannot reuse the previous membership snapshot", () => {
+  expect(() => review({ membershipBinding: "rejoined" })).toThrow(/same membership/);
+});
+
+test("matching empty membership bindings are invalid", () => {
+  const empty = { ...snapshot, membershipBinding: " " };
+  expect(() => compareMembershipAccess(empty, empty)).toThrow(/same membership/);
+});
+
+test("broadening team access to tenant access reports both scopes", () => {
+  const club = { ...team, scope: "tenant", targetId: "club" } as const;
+  expect(review({ rights: [club] })).toMatchObject({ added: [club], removed: [team] });
 });

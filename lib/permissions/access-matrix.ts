@@ -37,6 +37,8 @@ export type Review = {
 
 export function differences(review: Review, next: PermissionKey[]) {
   const snapshot = (keys: PermissionKey[]) => ({
+    // The server revision includes both active membership IDs and update times.
+    membershipBinding: review.revision,
     userId: review.userId, tenantId: review.tenantId, role: review.role,
     effectiveAt: 0, // both sets represent the same in-memory proposal, never a scheduled change
     rights: keys.map(permission => ({ permission, scope: "tenant" as const, targetId: review.tenantId })),

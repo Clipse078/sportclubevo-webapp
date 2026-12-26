@@ -8,6 +8,7 @@ export type SystemAccessRole = "SCE_SUPERADMIN" | "TENANT_ADMIN" | "USER";
 type AccessSnapshot = {
   tenantId: string;
   userId: string;
+  membershipBinding: string;
   effectiveAt: number;
   role: SystemAccessRole;
   rights: readonly {
@@ -32,7 +33,8 @@ function indexRights(snapshot: AccessSnapshot) {
 }
 
 export function compareMembershipAccess(before: AccessSnapshot, after: AccessSnapshot) {
-  if (!before.tenantId.trim() || !before.userId.trim() ||
+  if (!before.membershipBinding?.trim() || before.membershipBinding !== after.membershipBinding ||
+    !before.tenantId.trim() || !before.userId.trim() ||
     before.tenantId !== after.tenantId || before.userId !== after.userId ||
     !Number.isFinite(before.effectiveAt) || before.effectiveAt !== after.effectiveAt) {
     throw new Error("Access reviews require the same membership and instant");
