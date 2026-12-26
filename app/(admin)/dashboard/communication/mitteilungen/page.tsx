@@ -12,8 +12,7 @@ import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { CLUB_COMMUNICATION_VIEW_ROUTE_PERMISSIONS } from "@/lib/communication/club/route-access";
 import { resolveClubCommunicationAuthorization } from "@/lib/communication/club/club-communication-authorization";
 import { listClubCommunications } from "@/lib/communication/club/club-communication-service";
-import { bootstrapMitteilungComposer } from "@/lib/communication/club/mitteilung-composer-bootstrap";
-import MitteilungCreateTrigger from "@/components/admin/communication/mitteilungen/MitteilungCreateTrigger";
+import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import {
   formatMitteilungCreator,
   formatMitteilungListTimestamp,
@@ -47,17 +46,10 @@ export default async function ClubMitteilungenPage({ searchParams }: PageProps) 
     kind: params.kind,
   });
 
-  const composerBootstrap = authz.canSend
-    ? await bootstrapMitteilungComposer({
-        tenantId: tenant.id,
-        tenantKey: tenant.key,
-        userId: session.user.id,
-        tenantTimezone: tenant.timezone,
-      })
-    : null;
-
-  const primaryAction = composerBootstrap ? (
-    <MitteilungCreateTrigger {...composerBootstrap} />
+  const primaryAction = authz.canSend ? (
+    <SceActionLink href="/dashboard/communication/mitteilungen/new" variant="primary">
+      Neue Nachricht
+    </SceActionLink>
   ) : undefined;
 
   const timeColumnLabel =
@@ -75,34 +67,31 @@ export default async function ClubMitteilungenPage({ searchParams }: PageProps) 
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Kommunikation", href: "/dashboard/communication" },
-          { label: "Mitteilungen" },
+          { label: "Versand" },
         ]}
         header={{
           eyebrow: "Kommunikation",
-          title: "Mitteilungen",
+          title: "Versand",
           description:
-            "Operative Vereinsinformationen an definierte Zielgruppen — von der Vorbereitung bis zur Zustellung.",
+            "Entwürfe, geplante und gesendete Vereinsinformationen.",
           primaryAction: items.length > 0 ? primaryAction : undefined,
         }}
       >
       <CommunicationContentSurface padded={items.length === 0}>
+        <Suspense fallback={null}>
+          <MitteilungenListToolbar canSend={authz.canSend} />
+        </Suspense>
         {items.length === 0 ? (
           <EmptyState
             icon={<Mail className="h-8 w-8" aria-hidden />}
-            heading="Noch keine Mitteilungen"
-            description="Mitteilungen informieren Ihren Verein gezielt — z. B. zu Training, Terminen oder organisatorischen Themen."
+            heading={params.q || params.status || params.kind ? "Keine passenden Nachrichten" : "Noch keine Nachrichten"}
+            description={params.q || params.status || params.kind ? "Suchbegriff oder Status ändern." : undefined}
             action={primaryAction}
           />
         ) : (
           <>
-            <Suspense fallback={null}>
-              <MitteilungenListToolbar
-                canSend={authz.canSend}
-                composerBootstrap={composerBootstrap}
-              />
-            </Suspense>
             <div className="hidden overflow-x-auto xl:block">
-              <table aria-label="Mitteilungen" className="w-full [overflow-wrap:anywhere] min-w-full divide-y divide-[var(--border)] text-sm">
+              <table aria-label="Nachrichten" className="w-full [overflow-wrap:anywhere] min-w-full divide-y divide-[var(--border)] text-sm">
                 <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-2)]">
                   <tr>
                     <th scope="col" className="px-4 py-3">Titel</th>

@@ -55,6 +55,151 @@
   },
   "highRiskRoutesAttempted": 41,
   "highRiskRoutesVerified": 0,
+  "supersededBySourceFile": {
+    "app/(admin)/dashboard/formulare-freigaben/page.tsx": {
+      "sourceFile": "app/(admin)/dashboard/formulare-freigaben/page.tsx",
+      "urlPattern": "/dashboard/formulare-freigaben",
+      "desktop": "VERIFIED",
+      "compactDesktop": "VERIFIED",
+      "tablet": "VERIFIED",
+      "mobile": "VERIFIED",
+      "accessibility": "PENDING",
+      "functional": "NOT_APPLICABLE",
+      "authenticatedVisual": "PENDING",
+      "automated": "PASSED",
+      "blocked": false,
+      "dimensions": {
+        "authentication": {
+          "status": "PASS",
+          "reason": "Authenticated navigation succeeded"
+        },
+        "authorization": {
+          "status": "PASS",
+          "reason": "Session could reach route without unauthorized response"
+        },
+        "visual": {
+          "status": "PENDING",
+          "reason": "Screenshots captured; automated layout heuristics clean; agent visual review still required for PASS",
+          "screenshotReviewed": false,
+          "details": []
+        },
+        "responsive": {
+          "status": "PASS",
+          "viewports": {
+            "desktop": {
+              "status": "PASS",
+              "details": []
+            },
+            "compactDesktop": {
+              "status": "PASS",
+              "details": []
+            },
+            "tablet": {
+              "status": "PASS",
+              "details": []
+            },
+            "mobile": {
+              "status": "PASS",
+              "details": []
+            }
+          }
+        },
+        "accessibility": {
+          "status": "PENDING",
+          "axeViolations": 0,
+          "axeIncomplete": 1,
+          "reason": "axe incomplete rules: 1",
+          "details": []
+        },
+        "functional": {
+          "status": "NOT_APPLICABLE",
+          "reason": "Future-module placeholder surface; mutation and workflow verification outside DS2-07G read-only scope",
+          "details": [
+            "functionalClass:FUTURE_MODULE_PLACEHOLDER"
+          ]
+        }
+      },
+      "evidenceReferences": [
+        "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-desktop.png",
+        "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-compactDesktop.png",
+        "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-tablet.png",
+        "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-mobile.png"
+      ],
+      "defects": []
+    },
+    "app/(admin)/vereinsleitung/material/page.tsx": {
+      "sourceFile": "app/(admin)/vereinsleitung/material/page.tsx",
+      "urlPattern": "/vereinsleitung/material",
+      "desktop": "VERIFIED",
+      "compactDesktop": "VERIFIED",
+      "tablet": "VERIFIED",
+      "mobile": "VERIFIED",
+      "accessibility": "PENDING",
+      "functional": "VERIFIED",
+      "authenticatedVisual": "PENDING",
+      "automated": "PASSED",
+      "blocked": false,
+      "dimensions": {
+        "authentication": {
+          "status": "PASS",
+          "reason": "Authenticated navigation succeeded"
+        },
+        "authorization": {
+          "status": "PASS",
+          "reason": "Session could reach route without unauthorized response"
+        },
+        "visual": {
+          "status": "PENDING",
+          "reason": "Screenshots captured; automated layout heuristics clean; agent visual review still required for PASS",
+          "screenshotReviewed": false,
+          "details": []
+        },
+        "responsive": {
+          "status": "PASS",
+          "viewports": {
+            "desktop": {
+              "status": "PASS",
+              "details": []
+            },
+            "compactDesktop": {
+              "status": "PASS",
+              "details": []
+            },
+            "tablet": {
+              "status": "PASS",
+              "details": []
+            },
+            "mobile": {
+              "status": "PASS",
+              "details": []
+            }
+          }
+        },
+        "accessibility": {
+          "status": "PENDING",
+          "axeViolations": 0,
+          "axeIncomplete": 1,
+          "reason": "axe incomplete rules: 1",
+          "details": []
+        },
+        "functional": {
+          "status": "PASS",
+          "reason": "Read-only functional smoke: workspace landmark, heading, interactive controls",
+          "details": [
+            "{\"hasMainLandmark\":true,\"hasPrimaryHeading\":true,\"interactiveCount\":32,\"formCheckSkipped\":true,\"formSubmitPresent\":true,\"hasWorkspaceChromeEquivalent\":true}",
+            "functionalClass:READ_ONLY_SMOKE"
+          ]
+        }
+      },
+      "evidenceReferences": [
+        "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-desktop.png",
+        "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-compactDesktop.png",
+        "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-tablet.png",
+        "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-mobile.png"
+      ],
+      "defects": []
+    }
+  },
   "bySourceFile": {
     "app/(admin)/dashboard/administration/roles/[id]/page.tsx": {
       "sourceFile": "app/(admin)/dashboard/administration/roles/[id]/page.tsx",
@@ -4569,77 +4714,6 @@
         "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_dev_sce-icons-compactDesktop.png",
         "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_dev_sce-icons-tablet.png",
         "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_dev_sce-icons-mobile.png"
-      ],
-      "defects": []
-    },
-    "app/(admin)/dashboard/formulare-freigaben/page.tsx": {
-      "sourceFile": "app/(admin)/dashboard/formulare-freigaben/page.tsx",
-      "urlPattern": "/dashboard/formulare-freigaben",
-      "desktop": "VERIFIED",
-      "compactDesktop": "VERIFIED",
-      "tablet": "VERIFIED",
-      "mobile": "VERIFIED",
-      "accessibility": "PENDING",
-      "functional": "NOT_APPLICABLE",
-      "authenticatedVisual": "PENDING",
-      "automated": "PASSED",
-      "blocked": false,
-      "dimensions": {
-        "authentication": {
-          "status": "PASS",
-          "reason": "Authenticated navigation succeeded"
-        },
-        "authorization": {
-          "status": "PASS",
-          "reason": "Session could reach route without unauthorized response"
-        },
-        "visual": {
-          "status": "PENDING",
-          "reason": "Screenshots captured; automated layout heuristics clean; agent visual review still required for PASS",
-          "screenshotReviewed": false,
-          "details": []
-        },
-        "responsive": {
-          "status": "PASS",
-          "viewports": {
-            "desktop": {
-              "status": "PASS",
-              "details": []
-            },
-            "compactDesktop": {
-              "status": "PASS",
-              "details": []
-            },
-            "tablet": {
-              "status": "PASS",
-              "details": []
-            },
-            "mobile": {
-              "status": "PASS",
-              "details": []
-            }
-          }
-        },
-        "accessibility": {
-          "status": "PENDING",
-          "axeViolations": 0,
-          "axeIncomplete": 1,
-          "reason": "axe incomplete rules: 1",
-          "details": []
-        },
-        "functional": {
-          "status": "NOT_APPLICABLE",
-          "reason": "Future-module placeholder surface; mutation and workflow verification outside DS2-07G read-only scope",
-          "details": [
-            "functionalClass:FUTURE_MODULE_PLACEHOLDER"
-          ]
-        }
-      },
-      "evidenceReferences": [
-        "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-desktop.png",
-        "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-compactDesktop.png",
-        "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-tablet.png",
-        "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-mobile.png"
       ],
       "defects": []
     },
@@ -10804,78 +10878,6 @@
         "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_kpis-compactDesktop.png",
         "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_kpis-tablet.png",
         "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_kpis-mobile.png"
-      ],
-      "defects": []
-    },
-    "app/(admin)/vereinsleitung/material/page.tsx": {
-      "sourceFile": "app/(admin)/vereinsleitung/material/page.tsx",
-      "urlPattern": "/vereinsleitung/material",
-      "desktop": "VERIFIED",
-      "compactDesktop": "VERIFIED",
-      "tablet": "VERIFIED",
-      "mobile": "VERIFIED",
-      "accessibility": "PENDING",
-      "functional": "VERIFIED",
-      "authenticatedVisual": "PENDING",
-      "automated": "PASSED",
-      "blocked": false,
-      "dimensions": {
-        "authentication": {
-          "status": "PASS",
-          "reason": "Authenticated navigation succeeded"
-        },
-        "authorization": {
-          "status": "PASS",
-          "reason": "Session could reach route without unauthorized response"
-        },
-        "visual": {
-          "status": "PENDING",
-          "reason": "Screenshots captured; automated layout heuristics clean; agent visual review still required for PASS",
-          "screenshotReviewed": false,
-          "details": []
-        },
-        "responsive": {
-          "status": "PASS",
-          "viewports": {
-            "desktop": {
-              "status": "PASS",
-              "details": []
-            },
-            "compactDesktop": {
-              "status": "PASS",
-              "details": []
-            },
-            "tablet": {
-              "status": "PASS",
-              "details": []
-            },
-            "mobile": {
-              "status": "PASS",
-              "details": []
-            }
-          }
-        },
-        "accessibility": {
-          "status": "PENDING",
-          "axeViolations": 0,
-          "axeIncomplete": 1,
-          "reason": "axe incomplete rules: 1",
-          "details": []
-        },
-        "functional": {
-          "status": "PASS",
-          "reason": "Read-only functional smoke: workspace landmark, heading, interactive controls",
-          "details": [
-            "{\"hasMainLandmark\":true,\"hasPrimaryHeading\":true,\"interactiveCount\":32,\"formCheckSkipped\":true,\"formSubmitPresent\":true,\"hasWorkspaceChromeEquivalent\":true}",
-            "functionalClass:READ_ONLY_SMOKE"
-          ]
-        }
-      },
-      "evidenceReferences": [
-        "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-desktop.png",
-        "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-compactDesktop.png",
-        "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-tablet.png",
-        "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-mobile.png"
       ],
       "defects": []
     },

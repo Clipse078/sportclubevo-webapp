@@ -4,6 +4,7 @@
 
 import type { PlatformCommunicationPublicationScheduleStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
 import {
   parseTenantLocalDateTimeInputOrThrow,
   resolveTenantEventTimezone,
@@ -43,6 +44,8 @@ async function loadCommunicationForSchedule(input: { tenantId: string; communica
       subject: true,
       internalName: true,
       orchestrationMetaJson: true,
+      audienceSpecJson: true,
+      updatedAt: true,
     },
   });
   if (!row) throw new TeamCommunicationNotFoundError();
@@ -81,7 +84,10 @@ export function parseScheduleInstant(input: {
 }
 
 async function syncOrchestrationSchedulingMeta(input: {
+  tx: Prisma.TransactionClient;
+  tenantId: string;
   communicationId: string;
+  updatedAt: Date;
   scheduling: CampaignOrchestrationMeta["scheduling"] | null;
   existingOrchestration: unknown;
 }) {
@@ -93,10 +99,11 @@ async function syncOrchestrationSchedulingMeta(input: {
   const nextScheduling = input.scheduling ?? { mode: "IMMEDIATE" as const, scheduledAt: null, timezone: null };
   record.scheduling = nextScheduling;
 
-  await prisma.platformCommunication.update({
-    where: { id: input.communicationId },
+  const updated = await input.tx.platformCommunication.updateMany({
+    where: { tenantId: input.tenantId, id: input.communicationId, updatedAt: input.updatedAt },
     data: { orchestrationMetaJson: record as Prisma.InputJsonValue },
   });
+  if (updated.count !== 1) throw new TeamCommunicationValidationError("Die Nachricht wurde geändert. Bitte neu laden.");
 }
 
 export async function createPlatformCommunicationPublicationSchedule(input: {
@@ -108,6 +115,8 @@ export async function createPlatformCommunicationPublicationSchedule(input: {
   now?: Date;
 }): Promise<{ scheduleId: string; scheduledAt: string; timezone: string }> {
   const communication = await loadCommunicationForSchedule(input);
+  const restriction = publicationPurposeBlock(communication.orchestrationMetaJson, communication.audienceSpecJson);
+  if (restriction) throw new TeamCommunicationValidationError(restriction.message);
   const timezone =
     input.timezone?.trim() || (await resolveTenantTimezoneForScheduling(input.tenantId));
   const scheduledAt = parseScheduleInstant({
@@ -116,29 +125,40 @@ export async function createPlatformCommunicationPublicationSchedule(input: {
     now: input.now,
   });
 
-  const existing = await prisma.platformCommunicationPublicationSchedule.findUnique({
-    where: { communicationId: input.communicationId },
+  const existing = await prisma.platformCommunicationPublicationSchedule.findFirst({
+    where: { communicationId: input.communicationId, tenantId: input.tenantId },
+    select: { id: true, status: true, updatedAt: true },
   });
-  if (existing && (existing.status === "SCHEDULED" || existing.status === "PROCESSING")) {
-    throw new TeamCommunicationValidationError("communication already has an active schedule");
+  if (existing && existing.status !== "CANCELLED") {
+    throw new TeamCommunicationValidationError("Für diese Nachricht besteht bereits ein Versandtermin.");
   }
 
-  const schedule = await prisma.platformCommunicationPublicationSchedule.create({
-    data: {
-      tenantId: input.tenantId,
-      communicationId: input.communicationId,
-      scheduledAt,
-      timezone,
-      status: "SCHEDULED",
-      maxAttempts: COMM_PUBLICATION_SCHEDULE_DEFAULT_MAX_ATTEMPTS,
-      createdByUserId: input.actorUserId,
-    },
-  });
-
-  await syncOrchestrationSchedulingMeta({
-    communicationId: input.communicationId,
-    scheduling: schedulingIntentFromPublicationSchedule({ scheduledAt, timezone }),
-    existingOrchestration: communication.orchestrationMetaJson,
+  const scheduleId = await prisma.$transaction(async tx => {
+    await syncOrchestrationSchedulingMeta({
+      tx, tenantId: input.tenantId, communicationId: input.communicationId, updatedAt: communication.updatedAt,
+      scheduling: schedulingIntentFromPublicationSchedule({ scheduledAt, timezone }),
+      existingOrchestration: communication.orchestrationMetaJson,
+    });
+    const data = {
+      scheduledAt, timezone, status: "SCHEDULED" as const,
+      maxAttempts: COMM_PUBLICATION_SCHEDULE_DEFAULT_MAX_ATTEMPTS, createdByUserId: input.actorUserId,
+    };
+    if (!existing) {
+      const schedule = await tx.platformCommunicationPublicationSchedule.create({
+        data: { ...data, tenantId: input.tenantId, communicationId: input.communicationId },
+        select: { id: true },
+      });
+      return schedule.id;
+    }
+    const updated = await tx.platformCommunicationPublicationSchedule.updateMany({
+      where: { id: existing.id, tenantId: input.tenantId, status: "CANCELLED", updatedAt: existing.updatedAt },
+      data: {
+        ...data, attemptCount: 0, claimedAt: null, leaseExpiresAt: null, executedAt: null,
+        cancelledAt: null, cancelledByUserId: null, lastFailureReason: null,
+      },
+    });
+    if (updated.count !== 1) throw new TeamCommunicationValidationError("Der Versandtermin wurde geändert. Bitte neu laden.");
+    return existing.id;
   });
 
   await recordPlatformCommunicationAudit({
@@ -148,14 +168,14 @@ export async function createPlatformCommunicationPublicationSchedule(input: {
     communicationId: input.communicationId,
     kind: communication.kind,
     metadata: {
-      scheduleId: schedule.id,
+      scheduleId,
       scheduledAt: scheduledAt.toISOString(),
       timezone,
     },
   });
 
   return {
-    scheduleId: schedule.id,
+    scheduleId,
     scheduledAt: scheduledAt.toISOString(),
     timezone,
   };
@@ -177,6 +197,8 @@ export async function reschedulePlatformCommunicationPublication(input: {
   }
 
   const communication = await loadCommunicationForSchedule(input);
+  const restriction = publicationPurposeBlock(communication.orchestrationMetaJson, communication.audienceSpecJson);
+  if (restriction) throw new TeamCommunicationValidationError(restriction.message);
   const timezone =
     input.timezone?.trim() || schedule.timezone || (await resolveTenantTimezoneForScheduling(input.tenantId));
   const scheduledAt = parseScheduleInstant({
@@ -185,15 +207,17 @@ export async function reschedulePlatformCommunicationPublication(input: {
     now: input.now,
   });
 
-  await prisma.platformCommunicationPublicationSchedule.update({
-    where: { id: schedule.id },
-    data: { scheduledAt, timezone, updatedAt: new Date() },
-  });
-
-  await syncOrchestrationSchedulingMeta({
-    communicationId: input.communicationId,
-    scheduling: schedulingIntentFromPublicationSchedule({ scheduledAt, timezone }),
-    existingOrchestration: communication.orchestrationMetaJson,
+  await prisma.$transaction(async tx => {
+    await syncOrchestrationSchedulingMeta({
+      tx, tenantId: input.tenantId, communicationId: input.communicationId, updatedAt: communication.updatedAt,
+      scheduling: schedulingIntentFromPublicationSchedule({ scheduledAt, timezone }),
+      existingOrchestration: communication.orchestrationMetaJson,
+    });
+    const updated = await tx.platformCommunicationPublicationSchedule.updateMany({
+      where: { id: schedule.id, tenantId: input.tenantId, status: "SCHEDULED", updatedAt: schedule.updatedAt },
+      data: { scheduledAt, timezone, updatedAt: new Date() },
+    });
+    if (updated.count !== 1) throw new TeamCommunicationValidationError("Der Versandtermin wurde geändert. Bitte neu laden.");
   });
 
   await recordPlatformCommunicationAudit({
@@ -223,24 +247,22 @@ export async function cancelPlatformCommunicationPublicationSchedule(input: {
 
   const communication = await prisma.platformCommunication.findFirst({
     where: { id: input.communicationId, tenantId: input.tenantId },
-    select: { kind: true, orchestrationMetaJson: true },
+    select: { kind: true, orchestrationMetaJson: true, updatedAt: true },
   });
   if (!communication) throw new TeamCommunicationNotFoundError();
 
   const now = new Date();
-  await prisma.platformCommunicationPublicationSchedule.update({
-    where: { id: schedule.id },
-    data: {
-      status: "CANCELLED",
-      cancelledAt: now,
-      cancelledByUserId: input.actorUserId,
-    },
-  });
-
-  await syncOrchestrationSchedulingMeta({
-    communicationId: input.communicationId,
-    scheduling: { mode: "IMMEDIATE", scheduledAt: null, timezone: null },
-    existingOrchestration: communication.orchestrationMetaJson,
+  await prisma.$transaction(async tx => {
+    await syncOrchestrationSchedulingMeta({
+      tx, tenantId: input.tenantId, communicationId: input.communicationId, updatedAt: communication.updatedAt,
+      scheduling: { mode: "IMMEDIATE", scheduledAt: null, timezone: null },
+      existingOrchestration: communication.orchestrationMetaJson,
+    });
+    const updated = await tx.platformCommunicationPublicationSchedule.updateMany({
+      where: { id: schedule.id, tenantId: input.tenantId, status: "SCHEDULED", updatedAt: schedule.updatedAt },
+      data: { status: "CANCELLED", cancelledAt: now, cancelledByUserId: input.actorUserId },
+    });
+    if (updated.count !== 1) throw new TeamCommunicationValidationError("Der Versandtermin wurde geändert. Bitte neu laden.");
   });
 
   await recordPlatformCommunicationAudit({

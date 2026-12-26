@@ -26,6 +26,44 @@ describe("external side-effect policy", () => {
     },
   );
 
+  it.each(["stage", "production", "preview"])(
+    "keeps the isolated target authoritative over APP_ENV=%s",
+    (appEnv) => {
+      const env: NodeJS.ProcessEnv = {
+        ...ACCEPTANCE_ENV,
+        APP_ENV: appEnv,
+        VERCEL_TARGET_ENV: " Acceptance ",
+        ACCEPTANCE_ENABLED_EXTERNAL_PROVIDERS: " , *, not-resend, cron-test, ",
+      };
+      for (const provider of EXTERNAL_SIDE_EFFECT_PROVIDERS) {
+        expect(
+          isExternalSideEffectConfigured(provider, ["PROVIDER_CREDENTIAL"], env),
+        ).toBe(false);
+      }
+    },
+  );
+
+  it("keeps partial configurations and unrelated providers disabled", () => {
+    const env: NodeJS.ProcessEnv = {
+      ...ACCEPTANCE_ENV,
+      ACCEPTANCE_ENABLED_EXTERNAL_PROVIDERS: " WORKSPACE-BLOB, workspace-blob ",
+      SECOND_CREDENTIAL: "  ",
+    };
+    expect(isExternalSideEffectConfigured("workspace-blob", [], env)).toBe(false);
+    expect(
+      isExternalSideEffectConfigured(
+        "workspace-blob",
+        ["PROVIDER_CREDENTIAL", "SECOND_CREDENTIAL"],
+        env,
+      ),
+    ).toBe(false);
+    for (const provider of EXTERNAL_SIDE_EFFECT_PROVIDERS) {
+      expect(
+        isExternalSideEffectConfigured(provider, ["PROVIDER_CREDENTIAL"], env),
+      ).toBe(provider === "workspace-blob");
+    }
+  });
+
   it("requires credentials even when an Acceptance provider is allowlisted", () => {
     expect(
       isExternalSideEffectConfigured(

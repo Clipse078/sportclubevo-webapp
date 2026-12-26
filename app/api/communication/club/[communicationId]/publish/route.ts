@@ -4,7 +4,7 @@ import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { publishClubCommunication } from "@/lib/communication/club/club-communication-service";
 import { consumeActivePublicationScheduleForImmediatePublish } from "@/lib/communication/scheduling/publication-schedule-service";
 import { requireClubCommunicationSend } from "@/lib/communication/club/club-communication-authorization";
-import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
+import { TeamCommunicationForbiddenError, TeamCommunicationValidationError } from "@/lib/communication/team/team-communication-errors";
 
 type RouteContext = { params: Promise<{ communicationId: string }> };
 
@@ -32,12 +32,6 @@ export async function POST(request: Request, context: RouteContext) {
     throw error;
   }
 
-  await consumeActivePublicationScheduleForImmediatePublish({
-    tenantId: tenant.id,
-    communicationId,
-    actorUserId: session.user.id,
-  });
-
   let includePersonalSignature: boolean | undefined;
   let emailSenderIdentityId: string | null | undefined;
   try {
@@ -55,13 +49,25 @@ export async function POST(request: Request, context: RouteContext) {
     emailSenderIdentityId = undefined;
   }
 
-  const result = await publishClubCommunication({
-    tenantId: tenant.id,
-    communicationId,
-    senderUserId: session.user.id,
-    includePersonalSignature,
-    emailSenderIdentityId,
-  });
+  try {
+    const result = await publishClubCommunication({
+      tenantId: tenant.id,
+      communicationId,
+      senderUserId: session.user.id,
+      includePersonalSignature,
+      emailSenderIdentityId,
+    });
 
-  return NextResponse.json(result);
+    await consumeActivePublicationScheduleForImmediatePublish({
+      tenantId: tenant.id,
+      communicationId,
+      actorUserId: session.user.id,
+    });
+    return NextResponse.json(result);
+  } catch (error) {
+    if (error instanceof TeamCommunicationValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    throw error;
+  }
 }

@@ -31,7 +31,8 @@ it("allows reading during bulk work but prevents changes to selection and stars"
   />);
   expect(screen.queryByText("Archivieren")).toBeNull();
   expect(screen.getByRole("button", { name: "Auswahl aufheben" })).toBeDisabled();
-  for (const checkbox of screen.getAllByRole("checkbox")) expect(checkbox).toBeDisabled();
+  for (const selectionSwitch of screen.getAllByRole("switch")) expect(selectionSwitch).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Alle geladenen Konversationen auswählen" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Konversation markieren" })).toBeDisabled();
   fireEvent.click(screen.getByText("Training"));
   expect(select).toHaveBeenCalledWith("abc");
@@ -77,9 +78,9 @@ it("shows partial loaded selection and announces when more results are available
     nextCursor="more" loadingMore={false} onLoadMore={noop}
   />);
   expect(screen.getByText("2 geladen · weitere verfügbar")).toBeTruthy();
-  const check = screen.getByRole("checkbox", { name: "Alle geladenen Konversationen auswählen" });
-  expect(check).toBePartiallyChecked();
-  fireEvent.click(check);
+  const selectLoaded = screen.getByRole("button", { name: "Alle geladenen Konversationen auswählen" });
+  expect(selectLoaded).toHaveAttribute("aria-pressed", "mixed");
+  fireEvent.click(selectLoaded);
   expect(selectAll).toHaveBeenCalledWith(true);
 });
 

@@ -1,0 +1,38 @@
+import "server-only";
+import { prisma } from "@/lib/db/prisma";
+import { inventoryContext } from "./access";
+import { articleLabel, type MaterialRequest } from "./requests";
+
+// Internal helper for already authorised requests. Only an approved request
+// needs the aggregate quantity currently held by this particular team.
+export async function materialOptions(t:string,focus?:MaterialRequest,issued=false){
+  const [articles,teams]=await Promise.all([
+    prisma.$queryRaw<{id:string;title:string;variant?:string;location:string;free:number;held:number|null}[]>`
+      SELECT id,body->>'title' AS title,body->>'variant' AS variant,body->>'location' AS location,
+        CASE WHEN ${issued} THEN COALESCE((body#>'{stock,loans}'->>(${"team:"+(focus?.team??"")}::text))::float8,0) END AS held,
+        ((body#>>'{stock,total}')::numeric-(body#>>'{stock,repair}')::numeric-
+        COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(body#>'{stock,loans}')),0))::float8 AS free
+      FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
+        WHERE tenant=${t} AND kind='stock' AND (${!focus} OR id=${focus?.article??""})
+        ORDER BY id,revision DESC) latest
+      WHERE COALESCE((body->>'archived')::boolean,false)=false ORDER BY title,variant,location,id`,
+    prisma.team.findMany({where:{tenantId:t,isActive:true,...(focus?{id:focus.team}:{})},select:{id:true,name:true},orderBy:{name:"asc"}}),
+  ]);
+  const offers=articles.filter(a=>Number.isSafeInteger(a.free)&&a.free>=0)
+    .map(a=>({id:a.id,name:articleLabel(a),free:a.free}));
+  return {articles,teams,offers};
+}
+
+// Empty forms do not fetch a stock catalogue. Load it on explicit expansion,
+// bound to the original operator, and project only safe selector values.
+export async function requestOptions(tenant:string,actor:string){
+  "use server";
+  async function allowed(){
+    const ctx=await inventoryContext("forms");
+    return ctx.t===tenant && ctx.user===actor && ctx.teams;
+  }
+  if(!await allowed())return null;
+  const {offers,teams}=await materialOptions(tenant);
+  if(!await allowed())return null;
+  return {articles:offers,teams:teams.map(({id,name})=>({id,name}))};
+}

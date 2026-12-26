@@ -2,7 +2,7 @@
  * lib/roles/__tests__/test-helpers.ts
  *
  * Shared fixtures for RPERM-05 integration tests. Uses the application's
- * own Prisma singleton (`@/lib/db/prisma`, connected via `DATABASE_URL`) —
+ * own Prisma singleton (`@/lib/db/prisma`, in Vitest via `TEST_DATABASE_URL`) —
  * a disposable local database, per repository convention for
  * mutation-heavy tests (see `prisma/__tests__/rperm-02-seed-and-backfill.test.ts`).
  * Every fixture is created with a random suffix and torn down in the
@@ -101,6 +101,21 @@ export async function assignUserRoleFixture(params: {
   return prisma.userRole.create({
     data: { userId: params.userId, roleId: params.roleId, tenantId: params.tenantId },
   });
+}
+
+/** A real, auditable fixture actor. No platform or canonical admin role. */
+export async function createRoleEditorFixture(tenantId: string, grantKeys: string[] = []) {
+  const actor = await createTestUser("role-editor");
+  await createTestMembership(tenantId, actor.id);
+  await ensurePermission("roles.manage", { module: "ROLES" });
+  await ensurePermission("roles.assign", { module: "ROLES" });
+  const role = await createTenantRoleFixture({
+    tenantId,
+    name: `Fixture editor ${uniqueSuffix()}`,
+    permissionKeys: ["roles.manage", "roles.assign", ...grantKeys],
+  });
+  await assignUserRoleFixture({ userId: actor.id, tenantId, roleId: role.id });
+  return actor.id;
 }
 
 /**

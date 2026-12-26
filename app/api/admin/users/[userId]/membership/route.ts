@@ -97,14 +97,20 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   const isActive = (body as { isActive: boolean }).isActive;
 
-  const actorUserId =
-    access.session.user.effectiveUserId ?? access.session.user.id ?? null;
+  const { id: actorUserId, isImpersonating, effectiveUserId, actorUserId: original } = access.session.user;
+  if (!actorUserId || isImpersonating || (original && original !== actorUserId) ||
+      (effectiveUserId && effectiveUserId !== actorUserId)) {
+    return NextResponse.json({ error: "Bitte mit dem eigenen Konto anmelden." }, { status: 403 });
+  }
 
   try {
     await setTenantMembershipActive(tenantId, userId, isActive, actorUserId);
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof MembershipDomainError) {
+      if (error.code === "ACCESS_DENIED") {
+        return NextResponse.json({ error: "Keine Berechtigung für diese Änderung." }, { status: 403 });
+      }
       if (error.code === "MEMBERSHIP_NOT_FOUND") {
         return NextResponse.json(
           { error: "Benutzer ist kein Mitglied dieses Clubs." },
@@ -121,7 +127,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         return NextResponse.json(
           {
             error:
-              "Der letzte Club Admin kann nicht gesperrt werden. Weise zuerst einem anderen Benutzer die Club-Admin-Rolle zu.",
+              "Der letzte Tenant Admin kann nicht gesperrt werden. Bitte zuerst einen weiteren Tenant Admin zuweisen.",
           },
           { status: 400 },
         );
@@ -132,6 +138,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           { status: 403 },
         );
       }
+    }
+    if (error && typeof error === "object" && "code" in error && error.code === "P2034") {
+      return NextResponse.json({ error: "Zugriff wurde zwischenzeitlich geändert. Bitte neu laden." }, { status: 409 });
     }
     return NextResponse.json(
       { error: "Interner Serverfehler." },
@@ -162,14 +171,20 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Ungültige Benutzer-ID." }, { status: 400 });
   }
 
-  const actorUserId =
-    access.session.user.effectiveUserId ?? access.session.user.id ?? null;
+  const { id: actorUserId, isImpersonating, effectiveUserId, actorUserId: original } = access.session.user;
+  if (!actorUserId || isImpersonating || (original && original !== actorUserId) ||
+      (effectiveUserId && effectiveUserId !== actorUserId)) {
+    return NextResponse.json({ error: "Bitte mit dem eigenen Konto anmelden." }, { status: 403 });
+  }
 
   try {
     await removeTenantMembership(tenantId, userId, actorUserId);
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof RemoveMembershipDomainError) {
+      if (error.code === "ACCESS_DENIED") {
+        return NextResponse.json({ error: "Keine Berechtigung für diese Änderung." }, { status: 403 });
+      }
       if (error.code === "MEMBERSHIP_NOT_FOUND") {
         return NextResponse.json(
           { error: "Benutzer ist kein Mitglied dieses Clubs." },
@@ -186,7 +201,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
         return NextResponse.json(
           {
             error:
-              "Der letzte Club Admin kann nicht entfernt werden. Weise zuerst einem anderen Benutzer die Club-Admin-Rolle zu.",
+              "Der letzte Tenant Admin kann nicht entfernt werden. Bitte zuerst einen weiteren Tenant Admin zuweisen.",
           },
           { status: 400 },
         );
@@ -197,6 +212,9 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
           { status: 403 },
         );
       }
+    }
+    if (error && typeof error === "object" && "code" in error && error.code === "P2034") {
+      return NextResponse.json({ error: "Zugriff wurde zwischenzeitlich geändert. Bitte neu laden." }, { status: 409 });
     }
     return NextResponse.json(
       { error: "Interner Serverfehler." },

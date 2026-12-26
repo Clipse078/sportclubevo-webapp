@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import type { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
@@ -13,6 +12,7 @@ import {
   INBOX_MAILBOX_VIEWS,
   type InboxMailboxView,
 } from "@/lib/communication/inbox/inbox-mailbox-constants";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const session = await auth();
   const userId = session?.user?.id;
   if (!tenant || !userId) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
+    return privateInboxJson({ error: "Nicht autorisiert." }, 401);
   }
 
   const filter = (request.nextUrl.searchParams.get("filter") ?? "ALL") as InboxConversationFilter;
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       tenantId: tenant.id,
       userId,
     });
-    return NextResponse.json({ counts });
+    return privateInboxJson({ counts });
   }
 
   const result = await listCommunicationCenterConversations({
@@ -50,5 +50,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     cursor,
   });
 
-  return NextResponse.json(result);
+  return privateInboxJson(result);
 }

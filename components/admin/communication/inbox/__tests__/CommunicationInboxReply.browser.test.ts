@@ -6,8 +6,9 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 import { expect, it } from "vitest";
 
+const executablePath = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(
-  process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(chromium.executablePath()),
+  process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(executablePath),
 );
 const folder = resolve("components/admin/communication/inbox");
 const origin = "http://localhost:43581";
@@ -52,7 +53,7 @@ browserTest("inbox reply preserves the conversation and request across unconfirm
     .join(" ");
   const css = compiler.build(sources.split(/[\s"'<>\x60]+/));
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath });
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, locale: "de-CH" });
     page.setDefaultTimeout(6000);

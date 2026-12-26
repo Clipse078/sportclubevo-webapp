@@ -103,7 +103,13 @@ export default function OrgUnitCanvasView({
   const onSelectIdRef = useRef(onSelectId);
   onSelectIdRef.current = onSelectId;
   const searchFocusKeyRef = useRef<string | null>(null);
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => {
+    const ids = new Set(orgUnits.map(unit => unit.id));
+    const parents = new Set(orgUnits.map(unit => unit.parentId));
+    return new Set(orgUnits.filter(unit =>
+      unit.parentId && ids.has(unit.parentId) && parents.has(unit.id)
+    ).map(unit => unit.id));
+  });
   const [manualPositions, setManualPositions] = useState<OrgLayoutPositionMap>(() =>
     loadOrgLayoutPositions(tenantId),
   );
@@ -257,7 +263,12 @@ export default function OrgUnitCanvasView({
         mode,
       });
       setScale(result.scale);
-      setPan({ x: result.panX, y: result.panY });
+      const root = mode === "initial" && result.hierarchyOverflowsViewport
+        ? layout.nodes.find(node => node.depth === 0) : undefined;
+      setPan({
+        x: root ? viewport.clientWidth / 2 - (root.x - layout.contentOriginX + root.width / 2) * result.scale : result.panX,
+        y: result.panY,
+      });
     },
     [layout],
   );
@@ -312,7 +323,7 @@ export default function OrgUnitCanvasView({
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.code === "Space" && !(e.target as HTMLElement)?.closest?.("input, textarea, select")) {
+      if (e.code === "Space" && !(e.target as HTMLElement)?.closest?.("input, textarea, select, button, a, summary, [contenteditable]")) {
         e.preventDefault();
         setSpacePan(true);
       }
@@ -460,14 +471,14 @@ export default function OrgUnitCanvasView({
 
   return (
     <div
-      className="flex min-h-[min(70vh,640px)] flex-1 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-1)]"
+      className="flex h-[clamp(22rem,52svh,34rem)] flex-col overflow-hidden bg-[var(--surface-1)]"
       data-testid="org-unit-canvas-shell"
     >
       <div
         className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--surface-2)]/80 px-3 py-2"
         data-testid="org-canvas-toolbar"
       >
-        <div className="relative min-w-[12rem] flex-1">
+        <div className="relative min-w-0 flex-1 basis-48">
           <Search
             className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
             aria-hidden
@@ -477,15 +488,15 @@ export default function OrgUnitCanvasView({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Organisationseinheit suchen …"
-            className={cn(SCE_SEARCH_FIELD_INPUT_CLASS, "h-9 w-full text-sm")}
+            className={cn(SCE_SEARCH_FIELD_INPUT_CLASS, "min-h-11 w-full text-sm")}
             aria-label="Organisationseinheit suchen"
             data-testid="org-canvas-search"
           />
         </div>
-        <div className="flex items-center gap-1" role="toolbar" aria-label="Organigramm-Steuerung">
-          <button
+        <div className="flex max-w-full flex-wrap items-center gap-1" role="group" aria-label="Organigramm-Steuerung">
+          {canManage && <><button
             type="button"
-            className="fca-button-secondary p-2 disabled:opacity-40"
+            className="fca-button-secondary min-h-11 min-w-11 p-2 disabled:opacity-40"
             aria-label={
               orgHistory.snapshot.undoLabel
                 ? `Rückgängig: ${orgHistory.snapshot.undoLabel}`
@@ -504,7 +515,7 @@ export default function OrgUnitCanvasView({
           </button>
           <button
             type="button"
-            className="fca-button-secondary p-2 disabled:opacity-40"
+            className="fca-button-secondary min-h-11 min-w-11 p-2 disabled:opacity-40"
             aria-label={
               orgHistory.snapshot.redoLabel
                 ? `Wiederholen: ${orgHistory.snapshot.redoLabel}`
@@ -520,10 +531,10 @@ export default function OrgUnitCanvasView({
             onClick={() => void orgHistory.redo()}
           >
             <Redo2 className="h-4 w-4" aria-hidden />
-          </button>
+          </button> </>}
           <button
             type="button"
-            className="fca-button-secondary p-2"
+            className="fca-button-secondary min-h-11 min-w-11 p-2"
             aria-label="Verkleinern"
             title="Verkleinern"
             data-testid="org-canvas-zoom-out"
@@ -540,7 +551,7 @@ export default function OrgUnitCanvasView({
           </span>
           <button
             type="button"
-            className="fca-button-secondary p-2"
+            className="fca-button-secondary min-h-11 min-w-11 p-2"
             aria-label="Vergrössern"
             title="Vergrössern"
             data-testid="org-canvas-zoom-in"
@@ -550,7 +561,7 @@ export default function OrgUnitCanvasView({
           </button>
           <button
             type="button"
-            className="fca-button-secondary inline-flex items-center gap-1 px-2.5 py-2 text-xs"
+            className="fca-button-secondary inline-flex min-h-11 min-w-11 items-center justify-center gap-1 px-2.5 py-2 text-xs"
             aria-label="Ansicht einpassen"
             title="Ansicht einpassen"
             data-testid="org-canvas-fit"
@@ -561,7 +572,7 @@ export default function OrgUnitCanvasView({
           </button>
           <button
             type="button"
-            className="fca-button-secondary inline-flex items-center gap-1 px-2.5 py-2 text-xs"
+            className="fca-button-secondary inline-flex min-h-11 min-w-11 items-center justify-center gap-1 px-2.5 py-2 text-xs"
             aria-label="Automatisch anordnen"
             title="Automatisch anordnen"
             data-testid="org-canvas-auto-layout"

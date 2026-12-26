@@ -21,3 +21,13 @@ describe("SCE status colours", () => {
     expect(sceStatusTone(42)).toBeUndefined();
   });
 });
+
+it("uses the shared families for the German status labels in the SCE appendix", () => {
+  for (const [text, tone] of Object.entries({
+    Entwurf: "neutral", Archiviert: "neutral", Geplant: "open", "In Bearbeitung": "progress",
+    Freigegeben: "success", Bezahlt: "success", "Bald fällig": "waiting", Nachbestellen: "waiting",
+    "Wartung fällig": "waiting", "Niedriger Bestand": "waiting",
+    Überfällig: "danger", Fehlgeschlagen: "danger",
+  })) expect(sceStatusTone(text)).toBe(tone);
+  expect(sceStatusTone("Nicht nachbestellen")).toBeUndefined();
+});

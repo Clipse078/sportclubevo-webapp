@@ -7,7 +7,6 @@ import {
 import { replyToSceDirectConversation } from "@/lib/communication/direct/direct-reply-service";
 import { DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS } from "@/lib/communication/direct/route-access";
 import { validateCommunicationContextRef } from "@/lib/communication/platform/communication-context";
-import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 import { replyToCommunicationCenterConversation } from "@/lib/communication/inbox/reply-service";
 
 const mocks = vi.hoisted(() => ({
@@ -71,6 +70,10 @@ vi.mock("@/lib/teams/team-document-auth", () => ({
 
 vi.mock("@/lib/communication/team/platform-communication-audit", () => ({
   recordPlatformCommunicationAudit: mocks.recordPlatformCommunicationAudit,
+}));
+
+vi.mock("@/lib/communication/inbox/reply-permission", () => ({
+  assertCurrentInboxReplyPermission: vi.fn(),
 }));
 
 vi.mock("@/lib/notifications/notification-service", () => ({
@@ -240,8 +243,13 @@ describe("SCE-COMM-UX-04A direct message", () => {
       repliesAllowed: true,
       channel: "SCE",
       matchedPersonId: "p1",
+      participants: ["u1", "u2"].map(userId => ({
+        userId, user: { isActive: true, tenantMemberships: [{ id: `member-${userId}` }] },
+      })),
       platformCommunication: {
         id: "comm-root",
+        tenantId: "t1",
+        updatedAt: new Date("2026-12-26T10:00:00Z"),
         repliesAllowed: true,
         conversationId: "pc1",
         createdByUserId: "u1",
@@ -256,7 +264,8 @@ describe("SCE-COMM-UX-04A direct message", () => {
     mocks.buildCampaignPublishSnapshotCreateMany.mockResolvedValue({
       totalCount: 1,
       deliveryUserIds: ["u2"],
-      createManyData: [{}],
+      externalCount: 0,
+      createManyData: [{ deliveryUserId: "u2", subjectPersonId: "p1" }],
     });
     mocks.communicationCenterMessage.create.mockResolvedValue({
       id: "reply-msg",

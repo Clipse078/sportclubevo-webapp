@@ -1,19 +1,21 @@
 import { prisma } from "@/lib/db/prisma";
 import type { PlatformCommunicationRecipientKind } from "@prisma/client";
 import type { CommunicationPreferenceCategory } from "@/lib/communication/platform/preference-categories";
-import { evaluateCommunicationDeliveryPreferenceForUser } from "@/lib/communication/preferences/delivery-preference-resolver";
 import { evaluateCommunicationDeliveryPreference } from "@/lib/communication/preferences/evaluate-communication-delivery-preference";
 import {
   EXTERNAL_EMAIL_DELIVERY_CANDIDATE,
   type ExternalSnapshotDeliveryCapability,
 } from "@/lib/communication/platform-email/delivery-capability";
 import { isEligibleEmailAddress, normalizeEmailAddress } from "@/lib/communication/platform-email/email-address";
+import { isPersonMinorUnderTenantPolicy } from "@/lib/communication/platform/safeguarding/subject-age-policy";
+import { loadTenantCommunicationSafeguardingPolicy } from "@/lib/communication/platform/safeguarding/tenant-safeguarding-policy";
 
 export type RecipientEmailEligibilitySkipReason =
   | "EMAIL_CHANNEL_DISABLED"
   | "PREFERENCE_SEAM_BLOCKED"
   | "PREFERENCE_EXPLICITLY_DISABLED"
   | "CONSENT_REQUIRED"
+  | "SAFEGUARDING_BLOCKED"
   | "MISSING_EMAIL"
   | "INVALID_EMAIL"
   | "EXTERNAL_NOT_CANDIDATE"
@@ -35,6 +37,7 @@ type SnapshotShape = {
   deliveryUserId: string | null;
   externalSnapshotJson: unknown;
   viaGuardianSubstitution?: boolean;
+  subjectMinorAtDispatch?: boolean | null;
 };
 
 function preferenceSkipReasonFromEvaluation(reason: string): RecipientEmailEligibilitySkipReason {
@@ -73,19 +76,35 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
       : input.snapshot.recipientKind === "EXTERNAL_COMMUNICATION_CONTACT"
         ? (input.category ?? "CLUB_OPERATIONAL")
         : (input.category ?? "CLUB_INFORMATION");
+  const subjectPersonId = input.snapshot.subjectPersonId?.trim() ?? "";
+
+  if (emailCategory === "SPONSOR_COMMERCIAL" && input.snapshot.recipientKind !== "EXTERNAL_SPONSOR_CONTACT") {
+    if (input.snapshot.recipientKind !== "INTERNAL_IN_APP") {
+      return { eligible: false, email: null, skipReason: "CONSENT_REQUIRED" };
+    }
+    if (
+      !subjectPersonId ||
+      input.snapshot.subjectMinorAtDispatch !== false ||
+      input.snapshot.viaGuardianSubstitution !== false
+    ) {
+      return { eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" };
+    }
+  }
 
   if (input.snapshot.recipientKind === "INTERNAL_PERSON_NO_CHANNEL") {
-    const personId = input.snapshot.subjectPersonId;
-    if (!personId) {
+    if (!subjectPersonId) {
       return { eligible: false, email: null, skipReason: "INTERNAL_NO_CHANNEL" };
     }
     const person = await prisma.person.findFirst({
-      where: { id: personId, tenantId: input.tenantId },
+      where: { id: subjectPersonId, tenantId: input.tenantId },
       select: { email: true },
     });
     const email = normalizeEmailAddress(person?.email);
     if (!email) {
       return { eligible: false, email: null, skipReason: "MISSING_EMAIL" };
+    }
+    if (!isEligibleEmailAddress(email)) {
+      return { eligible: false, email: null, skipReason: "INVALID_EMAIL" };
     }
     return { eligible: true, email, skipReason: null };
   }
@@ -171,11 +190,24 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
     return { eligible: false, email: null, skipReason: "MISSING_EMAIL" };
   }
 
-  const preference = await evaluateCommunicationDeliveryPreferenceForUser({
-    tenantId: input.tenantId,
-    userId: deliveryUserId,
+  const user = await prisma.user.findFirst({
+    where: { id: deliveryUserId, tenantId: input.tenantId, isActive: true },
+    select: {
+      email: true,
+      communicationPreferences: {
+        where: { tenantId: input.tenantId, category: emailCategory, channel: "EMAIL" },
+        select: { explicitState: true },
+        take: 1,
+      },
+    },
+  });
+  if (!user) return { eligible: false, email: null, skipReason: "MISSING_EMAIL" };
+
+  const preference = evaluateCommunicationDeliveryPreference({
+    identity: { kind: "USER", tenantId: input.tenantId, userId: deliveryUserId },
     category: emailCategory,
     channel: "EMAIL",
+    explicitState: user.communicationPreferences[0]?.explicitState ?? null,
   });
   if (!preference.allowed) {
     return {
@@ -185,18 +217,15 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
     };
   }
 
-  const user = await prisma.user.findFirst({
-    where: { id: deliveryUserId, tenantId: input.tenantId, isActive: true },
-    select: { email: true },
-  });
-  let email = normalizeEmailAddress(user?.email);
+  let email = normalizeEmailAddress(user.email);
   if (
     !email &&
-    input.snapshot.subjectPersonId &&
+    emailCategory !== "SPONSOR_COMMERCIAL" &&
+    subjectPersonId &&
     !input.snapshot.viaGuardianSubstitution
   ) {
     const person = await prisma.person.findFirst({
-      where: { id: input.snapshot.subjectPersonId, tenantId: input.tenantId },
+      where: { id: subjectPersonId, tenantId: input.tenantId },
       select: { email: true },
     });
     email = normalizeEmailAddress(person?.email);
@@ -207,6 +236,29 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
   }
   if (!isEligibleEmailAddress(email)) {
     return { eligible: false, email: null, skipReason: "INVALID_EMAIL" };
+  }
+
+  if (emailCategory === "SPONSOR_COMMERCIAL") {
+    const person = await prisma.person.findFirst({
+      where: {
+        id: subjectPersonId,
+        tenantId: input.tenantId,
+        userId: deliveryUserId,
+        isActive: true,
+      },
+      select: { dateOfBirth: true },
+    });
+    if (!person?.dateOfBirth) {
+      return { eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" };
+    }
+    const policy = await loadTenantCommunicationSafeguardingPolicy(input.tenantId);
+    if (isPersonMinorUnderTenantPolicy({
+      dateOfBirth: person.dateOfBirth,
+      minorAgeThresholdYears: policy.minorAgeThresholdYears,
+      referenceDate: new Date(),
+    })) {
+      return { eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" };
+    }
   }
 
   return { eligible: true, email, skipReason: null };

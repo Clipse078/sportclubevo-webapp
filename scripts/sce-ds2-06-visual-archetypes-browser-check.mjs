@@ -4,11 +4,12 @@
  */
 import { execSync } from "node:child_process";
 import { chromium } from "playwright";
-import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 
 const globalsCss = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
-const artifactDir = "/opt/cursor/artifacts";
+const artifactDir = process.env.SCE_TEST_ARTIFACT_DIR || mkdtempSync(join(tmpdir(), "sce-ds2-06-"));
 mkdirSync(artifactDir, { recursive: true });
 
 const html = `<!DOCTYPE html>
@@ -66,6 +67,8 @@ function contrastRatio(fg, bg) {
 }
 
 async function launchBrowser() {
+  const executablePath = process.env.SCE_TEST_CHROMIUM_EXECUTABLE;
+  if (executablePath) return chromium.launch({ executablePath });
   try {
     return await chromium.launch();
   } catch (error) {

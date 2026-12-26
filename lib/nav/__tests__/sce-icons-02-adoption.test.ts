@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 import {
   auditNavigationCompleteness,
   buildAppNavigationModelForUser,
+  resolveDesktopPrimaryNavigationDomains,
+  resolveDomainSecondaryNavItems,
 } from "@/lib/nav/app-navigation-model";
 import {
   buildExplorerSearchIndex,
@@ -52,6 +54,27 @@ describe("SCE-ICONS-02 nav destination SCE mapping", () => {
 });
 
 describe("SCE-ICONS-02 application wiring", () => {
+  it("uses registered destination glyphs in all five club mega menus and for limited navigation", () => {
+    expect(NAV_DESTINATION_SCE_ICON_BY_KEY).toMatchObject({
+      "communication-mitteilungen": "publish",
+      "communication-kampagnen": "communication",
+    });
+    const allKeys = buildAppNavigationModelForUser(CLUB_ADMIN_KEYS, "club");
+    expect(resolveDesktopPrimaryNavigationDomains(allKeys.domains).map(domain => domain.id).sort())
+      .toEqual(["admin", "club", "communication", "planning", "publishing"]);
+
+    for (const permissions of [CLUB_ADMIN_KEYS, ...CLUB_ADMIN_KEYS.map(key => [key])]) {
+      const model = buildAppNavigationModelForUser(permissions, "club");
+      for (const domain of resolveDesktopPrimaryNavigationDomains(model.domains)) {
+        for (const item of resolveDomainSecondaryNavItems(domain)) {
+          const icon = getNavDestinationSceIconName(item.key);
+          expect(icon, `${domain.id}: ${item.key}`).not.toBeNull();
+          if (icon) expectNavDestinationUsesRegistryMaster(icon);
+        }
+      }
+    }
+  });
+
   it("uses SceIcon via NavDestinationSceIcon without duplicating SVG geometry in nav layout", () => {
     const shell = readRelative("components/admin/layout/AppShellNavigation.tsx");
     for (const relativePath of CANONICAL_SHELL_NAV_SCE_ICON_SURFACES) {

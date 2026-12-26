@@ -1,6 +1,7 @@
 "use client";
 
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { Mail, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatConversationTimestamp, formatMessageTimestamp, INBOX_CONVERSATION_STATUS_LABEL } from "@/lib/communication/inbox/inbox-display";
@@ -122,17 +123,13 @@ export function CommunicationInboxConversationList({
       <div className="sce-premium-section-header flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-b border-[var(--border)] px-3 py-1">
         <div className="flex min-h-11 items-center gap-2">
           {!exceedsLimit && (
-            <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-              <input
-                type="checkbox"
-                className="h-5 w-5 rounded border-[var(--border)] accent-[var(--sce-primary)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
-                aria-label={allSelected ? "Geladene Konversationen abwählen" : "Alle geladenen Konversationen auswählen"}
-                ref={node => { if (node) node.indeterminate = partial; }}
-                checked={allSelected}
-                disabled={blocked || !total}
-                onChange={event => onSelectAll(event.target.checked)}
-              />
-            </label>
+            <button type="button" aria-label="Alle geladenen Konversationen auswählen"
+              aria-pressed={partial ? "mixed" : allSelected} disabled={blocked || !total}
+              className={cn("min-h-11 min-w-11 rounded-lg px-2 text-xs font-semibold hover:bg-[var(--surface-2)] focus-visible:outline-2 disabled:opacity-60",
+                (allSelected || partial) && "bg-[var(--surface-2)] text-[var(--sce-primary)]")}
+              onClick={() => onSelectAll(!allSelected)}>
+              Alle
+            </button>
           )}
           <h2 className="text-sm font-semibold text-[var(--foreground)]">Konversationen</h2>
         </div>
@@ -205,9 +202,7 @@ export function CommunicationInboxConversationList({
                   )}
                 >
                   <label className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center">
-                    <input
-                      type="checkbox"
-                      className="h-5 w-5 shrink-0 rounded border-[var(--border)] accent-[var(--sce-primary)] focus-visible:ring-2"
+                    <NativeSwitch
                       aria-label={`Konversation ${conversation.subject?.trim() || conversation.participantLabel} auswählen`}
                       checked={checked}
                       disabled={blocked || (!checked && remaining <= 0)}

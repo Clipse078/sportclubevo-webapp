@@ -7,7 +7,8 @@ import type { MitteilungComposerBootstrap } from "@/components/admin/communicati
 
 const STATUS_OPTIONS = [
   { value: "", label: "Alle Status" },
-  { value: "DRAFT", label: "Entwürfe" },
+  { value: "UNSCHEDULED", label: "Entwürfe" },
+  { value: "SCHEDULED", label: "Geplant" },
   { value: "PUBLISHED", label: "Gesendet" },
   { value: "ARCHIVED", label: "Archiviert" },
 ] as const;
@@ -22,6 +23,9 @@ export function MitteilungenListToolbar({ canSend, composerBootstrap }: Props) {
   const searchParams = useSearchParams();
   const q = searchParams.get("q") ?? "";
   const status = searchParams.get("status") ?? "";
+  const options = STATUS_OPTIONS.filter((option) =>
+    canSend || (option.value !== "UNSCHEDULED" && option.value !== "SCHEDULED"));
+  const current = options.some((option) => option.value === status) || (status === "DRAFT" && canSend) ? status : "";
 
   function updateParams(next: Record<string, string>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -56,11 +60,12 @@ export function MitteilungenListToolbar({ canSend, composerBootstrap }: Props) {
         </label>
         <select
           className="fca-select min-h-11 w-full min-w-0 rounded-xl text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:w-44 sm:text-sm"
-          value={status}
+          value={current}
           aria-label="Statusfilter"
           onChange={(e) => updateParams({ status: e.target.value })}
         >
-          {STATUS_OPTIONS.map((option) => (
+          {current === "DRAFT" && <option value="DRAFT">Entwürfe und geplante Nachrichten</option>}
+          {options.map((option) => (
             <option key={option.value || "all"} value={option.value}>
               {option.label}
             </option>

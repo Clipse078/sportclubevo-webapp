@@ -50,7 +50,9 @@ export async function resolveLiveTenantActor(
       where: {
         userId: actorUserId,
         tenantId,
-        role: { scope: "TENANT", tenantId, isArchived: false },
+        orgUnitId: null,
+        scopeMode: null,
+        role: { scope: "TENANT", tenantId, isArchived: false, isTemplate: false },
       },
       select: { role: { select: { key: true } } },
     }),
@@ -79,7 +81,9 @@ async function resolveStrategicActorForSuperAdmin(
       where: {
         userId: actorUserId,
         tenantId: null,
-        role: { scope: "PLATFORM", tenantId: null, isArchived: false },
+        orgUnitId: null,
+        scopeMode: null,
+        role: { scope: "PLATFORM", tenantId: null, isArchived: false, isTemplate: false },
       },
       select: { role: { select: { key: true } } },
     }),
@@ -87,7 +91,9 @@ async function resolveStrategicActorForSuperAdmin(
       where: {
         userId: actorUserId,
         tenantId,
-        role: { scope: "TENANT", tenantId, isArchived: false },
+        orgUnitId: null,
+        scopeMode: null,
+        role: { scope: "TENANT", tenantId, isArchived: false, isTemplate: false },
       },
       select: { role: { select: { key: true } } },
     }),
@@ -177,12 +183,21 @@ export async function requireStrategicApiContext(
     };
   }
 
+  if (access.context.tenantId !== tenantId || access.context.actorUserId !== actorUserId) {
+    return { ok: false, response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+  }
   const { roleKeys, permissionKeys } = access.context;
 
   const actor = await getActorContext(
     { id: actorUserId, roleKeys, permissionKeys },
     tenantId,
   );
+  // Hydration can fail closed or observe a revocation after the first check.
+  // An empty actor must never proceed to organisation-visible records.
+  if (actor.userId !== actorUserId || actor.tenantId !== tenantId ||
+      !permissions.some(key => actor.permissionKeys.includes(key))) {
+    return { ok: false, response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+  }
 
   return { ok: true, context: { tenantId, actorUserId, actor } };
 }

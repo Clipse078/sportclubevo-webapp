@@ -5,6 +5,8 @@
 
 import { prisma } from "@/lib/db/prisma";
 import { resolveTargetGroup } from "@/lib/org/target-group-resolver";
+import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
+import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
 
 function dedupePersonIds(personIds: readonly string[]): string[] {
   return [...new Set(personIds.map((id) => id.trim()).filter(Boolean))];
@@ -33,50 +35,32 @@ export async function resolveTeamAudiencePersonIds(
   const uniqueTeamIds = dedupePersonIds(teamIds);
   if (uniqueTeamIds.length === 0) return [];
 
+  const person = { tenantId, isActive: true };
   const teams = await prisma.team.findMany({
-    where: { id: { in: uniqueTeamIds } },
-    select: { id: true, tenantId: true },
+    where: { id: { in: uniqueTeamIds }, tenantId, isActive: true },
+    select: {
+      teamSeasons: {
+        where: { status: "ACTIVE", ...currentTeamSeasonWhere() },
+        select: {
+          playerSquadMembers: {
+            where: { status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] }, person },
+            select: { personId: true },
+          },
+          trainerTeamMembers: {
+            where: { status: "ACTIVE", person },
+            select: { personId: true },
+          },
+        },
+      },
+    },
   });
+
   if (teams.length !== uniqueTeamIds.length) {
     throw new Error("INVALID_TEAM_AUDIENCE");
   }
-  for (const team of teams) {
-    if (team.tenantId !== tenantId) {
-      throw new Error("INVALID_TEAM_AUDIENCE");
-    }
-  }
-
-  const teamSeasons = await prisma.teamSeason.findMany({
-    where: {
-      teamId: { in: uniqueTeamIds },
-      status: "ACTIVE",
-    },
-    select: {
-      playerSquadMembers: {
-        where: { status: "ACTIVE" },
-        select: { person: { select: { id: true, isActive: true, tenantId: true } } },
-      },
-      trainerTeamMembers: {
-        where: { status: "ACTIVE" },
-        select: { person: { select: { id: true, isActive: true, tenantId: true } } },
-      },
-    },
-  });
-
-  const personIds: string[] = [];
-  for (const ts of teamSeasons) {
-    for (const row of ts.playerSquadMembers) {
-      if (row.person.isActive && row.person.tenantId === tenantId) {
-        personIds.push(row.person.id);
-      }
-    }
-    for (const row of ts.trainerTeamMembers) {
-      if (row.person.isActive && row.person.tenantId === tenantId) {
-        personIds.push(row.person.id);
-      }
-    }
-  }
-  return dedupePersonIds(personIds);
+  return dedupePersonIds(teams.flatMap(team => team.teamSeasons.flatMap(season =>
+    [...season.playerSquadMembers, ...season.trainerTeamMembers].map(member => member.personId),
+  )));
 }
 
 export async function resolveOrgUnitAudiencePersonIds(
@@ -88,7 +72,7 @@ export async function resolveOrgUnitAudiencePersonIds(
   if (uniqueOrgUnitIds.length === 0) return [];
 
   const orgUnits = await prisma.orgUnit.findMany({
-    where: { id: { in: uniqueOrgUnitIds } },
+    where: { tenantId, id: { in: uniqueOrgUnitIds } },
     select: { id: true, tenantId: true, archivedAt: true, status: true },
   });
   if (orgUnits.length !== uniqueOrgUnitIds.length) {
@@ -105,7 +89,11 @@ export async function resolveOrgUnitAudiencePersonIds(
       orgUnitId: { in: uniqueOrgUnitIds },
       tenantId,
       status: "ACTIVE",
-      OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+      // ACTIVE can also describe an appointment scheduled for next season.
+      AND: [
+        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+        { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+      ],
     },
     select: { personId: true, userId: true },
   });

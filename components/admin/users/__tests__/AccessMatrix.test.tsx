@@ -1,0 +1,259 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { editableKeys, type Review } from "@/lib/permissions/access-matrix";
+import { PERMISSIONS as P } from "@/lib/permissions/permissions";
+import AccessMatrix from "../AccessMatrix";
+
+const actions = vi.hoisted(() => ({ assignUnitAccess: vi.fn(), changeUnitScope: vi.fn(), changeTenantAdmin: vi.fn(), readAccessMatrix: vi.fn(), saveAccessMatrix: vi.fn() }));
+vi.mock("@/lib/permissions/access-matrix-actions", () => actions);
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
+const users = ["Ada Beispiel", "Test Leitung"].map((name, i) => ({
+  name, email: "test" + i + "@example.invalid", userId: "id-" + i,
+}));
+const review: Review = {
+  tenantId: "club", userId: "id-0", role: "USER", revision: "v1", editable: editableKeys,
+  current: [], individual: [], installed: [...editableKeys, P.TEAMS_DELETE], separate: [P.TEAMS_DELETE], scopedAssignments: [{ unit: "Testgruppe", includesChildren: true }], history: [],
+};
+beforeEach(() => {
+  vi.resetAllMocks();
+  actions.readAccessMatrix.mockResolvedValue({ review });
+});
+afterEach(cleanup);
+
+async function open() {
+  const user = userEvent.setup();
+  render(<AccessMatrix users={users} tenantId="club">Verzeichnis</AccessMatrix>);
+  expect(actions.readAccessMatrix).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Zugriffsrechte" }));
+  await user.click(screen.getByText("Ada Beispiel"));
+  return user;
+}
+
+test("keyboard changes are reviewed before any save and restricted rights remain separate", async () => {
+  actions.saveAccessMatrix.mockResolvedValue({ review: {
+    ...review, current: [P.TEAMS_VIEW, P.TEAMS_MANAGE], revision: "v2",
+  } });
+  const user = await open();
+  expect(actions.readAccessMatrix).toHaveBeenCalledWith("club", "id-0");
+  const manage = await screen.findByRole("switch", { name: "Teams · Verwalten" });
+  manage.focus();
+  await user.keyboard(" ");
+  expect(screen.getByRole("switch", { name: "Teams · Lesen" }).getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByRole("button", { name: /Test Leitung/ }).hasAttribute("disabled")).toBe(true);
+  await user.click(screen.getByText("Änderungen prüfen"));
+  expect(screen.getByText("Erlauben · Teams · Lesen")).toBeTruthy();
+  expect(screen.getByText("Erlauben · Teams · Verwalten")).toBeTruthy();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+  await user.click(screen.getByText("Verbindlich speichern"));
+  expect(actions.saveAccessMatrix).toHaveBeenCalledExactlyOnceWith(
+    "club", "id-0", "v1", [P.TEAMS_VIEW, P.TEAMS_MANAGE],
+  );
+  expect(await screen.findByText("Änderungen gespeichert")).toBeTruthy();
+  await user.click(screen.getByText("Effektiver Zugriff"));
+  await user.click(screen.getByText(/Zuordnungen zu Organisationseinheiten/));
+  expect(screen.getByText("Testgruppe")).toBeTruthy();
+  expect(screen.getByText("Inklusive Untereinheiten")).toBeTruthy();
+  await user.type(screen.getByLabelText("Separate Rechte suchen"), "Teams");
+  expect(screen.getByText("Teams dauerhaft löschen").parentElement?.textContent).toContain("Ja · Rolle");
+  expect(screen.queryByRole("switch")).toBeNull();
+});
+
+test("discard, filtering and protected administrator view do not write", async () => {
+  const user = await open();
+  await user.click(await screen.findByRole("switch", { name: "Trainings · Lesen" }));
+  await user.click(screen.getByText("Verwerfen"));
+  await user.type(screen.getByLabelText("Benutzer suchen"), "Leitung");
+  actions.readAccessMatrix.mockResolvedValue({ review: {
+    ...review, userId: "id-1", role: "TENANT_ADMIN", editable: [],
+  } });
+  await user.click(screen.getByText("Test Leitung"));
+  expect(await screen.findByText("Tenant Admin")).toBeTruthy();
+  expect(screen.getAllByRole("switch").every(el => el.hasAttribute("disabled"))).toBe(true);
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("stale saves require a fresh review, foreign response never renders", async () => {
+  actions.saveAccessMatrix.mockResolvedValue({ error: "Neu prüfen" });
+  const user = await open();
+  await user.click(await screen.findByRole("switch", { name: "Teams · Lesen" }));
+  await user.click(screen.getByText("Änderungen prüfen"));
+  await user.click(screen.getByText("Verbindlich speichern"));
+  expect((await screen.findByRole("alert")).textContent).toBe("Neu prüfen");
+  actions.readAccessMatrix.mockResolvedValue({ review: { ...review, tenantId: "other" } });
+  await user.click(screen.getByText("Neu laden"));
+  expect((await screen.findByRole("alert")).textContent).toContain("Auswahl");
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(actions.saveAccessMatrix).toHaveBeenCalledTimes(1);
+});
+
+test("a tab change keeps unfinished directory input without loading any grants", async () => {
+  const user = userEvent.setup();
+  render(<AccessMatrix users={users} tenantId="club"><input aria-label="Einladung" /></AccessMatrix>);
+  await user.type(screen.getByRole("textbox", { name: "Einladung" }), "Test");
+  await user.click(screen.getByRole("button", { name: "Zugriffsrechte" }));
+  expect(screen.queryByRole("textbox", { name: "Einladung" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Konten & Einladungen" }));
+  expect(screen.getByDisplayValue("Test")).toBeTruthy();
+  expect(actions.readAccessMatrix).not.toHaveBeenCalled();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("a template adds only the listed reads, preserves draft edits and requires review", async () => {
+  const user = await open();
+  await user.click(await screen.findByRole("switch", { name: "Aufgaben · Lesen" }));
+  await user.click(screen.getByText("Vorlagen für Leserechte"));
+  await user.click(screen.getByRole("button", { name: "Spielbetrieb lesen zum Entwurf hinzufügen" }));
+  expect(screen.getByRole("switch", { name: "Teams · Verwalten" }).getAttribute("aria-checked")).toBe("false");
+  await user.click(screen.getByText("Änderungen prüfen"));
+  for (const name of ["Teams", "Trainings", "Veranstaltungen", "Aufgaben"]) {
+    expect(screen.getByText("Erlauben · " + name + " · Lesen")).toBeTruthy();
+  }
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("a locked permission prevents partial template application", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: {
+    ...review, editable: editableKeys.filter(key => key !== P.TRAININGS_VIEW),
+  } });
+  const user = await open();
+  await user.click(await screen.findByText("Vorlagen für Leserechte"));
+  expect(screen.queryByRole("button", { name: "Spielbetrieb lesen zum Entwurf hinzufügen" })).toBeNull();
+  expect(screen.getByText("Gesperrte oder abgewählte Rechte")).toBeTruthy();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("copy previews eligible rights only, preserves denied rights and never saves automatically", async () => {
+  actions.readAccessMatrix.mockResolvedValueOnce({ review: { ...review, individual: [P.TRAININGS_VIEW] } })
+    .mockResolvedValueOnce({ review: { ...review, userId: "id-1",
+      current: [P.TEAMS_VIEW, P.TEAMS_MANAGE, P.TRAININGS_VIEW, P.TRAININGS_MANAGE, P.TEAMS_DELETE] } });
+  const user = await open();
+  await user.click(await screen.findByText("Rechte von einer Person übernehmen"));
+  await user.selectOptions(screen.getByLabelText("Vorlage von Person"), "id-1");
+  await user.click(await screen.findByText("Auswahl zum Entwurf hinzufügen"));
+  await user.click(screen.getByText("Änderungen prüfen"));
+  expect(screen.getAllByText(/^Erlauben/).map(node => node.textContent)).toEqual([
+    "Erlauben · Teams · Lesen", "Erlauben · Teams · Verwalten",
+  ]);
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test.each([{ tenantId: "foreign" }, { userId: "wrong" }, { role: "TENANT_ADMIN" }, { editable: [] }])(
+  "rejects an ineligible copy source %o", async patch => {
+    actions.readAccessMatrix.mockResolvedValueOnce({ review }).mockResolvedValueOnce({
+      review: { ...review, userId: "id-1", current: [P.TEAMS_VIEW], ...patch },
+    });
+    const user = await open();
+    await user.click(await screen.findByText("Rechte von einer Person übernehmen"));
+    await user.selectOptions(screen.getByLabelText("Vorlage von Person"), "id-1");
+    expect(await screen.findByText(/Diese Auswahl ist nicht verfügbar|Keine weiteren übertragbaren Rechte/)).toBeTruthy();
+    expect(screen.queryByText("Auswahl zum Entwurf hinzufügen")).toBeNull();
+    expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+  },
+);
+
+test("changing system role requires a separate reviewed confirmation", async () => {
+  actions.readAccessMatrix.mockResolvedValueOnce({ review: { ...review, canChangeAdmin: true } })
+    .mockResolvedValueOnce({ review: { ...review, role: "TENANT_ADMIN", editable: [] } });
+  actions.changeTenantAdmin.mockResolvedValueOnce({ preview: {
+    role: "TENANT_ADMIN", revision: "plan", added: [P.USERS_VIEW], removed: [],
+  } }).mockResolvedValueOnce({ saved: true });
+  const user = await open();
+  await user.click(await screen.findByText("Tenant Admin zuweisen"));
+  expect(actions.changeTenantAdmin).toHaveBeenCalledExactlyOnceWith("club", "id-0", "v1", null);
+  expect(screen.queryByRole("switch")).toBeNull();
+  await user.click(await screen.findByText("Rollenwechsel bestätigen"));
+  expect(actions.changeTenantAdmin).toHaveBeenLastCalledWith("club", "id-0", "v1", "plan");
+  expect(await screen.findByText("Tenant Admin")).toBeTruthy();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("unit scope changes require explicit confirmation and do not submit a tenant grant", async () => {
+  const assignment = { unit: "Fussball", includesChildren: false,
+    edit: { id: "link", roleName: "Planung", keys: [P.TEAMS_VIEW] } };
+  actions.readAccessMatrix.mockResolvedValue({ review: { ...review, scopedAssignments: [assignment] } });
+  actions.changeUnitScope.mockResolvedValue({ review: { ...review, revision: "v2",
+    scopedAssignments: [{ ...assignment, includesChildren: true }] } });
+  const user = await open();
+  await user.click(await screen.findByText("Effektiver Zugriff"));
+  await user.click(screen.getByText(/Zuordnungen zu Organisationseinheiten/));
+  await user.click(screen.getByText("Untereinheiten einbeziehen"));
+  expect(actions.changeUnitScope).not.toHaveBeenCalled();
+  await user.click(screen.getByText("Geltungsbereich bestätigen"));
+  expect(actions.changeUnitScope).toHaveBeenCalledExactlyOnceWith("club", "id-0", "v1", "link", true);
+  expect(await screen.findByText("Inklusive Untereinheiten")).toBeTruthy();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("a new unit assignment defaults to the exact unit and requires a separate confirmation", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: { ...review, canAssignUnit: true } });
+  actions.assignUnitAccess.mockResolvedValueOnce({ options: { catalogue: "options", units: [{ id: "F2", name: "F2" }],
+    roles: [{ id: "coach", name: "Training", keys: [P.TRAININGS_VIEW] }] } })
+    .mockResolvedValueOnce({ review: { ...review, revision: "next" } });
+  const user = await open();
+  await user.click(await screen.findByText("Bereich zuweisen"));
+  expect(screen.queryByText("Zuweisung bestätigen")).toBeNull();
+  await user.selectOptions(screen.getByLabelText("Organisationseinheit"), "F2");
+  await user.selectOptions(screen.getByLabelText("Berechtigungsprofil"), "coach");
+  const descendants = screen.getByRole("switch", { name: "Untereinheiten einbeziehen" });
+  expect(descendants.getAttribute("aria-checked")).toBe("false");
+  descendants.focus();
+  await user.keyboard(" ");
+  expect(descendants.getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByText(/inklusive Untereinheiten/)).toBeTruthy();
+  await user.keyboard(" ");
+  expect(screen.getByText("Trainings · Lesen")).toBeTruthy();
+  expect(actions.assignUnitAccess).toHaveBeenCalledExactlyOnceWith("club", "id-0", "v1", null);
+  await user.click(screen.getByText("Zuweisung bestätigen"));
+  expect(actions.assignUnitAccess).toHaveBeenLastCalledWith("club", "id-0", "v1", {
+    catalogue: "options", unitId: "F2", roleId: "coach", descendants: false,
+  });
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("unit removal can be cancelled and requires a second explicit action", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: { ...review, scopedAssignments: [{
+    unit: "F2", includesChildren: true, edit: { id: "unit-link", roleName: "Trainer", keys: [P.TEAMS_VIEW] },
+  }] } });
+  actions.changeUnitScope.mockResolvedValue({ review: { ...review, scopedAssignments: [], revision: "v2" } });
+  const user = await open();
+  await user.click(await screen.findByText("Effektiver Zugriff"));
+  await user.click(screen.getByText(/Zuordnungen zu Organisationseinheiten/));
+  await user.click(screen.getByText("Zuweisung entfernen"));
+  await user.click(screen.getByText("Abbrechen"));
+  expect(actions.changeUnitScope).not.toHaveBeenCalled();
+  await user.click(screen.getByText("Zuweisung entfernen"));
+  await user.click(screen.getByText("Entfernen bestätigen"));
+  expect(actions.changeUnitScope).toHaveBeenCalledExactlyOnceWith("club", "id-0", "v1", "unit-link", "remove");
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("a temporary review locks the selected member and cancellation never changes ordinary rights", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: { ...review, temporaryReads: true } });
+  const user = await open();
+  await user.click(await screen.findByText("Leserecht befristen"));
+  expect(screen.getByRole("button", { name: /Test Leitung/ }).hasAttribute("disabled")).toBe(true);
+  expect(screen.queryByRole("switch")).toBeNull();
+  await user.click(screen.getByText("Abbrechen"));
+  expect(screen.getByRole("button", { name: /Test Leitung/ }).hasAttribute("disabled")).toBe(false);
+  expect(screen.getByRole("switch", { name: "Teams · Lesen" }).getAttribute("aria-checked")).toBe("false");
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("explains denials and overlapping sources without enabling sensitive controls", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: {
+    ...review, current: [P.TRAININGS_VIEW], separate: [],
+    inherited: [P.TRAININGS_VIEW, P.TEAMS_DELETE],
+    individual: [P.TRAININGS_VIEW, P.TEAMS_DELETE],
+  } });
+  const user = await open();
+  await user.click(await screen.findByText("Effektiver Zugriff"));
+  expect(screen.getByText("Lesen · Ja · Rolle und Einzelrecht")).toBeTruthy();
+  await user.type(screen.getByLabelText("Separate Rechte suchen"), "Teams");
+  expect(screen.getByText("Teams dauerhaft löschen").parentElement?.textContent)
+    .toContain("Nein · Einzelsperre hat Vorrang vor der Rolle");
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});

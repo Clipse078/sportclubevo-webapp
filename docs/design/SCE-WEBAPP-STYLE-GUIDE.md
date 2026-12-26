@@ -1,5 +1,25 @@
 # SCE webapp style guide
 
+## Tulip Digital design standard
+
+SCE implements the [Tulip Digital manifest](../TULIP-DIGITAL-MANIFEST.md) §§6.5–6.6 and §8.4.1. The [SCE appendix](../roadmap/SCE-Manifest-v2.md) defines product-specific access and release controls. All colour literals and references to copper below describe default theme values. Resolve shared defaults, then project colours, then validated customer overrides. Keep geometry, typography hierarchy, navigation, toggles, focus behaviour and interaction patterns consistent. Preserve original tenant logos.
+
+Use Sunrise gradient accents for signature vector icons and restrained surface gradients for hierarchy. Use currentColor for small utility glyphs. Test solid fallbacks and contrast across each gradient. Keep status chips flat with a label and icon.
+
+| Shared role | SCE examples | Default family |
+| --- | --- | --- |
+| neutral | Entwurf, Archiviert | Slate |
+| info | Geplant, In Bearbeitung | Blue |
+| success | Freigegeben, Bezahlt | Green |
+| attention | Bald fällig, Nachbestellen | Amber |
+| critical | Überfällig, Fehlgeschlagen | Red |
+
+Map each role once through the parent registry. Preserve meaning across modules and customers. A blue club accent must never redefine the meaning of success. Show overdue separately from processing state. Verify the same status in list, detail, dashboard, notification and export wherever present.
+
+For every changed journey verify the default and an alternate customer theme, including switching between tenants. Record UI, UX, end-to-end workflow and overall scores separately. Each requires 9.5/10. Only performance has a qualified exception under §8.5, subject to stricter gates.
+
+## SCE default theme
+
 19 December 2026 · Copper White for the shared interface. The reference is the German **Finanzen → Übersicht** screen supplied by the owner, with Rechnungen at the upper right, the financial outlook, a single attention row, a season selector and two charts. This page defines the visual target. Acceptance is recorded separately per route in the [quality roadmap](../roadmap/PAGE-QUALITY-ROADMAP.md).
 
 ## Anatomy

@@ -14,6 +14,7 @@ import {
 } from "@/lib/requirements/requirement-audience-resolvers";
 import { sortPersonIds } from "@/lib/communication/platform/recipient-resolution/set-algebra";
 import { resolveTeamIdForEventContextRef } from "@/lib/communication/event/event-participation-anchor";
+import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 
 async function loadAllActiveTenantPersonIds(tenantId: string): Promise<Set<string>> {
   const rows = await prisma.person.findMany({
@@ -28,41 +29,44 @@ async function loadSenderScopedPersonIdsFromMembership(input: {
   senderUserId: string;
 }): Promise<Set<string>> {
   const { tenantId, senderUserId } = input;
-  const memberships = await prisma.orgUnitMembership.findMany({
-    where: {
-      tenantId,
-      userId: senderUserId,
-      status: "ACTIVE",
-      OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }],
-    },
-    select: { orgUnitId: true },
-  });
-  const teamTrainerRows = await prisma.trainerTeamMember.findMany({
-    where: {
-      status: "ACTIVE",
-      person: { userId: senderUserId, tenantId, isActive: true },
-      teamSeason: { status: "ACTIVE", team: { tenantId } },
-    },
-    select: { teamSeason: { select: { teamId: true } } },
-  });
+  const now = new Date();
+  const [memberships, teamTrainerRows, selfPerson] = await Promise.all([
+    prisma.orgUnitMembership.findMany({
+      where: {
+        tenantId,
+        userId: senderUserId,
+        status: "ACTIVE",
+        orgUnit: { tenantId, status: "ACTIVE", archivedAt: null },
+        AND: [
+          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+          { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+        ],
+      },
+      select: { orgUnitId: true },
+    }),
+    prisma.trainerTeamMember.findMany({
+      where: {
+        status: "ACTIVE",
+        person: { userId: senderUserId, tenantId, isActive: true },
+        teamSeason: { status: "ACTIVE", team: { tenantId, isActive: true }, ...currentTeamSeasonWhere() },
+      },
+      select: { teamSeason: { select: { teamId: true } } },
+    }),
+    prisma.person.findFirst({
+      where: { tenantId, userId: senderUserId, isActive: true },
+      select: { id: true },
+    }),
+  ]);
 
   const orgUnitIds = [...new Set(memberships.map((m) => m.orgUnitId))];
   const teamIds = [...new Set(teamTrainerRows.map((r) => r.teamSeason.teamId))];
 
-  const parts: string[][] = [];
-  if (orgUnitIds.length > 0) {
-    parts.push(await resolveOrgUnitAudiencePersonIds(tenantId, orgUnitIds));
-  }
-  if (teamIds.length > 0) {
-    parts.push(await resolveTeamAudiencePersonIds(tenantId, teamIds));
-  }
-
-  const selfPerson = await prisma.person.findFirst({
-    where: { tenantId, userId: senderUserId, isActive: true },
-    select: { id: true },
-  });
-  const scoped = new Set<string>();
-  for (const id of parts.flat()) scoped.add(id);
+  const [unitPeople, teamPeople] = await Promise.all([
+    orgUnitIds.length ? resolveOrgUnitAudiencePersonIds(tenantId, orgUnitIds) : [],
+    teamIds.length ? resolveTeamAudiencePersonIds(tenantId, teamIds) : [],
+  ]);
+  const scoped = new Set<string>(unitPeople);
+  for (const id of teamPeople) scoped.add(id);
   if (selfPerson) scoped.add(selfPerson.id);
   return scoped;
 }
@@ -82,6 +86,13 @@ export async function resolveSenderCommunicationScope(input: {
   senderUserId: string;
   context: CommunicationContextRef;
 }): Promise<SenderScopeResolution> {
+  if ("tenantId" in input.context && input.context.tenantId !== input.tenantId) {
+    return {
+      scope: { tenantId: input.tenantId, senderUserId: input.senderUserId, allowedSubjectPersonIds: new Set<string>() },
+      previewScopeLimited: true,
+    };
+  }
+
   const resolver = createEffectivePermissionResolver(prisma);
   const { tenant } = await resolver.getEffectivePermissions({
     userId: input.senderUserId,

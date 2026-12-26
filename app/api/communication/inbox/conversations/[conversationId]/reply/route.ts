@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
@@ -8,6 +8,7 @@ import {
   replyToCommunicationCenterConversation,
 } from "@/lib/communication/inbox/reply-service";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 
 export const dynamic = "force-dynamic";
 
@@ -19,35 +20,42 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
   const session = await auth();
   const actorUserId = session?.user?.id;
   if (!tenant || !actorUserId) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
+    return privateInboxJson({ error: "Nicht autorisiert." }, 401);
   }
   const { conversationId } = await params;
-  const body = (await request.json()) as Record<string, unknown>;
-  const idempotencyKey = String(body.idempotencyKey ?? "").trim();
+  const payload: unknown = await request.json().catch(() => null);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return privateInboxJson({ error: "Ungültige Anfrage." }, 400);
+  }
+  const body = payload as Record<string, unknown>;
+  const idempotencyKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
   if (!idempotencyKey || idempotencyKey.length > 256) {
-    return NextResponse.json({ error: "Idempotency key erforderlich." }, { status: 400 });
+    return privateInboxJson({ error: "Antwortschlüssel erforderlich." }, 400);
   }
   if (body.operation === "STATUS") {
     const result = await getCommunicationCenterReplyAttemptStatus({
       tenantId: tenant.id, conversationId, actorUserId, idempotencyKey,
     });
-    return NextResponse.json(result);
+    return privateInboxJson(result);
   }
   if (body.operation !== undefined) {
-    return NextResponse.json({ error: "Ungültige Aktion." }, { status: 400 });
+    return privateInboxJson({ error: "Ungültige Aktion." }, 400);
   }
   const expectedInboundMessageId = body.expectedInboundMessageId;
   if (expectedInboundMessageId !== undefined &&
       (typeof expectedInboundMessageId !== "string" || !expectedInboundMessageId.trim() ||
         expectedInboundMessageId.length > 200)) {
-    return NextResponse.json({ error: "Ungültige Bezugsnachricht." }, { status: 400 });
+    return privateInboxJson({ error: "Ungültige Bezugsnachricht." }, 400);
+  }
+  if (body.bodyText !== undefined && typeof body.bodyText !== "string") {
+    return privateInboxJson({ error: "Ungültiger Nachrichtentext." }, 400);
   }
   try {
     const result = await replyToCommunicationCenterConversation({
       tenantId: tenant.id,
       conversationId,
       actorUserId,
-      bodyText: String(body.bodyText ?? ""),
+      bodyText: body.bodyText ?? "",
       idempotencyKey,
       expectedInboundMessageId,
       includePersonalSignature:
@@ -60,12 +68,12 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
         ? body.attachmentIds.map(String)
         : [],
     });
-    return NextResponse.json(result);
+    return privateInboxJson(result);
   } catch (error) {
     if (error instanceof CommunicationCenterError) {
       const status =
-        error.code === "FORBIDDEN" || error.code === "REPLIES_DISABLED" ? 403 : 400;
-      return NextResponse.json({ error: error.message, code: error.code }, { status });
+        ["FORBIDDEN", "REPLIES_DISABLED", "OUTBOUND_DISABLED"].includes(error.code) ? 403 : 400;
+      return privateInboxJson({ error: error.message, code: error.code }, status);
     }
     throw error;
   }

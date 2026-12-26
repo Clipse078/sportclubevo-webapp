@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 import { expect, it } from "vitest";
 
 const browserTest = it.skipIf(
-  process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(chromium.executablePath()),
+  process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath()),
 );
 const folder = resolve("components/admin/communication/inbox");
 const widths = [320, 390, 768, 1180, 1600, 2560, 3440, 5120];
@@ -21,6 +21,7 @@ async function styles() {
     resolve(folder, "CommunicationInboxConversationList.tsx"),
     resolve(folder, "CommunicationInboxBulkToolbar.tsx"),
     resolve("components/admin/shared/AccountAvatar.tsx"),
+    resolve("components/ui/SwitchToggle.tsx"),
     resolve("lib/shell/sce-surface-system.ts"),
     resolve("lib/communication/inbox/inbox-workspace-layout-contract.ts"),
   ].map(path => readFileSync(path, "utf8")).join(" ");
@@ -78,7 +79,8 @@ browserTest("shared inbox list: meaningful metadata, scope, touch, keyboard and 
       },
     }],
   });
-  const browser = await chromium.launch();
+  const executablePath = process.env.SCE_TEST_CHROMIUM_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
     const page = await browser.newPage({ hasTouch: true, locale: "de-CH", reducedMotion: "reduce" });
     page.setDefaultTimeout(5000);
@@ -108,11 +110,11 @@ browserTest("shared inbox list: meaningful metadata, scope, touch, keyboard and 
     await page.setViewportSize({width:320,height:740});
     await page.getByText("Erledigt", {exact:true}).waitFor();
     expect(await page.getByText("21.12.2025",{exact:true}).count()).toBe(24);
-    await page.getByRole("checkbox",{name:"Alle geladenen Konversationen auswählen"}).tap();
+    await page.getByRole("button",{name:"Alle geladenen Konversationen auswählen"}).tap();
     await page.getByText("24 ausgewählt",{exact:true}).waitFor();
     expect(await page.getByRole("button",{name:"Archivieren"}).count()).toBe(0);
     await page.getByRole("button",{name:"Auswahl aufheben"}).press("Enter");
-    await page.getByRole("checkbox",{name:"Alle geladenen Konversationen auswählen"}).waitFor();
+    await page.getByRole("button",{name:"Alle geladenen Konversationen auswählen"}).waitFor();
     await star.press("Enter");
     await page.getByRole("button",{name:"Markierung entfernen"}).first().waitFor();
     mkdirSync("test-results/sce-list-selection",{recursive:true});

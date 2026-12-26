@@ -12,7 +12,10 @@ describe("FIN-06E-R4 migration deployment guard", () => {
       installCommand?: string;
       buildCommand?: string;
     };
-    expect(vercel.installCommand).toContain("prisma generate");
+    const { scripts } = JSON.parse(readFileSync(resolve(process.cwd(), "package.json"), "utf8"));
+    // Vercel uses npm's install lifecycle. Generation must still run with a warm cache.
+    expect(vercel.installCommand).toMatch(/^npm (install|ci)$/);
+    expect(scripts.postinstall).toBe("prisma generate");
     expect(vercel.buildCommand).toContain("npm run build");
   });
 
@@ -21,7 +24,8 @@ describe("FIN-06E-R4 migration deployment guard", () => {
       scripts: Record<string, string>;
     };
     const build = pkg.scripts.build ?? "";
-    expect(build.indexOf("prisma generate")).toBeLessThan(build.indexOf("deployment:preflight"));
+    expect(build).toMatch(/^prisma generate && npm run deployment:preflight && .+next build/);
+    expect(pkg.scripts["deployment:preflight"]).toBe("node --import tsx scripts/deployment-preflight.ts");
   });
 
   it("deployment preflight checks generated enum parity", () => {

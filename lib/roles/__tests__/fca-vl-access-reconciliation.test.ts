@@ -37,7 +37,10 @@ describe("Vereinsentwicklung access presentation", () => {
         "targets.manage",
       ]),
     );
-    expect(full.find((r) => r.navLabel === "Vorhaben & Umsetzung")?.state).toBe("allow");
+    expect(full.find((r) => r.navLabel === "Aufgaben & Umsetzung")).toMatchObject({
+      state: "allow",
+      permissionKeys: ["initiatives.view", "initiatives.manage"],
+    });
   });
 });
 

@@ -2484,27 +2484,22 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/formulare-freigaben/page.tsx",
     "module": "dashboard",
     "requiredPermissions": [
-      "dashboard.view"
+      "users.manage_memberships"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
-    "pageArchetype": "future-module",
+    "testPersona": "Synthetic Tenant Admin",
+    "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
     "architectureAdoption": "IMPLEMENTED",
     "automatedChecks": "PASSED",
-    "desktop": "VERIFIED",
-    "compactDesktop": "VERIFIED",
-    "tablet": "VERIFIED",
-    "mobile": "VERIFIED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
     "accessibility": "PENDING",
-    "functional": "NOT_APPLICABLE",
+    "functional": "PENDING",
     "authenticatedVisual": "PENDING",
-    "evidenceReferences": [
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-desktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-compactDesktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-tablet.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-mobile.png"
-    ],
+    "evidenceReferences": [],
     "defects": []
   },
   {
@@ -4763,7 +4758,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
       "dashboard.view"
     ],
     "testPersona": "FCA club admin (it@fcallschwil.ch)",
-    "pageArchetype": "future-module",
+    "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
     "architectureAdoption": "IMPLEMENTED",
@@ -5718,7 +5713,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
       "governance.view"
     ],
     "testPersona": "Vereinsleitung governance editor",
-    "pageArchetype": "list",
+    "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
     "architectureAdoption": "IMPLEMENTED",
@@ -5855,27 +5850,22 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/vereinsleitung/material/page.tsx",
     "module": "vereinsleitung",
     "requiredPermissions": [
-      "governance.view"
+      "users.manage_memberships"
     ],
-    "testPersona": "Vereinsleitung governance editor",
-    "pageArchetype": "list",
+    "testPersona": "Synthetic Tenant Admin with Vereinsleitung access and targets.manage or meetings.manage",
+    "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
     "architectureAdoption": "IMPLEMENTED",
     "automatedChecks": "PASSED",
-    "desktop": "VERIFIED",
-    "compactDesktop": "VERIFIED",
-    "tablet": "VERIFIED",
-    "mobile": "VERIFIED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
     "accessibility": "PENDING",
-    "functional": "VERIFIED",
+    "functional": "PENDING",
     "authenticatedVisual": "PENDING",
-    "evidenceReferences": [
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-desktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-compactDesktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-tablet.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-mobile.png"
-    ],
+    "evidenceReferences": [],
     "defects": []
   },
   {
@@ -6421,7 +6411,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
 export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
   "matrixVersion": "2026-11-11-batch-11",
   "evidenceContractVersion": "2026-11-11-batch-11",
-  "generatedAt": "2026-12-15T15:28:25.901Z",
+  "generatedAt": "2026-12-26T20:13:10.449Z",
   "totalCanonicalRoutes": 233,
   "verifiedAuthenticatedVisualCount": 0,
   "pendingAuthenticatedVisualCount": 233,
@@ -6432,7 +6422,7 @@ export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
   "highRiskResponsiveVerifiedCount": 41,
   "dimensionClosureCompleteCount": 0,
   "dimensionAccessibilityPassCount": 0,
-  "dimensionFunctionalPassCount": 136,
+  "dimensionFunctionalPassCount": 135,
   "authenticatedBrowserAvailable": false,
   "contrastSmokeDebt": [
     "vitest contrast smoke may time out during cold Playwright install; direct script passes (scripts/sce-ds2-06-visual-archetypes-browser-check.mjs)"

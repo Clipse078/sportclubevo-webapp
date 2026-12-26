@@ -27,6 +27,7 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 vi.mock("@/lib/audit/log-action", () => ({ logAction: vi.fn() }));
 
+import { prisma } from "@/lib/db/prisma";
 import {
   removeTenantMembership,
   resendTenantInvitation,
@@ -35,6 +36,7 @@ import {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.transaction.mockImplementation(async fn => fn(prisma));
   mocks.membershipFindUnique.mockResolvedValue({
     id: "membership-1",
     isActive: true,
@@ -58,7 +60,7 @@ describe("tenant account management cannot mutate platform accounts", () => {
     ).rejects.toMatchObject({
       code: "PLATFORM_ACCOUNT_PROTECTED",
     });
-    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
   });
 
   it("blocks tenant invitation/reset issuance for a platform Superadmin", async () => {

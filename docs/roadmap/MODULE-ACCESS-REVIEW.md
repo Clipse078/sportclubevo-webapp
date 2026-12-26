@@ -2,6 +2,10 @@
 
 **Scope:** club administration and FC Allschwil's board access. Starting revision `6d18ac6393de6a5e8ab96cd7ebd6029af8a2ced6`. New code is a preview candidate, not a production release.
 
+## Completion review for every feature and module
+
+Apply [Tulip Digital Manifest](../TULIP-DIGITAL-MANIFEST.md) §10.2 before implementation and after the final change. Record role, tenant, object, action, expected and actual access and test evidence. Update policy, navigation, role editor, presets, tests and this inventory where affected. Document unchanged decisions. No automatic grants. The FCA decisions below remain club-specific.
+
 ## Approved access decisions
 
 | Destination | VL member | Responsible manager |
@@ -77,3 +81,548 @@ Existing POST `/api/people` grants create through `people.manage` OR `teams.mana
 ## 24 December 2026 · Vereinsentwicklung
 
 Five duplicate navigation children removed. The parent retains board membership and strategic view gates. Sitzungen retains independent meeting permissions. Existing deep links remain. Strategy lifecycle and strategy/goal order require targets.manage and tenant-scoped visible records. Task order retains targets.view plus tasks.manage. History loads only after the corresponding detail authorization, scoped by tenant and entity. No grants or membership changes. Signed-in role matrix and migration rehearsal remain pending.
+
+
+### Private case files · 25 December 2026
+
+Existing Vorfälle & Disziplin route, same tenant administration gate. Additionally require active account, current membership and explicit active tenant-wide membership management role. No impersonation, board or team shortcut. Creator and designated case team only, current ACL controls all revisions and counts. Only creator may change access. No delete, sends, publication or uploads. No new grants. One eligible STAGE admin. Verify existing admin, revoked and inactive accounts in signed-in shell before release.
+
+### Stock and approval revision · 25 December 2026
+
+Existing admin routes. Active tenant membership plus active tenant-wide role required. Tenant-wide teams.view or people.view and effective permission checked for recipient lookup and issue. Requests limited to current owner or assigned reviewer after submission. No self-approval or automatic access grants. Archive only with no outstanding loans or repairs. UI and permission test on isolated STAGE pending.
+
+### Internal website preview · 25 December 2026
+
+Within existing organisation route, require active account, membership and tenant-wide org.manage + teams.view + website.manage. Team assignment additionally requires teams.manage. Deny impersonation, scoped roles alone, invalid selections, same-author approval and changed structure. No grants or public endpoints. Verify signed-in admin and denied alternatives on isolated STAGE.
+
+### Sponsor files · 25 December 2026
+
+Additional live active membership and tenant-wide sponsoring.manage role check for nav, list, write and download. Archived items and inactive sponsors ineligible for download. No implicit platform grant. No scanner enabled or upload performed.
+
+
+### Audience preview · 25 December 2026
+
+Only active tenant-wide organisation viewers with target group view plus club communication view/send may preview the counts. Recheck tenant, actor, effective grants, live roles and selected active units on each preview. No impersonation or send. No permissions changed.
+
+
+### Discipline categories · 25 December 2026
+
+Same active tenant administration gate. Only explicit settings are shared across managers. Case content never populates shared category suggestions. Recheck tenant, actor and current settings version. Priorities and deadlines require case access.
+
+
+### Forms history · 25 December 2026
+
+Admin gate plus active linked Person, explicit tenant-wide people view, people audit, consent audit and consent media view for consent history. Tenant membership, role and actor rechecked on server. No contact details, guardian names or evidence IDs returned. No write permissions added.
+
+
+### 25 December 2026 · Material movements
+
+Same route and operator gate. Extension/defective return require an existing scoped loan plus explicit team or person read capability. No extra grants. Search is in-memory, no borrower IDs or history notes in list props. Actor/tenant binding, stale writes and denial covered using synthetic local contexts only.
+
+
+### 25 December · Private cases
+
+Existing admin requirement and explicit case grant retained. Only creator or assigned lead can change outcomes or measures. Additional case members may append notes to open cases. Only creator can adjust membership and can revoke others after closure without reopening. Tested local denied writes, stale revisions and prior access revoked. No new permissions or routes.
+
+
+### 25 December · Website & Teams
+
+Existing restricted review route only. Order action repeats tenant, actor, season, team, unit and management checks. Internal approval requires a second eligible actor and explicit label review. No grant or website changes. Automatic screening cannot recognize every personal name.
+
+
+### 25 December · Organisation inspector
+
+No new destination or permission. Inline unit edits reuse existing ORG_MANAGE API. Inline functions require ORG_MANAGE, PEOPLE_VIEW, PEOPLE_MANAGE, active tenant membership and direct tenant-wide grants, no impersonation. Read/write check current unit and active tenant-scoped identity. Only seasonless teamless PersonAssignment changes, never role grants, new logins or governance. Added mocked permission, active identity, scope, stale update and duplicate tests. No reconciliation or assignments executed against live data.
+
+
+### 25 December · Sponsor documents
+
+Require active sponsor, matching tenant, permitted operator and no impersonation. Browser supplies no scan verdict. No new role grants or public file URLs. Recheck stale scanner responses against sponsor, file content, digest, archive flag and pending state.
+
+
+### 25 December · Internal requests
+
+Retain user administration gate and separate team permissions. Current assignment controls the list and detail. Original delegate cannot substitute their own reviewer on new directed assignments. Material issue remains gated by current team scope and approval. History excludes hidden drafts. No additional permissions, approvals, signatures, notifications or guardian writes.
+
+
+### 25 December · Material action parity
+
+Require the existing Vereinsleitung workspace and management gates plus active administrator membership for stock writes, with additional live tenant team permission for issue via approval. Ordinary requests remain independent. The Material navigation is still the older management group plus workspace and may show for managers without the stricter admin grant. Never relax the page gate for navigation.
+
+
+### 25 December · Case review
+
+Only a creator or explicitly authorised lead can record a follow-up result. Outside actors and committee participants cannot change deadlines. Team grant and removal summaries stay within the private case. Existing admin and creator-only grant checks unchanged.
+
+
+### 25 December · In-app preview
+
+Require tenant-wide org view, audience view, club view and club send grants plus active membership and tenant on each preview. Counts only. No additional route, message, delivery channel or grant.
+
+
+### 26 December · Seasonal team totals
+
+Same organisation view and manage gates. Season choices require an active team in this tenant. Count-only team projection in the inspector. Keep website and assignment permissions separate and deny public team selection if either the parent or seasonal visibility is off. No destination, grant or role changes.
+
+
+### 26 December · Consent and tenant status
+
+Require active tenant in the membership relation for discipline, stock and form operator queries. Retain tenant-wide consent audit, media view, person view and person audit checks. Read canonical review holds only for the selected active subject. No additional personal fields in the client, no change to grants or decision authority.
+
+
+### 26 December · Sponsor documents
+
+Enhanced forms preserve the exact same origin and authorisation gates. The new inline request header changes only the successful response representation. Scanner grant is rechecked against current active membership and tenant-wide sponsorship management after inspection. Test covers role revocation in flight.
+
+
+### 26 December · Measure ownership
+
+An assigned participant must already be eligible and explicitly listed on the current private case. Assignment does not grant read access or change authority to close a case or measure. Counts use current case ACL and authenticated actor. No notifications or automatic sanctions.
+
+
+### 26 December · Inventory return dates
+
+Overview sends stock quantities and date aggregates to client controls without borrower identities. Detail retains existing directory checks and server-side validation. Inactive borrowers cannot extend. No outbound reminders.
+
+
+### 26 December · Request stock projection
+
+Only offer id, label components and aggregate free quantity leave the database for the picker. The reviewer preflight queries the selected article and team when permitted. Staff, borrower ids, stock notes and repair history are excluded. A disabled approval control never replaces server checks.
+
+
+### 26 December · Team assignment editor
+
+Reuse the existing org, website and team read/manage gate including tenant-level grants. Only eligible managers load the team names with season links on the overview. Save rechecks active context and team, unit and season scope plus link version in a serializable transaction. Server-side audit, no deletions or public integration.
+
+
+### 26 December · Seasonal audience scope
+
+Existing tenant-wide communication and org checks plus people and team view permissions for optional roster expansion. Active season links, active tenant team, active tenant persons only. Server ignores browser person and season fields. Resolve with existing sender scope, safeguarding, preferences and active delivery memberships. Recheck actor grants after resolution. Return counts only. No recipient persistence or delivery.
+
+
+### 26 December · Case timeline safeguards
+
+Current case ACL and active tenant admin checks remain the source of access. Search uses only the authorised history already rendered, with no query string, storage, or general feed. Private edits wait for hydration before accepting input. Native submission no longer defaults to URL parameters.
+
+
+### 26 December 2026 · Organisation guardian counts
+
+IN_APP previews derive identities from current active, tenant-scoped rows without fetching names or email. The shared guardian lookup now verifies both person tenants as well as the relationship tenant. No new grants. Only the aggregate survives the request after a membership and actor recheck. Synthetic tests cover stale contexts, detached accounts, blocked preferences, primary-only policies and collector isolation. Neither dispatch nor external traffic was run.
+
+
+### 26 December · Scheduled organisational membership
+
+The shared unit selector applies the existing tenant check in the database query and limits current appointments to startsAt <= now < endsAt, allowing empty bounds. Future appointments marked ACTIVE used to pass the end-only check. Existing role, person and communication checks remain necessary. Query-contract coverage uses synthetic records only.
+
+
+### 26 December · Recoverable form errors
+
+The optional inline marker chooses fixed error copy only. Membership, actor, tenant, role, reviewer and stock checks remain ahead of changes. No raw values or drafts in URLs, browser storage or error payloads. New UI test and synthetic SQL-adapter checks, including cross-tenant rejection. Existing destinations and roles unchanged.
+
+
+### 26 December · Delegated observations for incidents
+
+Only explicitly listed active case readers assigned the individual measure can submit this observation. Other readers cannot submit by forging an author. Owner and creator retain exclusive decisions, revision conflicts reject stale writes, revoked access clears the working response and leaves history private. The existing admin checks and latest case ACL govern summary counts. No new permission, publication, upload, notification or sanction.
+
+
+### 26 December · Website review selection
+
+No new endpoint or grant. Browser filtering changes presentation only. Save and independent approval still require a live tenant reviewer, revision and fresh source checks. Reject empty first drafts and identical repeated drafts server-side. Private, invalid and unassigned teams cannot be newly selected. No contacts, publication or website integration added.
+
+
+### 26 December · Sponsor grants
+
+The same sponsor route gate and direct active tenant SPONSORING_MANAGE grant are required. Added non-memoized checks for revocation during file handling. Private filtering is limited to scoped list metadata and runs in memory. No file bytes or verdict evidence enter client props. Explicitly exercised session change, impersonation, missing membership, scoped role query and revoked grants with mocks. No expanded audience or external service.
+
+
+### 26 December · Shared person selection
+
+No directory fields, read scopes or eligibility rules changed. Component uses the existing authorised lookup and raw search terms have no form field. Changing purpose drops previous history and closing the panel unmounts sensitive results. Server checks remain authoritative.
+
+
+### 26 December · Incident agenda visibility
+
+The extra date uses the same current-revision tenant and member filter as the existing due date. Category choices derive only from the authorised overview rows and never change the shared category suggestions. No extra case text, outside feed, notification or website exposure.
+
+
+### 26 December · Audience selection scope
+
+No automatic expansion. Active children of selected units require an explicit user action and submit as ordinary unit IDs, subject to the existing 100-unit cap and server checks. Only active parent references in the same supplied scope are passed. Seasonal inclusion requires active team ownership in addition to the existing roster, role, safeguarding and preference checks. No dispatch, IDs or addresses returned by the preview action.
+
+
+### 26 December · Targeted internal drafts
+
+Unchanged operator gate. Recheck all selected IDs against activeAdmin(t) in one lookup. Invalid, foreign, duplicate, over-limit or mixed self and others fail as a whole. Each draft is separately owner-scoped. A reviewer is locked to the assigning admin and cannot read unsubmitted answers. No distribution to ordinary members or guardians and no consent or notification side effects.
+
+
+### 26 December · Return grouping
+
+Existing server stock gating and borrower scope remain in place. Date groups come from the already visible borrower and item revision. The reducer independently checks quantity on that borrower and that exact date. Mismatched operations and dates are rejected and do not expose any other loan.
+
+
+### 26 December · Reversible organisational labels
+
+Reuse the existing ORG_MANAGE, PEOPLE_VIEW and PEOPLE_MANAGE active tenant staff guard, no impersonation. The history toggle reads only unit-level inactive functions for active people in the current active unit. End and restore use the same person, unit, tenant, no season, no team, expected state and timestamp inside a serializable transaction. Active duplicate labels prevent restore. Logs record actor, assignment and unit without custom label text. No role, login, membership, contact, website or communication eligibility change.
+
+
+### 26 December · Question editor
+
+No route or grant changes. The server still validates active tenant operator, actor binding and prior version before insert. Preview uses local form controls only. Question reordering applies only to the proposed version. Preview answers do not enter the server action payload. No signature, sharing, web storage or messaging.
+
+
+### 26 December · Narrowing an archived ACL
+
+No new permission. Only an active eligible creator already on the latest ACL may remove another existing reader. No self-removal, replacement grant or assigned successor. The creator takes responsibility if removing the lead. Existing whole-team restriction stays separate. Reasons and removed names stay within the restricted revision history. Earlier grants cannot restore access. Checked creator, lead, unrelated account, withdrawn grant, former eligibility and other tenant. No live role or case change.
+
+
+### 26 December · Case reviewer names
+
+The account query still selects only id, firstName and lastName after the active scoped administration gate. Labels are for display only, never used as keys or as proof of authority. No contact details, photos or extra people loaded. Synthetic test verifies roster order independence and identical grant set.
+
+
+### 26 December · Website review freshness
+
+Existing active tenant editor gate, no delegated impersonation. Stamps stored in existing internal selection JSON only. Public projection remains label-only. Missing hidden, invalid, cyclic or orphan ancestors cannot be auto-selected. Stale approvals must return to draft. No extra permission, route or grant.
+
+
+### 26 December · Draft archive
+
+No new route or grant. Existing active operator, actor and tenant checks apply. Only the draft owner may park or restore a current revision. The record stays a draft, hidden from reviewers. Archived records cannot be submitted or edited until restored. Reviewed or submitted records cannot enter this archive.
+
+
+### 26 December · Material stocktake
+- Same inventoryContext and bound actor, tenant, article and revision checks as movements. Server derives adjustment, rejects missing confirmation, invalid stock and unexplained differences. Does not expose borrowers or modify loans or repairs. Retains article history.
+
+
+### 26 December · Private case assignments
+- Local filter uses only the existing eligible picker. No query logging or extra roster source. Current creator gate, admin eligibility, tenant and latest revision ACL still required. Reject repeated committee members, creator or owner duplication, non-string grants and no-ops.
+
+
+### 26 December · Contract release check
+- Added a scoped metadata reread on GET. A file lacking current clearance, an unarchived record, the same digest or an active sponsor cannot be returned. No new access role or scan endpoint.
+
+
+### 26 December · Forms resubmission privacy
+- History projects only a prior submitted revision for the same authorised reviewer and current record. Cases and forms use only their own eligible account lists for label collisions. Active admin status of applicant checked again before approval. No widened permissions or external actions.
+
+
+### 26 December · Seasonal website suggestion
+- Read-only action repeats reviewContext and bound tenant/actor checks. Require both seasons to be active in the same tenant via active teams, chronological ordering, a fresh source approval, and no target version. Return current selection IDs and skipped count only. An editor must still save the proposed draft and a second person must approve.
+
+
+### 26 December · Consent history
+- Existing operator, audit permissions, subject and tenant checks on every page. No cross-purpose cursor, evidence hash, guardian contact or mutation. Recheck holds for each read. Current withdrawal stays visible alongside historical entries. This is read-only, not a public authorisation source.
+
+
+### 26 December · Chart team shortcuts
+- Reuse the existing tenant-wide seasonal editor context only. No new read grants, URLs, storage, writes or recipient expansion. Skip ambiguous primary links and inactive units. Existing authenticated update and audit path retained.
+
+
+### 26 December · Approved material summary
+- Only on the scoped owner or reviewer detail with current inventory and team grants. Limit the existing lookup to one current article and active team, compare both labels and IDs, and project a single balance. No holder IDs, movement notes or borrower list in Forms. The linked inventory page enforces its own permissions.
+
+
+### 26 December · Forms and material presentation
+- Both desks keep existing route, membership, manager and row permissions. Review tabs and counts use the authorised rows only. No new route, grant, stock or decision action.
+
+
+### 26 December · Case work filters
+- Filters operate on the server-authorised case detail. No extra case or private content fetched. Review view for managers only. The new links use a fixed fragment. Reducer tests confirm persisted indices despite deadline sorting. Denied unrelated users, cross-tenant reads and post-revocation writes in isolated tests.
+
+
+### 26 December · Website label ambiguity
+- Test only labels that reach the selected, privacy-filtered preview. No probing adjacent private branches. Server rejects save, approval, and reuse of ambiguous public trees through the same projection. Neither publication nor a public endpoint was added.
+
+
+### 26 December · Sponsor metadata scope
+- Reapply current user, active tenant and sponsor administration checks after a nonempty document lookup. Project only title, document ID, date, category, size and release state. A missing, mismatched or stale verdict cannot become a download. Existing GET and POST checks remain independent. No new caller-configurable scanner or upload destination.
+
+
+### 26 December 2026 · Compare private incident corrections on demand
+
+Existing admin route and explicit current case ACL required. No new permission, grant or navigation. Server action rechecks active account, tenant, current lead/creator, revision and case membership after reading both scoped historical entries. Both historical ACLs must include the actor. No URL text, external output or writes.
+
+
+### 26 December 2026 · Distinguish duplicate team, stock and account options
+
+Only already visible names and internal IDs from the existing tenant and permission-filtered sets. No new lookup or recipient. Presentation only, unchanged canonical IDs, history and decision rules. Synthetic duplicate account and selection tests passed.
+
+
+### 26 December 2026 · Fix Prisma tenant status typing and strict form and case checks
+
+No policy change. Retained tenant status, membership, independent reviewer and owner predicates. Explicit missing-record handling for form views. Verified isolated tests with generated ORM types.
+
+
+### 26 December 2026 · Withdraw internal website approval without losing team selections
+
+Same website review permissions, explicit tenant and actor, active membership, revision, fresh structure and saved selection. Reject selection edits during withdrawal. Private parent IDs stay out of the projected website labels. No grant or publication.
+
+
+### 26 December 2026 · Separate consent and material person searches and recheck grants
+
+Inventory requires its own workspace and inventory scope, consent requires audit scope. Each checks actor and tenant before and after read. Project only active names and IDs, no contact details. Fail closed on changed scope for consent history as well.
+
+
+### 26 December 2026 · Keep organisation role identities clear through selection and confirmation
+
+Recheck current actor, tenant, membership and live role grants on return from organisation staff lookup and unit function reads. Recheck active unit after search. No new contact fields, permissions or routes. Individual assignment actions still use exact IDs and optimistic version checks.
+
+
+### 26 December 2026 · Clarify seasonal primary changes and distinguish matching organisation names
+
+Choice labels only use scoped active rows. No new permission or read route. The actual website preview and team navigation retain their label-only projections, separate from private picker context.
+
+
+### 26 December 2026 · Show withdrawn website reviews correctly in private season history
+
+Revalidate live grant after season and history reads and immediately before an internal review write. History only projects revision, time, decision and self vs club administration. No additional actor names, IDs, stored selection or stamps returned.
+
+
+### 26 December 2026 · Recheck live discipline roles before returning cases and recording changes
+
+Maintain the current per-case latest-revision restriction plus a final active tenant role query. Require the actor on list, history, field comparison, writes and configuration. Include assigned readers and new delegates before writing. Removal of an inactive reader remains possible. No additional outputs or permission grants.
+
+
+### 26 December 2026 · Distinguish name collisions in loan and consent pickers
+
+No new identity fields sent. The opaque person key remains unmodified for server validation, unrelated names and contact details are not consulted.
+
+
+### 26 December 2026 · Find open cases without an active lead and recover assignments
+
+Derive the missing lead from already-scoped rows and eligible reviewers. This adds no grants, case reads, automatic transfers or organisation-based access. Only the creator can replace the lead and only authorised users who already have case access see the indicator. A case with no eligible creator still needs a separate recovery decision. Do not grant generic admins access.
+
+
+### 26 December 2026 · Surface the latest consent decision for each purpose
+
+No permission changes. Lookup still requires the admin and people/media/audit grants. Recheck the subject is active and restrict guardian links to the same active subject. Return only purpose, decision label and sequence in this summary. Historical records do not authorise publication.
+
+
+### 26 December 2026 · Respect explicit tenant denials in private workflow grants
+
+Keep route permissions and current role checks. Exclude tenant-scoped DENY overrides for grantable permissions from incident and form reviewer lists and private workflow checks including sponsor documents, org review, audience, consent and stock target permissions. Only explicit tenant-wide, non-template, active roles qualify. No new grants.
+
+
+### 26 December 2026 · Show seasonal team assignment history inline on demand
+
+Existing active tenant seasonal editor only. Actor and team rechecked after reading, with tenant, season and three permitted action types in the query. No raw audit payloads or personal identifiers returned. Cross-tenant, deactivated, stale, denied and revoked access tested locally. No route or grant added.
+
+
+### 26 December 2026 · Load material choices only for requests that need them
+
+New picker action binds actor and tenant, requires current Forms and Material access plus team access before and after reading. Only authorised selector labels, scoped IDs and aggregate availability go to the form. No stock notes, loan keys, recipients or changes to grants.
+
+
+### 26 December 2026 · Compact incident filters on phones and distinguish private PDF actions
+
+Existing private scope and scanner rules unchanged. Refresh re-reads the authorised route. No scanning, downloads, extra grants or release triggered by refresh.
+
+
+### 26 December 2026 · Prioritise older approvals and align request and stock times with club days
+
+Only the submitted rows already scoped to the creator and designated reviewer show the other party's existing active administrator label. No general user lookup or additional permission. Invalid zones fall back to UTC.
+
+
+### 26 December 2026 · Reconcile stock balances with on-demand movement history
+
+Bind history to tenant, actor, stock article and displayed revision. Read administrative and workspace access before and after, gate holder names by directory permissions, and project no raw identity or old article fields. Hide the history again on error, collapse or late response.
+
+
+### 26 December 2026 · Compare website selections with the last internal approval
+
+Only aggregate change counts and a version number reach the comparison view. No historical identifiers or snapshots. Existing opt-in, reviewer and revocation checks remain. No live website connection or publication.
+
+
+### 26 December 2026 · Check custom environment isolation under conflicting app settings
+
+Pure policy calls with synthetic environment objects. No connections or credentials. Keep the actual provider allowlist disabled and confirm it again before hosted checks. These tests do not attest to the deployed environment.
+
+
+### 26 December 2026 · Explain pending private PDFs when no scanner is configured
+
+After the existing scoped document index check only a configuration boolean reaches DocumentList. No worker, network call, upload permission, verdict or download policy change.
+
+
+### 26 December 2026 · Surface expired material return dates before a review decision
+
+Reuse inventory and team grants, owner or assigned reviewer scope and existing approval transaction. Project only the submitted deadline for permitted users. No additional lookups or inclusion of a stock or team catalogue.
+
+
+### 26 December 2026 · Distinguish selection changes from website tree changes
+
+Compare prior approved and current JSONB snapshots inside PostgreSQL in the same tenant and season. Only a boolean accompanies the existing counts. No historical names or additional queries.
+
+
+### 26 December 2026 · Reuse active stock labels and filter inventory by location and category
+
+Only active labels from the tenant's latest stock revisions are suggested and only to inventory editors. No global catalogue or profile query. Exact filters stay local.
+
+
+### 26 December 2026 · Show personal and review deadlines in the confidential incident queues
+
+Reuse the latest tenant-scoped case reader list. Derive task aggregates in the same query without projecting facts or measure text. Review date and count require the lead or creator. No additional access or changes to writes.
+
+
+### 26 December 2026 · Show form changes in preview and skip identical versions
+
+Existing administrator and tenant checks, revision collision handling, version pinning and response visibility are unchanged. The comparison uses definitions only.
+
+
+### 26 December 2026 · Align private history and PDF dates with the club calendar
+
+Read the current tenant time zone only after existing gates. No client-supplied zone, new audience, public output or alteration of stored timestamps. One additional narrow tenant query on demand for nonempty team history.
+
+
+### 26 December 2026 · Add a read-only rehearsal check for the isolated fixtures
+
+One read-only statement gated by current_database()=sce_acceptance and an active sce-stage-fca with key fc-allschwil-stage. Only booleans returned. Incident scope restricted to nine known synthetic identifiers. No email, user identifier, case details or document data returned.
+
+
+### 26 December 2026 · Keep the active organisation view across season changes
+
+Only view navigation changes. The GET continues to carry the selected season ID and a fixed view name. The page still resolves the current account, tenant and season access.
+
+
+### 26 December 2026 · Find private case events by their displayed club date
+
+No additional data leaves the case. The search remains local to the detail view after current per-case access checks. Browser test verifies the date does not enter the URL.
+
+
+### 26 December 2026 · Prioritise request creation and bring the forms inbox into view on phones
+
+Same eligibility, conditional editor and on-demand history. The controls render together on the applicant list only.
+
+
+### 26 December 2026 · Surface overdue stock on phones and order it by oldest deadline
+
+Only uses the existing authorised list in memory. No new reads or writes. Synthetic Chromium tested 500 rows, oldest first, archive, upcoming, reset, keyboard and responsive widths.
+
+
+### 26 December 2026 · Audit template versions inline without exposing old field text
+
+Each read revalidates the current administrator, bound tenant, actor and template, then confirms active access before returning. Request and answer tables are never queried by this history. No earlier labels, instructions, options or internal IDs in its result. Earlier actors without active admin status have a neutral label.
+
+
+### 26 December 2026 · Add a selected organisation unit directly to the private audience preview
+
+The inspector action exists only under the authorised preview provider, for IDs in the supplied active tenant selection. This is a local picker. The explicit count still goes through the existing permission, membership, protection, preference and guardian checks. No send action added.
+
+
+### 26 December 2026 · Keep overdue stock and filters together on narrow displays
+
+Same authorised inventory and private local filters. No new permission or destination.
+
+
+### 26 December 2026 · 06h Zurich checkpoint for the isolated STAGE release and verification
+
+- The hosted browser reached sign-in on all five protected sections. Signed-in verification on this release remains pending. No named identity inferred from the admin role. Guarded aggregate reads on isolated sce_acceptance / sce-stage-fca / fc-allschwil-stage confirmed 9 private fictional cases (7 open, 1 closed, 1 archived) with a continuous history and a single active initial reader, 9 articles, 3 templates and 3 untouched private drafts. A hierarchy, mapped and pending assignments, one active team season and the active sample sponsor were present.
+- The initial owner's role hints cover inventory gates, sponsorship, website and audience preview. No second qualifying administrator or website reviewer appeared. No self-approval. The sample owner's actual hosted access still requires a signed-in check. Do not add permissions or make cases visible to another account for a smoke test.
+- Read-only synthetic SQL probes covered owner, unrelated identity and foreign scope for each of 9 fixtures across list, detail and history predicates. All 27 combinations matched expectations. This does not authenticate HTTP requests. Local two-session tests returned 404 without private text on a stale save after removal. Competing edits appended one revision only.
+- Sponsor release still requires a trusted clean verdict for matching bytes. Neither a deployed worker nor an end-to-end scanner was established. Pending downloads stay blocked. The consent panel reviews decisions and guardian evidence. It does not create electronic signatures. Team navigation and chart approval are internal previews only.
+
+
+### 26 December 2026 · 07h Zurich release checkpoint and regression tests for revocation and stock movements
+
+- Tests and documentation only. No permission, navigation, route or runtime changes. After verifying the STAGE-only binding, ran the guarded, read-only aggregate against sce_acceptance / sce-stage-fca / fc-allschwil-stage. Fourteen checks true. Only second_admin_candidate and second_website_candidate were false. No permission changes. This is an explicit-role estimate, not a signed-in entitlement test.
+- Confirmed 31 contiguous historical revisions with the same sole initial reader/owner across nine synthetic cases, seven open, one closed, one archived and a reopening. Initial balances matched 124 total, three in repair and no loans over nine items. Three private unacknowledged drafts were bound to version one of their templates. Hosted incident route redirected to login. No claim of verification as a named user.
+- In memory only, real migration constraints and app SQL with synthetic sessions verified assignment, read revocation between detail and history, optimistic concurrency and repeated IDs across tenants. The additional queue test isolates 250 revoked cases among 500 matching IDs across two clubs. Sponsor checks covered pending, duplicate, rejected and clean outcomes, mid-scan permission loss and mid-download archive. The scanner response was simulated. No real document was handled.
+- Reduced local Next.js tests exercised lost grants, repeated identifiers, owner-only drafts, real Prisma role filters, scoped guardian counts, deduplication, consent history, archive and restore, and conflicting approval attempts. The hosted custom environment must keep the second reviewer and clean-scan requirements intact.
+
+### 26 December 2026 · Kaderplanung and seasonal roster assignment
+
+The two views in `/dashboard/org-units` are linked and gated by fresh, explicit tenant-wide Organisation, Teams and People read grants, active account and tenant membership, and existing effective-deny resolution. Impersonated and mismatched tenant contexts fail closed. Data queries constrain both the team and person to the same tenant and the selected season. Planning projects names, permitted profile photos, team membership IDs and eligibility outcomes. Birth dates, contact data and history metadata stay on the server. Draft edits stay in memory and never enter the roster, audience or website sources.
+
+Current-season additions also require an existing tenant-wide Teams manage grant. Search, preview and save each recheck access. The serializable save rereads the season, active team, target memberships, and live grant, rejects stale confirmation or duplicates and audits every committed roster change in the same transaction. Roster onboarding preserves the canonical age and person capacity rules. New or reactivated entries are private on the website. No other team, person membership, staff privilege, guardian preferences or billing settings are edited. Existing surface inventory permissions are unchanged. Synthetic tests cover wrong tenant, scoped roles, impersonation, lost access and a collision. Signed-in STAGE access matrix and real database transaction evidence remain pending.
+
+### 26 December 2026 · Kader lifecycle and comparable seasonal sizes
+
+Current-season roster actions are shown only with the existing tenant-wide roster read and Teams manage grants. Preview and write recheck the signed-in tenant and actor. The serializable write also checks live membership, role grants, exact source team/season, target eligibility and the checked preview. Transfer delegates to the canonical squad service. Ending archives only the selected player or coaching row and keeps the audit in the same transaction. A separate staff addition uses the existing staff role catalogue and canonical service with both explicit access flags false. Staff access changes are unavailable in this surface. The changes create no roles, privileges or accounts. New transfer rows are private on the website. The guardian/preference audience resolver remains authoritative and draft proposals stay in the client. Existing access inventory permission keys and routes are unchanged. Final signed-in STAGE scope and integration evidence remains pending.
+
+### 26 December 2026 · Communication preview checks
+
+- Application `fec3383d`. New-message shortcuts reuse existing club send capability and the existing creation route. Versand read access and existing destination permissions are preserved. Planned and draft filters are only offered to send-capable viewers. No grant was added.
+- Recipient preview requires an explicit, valid audience. Optimistic UI state cannot reuse names or counts for an older audience. Organisation personalisation checks the existing send and recipient-detail permissions; direct, team and event contexts use canonical action scopes. Organisational units, events and sponsors are queried by active tenant before personalisation; recipient selection reuses canonical eligibility. The rendering endpoint no longer accepts client-selected guardian or delivery-user identities. Successful person previews use private, uncached responses.
+- Local route tests used fictional tenants and scoped/mocked access outcomes for mismatched tenant, restricted roles, ineligible recipients, team and event access, and absent sponsors. No authentic user entitlement result, provider delivery, consent withdrawal replay or actual sponsor access was tested against STAGE.
+
+### 26 December 2026 · Private roster plan draft access
+
+Application `c5a2e159` uses the existing roster editor's scope and live permission checks for every private draft load and save. The storage key includes tenant, owner and both seasons. Saving resolves the selected people and destination teams through the same seasonal roster source inside a serializable transaction. No route or permission was added. Tests cover another editor, forged tenant or lost access, read-only users, changed destination assignments and duplicate or stale writes. Real-account STAGE access remains unverified.
+
+### 26 December 2026 · Effective team recipient and sender scope
+
+Application `bd322721` checks team ownership and active status before resolving active-season players and coaches. A historic Trainer assignment or a future OrgUnit appointment no longer contributes to limited sender scope. Tenant and person predicates are inside the roster query. The fictional regression exercises restricted sender scope, rejection of unavailable team references, a changed roster and live guardian opt-out. Staff assignment removal is available to existing roster editors for rows without access grants and is audited. No access grant was added or changed. Authenticated STAGE is pending.
+
+### 26 December 2026 · Communication purpose and recipient access
+
+Application `75450829` uses existing author and tenant scope checks. Saving a club draft validates its selected active sender against the authenticated tenant. Campaign recipient preview requires the existing recipient-detail permission and returns private, non-cacheable data. Advertising and sponsor selectors are blocked in the standard preview, readiness, schedule, publication and platform email worker before resolving identities or calling transport. This guard also applies to already queued mixed sponsor messages. Synthetic tests include a mismatched tenant, restricted recipient preview, withdrawn guardian consent and a shared family address. The standalone sponsor workspace, database-backed permissions and signed-in STAGE verification remain open.
+
+### 26 December 2026 · Player primary team access
+
+Application `01d008bb` uses the existing club roster edit gate with revalidation inside the serializable transaction. The scope is one active team season and an eligible person in the same tenant. Read-only entries display the designation without another team's identity. Promotion and transfer compare the reviewed primary state before writing and are audited. Database tests rejected duplicate primaries, a mismatched season and foreign-team updates. Changing the designation leaves roster-based guardian audiences, planning drafts, website fields, club membership and billing sources unchanged. A separate physical transfer uses the existing private roster mutation and refreshes both teams. Existing grants are unchanged. Signed-in scope and downstream hosted checks are pending.
+
+### 26 December 2026 · Existing inbox reply and navigation access
+
+Application `dc3b57d8` keeps the existing view, manage, direct send and inbox reply permissions. A reply rechecks the actor's live permissions. Private HTTP read responses use the active tenant and return the same response for missing and inaccessible conversations. E-mail replies bind to the latest reviewed inbound and exact original mailbox and address. SCE transactions recheck same-tenant participation and active membership. A changed guardian audience, newly eligible account or former participant blocks a reply into the old thread. Recipient snapshots and the reply write can only proceed together. Tests use synthetic scope, late permission withdrawal and a mocked transport. STAGE blocks new direct and reply deliveries for every existing role. The inbox switches in `598167f9` only change selection and keep the bulk operation gates. Signed-in verification and independently reviewed hosted execution remain pending.
+
+### 26 December 2026 · Final integration access review
+
+The reply-lock precedence fix in `46b2eeb6` retains the existing tenant and live reply gates. Locked conversations fail before signature preparation or reply-target processing. The existing inbox, direct replies and limited navigation cases passed with mocked sessions and transport. The navigation mappings in `1ee44c9b` only render icons for destinations already returned by the existing permission-filtered model. No access grants, persistence policy or hosted settings changed. The isolated STAGE candidate did not proceed to deployment. Authenticated access with the synthetic tenant and independent runtime isolation evidence remain pending.
+
+## Three-role access plan
+
+Approved product direction, 26 December 2026. Existing policies remain authoritative during transition.
+
+1. SCE Superadmin manages assignments across tenants after explicit tenant selection. Tenant Admin manages all users in the selected active club only, including club admin assignments, never platform authority. User receives scoped capabilities. Keep confidential content subject to independent record access. Prevent self-escalation and removal of the last active administrator, including concurrent changes.
+2. Inventory existing roles, grants, overrides, templates, routes, jobs, exports, feature flags and API checks. Preserve existing effective rights. Resolve old and proposed access at the same instant per active tenant membership, validating every target against that tenant on the server. Expand assignments and inherited sources, honour explicit denials and retain independent grants. Compare using compareMembershipAccess. Review additions and losses, unknown mappings, expiry and revocation separately. No automatic grants or role conversion.
+3. Administration → Benutzer & Zugriffsrechte. Search people, open an inline editor, select role and expand module rows to features. Use labelled Lesen and Verwalten switches. Manage includes read. Disabling read previews removal of manage before save. Show mixed states explicitly. Scope choices are own records, current teams, unit, selected targets or whole tenant where supported. Explain inherited access and show effective access without impersonation. Stack controls on phones.
+4. Separate explicit capabilities for sensitive exports, advertising, payments, publication, confidential cases, irreversible deletion and admin changes. Validate on every request and background execution. Review a change summary and recheck authority and revision transactionally at save. Audit actor, time, membership and changes without sensitive payloads. Invalidate affected sessions and caches.
+5. Offer reusable templates, permission copying, expiry and batch preview. Never copy platform powers, private-case membership or invalid targets. Team departure revokes only assignment-derived rights. Require catalogue entries, default-denied access, role editor visibility and route/API inventory tests for future features.
+6. Verify normal, custom and legacy memberships, mixed roles, inactive and foreign users, direct requests, last-admin races, stale edits and permission loss on mobile and desktop. Reconcile reviewed differences separately with owner approval and reversible rollback. Record verified scope and outstanding gaps after each slice.
+
+### 26 December · Benutzer & Zugriffsrechte · individual access review
+
+- Existing destination `/dashboard/admin/people-access` retains the directory, invitations and Club-Event context. The new tab requires a selected active club. Existing navigation and permission keys stay unchanged. No board supplement, migration, template assignment or user conversion.
+- The server checks the signed-in actor and active subject in the same tenant. No impersonation. Require the current, unscoped system assignment plus its management authority. A custom role with membership administration does not become Tenant Admin. Existing delegation boundaries still require the actor's own effective tenant permission and a grantable tenant catalogue entry.
+- Six ordinary feature pairs use Lesen / Verwalten. Individual exceptions apply to the whole club only. Review before saving, preserve unrelated exceptions and scoped grants, reject stale revisions, re-resolve effective access and record actor and delta in the same serializable transaction. No automatic write on selection. Separate sensitive rights are informational. No record access, private cases, publication, send, bank or delete controls.
+- Self, platform and privileged targets stay protected. No role mutation, including last-admin removal. This scope does not replace the legacy editors. Still needed are legacy reconciliation, system role reassignment with last-admin race tests, scoped editing, exception reset, session refresh verification, complete route and job inventory, and owner approval.
+- Local synthetic checks passed for permission loss, missing roles, stale revisions, audit rollback, cross-tenant and inactive access, review and discard. No hosted claims. Test both device classes again with authenticated synthetic accounts before sign-off.
+
+### 26 December · Access catalogue, scope and change safety
+
+- The catalogue test partitions the 160 current PERMISSIONS constants exactly once. Six ordinary pairs (12 keys) support individual edits. 140 other capabilities are classified separately for explanation in ten searchable groups. Eight platform powers never enter this tenant editor. A key present in code is not proof it is installed or assigned. The database scope and grantable flag remain authoritative.
+- Effective access shows a saved role, explicit exception, lack of a grant or missing catalogue entry. The summary is about tenant grants only. An additional organisation section requires the actor's org.view, checks the active unit and tenant, and distinguishes direct from descendant scope. It never promotes an assignment to club-wide authority. No private case subjects, names or messages are queried.
+- The preview revision now binds both active memberships and their update times. Rejoining invalidates an old preview. A serializable save reuses the unchanged actor and catalogue inside that transaction only, reloads the subject's actual effective keys and records the affected membership with the audit delta. Existing self and privileged protections remain. Navigating to the editor retains unfinished directory inputs.
+- No new destination, navigation grant, system role conversion or board supplement. Account assignment, template propagation, last-admin transfer, independent scoped grant edits and migration of legacy surfaces remain outside this slice. Live reconciliation requires the reviewed before/after comparison and owner approval.
+
+### 26 December 2026 · 19:00 Zurich · Membership recovery and assignment boundaries
+
+- `b700fae6` aligns directory, account detail, role picker and bulk sync on active, non-template club assignments. Unit-only assignments must never become club-wide preselection. Inconsistent records require review. Pending invitations are shown only in their own club.
+- `27e3e80c` added preview and confirmation for Tenant Admin changes. `2dc92924` checks for another active, unscoped system holder with effective users.view and users.manage_memberships across the confirmation, single and bulk role removal, deactivation and membership removal paths. The membership API rejects indirect sessions and the writer requires a current authorised account in the active tenant. A delegated membership manager cannot toggle a Tenant Admin. On conflict, reload before reviewing a new change.
+- Membership edits and their audit entry share a serializable transaction. No changes to existing accounts, grants, templates or defaults were run on a hosted environment. The tests use synthetic accounts, including explicit denials, an inactive account and a second tenant. Inspect private cases only through their dedicated gate. No administrative role or template confers case membership.
+- Local evidence at `2dc92924` includes 251 targeted tests, 24 offline Prisma access tests, touched-code lint and a strict TypeScript check of the access routes and dependencies. The synthetic fixture uses one session. Test competing last-admin transactions against multiple independent PostgreSQL sessions before claiming race coverage. Verify the admin flow against the actual grantable permission catalogue before release.
+
+### 26 December 2026 · 19:50 Zurich · Assignment checks on draft #1165
+
+- `d8c45359` requires an audit write in the same transaction on five existing role assignment paths. Forced audit failures in the disposable database rolled back the changes. On that revision 269 targeted tests and 47 offline tests passed. The local browser exercised the React workspace and server actions against synthetic data.
+- `41010cee` includes the unit assignment from `1b8ebc71`. All 48 offline tests across six files passed. The synthetic administrator needed permission to view profiles. An explicit denial withheld the catalogue. Missing scope authority, stale profiles, duplicate grants, archived units, other tenants, protected roles and non-grantable permissions are negative cases. The positive test compared effective club and separate rights before and after the assignment, then checked the audit record. The browser confirmed the saved scope from a fresh 320 px view.
+- Reproduce with the opt-in command in scripts/stage/OFFLINE.md. These are component tests at 320, 390 and 1440 px using synthetic authentication, in-process actions and disposable PostgreSQL. No hosted login, HTTP transport, parallel database sessions, production permission comparison or live grant changes were involved.
+- Remaining review includes legacy profile editing and revocation, three-role labels on every entry point, actual catalogue parity, sensitive capabilities and case-specific privacy tests, plus independent concurrent last-admin transactions. No approval to grant any rights automatically.
+
+### 26 December 2026 · 21:58 Zurich · Review before replacing access · draft #1165
+
+- `a06cdb79` and `4aa14d4e` check the editor inside tenant-wide assignment transactions, including removals. Preserve distinct endpoint permission sets. Recheck new roles against the current delegation ceiling. A repeated invitation may add assignments, but must preserve existing roles and overrides and reject conflicting individual rights. Each mutation with its audit record is atomic. The whole onboarding sequence still spans multiple transactions.
+- `f2978ba8` and `8f28e2e6` bind individual replacement to a confirmed membership and override snapshot. Both quick views lock during loading, discard prior account state and require explicit review after errors. Only an explicit empty list with the current revision requests a reset. No automatic grants, conversions or external messages.
+- `a0c67f35` exercises temporary reads against database time in disposable tests only. Never run the rehearsal SQL on hosted databases. No runtime expiry rollout, production tokens or hosted data backfill.
+- Local results in this cycle include 286 passing tests across 36 suites including disposable PostgreSQL 17, 58 offline checks with PGlite and Chromium, and 202 focused checks across 23 suites including the keyboard menu path, account switching, communication dispatch vs reply and record vs unit comparisons. Suites overlap. The design run during this cycle passed 1889 tests with 5 skipped. These are synthetic results, not hosted visual acceptance.
+- Next verify equivalent protection for older scoped assignment and template editors, sensitive grants, cache invalidation across devices, re-invitation partial failure, disabled delivery and authenticated two-account desktop/mobile workflows. Review-only comparisons must never confer case access.
+
+### 26 December 2026 · 22:58 Zurich · Sensitive access comparison
+
+- Added synthetic regression cases separating general people management from private document viewing and consent evidence verification, and distinguishing consent template approval from recording decisions and auditing. No grant writes or new permissions. The full local permissions directory passed 337 tests in 40 suites, including 16 comparison tests. Focused TypeScript and ESLint passed. This tests the comparison and existing units, not a live reconciliation or hosted access.
+- The late start left the full build, migration gate and multi-session access verification open. Continue deeper sensitive endpoint and legacy grant checks at 23:00. No deployment, database changes or messages.
+
+### 26 December 2026 · 23:59 Zurich · Role visibility and recheck
+
+- Role-key visibility queries in the tenant, strategic and render actor contexts now accept only unscoped, non-template assignments in the correct tenant. Unit memberships and scoped permissions remain independently resolved. This changes no grants, role definitions or private case ACLs.
+- The ordinary strategic API context now verifies the actor and tenant after both checks and rejects missing permission after actor hydration. This avoids continuing to organisation-visible data after a failed hydration or revocation. The separate platform-superadmin branch is unchanged apart from role-key query restrictions.
+- Local 432/432 tests across 47 permission and visibility suites, including scope queries, mismatched actor, tenant and revoked permission. ESLint passed. Focused compiler check started; hosted verification and application-wide review of other legacy role-key consumers remain open. No hosted deployment, migration, grants or outbound activity.

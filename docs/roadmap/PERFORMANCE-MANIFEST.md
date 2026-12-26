@@ -1,6 +1,8 @@
 # SCE performance manifest
 
-**Minimum target · 9/10 for every new or changed feature, module and critical workflow.** Applies to shared components, authenticated pages, mobile interactions, APIs, imports, scheduled jobs and integrations. This is an SCE engineering standard, separate from design ratings and manual acceptance. It grants no deployment or data access.
+**Target · 9.5/10 for every new or changed feature, module and critical workflow.** Applies to shared components, authenticated pages, mobile interactions, APIs, imports, scheduled jobs and integrations. This is an SCE engineering standard, separate from design ratings and manual acceptance. It grants no deployment or data access.
+
+Apply [Tulip Digital Manifest](../TULIP-DIGITAL-MANIFEST.md) §8.5 for the release score. Measure both sets of applicable budgets and keep stricter gates. A documented, owner-approved effort exception may allow 9.0–9.4 where permitted. Below 9.0 always fails.
 
 ## How to work
 
@@ -33,7 +35,7 @@ For a long list, table, timeline or chart, scroll down and back through populate
 
 ## Scoring and release decisions
 
-Start with ten checks worth one point each. A measured pass earns 1. A documented minor miss of at most 10% on a numerical target earns 0.5. A larger miss or failed qualitative check earns 0. Unmeasured checks stay pending and prevent a final score. For non-UI work replace irrelevant browser checks with explicit measurable service equivalents before testing. Examples include queue wait, throughput, memory, retries and duplicate prevention. Never award free points for an inapplicable check.
+Use the ten checks below for diagnostic coverage. Record each result and apply the worst applicable metric under §8.5. Missing measurements stay pending. For non-UI work replace irrelevant browser checks with explicit measurable service equivalents before testing. Examples include queue wait, throughput, memory, retries and duplicate prevention. Never award free points for an inapplicable check.
 
 | # | Check |
 | --- | --- |
@@ -48,7 +50,7 @@ Start with ten checks worth one point each. A measured pass earns 1. A documente
 | 9 | Slow, empty, error and retry paths preserve work and stay responsive |
 | 10 | Core functionality, tenant separation, role checks and data correctness pass |
 
-A minimum of 9/10 and no unresolved critical failures is required to claim the target. Broken access checks, data loss, wrong results, unusable controls or a confirmed regression over 10% on a critical path block a pass regardless of points. Review regressions against comparable runs, repeat noisy results and explain tradeoffs. A Preview may be used to investigate failures. A score never promotes a release. Automated checks, owner visual review and live UAT remain separate.
+Reaching the target requires 9.5/10 and no unresolved critical failures. Broken access checks, data loss, wrong results, unusable controls or a confirmed regression over 10% on a critical path block a pass regardless of points. Review regressions against comparable runs, repeat noisy results and explain tradeoffs. A Preview may be used to investigate failures. A score never promotes a release. Automated checks, owner visual review and live UAT remain separate.
 
 ## Implementation rules
 

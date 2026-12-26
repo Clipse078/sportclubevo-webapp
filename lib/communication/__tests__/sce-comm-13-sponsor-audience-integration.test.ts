@@ -333,61 +333,32 @@ describe("SCE-COMM-13 sponsor audience integration", () => {
     );
   });
 
-  it("publish includes external sponsor snapshots and notifies internal users only", async () => {
-    mocks.platformCommunication.findFirst.mockResolvedValue({
-      id: "camp-1",
-      tenantId: "tenant-a",
-      status: "READY",
-      kind: "CAMPAIGN",
-      bodyText: "Body",
-      subject: "Subject",
-      internalName: "Internal",
-      contextRef: { kind: "ORGANISATION", tenantId: "tenant-a" },
-      audienceSpecJson: audienceSpecFromSponsorContactIds(["c-ext"]),
-      conversation: { contextKind: "ORGANISATION", teamId: null },
-      orchestrationMetaJson: null,
-    });
-
-    mocks.resolveCommunicationRecipientsForDispatch.mockResolvedValue({
-      core: {
-        metadata: {
-          audienceFingerprint: "fp-sponsor",
-          resolvedAt: "2026-09-27T10:00:00.000Z",
-        },
-        effectiveRecipientPersonIds: [],
-      },
-      pipeline: { deliveryTargets: [] },
-      communicationDispatchRef: "camp-1",
-    });
-
-    mocks.sponsorContact.count.mockResolvedValue(1);
-    mocks.sponsorContact.findMany.mockResolvedValue([
-      {
-        id: "c-ext",
+  it.each([null, "CLUB_INFORMATION", "PARTNER_ADVERTISING"])(
+    "rejects sponsor publication before recipient resolution for purpose %s",
+    async purpose => {
+      mocks.platformCommunication.findFirst.mockResolvedValue({
+        id: "camp-1",
         tenantId: "tenant-a",
-        sponsorOrganisationId: "org-a",
-        personId: null,
-        firstName: "Erika",
-        lastName: "Extern",
-        email: "erika@firma.example",
-        isActive: true,
-        sponsorOrganisation: { name: "Müller AG" },
-      },
-    ]);
+        status: "READY",
+        kind: "CAMPAIGN",
+        bodyText: "Body",
+        subject: "Subject",
+        internalName: "Internal",
+        contextRef: { kind: "ORGANISATION", tenantId: "tenant-a" },
+        audienceSpecJson: audienceSpecFromSponsorContactIds(["c-ext"]),
+        conversation: { contextKind: "ORGANISATION", teamId: null },
+        orchestrationMetaJson: purpose ? { purpose } : null,
+      });
 
-    const result = await publishCampaign({
-      tenantId: "tenant-a",
-      campaignId: "camp-1",
-      senderUserId: "user-club",
-    });
-
-    expect(result.recipientCount).toBe(1);
-    expect(mocks.platformCommunicationRecipientSnapshot.createMany).toHaveBeenCalledTimes(1);
-    expect(mocks.emitCampaignPublishedNotifications).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ deliveryUserIds: [] }),
-    );
-  });
+      await expect(publishCampaign({
+        tenantId: "tenant-a", campaignId: "camp-1", senderUserId: "user-club",
+      })).rejects.toThrow(/Sponsor-Zielgruppen|Partnerwerbung/);
+      expect(mocks.resolveCommunicationRecipientsForDispatch).not.toHaveBeenCalled();
+      expect(mocks.platformCommunicationRecipientSnapshot.createMany).not.toHaveBeenCalled();
+      expect(mocks.platformCommunication.updateMany).not.toHaveBeenCalled();
+      expect(mocks.emitCampaignPublishedNotifications).not.toHaveBeenCalled();
+    },
+  );
 
   it("exposes COMM-14 outbound email boundary flag", () => {
     expect(CAMPAIGN_BOUNDARY_FLAGS.outboundEmail).toBe("EMAIL_IMPLEMENTED");

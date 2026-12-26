@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import "@testing-library/jest-dom/vitest";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import OrgUnitBuilderWorkspace from "@/components/admin/org/OrgUnitBuilderWorkspace";
@@ -124,6 +125,9 @@ describe("OrgUnitBuilder R7.2 composed hover preview", () => {
         parentOptions={[]}
       />,
     );
+    expect(screen.getByRole("tab", { name: "Hierarchie", selected: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Organigramm" }));
+    expect(screen.getByRole("tab", { name: "Organigramm", selected: true })).toBeInTheDocument();
 
     expect(screen.queryByTestId("sce-org-unit-preview-card")).toBeNull();
     await openPreviewOn("unit-a");
@@ -146,6 +150,9 @@ describe("OrgUnitBuilder R7.2 composed hover preview", () => {
         parentOptions={[]}
       />,
     );
+    expect(screen.getByRole("tab", { name: "Hierarchie", selected: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Organigramm" }));
+    expect(screen.getByRole("tab", { name: "Organigramm", selected: true })).toBeInTheDocument();
 
     fireEvent.pointerEnter(screen.getByTestId("org-unit-node-unit-a"), { pointerType: "touch" });
     await act(async () => {

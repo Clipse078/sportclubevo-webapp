@@ -346,3 +346,23 @@ describe("PATCH /api/admin/users/[userId]/membership — error handling", () => 
     expect(json).not.toContain("DB connection string");
   });
 });
+
+describe("membership changes require a direct session", () => {
+  it.each([{ isImpersonating: true }, { actorUserId: "someone" }, { effectiveUserId: "other" }])(
+    "blocks indirect sessions before mutation", async variant => {
+      mockRequireAnyApiPermission.mockResolvedValue({
+        ...AUTH_OK, session: { user: { ...AUTH_OK.session.user, ...variant } },
+      } as Awaited<ReturnType<typeof requireAnyApiPermission>>);
+      const response = await PATCH(makeRequest({ isActive: false }), makeContext());
+      expect(response.status).toBe(403);
+      expect(mockSetTenantMembershipActive).not.toHaveBeenCalled();
+    },
+  );
+
+  it("asks for a reload after a serialization conflict without retrying", async () => {
+    mockSetTenantMembershipActive.mockRejectedValue({ code: "P2034" });
+    const response = await PATCH(makeRequest({ isActive: false }), makeContext());
+    expect(response.status).toBe(409);
+    expect(mockSetTenantMembershipActive).toHaveBeenCalledOnce();
+  });
+});

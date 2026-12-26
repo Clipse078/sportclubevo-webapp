@@ -53,7 +53,10 @@ const readRenderRoles = cache(async (userId: string, tenantId: string) =>
     where: {
       userId,
       tenantId,
-      role: { scope: "TENANT", tenantId, isArchived: false },
+      // Role-key visibility is club-wide. Unit assignments must be resolved separately.
+      orgUnitId: null,
+      scopeMode: null,
+      role: { scope: "TENANT", tenantId, isArchived: false, isTemplate: false },
     },
     select: { role: { select: { key: true } } },
   }),

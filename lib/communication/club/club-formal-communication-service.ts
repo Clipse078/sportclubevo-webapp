@@ -4,6 +4,7 @@
 
 import { PlatformCommunicationRecipientEngagement } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { publicationPurposeBlock, type PublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 import { attachSelectionToPlatformCommunication } from "@/lib/communication/attachment-service";
 import {
   COMMUNICATION_KIND_SEMANTICS,
@@ -120,7 +121,12 @@ export async function sendClubFormalCommunication(input: {
   attachmentIds?: readonly string[];
   includePersonalSignature?: boolean;
   emailSenderIdentityId?: string | null;
+  purpose?: PublicationPurpose;
 }): Promise<{ id: string; recipientCount: number }> {
+  const restriction = publicationPurposeBlock(
+    input.purpose === undefined ? null : { purpose: input.purpose }, input.audienceSpec,
+  );
+  if (restriction) throw new TeamCommunicationValidationError(restriction.message);
   const kind = assertFormalKind(input.kind);
   const subject = sanitizeFormalSubject(kind, input.subject);
   let rawBody = input.bodyText;
@@ -147,6 +153,8 @@ export async function sendClubFormalCommunication(input: {
     bodyText,
     subject,
     audienceSpec: input.audienceSpec,
+    purpose: input.purpose,
+    emailSenderIdentityId: input.emailSenderIdentityId,
     contextRef: createOrganisationCommunicationContext(input.tenantId),
     acknowledgementRequired,
   });

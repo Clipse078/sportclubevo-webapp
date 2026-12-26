@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import "@testing-library/jest-dom/vitest";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import OrgUnitBuilderWorkspace from "@/components/admin/org/OrgUnitBuilderWorkspace";
@@ -73,6 +74,9 @@ describe("OrgUnitBuilder R7.2 undo/redo", () => {
         parentOptions={[]}
       />,
     );
+    expect(screen.getByRole("tab", { name: "Hierarchie", selected: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Organigramm" }));
+    expect(screen.getByRole("tab", { name: "Organigramm", selected: true })).toBeInTheDocument();
 
     const undo = screen.getByTestId("org-canvas-undo");
     const redo = screen.getByTestId("org-canvas-redo");

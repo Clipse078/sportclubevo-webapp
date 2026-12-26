@@ -13,14 +13,14 @@
  *   - Role must NOT be the tenant's canonical Club Admin role (tenant-wide only)
  *   - PLATFORM roles are rejected
  *   - OrgUnit must belong to the given tenant
- *   - User must have a TenantMembership in the given tenant
+ *   - User and membership must be active in the active tenant
  *   - Exact duplicates (userId, roleId, orgUnitId) are rejected (or no-op on idempotent assign)
  *   - Removing one scoped assignment never touches other scoped or tenant-wide assignments
- *   - Audit entries written via logAction after successful commit
+ *   - Assignment and audit entry commit together
  */
 
 import { prisma } from "@/lib/db/prisma";
-import { logAction } from "@/lib/audit/log-action";
+import { requestAuditIdentity, writeAuditRecord } from "@/lib/audit/log-action";
 import {
   ArchivedRoleError,
   RoleDomainError,
@@ -51,7 +51,7 @@ type RoleRow = {
 /** Load a TENANT-scoped role owned by `tenantId`. Rejects PLATFORM and cross-tenant roles. */
 async function loadOwnedTenantRole(tenantId: string, roleId: string): Promise<RoleRow> {
   const role = await prisma.role.findFirst({
-    where: { id: roleId, scope: "TENANT", tenantId },
+    where: { id: roleId, scope: "TENANT", tenantId, isTemplate: false },
     select: {
       id: true,
       key: true,
@@ -81,7 +81,7 @@ async function assertNotClubAdminRole(
   if (role.key === clubAdminKey || role.key === CLUB_ADMIN_TEMPLATE_KEY) {
     throw new RoleDomainError(
       "SCOPE_MISMATCH",
-      "Die Club-Admin-Rolle kann nicht als Bereichszuständigkeit zugewiesen werden. Sie bleibt mandantenweit.",
+      "Tenant Admin gilt für den gesamten Verein. Eine Beschränkung auf eine Einheit ist nicht möglich.",
       409,
     );
   }
@@ -93,7 +93,7 @@ async function assertOrgUnitBelongsToTenant(
   orgUnitId: string,
 ): Promise<{ id: string; name: string }> {
   const orgUnit = await prisma.orgUnit.findFirst({
-    where: { id: orgUnitId, tenantId },
+    where: { id: orgUnitId, tenantId, status: "ACTIVE", archivedAt: null },
     select: { id: true, name: true },
   });
   if (!orgUnit) {
@@ -107,6 +107,17 @@ async function assertOrgUnitBelongsToTenant(
 // ---------------------------------------------------------------------------
 // Read — list scoped assignments for an OrgUnit
 // ---------------------------------------------------------------------------
+
+// A denormalized tenantId on UserRole does not establish ownership of the linked
+// unit or user. Check each relation before projecting names into the directory.
+function activeUnitAssignments(tenantId: string) {
+  return {
+    tenantId, scopeMode: { not: null },
+    role: { scope: "TENANT" as const, tenantId, isArchived: false, isTemplate: false },
+    orgUnit: { tenantId, status: "ACTIVE" as const, archivedAt: null },
+    user: { isActive: true, tenantMemberships: { some: { tenantId, isActive: true } } },
+  };
+}
 
 export type ScopedRoleAssignment = {
   id: string;
@@ -135,9 +146,7 @@ export async function getScopedAssignmentsForOrgUnit(
 ): Promise<ScopedRoleAssignment[]> {
   const rows = await prisma.userRole.findMany({
     where: {
-      orgUnitId,
-      tenantId,
-      role: { scope: "TENANT", tenantId },
+      ...activeUnitAssignments(tenantId), orgUnitId,
     },
     orderBy: [{ role: { name: "asc" } }, { user: { lastName: "asc" } }],
     select: {
@@ -154,7 +163,7 @@ export async function getScopedAssignmentsForOrgUnit(
           firstName: true,
           lastName: true,
           email: true,
-          person: { select: { id: true } },
+          person: { where: { tenantId }, select: { id: true } },
         },
       },
     },
@@ -180,7 +189,7 @@ export async function getScopedAssignmentsForOrgUnit(
 }
 
 /**
- * Returns all scoped UserRole assignments for a given user in a tenant.
+ * Returns active scoped UserRole assignments for a given user in a tenant.
  * Used by the consolidated user detail view.
  */
 export async function getScopedAssignmentsForUser(
@@ -189,10 +198,7 @@ export async function getScopedAssignmentsForUser(
 ): Promise<ScopedRoleAssignment[]> {
   const rows = await prisma.userRole.findMany({
     where: {
-      userId,
-      tenantId,
-      orgUnitId: { not: null },
-      role: { scope: "TENANT", tenantId },
+      ...activeUnitAssignments(tenantId), userId, orgUnitId: { not: null },
     },
     orderBy: [{ orgUnit: { name: "asc" } }, { role: { name: "asc" } }],
     select: {
@@ -209,7 +215,7 @@ export async function getScopedAssignmentsForUser(
           firstName: true,
           lastName: true,
           email: true,
-          person: { select: { id: true } },
+          person: { where: { tenantId }, select: { id: true } },
         },
       },
     },
@@ -285,54 +291,59 @@ export async function assignScopedRoleToUser(
   // 2. Validate OrgUnit: exists and belongs to tenantId.
   const orgUnit = await assertOrgUnitBelongsToTenant(tenantId, orgUnitId);
 
-  // 3. Validate user: must have TenantMembership (any state — same leniency as setTenantUserRoles).
+  // 3. Do not create dormant grants that become active when an account rejoins.
   const membership = await prisma.tenantMembership.findUnique({
-    where: { tenantId_userId: { tenantId, userId } },
-    select: { isActive: true },
+    where: { tenantId_userId: { tenantId, userId }, isActive: true,
+      user: { isActive: true }, tenant: { status: "ACTIVE" } },
+    select: { id: true },
   });
   if (!membership) throw new RoleUserNotFoundError();
 
   // 4. Check for exact duplicate (userId, roleId, orgUnitId).
   const existing = await prisma.userRole.findFirst({
-    where: { userId, roleId, orgUnitId },
-    select: { id: true },
+    where: { tenantId, userId, roleId, orgUnitId },
+    select: { id: true, scopeMode: true },
   });
   if (existing) {
+    if (existing.scopeMode !== scopeMode) {
+      throw new RoleDomainError("SCOPE_MISMATCH",
+        "Diese Zuweisung hat bereits einen anderen Geltungsbereich. Bitte vor der Änderung prüfen.", 409);
+    }
     return { assigned: false, userRoleId: existing.id };
   }
 
-  // 5. Create the scoped assignment.
-  const created = await prisma.userRole.create({
-    data: {
-      userId,
-      roleId,
-      tenantId,
-      orgUnitId,
-      scopeMode,
-    },
-    select: { id: true },
-  });
+  const audit = await requestAuditIdentity({ tenantId, actorUserId });
+  return prisma.$transaction(async tx => {
+    const created = await tx.userRole.create({
+      data: {
+        userId,
+        roleId,
+        tenantId,
+        orgUnitId,
+        scopeMode,
+      },
+      select: { id: true },
+    });
 
-  // 6. Audit log.
-  await logAction({
-    tenantId,
-    actorUserId,
-    moduleKey: AUDIT_MODULE_KEY,
-    entityType: "UserRole",
-    entityId: created.id,
-    action: "USER_ASSIGNED",
-    afterJson: {
-      tenantId,
-      roleId,
-      roleName: role.name,
-      userId,
-      orgUnitId,
-      orgUnitName: orgUnit.name,
-      scopeMode,
-    },
-  });
+    await writeAuditRecord(tx, {
+      ...audit,
+      moduleKey: AUDIT_MODULE_KEY,
+      entityType: "UserRole",
+      entityId: created.id,
+      action: "USER_ASSIGNED",
+      afterJson: {
+        tenantId,
+        roleId,
+        roleName: role.name,
+        userId,
+        orgUnitId,
+        orgUnitName: orgUnit.name,
+        scopeMode,
+      },
+    });
 
-  return { assigned: true, userRoleId: created.id };
+    return { assigned: true, userRoleId: created.id };
+  }, { isolationLevel: "Serializable" });
 }
 
 // ---------------------------------------------------------------------------
@@ -340,6 +351,7 @@ export async function assignScopedRoleToUser(
 // ---------------------------------------------------------------------------
 
 export type RemoveScopedRoleInput = {
+  expectedUserId?: string;
   tenantId: string;
   userRoleId: string;
   actorUserId: string;
@@ -366,7 +378,8 @@ export async function removeScopedRoleAssignment(
   const { tenantId, userRoleId, actorUserId } = input;
 
   const existing = await prisma.userRole.findFirst({
-    where: { id: userRoleId, tenantId, orgUnitId: { not: null } },
+    where: { id: userRoleId, tenantId, orgUnitId: { not: null }, orgUnit: { tenantId },
+      ...(input.expectedUserId !== undefined ? { userId: input.expectedUserId } : {}) },
     select: {
       id: true,
       userId: true,
@@ -378,7 +391,8 @@ export async function removeScopedRoleAssignment(
     },
   });
 
-  if (!existing || existing.orgUnitId === null) {
+  if (!existing || existing.orgUnitId === null ||
+      (input.expectedUserId !== undefined && existing.userId !== input.expectedUserId)) {
     return { removed: false };
   }
 
@@ -393,25 +407,27 @@ export async function removeScopedRoleAssignment(
     );
   }
 
-  await prisma.userRole.delete({ where: { id: existing.id } });
+  const audit = await requestAuditIdentity({ tenantId, actorUserId });
+  await prisma.$transaction(async tx => {
+    await tx.userRole.delete({ where: { id: existing.id, tenantId, userId: existing.userId, orgUnitId: existing.orgUnitId, scopeMode: existing.scopeMode, roleId: existing.roleId } });
 
-  await logAction({
-    tenantId,
-    actorUserId,
-    moduleKey: AUDIT_MODULE_KEY,
-    entityType: "UserRole",
-    entityId: existing.id,
-    action: "USER_REMOVED",
-    beforeJson: {
-      tenantId,
-      roleId: existing.roleId,
-      roleName: existing.role.name,
-      userId: existing.userId,
-      orgUnitId: existing.orgUnitId,
-      orgUnitName: existing.orgUnit?.name ?? null,
-      scopeMode: existing.scopeMode,
-    },
-  });
+    await writeAuditRecord(tx, {
+      ...audit,
+      moduleKey: AUDIT_MODULE_KEY,
+      entityType: "UserRole",
+      entityId: existing.id,
+      action: "USER_REMOVED",
+      beforeJson: {
+        tenantId,
+        roleId: existing.roleId,
+        roleName: existing.role.name,
+        userId: existing.userId,
+        orgUnitId: existing.orgUnitId,
+        orgUnitName: existing.orgUnit?.name ?? null,
+        scopeMode: existing.scopeMode,
+      },
+    });
+  }, { isolationLevel: "Serializable" });
 
   return { removed: true };
 }

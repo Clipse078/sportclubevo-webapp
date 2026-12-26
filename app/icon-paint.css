@@ -7,38 +7,34 @@ svg.sce-icon-paint {
 }
 
 @media screen and (forced-colors: none) {
-  :where(svg.sce-icon, svg.lucide, svg.sce-animated-nav-icon) {
+  :where(svg.sce-icon, svg.lucide, svg[data-sce-resource], svg.sce-animated-nav-icon) {
     --sce-ink: url(#sce-copper-24) currentColor;
-    --sce-glint: url(#sce-highlight) none;
+    --sce-glint: none;
+    --sce-wash: var(--sce-ink);
   }
 
   :where(svg.sce-icon[viewBox="0 0 64 64"]) { --sce-ink: url(#sce-copper-64) currentColor; }
   :where(svg.sce-icon[viewBox="0 0 40 40"]) { --sce-ink: url(#sce-copper-40) currentColor; }
 
-  /* Zero specificity lets the semantic and disabled exceptions below win. */
-  :where([data-sce-theme="white"]) :where(svg.sce-icon, svg.lucide, svg.sce-animated-nav-icon) {
-    --sce-ink: currentColor;
-    --sce-glint: none;
-  }
-
-  :where(svg.sce-icon, svg.lucide, svg.sce-animated-nav-icon):is(
+  /* Sunrise applies on white surfaces too. */
+  :where(svg.sce-icon, svg.lucide, svg[data-sce-resource], svg.sce-animated-nav-icon):is(
     :where(.dark, [data-theme="dark"], [data-icon-tone="inherit"], [disabled],
-      [aria-disabled="true"], [role="alert"], [role="status"], [aria-invalid="true"],
+      [aria-disabled="true"], [role="alert"], [role="status"], [data-sce-status-tone], [aria-invalid="true"],
       [class*="text-white"], [class*="text-destructive"], [class*="text-red-"],
       [class*="text-green-"], [class*="text-emerald-"], [class*="text-success"],
       [class*="text-danger"], [class*="text-warning"], [class*="text-primary-foreground"],
-      [class*="bg-primary"], [class*="bg-destructive"], .primary, .done .check) *,
+      [class*="bg-primary"], [class*="bg-destructive"], .primary, .fca-button-primary, .done .check) *,
     [data-icon-tone="inherit"], [class*="text-white"], [class*="text-red-"],
     [class*="text-green-"], [class*="text-emerald-"], [class*="text-destructive"],
     [class*="text-success"], [class*="text-danger"], [class*="text-warning"],
-    .lucide-chevron-left, .lucide-chevron-right, .lucide-chevron-up, .lucide-chevron-down,
     [class*="animate-spin"], [style*="color:"], [aria-disabled="true"]
   ) {
     --sce-ink: currentColor;
+    --sce-wash: none;
     --sce-glint: none;
   }
 
-  :where(svg.sce-icon, svg.lucide, svg.sce-animated-nav-icon)[stroke="currentColor"],
+  :where(svg.sce-icon, svg.lucide, svg[data-sce-resource], svg.sce-animated-nav-icon)[stroke="currentColor"],
   :where(svg.sce-icon, svg.sce-animated-nav-icon) [stroke="currentColor"],
   svg.sce-icon [stroke^="var(--sce-icon-"] {
     stroke: var(--sce-ink);
@@ -48,5 +44,17 @@ svg.sce-icon-paint {
     fill: var(--sce-ink);
   }
 
-  svg.sce-icon .sce-glint { stroke: var(--sce-glint); }
+  /* Keep explicit solid details opaque. Do not tint chart or logo paths. */
+  :where(svg.lucide, svg.sce-icon, svg[data-sce-resource], svg.sce-animated-nav-icon)[fill="none"],
+  svg.sce-icon [fill="none"][stroke]:not([stroke="none"]) {
+    fill: var(--sce-wash, none);
+    fill-opacity: .13;
+  }
+
+  :where(svg.sce-icon, svg.sce-animated-nav-icon, svg.lucide) [fill="currentColor"] {
+    fill-opacity: 1;
+  }
+
+  svg[data-sce-resource] { stroke: var(--sce-ink); }
+  svg.sce-icon .sce-glint { stroke: var(--sce-glint); fill: none; }
 }

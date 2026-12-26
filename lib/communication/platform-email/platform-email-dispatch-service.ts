@@ -53,6 +53,8 @@ export async function enqueuePlatformCommunicationEmailDeliveries(input: {
       sponsorContactId: true,
       deliveryUserId: true,
       externalSnapshotJson: true,
+      viaGuardianSubstitution: true,
+      subjectMinorAtDispatch: true,
     },
   });
 

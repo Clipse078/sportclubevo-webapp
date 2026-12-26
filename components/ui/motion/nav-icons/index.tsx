@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { NavIconKey } from "@/lib/motion/nav-icon-keys";
-import type { NavIconSvgProps } from "../motion-primitives";
+import { SceIcon, type SceIconName } from "@/components/design-system/icons/SceIcon";
+import { NavIconSvg, type NavIconSvgProps } from "../motion-primitives";
 
 import {
   AnbieterMappingIcon,
@@ -77,7 +78,26 @@ import {
 
 type NavIconComponent = ComponentType<Omit<NavIconSvgProps, "iconKey" | "children">>;
 
+// Keep the existing motion frame and reuse approved Sunrise artwork.
+function registryIcon(iconKey: NavIconKey, name: SceIconName): NavIconComponent {
+  return function RegistryNavIcon(props) {
+    return (
+      <NavIconSvg iconKey={iconKey} {...props}>
+        <SceIcon name={name} artwork="tulip" size={24} />
+      </NavIconSvg>
+    );
+  };
+}
+
 export const NAV_ICON_COMPONENTS: Record<NavIconKey, NavIconComponent> = {
+  "kommunikation-uebersicht": registryIcon("kommunikation-uebersicht", "communication"),
+  "mitteilungen": registryIcon("mitteilungen", "message"),
+  "kampagnen": registryIcon("kampagnen", "publish"),
+  "vereinsprogramm": registryIcon("vereinsprogramm", "calendar"),
+  "mobile-app": registryIcon("mobile-app", "mobile-app"),
+  "anliegen-meldungen": registryIcon("anliegen-meldungen", "attention"),
+  "dokumentation": registryIcon("dokumentation", "document"),
+  "datenschutz": registryIcon("datenschutz", "approval"),
   dashboard: DashboardIcon,
   "platform-dashboard": DashboardIcon,
   clubs: TenantsIcon,

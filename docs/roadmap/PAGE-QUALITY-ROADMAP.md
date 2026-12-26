@@ -2750,3 +2750,233 @@ On /dashboard/mitglieder the existing 30-row read excludes preferred display nam
 ## 23 December 2026 — Task management results pagination
 
 Show the result range above the current list when multiple pages exist. Page links retain existing query filters, point to the result count, and load when selected. The current page label and a one-page result avoid redundant controls. The exact component and filter navigation passed a local Chromium fixture at eight widths, including a keyboard transition after page 30. The fixture uses native links in place of the Next.js adapter. Follow-up exact GitHub CI, signed-in Next.js navigation and desktop/phone/ultrawide timings are pending.
+
+
+## 26 December 2026 — Organisation, operations and private records
+
+Feature branch only, code through a5a892db. Local synthetic evidence under controlled adapters. Follow with the signed-in STAGE checks below.
+
+- Organisation. Local production-mode React static render of SeasonAssignments for 250 synthetic teams with one primary assignment each and 80 units. Same fixture in ddf3e096 and the new single editor. HTML dropped from 1,159,299 to 19,313 bytes, options from 21,000 to 334 and forms from 500 to 2. One cold sample and 25 subsequent renders per version on the same host. Cold 91.65 to 8.12 ms, warm median 39.38 to 1.13 ms, p75 71.42 to 2.55 ms, p95 95.49 to 3.78 ms. Component only. No Next payload, network, TTFB or field measurements. Local Chromium inspected 320 through 5120 px, conflict resolution and keyboard use. Two browser contexts at 320 and 1440 px exercised the real editor and save handler with a temporary SQL adapter. One stale edit was rejected. Primary, secondary, promotion and order persisted across rereads with four audit records.
+- Material and forms. Synthetic Chromium form controls with actual server handlers against temporary PGlite covered a stock item, submission, handback with reason, correction, approval with issue, partial return and fresh reads at five widths. Session and directory adapters were synthetic. SQL scenarios checked stock competition, duplicate prevention, rollback, stale templates and scoped queues.
+- Private cases. Synthetic Chromium with a local action bridge and PGlite at 390 and 1440 px exercised ten revisions and four reloads through assignment, recorded outcome, closure, archive and reopening. Separate actor and tenant denials passed. Synthetic list and detail checks over 300 cases with ten revisions each measured 25.51/84.05 ms and 4.76/26.69 ms respectively for median/p95 on the temporary database. No hosted latency claim.
+- Sponsor documents. Inline retries retained the selection on conflict. Synthetic UI checks at eight widths, tenant and sponsor isolation, pending rejection, fixture clean scan, restricted retrieval and archive/restore passed locally. No real scan evidence. Keep pending files inaccessible.
+
+Next check the exact candidate build, signed-in access, persistence after real route reloads, tenant and role boundaries, keyboard and phone layout, and response timings on the isolated STAGE alias. No public-site release, dispatch or scanner activation.
+
+
+## 26 December 2026 · 01h Zurich · Overnight candidate 0f17da6a
+
+Local verification only. Synthetic inputs, stubbed identities and temporary PostgreSQL via PGlite. Target score 9.5/10. Hosted UX, accessibility with the full shell and end-to-end performance remain unverified. Do not infer a score from passing component checks.
+
+- Organisation. Chromium component checks at 320, 390, 768, 1180, 1600, 2560, 3440 and 5120 px for team/site selection, audiences and unit functions. Site approval and seasonal SQL checks include two writers, stale projections, duplicate save, independent approval, opt-out, secondary promotion, ordering, audit and rollback. Unit function lifecycle tested with mocked Prisma. No public rendering or messaging. Recipient counts tested with synthetic eligibility, guardian and preference inputs.
+- Website picker performance. Synthetic 80 units and 250 teams with nothing selected. Same local static-render driver with one cold and 25 warm samples per version. Budget under 55,000 bytes, one form. Earlier picker 70,593 bytes, cold 55.47 ms, warm median 6.40 ms, p95 25.62 ms. Candidate 5,491 bytes, cold 3.38 ms, warm median 0.99 ms, p95 3.09 ms. HTML only. Props, Next serialization, hydration and transport remain unmeasured.
+- Materials and forms. Chromium plus synthetic SSR/action adapter at five widths for create, draft, submit, request correction, edit, resubmit, approve with one stock issue, partial return and fresh reads. SQL checks for invalid or duplicated batches, rollback, reviewer binding, private drafts, dated returns and conflict protection. Eight-width component checks for field order, preview answer exclusion, keyboard selection, ambiguous controls, retries, stale lock and consent subject reset. No legal signature or canonical consent change.
+- Discipline. Chromium plus PGlite at 320, 390 and 1440 px with 14 revisions including create, edit, start, assignment, delegated result, correction, independent confirmation, note, close, archive, selective access withdrawal and reopen. Removed account denied on detail/history and write, zero list results. Other-tenant and unrelated-account denial, competing revisions, deactivation and impersonation checked separately. Repeated synthetic seed kept nine cases and 31 revisions in temporary storage. No hosted seed. With 300 cases and ten revisions each, final 25 paired reads had list p50/p95 19.08/31.90 ms and detail 2.34/5.00 ms. Local timings vary, no hosted latency inference.
+- Sponsor details. Synthetic SQL and eight-width UI checks for restricted retrieval, retained selection after failed save, active/archive filters, deduplication, pending lock, exact digest fixture scan, sponsor and tenant scope, archive, restore and inactive sponsor. No real scanner execution. Keep pending files locked.
+
+Next verify the integrated Next build, authenticated shell and permission boundaries on the isolated STAGE domain. Include real browser reloads, focus and screen reader behaviour, responsive layouts, and request timing. Do not replay migrations or expose case contents.
+
+
+## 26 December 2026 · 02h Zurich · Organisation and private workflows
+
+Local evidence for feature code e7ab86b8, with synthetic data, mocked session and shell boundaries. The 9.5 target remains unscored pending authenticated checks.
+
+- Organisation. Verified seasonal saves, competing revisions, promotion, inactive primary, audit and rollback. Team search opens the correct editor through collapsed ancestors. Chromium includes 70 units and widths from 320 to 5120. Website preview checked opt-out, missing ancestors, repeated sibling labels, changed source records, stale approval, carry-forward as draft, independent review and seven revisions across seasons. The website consumer remains unverified. No publication. With 80 units, 250 teams and no selection, isolated SSR markup length fell from 70,593 to 5,669 against the earlier local baseline. Across 25 warm renders the new median was 0.78 ms and p95 1.25 ms. This excludes navigation and app layout.
+- Forms and stock. Checked private draft archive and restore, stale edit and submit, target scoping, same-reviewer changes, withdrawn consent, reviewer revocation and inactive applicant. Checked oversubscription, atomic approval, duplicate commands, partial return, repairs, due extensions, zero count with outstanding stock and unchanged count. Seven server-rendered states × eight widths from 320 to 1440 × two palettes with repository styles, no horizontal overflow detected in 112 Chromium checks. The form list SQL retained the same 325 summaries as an earlier baseline and omitted answers and notes. Serialized JS length 63,783 vs 1,082,463. PGlite query median 7.87 ms and p95 12.01 ms across 35 timed pairs after five warmups.
+- Vorfälle & Disziplin. Local Chromium and PGlite at 320, 390 and 1440, 14 persisted revisions with reload, edit, assignment, hand-back and independent completion, closure, archive, reopen, access withdrawal and history search. Removed user denied reads and writes, zero visible count. Foreign tenant and unrelated user denied. Synthetic seed executed twice only in temporary local storage, nine cases and 31 revisions. With 300 synthetic cases and ten revisions each, 25 paired reads gave list median/p95 8.63/12.62 ms and detail 1.68/4.68 ms. Local samples vary between runs.
+- Private sponsor documents. Verified metadata denial on mid-read revocation, content denial on mid-download clearance loss or archive, isolation, deduplication, pending lock, restricted link, restore and eight widths. Clean result simulated for fixture bytes only. Keep files blocked without a trusted scan.
+- 143 focused tests across 37 files passed. Local esbuild linked six server entries across 56 files with 69 other local dependencies external. Checked 17 client roots with action stubs and found no unexpected direct server imports. This leaves the full application build, generated types, live session boundaries, authenticated keyboard and screen reader paths, and end-to-end performance open.
+
+
+### 26 December 2026 · 03h Zurich checkpoint for private workflows and isolated integration
+
+- Source cb5e3dd6100781317caae3a87b43474a1049def1. Matched all 105 changed non-doc files since eccf6e2b to GitHub ignoring trailing whitespace. All 96 scoped TypeScript sources matched the local locked test tree. Generated Prisma Client 7.7.0 and Next route types against the branch schema. Passed 157 tests across 37 files with the repository Vitest config and setup. ESLint 96 files clean. SWC 59 server and 20 client/action inputs. No diagnostics in the changed files or generated routes. The partial project type check still fails in other sources, including 138 unresolved imports. A complete application checkout, build and CI remain unverified.
+- Built and ran a separate local Next 16.3.4 webpack fixture. Real incident, material and forms pages, the internal website review panel and sponsor document UI and route. Synthetic shell, session, permissions, directory and PGlite database. These checks do not verify hosted authentication, the entire organisation or sponsor page, or a visual score.
+- Node 24 fixture generation and two local SQL passes produced nine cases and 31 revisions. Wrong database, tenant mismatch and absent or ambiguous admin rejected. List at 320, 390, 768 and 1440 showed seven open, two overdue, one closed and one archived. Checked all nine marked details, reload and filters. Unrelated admin and foreign tenant saw zero cases and 18/18 denied detail requests returned 404. Only the supplied URL identifier appeared in Next route metadata. No case text or other test case IDs.
+- Chromium and local SQL verified 14 incident revisions including delegated work, feedback return, resubmission, closure, archive, reopen, selective revocation, stale edits and private comparison. Separate inactive-lead exercise confirmed creator recovery and denial after the former lead regained their role. At 300 synthetic cases of 10 revisions, 25 local samples yielded list p50/p95 9.13/16.18 ms, detail 1.91/4.33 ms. Directory stubs, no network.
+- Browser tests covered template v1/v2, assignment, acknowledgment, reasoned rejection, privacy, resubmission, one issue despite stale approval, partial return, reload and issue input reset. One six-second stock wait timed out under parallel load. Two separate retries passed unchanged. Website checks included private team exclusion, independent review, withdrawal, reapproval and next-season suggestion.
+- Sponsor PDF upload, reload, wrong role, tenant and sponsor, archive, restore and pending download denial passed locally. Trusted scan remains unverified. Keep pending and failed documents locked. No hosted changes.
+
+
+### 26 December 2026 · Show seasonal team assignment history inline on demand
+
+No initial history fetch. Scoped tsc, 98-file ESLint and ten targeted tests passed. 250-team editor at 320–5120 px, keyboard open, long labels, isolation on team switch, denied response and stale write checked in Chromium. Disposable generated Prisma fixture, 25 reads, p50 29 ms / p95 47 ms (local only, 22 SQL statements without request caching). No hosted rating.
+
+
+### 26 December 2026 · Load material choices only for requests that need them
+
+Eliminated two eager catalogue queries on ordinary forms. Six focused tests, scoped TypeScript and lint passed. Local Next fixture checked that initial form HTML contains neither the seeded team nor the article, with successful submission, return for correction, approval, concurrent stale rejection and partial return. 320–5120 px and keyboard retry checked. Local results only.
+
+
+### 26 December 2026 · Compact incident filters on phones and distinguish private PDF actions
+
+21 focused checks plus loopback Next route tests with disposable PostgreSQL-compatible storage. Nine synthetic cases persisted and denied across all details to unrelated and foreign administrators. Browser tested pending PDF upload, refresh, archive, restore and blocked download. Hosted clean scanner not verified.
+
+
+### 26 December 2026 · Prioritise older approvals and align request and stock times with club days
+
+46 local club operations tests passed including DST, rollover at midnight, name search, 320px sorting and pagination. Synthetic Next browser routes covered review, resubmission, stale approval, partial return, template version pinning and refusal. Type check and ESLint on selected source passed.
+
+
+### 26 December 2026 · Reconcile stock balances with on-demand movement history
+
+48 focused checks passed. Disposable DB verified 25 actual revisions including two attempts on one version, team and person issue, partial return, loss, repair, extension, archive, restore, page boundary, stale cursor and revoked rights. Loopback browser verified 12 → 8 → 10 and a location change. No hosted tests yet.
+
+
+### 26 December 2026 · Compare website selections with the last internal approval
+
+21 focused checks plus local browser walkthrough. Saved draft, approved with a second administrator, withdrew, approved again, proposed next season, removed a team and reloaded as the other reviewer. The version 5 comparison correctly referred to version 4. 167 selected checks passed, type and lint checks clean in the scoped host.
+
+
+### 26 December 2026 · Check custom environment isolation under conflicting app settings
+
+186 tests across 38 selected files including all 12 provider categories. TypeScript passed in the scoped build tree and ESLint reported no errors or warnings on 100 files.
+
+
+### 26 December 2026 · 04h Zurich checkpoint for five private workflows and release readiness
+
+- All 109 non-documentation files changed since eccf6e2b matched the GitHub head and changed TypeScript sources matched the scoped test tree, ignoring final whitespace. 186/186 selected tests across 38 files, scoped TypeScript clean, ESLint 100 files with zero warnings or errors. These checks do not cover the entire application.
+- Local Next 16 webpack build of five relevant pages plus document route passed. Non-blocking file-type dynamic import warning via sponsor attachments. Real page modules and permission resolver, synthetic sessions, reduced layout and loopback disposable PGlite schema. No claim of full hosted authentication, Vercel Turbopack build or visual sign-off.
+- Nine fictional cases, all details and unrelated and foreign admin refusals after reload. Fourteen case revisions with return, reassignment of work, stale edit, close, archive, revocation and reopen. Team move persisted. Website selection excluded private team, required second reviewer and tracked withdrawal and reapproval. Compared version 5 to 4. Shared guardian recipients deduplicated in preview. No sending.
+- Material and requests exercised return for correction, resubmission, stale approval, single stock deduction, partial return, location change, version pinning, acknowledgement and rejection. Separate integration exercised 25 stock revisions and a 504-decision consent history. Sponsor route checked scoped upload, archive, restore and pending refusal. Only a simulated clean scanner contract in disposable storage. Real scanner unverified.
+- If scratch survives, sync exact changed source to three-check/ts and four-check/next before reuse. Never deploy these test trees. After rebuilding the local host, run node four-check/sample.cjs then node four-check/real.cjs routes website doc org lazy template smoke. Website goes before org because the latter moves the shared team. Run node four-check/real.cjs with ledger, teams, audience, consent, sponsor and revoke individually. Only one loopback database at a time.
+
+
+### 26 December 2026 · Explain pending private PDFs when no scanner is configured
+
+19 sponsor tests in five files and focused TypeScript passed locally. Browser checks cover both provider states and verify no pending links while clean links remain available. Actual provider unavailable.
+
+
+### 26 December 2026 · Surface expired material return dates before a review decision
+
+Local focused Next 16 webpack build, Chromium and disposable Prisma integration passed. Submitted today, sorted by deadline, returned, resubmitted, approved once, stale approval blocked, partial return persisted. Unrelated actor denied. The same run checked sponsor pending lock, archive and restore, nine synthetic incident cases, 14 incident revisions, organisation assignment, internal website approval and template versions.
+
+
+### 26 December 2026 · Distinguish selection changes from website tree changes
+
+57 focused organisation tests passed including 320px review state. Local Prisma and disposable PostgreSQL-compatible integration proved a repeated tree compares equal and a renamed team differs despite an unchanged selection. Rechecked seasonal history, revoked grant, tenant scope and opt-out invalidation.
+
+
+### 26 December 2026 · Reuse active stock labels and filter inventory by location and category
+
+10 material tests passed. 500 rows at mobile through desktop, pagination reset, blank category, 70-character label, combined location and overdue searches and keyboard flow. Local focused Next 16 Turbopack route verified persisted labels in new and edit forms, issue on approval, stale approval and partial return.
+
+
+### 26 December 2026 · Show personal and review deadlines in the confidential incident queues
+
+34 incident tests, scoped PostgreSQL-compatible local matrix for a lead, assignee and unrelated reviewer and real focused Next 16 Turbopack route at 320px passed. Exercised 14 revisions with separate personal and results queues, reload, stale writes, cross-tenant, unrelated and revoked readers.
+
+
+### 26 December 2026 · Show form changes in preview and skip identical versions
+
+49 workflow tests passed. Focused Next 16 Turbopack and Chromium at 320px tested no-op save, revised field preview, version 2 persistence, version 1 assignment retained, mandatory acknowledgement, rejection and unrelated user denial.
+
+
+### 26 December 2026 · Align private history and PDF dates with the club calendar
+
+271 tests in 43 files passed, including 100 server preflight/identity/policy tests. Focused tsc passed. ESLint on 101 files returned zero findings. Disposable local Prisma/PGlite integration suites passed for seasonal links, audience, consent, revocation, cases, concurrent ledger and sponsor route. Focused Next 16 Turbopack build and all six local browser surfaces passed 320 to 2560px. Reduced shell and synthetic sessions, not full app or hosted verification.
+
+
+### 26 December 2026 · Add a read-only rehearsal check for the isolated fixtures
+
+Local PGlite execution under BEGIN READ ONLY repeated successfully. Wrong database and wrong tenant returned no rows. A denied grant or changed reader set on a disposable test copy failed its respective check. No hosted database action.
+
+
+### 26 December 2026 · Keep the active organisation view across season changes
+
+Disposable two-season Next and Prisma test changed from A to B in Liste, then back in Übersicht. A primary move and history reload passed. Focused Chromium also checked Organigramm in the submitted form.
+
+
+### 26 December 2026 · Prioritise request creation and bring the forms inbox into view on phones
+
+Local reduced-shell Chromium 390px capture places search panel at y=223 instead of 363. Verified 320, 390, 1440, 2560 widths, template version retention, return for correction, single approval issue, stale review denial and partial return. No hosted UX rating.
+
+
+### 26 December 2026 · Audit template versions inline without exposing old field text
+
+Focused build, lint, types and 272 tests passed locally. Next, Prisma and disposable PostgreSQL exercised version 1 assignment retained after edit, archive and restore. Another run with matching template IDs in two tenants checked 23 revisions in three pages, closed access on a changed actor and cross-tenant redirect with no history returned.
+
+
+### 26 December 2026 · Add a selected organisation unit directly to the private audience preview
+
+Local reduced Next shell with two seasons, active unit, scoped grant and explicit COMMUNICATION_CLUB_SEND denial passed. Denying only TARGETS_MANAGE does not revoke the separate communication grant. Browser coverage verifies retained choices, focus, roster reset, no automatic request, no duplicate, unavailable units and absent provider.
+
+
+### 26 December 2026 · Keep overdue stock and filters together on narrow displays
+
+Synthetic Chromium component, 500 articles with 16px padding. First result moved from 305px at 320 and 390 widths on 520d1cc7 to 221px at both. Corrected an intermediate 329px regression on 320. At 1440 width the added exact filters use a second line, moving the result from 109 to 165px. 24 alternating searches and clears per width after warmup. Two-frame synthetic feedback p95 at 320, 390 and 1440 was 35/35/34ms versus 35/37/51ms, within the 100ms lab budget. No horizontal overflow in these samples. Device INP and hosted sign-off pending.
+
+
+### 26 December 2026 · Exercise paged template history and stale snapshot removal in Chromium
+
+273 focused tests across 43 files, TypeScript and lint on 101 sources passed. Separate disposable route test checked a switched actor (404) and foreign tenant redirect with no history data.
+
+
+### 26 December 2026 · 05h Zurich checkpoint for isolated integration and browser coverage
+
+- Local source checks for 283a3f56. 111 non-documentation files versus eccf6e2b matched GitHub ignoring final whitespace. All 63 changed non-test TS/TSX sources matched the reduced build tree. Scoped TypeScript passed. ESLint on 101 files had zero errors and warnings. Vitest 273/273 in 43 files, including permission and isolation checks. Focused Next 16.3.4 Turbopack build passed with real page modules, synthetic local sessions, reduced layout and disposable Prisma/PGlite storage. A complete authenticated application build and hosted design sign-off remain pending.
+- Local 320 and 1440px runs each passed all 14 incident revisions including switched-account note rejection, stale write, assignment, measure feedback and correction, close, archive, revoke, reopen, history lookup, reload and denied non-reader and foreign context. All nine synthetic details reloaded with seven open. No sensitive markers seen in the tested application logs. Three test drafts and nine stock details each opened at both widths. A second admin saw no drafts and received three direct 404s. Missing inventory grant returned 404, an authorised fixture saw all nine.
+- Organisation season change preserved Liste and Übersicht. Unit picker passed with and without the required communication permission. Membership, guardian deduplication, consent evidence and preferences, reviewer role loss, history, seasonal move, opt-out and internal website reapproval passed locally. No public site integration or outbound activity verified. Forms used 23 synthetic versions, retained earlier assignments, validated acknowledgements and returned no old wording to the history control. Separate 504-event consent history and guardian-evidence check. Internal acknowledgements are not legal signatures and historical evidence does not grant publication rights. Material correction, one issue despite stale approval, partial return and competing issue checks passed. PDF route verified pending denial, scoping, digest check, archive and restore with simulated scanner outcomes only.
+- Reduced local Chromium check at 320/390/1440/2560 showed no document overflow on six surfaces. Cold organisation TTFB 1133ms, warm observations up to 197ms across routes. No hosted LCP, INP, production parity or 9.5 rating inferred. Full checkout unavailable here. If scratch persists, use three-check/ts for focused tests and five-check/next only as a synthetic harness. Never deploy either. After source sync and build, run node five-check/sample.cjs, then node five-check/real.cjs routes website doc org lazy template smoke journey with RUN_ID set. One DB process at a time. Separate suites in five-check include historic historic, routes case320, routes case1440, ledger, teams, dates, audience, consent, sponsor and revoke.
+
+
+### 26 December 2026 · 06h Zurich checkpoint for the isolated STAGE release and verification
+
+- The isolated build completed Next.js 16.3.4 compilation and hosted type checking. Dynamic routes included all five areas and private sponsor documents. Preflight warnings BILLING_ENCRYPTION_KEY_MISSING_PREVIEW and FINANCE_EXTERNAL_DISTRIBUTION_NOT_READY remain. Installer reported 79 dependency advisories (2 low, 17 moderate, 56 high, 4 critical). Triage separately. No automatic dependency changes.
+- Exact tested application sources from b5b7dd80 plus subsequent regression tests. 310/310 across 49 focused Vitest files, focused TypeScript and ESLint for all 7 test files changed this session passed. No full-repository CI result. Added checks include 81 seasonal link combinations, stale actor and version handling, hidden history, PDF validation and repeated submission. German test guide in SCE-STAGE-TEST-20261226.md.
+- Local reduced Next.js shell, synthetic sessions, Prisma and disposable PGlite only. At 320 and 1440 px, 14 case revisions covered edit/compare, assignment, measures, corrections, resolution, archive, access removal, reopen and reload. Three simultaneous pairs of notes each had one winner. A revoked tab could not append or reload private content. Category edits conflicted safely. Verified all 21 fixture details and lists. Also tested inventory adjustments, partial returns, repairs and history, duplicate issues, approval atomicity, three draft round trips with one administrator, independent reviews with synthetic accounts, rejection and resubmission, consent and guardian history, menu opt-in and withdrawal, team history, audience deduplication and sponsor quarantine, archive and restore. Clean scanner evidence simulated locally only.
+- 70 local axe checks had zero automated violations or horizontal overflow. Separate contrast checks passed for 2,647 measurable text samples and excluded 152. Six direct record links opened at 320/390/1440 px. Organisation views and synthetic sponsor section opened at 320/1440 px. On the local fixture, 25-run p95 for team history was 60.2 ms and for consent preview 66.6 ms. Local results cannot establish hosted performance, complete accessibility or a 9.5 UX rating. If scratch persists, six-check contains the additional local smoke evidence. Never deploy the reduced harness.
+
+
+### 26 December 2026 · 07h Zurich release checkpoint and regression tests for revocation and stock movements
+
+- 07h verification used unchanged application code b5b7dd80. All 310 targeted checks across 49 files passed, including 17 browser checks after restoring Chromium in scratch. The 32 Node checks and 19 Vitest tests against disposable PGlite 0.4.1 also passed. All new scripts passed ESLint with zero warnings. No application dependency changes. The offline suites exercise parameterised SQL with simulated sessions and account lookups. There was no GitHub Actions run for the deployed commit.
+- All 15 local integration groups passed in the reduced Next.js shell with synthetic sessions, loopback Prisma and PGlite. Cases covered 14 revisions at 320 and 1440 px including edit, assignment, action review, closure, archive, removal and reopening. Approval races produced one issue. A competing stock change rolled the decision back. Real actions retained assigned template versions, required acknowledgment and prevented partial replay. Seven direct record links worked at 320/390/1440 px, including keyboard focus. Search, category, status and stock filters matched the samples across 320/390/1440/2560 px.
+- With 42 units and 66 seasonal teams, ten secondary links did not inflate the 62 assigned teams. Four missing primaries were flagged. Search, the three structure tabs, season switching, a nested menu preview and disabled private/unmapped team selections passed at all four widths. No public website change. A fresh 70-state contrast sample passed for 2,643 text runs over solid layers plus 138 using sampled rendered backgrounds. Ten transparent runs were excluded, four hidden separators and six disabled controls. This is a lab sample, not an accessibility certification.
+- Local Chromium over loopback, no throttling. At 320 and 1440 px all 11 pages of each list accounted for exactly 257 cases, 253 requests and 259 stock items. Private draft, revoked case and foreign tenant sentinels were absent from list responses. Search-to-two-frames p95 across 25 samples per view was at most 56.1 ms. With a 390 px viewport and 25 warm navigations per route, TTFB p95 was 129.3 ms for cases, 119.1 ms for requests and 140.1 ms for stock. The first route on a fresh local server exceeded the 800 ms budget twice, cases at 2,043 ms and stock at 1,549 ms when started first. Do not extrapolate these local measurements to hosted latency. Hosted sign-in, cold-load performance and the 9.5 targets remain unverified.
+
+### 26 December 2026 · Material, private cases and organisation checkpoint
+
+- Application revision `a2ba4e8859e94c609797007de00938fd1b72a32a` against `4ead1c8f`. Focused suite passed 90 checks in 15 files, including six synthetic Chromium flows. One SQL fixture-generation check was deliberately excluded. Coverage includes stock issue scope and archive action visibility, due and repair destinations, native validation and switch reset, private case filter and action targets, actor and tenant denial tests, hierarchy expansion and team lookup, season view, audience selection, review opt-in and existing permission gates. Baseline stock browser test expected a checkbox after the previous change to a switch. Updated selectors exercise the actual switch semantics.
+- Compared browser components at 320, 390, 1440 and 3440 CSS px (880 px height, local headless Chromium, no throttling, synthetic 259 inventory items, 257 cases and 70 units). Twelve alternating search samples per revision, view and width, from input dispatch to the second animation frame. Baseline/candidate p75 in ms: stock 27.7/27.8, 31.7/30.1, 28.2/28.4, 78.1/85.0. Cases 28.4/29.9, 29.8/31.9, 28.5/25.5, 36.3/43.1. Hierarchy 31.7/31.7, 29.3/30.9, 31.8/31.4, 60.2/60.1. Candidate worst was 169.8 ms in ultrawide stock. The target is p75 ≤ 100 ms for this local interaction proxy. No document overflow in the tested views. Fit and zoom worked at each width. The fixture chart shell went from 616 to 458 px with a visible root and collapsed deeper branches. This lab uses a reduced shell with stubbed dialogs, no authenticated network or database. Hosted timing, full CI, manual accessibility, permission acceptance and all quality scores remain open.
+
+### 26 December 2026 · Kaderplanung and seasonal roster assignment
+
+- Candidate `ad9e7b7d033a5c7e4df81c7c8d7ce91978d36b04`, compared with `9f1ecb09`. Focused TypeScript and lint were checked. 103 tests passed in 20 files, one SQL fixture-generation check was excluded. Synthetic flow and mock coverage includes tenant and role scope, revoked rights, age eligibility, add confirmation, stale preview, existing destination conflicts, serializable transaction configuration, duplicate prevention and aborting a partial batch. The browser verified that the planning draft only affects projected counts and triggers no network request. Existing inventory, case and guardian-preview tests also passed. Mock transaction tests do not demonstrate hosted database behaviour.
+- Chromium component smoke at 320/390/1440/3440 CSS px without document overflow. Separate synthetic search-to-two-animation-frames sample (5 interactions per width, 284 players, 42 upcoming teams, 20 visible rows, no network) yielded 90.3 ms aggregate p75 against a provisional 100 ms interaction budget. This is a new workflow, so there is no directly comparable deployed baseline. The chart and underlying Material and Disziplin modules retain the previous checkpoint's evidence. Hosted page timings, signed-in tenant/role checks and quality scores remain unverified.
+
+### 26 December 2026 · Kader lifecycle and comparable seasonal sizes
+
+- Candidate `6626a537bcfb7d3011b4c77ba0c0e10eced8c329`. 117 synthetic/local checks passed in 23 files and one fixture-generation check was omitted. Another 63 deployment guard, preflight and provider policy tests passed. Focused TypeScript and ESLint passed. Tests cover explicit confirmation, stale or revoked previews, target conflicts, audit/transaction path, preserving other roles and historical seasons, and staff assignments with both access flags off.
+- Local Chromium verified live-role affordance and workflow states at 320/390/1440/3440 CSS px without document overflow. Planning comparison was exercised with 284 fictitious players, 42 upcoming teams, 20 visible persons and five search samples per width. Synthetic p75 was 40.5 ms from input dispatch to two animation frames against a provisional 100 ms budget. This is a component fixture with no hosted DB or network and a refreshed test runtime. The wider comparison and last compact scrolling change were rechecked separately. Hosted signed-in acceptance, actual database transaction integration and hosted performance remain open.
+
+### 26 December 2026 · Club communication editor, audience preview and Sunrise 03
+
+- Application `fec3383d`. Compared the previous Versand list with the canonical editor entry, removed eager composer bootstrap from the list, kept search and status actions available in empty results, and separated planned messages from unscheduled drafts before pagination.
+- Local Chromium with synthetic data, de-CH and no external requests. Audience and composer fixtures stayed within the viewport at 320, 390, 1440 and 3440 CSS px. Verified hiding person details and personalisation on selection changes, out-of-order responses, an error state, keyboard activation of the audience switch, rejection of an empty audience and a draft-only save. The fixture does not exercise authenticated workspace navigation or a hosted database.
+- The original Sunrise `3bdf1987` colour stops are retained. On white, the stops have contrast ratios of 4.71:1 and 2.09:1. The labelled navigation uses the decorative gradient. Chromium verified a solid white primary-action icon, semantic status ink, solid ink for the icon-only remove control, and forced-colours fallback. Five communication navigation entries were checked in the fixture. Global mega-menu rendering, hosted performance and the 9.5 quality target remain unverified.
+
+### 26 December 2026 · Kaderplanung and Staff checks
+
+- Private Kaderplanung retains the side-by-side active and upcoming season, searchable lists, bulk proposals and projected counts. The explicitly saved draft is owner-scoped. A changed canonical roster produces a conflict the editor can filter and resolve. In a synthetic Chromium fixture the comparison, saved-draft conflict and inline Staff management fit 320, 390, 1440 and 3440 CSS px. The fixture verified keyboard switches, explicit save and preview confirmation.
+- In the local benchmark with 284 fictional people and 42 teams, both the pre-change and post-change comparison recorded search-to-two-frames p75 in the 32–34 ms range across 20 interactions. The save RPC, production latency and the 9.5 UX target remain unverified. The in-memory SQL test applied the additive draft migration and exercised key isolation, compare-and-swap and constraints. No STAGE schema was changed.
+
+### 26 December 2026 · Club message and campaign editors
+
+- The existing editors offer the same German purpose choice, require an audience and explain why Partnerwerbung can only be saved as a draft. An accessible switch controls the campaign recipient preview. The legacy draft routes retain their existing entry points.
+- Synthetic Chromium covered 320, 390, 1440 and 3440 CSS px, keyboard audience controls and stale preview handling. Club and campaign fixtures exercised purpose changes, draft persistence, recipient preview restrictions and the explicit audience requirement. The regression also covered roster, inventory, discipline and the Sunrise icon contract. Full authenticated navigation, hosted latency and the 9.5 target remain unverified.
+
+### 26 December 2026 · Structure roster primary team
+
+- Primary and additional labels share the existing roster row with the person avatar and sporting role. On narrow screens the row keeps a short, 44 px edit control. The form shows the full selected action and the former and new primary team before confirmation. Local Chromium checked 320, 390, 1440 and 3440 CSS px, keyboard switch operation, the explicit save step and a blocked additional-team selection. Service tests checked the audit entry.
+- Local Chromium open and close benchmark with 80 fictional row entries, four viewport widths, 40 interactions per variant and no network. Click to two animation frames was 32.1 ms p75 on the baseline and 32.2 ms on the candidate, below the 50 ms local fixture budget. This measurement excludes server actions, database time and mobile device throttling. Hosted performance, customer themes and the 9.5 quality score are unverified.
+
+### 26 December 2026 · Posteingang navigation and selection
+
+- Chromium checked 320, 390, 1440 and 3440 CSS px. At 390 px the five links and the primary action fit in two rows. Tested active focus, correct composer destinations, no duplicate action on the editor routes, white ink on the main action, labelled Sunrise gradients on white, semantic status colour and forced-colours fallback. Inbox selection toggles by keyboard and exposes a mixed state for the bulk action.
+- Local Chromium navigation benchmark used 40 section switches per variant over four viewport widths, without network or throttling. Click to two animation frames was 32.0 ms p75 before and 32.1 ms after against a 50 ms fixture budget. This measures local feedback. Login, routed server data, signed-in mobile, all global mega menus, customer themes, hosted latency and the 9.5 score remain unverified.
+
+### 26 December 2026 · Global Sunrise integration
+
+- `1ee44c9b` uses the existing Sunrise SVGs for the global Versand and Kampagnen destinations. The mapping test covers all five desktop mega menus with all capabilities and single-permission variants. An isolated Chromium render of the actual navigation panel checked all 25 second-level entries in the five menus at 1440 and 3440 CSS px. The fixture verified the shared gradient on white. Earlier browser coverage for mobile inbox selection, the primary button, status colours and forced colours passed again.
+- The suite used fictional fixture data and intercepted connections. The 9.5 score, signed-in workflows, mobile device performance and customer-themed hosted rendering remain unverified.

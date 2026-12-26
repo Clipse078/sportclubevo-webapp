@@ -102,6 +102,12 @@
     "audience": "FRAMEWORK"
   },
   {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/(admin)/dashboard/sponsoring/[id]/documents/route.ts",
+    "urlPattern": "/dashboard/sponsoring/[id]/documents",
+    "audience": "API"
+  },
+  {
     "kind": "FRAMEWORK_FILE",
     "sourceFile": "app/(admin)/dashboard/teams/[teamId]/layout.tsx",
     "urlPattern": "/dashboard/teams/[teamId]",

@@ -3,7 +3,7 @@
  * SCE-ADMIN-ACCESS-UX-01 — People & Access UX
  */
 
-import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import TenantUsersSearchableList from "@/components/admin/users/TenantUsersSearchableList";
 import PeopleAccessWizard from "@/components/admin/users/people-access/PeopleAccessWizard";
@@ -113,7 +113,7 @@ describe("SCE-ADMIN-ACCESS-UX-01", () => {
         canInvite={false}
       />,
     );
-    fireEvent.change(screen.getByPlaceholderText(/Name oder E-Mail suchen/i), {
+    fireEvent.change(screen.getByLabelText("Personen suchen"), {
       target: { value: "Anna" },
     });
     expect(screen.getByText("Anna Beispiel")).toBeTruthy();
@@ -181,12 +181,12 @@ describe("SCE-ADMIN-ACCESS-UX-01", () => {
     fireEvent.change(screen.getByLabelText("Nachname"), { target: { value: "Person" } });
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
 
-    const adminCheckbox = await waitFor(() => screen.getByRole("checkbox", { name: /Club Admin/i }));
-    fireEvent.click(adminCheckbox);
+    const adminSwitch = await waitFor(() => screen.getByRole("switch", { name: /Club Admin/i }));
+    fireEvent.click(adminSwitch);
     expect(screen.getByText(/Vereinsweiter administrativer Zugriff/i)).toBeTruthy();
     const next = screen.getByRole("button", { name: "Weiter" });
     expect((next as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: /Ich bestätige/i }));
+    fireEvent.click(screen.getByRole("switch", { name: /Ich bestätige/i }));
     expect((next as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -208,7 +208,7 @@ describe("SCE-ADMIN-ACCESS-UX-01", () => {
     fireEvent.change(screen.getByLabelText("Vorname"), { target: { value: "A" } });
     fireEvent.change(screen.getByLabelText("Nachname"), { target: { value: "B" } });
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
-    await waitFor(() => expect(screen.queryByRole("checkbox", { name: /Super Admin/i })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("switch", { name: /Super Admin/i })).toBeNull());
   });
 
   it("duplicate role chips grouped", () => {

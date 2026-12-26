@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import CommunicationScheduleFields from "@/components/admin/communication/scheduling/CommunicationScheduleFields";
@@ -29,6 +30,9 @@ import { CommunicationSenderSelector } from "@/components/admin/communication/se
 import { PersonalisationFieldInsert } from "@/components/admin/communication/personalisation/PersonalisationFieldInsert";
 import { PersonalisationComposerPreview } from "@/components/admin/communication/personalisation/PersonalisationComposerPreview";
 import { insertPersonalisationAtSelection } from "@/lib/communication/personalisation/insert-personalisation-at-selection";
+import {
+  isPublicationPurpose, PARTNER_DRAFT_NOTICE, publicationPurposeLabel, type PublicationPurpose,
+} from "@/lib/communication/preferences/publication-purpose";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 
 type TargetGroupOption = { id: string; name: string; status: string };
@@ -43,7 +47,11 @@ type Props = {
   initialSubject?: string;
   initialBody?: string;
   initialAudienceSpec?: CommunicationAudienceSpec;
+  initialPurpose?: PublicationPurpose | null;
+  initialEmailSenderIdentityId?: string | null;
   readOnly?: boolean;
+  requireExplicitAudience?: boolean;
+  draftOnly?: boolean;
   templateOptions?: TemplateOption[];
   tenantId?: string;
   contextRef?: CommunicationContextRef;
@@ -58,14 +66,17 @@ function sectionHeading(id: string, title: string) {
 }
 
 export default function ClubCommunicationComposer({
-  targetGroups: _targetGroups,
   tenantTimezone = "Europe/Zurich",
   communicationId,
   initialKind = "ANNOUNCEMENT",
   initialSubject = "",
   initialBody = "",
   initialAudienceSpec,
+  initialPurpose,
+  initialEmailSenderIdentityId = null,
   readOnly = false,
+  requireExplicitAudience = false,
+  draftOnly = false,
   templateOptions = [],
   tenantId,
   contextRef: contextRefProp,
@@ -95,11 +106,15 @@ export default function ClubCommunicationComposer({
     () =>
       initialAudienceSpec
         ? inferCommunicationAudienceSelection(initialAudienceSpec)
-        : { ...emptyCommunicationAudienceSelection(), wholeOrganisation: true },
-    [initialAudienceSpec],
+        : { ...emptyCommunicationAudienceSelection(), wholeOrganisation: !requireExplicitAudience },
+    [initialAudienceSpec, requireExplicitAudience],
   );
 
   const [kind, setKind] = useState<"MESSAGE" | "ANNOUNCEMENT" | "ALERT">(initialKind);
+  const [purpose, setPurpose] = useState<PublicationPurpose | undefined>(initialPurpose ?? undefined);
+  const partnerDraft = purpose === "PARTNER_ADVERTISING";
+  const previewDisabled = partnerDraft || (requireExplicitAudience && !purpose);
+  const canDeliver = !draftOnly && !partnerDraft;
   const [subject, setSubject] = useState(initialSubject);
   const [bodyText, setBodyText] = useState(initialBody);
   const [audienceSelection, setAudienceSelection] =
@@ -109,7 +124,7 @@ export default function ClubCommunicationComposer({
   );
   const [largeAudienceConfirmed, setLargeAudienceConfirmed] = useState(false);
   const [emailReady, setEmailReady] = useState<boolean | null>(null);
-  const [emailSenderIdentityId, setEmailSenderIdentityId] = useState<string | null>(null);
+  const [emailSenderIdentityId, setEmailSenderIdentityId] = useState<string | null>(initialEmailSenderIdentityId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scheduleEnabled, setScheduleEnabled] = useState(false);
@@ -194,9 +209,8 @@ export default function ClubCommunicationComposer({
       setSubject(template.subject?.trim() || "");
       setBodyText(template.bodyText);
       if (template.audienceSpecJson) {
-        setAudienceSelection(inferCommunicationAudienceSelection(template.audienceSpecJson));
+        updateAudienceSelection(inferCommunicationAudienceSelection(template.audienceSpecJson));
       }
-      setAudiencePreview(null);
       setReviewConfirmed(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Vorlage konnte nicht übernommen werden");
@@ -205,13 +219,32 @@ export default function ClubCommunicationComposer({
     }
   }
 
+  function invalidateAudienceReview() {
+    setAudiencePreview(null);
+    setLargeAudienceConfirmed(false);
+    setReviewConfirmed(false);
+  }
+
+  function updateAudienceSelection(next: CommunicationAudienceSelection) {
+    setAudienceSelection(next);
+    const key = (selection: CommunicationAudienceSelection) =>
+      communicationAudienceSelectionIsEmpty(selection) ? null : JSON.stringify(buildCommunicationAudienceSpec(selection));
+    if (key(next) !== key(audienceSelection)) {
+      invalidateAudienceReview();
+    }
+  }
+
   async function persistDraft(): Promise<string> {
+    if (communicationAudienceSelectionIsEmpty(audienceSelection)) {
+      throw new Error("Bitte wählen Sie eine Zielgruppe für den Entwurf.");
+    }
+    if (requireExplicitAudience && !purpose) throw new Error("Bitte wählen Sie den Zweck der Nachricht.");
     const audienceSpec = buildAudienceSpec();
     if (communicationId) {
       const res = await fetch(`/api/communication/club/${communicationId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject, bodyText, audienceSpec, attachmentIds: readyAttachmentIds }),
+        body: JSON.stringify({ subject, bodyText, purpose, emailSenderIdentityId, audienceSpec, attachmentIds: readyAttachmentIds }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Entwurf konnte nicht gespeichert werden");
@@ -222,13 +255,15 @@ export default function ClubCommunicationComposer({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         kind,
+        purpose,
+        emailSenderIdentityId,
         subject,
         bodyText,
         audienceSpec,
-          attachmentIds: readyAttachmentIds,
-          includePersonalSignature: kind === "MESSAGE" ? useSignature : false,
-        }),
-      });
+        attachmentIds: readyAttachmentIds,
+        includePersonalSignature: kind === "MESSAGE" ? useSignature : false,
+      }),
+    });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error ?? "Entwurf konnte nicht gespeichert werden");
     return data.id as string;
@@ -238,7 +273,11 @@ export default function ClubCommunicationComposer({
     setError(null);
     setBusy(true);
     try {
-      if (publishMode === "send" || publishMode === "schedule") {
+      if (publishMode !== "draft") {
+        if (partnerDraft) throw new Error(PARTNER_DRAFT_NOTICE);
+        if (requireExplicitAudience && !purpose) throw new Error("Bitte wählen Sie den Zweck der Nachricht.");
+        if (draftOnly) throw new Error("Die Auslieferung ist in dieser Umgebung deaktiviert.");
+        if (!audiencePreview) throw new Error("Bitte warten Sie auf die aktuelle Empfängervorschau.");
         if (!bodyText.trim() && readyAttachmentIds.length === 0) {
           throw new Error("Bitte geben Sie eine Nachricht oder mindestens einen Anhang ein.");
         }
@@ -258,8 +297,6 @@ export default function ClubCommunicationComposer({
           throw new Error("Bitte bestätigen Sie die Zusammenfassung vor dem Senden.");
         }
       }
-
-      const audienceSpec = buildAudienceSpec();
 
       if (publishMode === "draft") {
         const id = await persistDraft();
@@ -304,9 +341,10 @@ export default function ClubCommunicationComposer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           kind,
+          purpose,
           subject,
           bodyText,
-          audienceSpec,
+          audienceSpec: buildAudienceSpec(),
           attachmentIds: readyAttachmentIds,
           includePersonalSignature: kind === "MESSAGE" ? useSignature : false,
           emailSenderIdentityId,
@@ -341,11 +379,10 @@ export default function ClubCommunicationComposer({
     <form
       className="space-y-8"
       onSubmit={(e) => e.preventDefault()}
-      aria-label="Mitteilung erstellen"
+      aria-label="Nachricht bearbeiten"
     >
       <section aria-labelledby="mitteilung-inhalt-heading" className="space-y-4 min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6">
         {sectionHeading("mitteilung-inhalt-heading", "Inhalt")}
-        <p className="text-sm text-[var(--text-2)]">Was möchten Sie mitteilen?</p>
         {compatibleTemplates.length > 0 ? (
           <div className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface-2)] p-4">
             <label className="block text-sm">
@@ -388,9 +425,11 @@ export default function ClubCommunicationComposer({
             <select
               className="min-h-11 min-w-0 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
               value={kind}
+              disabled={busy}
               onChange={(e) => {
                 setKind(e.target.value as typeof kind);
-                setReviewConfirmed(false);
+                setSelectedTemplateId("");
+                invalidateAudienceReview();
               }}
             >
               <option value="ANNOUNCEMENT">{MITTEILUNG_KIND_LABEL.ANNOUNCEMENT}</option>
@@ -398,7 +437,25 @@ export default function ClubCommunicationComposer({
               <option value="MESSAGE">{MITTEILUNG_KIND_LABEL.MESSAGE}</option>
             </select>
           </label>
-          <label className="block text-sm md:col-span-2">
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium text-[var(--foreground)]">Zweck</span>
+            <select
+              className="min-h-11 min-w-0 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+              value={purpose ?? ""}
+              disabled={busy}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (!isPublicationPurpose(next)) return;
+                setPurpose(next);
+                invalidateAudienceReview();
+              }}
+            >
+              <option value="" disabled>Bitte wählen</option>
+              <option value="CLUB_INFORMATION">{publicationPurposeLabel.CLUB_INFORMATION}</option>
+              <option value="PARTNER_ADVERTISING">{publicationPurposeLabel.PARTNER_ADVERTISING}</option>
+            </select>
+          </label>
+          <label className="block text-sm">
             <span className="mb-1 flex flex-wrap items-center justify-between gap-2 font-medium text-[var(--foreground)]">
               Titel / Betreff
               {personalisationContextRef ? (
@@ -466,16 +523,12 @@ export default function ClubCommunicationComposer({
 
       <section aria-labelledby="mitteilung-empfaenger-heading" className="space-y-4 min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6">
         {sectionHeading("mitteilung-empfaenger-heading", "Empfänger")}
-        <p className="text-sm text-[var(--text-2)]">An wen soll die Mitteilung gehen?</p>
         <CommunicationAudienceSelector
           context="ORGANISATION"
           value={audienceSelection}
-          onChange={(next) => {
-            setAudienceSelection(next);
-            setReviewConfirmed(false);
-          }}
+          onChange={updateAudienceSelection}
           onPreviewChange={setAudiencePreview}
-          requireLargeAudienceConfirm
+          requireLargeAudienceConfirm={canDeliver}
           largeAudienceConfirmed={largeAudienceConfirmed}
           onLargeAudienceConfirmedChange={(confirmed) => {
             setLargeAudienceConfirmed(confirmed);
@@ -483,27 +536,20 @@ export default function ClubCommunicationComposer({
           }}
           disabled={busy || readOnly}
           previewKind={kind}
+          previewPurpose={purpose}
+          previewDisabled={previewDisabled}
         />
+        {partnerDraft && <p role="status" className="text-sm font-medium">{PARTNER_DRAFT_NOTICE}</p>}
         <p className="text-xs text-[var(--text-2)]">{MITTEILUNG_PREFERENCES_NOTICE}</p>
         <p className="text-xs text-[var(--text-2)]">{MITTEILUNG_SAFEGUARDING_NOTICE}</p>
       </section>
 
-      <section aria-labelledby="mitteilung-kanaele-heading" className="space-y-3 min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6">
+      {!partnerDraft && <section aria-labelledby="mitteilung-kanaele-heading" className="space-y-3 min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6">
         {sectionHeading("mitteilung-kanaele-heading", "Kanäle")}
-        <p className="text-sm text-[var(--text-2)]">Über welche Kanäle wird zugestellt?</p>
-        <ul className="space-y-2 text-sm">
-          <li className="flex items-center gap-2">
-            <input type="checkbox" checked readOnly disabled aria-readonly="true" />
-            In-App
-          </li>
-          <li className="flex items-center gap-2">
-            <input type="checkbox" checked readOnly disabled aria-readonly="true" />
-            Push
-          </li>
-          <li className="flex items-center gap-2">
-            <input type="checkbox" checked readOnly disabled aria-readonly="true" />
-            E-Mail (wenn verfügbar)
-          </li>
+        <ul className="flex flex-wrap gap-2 text-sm">
+          {["In-App", "Push", "E-Mail (wenn verfügbar)"].map(channel => (
+            <li key={channel} className="rounded-lg bg-[var(--surface-2)] px-3 py-1.5">{channel}</li>
+          ))}
         </ul>
         <p className="text-xs text-[var(--text-2)]">
           E-Mail-Versand bereit:{" "}
@@ -517,9 +563,9 @@ export default function ClubCommunicationComposer({
           }}
           emailChannelEnabled
         />
-      </section>
+      </section>}
 
-      <section aria-labelledby="mitteilung-zeitpunkt-heading" className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6">
+      {canDeliver && <section aria-labelledby="mitteilung-zeitpunkt-heading" className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6">
         {sectionHeading("mitteilung-zeitpunkt-heading", "Zeitpunkt")}
         <div className="mt-4">
           <CommunicationScheduleFields
@@ -536,14 +582,13 @@ export default function ClubCommunicationComposer({
             }}
           />
         </div>
-      </section>
+      </section>}
 
       <section
         aria-labelledby="mitteilung-review-heading"
         className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/30 p-4 md:p-6"
       >
         {sectionHeading("mitteilung-review-heading", "Überprüfen")}
-        <p className="text-sm text-[var(--text-2)]">Ist alles korrekt?</p>
         <dl className="grid gap-3 text-sm md:grid-cols-2">
           <div>
             <dt className="text-[var(--text-2)]">Titel</dt>
@@ -552,6 +597,10 @@ export default function ClubCommunicationComposer({
           <div>
             <dt className="text-[var(--text-2)]">Art</dt>
             <dd>{MITTEILUNG_KIND_LABEL[kind]}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--text-2)]">Zweck</dt>
+            <dd>{purpose ? publicationPurposeLabel[purpose] : "—"}</dd>
           </div>
           <div className="md:col-span-2">
             <dt className="text-[var(--text-2)]">Nachricht</dt>
@@ -572,13 +621,13 @@ export default function ClubCommunicationComposer({
             <dt className="text-[var(--text-2)]">Zielpersonen (Vorschau)</dt>
             <dd>
               {audiencePreview
-                ? `${audiencePreview.effective} Personen`
-                : "Empfängervorschau wird berechnet …"}
+                ? `${audiencePreview.effective} Personen (In-App)`
+                : "Keine aktuelle Vorschau"}
             </dd>
           </div>
           <div>
             <dt className="text-[var(--text-2)]">Kanäle</dt>
-            <dd>In-App, Push, E-Mail (wenn bereit)</dd>
+            <dd>{partnerDraft ? "Gesperrt" : "In-App, Push, E-Mail (wenn bereit)"}</dd>
           </div>
           <div>
             <dt className="text-[var(--text-2)]">Absender (E-Mail)</dt>
@@ -586,11 +635,11 @@ export default function ClubCommunicationComposer({
           </div>
           <div>
             <dt className="text-[var(--text-2)]">Zeitpunkt</dt>
-            <dd>{timingSummary}</dd>
+            <dd>{canDeliver ? timingSummary : "Entwurf"}</dd>
           </div>
         </dl>
-        <p className="text-xs text-[var(--text-2)]">{MITTEILUNG_PUBLISH_NOTICE}</p>
-        {personalisationContextRef ? (
+        {canDeliver && <p className="text-xs text-[var(--text-2)]">{MITTEILUNG_PUBLISH_NOTICE}</p>}
+        {personalisationContextRef && !previewDisabled ? (
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-[var(--foreground)]">Personalisierungsvorschau</h3>
             <PersonalisationComposerPreview
@@ -601,17 +650,19 @@ export default function ClubCommunicationComposer({
               audienceContext="ORGANISATION"
               previewKind={kind}
               communicationKind={kind}
+              purpose={purpose}
             />
           </div>
         ) : null}
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
+        {canDeliver && <label className="flex min-h-11 items-center gap-2 text-sm">
+          <NativeSwitch
             checked={reviewConfirmed}
+            disabled={!audiencePreview}
             onChange={(e) => setReviewConfirmed(e.target.checked)}
           />
           <span>Ich habe Inhalt, Empfänger, Kanäle und Zeitpunkt geprüft.</span>
-        </label>
+        </label>}
+        {draftOnly && !partnerDraft && <p className="text-sm font-medium">Auslieferung deaktiviert. Vorschau und Entwurf bleiben verfügbar.</p>}
       </section>
 
       {error ? (
@@ -629,10 +680,10 @@ export default function ClubCommunicationComposer({
         >
           Entwurf speichern
         </button>
-        {scheduleEnabled ? (
+        {canDeliver && (scheduleEnabled ? (
           <button
             type="button"
-            disabled={busy || !scheduledAtLocal}
+            disabled={busy || !scheduledAtLocal || !audiencePreview}
             onClick={() => void handleSend("schedule")}
             className="rounded-lg bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white"
           >
@@ -641,13 +692,13 @@ export default function ClubCommunicationComposer({
         ) : (
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !audiencePreview}
             onClick={() => void handleSend("send")}
             className="rounded-lg bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white"
           >
             Mitteilung senden
           </button>
-        )}
+        ))}
       </div>
     </form>
   );

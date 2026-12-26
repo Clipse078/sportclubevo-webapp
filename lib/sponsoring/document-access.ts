@@ -1,0 +1,28 @@
+import "server-only";
+import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
+import { cache } from "react";
+import { prisma } from "@/lib/db/prisma";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { requireSponsorRouteAccess } from "./sponsor-route-access";
+
+export async function documentAccess() {
+  const access=await requireSponsorRouteAccess();
+  if(!access.canChangeSponsorStatus)return null;
+  return await mayManageDocuments(access.tenant.id,access.userId)?access:null;
+}
+
+export async function currentDocumentGrant(tenantId:string,userId:string){
+  const session=await getRequestAuthSession();
+  if(!session || session.user.id!==userId || session.user.isImpersonating ||
+    (session.user.effectiveUserId && session.user.effectiveUserId!==userId))return false;
+  const authorised=await prisma.user.findFirst({
+    where:{
+      id:userId,isActive:true,tenantMemberships:{some:{tenantId,isActive:true,tenant:{status:"ACTIVE"}}},
+      ...noTenantDenial(tenantId,[PERMISSIONS.SPONSORING_MANAGE]),
+      userRoles:{some:tenantRoleGrant(tenantId,PERMISSIONS.SPONSORING_MANAGE)}
+    },select:{id:true}
+  });
+  return Boolean(authorised);
+}
+export const mayManageDocuments=cache(currentDocumentGrant);

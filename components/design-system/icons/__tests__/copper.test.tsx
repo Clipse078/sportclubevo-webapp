@@ -58,3 +58,14 @@ it("preserves the canonical SVG for every product icon with and without an acces
     unmount();
   }
 });
+
+it("scales the approved Sunrise colour stops across icon grids", () => {
+  const { container } = render(<IconPaint />);
+  for (const grid of [24, 40, 64]) {
+    const paint = container.querySelector("#sce-copper-" + grid)!;
+    expect(paint.getAttribute("gradientUnits")).toBe("userSpaceOnUse");
+    expect(Number(paint.getAttribute("x2"))).toBeCloseTo(grid * 22 / 24);
+    expect(Array.from(paint.querySelectorAll("stop"), stop => stop.getAttribute("stop-color")))
+      .toEqual(["#ce4411", "#f5a21b"]);
+  }
+});

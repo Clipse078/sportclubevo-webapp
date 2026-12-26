@@ -1,7 +1,10 @@
 import crypto from "crypto";
-import type { OrgUnitScopeMode } from "@prisma/client";
+import type { OrgUnitScopeMode, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
+import { hasOtherTenantAdmin, tenantAdminAssignment } from "@/lib/roles/tenant-admin-recovery";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
+import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { logAction } from "@/lib/audit/log-action";
 import { hashResetToken } from "@/lib/auth/password-reset";
 import { hashPassword } from "@/lib/auth/password";
@@ -21,6 +24,7 @@ export { activateInvitationMembership } from "@/lib/users/invitation-activation"
 export type MembershipToggleErrorCode =
   | "MEMBERSHIP_NOT_FOUND"
   | "SELF_DEACTIVATION"
+  | "ACCESS_DENIED"
   | "LAST_CLUB_ADMIN"
   | "PLATFORM_ACCOUNT_PROTECTED";
 
@@ -56,6 +60,53 @@ export class InvitationDomainError extends Error {
 export const INVITATION_EXPIRY_MS = 72 * 60 * 60 * 1000;
 export const INVITATION_EXPIRY_HOURS = 72;
 
+/**
+ * Always evaluate both accounts and the surviving admin inside the write
+ * transaction. A scoped assignment, an inactive login or an expired membership
+ * must never count as an alternative club administrator.
+ */
+async function membershipForChange(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  userId: string,
+  actorUserId: string | null,
+  withdrawing: boolean,
+  Failure: typeof MembershipDomainError | typeof RemoveMembershipDomainError,
+) {
+  if (!actorUserId) throw new Failure("ACCESS_DENIED");
+  const existing = await tx.tenantMembership.findUnique({
+    where: { tenantId_userId: { tenantId, userId } },
+    select: { id: true, isActive: true },
+  });
+  if (!existing) throw new Failure("MEMBERSHIP_NOT_FOUND");
+  if (await isPlatformSuperAdmin(tx, userId)) throw new Failure("PLATFORM_ACCOUNT_PROTECTED");
+  const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { key: true } });
+  if (!tenant) throw new Failure("MEMBERSHIP_NOT_FOUND");
+  const actor = await readFreshRecordPermissions(tx, { tenantId, tenantKey: tenant.key, userId: actorUserId });
+  const platform = actor?.platform.includes(PERMISSIONS.USERS_MANAGE);
+  const local = actor?.tenant.includes(PERMISSIONS.USERS_MANAGE_MEMBERSHIPS);
+  if (!platform && !local) throw new Failure("ACCESS_DENIED");
+
+  const assignment = tenantAdminAssignment(tenantId, tenant.key);
+  if (await tx.userRole.count({ where: { ...assignment, userId } })) {
+    if (withdrawing && existing.isActive && !await hasOtherTenantAdmin(tx, tenantId, tenant.key, userId)) {
+      throw new Failure("LAST_CLUB_ADMIN");
+    }
+    // Delegated membership maintenance alone cannot switch an admin on or off.
+    const authorized = await tx.userRole.findFirst({
+      where: { userId: actorUserId, orgUnitId: null, scopeMode: null, OR: [
+        ...(local ? [assignment] : []),
+        ...(platform ? [{ tenantId: null, role: {
+          key: "super_admin", tenantId: null, scope: "PLATFORM" as const,
+          isSystem: true, isArchived: false, isTemplate: false,
+        } }] : []),
+      ] }, select: { id: true },
+    });
+    if (!authorized) throw new Failure("ACCESS_DENIED");
+  }
+  return existing;
+}
+
 // ── setTenantMembershipActive ─────────────────────────────────────────────────
 
 /**
@@ -87,73 +138,21 @@ export async function setTenantMembershipActive(
     throw new MembershipDomainError("SELF_DEACTIVATION");
   }
 
-  // Fetch the membership to confirm it belongs to this tenant
-  const existing = await prisma.tenantMembership.findUnique({
-    where: { tenantId_userId: { tenantId, userId } },
-    select: { id: true, isActive: true },
-  });
-  if (!existing) {
-    throw new MembershipDomainError("MEMBERSHIP_NOT_FOUND");
-  }
-  if (await isPlatformSuperAdmin(prisma, userId)) {
-    throw new MembershipDomainError("PLATFORM_ACCOUNT_PROTECTED");
-  }
-
-  // Safety 2: last Club Admin guard (deactivation only)
-  if (!isActive) {
-    const tenant = await prisma.tenant.findUnique({
-      where: { id: tenantId },
-      select: { key: true },
+  await prisma.$transaction(async tx => {
+    const existing = await membershipForChange(tx, tenantId, userId, actorUserId, !isActive, MembershipDomainError);
+    if (existing.isActive === isActive) return;
+    await tx.tenantMembership.update({
+      where: { tenantId_userId: { tenantId, userId } },
+      data: { isActive },
     });
-
-    if (tenant) {
-      const clubAdminRoleKey = getTenantClubAdminRoleKey(tenant.key);
-
-      const targetIsClubAdmin =
-        (await prisma.userRole.count({
-          where: { userId, tenantId, role: { key: clubAdminRoleKey } },
-        })) > 0;
-
-      if (targetIsClubAdmin) {
-        // Count other active Club Admins in this tenant (excluding target)
-        const otherActiveClubAdmins = await prisma.userRole.count({
-          where: {
-            tenantId,
-            userId: { not: userId },
-            role: { key: clubAdminRoleKey },
-            user: {
-              tenantMemberships: {
-                some: { tenantId, isActive: true },
-              },
-            },
-          },
-        });
-
-        if (otherActiveClubAdmins === 0) {
-          throw new MembershipDomainError("LAST_CLUB_ADMIN");
-        }
-      }
-    }
-  }
-
-  const before = { isActive: existing.isActive };
-
-  await prisma.tenantMembership.update({
-    where: { tenantId_userId: { tenantId, userId } },
-    data: { isActive },
-  });
-
-  await logAction({
-    tenantId,
-    actorUserId,
-    moduleKey: "users",
-    entityType: "TenantMembership",
-    entityId: existing.id,
-    action: isActive ? "MEMBERSHIP_ACTIVATED" : "MEMBERSHIP_DEACTIVATED",
-    beforeJson: before,
-    afterJson: { isActive },
-    metadataJson: { tenantId, targetUserId: userId },
-  });
+    await writeAuditRecord(tx, {
+      tenantId, actorUserId, effectiveUserId: actorUserId,
+      moduleKey: "users", entityType: "TenantMembership", entityId: existing.id,
+      action: isActive ? "MEMBERSHIP_ACTIVATED" : "MEMBERSHIP_DEACTIVATED",
+      beforeJson: { isActive: existing.isActive }, afterJson: { isActive },
+      metadataJson: { tenantId, targetUserId: userId },
+    });
+  }, { isolationLevel: "Serializable" });
 }
 
 // ── Remove tenant membership (permanent) ─────────────────────────────────────
@@ -161,6 +160,7 @@ export async function setTenantMembershipActive(
 export type RemoveMembershipErrorCode =
   | "MEMBERSHIP_NOT_FOUND"
   | "SELF_REMOVAL"
+  | "ACCESS_DENIED"
   | "LAST_CLUB_ADMIN"
   | "PLATFORM_ACCOUNT_PROTECTED";
 
@@ -207,75 +207,22 @@ export async function removeTenantMembership(
     throw new RemoveMembershipDomainError("SELF_REMOVAL");
   }
 
-  const existing = await prisma.tenantMembership.findUnique({
-    where: { tenantId_userId: { tenantId, userId } },
-    select: { id: true },
-  });
-  if (!existing) {
-    throw new RemoveMembershipDomainError("MEMBERSHIP_NOT_FOUND");
-  }
-  if (await isPlatformSuperAdmin(prisma, userId)) {
-    throw new RemoveMembershipDomainError("PLATFORM_ACCOUNT_PROTECTED");
-  }
-
-  // Safety 2: last Club Admin guard
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: tenantId },
-    select: { key: true },
-  });
-
-  if (tenant) {
-    const clubAdminRoleKey = getTenantClubAdminRoleKey(tenant.key);
-
-    const targetIsClubAdmin =
-      (await prisma.userRole.count({
-        where: { userId, tenantId, role: { key: clubAdminRoleKey } },
-      })) > 0;
-
-    if (targetIsClubAdmin) {
-      const otherActiveClubAdmins = await prisma.userRole.count({
-        where: {
-          tenantId,
-          userId: { not: userId },
-          role: { key: clubAdminRoleKey },
-          user: {
-            tenantMemberships: {
-              some: { tenantId, isActive: true },
-            },
-          },
-        },
-      });
-
-      if (otherActiveClubAdmins === 0) {
-        throw new RemoveMembershipDomainError("LAST_CLUB_ADMIN");
-      }
-    }
-  }
-
-  await prisma.$transaction(async (tx) => {
-    // Remove all scoped UserRole rows for this user in this tenant.
+  await prisma.$transaction(async tx => {
+    const existing = await membershipForChange(tx, tenantId, userId, actorUserId, true, RemoveMembershipDomainError);
     await tx.userRole.deleteMany({ where: { userId, tenantId } });
-
-    // Remove the TenantMembership row.
     await tx.tenantMembership.delete({
       where: { tenantId_userId: { tenantId, userId } },
     });
-  });
-
-  await logAction({
-    tenantId,
-    actorUserId,
-    moduleKey: "users",
-    entityType: "TenantMembership",
-    entityId: existing.id,
-    action: "MEMBERSHIP_REMOVED",
-    beforeJson: { tenantId, targetUserId: userId },
-    metadataJson: {
-      globalUserPreserved: true,
-      scopedRolesRemoved: true,
-      otherTenantMembershipsUnaffected: true,
-    },
-  });
+    await writeAuditRecord(tx, {
+      tenantId, actorUserId, effectiveUserId: actorUserId,
+      moduleKey: "users", entityType: "TenantMembership", entityId: existing.id,
+      action: "MEMBERSHIP_REMOVED",
+      beforeJson: { tenantId, targetUserId: userId },
+      metadataJson: {
+        globalUserPreserved: true, scopedRolesRemoved: true, otherTenantMembershipsUnaffected: true,
+      },
+    });
+  }, { isolationLevel: "Serializable" });
 }
 
 // ── Invitation: invite existing Person ───────────────────────────────────────
@@ -341,7 +288,7 @@ export async function applyOnboardRoleAssignments(
   const scopedRoles = options?.scopedRoles ?? [];
 
   if (roleIds.length > 0) {
-    await setTenantUserRoles({ tenantId, userId, roleIds, actorUserId });
+    await setTenantUserRoles({ tenantId, userId, roleIds, actorUserId, source: "invitation" });
   }
 
   for (const scoped of scopedRoles) {
@@ -361,6 +308,7 @@ export async function applyOnboardRoleAssignments(
       userId,
       actorUserId,
       overrides: options.permissionOverrides,
+      source: "invitation",
     });
   }
 }

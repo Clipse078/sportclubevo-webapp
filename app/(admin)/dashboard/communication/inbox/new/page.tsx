@@ -7,6 +7,7 @@ import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS } from "@/lib/communication/direct/route-access";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { notFound } from "next/navigation";
+import { getRuntimeEnvironment } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function NewDirectMessagePage() {
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Kommunikation", href: "/dashboard/communication" },
-          { label: "Kommunikationscenter", href: "/dashboard/communication/inbox" },
+          { label: "Posteingang", href: "/dashboard/communication/inbox" },
           { label: "Neue Nachricht" },
         ]}
         header={{
@@ -39,7 +40,7 @@ export default async function NewDirectMessagePage() {
         }}
       >
         <CommunicationContentSurface>
-          <DirectMessageComposer tenantId={tenant.id} />
+          <DirectMessageComposer tenantId={tenant.id} previewOnly={getRuntimeEnvironment().isAcceptance} />
         </CommunicationContentSurface>
       </SceWorkspaceChrome>
     </PageShell>

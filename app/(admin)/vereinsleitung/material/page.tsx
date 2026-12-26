@@ -1,400 +1,164 @@
-import {
-  AlertCircle,
-  CheckCircle,
-  Clock,
-  MapPin,
-  Package,
-  Wrench } from "lucide-react";
-import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { ArchiveSceIcon, MaterialInventorySceIcon } from "@/components/icons/domain-sce-icon-components";
-import { Badge } from "@/components/ui/Badge";
-import { PageShell, SectionCard } from "@/components/ui/page";
-import { ListPagePattern } from "@/components/ui/patterns";
-import { DashboardKpiCard } from "@/components/ui/dashboard/DashboardKpiCard";
+import { reviewerLabels } from "@/lib/reviewer-labels";
+import { inventoryNotices as notices } from "@/lib/club-operations/operation-feedback";
+import { OperationForm } from "@/lib/club-operations/OperationForm";
+import { randomUUID } from "node:crypto";
+import { notFound } from "next/navigation";
+import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
+import { prisma } from "@/lib/db/prisma";
+import { inventoryContext } from "@/lib/club-operations/access";
+import { findHolders, saveInventory, stockHistory } from "@/lib/club-operations/inventory-actions";
+import { available } from "@/lib/club-operations/workflows";
+import { StockHistory, StockList, StockMovement, Stocktake } from "@/lib/club-operations/StockControls";
+import { shiftDay, stockFilter, returnWindow, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
+import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 
-// ── Demo-only data — never persisted, never DB-backed ─────────────────────────
+export const dynamic = "force-dynamic";
+type Row={id:string;revision:number;body:Inventory};
+const path="/vereinsleitung/material";
+const input="block w-full min-h-11 mt-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
+const button="fca-button-secondary min-h-11";
+const primary="fca-button-primary min-h-11";
+const panel="min-w-0 space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5";
+const grid="grid gap-4 sm:grid-cols-2";
 
-type ItemStatus = "Verfügbar" | "Ausgegeben" | "Wartung fällig" | "Niedriger Bestand" | "Defekt";
-
-type InventarItem = {
-  id: string;
-  name: string;
-  category: string;
-  qty: number;
-  qtyAvailable: number;
-  unit: string;
-  status: ItemStatus;
-  location: string;
-  responsible: string;
-  lastCheck: string;
-  assignedTo?: string;
-};
-
-const statusConfig: Record<ItemStatus, { variant: "success" | "info" | "warning" | "danger" | "default"; icon: typeof CheckCircle }> = {
-  Verfügbar:          { variant: "success", icon: CheckCircle },
-  Ausgegeben:         { variant: "info",    icon: ArchiveSceIcon },
-  "Wartung fällig":  { variant: "warning", icon: Wrench },
-  "Niedriger Bestand":{ variant: "warning", icon: AlertCircle },
-  Defekt:             { variant: "danger",  icon: AlertCircle } };
-
-const INVENTORY: InventarItem[] = [
-  {
-    id: "i1",
-    name: "Matchbälle (Grösse 5)",
-    category: "Bälle",
-    qty: 24,
-    qtyAvailable: 18,
-    unit: "Stk",
-    status: "Verfügbar",
-    location: "Materialraum Im Brüel",
-    responsible: "M. Keller",
-    lastCheck: "05. Aug 2026" },
-  {
-    id: "i2",
-    name: "Trainingsbälle (Grösse 4)",
-    category: "Bälle",
-    qty: 16,
-    qtyAvailable: 4,
-    unit: "Stk",
-    status: "Niedriger Bestand",
-    location: "Kunstrasen 2",
-    responsible: "M. Keller",
-    lastCheck: "01. Aug 2026",
-    assignedTo: "C-Junioren" },
-  {
-    id: "i3",
-    name: "Überziehleibchen (orange)",
-    category: "Kleidung",
-    qty: 40,
-    qtyAvailable: 38,
-    unit: "Stk",
-    status: "Verfügbar",
-    location: "Materialraum Im Brüel",
-    responsible: "A. Müller",
-    lastCheck: "10. Aug 2026" },
-  {
-    id: "i4",
-    name: "Markierungshütchen",
-    category: "Trainingszubehör",
-    qty: 60,
-    qtyAvailable: 52,
-    unit: "Stk",
-    status: "Verfügbar",
-    location: "Materialraum Im Brüel",
-    responsible: "T. Bauer",
-    lastCheck: "10. Aug 2026" },
-  {
-    id: "i5",
-    name: "Mini-Tore (Set à 2)",
-    category: "Trainingsgeräte",
-    qty: 8,
-    qtyAvailable: 6,
-    unit: "Sets",
-    status: "Ausgegeben",
-    location: "Kunstrasen 3",
-    responsible: "T. Bauer",
-    lastCheck: "08. Aug 2026",
-    assignedTo: "E-Junioren" },
-  {
-    id: "i6",
-    name: "Ballpumpen",
-    category: "Zubehör",
-    qty: 5,
-    qtyAvailable: 4,
-    unit: "Stk",
-    status: "Verfügbar",
-    location: "Materialraum Im Brüel",
-    responsible: "M. Keller",
-    lastCheck: "03. Aug 2026" },
-  {
-    id: "i7",
-    name: "Erste-Hilfe-Koffer",
-    category: "Sicherheit",
-    qty: 4,
-    qtyAvailable: 2,
-    unit: "Stk",
-    status: "Wartung fällig",
-    location: "Stadion",
-    responsible: "P. Schneider",
-    lastCheck: "15. Jul 2026" },
-  {
-    id: "i8",
-    name: "Schlüssel Materialraum Im Brüel",
-    category: "Schlüssel",
-    qty: 6,
-    qtyAvailable: 4,
-    unit: "Stk",
-    status: "Ausgegeben",
-    location: "Materialraum Im Brüel",
-    responsible: "P. Schneider",
-    lastCheck: "01. Aug 2026",
-    assignedTo: "Vorstand + Trainer" },
-  {
-    id: "i9",
-    name: "Trainerjacken (FCA)",
-    category: "Kleidung",
-    qty: 10,
-    qtyAvailable: 8,
-    unit: "Stk",
-    status: "Ausgegeben",
-    location: "Stadion",
-    responsible: "A. Müller",
-    lastCheck: "05. Aug 2026",
-    assignedTo: "Trainerteam" },
-  {
-    id: "i10",
-    name: "Tornetz (Full-size)",
-    category: "Trainingsgeräte",
-    qty: 4,
-    qtyAvailable: 3,
-    unit: "Stk",
-    status: "Defekt",
-    location: "Stadion",
-    responsible: "M. Keller",
-    lastCheck: "12. Aug 2026" },
-  {
-    id: "i11",
-    name: "Event-Bestuhlung (Klappstuhl)",
-    category: "Turniermaterial",
-    qty: 80,
-    qtyAvailable: 80,
-    unit: "Stk",
-    status: "Verfügbar",
-    location: "Materialraum Im Brüel",
-    responsible: "S. Weber",
-    lastCheck: "20. Jun 2026" },
-  {
-    id: "i12",
-    name: "Trainingsbälle (Grösse 3)",
-    category: "Bälle",
-    qty: 12,
-    qtyAvailable: 12,
-    unit: "Stk",
-    status: "Verfügbar",
-    location: "Kunstrasen 2",
-    responsible: "T. Bauer",
-    lastCheck: "08. Aug 2026" },
-];
-
-const CATEGORY_ICONS: Record<string, typeof Package> = {
-  Bälle:              Package,
-  Kleidung:           ArchiveSceIcon,
-  Trainingszubehör:   Package,
-  Trainingsgeräte:    Package,
-  Zubehör:            Package,
-  Sicherheit:         AlertCircle,
-  Schlüssel:          MapPin,
-  Turniermaterial:    ArchiveSceIcon,
-};
-
-function getCategoryIcon(cat: string) {
-  return CATEGORY_ICONS[cat] ?? Package;
-}
-
-const metricClass = "min-w-0 flex gap-2 p-3 items-start flex-col [overflow-wrap:anywhere] sm:flex-row sm:items-center sm:gap-3 sm:p-4";
-
-export default function MaterialPage() {
-  const totalItems = INVENTORY.length;
-  const available = INVENTORY.filter((i) => i.status === "Verfügbar").length;
-  const needsAttention = INVENTORY.filter((i) =>
-    ["Wartung fällig", "Defekt", "Niedriger Bestand"].includes(i.status)
-  ).length;
-  const assignedOut = INVENTORY.filter((i) => i.status === "Ausgegeben").length;
-
-  const categories = [...new Set(INVENTORY.map((i) => i.category))];
-
-  return (
-    <PageShell fullWidth>
-      <ListPagePattern
-        eyebrow="Vereinsleitung"
-        title="Material & Inventar"
-        breadcrumbs={[
-          { label: "Vereinsleitung", href: "/vereinsleitung" },
-          { label: "Material & Inventar" },
-        ]}
-        headerBadge={<Badge variant="warning">Demo</Badge>}
-      >
-      <p className="mb-4 text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">
-        Demodaten · Diese Ansicht zeigt Beispielbestände. Änderungen sind nicht möglich.
-      </p>
-
-      <div className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-        <DashboardKpiCard
-          className={metricClass}
-          title="Positionen"
-          value={String(totalItems)}
-          accent="default"
-          icon={<MaterialInventorySceIcon className="h-5 w-5" />}
-        />
-        <DashboardKpiCard
-          className={metricClass}
-          title="Verfügbar"
-          value={String(available)}
-          accent="success"
-          icon={<CheckCircle className="h-5 w-5" />}
-        />
-        <DashboardKpiCard
-          className={metricClass}
-          title="Ausgegeben"
-          value={String(assignedOut)}
-          accent="info"
-          icon={<ArchiveSceIcon className="h-5 w-5" />}
-        />
-        <DashboardKpiCard
-          className={metricClass}
-          title="Zu prüfen"
-          value={String(needsAttention)}
-          accent="warning"
-          icon={<AlertCircle className="h-5 w-5" />}
-        />
+export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+  const [ctx,params]=await Promise.all([inventoryContext(),searchParams]);
+  const {t,user,today}=ctx;
+  const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
+  const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
+  const rows=creating?[]:await prisma.$queryRaw<Row[]>`
+    SELECT id,revision,CASE WHEN ${id}='' THEN body - 'note' - 'movementNote' - 'detail' ELSE body END AS body FROM (
+    SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation"
+    WHERE tenant=${t} AND kind='stock' AND (${id}='' OR id=${id})
+    ORDER BY id,revision DESC) latest`;
+  const filter=stockFilter(pick("bestand"));
+  const listHref=path+(filter==="all"?"":"?bestand="+filter);
+  const row=id?rows[0]:undefined;
+  if(id && !row)notFound();
+  const b=row?.body;
+  // Native suggestions stay editable. Only use active, current labels from
+  // this club. Never transfer retired locations or article notes to the form.
+  const choices=creating||b&&!b.archived?await prisma.$queryRaw<{category:string;location:string}[]>`
+    SELECT DISTINCT coalesce(body->>'category','') AS category,coalesce(body->>'location','') AS location
+    FROM (SELECT DISTINCT ON (id) body FROM "ClubOperation"
+      WHERE tenant=${t} AND kind='stock' ORDER BY id,revision DESC) latest
+    WHERE NOT (body @> '{"archived":true}'::jsonb)`:[];
+  const suggestions=(key:"category"|"location")=><datalist id={"stock-"+key}>
+    {Array.from(new Set(choices.map(row=>row[key]).filter(Boolean))).sort((a,b)=>a.localeCompare(b,"de"))
+      .map(value=><option key={value} value={value}/>)}
+  </datalist>;
+  const send=saveInventory.bind(null,t,user,row?.id??randomUUID(),row?.revision??0);
+  const lookup=findHolders.bind(null,t,user);
+  const teams=ctx.teams&&b?await prisma.team.findMany({
+    where:{tenantId:t},select:{id:true,name:true,isActive:true},orderBy:{name:"asc"}
+  }):[];
+  const personIds=new Set<string>();
+  for(const r of rows) {
+    if(r.body.responsible)personIds.add(r.body.responsible.slice(7));
+  }
+  if(b)for(const key of Object.keys(b.stock.loans)){
+    if(key?.startsWith("person:"))personIds.add(key.slice(7));
+  }
+  const people=ctx.people&&personIds.size?await prisma.person.findMany({where:{tenantId:t,id:{in:Array.from(personIds)}},select:{id:true,firstName:true,lastName:true,isActive:true}}):[];
+  const names=new Map<string,string>();
+  const holders=reviewerLabels(people.map(p=>({id:p.id,name:p.firstName+" "+p.lastName})),"Person");
+  for(const p of holders)names.set("person:"+p.id,p.name);
+  for(const team of reviewerLabels(teams,"Team"))names.set("team:"+team.id,team.name);
+  const who=(key?:string)=>key?names.get(key)||"Nicht verfügbar":"Nicht zugewiesen";
+  const active=new Set([...people.filter(p=>p.isActive).map(p=>"person:"+p.id),
+    ...teams.filter(p=>p.isActive).map(p=>"team:"+p.id)]);
+  const until=shiftDay(today,6);
+  const low=(item:Inventory)=>available(item.stock)<=item.minimum;
+  const items=b?[]:rows.map(({id,body:x})=>{
+    const free=available(x.stock);
+    return {id,title:[x.title,x.variant].filter(Boolean).join(" "),category:x.category,location:x.location,
+      responsible:who(x.responsible),sample:Boolean(x.sample),free,total:x.stock.total,repair:x.stock.repair,
+      ...returnWindow(x,today,until),low:free<=x.minimum,borrowed:x.stock.total-x.stock.repair-free,archive:x.archived};
+  }).sort((a,b)=>(a.firstLate||a.firstSoon||"9999-12-31").localeCompare(b.firstLate||b.firstSoon||"9999-12-31")||a.title.localeCompare(b.title,"de"));
+  const quantity=<label>Menge<input className={input} type="number" name="quantity" min={1} max={9999999} defaultValue={1} required/></label>;
+  const due=<label>Rückgabe bis<input className={input} type="date" name="due" min={today} required/></label>;
+  const editor=<OperationForm action={send} className={grid}>
+    <label>Artikel<input className={input} name="title" maxLength={100} required defaultValue={b?.title}/></label>
+    <label>Variante / Grösse<input className={input} name="variant" maxLength={60} defaultValue={b?.variant}/></label>
+    <label>Kategorie<input name="category" list="stock-category" className={input} maxLength={70} defaultValue={b?.category}/>{suggestions("category")}</label>
+    <label>Standort<input name="location" list="stock-location" className={input} maxLength={100} defaultValue={b?.location}/>{suggestions("location")}</label>
+    <label>Mindestbestand<input name="minimum" type="number" min={0} required defaultValue={b?.minimum??0} className={input}/></label>
+    {!b&&<label>Anfangsbestand<input name="total" type="number" min={0} required defaultValue={0} className={input}/></label>}
+    {ctx.people&&<PersonPicker staff lookup={lookup}/>}
+    <label className="sm:col-span-2">Notiz<textarea className={input} name="note" maxLength={1600} defaultValue={b?.note}/></label>
+    <button className={primary+" justify-self-start"} name="action" value="edit">Speichern</button>
+  </OperationForm>;
+  return <SceWorkspaceChrome
+    className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0"
+    density="dense"
+    header={{
+      title: "Material & Inventar",
+      primaryAction: b || creating
+        ? <a className={button} href={listHref}>Zur Liste</a>
+        : <a className={primary} href={path + "?new=1"}>+ Artikel erfassen</a>,
+    }}
+  >
+    <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
+    {Object.hasOwn(notices,notice)&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-950">{notices[notice as keyof typeof notices]}</p>}
+    {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
+    <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="min-w-0 space-y-4">
+        <section className={panel}>
+          {(b.sample||b.category||b.location)&&<p>{[b.sample&&"Testartikel",b.category,b.location].filter(Boolean).join(" · ")}</p>}
+          <h2 className="text-xl font-bold">{b.title} {b.variant}</h2>
+          <div className="flex flex-wrap gap-4">
+            <strong>{available(b.stock)} / {b.stock.total} verfügbar</strong><span>{b.stock.repair} in Reparatur</span>
+            {low(b)&&<span className="text-[color:var(--sce-warning)]">Nachbestellen · Minimum {b.minimum}</span>}
+          </div>
+          <p>Verantwortlich · {who(b.responsible)}</p><p className="whitespace-pre-wrap">{b.note}</p>
+          {!b.archived&&<details><summary className="cursor-pointer py-3 font-semibold">Artikel bearbeiten</summary>{editor}</details>}
+        </section>
+        {Object.keys(b.stock.loans).length>0&&<section id="ausleihen" tabIndex={-1} className={panel+" scroll-mt-24"}>
+          <h3 className="font-semibold">Offene Ausleihen</h3>
+          {byBorrower(b).map(({holder,quantity:n,dates})=><div key={holder} className="space-y-2 border-t pt-3">
+            <strong>{who(holder)} · {n} Stück</strong>
+            {dates.map(([date,units])=><div key={date} className="rounded-xl bg-[var(--surface-2)] px-3 py-2">
+              <span className={date&&date<today?"font-semibold text-[color:var(--sce-danger)]":""}>
+                {date&&date<today&&"Überfällig · "}{units} Stück · {date?date.split("-").reverse().join("."):"Ohne Frist"}
+              </span>
+              {names.has(holder)&&!active.has(holder)&&<p className="text-[color:var(--text-2)]">Inaktiv · nur Rücknahme und Ausbuchung möglich</p>}
+              {active.has(holder)&&date!=="9999-12-31"&&<details><summary className="cursor-pointer py-3">Frist verlängern</summary>
+                <OperationForm action={send} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="holder" value={holder}/>
+                  <input type="hidden" name="quantity" value={units}/>
+                  <input type="hidden" name="previousDue" value={date}/>
+                  <label>Neue Frist<input className={input} type="date" name="due" min={date>=today?shiftDay(date,1):today} required/></label>
+                  <button className={button} name="action" value="extend">Für {units} Stück verlängern</button>
+                </OperationForm>
+              </details>}
+            </div>)}
+            {names.has(holder)&&<StockMovement key={row?.revision} action={send} loan={{holder,quantity:n,dates}} free={available(b.stock)} repairs={b.stock.repair}/>}
+          </div>)}
+        </section>}
+        {!b.archived&&<section id="bestand-aendern" tabIndex={-1} className={panel+" scroll-mt-24"}>
+          <h3 className="font-semibold">Bestand verändern</h3>
+          <StockMovement key={"move:"+row?.id+":"+row?.revision} action={send} free={available(b.stock)} repairs={b.stock.repair}/>
+          <Stocktake key={row?.id+":"+row?.revision} action={send} free={available(b.stock)} lastCount={b.lastCount}/>
+        </section>}
       </div>
-
-      <h2 className="mb-4 flex flex-wrap items-center gap-2 text-base font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
-        Materialbestand
-        <span className="sce-count-badge">{totalItems}</span>
-      </h2>
-
-      {/* Main inventory table */}
-      <SectionCard noPadding>
-        <div role="region" tabIndex={0} aria-label="Materialbestand" className="max-w-full overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
-          <table aria-label="Materialbestand" className="w-full text-sm tabular-nums">
-            <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-                <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-2)] sm:min-w-[180px]">Artikel</th>
-                <th scope="col" className="hidden px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-2)] sm:table-cell">Kategorie</th>
-                <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-2)]">Status</th>
-                <th scope="col" className="hidden px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-2)] md:table-cell">Menge</th>
-                <th scope="col" className="hidden px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-2)] lg:table-cell">Standort</th>
-                <th scope="col" className="hidden px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-2)] xl:table-cell">Verantwortlich</th>
-                <th scope="col" className="hidden px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-2)] xl:table-cell">Letzte Prüfung</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {INVENTORY.map((item) => {
-                const cfg = statusConfig[item.status];
-                const StatusIcon = cfg.icon;
-                const CatIcon = getCategoryIcon(item.category);
-                return (
-                  <tr key={item.id} className="motion-safe:transition-colors hover:bg-[var(--surface-2)]">
-                    <th scope="row" className="px-2 py-3 text-left font-normal [overflow-wrap:anywhere] sm:px-4">
-                      <div className="flex items-center gap-2.5">
-                        <div className="hidden sm:flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)]">
-                          <CatIcon className="h-3.5 w-3.5 text-[var(--text-2)]" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-[var(--foreground)] text-xs leading-tight">{item.name}</p>
-                          {item.assignedTo && (
-                            <p className="text-xs text-[var(--text-2)] mt-0.5">→ {item.assignedTo}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="mt-1 space-y-1 text-xs text-[var(--text-2)] sm:pl-10 xl:hidden">
-                        <p className="sm:hidden">{item.category}</p>
-                        <p className="md:hidden">{item.qtyAvailable} von {item.qty} {item.unit} verfügbar</p>
-                        <p className="lg:hidden">{item.location}</p>
-                        <details>
-                          <summary className="min-h-11 cursor-pointer py-3 font-medium text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
-                            Details<span className="sr-only"> zu {item.name}</span>
-                          </summary>
-                          <p>Verantwortlich · {item.responsible}</p>
-                          <p>Letzte Prüfung · {item.lastCheck}</p>
-                        </details>
-                      </div>
-                    </th>
-                    <td className="hidden px-4 py-3 text-xs text-[var(--text-2)] sm:table-cell">{item.category}</td>
-                    <td className="px-2 py-3 align-top sm:align-middle sm:px-4">
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <StatusIcon className={`h-3 w-3 shrink-0 ${
-                          cfg.variant === "success" ? "text-[var(--sce-success)]"
-                          : cfg.variant === "warning" ? "text-amber-950"
-                          : cfg.variant === "danger" ? "text-[var(--sce-danger)]"
-                          : "text-[var(--sce-info)]"
-                        }`} />
-                        <Badge variant={cfg.variant} size="sm">{item.status}</Badge>
-                      </span>
-                    </td>
-                    <td className="hidden px-4 py-3 text-right text-xs text-[var(--foreground)] md:table-cell">
-                      <span className="font-semibold">{item.qtyAvailable}</span>
-                      <span className="text-[var(--text-2)]">/{item.qty} {item.unit}</span>
-                    </td>
-                    <td className="hidden px-4 py-3 lg:table-cell">
-                      <span className="flex items-center gap-1 text-xs text-[var(--text-2)]">
-                        <ProductDomainSceIcon name="facility" size={12} className="h-3 w-3 shrink-0 text-[var(--text-2)]" />
-                        {item.location}
-                      </span>
-                    </td>
-                    <td className="hidden px-4 py-3 text-xs text-[var(--text-2)] xl:table-cell">{item.responsible}</td>
-                    <td className="hidden px-4 py-3 xl:table-cell">
-                      <span className="flex items-center gap-1 text-xs text-[var(--text-2)]">
-                        <Clock className="h-3 w-3 shrink-0" />
-                        {item.lastCheck}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <div className="border-t border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 flex flex-wrap [overflow-wrap:anywhere] items-center gap-2">
-          <Badge variant="warning" size="sm">In Entwicklung</Badge>
-          <p className="text-[0.7rem] text-[var(--text-2)]">Demo-Daten — {INVENTORY.length} Positionen — nicht produktiv</p>
-        </div>
-      </SectionCard>
-
-      {/* Category overview */}
-      <div className="mt-8">
-        <h2 className="mb-4 text-sm font-semibold text-[var(--foreground)]">Nach Kategorie</h2>
-        <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))] [overflow-wrap:anywhere]">
-          {categories.map((cat) => {
-            const items = INVENTORY.filter((i) => i.category === cat);
-            const CatIcon = getCategoryIcon(cat);
-            const hasIssue = items.some((i) =>
-              ["Wartung fällig", "Defekt", "Niedriger Bestand"].includes(i.status)
-            );
-            return (
-              <div
-                key={cat}
-                className={`rounded-xl border px-4 py-3 ${
-                  hasIssue
-                    ? "border-[var(--sce-warning-light)] bg-[var(--sce-warning-light)]"
-                    : "border-[var(--border)] bg-[var(--surface)]"
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <CatIcon className={`h-4 w-4 ${hasIssue ? "text-amber-950" : "text-[var(--text-2)]"}`} />
-                  <p className="text-[0.72rem] font-semibold text-[var(--foreground)]">{cat}</p>
-                </div>
-                <p className="text-lg font-bold text-[var(--foreground)]">{items.length}</p>
-                <p className="text-xs text-[var(--text-2)]">
-                  {hasIssue ? "Handlungsbedarf" : "OK"}
-                </p>
-              </div>
-            );
-          })}
-        </div>
+      <div className="min-w-0 space-y-4">
+        {!b.archived&&available(b.stock)>0&&(ctx.people||ctx.teams)&&<section id="ausgeben" tabIndex={-1} className={panel+" scroll-mt-24"}>
+          <h3 className="text-base font-semibold">Material ausgeben</h3>
+          {ctx.teams&&<OperationForm action={send} className="space-y-3">
+            <label className="block">Team<select className={input} name="holder" required defaultValue=""><option value="">Team wählen</option>
+              {teams.filter(x=>x.isActive).map(x=><option key={x.id} value={"team:"+x.id}>{who("team:"+x.id)}</option>)}</select></label>
+            <div className={grid}>{quantity}{due}</div><button className={primary} name="action" value="issue">An Team ausgeben</button>
+          </OperationForm>}
+          {ctx.people&&<details open={!ctx.teams}><summary className="cursor-pointer py-3 font-semibold">An Person ausgeben</summary>
+            <OperationForm action={send} className="space-y-3"><PersonPicker lookup={lookup}/><div className={grid}>{quantity}{due}</div>
+              <button className={primary} name="action" value="issue">Ausgabe bestätigen</button></OperationForm>
+          </details>}
+        </section>}
+        {row&&<StockHistory key={JSON.stringify([t,user,id,row.revision])} revision={row.revision}
+          load={stockHistory.bind(null,t,user,id,row.revision)}/>}
+        <OperationForm action={send}><button name="action" value={b.archived?"restore":"archive"} className={button}>{b.archived?"Wiederherstellen":"Artikel archivieren"}</button></OperationForm>
       </div>
-
-      {/* Locations */}
-      <div className="mt-8">
-        <h2 className="mb-4 text-sm font-semibold text-[var(--foreground)]">Standorte</h2>
-        <div className="grid grid-cols-1 [overflow-wrap:anywhere] gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {["Materialraum Im Brüel", "Stadion", "Kunstrasen 2", "Kunstrasen 3"].map((loc) => {
-            const items = INVENTORY.filter((i) => i.location === loc);
-            return (
-              <div key={loc} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
-                <div className="flex items-center gap-2 mb-1">
-                  <ProductDomainSceIcon name="facility" size={12} className="h-3.5 w-3.5 text-[var(--text-2)]" />
-                  <p className="text-xs font-semibold text-[var(--foreground)]">{loc}</p>
-                </div>
-                <p className="text-xl font-bold text-[var(--foreground)]">{items.length}</p>
-                <p className="text-xs text-[var(--text-2)]">Positionen erfasst</p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      </ListPagePattern>
-    </PageShell>
-  );
+    </div>:<StockList key={t+":"+user+":"+filter} items={items} initialFilter={filter} canIssue={ctx.people||ctx.teams}/>}
+    </div>
+  </SceWorkspaceChrome>;
 }

@@ -1,3 +1,12 @@
+import { OrganisationRosterPlanning, OrganisationTeamRoster } from "@/lib/org/OrganisationRosterView";
+import { rosterActor } from "@/lib/org/roster-access";
+import { orgSeasons,loadSeasonCounts,assignmentRows } from "@/lib/org/season-source";
+import { SeasonAssignments } from "@/lib/org/SeasonAssignments";
+import { seasonFor,seasonSummary } from "@/lib/org/season-summary";
+import { AudiencePreview } from "@/lib/org/AudiencePreview";
+import { previewActor,previewForSeason } from "@/lib/org/audience-preview";
+import { reviewAccess,staffAccess } from "@/lib/org/website-review";
+import { WebsiteReviewPanel } from "@/lib/org/WebsiteReviewPanel";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
 import { notFound } from "next/navigation";
@@ -12,21 +21,39 @@ import OrgUnitBuilderWorkspace from "@/components/admin/org/OrgUnitBuilderWorksp
 import { ListPagePattern } from "@/components/ui/patterns";
 import { PageShell } from "@/components/ui/page";
 
-type PageProps = { searchParams: Promise<{ view?: string }> };
+type PageProps = { searchParams: Promise<{ view?: string; season?: string; stale?: string; from?: string; to?: string; team?: string }> };
 
 export default async function OrgUnitsPage({ searchParams }: PageProps) {
   await requireAnyPermission([PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
   const tenant = await getActiveTenant();
   if (!tenant) notFound();
 
-  const { view } = await searchParams;
+  const { view,season,stale,from,to,team } = await searchParams;
+  if (view === "kaderplanung") return <OrganisationRosterPlanning tenantId={tenant.id} from={from} to={to} />;
+  if (view === "kader") {
+    if (typeof season !== "string" || typeof team !== "string" || !season || !team || season.length > 120 || team.length > 120) notFound();
+    return <OrganisationTeamRoster tenantId={tenant.id} seasonId={season} teamSeasonId={team} />;
+  }
   const canManage = (await resolveRequestAnyPermission([PERMISSIONS.ORG_MANAGE], tenant.id)).kind === "granted";
   const showArchived = canManage && view === "archived";
 
-  const [orgUnits, archivedOrgUnits, logoUrl] = await Promise.all([
+  if(view==="website"){
+    return <PageShell fullWidth><ListPagePattern title="Website & Teams" eyebrow="Vereinsorganisation"
+      description="Organigramm und Teamnavigation nach Saison vorbereiten."
+      breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:"Vereinsorganisation",href:"/dashboard/org-units"},{label:"Website & Teams"}]}>
+      <WebsiteReviewPanel season={typeof season==="string"?season:""} stale={stale==="1"}/>
+    </ListPagePattern></PageShell>;
+  }
+
+  const [orgUnits, archivedOrgUnits, logoUrl, mayReview, staffActor, audienceActor, seasons, rosterViewer] = await Promise.all([
     getOrgUnits(tenant.id),
     canManage ? getArchivedOrgUnits(tenant.id) : Promise.resolve([]),
     getTenantClubCrestUrlCached(tenant.id),
+    canManage && !showArchived ? reviewAccess(tenant.id) : Promise.resolve(false),
+    canManage && !showArchived ? staffAccess(tenant.id) : Promise.resolve(false as const),
+    !showArchived ? previewActor(tenant.id) : Promise.resolve(null),
+    showArchived ? [] : orgSeasons(tenant.id),
+    showArchived ? null : rosterActor(tenant.id),
   ]);
 
   const parentOptions = orgUnits.map((u) => ({
@@ -38,15 +65,54 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
   }));
 
   const orgUnitIds = orgUnits.map((u) => u.id);
-  const [builderEnrichment, tenantRoles] = await Promise.all([
-    loadOrgUnitBuilderEnrichment(tenant.id, orgUnitIds),
+  const selected = seasonFor(seasons,season);
+  const active = orgUnits.filter(u=>u.status==="ACTIVE" && !u.archivedAt);
+  const activeIds = active.map(u=>u.id);
+  const activeSet=new Set(activeIds);
+  const activeUnits=active.map(u=>({
+    id:u.id,name:u.name,parentId:u.parentId&&activeSet.has(u.parentId)?u.parentId:null,
+  }));
+  const audienceUnits=audienceActor?activeUnits:[];
+  const editorActor = mayReview && selected ? await reviewAccess(tenant.id,true) : false;
+  const assignments = (editorActor || rosterViewer) && selected ? assignmentRows(tenant.id,selected.id) : undefined;
+  const counts = assignments ? assignments.then(rows=>seasonSummary(activeIds,rows))
+    : selected ? loadSeasonCounts(tenant.id,selected.id,activeIds) : undefined;
+  const [builderEnrichment, tenantRoles,summary,teams] = await Promise.all([
+    loadOrgUnitBuilderEnrichment(tenant.id, orgUnitIds, counts),
     prisma.role.findMany({
       where: { tenantId: tenant.id },
       select: { key: true, name: true },
     }),
+    counts,assignments,
   ]);
   const roleKeyToName = Object.fromEntries(tenantRoles.map((r) => [r.key, r.name]));
 
+  const structure=(
+        <OrgUnitBuilderWorkspace
+          key={showArchived?"archived":view==="list"?"list":view==="canvas"?"canvas":"overview"}
+          staffActor={staffActor || undefined}
+          initialCanvas={view==="canvas"}
+          club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}
+          initialList={view === "list" || showArchived}
+          tenantId={tenant.id}
+          orgUnits={orgUnits}
+          builderEnrichment={builderEnrichment}
+          roleKeyToName={roleKeyToName}
+          archivedOrgUnits={archivedOrgUnits}
+          showArchived={showArchived}
+          canManage={canManage}
+          parentOptions={parentOptions}
+          rosterSeason={rosterViewer ? selected?.id : undefined}
+          rosterTeams={rosterViewer ? teams : undefined}
+        />
+  );
+  const workspace=audienceActor?<AudiencePreview
+    key={JSON.stringify([tenant.id,audienceActor.id,selected?.id,audienceActor.canPreviewTeams,audienceUnits])}
+    seasonName={audienceActor.canPreviewTeams?selected?.name:undefined}
+    units={audienceUnits}
+    preview={previewForSeason.bind(null,tenant.id,audienceActor.id,selected?.id??"")}>
+    {structure}
+  </AudiencePreview>:structure;
   return (
     <PageShell fullWidth>
       <ListPagePattern
@@ -58,19 +124,28 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
           { label: "Organisation" },
         ]}
       >
-        <OrgUnitBuilderWorkspace
-          key={view === "list" || showArchived ? "list" : "canvas"}
-          club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}
-          initialList={view === "list" || showArchived}
-          tenantId={tenant.id}
-          orgUnits={orgUnits}
-          builderEnrichment={builderEnrichment}
-          roleKeyToName={roleKeyToName}
-          archivedOrgUnits={archivedOrgUnits}
-          showArchived={showArchived}
-          canManage={canManage}
-          parentOptions={parentOptions}
-        />
+        {(selected||mayReview||rosterViewer)&&<div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+          {selected&&summary&&<>
+            {seasons.length>1?<form id="org-season-picker" className="flex max-w-full items-center gap-2" method="get">
+              <select name="season" aria-label="Teamsaison" className="min-h-11 min-w-0 rounded-xl border px-3" defaultValue={selected.id}>
+                {seasons.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+              <button className="fca-button-secondary min-h-11">Anzeigen</button>
+            </form>:<strong className="[overflow-wrap:anywhere]">{selected.name}</strong>}
+            <span>{summary.assigned} {summary.assigned===1?"Team zugeordnet":"Teams zugeordnet"}</span>
+            {summary.conflicts>0&&<span className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+              {summary.conflicts} ohne eindeutige Haupteinheit
+            </span>}
+          </>}
+          {rosterViewer&&<a href="/dashboard/org-units?view=kaderplanung"
+            className="fca-button-secondary min-h-11">Kaderplanung</a>}
+          {mayReview&&<a href={"/dashboard/org-units?view=website"+(selected?"&season="+encodeURIComponent(selected.id):"")}
+            className="fca-button-secondary ml-auto min-h-11">Website & Teams</a>}
+        </div>}
+        {editorActor&&selected&&teams&&teams.length>0?
+          <SeasonAssignments tenant={tenant.id} actor={editorActor} season={selected.id} teams={teams} units={activeUnits}>
+            {workspace}
+          </SeasonAssignments>:workspace}
       </ListPagePattern>
     </PageShell>
   );

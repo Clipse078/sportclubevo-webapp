@@ -45,6 +45,7 @@ import { resolveCommunicationChannelIntent } from "@/lib/communication/platform-
 import { EmailSenderResolutionError } from "@/lib/communication/sender-identity/sender-identity-resolution-service";
 import { prepareEmailSenderForPublish } from "@/lib/communication/sender-identity/prepare-email-sender-for-publish";
 import { enqueuePlatformCommunicationEmailDeliveries } from "@/lib/communication/platform-email/platform-email-dispatch-service";
+import { publicationPurposeBlock, readPublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 import { syncPlatformCommunicationAttachments } from "@/lib/communication/attachment-service";
 import {
   renderPersonalisationForDeliveryTargets,
@@ -299,7 +300,11 @@ export async function createCampaignDraft(input: {
   audienceSpec: CommunicationAudienceSpec;
   contextRef?: CommunicationContextRef;
   attachmentIds?: string[];
+  orchestration?: CampaignOrchestrationMeta;
 }): Promise<{ id: string }> {
+  const orchestration = input.orchestration === undefined ? defaultCampaignOrchestrationMeta()
+    : parseCampaignOrchestrationMeta(input.orchestration);
+  if (!orchestration) throw new TeamCommunicationValidationError("Bitte Zweck und Kanäle prüfen.");
   const internalName = sanitizeInternalName(input.internalName);
   const bodyText = sanitizeBodyText(input.bodyText);
   const subject = sanitizeSubject(input.subject);
@@ -328,7 +333,7 @@ export async function createCampaignDraft(input: {
       subject,
       bodyText,
       audienceSpecJson: input.audienceSpec as unknown as Prisma.InputJsonValue,
-      orchestrationMetaJson: defaultCampaignOrchestrationMeta() as unknown as Prisma.InputJsonValue,
+      orchestrationMetaJson: orchestration as unknown as Prisma.InputJsonValue,
       acknowledgementRequired: false,
       createdByUserId: input.senderUserId,
     },
@@ -351,6 +356,7 @@ export async function createCampaignDraft(input: {
     communicationId: created.id,
     kind: created.kind,
     status: created.status,
+    ...(orchestration.purpose ? { metadata: { purpose: orchestration.purpose } } : {}),
   });
 
   return { id: created.id };
@@ -375,7 +381,7 @@ export async function updateCampaignDraft(input: {
     throw new TeamCommunicationForbiddenError("campaign edit denied");
   }
 
-  const data: Prisma.PlatformCommunicationUpdateInput = {};
+  const data: Prisma.PlatformCommunicationUpdateManyMutationInput = {};
   if (input.internalName !== undefined) data.internalName = sanitizeInternalName(input.internalName);
   if (input.bodyText !== undefined) data.bodyText = sanitizeBodyText(input.bodyText);
   if (input.subject !== undefined) data.subject = sanitizeSubject(input.subject);
@@ -385,11 +391,26 @@ export async function updateCampaignDraft(input: {
     await validateAudienceTenantOwnership(input.tenantId, input.audienceSpec);
     data.audienceSpecJson = input.audienceSpec as unknown as Prisma.InputJsonValue;
   }
-  if (input.orchestration) {
-    data.orchestrationMetaJson = input.orchestration as unknown as Prisma.InputJsonValue;
+  if (input.orchestration !== undefined) {
+    const orchestration = parseCampaignOrchestrationMeta(input.orchestration);
+    if (!orchestration) throw new TeamCommunicationValidationError("Bitte Zweck und Kanäle prüfen.");
+    const purpose = orchestration.purpose ?? readPublicationPurpose(row.orchestrationMetaJson);
+    data.orchestrationMetaJson = {
+      ...orchestration, ...(purpose !== undefined ? { purpose } : {}),
+    } as Prisma.InputJsonValue;
   }
 
-  await prisma.platformCommunication.update({ where: { id: row.id }, data });
+  const updated = await prisma.platformCommunication.updateMany({
+    where: {
+      id: row.id, tenantId: input.tenantId, status: row.status, updatedAt: row.updatedAt,
+      OR: [
+        { publicationSchedule: null },
+        { publicationSchedule: { isNot: { status: { in: ["SCHEDULED", "PROCESSING"] } } } },
+      ],
+    },
+    data,
+  });
+  if (updated.count !== 1) throw new TeamCommunicationValidationError("Die Kampagne wurde geändert. Bitte neu laden.");
 
   if (input.attachmentIds !== undefined) {
     await syncPlatformCommunicationAttachments({
@@ -418,15 +439,18 @@ export async function markCampaignReady(input: {
   actorUserId: string;
 }): Promise<{ id: string; status: PlatformCommunicationStatus }> {
   const row = await loadCampaignRow({ tenantId: input.tenantId, campaignId: input.campaignId });
+  const restriction = publicationPurposeBlock(row.orchestrationMetaJson, row.audienceSpecJson);
+  if (restriction) throw new TeamCommunicationValidationError(restriction.message);
   if (!canTransitionCommunicationStatus(row.status, "READY")) {
     throw new TeamCommunicationValidationError("invalid status transition");
   }
   if (row.status === "READY") return { id: row.id, status: row.status };
 
-  await prisma.platformCommunication.update({
-    where: { id: row.id },
+  const updated = await prisma.platformCommunication.updateMany({
+    where: { id: row.id, tenantId: input.tenantId, status: row.status, updatedAt: row.updatedAt },
     data: { status: "READY" },
   });
+  if (updated.count !== 1) throw new TeamCommunicationValidationError("Die Kampagne wurde geändert. Bitte neu laden.");
 
   await recordPlatformCommunicationAudit({
     tenantId: input.tenantId,
@@ -465,6 +489,8 @@ export async function publishCampaign(input: {
   }
 
   const audience = row.audienceSpecJson as CommunicationAudienceSpec;
+  const restriction = publicationPurposeBlock(row.orchestrationMetaJson, audience);
+  if (restriction) throw new TeamCommunicationValidationError(restriction.message);
   if (communicationAudienceMutable(row.status)) {
     const audienceErr = validateCommunicationAudienceSpec(audience);
     if (audienceErr) throw new TeamCommunicationValidationError(audienceErr);
@@ -555,6 +581,7 @@ export async function publishCampaign(input: {
         id: row.id,
         tenantId: input.tenantId,
         status: { in: ["DRAFT", "READY"] },
+        updatedAt: row.updatedAt,
       },
       data: {
         status: "PUBLISHED",

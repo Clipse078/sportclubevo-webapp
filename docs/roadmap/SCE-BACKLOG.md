@@ -1120,3 +1120,763 @@ Show and search the canonical display name and render beginning/end dates in the
 ## 23 December 2026 — Task management paginated results
 
 Verify keyboard page transitions and focus in the signed-in task manager, including an empty result after a restrictive filter, a one-page result, a deep page link, reader and manager view boundaries, and the intercepted task detail back action. Compare linked-page network activity and the original result count before acceptance.
+
+
+## 25 December 2026 · Organisation hub checkpoint · private discipline workflow
+
+From eccf6e2b, existing /dashboard/vorfaelle-disziplin. Private per-case ACL on current revision, tenant roles, factual timeline, measures, reasons, archive and reopen. No outbound activity. Applied additive DisciplineRevision only to isolated sce_acceptance on crimson-wave-79566060 and ran guarded scripts/stage/discipline-fixtures.mjs output twice. Nine synthetic cases, no duplicate rows. Do not replay existing tables. Actual SQL checks for list/detail/history returned 9/1/3 for authorised actor and zero for each unrelated actor or foreign tenant. Three Vitest workflow tests passed. Local Chromium with React/Tailwind and mocked save, 35 synthetic rows, 320/390/768/1180/1600/2560/3440/5120 widths no horizontal overflow in list, create or detail. Created, started, added and completed measure, assigned, closed, archived and reopened locally. Signed-in STAGE release, reload, denial tests, responsive shell and performance still pending. No full Next build or project typecheck here. Provisional only, target LCP 2.5s, INP 200ms, CLS .1, API p95 300ms. No PROD. Batch release later.
+
+### Material & Inventar and Formulare & Freigaben · after d38e33cc
+
+Separate stock route with variant, responsible person, debounced bounded lookup, dated loans per person/team, oldest-first partial returns, loss in custody, workshop and archive. Current request ACL replaces historical access. Independent approval can atomically issue a team's request with both revision guards. STAGE-only guarded inventory fixtures applied twice, 9 articles / 124 units / 3 in repair. No PROD. Six Vitest tests across incident/stock/approval. Local mocked SSR with Tailwind (without app shell/global styles) 320–5120 no horizontal overflow list/create/detail and request editor. Check real build, desktop and mobile, duplicate approval race, server round trips and review with independent admin (only one eligible now, do not grant). Next: versioned template editor, assignment, consent/withdrawal and guardian checks. Organisation, private sponsor scan and Finance verification still open. No deploy this iteration.
+
+### Internal templates · after 7c467a0a
+
+Additive OperationTemplate applied to isolated sce_acceptance only. Three fictional templates, seed rerun unchanged. Internal admin assignment, immutable version snapshot, 5 validated field types, preview, acknowledgement at submission, archive/restore. Eight tests pass across all three areas and local 320px Chromium template creation/preview/save used mock save. No legal signature or consent claim. Consent withdrawal and guardian routing must reuse canonical authority and policy, not infer authority from contact relationships. Full Next/Prisma typecheck and authenticated verification pending. Continue work on Organisation and remaining priorities. No deploy yet.
+
+### Organisation · Website & Teams · after 9431da49
+
+Internal ?view=website review, source is TeamSeasonOrgUnit for each tenant and season. Active unit/ancestor opt-in and public team opt-in. Approval separate actor, stale draft invalidation. No website connection/publication. Private data excluded. Inline primary and secondary assignment with version check, serializable write and audit. OrgWebsiteReview table created on isolated sce_acceptance only. Read-only count shows 28 active seasonal teams and one missing assignment, left for explicit review. Eleven local Vitest tests total. Synthetic chart preview at eight widths passed overflow and eligibility checks. Performance, signed-in review and independent approval pending. Next: communication recipients reuse existing policies. See other checkpoints above.
+
+### Sponsor documents · after fd2f2d86
+
+Private document UI and download now agree on active sponsor, archive and scan requirements. Active tenant-wide management guard, no impersonation. Four mocked route tests for scope, tamper, origin, upload, archive/restore. Fifteen local tests total. No private scanner executable available in worker. Do not claim CLEAN or release unscanned documents. Existing communication transitional PENDING policy must never apply here. No signed-in deployment this iteration.
+
+
+### Organisation audiences · after 36cc5259
+
+Org unit selection reuses canonical recipient resolution, including safeguarding and delivery preferences. Count unique active in-app users and guardian routes without disclosing identities or sending. Local 16 tests plus Chromium synthetic client at 8 widths. Fixed checkbox reset after preview and verified stale totals clear on edit. Live actor, actual route counts and performance pending. No deployment.
+
+
+### Discipline follow-up · after 8113ed73
+
+Club-wide category suggestions via versioned DisciplineCategories, additive table applied only to sce_acceptance. Priority and follow-up changes include reasons in case history. Detail request skips unrelated summaries. 18 local Vitest tests. Rendered 8 sizes with mock saves incl priority, date change, closure and reopen. On isolated DB used temporary synthetic table with actual summary SQL, 12 revisions including revoked reviewer. Visibility 1 before revocation, 0 after, creator 1, foreign tenant 0. Retried last four inserts, remained 12. Versioned category save replay left one version. No real record edits. End-to-end authenticated role and reload tests still pending.
+
+
+### Forms · after 0c922b0e
+
+Bounded read-only consent lookup (latest 50 decisions). Reuses canonical PersonConsentDecision, evidence and category labels. Current relationship alone cannot create a decision. No legal or publication entitlement implied. Missing linkage or expired proof marked for review. No invite, decision or withdrawal writes and no synthetic signatures. Local tests 20 across 7 files. Synthetic Chromium history, clearing a subject, 8 widths and rendered main forms/stock passed. Authenticated verification and actual authorised user availability pending.
+
+
+### Request review · after 09765117
+
+Three unsubmitted test drafts seeded twice on isolated sce_acceptance. No acknowledgments or reviews fabricated. Review choice and non-empty reason required, no default approval on Enter. Status filtering, search and 25-row pages run client-side on summaries only. No template or stock fetch in review list. 400 synthetic rows across eight widths passed search/filter/pagination. Local 21 Vitest tests. Executed temporary SQL rehearsal scripts/stage/approval-atomicity.sql on isolated DB, replay and stale stock collision left one issue and no stale approvals. This tests conflicting snapshots, not concurrent HTTP sessions. End-to-end two-account test needs second eligible administrator. No permission changes, no deploy.
+
+
+### Organisation usability · after 925b17cc
+
+Collapsible branches, search restores ancestor paths without losing folds, mobile focus return, archive/list to correct chart view. Iterative outline covers cyclic legacy paths and 12k levels without stack recursion. Local 23 tests across eight files. Chromium synthetic 70-unit workspace with stubbed inspector/list/canvas and router passed selection, folding, search, focus restoration and 8 widths. Real inspector, team links and responsive shell remain to verify on STAGE.
+
+
+### Test discovery and persistence · after d7e7da2f
+
+Include the module .test.mts files under the existing Vitest config in addition to all existing tests. Focused isolated Vitest using same include glob and resolver stubs: 27/27 in 9 files. Local in-memory PGlite executed actual save.ts/store.ts against both migrations with synthetic session, directory and Prisma adapters. Ten revisions with readback including parallel same-revision edit (one winner), unrelated actor read/write denial, foreign tenant read denial, revocation, assignment, triage, completion, closure, archive and reopening, invalidated account, impersonation, category CAS. Not a deployed login test. No runtime dependency added. No full CI, TypeScript or Next build here.
+
+
+### 25 December · development checkpoint 22.43 Zurich
+
+Continue on feature/sce-org-hub-20261225. Read head first. Baseline eccf6e2b READY on stage.sportclubevo.com (verified alias and sole verified custom environment domain at 22.42). Automatic branch previews canceled per ignore policy. No manual deployment, website publication, sends, banking, PROD changes or paid services. Keep release for 06/07 and recheck routing, exact revision, CI and build logs first.
+
+- d38e33cc + 0c922b0e private cases, 7c467a0a stock and approval, 9431da49 templates, fd2f2d86 + 8113ed73 + d7e7da2f organisation structure/website preview/audiences, 36cc5259 sponsor docs, 09765117 consent history, 925b17cc forms queue, 484acc1b test discovery. This checkpoint adds deterministic 1,000-operation stock regression. No application changes since d7e7da2f.
+- Isolated sce_acceptance only, do not replay existing ClubOperation, SponsorPrivateDocument, DisciplineRevision, DisciplineCategories, OperationTemplate or OrgWebsiteReview. Verified aggregate demo data in sce-stage-fca, key fc-allschwil-stage: 9 cases (2 new/5 active/1 closed/1 archived, 0 unexpected grants), 9 articles, 3 templates and 3 unsubmitted drafts. Do not invent users, permissions, approvals or scans.
+- Local focused Vitest 28/28, nine files with test-only stubs. Checked esbuild transform of 48 changed code/script files before last stock test. Synthetic mobile and desktop checks described above. Local PGlite actual case SQL on d7e7da2f application code, synthetic 300 cases x 10 revisions. Warm 25 sequential runs in local worker, no network, session mocked. List p50/p95 49.11/64.69 ms, detail with history 4.71/11.52 ms. Not deployed API or browser performance. No verified 9.5 score.
+- Next priorities: full project Next/Prisma typecheck and regression coverage including older demo-specific tests. Confirm real admin gates in authenticated shell. Verify confidential route reload and blocked access, signed-in role matrix, consent policy/guardian writes via canonical workflow only, team assignment and private documents. No scanner available here, downloads locked pending CLEAN. Only one eligible reviewer on isolated STAGE, independent approvals not exercised. Organisation website projection is internal only, no published integration. Finance QA still pending. Never claim local checks as deployed evidence.
+
+
+### 23h · Material · 25 December 2026
+
+Based on c6a76de5. One revision now returns damaged stock directly into repair or writes off irreparable units. Mandatory incident/loss reason on the server action, scoped history, same-holder same-deadline extensions and FIFO after rescheduling. Local search, status counts and pagination over reduced summaries keep search terms out of URLs. A single pass groups open loans for display.
+Local only: 30/30 focused Vitest. PGlite with actual action queries, stubbed context and Prisma adapter: concurrent issues (one stale), holder permission, cross-tenant denial, archive guard, damaged and partial returns, extensions, repair write-off. Returned request edit + resubmit + approval, conflict rollback then retry issued exactly once. Local Chromium + React/Tailwind fixtures, 320–5120 px, 500 items, filters/search/paging and mandatory reason. No horizontal overflow in sample states. No production, STAGE, scanner, full Next build or authenticated performance evidence. Follow-up: measure real tenant list cost, verify native shell on release.
+
+
+### 23h · Vorfälle & Disziplin · 25 December 2026
+
+Added server-enforced case leadership boundaries and matching UI, restriction without reopening, a seven-day calendar view, filter reset and concise change history. Latest revision selected before reader check and measure aggregation. No schema or fixture writes.
+34/34 local focused Vitest. Local PGlite actual queries + test-only Prisma/session adapter: revision reload, concurrent edit, unrelated / other tenant / deactivated / impersonating denial, triage, actions, close/archive/reopen, withdrawal of committee and prior lead access after archive verified against list and detail. Chromium workflow in component harness, 320–5120 px. At 11cc2834 plus candidate, identical 300 x 10 synthetic list results, 5 warm-up pairs + 50 alternating in-process pairs, p50/p95 32.10/45.54 → 12.79/22.54 ms. No network, signed-in server or production performance claims. Confirm real STAGE admin context after batched release.
+
+
+### 23h · Organisation · 25 December 2026
+
+Only visible opted-in primary assignments enter internal team navigation. Added menu view, preview reset and independently checked label confirmation for second-person internal approval. Reject common contact-like labels, hidden characters and invalid parents on server. Active paths only, fallback to existing design when selection or snapshot drifts. One primary assignment may be reordered with a serializable update, version check and tenant audit. New secondary links require an active primary. No external consumer or publication.
+37 focused Vitest checks including unsafe labels, withdrawn visibility, reordered teams and stale links. Local preview harness toggled menu, rejected hidden and unassigned teams, saved selected IDs at 320–5120 px. Still need authenticated DB writes, 2nd reviewer, actual website integration and explicit approval for publication.
+
+
+### 23h · Inline organisation · 25 December 2026
+
+Inspector now uses existing edit form in place, lazy-loads an active unit's functions, and permits assigning and changing non-authorising person functions. Checked current actor and tenant, serializable duplicate and stale-edit guard, transactional audit. Team/season-specific staff remain in the dedicated workflow. Builder staff and governance joins constrained to active identities in the current tenant, membership period checked, contact emails omitted.
+42/42 local focused Vitest, isolated Chromium staff add/change and custom label fixture plus 70-unit workspace at 8 widths. Real router, canonical unit endpoint and database-backed permission and concurrency tests still pending. No destructive action, grants or external workflows.
+
+
+### 23h · Sponsor documents · 25 December 2026
+
+Reject ambiguous uploads and invalid PDF boundaries. Added an internal scan adapter with content and verdict binding and conditional update. 46 local focused tests plus a PGlite route exercise with mocked identity and synthetic scanner passed upload, duplicate, pending lock, clean download, scoped denial, archive, restore and inactive sponsor. No live scanner connected. Keep downloads locked until a trusted scanner is configured and verified. No deployment or migrations.
+
+
+### 23h · Formulare & Freigaben · 25 December 2026
+
+Partial drafts plus direct submission in the editor, validated versioned answers, assigned reviewer pinned on new delegations, explicit confirmation, reasons and corrected resubmission. Availability check before submitting without reservation and atomic recheck at approval. Only full selected form read, reduced history and no team or stock lists for review. Changing back to no material removes stale values.
+49/49 local focused Vitest. PGlite adapters with synthetic accounts exercised real template SQL, version and owner binding, archive and retry, draft privacy, approval race rollback, issue once, denial, correction, rejection, withdrawal and reload. Isolated Chromium views and interactive material selection 320–5120 px. Compare af251a60 vs candidate on 400 applications x 4 revisions x 2 tenants in local PGlite, 5 warm-ups and 35 alternating pairs, identical 325 visible rows. JSON result 1,082,463 → 58,583 bytes, p50/p95 14.45/36.61 → 12.69/23.72 ms, no network. Browser lab with test styles, server gates mocked, no full build or live score.
+
+
+### 23h · Material access and browser coverage · 25 December 2026
+
+Apply both existing Material layout checks to stock actions and eligibility for team issues via Forms. Validate unique form fields and extensions to still-active holders. Keep returns possible for inactive holders. Replace the old static demo harness with the real client components and 500 synthetic items. Keyboard, forced colours, zoom, 8 widths, paging, local search, status and mandatory damage justification covered.
+Local extended Vitest 62/62 including existing material layout guards, new context and browser checks. PGlite synthetic workflow rerun passed with injected context, distinct from testing a real sign-in. Verify STAGE operator has all permissions before review. No new grants.
+
+
+### 23h · Follow-ups and explicit team changes · 25 December 2026
+
+Show the new lead and exactly who gains or loses private history access before saving. No implicit first option if an owner is no longer eligible. Add a dated follow-up result and optional next appointment, independent of action deadlines. Reject ambiguous case field values. Keep sensitive search local, disable spellchecking on free-text facts and notes.
+65/65 extended focused Vitest including new Chromium client workflow at 320–5120 px. Synthetic case action SQL run reached revision 17 with reloads, revocation surviving reopening, overdue follow-up, next date, clear and stale denial. No real case, live access, email, upload or publication.
+
+
+### 23h · Organisation audience verification · 25 December 2026
+
+Filter large unit lists locally, disclose retained hidden selections, send only selected unit IDs to the preview action and clear stale counts. Deny inactive tenant, ambiguous account, invalid and oversize selection. No send or dispatch.
+68 focused Vitest tests passed including preview scope, canonical selector validation, duplicate guardian count and inactive account filtering. Local esbuild harness executed branch resolver, safeguarding evaluation and preference rules with six synthetic scenarios, covering siblings, multiple guardians, combined member and guardian, blocked preference, primary-only policy and inactive account. Candidate set, permission source, Prisma and scope ports simulated. Chromium selection, hidden choices, clear and 8 widths checked. No real recipients or STAGE dispatch.
+
+
+### 25 December 2026 · 23h Zurich integration checkpoint
+
+Feature branch only. Code through 77232fb4. Inventory 11cc2834, discipline 416c807d and ea07d4bf, organisation 59724a3c, e81291e8 and 77232fb4, sponsor documents af251a60, forms 6614c562 and access checks fb06ab56. This checkpoint adds three website review regression tests covering tenant roles, separate team mutation permission and scoped source projection.
+
+- Latest local focused Vitest run 71/71 in 18 files, including isolated Chromium component checks. All 63 source and test scripts changed against eccf6e2b before this checkpoint matched GitHub locally and parsed with esbuild. Partial source checkout and local test adapters only. No complete Next build, typecheck or authenticated browser verification. No GitHub workflow runs found on 77232fb4.
+- Local ephemeral PGlite with synthetic identity and service adapters. Rechecked concurrent stock issues, damaged returns, approvals with atomic stock rollback and retry, version-pinned submissions, review, resubmission, withdrawal, sponsor pending download denial and fixture-only scanner release, case revision 17 and revoked access. Seed SQL twice in ephemeral fixtures produced 9 cases and 31 revisions. Wrong database, wrong tenant key, absent or ambiguous eligible admin denied. No STAGE seed or migration replay.
+- Ran the real internal website review write and read SQL with synthetic users, unit and team ports. Competing creation produced one draft. Self-review, missing acknowledgment, changed name, hidden team, wrong actor and stale save denied. A second fixture reviewer approved. Empty opt-out persisted as revision 3. No website publication. Actual STAGE independent review remains unverified.
+- STAGE observed READY on eccf6e2b via Vercel metadata only. Automatic feature builds cancelled as expected. Keep batching. Before releasing verify exact tested branch head, isolated custom environment, database, tenant and outbound safeguards again. Do not replay existing tables or grant test identities access. No real scanner verification. Keep pending files locked.
+- Next focus on reconciling seasonal assignments with team counts in the main organisation inspector, transactional team and function audit tests, guardian consent integration, sponsor scanner readiness and signed-in role checks. Reserve 06h and 07h for isolated release and smoke checks. No PROD changes, merge or external delivery.
+
+
+### 26 December 2026 · 00h · Seasonal structure
+
+The organisation selector and internal website review share the same active team seasons and default. A team contributes to its single active primary unit. Show additional assignments separately. Zero, multiple or inactive primary links need review and do not inflate totals. Use the legacy team aggregate only for clubs with no eligible season. Team and season website flags must both permit preview. No live changes.
+
+Local 74 focused tests in 18 files passed. PGlite fixture runs exercised the review SQL and seasonal action with synthetic permission and data ports, including rollback on audit failure, competing edits, stale order and inactive primary. Chromium overview at eight widths and 70 synthetic units passed with mocked dependencies. Aim for zero per-unit queries and <=300ms p95. One season metadata query plus a batched, ID-only link read replacing the legacy group query. Live latency, signed-in controls, full Next build and Prisma typecheck remain unverified.
+
+
+### 26 December · 00h · Guardian evidence
+
+Forms now consults the existing authority review hold reader. When unresolved or over limit, no positive guardian attribution appears. Current active actor tenant, relationship, evidence validity and original wording bindings remain mandatory. A purpose filter is applied before limiting to 50 rows, in sequence order for a single purpose. The read path cannot issue consent, change decisions or infer authority from a normal request.
+
+77/77 local focused Vitest. Synthetic Chromium at eight widths (320–5120) showed the review hold and cleared stale results when changing purpose or person. Local case, forms and inventory action runs passed on ephemeral PGlite with synthetic session ports. No live writes or notifications. Canonical authenticated consent submission and receipt journey still independent.
+
+
+### 26 December · Sponsor documents
+
+Native multipart submission retained. Enhanced upload, archive and restore use the same endpoint, private 204 acknowledgment and in-place refresh. Hold a selected PDF on validation failure, report duplicate conflicts inline, only clear the file after confirmed success. Additional role check after asynchronous scanning before verdict persistence.
+
+79 focused tests passed across 19 suites. Local Chromium 320–5120 px with mocked transport and permissions checked single clean link, large-file rejection, conflict retention, successful reset, archive and restore. PGlite actions passed with synthetic scanner. The existing HTTPS candidate requires separate approval and a protected service. No scanner activated, no external transmission. Pending PDF downloads remain blocked.
+
+
+### 26 December · Private case responsibilities
+
+Within the existing case team, allow an explicit responsible participant on open measures. Show personal pending counts, a personal filter, handover reasons, outcome and an access-change preview. When a person loses access, ongoing delegations follow the case lead. Existing completed entries remain historical. No schema changes.
+
+80/80 focused Vitest including the extended responsive workflow. Local PGlite synthetic integration reached revision 23 with two handovers, revocation, inaccessible history after removal, current personal counts, completion result and reload. Active membership, other-tenant and stale edit checks passed with synthetic sessions. Signed-in stage verification is pending.
+
+
+### 26 December · Inventory return deadlines
+
+Surface overlapping overdue and next-seven-day quantities in club-local calendar days. Show earliest repayment dates per filter and sort time-sensitive articles first. Extension now starts after the selected deadline and requires an active borrower. Existing permitted returns remain available. Limit summary transformations to current revisions.
+
+81/81 local tests including mixed dates, leap year, undated loans, partial returns and eight Chromium widths. Synthetic PGlite with real inventory server actions and SSR, stubbed session and directory passed inactive borrower, correct extension date, overview privacy, other tenant denial and competing issue checks. No migration or deployment.
+
+
+### 26 December · Material approvals
+
+Reviewers see available and remaining quantities or an exact blocker for stale items, team changes, elapsed due dates or shortages. Return and rejection remain possible. The editor suppresses unavailable edits after access loss. A live quantity hint and native constraints help requesters correct shortages. Existing transactional recheck and unique revision guard remain authoritative.
+
+83/83 local focused tests in 20 files including a new eight-width Chromium test. PGlite server actions and rendered forms passed synthetic approval, expiry, revoked team access, handback, resubmission, competing stock changes and duplicate prevention with stubbed session and directory. No deployment.
+
+
+### 26 December · Seasonal team editor
+
+A shared searchable editor on the org overview and internal website preview replaces repeated per-team forms. Filter to ambiguous, missing and inactive primary assignments. Edit order, add a secondary link or promote a unit while retaining the prior assignment. Explicit duplicate feedback. Only a single editor is mounted. Counts reuse the same seasonal rows when the full editor is allowed.
+
+84/84 local focused checks in 21 files. Chromium exercised 250 synthetic teams and 80 units across eight widths, keyboard opening, conflict resolution, ordering, duplicate guard, rejected save and retry. PGlite-backed test adapter covered concurrent edits, inactive primary, actor and tenant checks, ordering and rollback on audit failure. Full application build and authenticated checks remain pending.
+
+
+### 26 December · Communication audience preview
+
+The default remains selected units. An optional roster switch derives active players and coaches from the selected season and primary links only. The standard team selector would include every active season, so this server builds a union of scoped person ids plus selected units through the existing recipient resolver. No delivery. Counts clear on context and scope changes.
+
+86/86 focused tests passed locally. New resolver-port tests cover deduplication, wrong actors, ambiguous primary links, grant loss, canonical batch limits and forged fields. Synthetic Chromium run passed eight widths, filtered selections, roster toggle and clearing. Actual signed-in guardian delivery preferences still need read-only verification.
+
+
+### 26 December · Private incident forms and timeline
+
+Private incident edits stay disabled while React hydrates. All case forms have an explicit POST fallback and suppress autocomplete. Shared staff and audience controls also avoid native query-string submission. Authorised case detail has an in-memory search over the visible timeline with numbered entries and 20 at a time.
+
+87/87 focused local tests. Server-render test checks initial fieldset protection and all form methods. Chromium covers filtering and clearing after reopening at mobile and desktop sizes. A racing assertion now waits for the added measure's history entry before checking the close control. No schema, deployment or external actions.
+
+
+### 26 December 2026 · Organisation audience preview safeguards
+
+Reproduced an opted-out guardian counted after a stale notification lookup and a detached account counted from an older profile. IN_APP organisation counts now use the same tenant-active subject projection and guardian links for preference lookup, safeguarding and expansion. Skip redundant channel profile, display name and second guardian queries. Check both Person tenants on the shared guardian lookup. The preview collector stays unreachable from dispatch. The normal non-collector preference path still uses notification contexts. No messages or publication.
+
+Focused suite 92/92 in 22 files. The five new tests run real communication validation, sender intersection, preferences, safeguarding, identity mapping and aggregate counters with synthetic candidate, policy, directory and preference storage ports. Covered siblings with overlapping guardians, dual role, opt-outs, absent guardians, scope exclusion, expired membership, detached accounts and channel isolation. No live resolver or send test.
+
+
+### 26 December · Unit appointment dates
+
+The canonical organisational recipient selector now constrains unit reads by tenant before validating every ID. ACTIVE appointments must already have begun and not yet ended. This affects all consumers of this shared selector including task audiences. It does not grant membership, send or publish.
+
+94/94 focused local tests in 23 files. Two new query-contract tests cover tenant lookup, deduplicated direct and login-linked people, open time bounds, exact interval comparisons and denial before membership reads. Mocked Prisma, pending integration.
+
+
+### 26 December 2026 · 00h Zurich verification and handoff
+
+- Head before this docs checkpoint a5a892db. Organisation 3684b7e5, d613f651, 7cf8ddb1, 5dce3127 and a5a892db. Operations 3fe21659, 82aea8d1 and 5a7bedc5. Sponsor documents b23933ba. Discipline 17bd3c4a and 9020d9de. No merges or deployments this session.
+- 94/94 focused local Vitest checks across 23 files. Compared all 83 non-doc changes since eccf6e2b with GitHub in batches, including previously unchanged files. All 75 TS/JS sources transformed with esbuild. No GitHub workflow runs found at a5a892db. This workspace has a partial checkout, without a full Next build, Prisma generation or project typecheck.
+- See PAGE-QUALITY-ROADMAP for synthetic browser, PGlite and performance evidence. Additional local checks covered two case seed executions retaining nine cases/31 revisions and refusing foreign or ambiguous contexts, consent history, website opt-out and stale approval, reviewer separation and revoked grants. All locally simulated actor and directory data. Pending real guardian, separate reviewer, scanner and authenticated route verification. No legal signature, no canonical consent write and no website publication.
+- Vercel metadata only around 00:31 Zurich. Custom environment limited to stage.sportclubevo.com at eccf6e2b. fcallschwil.sportclubevo.com at 33972264. No database access or new grants. Do not replay existing migrations or seed real profiles.
+- Next check latest branch, real fixture coverage and stale form input retention. Check season-bound team edits and preview freshness, approval expiry and denied unrelated users. Keep batching. Reconfirm alias isolation, database, tenant and outbound safeguards before the 06h/07h release window. No PROD, messages, banking or public release.
+
+
+### 26 December · Inline operations feedback
+
+Hydrated material, request, review and template forms now keep entries on validation errors without storing drafts in the browser. Preserve the exact clicked action, lock the pending form, focus the failure message and require a deliberate reload after a revision conflict. Native actions retain the original redirect flow before hydration. Server actions expose fixed messages only.
+
+Local 95/95 focused tests in 24 files. Chromium verified a retry, draft versus submit, focus, stale lock and eight widths. Synthetic PGlite and SSR drivers passed stock, form, review and partial return again including dedicated inline failures and foreign tenant rejection. Next hydration and signed-in STAGE still pending.
+
+
+### 26 December · Private measure results
+
+A current delegated reader can submit an outcome against their own open measure. The creator or lead confirms it or asks for a correction with a reason. Pending reviews have a private filter. The deadline and closure guard remain until confirmation. Removing a reader returns unfinished work to the lead without removing historic entries.
+
+98/98 focused tests. A local Chromium and PGlite scenario recorded 13 revisions with two synthetic operators, five changes of view between reader and manager, handback, correction, confirmation, archive and reopening at 320, 390 and 1440 px. Verified separate counts, reloads, denied unrelated reader and foreign tenant. No hosted data accessed.
+
+
+### 26 December · Website review at club scale
+
+- Search and page through units and seasonal teams, including parent labels. Switching lists or filtering to selected items keeps the full explicit selection. Editing requires hydration. A selection restored in another click order no longer creates an unsaved draft.
+- Ignore unchanged snapshots on the server to preserve approval. A changed source still requires a fresh review. No publication or live routing.
+- Local checks passed · 100 focused tests in 25 files, including 8 Chromium widths and the 80-unit, 250-team picker. Synthetic PostgreSQL adapter verified stale changes, simultaneous writers, opt-out and independent approval. Picker-only static HTML fell from 70,593 to 5,491 bytes with no selections. No deployed performance claim.
+
+
+### 26 December · Sponsor document controls
+
+Added separate active and archive filters by title, date and category plus download state for larger collections. First ten rows render with a reveal control. Refresh the explicit management grant after reading the payload or body and before returning bytes or saving a change. No new route or migration.
+
+105/105 local tests in 27 files. Synthetic PostgreSQL and Chromium tested duplicates, pending files, digest-bound fixture scan, sponsor and tenant mismatch, inactive sponsor, archive, restore, filtering, form retry and 8 widths. No real scanner or hosted workflow verified. Downloads still require a clean matching scan.
+
+
+### 26 December · Person selection and consent history
+
+Do not silently submit free text as an assignment. Added keyboard and touch selection, stable duplicate-name suffixes, visible focus after selection, and distinct unchanged versus removed staff assignments. Closing the consent panel discards the selected person and history, even with a pending response.
+
+106/106 focused checks. Local Chromium covered a late search, Enter without selection, explicit selection, Escape, clear versus unassign, purpose change, closed-panel stale response and eight widths. No consent decision written.
+
+
+### 26 December · Incident agenda
+
+A private case may now appear in both overdue work and the upcoming seven days. The scope-filtered summary returns the earliest open deadline and the next current or future one using the tenant's day. Added Today and category filters that combine with urgency, owner and status.
+
+107/107 focused tests. Local Chromium checked combined filters and overflow at eight widths. Synthetic PostgreSQL verified simultaneous past and future dates on the same case and the 13-revision workflow with unrelated and cross-tenant denials. No STAGE queries.
+
+
+### 26 December · Organisation audience preview
+
+Show parent labels for active units, explicitly add active descendants and inspect or remove any selection before computing counts. Block bulk expansion on loops or overflow instead of silently clipping. The seasonal roster path now checks for a current active team belonging to the tenant before calculating audience totals.
+
+39/39 local organisation tests, including a 10,000-deep synthetic hierarchy, overlapping branches, invalid season, combined selection and removal in Chromium at eight widths. Counts remain a preview. No messages sent.
+
+
+### 26 December · Internal template assignments
+
+Choose one administrator as before, or select up to 25 other active tenant administrators. Search preserves selected recipients. Each target gets a separate private versioned draft. The assigning administrator can review after submission only. An atomic insert compares the template version and uses the first bound ID to reject a replay of the entire batch. No dispatch.
+
+113/113 local checks in 31 files. Synthetic PostgreSQL exercised simultaneous submits, replay with a changed order, duplicate and invalid targets, draft isolation, the existing review/issue race and rollback. Browser verified single and multiple modes, hidden selections, retry, eight widths. No live recipient data used.
+
+
+### 26 December · Dated inventory returns
+
+When one borrower has several deadlines, choose the correct return group or keep the earliest-first default. A scoped transaction cannot move a larger quantity from another date. Handles legacy undated stock and repeated issues with one deadline. Selected dates appear in the movement history.
+
+115/115 local checks in 32 files. Chromium verified quantity constraints, retained choice on retry, repair details and eight widths. Synthetic SQL checked excess refusal, partial return, stale submission, damaged stock, reread and movement history. No live stock changed.
+
+
+### 26 December · Reversible unit responsibilities
+
+The inline staff editor now resets completely on a unit, actor or tenant change. Eligible administrators can explicitly end and later restore a unit function. No hard deletion. Ended functions load separately. Added ambiguity checks for person and label edits.
+
+118/118 local checks in 33 files. Synthetic tests verify CAS, duplicate restoration denial, missing roles, scoped query and audit payload. Browser verified unit changes during editing, explicit confirmations, end and restore, and eight widths using stubbed persistence. No hosted write.
+
+
+### 26 December · Versioned form authoring
+
+Preview and save use the same definition parser. Reject malformed, empty, gapped or excess rows instead of silently reindexing the submitted questions. Move fields up and down with keyboard-focus transfer. Keep the editor mounted and test answers outside the form. Existing versions remain bound to their assignments.
+
+120/120 focused local tests in 34 files. Chromium exercised invalid save, row order, options, required flag, answer exclusion, stale controls and eight widths. Reran synthetic SQL workflows for version locks, assignment replay and stock. No STAGE write.
+
+
+### 26 December · Private closed-case access
+
+A creator can remove one grant from a closed or archived case with a recorded reason. Preview the remaining readers and any lead handover before saving. The case stays closed or archived.
+
+122/122 focused local checks across 34 files. The local Chromium and PGlite bridge completed 14 persisted revisions at 320, 390 and 1440 px including assignment, delegation, feedback return, confirmation, close, archive, revocation and reopen. After the removal, fresh detail/history and save calls were denied to the removed account and its list count was zero. Synthetic records and mocked identity only.
+
+
+### 26 December · Case reviewer clarity
+
+Distinguish same-name accounts and blank display names in the authorised reviewer list and private assignment history. Uses an opaque account suffix or a roster-local number for short or colliding IDs. Matching is case-insensitive and normalizes spaces. No change to eligibility.
+
+123/123 focused local checks. Reran the 14-revision Chromium and PGlite flow, concurrent-write and access checks. No deployment.
+
+
+### 26 December 2026 · 01h Zurich verification and handoff
+
+- Resumed 682903ec. Feature code head 0f17da6a. Organisation d2800c53, caeb5fa9, 8a5ee0fe. Material and forms 9c4e0688, c378d01f, 7c1dd2e0, c1fed63a, 6240edbc. Sponsor d7e06d53. Discipline 6104432f, 79007565, 62fa762f, 0f17da6a. Compared GitHub STAGE 21aa16f3 to this code head, 52 commits ahead and zero behind. No merge.
+- All 99 non-doc files changed since eccf6e2b matched GitHub after trimming trailing whitespace. All 91 TS/JS files transformed. 123/123 focused local Vitest tests in 34 files. PAGE-QUALITY-ROADMAP records Chromium, SQL and synthetic performance evidence. No GitHub workflow runs returned at 0f17da6a. Partial local source only. No full typecheck, Next build, Prisma generation or authenticated integration proof.
+- Vercel read-only around 01:33 Zurich. Custom environment env_gR9mYIW67SJrX1aCaweUaZP2HYyc bound only to stage.sportclubevo.com, alias ready at eccf6e2b. Live fcallschwil.sportclubevo.com still 33972264. No deployment, hosted database, role change, send, publication or scanner activation this session. Existing six isolated tables and fixtures recorded above. Do not replay.
+- Next check GitHub head first. Prioritise full build/type safety where available, invitation-free independent review, inactive access and guardian workflows, actual website integration fallback with no publication, and whether an existing private scanner is safely usable. No real clean verdict has been verified. Keep dispatch, downloads without proof and public outputs blocked. Reconfirm tenant, isolated database, outbound guards, alias and exact head before the 06h/07h release window. Never promote to production.
+
+
+### 26 December · Fresh website reviews and explicit opt-in
+
+Bind draft and approval to server-side update stamps for selected units, seasonal and underlying teams, and their primary placement. A recorded change that restores the old label or visibility now requires fresh independent review. Legacy selections without stamps require review too. Offer missing parents by name in one explicit step. Clearing the entire selection remains reversible before saving.
+
+125/125 local checks across 34 files. Temporary PGlite tested five successive revisions, races, independent review, same-label refresh, opt-out and tenant/season isolation. Chromium exercised blocked selection, explicit parent restoration, clearing, undo and eight widths. No live consumer, publish or deployment.
+
+
+### 26 December · Private draft archive and review inbox
+
+Owners can park and restore the saved draft without sending, approving or affecting stock. Added Meine Aufgaben, archive and material filters with reset and pagination. Detail refuses stale content if latest history is no longer visible. Synthetic PGlite tested owner archive and restoration, competing submissions, denied reviewer, empty history after a simulated loss of access, template workflows and exactly-once issue. Chromium exercised eight widths. 127/127 focused local tests. No hosted change.
+
+
+### 26 December · Count usable stock on the article
+- Added inline Inventur with signed delta, reconfirmation on quantity edits, mandatory explanation of differences and last count date. Existing stock revision handles concurrent saves, including matching counts. No migration.
+- Local focused 128/128 including offline Chromium at eight widths. Synthetic PGlite verified zero, matching, missing reason, stale correction and reload with preserved loan and repair. No hosted write or release.
+
+
+### 26 December · Case access picker
+- Search larger committees without dropping checked grants when the search changes. Enter in search never saves. Show the impact on pending delegate replies. Server refuses duplicate, malformed and unchanged reader sets.
+- Focused 129/129 plus synthetic PGlite and Chromium through 14 revisions at 320, 390 and 1440 including selective revocation and denied read/write/count, unrelated account and other tenant. No hosted access.
+
+
+### 26 December · Private sponsor document release
+- Immediately before returning the PDF, query the same tenant, sponsor, file and approved digest again after hashing and rechecking the role. No second payload fetch.
+- 130/130 local tests. PGlite confirmed denial on archive, deactivation or loss of clearance while the download is in flight. Browser covered conflict retention and eight widths. Synthetic provider only, real scanner still unverified.
+
+
+### 26 December · Review amendments on the same page
+- A returning reviewer sees a concise list of changed fields. Compare only their immediately previous submission, withhold earlier answers. Distinguish same-name reviewers and assignment targets with the existing restricted-roster label helper.
+- Approval now rechecks the applicant's active eligibility. Inactive account test prevented both decision and stock revision. Synthetic SQL and server rendering covered partial changes, old answers withheld, rollback and single issue. 131/131 focused checks plus 14 persisted incident revisions after extracting the shared helper.
+
+
+### 26 December · Website season transition
+- A new website review can suggest the previous season's approved units and teams on demand. Match by server-only parent identity, unchanged public label and primary placement. Respect current active scope and both visibility switches. Never overwrite a saved selection, reuse approval or publish.
+- 132/132 local tests. Synthetic two-season PGlite workflow reloaded seven revisions, rejected stale and same-actor approval, skipped a private team and required an independent decision. Chromium checked discard and explicit save. No website consumer activated.
+
+
+### 26 December · Purpose-specific evidence history
+- Added older history beyond the initial 50 for a single purpose. Page by subject-purpose sequence with an independently refreshed latest decision. Return to latest and focus on the result. A guardian link added after verification or an unspecified relationship is marked for review.
+- 135/135 local tests. Chromium checked past grant and newer withdrawal, clearing stale history and keyboard focus. Mocked data ports checked invalid cursors, lost grants and bounded scoped reads. No change to canonical consent decisions.
+
+
+### 26 December · Find teams in the organisation overview
+- Show seasonal placements on demand, or search by team name through collapsed branches. Distinguish additional units. Jump to the exact existing editor and focus its selector without leaving the page. No second query or list of team objects.
+- 137/137 local tests over 36 files including real chart and editor components under an isolated shell. Seventy-unit synthetic chart at eight widths. Verified conflict suppression, editor focus from a secondary link, no writes and no team names outside the authorised context.
+
+
+### 26 December · Stock follow-up on approved requests
+- Show current units across all issues of that article to the same team and a direct link to the item. No return implied against a specific request.
+- 138/138 focused tests. Synthetic PGlite and React rendering showed the correct total to the owner and reviewer after concurrent booking and approval retries. Hidden when team access is removed. Another user could not open the request.
+
+
+### 26 December · Forms and inventory at phone and desktop widths
+- Added an active review tab, readable dates, paired responses, and a clearer decision history. Group issued and repair quantities with availability and leave deadline exceptions in their own column. Replaced white-on-white legacy surfaces with shared palette tokens.
+- 138/138 focused tests passed. Local synthetic SQL and static server renders using repository CSS, 7 screens × 8 widths from 320 to 1440 × both palettes. No measured horizontal spill. No browser sign-in or full Next build in this check.
+
+
+### 26 December · Case work by deadline
+- Show open measures by deadline, preserve original revision positions for saves. Personal tasks and results queues open the measures section. Show filters only where choices help. Switching between pending, personal, review and completed entries preserves typed feedback.
+- 139/139 local tests. Isolated Chromium and PGlite with shared application styles exercised 14 synthetic revisions at 320, 390 and 1440 px with reload, assignment, result hand-back, completion, archive, revocation and reopen. No deployment.
+
+
+### 26 December · Website structure review
+- Detect repeated labels on the same level of the selected website chart or under the same team group, including spacing, case and compatibility characters. Preserve the same team label in distinct groups. Give the editor the affected label and parent. Keep independent review, opt-in, fallback and no publication.
+- 140/140 focused tests. Synthetic SQL rejected duplicate selections without a new revision. Chromium checked blocked review at phone width and immediate recovery when unselected. Shared theme surfaces for organisation controls.
+
+
+### 26 December · Private sponsor index
+- Separated the narrow metadata read. Revalidate the current grant after the query, before rendering any private title. Clarify pending scan status and improve contrast.
+- 143 focused tests in 37 files passed after a new revocation test first exposed missing protection. Local PGlite verified pending, approved fixture, archive, other-sponsor and other-tenant scope. UI checks at eight widths. The repository default workspace provider is unconfigured and the sponsor scan helper still needs a trusted byte adapter. No real scanner verification or release of pending documents.
+
+
+### 26 December 2026 · 02h Zurich verification and handoff
+
+- Resumed 931ed3d1. Code through e7ab86b89f22f2a98b5f30cec0fec4bca871c0fc, 67 ahead of STAGE 21aa16f3 and zero behind. Organisation 1dd27f7e, 396f5c2b, 8014d2db, 1f3fab2c. Forms and stock 9f8a54e3, 032b3330, cada2402, 41063a9d, bebc7eb4, 7358e902. Discipline 6a666462, d712d9c7. Sponsor 78336d14, e7ab86b8.
+- Compared all 104 non-documentation files changed from deployed eccf6e2b with GitHub, matched after trimming trailing whitespace. Transformed 96 TS/JS files. 143/143 focused tests in 37 files. See PAGE-QUALITY-ROADMAP for isolated SQL, Chromium, dependency and timing evidence. No workflow runs returned on the code head. Partial local source only, no complete Next build, generated Prisma types or full typecheck.
+- At 02:30 Zurich the Vercel custom environment env_gR9mYIW67SJrX1aCaweUaZP2HYyc bound only stage.sportclubevo.com, READY at eccf6e2b. Live fcallschwil.sportclubevo.com remained 33972264. No deployment, hosted DB work, permission changes, public output, messages or banking this run. Keep existing six isolated tables and fixtures. Do not replay.
+- Next check head and active work first. Prioritise full build and authenticated integration when available. Verify organisation fallback and recipient permissions without publishing or sending, guardian evidence, stock approval retries, case revocation, access to the nine synthetic cases and scanner readiness. No trusted real scanner tested. Keep pending documents locked. Reconfirm custom domain exclusivity, isolated DB and tenant, outbound safeguards and exact tested SHA before the scheduled integration window. No merges or production changes.
+
+
+### 26 December 2026 · Compare private incident corrections on demand
+
+The current creator or lead can open and close a correction in Verlauf. Only changed fields cross the boundary. No old facts are serialized in the initial history list. 29 local discipline tests passed plus synthetic Chromium/PGlite across 14 revisions, including a successful historical read and stale and member-only denial.
+
+
+### 26 December 2026 · Distinguish duplicate team, stock and account options
+
+Material forms disambiguate repeated article and team labels. Loan history and staff references disambiguate repeated authorised names. Reserve literal names before assigning suffixes, including compatibility and case collisions. 146 focused tests passed, plus isolated PGlite stock and approval workflows.
+
+
+### 26 December 2026 · Fix Prisma tenant status typing and strict form and case checks
+
+Used exact GitHub schema and lockfile in a local, partial source tree. Generated Prisma 7.7.0 and Next 16.3.4 route types. Kept ACTIVE a literal, narrowed request presence explicitly and typed the invalid-input matrices. 146 tests across 37 files passed on locked packages. SWC processed 58 server and 20 client/action inputs. TypeScript 5.9.3 showed zero diagnostics on 95 changed source and test files or generated route validators after fixes. Project typecheck still fails on incomplete unchanged dependencies. No credentials or database connection used.
+
+
+### 26 December 2026 · Withdraw internal website approval without losing team selections
+
+Vereinsorganisation now supports a confirmed withdrawal as a new revision. Preserve the selection as a draft and return to the existing website fallback. Reapproval requires a different authorised person. Include parent team identity in private source stamps. Older team approvals using the previous format need fresh review. Local SQL passed nine revisions across two seasons, stale and double withdrawal, reapproval and opt-out. 48 organisation tests passed. No public consumer activated.
+
+
+### 26 December 2026 · Separate consent and material person searches and recheck grants
+
+Inventory and consent now have independent name searches. Local locked suite 149/149, synthetic material, forms and consent checks passed. Partial strict project has 0 changed-file diagnostics with 185 remaining outside the feature subset. No deploy.
+
+
+### 26 December 2026 · Keep organisation role identities clear through selection and confirmation
+
+Repeated names disambiguated per person, including multiple functions, search, edit, end and restore confirmation. 50 organisation tests passed with locked dependencies, including Chromium from 320 through 5120 CSS pixels. Changed-file strict diagnostics 0 in partial project.
+
+
+### 26 December 2026 · Clarify seasonal primary changes and distinguish matching organisation names
+
+Show which former primary units will become secondary before saving. Distinguish matching unit labels with active parent paths and same-name teams with private picker labels in the editor and selection screens. No source names change. Local locked 51 organisation checks passed, no feature diagnostics in partial strict project.
+
+
+### 26 December 2026 · Show withdrawn website reviews correctly in private season history
+
+Read withdrawal flag for each historical row. Regression test plus PGlite and local Next 16.3.4 Chromium smoke passed with synthetic context. Select parents, omit private team, preview team menu, require second reviewer, withdraw, reload, reapprove and suggest for next season without saving. No live publication.
+
+
+### 26 December 2026 · Recheck live discipline roles before returning cases and recording changes
+
+32 discipline tests passed with user and committee membership loss during requests. Combined local Next fixture and separate Chromium and PGlite run both passed 14 revisions with denial, conflicting edits, comparison, committee review, close, archive, revoke and reopen. No hosted access.
+
+
+### 26 December 2026 · Distinguish name collisions in loan and consent pickers
+
+Use the existing collision-safe name labels, including when names and ID endings match. Labels remain visible after selection. All 42 focused material and forms checks passed, including keyboard selection and closing the consent panel with a pending request.
+
+
+### 26 December 2026 · Type the browser test fixtures across the five workspaces
+
+Replaced 42 explicit-any assertions in eleven browser specs with fixture-specific types. ESLint across 96 scoped files has zero warnings or errors. Locked Vitest run covering 37 files passed all 156 checks locally. No changes to hosted services.
+
+
+### 26 December 2026 · Restore native Node 24 discipline fixture generation
+
+Moved the reviewer display helper to the server store, leaving only a type re-export in the pure workflow. A regression check executes the fixture generator under Node 24. The generated SQL rejected the wrong database, mismatched tenant key, missing and ambiguous admin in disposable PGlite. Two passes produced exactly 9 fictional cases and 31 revisions. No hosted seed was applied. 156/156 local tests passed. No diagnostics against changed files in the partial TypeScript check. Full project validation remains open.
+
+
+### 26 December 2026 · Find open cases without an active lead and recover assignments
+
+Show ‘Ohne aktive Fallleitung’ only for affected authorised lists. The creator can go straight to the existing editor, explicitly choose an active lead and confirm. Directory changes discard obsolete selections. 157 scoped tests passed using repository Vitest config. Chromium and disposable SQL verified deactivation, task return and denied former lead after reactivation.
+
+
+### 26 December 2026 · 03h Zurich checkpoint for private workflows and isolated integration
+
+- Resumed feature/sce-org-hub-20261225 from 1dc470b0. Last code commit cb5e3dd6100781317caae3a87b43474a1049def1. At the check, 81 commits ahead of STAGE 21aa16f3, zero behind, no GitHub workflow run returned for the code head. Subsequent checkpoint is docs only.
+- Incidents 02e6bc31, 85da6367, 58148ea3 and cb5e3dd6. Restricted correction comparison, final active role checks, native Node 24 fixture generator fix, missing lead filter and explicit reassignment. Directory changes reset outdated selections. No automatic recovery where the creator is ineligible.
+- Organisation 1b270920, d6431416, 10741972 and d7fbf424. Internal review withdrawal and reapproval, private season history, staff search, primary-to-secondary change preview and duplicate unit navigation. Team identity now participates in the internal review fingerprint. Recheck previously approved previews for a stale selection before reapproval. No publication.
+- Inventory and forms b4882b8f, 0ab4e1d8 and e9f224bb. Separate inventory and consent search scope, collision-safe names and labels, keyboard picker. Types and test repairs 30c9f140 and 62bc52d7. See PAGE-QUALITY-ROADMAP for 157 tests, lint, partial type check and browser evidence.
+- This run used local synthetic data only. No hosted DB, Vercel, outbound activity or PROD changes. Prior checkpoint reported STAGE eccf6e2b, live 33972264. Do not replay six existing tables or seeds. No deployment this hour.
+- Next session check the branch and concurrent work first. Complete integrated build if possible. Test guardian and recipient policy against real permission wiring without sending, private website projection and fallback without publishing, and scanner availability without releasing pending documents. If local scratch survives, three-check/ts has the lockfile install and a partial source tree, three-check/local is a synthetic standalone Next host. Never deploy either. Refresh from exact GitHub head before use.
+- Reserve 06h/07h for isolated integration. Confirm the custom environment binds only stage.sportclubevo.com, database sce_acceptance, tenant sce-stage-fca / fc-allschwil-stage and outbound restrictions. Use only an exact tested feature SHA and the approved per-deployment override. Verify domain, build logs, hosted auth, all five areas including the nine test cases, and unchanged live alias. Do not merge or target production.
+
+
+### 26 December 2026 · Surface the latest consent decision for each purpose
+
+Consent review now surfaces withdrawals and refusals across purpose histories, even outside the newest 50 rows. Direct drill-down stays on the selected subject and resets paging. 44 focused checks, targeted TypeScript and 96-file lint passed. Local generated Prisma and synthetic PGlite checked 504 decisions including a withdrawal older than 501 decisions for another purpose. No publication or hosted data.
+
+
+### 26 December 2026 · Respect explicit tenant denials in private workflow grants
+
+Fixed denied users still being listed as eligible reviewers. Scoped tsc passed, ESLint clean on 97 files, 159 focused tests passed. Local generated Prisma checked assignment refusal, stale session revocation, audience resolution and consent review on synthetic data.
+
+
+### 26 December 2026 · Guard synthetic STAGE fixtures against inactive clubs and denied accounts
+
+Hardened the four optional fixture scripts and their regression test. On a disposable local PostgreSQL-compatible database, the scripts failed closed for wrong database, absent tenant and denied reviewer. Two valid passes yielded nine cases with 31 revisions, nine stock rows and three draft requests without duplicates. Hosted fixtures have not been replayed.
+
+
+### 26 December 2026 · Show seasonal team assignment history inline on demand
+
+Open a team's Zuordnungsverlauf for its most recent 20 changes, including previous and current main unit, added secondary unit and order. Uses existing audit data. Pending integration on isolated STAGE.
+
+
+### 26 December 2026 · Load material choices only for requests that need them
+
+Forms with no linked material now defer article catalogue and team lists to explicit expansion, preserving existing drafts and the single focused article on review. Stock still rechecked at submission and approval. Long labels wrap in the collapsed selection.
+
+
+### 26 December 2026 · Compact incident filters on phones and distinguish private PDF actions
+
+Keep search and status visible with compact optional mobile filters and active count. Sponsor documents now distinguish PDF archive and restore from sponsor archive. Close upload on success. Allow a manual refresh of pending checks.
+
+
+### 26 December 2026 · Prioritise older approvals and align request and stock times with club days
+
+Reviewers can surface oldest submissions first, search the authorised requester, and see who is expected to decide. Omit missing categories and use the club time zone with an explicit zone for movement and request timestamps.
+
+
+### 26 December 2026 · Reconcile stock balances with on-demand movement history
+
+Show up to 20 movements at a time. Show the available count before and after each movement, borrowed and repair balances and the labels of changed article fields. Older movements load inline. Avoid querying the entire history and all previous borrowers on the initial article request.
+
+
+### 26 December 2026 · Compare website selections with the last internal approval
+
+Draft editing shows how many teams and units will be added and removed. A saved revision compares membership with its own season's latest earlier approval. Warn when replacing a reviewed version. Labels and structure still need a separate human check.
+
+
+### 26 December 2026 · Check custom environment isolation under conflicting app settings
+
+Guard regression tests for the existing custom target. No deployment or settings changes. The custom target must stay authoritative even with copied APP_ENV labels. Unknown names, wildcards and whitespace do not enable external providers.
+
+
+### 26 December 2026 · 04h Zurich checkpoint for five private workflows and release readiness
+
+- Resumed feature/sce-org-hub-20261225 from 09d659f2. Tested head c90ae8a86a6b4a1849fbad1ff52204b67c5780e6, 92 ahead of STAGE 21aa16f3, zero behind. No Actions run returned for this head. This checkpoint changes documentation only.
+- 5df340f7 latest decision by purpose. 36369b22 effective denials, 25cf7f69 synthetic seed guards. 9d522955 team history, edabd9f0 deferred catalogue, f8c01b59 incident filters and PDF status. 67179bfe review queue and local times, e855010d movement balances, 7b5c4341 website selection comparison, c90ae8a8 provider policy tests. Details in PAGE-QUALITY-ROADMAP.
+- Read-only Vercel check at 04:37 Zurich found the acceptance custom target bound solely to stage.sportclubevo.com, ready on eccf6e2b. Live alias unchanged at 33972264. No settings changes, deployments, hosted database operations, new infrastructure, live publication or outbound activity. Do not replay any of the six hosted tables or existing fixtures.
+- Next session recheck GitHub before editing. Seek full application integration evidence and verify scanner availability without releasing pending files. Confirm isolated test account access, fixture counts and outbound configuration before touching STAGE. Reserve 06h and 07h for integration, one tested custom-target build where safe and authenticated workflows. Reverify environment ID, only the stage alias, sce_acceptance, sce-stage-fca / fc-allschwil-stage, outbound lockdown and exact SHA first. Never merge or target live.
+
+
+### 26 December 2026 · Explain pending private PDFs when no scanner is configured
+
+Show the limitation before upload and beside pending sponsor records. Hide refresh when no provider is configured. The isolated target has no scanner keys visible in the custom-environment metadata. Do not send files or claim a working scanner.
+
+
+### 26 December 2026 · Surface expired material return dates before a review decision
+
+Submitted team requests show the club-local return deadline, expired count within the current search and optional earliest due sort. Reviewers can request corrections before issue.
+
+
+### 26 December 2026 · Distinguish selection changes from website tree changes
+
+When a rename, primary move or reorder changes the chart without changing any selected IDs, flag the rendered change to the independent reviewer. No approval carry-over or website publication.
+
+
+### 26 December 2026 · Reuse active stock labels and filter inventory by location and category
+
+Add editable suggestions on new and existing items. Combine exact location and category filters, including empty values, with free text and lifecycle views. Remove dangling separators on unclassified articles.
+
+
+### 26 December 2026 · Show personal and review deadlines in the confidential incident queues
+
+Sort and label the assigned person's earliest open measure and the lead's earliest review separately from the case follow-up. General overdue and upcoming views keep the whole-case dates.
+
+
+### 26 December 2026 · Show form changes in preview and skip identical versions
+
+Compare the validated title, instructions and ordered fields before saving another version. Highlight new requirements and choice changes. Skip identical versions on the server, retaining explicit archive and restore actions.
+
+
+### 26 December 2026 · Align private history and PDF dates with the club calendar
+
+Use a shared formatter with a UTC fallback. Align website review, team assignments, consent withdrawals, case history and sponsor upload dates with inventory and requests. Keep ISO event times for machine-readable markup.
+
+
+### 26 December 2026 · Add a read-only rehearsal check for the isolated fixtures
+
+Once routing, target and safeguards have been independently confirmed, scripts/stage/org-hub-readiness.sql checks the six existing feature tables, active initial case administrator, case scope, candidate second administrator, articles, templates and unsubmitted drafts. This is diagnostic only and must never replace authentication, prove actual grants, reseed or auto-repair.
+
+
+### 26 December 2026 · Keep the active organisation view across season changes
+
+The season form now submits the current view after a local tab switch. Includes list, chart and overview FormData regression checks.
+
+
+### 26 December 2026 · Find private case events by their displayed club date
+
+Add the displayed club date and time to the in-memory history search inside a case. Tested around local midnight.
+
+
+### 26 December 2026 · Prioritise request creation and bring the forms inbox into view on phones
+
+Present Antrag erstellen first as a full-width phone action. Templates and consent history open inline with compact labels. Keep reviewer queue free of creation controls.
+
+
+### 26 December 2026 · Surface overdue stock on phones and order it by oldest deadline
+
+Compact native status picker on narrow displays with a direct overdue action on active lists. Keep category and location filters. Desktop keeps count buttons, sharing the same filter state.
+
+
+### 26 December 2026 · Audit template versions inline without exposing old field text
+
+Expand Versionsverlauf on a template, including archived ones. Load ten rows at a time, with author, club time, field changes by position, archive and restore. Existing assignments continue using their snapshot.
+
+
+### 26 December 2026 · Add a selected organisation unit directly to the private audience preview
+
+Select an active unit, then Zur Zielgruppe hinzufügen. Retain other choices, open the summary with focus and display only selected units. Adding a new unit clears stale totals and roster opt-in. Reopening the same unit never duplicates the selection. Subunits and rosters stay opt-in.
+
+
+### 26 December 2026 · Keep overdue stock and filters together on narrow displays
+
+Category and location share a row on narrow screens. Retain 44px controls with a direct overdue shortcut. The 320px regression budget places the first article above 260px in the component fixture.
+
+
+### 26 December 2026 · Exercise paged template history and stale snapshot removal in Chromium
+
+Regression coverage only. Production sources identical to 63483cb7. Three pages of 23 entries, no fetch on collapsed mount, no duplicate page on reopen and no stale history or internal error details after a version change.
+
+
+### 26 December 2026 · 05h Zurich checkpoint for isolated integration and browser coverage
+
+- Resumed feature/sce-org-hub-20261225 at 520d1cc7. Checked GitHub 05:41 Zurich. 283a3f56d348de041382cdaf08e19b4146079a75 is 109 ahead, 0 behind STAGE 21aa16f3. No Actions run returned. Runtime unchanged since 63483cb7. This checkpoint is documentation only.
+- Organisation 670cc78a, 9c4aae7a, 2f90e260. Sponsor scanner messaging 7d946d14. Inventory and approval queue 3aec933d, 1a03555a, 4cb93772, 63483cb7. Forms e1fb7f1f, 7bfb8b46, 98687c6a, 283a3f56. Private cases aaceadd6, afbe902a. Local times e32a3836. Read-only readiness SQL 1702e98b. See PAGE-QUALITY-ROADMAP for test evidence.
+- 05:34 Vercel read-only check found custom environment env_gR9mYIW67SJrX1aCaweUaZP2HYyc bound solely to stage.sportclubevo.com (READY eccf6e2b). Live alias fcallschwil.sportclubevo.com remained on 33972264. No deployment, hosted database access, live site change, merge, external communication, paid service or actual scan this session. Custom environment key names gave no evidence of a scanner. Keep pending downloads restricted.
+- For 06h and 07h recheck the exact feature head and overlapping work first. Confirm custom target, alias, isolated sce_acceptance, sce-stage-fca / fc-allschwil-stage and outbound safeguards before hosted checks. Run scripts/stage/org-hub-readiness.sql read-only only if isolation is proven. Do not replay the six existing tables or fixtures. Verify account eligibility in the actual session, especially the additional inventory gates and a separate reviewer. No automatic grant changes.
+- Integrate once via the specified Vercel custom target on a tested exact SHA. Never set production or change project settings globally. Check alias, SHA and build logs, then use only authenticated, fictional STAGE data. Keep approval internal, no website publication or live provider calls. Preserve time for fixes, avoid repeat deployments, report gaps at 08h.
+
+
+### 26 December 2026 · 06h Zurich checkpoint for the isolated STAGE release and verification
+
+- Resumed b5b7dd80e488e58cdffa9957175ffc202db17513 on feature/sce-org-hub-20261225. No competing source changes. STAGE branch 21aa16f3. Compared the 111 non-documentation changes since eccf6e2b with the local sources. Focused suite passed before the build.
+- One isolated deployment at 06:00 Zurich, READY at 06:03. stage.sportclubevo.com resolves to dpl_A49KyfhcKxHUGtSrFAPTQebwqKva at b5b7dd80. Custom environment env_gR9mYIW67SJrX1aCaweUaZP2HYyc still has that single domain. The live alias remained on dpl_BF8X4HSpJC6jNK442MCAq8ihYgn4 at 33972264. No merge, global setting, grant, hosted data or schema change. No external communication, scanner call, live publication or banking action.
+- Follow-up commits only affect tests and the standalone read-only readiness query. 092fc1b0 covers form decisions and readiness. 225dc590 covers website and template actions. 85d4b0a5 covers private cases and upload retry. 58b810da covers inventory. 9b5d37d0 checks seasonal consistency. All 310 tests passed. See [German test guide](SCE-STAGE-TEST-20261226.md), PAGE-QUALITY-ROADMAP and MODULE-ACCESS-REVIEW.
+- 07h recheck the GitHub head and deployed SHA, alias pair and isolation before hosted work. No new deployment for test, SQL or documentation changes. Ignored automatic feature builds are expected. Never replay tables or fixtures. Only use an existing authorised STAGE session for fictional data checks. No role provisioning, production access, sign-in workaround or scanner setup. Report only at 08h, including links and unverified workflows.
+
+
+### 26 December 2026 · 07h Zurich release checkpoint and regression tests for revocation and stock movements
+
+- Started from a844c134 on feature/sce-org-hub-20261225. The deployed application is still b5b7dd80e488e58cdffa9957175ffc202db17513 (dpl_A49KyfhcKxHUGtSrFAPTQebwqKva). All subsequent changes are documentation, isolated verification SQL and tests. No build or rollout needed. STAGE branch 21aa16f3 was not changed.
+- Rechecked Vercel routing and READY status. The acceptance environment binds only stage.sportclubevo.com. The live alias fcallschwil.sportclubevo.com remained on 33972264 and dpl_BF8X4HSpJC6jNK442MCAq8ihYgn4. No merge, production request, provider change, publication, paid service, banking or external communication. No hosted writes, grants, schema changes or fixture replays.
+- ec8ad739 added the [offline PostgreSQL checks](../../scripts/stage/OFFLINE.md). This checkpoint extends named-loan and revocation coverage. Results in PAGE-QUALITY-ROADMAP and MODULE-ACCESS-REVIEW. Final counts are 310 focused Vitest tests, 32 Node checks including the parent test and 19 additional offline database tests. No full CI or 9.5 rating claimed.
+- At 08:00 Zurich report only. Include the [German walkthrough](SCE-STAGE-TEST-20261226.md), [incidents](https://stage.sportclubevo.com/dashboard/vorfaelle-disziplin), [organisation](https://stage.sportclubevo.com/dashboard/org-units), [website preview](https://stage.sportclubevo.com/dashboard/org-units?view=website), [inventory](https://stage.sportclubevo.com/vereinsleitung/material), [forms](https://stage.sportclubevo.com/dashboard/formulare-freigaben) and [sponsor documents](https://stage.sportclubevo.com/dashboard/sponsoring/61638448-968f-4a19-88e6-8b80ccae8a04#dokumente).
+- Hosted sign-in is still required. The admin identity and individual access were not verified in this browser. No second eligible reviewer was found for forms or website. A trusted scanner worker remains unverified, so do not use real contracts. No live menu sync. Existing consent records can be reviewed. No electronic signature or new consent capture was verified. The two finance warnings and installer advisories from the 06h build are still open.
+
+### 26 December 2026 · Material, private cases and organisation checkpoint
+
+- Started at `4ead1c8f` on `feature/sce-org-hub-20261225`. Application commit `a2ba4e8859e94c609797007de00938fd1b72a32a` adds inventory links to loans, repair bookings and issue, carries the selected stock queue back from detail and keeps person issue ready when it is the permitted path. Cases show urgent, due-today and overdue filters and direct links to the signed-in reader's measures or pending reviews. Open case rows remain scoped by the existing reader query. Organisation starts in Hierarchie with expandable branches. The chart opens on the top level and centres the first root where the layout is wider than the viewport. Existing management and season controls remain available according to access. Native form switches retain keyboard behaviour, required confirmation, disabled states and submitted values.
+- Focused browser and workflow evidence is in [PAGE-QUALITY-ROADMAP](PAGE-QUALITY-ROADMAP.md). Run the authenticated STAGE checklist against the exact new application SHA before accepting. Pay particular attention to actual case reader access, issue/edit scopes and the season context. The local benchmark does not establish hosted performance or a UX rating.
+- Read-only Vercel check confirmed that `acceptance` (`env_gR9mYIW67SJrX1aCaweUaZP2HYyc`) binds solely to `stage.sportclubevo.com`, still READY on `b5b7dd80`. The starting branch's automatic feature preview was cancelled. For the final session, recheck the exact candidate and the sole domain, the isolated database/tenant and deployment-only outbound safeguards. One isolated STAGE release is conditional on those gates. No deployment, hosted fixture write, migration, role grant, merge, outbound activity or live-domain change this session.
+
+### 26 December 2026 · Kaderplanung and seasonal roster assignment
+
+- Application commit `ad9e7b7d033a5c7e4df81c7c8d7ce91978d36b04` on `feature/sce-org-hub-20261225` adds private Kaderplanung and Struktur → Team → Kader. Compare seasonal player squads, filter Noch offen, add individual or batch what-if proposals and compare projected sizes. Existing target memberships and ineligible destinations are flagged. Drafts are confined to the open browser view and do not write to any service.
+- The team view shows seasonal players, coaching and staff. Eligible existing players and trainers can be added to the current team after an explicit preview and confirmation. The batch uses the canonical roster services, serializable transaction and per-person audit records. Other teams, past seasons, club memberships and person capacities are preserved. Newly added or reactivated entries have website visibility disabled. Existing audience preview continues to source effective roster entries through the guardian and preference resolver.
+- Gaps: saved planning drafts, staff assignment from this screen, canonical Hauptteam/Zusatzteam on person rosters, per-person effective date scheduling and ending or transferring inline are open. The team view links to the existing transfer and staff workflows. No schema or new privileges. See [quality evidence](PAGE-QUALITY-ROADMAP.md) and [access review](MODULE-ACCESS-REVIEW.md).
+- Read-only Vercel inspection confirmed acceptance environment `env_gR9mYIW67SJrX1aCaweUaZP2HYyc` binds only verified `stage.sportclubevo.com`, READY on `b5b7dd80`. Recheck exact GitHub head, sole domain, isolated database/tenant and the deployment-only outbound safeguards before the single authorised final STAGE batch. Hosted signed-in acceptance, real transactional integration on that revision, and hosted performance are pending. No hosted data, schema, role, release, live-domain or outbound change in this session.
+
+### 26 December 2026 · Kader lifecycle and comparable seasonal sizes
+
+- Application commit `6626a537bcfb7d3011b4c77ba0c0e10eced8c329` retains the parallel communication roadmap and adds inline team changes to Struktur → Team → Kader. Current-season player assignments can transfer through the existing squad service after a source/destination preview and explicit confirmation. Player and trainer assignments can also end by archiving that exact roster row. Prior seasons, other teams and club memberships stay intact. The canonical staff catalogue is available for additions, with attendance and document-access flags forced off.
+- Kaderplanung compares current and proposed team sizes using the stable Team ID across seasons. If a team has a different name in the starting season, that name is shown beside its count. Drafts still stay in the browser. Main/additional membership designation, scheduled individual effective dates, saved draft persistence, trainer transfers and staff departures remain open.
+- Release handoff: at 10:23 Zurich, `acceptance` (`env_gR9mYIW67SJrX1aCaweUaZP2HYyc`) bound only verified `stage.sportclubevo.com`, READY on `b5b7dd80`. The existing deployment logs show the one-off ignore-build command `exit 1`, `npm install` and `npm run build` with deployment preflight. The postbuild nationality script exits outside the built-in production plus exact `STAGE` ref. The custom-environment variable metadata included the acceptance DB pins and no external provider allowlist entry. Verify inherited values, the isolated DB/tenant, provider lockdown, the exact GitHub head and approved deployment-only settings before the single final release. No hosted write, seed, release, or live-domain change in this pass.
+
+### 26 December 2026 · 11h Zurich communication checkpoint
+
+- On `feature/sce-org-hub-20261225`, started from `d57a4be9` with Sunrise 03 `3bdf1987` and the direct communication workspace already present. Application `fec3383d4efad8b6a456cf9d997a0a6a5d42fe90` consolidates the new club-message entry under Versand, retains the older routes and adds separate Entwürfe and Geplant filters. Acceptance opens the editor in draft-only mode. It requires an explicit audience, uses fresh preview counts, and requests recipient names only on demand. The personalisation API now verifies tenant, context access and canonical recipient eligibility before rendering.
+- Synthetic checks at this application revision: 29 communication and icon checks across six files, plus 84 roster and deployment-guard regressions across eight files. The browser scenarios covered preview changes, draft-only save, keyboard switches and contextual Sunrise icon paint. Files were linted. See the page-quality and module-access checkpoints for scope and evidence.
+- P1 remains open for validated standalone scheduling and approvals, separate Vereinsinformation/Partnerwerbung workflows, verified advertising consent and withdrawals, shared family addresses, and reply privacy end to end. Scheduled filtering is backed by the existing schedule state. The editor deliberately offers only draft and preview actions in Acceptance. Sponsor contracts, coordinated campaign steps and reporting remain open. Kaderplanung still compares seasons using existing assignments and labels its proposals as an unsaved preview. Canonical Hauptteam/Zusatzteam, dated assignments, durable private proposals and fuller trainer/staff operations remain open from the 10h roster checkpoint.
+- Read-only Vercel check confirmed the sole verified domain of the `acceptance` environment is `stage.sportclubevo.com`, still bound to `dpl_A49KyfhcKxHUGtSrFAPTQebwqKva` from `b5b7dd80`. Use the 16:10 integration session for exact-head and isolation verification and for the single conditional STAGE release, with handoff by 16:55 Zurich. No hosted deployment, communication delivery, publication, data or access changes in this session.
+
+### 26 December 2026 · 11:43 Zurich email eligibility follow-up
+
+- Application `5cbef314ac0b4b801233fe11f837f14a16014119` makes enqueue and the existing delivery worker read the current tenant-bound account preference. A pending informational or commercial email is skipped if the relevant preference has since been withdrawn. A guardian account's withdrawal applies to both siblings' deliveries even when they share one address. Accounts sharing an address retain individual consent.
+- For already classified advertising, internal recipients require an active linked account, an explicit opt-in, a known adult date of birth under the existing tenant safeguard, and their own account email. Minor and guardian-substitution snapshots, generic external contacts and bare internal addresses are excluded. The existing verified sponsor-contact consent path remains in use for business contacts. Generic campaign-purpose classification, actual household delivery deduplication, age proof for external contacts and verified end-to-end scheduling and reply privacy are still open.
+- The integrated isolated workspace passed 128 tests in 15 files, ESLint and TypeScript for the touched paths and their dependency graph. The synthetic queue test exercises the actual enqueue and worker logic with mocked storage and transport. It queues a fictional sponsor campaign, withdraws consent and verifies a skipped attempt before rendering or transport. No hosted provider, fixture, delivery, role change or deployment was used.
+
+### 26 December 2026 · Private Kaderplanung drafts
+
+- Application `c5a2e159e2d8c85b35a9f20dfb462eb9e0bd8df0` on `feature/sce-org-hub-20261225` adds explicit save and reload of a private draft per club, authorised user and season pair. It reuses the canonical roster comparison, checks season and team ownership, current player status and age group, and revalidates any squad changes before saving. Stale revisions cannot overwrite another tab. Draft proposals never become team assignments or appear in audience, website or billing data.
+- The additive migration `20261226112100_private_roster_plan_drafts` introduces a draft-only table. It was exercised in an isolated in-memory PostgreSQL-compatible database. No hosted migration was run. Environments awaiting the migration show the working comparison marked as an unsaved preview. The previously approved one-off Vercel release does not authorise changing deployment settings or enabling migrations.
+- Local acceptance covered 143 tests across 18 files, including synthetic Chromium sessions at 320, 390, 1440 and 3440 CSS px, and targeted ESLint and TypeScript. Draft save/reopen, changed-squad conflicts and data source isolation are covered; authenticated STAGE, canonical Hauptteam/Zusatzteam and individual future effective dates remain open.
+
+### 26 December 2026 · Inline Staff lifecycle
+
+- Application `d05e8d80c09c253880156fef09ec35fb436178ac` lets a roster editor end one Staff assignment from the current seasonal Kader after preview and explicit confirmation. Only Staff assignments without existing document or attendance grants are offered for inline removal. The server rechecks the grant state, exact tenant, person, team and season, live roster permission and assignment revision. The canonical Staff operation removes the selected record and writes an audit event in the same transaction. Trainer, player, other seasons and club membership are preserved.
+- The combined local regression suite passed 146 tests in 18 files, including Chromium at phone, desktop and ultrawide widths, and isolated SQL tests for the private draft migration. The verified branch contains the roadmap's Sunrise commit `3bdf1987`. Priorities for integration include migration availability for durable private drafts, exact head, authenticated STAGE sign-in and confirmation that outbound remains disabled. Hauptteam/Zusatzteam and individual future effective dates are still open.
+
+### 26 December 2026 · Effective team audiences
+
+- Application `bd322721e0c3d912696b9aa8b23f613f62183fc7` aligns structural Team audiences with the canonical active season used by the Kader. Injured and absent players stay in the effective group. Historical and future squads, inactive teams, inactive or foreign people and archived assignments do not enter it. Direct sender scope uses current Trainer assignments and effective OrgUnit appointment dates. Existing action permissions remain in force.
+- The actual recipient preview loop was exercised with a fictional squad change, a guardian shared between siblings and a withdrawn preference. Delivery and publication stayed disabled. The combined local check passed 167 checks across 24 files, plus 67 operations, discipline and organisation regressions across 11 files. The seed-generator fixture test was excluded. Touched TypeScript and ESLint checks passed.
+- Read-only Vercel inspection confirmed `stage.sportclubevo.com` is the only alias of `acceptance` (`env_gR9mYIW67SJrX1aCaweUaZP2HYyc`), still on READY revision `b5b7dd80`. Recheck the exact feature head and isolation in the 16:10 integration session. The additive roster-draft migration has no hosted verification. The application preserves the comparison in read-only draft-preview mode until the table exists. No separate STAGE release was performed.
+
+## 2026-12-26 · Development manifest v2.0
+
+[Full standard and release record](SCE-Manifest-v2.md) added to feature-branch documentation. Review dependencies and access at completion. Target performance 9.5 with the limited §8.5 exception. Documentation review only. Automated coverage of the impact inventory remains to be assessed. No STAGE or PROD release.
+
+## 2026-12-26 · Tulip Digital standard v2.1
+
+[Universal manifest](../TULIP-DIGITAL-MANIFEST.md) and [SCE style guide](../design/SCE-WEBAPP-STYLE-GUIDE.md) aligned. The previous manifest path is now the SCE appendix. Theme implementation and route-level evidence are separate work.
+
+### 26 December 2026 · Communication sender scope
+
+- DIRECT and ORGANISATION contexts with a conflicting tenant now return an empty restricted scope before permission resolution. Existing grants and role definitions remain unchanged.
+- Independent membership reads and audience expansions run concurrently in two phases. Lookup failures reject the result. The unit, team and sender union preserves order and uniqueness.
+- Local Vitest passed 8/8 sender scope tests with mocked persistence and synthetic identities, including denied scope, overlap and partial failure. No measured latency claim. Full build, integration checks with real database permissions and isolated STAGE verification are pending. No deployment or delivery. Include in the existing integration batch.
+
+### 26 December 2026 · Communication purpose and scheduling
+
+- Application `75450829` adds an explicit `Vereinsinformation` or `Partnerwerbung` choice to the existing club-message and campaign editors. The purpose and selected sender survive reopening a draft. The standard audience and publication paths require a selected audience. An older neutral draft with an explicit audience retains its existing rules.
+- Vereinsinformation uses its own preference category in audience preview, personalisation and delivery-time validation. Partnerwerbung and sponsor-based audiences, including mixed selections, are draft-only. The standard preview, approval readiness, scheduling, publication and email queue paths fail closed. Full advertising consent, age and unsubscribe workflows and sponsor-contract campaign links remain pending. Outbound stayed disabled during verification.
+- Schedule creation, rescheduling and cancellation use tenant-scoped version checks. A cancelled schedule can be booked again with a fresh attempt. Processing rows cannot be replaced. This application change needs no schema migration.
+- Exact application files matched the 33 locally tested Git blob hashes. In the final local run, 260 tests passed across 38 files. The synthetic seed-generator test was deliberately excluded. TypeScript and lint passed in the local QA workspace. The initial hierarchy browser timeout cleared with fewer parallel workers.
+- Vercel read-only checks reconfirmed Acceptance `env_gR9mYIW67SJrX1aCaweUaZP2HYyc` has the sole domain `stage.sportclubevo.com` and remains at ready commit `b5b7dd80`. Hosted build and authenticated checks are pending. The isolated release decision stays with the 16:10 Zurich integration session.
+
+### 26 December 2026 · Primary and additional player teams
+
+- Application `01d008bb` adds Hauptteam and Zusatzteam for players in Struktur → Team → Kader. The editor supports batch additions and can make an existing additional team the primary team. The preview identifies both teams and shows the immediate Swiss effective date. A change of designation preserves both effective roster entries. A separately confirmed physical transfer archives the source entry and moves its primary designation to the new entry. Future effective dates and primary designation for trainers or staff remain open.
+- The primary designation lives on `PlayerSquadMember`. The additive migration `20261226131500_roster_primary_team` enforces one primary team per person and season, validates the selected season, and clears the designation when its assignment ends. No existing roster is inferred or backfilled. Before the migration, the existing roster actions continue and the new designation controls stay unavailable. The private planning migration remains independent.
+- 269 local regressions passed across 39 files. The seed-generator test was excluded. Two disposable PostgreSQL-compatible tests passed against the actual migration, using fictional identities. Targeted TypeScript and lint passed. Client regeneration was blocked by automatic review when Prisma attempted to reach its external checkpoint service. A full build and signed-in STAGE checks remain pending.
+- Read-only Vercel verification found Acceptance `env_gR9mYIW67SJrX1aCaweUaZP2HYyc` bound solely to `stage.sportclubevo.com`. The alias still points to the ready deployment for `b5b7dd80`. Neither roster migration was applied to STAGE in this session. Include the tested feature branch head in the single integration decision.
+
+### 26 December 2026 · Posteingang reply privacy and compose entry
+
+- Application `dc3b57d8` gives Posteingang one contextual Neue Nachricht entry to the existing direct editor. Versand keeps the existing club composer. Both routes and their permission checks remain in use. The four workspace sections, Mehr and the main action use the existing Sunrise icon system. `598167f9` converts inbox row selection to accessible switches and preserves the mixed select-all state.
+- E-mail replies require a reviewed inbound message. Before transport the service rechecks the actor, mailbox, linked message and exact address. An SCE reply can proceed only if its current eligible audience matches the existing recipients. If the circle has changed, the editor keeps the text and directs the author to a new message. The reply, snapshots and conversation update are atomic. Inbox lists, details and reply responses use private, no-store caching.
+- STAGE direct messages offer recipient and text preview. The direct send and inbox reply service boundaries block new delivery there, including historical entry points. Status checks stay read-only and author-scoped. These changes require no schema migration. Full shared composer consolidation, internal inbox notes, advertising activation and sponsor campaign links remain open.
+- 291 selected local regressions passed in 44 files with fictional identities and mocked transport. The seed generator was excluded. Targeted TypeScript passed. Lint reports the same nine existing React hook diagnostics in the inbox workspace and no new diagnostics. All 24 application blobs matched the QA files. The full hosted build and signed-in checks are pending.
+- Read-only Vercel metadata confirmed the sole binding of Acceptance `env_gR9mYIW67SJrX1aCaweUaZP2HYyc` to `stage.sportclubevo.com`, still READY on `b5b7dd80`. For final integration, recheck the current feature SHA and that binding. Separately verify the isolated database and tenant, authentication and outbound policy before the single deployment decision. Both roster migrations are still pending on STAGE. No schema, deployment or provider operation ran in this session.
+
+### 26 December 2026 · Final integration and STAGE decision
+
+- Integrated the existing Material & Inventar direct actions and filtered queues, scoped Vorfälle & Disziplin actions and deadlines, expandable Vereinsorganisation, inline Kader operations, private Kaderplanung and communication changes on the feature branch. The roster history and tenant gates remain authoritative. Audience preview uses the effective roster and tests guardian preferences. Planning drafts are private and are never part of the audience.
+- `46b2eeb6` gives a disabled inbox conversation its reply-lock error before checking the reviewed target or preparing a signature. The existing shared inbox, deep links and direct-message tests now exercise the accessible selection and the current reply scope. `1ee44c9b` adds the two missing destination icons for Versand and Kampagnen in the global communication menu.
+- The final local source suite passed 382 tests in 60 files. The guarded fixture generator was deliberately excluded. It included Chromium, the legacy communication fixtures, roster and audience isolation, material, discipline, deployment-boundary tests, and both roster migrations in a disposable PostgreSQL-compatible fixture. Targeted TypeScript and lint passed for this integration slice. The nine earlier React hook diagnostics in the wider inbox workspace remain recorded above. GitHub application and test blobs matched the QA workspace.
+- **STAGE release held.** Vercel reconfirmed project `prj_uZ3KZdQEakdAPuowIoG2QABgWB1G`, custom environment `env_gR9mYIW67SJrX1aCaweUaZP2HYyc` and the sole configured custom domain `stage.sportclubevo.com`. Its existing READY deployment is `b5b7dd80`. The configured database fingerprint matches the expected pooled address for `sce_acceptance` in the separate Acceptance database project. Billing transport is configured as disabled and test delivery as false. This metadata does not attest the live connection, signed-in synthetic tenant or all outbound provider and worker settings.
+- The Acceptance compute was idle and the existing Vercel team is on Pro. Cost-free hosted execution was unverified. No database compute was started and no release was created. The complete build, authenticated STAGE integration, hosted availability of the two roster migrations and the 9.5 quality target remain unverified.
+- Roadmap gaps include future-dated effective roster changes, primary designation for coach and staff, a fully shared editor, internal inbox notes, end-to-end advertising consent and opt-out, sponsor-contract campaign coordination and aggregate reporting.
+
+### 26 December 2026 · Evening P1 priority · Benutzer & Zugriffsrechte
+
+Immediately after P0 or during release waits, implement the [three-role access plan](MODULE-ACCESS-REVIEW.md#three-role-access-plan). The approved product model has SCE Superadmin, Tenant Admin and User. Club functions are independent. Prioritise the single-page user editor, effective access preview, server enforcement and safe reconciliation before bulk tools. Preserve existing production rights.
+
+First slice: lib/permissions/access-review.ts compares two supplied snapshots without writing grants. Nine synthetic Vitest cases and targeted strict TypeScript passed locally. This does not yet resolve live rights, migrate users, or provide the editor. No new route or permission. Pending authenticated STAGE checks and reviewer sign-off.
+
+### 26 December 2026 · Evening access editor and release checkpoint
+
+- Base `b197dae5` → `5d44b13f` → this catalogue and regression commit. Work remains on `feature/sce-org-hub-20261225`. Check the head before starting another batch. Open Administration → Personen & Zugänge → Zugriffsrechte at `/dashboard/admin/people-access` with a qualifying system admin and active club. Existing roles are preserved. See [module access review](MODULE-ACCESS-REVIEW.md#three-role-access-plan) for eligibility, role boundaries and open work.
+- Search for an active synthetic user. Verify that Verwalten also selects Lesen, removing Lesen previews both changes, discard writes nothing, and save requires review. Verify Effektiver Zugriff and Verlauf after reload. The editor supports six feature pairs, 140 separately explained capabilities and eight excluded platform keys. Actual tenant prerequisites apply. Sensitive and scoped rights are not assignable in this editor. System roles are display-only.
+- Local evidence in a partial checkout with synthetic auth and fixtures. 38 access tests passed. Wider suite including those tests passed 499 across 83 files, plus the one filtered Node 24 seed-generator check passed separately after loading its four source fixtures. This only inspected generated SQL. Both roster migration files passed disposable PostgreSQL-compatible tests. The inventory test now counts item links separately from quick actions. The inbox reply test accepts the configured Chromium executable. Mock transport only.
+- Isolated Chromium walkthrough with simulated server responses at 320, 390, 960, 1440 and 3440 px covered search, keyboard change, review, save, separate-rights search, history, locked admin and Sunrise glyphs. Targeted strict TypeScript, page diagnostics and changed-file ESLint passed. No full Next build. A temporary real Prisma client and in-memory PGlite fixture with minimal tables and simulated login passed persistence, stale revision, audit delta, restricted memberships, mixed scopes and cross-tenant denial. The local harness is outside this commit. A three-right save fell from 60 to 47 SQL statements. Reload remained at 34. Timing varied, so hosted performance and all independent 9.5 scores remain unverified.
+- Release held. Vercel metadata showed the sole verified acceptance domain stage.sportclubevo.com on `b5b7dd80` and unchanged live alias on `33972264`. The automatic preview for `5d44b13f` was cancelled by the ignored build step returning zero. No manual deployment, configuration edits, hosted migrations, seed execution or live grants. Git checkout failed TLS trust verification. The GitHub connector supported pinned reads and fast-forward updates. Do not disable certificate checks.
+- Next release prerequisites are a full trusted checkout and build, proof of no incremental cost, actual sce_acceptance database and active sce-stage-fca / fc-allschwil-stage identity, outbound and worker safeguards, and migration history plus schema checks. Apply only verified pending additive private draft and primary team changes. Never replay. Reconfirm sole STAGE routing and exact tested head before a single authorised release. Then test authenticated desktop and mobile flows, revocation and concurrency. Continue scope editing, safe transfer of the last administrator, legacy access/session reconciliation, Kaderplanung, communication, icon/status audit, sponsor scans, consent, Finance and measured acceptance.
+
+### 26 December 2026 · 19:00 Zurich · Access and acceptance checkpoint
+
+- Draft #1165 remains based on STAGE. `b700fae6` separates unit and club assignments and adds an offline access rehearsal and read-only roster migration inventory. `2dc92924` protects membership changes and requires an effective surviving Tenant Admin. See [module access review](MODULE-ACCESS-REVIEW.md) and [offline verification](../../scripts/stage/OFFLINE.md).
+- A full checkout with locked dependencies reached successful Prisma generation, deployment preflight and Turbopack compilation. The full build stopped at TypeScript. A separate full compiler process was killed with exit 137. Scoped compilation passed. No build or deployment gate was waived.
+- At 19:33 the verified acceptance domain was stage.sportclubevo.com alone on `b5b7dd80`. The live routing metadata still pointed to `33972264`. Vercel confirmed that the automatic preview of `2dc92924` was skipped by the ignored build command. No deployment requested.
+- Hold hosted work pending a successful full build of the exact candidate, proven zero incremental cost, runtime database and active tenant identity, delivery and worker safeguards, and direct migration ledger and definition checks. The acceptance compute was idle and metered. No wake, hosted SQL, migrations, publication, messages, or role changes. Reconfirm every gate before acting. Do not infer hosted state from the offline rehearsal.
+
+### 26 December 2026 · 19:50 Zurich · Local handoff for draft #1165
+
+- `d8c45359` and `41010cee` add transactional role audit and synthetic end-to-end component coverage. See MODULE-ACCESS-REVIEW.md for scenario boundaries. On the latter tree 48 offline and 26 design and interaction tests passed. ESLint on the changed code and a focused strict TypeScript check passed. Older access and operational forms now use switches. The older profile editor requires individual permission selection. Progress states render blue and status icons keep semantic paint.
+- Static icon inventory on that tree covered 262 authenticated routes and the shell. The route matrix classified 192 as mixed by design, one consistent, 28 with legacy mixes and 42 requiring review. Review 62 legacy occurrences with an available master. This inventory cannot certify visual quality, contrast or performance.
+- The full build remains unverified. Library and component incremental compiler passes succeeded on `d8c45359`. The project-wide compiler exited 137 and the separate retry lost its terminal connection. Rebuild the latest head in a suitable environment without skipping type checking or deployment guards.
+- At 19:52 Zurich the custom environment listed only stage.sportclubevo.com at `b5b7dd80`. Live alias metadata still pointed to `33972264`. No hosted SQL, migrations or deployment. The acceptance compute was idle on a metered plan without proof of zero additional cost. Confirm cost, runtime identity, synthetic tenant, outbound isolation, ledger and schema before any database change. Do not replay either roster migration. Authenticated STAGE smoke checks and independent quality measurements remain open.
+
+### 26 December 2026 · 21:58 Zurich · Draft #1165 handoff
+
+- Resume from the current feature head after `8f28e2e6`. See MODULE-ACCESS-REVIEW.md for the transactional checks, repeat-invitation preservation, editor revisions and test coverage. Next prioritise sensitive-right reconciliation and cross-session checks. Continue to guard private records separately from role labels.
+- Local build on `1c4cb872` passed Prisma generation and deployment preflight, compiled with Turbopack in 103 seconds, then exited during TypeScript without a file diagnostic. Standalone TypeScript on the `4aa14d4e` tree with a 7040 MiB heap limit received SIGKILL after 168 seconds. Focused checks succeeded. Use a memory-sufficient existing runner or split diagnostic checks without weakening the full release gate.
+- At 21:56 Zurich, Vercel metadata showed only stage.sportclubevo.com on the acceptance environment, READY at `b5b7dd80`. Live alias metadata remained at `33972264`. No deployment or hosted SQL. Zero incremental database cost, actual database identity, tenant, migration ledger and outbound safeguards remain unverified. Only the two pending additive roster migrations are in scope after those checks. Never replay earlier tables or execute disposable rehearsal SQL on hosted services.

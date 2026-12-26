@@ -1189,6 +1189,7 @@ model TenantModuleSender {
 }
 
 model Tenant {
+  rosterPlanDrafts RosterPlanDraft[]
   moduleSenders TenantModuleSender[]
  consentCampaignAuditEvents ConsentCampaignAuditEvent[]
   consentSelfRoutes ConsentSelfRecipientRoute[]
@@ -1591,6 +1592,7 @@ model LoginEmailChallenge {
 }
 
 model User {
+  rosterPlanDrafts RosterPlanDraft[]
   loginEmailChallenge LoginEmailChallenge?
   id           String    @id @default(cuid())
   email        String    @unique
@@ -2459,8 +2461,31 @@ model Season {
   // PERSON-UX-05: development assessments in this season
   developmentAssessments DevelopmentAssessment[] @relation("SeasonDevelopmentAssessments")
   financeYears           FinanceYear[]           @relation("FinanceYearSeason")
+  rosterPlansFrom        RosterPlanDraft[]       @relation("RosterPlanFrom")
+  rosterPlansTo          RosterPlanDraft[]       @relation("RosterPlanTo")
 
   @@index([isActive])
+}
+
+/// Private proposals for one season comparison. Effective rosters never read this table.
+model RosterPlanDraft {
+  tenantId     String
+  ownerId      String
+  fromSeasonId String
+  toSeasonId   String
+  proposals    Json
+  revision     Int      @default(1)
+  updatedAt    DateTime @updatedAt
+
+  tenant     Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  owner      User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  fromSeason Season @relation("RosterPlanFrom", fields: [fromSeasonId], references: [id], onDelete: Cascade)
+  toSeason   Season @relation("RosterPlanTo", fields: [toSeasonId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, ownerId, fromSeasonId, toSeasonId])
+  @@index([ownerId])
+  @@index([fromSeasonId])
+  @@index([toSeasonId])
 }
 
 // ---------------------------------------------------------------------------
@@ -3075,6 +3100,7 @@ model TeamSeason {
   tournamentEvents       Event[]                 @relation("TournamentTeamSeason")
 
   @@unique([teamId, seasonId])
+  @@unique([id, seasonId], map: "TeamSeason_id_seasonId_key")
   @@index([seasonId])
   @@index([status])
   @@index([participationType])
@@ -3146,6 +3172,9 @@ model PlayerSquadMember {
   sortOrder        Int               @default(0)
   remarks          String?
   showInMatchPlan  Boolean           @default(false)
+  /// Optional designation on the canonical roster row. The dedicated primary-team operation
+  /// uses SQL so existing Prisma roster reads and writes still work before this migration.
+  rosterPrimarySeasonId String?     @ignore
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
@@ -3153,6 +3182,7 @@ model PlayerSquadMember {
   person     Person     @relation(fields: [personId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@unique([teamSeasonId, personId])
+  @@unique([personId, rosterPrimarySeasonId], map: "PlayerSquadMember_personId_rosterPrimarySeasonId_key")
   @@index([personId])
   @@index([teamSeasonId, status])
   @@index([teamSeasonId, isWebsiteVisible])

@@ -461,6 +461,7 @@ export const NAV_SECTIONS: NavSection[] = [
           {
             key: "website-overview",
             label: "Übersicht",
+            navIconLabel: "CMS Übersicht",
             href: "/dashboard/website",
             permissionKeys: [PERMISSIONS.NEWS_MANAGE, PERMISSIONS.WEBSITE_MANAGE],
             matchExact: true,

@@ -17,7 +17,9 @@ export async function loadGuardianRecipientsForSubjects(input: {
     where: {
       tenantId: input.tenantId,
       childPersonId: { in: uniqueIds },
-      guardianPerson: { isActive: true },
+      // The two Person foreign keys do not include tenantId.
+      childPerson: { tenantId: input.tenantId },
+      guardianPerson: { tenantId: input.tenantId, isActive: true },
     },
     select: {
       id: true,

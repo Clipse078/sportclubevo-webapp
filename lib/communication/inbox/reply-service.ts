@@ -3,6 +3,9 @@ import {
   CommunicationCenterMessageStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { getRuntimeEnvironment } from "@/lib/env";
+import { assertCurrentInboxReplyPermission } from "@/lib/communication/inbox/reply-permission";
+import { publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
 import { inboxConversationVisibility } from "@/lib/communication/inbox/conversation-scope";
 import { assertReplyIdempotencyOwner } from "@/lib/communication/inbox/reply-idempotency";
 import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-email-candidates";
@@ -55,6 +58,46 @@ function buildOutboundMessageId(): string {
   return `<comm-center.${token}@sportclubevo.local>`;
 }
 
+function changedReplyTarget() {
+  return new CommunicationCenterError(
+    "REPLY_TARGET_CHANGED",
+    "Bitte die aktuelle Bezugsnachricht und den Empfänger erneut prüfen.",
+  );
+}
+
+async function assertReviewedEmailReplyTarget(input: {
+  tenantId: string; conversationId: string; actorUserId: string;
+  mailboxId: string; senderAddress: string; inboundId: string; recipientAddress: string;
+  linkedRoot: { id: string; updatedAt: Date } | null;
+}) {
+  const { tenantId, conversationId, actorUserId, mailboxId, linkedRoot } = input;
+  const [conversation] = await Promise.all([
+    prisma.communicationCenterConversation.findFirst({
+      where: {
+        id: conversationId, tenantId, channel: "EMAIL", mailboxId, repliesAllowed: true,
+        mailboxOrganization: { not: "TRASHED" }, mailbox: { tenantId, status: "ACTIVE" },
+        platformCommunicationId: linkedRoot?.id ?? null,
+        ...(linkedRoot ? { platformCommunication: { tenantId, repliesAllowed: true, updatedAt: linkedRoot.updatedAt } } : {}),
+      },
+      select: {
+        mailbox: { select: { emailAddress: true } },
+        messages: {
+          where: { tenantId, direction: CommunicationCenterMessageDirection.INBOUND },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1,
+          select: { id: true, mailboxId: true, fromAddress: true },
+        },
+      },
+    }),
+    assertCurrentInboxReplyPermission(tenantId, actorUserId),
+  ]);
+  const latest = conversation?.messages[0];
+  if (!latest || latest.id !== input.inboundId || latest.mailboxId !== mailboxId ||
+      normalizeEmailAddress(conversation?.mailbox?.emailAddress) !== input.senderAddress ||
+      normalizeCommunicationRecipientEmail(latest.fromAddress) !== input.recipientAddress) {
+    throw changedReplyTarget();
+  }
+}
+
 export async function replyToCommunicationCenterConversation(input: {
   tenantId: string;
   conversationId: string;
@@ -76,13 +119,14 @@ export async function replyToCommunicationCenterConversation(input: {
       id: input.conversationId,
     },
     include: {
-      mailbox: true,
+      mailbox: { select: { tenantId: true, emailAddress: true } },
       // The latest message may be our own outgoing reply. Only an actual
       // inbound message can supply the existing inbound-thread reply target.
       messages: {
         where: { tenantId: input.tenantId, direction: CommunicationCenterMessageDirection.INBOUND },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 1,
+        select: { id: true, mailboxId: true, direction: true, fromAddress: true, messageIdHeader: true, references: true },
       },
     },
   });
@@ -110,6 +154,22 @@ export async function replyToCommunicationCenterConversation(input: {
   const existing = await findExistingReply();
   if (existing) return existing;
 
+  if (getRuntimeEnvironment().isAcceptance) {
+    throw new CommunicationCenterError("OUTBOUND_DISABLED", "Versand auf STAGE gesperrt.");
+  }
+  const replyPolicy = await assertConversationAllowsReplies({
+    tenantId: input.tenantId,
+    conversationId: conversation.id,
+  });
+  if (!replyPolicy.repliesAllowed) {
+    throw new CommunicationCenterError("REPLIES_DISABLED", "Antworten sind für diese Nachricht deaktiviert.");
+  }
+  if (replyPolicy.channel !== conversation.channel) throw changedReplyTarget();
+  if (conversation.channel === "EMAIL" && (conversation.mailboxOrganization === "TRASHED" ||
+      !input.expectedInboundMessageId || conversation.messages[0]?.id !== input.expectedInboundMessageId)) {
+    throw changedReplyTarget();
+  }
+
   const { applyPersonalSignatureToOutbound, personalSignatureFreezeJson } = await import(
     "@/lib/communication/personal-signature/personal-signature-service"
   );
@@ -136,16 +196,6 @@ export async function replyToCommunicationCenterConversation(input: {
     throw error;
   }
 
-  const replyPolicy = await assertConversationAllowsReplies({
-    tenantId: input.tenantId,
-    conversationId: conversation.id,
-  });
-  if (!replyPolicy.repliesAllowed) {
-    throw new CommunicationCenterError(
-      "REPLIES_DISABLED",
-      "Antworten sind für diese Nachricht deaktiviert.",
-    );
-  }
   if (replyPolicy.channel === "SCE") {
     const { replyToSceDirectConversation } = await import(
       "@/lib/communication/direct/direct-reply-service"
@@ -160,17 +210,12 @@ export async function replyToCommunicationCenterConversation(input: {
   }
 
   const lastInbound = conversation.messages[0];
-  if (input.expectedInboundMessageId !== undefined && lastInbound?.id !== input.expectedInboundMessageId) {
-    throw new CommunicationCenterError(
-      "REPLY_TARGET_CHANGED",
-      "Die letzte eingehende Nachricht hat sich geändert. Bitte prüfen Sie den Empfänger erneut.",
-    );
-  }
   const recipientAddress = normalizeCommunicationRecipientEmail(lastInbound?.fromAddress);
   if (!lastInbound || lastInbound.direction !== CommunicationCenterMessageDirection.INBOUND || !recipientAddress) {
     throw new CommunicationCenterError("INVALID_STATE", "Kein Empfänger für Antwort gefunden.");
   }
-  if (!conversation.mailboxId || lastInbound.mailboxId !== conversation.mailboxId) {
+  if (!conversation.mailboxId || conversation.mailbox?.tenantId !== input.tenantId ||
+      lastInbound.mailboxId !== conversation.mailboxId) {
     throw new CommunicationCenterError("INVALID_STATE", "Die Nachricht gehört nicht zu diesem Postfach.");
   }
 
@@ -181,14 +226,21 @@ export async function replyToCommunicationCenterConversation(input: {
           tenantId: input.tenantId,
         },
         select: {
+          id: true,
+          updatedAt: true,
           emailSenderIdentityId: true,
           emailSenderDisplayNameSnapshot: true,
           emailSenderAddressSnapshot: true,
           emailSenderSource: true,
           orchestrationMetaJson: true,
+          audienceSpecJson: true,
         },
       })
     : null;
+
+  if (conversation.platformCommunicationId && !linkedCommunication) throw changedReplyTarget();
+  const blockedPurpose = publicationPurposeBlock(linkedCommunication?.orchestrationMetaJson, linkedCommunication?.audienceSpecJson);
+  if (blockedPurpose) throw new CommunicationCenterError("REPLIES_DISABLED", blockedPurpose.message);
 
   const explicitSenderId =
     linkedCommunication?.emailSenderIdentityId ??
@@ -369,6 +421,10 @@ export async function replyToCommunicationCenterConversation(input: {
       }
     }
 
+    await assertReviewedEmailReplyTarget({
+      tenantId: input.tenantId, actorUserId: input.actorUserId, conversationId, mailboxId,
+      senderAddress, inboundId: lastInbound.id, recipientAddress, linkedRoot: linkedCommunication,
+    });
     transportStarted = true;
     const transport = await sendOutboundEmail({
       from: sender.formattedFrom,

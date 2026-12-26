@@ -1,8 +1,9 @@
 "use client";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, Check, Loader2, Search, ShieldCheck, User } from "lucide-react";
+import { AlertTriangle, Check, Loader2, Search, User } from "lucide-react";
 import ProtectedRoleBadge from "@/components/admin/roles/ProtectedRoleBadge";
 
 export type AssignmentMember = {
@@ -193,12 +194,10 @@ export default function RoleAssignmentPanel({ initialMembers, roles }: Props) {
                     key={role.id}
                     className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 transition focus-within:ring-2 focus-within:ring-[var(--sce-primary)] hover:border-[var(--sce-primary)] hover:bg-[var(--surface-2)]"
                   >
-                    <input
-                      type="checkbox"
+                    <NativeSwitch
                       checked={isAssigned}
                       disabled={isPending}
                       onChange={() => toggleRole(role.id, isAssigned)}
-                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[var(--sce-primary)]"
                     />
                     <div className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-[0.82rem] font-semibold text-[var(--foreground)]">

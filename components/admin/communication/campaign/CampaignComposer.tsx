@@ -20,7 +20,7 @@ import type { CommunicationAudienceSpec } from "@/lib/communication/platform/aud
 import CommunicationAudienceSelector, {
   type CommunicationAudiencePreviewState,
 } from "@/components/admin/communication/audience/CommunicationAudienceSelector";
-import { SwitchThumb } from "@/components/ui/SwitchToggle";
+import { NativeSwitch, SwitchThumb } from "@/components/ui/SwitchToggle";
 import {
   buildCommunicationAudienceSpec,
   communicationAudienceSelectionIsEmpty,
@@ -38,6 +38,9 @@ import { CommunicationSenderSelector } from "@/components/admin/communication/se
 import { PersonalisationFieldInsert } from "@/components/admin/communication/personalisation/PersonalisationFieldInsert";
 import { PersonalisationComposerPreview } from "@/components/admin/communication/personalisation/PersonalisationComposerPreview";
 import { insertPersonalisationAtSelection } from "@/lib/communication/personalisation/insert-personalisation-at-selection";
+import {
+  isPublicationPurpose, PARTNER_DRAFT_NOTICE, SPONSOR_AUDIENCE_NOTICE, publicationPurposeLabel, type PublicationPurpose,
+} from "@/lib/communication/preferences/publication-purpose";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 
 type TargetGroupOption = { id: string; name: string; status: string };
@@ -69,6 +72,7 @@ type Props = {
   tenantTimezone?: string;
   canSaveAsTemplate?: boolean;
   tenantId?: string;
+  draftOnly?: boolean;
 };
 
 function sectionHeading(id: string, title: string) {
@@ -80,7 +84,6 @@ function sectionHeading(id: string, title: string) {
 }
 
 export default function CampaignComposer({
-  targetGroups: _targetGroups,
   sponsorOrganisations = [],
   templateOptions = [],
   canManageTemplates = false,
@@ -98,6 +101,7 @@ export default function CampaignComposer({
   tenantTimezone = "Europe/Zurich",
   canSaveAsTemplate = false,
   tenantId,
+  draftOnly = false,
 }: Props) {
   const organisationContextRef: CommunicationContextRef | null = tenantId
     ? { kind: "ORGANISATION", tenantId }
@@ -126,6 +130,7 @@ export default function CampaignComposer({
     [initialAudienceSpec],
   );
 
+  const [purpose, setPurpose] = useState<PublicationPurpose | undefined>(initialOrchestration?.purpose);
   const [internalName, setInternalName] = useState(initialInternalName);
   const [subject, setSubject] = useState(initialSubject);
   const [bodyText, setBodyText] = useState(initialBody);
@@ -142,7 +147,7 @@ export default function CampaignComposer({
         targetGroupIds: initialSelectedGroupIds,
       };
     }
-    return { ...emptyCommunicationAudienceSelection(), wholeOrganisation: true };
+    return emptyCommunicationAudienceSelection();
   });
   const [audiencePreview, setAudiencePreview] = useState<CommunicationAudiencePreviewState | null>(
     null,
@@ -162,23 +167,14 @@ export default function CampaignComposer({
   const [emailChannelEnabled, setEmailChannelEnabled] = useState(
     initialOrchestration?.channels.email ?? true,
   );
-  const [sponsorPreview, setSponsorPreview] = useState<{
-    candidates: number;
-    effective: number;
-    excluded: number;
-    scopeNotice: string | null;
-    sponsorAudience?: {
-      sponsorContactCount: number;
-      externalContactCount: number;
-    } | null;
-  } | null>(null);
-  const [previewError, setPreviewError] = useState(false);
-  const [previewAttempt, setPreviewAttempt] = useState(0);
-  const noSponsors = sponsorMode === "SELECTED" && !selectedSponsorOrgIds.length && !selectedSponsorContactIds.length;
   const [emailReady, setEmailReady] = useState<boolean | null>(null);
   const [emailSenderIdentityId, setEmailSenderIdentityId] = useState<string | null>(
     initialOrchestration?.emailSenderIdentityId ?? null,
   );
+  const advertisingDraft = purpose === "PARTNER_ADVERTISING" || audienceMode === "SPONSORS";
+  const blockedDraftNotice = purpose === "PARTNER_ADVERTISING" ? PARTNER_DRAFT_NOTICE : SPONSOR_AUDIENCE_NOTICE;
+  const canDeliver = !draftOnly && !advertisingDraft;
+  const previewDisabled = !purpose || advertisingDraft;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scheduleEnabled, setScheduleEnabled] = useState(false);
@@ -194,58 +190,19 @@ export default function CampaignComposer({
     hasUnreadyAttachments,
   } = useCommunicationAttachmentUpload();
 
-  async function loadEmailReadiness() {
-    try {
-      const res = await fetch("/api/communication/email/readiness");
-      if (!res.ok) return;
-      const data = (await res.json()) as { readiness?: { ready?: boolean } };
-      setEmailReady(Boolean(data.readiness?.ready));
-    } catch {
-      setEmailReady(null);
-    }
-  }
-
   useEffect(() => {
-    void loadEmailReadiness();
-  }, []);
-
-  useEffect(() => {
-    setSponsorPreview(null);
-    setPreviewError(false);
-    if (audienceMode !== "SPONSORS" || noSponsors) return;
+    if (!emailChannelEnabled || advertisingDraft) return;
     const controller = new AbortController();
-    const handle = window.setTimeout(async () => {
-      try {
-        const res = await fetch("/api/communication/campaign/preview", {
-          method: "POST",
-          signal: controller.signal,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ audienceSpec: buildAudienceSpec() }),
-        });
-        const data = await res.json();
-        if (controller.signal.aborted) return;
-        if (!res.ok || typeof data?.effective !== "number") {
-          setPreviewError(true);
-          return;
-        }
-        setSponsorPreview({
-          candidates: data.candidates,
-          effective: data.effective,
-          excluded: data.excluded,
-          scopeNotice: data.scopeNotice,
-          sponsorAudience: data.sponsorAudience,
-        });
-      } catch {
-        if (!controller.signal.aborted) setPreviewError(true);
-      }
-    }, 400);
-    return () => {
-      controller.abort();
-      window.clearTimeout(handle);
-    };
-    // buildAudienceSpec reads sponsor + member selection from closure
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional debounced sponsor preview
-  }, [audienceMode, audienceSelection, sponsorMode, selectedSponsorOrgIds, selectedSponsorContactIds, noSponsors, previewAttempt]);
+    void fetch("/api/communication/email/readiness", { signal: controller.signal })
+      .then(response => response.ok ? response.json() as Promise<{ readiness?: { ready?: boolean } }> : null)
+      .then(data => {
+        if (!controller.signal.aborted && data) setEmailReady(Boolean(data.readiness?.ready));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setEmailReady(null);
+      });
+    return () => controller.abort();
+  }, [advertisingDraft, emailChannelEnabled]);
 
   function buildAudienceSpec(): CommunicationAudienceSpec {
     if (audienceMode === "SPONSORS") {
@@ -284,6 +241,7 @@ export default function CampaignComposer({
         timezone: scheduleEnabled ? tenantTimezone : null,
       },
       ...(emailSenderIdentityId ? { emailSenderIdentityId } : {}),
+      ...(purpose ? { purpose } : {}),
     };
   }
 
@@ -302,7 +260,7 @@ export default function CampaignComposer({
     return sponsorSummary(selectedSponsorOrgIds, selectedSponsorContactIds, choices);
   }, [
     audienceMode,
-    audiencePreview?.audienceSummary,
+    audiencePreview,
     audienceSelection,
     selectedSponsorOrgIds,
     sponsorMode,
@@ -355,7 +313,6 @@ export default function CampaignComposer({
         setPushEnabled(template.orchestrationMetaJson.channels.push);
         setEmailChannelEnabled(template.orchestrationMetaJson.channels.email);
       }
-      setSponsorPreview(null);
       setReviewConfirmed(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Vorlage konnte nicht übernommen werden");
@@ -365,6 +322,13 @@ export default function CampaignComposer({
   }
 
   async function saveDraft(): Promise<string> {
+    if (!purpose) throw new Error("Bitte wählen Sie den Zweck der Kampagne.");
+    if (audienceMode !== "SPONSORS" && communicationAudienceSelectionIsEmpty(audienceSelection)) {
+      throw new Error("Bitte wählen Sie eine Zielgruppe für den Entwurf.");
+    }
+    if (audienceMode === "SPONSORS" && sponsorMode === "SELECTED" && !selectedSponsorOrgIds.length && !selectedSponsorContactIds.length) {
+      throw new Error("Bitte wählen Sie mindestens einen Sponsor oder Kontakt.");
+    }
     const audienceSpec = buildAudienceSpec();
     const orchestration = buildOrchestration();
     const payload = {
@@ -418,6 +382,9 @@ export default function CampaignComposer({
   }
 
   function validateBeforePublish() {
+    if (advertisingDraft) throw new Error(blockedDraftNotice);
+    if (draftOnly) throw new Error("Die Auslieferung ist in dieser Umgebung deaktiviert.");
+    if (!audiencePreview) throw new Error("Bitte warten Sie auf die aktuelle Empfängervorschau.");
     if (!internalName.trim()) throw new Error("Bitte geben Sie einen internen Kampagnennamen ein.");
     if (!bodyText.trim() && readyAttachmentIds.length === 0) {
       throw new Error("Bitte geben Sie den Kampagneninhalt oder mindestens einen Anhang ein.");
@@ -425,23 +392,14 @@ export default function CampaignComposer({
     if (hasUnreadyAttachments) {
       throw new Error("Bitte warten Sie, bis alle Anhänge hochgeladen sind.");
     }
-    if (audienceMode !== "SPONSORS" && communicationAudienceSelectionIsEmpty(audienceSelection)) {
+    if (communicationAudienceSelectionIsEmpty(audienceSelection)) {
       throw new Error("Bitte wählen Sie mindestens einen Empfänger.");
     }
     if (
-      audienceMode !== "SPONSORS" &&
       (audienceSelection.wholeOrganisation || (audiencePreview?.effective ?? 0) > 50) &&
       !largeAudienceConfirmed
     ) {
       throw new Error("Bitte bestätigen Sie den Versand an eine große Empfängergruppe.");
-    }
-    if (
-      audienceMode === "SPONSORS" &&
-      sponsorMode === "SELECTED" &&
-      selectedSponsorOrgIds.length === 0 &&
-      selectedSponsorContactIds.length === 0
-    ) {
-      throw new Error("Bitte wählen Sie mindestens einen Sponsor oder Kontakt.");
     }
     if (!inAppEnabled && !pushEnabled && !emailChannelEnabled) {
       throw new Error("Bitte wählen Sie mindestens einen Kanal.");
@@ -606,6 +564,23 @@ export default function CampaignComposer({
       >
         {sectionHeading("kampagne-empfaenger-heading", "Empfänger")}
         <p className="text-sm text-[var(--text-2)]">Zielgruppe der Kampagne.</p>
+        <label className="block max-w-sm text-sm">
+          <span className="mb-1 block font-medium">Zweck</span>
+          <select className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+            value={purpose ?? ""} disabled={busy}
+            onChange={event => {
+              if (!isPublicationPurpose(event.target.value)) return;
+              setPurpose(event.target.value);
+              setAudiencePreview(null);
+              setLargeAudienceConfirmed(false);
+              invalidateReview();
+            }}>
+            <option value="" disabled>Bitte wählen</option>
+            <option value="CLUB_INFORMATION">{publicationPurposeLabel.CLUB_INFORMATION}</option>
+            <option value="PARTNER_ADVERTISING">{publicationPurposeLabel.PARTNER_ADVERTISING}</option>
+          </select>
+        </label>
+        {advertisingDraft && <p role="status" className="text-sm font-medium">{blockedDraftNotice}</p>}
         <fieldset disabled={busy} className="min-w-0 space-y-3">
           <legend className="sr-only">Zielgruppe wählen</legend>
           <label className="flex items-center gap-2 text-sm">
@@ -644,7 +619,9 @@ export default function CampaignComposer({
               invalidateReview();
             }}
             onPreviewChange={setAudiencePreview}
-            requireLargeAudienceConfirm
+            requireLargeAudienceConfirm={canDeliver}
+            previewPurpose={purpose}
+            previewDisabled={previewDisabled}
             largeAudienceConfirmed={largeAudienceConfirmed}
             onLargeAudienceConfirmedChange={setLargeAudienceConfirmed}
             disabled={busy}
@@ -660,7 +637,6 @@ export default function CampaignComposer({
                 disabled={busy}
                 checked={sponsorMode === "ALL_ACTIVE"}
                 onChange={() => {
-                  setSponsorPreview(null);
                   setSponsorMode("ALL_ACTIVE");
                   invalidateReview();
                 }}
@@ -674,7 +650,6 @@ export default function CampaignComposer({
                 disabled={busy}
                 checked={sponsorMode === "SELECTED"}
                 onChange={() => {
-                  setSponsorPreview(null);
                   setSponsorMode("SELECTED");
                   invalidateReview();
                 }}
@@ -685,39 +660,18 @@ export default function CampaignComposer({
               <SponsorAudienceFields choices={choices} orgIds={selectedSponsorOrgIds}
                 contactIds={selectedSponsorContactIds} disabled={busy}
                 onOrgs={ids => {
-                  setSponsorPreview(null);
                   setSelectedSponsorOrgIds(ids);
                   invalidateReview();
                 }}
                 onContacts={ids => {
-                  setSponsorPreview(null);
                   setSelectedSponsorContactIds(ids);
                   invalidateReview();
                 }} />
             ) : null}
           </div>
         ) : null}
-        {audienceMode === "SPONSORS" && previewError && !noSponsors && (
-          <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
-            Vorschau nicht verfügbar.
-            <button type="button" className="fca-button-secondary min-h-11" disabled={busy}
-              onClick={() => setPreviewAttempt(n => n + 1)}>Erneut versuchen</button>
-          </div>
-        )}
-        {audienceMode === "SPONSORS" && sponsorPreview ? (
-          <p role="status" className="text-sm text-[var(--text-2)]">
-            <strong>{sponsorPreview.effective}</strong> Personen in der Zielgruppe
-            {sponsorPreview.excluded > 0 ? ` (${sponsorPreview.excluded} ausgeschlossen)` : ""}
-            {sponsorPreview.sponsorAudience
-              ? ` · Sponsor-Kontakte: ${sponsorPreview.sponsorAudience.sponsorContactCount}`
-              : ""}
-          </p>
-        ) : null}
         <p className="text-xs text-[var(--text-2)]">{KAMPAGNE_PREFERENCES_NOTICE}</p>
         <p className="text-xs text-[var(--text-2)]">{KAMPAGNE_SAFEGUARDING_NOTICE}</p>
-        {audienceMode === "SPONSORS" && sponsorPreview?.scopeNotice ? (
-          <p className="text-xs text-[var(--text-2)]">{sponsorPreview.scopeNotice}</p>
-        ) : null}
       </section>
 
       <section
@@ -800,7 +754,7 @@ export default function CampaignComposer({
         </p>
       </section>
 
-      <section
+      {canDeliver && <section
         aria-labelledby="kampagne-zeitpunkt-heading"
         className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6"
       >
@@ -820,7 +774,7 @@ export default function CampaignComposer({
             }}
           />
         </div>
-      </section>
+      </section>}
 
       <section
         aria-labelledby="kampagne-review-heading"
@@ -837,6 +791,10 @@ export default function CampaignComposer({
             <dt className="text-[var(--text-2)]">Betreff</dt>
             <dd>{subject.trim() || "—"}</dd>
           </div>
+          <div>
+            <dt className="text-[var(--text-2)]">Zweck</dt>
+            <dd>{purpose ? publicationPurposeLabel[purpose] : "—"}</dd>
+          </div>
           <div className="md:col-span-2">
             <dt className="text-[var(--text-2)]">Nachricht</dt>
             <dd className="whitespace-pre-wrap">{bodyText.trim() || "—"}</dd>
@@ -848,23 +806,18 @@ export default function CampaignComposer({
           <div>
             <dt className="text-[var(--text-2)]">Zielpersonen (Vorschau)</dt>
             <dd>
-              {audienceMode === "SPONSORS"
-                ? sponsorPreview
-                  ? `${sponsorPreview.effective} Personen`
-                  : noSponsors ? "Keine Empfänger ausgewählt"
-                  : previewError ? "Vorschau nicht verfügbar" : "Empfängervorschau wird berechnet …"
-                : audiencePreview
-                  ? `${audiencePreview.effective} Personen`
-                  : "Empfängervorschau wird berechnet …"}
+              {!purpose ? "Zweck wählen" : advertisingDraft ? "Vorschau gesperrt"
+                : audiencePreview ? `${audiencePreview.effective} Personen (In-App)`
+                : "Empfängervorschau wird berechnet …"}
             </dd>
           </div>
           <div>
             <dt className="text-[var(--text-2)]">Kanäle</dt>
-            <dd>{channelSummary}</dd>
+            <dd>{advertisingDraft ? "Gesperrt" : channelSummary}</dd>
           </div>
           <div>
             <dt className="text-[var(--text-2)]">Zeitpunkt</dt>
-            <dd>{timingSummary}</dd>
+            <dd>{canDeliver ? timingSummary : "Entwurf"}</dd>
           </div>
           {audienceMode === "SPONSORS" ? (
             <div className="md:col-span-2">
@@ -873,8 +826,8 @@ export default function CampaignComposer({
             </div>
           ) : null}
         </dl>
-        <p className="text-xs text-[var(--text-2)]">{KAMPAGNE_PUBLISH_NOTICE}</p>
-        {organisationContextRef && audienceMode !== "SPONSORS" ? (
+        {canDeliver && <p className="text-xs text-[var(--text-2)]">{KAMPAGNE_PUBLISH_NOTICE}</p>}
+        {organisationContextRef && !previewDisabled ? (
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-[var(--foreground)]">Personalisierungsvorschau</h3>
             <PersonalisationComposerPreview
@@ -884,17 +837,17 @@ export default function CampaignComposer({
               audienceSelection={audienceSelection}
               audienceContext="CAMPAIGN"
               communicationKind="CAMPAIGN"
+              purpose={purpose}
             />
           </div>
         ) : null}
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
+        {canDeliver && <label className="flex min-h-11 items-center gap-2 text-sm">
+          <NativeSwitch
             checked={reviewConfirmed}
             onChange={(e) => setReviewConfirmed(e.target.checked)}
           />
           <span>Ich habe Inhalt, Empfänger, Kanäle und Zeitpunkt geprüft.</span>
-        </label>
+        </label>}
       </section>
 
       {error ? (
@@ -912,10 +865,10 @@ export default function CampaignComposer({
         >
           Entwurf speichern
         </button>
-        {scheduleEnabled ? (
+        {canDeliver && (scheduleEnabled ? (
           <button
             type="button"
-            disabled={busy || !scheduledAtLocal}
+            disabled={busy || !audiencePreview || !scheduledAtLocal}
             onClick={() => void handleAction("schedule")}
             className="rounded-lg bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white"
           >
@@ -924,13 +877,13 @@ export default function CampaignComposer({
         ) : (
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !audiencePreview}
             onClick={() => void handleAction("publish")}
             className="rounded-lg bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white"
           >
             Jetzt veröffentlichen
           </button>
-        )}
+        ))}
         {canSaveAsTemplate && campaignId ? (
           <button
             type="button"

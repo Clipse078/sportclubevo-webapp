@@ -1,0 +1,150 @@
+"use server";
+
+import { inventoryNotices as notices, operationFailure } from "./operation-feedback";
+import { redirect, notFound } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/db/prisma";
+import { lookupPeople } from "./lookup-people";
+import { inventoryContext, operationTime } from "./access";
+import {available} from "./workflows";
+import { reviewerLabels } from "../reviewer-labels";
+import type { MovementPage } from "./inventory";
+import { book, stocktake, moves, onLoan, requiresReason, type Inventory } from "./inventory";
+
+const path = "/vereinsleitung/material";
+export async function findHolders(tenant:string, actor:string, term:string) {
+  const ctx=await inventoryContext();
+  if(tenant!==ctx.t || actor!==ctx.user || !ctx.people)return [];
+  const rows=await lookupPeople(tenant,term);
+  if(!rows.length)return [];
+  const current=await inventoryContext();
+  return current.t===tenant && current.user===actor && current.people?rows:[];
+}
+
+export async function saveInventory(tenant:string,actor:string,id:string,rev:number,data:FormData) {
+  const ctx=await inventoryContext();
+  const {t,user}=ctx;
+  if(t!==tenant || user!==actor || typeof id!=="string" || !/^[\w-]{1,110}$/.test(id) || !Number.isSafeInteger(rev) || rev<0) notFound();
+  const value=(key:string)=>String(data.get(key)??"").trim();
+  const fail=(msg:keyof typeof notices)=>operationFailure(data,notices,msg,path+"?notice="+msg+(rev?"&item="+id:"")+"#inventory");
+  for(const key of ["action","holder","confirmCount","quantity","total","minimum","due","previousDue","returnDue","movementNote",
+    "responsible","title","location","category","variant","note"]){
+    const fields=data.getAll(key);
+    if(fields.length>1 || fields.some(x=>typeof x!=="string" || x.includes("\0")))return fail("invalid");
+  }
+  const number=(key:string)=>{
+    if(!/^\d{1,7}$/.test(value(key))) return NaN;
+    return Number(value(key));
+  };
+  const [old]=await prisma.$queryRaw<{body:Inventory;revision:number}[]>`
+    SELECT body,revision FROM "ClubOperation" WHERE tenant=${t} AND kind='stock' AND id=${id} ORDER BY revision DESC LIMIT 1`;
+  if((old?.revision??0)!==rev) return fail("stale");
+  const action=value("action");
+  let b:Inventory=old?.body??{title:"",location:"",category:"",note:"",minimum:0,archived:false,stock:{total:0,repair:0,loans:{}},detail:""};
+  if(!old && action!=="edit") notFound();
+  if(b.archived && action!=="restore") return fail("invalid");
+  b.detail="";
+  delete b.movementNote;
+  async function allowed(key:string) {
+    const where={tenantId:t,id:key.slice(7),isActive:true};
+    if(key.startsWith("person:") && ctx.people) return Boolean(await prisma.person.findFirst({where,select:{id:true}}));
+    if(key.startsWith("team:") && ctx.teams) return Boolean(await prisma.team.findFirst({where:{...where,id:key.slice(5)},select:{id:true}}));
+    return false;
+  }
+  let label="";
+  if(action==="edit") {
+    b.title=value("title"); b.category=value("category"); b.variant=value("variant"); b.location=value("location");
+    b.minimum=number("minimum"); b.note=value("note");
+    if(!b.title||b.title.length>100||b.category.length>70||b.variant.length>60||b.note.length>1600||b.location.length>100) return fail("invalid");
+    if(!old)b.stock.total=number("total");
+    if(!Number.isSafeInteger(b.minimum)||!Number.isSafeInteger(b.stock.total))return fail("invalid");
+    if(ctx.people && data.has("responsible")) {
+      const key=value("responsible");
+      if(key && (!key.startsWith("person:") || !await allowed(key))) return fail("invalid");
+      b.responsible=key;
+    }
+    label=old?"Artikel bearbeitet":"Erfasst · "+b.stock.total;
+  } else if(action==="count") {
+    const counted=number("quantity"), note=value("movementNote");
+    if(!Number.isSafeInteger(counted) || value("confirmCount")!=="yes") return fail("invalid");
+    let before:number;
+    try { before=available(b.stock); } catch { return fail("stock"); }
+    if(counted!==before && !note) return fail("reason");
+    try {
+      b=stocktake(b,counted,ctx.today,note);
+      label="Inventur · frei "+before+" → "+counted;
+    } catch { return fail("stock"); }
+  } else if(action==="archive" || action==="restore") {
+    if(Object.keys(b.stock.loans).length || b.stock.repair || (action==="restore")!==b.archived) return fail("open");
+    b.archived=action==="archive";
+    label=b.archived?"Archiviert":"Wiederhergestellt";
+  } else {
+    if(!Object.hasOwn(moves,action)) return fail("invalid");
+    const key=action as keyof typeof moves, qty=number("quantity"), holder=value("holder");
+    if(!Number.isSafeInteger(qty))return fail("invalid");
+    if((key==="issue" || key==="extend") && !await allowed(holder)) return fail("holder");
+    if(onLoan(key) && (!Object.hasOwn(b.stock.loans,holder) ||
+      !(holder.startsWith("team:")?ctx.teams:holder.startsWith("person:") && ctx.people))) return fail("holder");
+    const note=value("movementNote");
+    if(requiresReason(key) && !note) return fail("reason");
+    const target=value("returnDue");
+    try { b=book(b,key,qty,holder,value("due"),ctx.today,value("previousDue"),note,target); } catch { return fail("stock"); }
+    label=moves[key]+" · "+qty+(key==="extend"?" · "+(value("previousDue")||"ohne Frist")+" → "+value("due"):
+      key==="issue"?" · bis "+value("due"):target==="undated"?" · ohne Frist":target?" · Frist "+target:"");
+  }
+  const ok=await prisma.$executeRaw`
+    INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
+    VALUES(${t},${id},'stock',${rev+1},${JSON.stringify(b)}::jsonb,${user},${label}) ON CONFLICT DO NOTHING`;
+  if(!ok) return fail("stale");
+  revalidatePath(path);
+  redirect(path+"?item="+id+"#inventory");
+}
+
+// Read at most one page plus the opening balance, and reject a changed article.
+// Historical names and the rest of the revision body are never client props.
+export async function stockHistory(tenant:string, actor:string, id:string, revision:number, cursor:number):Promise<MovementPage|null> {
+  const ctx=await inventoryContext();
+  if(ctx.t!==tenant || ctx.user!==actor || typeof id!=="string" || !/^[\w-]{1,110}$/.test(id) ||
+    !Number.isSafeInteger(revision) || !Number.isSafeInteger(cursor) || cursor<1 || cursor>revision)return null;
+  type Snapshot={
+    revision:number;action:string;changed:Date;actor:string;holder:string|null;note:string|null;
+    total:number;repair:number;borrowed:number;fields:string[]
+  };
+  const rows=await prisma.$queryRaw<Snapshot[]>`
+    SELECT s.revision,s.action,s.changed,s.actor,s.body->>'detail' AS holder,s.body->>'movementNote' AS note,
+      (s.body#>>'{stock,total}')::float8 AS total,(s.body#>>'{stock,repair}')::float8 AS repair,
+      COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(s.body#>'{stock,loans}')),0)::float8 AS borrowed,
+      ARRAY(SELECT label FROM (VALUES ('title','Artikel'),('category','Kategorie'),('variant','Variante'),
+        ('location','Standort'),('minimum','Mindestbestand'),('responsible','Verantwortung'),('note','Notiz')) AS f(key,label)
+        WHERE prior.id IS NOT NULL AND coalesce(s.body->>f.key,'')<>coalesce(prior.body->>f.key,'')) AS fields
+    FROM "ClubOperation" s LEFT JOIN "ClubOperation" prior ON prior.tenant=s.tenant AND prior.kind=s.kind
+      AND prior.id=s.id AND prior.revision=s.revision-1
+    WHERE s.tenant=${tenant} AND s.id=${id} AND s.kind='stock' AND s.revision<=${cursor}
+      AND (SELECT max(revision) FROM "ClubOperation" WHERE tenant=${tenant} AND id=${id} AND kind='stock')=${revision}
+    ORDER BY s.revision DESC LIMIT 21`;
+  if(rows[0]?.revision!==cursor)return null;
+  const page=rows.slice(0,20);
+  const recipients=(prefix:string)=>Array.from(new Set(page.flatMap(r=>r.holder?.startsWith(prefix)?[r.holder.slice(prefix.length)]:[])));
+  const peopleKeys=recipients("person:"), teamKeys=recipients("team:");
+  const [people,teams]=await Promise.all([
+    ctx.people&&peopleKeys.length?prisma.person.findMany({where:{tenantId:tenant,id:{in:peopleKeys}},select:{id:true,firstName:true,lastName:true}}):[],
+    ctx.teams&&teamKeys.length?prisma.team.findMany({where:{tenantId:tenant,id:{in:teamKeys}},select:{id:true,name:true}}):[]
+  ]);
+  const end=await inventoryContext();
+  if(end.t!==tenant||end.user!==actor||ctx.people!==end.people||ctx.teams!==end.teams)return null;
+  const names=new Map<string,string>();
+  for(const p of reviewerLabels(people.map(p=>({id:p.id,name:p.firstName+" "+p.lastName})),"Person"))names.set("person:"+p.id,p.name);
+  for(const t of reviewerLabels(teams,"Team"))names.set("team:"+t.id,t.name);
+  const clock=operationTime(end.zone);
+  const free=(row:Snapshot)=>row.total-row.repair-row.borrowed;
+  return {entries:page.map((row,i)=>{
+    const previous=rows[i+1];
+    return {
+      revision:row.revision,action:row.action,by:row.actor===actor?"Ich":"Vereinsverwaltung",
+      instant:row.changed.toISOString(),when:clock.format(row.changed),
+      holder:row.holder?names.get(row.holder)??"Nicht verfügbar":"",note:row.note??"",
+      free:free(row),total:row.total,borrowed:row.borrowed,repair:row.repair,changes:row.fields,
+      previousFree:previous?.revision===row.revision-1?free(previous):null
+    };
+  }),next:rows[20]?.revision??null};
+}

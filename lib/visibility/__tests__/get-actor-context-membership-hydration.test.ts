@@ -125,5 +125,15 @@ describe("getActorContext membership hydration (dcd9200d)", () => {
     expect(actor.tenantId).toBe(TENANT_A);
     expect(actor.permissionKeys).toContain(PERMISSIONS.MEETINGS_VIEW);
     expect(actor.roleKeys).toContain("board_member");
+    expect(prismaMocks.userRoleFindMany).toHaveBeenCalledWith({
+      where: {
+        userId: sessionUser.id,
+        tenantId: TENANT_A,
+        orgUnitId: null,
+        scopeMode: null,
+        role: { scope: "TENANT", tenantId: TENANT_A, isArchived: false, isTemplate: false },
+      },
+      select: { role: { select: { key: true } } },
+    });
   });
 });
