@@ -32,7 +32,8 @@ export type Review = {
   individual: PermissionKey[];
   separate: PermissionKey[];
   installed: PermissionKey[];
-  scopedAssignments: { unit: string; includesChildren: boolean }[] | null;
+  scopedAssignments: { unit: string; includesChildren: boolean;
+    edit?: { id: string; roleName: string; keys: PermissionKey[] } }[] | null;
   history: {
     time: string;
     byMe: boolean;

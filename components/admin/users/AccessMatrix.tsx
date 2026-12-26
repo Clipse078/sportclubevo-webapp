@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search, ChevronRight, LockKeyhole, CircleCheck } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
-import { changeTenantAdmin, readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
+import { changeUnitScope, changeTenantAdmin, readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
 import { separateGroups } from "@/lib/permissions/access-catalog";
 import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
 import { copyableRights, accessTemplates, templateDraft, differences, features, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
@@ -85,6 +85,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
   const [review, setReview] = useState<Review>();
   const [draft, setDraft] = useState<PermissionKey[]>([]);
   const [view, setView] = useState<typeof views[number]>("Zugriffsrechte");
+  const [unitPreview, setUnitPreview] = useState<string>();
   const [rolePreview, setRolePreview] = useState<{
     role: "USER" | "TENANT_ADMIN"; revision: string; added: string[]; removed: string[];
   }>();
@@ -122,6 +123,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
     setError("");
     setSaved(false);
     setConfirm(false);
+    setUnitPreview(undefined);
     setView("Zugriffsrechte");
     setReview(undefined);
     try {
@@ -147,6 +149,28 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
     } finally {
       setPending(false);
     }
+  }
+
+  async function saveScope(id: string, includeChildren: boolean) {
+    if (!review || !member || pending || count || unitPreview !== id) return;
+    setPending(true);
+    setUnitPreview(undefined);
+    setSaved(false);
+    try {
+      const result = await changeUnitScope(tenantId, member.userId, review.revision, id, includeChildren);
+      if ("error" in result || result.review.userId !== member.userId || result.review.tenantId !== tenantId) {
+        setReview(undefined);
+        setError("error" in result ? result.error : "Bitte neu laden.");
+        return;
+      }
+      setReview(result.review);
+      setDraft(result.review.current);
+      setSaved(true);
+      router.refresh();
+    } catch {
+      setReview(undefined);
+      setError("Geltungsbereich nicht bestätigt. Bitte neu laden.");
+    } finally { setPending(false); }
   }
 
   async function changeRole() {
@@ -234,7 +258,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
         </div>}
         {!rolePreview && !pending && review && member && diff && <>
           {!confirm && <div className={styles.tabs}>{views.map(v => <button key={v} type="button"
-            aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}</div>}
+            aria-pressed={view === v} onClick={() => { setUnitPreview(undefined); setView(v); }}>{v}</button>)}</div>}
           {saved && <p role="status"><CircleCheck aria-hidden="true" size={16} /> Änderungen gespeichert</p>}
           {confirm ? <div className={styles.summary}>
             <h2 ref={summary} tabIndex={-1}>Änderungen prüfen</h2>
@@ -288,6 +312,21 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
               <p>Diese Zuordnungen gelten nur im angegebenen Bereich. Sie erteilen keine vereinsweiten Rechte.</p>
               {review.scopedAssignments.map((assignment, i) => <div key={i}><b>{assignment.unit}</b>
                 <small>{assignment.includesChildren ? "Inklusive Untereinheiten" : "Nur diese Einheit"}</small>
+                {assignment.edit && !count && <div>
+                  <b>{assignment.edit.roleName}</b>
+                  {unitPreview === assignment.edit.id ? <>
+                    <p>{assignment.includesChildren
+                      ? "Diese Zuweisung gilt künftig nur für die gewählte Einheit."
+                      : "Diese Zuweisung gilt künftig auch für alle Untereinheiten."}</p>
+                    <ul>{assignment.edit.keys.map(key => <li key={key}>{label(key)}</li>)}</ul>
+                    <button type="button" onClick={() => setUnitPreview(undefined)}>Abbrechen</button>
+                    <button type="button" onClick={() => void saveScope(assignment.edit!.id, !assignment.includesChildren)}>
+                      Geltungsbereich bestätigen
+                    </button>
+                  </> : <button type="button" onClick={() => setUnitPreview(assignment.edit?.id)}>
+                    {assignment.includesChildren ? "Auf diese Einheit beschränken" : "Untereinheiten einbeziehen"}
+                  </button>}
+                </div>}
               </div>)}
             </details>}
             {features.map(f => <div key={f.read}><b>{f.name}</b>

@@ -78,16 +78,40 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
         (actor.platform.includes(P.USERS_MANAGE) || actor.tenant.includes(P.ROLES_ASSIGN) ||
           actor.tenant.includes(P.ROLES_MANAGE)) && (admin || !locked);
   // Scope details are metadata only. A scoped role is never a club-wide grant.
+  const canEditScope = !locked && canChangeAdmin && actor.tenant.includes(P.ROLES_ASSIGN);
   const scoped = assignments.flatMap(a => a.tenantId === tenantId && a.orgUnitId && a.scopeMode && !a.role.isTemplate
-    ? [{ id: a.orgUnitId, includesChildren: a.scopeMode === "THIS_ORG_UNIT_AND_DESCENDANTS" }]
+    ? [{ id: a.orgUnitId, assignmentId: a.id, includesChildren: a.scopeMode === "THIS_ORG_UNIT_AND_DESCENDANTS" }]
     : []);
   const canSeeUnits = actor.tenant.includes(P.ORG_VIEW);
   const units = canSeeUnits && scoped.length ? await tx.orgUnit.findMany({
     where: { tenantId, id: { in: scoped.map(s => s.id) }, status: "ACTIVE", archivedAt: null },
     select: { id: true, name: true }, orderBy: [{ name: "asc" }, { id: "asc" }],
   }) : [];
+  // Scope changes are limited to ordinary feature grants. Resolve the actual
+  // role contents instead of inferring capabilities from the role name.
+  const eligible = canSeeUnits && canEditScope && units.length ? await tx.userRole.findMany({
+    where: { tenantId, userId, id: { in: scoped.map(s => s.assignmentId) },
+      orgUnitId: { in: units.map(u => u.id) }, scopeMode: { not: null },
+      role: { tenantId, scope: "TENANT", isArchived: false, isTemplate: false, isSystem: false } },
+    select: { id: true, roleId: true, orgUnitId: true, scopeMode: true, role: { select: {
+      name: true, rolePermissions: { select: { permission: {
+        select: { key: true, scope: true, grantableByAdmin: true },
+      } } },
+    } } }, orderBy: { id: "asc" },
+  }) : [];
+  const scopeOptions = eligible.flatMap(row => {
+    const grants = row.role.rolePermissions.map(item => item.permission);
+    const keys = editableKeys.filter(key => grants.some(g => g.key === key));
+    if (!grants.length || keys.length !== grants.length || grants.some(g =>
+      g.scope !== "TENANT" || !g.grantableByAdmin || !actor.tenant.includes(g.key))) return [];
+    return [{ id: row.id, roleName: row.role.name, keys }];
+  });
   const scopedAssignments = canSeeUnits ? units.flatMap(u =>
-    scoped.filter(s => s.id === u.id).map(s => ({ unit: u.name, includesChildren: s.includesChildren }))) : null;
+    scoped.filter(s => s.id === u.id).map(s => ({
+      unit: u.name, includesChildren: s.includesChildren,
+      ...(scopeOptions.some(option => option.id === s.assignmentId)
+        ? { edit: scopeOptions.find(option => option.id === s.assignmentId) } : {}),
+    }))) : null;
   const known = [...editableKeys, ...separateKeys];
   const installedRows = await tx.permission.findMany({
     where: { scope: "TENANT", key: { in: known } },
@@ -115,7 +139,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
     const current = editableKeys.filter(key => effective.includes(key));
     const individual = new Set(overrides.map(o => permissionNames.get(o.permissionId)));
     const revision = createHash("sha256").update(JSON.stringify({
-      tenantId, actorId, userId, actorRole, memberships, assignments, current, editable, overrides, catalog,
+      tenantId, actorId, userId, actorRole, memberships, assignments, units, eligible, scopeOptions, current, editable, overrides, catalog,
     })).digest("hex");
     const review: Review = {
       tenantId, userId, revision, current, editable,
@@ -141,7 +165,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
   return {
     review: await project(target.tenant),
     catalog,
-    membershipId: subject.id, tenantKey: tenant.key, held: actor.tenant,
+    eligible, membershipId: subject.id, tenantKey: tenant.key, held: actor.tenant,
     async verify() {
       const saved = await readFreshRecordPermissions(tx, { ...context, userId });
       return saved && project(saved.tenant);
@@ -225,5 +249,44 @@ export async function changeTenantAdmin(tenantId: string, userId: string, revisi
     }, { isolationLevel: "Serializable" });
   } catch {
     return { error: "Rollenwechsel nicht bestätigt. Bitte neu laden." };
+  }
+}
+
+export async function changeUnitScope(tenantId: string, userId: string, revision: string, assignmentId: string, includeChildren: boolean) {
+  try {
+    if (typeof userId !== "string" || !userId.trim() || userId.length > 128 || !tenantId) return denied;
+    const gate = await requireApiAnyPermission([P.USERS_MANAGE, P.USERS_VIEW]);
+    if (!gate.ok) return denied;
+    const user = gate.session.user;
+    if (!user?.id || user.activeTenantId !== tenantId || user.isImpersonating ||
+        (user.actorUserId && user.actorUserId !== user.id) ||
+        (user.effectiveUserId && user.effectiveUserId !== user.id)) return denied;
+    const actorId = user.id;
+    return await prisma.$transaction(async tx => {
+      const state = await inspect(tx, tenantId, actorId, userId);
+      if (!state) return denied;
+      if (state.review.revision !== revision) return stale;
+      if (typeof includeChildren !== "boolean" || typeof assignmentId !== "string") return denied;
+      const assignment = state.review.scopedAssignments?.find(s => s.edit?.id === assignmentId);
+      const row = state.eligible.find(item => item.id === assignmentId);
+      if (!assignment || !row?.orgUnitId || !row.scopeMode || includeChildren === assignment.includesChildren) return denied;
+      const scopeMode = includeChildren ? "THIS_ORG_UNIT_AND_DESCENDANTS" : "THIS_ORG_UNIT";
+      const updated = await tx.userRole.updateMany({
+        where: { tenantId, userId, id: assignmentId, orgUnitId: row.orgUnitId, roleId: row.roleId, scopeMode: row.scopeMode },
+        data: { scopeMode },
+      });
+      if (updated.count !== 1) throw new Error("Scope changed");
+      const saved = await inspect(tx, tenantId, actorId, userId);
+      if (!saved?.review.scopedAssignments?.some(s => s.edit?.id === assignmentId && s.includesChildren === includeChildren) ||
+          JSON.stringify(saved.review.current) !== JSON.stringify(state.review.current)) throw new Error("Scope verification failed");
+      await writeAuditRecord(tx, {
+        tenantId, actorUserId: actorId, effectiveUserId: actorId, entityId: assignmentId, entityType: "UserRole",
+        moduleKey: "users", action: "UNIT_SCOPE_CHANGE", beforeJson: { scopeMode: row.scopeMode }, afterJson: { scopeMode },
+        metadataJson: { membershipId: state.membershipId, orgUnitId: row.orgUnitId, roleId: row.roleId },
+      });
+      return { review: saved.review };
+    }, { isolationLevel: "Serializable" });
+  } catch {
+    return { error: "Geltungsbereich nicht bestätigt. Bitte neu laden." };
   }
 }

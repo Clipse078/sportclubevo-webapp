@@ -6,7 +6,7 @@ import { editableKeys, type Review } from "@/lib/permissions/access-matrix";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import AccessMatrix from "../AccessMatrix";
 
-const actions = vi.hoisted(() => ({ changeTenantAdmin: vi.fn(), readAccessMatrix: vi.fn(), saveAccessMatrix: vi.fn() }));
+const actions = vi.hoisted(() => ({ changeUnitScope: vi.fn(), changeTenantAdmin: vi.fn(), readAccessMatrix: vi.fn(), saveAccessMatrix: vi.fn() }));
 vi.mock("@/lib/permissions/access-matrix-actions", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -167,5 +167,22 @@ test("changing system role requires a separate reviewed confirmation", async () 
   await user.click(await screen.findByText("Rollenwechsel bestätigen"));
   expect(actions.changeTenantAdmin).toHaveBeenLastCalledWith("club", "id-0", "v1", "plan");
   expect(await screen.findByText("Tenant Admin")).toBeTruthy();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("unit scope changes require explicit confirmation and do not submit a tenant grant", async () => {
+  const assignment = { unit: "Fussball", includesChildren: false,
+    edit: { id: "link", roleName: "Planung", keys: [P.TEAMS_VIEW] } };
+  actions.readAccessMatrix.mockResolvedValue({ review: { ...review, scopedAssignments: [assignment] } });
+  actions.changeUnitScope.mockResolvedValue({ review: { ...review, revision: "v2",
+    scopedAssignments: [{ ...assignment, includesChildren: true }] } });
+  const user = await open();
+  await user.click(await screen.findByText("Effektiver Zugriff"));
+  await user.click(screen.getByText(/Zuordnungen zu Organisationseinheiten/));
+  await user.click(screen.getByText("Untereinheiten einbeziehen"));
+  expect(actions.changeUnitScope).not.toHaveBeenCalled();
+  await user.click(screen.getByText("Geltungsbereich bestätigen"));
+  expect(actions.changeUnitScope).toHaveBeenCalledExactlyOnceWith("club", "id-0", "v1", "link", true);
+  expect(await screen.findByText("Inklusive Untereinheiten")).toBeTruthy();
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
