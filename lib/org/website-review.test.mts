@@ -96,7 +96,7 @@ test("a restored opt-in or moved-and-restored primary cannot revive approval",as
   const stamp=new Date(1000),later=new Date(2000);
   const unit={id:"unit",name:"Club",parentId:null,updatedAt:stamp};
   const other={...unit,id:"other"};
-  const team={id:"team",displayName:"Test",updatedAt:stamp,websiteVisible:true,
+  const team={id:"team",teamId:"original",displayName:"Test",updatedAt:stamp,websiteVisible:true,
     team:{updatedAt:stamp,websiteVisible:true},
     orgUnits:[{orgUnitId:"unit",isPrimary:true,displayOrder:0,updatedAt:stamp}]};
   m.units.mockResolvedValue([unit,other]);
@@ -107,6 +107,10 @@ test("a restored opt-in or moved-and-restored primary cannot revive approval",as
   m.review.mockResolvedValue([{selection:{...selected,sourceVersion:first.version(selected)},approved:true}]);
   expect((await load()).fresh).toBe(true);
   expect(JSON.stringify([first.units,first.teams])).not.toContain("updatedAt");
+  team.teamId="different";
+  expect((await load()).fresh).toBe(false);
+  team.teamId="original";
+  expect(JSON.stringify(first.teams)).not.toContain("original");
   other.updatedAt=later;
   expect((await load()).fresh).toBe(true);
   for(const record of [unit,team,team.team,team.orgUnits[0]]){

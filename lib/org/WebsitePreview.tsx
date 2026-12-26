@@ -13,7 +13,8 @@ function Tree({nodes}:{nodes:PublicBranch[]}) {
 const subscribe=()=>()=>{};
 const pageSize=20;
 
-export function WebsitePreview({units,teams,initial,save,approve,needsReview=false,priorName,suggest}:{
+export function WebsitePreview({units,teams,initial,save,approve,withdraw,needsReview=false,priorName,suggest}:{
+  withdraw?:(data:FormData)=>Promise<void>;
   priorName?:string;suggest?:()=>Promise<(Selection & {skipped:number})|null>;
   units:PublicUnitSource[];teams:PublicTeamSource[];initial:Selection;needsReview?:boolean;approve?:(data:FormData)=>Promise<void>;save:(data:FormData)=>Promise<void>;
 }){
@@ -152,6 +153,15 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
         </label>
         <button className="fca-button-secondary min-h-11">Diese Version intern freigeben</button>
       </form>}
+      {!changed&&!invalid&&!blocked.length&&!needsReview&&withdraw&&<details>
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold">Interne Freigabe zurückziehen</summary>
+        <form action={withdraw} className="space-y-3">
+          <p>Die Auswahl bleibt als Entwurf erhalten. Für eine neue Freigabe muss eine zweite Person die Struktur prüfen. Die Website bleibt unverändert.</p>
+          <button type="submit" className="fca-button-secondary min-h-11" name="withdraw" value="yes">
+            Freigabe zurückziehen
+          </button>
+        </form>
+      </details>}
       {conflicts.length>0&&<details className="rounded-xl bg-amber-50 p-4 text-amber-950">
         <summary className="cursor-pointer font-semibold">Zuordnung prüfen · {conflicts.length}</summary>
         {conflicts.map((c,i)=><p className="mt-2" key={i}>{c.team} · {c.reason}</p>)}

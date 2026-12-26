@@ -38,7 +38,7 @@ export async function reviewContext() {
   return {tenant,actor};
 }
 
-type Review={revision:number;actor:string;approved:boolean;selection:Selection & {sourceVersion?:string};snapshot:PublicBranch[];changed:Date};
+type Review={revision:number;actor:string;approved:boolean;selection:Selection & {sourceVersion?:string;withdrawn?:boolean};snapshot:PublicBranch[];changed:Date};
 export async function source(tenant:string,seasonId:string) {
   const [unitRows,records,[last]]=await Promise.all([
     prisma.orgUnit.findMany({where:{tenantId:tenant,status:"ACTIVE",archivedAt:null},
@@ -74,7 +74,7 @@ export async function source(tenant:string,seasonId:string) {
       const row=teamDates.get(id);
       const links=row?.orgUnits.filter(link=>link.isPrimary);
       if(!row?.updatedAt||!row.team.updatedAt||!links||links.length!==1||!links[0].updatedAt)return null;
-      stamps.push([id,row.updatedAt,row.team.updatedAt,links[0].orgUnitId,links[0].updatedAt]);
+      stamps.push([id,row.teamId,row.updatedAt,row.team.updatedAt,links[0].orgUnitId,links[0].updatedAt]);
     }
     return JSON.stringify(stamps);
   }

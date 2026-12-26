@@ -27,6 +27,8 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
         initial={{units:["u0","u79"],teams:["t79"]}} approve={submit} save={submit}/>);
       const submit=async data=>{window.writes.push(Array.from(data.entries()))};
       const root=createRoot(document.getElementById("root"));
+      window.approved=()=>root.render(<WebsitePreview key="approved" units={units} teams={teams}
+        initial={{units:["u0","u79"],teams:["t79"]}} withdraw={submit} save={submit}/>);
       window.trySeason=()=>root.render(<WebsitePreview key="fresh" units={units} teams={teams}
         initial={{units:[],teams:[]}} priorName="Testsaison" save={submit}
         suggest={async()=>({units:["u0","u79"],teams:["t79"],skipped:2})}/>);
@@ -112,6 +114,13 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     await extra.uncheck();
     await approval.waitFor();
     expect(await page.evaluate(()=>(window as any).writes.length)).toBe(3);
+    await page.evaluate(()=>(window as any).approved());
+    await page.getByText("Interne Freigabe zurückziehen",{exact:true}).click();
+    expect(await page.evaluate(()=>(window as any).writes.length)).toBe(3);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+    await page.getByRole("button",{name:"Freigabe zurückziehen",exact:true}).click();
+    await page.waitForFunction(()=>(window as any).writes.length===4);
+    expect(await page.evaluate(()=>(window as any).writes[3])).toEqual([["withdraw","yes"]]);
     expect(page.url()).toBe("about:blank");
   }finally{await browser.close()}
 },45000);

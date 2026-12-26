@@ -1525,3 +1525,8 @@ Material forms disambiguate repeated article and team labels. Loan history and s
 ### 26 December 2026 · Fix Prisma tenant status typing and strict form and case checks
 
 Used exact GitHub schema and lockfile in a local, partial source tree. Generated Prisma 7.7.0 and Next 16.3.4 route types. Kept ACTIVE a literal, narrowed request presence explicitly and typed the invalid-input matrices. 146 tests across 37 files passed on locked packages. SWC processed 58 server and 20 client/action inputs. TypeScript 5.9.3 showed zero diagnostics on 95 changed source and test files or generated route validators after fixes. Project typecheck still fails on incomplete unchanged dependencies. No credentials or database connection used.
+
+
+### 26 December 2026 · Withdraw internal website approval without losing team selections
+
+Vereinsorganisation now supports a confirmed withdrawal as a new revision. Preserve the selection as a draft and return to the existing website fallback. Reapproval requires a different authorised person. Include parent team identity in private source stamps. Older team approvals using the previous format need fresh review. Local SQL passed nine revisions across two seasons, stale and double withdrawal, reapproval and opt-out. 48 organisation tests passed. No public consumer activated.

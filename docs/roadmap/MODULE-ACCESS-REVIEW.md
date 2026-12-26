@@ -347,3 +347,8 @@ Only already visible names and internal IDs from the existing tenant and permiss
 ### 26 December 2026 · Fix Prisma tenant status typing and strict form and case checks
 
 No policy change. Retained tenant status, membership, independent reviewer and owner predicates. Explicit missing-record handling for form views. Verified isolated tests with generated ORM types.
+
+
+### 26 December 2026 · Withdraw internal website approval without losing team selections
+
+Same website review permissions, explicit tenant and actor, active membership, revision, fresh structure and saved selection. Reject selection edits during withdrawal. Private parent IDs stay out of the projected website labels. No grant or publication.
