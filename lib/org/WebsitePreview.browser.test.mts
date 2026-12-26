@@ -1,0 +1,77 @@
+// @vitest-environment node
+import {existsSync,readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {compile} from "tailwindcss";
+import {build} from "esbuild";
+import {chromium} from "playwright";
+import {expect,it} from "vitest";
+
+const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
+const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
+
+browserTest("filters preserve the full opt-in set and only an unchanged version can be approved",async()=>{
+  const compiler=await compile(["theme","preflight","utilities"].map(part=>
+    readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
+  const css=compiler.build(readFileSync("lib/org/WebsitePreview.tsx","utf8").split(/[\s"'<>]+/));
+  const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
+    define:{"process.env.NODE_ENV":'"production"'},
+    stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
+      import {createRoot} from "react-dom/client";
+      import {WebsitePreview} from "./lib/org/WebsitePreview";
+      const units=Array.from({length:80},(_,i)=>({id:"u"+i,name:"Bereich "+i,parentId:i?"u0":null}));
+      const teams=Array.from({length:250},(_,i)=>({id:"t"+i,displayName:"Team "+i,websiteVisible:i!==1,
+        orgUnits:i===2?[]:[{orgUnitId:"u"+i%80,isPrimary:true,displayOrder:i}]}));
+      window.writes=[];
+      const submit=async data=>{window.writes.push(Array.from(data.entries()))};
+      createRoot(document.getElementById("root")).render(
+        <WebsitePreview units={units} teams={teams} initial={{units:["u79","u0"],teams:["t79"]}} approve={submit} save={submit}/>);
+    `}});
+  const browser=await chromium.launch({executablePath,headless:true});
+  try{
+    const page=await browser.newPage({locale:"de-CH",viewport:{width:320,height:780}});
+    await page.route("**/*",r=>r.abort());
+    await page.setContent('<!doctype html><html lang="de"><body><div id="root" style="padding:16px"></div></body></html>');
+    await page.addStyleTag({content:css});
+    await page.addScriptTag({content:result.outputFiles[0]!.text});
+    page.setDefaultTimeout(4000);
+    const save=page.getByText("Entwurf speichern"),approval=page.locator('[name="checkedLabels"]');
+    const search=page.getByRole("searchbox");
+    await approval.check();
+    expect(await save.isDisabled()).toBe(true);
+    await page.getByText(/Weitere anzeigen/).click();
+    expect(await page.getByRole("checkbox",{name:/^Bereich /}).count()).toBe(40);
+    await page.getByRole("checkbox",{name:"Bereich 0",exact:true}).uncheck();
+    expect(await save.isDisabled()).toBe(true);
+    expect(await approval.count()).toBe(0);
+    await page.getByRole("checkbox",{name:"Bereich 0",exact:true}).check();
+    expect(await approval.isChecked()).toBe(false);
+    expect(await save.isDisabled()).toBe(true);
+    await approval.check();
+    await page.getByText("Diese Version intern freigeben").click();
+    await page.getByRole("button",{name:/^Teams ·/}).click();
+    expect(await page.getByRole("checkbox",{name:/^Team 1 · privat/}).isDisabled()).toBe(true);
+    expect(await page.getByRole("checkbox",{name:/^Team 2 · Zuordnung/}).isDisabled()).toBe(true);
+    await search.fill("Team 239");
+    await page.getByRole("checkbox",{name:/^Team 239/}).check();
+    await search.fill("Bereich 79");
+    await page.getByText("Nur Auswahl").click();
+    expect(await page.getByRole("checkbox",{name:/^Team /}).count()).toBe(2);
+    await search.fill("Kein Treffer");
+    await search.press("Enter");
+    await page.getByText("Keine Treffer für diesen Filter.").waitFor();
+    expect(await approval.count()).toBe(0);
+    await save.click();
+    await page.waitForFunction(()=>(window as any).writes.length===2);
+    expect(await page.evaluate(()=>(window as any).writes)).toEqual([
+      [["checkedLabels","yes"]],
+      [["units","u79"],["units","u0"],["teams","t79"],["teams","t239"]]
+    ]);
+    await page.getByText("Teammenü").click();
+    await page.getByText("Team 239",{exact:true}).waitFor();
+    for(const width of [320,390,768,1180,1600,2560,3440,5120]){
+      await page.setViewportSize({width,height:850});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+    }
+    expect(page.url()).toBe("about:blank");
+  }finally{await browser.close()}
+},45000);

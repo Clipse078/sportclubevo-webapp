@@ -5,7 +5,7 @@ import { redirect,notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { reviewContext,source,reviewAccess } from "./website-review";
-import { projectStructure,validSelection,sameStructure,publicLabel,reviewedStructure,type Selection } from "./website-projection";
+import { projectStructure,validSelection,sameSelection,sameStructure,publicLabel,reviewedStructure,type Selection } from "./website-projection";
 import { WebsitePreview } from "./WebsitePreview";
 
 const path="/dashboard/org-units";
@@ -27,6 +27,7 @@ async function write(tenant:string,actor:string,season:string,revision:number,ap
   const plan=projectStructure(units,teams,selection);
   if(plan.blocked.length)return fail();
   if(approve&&(!last||last.approved||last.actor===actor||!plan.roots.length||!sameStructure(plan.roots,last.snapshot)))return fail();
+  if(!approve && (last ? sameSelection(selection,last.selection)&&sameStructure(plan.roots,last.snapshot) : !plan.roots.length))return fail();
   const saved=await prisma.$executeRaw`INSERT INTO "OrgWebsiteReview"(tenant,season,revision,actor,selection,snapshot,approved)
     VALUES(${tenant},${season},${revision+1},${actor},${JSON.stringify(selection)}::jsonb,${JSON.stringify(plan.roots)}::jsonb,${approve})
     ON CONFLICT DO NOTHING`;
@@ -68,7 +69,7 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
     </div>
     {stale&&<p role="alert">Änderung nicht gespeichert. Bitte aktuellen Stand und Berechtigung prüfen.</p>}
     {canAssign&&<SeasonAssignments actor={actor} tenant={tenant} season={selected.id} teams={teams} units={units}/>}
-    <WebsitePreview key={[tenant,actor,selected.id,revision,stale].join(":")} teams={teams} units={units} initial={visible}
+    <WebsitePreview key={[tenant,actor,selected.id,revision,stale].join(":")} teams={teams} units={units} initial={visible} needsReview={Boolean(last&&!valid)}
       save={write.bind(null,tenant,actor,selected.id,revision,false)}
       approve={valid&&last&&last.actor!==actor&&!last.approved&&preview.roots.length>0
         ? write.bind(null,tenant,actor,selected.id,revision,true) : undefined}/>

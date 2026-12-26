@@ -1,6 +1,6 @@
 "use client";
-import { useMemo,useState } from "react";
-import { projectStructure,publicLabel,navigationGroups,type PublicBranch,type Selection,type PublicTeamSource,type PublicUnitSource } from "./website-projection";
+import { useMemo,useState,useSyncExternalStore } from "react";
+import { sameSelection,validSelection,projectStructure,publicLabel,navigationGroups,type PublicBranch,type Selection,type PublicTeamSource,type PublicUnitSource } from "./website-projection";
 
 function Tree({nodes}:{nodes:PublicBranch[]}) {
   return <ul className="space-y-3">{nodes.map((n,i)=><li key={i} className="border-l-2 border-slate-200 pl-3">
@@ -10,42 +10,79 @@ function Tree({nodes}:{nodes:PublicBranch[]}) {
   </li>)}</ul>;
 }
 
-export function WebsitePreview({units,teams,initial,save,approve}:{
-  units:PublicUnitSource[];teams:PublicTeamSource[];initial:Selection;approve?:(data:FormData)=>Promise<void>;save:(data:FormData)=>Promise<void>;
+const subscribe=()=>()=>{};
+const pageSize=20;
+
+export function WebsitePreview({units,teams,initial,save,approve,needsReview=false}:{
+  units:PublicUnitSource[];teams:PublicTeamSource[];initial:Selection;needsReview?:boolean;approve?:(data:FormData)=>Promise<void>;save:(data:FormData)=>Promise<void>;
 }){
   const [menu,showMenu]=useState(false);
-  const [choice,set]=useState<Selection>(initial);
+  const [draft,set]=useState<Selection|null>(null);
+  const [search,query]=useState("");
+  const [selectedOnly,filter]=useState(false);
+  const [limit,show]=useState(pageSize);
+  const [group,selectGroup]=useState<"units"|"teams">("units");
+  const hydrated=useSyncExternalStore(subscribe,()=>true,()=>false);
+  const choice=draft??initial;
+  const changed=!sameSelection(choice,initial);
+  const invalid=!!draft&&!validSelection(choice,units,teams);
   const {roots,blocked,conflicts,assignments}=useMemo(()=>projectStructure(units,teams,choice),[units,teams,choice]);
   const selectedUnits=new Set(choice.units),selectedTeams=new Set(choice.teams);
   const navigation=navigationGroups(roots);
   const names=new Map(units.map(u=>[u.id,u.name]));
+  const needle=search.trim().toLocaleLowerCase("de");
+  const match=(value:string)=>value.toLocaleLowerCase("de").includes(needle);
+  const matchingUnits=units.filter(u=>(!selectedOnly||selectedUnits.has(u.id))&&
+    (match(u.name)||match(names.get(u.parentId??"")??"")));
+  const matchingTeams=teams.filter(t=>(!selectedOnly||selectedTeams.has(t.id))&&
+    (match(t.displayName)||t.orgUnits.some(link=>match(names.get(link.orgUnitId)??""))));
+  const count=group==="units"?matchingUnits.length:matchingTeams.length;
   function toggle(key:"units"|"teams",id:string) {
-    set(old=>({...old,[key]:old[key].includes(id)?old[key].filter(value=>value!==id):[...old[key],id]}));
+    const ids=choice[key];
+    const next={...choice,[key]:ids.includes(id)?ids.filter(k=>k!==id):[...ids,id]};
+    set(sameSelection(next,initial)?null:next);
   }
   return <div className="grid min-w-0 items-start gap-4 text-sm [overflow-wrap:anywhere] lg:grid-cols-2">
-    <form action={save} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
-      <h2 className="mb-2 text-lg font-bold">Sichtbare Einheiten</h2>
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
+      <h2 className="mb-2 text-lg font-bold">Website-Auswahl</h2>
       <p className="mb-3 text-slate-600">Nur öffentliche Bezeichnungen auswählen. Übergeordnete Einheiten ebenfalls markieren.</p>
-      {units.map(u=><label className="flex min-h-11 items-center gap-3 border-t border-slate-100" key={u.id}>
-        <input type="checkbox" name="units" value={u.id} disabled={!publicLabel(u.name)} checked={selectedUnits.has(u.id)} onChange={()=>toggle("units",u.id)}/>
+      <input className="min-h-11 w-full rounded-xl border px-3" type="search" aria-label="Einheit oder Team suchen"
+        placeholder="Einheit oder Team suchen" disabled={!hydrated} value={search} onChange={e=>{query(e.target.value);show(pageSize)}}/>
+      <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Treffer">
+        {(["units","teams"] as const).map(key=><button key={key} type="button" aria-pressed={key===group} disabled={!hydrated}
+          className="min-h-11 rounded-xl px-3 aria-pressed:bg-orange-50 aria-pressed:font-semibold aria-pressed:text-amber-950"
+          onClick={()=>{selectGroup(key);show(pageSize)}}>
+          {key==="units"?"Einheiten · "+matchingUnits.length:"Teams · "+matchingTeams.length}
+        </button>)}
+        <label className="flex min-h-11 items-center gap-2 px-2">
+          <input type="checkbox" disabled={!hydrated} checked={selectedOnly} onChange={e=>{filter(e.target.checked);show(pageSize)}}/>
+          Nur Auswahl
+        </label>
+      </div>
+      {!count&&<p role="status" className="py-3">{selectedOnly||needle?"Keine Treffer für diesen Filter.":"Noch keine Einträge."}</p>}
+      {group==="units"?matchingUnits.slice(0,limit).map(u=><label className="flex min-h-11 items-center gap-3 border-t border-slate-100" key={"u"+u.id}>
+        <input type="checkbox" disabled={!hydrated||!publicLabel(u.name)} checked={selectedUnits.has(u.id)} onChange={()=>toggle("units",u.id)}/>
         <span>{u.name}{!publicLabel(u.name)&&" · Bezeichnung prüfen"}{u.parentId&&<small className="ml-2 text-slate-600">unter {names.get(u.parentId)??"–"}</small>}</span>
-      </label>)}
-      <details className="mt-3 border-t py-3">
-        <summary className="cursor-pointer py-2 font-semibold">Teamnavigation · {choice.teams.length} von {teams.length}</summary>
-        {teams.map(t=>{
-          const link=assignments.get(t.id);
-          return <label className="flex min-h-11 items-center gap-3 border-t border-slate-100 py-2" key={t.id}>
-            <input type="checkbox" name="teams" value={t.id} disabled={!link||!t.websiteVisible||!publicLabel(t.displayName)} checked={selectedTeams.has(t.id)}
-              onChange={()=>toggle("teams",t.id)}/>
-            <span>{t.displayName}{!publicLabel(t.displayName)&&" · Bezeichnung prüfen"}{!t.websiteVisible&&" · privat"}
-              {link&&<small className="block text-slate-600">Hauptgruppe · {names.get(link.primary)}
-                {link.secondary.length>0&&" · Zusätzlich "+link.secondary.map(k=>names.get(k)).join(", ")}</small>}
-            </span>
-          </label>
-        })}
-      </details>
-      <button className="fca-button-primary min-h-11" disabled={blocked.length>0}>Entwurf speichern</button>
-    </form>
+      </label>):matchingTeams.slice(0,limit).map(t=>{
+        const link=assignments.get(t.id);
+        return <label className="flex min-h-11 items-center gap-3 border-t border-slate-100 py-2" key={"t"+t.id}>
+          <input type="checkbox" disabled={!hydrated||(!link&&!selectedTeams.has(t.id))||!t.websiteVisible||!publicLabel(t.displayName)}
+            checked={selectedTeams.has(t.id)} onChange={()=>toggle("teams",t.id)}/>
+          <span>{t.displayName}{!publicLabel(t.displayName)&&" · Bezeichnung prüfen"}{!t.websiteVisible&&" · privat"}
+            {!link&&" · Zuordnung prüfen"}
+            {link&&<small className="block text-slate-600">Hauptgruppe · {names.get(link.primary)}
+              {link.secondary.length>0&&" · Zusätzlich "+link.secondary.map(k=>names.get(k)).join(", ")}</small>}
+          </span>
+        </label>
+      })}
+      {limit<count&&<button type="button" className="min-h-11 underline" onClick={()=>show(limit+pageSize)}>Weitere anzeigen · {count-limit} verbleibend</button>}
+      <form action={save} className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+        {!invalid&&(["units","teams"] as const).map(key=>choice[key].map(id=><input key={key+id} type="hidden" name={key} value={id}/>))}
+        <span aria-live="polite">Auswahl insgesamt · {choice.units.length} Einheiten · {choice.teams.length} Teams</span>
+        {invalid&&<p role="alert">Daten geändert. Bitte Auswahl zurücksetzen.</p>}
+        <button className="fca-button-primary min-h-11" disabled={!hydrated||invalid||blocked.length>0||(!changed&&!needsReview)}>Entwurf speichern</button>
+      </form>
+    </div>
     <section className="min-w-0 space-y-4 lg:sticky lg:top-20">
       <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="text-lg font-bold">Website-Vorschau</h2>
@@ -64,8 +101,8 @@ export function WebsitePreview({units,teams,initial,save,approve}:{
           </li>)}</ul>}
         {blocked.length>0&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-900">Auswahl und übergeordnete Einheiten prüfen · {blocked.join(", ")}</p>}
       </div>
-      {choice!==initial?<div role="status">Ungespeicherte Vorschau
-        <button type="button" className="ml-3 min-h-11 underline" onClick={()=>set(initial)}>Zurücksetzen</button></div>:approve&&<form action={approve}>
+      {changed?<div role="status">Ungespeicherte Vorschau
+        <button type="button" className="ml-3 min-h-11 underline" onClick={()=>set(null)}>Zurücksetzen</button></div>:approve&&<form action={approve}>
         <label className="mb-2 flex min-h-11 items-center gap-2">
           <input type="checkbox" name="checkedLabels" value="yes" required/>
           Bezeichnungen geprüft · keine personenbezogenen Angaben

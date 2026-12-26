@@ -219,3 +219,8 @@ The optional inline marker chooses fixed error copy only. Membership, actor, ten
 ### 26 December · Delegated observations for incidents
 
 Only explicitly listed active case readers assigned the individual measure can submit this observation. Other readers cannot submit by forging an author. Owner and creator retain exclusive decisions, revision conflicts reject stale writes, revoked access clears the working response and leaves history private. The existing admin checks and latest case ACL govern summary counts. No new permission, publication, upload, notification or sanction.
+
+
+### 26 December · Website review selection
+
+No new endpoint or grant. Browser filtering changes presentation only. Save and independent approval still require a live tenant reviewer, revision and fresh source checks. Reject empty first drafts and identical repeated drafts server-side. Private, invalid and unassigned teams cannot be newly selected. No contacts, publication or website integration added.

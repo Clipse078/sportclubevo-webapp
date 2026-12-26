@@ -1345,3 +1345,10 @@ Local 95/95 focused tests in 24 files. Chromium verified a retry, draft versus s
 A current delegated reader can submit an outcome against their own open measure. The creator or lead confirms it or asks for a correction with a reason. Pending reviews have a private filter. The deadline and closure guard remain until confirmation. Removing a reader returns unfinished work to the lead without removing historic entries.
 
 98/98 focused tests. A local Chromium and PGlite scenario recorded 13 revisions with two synthetic operators, five changes of view between reader and manager, handback, correction, confirmation, archive and reopening at 320, 390 and 1440 px. Verified separate counts, reloads, denied unrelated reader and foreign tenant. No hosted data accessed.
+
+
+### 26 December · Website review at club scale
+
+- Search and page through units and seasonal teams, including parent labels. Switching lists or filtering to selected items keeps the full explicit selection. Editing requires hydration. A selection restored in another click order no longer creates an unsaved draft.
+- Ignore unchanged snapshots on the server to preserve approval. A changed source still requires a fresh review. No publication or live routing.
+- Local checks passed · 100 focused tests in 25 files, including 8 Chromium widths and the 80-unit, 250-team picker. Synthetic PostgreSQL adapter verified stale changes, simultaneous writers, opt-out and independent approval. Picker-only static HTML fell from 70,593 to 5,491 bytes with no selections. No deployed performance claim.

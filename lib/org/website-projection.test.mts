@@ -1,5 +1,5 @@
 import {test,expect} from "vitest";
-import {projectStructure,validSelection,sameStructure} from "./website-projection";
+import {projectStructure,validSelection,sameSelection,sameStructure} from "./website-projection";
 
 const units=[{id:"a",name:"Verein",parentId:null,description:"privat"},{id:"b",name:"Aktive",parentId:"a"}];
 const team={id:"one",displayName:"Team 1",websiteVisible:true,orgUnits:[
@@ -78,4 +78,11 @@ test("season ordering only changes the current primary and detects stale or conf
   for(const raw of [null,"","2.1","-2","1000000","2"])expect(()=>changeOrder(prev,"b",raw,version)).toThrow();
   const conflict=prev.map(l=>({...l,isPrimary:true}));
   expect(()=>changeOrder(conflict,"b","20",linkVersion(conflict))).toThrow();
+});
+
+test("selection compares actual choices irrespective of click order and rejects duplicates",()=>{
+  expect(sameSelection(select,{units:["b","a"],teams:["one"]})).toBe(true);
+  expect(sameSelection(select,{units:["b","b"],teams:["one"]})).toBe(false);
+  expect(sameSelection(select,{units:["a","b"],teams:[]})).toBe(false);
+  expect(sameSelection(select,{units:["a","one"],teams:["b"]})).toBe(false);
 });

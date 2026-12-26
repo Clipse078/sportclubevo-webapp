@@ -113,3 +113,13 @@ export function reviewedStructure(units:PublicUnitSource[],teams:PublicTeamSourc
   const {roots,blocked}=projectStructure(units,teams,review.selection);
   return roots.length&&!blocked.length&&sameStructure(roots,review.snapshot) ? roots : null;
 }
+
+// Membership determines visibility. The order of clicks never determines
+// publication order and a repeated save must not supersede a valid review.
+export function sameSelection(a:Selection,b:Selection) {
+  return (["units","teams"] as const).every(key=>{
+    const ids=new Set(a[key]);
+    return ids.size===a[key].length && ids.size===b[key].length &&
+      new Set(b[key]).size===ids.size && b[key].every(id=>ids.has(id));
+  });
+}
