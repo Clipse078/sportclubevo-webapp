@@ -22,7 +22,8 @@ export type RoleDomainErrorCode =
   | "INVALID_PERMISSION_SCOPE"
   | "DELEGATION_FORBIDDEN"
   | "USER_NOT_FOUND"
-  | "VALIDATION_ERROR";
+  | "VALIDATION_ERROR"
+  | "STALE_REVIEW";
 
 export class RoleDomainError extends Error {
   readonly code: RoleDomainErrorCode;

@@ -221,6 +221,7 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
       setTenantRolePermissions({
         tenantId: tenantA.id,
         roleId: role.id,
+        expectedPermissionKeys: ["teams.view"],
         permissionKeys: ["users.impersonate_tenant"],
         actorUserId: editorId,
       }),
@@ -290,6 +291,7 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
     const active = await setTenantRolePermissions({
       tenantId: tenantA.id,
       roleId: role.id,
+      expectedPermissionKeys: ["teams.view"],
       permissionKeys: ["teams.view", "teams.manage"],
       actorUserId: editorId,
     });
@@ -306,6 +308,7 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
       setTenantRolePermissions({
         tenantId: tenantA.id,
         roleId: role.id,
+        expectedPermissionKeys: ["teams.view", "teams.manage"],
         permissionKeys: ["teams.view"],
         actorUserId: editorId,
       }),
@@ -351,6 +354,7 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
       setTenantRolePermissions({
         tenantId: tenantA.id,
         roleId: systemRole.id,
+        expectedPermissionKeys: ["roles.manage", "roles.assign", "users.manage_memberships", "teams.view"],
         permissionKeys: ["teams.view"], // drops all three essential keys
         actorUserId: editorId,
       }),
@@ -360,6 +364,7 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
     const result = await setTenantRolePermissions({
       tenantId: tenantA.id,
       roleId: systemRole.id,
+      expectedPermissionKeys: ["roles.manage", "roles.assign", "users.manage_memberships", "teams.view"],
       permissionKeys: ["roles.manage", "roles.assign", "users.manage_memberships"],
       actorUserId: editorId,
     });
@@ -382,6 +387,7 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
       setTenantRolePermissions({
         tenantId: tenantA.id,
         roleId: roleInB.id,
+        expectedPermissionKeys: [],
         permissionKeys: [],
         actorUserId: "attacker",
       }),

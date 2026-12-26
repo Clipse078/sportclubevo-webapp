@@ -15,14 +15,14 @@
  *     states;
  *   - throws a typed `RoleDomainError` subclass (see `lib/roles/errors.ts`)
  *     for every rejected case instead of a generic Error;
- *   - commits user assignments and their audit entries together. Role definition
- *     changes retain their existing best-effort logging.
+ *   - commits user assignments and permission-matrix replacement with audit.
+ *     Other role definition changes retain their existing best-effort logging.
  */
 
-import type { Prisma } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { TENANT_ROLES_ASSIGN, TENANT_USER_ROLES_SYNC } from "./access";
+import { TENANT_ROLES_ASSIGN, TENANT_ROLES_MANAGE, TENANT_USER_ROLES_SYNC } from "./access";
 import { tenantAssignmentFilter } from "@/lib/roles/tenant-assignment-filter";
 import { prisma } from "@/lib/db/prisma";
 import { logAction, requestAuditIdentity, writeAuditRecord } from "@/lib/audit/log-action";
@@ -35,6 +35,7 @@ import {
   LastRequiredAdminError,
   ProtectedRoleError,
   RoleNotFoundError,
+  RoleDomainError,
   RoleUserNotFoundError,
   RoleValidationError,
 } from "@/lib/roles/errors";
@@ -42,6 +43,7 @@ import { findLockedPermissionRemovals, isProtectedRole } from "@/lib/roles/prote
 import { hasOtherTenantAdmin } from "./tenant-admin-recovery";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { assertTenantDelegationAllowed } from "@/lib/roles/delegation";
+import { parseRolePermissionKeys } from "./permission-key-input";
 import { deriveTenantRoleVereinsleitungCapabilityFlags } from "@/lib/roles/tenant-role-vl-capability";
 
 const AUDIT_MODULE_KEY = "roles";
@@ -57,8 +59,8 @@ type RoleRow = {
 };
 
 /** Fetches a role and asserts it belongs to `tenantId` and is TENANT-scoped. Throws RoleNotFoundError otherwise. */
-async function loadOwnedTenantRole(tenantId: string, roleId: string): Promise<RoleRow> {
-  const role = await prisma.role.findFirst({
+async function loadOwnedTenantRole(tenantId: string, roleId: string, db: Prisma.TransactionClient = prisma): Promise<RoleRow> {
+  const role = await db.role.findFirst({
     where: { id: roleId, scope: "TENANT", tenantId, isTemplate: false },
     select: { id: true, key: true, scope: true, tenantId: true, isSystem: true, isArchived: true, name: true },
   });
@@ -92,11 +94,12 @@ async function assertUniqueTenantRoleName(
  */
 async function resolveTenantPermissions(
   requestedKeys: readonly string[],
+  db: Prisma.TransactionClient = prisma,
 ): Promise<{ id: string; key: string }[]> {
   const uniqueKeys = Array.from(new Set(requestedKeys));
   if (uniqueKeys.length === 0) return [];
 
-  const permissions = await prisma.permission.findMany({
+  const permissions = await db.permission.findMany({
     where: { key: { in: uniqueKeys } },
     select: { id: true, key: true, scope: true, grantableByAdmin: true },
   });
@@ -320,70 +323,74 @@ export type SetTenantRolePermissionsInput = {
   tenantId: string;
   roleId: string;
   permissionKeys: readonly string[];
+  expectedPermissionKeys: readonly string[];
   actorUserId: string;
 };
 
 export async function setTenantRolePermissions(
   input: SetTenantRolePermissionsInput,
 ): Promise<{ permissionKeys: string[] }> {
-  const role = await loadOwnedTenantRole(input.tenantId, input.roleId);
+  const requestedKeys = parseRolePermissionKeys(input.permissionKeys);
+  const expectedKeys = new Set(parseRolePermissionKeys(input.expectedPermissionKeys));
+  const { tenantId, actorUserId } = input;
+  const audit = await requestAuditIdentity({ tenantId, actorUserId });
 
-  if (role.isArchived) {
-    throw new ArchivedRoleError("Archivierte Rollen können nicht bearbeitet werden.");
-  }
+  return prisma.$transaction(async tx => {
+    const role = await loadOwnedTenantRole(tenantId, input.roleId, tx);
+    if (role.isArchived) {
+      throw new ArchivedRoleError("Archivierte Rollen können nicht bearbeitet werden.");
+    }
 
-  await assertTenantDelegationAllowed({
-    tenantId: input.tenantId,
-    actorUserId: input.actorUserId,
-    permissionKeys: input.permissionKeys,
-  });
+    // Authority is checked against the same live database snapshot as the write.
+    await requireAssignmentAuthority(tx, tenantId, actorUserId, TENANT_ROLES_MANAGE);
+    await assertTenantDelegationAllowed({ tenantId, actorUserId, permissionKeys: requestedKeys }, tx as PrismaClient);
 
-  const currentPermissions = await prisma.rolePermission.findMany({
-    where: { roleId: role.id },
-    select: { permission: { select: { key: true } } },
-  });
-  const currentKeys = currentPermissions.map((rp) => rp.permission.key);
+    const currentPermissions = await tx.rolePermission.findMany({
+      where: { roleId: role.id },
+      select: { permission: { select: { key: true } } },
+    });
+    const currentKeys = currentPermissions.map(rp => rp.permission.key);
+    if (currentKeys.length !== expectedKeys.size || currentKeys.some(key => !expectedKeys.has(key))) {
+      throw new RoleDomainError("STALE_REVIEW",
+        "Die Berechtigungen wurden zwischenzeitlich geändert. Bitte neu laden und erneut prüfen.", 409);
+    }
 
-  const lockedRemovals = findLockedPermissionRemovals({
-    isSystem: role.isSystem,
-    currentKeys,
-    requestedKeys: input.permissionKeys,
-  });
-  if (lockedRemovals.length > 0) {
-    throw new ProtectedRoleError(
-      `Diese Berechtigung(en) sind für "${role.name}" systemkritisch und können nicht entfernt werden: ${lockedRemovals.join(", ")}`,
-    );
-  }
+    const lockedRemovals = findLockedPermissionRemovals({
+      isSystem: role.isSystem, currentKeys, requestedKeys,
+    });
+    if (lockedRemovals.length > 0) {
+      throw new ProtectedRoleError(
+        `Diese Berechtigung(en) sind für "${role.name}" systemkritisch und können nicht entfernt werden: ${lockedRemovals.join(", ")}`,
+      );
+    }
 
-  const permissions = await resolveTenantPermissions(input.permissionKeys);
-  const vlCapabilityFlags = deriveTenantRoleVereinsleitungCapabilityFlags(
-    permissions.map((p) => p.key),
-  );
-
-  await prisma.$transaction([
-    prisma.rolePermission.deleteMany({ where: { roleId: role.id } }),
-    prisma.rolePermission.createMany({
-      data: permissions.map((p) => ({ roleId: role.id, permissionId: p.id })),
-      skipDuplicates: true,
-    }),
-    prisma.role.update({
-      where: { id: role.id },
+    const permissions = await resolveTenantPermissions(requestedKeys, tx);
+    const permissionKeys = permissions.map(p => p.key);
+    const vlCapabilityFlags = deriveTenantRoleVereinsleitungCapabilityFlags(permissionKeys);
+    // Replace only a reviewed set; keep the derived capabilities and audit in
+    // the same transaction, including an explicit, authorised empty list.
+    await tx.rolePermission.deleteMany({ where: { roleId: role.id } });
+    if (permissions.length > 0) {
+      await tx.rolePermission.createMany({
+        data: permissions.map(p => ({ roleId: role.id, permissionId: p.id })),
+        skipDuplicates: true,
+      });
+    }
+    await tx.role.update({
+      where: { id: role.id, tenantId, scope: "TENANT", isArchived: false, isTemplate: false },
       data: vlCapabilityFlags,
-    }),
-  ]);
-
-  await logAction({
-    tenantId: input.tenantId,
-    actorUserId: input.actorUserId,
-    moduleKey: AUDIT_MODULE_KEY,
-    entityType: "Role",
-    entityId: role.id,
-    action: "PERMISSIONS_CHANGE",
-    beforeJson: { permissionKeys: currentKeys },
-    afterJson: { permissionKeys: permissions.map((p) => p.key), ...vlCapabilityFlags },
-  });
-
-  return { permissionKeys: permissions.map((p) => p.key) };
+    });
+    await writeAuditRecord(tx, {
+      ...audit,
+      moduleKey: AUDIT_MODULE_KEY,
+      entityType: "Role",
+      entityId: role.id,
+      action: "PERMISSIONS_CHANGE",
+      beforeJson: { permissionKeys: currentKeys },
+      afterJson: { permissionKeys, ...vlCapabilityFlags },
+    });
+    return { permissionKeys };
+  }, { isolationLevel: "Serializable" });
 }
 
 // ---------------------------------------------------------------------------

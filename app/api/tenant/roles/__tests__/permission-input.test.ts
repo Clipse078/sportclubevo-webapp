@@ -39,9 +39,9 @@ it.each([null, {}, { permissionKeys: null }, { permissionKeys: [null] },
   });
 
 it("preserves the distinction between invalid input and deliberate empty replacement", async () => {
-  expect((await PUT(request("PUT", { permissionKeys: [] }), ctx())).status).toBe(200);
+  expect((await PUT(request("PUT", { permissionKeys: [], expectedPermissionKeys: ["roles.view"] }), ctx())).status).toBe(200);
   expect(f.save).toHaveBeenCalledWith({
-    tenantId: "club", actorUserId: "actor", roleId: "role", permissionKeys: [],
+    tenantId: "club", actorUserId: "actor", roleId: "role", permissionKeys: [], expectedPermissionKeys: ["roles.view"],
   });
 });
 
@@ -56,4 +56,10 @@ it("accepts an intentionally empty new role without trusting body tenant", async
   expect(f.create).toHaveBeenCalledWith(expect.objectContaining({
     tenantId: "club", actorUserId: "actor", permissionKeys: [],
   }));
+});
+
+it.each([undefined, null, [42], [""]])("requires a valid reviewed baseline (%j)", async expectedPermissionKeys => {
+  const result = await PUT(request("PUT", { permissionKeys: [], expectedPermissionKeys }), ctx());
+  expect(result.status).toBe(400);
+  expect(f.save).not.toHaveBeenCalled();
 });

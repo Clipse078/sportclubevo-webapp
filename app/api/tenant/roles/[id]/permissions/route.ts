@@ -51,10 +51,12 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   const body = await request.json().catch(() => ({}));
   try {
     const permissionKeys = parseRolePermissionKeys(body?.permissionKeys);
+    const expectedPermissionKeys = parseRolePermissionKeys(body?.expectedPermissionKeys);
     const result = await setTenantRolePermissions({
       tenantId: guard.context.tenantId,
       roleId: id,
       permissionKeys,
+      expectedPermissionKeys,
       actorUserId: guard.context.actorUserId,
     });
     return NextResponse.json(result);

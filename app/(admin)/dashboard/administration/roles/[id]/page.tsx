@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Shield, Users, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { FCA_BOARD_MODULE_READ_KEYS, FCA_BOARD_MODULE_READ_LABELS, missingBoardModuleManageKeys, missingBoardModuleReadKeys } from "@/lib/roles/board-module-access-policy";
 import { getActiveTenant, requireActiveTenantId } from "@/lib/tenants/active-tenant";
@@ -124,6 +124,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
 
           <div>
             <TenantRolePermissionEditor
+              key={role.id}
               roleId={role.id}
               roleName={role.name}
               isArchived={role.isArchived}

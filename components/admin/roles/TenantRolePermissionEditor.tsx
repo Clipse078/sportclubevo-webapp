@@ -33,31 +33,40 @@ export default function TenantRolePermissionEditor({
   readOnly = false,
 }: Props) {
   const router = useRouter();
+  const [reviewedKeys, setReviewedKeys] = useState<string[]>(initialAssignedKeys);
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set(initialAssignedKeys));
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error" | "conflict">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const lockedKeySet = new Set(lockedKeys);
 
   const isDirty =
-    selectedKeys.size !== initialAssignedKeys.length ||
-    initialAssignedKeys.some((k) => !selectedKeys.has(k));
+    selectedKeys.size !== reviewedKeys.length ||
+    reviewedKeys.some((k) => !selectedKeys.has(k));
 
   async function handleSave() {
-    if (readOnly || isArchived) return;
+    if (readOnly || isArchived || !isDirty || saveState === "saving" || saveState === "conflict") return;
     setSaveState("saving");
     setErrorMsg(null);
     try {
       const res = await fetch(`/api/tenant/roles/${roleId}/permissions`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ permissionKeys: Array.from(selectedKeys) }),
+        body: JSON.stringify({ permissionKeys: Array.from(selectedKeys), expectedPermissionKeys: reviewedKeys }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErrorMsg(data?.error ?? "Fehler beim Speichern.");
-        setSaveState("error");
+        setSaveState(res.status === 409 ? "conflict" : "error");
         return;
       }
+      if (!Array.isArray(data.permissionKeys) || data.permissionKeys.some((key: unknown) => typeof key !== "string")) {
+        setErrorMsg("Das Ergebnis konnte nicht bestätigt werden. Bitte neu laden und prüfen.");
+        setSaveState("conflict");
+        return;
+      }
+      const savedKeys: string[] = data.permissionKeys;
+      setReviewedKeys(savedKeys);
+      setSelectedKeys(new Set(savedKeys));
       setSaveState("saved");
       router.refresh();
     } catch {
@@ -81,7 +90,7 @@ export default function TenantRolePermissionEditor({
         {!readOnly && <button
           type="button"
           onClick={handleSave}
-          disabled={!isDirty || saveState === "saving" || isArchived}
+          disabled={!isDirty || saveState === "saving" || saveState === "conflict" || isArchived}
           className="fca-button-primary disabled:opacity-50"
         >
           {saveState === "saving" ? (
@@ -104,9 +113,10 @@ export default function TenantRolePermissionEditor({
         </div>
       )}
 
-      {saveState === "error" && errorMsg && (
-        <div className="rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-medium text-rose-700">
+      {(saveState === "error" || saveState === "conflict") && errorMsg && (
+        <div role="alert" className="rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-medium text-rose-700">
           {errorMsg}
+          {saveState === "conflict" && <button type="button" onClick={() => window.location.reload()} className="ml-3 underline font-semibold">Neu laden</button>}
         </div>
       )}
 
@@ -119,7 +129,7 @@ export default function TenantRolePermissionEditor({
           setSaveState("idle");
           setErrorMsg(null);
         }}
-        disabled={readOnly || isArchived}
+        disabled={readOnly || isArchived || saveState === "saving" || saveState === "conflict"}
       />
     </div>
   );

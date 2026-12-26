@@ -7,7 +7,7 @@ import { getEligibleTenantMembers, getTenantRoleAssignmentForUser, getTenantRole
 import { GET as getRoles } from "../../app/api/admin/users/[userId]/roles/route";
 import { accessDatabase } from "./access-memory.mjs";
 import { readAccessMatrix, saveAccessMatrix, changeTenantAdmin, changeUnitScope, assignUnitAccess } from "../../lib/permissions/access-matrix-actions";
-import { assignTenantRoleToUser, removeTenantRoleAssignment, setTenantUserRoles } from "../../lib/roles/mutations";
+import { assignTenantRoleToUser, removeTenantRoleAssignment, setTenantUserRoles, setTenantRolePermissions } from "../../lib/roles/mutations";
 import { assignScopedRoleToUser, getScopedAssignmentsForOrgUnit, getScopedAssignmentsForUser, removeScopedRoleAssignment } from "../../lib/roles/scoped-mutations";
 
 const fixture = vi.hoisted(() => ({ user: { id: "admin", activeTenantId: "alpha" } }));
@@ -478,3 +478,48 @@ if (process.env.SCE_OFFLINE_BROWSER === "1") {
     });
   }, 90_000);
 }
+
+test("legacy role matrix rejects stale review and revoked authority, and audits atomically", async () => {
+  const db = fixture.db;
+  await db.permission.create({ data: {
+    id: "roles.manage", key: "roles.manage", name: "Role editor", module: "ROLES", grantableByAdmin: true,
+  } });
+  const editorGrant = await db.rolePermission.create({ data: {
+    roleId: "leader", permissionId: "roles.manage",
+  } });
+  await db.role.create({ data: { id: "matrix-test", key: "matrix-test", name: "Fictional matrix", tenantId, scope: "TENANT" } });
+  await db.rolePermission.create({ data: { roleId: "matrix-test", permissionId: "teams.view" } });
+  const before = await auditCount();
+  const update = (expectedPermissionKeys, permissionKeys) => setTenantRolePermissions({
+    tenantId, actorUserId, roleId: "matrix-test", expectedPermissionKeys, permissionKeys,
+  });
+  const stored = async () => (await db.rolePermission.findMany({
+    where: { roleId: "matrix-test" }, select: { permission: { select: { key: true } } },
+  })).map(row => row.permission.key).sort();
+  try {
+    await expect(update(["teams.view"], ["events.view"])).resolves.toEqual({ permissionKeys: ["events.view"] });
+    expect(await stored()).toEqual(["events.view"]);
+    await expect(update(["teams.view"], [])).rejects.toMatchObject({ code: "STALE_REVIEW" });
+    expect(await stored()).toEqual(["events.view"]);
+    const deny = await db.userPermissionOverride.create({ data: {
+      tenantId, userId: actorUserId, permissionId: "roles.manage", effect: "DENY",
+    } });
+    try {
+      await expect(update(["events.view"], [])).rejects.toMatchObject({ code: "DELEGATION_FORBIDDEN" });
+    } finally { await db.userPermissionOverride.delete({ where: { id: deny.id } }); }
+    expect(await stored()).toEqual(["events.view"]);
+    expect(await auditCount()).toBe(before + 1);
+
+    await db.$executeRaw`ALTER TABLE "AuditLog" ADD CONSTRAINT "reject_matrix_edit" CHECK ("entityId" <> 'matrix-test') NOT VALID`;
+    try {
+      await expect(update(["events.view"], [])).rejects.toThrow();
+      expect(await stored()).toEqual(["events.view"]);
+      expect(await auditCount()).toBe(before + 1);
+    } finally { await db.$executeRaw`ALTER TABLE "AuditLog" DROP CONSTRAINT "reject_matrix_edit"`; }
+    await expect(update(["events.view"], [])).resolves.toEqual({ permissionKeys: [] });
+    expect(await stored()).toEqual([]);
+    expect(await auditCount()).toBe(before + 2);
+  } finally {
+    await db.rolePermission.delete({ where: { id: editorGrant.id } });
+  }
+});
