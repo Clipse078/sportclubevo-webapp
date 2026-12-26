@@ -16,9 +16,14 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 // ── Prisma mock (module-level factory — avoids hoisting) ───────────────────────
 
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  readFreshRecordPermissions: vi.fn().mockResolvedValue({ tenant: ["users.manage_memberships", "users.view"], platform: [] }),
+}));
+
 vi.mock("@/lib/db/prisma", () => {
   return {
     prisma: {
+      $transaction: vi.fn(async (fn: (client: unknown) => Promise<unknown>) => fn(prisma)),
       tenantMembership: {
         findUnique: vi.fn(),
         update: vi.fn(),
@@ -28,6 +33,8 @@ vi.mock("@/lib/db/prisma", () => {
       },
       userRole: {
         count: vi.fn(),
+        findMany: vi.fn().mockResolvedValue([]),
+        findFirst: vi.fn(async (input) => input.where.OR && input.where.userId === "actor-001" ? { id: "authority" } : null),
       },
       auditLog: {
         create: vi.fn(),
@@ -61,6 +68,7 @@ const CLUB_ADMIN_ROLE_KEY = `club_admin__${TENANT_KEY}`;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockUserRoleCount.mockReset();
 
   mockMembershipFindUnique.mockResolvedValue({ id: MEMBERSHIP_ID, isActive: true } as Awaited<ReturnType<typeof prisma.tenantMembership.findUnique>>);
   mockMembershipUpdate.mockResolvedValue({ id: MEMBERSHIP_ID, isActive: false } as Awaited<ReturnType<typeof prisma.tenantMembership.update>>);
@@ -143,7 +151,7 @@ describe("setTenantMembershipActive — reactivation", () => {
   it("REACT-3. does not run last-admin check on reactivation", async () => {
     await setTenantMembershipActive(TENANT_ID, USER_ID, true, ACTOR_ID);
 
-    expect(mockUserRoleCount).not.toHaveBeenCalled();
+    expect(mockUserRoleCount).toHaveBeenCalledTimes(1); // Check the target, no replacement needed.
   });
 });
 
@@ -176,10 +184,10 @@ describe("setTenantMembershipActive — self-deactivation", () => {
     expect(mockMembershipUpdate).toHaveBeenCalledOnce();
   });
 
-  it("SELF-4. self-check skipped when actorUserId is null", async () => {
+  it("SELF-4. an unidentified actor cannot change membership", async () => {
     await expect(
       setTenantMembershipActive(TENANT_ID, USER_ID, false, null),
-    ).resolves.toBeUndefined();
+    ).rejects.toMatchObject({ code: "ACCESS_DENIED" });
   });
 });
 
@@ -235,9 +243,8 @@ describe("setTenantMembershipActive — last Club Admin", () => {
   });
 
   it("ADMIN-3. allows deactivation when another active Club Admin exists", async () => {
-    mockUserRoleCount
-      .mockResolvedValueOnce(1) // targetIsClubAdmin
-      .mockResolvedValueOnce(1); // otherActiveClubAdmins
+    mockUserRoleCount.mockResolvedValueOnce(1);
+    vi.mocked(prisma.userRole.findMany).mockResolvedValueOnce([{ userId: ACTOR_ID }] as Awaited<ReturnType<typeof prisma.userRole.findMany>>);
 
     await expect(
       setTenantMembershipActive(TENANT_ID, USER_ID, false, ACTOR_ID),

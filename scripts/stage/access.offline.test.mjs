@@ -1,11 +1,12 @@
 // Real Prisma, role resolver, audit writer and server actions. Only sign-in and
 // the connection provider are replaced. Never use the deployment's database.
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { removeTenantMembership, setTenantMembershipActive } from "../../lib/users/mutations";
 import { getTenantUserDetail, getTenantUsersListData } from "../../lib/users/queries";
 import { getEligibleTenantMembers, getTenantRoleAssignmentForUser, getTenantRoleDetail } from "../../lib/roles/tenant-queries";
 import { GET as getRoles } from "../../app/api/admin/users/[userId]/roles/route";
 import { accessDatabase } from "./access-memory.mjs";
-import { readAccessMatrix, saveAccessMatrix } from "../../lib/permissions/access-matrix-actions";
+import { readAccessMatrix, saveAccessMatrix, changeTenantAdmin } from "../../lib/permissions/access-matrix-actions";
 import { assignTenantRoleToUser, removeTenantRoleAssignment, setTenantUserRoles } from "../../lib/roles/mutations";
 import { assignScopedRoleToUser, getScopedAssignmentsForOrgUnit, getScopedAssignmentsForUser, removeScopedRoleAssignment } from "../../lib/roles/scoped-mutations";
 
@@ -46,7 +47,7 @@ beforeAll(async () => {
     { id: "other", key: "other", name: "Other", tenantId: "beta" },
     { id: "sensitive", key: "restricted", name: "Restricted" },
   ].map(role => ({ tenantId, scope: "TENANT", ...role })) });
-  const keys = ["users.view", "users.manage_memberships", "org.view", "teams.view", "teams.manage", "events.view"];
+  const keys = ["users.view", "users.manage_memberships", "roles.assign", "org.view", "teams.view", "teams.manage", "events.view"];
   await db.permission.createMany({ data: [...keys, "teams.delete"].map(key => ({
     id: key, key, name: key, module: "USERS", grantableByAdmin: key !== "teams.delete",
   })) });
@@ -248,4 +249,87 @@ test("the member directory separates invitations and scoped roles across clubs",
   });
   expect((await getTenantUserDetail(tenantId, userId)).user.passwordResetTokens).toEqual([]);
   expect((await getTenantUserDetail("beta", userId)).user.passwordResetTokens).toHaveLength(1);
+});
+
+test.each(["deactivate", "remove"])("membership %s cannot rely on a scoped or inactive replacement", async action => {
+  const db = fixture.db;
+  const club = "club-" + action;
+  const roleId = club + "-admin";
+  await db.tenant.create({ data: { id: club, key: club, name: club } });
+  await db.role.create({ data: {
+    id: roleId, tenantId: club, key: "club_admin__" + club, name: "Admin", isSystem: true, scope: "TENANT",
+  } });
+  await db.orgUnit.create({ data: { id: club, key: "team", name: "Team", tenantId: club } });
+  await db.tenantMembership.createMany({ data: ["admin", "blocked", "scoped", "expired", "helper"].map(userId =>
+    ({ tenantId: club, userId, isActive: userId !== "expired" })) });
+  await db.userRole.createMany({ data: [
+    ...["admin", "blocked", "expired"].map(userId => ({ tenantId: club, roleId, userId })),
+    { tenantId: club, roleId, userId: "scoped", orgUnitId: club, scopeMode: "THIS_ORG_UNIT" },
+  ] });
+  await db.role.create({ data: { id: club, key: "delegated-" + club, tenantId: club, scope: "TENANT", name: "Delegiert" } });
+  await db.rolePermission.create({ data: { roleId: club, permissionId: "users.manage_memberships" } });
+  await db.userRole.create({ data: { tenantId: club, userId: "helper", roleId: club } });
+  const change = action === "remove"
+    ? removeTenantMembership(club, "admin", "helper")
+    : setTenantMembershipActive(club, "admin", false, "helper");
+  await expect(change).rejects.toMatchObject({ code: "LAST_CLUB_ADMIN" });
+  expect(await db.tenantMembership.count({ where: { tenantId: club, userId: "admin", isActive: true } })).toBe(1);
+  expect(await db.auditLog.count({ where: { tenantId: club } })).toBe(0);
+});
+
+test("a membership change and its audit record succeed or roll back together", async () => {
+  const db = fixture.db;
+  const membership = { tenantId, userId: "helper" };
+  const before = await db.tenantMembership.findFirstOrThrow({ where: membership });
+  await setTenantMembershipActive(tenantId, "helper", false, actorUserId);
+  expect(await db.auditLog.count({ where: { tenantId, entityId: before.id, actorUserId, action: "MEMBERSHIP_DEACTIVATED" } })).toBe(1);
+  await setTenantMembershipActive(tenantId, "helper", true, actorUserId);
+  await db.$executeRaw`ALTER TABLE "AuditLog" ADD CONSTRAINT "reject_membership_change" CHECK
+    ("action" <> 'MEMBERSHIP_REMOVED')`;
+  await expect(removeTenantMembership(tenantId, "helper", actorUserId)).rejects.toThrow();
+  expect(await db.tenantMembership.count({ where: { ...membership, isActive: true } })).toBe(1);
+  expect(await db.userRole.count({ where: { ...membership, roleId: "custom" } })).toBe(1);
+});
+
+test("the workspace promotes and demotes only the reviewed account, once, with two complete audit entries", async () => {
+  const db = fixture.db;
+  const id = "backup";
+  const before = await auditCount();
+  const initial = (await read(id)).review;
+  expect(initial).toMatchObject({ canChangeAdmin: true, role: "USER" });
+  const change = (review, confirmation = null) => changeTenantAdmin(tenantId, id, review.revision, confirmation);
+  const { preview } = await change(initial);
+  expect(preview).toMatchObject({ role: "TENANT_ADMIN", added: expect.arrayContaining(["users.manage_memberships"]), removed: [] });
+  expect(await auditCount()).toBe(before);
+  expect(await change(initial, "stale")).toHaveProperty("error");
+  expect(await changeTenantAdmin(tenantId, "player", initial.revision, preview.revision)).toHaveProperty("error");
+  expect(await changeTenantAdmin("beta", id, initial.revision, preview.revision)).toHaveProperty("error");
+  expect(await change(initial, preview.revision)).toEqual({ saved: true });
+  expect(await change(initial, preview.revision)).toHaveProperty("error");
+  const promoted = (await read(id)).review;
+  expect(promoted.role).toBe("TENANT_ADMIN");
+  await expect(setTenantMembershipActive(tenantId, id, false, "helper")).rejects.toMatchObject({ code: "ACCESS_DENIED" });
+  const { preview: demotion } = await change(promoted);
+  expect(demotion).toMatchObject({ role: "USER", added: [], removed: preview.added });
+  expect(await change(promoted, demotion.revision)).toEqual({ saved: true });
+  expect((await read(id)).review).toMatchObject({ role: "USER", current: initial.current });
+  expect(await db.auditLog.count({ where: { tenantId, entityId: id, actorUserId, action: "TENANT_ADMIN_CHANGE" } })).toBe(2);
+  expect(await auditCount()).toBe(before + 2);
+});
+
+test("a nominal replacement whose membership administration is denied cannot protect a removal", async () => {
+  const db = fixture.db;
+  const second = await db.userRole.create({ data: { tenantId, userId: "backup", roleId: "leader" } });
+  const denied = await db.userPermissionOverride.create({ data: { tenantId, userId: "backup",
+    permissionId: "users.manage_memberships", effect: "DENY", createdByUserId: actorUserId, updatedByUserId: actorUserId } });
+  const input = { tenantId, actorUserId, userId: "admin" };
+  try {
+    await expect(removeTenantRoleAssignment({ ...input, roleId: "leader" })).rejects.toMatchObject({ code: "LAST_REQUIRED_ADMIN" });
+    await expect(setTenantUserRoles({ ...input, roleIds: [] })).rejects.toMatchObject({ code: "LAST_REQUIRED_ADMIN" });
+    await expect(setTenantMembershipActive(tenantId, "admin", false, "helper")).rejects.toMatchObject({ code: "LAST_CLUB_ADMIN" });
+    await expect(removeTenantMembership(tenantId, "admin", "helper")).rejects.toMatchObject({ code: "LAST_CLUB_ADMIN" });
+  } finally {
+    await db.userPermissionOverride.delete({ where: { id: denied.id } });
+    await db.userRole.delete({ where: { id: second.id } });
+  }
 });

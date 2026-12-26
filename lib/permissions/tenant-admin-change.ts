@@ -4,12 +4,11 @@ import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { applyPermissionOverrides } from "./apply-permission-overrides";
 import { readFreshRecordPermissions } from "./services/effective-permission-resolver";
-import { PERMISSIONS as P } from "./permissions";
+import { adminRecoveryKeys, hasOtherTenantAdmin } from "@/lib/roles/tenant-admin-recovery";
 import type { Review } from "./access-matrix";
 
 const denied = { error: "Rollenwechsel nicht verfügbar. Bitte Berechtigungen prüfen." };
 const stale = { error: "Rechte geändert. Bitte neu laden und erneut prüfen." };
-const essential = [P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS];
 
 export async function tenantAdminChange(tx: Prisma.TransactionClient, actorId: string,
   state: { review: Review; membershipId: string; tenantKey: string; held: readonly string[] },
@@ -49,19 +48,9 @@ export async function tenantAdminChange(tx: Prisma.TransactionClient, actorId: s
   const proposed = [...applyPermissionOverrides(base, overrides
     .filter(o => o.permission.scope === "TENANT" && o.permission.grantableByAdmin)
     .map(o => ({ permissionKey: o.permission.key, effect: o.effect })))].sort();
-  if (promote && !essential.every(key => proposed.includes(key))) return denied;
-  if (!promote) {
-    const others = await tx.userRole.findMany({
-      where: { tenantId, roleId: admin.id, userId: { not: userId }, orgUnitId: null, scopeMode: null,
-        user: { isActive: true, tenantMemberships: { some: { tenantId, isActive: true } } } },
-      select: { userId: true },
-    });
-    let valid = false;
-    for (const other of others) {
-      const effective = await readFreshRecordPermissions(tx, { ...context, userId: other.userId });
-      if (effective && essential.every(k => effective.tenant.includes(k))) { valid = true; break; }
-    }
-    if (!valid) return { error: "Zuerst eine weitere aktive Person als Tenant Admin bestätigen." };
+  if (promote && !adminRecoveryKeys.every(key => proposed.includes(key))) return denied;
+  if (!promote && !await hasOtherTenantAdmin(tx, tenantId, tenantKey, userId)) {
+    return { error: "Zuerst eine weitere aktive Person als Tenant Admin bestätigen." };
   }
   const before = await readFreshRecordPermissions(tx, context);
   if (!before || before.platform.length) return denied;

@@ -34,6 +34,7 @@ import {
   RoleValidationError,
 } from "@/lib/roles/errors";
 import { findLockedPermissionRemovals, isProtectedRole } from "@/lib/roles/protected";
+import { hasOtherTenantAdmin } from "./tenant-admin-recovery";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { assertTenantDelegationAllowed } from "@/lib/roles/delegation";
 import { deriveTenantRoleVereinsleitungCapabilityFlags } from "@/lib/roles/tenant-role-vl-capability";
@@ -41,6 +42,7 @@ import { deriveTenantRoleVereinsleitungCapabilityFlags } from "@/lib/roles/tenan
 const AUDIT_MODULE_KEY = "roles";
 
 type RoleRow = {
+  key: string;
   id: string;
   scope: string;
   tenantId: string | null;
@@ -53,7 +55,7 @@ type RoleRow = {
 async function loadOwnedTenantRole(tenantId: string, roleId: string): Promise<RoleRow> {
   const role = await prisma.role.findFirst({
     where: { id: roleId, scope: "TENANT", tenantId, isTemplate: false },
-    select: { id: true, scope: true, tenantId: true, isSystem: true, isArchived: true, name: true },
+    select: { id: true, key: true, scope: true, tenantId: true, isSystem: true, isArchived: true, name: true },
   });
   if (!role) throw new RoleNotFoundError();
   return role;
@@ -480,17 +482,19 @@ export async function removeTenantRoleAssignment(
 
   await prisma.$transaction(async (tx) => {
     if (isProtectedRole(role)) {
-      const otherActiveAssignees = await tx.userRole.count({
-        where: {
-          roleId: role.id,
-          tenantId: input.tenantId,
-          orgUnitId: null,
-          userId: { not: input.userId },
-          scopeMode: null,
-          user: { isActive: true, tenantMemberships: { some: { tenantId: input.tenantId, isActive: true } } },
-        },
+      const tenant = await tx.tenant.findUniqueOrThrow({
+        where: { id: input.tenantId }, select: { key: true },
       });
-      if (otherActiveAssignees === 0) {
+      const remaining = role.key === getTenantClubAdminRoleKey(tenant.key)
+        ? await hasOtherTenantAdmin(tx, input.tenantId, tenant.key, input.userId)
+        : await tx.userRole.count({
+          where: {
+            roleId: role.id, tenantId: input.tenantId, orgUnitId: null, scopeMode: null,
+            userId: { not: input.userId },
+            user: { isActive: true, tenantMemberships: { some: { tenantId: input.tenantId, isActive: true } } },
+          },
+        });
+      if (!remaining) {
         throw new LastRequiredAdminError(
           `"${role.name}" kann diesem Benutzer nicht entzogen werden — er/sie ist der letzte aktive Träger dieser systemkritischen Rolle in diesem Mandanten.`,
         );
@@ -630,13 +634,7 @@ export async function setTenantUserRoles(
         const adminKey = getTenantClubAdminRoleKey(tenant.key);
         const admin = toRemove.find(row => row.role.key === adminKey);
         if (admin) {
-          const remaining = await tx.userRole.count({
-            where: {
-              tenantId, roleId: admin.roleId, orgUnitId: null, scopeMode: null,
-              userId: { not: userId },
-              user: { isActive: true, tenantMemberships: { some: { tenantId, isActive: true } } },
-            },
-          });
+          const remaining = await hasOtherTenantAdmin(tx, tenantId, tenant.key, userId);
           if (!remaining) throw new LastRequiredAdminError(
             "Der letzte aktive Vereinsadministrator kann nicht entfernt werden.",
           );

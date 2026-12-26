@@ -13,7 +13,11 @@ const prismaMocks = vi.hoisted(() => ({
   userRoleCreate: vi.fn(),
   tenantFindUnique: vi.fn(),
   transaction: vi.fn(),
-  count: vi.fn(),
+  candidates: vi.fn(),
+}));
+
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  readFreshRecordPermissions: vi.fn().mockResolvedValue({ tenant: ["users.view", "users.manage_memberships"] }),
 }));
 
 const delegationMock = vi.hoisted(() => vi.fn());
@@ -65,7 +69,7 @@ beforeEach(() => {
   prismaMocks.userRoleCreate.mockResolvedValue({});
   prismaMocks.transaction.mockImplementation(async (run) => run({
     tenant: { findUniqueOrThrow: prismaMocks.tenantFindUnique },
-    userRole: { count: prismaMocks.count, delete: prismaMocks.userRoleDelete, create: prismaMocks.userRoleCreate },
+    userRole: { findMany: prismaMocks.candidates, delete: prismaMocks.userRoleDelete, create: prismaMocks.userRoleCreate },
   }));
   delegationMock.mockResolvedValue(undefined);
 });
@@ -141,24 +145,25 @@ it.each([0, 1])("requires another active tenant-wide admin inside the write tran
   prismaMocks.userRoleFindMany.mockResolvedValue([{
     id: "assignment", roleId: "admin", role: { id: "admin", key: "club_admin__tenant-key", name: "Admin" },
   }]);
-  prismaMocks.count.mockResolvedValue(remaining);
+  prismaMocks.candidates.mockResolvedValue(remaining ? [{ userId: "survivor" }] : []);
   const change = setTenantUserRoles({
     tenantId: "tenant-a", userId: "target", roleIds: [], actorUserId: "actor-a",
   });
   if (remaining) await change;
   else await expect(change).rejects.toThrow(/letzte aktive/);
   expect(prismaMocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
-  expect(prismaMocks.count).toHaveBeenCalledWith({ where: {
-    tenantId: "tenant-a", roleId: "admin", orgUnitId: null, scopeMode: null, userId: { not: "target" },
+  expect(prismaMocks.candidates).toHaveBeenCalledWith({ select: { userId: true }, where: {
+    tenantId: "tenant-a", role: { tenantId: "tenant-a", key: "club_admin__tenant-key", scope: "TENANT", isSystem: true, isArchived: false, isTemplate: false },
+    orgUnitId: null, scopeMode: null, userId: { not: "target" },
     user: { isActive: true, tenantMemberships: { some: { tenantId: "tenant-a", isActive: true } } },
   } });
   expect(prismaMocks.userRoleDelete).toHaveBeenCalledTimes(remaining);
 });
 
 it.each([0, 1])("protects the single-assignment removal path (%i remaining)", async remaining => {
-  prismaMocks.owned.mockResolvedValue({ id: "admin", isSystem: true, tenantId: "tenant-a", name: "Admin" });
+  prismaMocks.owned.mockResolvedValue({ id: "admin", key: "club_admin__tenant-key", isSystem: true, tenantId: "tenant-a", name: "Admin" });
   prismaMocks.assigned.mockResolvedValue({ id: "assignment", tenantId: "tenant-a" });
-  prismaMocks.count.mockResolvedValue(remaining);
+  prismaMocks.candidates.mockResolvedValue(remaining ? [{ userId: "survivor" }] : []);
   const change = removeTenantRoleAssignment({
     tenantId: "tenant-a", roleId: "admin", userId: "target", actorUserId: "actor-a",
   });
