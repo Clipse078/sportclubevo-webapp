@@ -1,5 +1,6 @@
 "use server";
 
+import { tenantAdminChange } from "./tenant-admin-change";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
@@ -73,6 +74,9 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
   const admin = systemRoles.some(a => a.tenantId === tenantId && a.role.key === adminKey);
   const locked = userId === actorId || assignments.some(a => !a.tenantId || a.role.key === adminKey) ||
     [P.ROLES_MANAGE, P.ROLES_ASSIGN, P.USERS_MANAGE_MEMBERSHIPS].some(k => target.tenant.includes(k));
+  const canChangeAdmin = actorId !== userId && !assignments.some(a => !a.tenantId) &&
+        (actor.platform.includes(P.USERS_MANAGE) || actor.tenant.includes(P.ROLES_ASSIGN) ||
+          actor.tenant.includes(P.ROLES_MANAGE)) && (admin || !locked);
   // Scope details are metadata only. A scoped role is never a club-wide grant.
   const scoped = assignments.flatMap(a => a.tenantId === tenantId && a.orgUnitId && a.scopeMode && !a.role.isTemplate
     ? [{ id: a.orgUnitId, includesChildren: a.scopeMode === "THIS_ORG_UNIT_AND_DESCENDANTS" }]
@@ -115,6 +119,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
     })).digest("hex");
     const review: Review = {
       tenantId, userId, revision, current, editable,
+      canChangeAdmin,
       role: platform ? "SCE_SUPERADMIN" : admin ? "TENANT_ADMIN" : "USER",
       individual: known.filter(k => individual.has(k)),
       installed: known.filter(k => installed.has(k)),
@@ -136,7 +141,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
   return {
     review: await project(target.tenant),
     catalog,
-    membershipId: subject.id,
+    membershipId: subject.id, tenantKey: tenant.key, held: actor.tenant,
     async verify() {
       const saved = await readFreshRecordPermissions(tx, { ...context, userId });
       return saved && project(saved.tenant);
@@ -198,4 +203,27 @@ export async function readAccessMatrix(tenantId: string, userId: string) {
 
 export async function saveAccessMatrix(tenantId: string, userId: string, revision: string, selected: PermissionKey[]) {
   return run(tenantId, userId, { revision, selected });
+}
+
+// Both preview and confirmation reload the exact actor and subject. The client
+// cannot supply a role ID, tenant key, delta, or administrative authority.
+export async function changeTenantAdmin(tenantId: string, userId: string, revision: string, confirmation: string | null) {
+  try {
+    if (typeof userId !== "string" || !userId.trim() || userId.length > 128 || !tenantId) return denied;
+    const gate = await requireApiAnyPermission([P.USERS_MANAGE, P.USERS_VIEW]);
+    if (!gate.ok) return denied;
+    const user = gate.session.user;
+    if (!user?.id || user.activeTenantId !== tenantId || user.isImpersonating ||
+        (user.actorUserId && user.actorUserId !== user.id) ||
+        (user.effectiveUserId && user.effectiveUserId !== user.id)) return denied;
+    const actorId = user.id;
+    return await prisma.$transaction(async tx => {
+      const state = await inspect(tx, tenantId, actorId, userId);
+      if (!state) return denied;
+      if (state.review.revision !== revision) return stale;
+      return tenantAdminChange(tx, actorId, state, confirmation);
+    }, { isolationLevel: "Serializable" });
+  } catch {
+    return { error: "Rollenwechsel nicht bestätigt. Bitte neu laden." };
+  }
 }

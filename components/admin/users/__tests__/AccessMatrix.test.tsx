@@ -6,7 +6,7 @@ import { editableKeys, type Review } from "@/lib/permissions/access-matrix";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import AccessMatrix from "../AccessMatrix";
 
-const actions = vi.hoisted(() => ({ readAccessMatrix: vi.fn(), saveAccessMatrix: vi.fn() }));
+const actions = vi.hoisted(() => ({ changeTenantAdmin: vi.fn(), readAccessMatrix: vi.fn(), saveAccessMatrix: vi.fn() }));
 vi.mock("@/lib/permissions/access-matrix-actions", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -153,3 +153,19 @@ test.each([{ tenantId: "foreign" }, { userId: "wrong" }, { role: "TENANT_ADMIN" 
     expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
   },
 );
+
+test("changing system role requires a separate reviewed confirmation", async () => {
+  actions.readAccessMatrix.mockResolvedValueOnce({ review: { ...review, canChangeAdmin: true } })
+    .mockResolvedValueOnce({ review: { ...review, role: "TENANT_ADMIN", editable: [] } });
+  actions.changeTenantAdmin.mockResolvedValueOnce({ preview: {
+    role: "TENANT_ADMIN", revision: "plan", added: [P.USERS_VIEW], removed: [],
+  } }).mockResolvedValueOnce({ saved: true });
+  const user = await open();
+  await user.click(await screen.findByText("Tenant Admin zuweisen"));
+  expect(actions.changeTenantAdmin).toHaveBeenCalledExactlyOnceWith("club", "id-0", "v1", null);
+  expect(screen.queryByRole("switch")).toBeNull();
+  await user.click(await screen.findByText("Rollenwechsel bestätigen"));
+  expect(actions.changeTenantAdmin).toHaveBeenLastCalledWith("club", "id-0", "v1", "plan");
+  expect(await screen.findByText("Tenant Admin")).toBeTruthy();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});

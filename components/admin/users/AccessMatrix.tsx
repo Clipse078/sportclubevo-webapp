@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search, ChevronRight, LockKeyhole, CircleCheck } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
-import { readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
+import { changeTenantAdmin, readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
 import { separateGroups } from "@/lib/permissions/access-catalog";
 import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
 import { copyableRights, accessTemplates, templateDraft, differences, features, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
@@ -85,6 +85,9 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
   const [review, setReview] = useState<Review>();
   const [draft, setDraft] = useState<PermissionKey[]>([]);
   const [view, setView] = useState<typeof views[number]>("Zugriffsrechte");
+  const [rolePreview, setRolePreview] = useState<{
+    role: "USER" | "TENANT_ADMIN"; revision: string; added: string[]; removed: string[];
+  }>();
   const [confirm, setConfirm] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -112,6 +115,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
   async function request(target: Member, saving = false, proposal?: { revision: string; keys: readonly PermissionKey[] }) {
     if (pending) return;
     setPending(true);
+    setRolePreview(undefined);
     setMember(target);
     setRightsSearch("");
     requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
@@ -145,16 +149,50 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
     }
   }
 
+  async function changeRole() {
+    if (pending || !review?.canChangeAdmin || !member || count) return;
+    setPending(true);
+    setError("");
+    setSaved(false);
+    try {
+      const result = await changeTenantAdmin(tenantId, member.userId, review.revision, rolePreview?.revision ?? null);
+      if ("error" in result) {
+        setRolePreview(undefined);
+        setReview(undefined);
+        setError(result.error);
+      } else if ("preview" in result) {
+        setRolePreview(result.preview);
+      } else {
+        setRolePreview(undefined);
+        setReview(undefined);
+        router.refresh();
+        const fresh = await readAccessMatrix(tenantId, member.userId);
+        if ("error" in fresh || fresh.review.userId !== member.userId || fresh.review.tenantId !== tenantId ||
+            fresh.review.role !== rolePreview?.role) {
+          setError("Rollenwechsel gespeichert. Bitte neu laden.");
+          return;
+        }
+        setReview(fresh.review);
+        setDraft(fresh.review.current);
+        setSaved(true);
+      }
+    } catch {
+      setRolePreview(undefined);
+      setReview(undefined);
+      setError("Rollenwechsel nicht bestätigt. Bitte neu laden.");
+    } finally { setPending(false); }
+  }
+
   return <>
     <div className={styles.mode}>
-      <button type="button" aria-pressed={!open} disabled={pending || count > 0}
+      <button type="button" aria-pressed={!open} disabled={pending || !!rolePreview || count > 0}
         onClick={() => { setOpen(false); setReview(undefined); setMember(undefined); setError(""); }}>Konten & Einladungen</button>
       <button type="button" aria-pressed={open} onClick={() => setOpen(true)}>Zugriffsrechte</button>
     </div>
     <div hidden={open}>{children}</div>
     {open && <section className={styles.layout} aria-label="Benutzer & Zugriffsrechte">
       <div className={styles.directory}>
-        <div hidden={pending || count > 0}><AccessBatchPreview key={tenantId} users={users} tenantId={tenantId}
+        <div hidden={pending || !!rolePreview || count > 0}><AccessBatchPreview key={tenantId} users={users} tenantId={tenantId}
           onReview={(person, revision, keys) => void request(person, false, { revision, keys })} /></div>
         <label className={styles.search}><Search size={17} aria-hidden="true" />
           <input type="search" aria-label="Benutzer suchen" placeholder="Benutzer suchen" value={search}
@@ -163,7 +201,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
         <div className={styles.meta}>Aktive Konten · {filtered.length}</div>
         <div className={styles.list}>
           {filtered.slice(0, limit).map(u => <button type="button" key={u.userId}
-            disabled={pending || count > 0} aria-pressed={u.userId === member?.userId}
+            disabled={pending || !!rolePreview || count > 0} aria-pressed={u.userId === member?.userId}
             onClick={() => void request(u)}>
             <span className={styles.avatar} aria-hidden="true">{initials(u.name)}</span>
             <span><strong>{u.name}</strong><small>{u.email}</small></span>
@@ -184,7 +222,17 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
         {pending && <p role="status">Rechte werden geprüft …</p>}
         {error && member && <div className={styles.feedback}><p role="alert">{error}</p>
           <button type="button" onClick={() => void request(member)}>Neu laden</button></div>}
-        {review && member && diff && <>
+        {rolePreview && member && review && <div className={styles.summary}>
+          <h2>Rollenwechsel prüfen</h2>
+          <p>{member.name} · {systemLabels[review.role]} → {systemLabels[rolePreview.role]}</p>
+          <p>Nur für diesen Verein. Bestehende Einzelrechte und Teamzuordnungen bleiben erhalten.</p>
+          {!rolePreview.added.length && !rolePreview.removed.length && <p>Die effektiven Vereinsrechte bleiben gleich.</p>}
+          {rolePreview.added.map(key => <div key={key}>Neu · {permissionDisplayLabel(key, key, "Verein")}</div>)}
+          {rolePreview.removed.map(key => <div key={key}>Entfällt · {permissionDisplayLabel(key, key, "Verein")}</div>)}
+          <button type="button" disabled={pending} onClick={() => setRolePreview(undefined)}>Abbrechen</button>
+          <button type="button" disabled={pending} onClick={() => void changeRole()}>Rollenwechsel bestätigen</button>
+        </div>}
+        {!rolePreview && !pending && review && member && diff && <>
           {!confirm && <div className={styles.tabs}>{views.map(v => <button key={v} type="button"
             aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}</div>}
           {saved && <p role="status"><CircleCheck aria-hidden="true" size={16} /> Änderungen gespeichert</p>}
@@ -195,6 +243,9 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
             {diff.removed.map(r => <div key={r.permission}>Verweigern · {label(r.permission)}</div>)}
             <p>Einzelrechte haben Vorrang vor den Rollenvorgaben.</p>
           </div> : view === views[0] ? <>
+            {review.canChangeAdmin && !count && <button type="button" onClick={() => void changeRole()}>
+              {review.role === "USER" ? "Tenant Admin zuweisen" : "Tenant Admin entziehen"}
+            </button>}
             <p className={styles.scope}><LockKeyhole size={15} aria-hidden="true" />
               {review.editable.length ? "Vereinsweit · Verwalten umfasst Lesen. Teamzuordnungen bleiben unverändert." : "Vereinsweit · Dieses Konto ist hier schreibgeschützt."}
             </p>
