@@ -243,7 +243,7 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
       } finally {
         await page.emulateMedia({media:"screen"});
       }
-      const scenarios = page.getByRole("navigation", {name:"Preview scenarios"});
+      const scenarios = page.getByRole("navigation", {name:"Vorschau-Szenarien"});
       const toggle = page.locator("summary").filter({hasText:"Vorschau · G Dense"});
       expect(await scenarios.isVisible()).toBe(false);
       await toggle.click();
