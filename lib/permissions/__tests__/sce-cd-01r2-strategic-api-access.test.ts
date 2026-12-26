@@ -66,7 +66,7 @@ describe("requireStrategicApiContext (SCE-CD-01R2)", () => {
         permissionKeys: [PERMISSIONS.TARGETS_VIEW],
       },
     });
-    mocks.getActorContext.mockResolvedValue({ userId: "user-1", tenantId: "tenant-1" });
+    mocks.getActorContext.mockResolvedValue({ userId: "user-1", tenantId: "tenant-1", permissionKeys: [PERMISSIONS.TARGETS_VIEW] });
     mocks.getEffectivePermissions.mockResolvedValue({ platform: [], tenant: [] });
     mocks.userRoleFindMany.mockResolvedValue([]);
   });
@@ -108,4 +108,20 @@ describe("requireStrategicApiContext (SCE-CD-01R2)", () => {
     expect(result.ok).toBe(true);
     expect(mocks.requireApiTenantPermissionContext).toHaveBeenCalled();
   });
+  it("rejects revoked or mismatched access after the initial gate succeeds", async () => {
+    const valid = { userId: "user-1", tenantId: "tenant-1", permissionKeys: [PERMISSIONS.TARGETS_VIEW] };
+    for (const actor of [{ ...valid, permissionKeys: [] }, { ...valid, tenantId: "other" }, { ...valid, userId: "other" }]) {
+      mocks.getActorContext.mockResolvedValueOnce(actor);
+      const result = await requireStrategicApiContext([PERMISSIONS.TARGETS_VIEW]);
+      expect(!result.ok && result.response.status).toBe(403);
+    }
+    mocks.requireApiTenantPermissionContext.mockResolvedValueOnce({
+      ok: true,
+      context: { tenantId: "other", actorUserId: "user-1", roleKeys: [], permissionKeys: [PERMISSIONS.TARGETS_VIEW] },
+    });
+    const result = await requireStrategicApiContext([PERMISSIONS.TARGETS_VIEW]);
+    expect(!result.ok && result.response.status).toBe(403);
+    expect(mocks.getActorContext).toHaveBeenCalledTimes(3);
+  });
+
 });

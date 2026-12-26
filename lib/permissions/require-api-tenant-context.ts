@@ -57,7 +57,10 @@ export async function requireApiTenantPermissionContext(
       where: {
         userId: actorUserId,
         tenantId,
-        role: { scope: "TENANT", tenantId, isArchived: false },
+        // Role-key visibility is club-wide. Unit assignments must be resolved separately.
+        orgUnitId: null,
+        scopeMode: null,
+        role: { scope: "TENANT", tenantId, isArchived: false, isTemplate: false },
       },
       select: { role: { select: { key: true } } },
     }),

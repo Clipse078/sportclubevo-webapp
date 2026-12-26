@@ -620,3 +620,9 @@ Approved product direction, 26 December 2026. Existing policies remain authorita
 
 - Added synthetic regression cases separating general people management from private document viewing and consent evidence verification, and distinguishing consent template approval from recording decisions and auditing. No grant writes or new permissions. The full local permissions directory passed 337 tests in 40 suites, including 16 comparison tests. Focused TypeScript and ESLint passed. This tests the comparison and existing units, not a live reconciliation or hosted access.
 - The late start left the full build, migration gate and multi-session access verification open. Continue deeper sensitive endpoint and legacy grant checks at 23:00. No deployment, database changes or messages.
+
+### 26 December 2026 · 23:59 Zurich · Role visibility and recheck
+
+- Role-key visibility queries in the tenant, strategic and render actor contexts now accept only unscoped, non-template assignments in the correct tenant. Unit memberships and scoped permissions remain independently resolved. This changes no grants, role definitions or private case ACLs.
+- The ordinary strategic API context now verifies the actor and tenant after both checks and rejects missing permission after actor hydration. This avoids continuing to organisation-visible data after a failed hydration or revocation. The separate platform-superadmin branch is unchanged apart from role-key query restrictions.
+- Local 432/432 tests across 47 permission and visibility suites, including scope queries, mismatched actor, tenant and revoked permission. ESLint passed. Focused compiler check started; hosted verification and application-wide review of other legacy role-key consumers remain open. No hosted deployment, migration, grants or outbound activity.

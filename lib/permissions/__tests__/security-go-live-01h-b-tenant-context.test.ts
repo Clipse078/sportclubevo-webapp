@@ -63,6 +63,16 @@ describe("SECURITY-GO-LIVE-01H-B tenant permission context", () => {
       },
       select: { id: true },
     });
+    expect(mocks.userRoleFindMany).toHaveBeenCalledWith({
+      where: {
+        userId: "effective-user",
+        tenantId: "tenant-a",
+        orgUnitId: null,
+        scopeMode: null,
+        role: { scope: "TENANT", tenantId: "tenant-a", isArchived: false, isTemplate: false },
+      },
+      select: { role: { select: { key: true } } },
+    });
     expect(mocks.getEffectivePermissions).toHaveBeenCalledWith({
       userId: "effective-user",
       tenantId: "tenant-a",
