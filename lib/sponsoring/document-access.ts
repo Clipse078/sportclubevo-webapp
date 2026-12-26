@@ -1,4 +1,5 @@
 import "server-only";
+import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
@@ -18,10 +19,8 @@ export async function currentDocumentGrant(tenantId:string,userId:string){
   const authorised=await prisma.user.findFirst({
     where:{
       id:userId,isActive:true,tenantMemberships:{some:{tenantId,isActive:true,tenant:{status:"ACTIVE"}}},
-      userRoles:{some:{tenantId,orgUnitId:null,role:{
-        tenantId,scope:"TENANT",isArchived:false,isTemplate:false,
-        rolePermissions:{some:{permission:{key:PERMISSIONS.SPONSORING_MANAGE}}}
-      }}}
+      ...noTenantDenial(tenantId,[PERMISSIONS.SPONSORING_MANAGE]),
+      userRoles:{some:tenantRoleGrant(tenantId,PERMISSIONS.SPONSORING_MANAGE)}
     },select:{id:true}
   });
   return Boolean(authorised);

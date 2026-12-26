@@ -46,11 +46,13 @@ test("website reviewers require an active tenant account and all explicit tenant
   const {where}=m.account.mock.calls[0][0];
   expect(where).toMatchObject({id:"editor",isActive:true,
     tenantMemberships:{some:{tenantId:"club",isActive:true,tenant:{status:"ACTIVE"}}}});
+  expect(where.userPermissionOverrides.none).toMatchObject({tenantId:"club",effect:"DENY",
+    permission:{scope:"TENANT",key:{in:grants}}});
   expect(where.AND).toHaveLength(grants.length);
   for(const key of grants){
     expect(where.AND).toContainEqual({userRoles:{some:{
-      tenantId:"club",orgUnitId:null,role:{tenantId:"club",scope:"TENANT",isArchived:false,isTemplate:false,
-        rolePermissions:{some:{permission:{key}}}}
+      tenantId:"club",orgUnitId:null,scopeMode:null,role:{tenantId:"club",scope:"TENANT",isArchived:false,isTemplate:false,
+        rolePermissions:{some:{permission:{scope:"TENANT",key}}}}
     }}});
   }
 });

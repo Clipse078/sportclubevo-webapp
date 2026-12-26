@@ -392,3 +392,8 @@ Derive the missing lead from already-scoped rows and eligible reviewers. This ad
 ### 26 December 2026 · Surface the latest consent decision for each purpose
 
 No permission changes. Lookup still requires the admin and people/media/audit grants. Recheck the subject is active and restrict guardian links to the same active subject. Return only purpose, decision label and sequence in this summary. Historical records do not authorise publication.
+
+
+### 26 December 2026 · Respect explicit tenant denials in private workflow grants
+
+Keep route permissions and current role checks. Exclude tenant-scoped DENY overrides for grantable permissions from incident and form reviewer lists and private workflow checks including sponsor documents, org review, audience, consent and stock target permissions. Only explicit tenant-wide, non-template, active roles qualify. No new grants.

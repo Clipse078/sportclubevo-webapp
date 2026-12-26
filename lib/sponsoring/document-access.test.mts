@@ -25,9 +25,11 @@ test("route permission, active membership and a direct tenant management grant a
   expect(m.account).toHaveBeenCalledWith({
     where:{id:"manager",isActive:true,
       tenantMemberships:{some:{tenantId:"fiction",isActive:true,tenant:{status:"ACTIVE"}}},
-      userRoles:{some:{orgUnitId:null,tenantId:"fiction",role:{
+      userPermissionOverrides:{none:{tenantId:"fiction",effect:"DENY",
+        permission:{scope:"TENANT",grantableByAdmin:true,key:{in:[PERMISSIONS.SPONSORING_MANAGE]}}}},
+      userRoles:{some:{orgUnitId:null,scopeMode:null,tenantId:"fiction",role:{
         tenantId:"fiction",scope:"TENANT",isArchived:false,isTemplate:false,
-        rolePermissions:{some:{permission:{key:PERMISSIONS.SPONSORING_MANAGE}}}
+        rolePermissions:{some:{permission:{scope:"TENANT",key:PERMISSIONS.SPONSORING_MANAGE}}}
       }}}
     },select:{id:true}
   });

@@ -1,4 +1,5 @@
 import "server-only";
+import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
@@ -19,10 +20,8 @@ export async function canAudit(t:string,user:string){
   return Boolean(await prisma.person.findFirst({
     where:{tenantId:t,userId:user,isActive:true,tenant:{status:"ACTIVE"},
       user:{isActive:true,tenantMemberships:{some:{tenantId:t,isActive:true}},
-        AND:required.map(key=>({userRoles:{some:{tenantId:t,orgUnitId:null,role:{
-          tenantId:t,scope:"TENANT" as const,isArchived:false,isTemplate:false,
-          rolePermissions:{some:{permission:{key}}}
-        }}}}))
+        ...noTenantDenial(t,required),
+        AND:required.map(key=>({userRoles:{some:tenantRoleGrant(t,key)}}))
       }
     },select:{id:true}
   }));

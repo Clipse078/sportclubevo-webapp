@@ -43,7 +43,9 @@ test("case context rejects impersonation and revoked membership before loading a
   await expect(caseContext()).rejects.toThrow("denied");
   const where=mocks.reviewers.mock.calls[0][0].where;
   expect(where.tenantMemberships.some).toMatchObject({tenantId:"t",isActive:true,tenant:{status:"ACTIVE"}});
-  expect(where.userRoles.some).toMatchObject({tenantId:"t",orgUnitId:null,role:{tenantId:"t",scope:"TENANT",isArchived:false}});
+  expect(where.userPermissionOverrides.none).toMatchObject({tenantId:"t",effect:"DENY",permission:{
+    scope:"TENANT",grantableByAdmin:true,key:{in:["users.manage_memberships"]}}});
+  expect(where.userRoles.some).toMatchObject({tenantId:"t",orgUnitId:null,scopeMode:null,role:{tenantId:"t",scope:"TENANT",isArchived:false}});
   expect(mocks.read).not.toHaveBeenCalled();
 });
 test("tenant switch and actor switch cannot write",async()=>{

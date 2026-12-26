@@ -1,4 +1,5 @@
 import "server-only";
+import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
@@ -13,12 +14,8 @@ export function activeAdmin(tenantId: string) {
   return {
     isActive: true,
     tenantMemberships: { some: { tenantId, isActive: true, tenant: { status: "ACTIVE" as const } } },
-    userRoles: { some: {
-      tenantId, orgUnitId: null, role: {
-        tenantId, scope: "TENANT" as const, isArchived: false, isTemplate: false,
-        rolePermissions: { some: { permission: { key: PERMISSIONS.USERS_MANAGE_MEMBERSHIPS } } }
-      }
-    } }
+    ...noTenantDenial(tenantId,[PERMISSIONS.USERS_MANAGE_MEMBERSHIPS]),
+    userRoles:{some:tenantRoleGrant(tenantId,PERMISSIONS.USERS_MANAGE_MEMBERSHIPS)}
   };
 }
 export async function operator() {
@@ -39,8 +36,7 @@ export async function inventoryContext(scope:"material"|"forms"="material") {
   async function permitted(key: typeof PERMISSIONS.PEOPLE_VIEW | typeof PERMISSIONS.TEAMS_VIEW) {
     if((await resolveRequestAnyPermission([key],t)).kind!=="granted") return false;
     return Boolean(await prisma.userRole.findFirst({where:{
-      userId:user,tenantId:t,orgUnitId:null,role:{tenantId:t,scope:"TENANT",isArchived:false,isTemplate:false,
-        rolePermissions:{some:{permission:{key}}}}
+      ...tenantRoleGrant(t,key),userId:user,user:{...noTenantDenial(t,[key])}
     },select:{id:true}}));
   }
   const [people,teams,club] = await Promise.all([permitted(PERMISSIONS.PEOPLE_VIEW),inventory && permitted(PERMISSIONS.TEAMS_VIEW),

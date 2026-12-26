@@ -1,4 +1,5 @@
 import "server-only";
+import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
@@ -23,10 +24,8 @@ export async function previewActor(tenantId:string,roster=false) {
   if(!required.every(k=>permissions.tenant.includes(k)))return null;
   const user=await prisma.user.findFirst({
     where:{id:userId,isActive:true,tenantMemberships:{some:{tenantId,isActive:true,tenant:{status:"ACTIVE"}}},
-      AND:required.map(key=>({userRoles:{some:{tenantId,orgUnitId:null,role:{
-        tenantId,scope:"TENANT" as const,isArchived:false,isTemplate:false,
-        rolePermissions:{some:{permission:{key}}}
-      }}}}))
+      ...noTenantDenial(tenantId,required),
+      AND:required.map(key=>({userRoles:{some:tenantRoleGrant(tenantId,key)}}))
     },select:{id:true}
   });
   return user?{id:user.id,canPreviewTeams:rosterKeys.every(k=>permissions.tenant.includes(k))}:null;

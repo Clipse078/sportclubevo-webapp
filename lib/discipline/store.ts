@@ -1,4 +1,5 @@
 import "server-only";
+import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
@@ -8,14 +9,12 @@ import { reviewerLabels } from "../reviewer-labels";
 import { standardCategories, canRead, type Report, type Ticket, type Summary } from "./workflow";
 
 function reviewerScope(tenant:string) {
+  const key = "users.manage_memberships";
   return {
     isActive: true,
     tenantMemberships: { some: { tenantId: tenant, isActive: true, tenant: { status: "ACTIVE" } } },
-    userRoles: { some: {
-      tenantId: tenant, orgUnitId: null,
-      role: { tenantId: tenant, scope: "TENANT", isArchived: false, isTemplate: false,
-        rolePermissions: { some: { permission: { key: "users.manage_memberships" } } } }
-    } }
+    ...noTenantDenial(tenant,[key]),
+    userRoles: {some:tenantRoleGrant(tenant,key)}
   } as const;
 }
 

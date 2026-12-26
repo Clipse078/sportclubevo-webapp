@@ -40,6 +40,11 @@ test("effective identity and active tenant membership precede stock reads",async
   expect(m.account).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({
     id:"a",isActive:true,tenantMemberships:{some:{tenantId:"club",isActive:true,tenant:{status:"ACTIVE"}}}
   })}));
+  const where = m.account.mock.calls[0][0].where;
+  expect(where.userPermissionOverrides.none).toMatchObject({
+    tenantId:"club",effect:"DENY",permission:{scope:"TENANT",grantableByAdmin:true,key:{in:["manage"]}}
+  });
+  expect(where.userRoles.some.scopeMode).toBeNull();
   expect(m.workspace).not.toHaveBeenCalled();
   expect(m.read).not.toHaveBeenCalled();
 });

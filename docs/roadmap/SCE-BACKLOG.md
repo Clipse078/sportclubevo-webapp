@@ -1591,3 +1591,8 @@ Show ‘Ohne aktive Fallleitung’ only for affected authorised lists. The creat
 ### 26 December 2026 · Surface the latest consent decision for each purpose
 
 Consent review now surfaces withdrawals and refusals across purpose histories, even outside the newest 50 rows. Direct drill-down stays on the selected subject and resets paging. 44 focused checks, targeted TypeScript and 96-file lint passed. Local generated Prisma and synthetic PGlite checked 504 decisions including a withdrawal older than 501 decisions for another purpose. No publication or hosted data.
+
+
+### 26 December 2026 · Respect explicit tenant denials in private workflow grants
+
+Fixed denied users still being listed as eligible reviewers. Scoped tsc passed, ESLint clean on 97 files, 159 focused tests passed. Local generated Prisma checked assignment refusal, stale session revocation, audience resolution and consent review on synthetic data.

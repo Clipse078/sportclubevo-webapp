@@ -1,4 +1,5 @@
 import "server-only";
+import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
@@ -24,9 +25,8 @@ async function authorisedActor(tenantId:string,needed:PermissionKey[]) {
   if(!needed.every(key=>tenant.includes(key)))return false;
   const account=await prisma.user.findFirst({where:{id:actor,isActive:true,
     tenantMemberships:{some:{tenantId,isActive:true,tenant:{status:"ACTIVE"}}},
-    AND:needed.map(key=>({userRoles:{some:{tenantId,orgUnitId:null,role:{
-      tenantId,scope:"TENANT" as const,isArchived:false,isTemplate:false,rolePermissions:{some:{permission:{key}}}
-    }}}}))
+    ...noTenantDenial(tenantId,needed),
+    AND:needed.map(key=>({userRoles:{some:tenantRoleGrant(tenantId,key)}}))
   },select:{id:true}});
   return account?.id??false;
 }
