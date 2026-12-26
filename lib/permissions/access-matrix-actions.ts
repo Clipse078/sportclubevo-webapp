@@ -78,6 +78,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
         (actor.platform.includes(P.USERS_MANAGE) || actor.tenant.includes(P.ROLES_ASSIGN) ||
           actor.tenant.includes(P.ROLES_MANAGE)) && (admin || !locked);
   // Scope details are metadata only. A scoped role is never a club-wide grant.
+  const actorCanViewRoles = actor.tenant.includes(P.ROLES_VIEW) || actor.tenant.includes(P.ROLES_MANAGE);
   const canEditScope = !locked && canChangeAdmin && actor.tenant.includes(P.ROLES_ASSIGN);
   const scoped = assignments.flatMap(a => a.tenantId === tenantId && a.orgUnitId && a.scopeMode && !a.role.isTemplate
     ? [{ id: a.orgUnitId, assignmentId: a.id, includesChildren: a.scopeMode === "THIS_ORG_UNIT_AND_DESCENDANTS" }]
@@ -143,7 +144,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
     })).digest("hex");
     const review: Review = {
       tenantId, userId, revision, current, editable,
-      canChangeAdmin,
+      canChangeAdmin, canAssignUnit: canSeeUnits && canEditScope && actorCanViewRoles,
       role: platform ? "SCE_SUPERADMIN" : admin ? "TENANT_ADMIN" : "USER",
       individual: known.filter(k => individual.has(k)),
       installed: known.filter(k => installed.has(k)),
@@ -288,5 +289,67 @@ export async function changeUnitScope(tenantId: string, userId: string, revision
     }, { isolationLevel: "Serializable" });
   } catch {
     return { error: "Geltungsbereich nicht bestätigt. Bitte neu laden." };
+  }
+}
+
+export async function assignUnitAccess(tenantId: string, userId: string, revision: string,
+  choice: { roleId: string; unitId: string; descendants: boolean; catalogue: string } | null) {
+  try {
+    if (typeof userId !== "string" || !userId.trim() || userId.length > 128 || !tenantId) return denied;
+    const gate = await requireApiAnyPermission([P.USERS_MANAGE, P.USERS_VIEW]);
+    if (!gate.ok) return denied;
+    const user = gate.session.user;
+    if (!user?.id || user.activeTenantId !== tenantId || user.isImpersonating ||
+        (user.actorUserId && user.actorUserId !== user.id) ||
+        (user.effectiveUserId && user.effectiveUserId !== user.id)) return denied;
+    const actorId = user.id;
+    return await prisma.$transaction(async tx => {
+      const state = await inspect(tx, tenantId, actorId, userId);
+      if (!state) return denied;
+      if (state.review.revision !== revision) return stale;
+      if (!state.review.canAssignUnit) return denied;
+      const units = await tx.orgUnit.findMany({
+        where: { tenantId, status: "ACTIVE", archivedAt: null },
+        select: { id: true, name: true }, orderBy: [{ name: "asc" }, { id: "asc" }],
+      });
+      const candidates = await tx.role.findMany({
+        where: { tenantId, scope: "TENANT", isArchived: false, isTemplate: false, isSystem: false },
+        select: { id: true, name: true, key: true, rolePermissions: { select: { permission: {
+          select: { key: true, scope: true, grantableByAdmin: true },
+        } } } }, orderBy: [{ name: "asc" }, { id: "asc" }],
+      });
+      const roles = candidates.flatMap(role => {
+        if (role.key === "club_admin" || role.key === getTenantClubAdminRoleKey(state.tenantKey)) return [];
+        const grants = role.rolePermissions.map(item => item.permission);
+        const keys = editableKeys.filter(key => grants.some(g => g.key === key));
+        if (!keys.length || keys.length !== grants.length || grants.some(g =>
+          g.scope !== "TENANT" || !g.grantableByAdmin || !state.held.includes(g.key))) return [];
+        return [{ id: role.id, name: role.name, keys }];
+      });
+      const catalogue = createHash("sha256").update(JSON.stringify([revision, units, roles])).digest("hex");
+      if (choice === null) return { options: { units, roles, catalogue } };
+      if (!choice || choice.catalogue !== catalogue || typeof choice.descendants !== "boolean" ||
+          !roles.some(role => role.id === choice.roleId) || !units.some(unit => unit.id === choice.unitId)) return stale;
+      const identity = { tenantId, userId, roleId: choice.roleId, orgUnitId: choice.unitId };
+      const existing = await tx.userRole.findFirst({ where: identity, select: { id: true } });
+      if (existing) return { error: "Diese Zuweisung besteht bereits. Bitte den Geltungsbereich prüfen." };
+      const scopeMode = choice.descendants ? "THIS_ORG_UNIT_AND_DESCENDANTS" : "THIS_ORG_UNIT";
+      const created = await tx.userRole.create({ data: { ...identity, scopeMode }, select: { id: true } });
+      const saved = await inspect(tx, tenantId, actorId, userId);
+      if (!saved?.review.scopedAssignments?.some(s => s.edit?.id === created.id &&
+          s.includesChildren === choice.descendants) ||
+          JSON.stringify(saved.review.current) !== JSON.stringify(state.review.current) ||
+          JSON.stringify(saved.review.separate) !== JSON.stringify(state.review.separate)) {
+        throw new Error("Unit assignment verification failed");
+      }
+      await writeAuditRecord(tx, {
+        tenantId, actorUserId: actorId, effectiveUserId: actorId, entityId: created.id, entityType: "UserRole",
+        moduleKey: "users", action: "UNIT_ACCESS_ASSIGNED", afterJson: { ...identity, scopeMode },
+        metadataJson: { membershipId: state.membershipId },
+      });
+      return { review: saved.review };
+    }, { isolationLevel: "Serializable" });
+  } catch {
+    return { error: "Zuweisung nicht bestätigt. Bitte neu laden." };
   }
 }

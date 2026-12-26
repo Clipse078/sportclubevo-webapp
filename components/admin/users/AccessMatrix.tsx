@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search, ChevronRight, LockKeyhole, CircleCheck } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
-import { changeUnitScope, changeTenantAdmin, readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
+import { assignUnitAccess, changeUnitScope, changeTenantAdmin, readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
 import { separateGroups } from "@/lib/permissions/access-catalog";
 import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
 import { copyableRights, accessTemplates, templateDraft, differences, features, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
@@ -85,6 +85,14 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
   const [review, setReview] = useState<Review>();
   const [draft, setDraft] = useState<PermissionKey[]>([]);
   const [view, setView] = useState<typeof views[number]>("Zugriffsrechte");
+  const [options, setOptions] = useState<{
+    units: { id: string; name: string }[]; roles: { id: string; name: string; keys: PermissionKey[] }[]; catalogue: string;
+  }>();
+  const [unitId, setUnitId] = useState("");
+  const [roleId, setRoleId] = useState("");
+  const [descendants, setDescendants] = useState(false);
+  const chosenRole = options?.roles.find(role => role.id === roleId);
+  const chosenUnit = options?.units.find(unit => unit.id === unitId);
   const [unitPreview, setUnitPreview] = useState<string>();
   const [rolePreview, setRolePreview] = useState<{
     role: "USER" | "TENANT_ADMIN"; revision: string; added: string[]; removed: string[];
@@ -151,6 +159,40 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
     }
   }
 
+  async function assignUnit() {
+    if (!review?.canAssignUnit || !member || pending || count) return;
+    setPending(true);
+    setUnitPreview(undefined);
+    setSaved(false);
+    setError("");
+    try {
+      const result = await assignUnitAccess(tenantId, member.userId, review.revision,
+        options ? { unitId, roleId, descendants, catalogue: options.catalogue } : null);
+      setOptions(undefined);
+      if ("error" in result) {
+        setReview(undefined);
+        setError(result.error ?? "Zuweisung nicht bestätigt. Bitte neu laden.");
+      } else if ("options" in result) {
+        setUnitId("");
+        setRoleId("");
+        setDescendants(false);
+        setOptions(result.options);
+      } else if (result.review.userId === member.userId && result.review.tenantId === tenantId) {
+        setReview(result.review);
+        setDraft(result.review.current);
+        setSaved(true);
+        router.refresh();
+      } else {
+        setReview(undefined);
+        setError("Auswahl geändert. Bitte neu laden.");
+      }
+    } catch {
+      setOptions(undefined);
+      setReview(undefined);
+      setError("Zuweisung nicht bestätigt. Bitte neu laden.");
+    } finally { setPending(false); }
+  }
+
   async function saveScope(id: string, includeChildren: boolean) {
     if (!review || !member || pending || count || unitPreview !== id) return;
     setPending(true);
@@ -209,14 +251,14 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
 
   return <>
     <div className={styles.mode}>
-      <button type="button" aria-pressed={!open} disabled={pending || !!rolePreview || count > 0}
+      <button type="button" aria-pressed={!open} disabled={pending || !!options || !!rolePreview || count > 0}
         onClick={() => { setOpen(false); setReview(undefined); setMember(undefined); setError(""); }}>Konten & Einladungen</button>
       <button type="button" aria-pressed={open} onClick={() => setOpen(true)}>Zugriffsrechte</button>
     </div>
     <div hidden={open}>{children}</div>
     {open && <section className={styles.layout} aria-label="Benutzer & Zugriffsrechte">
       <div className={styles.directory}>
-        <div hidden={pending || !!rolePreview || count > 0}><AccessBatchPreview key={tenantId} users={users} tenantId={tenantId}
+        <div hidden={pending || !!options || !!rolePreview || count > 0}><AccessBatchPreview key={tenantId} users={users} tenantId={tenantId}
           onReview={(person, revision, keys) => void request(person, false, { revision, keys })} /></div>
         <label className={styles.search}><Search size={17} aria-hidden="true" />
           <input type="search" aria-label="Benutzer suchen" placeholder="Benutzer suchen" value={search}
@@ -225,7 +267,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
         <div className={styles.meta}>Aktive Konten · {filtered.length}</div>
         <div className={styles.list}>
           {filtered.slice(0, limit).map(u => <button type="button" key={u.userId}
-            disabled={pending || !!rolePreview || count > 0} aria-pressed={u.userId === member?.userId}
+            disabled={pending || !!options || !!rolePreview || count > 0} aria-pressed={u.userId === member?.userId}
             onClick={() => void request(u)}>
             <span className={styles.avatar} aria-hidden="true">{initials(u.name)}</span>
             <span><strong>{u.name}</strong><small>{u.email}</small></span>
@@ -256,7 +298,36 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
           <button type="button" disabled={pending} onClick={() => setRolePreview(undefined)}>Abbrechen</button>
           <button type="button" disabled={pending} onClick={() => void changeRole()}>Rollenwechsel bestätigen</button>
         </div>}
-        {!rolePreview && !pending && review && member && diff && <>
+        {options && !pending && member && <div className={styles.summary}>
+          <h2>Bereich zuweisen</h2>
+          {options.roles.length && options.units.length ? <>
+            <label className={styles.search}>
+              <select aria-label="Organisationseinheit" style={{ width: "100%", minWidth: 0 }} value={unitId}
+                onChange={e => { setUnitId(e.target.value); setDescendants(false); }}>
+                <option value="">Organisationseinheit auswählen</option>
+                {options.units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
+              </select>
+            </label>
+            <label className={styles.search}>
+              <select aria-label="Berechtigungsprofil" style={{ width: "100%", minWidth: 0 }} value={roleId}
+                onChange={e => { setRoleId(e.target.value); setDescendants(false); }}>
+                <option value="">Berechtigungsprofil auswählen</option>
+                {options.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
+              </select>
+            </label>
+            {chosenUnit && chosenRole && <>
+              <label><input type="checkbox" checked={descendants}
+                onChange={e => setDescendants(e.target.checked)} /> Untereinheiten einbeziehen</label>
+              <p>{member.name} · {chosenRole.name} · {chosenUnit.name}
+                {descendants ? " inklusive Untereinheiten" : " · nur diese Einheit"}</p>
+              <ul>{chosenRole.keys.map(key => <li key={key}>{label(key)}</li>)}</ul>
+              <p>Vereinsweite Rechte bleiben unverändert.</p>
+              <button type="button" onClick={() => void assignUnit()}>Zuweisung bestätigen</button>
+            </>}
+          </> : <p>Keine passenden aktiven Einheiten oder übertragbaren Profile verfügbar.</p>}
+          <button type="button" onClick={() => setOptions(undefined)}>Abbrechen</button>
+        </div>}
+        {!options && !rolePreview && !pending && review && member && diff && <>
           {!confirm && <div className={styles.tabs}>{views.map(v => <button key={v} type="button"
             aria-pressed={view === v} onClick={() => { setUnitPreview(undefined); setView(v); }}>{v}</button>)}</div>}
           {saved && <p role="status"><CircleCheck aria-hidden="true" size={16} /> Änderungen gespeichert</p>}
@@ -267,6 +338,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
             {diff.removed.map(r => <div key={r.permission}>Verweigern · {label(r.permission)}</div>)}
             <p>Einzelrechte haben Vorrang vor den Rollenvorgaben.</p>
           </div> : view === views[0] ? <>
+            {review.canAssignUnit && !count && <button type="button" onClick={() => void assignUnit()}>Bereich zuweisen</button>}
             {review.canChangeAdmin && !count && <button type="button" onClick={() => void changeRole()}>
               {review.role === "USER" ? "Tenant Admin zuweisen" : "Tenant Admin entziehen"}
             </button>}

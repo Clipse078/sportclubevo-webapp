@@ -3,10 +3,10 @@ import { PERMISSIONS as P, type PermissionKey } from "../permissions";
 import { platformOnly, separateKeys } from "../access-catalog";
 import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
 import { differences, editableKeys, toggleSelection } from "../access-matrix";
-import { changeUnitScope, readAccessMatrix, saveAccessMatrix } from "../access-matrix-actions";
+import { assignUnitAccess, changeUnitScope, readAccessMatrix, saveAccessMatrix } from "../access-matrix-actions";
 
 const f = vi.hoisted(() => ({
-  scopeUpdate: vi.fn(), units: vi.fn(), actorRole: vi.fn(), gate: vi.fn(), tx: vi.fn(), membership: vi.fn(), roles: vi.fn(), catalog: vi.fn(),
+  profiles: vi.fn(), createUnit: vi.fn(), scopeUpdate: vi.fn(), units: vi.fn(), actorRole: vi.fn(), gate: vi.fn(), tx: vi.fn(), membership: vi.fn(), roles: vi.fn(), catalog: vi.fn(),
   overrides: vi.fn(), write: vi.fn(), audit: vi.fn(), history: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: f.tx } }));
@@ -55,8 +55,8 @@ beforeEach(() => {
           { id: "t", userId: "target", updatedAt: membershipRevision },
           { id: "a", userId: "actor", updatedAt: 1 },
         ] }) },
-        orgUnit: { findMany: f.units },
-        tenantMembership: { findFirst: f.membership }, userRole: { updateMany: f.scopeUpdate, findMany: f.roles, findFirst: f.actorRole },
+        role: { findMany: f.profiles }, orgUnit: { findMany: f.units },
+        tenantMembership: { findFirst: f.membership }, userRole: { create: f.createUnit, updateMany: f.scopeUpdate, findMany: f.roles, findFirst: f.actorRole },
         permission: { findMany: f.catalog },
         userPermissionOverride: { findMany: f.overrides, upsert: f.write },
         auditLog: { findMany: f.history, create: f.audit },
@@ -332,6 +332,44 @@ test("scope edits bind the unit, membership, role and current mode without club-
   });
   expect(await apply(review.revision)).toHaveProperty("error");
   expect(f.scopeUpdate).toHaveBeenCalledOnce();
+  expect(f.audit).toHaveBeenCalledOnce();
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("new unit assignments reject protected profiles, stale catalogues and foreign targets", async () => {
+  const plain = await initial();
+  const assign = (revision: string, choice: Parameters<typeof assignUnitAccess>[3]) =>
+    assignUnitAccess("club", "target", revision, choice);
+  expect(await assign(plain.revision, null)).toHaveProperty("error");
+  expect(f.profiles).not.toHaveBeenCalled();
+  actorKeys = [...admin, P.ORG_VIEW, P.ROLES_ASSIGN, P.ROLES_VIEW];
+  const profile = { id: "coach", key: "coach", name: "Trainer",
+    rolePermissions: [{ permission: permission(P.TEAMS_VIEW) }] };
+  const unit = { id: "unit", name: "F2" };
+  f.units.mockResolvedValue([unit]);
+  f.profiles.mockResolvedValue([profile, { ...profile, id: "restricted",
+    rolePermissions: [{ permission: permission(P.TEAMS_DELETE) }] }]);
+  const review = await initial();
+  const result = await assign(review.revision, null);
+  if (!("options" in result) || !result.options) throw new Error("Missing options");
+  expect(result.options.roles.map(role => role.id)).toEqual(["coach"]);
+  const choice = { unitId: "unit", roleId: "coach", descendants: false, catalogue: result.options.catalogue };
+  for (const patch of [{ unitId: "foreign" }, { roleId: "restricted" }, { catalogue: "old" }]) {
+    expect(await assign(review.revision, { ...choice, ...patch })).toHaveProperty("error");
+  }
+  expect(f.createUnit).not.toHaveBeenCalled();
+  const original = f.roles.getMockImplementation()!;
+  f.actorRole.mockImplementation(({ where }) => where.orgUnitId === null ? { id: "admin-role" } : null);
+  f.createUnit.mockImplementation(({ data }) => {
+    f.roles.mockImplementation(input => input.select.id ? [{ id: "link", ...data,
+      role: { ...profile, isSystem: false, isTemplate: false } }] : original(input));
+    return { id: "link" };
+  });
+  expect(await assign(review.revision, choice)).toMatchObject({ review: {
+    scopedAssignments: [{ unit: "F2", includesChildren: false }], current: [P.TRAININGS_VIEW],
+  } });
+  expect(f.createUnit).toHaveBeenCalledWith({ data: { tenantId: "club", userId: "target",
+    orgUnitId: "unit", roleId: "coach", scopeMode: "THIS_ORG_UNIT" }, select: { id: true } });
   expect(f.audit).toHaveBeenCalledOnce();
   expect(f.write).not.toHaveBeenCalled();
 });

@@ -6,7 +6,7 @@ import { editableKeys, type Review } from "@/lib/permissions/access-matrix";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import AccessMatrix from "../AccessMatrix";
 
-const actions = vi.hoisted(() => ({ changeUnitScope: vi.fn(), changeTenantAdmin: vi.fn(), readAccessMatrix: vi.fn(), saveAccessMatrix: vi.fn() }));
+const actions = vi.hoisted(() => ({ assignUnitAccess: vi.fn(), changeUnitScope: vi.fn(), changeTenantAdmin: vi.fn(), readAccessMatrix: vi.fn(), saveAccessMatrix: vi.fn() }));
 vi.mock("@/lib/permissions/access-matrix-actions", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -184,5 +184,24 @@ test("unit scope changes require explicit confirmation and do not submit a tenan
   await user.click(screen.getByText("Geltungsbereich bestätigen"));
   expect(actions.changeUnitScope).toHaveBeenCalledExactlyOnceWith("club", "id-0", "v1", "link", true);
   expect(await screen.findByText("Inklusive Untereinheiten")).toBeTruthy();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("a new unit assignment defaults to the exact unit and requires a separate confirmation", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: { ...review, canAssignUnit: true } });
+  actions.assignUnitAccess.mockResolvedValueOnce({ options: { catalogue: "options", units: [{ id: "F2", name: "F2" }],
+    roles: [{ id: "coach", name: "Training", keys: [P.TRAININGS_VIEW] }] } })
+    .mockResolvedValueOnce({ review: { ...review, revision: "next" } });
+  const user = await open();
+  await user.click(await screen.findByText("Bereich zuweisen"));
+  expect(screen.queryByText("Zuweisung bestätigen")).toBeNull();
+  await user.selectOptions(screen.getByLabelText("Organisationseinheit"), "F2");
+  await user.selectOptions(screen.getByLabelText("Berechtigungsprofil"), "coach");
+  expect(screen.getByText("Trainings · Lesen")).toBeTruthy();
+  expect(actions.assignUnitAccess).toHaveBeenCalledExactlyOnceWith("club", "id-0", "v1", null);
+  await user.click(screen.getByText("Zuweisung bestätigen"));
+  expect(actions.assignUnitAccess).toHaveBeenLastCalledWith("club", "id-0", "v1", {
+    catalogue: "options", unitId: "F2", roleId: "coach", descendants: false,
+  });
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
