@@ -13,6 +13,7 @@ import {
   type Prisma,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { getRuntimeEnvironment } from "@/lib/env";
 import { resolveCommunicationRecipientsForDispatch } from "@/lib/communication/platform/recipient-resolution/resolve-recipients";
 import { buildCampaignPublishSnapshotCreateMany } from "@/lib/communication/sponsor/publish-recipient-snapshot-data";
 import {
@@ -27,8 +28,10 @@ import { enqueuePlatformCommunicationEmailDeliveries } from "@/lib/communication
 import { resolvePersonIdForUser } from "@/lib/teams/team-document-auth";
 import { MAX_TEAM_COMMUNICATION_BODY_LENGTH } from "@/lib/communication/team/team-communication-constants";
 import {
+  TeamCommunicationForbiddenError,
   TeamCommunicationValidationError,
 } from "@/lib/communication/team/team-communication-errors";
+import { publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
 import { recordPlatformCommunicationAudit } from "@/lib/communication/team/platform-communication-audit";
 import { singleRecipientAudienceSpec } from "@/lib/communication/direct/direct-audience-spec";
 import { assertRecipientPersonIdsInSenderScope } from "@/lib/communication/direct/direct-message-authorization";
@@ -464,6 +467,11 @@ async function resolveDirectMessageRecipientPersonIds(input: {
 }
 
 export async function sendDirectMessage(input: SendDirectMessageInput): Promise<SendDirectMessageResult> {
+  if (getRuntimeEnvironment().isAcceptance) {
+    throw new TeamCommunicationForbiddenError("Versand auf STAGE gesperrt.");
+  }
+  const blockedAudience = publicationPurposeBlock(undefined, input.audienceSpec);
+  if (blockedAudience) throw new TeamCommunicationForbiddenError(blockedAudience.message);
   let recipientIds: string[];
 
   if (input.audienceSpec) {

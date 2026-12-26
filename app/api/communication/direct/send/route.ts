@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
+import { getRuntimeEnvironment } from "@/lib/env";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS } from "@/lib/communication/direct/route-access";
 import {
@@ -27,6 +28,9 @@ export async function POST(request: Request): Promise<NextResponse> {
   const userId = session?.user?.id;
   if (!tenant || !userId) {
     return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
+  }
+  if (getRuntimeEnvironment().isAcceptance) {
+    return NextResponse.json({ error: "Versand auf STAGE gesperrt." }, { status: 403 });
   }
 
   const body = (await request.json()) as Record<string, unknown>;

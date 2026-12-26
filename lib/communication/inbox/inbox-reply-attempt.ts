@@ -61,7 +61,7 @@ export function createInboxReplyAttempt(
   };
 }
 
-export type InboxReplyOutcome = "sent" | "failed" | "rejected" | "target-changed" | "unconfirmed" | "not-recorded";
+export type InboxReplyOutcome = "sent" | "failed" | "rejected" | "target-changed" | "audience-changed" | "unconfirmed" | "not-recorded";
 
 export function inboxReplyOutcome(
   responseOk: boolean,
@@ -71,8 +71,10 @@ export function inboxReplyOutcome(
 ): InboxReplyOutcome {
   if (typeof payload !== "object" || payload === null) return "unconfirmed";
   if (!responseOk) {
-    if (!previouslyUnconfirmed && responseStatus === 400 && "code" in payload &&
-        payload.code === "REPLY_TARGET_CHANGED") return "target-changed";
+    if (!previouslyUnconfirmed && responseStatus === 400 && "code" in payload) {
+      if (payload.code === "REPLY_TARGET_CHANGED") return "target-changed";
+      if (payload.code === "REPLY_AUDIENCE_CHANGED") return "audience-changed";
+    }
     return !previouslyUnconfirmed && [400, 401, 403].includes(responseStatus) &&
       "error" in payload && typeof payload.error === "string"
       ? "rejected"
@@ -82,6 +84,8 @@ export function inboxReplyOutcome(
   if (!("messageId" in payload) || typeof payload.messageId !== "string" ||
       !payload.messageId || !("status" in payload)) return "unconfirmed";
   if (payload.status === "SENT") return "sent";
-  if (payload.status === "FAILED") return "failed";
+  if (payload.status === "FAILED") {
+    return "deliveryError" in payload && payload.deliveryError === "REPLY_TARGET_CHANGED" ? "target-changed" : "failed";
+  }
   return "unconfirmed";
 }

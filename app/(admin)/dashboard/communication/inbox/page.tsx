@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Settings2 } from "lucide-react";
-import { DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS } from "@/lib/communication/direct/route-access";
+import { SceIcon } from "@/components/design-system/icons/SceIcon";
+import { getRuntimeEnvironment } from "@/lib/env";
 import CommunicationInboxWorkspace from "@/components/admin/communication/inbox/CommunicationInboxWorkspace";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
@@ -33,26 +33,17 @@ export default async function CommunicationInboxPage() {
   );
   const tenantPermissions = effective.tenant ?? [];
 
+  const stage = getRuntimeEnvironment().isAcceptance;
   const canSettings = tenantHasAnyPermission(tenantPermissions, INBOX_SETTINGS_PERMISSIONS);
-  const canReply = tenantHasAnyPermission(tenantPermissions, INBOX_REPLY_PERMISSIONS);
+  const canReply = !stage && tenantHasAnyPermission(tenantPermissions, INBOX_REPLY_PERMISSIONS);
   const canManage = tenantHasAnyPermission(tenantPermissions, INBOX_MANAGE_PERMISSIONS);
-  const canDirectSend = tenantHasAnyPermission(tenantPermissions, DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS);
-
-  const neueNachrichtAction = canDirectSend ? (
-    <Link
-      href="/dashboard/communication/inbox/new"
-      className="inline-flex items-center gap-2 rounded-lg bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
-    >
-      Neue Nachricht
-    </Link>
-  ) : undefined;
 
   const settingsAction = canSettings ? (
     <Link
       href="/dashboard/communication/inbox/settings"
-      className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+      className="fca-button-secondary inline-flex min-h-11 items-center gap-2 px-3 text-sm"
     >
-      <Settings2 className="h-4 w-4" aria-hidden />
+      <SceIcon name="settings" artwork="tulip" size={18} />
       Postfach-Einstellungen
     </Link>
   ) : undefined;
@@ -64,16 +55,14 @@ export default async function CommunicationInboxPage() {
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Kommunikation", href: "/dashboard/communication" },
-          { label: "Kommunikationscenter" },
+          { label: "Posteingang" },
         ]}
         header={{
-          title: "Kommunikationscenter",
-          description: "Nachrichten und Antworten zentral bearbeiten.",
+          title: "Posteingang",
+          description: stage ? "Versand auf STAGE gesperrt." : "Nachrichten und Antworten bearbeiten.",
           descriptionTestId: "inbox-description",
-          className: "max-sm:[&_[data-testid=inbox-description]]:sr-only",
-          primaryAction: neueNachrichtAction ?? settingsAction,
-          secondaryActions:
-            neueNachrichtAction && settingsAction ? settingsAction : undefined,
+          className: stage ? undefined : "max-sm:[&_[data-testid=inbox-description]]:sr-only",
+          secondaryActions: settingsAction,
         }}
         contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       >

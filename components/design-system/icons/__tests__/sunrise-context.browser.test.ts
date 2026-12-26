@@ -1,12 +1,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "playwright";
+import { compile } from "tailwindcss";
 import { expect, it } from "vitest";
 
 const executablePath = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(executablePath));
 
 browserTest("keeps Sunrise visible on white and uses contextual ink for essential controls", async () => {
+  const compiler = await compile(["theme", "preflight", "utilities"].map(part =>
+    readFileSync("node_modules/tailwindcss/" + part + ".css", "utf8")).join("\n"));
+  const navStyles = compiler.build(readFileSync("app/(admin)/dashboard/communication/WorkspaceNav.tsx", "utf8").split(/[\s"'<>]+/));
   const fixture = await build({
     bundle: true,
     write: false,
@@ -20,7 +24,7 @@ browserTest("keeps Sunrise visible on white and uses contextual ink for essentia
         resolveDir: process.cwd(),
         contents: path === "next/link"
           ? 'export default ({prefetch,...props}) => <a {...props}/>;'
-          : 'export const usePathname=()=>"/dashboard/communication/inbox";',
+          : 'export const usePathname=()=>window.fixturePath;',
       }));
     } }],
     stdin: { loader: "tsx", resolveDir: process.cwd(), contents: `
@@ -31,12 +35,17 @@ browserTest("keeps Sunrise visible on white and uses contextual ink for essentia
       const links = [
         ["inbox", "Posteingang"], ["mitteilungen", "Versand"], ["kampagnen", "Kampagnen"], ["zielgruppen", "Zielgruppen"],
       ].map(([key,label]) => ({key,label,href:"/dashboard/communication/"+key}));
-      createRoot(document.getElementById("root")).render(<>
-        <IconPaint/>
-        <WorkspaceNav links={links} canCompose/>
-        <p role="status" style={{color:"rgb(161, 32, 32)"}}><AlertCircle aria-hidden="true"/>Fehler</p>
-        <button data-icon-tone="inherit" aria-label="Auswahl entfernen"><X aria-hidden="true"/></button>
-      </>);
+      const root=createRoot(document.getElementById("root"));
+      window.show=(path,canCompose,canDirect)=>{
+        window.fixturePath=path;
+        root.render(<>
+          <IconPaint/>
+          <WorkspaceNav links={links} canCompose={canCompose} canDirect={canDirect}/>
+          <p role="status" style={{color:"rgb(161, 32, 32)"}}><AlertCircle aria-hidden="true"/>Fehler</p>
+          <button data-icon-tone="inherit" aria-label="Auswahl entfernen"><X aria-hidden="true"/></button>
+        </>);
+      };
+      window.show("/dashboard/communication/inbox",true,true);
     ` },
   });
   const browser = await chromium.launch({ executablePath, headless: true });
@@ -44,12 +53,17 @@ browserTest("keeps Sunrise visible on white and uses contextual ink for essentia
     const page = await browser.newPage({ viewport: { width: 390, height: 720 } });
     await page.route("**/*", (route) => route.abort());
     await page.setContent('<!doctype html><html lang="de"><body><div id="root"></div></body></html>');
+    await page.addStyleTag({ content: navStyles });
     await page.addStyleTag({ content: readFileSync("app/icon-paint.css", "utf8") });
-    await page.addStyleTag({ content: "body { background: white; color: #212121; } .fca-button-primary { background: #9c4b26; color: white; } button { color: inherit; }" });
+    await page.addStyleTag({ content: ":root{--surface-2:#f4f5f6;--border:#dedfe0} body { background: white; color: #212121; padding: 16px; } .fca-button-primary { background: #9c4b26; color: white; } button { color: inherit; }" });
     await page.addScriptTag({ content: fixture.outputFiles[0]!.text });
 
     const nav = page.getByRole("navigation", { name: "Kommunikation" });
     await nav.waitFor();
+    const inbox = nav.getByRole("link", { name: "Posteingang", exact: true });
+    expect(await inbox.getAttribute("aria-current")).toBe("page");
+    await page.keyboard.press("Tab");
+    expect(await inbox.evaluate(element => document.activeElement === element)).toBe(true);
     for (const label of ["Posteingang", "Versand", "Kampagnen", "Zielgruppen", "Mehr"]) {
       const svg = nav.getByRole("link", { name: label, exact: true }).locator("svg");
       expect(await svg.evaluate((element) => getComputedStyle(element).stroke)).toContain("url(");
@@ -58,10 +72,25 @@ browserTest("keeps Sunrise visible on white and uses contextual ink for essentia
     const stops = await page.locator("#sce-copper-24 stop").evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).stopColor));
     expect(stops).toEqual(["rgb(206, 68, 17)", "rgb(245, 162, 27)"]);
     const primary = nav.getByRole("link", { name: "Neue Nachricht" }).locator("svg");
+    expect(await nav.getByRole("link", { name: "Neue Nachricht" }).getAttribute("href")).toBe("/dashboard/communication/inbox/new");
     expect(await primary.evaluate((element) => getComputedStyle(element).stroke)).toBe("rgb(255, 255, 255)");
     expect(await page.getByRole("status").locator("svg").evaluate((element) => getComputedStyle(element).stroke)).toBe("rgb(161, 32, 32)");
     const remove = page.getByRole("button", { name: "Auswahl entfernen" }).locator("svg");
     expect(await remove.evaluate((element) => getComputedStyle(element).stroke)).toBe("rgb(33, 33, 33)");
+
+    for (const width of [320, 390, 1440, 3440]) {
+      await page.setViewportSize({ width, height: 720 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+      if (width === 390) expect((await nav.boundingBox())?.height).toBeLessThanOrEqual(102);
+    }
+    await page.evaluate("window.show('/dashboard/communication/inbox/new', true, true)");
+    await nav.getByRole("link", { name: "Neue Nachricht" }).waitFor({ state: "detached" });
+    await page.evaluate("window.show('/dashboard/communication/kampagnen', true, true)");
+    const bulkAction = nav.getByRole("link", { name: "Neue Nachricht" });
+    await bulkAction.waitFor();
+    expect(await bulkAction.getAttribute("href")).toBe("/dashboard/communication/mitteilungen/new");
+    await page.evaluate("window.show('/dashboard/communication/inbox', false, false)");
+    await bulkAction.waitFor({ state: "detached" });
 
     await page.emulateMedia({ forcedColors: "active" });
     const activeIcon = nav.getByRole("link", { name: "Posteingang" }).locator("svg");

@@ -2,32 +2,33 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Inbox, Send, Megaphone, UsersRound, Ellipsis, Plus } from "lucide-react";
-import type { communicationLinks } from "./workspace-links";
+import { SceIcon, type SceIconName } from "@/components/design-system/icons/SceIcon";
+import { communicationComposeLink, type communicationLinks } from "./workspace-links";
 
-const icons = { inbox: Inbox, mitteilungen: Send, kampagnen: Megaphone, zielgruppen: UsersRound, tools: Ellipsis };
+const icons = {
+  inbox: "message", mitteilungen: "publish", kampagnen: "communication", zielgruppen: "target-group", tools: "more",
+} as const satisfies Record<ReturnType<typeof communicationLinks>[number]["key"] | "tools", SceIconName>;
 
-const dispatch = "/dashboard/communication/mitteilungen";
-const compose = dispatch + "/new";
-
-export function WorkspaceNav({ links, canCompose }: { links: ReturnType<typeof communicationLinks>; canCompose?: boolean }) {
+export function WorkspaceNav({ links, canCompose = false, canDirect = false }: {
+  links: ReturnType<typeof communicationLinks>; canCompose?: boolean; canDirect?: boolean;
+}) {
   const path = usePathname() ?? "";
   const entries = [...links, { key: "tools" as const, label: "Mehr", href: "/dashboard/communication?view=tools" }];
+  const compose = communicationComposeLink(path, canCompose, canDirect);
   return <nav aria-label="Kommunikation" className="flex flex-wrap gap-1 border-b border-[var(--border)] pb-2">
     {entries.map(({ key, label, href }) => {
-      const Icon = icons[key];
       const active = key === "tools"
         ? !links.some(link => path === link.href || path.startsWith(link.href + "/"))
         : path === href || path.startsWith(href + "/");
       return <Link key={key} href={href} prefetch={false} aria-current={active ? "page" : undefined}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium hover:bg-[var(--surface-2)] focus-visible:outline-2 aria-[current=page]:bg-orange-50 aria-[current=page]:text-orange-950">
-        <Icon size={18} aria-hidden="true" />{label}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-medium hover:bg-[var(--surface-2)] focus-visible:outline-2 aria-[current=page]:bg-[var(--surface-2)] aria-[current=page]:font-semibold sm:gap-2 sm:px-3">
+        <SceIcon name={icons[key]} artwork="tulip" size={18} />{label}
       </Link>;
     })}
-    {canCompose && path !== "/dashboard/communication" && path !== dispatch && path !== compose && (
+    {compose && (
       <Link href={compose} prefetch={false}
         className="fca-button-primary inline-flex min-h-11 items-center gap-2 px-3 text-sm sm:ml-auto">
-        <Plus size={18} aria-hidden="true" />Neue Nachricht
+        <SceIcon name="add" artwork="tulip" size={18} />Neue Nachricht
       </Link>
     )}
   </nav>;

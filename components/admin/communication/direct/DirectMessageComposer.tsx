@@ -30,9 +30,10 @@ type Step = "recipients" | "content" | "options" | "review";
 
 type Props = {
   tenantId: string;
+  previewOnly?: boolean;
 };
 
-export default function DirectMessageComposer({ tenantId }: Props) {
+export default function DirectMessageComposer({ tenantId, previewOnly = false }: Props) {
   const router = useRouter();
   const subjectInputRef = useRef<HTMLInputElement>(null);
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -143,6 +144,7 @@ export default function DirectMessageComposer({ tenantId }: Props) {
   }
 
   async function handleSend() {
+    if (previewOnly || busy) return;
     const validationError = validateStep("review");
     if (validationError) {
       setError(validationError);
@@ -185,6 +187,7 @@ export default function DirectMessageComposer({ tenantId }: Props) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      {previewOnly && <p role="status" className="rounded-lg bg-[var(--surface-2)] p-3 text-sm">Vorschau · Versand auf STAGE gesperrt.</p>}
       <nav aria-label="Composer-Schritte" className="flex flex-wrap gap-2">
         {steps.map((item) => (
           <button
@@ -277,13 +280,13 @@ export default function DirectMessageComposer({ tenantId }: Props) {
             onChange={(e) => setBodyText(e.target.value)}
             className="min-h-11 min-w-0 w-full rounded-xl border border-[var(--border)] px-3 py-2 text-base leading-relaxed sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
           />
-          <CommunicationAttachmentPicker
+          {!previewOnly && <CommunicationAttachmentPicker
             disabled={busy}
             attachments={attachments}
             error={attachmentError}
             onAddFiles={addFiles}
             onRemove={removeAttachment}
-          />
+          />}
           <div className="flex flex-wrap justify-between gap-2 [&>button]:min-h-11 [&>button]:whitespace-normal">
             <Button type="button" variant="secondary" onClick={() => setStep("recipients")}>
               Zurück
@@ -463,9 +466,9 @@ export default function DirectMessageComposer({ tenantId }: Props) {
             <Button type="button" variant="secondary" onClick={() => setStep("options")}>
               Zurück
             </Button>
-            <Button type="button" onClick={handleSend} disabled={busy}>
+            {!previewOnly && <Button type="button" onClick={handleSend} disabled={busy}>
               {busy ? "Senden …" : "Nachricht senden"}
-            </Button>
+            </Button>}
           </div>
         </section>
       ) : null}

@@ -578,8 +578,12 @@ export default function CommunicationInboxWorkspace({
       return;
     }
     if (outcome === "target-changed") {
-      setReplyError("Eine neue Nachricht ist eingegangen. Bitte prüfen Sie den aktualisierten Empfänger vor dem Senden.");
+      setReplyError("Das Antwortziel hat sich geändert. Bitte prüfen Sie den aktuellen Empfänger.");
       void loadDetail(checkpoint.conversationId);
+      return;
+    }
+    if (outcome === "audience-changed") {
+      setReplyError("Der Empfängerkreis hat sich geändert. Der Text bleibt hier erhalten. Bitte eine neue Nachricht öffnen.");
       return;
     }
     setReplyError(outcome === "failed"

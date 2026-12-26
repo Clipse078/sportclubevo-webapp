@@ -4,10 +4,12 @@ import {
   PlatformCommunicationKind,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { getRuntimeEnvironment } from "@/lib/env";
 import { assertReplyIdempotencyOwner } from "@/lib/communication/inbox/reply-idempotency";
+import { assertCurrentInboxReplyPermission } from "@/lib/communication/inbox/reply-permission";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
+import { publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
 import { assertConversationAllowsReplies } from "@/lib/communication/direct/direct-message-service";
-import { reactivateCommunicationCenterConversationToInboxOnReply } from "@/lib/communication/inbox/mailbox-organization-service";
 import { recordCommunicationCenterAudit } from "@/lib/communication/inbox/inbox-audit";
 import { plainTextToSafeHtml } from "@/lib/communication/outbound-email-service";
 import { singleRecipientAudienceSpec } from "@/lib/communication/direct/direct-audience-spec";
@@ -20,6 +22,13 @@ export type DirectSceReplyResult = {
   status: CommunicationCenterMessageStatus;
 };
 
+function changedReplyAudience() {
+  return new CommunicationCenterError(
+    "REPLY_AUDIENCE_CHANGED",
+    "Der Empfängerkreis hat sich geändert. Bitte eine neue Nachricht öffnen.",
+  );
+}
+
 export async function replyToSceDirectConversation(input: {
   tenantId: string;
   conversationId: string;
@@ -27,6 +36,9 @@ export async function replyToSceDirectConversation(input: {
   bodyText: string;
   idempotencyKey: string;
 }): Promise<DirectSceReplyResult> {
+  if (getRuntimeEnvironment().isAcceptance) {
+    throw new CommunicationCenterError("OUTBOUND_DISABLED", "Versand auf STAGE gesperrt.");
+  }
   const bodyText = input.bodyText.trim();
   if (!bodyText) {
     throw new CommunicationCenterError("INVALID_INPUT", "Nachrichtentext ist erforderlich.");
@@ -53,6 +65,7 @@ export async function replyToSceDirectConversation(input: {
       userId: input.actorUserId,
       tenantId: input.tenantId,
     },
+    select: { id: true },
   });
   if (!participant) {
     throw new CommunicationCenterError("FORBIDDEN", "Kein Zugriff auf diese Konversation.");
@@ -60,9 +73,16 @@ export async function replyToSceDirectConversation(input: {
 
   const conversation = await prisma.communicationCenterConversation.findFirst({
     where: { id: input.conversationId, tenantId: input.tenantId },
-    include: { platformCommunication: true },
+    select: {
+      id: true, matchedPersonId: true, mailboxOrganization: true,
+      platformCommunication: { select: {
+        id: true, tenantId: true, repliesAllowed: true, createdByUserId: true, senderPersonId: true,
+        conversationId: true, subject: true, orchestrationMetaJson: true, audienceSpecJson: true, updatedAt: true,
+      } },
+    },
   });
-  if (!conversation?.platformCommunication) {
+  if (!conversation?.platformCommunication || conversation.platformCommunication.tenantId !== input.tenantId ||
+      conversation.mailboxOrganization === "TRASHED") {
     throw new CommunicationCenterError("INVALID_STATE", "Konversation ist nicht antwortbar.");
   }
 
@@ -74,21 +94,18 @@ export async function replyToSceDirectConversation(input: {
     );
   }
 
-  const existing = await prisma.communicationCenterMessage.findFirst({
-    where: {
-      tenantId: input.tenantId,
-      outboundIdempotencyKey: input.idempotencyKey,
-    },
-  });
-  if (existing) {
+  async function findExisting() {
+    const existing = await prisma.communicationCenterMessage.findFirst({
+      where: { tenantId: input.tenantId, outboundIdempotencyKey: input.idempotencyKey },
+    });
+    if (!existing) return null;
     assertReplyIdempotencyOwner(existing, input);
     return { messageId: existing.id, status: existing.status };
   }
-
-  await reactivateCommunicationCenterConversationToInboxOnReply({
-    tenantId: input.tenantId,
-    conversationId: conversation.id,
-  });
+  const existing = await findExisting();
+  if (existing) return existing;
+  const blockedPurpose = publicationPurposeBlock(root.orchestrationMetaJson, root.audienceSpecJson);
+  if (blockedPurpose) throw new CommunicationCenterError("REPLIES_DISABLED", blockedPurpose.message);
 
   const matchedPersonId = conversation.matchedPersonId;
   if (!matchedPersonId) {
@@ -107,24 +124,6 @@ export async function replyToSceDirectConversation(input: {
   const audience = singleRecipientAudienceSpec(counterpartyPersonId);
   const contextRef = { kind: "DIRECT" as const, tenantId: input.tenantId };
 
-  const replyCommunication = await prisma.platformCommunication.create({
-    data: {
-      tenantId: input.tenantId,
-      conversationId: root.conversationId,
-      kind: PlatformCommunicationKind.MESSAGE,
-      status: "DRAFT",
-      contextRef,
-      senderPersonId,
-      subject: root.subject,
-      bodyText,
-      audienceSpecJson: audience,
-      repliesAllowed: true,
-      replyToCommunicationId: root.id,
-      orchestrationMetaJson: root.orchestrationMetaJson ?? undefined,
-      createdByUserId: input.actorUserId,
-    },
-  });
-
   const dispatch = await resolveCommunicationRecipientsForDispatch(
     {
       tenantId: input.tenantId,
@@ -135,13 +134,13 @@ export async function replyToSceDirectConversation(input: {
       category: "CLUB_OPERATIONAL",
       mode: "DISPATCH",
     },
-    replyCommunication.id,
+    root.id,
   );
 
   const fingerprint = dispatch.core.metadata.audienceFingerprint;
   const publishSnapshots = await buildCampaignPublishSnapshotCreateMany({
     tenantId: input.tenantId,
-    communicationId: replyCommunication.id,
+    communicationId: root.id,
     audience,
     audienceFingerprint: fingerprint,
     resolvedAt: dispatch.core.metadata.resolvedAt,
@@ -149,49 +148,78 @@ export async function replyToSceDirectConversation(input: {
     emailChannelEnabled: false,
     emailTransportReady: false,
   });
+  const eligibleRecipients = new Set(publishSnapshots.deliveryUserIds.filter(id => id !== input.actorUserId));
+  if (!eligibleRecipients.size || publishSnapshots.externalCount > 0) throw changedReplyAudience();
 
   const sentAt = new Date();
-  const message = await prisma.$transaction(async (tx) => {
-    await tx.platformCommunication.update({
-      where: { id: replyCommunication.id },
-      data: {
-        status: "PUBLISHED",
-        publishedAt: sentAt,
-        audienceFingerprint: fingerprint,
-      },
-    });
-    await tx.platformCommunicationRecipientSnapshot.createMany({
-      data: publishSnapshots.createManyData.map((snap) => ({
-        ...snap,
-        communicationId: replyCommunication.id,
-      })),
-      skipDuplicates: true,
-    });
+  const { tenantId, actorUserId } = input;
+  await assertCurrentInboxReplyPermission(tenantId, actorUserId);
+  let message;
+  try {
+    message = await prisma.$transaction(async tx => {
+      const thread = await tx.communicationCenterConversation.findFirst({
+        where: {
+          id: conversation.id, tenantId, channel: "SCE", repliesAllowed: true, matchedPersonId,
+          mailboxOrganization: { not: "TRASHED" },
+          platformCommunication: { id: root.id, tenantId, repliesAllowed: true, updatedAt: root.updatedAt },
+        },
+        select: {
+          mailboxOrganization: true,
+          participants: { where: { tenantId }, select: { userId: true, user: { select: {
+            isActive: true,
+            tenantMemberships: { where: { tenantId, isActive: true, tenant: { status: "ACTIVE" } }, select: { id: true }, take: 1 },
+          } } } },
+        },
+      });
+      if (!thread?.participants.some(row => row.userId === actorUserId)) {
+        throw new CommunicationCenterError("FORBIDDEN", "Antwort nicht erlaubt.");
+      }
+      const recipients = thread.participants.filter(row => row.userId !== actorUserId);
+      if (recipients.length !== eligibleRecipients.size || recipients.some(row => !eligibleRecipients.has(row.userId)) ||
+          thread.participants.some(row => !row.user.isActive || !row.user.tenantMemberships.length)) {
+        throw changedReplyAudience();
+      }
 
-    const created = await tx.communicationCenterMessage.create({
-      data: {
-        tenantId: input.tenantId,
-        conversationId: conversation.id,
-        direction: CommunicationCenterMessageDirection.OUTBOUND,
-        status: CommunicationCenterMessageStatus.SENT,
-        bodyText,
-        bodyHtmlSanitized: plainTextToSafeHtml(bodyText),
-        sentAt,
-        outboundIdempotencyKey: input.idempotencyKey,
-        createdByUserId: input.actorUserId,
-      },
-    });
-
-    await tx.communicationCenterConversation.update({
-      where: { id: conversation.id },
-      data: {
-        lastMessageAt: sentAt,
-        previewText: bodyText.slice(0, 280),
-      },
-    });
-
-    return created;
-  });
+      const replyCommunication = await tx.platformCommunication.create({
+        data: {
+          tenantId, conversationId: root.conversationId, kind: PlatformCommunicationKind.MESSAGE,
+          status: "PUBLISHED", publishedAt: sentAt, audienceFingerprint: fingerprint, contextRef, senderPersonId,
+          subject: root.subject, bodyText, audienceSpecJson: audience, repliesAllowed: true,
+          replyToCommunicationId: root.id, orchestrationMetaJson: root.orchestrationMetaJson ?? undefined,
+          createdByUserId: actorUserId,
+        },
+        select: { id: true },
+      });
+      await tx.platformCommunicationRecipientSnapshot.createMany({
+        data: publishSnapshots.createManyData.filter(snap => snap.deliveryUserId && eligibleRecipients.has(snap.deliveryUserId))
+          .map(snap => ({ ...snap, communicationId: replyCommunication.id })),
+        skipDuplicates: true,
+      });
+      const created = await tx.communicationCenterMessage.create({
+        data: {
+          tenantId, conversationId: conversation.id, direction: CommunicationCenterMessageDirection.OUTBOUND,
+          status: CommunicationCenterMessageStatus.SENT, bodyText, bodyHtmlSanitized: plainTextToSafeHtml(bodyText), sentAt,
+          outboundIdempotencyKey: input.idempotencyKey, createdByUserId: actorUserId,
+        },
+        select: { id: true, status: true },
+      });
+      await tx.communicationCenterConversation.update({
+        where: { id: conversation.id, tenantId },
+        data: {
+          lastMessageAt: sentAt, previewText: bodyText.slice(0, 280),
+          ...(thread.mailboxOrganization === "ARCHIVED" ? { mailboxOrganization: "INBOX" } : {}),
+        },
+      });
+      return created;
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && ["P2002", "P2034"].includes(String(error.code))) {
+      const competing = await findExisting();
+      if (competing) return competing;
+      throw changedReplyAudience();
+    }
+    throw error;
+  }
 
   await recordCommunicationCenterAudit({
     tenantId: input.tenantId,
