@@ -70,3 +70,23 @@ test("a record restriction survives overlap with an identically named unit", () 
     added: [other], removed: [record], changed: true,
   });
 });
+
+test("general people management does not mask removal of private document or consent evidence rights", () => {
+  const general = { permission: PERMISSIONS.PEOPLE_MANAGE, scope: "tenant", targetId: "club" } as const;
+  const privateDocument = { ...general, permission: PERMISSIONS.PEOPLE_PRIVATE_DOCUMENTS_VIEW };
+  const evidence = { ...general, permission: PERMISSIONS.CONSENT_EVIDENCE_VERIFY };
+  const from = { ...snapshot, rights: [general, privateDocument, evidence] };
+  expect(compareMembershipAccess(from, { ...from, rights: [general] })).toMatchObject({
+    added: [], removed: [privateDocument, evidence], changed: true,
+  });
+});
+
+test("a newly acquired sensitive consent right is visible even with unchanged role and other scopes", () => {
+  const decision = { permission: PERMISSIONS.CONSENT_DECISION_RECORD, scope: "tenant", targetId: "club" } as const;
+  const approve = { ...decision, permission: PERMISSIONS.CONSENT_TEMPLATE_APPROVE };
+  const audit = { ...decision, permission: PERMISSIONS.CONSENT_AUDIT_VIEW };
+  const from = { ...snapshot, rights: [team, decision, audit] };
+  expect(compareMembershipAccess(from, { ...from, rights: [team, decision, audit, approve] })).toEqual({
+    added: [approve], removed: [], changed: true, roleChange: null,
+  });
+});
