@@ -40,7 +40,7 @@ console.log(`DO $seed$
 DECLARE admin_id text;
 BEGIN
   IF current_database() <> 'sce_acceptance' OR NOT EXISTS (
-    SELECT 1 FROM "Tenant" WHERE id='sce-stage-fca' AND key='fc-allschwil-stage'
+    SELECT 1 FROM "Tenant" WHERE id='sce-stage-fca' AND key='fc-allschwil-stage' AND status='ACTIVE'
   ) THEN RAISE EXCEPTION 'STAGE only'; END IF;
   SELECT DISTINCT u.id INTO STRICT admin_id
   FROM "User" u JOIN "TenantMembership" m ON m."userId"=u.id
@@ -50,7 +50,13 @@ BEGIN
   JOIN "Permission" p ON p.id=rp."permissionId"
   WHERE u."isActive" AND m."isActive" AND m."tenantId"='sce-stage-fca'
     AND r.scope='TENANT' AND NOT r."isArchived" AND NOT r."isTemplate"
-    AND a."orgUnitId" IS NULL AND p.key='users.manage_memberships';
+    AND a."orgUnitId" IS NULL AND a."scopeMode" IS NULL
+    AND p.scope='TENANT' AND p.key='users.manage_memberships'
+    AND NOT EXISTS (
+      SELECT 1 FROM "UserPermissionOverride" denied
+      WHERE denied."tenantId"=m."tenantId" AND denied."userId"=u.id
+        AND denied."permissionId"=p.id AND denied.effect='DENY' AND p."grantableByAdmin"
+    );
   INSERT INTO "DisciplineRevision"(tenant,id,revision,body,actor,action,detail,changed)
     SELECT 'sce-stage-fca',v.id::uuid,v.rev,
       jsonb_set(jsonb_set(jsonb_set(v.payload::jsonb,'{creator}',to_jsonb(admin_id)),

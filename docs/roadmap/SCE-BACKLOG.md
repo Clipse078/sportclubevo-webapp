@@ -1596,3 +1596,8 @@ Consent review now surfaces withdrawals and refusals across purpose histories, e
 ### 26 December 2026 · Respect explicit tenant denials in private workflow grants
 
 Fixed denied users still being listed as eligible reviewers. Scoped tsc passed, ESLint clean on 97 files, 159 focused tests passed. Local generated Prisma checked assignment refusal, stale session revocation, audience resolution and consent review on synthetic data.
+
+
+### 26 December 2026 · Guard synthetic STAGE fixtures against inactive clubs and denied accounts
+
+Hardened the four optional fixture scripts and their regression test. On a disposable local PostgreSQL-compatible database, the scripts failed closed for wrong database, absent tenant and denied reviewer. Two valid passes yielded nine cases with 31 revisions, nine stock rows and three draft requests without duplicates. Hosted fixtures have not been replayed.

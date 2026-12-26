@@ -2,7 +2,7 @@ DO $seed$
 DECLARE admin_id text;
 BEGIN
   IF current_database() <> 'sce_acceptance' OR NOT EXISTS (
-    SELECT 1 FROM "Tenant" WHERE id='sce-stage-fca' AND key='fc-allschwil-stage'
+    SELECT 1 FROM "Tenant" WHERE id='sce-stage-fca' AND key='fc-allschwil-stage' AND status='ACTIVE'
   ) THEN RAISE EXCEPTION 'STAGE only'; END IF;
   SELECT DISTINCT u.id INTO STRICT admin_id
     FROM "User" u JOIN "TenantMembership" m ON m."userId"=u.id
@@ -12,7 +12,13 @@ BEGIN
     JOIN "Permission" p ON p.id=rp."permissionId"
     WHERE m."tenantId"='sce-stage-fca' AND u."isActive" AND m."isActive"
       AND r.scope='TENANT' AND NOT r."isArchived" AND NOT r."isTemplate"
-      AND a."orgUnitId" IS NULL AND p.key='users.manage_memberships';
+      AND a."orgUnitId" IS NULL AND a."scopeMode" IS NULL
+      AND p.scope='TENANT' AND p.key='users.manage_memberships'
+      AND NOT EXISTS (
+        SELECT 1 FROM "UserPermissionOverride" denied
+        WHERE denied."tenantId"=m."tenantId" AND denied."userId"=u.id
+          AND denied."permissionId"=p.id AND denied.effect='DENY' AND p."grantableByAdmin"
+      );
   INSERT INTO "OperationTemplate"(tenant,id,version,actor,definition)
   VALUES
   ('sce-stage-fca','d2d0e3b4-61ea-4d23-8716-fe4da7f02530',1,admin_id,
