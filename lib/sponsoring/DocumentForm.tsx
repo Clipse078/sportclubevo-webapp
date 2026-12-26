@@ -4,9 +4,9 @@ import {useRef,useState,useTransition,type FormEvent,type ReactNode} from "react
 import {useRouter} from "next/navigation";
 
 type Operation = "add" | "archive" | "restore";
-const captions = {add:"Speichern",archive:"Archivieren",restore:"Wiederherstellen"};
+const captions = {add:"PDF speichern",archive:"PDF archivieren",restore:"PDF wiederherstellen"};
 const outcomes = {
-  add:"PDF gespeichert. Der Download bleibt bis zur erfolgreichen Sicherheitsprüfung gesperrt.",
+  add:"PDF gespeichert.",
   archive:"Dokument archiviert.",
   restore:"Dokument wiederhergestellt."
 };
@@ -48,8 +48,14 @@ export function DocumentForm({base,operation,children,title}:{
           response.status===400?"Eingaben und PDF prüfen.": "Zugriff oder Dokument nicht mehr verfügbar.");
         return;
       }
-      if(operation==="add")form.reset();
-      setNotice(outcomes[operation]);
+      if(operation==="add"){
+        form.reset();
+        const panel=form.closest("details");
+        if(panel){
+          panel.open=false;
+          panel.querySelector("summary")?.focus({preventScroll:true});
+        }else setNotice(outcomes.add);
+      }else setNotice(outcomes[operation]);
       refresh(()=>router.refresh());
     }catch{
       setError("Speicherung unbestätigt. Vor einem neuen Versuch den Bestand prüfen.");

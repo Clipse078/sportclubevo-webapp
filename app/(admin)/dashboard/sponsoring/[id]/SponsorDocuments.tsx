@@ -13,8 +13,6 @@ export async function SponsorDocuments({id,active}:{id:string;active:boolean}) {
   return <section id="dokumente" className="my-4 scroll-mt-24 rounded-2xl border border-[var(--border)] p-5 text-sm">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Dokumente · {current.length}</h2>
       <span className="text-xs text-[color:var(--text-2)]">Privat · Nur Sponsoring-Verwaltung</span></div>
-    {active&&current.some(row=>row.state==="pending")&&
-      <p className="mb-2 text-[color:var(--text-2)]">Ausstehende Prüfungen sperren den Download der betroffenen PDFs. Der Prüfstatus wird beim Öffnen dieser Seite aktualisiert.</p>}
     {active && <details className="mb-3"><summary className="min-h-11 cursor-pointer py-3 font-semibold text-[var(--sce-accent)]">+ Dokument hinzufügen</summary>
       <DocumentForm base={base} operation="add" key={id}>
         <label className="min-w-0">Kategorie<select className="block min-h-11 w-full min-w-0 rounded-lg border p-2" name="category">{["Unterzeichneter Vertrag","Nachtrag","Offerte","Sonstiges"].map(k=><option key={k}>{k}</option>)}</select></label>

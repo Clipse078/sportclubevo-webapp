@@ -1611,3 +1611,8 @@ Open a team's Zuordnungsverlauf for its most recent 20 changes, including previo
 ### 26 December 2026 · Load material choices only for requests that need them
 
 Forms with no linked material now defer article catalogue and team lists to explicit expansion, preserving existing drafts and the single focused article on review. Stock still rechecked at submission and approval. Long labels wrap in the collapsed selection.
+
+
+### 26 December 2026 · Compact incident filters on phones and distinguish private PDF actions
+
+Keep search and status visible with compact optional mobile filters and active count. Sponsor documents now distinguish PDF archive and restore from sponsor archive. Close upload on success. Allow a manual refresh of pending checks.

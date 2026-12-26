@@ -2806,3 +2806,8 @@ No initial history fetch. Scoped tsc, 98-file ESLint and ten targeted tests pass
 ### 26 December 2026 · Load material choices only for requests that need them
 
 Eliminated two eager catalogue queries on ordinary forms. Six focused tests, scoped TypeScript and lint passed. Local Next fixture checked that initial form HTML contains neither the seeded team nor the article, with successful submission, return for correction, approval, concurrent stale rejection and partial return. 320–5120 px and keyboard retry checked. Local results only.
+
+
+### 26 December 2026 · Compact incident filters on phones and distinguish private PDF actions
+
+21 focused checks plus loopback Next route tests with disposable PostgreSQL-compatible storage. Nine synthetic cases persisted and denied across all details to unrelated and foreign administrators. Browser tested pending PDF upload, refresh, archive, restore and blocked download. Hosted clean scanner not verified.

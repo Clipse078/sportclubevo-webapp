@@ -407,3 +407,8 @@ Existing active tenant seasonal editor only. Actor and team rechecked after read
 ### 26 December 2026 · Load material choices only for requests that need them
 
 New picker action binds actor and tenant, requires current Forms and Material access plus team access before and after reading. Only authorised selector labels, scoped IDs and aggregate availability go to the form. No stock notes, loan keys, recipients or changes to grants.
+
+
+### 26 December 2026 · Compact incident filters on phones and distinguish private PDF actions
+
+Existing private scope and scanner rules unchanged. Refresh re-reads the authorised route. No scanning, downloads, extra grants or release triggered by refresh.

@@ -1,6 +1,7 @@
 "use client";
 
-import {useState} from "react";
+import {useState,useTransition} from "react";
+import {useRouter} from "next/navigation";
 import {DocumentForm} from "./DocumentForm";
 
 // Only scoped list metadata. Document bytes and scan evidence stay on the server.
@@ -12,6 +13,22 @@ const descriptions={
   ready:"Herunterladbar",pending:"Sicherheitsprüfung ausstehend",blocked:"Gesperrt",archived:"Archiviert"
 };
 const pageSize=10;
+
+function ScanStatus({count}:{count:number}){
+  const router=useRouter();
+  const [busy,start]=useTransition();
+  const [requested,setRequested]=useState(false);
+  return <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-sm">
+    <p role="status" className="min-w-0 flex-1 basis-60">
+      <strong>{count===1?"1 PDF wartet auf Prüfung":count+" PDFs warten auf Prüfung"}</strong>
+      <span className="block text-[color:var(--text-2)]">
+        {busy?"Status wird geladen …":requested?"Noch keine Freigabe für diese Dateien.":"Download erst nach erfolgreicher Sicherheitsprüfung."}
+      </span>
+    </p>
+    <button type="button" className="fca-button-secondary min-h-11" disabled={busy}
+      onClick={()=>{setRequested(true);start(()=>router.refresh())}}>Prüfstatus aktualisieren</button>
+  </div>;
+}
 
 export function DocumentList({rows,base,active,archived=false}:{
   rows:DocumentEntry[];base:string;active:boolean;archived?:boolean
@@ -28,7 +45,9 @@ export function DocumentList({rows,base,active,archived=false}:{
   const field="min-h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3";
   const filtering=Boolean(query||category||state);
   const controls=rows.length>5||filtering;
+  const waiting=active&&!archived?rows.filter(row=>row.state==="pending").length:0;
   return <div className="min-w-0" role="group" aria-label={scope}>
+    {waiting>0&&<ScanStatus count={waiting}/>}
     {controls&&<>
       <div className="grid min-w-0 gap-2 py-2 sm:grid-cols-2 lg:grid-cols-3">
         <input type="search" className={field} aria-label={scope+" durchsuchen"} autoComplete="off"

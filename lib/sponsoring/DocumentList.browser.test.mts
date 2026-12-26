@@ -45,8 +45,15 @@ browserTest("private search, archive and download states stay scoped to the sele
     page.setDefaultTimeout(4000);
     const current=page.getByRole("group",{name:"Aktive Dokumente"});
     const archive=page.getByRole("group",{name:"Archiv"});
+    await current.getByText("8 PDFs warten auf Prüfung").waitFor();
+    const refresh=page.getByRole("button",{name:"Prüfstatus aktualisieren"});
+    expect(await refresh.count()).toBe(1);
+    await refresh.focus();
+    await page.keyboard.press("Enter");
+    await current.getByText("Noch keine Freigabe für diese Dateien.").waitFor();
+    expect(await page.evaluate(()=>(window as FixtureWindow).ops)).toEqual([]);
     await current.getByText(/Weitere anzeigen/).click();
-    expect(await current.getByRole("button",{name:/Archivieren/}).count()).toBe(20);
+    expect(await current.getByRole("button",{name:/PDF archivieren/}).count()).toBe(20);
     expect(await archive.getByRole("link").count()).toBe(0);
     const status=page.getByLabel("Nach Downloadstatus filtern");
     for(const state of ["pending","blocked","ready"]){
@@ -59,12 +66,12 @@ browserTest("private search, archive and download states stay scoped to the sele
     await current.getByLabel(/Kategorie/).selectOption("Nachtrag");
     const base="/dashboard/sponsoring/fixture/documents";
     expect(await current.getByRole("link").getAttribute("href")).toBe(base+"?file=doc21");
-    await current.getByRole("button",{name:/Archivieren/}).click();
+    await current.getByRole("button",{name:/PDF archivieren/}).click();
     await archive.getByRole("searchbox").fill("Beispiel 23");
-    await archive.getByRole("button",{name:/Wiederherstellen/}).click();
+    await archive.getByRole("button",{name:/PDF wiederherstellen/}).click();
     expect(await page.evaluate(()=>(window as FixtureWindow).ops)).toEqual([[base,"archive","doc21"],[base,"restore","doc23"]]);
     await current.getByText("Filter zurücksetzen").click();
-    expect(await current.getByRole("button",{name:/Archivieren/}).count()).toBe(10);
+    expect(await current.getByRole("button",{name:/PDF archivieren/}).count()).toBe(10);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
