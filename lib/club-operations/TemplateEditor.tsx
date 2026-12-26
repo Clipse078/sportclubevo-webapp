@@ -1,7 +1,7 @@
 "use client";
 import { OperationForm, type OperationAction } from "./OperationForm";
 import { useRef, useState } from "react";
-import { definition, types, type Question, type Definition } from "./templates";
+import { definition, templateChanges, types, type Question, type Definition } from "./templates";
 
 const input="mt-1 block w-full min-w-0 min-h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
@@ -27,6 +27,7 @@ export function TemplateEditor({initial,save}:{initial?:Definition;save:Operatio
   const [title,name]=useState(initial?.title??"");
   const [instructions,describe]=useState(initial?.instructions??"");
   const [preview,show]=useState<Definition|null>(null);
+  const changes=initial&&preview?templateChanges(initial,preview):[];
   const [problem,warn]=useState("");
   const heading=useRef<HTMLHeadingElement>(null);
   const previewButton=useRef<HTMLButtonElement>(null);
@@ -62,6 +63,12 @@ export function TemplateEditor({initial,save}:{initial?:Definition;save:Operatio
         }}>Weiter bearbeiten</button>
       </div>
       <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold">{preview.title}</h3>
+      {initial&&<div className="space-y-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm">
+        {changes.length?<><strong>Änderungen zur aktuellen Version</strong>
+          <ul>{changes.map(change=><li key={change}>{change}</li>)}</ul>
+          <p>Bestehende Zuweisungen bleiben unverändert.</p>
+        </>:<p>Keine Änderungen zur aktuellen Version.</p>}
+      </div>}
       <p className="whitespace-pre-wrap">{preview.instructions}</p>
       <Questions fields={preview.fields}/>
     </div>}

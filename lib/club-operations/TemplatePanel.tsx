@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db/prisma";
 import { operator, activeAdmin } from "./access";
 import { TemplateEditor } from "./TemplateEditor";
 import {TemplateTargets} from "./TemplateTargets";
-import { assignmentTargets, definition, type Template } from "./templates";
+import { assignmentTargets, definition, templateChanges, type Template } from "./templates";
 
 const path="/dashboard/formulare-freigaben";
 const valid=(key:string)=>/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(key);
@@ -21,6 +21,8 @@ async function update(tenant:string,actor:string,id:string,version:number,archiv
   let def;
   try{def=archive?{...prior.definition,archived:!prior.definition.archived}:definition(data)}
   catch{return operationFailure(data,requestNotices,"template",path+"?notice=template")}
+  if(!archive&&prior&&!templateChanges(prior.definition,def).length)
+    return operationFailure(data,requestNotices,"unchanged",path+"?templates=1&notice=unchanged#desk");
   const ok=await prisma.$executeRaw`INSERT INTO "OperationTemplate"(tenant,id,version,actor,definition)
     VALUES(${t},${id}::uuid,${version+1},${user},${JSON.stringify(def)}::jsonb) ON CONFLICT DO NOTHING`;
   if(!ok)return operationFailure(data,requestNotices,"stale",path+"?notice=stale");

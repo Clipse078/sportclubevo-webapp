@@ -36,6 +36,26 @@ export function definition(data:FormData):Definition {
   if(!fields.length)throw Error("Mindestens ein Feld hinzufügen.");
   return {title,instructions,fields,archived:false};
 }
+// Compare validated definitions by position, as stored answers are positional.
+// PostgreSQL JSONB can reorder object keys. Never compare stringified objects.
+export function templateChanges(before:Definition,after:Definition){
+  const changes:string[]=[];
+  if(before.title!==after.title)changes.push("Titel");
+  if(before.instructions!==after.instructions)changes.push("Hinweise");
+  for(let i=0;i<Math.max(before.fields.length,after.fields.length);i++){
+    const a=before.fields[i],b=after.fields[i];
+    const field="Feld "+(i+1);
+    if(!a||!b){changes.push(field+(a?" entfernt":" hinzugefügt"));continue}
+    const differences:string[]=[];
+    if(a.label!==b.label)differences.push("Bezeichnung");
+    if(a.type!==b.type)differences.push("Typ");
+    if(a.required!==b.required)differences.push(b.required?"neu erforderlich":"neu optional");
+    if(a.options.length!==b.options.length||a.options.some((v,j)=>v!==b.options[j]))differences.push("Auswahl");
+    if(differences.length)changes.push(field+" · "+differences.join(", "));
+  }
+  return changes;
+}
+
 export function answers(template:Template,data:FormData,partial=false):ResponseSheet {
   const result=template.definition.fields.map((field,i)=>{
     const value=read(data,"answer"+i,800);

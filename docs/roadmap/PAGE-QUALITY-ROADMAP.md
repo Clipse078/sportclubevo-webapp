@@ -2865,3 +2865,8 @@ Local focused Next 16 webpack build, Chromium and disposable Prisma integration 
 ### 26 December 2026 · Show personal and review deadlines in the confidential incident queues
 
 34 incident tests, scoped PostgreSQL-compatible local matrix for a lead, assignee and unrelated reviewer and real focused Next 16 Turbopack route at 320px passed. Exercised 14 revisions with separate personal and results queues, reload, stale writes, cross-tenant, unrelated and revoked readers.
+
+
+### 26 December 2026 · Show form changes in preview and skip identical versions
+
+49 workflow tests passed. Focused Next 16 Turbopack and Chromium at 320px tested no-op save, revised field preview, version 2 persistence, version 1 assignment retained, mandatory acknowledgement, rejection and unrelated user denial.

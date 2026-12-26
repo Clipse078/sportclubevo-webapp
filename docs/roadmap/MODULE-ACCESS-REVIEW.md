@@ -457,3 +457,8 @@ Only active labels from the tenant's latest stock revisions are suggested and on
 ### 26 December 2026 · Show personal and review deadlines in the confidential incident queues
 
 Reuse the latest tenant-scoped case reader list. Derive task aggregates in the same query without projecting facts or measure text. Review date and count require the lead or creator. No additional access or changes to writes.
+
+
+### 26 December 2026 · Show form changes in preview and skip identical versions
+
+Existing administrator and tenant checks, revision collision handling, version pinning and response visibility are unchanged. The comparison uses definitions only.

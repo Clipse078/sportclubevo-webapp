@@ -1669,3 +1669,8 @@ Add editable suggestions on new and existing items. Combine exact location and c
 ### 26 December 2026 · Show personal and review deadlines in the confidential incident queues
 
 Sort and label the assigned person's earliest open measure and the lead's earliest review separately from the case follow-up. General overdue and upcoming views keep the whole-case dates.
+
+
+### 26 December 2026 · Show form changes in preview and skip identical versions
+
+Compare the validated title, instructions and ordered fields before saving another version. Highlight new requirements and choice changes. Skip identical versions on the server, retaining explicit archive and restore actions.

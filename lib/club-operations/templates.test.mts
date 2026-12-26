@@ -1,5 +1,5 @@
 import {test, expect} from "vitest";
-import {definition,answers,assignmentTargets} from "./templates";
+import {definition,answers,assignmentTargets,templateChanges} from "./templates";
 import {changedFields, decideRequest, type Application} from "./requests";
 function form(items: Record<string,string>){
   const data=new FormData();
@@ -122,4 +122,18 @@ test("resubmission comparison shows changed fields only to the same reviewer",()
   expect(changedFields({...a,state:"draft"},b,"r")).toBeNull();
   expect(changedFields({...a,owner:"other"},b,"r")).toBeNull();
   expect(changedFields({...a,sheet:undefined},b,"r")).toBeNull();
+});
+
+test("preview and save compare validated field positions, including required flags and ordered choices",()=>{
+  const prior=template.definition;
+  const next=definition(form({...config,title:" Test ",options1:" A | B "}));
+  expect(templateChanges(prior,next)).toEqual([]);
+  const changed=definition(form({...config,instructions:"Neue Hinweise",required1:"on",
+    options1:"B|A",type3:"text",label4:"Frage",type4:"check"}));
+  expect(templateChanges(prior,changed)).toEqual(["Hinweise","Feld 2 · neu erforderlich, Auswahl",
+    "Feld 4 · Typ","Feld 5 hinzugefügt"]);
+  expect(templateChanges(changed,prior)).toContain("Feld 5 entfernt");
+  const swapped={...prior,fields:[prior.fields[1],prior.fields[0],...prior.fields.slice(2)]};
+  expect(templateChanges(prior,swapped)).toHaveLength(2);
+  expect(templateChanges(prior,definition(form({...config,label0:"Privater Text"})))).toEqual(["Feld 1 · Bezeichnung"]);
 });
