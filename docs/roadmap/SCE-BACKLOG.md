@@ -1555,3 +1555,8 @@ Read withdrawal flag for each historical row. Regression test plus PGlite and lo
 ### 26 December 2026 · Recheck live discipline roles before returning cases and recording changes
 
 32 discipline tests passed with user and committee membership loss during requests. Combined local Next fixture and separate Chromium and PGlite run both passed 14 revisions with denial, conflicting edits, comparison, committee review, close, archive, revoke and reopen. No hosted access.
+
+
+### 26 December 2026 · Distinguish name collisions in loan and consent pickers
+
+Use the existing collision-safe name labels, including when names and ID endings match. Labels remain visible after selection. All 42 focused material and forms checks passed, including keyboard selection and closing the consent panel with a pending request.

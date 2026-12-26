@@ -377,3 +377,8 @@ Revalidate live grant after season and history reads and immediately before an i
 ### 26 December 2026 · Recheck live discipline roles before returning cases and recording changes
 
 Maintain the current per-case latest-revision restriction plus a final active tenant role query. Require the actor on list, history, field comparison, writes and configuration. Include assigned readers and new delegates before writing. Removal of an inactive reader remains possible. No additional outputs or permission grants.
+
+
+### 26 December 2026 · Distinguish name collisions in loan and consent pickers
+
+No new identity fields sent. The opaque person key remains unmodified for server validation, unrelated names and contact details are not consulted.

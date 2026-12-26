@@ -1,4 +1,5 @@
 "use client";
+import {reviewerLabels} from "../reviewer-labels";
 import {useEffect,useId,useRef,useState} from "react";
 
 type Option={id:string;name:string};
@@ -22,7 +23,10 @@ export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise
       try{
         const options=await lookup(term);
         if(ignore)return;
-        setResults(options);
+        // Use the same private person label in the menu and confirmation.
+        // Keep the opaque holder key intact for validation on the server.
+        const labels=reviewerLabels(options.map(r=>({id:r.id.replace(/^person:/,""),name:r.name})),"Person");
+        setResults(options.map((option,i)=>({id:option.id,name:labels[i].name})));
         setStatus(options.length>=15?"Erste 15 Treffer · Suche bei Bedarf verfeinern":
           options.length?selectHint:"Keine Treffer");
       }catch{if(!ignore)setStatus("Suche fehlgeschlagen. Bitte erneut versuchen.")}
@@ -49,7 +53,7 @@ export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise
   }
   if(choice)return <div className="flex min-w-0 flex-wrap items-center gap-2">
     <input type="hidden" name={name} value={choice.id}/>
-    <span className="[overflow-wrap:anywhere]">{choice.name} {choice.id&&"· "+choice.id.slice(-5)}</span>
+    <span className="[overflow-wrap:anywhere]">{choice.name}</span>
     <button ref={change} type="button" className="min-h-11 underline" onClick={()=>select(null)}>Ändern</button>
   </div>;
   return <div className="min-w-0">
@@ -78,7 +82,7 @@ export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise
       {results.map((r,i)=><button id={list+"-"+i} type="button" role="option" aria-selected={active===i}
         tabIndex={-1} key={r.id} onClick={()=>select(r)}
         className="block min-h-11 w-full border-b px-2 text-left [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] aria-selected:bg-[var(--surface-3)]">
-        {r.name} · {r.id.slice(-5)}
+        {r.name}
       </button>)}
     </div>
     {staff&&<button type="button" className="min-h-11 underline" onClick={()=>select({id:"",name:"Nicht zugewiesen"})}>Zuweisung entfernen</button>}

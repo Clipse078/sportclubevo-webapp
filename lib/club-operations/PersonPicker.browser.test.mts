@@ -22,7 +22,7 @@ browserTest("name searches require an explicit person and a closed consent panel
       import {ConsentHistory} from "./lib/club-operations/ConsentHistory";
       window.reads=[];
       const lookup=async q=>q==="alt"?new Promise(resolve=>window.release=()=>resolve([{id:"person:11111",name:"Alt"}])):
-        [1,2].map(i=>({id:"person:0000"+i,name:"Beispiel "+"A".repeat(85)}));
+        [1,2].map(i=>({id:"person:sample"+i+"123456",name:"Beispiel "+"A".repeat(85)}));
       const review=async (id,purpose,before)=>{
         window.reads.push([id,purpose,before]);
         const value={name:"Testnachweis",limited:false,hold:false,entries:[
@@ -53,11 +53,13 @@ browserTest("name searches require an explicit person and a closed consent panel
     await page.waitForFunction(()=>!!(window as any).release);
     expect(await valid()).toBe(false);
     await staff.fill("neu");
-    await page.getByRole("option",{name:/00002/}).waitFor();
+    await page.getByRole("option",{name:/Person 2$/}).waitFor();
     await page.evaluate(()=>(window as any).release());
     await staff.press("ArrowUp");
     await staff.press("Enter");
-    expect(await page.locator('[name="responsible"]').inputValue()).toBe("person:00002");
+    expect(await page.locator('[name="responsible"]').inputValue()).toBe("person:sample2123456");
+    expect(await page.locator("#stock").innerText()).toContain("Person 2");
+    expect(await page.locator("#stock").innerText()).not.toContain("123456");
     await page.getByText("Ändern",{exact:true}).click();
     expect(await staff.evaluate(el=>el===document.activeElement)).toBe(true);
     await staff.fill("Test");
@@ -72,7 +74,7 @@ browserTest("name searches require an explicit person and a closed consent panel
     await person.fill("neu");
     await person.press("Enter");
     expect(await page.evaluate(()=>(window as any).reads)).toEqual([]);
-    await page.getByRole("option",{name:/00001/}).click();
+    await page.getByRole("option",{name:/Person 1$/}).click();
     await page.getByText("Verlauf prüfen").click();
     await page.getByText("Widerrufen").waitFor();
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
@@ -104,8 +106,8 @@ browserTest("name searches require an explicit person and a closed consent panel
     expect(await person.inputValue()).toBe("");
     expect(await page.getByText("Widerrufen").count()).toBe(0);
     expect(await page.evaluate(()=>(window as any).reads)).toEqual([
-      ["person:00001","",0],["person:00001","VIDEO_PUBLICATION",0],["person:00001","VIDEO_PUBLICATION",2],
-      ["person:00001","VIDEO_PUBLICATION",0],["person:00001","NAME_PUBLICATION",0]
+      ["person:sample1123456","",0],["person:sample1123456","VIDEO_PUBLICATION",0],["person:sample1123456","VIDEO_PUBLICATION",2],
+      ["person:sample1123456","VIDEO_PUBLICATION",0],["person:sample1123456","NAME_PUBLICATION",0]
     ]);
     expect(page.url()).toBe("about:blank");
   }finally{await browser.close()}
