@@ -10,6 +10,7 @@ import { separateGroups } from "@/lib/permissions/access-catalog";
 import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
 import { copyableRights, accessTemplates, templateDraft, differences, features, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
 import type { PermissionKey } from "@/lib/permissions/permissions";
+import AccessBatchPreview from "./AccessBatchPreview";
 import styles from "./AccessMatrix.module.css";
 
 type Member = { userId: string; name: string; email: string };
@@ -108,7 +109,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
   const diff = review && differences(review, draft);
   const count = diff ? diff.added.length + diff.removed.length : 0;
 
-  async function request(target: Member, saving = false) {
+  async function request(target: Member, saving = false, proposal?: { revision: string; keys: readonly PermissionKey[] }) {
     if (pending) return;
     setPending(true);
     setMember(target);
@@ -127,8 +128,12 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
       if (response.review.userId !== target.userId || response.review.tenantId !== tenantId) {
         return setError("Auswahl hat sich geändert. Bitte neu laden.");
       }
-      setReview(response.review);
-      setDraft(response.review.current);
+      const fresh = response.review;
+      const proposed = proposal && fresh.revision === proposal.revision && fresh.role === "USER"
+        ? templateDraft(fresh, fresh.current, proposal.keys) : null;
+      if (proposal && !proposed) return setError("Rechte geändert. Bitte die Vorschau erneut prüfen.");
+      setReview(fresh);
+      setDraft(proposed ?? fresh.current);
       if (saving) {
         setSaved(true);
         router.refresh();
@@ -149,6 +154,8 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
     <div hidden={open}>{children}</div>
     {open && <section className={styles.layout} aria-label="Benutzer & Zugriffsrechte">
       <div className={styles.directory}>
+        <div hidden={pending || count > 0}><AccessBatchPreview key={tenantId} users={users} tenantId={tenantId}
+          onReview={(person, revision, keys) => void request(person, false, { revision, keys })} /></div>
         <label className={styles.search}><Search size={17} aria-hidden="true" />
           <input type="search" aria-label="Benutzer suchen" placeholder="Benutzer suchen" value={search}
             onChange={e => { setSearch(e.target.value); setLimit(30); }} />
