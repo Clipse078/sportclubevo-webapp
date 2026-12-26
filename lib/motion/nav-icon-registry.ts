@@ -44,8 +44,15 @@ const NAV_LABEL_TO_ICON_KEY: Record<string, NavIconKey> = {
   Trainings: "trainingcenter",
   Spiele: "matchcenter",
   Turniere: "tournamentcenter",
-  Mitteilungen: "kommunikation",
-  Kampagnen: "kommunikation",
+  "Kommunikation Übersicht": "kommunikation-uebersicht",
+  Mitteilungen: "mitteilungen",
+  Kampagnen: "kampagnen",
+  Vereinsprogramm: "vereinsprogramm",
+  "Mobile App": "mobile-app",
+  Sitzungen: "meetings",
+  "Anliegen & Meldungen": "anliegen-meldungen",
+  Dokumentation: "dokumentation",
+  Referenzvereine: "vereine",
   Admin: "administration",
   MatchCenter: "matchcenter",
   TournamentCenter: "tournamentcenter",
@@ -92,7 +99,7 @@ const NAV_LABEL_TO_ICON_KEY: Record<string, NavIconKey> = {
   Settings: "einstellungen",
   Sponsoring: "sponsoring",
   Mitglieder: "mitglieder",
-  Datenschutzerklärungen: "mitglieder",
+  Datenschutzerklärungen: "datenschutz",
   Aufgaben: "aufgaben",
   Helfereinsätze: "helfereinsaetze",
   "Trainer & Staff": "trainer-staff",
@@ -125,7 +132,7 @@ export const COPPER_FLOW_ICON_KEYS = new Set<NavIconKey>([
 ]);
 
 export function tryGetNavIconKey(label: string): NavIconKey | null {
-  return NAV_LABEL_TO_ICON_KEY[label] ?? null;
+  return Object.hasOwn(NAV_LABEL_TO_ICON_KEY, label) ? NAV_LABEL_TO_ICON_KEY[label] : null;
 }
 
 export function getNavIconKey(label: string): NavIconKey {

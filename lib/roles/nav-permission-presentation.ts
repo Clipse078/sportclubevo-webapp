@@ -288,7 +288,7 @@ function presentationForNavChild(child: NavItemChild): UnitPresentation {
   return {
     label: child.label,
     description,
-    iconLabel: child.label,
+    iconLabel: child.navIconLabel ?? child.label,
   };
 }
 
@@ -596,7 +596,7 @@ function groupChildrenUnits(
       keys,
       catalog,
       {
-        iconLabel: child.label,
+        iconLabel: child.navIconLabel ?? child.label,
         parentLabel: parentItem.label,
         sharedNote:
           child.key !== "club-entwicklung-uebersicht"

@@ -4,6 +4,8 @@
  * SCE-DESIGN-04C — Nav icon registry coverage tests
  */
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
 import { NAV_ICON_KEYS } from "@/lib/motion/nav-icon-keys";
 import {
@@ -40,6 +42,18 @@ describe("nav-icon-registry (SCE-DESIGN-04C)", () => {
     }
   });
 
+  it.each([
+    "Vereinsprogramm", "Mobile App", "Anliegen & Meldungen", "Dokumentation",
+    "Kommunikation Übersicht", "Mitteilungen", "Kampagnen", "Datenschutzerklärungen",
+  ])("renders approved vector artwork for %s in compact navigation", (label) => {
+    const key = getNavIconKey(label);
+    const html = renderToStaticMarkup(createElement(NAV_ICON_COMPONENTS[key], { size: "child" }));
+    expect(html).toContain(`data-nav-icon="${key}"`);
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("sce-glint");
+    expect(html).not.toContain("data-sce-icon-missing");
+  });
+
   it("maps Personen & Zugänge to the benutzer animated icon", () => {
     expect(getNavIconKey("Personen & Zugänge")).toBe("benutzer");
   });
@@ -48,6 +62,10 @@ describe("nav-icon-registry (SCE-DESIGN-04C)", () => {
     expect(getNavIconKey("Commercial")).toBe("commercial");
     expect(getNavIconKey("Commercial Billing Übersicht")).toBe("commercial-billing-uebersicht");
     expect(getNavIconKey("Commercial Billing Rechnungen")).toBe("commercial-billing-rechnungen");
+  });
+
+  it.each(["toString", "__proto__", "constructor"])("rejects inherited keys such as %s", (label) => {
+    expect(() => getNavIconKey(label)).toThrow("Missing animated icon");
   });
 
   it("throws for genuinely unknown sidebar labels", () => {

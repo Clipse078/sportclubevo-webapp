@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NAV_SECTIONS } from "@/lib/nav/nav-config";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
   buildNavPermissionPresentation,
@@ -35,7 +36,7 @@ const TENANT_CATALOG_KEYS = [
 describe("permission-section-presentation", () => {
   it("defines restrained accent metadata for all primary sections", () => {
     expect(Object.keys(PERMISSION_SECTION_ACCENTS)).toEqual(
-      expect.arrayContaining(["Organisation", "Website", "Betrieb", "Führung", "System"]),
+      expect.arrayContaining(NAV_SECTIONS.map((section) => section.sectionLabel)),
     );
 
     for (const accent of Object.values(PERMISSION_SECTION_ACCENTS)) {
@@ -49,20 +50,20 @@ describe("permission-section-presentation", () => {
     const presentation = buildNavPermissionPresentation(
       TENANT_CATALOG_KEYS.map(catalogRow),
     );
-    const organisation = presentation.sections.find((section) => section.label === "Organisation");
-    expect(organisation).toBeTruthy();
+    const daily = presentation.sections.find((section) => section.label === "Tagesbetrieb");
+    expect(daily).toBeTruthy();
 
-    expect(getPermissionSectionStatus(organisation!, new Set())).toBe("inactive");
+    expect(getPermissionSectionStatus(daily!, new Set())).toBe("inactive");
     expect(getPermissionSectionStatusLabel("inactive")).toBe("Nicht aktiv");
 
     const partial = new Set([PERMISSIONS.TEAMS_VIEW]);
-    expect(getPermissionSectionStatus(organisation!, partial)).toBe("partial");
+    expect(getPermissionSectionStatus(daily!, partial)).toBe("partial");
     expect(getPermissionSectionStatusLabel("partial")).toBe("Teilweise aktiv");
 
-    const allOrgKeys = organisation!.units.flatMap((unit) =>
+    const allDailyKeys = daily!.units.flatMap((unit) =>
       unit.standardControls.flatMap((control) => control.permissionKeys),
     );
-    expect(getPermissionSectionStatus(organisation!, new Set(allOrgKeys))).toBe("active");
+    expect(getPermissionSectionStatus(daily!, new Set(allDailyKeys))).toBe("active");
     expect(getPermissionSectionStatusLabel("active")).toBe("Aktiv");
   });
 
@@ -70,12 +71,12 @@ describe("permission-section-presentation", () => {
     const presentation = buildNavPermissionPresentation(
       TENANT_CATALOG_KEYS.map(catalogRow),
     );
-    const betrieb = presentation.sections.find((section) => section.label === "Betrieb");
-    expect(betrieb).toBeTruthy();
-    expect(countSectionModules(betrieb!)).toBeGreaterThan(0);
+    const operations = presentation.sections.find((section) => section.label === "Tagesbetrieb");
+    expect(operations).toBeTruthy();
+    expect(countSectionModules(operations!)).toBeGreaterThan(0);
 
     const selected = new Set([PERMISSIONS.TRAININGS_VIEW]);
-    expect(countSectionActiveModules(betrieb!, selected)).toBeGreaterThanOrEqual(1);
-    expect(getPermissionSectionAccent("Betrieb").label).toBe("Betrieb");
+    expect(countSectionActiveModules(operations!, selected)).toBeGreaterThanOrEqual(1);
+    expect(getPermissionSectionAccent("Tagesbetrieb").label).toBe("Tagesbetrieb");
   });
 });

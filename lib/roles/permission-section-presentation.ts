@@ -11,6 +11,10 @@ import type {
 import { isControlChecked, isWochenplannerAvailable } from "@/lib/roles/nav-permission-presentation";
 
 export type PermissionSectionKey =
+  | "Platform"
+  | "Tagesbetrieb"
+  | "Öffentliche Kanäle"
+  | "Governance"
   | "Organisation"
   | "Website"
   | "Betrieb"
@@ -31,57 +35,48 @@ export type PermissionSectionAccent = {
   accentBorder: string;
 };
 
+function sectionAccent(
+  key: PermissionSectionKey,
+  description: string,
+  sceIcon: SceIconRegistryName,
+  accent: string,
+): PermissionSectionAccent {
+  return {
+    key, label: key, description, sceIcon, accent,
+    accentMuted: `color-mix(in srgb, ${accent} 65%, var(--muted))`,
+    accentSurface: `color-mix(in srgb, ${accent} 8%, var(--surface))`,
+    accentBorder: `color-mix(in srgb, ${accent} 22%, var(--border))`,
+  };
+}
+
 export const PERMISSION_SECTION_ACCENTS: Record<PermissionSectionKey, PermissionSectionAccent> = {
-  Organisation: {
-    key: "Organisation",
-    label: "Organisation",
-    description: "Vereinsstruktur, Teams, Personen und sportliche Organisation.",
-    sceIcon: "organisation",
-    accent: "rgb(99 130 246)",
-    accentMuted: "color-mix(in srgb, rgb(99 130 246) 65%, var(--muted))",
-    accentSurface: "color-mix(in srgb, rgb(99 130 246) 8%, var(--surface))",
-    accentBorder: "color-mix(in srgb, rgb(99 130 246) 22%, var(--border))",
-  },
-  Website: {
-    key: "Website",
-    label: "Website",
-    description: "Inhalte, News und Website-Verwaltung.",
-    sceIcon: "website",
-    accent: "rgb(52 211 153)",
-    accentMuted: "color-mix(in srgb, rgb(52 211 153) 65%, var(--muted))",
-    accentSurface: "color-mix(in srgb, rgb(52 211 153) 8%, var(--surface))",
-    accentBorder: "color-mix(in srgb, rgb(52 211 153) 22%, var(--border))",
-  },
-  Betrieb: {
-    key: "Betrieb",
-    label: "Betrieb",
-    description: "Training, Spielbetrieb, Wochenplanung und operative Abläufe.",
-    sceIcon: "planning",
-    accent: "rgb(167 139 250)",
-    accentMuted: "color-mix(in srgb, rgb(167 139 250) 65%, var(--muted))",
-    accentSurface: "color-mix(in srgb, rgb(167 139 250) 8%, var(--surface))",
-    accentBorder: "color-mix(in srgb, rgb(167 139 250) 22%, var(--border))",
-  },
-  Führung: {
-    key: "Führung",
-    label: "Führung",
-    description: "Führungs- und Steuerungsbereiche des Vereins.",
-    sceIcon: "insight",
-    accent: "rgb(251 191 36)",
-    accentMuted: "color-mix(in srgb, rgb(251 191 36) 65%, var(--muted))",
-    accentSurface: "color-mix(in srgb, rgb(251 191 36) 8%, var(--surface))",
-    accentBorder: "color-mix(in srgb, rgb(251 191 36) 22%, var(--border))",
-  },
-  System: {
-    key: "System",
-    label: "System",
-    description: "Administration, Zugänge, Rollen und Systemeinstellungen.",
-    sceIcon: "settings",
-    accent: "rgb(148 163 184)",
-    accentMuted: "color-mix(in srgb, rgb(148 163 184) 65%, var(--muted))",
-    accentSurface: "color-mix(in srgb, rgb(148 163 184) 8%, var(--surface))",
-    accentBorder: "color-mix(in srgb, rgb(148 163 184) 22%, var(--border))",
-  },
+  "Platform": sectionAccent(
+    "Platform", "Plattformbetrieb, Mandanten und Integrationen.", "dashboard", "rgb(86 119 164)",
+  ),
+  "Tagesbetrieb": sectionAccent(
+    "Tagesbetrieb", "Teams, Personen, Planung und Kommunikation.", "organisation", "rgb(49 111 192)",
+  ),
+  "Öffentliche Kanäle": sectionAccent(
+    "Öffentliche Kanäle", "Website, Publikationen, App und Infoboard.", "website", "rgb(19 136 113)",
+  ),
+  "Governance": sectionAccent(
+    "Governance", "Dokumente, Freigaben und vertrauliche Fälle.", "audit", "rgb(144 92 39)",
+  ),
+  "Organisation": sectionAccent(
+    "Organisation", "Vereinsstruktur, Teams, Personen und sportliche Organisation.", "organisation", "rgb(99 130 246)",
+  ),
+  "Website": sectionAccent(
+    "Website", "Inhalte, News und Website-Verwaltung.", "website", "rgb(52 211 153)",
+  ),
+  "Betrieb": sectionAccent(
+    "Betrieb", "Training, Spielbetrieb, Wochenplanung und operative Abläufe.", "planning", "rgb(167 139 250)",
+  ),
+  "Führung": sectionAccent(
+    "Führung", "Führungs- und Steuerungsbereiche des Vereins.", "insight", "rgb(251 191 36)",
+  ),
+  "System": sectionAccent(
+    "System", "Administration, Zugänge, Rollen und Systemeinstellungen.", "settings", "rgb(148 163 184)",
+  ),
 };
 
 export function getPermissionSectionAccent(

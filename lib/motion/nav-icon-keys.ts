@@ -4,6 +4,14 @@
  */
 
 export const NAV_ICON_KEYS = [
+  "kommunikation-uebersicht",
+  "mitteilungen",
+  "kampagnen",
+  "vereinsprogramm",
+  "mobile-app",
+  "anliegen-meldungen",
+  "dokumentation",
+  "datenschutz",
   "dashboard",
   "platform-dashboard",
   "clubs",
