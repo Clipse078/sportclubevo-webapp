@@ -2960,3 +2960,8 @@ Synthetic Chromium component, 500 articles with 16px padding. First result moved
 
 - Private Kaderplanung retains the side-by-side active and upcoming season, searchable lists, bulk proposals and projected counts. The explicitly saved draft is owner-scoped. A changed canonical roster produces a conflict the editor can filter and resolve. In a synthetic Chromium fixture the comparison, saved-draft conflict and inline Staff management fit 320, 390, 1440 and 3440 CSS px. The fixture verified keyboard switches, explicit save and preview confirmation.
 - In the local benchmark with 284 fictional people and 42 teams, both the pre-change and post-change comparison recorded search-to-two-frames p75 in the 32–34 ms range across 20 interactions. The save RPC, production latency and the 9.5 UX target remain unverified. The in-memory SQL test applied the additive draft migration and exercised key isolation, compare-and-swap and constraints. No STAGE schema was changed.
+
+### 26 December 2026 · Club message and campaign editors
+
+- The existing editors offer the same German purpose choice, require an audience and explain why Partnerwerbung can only be saved as a draft. An accessible switch controls the campaign recipient preview. The legacy draft routes retain their existing entry points.
+- Synthetic Chromium covered 320, 390, 1440 and 3440 CSS px, keyboard audience controls and stale preview handling. Club and campaign fixtures exercised purpose changes, draft persistence, recipient preview restrictions and the explicit audience requirement. The regression also covered roster, inventory, discipline and the Sunrise icon contract. Full authenticated navigation, hosted latency and the 9.5 target remain unverified.
