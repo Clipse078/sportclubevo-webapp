@@ -9,11 +9,10 @@ export type AttachmentSnapshot = {
 };
 
 /** Same immutable snapshot policy for record delivery and private previews.
- * Keep legacy READY/PENDING usable while no scanner is integrated; this is
- * content integrity, not a claim of malware safety. */
+ * Require a completed clean scan before releasing bytes. */
 export function isCanonicalReadyAttachment(attachment: AttachmentSnapshot, tenantId: string, attachmentId: string): boolean {
   return attachment.lifecycleStatus === "READY" &&
-    (attachment.scanStatus === "CLEAN" || attachment.scanStatus === "PENDING") &&
+    attachment.scanStatus === "CLEAN" &&
     isCanonicalAttachmentIdentity(attachment, tenantId, attachmentId);
 }
 

@@ -16,7 +16,7 @@ const record = {
   id: "attachment-a", tenantId: "tenant-a",
   storageKey: "communication/tenant-a/attachment-a/file.pdf",
   sanitizedFilename: "file.pdf", contentType: "application/pdf", sizeBytes: 3,
-  lifecycleStatus: "READY", scanStatus: "PENDING", checksumSha256: hash(content),
+  lifecycleStatus: "READY", scanStatus: "CLEAN", checksumSha256: hash(content),
 };
 const input={tenantId:"tenant-a",actorUserId:"user-a",attachmentId:"attachment-a"};
 function fixture(chunks:Uint8Array[]=[content],sizeBytes=3){
@@ -40,7 +40,7 @@ beforeEach(() => {
 afterEach(()=>vi.useRealTimers());
 
 describe("communication attachment verified download service", () => {
-  it("verifies a legitimately associated immutable attachment before releasing bytes; legacy READY/PENDING policy unchanged", async () => {
+  it("verifies a legitimately associated immutable attachment before releasing bytes after a clean scan", async () => {
     const {storage,stream}=fixture([new Uint8Array([1]),new Uint8Array([2,3])]);
     const result=await downloadCommunicationAttachment({...input,storage});
     expect(mocks.authorize).toHaveBeenCalledExactlyOnceWith({...input,tenantKey:undefined});
@@ -80,7 +80,7 @@ describe("communication attachment verified download service", () => {
     }
     expect(mocks.audit).not.toHaveBeenCalled();
   });
-  it.each(["QUARANTINED","FAILED","UNKNOWN"])("denies %s scan before download or preview",async scanStatus=>{
+  it.each(["PENDING","QUARANTINED","FAILED","UNKNOWN"])("denies %s scan before download or preview",async scanStatus=>{
     for(const disposition of ["attachment","inline"] as const){
       const {storage}=fixture();
       mocks.authorize.mockResolvedValueOnce({...record,scanStatus});
