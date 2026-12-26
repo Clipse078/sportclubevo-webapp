@@ -84,7 +84,14 @@ function AccessEditor({body,reviewers,submit}:{
   const eligible=new Map(reviewers.map(person=>[person.id,person.name]));
   const [owner,lead]=useState(eligible.has(body.owner)?body.owner:"");
   const [extra,include]=useState(()=>body.readers.filter(id=>eligible.has(id)&&id!==body.creator&&id!==body.owner));
+  const [term,search]=useState("");
+  const query=term.trim().toLocaleLowerCase("de");
   const next=new Set([body.creator,owner,...extra].filter(Boolean));
+  const candidates=reviewers.filter(r=>r.id!==body.creator&&r.id!==owner);
+  // Never unmount a checked control when filtering. FormData contains only
+  // successful inputs, so filtering one out would silently revoke access.
+  const available=candidates.filter(r=>!next.has(r.id)&&r.name.toLocaleLowerCase("de").includes(query));
+  const visible=[...candidates.filter(r=>next.has(r.id)),...available];
   const added=Array.from(next).filter(id=>!body.readers.includes(id));
   const removed=body.readers.filter(id=>!next.has(id));
   const returning=body.measures.filter(m=>!m.done&&m.responsible&&removed.includes(m.responsible));
@@ -96,17 +103,29 @@ function AccessEditor({body,reviewers,submit}:{
         {!eligible.has(body.owner)&&<option value="">Neue Fallleitung wählen</option>}
         {reviewers.map(r=><option key={r.id} value={r.id}>{r.name}{r.id===body.creator?" (ich)":""}</option>)}
       </select></label>
-      {reviewers.filter(r=>r.id!==body.creator&&r.id!==owner).map(r=>
-        <label key={r.id} className="flex min-h-11 items-center gap-2">
-          <input type="checkbox" name="committee" value={r.id} checked={extra.includes(r.id)}
-            onChange={e=>include(e.target.checked?[...extra,r.id]:extra.filter(id=>id!==r.id))}/>
-          {r.name} zusätzlich einbeziehen
-        </label>)}
+      {reviewers.length>6&&<div>
+        <label className="block">Weitere Personen suchen
+          <input className={field} type="search" spellCheck={false} value={term} maxLength={100}
+            onChange={e=>search(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault()}}/>
+        </label>
+        <span role="status" className="text-sm text-slate-600">
+          {available.length===0?"Keine weiteren Treffer":available.length+" zur Auswahl"} · Ausgewählte bleiben sichtbar
+        </span>
+      </div>}
+      {visible.length>0&&<div className="max-h-60 overflow-y-auto p-1">
+        {visible.map(r=>
+          <label key={r.id} className="flex min-h-11 cursor-pointer items-center gap-2 break-words">
+            <input type="checkbox" className="size-5 shrink-0" name="committee" value={r.id} checked={next.has(r.id)}
+              onChange={e=>include(e.target.checked?[...extra,r.id]:extra.filter(id=>id!==r.id))}/>
+            <span className="min-w-0">{r.name} zusätzlich einbeziehen</span>
+          </label>)}
+      </div>}
       <div aria-live="polite" className="space-y-1 rounded-xl bg-slate-50 p-3">
         <strong>Nach dem Speichern · {next.size} {next.size===1?"Person":"Personen"}</strong>
         {!!added.length&&<p>Neu mit Zugriff · {names(added)}</p>}
         {!!removed.length&&<p>Ohne Zugriff · {names(removed)}</p>}
         {!!returning.length&&<p>Zurück an die Fallleitung · {returning.map(m=>m.title).join(", ")}</p>}
+        {returning.some(m=>m.feedback)&&<p>Die bisherigen Rückmeldungen bleiben im Verlauf. Die Fallleitung muss die offenen Massnahmen selbst abschliessen oder neu zuweisen.</p>}
         {owner!==body.owner&&owner&&<p>Neue Leitung · {names([owner])}</p>}
       </div>
       <button className={secondary} disabled={!owner||(!added.length&&!removed.length&&owner===body.owner)} name="action" value="assign">Fallteam speichern</button>

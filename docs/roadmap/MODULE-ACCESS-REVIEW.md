@@ -288,3 +288,7 @@ No new route or grant. Existing active operator, actor and tenant checks apply. 
 
 ### 26 December · Material stocktake
 - Same inventoryContext and bound actor, tenant, article and revision checks as movements. Server derives adjustment, rejects missing confirmation, invalid stock and unexplained differences. Does not expose borrowers or modify loans or repairs. Retains article history.
+
+
+### 26 December · Private case assignments
+- Local filter uses only the existing eligible picker. No query logging or extra roster source. Current creator gate, admin eligibility, tenant and latest revision ACL still required. Reject repeated committee members, creator or owner duplication, non-string grants and no-ops.

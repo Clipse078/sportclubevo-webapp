@@ -163,8 +163,15 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
     case "assign": {
       if (body.creator !== actor) throw new Invalid("Nur die erfassende Person darf Zugriff vergeben.");
       const owner = field("owner", 120);
-      const readers = Array.from(new Set([actor, owner, ...data.getAll("committee").map(String)]));
-      if (readers.some(id => !eligible.includes(id))) throw new Invalid("Zuständigkeit prüfen.");
+      const readers = owner===actor?[actor]:[actor,owner];
+      for(const member of data.getAll("committee")){
+        if(typeof member!=="string" || readers.includes(member) || !eligible.includes(member))
+          throw new Invalid("Fallteam prüfen.");
+        readers.push(member);
+      }
+      if(!eligible.includes(owner)) throw new Invalid("Zuständigkeit prüfen.");
+      if(owner===body.owner && readers.length===body.readers.length && readers.every(id=>body.readers.includes(id)))
+        throw new Invalid("Keine Änderungen.");
       body.owner = owner;
       body.readers = readers;
       // Removing access also clears any unfinished delegation. Completed

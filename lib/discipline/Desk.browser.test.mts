@@ -23,7 +23,7 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
       import {revise} from "./lib/discipline/workflow";
       const root=createRoot(document.getElementById("root"));
       const today="2026-12-25";
-      const reviewers=["A","B","C"].map(id=>({id,name:"Test "+id}));
+      const reviewers=["A","B","C","D","E","F","G","H"].map(id=>({id,name:"Test "+id}));
       const rows=Array.from({length:40},(_,i)=>({
         id:String(i),title:"Testfall "+i,owner:"A",category:i===13?"Material":"Fairplay",urgent:i===13,nextDue:i===13?today:undefined,pending:i===13?1:0,mine:i===13?1:0,awaiting:i===14?1:0,
         due:i%2?"2026-12-24":"2026-12-26",state:"active",occurred:"2026-12-20",sample:true
@@ -108,7 +108,14 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await page.getByText("Testmassnahme · Synthetisch erledigt",{exact:true}).waitFor();
     await click("Zugriff und Zuständigkeit ändern");
     await page.selectOption('[name="owner"]',"B");
+    const search=page.getByLabel("Weitere Personen suchen");
+    await search.fill("test c");
+    expect(await page.locator('[name="committee"]').count()).toBe(1);
     await page.getByLabel("Test C zusätzlich einbeziehen").check();
+    await search.fill("niemand");
+    await search.press("Enter");
+    await page.getByText("Keine weiteren Treffer",{exact:false}).waitFor();
+    expect(await page.getByLabel("Test C zusätzlich einbeziehen").isChecked()).toBe(true);
     await page.getByText("Neu mit Zugriff · Test B · Test C").waitFor();
     await widths();
     await click("Fallteam speichern");

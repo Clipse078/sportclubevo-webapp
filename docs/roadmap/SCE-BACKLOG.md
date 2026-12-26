@@ -1447,3 +1447,8 @@ Owners can park and restore the saved draft without sending, approving or affect
 ### 26 December · Count usable stock on the article
 - Added inline Inventur with signed delta, reconfirmation on quantity edits, mandatory explanation of differences and last count date. Existing stock revision handles concurrent saves, including matching counts. No migration.
 - Local focused 128/128 including offline Chromium at eight widths. Synthetic PGlite verified zero, matching, missing reason, stale correction and reload with preserved loan and repair. No hosted write or release.
+
+
+### 26 December · Case access picker
+- Search larger committees without dropping checked grants when the search changes. Enter in search never saves. Show the impact on pending delegate replies. Server refuses duplicate, malformed and unchanged reader sets.
+- Focused 129/129 plus synthetic PGlite and Chromium through 14 revisions at 320, 390 and 1440 including selective revocation and denied read/write/count, unrelated account and other tenant. No hosted access.

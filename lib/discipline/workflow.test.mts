@@ -232,3 +232,17 @@ test("closed and archived ACLs allow only the creator to remove individual grant
     expect(memberRemoved.readers).toEqual(["owner","lead"]);
   }
 });
+
+test("case access changes reject duplicates, files and replay without changes",()=>{
+  for(const entries of [["member","member"],["lead"],["owner"],["unknown"],[new Blob(["test"])]]){
+    const data=new FormData();
+    data.set("action","assign");
+    data.set("owner","lead");
+    for(const entry of entries)data.append("committee",entry);
+    expect(()=>revise(initial,data,"owner",allowed,today)).toThrow();
+  }
+  const group=apply(initial,"assign",{owner:"lead",committee:"member"});
+  expect(()=>apply(group,"assign",{owner:"lead",committee:"member"})).toThrow();
+  const back=apply(group,"assign",{owner:"owner",committee:"member"});
+  expect(back.readers).toEqual(["owner","member"]);
+});
