@@ -50,7 +50,7 @@ beforeEach(() => {
 
 describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
   it("renders task-oriented hierarchy for tenant administrators", async () => {
-    render(await CommunicationPage());
+    render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
 
     expect(mocks.requireAnyPermission).toHaveBeenCalledWith(COMMUNICATION_HUB_ROUTE_PERMISSIONS);
     expect(screen.getByRole("heading", { level: 1, name: "Kommunikation" })).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
   });
 
   it("removes catalogue noise: Modul im Aufbau, Verfügbar badges, and capability tags", async () => {
-    render(await CommunicationPage());
+    render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
 
     expect(screen.queryByText(/Modul im Aufbau/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Verfügbar$/)).not.toBeInTheDocument();
@@ -89,7 +89,7 @@ describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
   it("shows send actions only with club send permission", async () => {
     mockTenantPermissions([PERMISSIONS.COMMUNICATION_CLUB_VIEW]);
 
-    render(await CommunicationPage());
+    render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
 
     expect(screen.queryByRole("link", { name: "Neue Mitteilung" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Neue Kampagne" })).not.toBeInTheDocument();
@@ -104,7 +104,7 @@ describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
       PERMISSIONS.COMMUNICATION_TEMPLATES_VIEW,
     ]);
 
-    render(await CommunicationPage());
+    render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
 
     expect(screen.getByRole("link", { name: "Mitteilungen öffnen" })).toHaveAttribute(
       "href",
@@ -128,7 +128,7 @@ describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
   it("restricts inbox, club modules, and admin settings per canonical resolver", async () => {
     mockTenantPermissions([PERMISSIONS.COMMUNICATION_INBOX_VIEW]);
 
-    render(await CommunicationPage());
+    render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
 
     expect(screen.getByRole("link", { name: /Kommunikationscenter öffnen/i })).toHaveAttribute(
       "href",
@@ -145,7 +145,7 @@ describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
   it("shows E-Mail-Absender only for tenant administration permission", async () => {
     mockTenantPermissions([PERMISSIONS.USERS_MANAGE_MEMBERSHIPS]);
 
-    render(await CommunicationPage());
+    render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
 
     expect(screen.getByRole("link", { name: "E-Mail-Absender öffnen" })).toHaveAttribute(
       "href",
@@ -154,7 +154,7 @@ describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
   });
 
   it("every rendered hub link targets a valid communication route", async () => {
-    render(await CommunicationPage());
+    render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
 
     const links = screen
       .getAllByRole("link")
@@ -170,7 +170,7 @@ describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
   });
 
   it("uses accessible navigation names on capability cards", async () => {
-    render(await CommunicationPage());
+    render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
 
     const mitteilungen = screen.getByRole("link", { name: "Mitteilungen öffnen" });
     expect(within(mitteilungen).getByRole("heading", { name: "Mitteilungen" })).toBeInTheDocument();

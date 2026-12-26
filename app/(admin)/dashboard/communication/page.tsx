@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { communicationStart } from "./workspace-links";
 import { PageShell } from "@/components/ui/page";
 import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
@@ -11,7 +13,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function CommunicationPage() {
+export default async function CommunicationPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const session = await requireAnyPermission(COMMUNICATION_HUB_ROUTE_PERMISSIONS);
   const effectiveTenantId = session.user.activeTenantId ?? undefined;
   const { tenant: tenantPermissions } = await getRequestEffectivePermissions(
@@ -19,6 +21,9 @@ export default async function CommunicationPage() {
     effectiveTenantId,
   );
   const access = resolveCommunicationHubCapabilityAccess(tenantPermissions);
+
+  const start = communicationStart(access);
+  if (start && (await searchParams).view !== "tools") redirect(start);
 
   return (
     <PageShell>
