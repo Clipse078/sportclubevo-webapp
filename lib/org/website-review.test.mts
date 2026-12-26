@@ -13,7 +13,7 @@ vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffect
 vi.mock("@/lib/db/prisma",()=>({prisma:{
   season:{findMany:m.seasons},user:{findFirst:m.account},orgUnit:{findMany:m.units},teamSeason:{findMany:m.teams},$queryRaw:m.review
 }}));
-import {reviewAccess,reviewContext,source,suggestSeason} from "./website-review";
+import {reviewAccess,reviewContext,source,suggestSeason,reviewTimeline} from "./website-review";
 
 const grants=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.WEBSITE_MANAGE];
 beforeEach(()=>{
@@ -161,4 +161,22 @@ test("next season suggestion needs prior approval, matching primary and active o
   m.review.mockResolvedValue([review]);
   expect(await propose()).toBeNull();
   expect(m.seasons.mock.calls[0][0].where.teamSeasons.some.team).toEqual({tenantId:"club",isActive:true});
+});
+
+test("private website history distinguishes withdrawal from draft without returning identities or projections",async()=>{
+  const changed=new Date("2026-12-26T00:00:00Z");
+  const base={changed,actor:"omit",selection:{sourceVersion:"omit"},snapshot:["omit"]};
+  m.review.mockResolvedValueOnce([
+    {...base,revision:3,mine:true,withdrawn:true,approved:false},
+    {...base,revision:2,mine:false,withdrawn:false,approved:true},
+    {...base,revision:1,mine:true,withdrawn:false,approved:false}
+  ]);
+  expect(await reviewTimeline("club","editor","season")).toEqual([
+    {revision:3,changed,event:"Freigabe zurückgezogen",author:"Ich"},
+    {revision:2,changed,event:"Freigabe",author:"Vereinsverwaltung"},
+    {revision:1,changed,event:"Entwurf",author:"Ich"}
+  ]);
+  const [query,...values]=m.review.mock.calls[0];
+  expect(values).toEqual(["editor","club","season"]);
+  expect(query.join("?")).toContain('selection @> \'{"withdrawn":true}\'::jsonb AS withdrawn');
 });

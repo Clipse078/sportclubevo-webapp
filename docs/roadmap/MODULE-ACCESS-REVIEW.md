@@ -367,3 +367,8 @@ Recheck current actor, tenant, membership and live role grants on return from or
 ### 26 December 2026 · Clarify seasonal primary changes and distinguish matching organisation names
 
 Choice labels only use scoped active rows. No new permission or read route. The actual website preview and team navigation retain their label-only projections, separate from private picker context.
+
+
+### 26 December 2026 · Show withdrawn website reviews correctly in private season history
+
+Revalidate live grant after season and history reads and immediately before an internal review write. History only projects revision, time, decision and self vs club administration. No additional actor names, IDs, stored selection or stamps returned.

@@ -4,7 +4,7 @@ import { SeasonAssignments } from "./SeasonAssignments";
 import { redirect,notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
-import { reviewContext,source,suggestSeason,reviewAccess } from "./website-review";
+import { reviewContext,source,suggestSeason,reviewAccess,reviewTimeline } from "./website-review";
 import { projectStructure,validSelection,sameSelection,sameStructure,publicLabel,reviewedStructure,type Selection } from "./website-projection";
 import { WebsitePreview } from "./WebsitePreview";
 
@@ -35,6 +35,7 @@ async function write(tenant:string,actor:string,season:string,revision:number,in
   if(!approve && !withdraw && (last ? fresh&&sameSelection(selection,last.selection)&&sameStructure(plan.roots,last.snapshot) : !plan.roots.length))return fail();
   const sourceVersion=version(selection);
   if(!sourceVersion)return fail();
+  if(await reviewAccess(tenant)!==actor)notFound();
   const saved=await prisma.$executeRaw`INSERT INTO "OrgWebsiteReview"(tenant,season,revision,actor,selection,snapshot,approved)
     VALUES(${tenant},${season},${revision+1},${actor},${JSON.stringify({units:selection.units,teams:selection.teams,sourceVersion,...(withdraw?{withdrawn:true}:{})})}::jsonb,${JSON.stringify(plan.roots)}::jsonb,${approve})
     ON CONFLICT DO NOTHING`;
@@ -50,11 +51,11 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
   if(!selected)return <div>Keine Teams mit aktiver Saison. <a href={path}>Zur Struktur</a></div>;
   const [{units,teams,last,fresh},history,canAssign]=await Promise.all([
     source(tenant,selected.id),
-    prisma.$queryRaw<{revision:number;changed:Date;approved:boolean;withdrawn:boolean;actor:string}[]>`
-      SELECT revision,actor,changed,approved FROM "OrgWebsiteReview"
-      WHERE tenant=${tenant} AND season=${selected.id} ORDER BY revision DESC LIMIT 20`,
+    reviewTimeline(tenant,actor,selected.id),
     reviewAccess(tenant,true)
   ]);
+  // Deny a stale editor after the async season and history reads.
+  if(await reviewAccess(tenant)!==actor)notFound();
   const prior=!last?seasons.filter(s=>s.startDate<selected.startDate)
     .sort((a,b)=>b.startDate.getTime()-a.startDate.getTime())[0]:undefined;
   const initial=last?.selection??{units:[],teams:[]};
@@ -85,7 +86,7 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
       approve={valid&&last&&last.actor!==actor&&!last.approved&&preview.roots.length>0
         ? write.bind(null,tenant,actor,selected.id,revision,true) : undefined}/>
     {history.length>0&&<details><summary className="cursor-pointer py-3">Verlauf · letzte {history.length} Änderungen</summary>
-      {history.map(h=><p key={h.revision}>Version {h.revision} · {h.approved?"Freigabe":h.withdrawn?"Freigabe zurückgezogen":"Entwurf"} · {h.actor===actor?"Ich":"Vereinsverwaltung"} · {h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC</p>)}
+      {history.map(h=><p key={h.revision}>Version {h.revision} · {h.event} · {h.author} · {h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC</p>)}
     </details>}
   </section>;
 }

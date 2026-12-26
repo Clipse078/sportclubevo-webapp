@@ -1545,3 +1545,8 @@ Repeated names disambiguated per person, including multiple functions, search, e
 ### 26 December 2026 · Clarify seasonal primary changes and distinguish matching organisation names
 
 Show which former primary units will become secondary before saving. Distinguish matching unit labels with active parent paths and same-name teams with private picker labels in the editor and selection screens. No source names change. Local locked 51 organisation checks passed, no feature diagnostics in partial strict project.
+
+
+### 26 December 2026 · Show withdrawn website reviews correctly in private season history
+
+Read withdrawal flag for each historical row. Regression test plus PGlite and local Next 16.3.4 Chromium smoke passed with synthetic context. Select parents, omit private team, preview team menu, require second reviewer, withdraw, reload, reapprove and suggest for next season without saving. No live publication.

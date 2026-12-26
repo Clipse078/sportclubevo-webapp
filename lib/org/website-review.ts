@@ -131,3 +131,19 @@ export async function suggestSeason(tenant:string,actor:string,from:string,to:st
   }
   return {units:choice.units,teams,skipped:choice.teams.length-teams.length};
 }
+
+// Timeline is private to the website workspace. Project only the event,
+// not the selection, snapshot, internal identity or source stamps.
+export async function reviewTimeline(tenant:string,actor:string,season:string){
+  const rows=await prisma.$queryRaw<{revision:number;changed:Date;approved:boolean;withdrawn:boolean;mine:boolean}[]>`
+    SELECT revision,changed,approved,actor=${actor} AS mine,
+      selection @> '{"withdrawn":true}'::jsonb AS withdrawn
+    FROM "OrgWebsiteReview"
+    WHERE tenant=${tenant} AND season=${season}
+    ORDER BY revision DESC LIMIT 20`;
+  return rows.map(row=>({
+    revision:row.revision,changed:row.changed,
+    event:row.withdrawn?"Freigabe zurückgezogen":row.approved?"Freigabe":"Entwurf",
+    author:row.mine?"Ich":"Vereinsverwaltung"
+  }));
+}
