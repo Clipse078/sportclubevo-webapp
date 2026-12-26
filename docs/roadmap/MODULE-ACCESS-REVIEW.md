@@ -249,3 +249,8 @@ No automatic expansion. Active children of selected units require an explicit us
 ### 26 December · Targeted internal drafts
 
 Unchanged operator gate. Recheck all selected IDs against activeAdmin(t) in one lookup. Invalid, foreign, duplicate, over-limit or mixed self and others fail as a whole. Each draft is separately owner-scoped. A reviewer is locked to the assigning admin and cannot read unsubmitted answers. No distribution to ordinary members or guardians and no consent or notification side effects.
+
+
+### 26 December · Return grouping
+
+Existing server stock gating and borrower scope remain in place. Date groups come from the already visible borrower and item revision. The reducer independently checks quantity on that borrower and that exact date. Mismatched operations and dates are rejected and do not expose any other loan.

@@ -27,7 +27,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   if(t!==tenant || user!==actor || typeof id!=="string" || !/^[\w-]{1,110}$/.test(id) || !Number.isSafeInteger(rev) || rev<0) notFound();
   const value=(key:string)=>String(data.get(key)??"").trim();
   const fail=(msg:keyof typeof notices)=>operationFailure(data,notices,msg,path+"?notice="+msg+(rev?"&item="+id:"")+"#inventory");
-  for(const key of ["action","holder","quantity","total","minimum","due","previousDue","movementNote",
+  for(const key of ["action","holder","quantity","total","minimum","due","previousDue","returnDue","movementNote",
     "responsible","title","location","category","variant","note"]){
     const fields=data.getAll(key);
     if(fields.length>1 || fields.some(x=>typeof x!=="string" || x.includes("\0")))return fail("invalid");
@@ -77,9 +77,10 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
       !(holder.startsWith("team:")?ctx.teams:holder.startsWith("person:") && ctx.people))) return fail("holder");
     const note=value("movementNote");
     if(requiresReason(key) && !note) return fail("reason");
-    try { b=book(b,key,qty,holder,value("due"),ctx.today,value("previousDue"),note); } catch { return fail("stock"); }
+    const target=value("returnDue");
+    try { b=book(b,key,qty,holder,value("due"),ctx.today,value("previousDue"),note,target); } catch { return fail("stock"); }
     label=moves[key]+" · "+qty+(key==="extend"?" · "+(value("previousDue")||"ohne Frist")+" → "+value("due"):
-      key==="issue"?" · bis "+value("due"):"");
+      key==="issue"?" · bis "+value("due"):target==="undated"?" · ohne Frist":target?" · Frist "+target:"");
   }
   const ok=await prisma.$executeRaw`
     INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)

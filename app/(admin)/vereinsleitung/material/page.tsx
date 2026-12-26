@@ -114,7 +114,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
                 </OperationForm>
               </details>}
             </div>)}
-            {names.has(holder)&&<StockMovement key={row?.revision} action={send} loan={{holder,quantity:n}} free={available(b.stock)} repairs={b.stock.repair}/>}
+            {names.has(holder)&&<StockMovement key={row?.revision} action={send} loan={{holder,quantity:n,dates}} free={available(b.stock)} repairs={b.stock.repair}/>}
           </div>)}
         </section>}
         {!b.archived&&<section className={panel}>

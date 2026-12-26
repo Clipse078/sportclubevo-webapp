@@ -9,14 +9,17 @@ const button="fca-button-secondary min-h-11";
 type Movement=keyof typeof moves;
 type MovementProps={
   action:OperationAction;
-  loan?:{holder:string;quantity:number};
+  loan?:{holder:string;quantity:number;dates?:[string,number][]};
   free:number;
   repairs:number;
 };
 
 export function StockMovement({action,loan,free,repairs}:MovementProps){
   const [kind,setKind]=useState<Movement>(loan?"return":"receive");
-  const limit=loan?.quantity ?? (kind==="receive"?9999999:kind==="repair"||kind==="discard"?repairs:free);
+  const [target,selectDate]=useState("");
+  const dates=loan?.dates??[];
+  const group=target?dates.find(([date])=>(date||"undated")===target):undefined;
+  const limit=group?.[1] ?? loan?.quantity ?? (kind==="receive"?9999999:kind==="repair"||kind==="discard"?repairs:free);
   const options:Movement[]=loan?["return","broken","missing"]:["receive","damage","repair","loss","discard"];
   const reason=requiresReason(kind);
   return <OperationForm action={action} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-end">
@@ -28,11 +31,19 @@ export function StockMovement({action,loan,free,repairs}:MovementProps){
       </select>
     </label>
     <label className="min-w-0">Menge<input className={field} type="number" name="quantity" min={1} max={limit} defaultValue={1} required/></label>
+    {dates.length>1&&<label className="min-w-0 sm:col-span-full">Ausleihe
+      <select className={field} name="returnDue" value={target} onChange={e=>selectDate(e.target.value)}>
+        <option value="">Älteste Frist zuerst · {loan?.quantity} Stück</option>
+        {dates.map(([date,n])=><option key={date} value={date||"undated"}>
+          {date?date.split("-").reverse().join("."):"Ohne Frist"} · {n} Stück
+        </option>)}
+      </select>
+      {group&&<span aria-live="polite" className="text-slate-600">Nur diese Frist · maximal {limit} Stück</span>}
+    </label>}
     {reason&&<label className="sm:col-span-full">Grund
       <input className={field} required maxLength={300} name="movementNote" placeholder="Kurzer Sachverhalt ohne Personendaten"/>
     </label>}
-    {loan&&loan.quantity>1&&<small className="text-slate-600 sm:col-span-full sm:row-start-3">Die älteste Frist wird zuerst berücksichtigt.</small>}
-    <button className={(loan?"fca-button-primary min-h-11":button)+(reason?" sm:col-span-full sm:justify-self-start":" sm:row-start-1 sm:col-start-3")}>
+    <button className={(loan?"fca-button-primary min-h-11":button)+(reason||dates.length>1?" sm:col-span-full sm:justify-self-start":" sm:row-start-1 sm:col-start-3")}>
       {kind==="return"?"Zurücknehmen":kind==="broken"?"In Reparatur übernehmen":kind==="loss"||kind==="missing"||kind==="discard"?"Ausbuchung bestätigen":"Buchen"}
     </button>
   </OperationForm>;

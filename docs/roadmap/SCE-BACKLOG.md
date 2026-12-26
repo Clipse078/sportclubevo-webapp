@@ -1387,3 +1387,10 @@ Show parent labels for active units, explicitly add active descendants and inspe
 Choose one administrator as before, or select up to 25 other active tenant administrators. Search preserves selected recipients. Each target gets a separate private versioned draft. The assigning administrator can review after submission only. An atomic insert compares the template version and uses the first bound ID to reject a replay of the entire batch. No dispatch.
 
 113/113 local checks in 31 files. Synthetic PostgreSQL exercised simultaneous submits, replay with a changed order, duplicate and invalid targets, draft isolation, the existing review/issue race and rollback. Browser verified single and multiple modes, hidden selections, retry, eight widths. No live recipient data used.
+
+
+### 26 December · Dated inventory returns
+
+When one borrower has several deadlines, choose the correct return group or keep the earliest-first default. A scoped transaction cannot move a larger quantity from another date. Handles legacy undated stock and repeated issues with one deadline. Selected dates appear in the movement history.
+
+115/115 local checks in 32 files. Chromium verified quantity constraints, retained choice on retry, repair details and eight widths. Synthetic SQL checked excess refusal, partial return, stale submission, damaged stock, reread and movement history. No live stock changed.

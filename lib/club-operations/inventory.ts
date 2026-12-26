@@ -31,10 +31,12 @@ export function onLoan(action: keyof typeof moves) {
 }
 
 export function book(item: Inventory, action: keyof typeof moves, quantity: number, holder: string, due: string,
-  today: string, previousDue = "", note = ""): Inventory {
+  today: string, previousDue = "", note = "", returnDue = ""): Inventory {
   if (item.archived || !Object.hasOwn(moves,action) || !Number.isSafeInteger(quantity) || quantity < 1)
     throw Error("Keine Buchung möglich");
   if (note.length > 300 || note.includes("\0")) throw Error("Vermerk prüfen");
+  if(returnDue&&(!["return","missing","broken"].includes(action)||
+    (returnDue!=="undated"&&!/^\d{4}-\d{2}-\d{2}$/.test(returnDue))))throw Error("Rückgabeposten prüfen");
   const next = structuredClone(item);
   const lots = loans(next);
   if (action === "issue" || action === "extend") {
@@ -50,7 +52,11 @@ export function book(item: Inventory, action: keyof typeof moves, quantity: numb
     for (const lot of selected) lot.due=due;
   } else if (action === "return" || action === "missing" || action === "broken") {
     let remaining = quantity;
-    for (const lot of lots.filter(l=>l.holder===holder).sort((a,b)=>a.due.localeCompare(b.due))) {
+    // Default to earliest first. An explicit selection may never consume
+    // another due date, even if more stock is held by this borrower.
+    const target=returnDue==="undated"?"":returnDue;
+    const matching=lots.filter(l=>l.holder===holder&&(!returnDue||l.due===target));
+    for (const lot of matching.sort((a,b)=>a.due.localeCompare(b.due))) {
       const part = Math.min(lot.quantity,remaining);
       lot.quantity -= part;
       remaining -= part;

@@ -220,3 +220,26 @@ test("approval preview is unavailable for changed teams, articles, expired dates
   for(const free of [-1,1,NaN,1.2])assert.equal(issuePreview(request,today,{...offer,free},team).ready,false);
   assert.equal(issuePreview(request,"2026-12-27",offer,team).ready,false);
 });
+
+test("specific returns, damage and loss cannot consume another date or borrower",()=>{
+  const item:Inventory={title:"Test",category:"Material",location:"Lager",note:"",detail:"",minimum:1,
+    archived:false,stock:{total:15,repair:0,loans:{"team:a":2}}};
+  const day="2026-12-25",first="2027-01-01",second="2027-02-01";
+  let x=book(item,"issue",5,"team:a",first,day);
+  x=book(x,"issue",2,"team:a",second,day);
+  x=book(x,"issue",1,"team:a",second,day);
+  x=book(x,"issue",4,"person:b",second,day);
+  for(const action of ["return","broken","missing"] as const){
+    assert.throws(()=>book(x,action,4,"team:a","",day,"","Test",second));
+    assert.throws(()=>book(x,action,1,"team:a","",day,"","Test","2028-01-01"));
+    const result=book(x,action,2,"team:a","",day,"","Test",second);
+    assert.deepEqual(byBorrower(result)[0].dates,[["",2],[first,5],[second,1]]);
+    assert.equal(result.stock.loans["person:b"],4);
+    assert.equal(result.stock.repair,action==="broken"?2:0);
+    assert.equal(result.stock.total,action==="missing"?13:15);
+    assert.equal(available(result.stock),action==="return"?3:1);
+  }
+  assert.deepEqual(byBorrower(book(x,"return",1,"team:a","",day,"","","undated"))[0].dates,[["",1],[first,5],[second,3]]);
+  assert.deepEqual(byBorrower(x)[0].dates,[["",2],[first,5],[second,3]]);
+  assert.throws(()=>book(x,"damage",1,"","",day,"","Test",first));
+});
