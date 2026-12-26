@@ -28,6 +28,20 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
   const current = useMemo(() => new Map(currentTeams.map(team => [team.id, team.name])), [currentTeams]);
   const targets = useMemo(() => new Map(upcomingTeams.map(team => [team.id, team])), [upcomingTeams]);
   const totals = useMemo(() => projectRoster(rows, upcomingTeams, proposals), [rows, upcomingTeams, proposals]);
+  const previousSizes = useMemo(() => {
+    const stableIds = new Map(currentTeams.map(team => [team.id, team.teamId]));
+    const sizes = new Map<string, { name: string; count: number }>(
+      currentTeams.flatMap(team => team.teamId ? [[team.teamId, { name: team.name, count: 0 }] as const] : []),
+    );
+    for (const row of rows) {
+      for (const seasonTeam of new Set(row.current)) {
+        const id = stableIds.get(seasonTeam);
+        const size = id ? sizes.get(id) : undefined;
+        if (size) size.count++;
+      }
+    }
+    return sizes;
+  }, [rows, currentTeams]);
   const index = useMemo(() => rows.map(row => ({
     row,
     text: [row.name, ...row.current.map(id => current.get(id)), ...row.upcoming.map(id => targets.get(id)?.name)]
@@ -121,12 +135,15 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
     </div>}
     {upcomingTeams.length > 0 && <details className="rounded-2xl border border-[var(--border)] px-3">
       <summary className="min-h-11 cursor-pointer py-3 font-semibold">Voraussichtliche Kadergrössen · {upcomingName}{proposals.size > 0 && " · " + proposals.size + " vorgeschlagen"}</summary>
-      <ul className="divide-y divide-[var(--border)]">
+      <ul className="max-h-64 divide-y divide-[var(--border)] overflow-y-auto overscroll-contain sm:max-h-80"
+        tabIndex={0} aria-label="Kadergrössen pro Team">
         {upcomingTeams.map(team => {
           const count = totals.get(team.id)!;
-          return <li key={team.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <span>{team.name}</span>
-            <span className="tabular-nums">{count.current} im Kader{count.proposed > 0 &&
+          const prior = team.teamId ? previousSizes.get(team.teamId) : undefined;
+          return <li key={team.id} className="grid grid-cols-2 items-start gap-x-3 gap-y-1 py-2 sm:grid-cols-3">
+            <strong className="col-span-2 sm:col-span-1">{team.name}</strong>
+            <span className="tabular-nums">{currentName} · {prior ? prior.count + " im Kader" + (prior.name !== team.name ? " · " + prior.name : "") : "Ohne Team"}</span>
+            <span className="tabular-nums">{upcomingName} · {count.current} im Kader{count.proposed > 0 &&
               <> + {count.proposed} vorgeschlagen · <strong>{count.current + count.proposed} geplant</strong></>}</span>
           </li>;
         })}

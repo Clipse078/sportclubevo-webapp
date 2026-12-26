@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { TeamRosterList } from "./TeamRosterList";
+import { previewRosterChange, saveRosterChange } from "./roster-lifecycle";
 import { ListPagePattern } from "@/components/ui/patterns";
 import { PageShell } from "@/components/ui/page";
 import { loadOrganisationTeamRoster, loadRosterPlan } from "./roster-source";
@@ -64,18 +65,11 @@ export async function OrganisationTeamRoster({ tenantId, seasonId, teamSeasonId 
         searchAction={searchRosterPeople.bind(null, scope)}
         previewAction={previewRosterAssignment.bind(null, scope)}
         saveAction={saveRosterAssignment.bind(null, scope)} />}
-      <section className="overflow-hidden rounded-2xl border border-[var(--border)]" aria-label="Saisonkader">
-        <h3 className="bg-[var(--surface-2)] px-3 py-2 font-semibold">Kader · {roster.people.length}</h3>
-        {!roster.people.length && <p className="p-3">Für dieses Team sind keine aktiven Personen im Kader erfasst.</p>}
-        <ul className="divide-y divide-[var(--border)]">
-          {roster.people.map(person => <li key={person.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-            <span className="flex min-w-0 items-center gap-2 font-medium">
-              <PersonAvatar name={person.name} imageUrl={person.imageUrl} size={32} />{person.name}
-            </span>
-            <span className="text-[color:var(--text-2)]">{person.roles.join(" · ")}</span>
-          </li>)}
-        </ul>
-      </section>
+      <TeamRosterList key={scope.teamSeasonId} people={roster.people}
+        players={roster.canAdd ? roster.players : []} trainers={roster.canAdd ? roster.trainers : []}
+        targets={roster.destinations} actions={roster.canAdd ? {
+          previewAction: previewRosterChange.bind(null, scope), saveAction: saveRosterChange.bind(null, scope),
+        } : undefined} />
       {roster.canAdd && <p className="flex flex-wrap gap-x-4">
         <a className="inline-flex min-h-11 items-center underline" href={"/dashboard/teams/" + encodeURIComponent(roster.teamId) + "/kader"}>
           Kaderdetails und Spielerwechsel

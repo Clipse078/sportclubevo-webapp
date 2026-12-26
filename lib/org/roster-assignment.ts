@@ -8,10 +8,12 @@ import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { evaluatePlayerBirthYearEligibility, resolveTeamBirthYearEligibility } from "@/lib/teams/player-birth-year-eligibility";
 import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
 import { addPlayerToTeamSeason, addTrainerToTeamSeason } from "@/lib/teams/roster-membership-service";
+import { changeStaff } from "@/lib/teams/staff-service";
+import { staffRoles, type StaffRole } from "@/lib/teams/staff";
 import { liveRosterActor, rosterActor } from "./roster-access";
 import type { PlanningPerson } from "./roster-planning";
 
-export type RosterRole = "player" | "trainer";
+export type RosterRole = "player" | "trainer" | StaffRole;
 type Scope = { tenantId: string; seasonId: string; teamSeasonId: string };
 export type RosterPreview = {
   revision: string;
@@ -23,7 +25,8 @@ type SaveResult = { ok: true; count: number } | { ok: false; message: string };
 const maxBatch = 12;
 const genericError = "Zuweisung nicht gespeichert. Kader und Berechtigungen neu prüfen.";
 const id = (value: unknown): value is string => typeof value === "string" && /^[\w-]{1,120}$/.test(value);
-const validRole = (role: unknown): role is RosterRole => role === "player" || role === "trainer";
+const validRole = (role: unknown): role is RosterRole =>
+  role === "player" || role === "trainer" || typeof role === "string" && Object.hasOwn(staffRoles, role);
 
 function selection(role: unknown, ids: unknown): Selection | null {
   if (!validRole(role) || !Array.isArray(ids) || ids.length < 1 || ids.length > maxBatch ||
@@ -49,7 +52,7 @@ function project(person: { id: string; firstName: string; lastName: string; disp
 }
 
 function peopleScope(tenantId: string, role: RosterRole) {
-  return { tenantId, isActive: true, ...(role === "player" ? { isPlayer: true } : { isTrainer: true }) };
+  return { tenantId, isActive: true, ...(role === "player" ? { isPlayer: true } : role === "trainer" ? { isTrainer: true } : {}) };
 }
 
 function eligible(team: Team, birthDate: Date | null) {
@@ -70,7 +73,8 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, team: Team, p
   const shape = { id: true, personId: true, teamSeasonId: true, updatedAt: true, teamSeason: { select: { displayName: true } } } as const;
   const memberships = role === "player"
     ? await db.playerSquadMember.findMany({ where: { ...match, status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] } }, select: shape })
-    : await db.trainerTeamMember.findMany({ where: { ...match, status: "ACTIVE" }, select: shape });
+    : role === "trainer" ? await db.trainerTeamMember.findMany({ where: { ...match, status: "ACTIVE" }, select: shape })
+    : await db.teamStaffAssignment.findMany({ where: { ...match, role }, select: shape });
   const rows = people.map(person => {
     const assignments = memberships.filter(row => row.personId === person.id);
     const conflict = assignments.some(row => row.teamSeasonId === team.id) ? "Bereits in diesem Team"
@@ -106,7 +110,8 @@ export async function searchRosterPeople(scope: Scope, role: RosterRole, query: 
   }] : [];
   const roster = role === "player"
     ? { playerSquadMembers: { none: { teamSeasonId: team.id, status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] } } } }
-    : { trainerTeamMembers: { none: { teamSeasonId: team.id, status: "ACTIVE" as const } } };
+    : role === "trainer" ? { trainerTeamMembers: { none: { teamSeasonId: team.id, status: "ACTIVE" as const } } }
+    : { staffAssignments: { none: { teamSeasonId: team.id, role } } };
   const people = await prisma.person.findMany({
     where: {
       ...peopleScope(scope.tenantId, role), ...roster,
@@ -121,7 +126,7 @@ export async function searchRosterPeople(scope: Scope, role: RosterRole, query: 
     take: 12,
   });
   if (await rosterActor(scope.tenantId, true) !== actor) return [];
-  return people.filter(person => role === "trainer" || eligible(team, person.dateOfBirth)).map(project);
+  return people.filter(person => role !== "player" || eligible(team, person.dateOfBirth)).map(project);
 }
 
 export async function previewRosterAssignment(scope: Scope, role: RosterRole, ids: string[]): Promise<RosterPreview | null> {
@@ -133,6 +138,31 @@ export async function previewRosterAssignment(scope: Scope, role: RosterRole, id
   if (!team) return null;
   const preview = await inspect(prisma, scope, team, picked);
   return (await rosterActor(scope.tenantId, true)) === actor ? preview : null;
+}
+
+async function addToRoster(tx: Prisma.TransactionClient, input: {
+  tenantId: string; teamId: string; teamSeasonId: string; personId: string; isWebsiteVisible: false;
+}, actor: string, role: RosterRole) {
+  if (role === "player") {
+    const result = await addPlayerToTeamSeason(input, tx);
+    return result.ok && result.outcome !== "ALREADY_ACTIVE"
+      ? { entityType: "PlayerSquadMember", entityId: result.squadMember.id, outcome: result.outcome } : null;
+  }
+  if (role === "trainer") {
+    const result = await addTrainerToTeamSeason(input, tx);
+    return result.ok && result.outcome !== "ALREADY_ACTIVE"
+      ? { entityType: "TrainerTeamMember", entityId: result.trainerMember.id, outcome: result.outcome } : null;
+  }
+  const { tenantId, teamId, teamSeasonId, personId } = input;
+  const status = await changeStaff({ tenantId, teamId, teamSeasonId }, actor, {
+    action: "create", personId, role, readDocuments: false, recordAttendance: false,
+  }, tx);
+  if (status !== 200) return null;
+  const row = await tx.teamStaffAssignment.findUnique({
+    where: { teamSeasonId_personId_role: { teamSeasonId, personId, role } },
+    select: { id: true },
+  });
+  return row ? { entityType: "TeamStaffAssignment", entityId: row.id, outcome: "CREATED" } : null;
 }
 
 export async function saveRosterAssignment(
@@ -153,18 +183,15 @@ export async function saveRosterAssignment(
       if (await liveRosterActor(tx, scope.tenantId, actor, true) !== actor) return null;
 
       for (const personId of picked.ids) {
-        const input = { tenantId: scope.tenantId, teamId: team.teamId, teamSeasonId: team.id, personId, isWebsiteVisible: false };
-        const player = picked.role === "player" ? await addPlayerToTeamSeason(input, tx) : null;
-        const trainer = picked.role === "trainer" ? await addTrainerToTeamSeason(input, tx) : null;
-        const outcome = player ?? trainer;
-        if (!outcome?.ok || outcome.outcome === "ALREADY_ACTIVE") throw new Error(genericError);
-        const entityId = player?.ok ? player.squadMember.id : trainer?.ok ? trainer.trainerMember.id : null;
-        if (!entityId) throw new Error(genericError);
+        const result = await addToRoster(tx, {
+          tenantId: scope.tenantId, teamId: team.teamId, teamSeasonId: team.id, personId, isWebsiteVisible: false,
+        }, actor, picked.role);
+        if (!result) throw new Error(genericError);
         await tx.auditLog.create({
           data: {
             tenantId: scope.tenantId, actorUserId: actor, moduleKey: "teams",
-            action: outcome.outcome === "REACTIVATED" ? "UPDATE" : "CREATE",
-            entityType: player ? "PlayerSquadMember" : "TrainerTeamMember", entityId,
+            action: result.outcome === "REACTIVATED" ? "UPDATE" : "CREATE",
+            entityType: result.entityType, entityId: result.entityId,
             metadataJson: { seasonId: scope.seasonId, teamSeasonId: team.id, personId, source: "organisation" },
           },
         });

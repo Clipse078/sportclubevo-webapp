@@ -3,10 +3,11 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { roleKeys, staffRoles } from "@/lib/teams/staff";
 import type { RosterPreview, RosterRole } from "./roster-assignment";
 import type { PlanningPerson } from "./roster-planning";
 
-const label = { player: "Spieler/in", trainer: "Trainer/in" };
+const label = { player: "Spieler/in", trainer: "Trainer/in", ...staffRoles };
 const field = "min-h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const secondary = "fca-button-secondary min-h-11";
 
@@ -97,12 +98,13 @@ export function InlineRosterAssignment({ team, searchAction, previewAction, save
       <legend className="sr-only">Kaderzuweisung in dieser Saison</legend>
       <form method="post" autoComplete="off" onSubmit={find} className="grid items-end gap-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]">
         <label>Rolle<select className={field} value={role} onChange={event => {
-          setRole(event.target.value === "trainer" ? "trainer" : "player");
+          setRole(event.target.value as RosterRole);
           setPicked([]);
           setMatches(null);
           resetPreview();
         }}>
           <option value="player">{label.player}</option><option value="trainer">{label.trainer}</option>
+          <optgroup label="Staff">{roleKeys.map(key => <option key={key} value={key}>{staffRoles[key]}</option>)}</optgroup>
         </select></label>
         <label>Bestehende Personen<input className={field} type="search" value={query} maxLength={80}
           placeholder="Vor- oder Nachname" onChange={event => { setQuery(event.target.value); setMatches(null); }} /></label>
@@ -129,6 +131,7 @@ export function InlineRosterAssignment({ team, searchAction, previewAction, save
       {preview && <form method="post" onSubmit={save} className="space-y-3 rounded-xl bg-[var(--surface-2)] p-3">
         <h3 className="font-semibold">{label[role]} · {team}</h3>
         <p>Die Zuweisung gilt ab dem Speichern für diese Saison.</p>
+        {role !== "player" && role !== "trainer" && <p>Staff-Zuweisung ohne zusätzliche Zugriffsrechte.</p>}
         <ul className="divide-y divide-[var(--border)]">{preview.rows.map(row => <li key={row.id} className="flex items-center gap-2 py-2">
           <PersonAvatar name={row.name} imageUrl={row.imageUrl} size={24} />
           <div><strong>{row.name}</strong>

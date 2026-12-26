@@ -58,13 +58,13 @@ test("team view restricts the exact scope and keeps coaching and staff roles sep
   f.team.mockResolvedValue({
     id: "now", teamId: "root", displayName: "Rot", season: current,
     playerSquadMembers: [{ person }], trainerTeamMembers: [{ person, roleLabel: "Assistenz" }],
-    staffAssignments: [{ person }],
+    staffAssignments: [{ person, role: "CARE" }],
   });
   f.actor.mockResolvedValueOnce("reader").mockResolvedValueOnce("reader").mockResolvedValueOnce(null);
   const roster = await loadOrganisationTeamRoster("verein", "s26", "now");
   expect(roster).toMatchObject({
     canAdd: false, players: ["a"], trainers: ["a"],
-    people: [{ name: "Alex Test", roles: ["Spieler/in", "Trainerteam · Assistenz", "Staff"] }],
+    people: [{ name: "Alex Test", roles: ["Spieler/in", "Trainerteam · Assistenz", "Staff · Betreuung"] }],
   });
   expect(f.team).toHaveBeenCalledWith(expect.objectContaining({
     where: { status: "ACTIVE", team: { tenantId: "verein", isActive: true }, id: "now", seasonId: "s26" },

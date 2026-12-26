@@ -28,11 +28,11 @@ browserTest("plans in memory only and confirms effective roster additions separa
       const people=Array.from({length:284},(_,i)=>({id:"p"+i,name:"Testperson "+i,imageUrl:null}));
       const rows=people.map((person,i)=>({...person,current:["old"],upcoming:i===0?["blue"]:i===1?["blue","green"]:[],
         blockedGroups:i===2?["E"]:[]}));
-      const upcomingTeams=[{id:"blue",name:"Blau",ageGroup:"E"},{id:"green",name:"Grün",ageGroup:"C"}];
+      const upcomingTeams=[{id:"blue",teamId:"stable",name:"Blau",ageGroup:"E"},{id:"green",name:"Grün",ageGroup:"C"}];
       const root=createRoot(document.getElementById("root"));
       window.calls=[];
       window.snapshot=()=>JSON.stringify(rows);
-      window.planning=()=>root.render(<RosterPlan rows={rows} currentTeams={[{id:"old",name:"Rot"}]} upcomingTeams={upcomingTeams}
+      window.planning=()=>root.render(<RosterPlan rows={rows} currentTeams={[{id:"old",teamId:"stable",name:"Rot"}]} upcomingTeams={upcomingTeams}
         currentName="2026/27" upcomingName="2027/28"/>);
       window.assignment=()=>root.render(<InlineRosterAssignment team="Blau"
         searchAction={async()=>people.slice(2,4)}
@@ -69,6 +69,8 @@ browserTest("plans in memory only and confirms effective roster additions separa
     await page.getByText("2 Vorschläge in der Vorschau.").waitFor();
     await page.getByText("Voraussichtliche Kadergrössen · 2027/28").click();
     await page.getByText("3 geplant").waitFor();
+    await page.getByText("2026/27 · 284 im Kader · Rot", { exact: true }).waitFor();
+    await page.getByText("2027/28 · 2 im Kader", { exact: true }).waitFor();
     const onlyOpen = page.getByRole("switch", { name: /Noch offen/ });
     await onlyOpen.focus();
     await page.keyboard.press("Space");

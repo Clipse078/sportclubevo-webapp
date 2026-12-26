@@ -7,11 +7,12 @@ const f = vi.hoisted(() => {
   ];
   const team = { id: "team-season", teamId: "team", team: { ageGroup: "Aktive" }, season: { startDate: new Date("2026-07-01") } };
   return {
-    actor: vi.fn(), live: vi.fn(), addPlayer: vi.fn(), addTrainer: vi.fn(), refresh: vi.fn(),
+    actor: vi.fn(), live: vi.fn(), addPlayer: vi.fn(), addTrainer: vi.fn(), addStaff: vi.fn(), refresh: vi.fn(),
     people, team,
     tx: {
       teamSeason: { findFirst: vi.fn() }, person: { findMany: vi.fn() },
       playerSquadMember: { findMany: vi.fn() }, trainerTeamMember: { findMany: vi.fn() },
+      teamStaffAssignment: { findMany: vi.fn(), findUnique: vi.fn() },
       auditLog: { create: vi.fn() },
     },
     transaction: vi.fn(),
@@ -20,6 +21,7 @@ const f = vi.hoisted(() => {
 vi.mock("@/lib/db/prisma", () => ({ prisma: { ...f.tx, $transaction: f.transaction } }));
 vi.mock("./roster-access", () => ({ rosterActor: f.actor, liveRosterActor: f.live }));
 vi.mock("@/lib/teams/roster-membership-service", () => ({ addPlayerToTeamSeason: f.addPlayer, addTrainerToTeamSeason: f.addTrainer }));
+vi.mock("@/lib/teams/staff-service", () => ({ changeStaff: f.addStaff }));
 vi.mock("next/cache", () => ({ revalidatePath: f.refresh }));
 
 import { previewRosterAssignment, saveRosterAssignment, searchRosterPeople } from "./roster-assignment";
@@ -34,6 +36,9 @@ beforeEach(() => {
   f.tx.person.findMany.mockResolvedValue(f.people);
   f.tx.playerSquadMember.findMany.mockResolvedValue([]);
   f.tx.trainerTeamMember.findMany.mockResolvedValue([]);
+  f.tx.teamStaffAssignment.findMany.mockResolvedValue([]);
+  f.tx.teamStaffAssignment.findUnique.mockResolvedValue({ id: "staff-new" });
+  f.addStaff.mockResolvedValue(200);
   f.addPlayer.mockImplementation(async ({ personId }) => ({ ok: true, outcome: "CREATED", squadMember: { id: "member:" + personId } }));
   f.addTrainer.mockImplementation(async ({ personId }) => ({ ok: true, outcome: "CREATED", trainerMember: { id: "trainer:" + personId } }));
   f.transaction.mockImplementation(async run => run(f.tx));
@@ -113,4 +118,20 @@ test("a duplicate discovered after the first insert aborts the whole batch", asy
   expect(f.tx.auditLog.create).toHaveBeenCalledTimes(1);
   expect(commit).not.toHaveBeenCalled();
   expect(f.refresh).not.toHaveBeenCalled();
+});
+
+test("adds canonical staff labels with both access flags off and independent audit", async () => {
+  f.tx.person.findMany.mockResolvedValue([f.people[0]]);
+  const preview = (await previewRosterAssignment(scope, "CARE", ["p1"]))!;
+  expect(await saveRosterAssignment(scope, "CARE", ["p1"], preview.revision, true)).toEqual({ ok: true, count: 1 });
+  expect(f.addStaff).toHaveBeenCalledWith({
+    tenantId: "verein", teamId: "team", teamSeasonId: "team-season",
+  }, "editor", {
+    action: "create", personId: "p1", role: "CARE", readDocuments: false, recordAttendance: false,
+  }, f.tx);
+  expect(f.addPlayer).not.toHaveBeenCalled();
+  expect(f.addTrainer).not.toHaveBeenCalled();
+  expect(f.tx.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+    entityType: "TeamStaffAssignment", entityId: "staff-new", action: "CREATE",
+  }) });
 });

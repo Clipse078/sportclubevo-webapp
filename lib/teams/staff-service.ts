@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { currentTeamSeasonWhere } from "./current-season";
 import type { StaffCommand, StaffRow } from "./staff";
@@ -57,10 +58,10 @@ export async function hasStaffAccess(input: Scope & { userId: string }, key: "re
   }
 }
 
-export async function changeStaff(input: Required<Scope>, actor: string, command: StaffCommand) {
+export async function changeStaff(input: Required<Scope>, actor: string, command: StaffCommand, transaction?: Prisma.TransactionClient) {
   const filter = scope(input);
   try {
-    return await prisma.$transaction(async (tx) => {
+    const apply = async (tx: Prisma.TransactionClient) => {
       const season = await tx.teamSeason.findFirst({ where: filter.teamSeason, select: { id: true } });
       if (!season) return 404;
       const assignments = tx.teamStaffAssignment;
@@ -88,8 +89,10 @@ export async function changeStaff(input: Required<Scope>, actor: string, command
         (recordAttendance && !old.recordAttendance))) return 403;
       const result = await assignments.updateMany({ where, data: { ...data, revision: { increment: 1 } } });
       return result.count === 1 ? 200 : 409;
-    }, { isolationLevel: "Serializable" });
+    };
+    return transaction ? await apply(transaction) : await prisma.$transaction(apply, { isolationLevel: "Serializable" });
   } catch (error) {
+    if (transaction) throw error;
     if (["P2002", "P2034"].includes(String(code(error)))) return 409;
     throw error;
   }

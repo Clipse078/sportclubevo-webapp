@@ -1,4 +1,4 @@
-export type PlanningTeam = { id: string; name: string; ageGroup: string | null };
+export type PlanningTeam = { id: string; teamId?: string; name: string; ageGroup: string | null };
 export type PlanningPerson = { id: string; name: string; imageUrl: string | null };
 export type PlanningRow = PlanningPerson & {
   current: string[];

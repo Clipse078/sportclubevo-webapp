@@ -1,0 +1,162 @@
+"use server";
+
+import { createHash } from "node:crypto";
+import type { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/db/prisma";
+import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
+import { evaluatePlayerBirthYearEligibility } from "@/lib/teams/player-birth-year-eligibility";
+import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
+import { changeSquad } from "@/lib/teams/squad-change";
+import { liveRosterActor, rosterActor } from "./roster-access";
+
+type Scope = { tenantId: string; seasonId: string; teamSeasonId: string };
+export type RosterChange =
+  | { kind: "end"; role: "player" | "trainer"; personId: string }
+  | { kind: "transfer"; role: "player"; personId: string; targetId: string };
+
+export type RosterChangePreview = {
+  revision: string;
+  sourceName: string;
+  targetName?: string;
+  otherTeams: string[];
+  conflict?: string;
+};
+
+const validId = (value: unknown): value is string => typeof value === "string" && /^[\w-]{1,120}$/.test(value);
+
+function validChange(change: RosterChange): boolean {
+  if (!change || !validId(change.personId)) return false;
+  return change.kind === "end" ? change.role === "player" || change.role === "trainer"
+    : change.kind === "transfer" && change.role === "player" && validId(change.targetId);
+}
+
+function teamScope(scope: Scope) {
+  return {
+    seasonId: scope.seasonId,
+    status: "ACTIVE" as const,
+    team: { tenantId: scope.tenantId, isActive: true },
+    ...currentTeamSeasonWhere(),
+  };
+}
+
+function sourceScope(scope: Scope, change: RosterChange) {
+  return {
+    teamSeasonId: scope.teamSeasonId, personId: change.personId, teamSeason: teamScope(scope),
+    person: { tenantId: scope.tenantId, isActive: true },
+  };
+}
+
+async function inspect(db: Prisma.TransactionClient, scope: Scope, change: RosterChange) {
+  const where = sourceScope(scope, change);
+  const select = {
+    id: true, status: true, updatedAt: true,
+    person: { select: { isPlayer: true, dateOfBirth: true } },
+    teamSeason: { select: { displayName: true, teamId: true } },
+  } as const;
+  const source = change.role === "player"
+    ? await db.playerSquadMember.findFirst({ where: { ...where, status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] } }, select })
+    : await db.trainerTeamMember.findFirst({ where: { ...where, status: "ACTIVE" }, select });
+  if (!source) return null;
+
+  let target;
+  let conflict;
+  let otherTeams: string[] = [];
+  if (change.kind === "transfer") {
+    if (change.targetId === scope.teamSeasonId || !source.person.isPlayer) return null;
+    target = await db.teamSeason.findFirst({
+      where: { ...teamScope(scope), id: change.targetId, teamId: { not: source.teamSeason.teamId } },
+      select: {
+        id: true, teamId: true, displayName: true, updatedAt: true,
+        team: { select: { ageGroup: true } }, season: { select: { startDate: true } },
+        playerSquadMembers: {
+          where: { personId: change.personId, person: { tenantId: scope.tenantId } },
+          select: { id: true },
+        },
+      },
+    });
+    if (!target) return null;
+    if (target.playerSquadMembers.length) conflict = "Für diese Person besteht bereits ein Eintrag im Zielkader.";
+    else if (!evaluatePlayerBirthYearEligibility({
+      categoryCode: target.team.ageGroup, seasonStartDate: target.season.startDate, birthDate: source.person.dateOfBirth,
+    }).ok) conflict = "Jahrgang für das Zielteam prüfen.";
+
+    const other = await db.playerSquadMember.findMany({
+      where: {
+        personId: change.personId, person: { tenantId: scope.tenantId, isActive: true },
+        teamSeason: teamScope(scope), teamSeasonId: { notIn: [scope.teamSeasonId, target.id] },
+        status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] },
+      },
+      select: { teamSeason: { select: { displayName: true } } },
+    });
+    otherTeams = other.map(row => row.teamSeason.displayName).sort((a, b) => a.localeCompare(b, "de-CH"));
+  }
+
+  const revision = createHash("sha256").update(JSON.stringify([
+    scope.tenantId, scope.seasonId, scope.teamSeasonId, change.kind, change.role, change.personId,
+    source.id, source.status, source.updatedAt, source.teamSeason.displayName,
+    target?.id, target?.updatedAt, target?.displayName, target?.team.ageGroup, conflict, otherTeams,
+  ])).digest("hex");
+  return { source, target, conflict, revision, otherTeams };
+}
+
+export async function previewRosterChange(scope: Scope, change: RosterChange): Promise<RosterChangePreview | null> {
+  if (!validChange(change)) return null;
+  const actor = await rosterActor(scope.tenantId, true);
+  if (!actor) return null;
+  const preview = await inspect(prisma, scope, change);
+  if (!preview || await rosterActor(scope.tenantId, true) !== actor) return null;
+  return {
+    sourceName: preview.source.teamSeason.displayName, targetName: preview.target?.displayName,
+    revision: preview.revision, conflict: preview.conflict, otherTeams: preview.otherTeams,
+  };
+}
+
+export async function saveRosterChange(scope: Scope, change: RosterChange, revision: string, confirmed: boolean) {
+  const failure = { ok: false as const, message: "Änderung nicht gespeichert. Bitte eine neue Vorschau laden." };
+  if (!validChange(change) || confirmed !== true || typeof revision !== "string" || !/^[a-f0-9]{64}$/.test(revision)) return failure;
+  const actor = await rosterActor(scope.tenantId, true);
+  if (!actor) return failure;
+  try {
+    const teams = await prisma.$transaction(async tx => {
+      const preview = await inspect(tx, scope, change);
+      if (!preview || preview.conflict || revision !== preview.revision) return null;
+      if (await liveRosterActor(tx, scope.tenantId, actor, true) !== actor) return null;
+      const { source, target } = preview;
+      const { tenantId, teamSeasonId, seasonId } = scope;
+      const teamId = source.teamSeason.teamId;
+      if (change.kind === "transfer") {
+        if (!target) return null;
+        const result = await changeSquad({
+          tenantId, teamId, teamSeasonId, squadMemberId: source.id, actor,
+        }, { action: "transfer", targetId: target.id, version: source.updatedAt.toISOString(), shirtNumber: null }, tx);
+        return result.status === 200 ? [teamId, target.teamId] : null;
+      }
+
+      const where = { ...sourceScope(scope, change), id: source.id, updatedAt: source.updatedAt };
+      const archived = { status: "ARCHIVED" as const, isWebsiteVisible: false };
+      const changed = change.role === "player"
+        ? await tx.playerSquadMember.updateMany({
+          where: { ...where, status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] } }, data: { ...archived, showInMatchPlan: false },
+        })
+        : await tx.trainerTeamMember.updateMany({ where: { ...where, status: "ACTIVE" }, data: archived });
+      if (changed.count !== 1) return null;
+      await tx.auditLog.create({
+        data: {
+          tenantId, actorUserId: actor, moduleKey: "teams",
+          entityType: change.role === "player" ? "PlayerSquadMember" : "TrainerTeamMember",
+          entityId: source.id, action: "ARCHIVE", beforeJson: { status: source.status },
+          afterJson: archived, metadataJson: { teamSeasonId, seasonId, personId: change.personId, source: "organisation" },
+        },
+      });
+      return [teamId];
+    }, { isolationLevel: "Serializable" });
+
+    if (!teams) return failure;
+    revalidatePath("/dashboard/org-units");
+    for (const team of teams) revalidatePath("/dashboard/teams/" + team, "layout");
+    return { ok: true as const };
+  } catch {
+    return failure;
+  }
+}

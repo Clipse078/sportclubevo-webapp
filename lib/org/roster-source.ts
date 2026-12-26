@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/prisma";
 import { evaluatePlayerBirthYearEligibility } from "@/lib/teams/player-birth-year-eligibility";
 import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
+import { staffRoles } from "@/lib/teams/staff";
 import { reviewerLabels } from "../reviewer-labels";
 import { rosterActor } from "./roster-access";
 import {
@@ -44,7 +45,7 @@ export async function loadRosterPlan(tenantId: string, from?: string, to?: strin
   const seasonIds = upcoming ? [current.id, upcoming.id] : [current.id];
   const teams = await prisma.teamSeason.findMany({
     where: { ...teamScope, seasonId: { in: seasonIds } },
-    select: { id: true, seasonId: true, displayName: true, team: { select: { ageGroup: true } } },
+    select: { id: true, teamId: true, seasonId: true, displayName: true, team: { select: { ageGroup: true } } },
     orderBy: [{ displayName: "asc" }, { id: "asc" }],
     take: teamLimit + 1,
   });
@@ -55,7 +56,7 @@ export async function loadRosterPlan(tenantId: string, from?: string, to?: strin
       .map(team => ({ id: team.id, name: team.displayName })), "Team")) names.set(id, name);
   }
   const teamList = (seasonId?: string): PlanningTeam[] => teams.filter(team => team.seasonId === seasonId)
-    .map(team => ({ id: team.id, name: names.get(team.id) ?? team.displayName, ageGroup: team.team.ageGroup }));
+    .map(team => ({ id: team.id, teamId: team.teamId, name: names.get(team.id) ?? team.displayName, ageGroup: team.team.ageGroup }));
   const currentTeams = teamList(current.id);
   const upcomingTeams = teamList(upcoming?.id);
   const memberships = await prisma.playerSquadMember.findMany({
@@ -112,7 +113,7 @@ export async function loadOrganisationTeamRoster(tenantId: string, seasonId: str
         select: { roleLabel: true, person: { select: personFields } },
       },
       staffAssignments: {
-        where: { person }, select: { person: { select: personFields } },
+        where: { person }, select: { role: true, person: { select: personFields } },
       },
     },
   });
@@ -123,6 +124,11 @@ export async function loadOrganisationTeamRoster(tenantId: string, seasonId: str
       where: { ...liveTeam(tenantId), id: row.id, seasonId, ...currentTeamSeasonWhere() },
       select: { id: true },
     }));
+  const destinations = canAdd && row.playerSquadMembers.length > 0 ? await prisma.teamSeason.findMany({
+    where: { ...liveTeam(tenantId), seasonId, id: { not: row.id }, ...currentTeamSeasonWhere() },
+    select: { id: true, displayName: true },
+    orderBy: [{ displayName: "asc" }, { id: "asc" }],
+  }) : [];
   const people = new Map<string, TeamRosterPerson>();
   function add(person: Name & { imageUrl: string | null }, role: string) {
     const entry = people.get(person.id) ?? {
@@ -133,11 +139,11 @@ export async function loadOrganisationTeamRoster(tenantId: string, seasonId: str
   }
   for (const record of row.playerSquadMembers) add(record.person, "Spieler/in");
   for (const record of row.trainerTeamMembers) add(record.person, record.roleLabel ? "Trainerteam · " + record.roleLabel : "Trainer/in");
-  for (const record of row.staffAssignments) add(record.person, "Staff");
+  for (const record of row.staffAssignments) add(record.person, "Staff · " + staffRoles[record.role]);
   return { id: row.id, teamId: row.teamId, name: row.displayName, seasonName: row.season.name,
     start: Number(row.season.startDate), end: Number(row.season.endDate),
     people: Array.from(people.values()).sort((a, b) => a.name.localeCompare(b.name, "de-CH")),
-    players: row.playerSquadMembers.map(member => member.person.id),
+    destinations, players: row.playerSquadMembers.map(member => member.person.id),
     trainers: row.trainerTeamMembers.map(member => member.person.id), canAdd,
   };
 }
