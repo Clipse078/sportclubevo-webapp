@@ -39,7 +39,7 @@ browserTest("seasonal team assignment renders one responsive editor and handles 
         window.calls=(window.calls||0)+1;
         if(id!=="s0")return null;
         return Array.from({length:20},(_,i)=>({
-          at:"2026-12-25T09:15:00Z",author:"Ich",event:"Haupteinheit · "+i+" → "+("Lang".repeat(30))
+          at:"2026-12-25T09:15:00Z",when:"25.12.2026, 10:15:00 MEZ",author:"Ich",event:"Haupteinheit · "+i+" → "+("Lang".repeat(30))
         }));
       };
       function show(){root.render(<TeamEditor historyAction={history} teams={structuredClone(teams)} units={units} saveAction={save}/>);}

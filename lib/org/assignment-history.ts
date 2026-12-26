@@ -1,3 +1,4 @@
+import {clubAuditTime} from "../club-audit-time";
 import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
@@ -53,17 +54,19 @@ export async function assignmentHistory(tenant:string,actor:string,season:string
     select:{action:true,createdAt:true,actorUserId:true,beforeJson:true,afterJson:true},
     orderBy:[{createdAt:"desc"},{id:"desc"}],take:20
   });
-  const [units,stillActive,stillAllowed]=await Promise.all([
+  const [units,stillActive,stillAllowed,club]=await Promise.all([
     entries.length?prisma.orgUnit.findMany({
       where:{tenantId:tenant,status:"ACTIVE",archivedAt:null},
       select:{id:true,name:true,parentId:true}
     }):[],
-    activeTeam(),reviewAccess(tenant,true)
+    activeTeam(),reviewAccess(tenant,true),
+    entries.length?prisma.tenant.findUnique({where:{id:tenant},select:{timezone:true}}):null
   ]);
   if(!stillActive || stillAllowed!==actor)return null;
+  const clock=clubAuditTime(club?.timezone);
   const labels=unitLabels(units);
   return entries.map(entry=>({
-    at:entry.createdAt.toISOString(),
+    at:entry.createdAt.toISOString(),when:clock.format(entry.createdAt),
     author:entry.actorUserId===actor?"Ich":"Vereinsverwaltung",
     event:describe(entry.action,links(entry.beforeJson),links(entry.afterJson),labels)
   }));

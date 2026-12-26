@@ -37,6 +37,15 @@ test("index restricts fields and requires a current matching clearance on the ac
   const disabled=await documentIndex("s1",false);
   expect(disabled?.ready&&disabled.entries[0]?.state).toBe("blocked");
 });
+test("the upload day follows the current club even across midnight",async()=>{
+  const upload={...row,created:new Date("2026-12-25T23:45:00Z")};
+  for(const [zone,day] of [["Europe/Zurich","26.12."],["Invalid/Zone","25.12."]]){
+    mocks.read.mockResolvedValueOnce([{ready:true,zone}]).mockResolvedValueOnce([upload]);
+    const index=await documentIndex("s1",true);
+    expect(index?.ready&&index.entries[0]?.date).toContain(day);
+  }
+  expect(mocks.read.mock.calls[0]?.slice(1)).toEqual(["club"]);
+});
 test("missing storage never triggers a document query",async()=>{
   mocks.read.mockResolvedValueOnce([{ready:false}]);
   expect(await documentIndex("s1",true)).toEqual({ready:false});

@@ -2,7 +2,7 @@ import {beforeEach,expect,test,vi} from "vitest";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
 
 const m=vi.hoisted(()=>({
-  session:vi.fn(),tenant:vi.fn(),permissions:vi.fn(),account:vi.fn(),
+  club:vi.fn(),session:vi.fn(),tenant:vi.fn(),permissions:vi.fn(),account:vi.fn(),
   active:vi.fn(),entries:vi.fn(),seasons:vi.fn(),units:vi.fn(),teams:vi.fn(),review:vi.fn()
 }));
 vi.mock("server-only",()=>({}));
@@ -11,7 +11,7 @@ vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:m.tenant}));
 vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:m.session}));
 vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffectivePermissions:m.permissions}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{
-  season:{findMany:m.seasons},user:{findFirst:m.account},orgUnit:{findMany:m.units},teamSeason:{findMany:m.teams,findFirst:m.active},auditLog:{findMany:m.entries},$queryRaw:m.review
+  tenant:{findUnique:m.club},season:{findMany:m.seasons},user:{findFirst:m.account},orgUnit:{findMany:m.units},teamSeason:{findMany:m.teams,findFirst:m.active},auditLog:{findMany:m.entries},$queryRaw:m.review
 }}));
 import {assignmentHistory} from "./assignment-history";
 import {reviewAccess,reviewContext,source,suggestSeason,reviewTimeline} from "./website-review";
@@ -168,16 +168,17 @@ test("next season suggestion needs prior approval, matching primary and active o
 
 test("private website history distinguishes withdrawal from draft without returning identities or projections",async()=>{
   const changed=new Date("2026-12-26T00:00:00Z");
-  const base={changed,actor:"omit",selection:{sourceVersion:"omit"},snapshot:["omit"]};
+  const when=expect.stringContaining("01:00:00");
+  const base={changed,zone:"Europe/Zurich",actor:"omit",selection:{sourceVersion:"omit"},snapshot:["omit"]};
   m.review.mockResolvedValueOnce([
     {...base,revision:3,mine:true,withdrawn:true,approved:false},
     {...base,revision:2,mine:false,withdrawn:false,approved:true},
     {...base,revision:1,mine:true,withdrawn:false,approved:false}
   ]);
   expect(await reviewTimeline("club","editor","season")).toEqual([
-    {revision:3,changed,event:"Freigabe zurückgezogen",author:"Ich"},
-    {revision:2,changed,event:"Freigabe",author:"Vereinsverwaltung"},
-    {revision:1,changed,event:"Entwurf",author:"Ich"}
+    {revision:3,changed,when,event:"Freigabe zurückgezogen",author:"Ich"},
+    {revision:2,changed,when,event:"Freigabe",author:"Vereinsverwaltung"},
+    {revision:1,changed,when,event:"Entwurf",author:"Ich"}
   ]);
   const [query,...values]=m.review.mock.calls[0];
   expect(values).toEqual(["editor","club","season"]);
@@ -212,6 +213,8 @@ test("team history returns only scoped event labels and dates, no raw audit or p
   m.active.mockResolvedValue({id:"team"});
   m.units.mockResolvedValue([{id:"a",name:"Sport"},{id:"b",name:"Jugend"}]);
   const at="2026-12-20T16:30:00.000Z";
+  m.club.mockResolvedValue({timezone:"Europe/Zurich"});
+  const when=expect.stringContaining("17:30:00");
   const row={createdAt:new Date(at),actorUserId:"other",metadataJson:{note:"private"}};
   const link={orgUnitId:"a",displayOrder:1,isPrimary:true};
   m.entries.mockResolvedValue([
@@ -221,10 +224,10 @@ test("team history returns only scoped event labels and dates, no raw audit or p
     {...row,action:"org.primary.set",beforeJson:null,afterJson:[{},null,"private"]}
   ]);
   expect(await assignmentHistory("club","editor","current","team")).toEqual([
-    {at,author:"Vereinsverwaltung",event:"Sport · Position 1 → 5"},
-    {at,author:"Ich",event:"Haupteinheit · Nicht aktive Einheit → Sport"},
-    {at,author:"Vereinsverwaltung",event:"Zusätzlich zugeordnet · Jugend"},
-    {at,author:"Vereinsverwaltung",event:"Haupteinheit geändert"}
+    {at,when,author:"Vereinsverwaltung",event:"Sport · Position 1 → 5"},
+    {at,when,author:"Ich",event:"Haupteinheit · Nicht aktive Einheit → Sport"},
+    {at,when,author:"Vereinsverwaltung",event:"Zusätzlich zugeordnet · Jugend"},
+    {at,when,author:"Vereinsverwaltung",event:"Haupteinheit geändert"}
   ]);
   expect(m.entries.mock.calls[0][0]).toMatchObject({take:20,where:{
     tenantId:"club",moduleKey:"org",entityType:"TeamSeason",entityId:"team",

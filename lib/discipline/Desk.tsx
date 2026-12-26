@@ -1,5 +1,6 @@
 "use client";
 
+import {clubAuditTime} from "../club-audit-time";
 import { useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import { ArrowLeft, ChevronRight, LockKeyhole, Plus, Search } from "lucide-react";
 import { standardCategories, openCase, canManage, measureAgenda, agendaDate, states, type CompareCorrection, type Correction, type Summary, type Ticket, type Reviewer } from "./workflow";
@@ -53,6 +54,7 @@ function Comparison({revision,compare}:{revision:number;compare:CompareCorrectio
 function History({history,who,zone,compare}:{compare?:CompareCorrection;history:Ticket["history"];who:(actor:string)=>string;zone:string}){
   const [query,search]=useState("");
   const [size,limit]=useState(20);
+  const clock=clubAuditTime(zone);
   const term=query.trim().toLocaleLowerCase("de");
   const matches=term?history.filter(h=>[h.action,h.detail,who(h.actor),String(h.revision)]
     .join(" ").toLocaleLowerCase("de").includes(term)):history;
@@ -65,7 +67,7 @@ function History({history,who,zone,compare}:{compare?:CompareCorrection;history:
     </div>}
     <ol>{matches.slice(0,size).map(h=><li className="space-y-1 border-t border-[var(--border)] py-3" key={h.revision}>
       <strong>{h.action}</strong><p className="text-xs text-[color:var(--text-2)]">Nr. {h.revision} · {who(h.actor)} · <time dateTime={h.changed}>
-        {new Date(h.changed).toLocaleString("de-CH",{timeZone:zone,dateStyle:"medium",timeStyle:"short"})}
+        {clock.format(new Date(h.changed))}
       </time></p>
       {h.detail && <p className="whitespace-pre-wrap">{h.detail}</p>}
       {compare && h.action==="Falldaten bearbeitet" && <Comparison revision={h.revision} compare={compare}/>}

@@ -49,11 +49,4 @@ export async function inventoryContext(scope:"material"|"forms"="material") {
   return {t,user,people,teams,today,zone};
 }
 
-// Use the same club day as the due-date checks. Keep the zone on audit entries
-// so that repeated local times at the end of daylight saving remain distinct.
-export function operationTime(zone:string) {
-  return new Intl.DateTimeFormat("de-CH",{
-    timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",
-    hour:"2-digit",minute:"2-digit",second:"2-digit",timeZoneName:"short"
-  });
-}
+export {clubAuditTime as operationTime} from "../club-audit-time";

@@ -1,3 +1,4 @@
+import {clubAuditTime} from "../club-audit-time";
 import "server-only";
 import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 import { notFound } from "next/navigation";
@@ -147,14 +148,16 @@ export async function suggestSeason(tenant:string,actor:string,from:string,to:st
 // Timeline is private to the website workspace. Project only the event,
 // not the selection, snapshot, internal identity or source stamps.
 export async function reviewTimeline(tenant:string,actor:string,season:string){
-  const rows=await prisma.$queryRaw<{revision:number;changed:Date;approved:boolean;withdrawn:boolean;mine:boolean}[]>`
-    SELECT revision,changed,approved,actor=${actor} AS mine,
+  const rows=await prisma.$queryRaw<{revision:number;changed:Date;approved:boolean;withdrawn:boolean;mine:boolean;zone:string|null}[]>`
+    SELECT revision,changed,approved,(SELECT timezone FROM "Tenant" WHERE id=r.tenant) AS zone,
+      actor=${actor} AS mine,
       selection @> '{"withdrawn":true}'::jsonb AS withdrawn
-    FROM "OrgWebsiteReview"
+    FROM "OrgWebsiteReview" r
     WHERE tenant=${tenant} AND season=${season}
     ORDER BY revision DESC LIMIT 20`;
+  const clock=clubAuditTime(rows[0]?.zone);
   return rows.map(row=>({
-    revision:row.revision,changed:row.changed,
+    revision:row.revision,changed:row.changed,when:clock.format(row.changed),
     event:row.withdrawn?"Freigabe zurückgezogen":row.approved?"Freigabe":"Entwurf",
     author:row.mine?"Ich":"Vereinsverwaltung"
   }));

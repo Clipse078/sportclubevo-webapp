@@ -1674,3 +1674,8 @@ Sort and label the assigned person's earliest open measure and the lead's earlie
 ### 26 December 2026 · Show form changes in preview and skip identical versions
 
 Compare the validated title, instructions and ordered fields before saving another version. Highlight new requirements and choice changes. Skip identical versions on the server, retaining explicit archive and restore actions.
+
+
+### 26 December 2026 · Align private history and PDF dates with the club calendar
+
+Use a shared formatter with a UTC fallback. Align website review, team assignments, consent withdrawals, case history and sponsor upload dates with inventory and requests. Keep ISO event times for machine-readable markup.

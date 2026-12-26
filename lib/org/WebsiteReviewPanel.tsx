@@ -86,7 +86,7 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
       approve={valid&&last&&last.actor!==actor&&!last.approved&&preview.roots.length>0
         ? write.bind(null,tenant,actor,selected.id,revision,true) : undefined}/>
     {history.length>0&&<details><summary className="cursor-pointer py-3">Verlauf · letzte {history.length} Änderungen</summary>
-      {history.map(h=><p key={h.revision}>Version {h.revision} · {h.event} · {h.author} · {h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC</p>)}
+      {history.map(h=><p key={h.revision}>Version {h.revision} · {h.event} · {h.author} · <time dateTime={h.changed.toISOString()}>{h.when}</time></p>)}
     </details>}
   </section>;
 }

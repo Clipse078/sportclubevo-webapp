@@ -462,3 +462,8 @@ Reuse the latest tenant-scoped case reader list. Derive task aggregates in the s
 ### 26 December 2026 · Show form changes in preview and skip identical versions
 
 Existing administrator and tenant checks, revision collision handling, version pinning and response visibility are unchanged. The comparison uses definitions only.
+
+
+### 26 December 2026 · Align private history and PDF dates with the club calendar
+
+Read the current tenant time zone only after existing gates. No client-supplied zone, new audience, public output or alteration of stored timestamps. One additional narrow tenant query on demand for nonempty team history.

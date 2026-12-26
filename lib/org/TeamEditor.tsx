@@ -14,7 +14,7 @@ const PlacementContext=createContext<{
 }|null>(null);
 export function useTeamPlacements(){return useContext(PlacementContext)}
 
-type HistoryEntry={at:string;author:string;event:string};
+type HistoryEntry={at:string;when:string;author:string;event:string};
 type LoadHistory=(team:string)=>Promise<HistoryEntry[]|null>;
 type Props={
   historyAction?:LoadHistory;
@@ -48,10 +48,10 @@ function TeamHistory({load,team}:{load:LoadHistory;team:string}){
         entries&&(!entries.length?<p>Noch keine Änderungen in dieser Saison.</p>:<>
           <p className="text-[color:var(--text-2)]">Letzte Änderungen · heutige Namen der Einheiten</p>
           <ol className="max-h-72 overflow-y-auto overscroll-contain" tabIndex={0} aria-label="Zuordnungsverlauf">
-            {entries.map(({author,event,at},i)=><li key={at+i} className="border-b border-[var(--border)] py-2 last:border-0">
+            {entries.map(({author,event,at,when},i)=><li key={at+i} className="border-b border-[var(--border)] py-2 last:border-0">
               <strong className="block">{event}</strong>
               <span className="text-[color:var(--text-2)]">{author} · <time dateTime={at}>
-                {new Date(at).toLocaleString("de-CH",{dateStyle:"medium",timeStyle:"short"})}
+                {when}
               </time></span>
             </li>)}
           </ol>

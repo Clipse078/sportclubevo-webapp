@@ -2870,3 +2870,8 @@ Local focused Next 16 webpack build, Chromium and disposable Prisma integration 
 ### 26 December 2026 · Show form changes in preview and skip identical versions
 
 49 workflow tests passed. Focused Next 16 Turbopack and Chromium at 320px tested no-op save, revised field preview, version 2 persistence, version 1 assignment retained, mandatory acknowledgement, rejection and unrelated user denial.
+
+
+### 26 December 2026 · Align private history and PDF dates with the club calendar
+
+271 tests in 43 files passed, including 100 server preflight/identity/policy tests. Focused tsc passed. ESLint on 101 files returned zero findings. Disposable local Prisma/PGlite integration suites passed for seasonal links, audience, consent, revocation, cases, concurrent ledger and sponsor route. Focused Next 16 Turbopack build and all six local browser surfaces passed 320 to 2560px. Reduced shell and synthetic sessions, not full app or hosted verification.

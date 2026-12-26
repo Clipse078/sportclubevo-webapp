@@ -24,11 +24,14 @@ beforeEach(()=>{
   vi.resetAllMocks();
   m.operator.mockResolvedValue({t:"t",user:"u"});
   m.permissions.mockResolvedValue({tenant:grants});
-  m.person.mockResolvedValue({id:"s",firstName:"Test",lastName:"Fixture"});
+  m.person.mockResolvedValue({id:"s",firstName:"Test",lastName:"Fixture",tenant:{timezone:"Europe/Zurich"}});
   m.decisions.mockResolvedValue([row]);
   m.relationships.mockResolvedValue([{guardianPersonId:"g",createdAt:new Date("2024-01-01"),relationshipType:"LEGAL_GUARDIAN"}]);
   m.declarations.mockResolvedValue([]);
   m.overview.mockResolvedValue([]);
+});
+test("audit history displays the club time of a withdrawal",async()=>{
+  expect((await review())?.entries[0]?.time).toContain("01:00:00");
 });
 test("foreign scope, switched account, unrecognised purpose and partial permissions cannot query records",async()=>{
   expect(await reviewConsent("elsewhere","u","person:s")).toBeNull();

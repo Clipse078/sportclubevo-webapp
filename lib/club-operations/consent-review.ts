@@ -1,3 +1,4 @@
+import {clubAuditTime} from "../club-audit-time";
 import "server-only";
 import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 import { prisma } from "@/lib/db/prisma";
@@ -55,7 +56,7 @@ export async function reviewConsent(tenant:string,actor:string,value:string,purp
     (purpose!=="" && !isConsentCategory(purpose)) || !await canAudit(t,user))return null;
   const personId=value.slice(7);
   const subject=await prisma.person.findFirst({where:{tenantId:t,id:personId,isActive:true},
-    select:{firstName:true,lastName:true}});
+    select:{firstName:true,lastName:true,tenant:{select:{timezone:true}}}});
   if(!subject)return null;
   // A newer withdrawal for one purpose must stay discoverable even if
   // many unrelated decisions have filled the recent history.
@@ -102,6 +103,7 @@ export async function reviewConsent(tenant:string,actor:string,value:string,purp
     .map(l=>[l.guardianPersonId,l.createdAt] as const));
   if(!await auditStillAllowed(tenant,actor))return null;
   if(!await prisma.person.findFirst({where:{tenantId:t,id:personId,isActive:true},select:{id:true}}))return null;
+  const clock=clubAuditTime(subject.tenant.timezone);
   const now=new Date();
   return {name:[subject.firstName,subject.lastName].join(" "),limited:rows.length>50,hold,
     ...(overview.length?{byPurpose:overview.flatMap(r=>isConsentCategory(r.category)
@@ -111,7 +113,7 @@ export async function reviewConsent(tenant:string,actor:string,value:string,purp
     entries:rows.slice(0,50).map(row=>({
       category:isConsentCategory(row.category)?CONSENT_CATEGORY_LABELS[row.category]:"Weiterer Zweck",
       decision:decisionLabel(row.decision),sequence:row.sequence,
-      time:row.createdAt.toLocaleString("de-CH",{timeZone:"UTC",dateStyle:"medium",timeStyle:"short"})+" UTC",
+      time:clock.format(row.createdAt),
       source:hold?"Nachweis prüfen":historicalSource(row,t,personId,linked,now)
     }))};
 }
