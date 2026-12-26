@@ -2975,3 +2975,8 @@ Synthetic Chromium component, 500 articles with 16px padding. First result moved
 
 - Chromium checked 320, 390, 1440 and 3440 CSS px. At 390 px the five links and the primary action fit in two rows. Tested active focus, correct composer destinations, no duplicate action on the editor routes, white ink on the main action, labelled Sunrise gradients on white, semantic status colour and forced-colours fallback. Inbox selection toggles by keyboard and exposes a mixed state for the bulk action.
 - Local Chromium navigation benchmark used 40 section switches per variant over four viewport widths, without network or throttling. Click to two animation frames was 32.0 ms p75 before and 32.1 ms after against a 50 ms fixture budget. This measures local feedback. Login, routed server data, signed-in mobile, all global mega menus, customer themes, hosted latency and the 9.5 score remain unverified.
+
+### 26 December 2026 · Global Sunrise integration
+
+- `1ee44c9b` uses the existing Sunrise SVGs for the global Versand and Kampagnen destinations. The mapping test covers all five desktop mega menus with all capabilities and single-permission variants. An isolated Chromium render of the actual navigation panel checked all 25 second-level entries in the five menus at 1440 and 3440 CSS px. The fixture verified the shared gradient on white. Earlier browser coverage for mobile inbox selection, the primary button, status colours and forced colours passed again.
+- The suite used fictional fixture data and intercepted connections. The 9.5 score, signed-in workflows, mobile device performance and customer-themed hosted rendering remain unverified.
