@@ -56,11 +56,17 @@ WITH club AS MATERIALIZED (
 ), latest AS (
   SELECT DISTINCT ON (id) id,body FROM sample_revisions ORDER BY id,revision DESC
 ), samples AS (
-  SELECT DISTINCT ON (kind,o.id) kind,o.id,revision,body FROM club
+  SELECT DISTINCT ON (kind,o.id) kind,o.id,revision,body,actor FROM club
   JOIN "ClubOperation" o ON o.tenant=club.id
   WHERE (kind='stock' AND o.id ~ '^demo-inv-0[1-9]$')
      OR (kind='request' AND o.id ~ '^demo-request-0[1-3]$')
   ORDER BY kind,o.id,revision DESC
+), stock AS (
+  SELECT *,
+    CASE WHEN body#>>'{stock,total}' ~ '^[0-9]{1,6}$' THEN (body#>>'{stock,total}')::int END AS total,
+    CASE WHEN body#>>'{stock,repair}' ~ '^[0-9]{1,6}$' THEN (body#>>'{stock,repair}')::int END AS repair,
+    CASE WHEN body->>'minimum' ~ '^[0-9]{1,6}$' THEN (body->>'minimum')::int END AS minimum
+  FROM samples WHERE kind='stock'
 )
 SELECT
   (SELECT count(*)=9 AND count(DISTINCT actor)=1 AND bool_and(actor IN (SELECT id FROM administrators))
@@ -70,9 +76,10 @@ SELECT
       AND l.body->'readers'=jsonb_build_array(b.actor))=9
     FROM latest l JOIN base b ON b.id=l.id) AS original_case_scope,
   (SELECT count(*)>=2 FROM administrators) AS second_admin_candidate,
-  (SELECT count(DISTINCT id)=9 AND bool_and((
+  (SELECT count(*)=31 AND count(DISTINCT id)=9 AND bool_and((
       revision=expected AND changed IS NOT NULL AND (revision=1 OR changed>=previous_time)
       AND r.actor=b.actor AND r.body @> '{"sample":true}'::jsonb
+      AND r.body->>'owner'=b.actor AND r.body->>'creator'=b.actor
       AND r.body->'readers'=jsonb_build_array(b.actor)
     ) IS TRUE)
     FROM timeline r JOIN base b USING (id)) AS initial_history_intact,
@@ -91,9 +98,19 @@ SELECT
     'org.view','teams.view','people.view','communication.zielgruppen.view',
     'communication.club.view','communication.club.send'
   )) AS audience_role_candidate,
-  (SELECT count(*)=9 FROM samples WHERE kind='stock' AND body @> '{"sample":true,"archived":false}'::jsonb) AS stock_ready,
-  (SELECT count(*)=3 FROM samples WHERE kind='request' AND revision=1 AND body @> '{"sample":true,"state":"draft"}'::jsonb
-    AND NOT (body @> '{"sheet":{"acknowledged":true}}'::jsonb)) AS drafts_untouched,
+  (SELECT count(*)=9 FROM stock WHERE body @> '{"sample":true,"archived":false}'::jsonb) AS stock_ready,
+  (SELECT count(*)=9 AND bool_and((
+      revision=1 AND actor IN (SELECT actor FROM base)
+      AND jsonb_typeof(body#>'{stock,total}')='number'
+      AND jsonb_typeof(body#>'{stock,repair}')='number'
+      AND jsonb_typeof(body->'minimum')='number'
+      AND body#>'{stock,loans}'='{}'::jsonb AND total>=repair AND minimum IS NOT NULL
+    ) IS TRUE) AND sum(total)=124 AND sum(repair)=3
+    AND count(*) FILTER (WHERE total-repair<=minimum)=2 FROM stock) AS initial_stock_balance,
+  (SELECT count(*)=3 FROM samples WHERE kind='request' AND revision=1 AND body @> '{"sample":true,"state":"draft","reviewer":""}'::jsonb
+    AND actor=body->>'owner' AND actor IN (SELECT actor FROM base)
+    AND jsonb_typeof(body#>'{sheet,answers}')='array'
+    AND NOT (body->'sheet' ?| ARRAY['acknowledged','signature'])) AS drafts_untouched,
   (SELECT count(DISTINCT t.id)=3 FROM samples s JOIN "OperationTemplate" t
      ON t.tenant=club.id AND t.id::text=s.body#>>'{sheet,template,id}'
      AND t.version=1 AND s.body#>'{sheet,template,version}'='1'::jsonb
