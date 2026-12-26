@@ -68,11 +68,12 @@ test("template assignment targets are bounded, intentional and never mix own dra
 });
 
 test("template versions reject incomplete, ambiguous or truncated field definitions",()=>{
-  for(const patch of [
+  const invalid:Record<string,string>[]= [
     {label0:" "},{label4:"",type4:"date"},{label5:"Lücke",type5:"date"},
     {type20:"text",label20:"Überlauf"},{type01:"text"},{required0:"false"},
     {options1:"A| |B"},{options1:"A | A"},{options0:"wrong"}
-  ])expect(()=>definition(form({...config,...patch}))).toThrow();
+  ];
+  for(const patch of invalid)expect(()=>definition(form({...config,...patch}))).toThrow();
   const duplicates=form(config);
   duplicates.append("required2","on");
   expect(()=>definition(duplicates)).toThrow();

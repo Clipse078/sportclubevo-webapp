@@ -224,7 +224,8 @@ test("closed and archived ACLs allow only the creator to remove individual grant
     expect(()=>apply(reduced,"reopen",{reason:"Test"},"lead")).toThrow();
     expect(()=>apply(reduced,"revoke",values)).toThrow();
     for(const actor of ["lead","member"])expect(()=>apply(before,"revoke",values,actor)).toThrow();
-    for(const patch of [{reader:"owner"},{reader:"other"},{reason:" "},{owner:"member"},{committee:"other"}])
+    const invalid:Record<string,string>[]= [{reader:"owner"},{reader:"other"},{reason:" "},{owner:"member"},{committee:"other"}];
+    for(const patch of invalid)
       expect(()=>apply(before,"revoke",{...values,...patch})).toThrow();
     expect(()=>apply(before,"restrict",values)).toThrow();
     const memberRemoved=apply(before,"revoke",{...values,reader:"member"});

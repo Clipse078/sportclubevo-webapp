@@ -1520,3 +1520,8 @@ The current creator or lead can open and close a correction in Verlauf. Only cha
 ### 26 December 2026 · Distinguish duplicate team, stock and account options
 
 Material forms disambiguate repeated article and team labels. Loan history and staff references disambiguate repeated authorised names. Reserve literal names before assigning suffixes, including compatibility and case collisions. 146 focused tests passed, plus isolated PGlite stock and approval workflows.
+
+
+### 26 December 2026 · Fix Prisma tenant status typing and strict form and case checks
+
+Used exact GitHub schema and lockfile in a local, partial source tree. Generated Prisma 7.7.0 and Next 16.3.4 route types. Kept ACTIVE a literal, narrowed request presence explicitly and typed the invalid-input matrices. 146 tests across 37 files passed on locked packages. SWC processed 58 server and 20 client/action inputs. TypeScript 5.9.3 showed zero diagnostics on 95 changed source and test files or generated route validators after fixes. Project typecheck still fails on incomplete unchanged dependencies. No credentials or database connection used.

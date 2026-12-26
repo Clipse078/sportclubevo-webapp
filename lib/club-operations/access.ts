@@ -12,7 +12,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 export function activeAdmin(tenantId: string) {
   return {
     isActive: true,
-    tenantMemberships: { some: { tenantId, isActive: true, tenant: { status: "ACTIVE" } } },
+    tenantMemberships: { some: { tenantId, isActive: true, tenant: { status: "ACTIVE" as const } } },
     userRoles: { some: {
       tenantId, orgUnitId: null, role: {
         tenantId, scope: "TENANT" as const, isArchived: false, isTemplate: false,

@@ -342,3 +342,8 @@ Existing admin route and explicit current case ACL required. No new permission, 
 ### 26 December 2026 · Distinguish duplicate team, stock and account options
 
 Only already visible names and internal IDs from the existing tenant and permission-filtered sets. No new lookup or recipient. Presentation only, unchanged canonical IDs, history and decision rules. Synthetic duplicate account and selection tests passed.
+
+
+### 26 December 2026 · Fix Prisma tenant status typing and strict form and case checks
+
+No policy change. Retained tenant status, membership, independent reviewer and owner predicates. Explicit missing-record handling for form views. Verified isolated tests with generated ORM types.

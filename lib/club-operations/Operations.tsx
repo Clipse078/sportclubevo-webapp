@@ -175,12 +175,12 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     id:p.id,name:[p.firstName,p.lastName].join(" ")
   }))).map(p=>[p.id,p.name] as const));
   const name=(id:string)=>labels.get(id)??(id?"Nicht mehr berechtigt":"Nicht zugewiesen");
-  const awaitingReview=b?.reviewer===user && b.state==="submitted";
+  const awaitingReview=b!==undefined && b.reviewer===user && b.state==="submitted";
   const unavailable=awaitingReview && !labels.has(b.owner);
   const inReview=b?awaitingReview:inbox;
   const changed=b?changedFields(history.find(entry=>entry.prior)?.prior??undefined,b,user):null;
   const send=save.bind(null,t,user,row?.id??randomUUID(),row?.revision??0);
-  const ownerDraft=b?.owner===user && !b.archived && (b.state==="draft"||b.state==="returned");
+  const ownerDraft=b!==undefined && b.owner===user && !b.archived && (b.state==="draft"||b.state==="returned");
   const editable=ownerDraft&&(!b?.material||canIssue);
   const check=canIssue&&awaitingReview?b.material:undefined;
   const issued=canIssue&&b?.state==="approved"?b.material:undefined;
