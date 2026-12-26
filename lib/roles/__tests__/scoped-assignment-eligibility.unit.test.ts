@@ -4,12 +4,14 @@ import { assignScopedRoleToUser } from "../scoped-mutations";
 const f = vi.hoisted(() => ({
   role: vi.fn(), unit: vi.fn(), member: vi.fn(), existing: vi.fn(), create: vi.fn(), audit: vi.fn(),
 }));
+import { prisma } from "@/lib/db/prisma";
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  $transaction: async (fn: (client: unknown) => Promise<unknown>) => fn(prisma),
   role: { findFirst: f.role }, tenant: { findUnique: async () => ({ key: "club" }) },
   orgUnit: { findFirst: f.unit }, tenantMembership: { findUnique: f.member },
   userRole: { findFirst: f.existing, create: f.create },
 } }));
-vi.mock("@/lib/audit/log-action", () => ({ logAction: f.audit }));
+vi.mock("@/lib/audit/log-action", () => ({ requestAuditIdentity: async (input: unknown) => input, writeAuditRecord: f.audit }));
 vi.mock("@/lib/roles/delegation", () => ({ assertTenantDelegationAllowed: vi.fn() }));
 
 const input = { tenantId: "club", userId: "person", actorUserId: "admin", roleId: "coach", orgUnitId: "F2" };

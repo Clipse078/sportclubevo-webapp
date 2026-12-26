@@ -128,7 +128,7 @@ export class RoleValidationError extends RoleDomainError {
 /**
  * Maps any thrown error to a `{ status, body }` pair for a JSON API
  * response. `RoleDomainError` instances map to their own `status`/`code`;
- * anything else is treated as an unexpected 500.
+ * conflicts require review, unexpected diagnostics never leave the server.
  */
 export function toRoleApiErrorResponse(error: unknown): {
   status: number;
@@ -144,6 +144,9 @@ export function toRoleApiErrorResponse(error: unknown): {
     }
     return { status: error.status, body };
   }
-  const message = error instanceof Error ? error.message : "Unbekannter Fehler.";
-  return { status: 500, body: { error: `Technischer Fehler: ${message}` } };
+  if (error && typeof error === "object" && "code" in error &&
+      (error.code === "P2034" || error.code === "P2025" || error.code === "P2002")) {
+    return { status: 409, body: { error: "Änderung konnte nicht bestätigt werden. Bitte neu laden und erneut prüfen." } };
+  }
+  return { status: 500, body: { error: "Die Anfrage konnte nicht abgeschlossen werden. Bitte erneut versuchen." } };
 }

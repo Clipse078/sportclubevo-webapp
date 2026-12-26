@@ -52,3 +52,14 @@ Before any hosted use, independently prove the Vercel project, sole STAGE domain
 
 - `ABSENT_CHECK_PREREQUISITES` means neither a migration record nor the listed markers were found. Check privileges, base columns, ownership, compatibility, lock budget and recovery separately.
 - `PRESENT_CHECK_DEFINITION` means one successful checksum match and the expected markers. Do not apply again. Compare the actual index definitions, checks, foreign keys and trigger function against the migration SQL before accepting. Object names alone do not establish semantic equivalence.
+
+### Local access editor on mobile and desktop
+
+With an existing local Chromium installation, run the optional browser exercise alongside the database suite. Use the absolute path to your local executable or omit that variable if Playwright's default Chromium is already installed.
+
+```sh
+SCE_OFFLINE_BROWSER=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium \
+  node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/access.offline.test.mjs
+```
+
+The exercise uses a synthetic session and in-process transport to the real access actions and disposable database. It loads the editor and its CSS, blocks network requests, and checks keyboard interaction, stale revisions across two windows, locked accounts, template preview and confirmed admin changes. It does not exercise Next.js routing, login, the complete application shell, hosted data or multi-connection races.

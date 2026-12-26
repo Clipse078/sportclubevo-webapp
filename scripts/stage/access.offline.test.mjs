@@ -6,7 +6,7 @@ import { getTenantUserDetail, getTenantUsersListData } from "../../lib/users/que
 import { getEligibleTenantMembers, getTenantRoleAssignmentForUser, getTenantRoleDetail } from "../../lib/roles/tenant-queries";
 import { GET as getRoles } from "../../app/api/admin/users/[userId]/roles/route";
 import { accessDatabase } from "./access-memory.mjs";
-import { readAccessMatrix, saveAccessMatrix, changeTenantAdmin } from "../../lib/permissions/access-matrix-actions";
+import { readAccessMatrix, saveAccessMatrix, changeTenantAdmin, changeUnitScope } from "../../lib/permissions/access-matrix-actions";
 import { assignTenantRoleToUser, removeTenantRoleAssignment, setTenantUserRoles } from "../../lib/roles/mutations";
 import { assignScopedRoleToUser, getScopedAssignmentsForOrgUnit, getScopedAssignmentsForUser, removeScopedRoleAssignment } from "../../lib/roles/scoped-mutations";
 
@@ -47,7 +47,7 @@ beforeAll(async () => {
     { id: "other", key: "other", name: "Other", tenantId: "beta" },
     { id: "sensitive", key: "restricted", name: "Restricted" },
   ].map(role => ({ tenantId, scope: "TENANT", ...role })) });
-  const keys = ["users.view", "users.manage_memberships", "roles.assign", "org.view", "teams.view", "teams.manage", "events.view"];
+  const keys = ["users.view", "users.manage_memberships", "roles.assign", "org.view", "teams.view", "teams.manage", "events.view", "trainings.view"];
   await db.permission.createMany({ data: [...keys, "teams.delete"].map(key => ({
     id: key, key, name: key, module: "USERS", grantableByAdmin: key !== "teams.delete",
   })) });
@@ -333,3 +333,72 @@ test("a nominal replacement whose membership administration is denied cannot pro
     await db.userRole.delete({ where: { id: second.id } });
   }
 });
+
+test("legacy single, bulk and unit assignment writes all roll back if their audit cannot be stored", async () => {
+  const db = fixture.db;
+  const userId = "audit-lock";
+  await db.user.create({ data: { id: userId, firstName: "Test", lastName: "Audit",
+    email: userId + "@example.invalid", passwordHash: "!" } });
+  await db.tenantMembership.create({ data: { tenantId, userId, isActive: true } });
+  const existing = { tenantId, userId, roleId: "coaching" };
+  await db.userRole.create({ data: existing });
+  const scoped = await db.userRole.create({ data: { ...existing, orgUnitId: "youth", scopeMode: "THIS_ORG_UNIT" } });
+  await db.$executeRaw`ALTER TABLE "AuditLog" ADD CONSTRAINT "reject_role_change"
+    CHECK (COALESCE("afterJson"->>'userId', "beforeJson"->>'userId', '') <> 'audit-lock')`;
+  const before = await auditCount();
+  const rows = () => db.userRole.findMany({ where: { tenantId, userId }, orderBy: { id: "asc" } });
+  const initial = await rows();
+  const request = { tenantId, userId, actorUserId, roleId: "custom" };
+  for (const change of [
+    () => assignTenantRoleToUser(request),
+    () => removeTenantRoleAssignment({ ...existing, actorUserId }),
+    () => setTenantUserRoles({ tenantId, userId, actorUserId, roleIds: ["custom"] }),
+    () => assignScopedRoleToUser({ ...request, orgUnitId: "youth" }),
+    () => removeScopedRoleAssignment({ tenantId, actorUserId, expectedUserId: userId, userRoleId: scoped.id }),
+  ]) {
+    await expect(change()).rejects.toThrow(/reject_role_change/);
+    expect(await rows()).toEqual(initial);
+    expect(await auditCount()).toBe(before);
+  }
+});
+
+test("unit extension is bound to the assignment, revision, eligible rights and selected club", async () => {
+  const db = fixture.db;
+  const { userRoleId } = await assignScopedRoleToUser(scope);
+  const initial = (await read()).review;
+  const before = await auditCount();
+  const id = scope.userId;
+  const change = (revision, flag) => changeUnitScope(tenantId, id, revision, userRoleId, flag);
+  expect(initial.scopedAssignments[0].edit).toMatchObject({ id: userRoleId, keys: ["teams.view"] });
+  expect(await changeUnitScope("beta", id, initial.revision, userRoleId, true)).toHaveProperty("error");
+  expect(await changeUnitScope(tenantId, "backup", initial.revision, userRoleId, true)).toHaveProperty("error");
+  expect(await change(initial.revision, "false")).toHaveProperty("error");
+  expect(await change(initial.revision, false)).toHaveProperty("error");
+  expect(await auditCount()).toBe(before);
+  const expanded = (await change(initial.revision, true)).review;
+  expect(expanded.current).toEqual(initial.current);
+  expect(expanded.scopedAssignments[0].includesChildren).toBe(true);
+  expect(await change(initial.revision, false)).toHaveProperty("error");
+  const grant = await db.rolePermission.create({ data: { roleId: "coaching", permissionId: "teams.delete" } });
+  try {
+    const restricted = (await read()).review;
+    expect(restricted.scopedAssignments[0].edit).toBeUndefined();
+    expect(await change(restricted.revision, false)).toHaveProperty("error");
+    expect(await change(expanded.revision, false)).toHaveProperty("error");
+  } finally { await db.rolePermission.delete({ where: { id: grant.id } }); }
+  const narrowed = (await change((await read()).review.revision, false)).review;
+  expect(narrowed.scopedAssignments[0].includesChildren).toBe(false);
+  expect(narrowed.current).toEqual(initial.current);
+  expect(await auditCount()).toBe(before + 2);
+  await removeScopedRoleAssignment({ tenantId, actorUserId, userRoleId, expectedUserId: id });
+});
+
+if (process.env.SCE_OFFLINE_BROWSER === "1") {
+  test("browser review, stale tab, keyboard, batch template and protected role changes", async () => {
+    const { exerciseAccessEditor } = await import("./access-browser.mjs");
+    await assignScopedRoleToUser(scope);
+    await exerciseAccessEditor({
+      readRights: readAccessMatrix, saveRights: saveAccessMatrix, changeAdmin: changeTenantAdmin, changeScope: changeUnitScope, auditCount,
+    });
+  }, 90_000);
+}

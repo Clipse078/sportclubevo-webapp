@@ -41,7 +41,7 @@ vi.mock("@/lib/roles/delegation", () => ({
   assertTenantDelegationAllowed: delegationMock,
 }));
 
-vi.mock("@/lib/audit/log-action", () => ({ logAction: vi.fn() }));
+vi.mock("@/lib/audit/log-action", () => ({ requestAuditIdentity: async (input: unknown) => input, writeAuditRecord: vi.fn() }));
 
 import { removeTenantRoleAssignment, setTenantUserRoles } from "@/lib/roles/mutations";
 

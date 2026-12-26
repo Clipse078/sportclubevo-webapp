@@ -15,13 +15,13 @@
  *     states;
  *   - throws a typed `RoleDomainError` subclass (see `lib/roles/errors.ts`)
  *     for every rejected case instead of a generic Error;
- *   - emits a best-effort audit log entry via the existing
- *     `lib/audit/log-action.ts` infrastructure after a successful commit.
+ *   - commits user assignments and their audit entries together. Role definition
+ *     changes retain their existing best-effort logging.
  */
 
 import { tenantAssignmentFilter } from "@/lib/roles/tenant-assignment-filter";
 import { prisma } from "@/lib/db/prisma";
-import { logAction } from "@/lib/audit/log-action";
+import { logAction, requestAuditIdentity, writeAuditRecord } from "@/lib/audit/log-action";
 import {
   ArchivedRoleError,
   DuplicateRoleNameError,
@@ -433,19 +433,21 @@ export async function assignTenantRoleToUser(
     return { assigned: false };
   }
 
-  await prisma.userRole.create({
-    data: { userId: input.userId, roleId: role.id, tenantId: input.tenantId },
-  });
+  const audit = await requestAuditIdentity({ tenantId: input.tenantId, actorUserId: input.actorUserId });
+  await prisma.$transaction(async tx => {
+    await tx.userRole.create({
+      data: { userId: input.userId, roleId: role.id, tenantId: input.tenantId },
+    });
 
-  await logAction({
-    tenantId: input.tenantId,
-    actorUserId: input.actorUserId,
-    moduleKey: AUDIT_MODULE_KEY,
-    entityType: "UserRole",
-    entityId: `${input.userId}:${role.id}`,
-    action: "USER_ASSIGNED",
-    afterJson: { tenantId: input.tenantId, roleId: role.id, roleName: role.name, userId: input.userId },
-  });
+    await writeAuditRecord(tx, {
+      ...audit,
+      moduleKey: AUDIT_MODULE_KEY,
+      entityType: "UserRole",
+      entityId: `${input.userId}:${role.id}`,
+      action: "USER_ASSIGNED",
+      afterJson: { tenantId: input.tenantId, roleId: role.id, roleName: role.name, userId: input.userId },
+    });
+  }, { isolationLevel: "Serializable" });
 
   return { assigned: true };
 }
@@ -480,6 +482,7 @@ export async function removeTenantRoleAssignment(
     return { removed: false };
   }
 
+  const audit = await requestAuditIdentity({ tenantId: input.tenantId, actorUserId: input.actorUserId });
   await prisma.$transaction(async (tx) => {
     if (isProtectedRole(role)) {
       const tenant = await tx.tenant.findUniqueOrThrow({
@@ -505,17 +508,15 @@ export async function removeTenantRoleAssignment(
       where: { id: existing.id, tenantId: input.tenantId, userId: input.userId,
         roleId: role.id, orgUnitId: null, scopeMode: null },
     });
+    await writeAuditRecord(tx, {
+      ...audit,
+      moduleKey: AUDIT_MODULE_KEY,
+      entityType: "UserRole",
+      entityId: `${input.userId}:${role.id}`,
+      action: "USER_REMOVED",
+      beforeJson: { tenantId: input.tenantId, roleId: role.id, roleName: role.name, userId: input.userId },
+    });
   }, { isolationLevel: "Serializable" });
-
-  await logAction({
-    tenantId: input.tenantId,
-    actorUserId: input.actorUserId,
-    moduleKey: AUDIT_MODULE_KEY,
-    entityType: "UserRole",
-    entityId: `${input.userId}:${role.id}`,
-    action: "USER_REMOVED",
-    beforeJson: { tenantId: input.tenantId, roleId: role.id, roleName: role.name, userId: input.userId },
-  });
 
   return { removed: true };
 }
@@ -623,9 +624,11 @@ export async function setTenantUserRoles(
     });
   }
 
+  const addedRoles = validRoles.filter((r) => toAdd.includes(r.id));
   // Concurrent removals must read the remaining active admins and write in
   // one serializable transaction. A conflict aborts without replaying stale intent.
   if (toAdd.length || toRemove.length) {
+    const audit = await requestAuditIdentity({ tenantId, actorUserId });
     await prisma.$transaction(async (tx) => {
       if (toRemove.length) {
         const tenant = await tx.tenant.findUniqueOrThrow({
@@ -646,33 +649,28 @@ export async function setTenantUserRoles(
       for (const roleId of toAdd) {
         await tx.userRole.create({ data: { userId, roleId, tenantId } });
       }
+      for (const role of addedRoles) {
+        await writeAuditRecord(tx, {
+          ...audit,
+          moduleKey: AUDIT_MODULE_KEY,
+          entityType: "UserRole",
+          entityId: `${userId}:${role.id}`,
+          action: "USER_ASSIGNED",
+          afterJson: { tenantId, roleId: role.id, roleName: role.name, userId },
+        });
+      }
+
+      for (const ur of toRemove) {
+        await writeAuditRecord(tx, {
+          ...audit,
+          moduleKey: AUDIT_MODULE_KEY,
+          entityType: "UserRole",
+          entityId: `${userId}:${ur.roleId}`,
+          action: "USER_REMOVED",
+          beforeJson: { tenantId, roleId: ur.roleId, roleName: ur.role.name, userId },
+        });
+      }
     }, { isolationLevel: "Serializable" });
-  }
-
-  // 7. Emit per-change audit entries (best-effort).
-  const addedRoles = validRoles.filter((r) => toAdd.includes(r.id));
-  for (const role of addedRoles) {
-    await logAction({
-      tenantId,
-      actorUserId,
-      moduleKey: AUDIT_MODULE_KEY,
-      entityType: "UserRole",
-      entityId: `${userId}:${role.id}`,
-      action: "USER_ASSIGNED",
-      afterJson: { tenantId, roleId: role.id, roleName: role.name, userId },
-    });
-  }
-
-  for (const ur of toRemove) {
-    await logAction({
-      tenantId,
-      actorUserId,
-      moduleKey: AUDIT_MODULE_KEY,
-      entityType: "UserRole",
-      entityId: `${userId}:${ur.roleId}`,
-      action: "USER_REMOVED",
-      beforeJson: { tenantId, roleId: ur.roleId, roleName: ur.role.name, userId },
-    });
   }
 
   return {

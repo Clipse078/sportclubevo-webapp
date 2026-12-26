@@ -13,9 +13,10 @@ export {
   type LogActionInput,
 } from "@/lib/audit/audit-record";
 
-async function withRequestAuditContext(
-  input: LogActionInput,
-): Promise<LogActionInput> {
+/** Resolve the session once before a transaction, even for a batch of grants. */
+export async function requestAuditIdentity(
+  input: Pick<LogActionInput, "actorUserId" | "effectiveUserId" | "tenantId">,
+) {
   let actorUserId = input.actorUserId ?? null;
   let effectiveUserId = input.effectiveUserId ?? null;
   let tenantId = input.tenantId;
@@ -54,7 +55,11 @@ async function withRequestAuditContext(
     }
   }
 
-  return { ...input, actorUserId, effectiveUserId, tenantId };
+  return { actorUserId, effectiveUserId, tenantId };
+}
+
+async function withRequestAuditContext(input: LogActionInput): Promise<LogActionInput> {
+  return { ...input, ...await requestAuditIdentity(input) };
 }
 
 /**

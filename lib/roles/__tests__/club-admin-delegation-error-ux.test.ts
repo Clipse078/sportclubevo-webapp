@@ -120,3 +120,18 @@ describe("delegation error UX", () => {
     });
   });
 });
+
+describe("role mutation error privacy", () => {
+  it.each(["P2034", "P2025", "P2002"])("offers a fresh review on %s without exposing diagnostics", code => {
+    const result = toRoleApiErrorResponse(Object.assign(new Error("private fixture identifier"), { code }));
+    expect(result.status).toBe(409);
+    expect(result.body.error).toContain("neu laden");
+    expect(JSON.stringify(result)).not.toContain("private fixture");
+  });
+
+  it("never includes an unexpected exception in the response", () => {
+    const response = toRoleApiErrorResponse(new Error("private fixture identifier"));
+    expect(response.status).toBe(500);
+    expect(response.body.error).not.toContain("private fixture");
+  });
+});

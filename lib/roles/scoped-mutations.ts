@@ -16,11 +16,11 @@
  *   - User and membership must be active in the active tenant
  *   - Exact duplicates (userId, roleId, orgUnitId) are rejected (or no-op on idempotent assign)
  *   - Removing one scoped assignment never touches other scoped or tenant-wide assignments
- *   - Audit entries written via logAction after successful commit
+ *   - Assignment and audit entry commit together
  */
 
 import { prisma } from "@/lib/db/prisma";
-import { logAction } from "@/lib/audit/log-action";
+import { requestAuditIdentity, writeAuditRecord } from "@/lib/audit/log-action";
 import {
   ArchivedRoleError,
   RoleDomainError,
@@ -81,7 +81,7 @@ async function assertNotClubAdminRole(
   if (role.key === clubAdminKey || role.key === CLUB_ADMIN_TEMPLATE_KEY) {
     throw new RoleDomainError(
       "SCOPE_MISMATCH",
-      "Die Club-Admin-Rolle kann nicht als Bereichszuständigkeit zugewiesen werden. Sie bleibt mandantenweit.",
+      "Tenant Admin gilt für den gesamten Verein. Eine Beschränkung auf eine Einheit ist nicht möglich.",
       409,
     );
   }
@@ -312,38 +312,38 @@ export async function assignScopedRoleToUser(
     return { assigned: false, userRoleId: existing.id };
   }
 
-  // 5. Create the scoped assignment.
-  const created = await prisma.userRole.create({
-    data: {
-      userId,
-      roleId,
-      tenantId,
-      orgUnitId,
-      scopeMode,
-    },
-    select: { id: true },
-  });
+  const audit = await requestAuditIdentity({ tenantId, actorUserId });
+  return prisma.$transaction(async tx => {
+    const created = await tx.userRole.create({
+      data: {
+        userId,
+        roleId,
+        tenantId,
+        orgUnitId,
+        scopeMode,
+      },
+      select: { id: true },
+    });
 
-  // 6. Audit log.
-  await logAction({
-    tenantId,
-    actorUserId,
-    moduleKey: AUDIT_MODULE_KEY,
-    entityType: "UserRole",
-    entityId: created.id,
-    action: "USER_ASSIGNED",
-    afterJson: {
-      tenantId,
-      roleId,
-      roleName: role.name,
-      userId,
-      orgUnitId,
-      orgUnitName: orgUnit.name,
-      scopeMode,
-    },
-  });
+    await writeAuditRecord(tx, {
+      ...audit,
+      moduleKey: AUDIT_MODULE_KEY,
+      entityType: "UserRole",
+      entityId: created.id,
+      action: "USER_ASSIGNED",
+      afterJson: {
+        tenantId,
+        roleId,
+        roleName: role.name,
+        userId,
+        orgUnitId,
+        orgUnitName: orgUnit.name,
+        scopeMode,
+      },
+    });
 
-  return { assigned: true, userRoleId: created.id };
+    return { assigned: true, userRoleId: created.id };
+  }, { isolationLevel: "Serializable" });
 }
 
 // ---------------------------------------------------------------------------
@@ -407,25 +407,27 @@ export async function removeScopedRoleAssignment(
     );
   }
 
-  await prisma.userRole.delete({ where: { id: existing.id, tenantId, userId: existing.userId, orgUnitId: existing.orgUnitId, roleId: existing.roleId } });
+  const audit = await requestAuditIdentity({ tenantId, actorUserId });
+  await prisma.$transaction(async tx => {
+    await tx.userRole.delete({ where: { id: existing.id, tenantId, userId: existing.userId, orgUnitId: existing.orgUnitId, scopeMode: existing.scopeMode, roleId: existing.roleId } });
 
-  await logAction({
-    tenantId,
-    actorUserId,
-    moduleKey: AUDIT_MODULE_KEY,
-    entityType: "UserRole",
-    entityId: existing.id,
-    action: "USER_REMOVED",
-    beforeJson: {
-      tenantId,
-      roleId: existing.roleId,
-      roleName: existing.role.name,
-      userId: existing.userId,
-      orgUnitId: existing.orgUnitId,
-      orgUnitName: existing.orgUnit?.name ?? null,
-      scopeMode: existing.scopeMode,
-    },
-  });
+    await writeAuditRecord(tx, {
+      ...audit,
+      moduleKey: AUDIT_MODULE_KEY,
+      entityType: "UserRole",
+      entityId: existing.id,
+      action: "USER_REMOVED",
+      beforeJson: {
+        tenantId,
+        roleId: existing.roleId,
+        roleName: existing.role.name,
+        userId: existing.userId,
+        orgUnitId: existing.orgUnitId,
+        orgUnitName: existing.orgUnit?.name ?? null,
+        scopeMode: existing.scopeMode,
+      },
+    });
+  }, { isolationLevel: "Serializable" });
 
   return { removed: true };
 }
