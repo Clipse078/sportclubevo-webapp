@@ -49,3 +49,24 @@ test("broadening team access to tenant access reports both scopes", () => {
   const club = { ...team, scope: "tenant", targetId: "club" } as const;
   expect(review({ rights: [club] })).toMatchObject({ added: [club], removed: [team] });
 });
+
+test("a communication role change does not hide lost reply or newly added dispatch rights", () => {
+  const view = { permission: PERMISSIONS.COMMUNICATION_INBOX_VIEW, scope: "tenant", targetId: "club" } as const;
+  const reply = { ...view, permission: PERMISSIONS.COMMUNICATION_INBOX_REPLY };
+  const dispatch = { ...view, permission: PERMISSIONS.COMMUNICATION_CLUB_SEND };
+  const from = { ...snapshot, rights: [view, reply] };
+  const to = { ...snapshot, role: "TENANT_ADMIN", rights: [view, dispatch, dispatch] } as const;
+  expect(compareMembershipAccess(from, to)).toEqual({
+    added: [dispatch], removed: [reply], changed: true, roleChange: { from: "USER", to: "TENANT_ADMIN" },
+  });
+});
+
+test("a record restriction survives overlap with an identically named unit", () => {
+  const record = { permission: PERMISSIONS.SPONSORING_VIEW, scope: "record", targetId: "one" } as const;
+  const unit = { ...record, scope: "unit" } as const;
+  const other = { ...record, targetId: "two" };
+  const from = { ...snapshot, rights: [record, unit] };
+  expect(compareMembershipAccess(from, { ...from, rights: [unit, other] })).toMatchObject({
+    added: [other], removed: [record], changed: true,
+  });
+});

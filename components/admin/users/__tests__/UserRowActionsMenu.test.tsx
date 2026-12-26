@@ -5,6 +5,7 @@
  * PEOPLE-ACCESS-IMPERSONATION-01R7 — row action menu UX + impersonation visibility.
  */
 
+import "@testing-library/jest-dom/vitest";
 import { useState, type ReactNode } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -146,11 +147,26 @@ describe("UserRowActionsMenu", () => {
 
     const menu = screen.getByRole("menu", { name: /benutzeraktionen/i });
     const items = within(menu).getAllByRole("menuitem");
-    expect(items[0]).toHaveTextContent("Als Benutzer ansehen");
-    expect(items[1]).toHaveTextContent("Zugriff bearbeiten");
-    expect(items[2]).toHaveTextContent("Detailseite");
+    expect(items[0]).toHaveTextContent("Zugriff bearbeiten");
+    expect(items[1]).toHaveTextContent("Detailseite");
+    expect(items[2]).toHaveTextContent("Als Benutzer ansehen");
     expect(within(menu).getByRole("separator")).toBeInTheDocument();
     expect(screen.getByText("Aus Verein entfernen")).toBeInTheDocument();
+  });
+
+  it("opens access for the selected account and closes the menu without activating impersonation", async () => {
+    const user = userEvent.setup();
+    const onEditAccess = vi.fn();
+    render(<UserRowActionsMenu {...BASE_PROPS} userId="selected-member"
+      canManageMembership canGlobalDelete={false} canImpersonateTarget
+      canShowAdminShortcuts onEditAccess={onEditAccess} />);
+    await openMenu(user);
+    const edit = screen.getByRole("menuitem", { name: "Zugriff bearbeiten" });
+    edit.focus();
+    await user.keyboard("{Enter}");
+    expect(onEditAccess).toHaveBeenCalledTimes(1);
+    expect(onEditAccess).toHaveBeenCalledWith("selected-member");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
   it("R7 — unauthorized actor: impersonation action absent", async () => {
