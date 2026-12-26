@@ -19,7 +19,7 @@ browserTest("branch preview expands only on request and every selected unit can 
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
       import {createRoot} from "react-dom/client";
-      import {AudiencePreview} from "./lib/org/AudiencePreview";
+      import {AudiencePreview,UnitAudienceButton} from "./lib/org/AudiencePreview";
       window.calls=[];
       const units=Array.from({length:108},(_,i)=>({id:"u"+i,name:"Einheit "+i,
         parentId:i>4?"u4":i===1||i===2?"u0":i===3?"u1":null}));
@@ -28,7 +28,12 @@ browserTest("branch preview expands only on request and every selected unit can 
         return {total:3,viaGuardian:1,units:data.getAll("units").length};
       }
       createRoot(document.getElementById("root")).render(
-        <AudiencePreview units={units} seasonName="Testjahr" preview={preview}/>);
+        <>
+          <UnitAudienceButton unit="u0"/>
+          <AudiencePreview units={units} seasonName="Testjahr" preview={preview}>
+            <UnitAudienceButton unit="u1"/><UnitAudienceButton unit="outside"/>
+          </AudiencePreview>
+        </>);
     `}});
   const browser=await chromium.launch({executablePath,headless:true});
   try{
@@ -56,6 +61,17 @@ browserTest("branch preview expands only on request and every selected unit can 
     expect(await page.evaluate(()=>(window as FixtureWindow).calls)).toEqual([
       [["units","u0"]],[["units","u0"],["units","u2"],["units","u3"],["roster","yes"]]
     ]);
+    const add=page.getByRole("button",{name:"Zur Zielgruppe hinzufügen"});
+    expect(await add.count()).toBe(1);
+    await page.locator("summary").click();
+    await add.click();
+    await page.getByText("Vorschau berechnen · 4").waitFor();
+    expect(await page.getByRole("status").count()).toBe(0);
+    expect(await page.getByLabel(/Kader und Trainerteams/).isChecked()).toBe(false);
+    expect(await page.evaluate(()=>document.activeElement?.tagName)).toBe("SUMMARY");
+    await page.getByText("Zur Zielgruppenauswahl").click();
+    expect(await inputs.count()).toBe(4);
+    expect(await page.evaluate(()=>(window as FixtureWindow).calls.length)).toBe(2);
     await page.getByText("Auswahl löschen").click();
     await page.locator('[value="u4"]').check();
     await page.getByText(/Zu viele Untereinheiten/).waitFor();

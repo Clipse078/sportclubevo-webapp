@@ -2895,3 +2895,8 @@ Local reduced-shell Chromium 390px capture places search panel at y=223 instead 
 ### 26 December 2026 · Audit template versions inline without exposing old field text
 
 Focused build, lint, types and 272 tests passed locally. Next, Prisma and disposable PostgreSQL exercised version 1 assignment retained after edit, archive and restore. Another run with matching template IDs in two tenants checked 23 revisions in three pages, closed access on a changed actor and cross-tenant redirect with no history returned.
+
+
+### 26 December 2026 · Add a selected organisation unit directly to the private audience preview
+
+Local reduced Next shell with two seasons, active unit, scoped grant and explicit COMMUNICATION_CLUB_SEND denial passed. Denying only TARGETS_MANAGE does not revoke the separate communication grant. Browser coverage verifies retained choices, focus, roster reset, no automatic request, no duplicate, unavailable units and absent provider.

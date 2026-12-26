@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { UnitAudienceButton } from "@/lib/org/AudiencePreview";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -257,6 +258,7 @@ export default function OrgUnitInspectorPanel({
           </section>
 
           <div className="flex flex-col gap-2 pt-1">
+            {unit.status==="ACTIVE"&&<UnitAudienceButton unit={unit.id}/>}
             <Link
               href={`/dashboard/org-units/${unit.id}`}
               className="fca-button-secondary inline-flex items-center justify-center gap-2"

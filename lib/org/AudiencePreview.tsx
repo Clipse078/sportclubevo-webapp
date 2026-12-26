@@ -1,10 +1,26 @@
 "use client";
-import {startTransition,useActionState,useMemo,useState} from "react";
+import {createContext,startTransition,useActionState,useContext,useMemo,useRef,useState,type ReactNode} from "react";
 import {descendantChoices,unitLimit,type AudienceUnit} from "./audience-branches";
 import {unitLabels} from "./unit-outline";
 import type {Counts} from "./audience-preview";
 
-export function AudiencePreview({units,preview,seasonName}:{
+type Picker={has:(id:string)=>boolean;selected:Set<string>;pending:boolean;choose:(id:string)=>void};
+const UnitPicker=createContext<Picker|null>(null);
+
+// The inspector contributes a selection only, never a computed recipient count.
+export function UnitAudienceButton({unit}:{unit:string}){
+  const picker=useContext(UnitPicker);
+  if(!picker?.has(unit))return null;
+  const included=picker.selected.has(unit);
+  const full=!included&&picker.selected.size>=unitLimit;
+  return <button type="button" className="fca-button-secondary min-h-11"
+    disabled={picker.pending||full} onClick={()=>picker.choose(unit)}>
+    {full?"Zielgruppe voll":included?"Zur Zielgruppenauswahl":"Zur Zielgruppe hinzufügen"}
+  </button>;
+}
+
+export function AudiencePreview({units,preview,seasonName,children}:{
+  children?:ReactNode;
   seasonName?:string;
   units:AudienceUnit[];preview:(previous:Counts,data:FormData)=>Promise<Counts>;
 }){
@@ -21,7 +37,22 @@ export function AudiencePreview({units,preview,seasonName}:{
   const matches=units.filter(u=>(!onlySelection||selected.has(u.id))&&
     (names.get(u.id)!.toLocaleLowerCase("de").includes(term)||(names.get(u.parentId??"")??"").toLocaleLowerCase("de").includes(term)));
   const hidden=chosen.length-matches.filter(u=>selected.has(u.id)).length;
-  return <details className="mb-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-sm">
+  const panel=useRef<HTMLDetailsElement>(null);
+  function choose(id:string){
+    if(!panel.current||pending||!names.has(id))return;
+    if(!selected.has(id)){
+      if(chosen.length>=unitLimit)return;
+      set([...chosen,id]);show(false);
+      // Extra recipients always require an explicit choice in this panel.
+      include(false);
+    }
+    search("");restrict(true);
+    panel.current.open=true;
+    panel.current.querySelector("summary")?.focus({preventScroll:true});
+    panel.current.scrollIntoView({block:"start"});
+  }
+  return <>
+  <details ref={panel} className="mb-3 scroll-mt-24 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-sm">
     <summary className="cursor-pointer py-3 font-semibold">Zielgruppe prüfen</summary>
     <form method="post" autoComplete="off" onSubmit={event=>{
       event.preventDefault();
@@ -80,5 +111,7 @@ export function AudiencePreview({units,preview,seasonName}:{
           "Vorschau nicht verfügbar. Auswahl und Zugriffsrechte prüfen."}
       </div>}
     </form>
-  </details>;
+  </details>
+  <UnitPicker.Provider value={{has:id=>names.has(id),selected,pending,choose}}>{children}</UnitPicker.Provider>
+  </>;
 }

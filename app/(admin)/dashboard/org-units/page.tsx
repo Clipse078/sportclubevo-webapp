@@ -79,11 +79,7 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
   ]);
   const roleKeyToName = Object.fromEntries(tenantRoles.map((r) => [r.key, r.name]));
 
-  const workspace=<>
-        {audienceActor&&<AudiencePreview key={JSON.stringify([tenant.id,audienceActor.id,selected?.id,audienceActor.canPreviewTeams,audienceUnits])}
-          seasonName={audienceActor.canPreviewTeams?selected?.name:undefined}
-          units={audienceUnits}
-          preview={previewForSeason.bind(null,tenant.id,audienceActor.id,selected?.id??"")}/>}
+  const structure=(
         <OrgUnitBuilderWorkspace
           key={showArchived?"archived":view==="list"?"list":view==="canvas"?"canvas":"overview"}
           staffActor={staffActor || undefined}
@@ -99,7 +95,14 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
           canManage={canManage}
           parentOptions={parentOptions}
         />
-  </>;
+  );
+  const workspace=audienceActor?<AudiencePreview
+    key={JSON.stringify([tenant.id,audienceActor.id,selected?.id,audienceActor.canPreviewTeams,audienceUnits])}
+    seasonName={audienceActor.canPreviewTeams?selected?.name:undefined}
+    units={audienceUnits}
+    preview={previewForSeason.bind(null,tenant.id,audienceActor.id,selected?.id??"")}>
+    {structure}
+  </AudiencePreview>:structure;
   return (
     <PageShell fullWidth>
       <ListPagePattern

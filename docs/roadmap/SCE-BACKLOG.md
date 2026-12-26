@@ -1709,3 +1709,8 @@ Compact native status picker on narrow displays with a direct overdue action on 
 ### 26 December 2026 · Audit template versions inline without exposing old field text
 
 Expand Versionsverlauf on a template, including archived ones. Load ten rows at a time, with author, club time, field changes by position, archive and restore. Existing assignments continue using their snapshot.
+
+
+### 26 December 2026 · Add a selected organisation unit directly to the private audience preview
+
+Select an active unit, then Zur Zielgruppe hinzufügen. Retain other choices, open the summary with focus and display only selected units. Adding a new unit clears stale totals and roster opt-in. Reopening the same unit never duplicates the selection. Subunits and rosters stay opt-in.
