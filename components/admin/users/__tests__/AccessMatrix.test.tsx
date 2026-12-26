@@ -124,3 +124,32 @@ test("a locked permission prevents partial template application", async () => {
   expect(screen.getByText("Gesperrte oder abgewählte Rechte")).toBeTruthy();
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
+
+test("copy previews eligible rights only, preserves denied rights and never saves automatically", async () => {
+  actions.readAccessMatrix.mockResolvedValueOnce({ review: { ...review, individual: [P.TRAININGS_VIEW] } })
+    .mockResolvedValueOnce({ review: { ...review, userId: "id-1",
+      current: [P.TEAMS_VIEW, P.TEAMS_MANAGE, P.TRAININGS_VIEW, P.TRAININGS_MANAGE, P.TEAMS_DELETE] } });
+  const user = await open();
+  await user.click(await screen.findByText("Rechte von einer Person übernehmen"));
+  await user.selectOptions(screen.getByLabelText("Vorlage von Person"), "id-1");
+  await user.click(await screen.findByText("Auswahl zum Entwurf hinzufügen"));
+  await user.click(screen.getByText("Änderungen prüfen"));
+  expect(screen.getAllByText(/^Erlauben/).map(node => node.textContent)).toEqual([
+    "Erlauben · Teams · Lesen", "Erlauben · Teams · Verwalten",
+  ]);
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test.each([{ tenantId: "foreign" }, { userId: "wrong" }, { role: "TENANT_ADMIN" }, { editable: [] }])(
+  "rejects an ineligible copy source %o", async patch => {
+    actions.readAccessMatrix.mockResolvedValueOnce({ review }).mockResolvedValueOnce({
+      review: { ...review, userId: "id-1", current: [P.TEAMS_VIEW], ...patch },
+    });
+    const user = await open();
+    await user.click(await screen.findByText("Rechte von einer Person übernehmen"));
+    await user.selectOptions(screen.getByLabelText("Vorlage von Person"), "id-1");
+    expect(await screen.findByText(/Diese Auswahl ist nicht verfügbar|Keine weiteren übertragbaren Rechte/)).toBeTruthy();
+    expect(screen.queryByText("Auswahl zum Entwurf hinzufügen")).toBeNull();
+    expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+  },
+);

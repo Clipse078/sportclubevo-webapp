@@ -8,7 +8,7 @@ import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
 import { separateGroups } from "@/lib/permissions/access-catalog";
 import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
-import { accessTemplates, templateDraft, differences, features, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
+import { copyableRights, accessTemplates, templateDraft, differences, features, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
 import type { PermissionKey } from "@/lib/permissions/permissions";
 import styles from "./AccessMatrix.module.css";
 
@@ -30,6 +30,50 @@ function label(key: PermissionKey) {
 
 function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase();
+}
+
+function CopyRights({ users, review, draft, apply }: {
+  users: Member[]; review: Review; draft: PermissionKey[]; apply: (keys: PermissionKey[]) => void;
+}) {
+  const [source, setSource] = useState<Review>();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const additions = source ? copyableRights(review, draft, source) : [];
+  const next = templateDraft(review, draft, additions);
+
+  async function inspect(userId: string) {
+    setSource(undefined);
+    setMessage("");
+    if (!userId) return;
+    setBusy(true);
+    try {
+      const result = await readAccessMatrix(review.tenantId, userId);
+      if ("error" in result || result.review.userId !== userId || result.review.tenantId !== review.tenantId) {
+        setMessage("Diese Auswahl ist nicht verfügbar.");
+      } else setSource(result.review);
+    } catch {
+      setMessage("Rechte konnten nicht geladen werden.");
+    } finally { setBusy(false); }
+  }
+
+  return <details className={styles.group}>
+    <summary>Rechte von einer Person übernehmen</summary>
+    <p>Nur zusätzliche Vereinsrechte. Rollen, Teamzuweisungen, sensible Rechte und gesperrte Bereiche bleiben unverändert.</p>
+    <label className={styles.search}>
+      <select aria-label="Vorlage von Person" disabled={busy} defaultValue=""
+        style={{ width: "100%", minWidth: 0 }} onChange={e => void inspect(e.target.value)}>
+        <option value="">Person auswählen</option>
+        {users.filter(u => u.userId !== review.userId).map(u =>
+          <option key={u.userId} value={u.userId}>{u.name} · {u.email}</option>)}
+      </select>
+    </label>
+    <p role="status">{busy ? "Rechte werden geladen …" : message ||
+      (source && !next ? "Keine weiteren übertragbaren Rechte." : "")}</p>
+    {next && <div>
+      <ul>{additions.map(key => <li key={key}>{label(key)}</li>)}</ul>
+      <button type="button" onClick={() => apply(next)}>Auswahl zum Entwurf hinzufügen</button>
+    </div>}
+  </details>;
 }
 
 export default function AccessMatrix({ users, tenantId, children }: Props) {
@@ -162,6 +206,9 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
                 </div>;
               })}
             </details>}
+            {review.role === "USER" && review.editable.length > 0 &&
+              <CopyRights key={review.revision} users={users} review={review} draft={draft}
+                apply={keys => { setDraft(keys); setSaved(false); }} />}
             <div className={styles.row}><strong>Bereich</strong><strong>Lesen</strong><strong>Verwalten</strong><strong>Geltungsbereich</strong></div>
             {features.map((feature, i) => <div className={styles.row} key={feature.read}>
               <span><ProductDomainSceIcon name={icons[i]} /><b>{feature.name}</b></span>

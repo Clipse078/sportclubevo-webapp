@@ -91,7 +91,23 @@ export const accessTemplates = [
 // skip a missing capability or reinstate a right removed in this draft.
 export function templateDraft(review: Review, draft: PermissionKey[], keys: readonly PermissionKey[]) {
   const additions = keys.filter(key => !draft.includes(key));
-  if (!additions.length || additions.some(key => review.current.includes(key) ||
+  if (!additions.length || additions.some(key => review.current.includes(key) || review.individual.includes(key) ||
     !review.installed.includes(key) || !review.editable.includes(key))) return null;
   return validateSelection(review, [...draft, ...additions]);
+}
+
+export function copyableRights(target: Review, draft: PermissionKey[], source: Review) {
+  if (source.tenantId !== target.tenantId || source.userId === target.userId ||
+      source.role !== "USER" || target.role !== "USER" || !source.editable.length) return [];
+  const allowed = (key: PermissionKey) => source.current.includes(key) &&
+    source.installed.includes(key) && source.editable.includes(key) &&
+    target.installed.includes(key) && target.editable.includes(key) &&
+    !target.individual.includes(key) && !target.current.includes(key) && !draft.includes(key);
+  const additions: PermissionKey[] = [];
+  for (const { read, manage } of features) {
+    if (allowed(read)) additions.push(read);
+    if (allowed(manage) && source.current.includes(read) &&
+        (draft.includes(read) || additions.includes(read))) additions.push(manage);
+  }
+  return additions;
 }
