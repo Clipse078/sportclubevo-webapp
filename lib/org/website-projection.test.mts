@@ -101,3 +101,21 @@ test("parent suggestions are explicit, complete, ordered and exclude secondary a
   for(const patch of [{websiteVisible:false},{orgUnits:[]},{orgUnits:placed.orgUnits.map(l=>({...l,isPrimary:true}))}])
     expect(missingParents(all,[{...placed,...patch}],empty)).toEqual([]);
 });
+
+test("ambiguous website paths require a fresh distinct selection, isolated across branches",()=>{
+  const other={...team,id:"two",displayName:"  TEAM   １ "};
+  const both={...select,teams:["one","two"]};
+  const conflict=projectStructure(units,[team,other],both);
+  expect(conflict.blocked).toHaveLength(1);
+  expect(conflict.duplicates[0]).toMatch(/Team · Aktive/);
+  expect(reviewedStructure(units,[team,other],{selection:both,snapshot:conflict.roots,approved:true})).toBeNull();
+  expect(projectStructure(units,[team,other],select).blocked).toEqual([]);
+  const sibling={id:"other",name:"AKTIVE",parentId:"a"};
+  expect(projectStructure([...units,sibling],[team],{...select,units:["a","b","other"]}).duplicates)
+    .toEqual(["Einheit · Verein › Aktive"]);
+  expect(projectStructure([...units,{...sibling,name:"VEREIN",parentId:null}],[team],{...select,units:["a","b","other"]}).duplicates)
+    .toEqual(["Einheit · Verein"]);
+  const moved={...other,orgUnits:[{orgUnitId:"a",isPrimary:true,displayOrder:3}]};
+  expect(projectStructure(units,[team,moved],both).blocked).toEqual([]);
+  expect(projectStructure(units,[team,{...other,websiteVisible:false}],both).duplicates).toEqual([]);
+});

@@ -16,6 +16,20 @@ export function publicLabel(label:string) {
   return !/(?:\p{Nd}[\s()+./-]*){7}/u.test(value);
 }
 
+// Only compare siblings that actually enter the label-only public tree.
+// An identically named team in a different section has a distinct path.
+function duplicateLabels(labels:string[]) {
+  const seen=new Map<string,string>();
+  const repeated=new Set<string>();
+  for(const label of labels){
+    const key=label.normalize("NFKC").trim().replace(/\s+/gu," ").toLowerCase();
+    const first=seen.get(key);
+    if(first)repeated.add(first);
+    else seen.set(key,label);
+  }
+  return Array.from(repeated);
+}
+
 // Only labels cross the preview boundary. Do not pass memberships, descriptions,
 // photos, contact details or internal route keys to a website consumer.
 export function projectStructure(units:PublicUnitSource[],teams:PublicTeamSource[],selected:Selection) {
@@ -74,7 +88,14 @@ export function projectStructure(units:PublicUnitSource[],teams:PublicTeamSource
   }
   const teamIds=new Set(teams.map(t=>t.id));
   for(const id of included)if(!teamIds.has(id))blocked.push("Team nicht mehr verfügbar");
-  return {roots,blocked,conflicts,assignments};
+  const duplicates=duplicateLabels(roots.map(r=>r.label)).map(name=>"Einheit · "+name);
+  for(const branch of branches.values()){
+    for(const name of duplicateLabels(branch.children.map(c=>c.label)))
+      duplicates.push("Einheit · "+branch.label+" › "+name);
+    for(const name of duplicateLabels(branch.teams))
+      duplicates.push("Team · "+branch.label+" › "+name);
+  }
+  return {roots,blocked:blocked.concat(duplicates),unavailable:blocked,conflicts,assignments,duplicates};
 }
 export function validSelection(selection:Selection,units:PublicUnitSource[],teams:PublicTeamSource[]){
   const visible=new Set(teams.filter(t=>t.websiteVisible&&publicLabel(t.displayName)).map(t=>t.id));

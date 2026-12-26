@@ -3,9 +3,9 @@ import { useMemo,useState,useSyncExternalStore,useTransition } from "react";
 import { missingParents,sameSelection,validSelection,projectStructure,publicLabel,navigationGroups,type PublicBranch,type Selection,type PublicTeamSource,type PublicUnitSource } from "./website-projection";
 
 function Tree({nodes}:{nodes:PublicBranch[]}) {
-  return <ul className="space-y-3">{nodes.map((n,i)=><li key={i} className="border-l-2 border-slate-200 pl-3">
+  return <ul className="space-y-3">{nodes.map((n,i)=><li key={i} className="border-l-2 border-[var(--border)] pl-3">
     <strong className="block py-1">{n.label}</strong>
-    {n.teams.length>0&&<ul className="mb-2 flex flex-wrap gap-2">{n.teams.map((t,index)=><li className="rounded-lg bg-slate-100 px-2 py-1" key={index}>{t}</li>)}</ul>}
+    {n.teams.length>0&&<ul className="mb-2 flex flex-wrap gap-2">{n.teams.map((t,index)=><li className="rounded-lg bg-[var(--surface-3)] px-2 py-1" key={index}>{t}</li>)}</ul>}
     {n.children.length>0&&<Tree nodes={n.children}/>}
   </li>)}</ul>;
 }
@@ -29,7 +29,7 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
   const choice=draft??initial;
   const changed=!sameSelection(choice,initial);
   const invalid=useMemo(()=>!!draft&&!validSelection(choice,units,teams),[draft,choice,units,teams]);
-  const {roots,blocked,conflicts,assignments}=useMemo(()=>projectStructure(units,teams,choice),[units,teams,choice]);
+  const {roots,blocked,unavailable,conflicts,assignments,duplicates}=useMemo(()=>projectStructure(units,teams,choice),[units,teams,choice]);
   const selectedUnits=new Set(choice.units),selectedTeams=new Set(choice.teams);
   const navigation=useMemo(()=>menu?navigationGroups(roots):[],[menu,roots]);
   const parents=useMemo(()=>blocked.length?missingParents(units,teams,choice):[],[blocked,choice,units,teams]);
@@ -65,13 +65,13 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
     set(sameSelection(next,initial)?null:next);
   }
   return <div className="grid min-w-0 items-start gap-4 text-sm [overflow-wrap:anywhere] lg:grid-cols-2">
-    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
       <h2 className="mb-2 text-lg font-bold">Website-Auswahl</h2>
-      <p className="mb-3 text-slate-600">Nur öffentliche Bezeichnungen auswählen. Übergeordnete Einheiten ebenfalls markieren.</p>
+      <p className="mb-3 text-[color:var(--text-2)]">Nur öffentliche Bezeichnungen auswählen. Übergeordnete Einheiten ebenfalls markieren.</p>
       {suggest&&<div className="mb-3">
         {!changed&&<button type="button" className="fca-button-secondary min-h-11 max-w-full whitespace-normal"
           onClick={propose} disabled={!hydrated||loading}>{loading?"Prüfung läuft …":"Auswahl aus "+priorName+" vorschlagen"}</button>}
-        {hint&&<p role="status" className="mt-1 text-slate-700">{hint}</p>}
+        {hint&&<p role="status" className="mt-1 text-[color:var(--text-2)]">{hint}</p>}
       </div>}
       <input className="min-h-11 w-full rounded-xl border px-3" type="search" aria-label="Einheit oder Team suchen"
         placeholder="Einheit oder Team suchen" disabled={!hydrated} value={search} onChange={e=>{query(e.target.value);show(pageSize)}}/>
@@ -87,17 +87,17 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
         </label>
       </div>
       {!count&&<p role="status" className="py-3">{selectedOnly||needle?"Keine Treffer für diesen Filter.":"Noch keine Einträge."}</p>}
-      {group==="units"?matchingUnits.slice(0,limit).map(u=><label className="flex min-h-11 items-center gap-3 border-t border-slate-100" key={"u"+u.id}>
+      {group==="units"?matchingUnits.slice(0,limit).map(u=><label className="flex min-h-11 items-center gap-3 border-t border-[var(--border)]" key={"u"+u.id}>
         <input type="checkbox" disabled={!hydrated||!publicLabel(u.name)} checked={selectedUnits.has(u.id)} onChange={()=>toggle("units",u.id)}/>
-        <span>{u.name}{!publicLabel(u.name)&&" · Bezeichnung prüfen"}{u.parentId&&<small className="ml-2 text-slate-600">unter {names.get(u.parentId)??"–"}</small>}</span>
+        <span>{u.name}{!publicLabel(u.name)&&" · Bezeichnung prüfen"}{u.parentId&&<small className="ml-2 text-[color:var(--text-2)]">unter {names.get(u.parentId)??"–"}</small>}</span>
       </label>):matchingTeams.slice(0,limit).map(t=>{
         const link=assignments.get(t.id);
-        return <label className="flex min-h-11 items-center gap-3 border-t border-slate-100 py-2" key={"t"+t.id}>
+        return <label className="flex min-h-11 items-center gap-3 border-t border-[var(--border)] py-2" key={"t"+t.id}>
           <input type="checkbox" disabled={!hydrated||(!link&&!selectedTeams.has(t.id))||!t.websiteVisible||!publicLabel(t.displayName)}
             checked={selectedTeams.has(t.id)} onChange={()=>toggle("teams",t.id)}/>
           <span>{t.displayName}{!publicLabel(t.displayName)&&" · Bezeichnung prüfen"}{!t.websiteVisible&&" · privat"}
             {!link&&" · Zuordnung prüfen"}
-            {link&&<small className="block text-slate-600">Hauptgruppe · {names.get(link.primary)}
+            {link&&<small className="block text-[color:var(--text-2)]">Hauptgruppe · {names.get(link.primary)}
               {link.secondary.length>0&&" · Zusätzlich "+link.secondary.map(k=>names.get(k)).join(", ")}</small>}
           </span>
         </label>
@@ -117,12 +117,12 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
         {invalid&&<p role="alert">Daten geändert. Bitte Auswahl zurücksetzen.</p>}
         <button className="fca-button-primary min-h-11" disabled={!hydrated||invalid||blocked.length>0||(!changed&&!needsReview)}>{clearing?"Leere Auswahl speichern":"Entwurf speichern"}</button>
       </form>
-      {clearing?<p role="status" className="mt-2 rounded-xl bg-amber-50 p-3">Nach dem Speichern entfällt die interne Freigabe für diese Saison. Der Verlauf bleibt erhalten.</p>:
-        !!(choice.units.length||choice.teams.length)&&<button type="button" disabled={!hydrated} className="min-h-11 text-slate-600 underline"
+      {clearing?<p role="status" className="mt-2 rounded-xl bg-amber-50 p-3 text-amber-950">Nach dem Speichern entfällt die interne Freigabe für diese Saison. Der Verlauf bleibt erhalten.</p>:
+        !!(choice.units.length||choice.teams.length)&&<button type="button" disabled={!hydrated} className="min-h-11 text-[color:var(--text-2)] underline"
           onClick={()=>{explain("");set({units:[],teams:[]});filter(false);query("");show(pageSize)}}>Gesamte Auswahl leeren</button>}
     </div>
     <section className="min-w-0 space-y-4 lg:sticky lg:top-20">
-      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
         <h2 className="text-lg font-bold">Website-Vorschau</h2>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Darstellung der Vorschau">
           {[false,true].map(option=><button type="button" key={String(option)} aria-pressed={menu===option}
@@ -130,14 +130,19 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
             {option?"Teammenü":"Organigramm"}
           </button>)}
         </div>
-        <p className="text-slate-600">Nur Bezeichnungen. Bitte auf Namen und Kontaktdaten prüfen.</p>
+        <p className="text-[color:var(--text-2)]">Nur Bezeichnungen. Bitte auf Namen und Kontaktdaten prüfen.</p>
         {!roots.length?<p>Die bestehende Website bleibt unverändert.</p>:!menu?<Tree nodes={roots}/>:
           !navigation.length?<p>Noch keine Teams zur Navigation hinzugefügt.</p>:
           <ul className="space-y-4">{navigation.map(({path,teams},i)=><li key={i}>
             <strong>{path.join(" › ")}</strong>
-            <ul>{teams.map((label,j)=><li key={j} className="mt-2 border-t border-slate-100 pt-2">{label}</li>)}</ul>
+            <ul>{teams.map((label,j)=><li key={j} className="mt-2 border-t border-[var(--border)] pt-2">{label}</li>)}</ul>
           </li>)}</ul>}
-        {!parents.length&&blocked.length>0&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-900">Auswahl und übergeordnete Einheiten prüfen · {blocked.join(", ")}</p>}
+        {duplicates.length>0&&<div role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-950">
+          <strong>Doppelte Bezeichnungen</strong>
+          <p>Pro Gruppe nur einen gleichnamigen Eintrag auswählen oder die Bezeichnung in der Vereinsstruktur ändern.</p>
+          <ul className="mt-2">{duplicates.map((label,i)=><li key={i}>{label}</li>)}</ul>
+        </div>}
+        {!parents.length&&unavailable.length>0&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-900">Auswahl und übergeordnete Einheiten prüfen · {unavailable.join(", ")}</p>}
       </div>
       {changed?<div role="status">Ungespeicherte Vorschau
         <button type="button" className="ml-3 min-h-11 underline" onClick={()=>{set(null);explain("")}}>Zurücksetzen</button></div>:!invalid&&!blocked.length&&!needsReview&&approve&&<form action={approve}>

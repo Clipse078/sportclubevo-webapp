@@ -8,7 +8,7 @@ import { searchStaff,saveStaff,setStaffStatus,unitStaff } from "./staff-actions"
 type Scope={tenantId:string;actor:string;unitId:string};
 type Entry=NonNullable<Awaited<ReturnType<typeof unitStaff>>>[number];
 type Option={id:string;name:string};
-const field="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base";
+const field="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
 function FunctionField({entry}:{entry?:Entry}){
   const custom=entry?.key.startsWith("ANDERE:");
@@ -89,11 +89,11 @@ function StaffPanel({tenantId,actor,unitId}:Scope){
   }
   return <section className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
     <h3 className="font-semibold">Personen & Funktionen</h3>
-    <p className="text-slate-600">Für diese Einheit, ohne Saison oder Team. Zugriffsrechte bleiben unverändert.</p>
+    <p className="text-[color:var(--text-2)]">Für diese Einheit, ohne Saison oder Team. Zugriffsrechte bleiben unverändert.</p>
     {!selection&&!editing&&<button className={button} type="button" disabled={busy} onClick={()=>switchView(!ended)}>
       {ended?"Aktive Funktionen":"Beendete Funktionen"}
     </button>}
-    {notice&&<p role="status" className="rounded-xl bg-slate-50 p-3">{notice}</p>}
+    {notice&&<p role="status" className="rounded-xl bg-[var(--surface-2)] p-3">{notice}</p>}
     {!entries?!notice&&<p role="status">Laden …</p>:editing||selection?
       <form method="post" autoComplete="off" key={editing?.id??selection?.id} className="min-w-0 space-y-3" onSubmit={submit}>
         <strong>{editing?.name??selection?.name}</strong>
@@ -112,7 +112,7 @@ function StaffPanel({tenantId,actor,unitId}:Scope){
       </label>
       {term.trim().length>=2&&<div aria-live="polite">
         {!options?"Suche …":!options.length?"Keine Treffer":options.map(r=><button type="button"
-          className="block min-h-11 w-full border-b px-1 text-left hover:bg-slate-50" key={r.id} disabled={busy}
+          className="block min-h-11 w-full border-b px-1 text-left hover:bg-[var(--surface-2)]" key={r.id} disabled={busy}
           onClick={()=>pick(r)}>{r.name} · {r.id.slice(-5)}</button>)}
       </div>}
       </>}

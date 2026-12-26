@@ -1492,3 +1492,8 @@ Owners can park and restore the saved draft without sending, approving or affect
 ### 26 December · Case work by deadline
 - Show open measures by deadline, preserve original revision positions for saves. Personal tasks and results queues open the measures section. Show filters only where choices help. Switching between pending, personal, review and completed entries preserves typed feedback.
 - 139/139 local tests. Isolated Chromium and PGlite with shared application styles exercised 14 synthetic revisions at 320, 390 and 1440 px with reload, assignment, result hand-back, completion, archive, revocation and reopen. No deployment.
+
+
+### 26 December · Website structure review
+- Detect repeated labels on the same level of the selected website chart or under the same team group, including spacing, case and compatibility characters. Preserve the same team label in distinct groups. Give the editor the affected label and parent. Keep independent review, opt-in, fallback and no publication.
+- 140/140 focused tests. Synthetic SQL rejected duplicate selections without a new revision. Chromium checked blocked review at phone width and immediate recovery when unselected. Shared theme surfaces for organisation controls.

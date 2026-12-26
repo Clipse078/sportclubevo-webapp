@@ -324,3 +324,7 @@ No new route or grant. Existing active operator, actor and tenant checks apply. 
 
 ### 26 December · Case work filters
 - Filters operate on the server-authorised case detail. No extra case or private content fetched. Review view for managers only. The new links use a fixed fragment. Reducer tests confirm persisted indices despite deadline sorting. Denied unrelated users, cross-tenant reads and post-revocation writes in isolated tests.
+
+
+### 26 December · Website label ambiguity
+- Test only labels that reach the selected, privacy-filtered preview. No probing adjacent private branches. Server rejects save, approval, and reuse of ambiguous public trees through the same projection. Neither publication nor a public endpoint was added.

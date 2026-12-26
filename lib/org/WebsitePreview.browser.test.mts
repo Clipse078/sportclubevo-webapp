@@ -22,6 +22,9 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
       const teams=Array.from({length:250},(_,i)=>({id:"t"+i,displayName:"Team "+i,websiteVisible:i!==1,
         orgUnits:i===2?[]:[{orgUnitId:"u"+i%80,isPrimary:true,displayOrder:i}]}));
       window.writes=[];
+      window.ambiguous=()=>root.render(<WebsitePreview key="duplicates" units={units}
+        teams={[teams[79],{...teams[79],id:"extra",displayName:"TEAM   79"}]}
+        initial={{units:["u0","u79"],teams:["t79"]}} approve={submit} save={submit}/>);
       const submit=async data=>{window.writes.push(Array.from(data.entries()))};
       const root=createRoot(document.getElementById("root"));
       window.trySeason=()=>root.render(<WebsitePreview key="fresh" units={units} teams={teams}
@@ -97,6 +100,18 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     await save.click();
     await page.waitForFunction(()=>(window as any).writes.length===3);
     expect(await page.evaluate(()=>(window as any).writes[2])).toEqual([["units","u0"],["units","u79"],["teams","t79"]]);
+    await page.setViewportSize({width:320,height:800});
+    await page.evaluate(()=>(window as any).ambiguous());
+    await page.getByRole("button",{name:/^Teams/}).click();
+    const extra=page.getByRole("checkbox",{name:/^TEAM 79/});
+    await extra.check();
+    await page.getByText("Doppelte Bezeichnungen").waitFor();
+    expect(await approval.count()).toBe(0);
+    expect(await save.isDisabled()).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+    await extra.uncheck();
+    await approval.waitFor();
+    expect(await page.evaluate(()=>(window as any).writes.length)).toBe(3);
     expect(page.url()).toBe("about:blank");
   }finally{await browser.close()}
 },45000);

@@ -65,7 +65,7 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
     <div className="flex flex-wrap items-center justify-between gap-3">
       <a href={path+"?season="+encodeURIComponent(selected.id)} className="fca-button-secondary min-h-11">Zur Vereinsstruktur</a>
       <div className="flex flex-wrap gap-2">{seasons.map(s=><a key={s.id} href={url(s.id)} aria-current={selected.id===s.id?"page":undefined}
-        className="rounded-xl border px-4 py-3 aria-[current=page]:bg-slate-100">{s.name}</a>)}</div>
+        className="rounded-xl border px-4 py-3 aria-[current=page]:bg-[var(--surface-3)]">{s.name}</a>)}</div>
     </div>
     <div className="sce-premium-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4">
       <div><strong>{!last?"Noch kein Entwurf":!valid?"Struktur geändert · erneut prüfen":last.approved?"Intern freigegeben":"Entwurf"}{last&&" · Version "+revision}</strong>

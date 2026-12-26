@@ -18,7 +18,7 @@ type Props={
   teams:EditorTeam[];
   saveAction:(previous:SaveResult,data:FormData)=>Promise<SaveResult>;
 };
-const field="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-slate-300 bg-white px-3 text-base";
+const field="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
 
 export function TeamEditor({units,teams,saveAction,children}:Props){
@@ -83,9 +83,9 @@ export function TeamEditor({units,teams,saveAction,children}:Props){
       editor.current?.scrollIntoView({block:"start"});
     });
   }
-  return <><details ref={editor} className="mb-3 scroll-mt-24 rounded-2xl border border-slate-200 px-4 text-sm [overflow-wrap:anywhere]" id="season-links">
+  return <><details ref={editor} className="mb-3 scroll-mt-24 rounded-2xl border border-[var(--border)] px-4 text-sm [overflow-wrap:anywhere]" id="season-links">
     <summary className="min-h-11 cursor-pointer py-3 font-semibold">Teams zuordnen · {teams.length}
-      {conflicts>0&&<span className="ml-2 text-amber-900">Haupteinheit prüfen · {conflicts}</span>}
+      {conflicts>0&&<span className="ml-2 text-[color:var(--sce-warning)]">Haupteinheit prüfen · {conflicts}</span>}
     </summary>
     <fieldset disabled={pending} className="min-w-0 space-y-3 pb-4" aria-busy={pending}>
       <legend className="sr-only">Zuordnung in der gewählten Saison</legend>
@@ -104,12 +104,12 @@ export function TeamEditor({units,teams,saveAction,children}:Props){
       </div>
       <div role="status" aria-live="polite">
         {pending?"Zuordnung wird gespeichert …":result&&edited&&
-          <p className={result.ok?"text-emerald-900":"text-amber-900"}>{edited} · {result.ok?"Gespeichert":"Nicht gespeichert. Aktuellen Stand und Berechtigung prüfen."}</p>}
+          <p className={result.ok?"text-[color:var(--sce-success)]":"text-[color:var(--sce-warning)]"}>{edited} · {result.ok?"Gespeichert":"Nicht gespeichert. Aktuellen Stand und Berechtigung prüfen."}</p>}
         {!row&&<p>{onlyIssues&&!conflicts?"Alle Teams haben eine Haupteinheit.":"Keine passenden Teams."}</p>}
       </div>
-      {row&&<div key={row.team.id+version} className="min-w-0 space-y-3 rounded-xl bg-slate-50 p-3">
+      {row&&<div key={row.team.id+version} className="min-w-0 space-y-3 rounded-xl bg-[var(--surface-2)] p-3">
         <p className="font-semibold">{row.team.displayName}</p>
-        <p className={row.primary?"":"text-amber-900"}>{row.primary?"Haupteinheit · "+row.label:row.label}
+        <p className={row.primary?"":"text-[color:var(--sce-warning)]"}>{row.primary?"Haupteinheit · "+row.label:row.label}
           {row.main.length>1&&" · "+row.main.map(l=>names.get(l.orgUnitId)??"Inaktiv").join(", ")}</p>
         {row.extra.length>0&&<p>Zusätzlich · {row.extra.map(l=>names.get(l.orgUnitId)??"Inaktiv").join(", ")}</p>}
         <form action={send} onSubmit={track} className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
@@ -131,7 +131,7 @@ export function TeamEditor({units,teams,saveAction,children}:Props){
           </label>
           <button className="fca-button-primary min-h-11" disabled={!units.length||duplicate}>Zuweisen</button>
         </form>
-        <p className="text-slate-600" aria-live="polite">
+        <p className="text-[color:var(--text-2)]" aria-live="polite">
           {duplicate?"Bereits zusätzlich zugeordnet. Eine andere Einheit wählen oder zur Haupteinheit machen.":
             target&&mode==="primary"?"Neue Haupteinheit · "+names.get(target)+". Weitere Zuordnungen bleiben erhalten.":
             "Nur für die gewählte Saison. Bisherige Haupteinheiten bleiben zusätzlich zugeordnet."}

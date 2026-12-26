@@ -20,7 +20,7 @@ export function AudiencePreview({units,preview,seasonName}:{
   const matches=units.filter(u=>(!onlySelection||selected.has(u.id))&&
     (u.name.toLocaleLowerCase("de").includes(term)||(names.get(u.parentId??"")??"").toLocaleLowerCase("de").includes(term)));
   const hidden=chosen.length-matches.filter(u=>selected.has(u.id)).length;
-  return <details className="mb-3 rounded-xl border border-slate-200 bg-white px-4 text-sm">
+  return <details className="mb-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-sm">
     <summary className="cursor-pointer py-3 font-semibold">Zielgruppe prüfen</summary>
     <form method="post" autoComplete="off" onSubmit={event=>{
       event.preventDefault();
@@ -38,7 +38,7 @@ export function AudiencePreview({units,preview,seasonName}:{
         <input type="checkbox" disabled={pending} checked={roster} onChange={e=>{include(e.target.checked);show(false)}}/>
         Kader und Trainerteams der Haupteinheiten einbeziehen · {seasonName}
       </label>}
-      {!!chosen.length&&<div className="flex flex-wrap items-center gap-x-4 rounded-xl bg-slate-50 px-3">
+      {!!chosen.length&&<div className="flex flex-wrap items-center gap-x-4 rounded-xl bg-[var(--surface-2)] px-3">
         <label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" disabled={pending} checked={onlySelection}
             onChange={e=>{restrict(e.target.checked);search("")}}/>Nur Auswahl · {chosen.length}
@@ -52,7 +52,7 @@ export function AudiencePreview({units,preview,seasonName}:{
             </button>)}
       </div>}
       {units.length>8&&<div className="flex flex-wrap items-center gap-3">
-        <input type="search" className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 text-base sm:w-72"
+        <input type="search" className="min-h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] px-3 text-base sm:w-72"
           aria-label="Einheiten filtern" placeholder="Einheit suchen" autoComplete="off" disabled={pending}
           maxLength={80} value={query} onChange={e=>search(e.target.value)}/>
         {term&&<button type="button" disabled={pending} className="min-h-11 underline" onClick={()=>search("")}>Alle anzeigen</button>}
@@ -60,10 +60,10 @@ export function AudiencePreview({units,preview,seasonName}:{
       </div>}
       {!matches.length&&<p>{units.length?"Keine passenden Einheiten.":"Keine aktiven Einheiten."}</p>}
       <fieldset disabled={pending} className="grid max-h-72 min-w-0 gap-x-4 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-        {matches.map(u=><label key={u.id} className="flex min-h-11 items-center gap-2 border-t border-slate-100 [overflow-wrap:anywhere]">
+        {matches.map(u=><label key={u.id} className="flex min-h-11 items-center gap-2 border-t border-[var(--border)] [overflow-wrap:anywhere]">
           <input type="checkbox" name="units" value={u.id} disabled={chosen.length>=unitLimit&&!selected.has(u.id)} checked={selected.has(u.id)} onChange={e=>{
             show(false);if(!e.target.checked&&chosen.length===1)restrict(false);set(e.target.checked?[...chosen,u.id]:chosen.filter(id=>id!==u.id));
-          }}/><span>{u.name}{u.parentId&&names.has(u.parentId)&&<small className="block text-slate-600">unter {names.get(u.parentId)}</small>}</span></label>)}
+          }}/><span>{u.name}{u.parentId&&names.has(u.parentId)&&<small className="block text-[color:var(--text-2)]">unter {names.get(u.parentId)}</small>}</span></label>)}
       </fieldset>
       <button type="submit" className="fca-button-secondary min-h-11" disabled={pending||!chosen.length||chosen.length>unitLimit}>
         {pending?"Prüfung läuft …":"Vorschau berechnen · "+chosen.length}
@@ -71,7 +71,7 @@ export function AudiencePreview({units,preview,seasonName}:{
       {!!chosen.length&&<button type="button" className="min-h-11 px-3 underline" disabled={pending}
         onClick={()=>{show(false);set([]);include(false);restrict(false)}}>Auswahl löschen</button>}
       {chosen.length>=unitLimit&&<p>Maximal 100 Einheiten pro Vorschau.</p>}
-      {requested&&!pending&&<div role="status" className="rounded-xl bg-slate-50 p-3">
+      {requested&&!pending&&<div role="status" className="rounded-xl bg-[var(--surface-2)] p-3">
         {result?<><strong>{result.total} {result.total===1?"erreichbares Konto":"erreichbare Konten"}</strong> · davon {result.viaGuardian} über Erziehungsberechtigte
           <p>{result.units} {result.units===1?"Einheit":"Einheiten"}{result.teams!==undefined&&
             " · "+result.teams+(result.teams===1?" Team":" Teams")+" · "+seasonName}</p>
