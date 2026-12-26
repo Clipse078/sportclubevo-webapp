@@ -286,3 +286,19 @@ test("no-op, duplicate keys and an unknown capability cannot create overrides", 
   expect(f.write).not.toHaveBeenCalled();
   expect(f.audit).not.toHaveBeenCalled();
 });
+
+test.each([
+  [P.SEASONS_VIEW, P.SEASONS_MANAGE],
+  [P.COMPETITIONS_VIEW, P.COMPETITIONS_MANAGE],
+  [P.FACILITIES_VIEW, P.FACILITIES_MANAGE],
+  [P.PLANNING_ALLOCATIONS_VIEW, P.PLANNING_ALLOCATIONS_MANAGE],
+  [P.INITIATIVES_VIEW, P.INITIATIVES_MANAGE],
+] as const)("editing %s includes read and leaves other capabilities unchanged", async (view, manage) => {
+  const result = await read();
+  if (!("review" in result)) throw new Error("Review unavailable");
+  const { review } = result;
+  const next = toggleSelection(review, review.current, manage);
+  expect(next).toEqual([...review.current, view, manage]);
+  expect(toggleSelection(review, next!, view)).toEqual(review.current);
+  expect(toggleSelection({ ...review, editable: [manage] }, review.current, manage)).toBeNull();
+});

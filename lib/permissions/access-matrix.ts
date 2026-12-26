@@ -13,6 +13,11 @@ export const features = [
   { name: "Aufgaben", read: P.TASKS_VIEW, manage: P.TASKS_MANAGE },
   { name: "Sitzungen", read: P.MEETINGS_VIEW, manage: P.MEETINGS_MANAGE },
   { name: "Ziele", read: P.TARGETS_VIEW, manage: P.TARGETS_MANAGE },
+  { name: "Saisons", read: P.SEASONS_VIEW, manage: P.SEASONS_MANAGE },
+  { name: "Wettbewerbe", read: P.COMPETITIONS_VIEW, manage: P.COMPETITIONS_MANAGE },
+  { name: "Anlagen", read: P.FACILITIES_VIEW, manage: P.FACILITIES_MANAGE },
+  { name: "Belegungsplanung", read: P.PLANNING_ALLOCATIONS_VIEW, manage: P.PLANNING_ALLOCATIONS_MANAGE },
+  { name: "Vorhaben", read: P.INITIATIVES_VIEW, manage: P.INITIATIVES_MANAGE },
 ] as const;
 
 export const editableKeys: PermissionKey[] = features.flatMap(f => [f.read, f.manage]);

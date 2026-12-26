@@ -14,7 +14,7 @@ import styles from "./AccessMatrix.module.css";
 
 type Member = { userId: string; name: string; email: string };
 type Props = { tenantId: string; users: Member[]; children: ReactNode };
-const icons = ["team", "training", "events", "tasks", "calendar", "goal"] as const;
+const icons = ["team", "training", "events", "tasks", "calendar", "goal", "season", "competition", "facility", "planning", "initiative"] as const;
 const views = ["Zugriffsrechte", "Effektiver Zugriff", "Verlauf"] as const;
 const date = new Intl.DateTimeFormat("de-CH", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Zurich" });
 
