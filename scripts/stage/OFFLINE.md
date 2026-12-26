@@ -82,4 +82,11 @@ The adapter is not enabled on hosted routes. It returns ordinary read keys only.
 
 The rights editor and the corresponding server action require both the test runtime and the opt-in SCE_TEMPORARY_READ_REHEARSAL value 1. The isolated temporary-read test sets and restores the flag and substitutes a synthetic authenticated session and disposable Prisma client. Never point the test harness at a hosted database. The ordinary access matrix remains available without temporary controls.
 
-The test editor offers one hour, 24 hours or seven days and displays the precise deadline in Europe/Zurich before confirmation. These are editor presets. The server enforces a finite future instant and requires confirmation against that same instant. Permanent rights, sensitive features and explicit denials are excluded. Production activation still requires a migration review, a decision on the maximum duration, read-route integration and authenticated testing.
+The test editor offers one hour, 24 hours or seven days and displays the precise deadline in Europe/Zurich before confirmation. These are editor presets. The rehearsal server caps preview and confirmation at 168 elapsed hours using the database clock and requires the same exact instant for both steps. Permanent rights, sensitive features and explicit denials are excluded. Production activation still requires a migration review, a decision on the maximum duration, read-route integration and authenticated testing.
+
+
+### Session expiry rehearsal
+
+At the 21:00 Zurich checkpoint, the temporary access snapshot reads epoch milliseconds to avoid a driver-dependent one-hour shift. The test-only admin shell schedules a single refresh for the next effective read deadline, taking the latest overlapping grant per key. Only a relative delay is passed to the browser. Hidden tabs refresh on return. This is a presentation hint with rendering and network latency. The database view independently checks each read. No temporary right is placed in a session, delegated or enabled on hosted routes.
+
+Re-run the temporary-read suite under both TZ=Europe/Zurich and TZ=UTC. Ten disposable Prisma tests passed in each zone. The 45 session and refresh tests include a skewed client clock and unmount cleanup. Hosted authentication, cross-device revocation, approval of the duration policy and authoritative read-route integration remain outstanding. No schema was applied.

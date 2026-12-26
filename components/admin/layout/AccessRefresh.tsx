@@ -17,7 +17,7 @@ export function notifyAccessChange() {
   }
 }
 
-export default function AccessRefresh() {
+export default function AccessRefresh({ expiresInMs }: { expiresInMs?: number | null }) {
   const router = useRouter();
   useEffect(() => {
     let queued = false;
@@ -45,16 +45,20 @@ export default function AccessRefresh() {
     } catch {
       // Visibility and history restoration still work without BroadcastChannel.
     }
+    // Only wake a tab with a known deadline. Hidden tabs revalidate on resume.
+    const expiry = typeof expiresInMs === "number" && Number.isSafeInteger(expiresInMs) &&
+      expiresInMs > 0 && expiresInMs <= 2_147_483_647 ? setTimeout(schedule, expiresInMs) : undefined;
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("pageshow", restore);
     window.addEventListener("online", schedule);
     return () => {
       clearTimeout(timer);
+      clearTimeout(expiry);
       listener?.close();
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("pageshow", restore);
       window.removeEventListener("online", schedule);
     };
-  }, [router]);
+  }, [router, expiresInMs]);
   return null;
 }

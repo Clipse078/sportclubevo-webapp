@@ -122,6 +122,10 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
   }
 
   const tenantCssVars = generateTenantCssVars(ctx);
+  const expiresInMs = process.env.NODE_ENV === "test" && process.env.SCE_TEMPORARY_READ_REHEARSAL === "1"
+    ? await (await import("@/lib/permissions/services/temporary-read-refresh")).nextTemporaryReadRefresh(
+        (await import("@/lib/db/prisma")).prisma, session.user)
+    : null;
 
   // Impersonation must show the linked identity before private content appears.
   // The navigation read shares this same request-scoped profile.
@@ -143,7 +147,7 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
       data-sce-modal-background
       {...whiteEditionTheme}
     >
-      <AccessRefresh />
+      <AccessRefresh expiresInMs={expiresInMs} />
       <div className="sce-authenticated-sticky-shell-chrome">
         <div className="sce-authenticated-safety-chrome-stack">
           <ImpersonationSafetyChrome

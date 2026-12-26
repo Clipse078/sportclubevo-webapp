@@ -72,8 +72,8 @@ test("temporary reads are club-bound and never become mutation or delegation aut
   const snapshot = await read();
   expect(snapshot.readKeys).toEqual(["teams.view"]);
   expect(snapshot.temporary).toHaveLength(1);
-  const [last] = await database.db.$queryRaw`SELECT "expiresAt" FROM "TemporaryMemberGrant" WHERE id = 'late'`;
-  expect(snapshot.temporary[0].expiresAt).toBe(last.expiresAt.toISOString());
+  const [last] = await database.db.$queryRaw`SELECT FLOOR(EXTRACT(EPOCH FROM "expiresAt") * 1000)::float8 AS instant FROM "TemporaryMemberGrant" WHERE id = 'late'`;
+  expect(snapshot.temporary[0].expiresAt).toBe(new Date(last.instant).toISOString());
   expect(await read({ ...subject, tenantKey: "beta" })).toBeNull();
   expect((await read({ ...subject, tenantId: "beta", tenantKey: "beta" })).readKeys).toEqual([]);
   expect((await readFreshRecordPermissions(database.db, subject)).tenant).toEqual([]);
@@ -96,8 +96,8 @@ test("the same account sees immediate denial and revocation while permanent gran
 
 const context = { actorId: "admin", tenantKey: "alpha", tenantId: "alpha", impersonating: false };
 async function request() {
-  const [clock] = await database.db.$queryRaw`SELECT statement_timestamp() + interval '1 hour' AS deadline`;
-  return { userId: "member", key: "events.view", expiresAt: clock.deadline, confirmation: null };
+  const [clock] = await database.db.$queryRaw`SELECT FLOOR(EXTRACT(EPOCH FROM statement_timestamp()) * 1000)::float8 AS now_ms`;
+  return { userId: "member", key: "events.view", expiresAt: new Date(clock.now_ms + 3600000), confirmation: null };
 }
 
 test("only confirmed temporary reads are issued and audited once", async () => {
@@ -182,5 +182,39 @@ test("editor action checks the active session on preview and confirmation", asyn
     expect((await read()).readKeys).not.toContain(input.key);
     expect((await call(plan.revision)).status).toBe("issued");
     expect((await read()).readKeys).toContain(input.key);
+  } finally { vi.unstubAllEnvs(); }
+});
+
+test("an arbitrary deadline beyond the longest editor preset is denied before preview", async () => {
+  const [clock] = await database.db.$queryRaw`SELECT FLOOR(EXTRACT(EPOCH FROM statement_timestamp()) * 1000)::float8 AS now_ms`;
+  const limit = new Date(clock.now_ms + 168 * 3600000);
+  expect((await issueTemporaryRead(database.db, context, { ...(await request()), expiresAt: limit })).status).toBe("preview");
+  const tooLong = { ...(await request()), expiresAt: new Date(clock.now_ms + 169 * 3600000) };
+  expect(await issueTemporaryRead(database.db, context, tooLong)).toEqual({ status: "unavailable" });
+});
+
+test("session hint uses database time, bound membership and the next effective read expiry", async () => {
+  const { nextTemporaryReadRefresh } = await import("../../lib/permissions/services/temporary-read-refresh");
+  const user = { id: "member", activeTenantId: "alpha", activeMembershipId: "alpha" };
+  const { db } = database;
+  try {
+    vi.stubEnv("SCE_TEMPORARY_READ_REHEARSAL", "0");
+    expect(await nextTemporaryReadRefresh({}, user)).toBeNull();
+    vi.stubEnv("SCE_TEMPORARY_READ_REHEARSAL", "1");
+    for (const change of [{ activeTenantId: "beta" }, { activeMembershipId: "beta" }, { id: "admin" },
+      { isImpersonating: true }, { actorUserId: "admin" }, { effectiveUserId: "admin" }]) {
+      expect(await nextTemporaryReadRefresh(db, { ...user, ...change })).toBeNull();
+    }
+    expect(await nextTemporaryReadRefresh(db, user)).toBeGreaterThan(7_000_000);
+    const input = await request();
+    const plan = await issueTemporaryRead(db, context, input);
+    expect(plan.status).toBe("preview");
+    expect((await issueTemporaryRead(db, context, { ...input, confirmation: plan.revision })).status).toBe("issued");
+    expect((await read()).temporary.find(entry => entry.key === input.key)?.expiresAt).toBe(plan.expiresAt);
+    const delay = await nextTemporaryReadRefresh(db, user);
+    expect(delay).toBeGreaterThan(3_500_000);
+    expect(delay).toBeLessThanOrEqual(3_600_000);
+    await db.$executeRaw`UPDATE "TemporaryMemberGrant" SET "revokedAt" = statement_timestamp()`;
+    expect(await nextTemporaryReadRefresh(db, user)).toBeNull();
   } finally { vi.unstubAllEnvs(); }
 });

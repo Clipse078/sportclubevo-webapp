@@ -55,7 +55,9 @@ export async function issueTemporaryRead(db: PrismaClient, context: Context, req
       where: { tenantId, userId, permissionId: permission.id }, select: { id: true },
     })) return denied;
     const [check] = await tx.$queryRaw<{ allowed: boolean }[]>`
-      SELECT ${expiresAt.toISOString()}::timestamptz > statement_timestamp() AND NOT EXISTS (
+      SELECT ${expiresAt.toISOString()}::timestamptz > statement_timestamp()
+        AND ${expiresAt.toISOString()}::timestamptz <= statement_timestamp() + interval '168 hours'
+        AND NOT EXISTS (
         SELECT 1 FROM "TemporaryMemberGrant" WHERE "membershipId" = ${member.id}
           AND "membershipRevision" = ${member.updatedAt} AND "permissionId" = ${permission.id}
           AND "revokedAt" IS NULL AND "expiresAt" > statement_timestamp()

@@ -12,17 +12,18 @@ export async function readTemporaryAccessSnapshot(
 ) {
   const permanent = await readFreshRecordPermissions(tx, input);
   if (!permanent) return null;
-  const rows = await tx.$queryRaw<{ key: string; until: Date }[]>`
-    SELECT g.key, MAX(g."expiresAt") AS "until"
+  // Read the exact instant independently of the driver and session time zone.
+  const rows = await tx.$queryRaw<{ key: string; until: number }[]>`
+    SELECT g.key, FLOOR(EXTRACT(EPOCH FROM MAX(g."expiresAt")) * 1000)::float8 AS "until"
     FROM "CurrentTemporaryMemberGrant" g
     WHERE g."tenantId" = ${input.tenantId} AND g."userId" = ${input.userId}
     GROUP BY g.key ORDER BY g.key
   `;
   const additional = rows.filter(row => features.some(feature => feature.read === row.key) &&
-    !permanent.tenant.includes(row.key) && row.until instanceof Date && Number.isFinite(row.until.getTime()));
+    !permanent.tenant.includes(row.key) && Number.isSafeInteger(row.until) && Number.isFinite(new Date(row.until).getTime()));
   return {
     readKeys: features.filter(feature => permanent.tenant.includes(feature.read) ||
       additional.some(row => row.key === feature.read)).map(feature => feature.read),
-    temporary: additional.map(row => ({ key: row.key, expiresAt: row.until.toISOString() })),
+    temporary: additional.map(row => ({ key: row.key, expiresAt: new Date(row.until).toISOString() })),
   };
 }
