@@ -2,19 +2,24 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { RecipientResolutionInput } from "@/lib/communication/platform/recipient-resolution/types";
 import { audienceCount } from "./audience-count";
 import { resolveCommunicationRecipients } from "@/lib/communication/platform/recipient-resolution/resolve-recipients";
+import { resolveStructuralAudiencePersonIds } from "@/lib/communication/platform/recipient-resolution/structural-resolution";
 
 // Exercise the actual recipient loop, safeguarding, delivery identity mapping,
 // preferences and organisation accumulator. No delivery adapter is connected.
 const ports = vi.hoisted(() => ({
   people: vi.fn(), guardians: vi.fn(), contexts: vi.fn(), preferences: vi.fn(),
-  policy: vi.fn(), pipeline: vi.fn(), profiles: vi.fn(),
+  policy: vi.fn(), pipeline: vi.fn(), profiles: vi.fn(), teams: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({prisma: {
   person: {findMany: ports.people}, guardianRelationship: {findMany: ports.guardians},
+  team: {findMany: ports.teams},
 }}));
 vi.mock("@/lib/communication/platform/recipient-resolution/audience-candidate-resolver", () => ({
-  resolveAudienceCandidates: async () => ({
-    candidatePersonIds: ["child1", "child2", "adult", "orphan", "inactive", "outside"], excludedRecipients: [],
+  resolveAudienceCandidates: async ({ tenantId, audience }: Pick<RecipientResolutionInput, "tenantId" | "audience">) => ({
+    candidatePersonIds: audience.components[0]?.structural?.teamIds
+      ? await resolveStructuralAudiencePersonIds({ tenantId, selectors: audience.components[0].structural, mode: audience.composition })
+      : ["child1", "child2", "adult", "orphan", "inactive", "outside"],
+    excludedRecipients: [],
   }),
   createAudienceCandidateResolutionPort: vi.fn(),
 }));
@@ -100,6 +105,57 @@ test("primary-only policy never substitutes an opted-out primary with another gu
   const counts = audienceCount();
   await resolveCommunicationRecipients(input, {previewRoutes: counts.add});
   expect(counts.summary(["shared", "muted", "second", "self-child1"])).toEqual({total: 1, viaGuardian: 0});
+});
+
+test("a squad change at the current-season source reaches the preview with live guardian preferences", async () => {
+  const teamAudience = {
+    ...input,
+    audience: { composition: "UNION" as const, components: [{ structural: { teamIds: ["team"] } }] },
+  };
+  const tenantPerson = { tenantId: "test", isActive: true };
+  const row = (personId: string) => ({ personId });
+  const team = (playerIds: string[]) => [{
+    teamSeasons: [{ playerSquadMembers: playerIds.map(row), trainerTeamMembers: [row("adult")] }],
+  }];
+  ports.people.mockImplementation(async ({ where }) => where.id.in.map((id: string) => ({
+    id, userId: id === "adult" ? "shared" : "self-" + id,
+    dateOfBirth: new Date(Date.UTC(new Date().getUTCFullYear() - (id === "adult" ? 35 : 9), 0, 1)),
+  })));
+  ports.teams.mockResolvedValueOnce(team(["child2"]));
+  const first = audienceCount();
+  const before = await resolveCommunicationRecipients(teamAudience, { previewRoutes: first.add });
+  expect(before.effectiveRecipientPersonIds).toEqual(["adult", "child2"]);
+  expect(first.summary(["shared", "second"])).toEqual({ total: 2, viaGuardian: 2 });
+  expect(ports.teams).toHaveBeenCalledWith({
+    where: { id: { in: ["team"] }, tenantId: "test", isActive: true },
+    select: { teamSeasons: {
+      where: { status: "ACTIVE", season: { isActive: true } },
+      select: {
+        playerSquadMembers: { where: { status: { in: ["ACTIVE", "INJURED", "ABSENT"] }, person: tenantPerson }, select: { personId: true } },
+        trainerTeamMembers: { where: { status: "ACTIVE", person: tenantPerson }, select: { personId: true } },
+      },
+    } },
+  });
+
+  ports.teams.mockResolvedValueOnce(team(["child2", "child1"]));
+  ports.preferences.mockResolvedValueOnce(new Map([
+    ["shared:CLUB_INFORMATION:IN_APP", "DISABLED"], ["muted:CLUB_INFORMATION:IN_APP", "DISABLED"],
+  ]));
+  const second = audienceCount();
+  const after = await resolveCommunicationRecipients(teamAudience, { previewRoutes: second.add });
+  expect(after.effectiveRecipientPersonIds).toEqual(["child1", "child2"]);
+  expect(second.summary(["shared", "second", "muted"])).toEqual({ total: 1, viaGuardian: 1 });
+  expect(ports.pipeline).not.toHaveBeenCalled();
+});
+
+test("foreign, missing or archived teams are rejected before an audience is disclosed", async () => {
+  ports.teams.mockResolvedValue([]);
+  await expect(resolveCommunicationRecipients({
+    ...input,
+    audience: { composition: "UNION", components: [{ structural: { teamIds: ["unavailable"] } }] },
+  })).rejects.toThrow("INVALID_TEAM_AUDIENCE");
+  expect(ports.people).not.toHaveBeenCalled();
+  expect(ports.preferences).not.toHaveBeenCalled();
 });
 test("dispatch cannot invoke the organisation preview collector", async () => {
   const collector = vi.fn();

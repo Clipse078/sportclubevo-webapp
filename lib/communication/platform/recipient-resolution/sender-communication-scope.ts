@@ -14,6 +14,7 @@ import {
 } from "@/lib/requirements/requirement-audience-resolvers";
 import { sortPersonIds } from "@/lib/communication/platform/recipient-resolution/set-algebra";
 import { resolveTeamIdForEventContextRef } from "@/lib/communication/event/event-participation-anchor";
+import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 
 async function loadAllActiveTenantPersonIds(tenantId: string): Promise<Set<string>> {
   const rows = await prisma.person.findMany({
@@ -28,12 +29,17 @@ async function loadSenderScopedPersonIdsFromMembership(input: {
   senderUserId: string;
 }): Promise<Set<string>> {
   const { tenantId, senderUserId } = input;
+  const now = new Date();
   const memberships = await prisma.orgUnitMembership.findMany({
     where: {
       tenantId,
       userId: senderUserId,
       status: "ACTIVE",
-      OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }],
+      orgUnit: { tenantId, status: "ACTIVE", archivedAt: null },
+      AND: [
+        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+        { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+      ],
     },
     select: { orgUnitId: true },
   });
@@ -41,7 +47,7 @@ async function loadSenderScopedPersonIdsFromMembership(input: {
     where: {
       status: "ACTIVE",
       person: { userId: senderUserId, tenantId, isActive: true },
-      teamSeason: { status: "ACTIVE", team: { tenantId } },
+      teamSeason: { status: "ACTIVE", team: { tenantId, isActive: true }, ...currentTeamSeasonWhere() },
     },
     select: { teamSeason: { select: { teamId: true } } },
   });
