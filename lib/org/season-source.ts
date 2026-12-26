@@ -6,7 +6,7 @@ import {seasonSummary} from "./season-summary";
 export function orgSeasons(tenantId:string){
   return prisma.season.findMany({
     where:{teamSeasons:{some:{status:"ACTIVE",team:{tenantId,isActive:true}}}},
-    select:{id:true,name:true},
+    select:{id:true,name:true,startDate:true},
     orderBy:[{isActive:"desc"},{startDate:"desc"},{id:"asc"}]
   });
 }

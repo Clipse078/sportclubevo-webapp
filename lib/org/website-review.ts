@@ -5,7 +5,7 @@ import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS,type PermissionKey } from "@/lib/permissions/permissions";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
-import type { PublicBranch, Selection } from "./website-projection";
+import { publicLabel, reviewedStructure, type PublicBranch, type Selection } from "./website-projection";
 
 const requiredKeys=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.WEBSITE_MANAGE];
 export async function reviewAccess(tenantId:string,modifyTeams=false) {
@@ -44,7 +44,7 @@ export async function source(tenant:string,seasonId:string) {
     prisma.orgUnit.findMany({where:{tenantId:tenant,status:"ACTIVE",archivedAt:null},
       select:{id:true,name:true,parentId:true,updatedAt:true},orderBy:[{sortOrder:"asc"},{name:"asc"},{id:"asc"}]}),
     prisma.teamSeason.findMany({where:{seasonId,status:"ACTIVE",team:{tenantId:tenant,isActive:true}},
-      select:{id:true,displayName:true,updatedAt:true,websiteVisible:true,team:{select:{websiteVisible:true,updatedAt:true}},orgUnits:{
+      select:{id:true,teamId:true,displayName:true,updatedAt:true,websiteVisible:true,team:{select:{websiteVisible:true,updatedAt:true}},orgUnits:{
         where:{tenantId:tenant,orgUnit:{tenantId:tenant}},
         select:{orgUnitId:true,isPrimary:true,displayOrder:true,updatedAt:true}
       }},orderBy:[{displayName:"asc"},{id:"asc"}]}),
@@ -79,5 +79,55 @@ export async function source(tenant:string,seasonId:string) {
     return JSON.stringify(stamps);
   }
   const fresh=Boolean(last?.selection?.sourceVersion&&version(last.selection)===last.selection.sourceVersion);
-  return {units,teams,last,version,fresh};
+  const identities=new Map(records.map(row=>[row.id,row.teamId] as const));
+  return {units,teams,last,version,fresh,identities};
+}
+
+// This only proposes a selection in the authenticated editor. Never copy a
+// verdict, historical labels or internal parent team IDs to the next season.
+export async function suggestSeason(tenant:string,actor:string,from:string,to:string) {
+  "use server";
+  const ctx=await reviewContext();
+  if(tenant!==ctx.tenant||actor!==ctx.actor||typeof from!=="string"||typeof to!=="string"||
+    !from||!to||from===to)return null;
+  const seasons=await prisma.season.findMany({
+    where:{id:{in:[from,to]},teamSeasons:{some:{status:"ACTIVE",team:{tenantId:tenant,isActive:true}}}},
+    select:{id:true,startDate:true}
+  });
+  const prior=seasons.find(s=>s.id===from),current=seasons.find(s=>s.id===to);
+  if(!prior||!current||!(prior.startDate<current.startDate))return null;
+  const [old,target]=await Promise.all([source(tenant,from),source(tenant,to)]);
+  if(target.last||!target.teams.length||!old.fresh||!old.last?.approved||
+     !reviewedStructure(old.units,old.teams,old.last))return null;
+  const choice=old.last.selection;
+  const wanted=new Set(choice.teams);
+  const selectedUnits=new Set(choice.units);
+  // Never guess a match from a name. A new primary branch, changed public
+  // label or incomplete opt-in must be reviewed manually.
+  const currentUnits=new Map(target.units.map(u=>[u.id,u] as const));
+  if(old.units.some(u=>{
+    const next=currentUnits.get(u.id);
+    return selectedUnits.has(u.id)&&(!next||u.name!==next.name||u.parentId!==next.parentId);
+  }))return null;
+  const byIdentity=new Map<string,{name:string;unit:string}>();
+  for(const team of old.teams){
+    if(!wanted.has(team.id))continue;
+    const identity=old.identities.get(team.id);
+    const main=team.orgUnits.filter(link=>link.isPrimary);
+    if(!identity||byIdentity.has(identity)||main.length!==1)return null;
+    byIdentity.set(identity,{name:team.displayName,unit:main[0].orgUnitId});
+  }
+  const seen=new Set<string>();
+  const teams:string[]=[];
+  for(const team of target.teams){
+    const identity=target.identities.get(team.id);
+    if(!identity||!byIdentity.has(identity))continue;
+    if(seen.has(identity))return null;
+    seen.add(identity);
+    const original=byIdentity.get(identity)!;
+    const primary=team.orgUnits.filter(link=>link.isPrimary);
+    if(team.websiteVisible && publicLabel(team.displayName) && team.displayName===original.name &&
+       primary.length===1 && primary[0].orgUnitId===original.unit) teams.push(team.id);
+  }
+  return {units:choice.units,teams,skipped:choice.teams.length-teams.length};
 }

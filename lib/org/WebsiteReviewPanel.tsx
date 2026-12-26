@@ -4,7 +4,7 @@ import { SeasonAssignments } from "./SeasonAssignments";
 import { redirect,notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
-import { reviewContext,source,reviewAccess } from "./website-review";
+import { reviewContext,source,suggestSeason,reviewAccess } from "./website-review";
 import { projectStructure,validSelection,sameSelection,sameStructure,publicLabel,reviewedStructure,type Selection } from "./website-projection";
 import { WebsitePreview } from "./WebsitePreview";
 
@@ -50,6 +50,8 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
       WHERE tenant=${tenant} AND season=${selected.id} ORDER BY revision DESC LIMIT 20`,
     reviewAccess(tenant,true)
   ]);
+  const prior=!last?seasons.filter(s=>s.startDate<selected.startDate)
+    .sort((a,b)=>b.startDate.getTime()-a.startDate.getTime())[0]:undefined;
   const initial=last?.selection??{units:[],teams:[]};
   const preview=projectStructure(units,teams,initial);
   const valid=last && fresh && (last.approved ? Boolean(reviewedStructure(units,teams,last)) :
@@ -72,6 +74,7 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
     {stale&&<p role="alert">Änderung nicht gespeichert. Bitte aktuellen Stand und Berechtigung prüfen.</p>}
     {canAssign&&<SeasonAssignments actor={actor} tenant={tenant} season={selected.id} teams={teams} units={units}/>}
     <WebsitePreview key={[tenant,actor,selected.id,revision,stale].join(":")} teams={teams} units={units} initial={visible} needsReview={Boolean(last&&!valid)}
+      priorName={prior?.name} suggest={prior?suggestSeason.bind(null,tenant,actor,prior.id,selected.id):undefined}
       save={write.bind(null,tenant,actor,selected.id,revision,false)}
       approve={valid&&last&&last.actor!==actor&&!last.approved&&preview.roots.length>0
         ? write.bind(null,tenant,actor,selected.id,revision,true) : undefined}/>

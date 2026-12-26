@@ -1462,3 +1462,8 @@ Owners can park and restore the saved draft without sending, approving or affect
 ### 26 December · Review amendments on the same page
 - A returning reviewer sees a concise list of changed fields. Compare only their immediately previous submission, withhold earlier answers. Distinguish same-name reviewers and assignment targets with the existing restricted-roster label helper.
 - Approval now rechecks the applicant's active eligibility. Inactive account test prevented both decision and stock revision. Synthetic SQL and server rendering covered partial changes, old answers withheld, rollback and single issue. 131/131 focused checks plus 14 persisted incident revisions after extracting the shared helper.
+
+
+### 26 December · Website season transition
+- A new website review can suggest the previous season's approved units and teams on demand. Match by server-only parent identity, unchanged public label and primary placement. Respect current active scope and both visibility switches. Never overwrite a saved selection, reuse approval or publish.
+- 132/132 local tests. Synthetic two-season PGlite workflow reloaded seven revisions, rejected stale and same-actor approval, skipped a private team and required an independent decision. Chromium checked discard and explicit save. No website consumer activated.

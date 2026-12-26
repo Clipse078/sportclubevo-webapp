@@ -3,7 +3,7 @@ import {PERMISSIONS} from "@/lib/permissions/permissions";
 
 const m=vi.hoisted(()=>({
   session:vi.fn(),tenant:vi.fn(),permissions:vi.fn(),account:vi.fn(),
-  units:vi.fn(),teams:vi.fn(),review:vi.fn()
+  seasons:vi.fn(),units:vi.fn(),teams:vi.fn(),review:vi.fn()
 }));
 vi.mock("server-only",()=>({}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")}}));
@@ -11,9 +11,9 @@ vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:m.tenant}));
 vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:m.session}));
 vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffectivePermissions:m.permissions}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{
-  user:{findFirst:m.account},orgUnit:{findMany:m.units},teamSeason:{findMany:m.teams},$queryRaw:m.review
+  season:{findMany:m.seasons},user:{findFirst:m.account},orgUnit:{findMany:m.units},teamSeason:{findMany:m.teams},$queryRaw:m.review
 }}));
-import {reviewAccess,reviewContext,source} from "./website-review";
+import {reviewAccess,reviewContext,source,suggestSeason} from "./website-review";
 
 const grants=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.WEBSITE_MANAGE];
 beforeEach(()=>{
@@ -72,7 +72,7 @@ test("structure uses only active scoped sources, allowlisted fields and latest t
   expect(units.select).toEqual({id:true,name:true,parentId:true,updatedAt:true});
   const [teams]=m.teams.mock.calls[0];
   expect(teams.where).toEqual({seasonId:"season",status:"ACTIVE",team:{tenantId:"club",isActive:true}});
-  expect(teams.select).toEqual({id:true,displayName:true,updatedAt:true,websiteVisible:true,team:{select:{websiteVisible:true,updatedAt:true}},orgUnits:{
+  expect(teams.select).toEqual({id:true,teamId:true,displayName:true,updatedAt:true,websiteVisible:true,team:{select:{websiteVisible:true,updatedAt:true}},orgUnits:{
     where:{tenantId:"club",orgUnit:{tenantId:"club"}},
     select:{orgUnitId:true,isPrimary:true,displayOrder:true,updatedAt:true}
   }});
@@ -118,4 +118,43 @@ test("a restored opt-in or moved-and-restored primary cannot revive approval",as
   expect((await load()).fresh).toBe(false);
   m.review.mockResolvedValue([{selection:selected,approved:true}]);
   expect((await load()).fresh).toBe(false);
+});
+
+test("next season suggestion needs prior approval, matching primary and active opt-ins, and a blank target",async()=>{
+  const when=new Date(1000);
+  const unit={id:"u",parentId:null,name:"Gruppe",updatedAt:when};
+  const team={id:"old",teamId:"underlying",displayName:"Junioren",updatedAt:when,websiteVisible:true,
+    team:{updatedAt:when,websiteVisible:true},
+    orgUnits:[{orgUnitId:"u",isPrimary:true,displayOrder:1,updatedAt:when}]};
+  const copy={...team,id:"new"};
+  m.units.mockResolvedValue([unit]);
+  m.teams.mockResolvedValue([team]);
+  const choice={units:["u"],teams:["old"]};
+  const stamp=(await source("club","previous")).version(choice);
+  const review={selection:{...choice,sourceVersion:stamp},approved:true,
+    snapshot:[{label:"Gruppe",children:[],teams:["Junioren"]}]};
+  m.seasons.mockResolvedValue([{id:"previous",startDate:when},{id:"current",startDate:new Date(2000)}]);
+  m.review.mockImplementation((_:unknown,t:string,s:string)=>s==="previous"?[review]:[]);
+  const propose=()=>suggestSeason("club","editor","previous","current");
+  await expect(suggestSeason("other","editor","previous","current")).resolves.toBeNull();
+  await expect(suggestSeason("club","other","previous","current")).resolves.toBeNull();
+  await expect(suggestSeason("club","editor","current","previous")).resolves.toBeNull();
+  const setTeams=(rows:unknown[])=>m.teams.mockImplementation(({where})=>where.seasonId==="previous"?[team]:rows);
+  setTeams([copy]);
+  const result=await propose();
+  expect(result).toEqual({units:["u"],teams:["new"],skipped:0});
+  for(const patch of [{teamId:"another"},{displayName:"Neu"},{websiteVisible:false},
+    {orgUnits:[]},{orgUnits:[{isPrimary:true,orgUnitId:"other"}]}]){
+    setTeams([{...copy,...patch}]);
+    expect(await propose()).toEqual({units:["u"],teams:[],skipped:1});
+  }
+  setTeams([copy,{...copy,id:"extra"}]);
+  expect(await propose()).toBeNull();
+  setTeams([copy]);
+  review.approved=false;
+  expect(await propose()).toBeNull();
+  review.approved=true;
+  m.review.mockResolvedValue([review]);
+  expect(await propose()).toBeNull();
+  expect(m.seasons.mock.calls[0][0].where.teamSeasons.some.team).toEqual({tenantId:"club",isActive:true});
 });

@@ -1,5 +1,5 @@
 "use client";
-import { useMemo,useState,useSyncExternalStore } from "react";
+import { useMemo,useState,useSyncExternalStore,useTransition } from "react";
 import { missingParents,sameSelection,validSelection,projectStructure,publicLabel,navigationGroups,type PublicBranch,type Selection,type PublicTeamSource,type PublicUnitSource } from "./website-projection";
 
 function Tree({nodes}:{nodes:PublicBranch[]}) {
@@ -13,9 +13,12 @@ function Tree({nodes}:{nodes:PublicBranch[]}) {
 const subscribe=()=>()=>{};
 const pageSize=20;
 
-export function WebsitePreview({units,teams,initial,save,approve,needsReview=false}:{
+export function WebsitePreview({units,teams,initial,save,approve,needsReview=false,priorName,suggest}:{
+  priorName?:string;suggest?:()=>Promise<(Selection & {skipped:number})|null>;
   units:PublicUnitSource[];teams:PublicTeamSource[];initial:Selection;needsReview?:boolean;approve?:(data:FormData)=>Promise<void>;save:(data:FormData)=>Promise<void>;
 }){
+  const [loading,load]=useTransition();
+  const [hint,explain]=useState("");
   const [menu,showMenu]=useState(false);
   const [draft,set]=useState<Selection|null>(null);
   const [search,query]=useState("");
@@ -39,7 +42,24 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
   const matchingTeams=teams.filter(t=>(!selectedOnly||selectedTeams.has(t.id))&&
     (match(t.displayName)||t.orgUnits.some(link=>match(names.get(link.orgUnitId)??""))));
   const count=group==="units"?matchingUnits.length:matchingTeams.length;
+  function propose(){
+    if(!suggest||loading||changed)return;
+    explain("");
+    load(async()=>{
+      let next;
+      try{next=await suggest()}catch{explain("Vorschlag nicht verfügbar. Bitte erneut versuchen.");return}
+      if(!next||!validSelection(next,units,teams)||projectStructure(units,teams,next).blocked.length){
+        explain("Keine passende, aktuell freigegebene Auswahl. Bitte manuell auswählen.");
+        return;
+      }
+      // Keep any selection the user made during the request.
+      const proposal={units:next.units,teams:next.teams};
+      set(value=>value??proposal);
+      explain(next.skipped?"Nicht übernommen · "+next.skipped+" Teams. Sichtbarkeit, Namen und Zuordnung prüfen.":"");
+    });
+  }
   function toggle(key:"units"|"teams",id:string) {
+    explain("");
     const ids=choice[key];
     const next={...choice,[key]:ids.includes(id)?ids.filter(k=>k!==id):[...ids,id]};
     set(sameSelection(next,initial)?null:next);
@@ -48,6 +68,11 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
     <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
       <h2 className="mb-2 text-lg font-bold">Website-Auswahl</h2>
       <p className="mb-3 text-slate-600">Nur öffentliche Bezeichnungen auswählen. Übergeordnete Einheiten ebenfalls markieren.</p>
+      {suggest&&<div className="mb-3">
+        {!changed&&<button type="button" className="fca-button-secondary min-h-11 max-w-full whitespace-normal"
+          onClick={propose} disabled={!hydrated||loading}>{loading?"Prüfung läuft …":"Auswahl aus "+priorName+" vorschlagen"}</button>}
+        {hint&&<p role="status" className="mt-1 text-slate-700">{hint}</p>}
+      </div>}
       <input className="min-h-11 w-full rounded-xl border px-3" type="search" aria-label="Einheit oder Team suchen"
         placeholder="Einheit oder Team suchen" disabled={!hydrated} value={search} onChange={e=>{query(e.target.value);show(pageSize)}}/>
       <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Treffer">
@@ -94,7 +119,7 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
       </form>
       {clearing?<p role="status" className="mt-2 rounded-xl bg-amber-50 p-3">Nach dem Speichern entfällt die interne Freigabe für diese Saison. Der Verlauf bleibt erhalten.</p>:
         !!(choice.units.length||choice.teams.length)&&<button type="button" disabled={!hydrated} className="min-h-11 text-slate-600 underline"
-          onClick={()=>{set({units:[],teams:[]});filter(false);query("");show(pageSize)}}>Gesamte Auswahl leeren</button>}
+          onClick={()=>{explain("");set({units:[],teams:[]});filter(false);query("");show(pageSize)}}>Gesamte Auswahl leeren</button>}
     </div>
     <section className="min-w-0 space-y-4 lg:sticky lg:top-20">
       <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
@@ -115,7 +140,7 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
         {!parents.length&&blocked.length>0&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-900">Auswahl und übergeordnete Einheiten prüfen · {blocked.join(", ")}</p>}
       </div>
       {changed?<div role="status">Ungespeicherte Vorschau
-        <button type="button" className="ml-3 min-h-11 underline" onClick={()=>set(null)}>Zurücksetzen</button></div>:!invalid&&!blocked.length&&!needsReview&&approve&&<form action={approve}>
+        <button type="button" className="ml-3 min-h-11 underline" onClick={()=>{set(null);explain("")}}>Zurücksetzen</button></div>:!invalid&&!blocked.length&&!needsReview&&approve&&<form action={approve}>
         <label className="mb-2 flex min-h-11 items-center gap-2">
           <input type="checkbox" name="checkedLabels" value="yes" required/>
           Bezeichnungen geprüft · keine personenbezogenen Angaben

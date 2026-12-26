@@ -23,7 +23,11 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
         orgUnits:i===2?[]:[{orgUnitId:"u"+i%80,isPrimary:true,displayOrder:i}]}));
       window.writes=[];
       const submit=async data=>{window.writes.push(Array.from(data.entries()))};
-      createRoot(document.getElementById("root")).render(
+      const root=createRoot(document.getElementById("root"));
+      window.trySeason=()=>root.render(<WebsitePreview key="fresh" units={units} teams={teams}
+        initial={{units:[],teams:[]}} priorName="Testsaison" save={submit}
+        suggest={async()=>({units:["u0","u79"],teams:["t79"],skipped:2})}/>);
+      root.render(
         <WebsitePreview units={units} teams={teams} initial={{units:["u79","u0"],teams:["t79"]}} approve={submit} save={submit}/>);
     `}});
   const browser=await chromium.launch({executablePath,headless:true});
@@ -79,6 +83,20 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     }
+    await page.evaluate(()=>(window as any).trySeason());
+    await page.getByText("Auswahl aus Testsaison vorschlagen").click();
+    await page.getByText(/Nicht übernommen · 2 Teams/).waitFor();
+    await page.getByText("Teammenü").click();
+    await page.getByText("Team 79",{exact:true}).waitFor();
+    expect(await approval.count()).toBe(0);
+    expect(await page.evaluate(()=>(window as any).writes.length)).toBe(2);
+    await page.getByText("Zurücksetzen").click();
+    expect(await save.isDisabled()).toBe(true);
+    await page.getByText("Auswahl aus Testsaison vorschlagen").click();
+    await page.getByText(/Nicht übernommen · 2 Teams/).waitFor();
+    await save.click();
+    await page.waitForFunction(()=>(window as any).writes.length===3);
+    expect(await page.evaluate(()=>(window as any).writes[2])).toEqual([["units","u0"],["units","u79"],["teams","t79"]]);
     expect(page.url()).toBe("about:blank");
   }finally{await browser.close()}
 },45000);
