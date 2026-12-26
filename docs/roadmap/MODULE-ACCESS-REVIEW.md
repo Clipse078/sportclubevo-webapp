@@ -502,3 +502,8 @@ Each read revalidates the current administrator, bound tenant, actor and templat
 ### 26 December 2026 · Add a selected organisation unit directly to the private audience preview
 
 The inspector action exists only under the authorised preview provider, for IDs in the supplied active tenant selection. This is a local picker. The explicit count still goes through the existing permission, membership, protection, preference and guardian checks. No send action added.
+
+
+### 26 December 2026 · Keep overdue stock and filters together on narrow displays
+
+Same authorised inventory and private local filters. No new permission or destination.

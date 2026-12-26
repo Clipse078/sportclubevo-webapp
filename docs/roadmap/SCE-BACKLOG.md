@@ -1714,3 +1714,8 @@ Expand Versionsverlauf on a template, including archived ones. Load ten rows at 
 ### 26 December 2026 · Add a selected organisation unit directly to the private audience preview
 
 Select an active unit, then Zur Zielgruppe hinzufügen. Retain other choices, open the summary with focus and display only selected units. Adding a new unit clears stale totals and roster opt-in. Reopening the same unit never duplicates the selection. Subunits and rosters stay opt-in.
+
+
+### 26 December 2026 · Keep overdue stock and filters together on narrow displays
+
+Category and location share a row on narrow screens. Retain 44px controls with a direct overdue shortcut. The 320px regression budget places the first article above 260px in the component fixture.

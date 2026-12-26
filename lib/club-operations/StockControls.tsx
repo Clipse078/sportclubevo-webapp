@@ -90,24 +90,24 @@ export function StockList({items}:{items:StockSummary[]}){
       <input type="search" className="min-h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base md:max-w-xs"
         aria-label="Material suchen" placeholder="Artikel, Standort oder Person" maxLength={100} autoComplete="off" value={q}
         onChange={e=>{search(e.target.value);setOffset(0)}}/>
-      {(categories.length>1||locations.length>1||category||location)&&<div className="flex min-w-0 max-w-full flex-wrap gap-2">
-        {(categories.length>1||category)&&<select aria-label="Nach Kategorie filtern" className={field+" mt-0 flex-1 basis-40 md:max-w-60"}
+      {(categories.length>1||locations.length>1||category||location)&&<div className="flex w-full min-w-0 max-w-full gap-2 md:w-auto">
+        {(categories.length>1||category)&&<select aria-label="Nach Kategorie filtern" className={field+" mt-0 flex-1 md:basis-44 md:max-w-48"}
           value={category} onChange={e=>{setCategory(e.target.value);setOffset(0)}}>
-          <option value="">Alle Kategorien</option>
+          <option value="">Kategorie</option>
           {categories.map(v=><option key={v} value={"="+v}>{v||"Ohne Kategorie"}</option>)}
         </select>}
-        {(locations.length>1||location)&&<select aria-label="Nach Standort filtern" className={field+" mt-0 flex-1 basis-40 md:max-w-60"}
+        {(locations.length>1||location)&&<select aria-label="Nach Standort filtern" className={field+" mt-0 flex-1 md:basis-44 md:max-w-48"}
           value={location} onChange={e=>{setLocation(e.target.value);setOffset(0)}}>
-          <option value="">Alle Standorte</option>
+          <option value="">Standort</option>
           {locations.map(v=><option key={v} value={"="+v}>{v||"Ohne Standort"}</option>)}
         </select>}
       </div>}
       <div className="flex w-full min-w-0 flex-wrap items-center gap-2 md:hidden">
-        <select aria-label="Bestandsansicht" className={field+" mt-0 flex-1 basis-36"} value={filter}
+        <select aria-label="Bestandsansicht" className={field+" mt-0 flex-1 basis-28"} value={filter}
           onChange={e=>choose(e.target.value as Filter)}>
           {counts.map(({key,count})=><option key={key} value={key}>{filters[key]} · {count}</option>)}
         </select>
-        {filter==="all"&&overdue>0&&<button type="button" className="min-h-11 rounded-xl bg-red-50 px-3 font-semibold text-red-900"
+        {filter==="all"&&overdue>0&&<button type="button" className="min-h-11 rounded-xl bg-red-50 px-2 text-sm font-semibold text-red-900"
           onClick={()=>choose("late")}>Überfällig · {overdue}</button>}
       </div>
       <div role="group" aria-label="Bestand" className="hidden flex-wrap gap-1 md:flex">

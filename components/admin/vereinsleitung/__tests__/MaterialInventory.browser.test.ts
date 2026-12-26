@@ -48,7 +48,7 @@ browserTest("inventory keeps responsive metadata, keyboard navigation, local fil
     await region.waitFor();
     const rows=region.getByRole("link");
     expect(await rows.count()).toBe(25);
-    expect((await rows.first().boundingBox())!.y).toBeLessThan(380);
+    expect((await rows.first().boundingBox())!.y).toBeLessThan(260);
     const status=page.getByLabel("Bestandsansicht");
     await page.getByRole("button",{name:"Überfällig · 200"}).click();
     expect(await status.inputValue()).toBe("late");
