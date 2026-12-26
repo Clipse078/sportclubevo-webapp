@@ -1,5 +1,6 @@
 "use server";
 
+import { inventoryNotices as notices, operationFailure } from "./operation-feedback";
 import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
@@ -25,14 +26,14 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   const {t,user}=ctx;
   if(t!==tenant || user!==actor || typeof id!=="string" || !/^[\w-]{1,110}$/.test(id) || !Number.isSafeInteger(rev) || rev<0) notFound();
   const value=(key:string)=>String(data.get(key)??"").trim();
-  const fail=(msg:string):never=>redirect(path+"?notice="+msg+(rev?"&item="+id:"")+"#inventory");
+  const fail=(msg:keyof typeof notices)=>operationFailure(data,notices,msg,path+"?notice="+msg+(rev?"&item="+id:"")+"#inventory");
   for(const key of ["action","holder","quantity","total","minimum","due","previousDue","movementNote",
     "responsible","title","location","category","variant","note"]){
     const fields=data.getAll(key);
     if(fields.length>1 || fields.some(x=>typeof x!=="string" || x.includes("\0")))return fail("invalid");
   }
   const number=(key:string)=>{
-    if(!/^\d{1,7}$/.test(value(key))) return fail("invalid");
+    if(!/^\d{1,7}$/.test(value(key))) return NaN;
     return Number(value(key));
   };
   const [old]=await prisma.$queryRaw<{body:Inventory;revision:number}[]>`
@@ -56,6 +57,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
     b.minimum=number("minimum"); b.note=value("note");
     if(!b.title||b.title.length>100||b.category.length>70||b.variant.length>60||b.note.length>1600||b.location.length>100) return fail("invalid");
     if(!old)b.stock.total=number("total");
+    if(!Number.isSafeInteger(b.minimum)||!Number.isSafeInteger(b.stock.total))return fail("invalid");
     if(ctx.people && data.has("responsible")) {
       const key=value("responsible");
       if(key && (!key.startsWith("person:") || !await allowed(key))) return fail("invalid");
@@ -69,6 +71,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   } else {
     if(!Object.hasOwn(moves,action)) return fail("invalid");
     const key=action as keyof typeof moves, qty=number("quantity"), holder=value("holder");
+    if(!Number.isSafeInteger(qty))return fail("invalid");
     if((key==="issue" || key==="extend") && !await allowed(holder)) return fail("holder");
     if(onLoan(key) && (!Object.hasOwn(b.stock.loans,holder) ||
       !(holder.startsWith("team:")?ctx.teams:holder.startsWith("person:") && ctx.people))) return fail("holder");

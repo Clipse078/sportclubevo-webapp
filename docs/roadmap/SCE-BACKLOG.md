@@ -1331,3 +1331,10 @@ The canonical organisational recipient selector now constrains unit reads by ten
 - See PAGE-QUALITY-ROADMAP for synthetic browser, PGlite and performance evidence. Additional local checks covered two case seed executions retaining nine cases/31 revisions and refusing foreign or ambiguous contexts, consent history, website opt-out and stale approval, reviewer separation and revoked grants. All locally simulated actor and directory data. Pending real guardian, separate reviewer, scanner and authenticated route verification. No legal signature, no canonical consent write and no website publication.
 - Vercel metadata only around 00:31 Zurich. Custom environment limited to stage.sportclubevo.com at eccf6e2b. fcallschwil.sportclubevo.com at 33972264. No database access or new grants. Do not replay existing migrations or seed real profiles.
 - Next check latest branch, real fixture coverage and stale form input retention. Check season-bound team edits and preview freshness, approval expiry and denied unrelated users. Keep batching. Reconfirm alias isolation, database, tenant and outbound safeguards before the 06h/07h release window. No PROD, messages, banking or public release.
+
+
+### 26 December · Inline operations feedback
+
+Hydrated material, request, review and template forms now keep entries on validation errors without storing drafts in the browser. Preserve the exact clicked action, lock the pending form, focus the failure message and require a deliberate reload after a revision conflict. Native actions retain the original redirect flow before hydration. Server actions expose fixed messages only.
+
+Local 95/95 focused tests in 24 files. Chromium verified a retry, draft versus submit, focus, stale lock and eight widths. Synthetic PGlite and SSR drivers passed stock, form, review and partial return again including dedicated inline failures and foreign tenant rejection. Next hydration and signed-in STAGE still pending.

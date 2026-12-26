@@ -209,3 +209,8 @@ IN_APP previews derive identities from current active, tenant-scoped rows withou
 ### 26 December · Scheduled organisational membership
 
 The shared unit selector applies the existing tenant check in the database query and limits current appointments to startsAt <= now < endsAt, allowing empty bounds. Future appointments marked ACTIVE used to pass the end-only check. Existing role, person and communication checks remain necessary. Query-contract coverage uses synthetic records only.
+
+
+### 26 December · Recoverable form errors
+
+The optional inline marker chooses fixed error copy only. Membership, actor, tenant, role, reviewer and stock checks remain ahead of changes. No raw values or drafts in URLs, browser storage or error payloads. New UI test and synthetic SQL-adapter checks, including cross-tenant rejection. Existing destinations and roles unchanged.

@@ -1,3 +1,5 @@
+import { requestNotices as notices, operationFailure } from "./operation-feedback";
+import { OperationForm } from "./OperationForm";
 import { MaterialFields } from "./MaterialFields";
 import { RequestQueue } from "./RequestQueue";
 import { ConsentHistory } from "./ConsentHistory";
@@ -20,14 +22,7 @@ type Row = {id:string; revision:number; body:Application; action:string; changed
 type Article = {id:string;revision:number;body:Inventory};
 const path="/dashboard/formulare-freigaben";
 const states = {draft:"Entwurf",submitted:"Eingereicht",returned:"Zur Ergänzung",approved:"Genehmigt",rejected:"Abgelehnt",withdrawn:"Zurückgezogen"};
-const notices:Record<string,string>={
-  confirmation:"Bitte alle Pflichtfelder ausfüllen und die Angaben bestätigen.",
-  assigned:"Formular zugewiesen. Der Entwurf ist nur für die zuständige Person sichtbar.",
-  template:"Bitte eindeutige Feldnamen, Pflichtfelder und Auswahloptionen prüfen.",
-  invalid:"Bitte Pflichtfelder und Zuständigkeit prüfen.",stale:"Antrag oder Bestand inzwischen geändert. Bitte erneut prüfen.",
-  stock:"Artikel, Team, verfügbare Menge oder Rückgabefrist prüfen. Es wurde nichts gebucht.",
-  decision:"Unabhängige Freigabeperson und Begründung prüfen."
-};
+
 
 class Collision extends Error {}
 async function save(tenant:string,actor:string,id:string,rev:number,data:FormData) {
@@ -36,7 +31,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
   if(t!==tenant||actor!==user||typeof id!=="string"||!/^[\w-]{1,110}$/.test(id)||!Number.isSafeInteger(rev)||rev<0) notFound();
   const value=(k:string)=>String(data.get(k)??"").trim();
   let action=value("action");
-  const fail=(code:string):never=>redirect(path+"?notice="+code+(rev?"&item="+encodeURIComponent(id):"")+"#desk");
+  const fail=(code:keyof typeof notices)=>operationFailure(data,notices,code,path+"?notice="+code+(rev?"&item="+encodeURIComponent(id):"")+"#desk");
   for(const key of ["action","title","category","note","reviewer","reason","acknowledge","article","team","quantity","due"]){
     const entries=data.getAll(key);
     if(entries.length>1 || entries.some(v=>typeof v!=="string" || v.includes("\0")))return fail("invalid");
@@ -181,7 +176,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     .map(a=>({id:a.id,name:articleLabel(a),free:a.free}));
   const preview=check?issuePreview(check,today,offers[0],teams[0]):undefined;
   const reviewers=people.filter(p=>p.id!==user && (!b?.assignedReviewer || b.assignedReviewer===p.id));
-  const editor=<form key={row?.revision??0} action={send} className="grid gap-3 py-4 sm:grid-cols-2">
+  const editor=<OperationForm key={JSON.stringify([t,user,row?.id,row?.revision])} action={send} className="grid gap-3 py-4 sm:grid-cols-2">
     {b?.sheet?<input type="hidden" name="title" value={b.title}/>:<label>Betreff<input className={input} name="title" required maxLength={100} defaultValue={b?.title}/></label>}
     <label className={b?.sheet?"sm:col-span-2":undefined}>Kategorie<input className={input} name="category" maxLength={70} defaultValue={b?.category}/></label>
     {b?.sheet&&<div className="sm:col-span-2"><Questions fields={b.sheet.template.definition.fields} values={b.sheet.answers}/></div>}
@@ -200,10 +195,10 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       <button className={reviewers.length?button:primary} name="action" value="edit" formNoValidate>Entwurf speichern</button>
       {reviewers.length>0&&<button name="action" className={primary} value="send">{b?.state==="returned"?"Erneut einreichen":"Einreichen"}</button>}
     </div>
-  </form>;
+  </OperationForm>;
   return <PageShell fullWidth><div id="desk" className="mx-auto max-w-6xl scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">Formulare & Freigaben</h1>
-    {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={notice==="assigned"?"rounded-xl bg-emerald-50 p-3":"rounded-xl bg-amber-50 p-3"}>{notices[notice]}</p>}
+    {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={notice==="assigned"?"rounded-xl bg-emerald-50 p-3":"rounded-xl bg-amber-50 p-3"}>{notices[notice as keyof typeof notices]}</p>}
     <div className="flex flex-wrap gap-2"><a href={path} className={button}>Alle Anträge · {current.length}</a>
       <a href={path+"?inbox=1"} className={button}>Zur Freigabe · {review.length}</a></div>
     {b&&row?<article className={panel}>
@@ -223,7 +218,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       {b.reason&&<p className="rounded-xl bg-slate-50 p-3"><strong>{b.state==="returned"?"Bitte ergänzen":"Begründung"}</strong> · {b.reason}</p>}
       {ownerDraft&&!editable&&<p role="status" className="rounded-xl bg-amber-50 p-3">Für Änderungen am Materialantrag fehlt die Berechtigung für Material und Teams.</p>}
       {editable&&editor}
-      <form action={send} className="flex flex-wrap gap-2">
+      <OperationForm key={JSON.stringify([t,user,row.id,row.revision])} action={send} className="flex flex-wrap gap-2">
         {b.owner===user&&["returned","submitted"].includes(b.state)&&<button name="action" value="withdrawn" formNoValidate className={button}>Zurückziehen</button>}
         {b.reviewer===user&&b.state==="submitted"&&<>
           <fieldset className="min-w-0 w-full space-y-3 rounded-xl bg-slate-50 p-4">
@@ -241,7 +236,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
             <button className={primary} name="action" value="review">Entscheidung bestätigen</button>
           </fieldset>
         </>}
-      </form>
+      </OperationForm>
       <details><summary className="cursor-pointer py-3">Verlauf · {history.length}</summary>
         {history.map(h=><p key={h.revision} className="py-1">{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC · {name(h.actor)} · {h.action} {h.reason}</p>)}</details>
     </article>:<>

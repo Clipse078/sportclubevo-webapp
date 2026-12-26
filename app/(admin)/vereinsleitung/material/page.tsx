@@ -1,3 +1,5 @@
+import { inventoryNotices as notices } from "@/lib/club-operations/operation-feedback";
+import { OperationForm } from "@/lib/club-operations/OperationForm";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
@@ -17,12 +19,7 @@ const button="fca-button-secondary min-h-11";
 const primary="fca-button-primary min-h-11";
 const panel="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5";
 const grid="grid gap-4 sm:grid-cols-2";
-const notices:Record<string,string>={
-  stale:"Bestand inzwischen geändert. Bitte erneut prüfen.",invalid:"Bitte Eingaben prüfen.",
-  holder:"Bitte eine berechtigte Person oder ein Team auswählen.",open:"Zuerst Ausleihen und Reparaturen abschliessen.",
-  reason:"Bitte den Grund für diese Bewegung erfassen.",
-  stock:"Menge, Bestand und Rückgabedatum prüfen."
-};
+
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
   const [ctx,params]=await Promise.all([inventoryContext(),searchParams]);
   const {t,user,today}=ctx;
@@ -68,7 +65,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   }).sort((a,b)=>(a.firstLate||a.firstSoon||"9999-12-31").localeCompare(b.firstLate||b.firstSoon||"9999-12-31")||a.title.localeCompare(b.title,"de"));
   const quantity=<label>Menge<input className={input} type="number" name="quantity" min={1} max={9999999} defaultValue={1} required/></label>;
   const due=<label>Rückgabe bis<input className={input} type="date" name="due" min={today} required/></label>;
-  const editor=<form action={send} className={grid}>
+  const editor=<OperationForm action={send} className={grid}>
     <label>Artikel<input className={input} name="title" maxLength={100} required defaultValue={b?.title}/></label>
     <label>Variante / Grösse<input className={input} name="variant" maxLength={60} defaultValue={b?.variant}/></label>
     <label>Kategorie<input name="category" className={input} maxLength={70} defaultValue={b?.category}/></label>
@@ -78,13 +75,13 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     {ctx.people&&<PersonPicker staff lookup={lookup}/>}
     <label className="sm:col-span-2">Notiz<textarea className={input} name="note" maxLength={1600} defaultValue={b?.note}/></label>
     <button className={primary+" justify-self-start"} name="action" value="edit">Speichern</button>
-  </form>;
-  return <PageShell fullWidth><div id="inventory" className="sce-premium-workspace mx-auto max-w-[1200px] scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
+  </OperationForm>;
+  return <PageShell fullWidth><div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="sce-premium-workspace mx-auto max-w-[1200px] scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-3xl font-bold">Material & Inventar</h1>
       {b||creating?<a className={button} href={path}>Zur Liste</a>:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}
     </div>
-    {Object.hasOwn(notices,notice)&&<p role="alert" className="rounded-xl bg-amber-50 p-3">{notices[notice]}</p>}
+    {Object.hasOwn(notices,notice)&&<p role="alert" className="rounded-xl bg-amber-50 p-3">{notices[notice as keyof typeof notices]}</p>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
     <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
       <div className="min-w-0 space-y-4">
@@ -108,13 +105,13 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
               </span>
               {names.has(holder)&&!active.has(holder)&&<p className="text-slate-600">Inaktiv · nur Rücknahme und Ausbuchung möglich</p>}
               {active.has(holder)&&date!=="9999-12-31"&&<details><summary className="cursor-pointer py-3">Frist verlängern</summary>
-                <form action={send} className="flex flex-wrap items-end gap-2">
+                <OperationForm action={send} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="holder" value={holder}/>
                   <input type="hidden" name="quantity" value={units}/>
                   <input type="hidden" name="previousDue" value={date}/>
                   <label>Neue Frist<input className={input} type="date" name="due" min={date>=today?shiftDay(date,1):today} required/></label>
                   <button className={button} name="action" value="extend">Für {units} Stück verlängern</button>
-                </form>
+                </OperationForm>
               </details>}
             </div>)}
             {names.has(holder)&&<StockMovement key={row?.revision} action={send} loan={{holder,quantity:n}} free={available(b.stock)} repairs={b.stock.repair}/>}
@@ -128,20 +125,20 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       <div className="min-w-0 space-y-4">
         {!b.archived&&available(b.stock)>0&&(ctx.people||ctx.teams)&&<section className={panel}>
           <h3 className="text-base font-semibold">Material ausgeben</h3>
-          {ctx.teams&&<form action={send} className="space-y-3">
+          {ctx.teams&&<OperationForm action={send} className="space-y-3">
             <label className="block">Team<select className={input} name="holder" required defaultValue=""><option value="">Team wählen</option>
               {teams.filter(x=>x.isActive).map(x=><option key={x.id} value={"team:"+x.id}>{x.name}</option>)}</select></label>
             <div className={grid}>{quantity}{due}</div><button className={primary} name="action" value="issue">An Team ausgeben</button>
-          </form>}
+          </OperationForm>}
           {ctx.people&&<details><summary className="cursor-pointer py-3 font-semibold">An Person ausgeben</summary>
-            <form action={send} className="space-y-3"><PersonPicker lookup={lookup}/><div className={grid}>{quantity}{due}</div>
-              <button className={primary} name="action" value="issue">Ausgabe bestätigen</button></form>
+            <OperationForm action={send} className="space-y-3"><PersonPicker lookup={lookup}/><div className={grid}>{quantity}{due}</div>
+              <button className={primary} name="action" value="issue">Ausgabe bestätigen</button></OperationForm>
           </details>}
         </section>}
         <details className={panel}><summary className="cursor-pointer font-semibold">Verlauf · {history.length}</summary>
           {history.map(h=><p key={h.revision}>{h.action} {h.holder&&who(h.holder)}{h.note&&<span className="block text-slate-700">{h.note}</span>}<br/><small>{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC · {h.actor===user?"Ich":"Vereinsverwaltung"}</small></p>)}
         </details>
-        <form action={send}><button name="action" value={b.archived?"restore":"archive"} className={button}>{b.archived?"Wiederherstellen":"Artikel archivieren"}</button></form>
+        <OperationForm action={send}><button name="action" value={b.archived?"restore":"archive"} className={button}>{b.archived?"Wiederherstellen":"Artikel archivieren"}</button></OperationForm>
       </div>
     </div>:<StockList key={t+":"+user} items={items}/>}
   </div></PageShell>;

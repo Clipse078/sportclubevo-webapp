@@ -1,4 +1,5 @@
 "use client";
+import { OperationForm, type OperationAction } from "./OperationForm";
 
 import { useMemo, useState } from "react";
 import { moves, requiresReason } from "./inventory";
@@ -7,7 +8,7 @@ const field="min-h-11 block mt-1 w-full min-w-0 rounded-xl border border-slate-3
 const button="fca-button-secondary min-h-11";
 type Movement=keyof typeof moves;
 type MovementProps={
-  action:(data:FormData)=>Promise<void>;
+  action:OperationAction;
   loan?:{holder:string;quantity:number};
   free:number;
   repairs:number;
@@ -18,7 +19,7 @@ export function StockMovement({action,loan,free,repairs}:MovementProps){
   const limit=loan?.quantity ?? (kind==="receive"?9999999:kind==="repair"||kind==="discard"?repairs:free);
   const options:Movement[]=loan?["return","broken","missing"]:["receive","damage","repair","loss","discard"];
   const reason=requiresReason(kind);
-  return <form action={action} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-end">
+  return <OperationForm action={action} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-end">
     {loan&&<input type="hidden" name="holder" value={loan.holder}/>}
     <label className="min-w-0">Bewegung
       <select className={field} name="action" value={kind} onChange={e=>setKind(e.target.value as Movement)}>
@@ -34,7 +35,7 @@ export function StockMovement({action,loan,free,repairs}:MovementProps){
     <button className={(loan?"fca-button-primary min-h-11":button)+(reason?" sm:col-span-full sm:justify-self-start":" sm:row-start-1 sm:col-start-3")}>
       {kind==="return"?"Zurücknehmen":kind==="broken"?"In Reparatur übernehmen":kind==="loss"||kind==="missing"||kind==="discard"?"Ausbuchung bestätigen":"Buchen"}
     </button>
-  </form>;
+  </OperationForm>;
 }
 
 export type StockSummary={

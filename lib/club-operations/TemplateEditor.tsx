@@ -1,4 +1,5 @@
 "use client";
+import { OperationForm, type OperationAction } from "./OperationForm";
 import { useState } from "react";
 import { types, type Question, type Definition } from "./templates";
 
@@ -21,7 +22,7 @@ export function Questions({fields,values=[]}:{fields:Question[];values?:string[]
     </label>
   })}</div>;
 }
-export function TemplateEditor({initial,save}:{initial?:Definition;save:(data:FormData)=>Promise<void>}) {
+export function TemplateEditor({initial,save}:{initial?:Definition;save:OperationAction}) {
   const [fields,set]=useState(initial?.fields??[blank()]);
   const [title,name]=useState(initial?.title??"");
   const [instructions,describe]=useState(initial?.instructions??"");
@@ -35,7 +36,7 @@ export function TemplateEditor({initial,save}:{initial?:Definition;save:(data:Fo
     {preview?<div className="space-y-3 rounded-xl bg-slate-50 p-4">
       <h3 className="text-lg font-semibold">{title}</h3><p className="whitespace-pre-wrap">{instructions}</p>
       <Questions fields={fields}/>
-    </div>:<form action={save} className="space-y-4">
+    </div>:<OperationForm action={save} className="space-y-4">
       <label className="block">Titel<input className={input} name="title" value={title} onChange={e=>name(e.target.value)} required maxLength={100}/></label>
       <label className="block">Hinweise<textarea className={input} name="instructions" value={instructions} onChange={e=>describe(e.target.value)} required maxLength={1500}/></label>
       {fields.map((f,i)=><fieldset key={i} className="grid min-w-0 items-end gap-3 border-t pt-3 sm:grid-cols-2">
@@ -51,6 +52,6 @@ export function TemplateEditor({initial,save}:{initial?:Definition;save:(data:Fo
         <button type="button" className={button} disabled={fields.length>=20} onClick={()=>set([...fields,blank()])}>+ Feld</button>
         <button className="fca-button-primary min-h-11">Version speichern</button>
       </div>
-    </form>}
+    </OperationForm>}
   </div>;
 }

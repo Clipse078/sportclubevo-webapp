@@ -1,3 +1,5 @@
+import { OperationForm } from "./OperationForm";
+import { requestNotices, operationFailure } from "./operation-feedback";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -14,13 +16,13 @@ async function update(tenant:string,actor:string,id:string,version:number,archiv
   if(t!==tenant||user!==actor||typeof id!=="string"||!valid(id)||!Number.isSafeInteger(version)||version<0)notFound();
   const [prior]=await prisma.$queryRaw<Template[]>`SELECT id,version,definition FROM "OperationTemplate"
     WHERE tenant=${t} AND id=${id}::uuid ORDER BY version DESC LIMIT 1`;
-  if((prior?.version??0)!==version || (archive && !prior) || (!archive && prior?.definition.archived))redirect(path+"?notice=stale");
+  if((prior?.version??0)!==version || (archive && !prior) || (!archive && prior?.definition.archived))return operationFailure(data,requestNotices,"stale",path+"?notice=stale");
   let def;
   try{def=archive?{...prior.definition,archived:!prior.definition.archived}:definition(data)}
-  catch{redirect(path+"?notice=template")}
+  catch{return operationFailure(data,requestNotices,"template",path+"?notice=template")}
   const ok=await prisma.$executeRaw`INSERT INTO "OperationTemplate"(tenant,id,version,actor,definition)
     VALUES(${t},${id}::uuid,${version+1},${user},${JSON.stringify(def)}::jsonb) ON CONFLICT DO NOTHING`;
-  if(!ok)redirect(path+"?notice=stale");
+  if(!ok)return operationFailure(data,requestNotices,"stale",path+"?notice=stale");
   revalidatePath(path);redirect(path+"?templates=1#templates");
 }
 
@@ -39,7 +41,7 @@ async function assign(tenant:string,actor:string,id:string,version:number,reques
     FROM (SELECT * FROM "OperationTemplate" WHERE tenant=${t} AND id=${id}::uuid ORDER BY version DESC LIMIT 1) latest
     WHERE version=${version} AND definition->>'archived'='false'
     ON CONFLICT DO NOTHING`;
-  if(!ok)redirect(path+"?notice=stale");
+  if(!ok)return operationFailure(data,requestNotices,"stale",path+"?notice=stale");
   revalidatePath(path);
   redirect(owner===user?path+"?item="+requestId:path+"?notice=assigned");
 }
@@ -48,7 +50,7 @@ export async function TemplatePanel({t,user,people,expanded}:{t:string;user:stri
   const templates=await prisma.$queryRaw<Template[]>`
     SELECT * FROM (SELECT DISTINCT ON (id) id,version,definition FROM "OperationTemplate"
       WHERE tenant=${t} ORDER BY id,version DESC) current_version ORDER BY definition->>'title'`;
-  return <details id="templates" open={expanded} className="scroll-mt-24 rounded-2xl border border-slate-200 p-4">
+  return <details key={JSON.stringify([t,user])} id="templates" open={expanded} className="scroll-mt-24 rounded-2xl border border-slate-200 p-4">
     <summary className="cursor-pointer font-semibold">Formularvorlagen · {templates.length}</summary>
     <p className="my-3">Für interne Anträge. Bestehende Zuweisungen behalten ihre Version. Keine rechtsgültige E-Signatur.</p>
     <details><summary className="cursor-pointer py-3 font-semibold">+ Vorlage erstellen</summary>
@@ -57,15 +59,15 @@ export async function TemplatePanel({t,user,people,expanded}:{t:string;user:stri
       <summary className="cursor-pointer py-2">{d.title} · Version {version}{d.archived?" · Archiv":""}</summary>
       <p className="my-3 whitespace-pre-wrap">{d.instructions}</p>
       {!d.archived&&<>
-        <form action={assign.bind(null,t,user,id,version,randomUUID())} className="flex flex-wrap items-end gap-3">
+        <OperationForm action={assign.bind(null,t,user,id,version,randomUUID())} className="flex flex-wrap items-end gap-3">
           <label>Ausfüllen durch<select className="mt-1 block min-h-11 w-full rounded-xl border px-3" name="owner" defaultValue={user}>
             {people.map(p=><option key={p.id} value={p.id}>{p.id===user?"Mich selbst":p.firstName+" "+p.lastName}</option>)}</select></label>
           <button className="fca-button-primary min-h-11">Formular zuweisen</button>
-        </form>
+        </OperationForm>
         <details><summary className="cursor-pointer py-3 font-semibold">Vorschau und Bearbeitung</summary>
           <TemplateEditor initial={d} save={update.bind(null,t,user,id,version,false)}/></details>
       </>}
-      <form action={update.bind(null,t,user,id,version,true)}><button className="fca-button-secondary min-h-11">{d.archived?"Wiederherstellen":"Archivieren"}</button></form>
+      <OperationForm action={update.bind(null,t,user,id,version,true)}><button className="fca-button-secondary min-h-11">{d.archived?"Wiederherstellen":"Archivieren"}</button></OperationForm>
     </details>)}
   </details>;
 }
