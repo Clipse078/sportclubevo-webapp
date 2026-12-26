@@ -507,3 +507,11 @@ The inspector action exists only under the authorised preview provider, for IDs 
 ### 26 December 2026 · Keep overdue stock and filters together on narrow displays
 
 Same authorised inventory and private local filters. No new permission or destination.
+
+
+### 26 December 2026 · 06h Zurich checkpoint for the isolated STAGE release and verification
+
+- The hosted browser reached sign-in on all five protected sections. Signed-in verification on this release remains pending. No named identity inferred from the admin role. Guarded aggregate reads on isolated sce_acceptance / sce-stage-fca / fc-allschwil-stage confirmed 9 private fictional cases (7 open, 1 closed, 1 archived) with a continuous history and a single active initial reader, 9 articles, 3 templates and 3 untouched private drafts. A hierarchy, mapped and pending assignments, one active team season and the active sample sponsor were present.
+- The initial owner's role hints cover inventory gates, sponsorship, website and audience preview. No second qualifying administrator or website reviewer appeared. No self-approval. The sample owner's actual hosted access still requires a signed-in check. Do not add permissions or make cases visible to another account for a smoke test.
+- Read-only synthetic SQL probes covered owner, unrelated identity and foreign scope for each of 9 fixtures across list, detail and history predicates. All 27 combinations matched expectations. This does not authenticate HTTP requests. Local two-session tests returned 404 without private text on a stale save after removal. Competing edits appended one revision only.
+- Sponsor release still requires a trusted clean verdict for matching bytes. Neither a deployed worker nor an end-to-end scanner was established. Pending downloads stay blocked. The consent panel reviews decisions and guardian evidence. It does not create electronic signatures. Team navigation and chart approval are internal previews only.
