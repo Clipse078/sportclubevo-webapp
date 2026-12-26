@@ -71,8 +71,8 @@ export async function TemplatePanel({t,user,people,expanded}:{t:string;user:stri
   const templates=await prisma.$queryRaw<Template[]>`
     SELECT * FROM (SELECT DISTINCT ON (id) id,version,definition FROM "OperationTemplate"
       WHERE tenant=${t} ORDER BY id,version DESC) current_version ORDER BY definition->>'title'`;
-  return <details key={JSON.stringify([t,user])} id="templates" open={expanded} className="scroll-mt-24 rounded-2xl border border-[var(--border)] p-4">
-    <summary className="cursor-pointer font-semibold">Formularvorlagen · {templates.length}</summary>
+  return <details key={JSON.stringify([t,user])} id="templates" open={expanded} className="min-w-0 grow scroll-mt-24 rounded-xl border border-[var(--border)] open:basis-full open:px-4 open:pb-4 sm:grow-0">
+    <summary className="min-h-11 cursor-pointer px-2 py-3 font-semibold sm:px-3"><span className="hidden sm:inline">Formularvorlagen</span><span className="sm:hidden">Vorlagen</span> · {templates.length}</summary>
     <p className="my-3">Für interne Anträge. Bestehende Zuweisungen behalten ihre Version. Keine rechtsgültige E-Signatur.</p>
     <details><summary className="cursor-pointer py-3 font-semibold">+ Vorlage erstellen</summary>
       <TemplateEditor save={update.bind(null,t,user,randomUUID(),0,false)}/></details>

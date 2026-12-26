@@ -1694,3 +1694,8 @@ The season form now submits the current view after a local tab switch. Includes 
 ### 26 December 2026 · Find private case events by their displayed club date
 
 Add the displayed club date and time to the in-memory history search inside a case. Tested around local midnight.
+
+
+### 26 December 2026 · Prioritise request creation and bring the forms inbox into view on phones
+
+Present Antrag erstellen first as a full-width phone action. Templates and consent history open inline with compact labels. Keep reviewer queue free of creation controls.

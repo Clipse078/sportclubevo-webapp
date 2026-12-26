@@ -11,8 +11,8 @@ type Props={
 
 export function ConsentHistory(props:Props){
   const [open,setOpen]=useState(false);
-  return <details className="rounded-2xl border border-[var(--border)] p-4" onToggle={e=>setOpen(e.currentTarget.open)}>
-    <summary className="min-h-11 cursor-pointer py-3 font-semibold">Einwilligungen und Widerrufe</summary>
+  return <details className="min-w-0 grow rounded-xl border border-[var(--border)] open:basis-full open:px-4 open:pb-4 sm:grow-0" onToggle={e=>setOpen(e.currentTarget.open)}>
+    <summary className="min-h-11 cursor-pointer px-2 py-3 font-semibold sm:px-3">Einwilligungen<span className="sr-only sm:not-sr-only"> und Widerrufe</span></summary>
     {open&&<ConsentLookup {...props}/>}
   </details>;
 }

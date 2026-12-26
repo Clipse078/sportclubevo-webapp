@@ -217,7 +217,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     </div>
   </OperationForm>;
   return <PageShell fullWidth><div id="desk" className="mx-auto max-w-6xl scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
-    <h1 className="text-3xl font-bold">Formulare & Freigaben</h1>
+    <h1 className="text-2xl font-bold sm:text-3xl">Formulare & Freigaben</h1>
     {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={(notice==="assigned"||notice==="batch")?"rounded-xl bg-emerald-50 p-3 text-emerald-950":"rounded-xl bg-amber-50 p-3 text-amber-950"}>{notices[notice as keyof typeof notices]}</p>}
     <nav aria-label="Formulare" className="flex flex-wrap gap-x-5 border-b border-[var(--border)]">
       {([["Anträge",path,current.filter(r=>!r.body.archived).length,!inReview],["Zur Freigabe",path+"?inbox=1",review.length,inReview]] as const)
@@ -287,9 +287,14 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
           {h.reason&&<p className="mt-1 whitespace-pre-wrap">{h.reason}</p>}
         </li>)}</ol></details>
     </article>:<>
-      {!inbox&&await TemplatePanel({t,user,people,expanded})}
-      {audit&&<ConsentHistory lookup={findConsentSubjects.bind(null,t,user)} review={reviewConsent.bind(null,t,user)}/>}
-      {!inbox&&<details className={panel}><summary className="cursor-pointer font-semibold">+ Antrag erstellen</summary>{editor}</details>}
+      {!inbox&&<div className="flex flex-wrap items-start gap-2">
+        <details className="min-w-0 basis-full open:rounded-2xl open:border open:border-[var(--border)] open:p-4 sm:basis-auto sm:open:basis-full">
+          <summary className="fca-button-primary min-h-11 w-full cursor-pointer list-none sm:w-auto">+ Antrag erstellen</summary>
+          {editor}
+        </details>
+        {await TemplatePanel({t,user,people,expanded})}
+        {audit&&<ConsentHistory lookup={findConsentSubjects.bind(null,t,user)} review={reviewConsent.bind(null,t,user)}/>}
+      </div>}
       <RequestQueue key={JSON.stringify([t,user,inbox])} inbox={inbox} initial={q.slice(0,100)} rows={list.map(r=>({
         id:r.id,title:r.body.title,category:r.body.category,state:r.body.state,material:Boolean(r.body.material),
         archived:r.body.archived===true,mine:r.body.owner===user,

@@ -482,3 +482,8 @@ Only view navigation changes. The GET continues to carry the selected season ID 
 ### 26 December 2026 · Find private case events by their displayed club date
 
 No additional data leaves the case. The search remains local to the detail view after current per-case access checks. Browser test verifies the date does not enter the URL.
+
+
+### 26 December 2026 · Prioritise request creation and bring the forms inbox into view on phones
+
+Same eligibility, conditional editor and on-demand history. The controls render together on the applicant list only.

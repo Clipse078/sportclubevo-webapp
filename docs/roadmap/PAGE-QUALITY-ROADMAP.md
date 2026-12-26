@@ -2885,3 +2885,8 @@ Local PGlite execution under BEGIN READ ONLY repeated successfully. Wrong databa
 ### 26 December 2026 · Keep the active organisation view across season changes
 
 Disposable two-season Next and Prisma test changed from A to B in Liste, then back in Übersicht. A primary move and history reload passed. Focused Chromium also checked Organigramm in the submitted form.
+
+
+### 26 December 2026 · Prioritise request creation and bring the forms inbox into view on phones
+
+Local reduced-shell Chromium 390px capture places search panel at y=223 instead of 363. Verified 320, 390, 1440, 2560 widths, template version retention, return for correction, single approval issue, stale review denial and partial return. No hosted UX rating.
