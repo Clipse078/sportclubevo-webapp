@@ -543,3 +543,7 @@ Current-season roster actions are shown only with the existing tenant-wide roste
 ### 26 December 2026 · Private roster plan draft access
 
 Application `c5a2e159` uses the existing roster editor's scope and live permission checks for every private draft load and save. The storage key includes tenant, owner and both seasons. Saving resolves the selected people and destination teams through the same seasonal roster source inside a serializable transaction. No route or permission was added. Tests cover another editor, forged tenant or lost access, read-only users, changed destination assignments and duplicate or stale writes. Real-account STAGE access remains unverified.
+
+### 26 December 2026 · Effective team recipient and sender scope
+
+Application `bd322721` checks team ownership and active status before resolving active-season players and coaches. A historic Trainer assignment or a future OrgUnit appointment no longer contributes to limited sender scope. Tenant and person predicates are inside the roster query. The fictional regression exercises restricted sender scope, rejection of unavailable team references, a changed roster and live guardian opt-out. Staff assignment removal is available to existing roster editors for rows without access grants and is audited. No access grant was added or changed. Authenticated STAGE is pending.
