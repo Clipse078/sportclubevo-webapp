@@ -261,3 +261,6 @@ export function categoriesFromText(value: unknown) {
     throw new Invalid("Jede Kategorie nur einmal angeben.");
   return labels;
 }
+
+export type Correction = { label:string; before:string; after:string };
+export type CompareCorrection = (revision:number)=>Promise<Correction[] | null>;

@@ -17,7 +17,7 @@ vi.mock("@/lib/db/prisma",()=>({prisma:{
   user:{findMany:mocks.reviewers},tenant:{findUnique:mocks.club}
 }}));
 import { caseContext,ticket } from "./store";
-import { saveCase } from "./save";
+import { compareCorrection, saveCase } from "./save";
 
 const id="00000000-0000-4000-8000-000000000001";
 const report={creator:"a",owner:"a",readers:["a"],measures:[],state:"active",title:"Demo",
@@ -134,4 +134,35 @@ test("case selectors distinguish homonyms without fetching contact information",
   expect(mocks.reviewers.mock.calls[0][0].select).toEqual({id:true,firstName:true,lastName:true});
   mocks.reviewers.mockResolvedValueOnce([...accounts].reverse());
   expect((await caseContext()).reviewers.reverse()).toEqual(ctx.reviewers);
+});
+
+test("corrections disclose changed fields only after current and historical access checks",async()=>{
+  const live={body:report,revision:5};
+  const previous={...report,facts:"Erste Beobachtung",due:"2026-12-18"};
+  mocks.read.mockResolvedValueOnce([live]).mockResolvedValueOnce([previous,report]).mockResolvedValueOnce([live]);
+  expect(await compareCorrection("t","a",id,5,2)).toEqual([
+    {label:"Sachverhalt",before:previous.facts,after:report.facts},
+    {label:"Wiedervorlage",before:"18.12.2026",after:"Keine"}
+  ]);
+  const [sql,...params]=mocks.read.mock.calls[1];
+  expect(sql.join("")).toContain("body->'readers'");
+  expect(params).toEqual(["t",id,1,2,1,"a"]);
+  expect(mocks.write).not.toHaveBeenCalled();
+});
+test("comparison denies another context, committee-only reader, absent historical grant and stale revision",async()=>{
+  for(const [tenant,actor,rev] of [["x","a",2],["t","b",2],["t","a",1],["t","a",2.5],["t","a",4]] as const)
+    expect(await compareCorrection(tenant,actor,id,3,rev)).toBeNull();
+  expect(mocks.read).not.toHaveBeenCalled();
+  const live={body:report,revision:3};
+  mocks.read.mockResolvedValueOnce([{body:{...report,creator:"b",owner:"b"},revision:3}]);
+  expect(await compareCorrection("t","a",id,3,2)).toBeNull();
+  expect(mocks.read).toHaveBeenCalledTimes(1);
+  mocks.read.mockResolvedValueOnce([live]).mockResolvedValueOnce([report]);
+  expect(await compareCorrection("t","a",id,3,2)).toBeNull();
+  mocks.read.mockResolvedValueOnce([live]).mockResolvedValueOnce([report,report])
+    .mockResolvedValueOnce([{...live,revision:4}]);
+  expect(await compareCorrection("t","a",id,3,2)).toBeNull();
+  mocks.read.mockResolvedValueOnce([live]).mockResolvedValueOnce([report,report]).mockResolvedValueOnce([]);
+  await expect(compareCorrection("t","a",id,3,2)).rejects.toThrow("denied");
+  expect(mocks.write).not.toHaveBeenCalled();
 });

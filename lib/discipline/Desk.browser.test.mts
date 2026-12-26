@@ -33,6 +33,7 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
         window.switchReader=id=>{actor=id;show(selected)};
         root.render(<Desk key={actor+(selected?.revision??0)} rows={rows} selected={selected}
           today={today} zone="Europe/Zurich" actor={actor} reviewers={reviewers}
+          compare={async revision=>revision===2?[{label:"Sachverhalt",before:"Vorheriger Text",after:"Ä".repeat(420)}]:null}
           save={async(_,form)=>{
             const {body,label,detail}=revise(selected?.body??null,form,actor,["A","B","C"],today);
             const revision=(selected?.revision??0)+1;
@@ -93,6 +94,15 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await fill("facts","Fiktiver Fall");
     await fill("due","2026-12-25");
     await click("Vertraulich erfassen");
+    await click("Falldaten bearbeiten");
+    await fill("facts","Korrigierte Beobachtung");
+    await click("Änderungen speichern");
+    expect(await page.getByText("Vorheriger Text").count()).toBe(0);
+    await click("Änderung vergleichen");
+    await page.getByText("Vorheriger Text").waitFor();
+    await widths();
+    await click("Vergleich schliessen");
+    expect(await page.getByText("Vorheriger Text").count()).toBe(0);
     await click("Bearbeitung beginnen");
     await click("Heute · Wiedervorlage bearbeiten");
     await page.getByLabel("Ergebnis").fill("Fiktives Ergebnis");

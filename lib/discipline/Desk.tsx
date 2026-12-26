@@ -2,9 +2,10 @@
 
 import { useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import { ArrowLeft, ChevronRight, LockKeyhole, Plus, Search } from "lucide-react";
-import { standardCategories, openCase, canManage, measureAgenda, agendaDate, states, type Summary, type Ticket, type Reviewer } from "./workflow";
+import { standardCategories, openCase, canManage, measureAgenda, agendaDate, states, type CompareCorrection, type Correction, type Summary, type Ticket, type Reviewer } from "./workflow";
 
 type Props = {
+  compare?:CompareCorrection;
   actor: string; reviewers: Reviewer[]; rows: Summary[]; selected: Ticket | null;
   today: string; zone: string; categories:string[]; configure:(data:FormData)=>Promise<string>; save: (error: string, data: FormData) => Promise<string>;
 };
@@ -22,7 +23,34 @@ const tones = {
 };
 // Do not accept private form input until submit handlers are attached.
 const subscribe=()=>()=>{};
-function History({history,who,zone}:{history:Ticket["history"];who:(actor:string)=>string;zone:string}){
+function Comparison({revision,compare}:{revision:number;compare:CompareCorrection}) {
+  const [rows,setRows]=useState<Correction[] | null>(null);
+  const [loading,start]=useTransition();
+  return <div className="[overflow-wrap:anywhere]">
+    <button type="button" className="min-h-11 font-semibold underline underline-offset-4"
+      aria-expanded={rows!==null} disabled={loading}
+      onClick={()=>{
+        if(rows!==null){setRows(null);return}
+        start(async()=>{
+          try { setRows(await compare(revision) ?? []) }
+          catch { setRows([]) }
+        });
+      }}>
+      {loading?"Wird geladen …":rows!==null?"Vergleich schliessen":"Änderung vergleichen"}
+    </button>
+    {rows!==null && <div role="status" className="space-y-3 rounded-xl bg-[var(--surface-2)] p-3">
+      {!rows.length && <p>Vergleich nicht verfügbar. Bitte Zugriff und aktuellen Stand prüfen.</p>}
+      {rows.map(row=><section key={row.label}>
+        <strong>{row.label}</strong>
+        <dl className="whitespace-pre-wrap">
+          <dt className="mt-2 text-xs text-[color:var(--text-2)]">Vorher</dt><dd>{row.before}</dd>
+          <dt className="mt-2 text-xs text-[color:var(--text-2)]">Nachher</dt><dd>{row.after}</dd>
+        </dl>
+      </section>)}
+    </div>}
+  </div>;
+}
+function History({history,who,zone,compare}:{compare?:CompareCorrection;history:Ticket["history"];who:(actor:string)=>string;zone:string}){
   const [query,search]=useState("");
   const [size,limit]=useState(20);
   const term=query.trim().toLocaleLowerCase("de");
@@ -40,6 +68,7 @@ function History({history,who,zone}:{history:Ticket["history"];who:(actor:string
         {new Date(h.changed).toLocaleString("de-CH",{timeZone:zone,dateStyle:"medium",timeStyle:"short"})}
       </time></p>
       {h.detail && <p className="whitespace-pre-wrap">{h.detail}</p>}
+      {compare && h.action==="Falldaten bearbeitet" && <Comparison revision={h.revision} compare={compare}/>}
     </li>)}</ol>
     {matches.length>size&&<button type="button" className={secondary} onClick={()=>limit(size+20)}>
       Ältere Einträge anzeigen · {matches.length-size}
@@ -132,7 +161,7 @@ function AccessEditor({body,reviewers,submit}:{
     </form>
   </details>;
 }
-export function Desk({ actor, reviewers, rows, selected, today, zone, save, categories=standardCategories, configure }: Props) {
+export function Desk({ compare, actor, reviewers, rows, selected, today, zone, save, categories=standardCategories, configure }: Props) {
   const ready=useSyncExternalStore(subscribe,()=>true,()=>false);
   const [creating, setCreating] = useState(false);
   const [q, search] = useState("");
@@ -344,7 +373,7 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
             <label className="block">Aktennotiz<textarea className={field} spellCheck={false} name="reason" rows={3} required maxLength={1500}/></label>
             <button name="action" className={secondary} value="note">Notiz speichern</button>
           </form>}
-          <History key={selected.id} history={selected.history} who={who} zone={zone}/>
+          <History compare={manager?compare:undefined} key={selected.id} history={selected.history} who={who} zone={zone}/>
         </aside>
       </div>}
     </fieldset>

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { caseContext, current } from "./store";
-import { Invalid, categoriesFromText, revise } from "./workflow";
+import { Invalid, categoriesFromText, revise, canManage, type Report } from "./workflow";
 
 const path = "/dashboard/vorfaelle-disziplin";
 
@@ -64,4 +64,40 @@ export async function saveCategories(tenant:string,actor:string,version:number,d
   if(!saved)return "Kategorien wurden zwischenzeitlich geändert. Bitte neu laden.";
   revalidatePath(path);
   redirect(path);
+}
+
+// Details from an earlier report are more sensitive than the audit label.
+// Current leadership and membership on both sides of the edit are required.
+export async function compareCorrection(tenant:string, actor:string, id:string, version:number, revision:number) {
+  const ctx=await caseContext();
+  if(tenant!==ctx.tenant || actor!==ctx.actor || typeof id!=="string" ||
+    !Number.isSafeInteger(version) || !Number.isSafeInteger(revision) ||
+    revision<2 || revision>version || version>2147483647)return null;
+  const live=await current(ctx,id);
+  if(version!==live.revision || !canManage(live.body,actor))return null;
+  type Fields=Pick<Report,"title"|"category"|"occurred"|"facts"|"due">;
+  const pair=await prisma.$queryRaw<Fields[]>`
+    SELECT body->>'title' AS title, body->>'category' AS category,
+      body->>'occurred' AS occurred, body->>'facts' AS facts, body->>'due' AS due
+    FROM "DisciplineRevision"
+    WHERE tenant=${tenant} AND id=${id}::uuid AND revision IN (${revision-1},${revision})
+      AND (revision=${revision-1} OR action='Falldaten bearbeitet')
+      AND (body->'readers') @> jsonb_build_array(${actor}::text)
+    ORDER BY revision`;
+  if(pair.length!==2)return null;
+  const fresh=await caseContext();
+  if(fresh.tenant!==tenant || fresh.actor!==actor)return null;
+  const latest=await current(fresh,id);
+  if(latest.revision!==version || !canManage(latest.body,actor))return null;
+  const fields:[keyof Fields,string][]=[
+    ["title","Kurztitel"],["category","Kategorie"],["occurred","Vorfallsdatum"],
+    ["facts","Sachverhalt"],["due","Wiedervorlage"]
+  ];
+  return fields.flatMap(([key,label])=>{
+    const format=(value:string)=>key==="occurred" || key==="due"
+      ? value.split("-").reverse().join(".") || "Keine" : value;
+    return pair[0][key]===pair[1][key]?[]:[
+      {label,before:format(pair[0][key]),after:format(pair[1][key])}
+    ];
+  });
 }

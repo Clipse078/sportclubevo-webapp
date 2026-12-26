@@ -332,3 +332,8 @@ No new route or grant. Existing active operator, actor and tenant checks apply. 
 
 ### 26 December · Sponsor metadata scope
 - Reapply current user, active tenant and sponsor administration checks after a nonempty document lookup. Project only title, document ID, date, category, size and release state. A missing, mismatched or stale verdict cannot become a download. Existing GET and POST checks remain independent. No new caller-configurable scanner or upload destination.
+
+
+### 26 December 2026 · Compare private incident corrections on demand
+
+Existing admin route and explicit current case ACL required. No new permission, grant or navigation. Server action rechecks active account, tenant, current lead/creator, revision and case membership after reading both scoped historical entries. Both historical ACLs must include the actor. No URL text, external output or writes.
