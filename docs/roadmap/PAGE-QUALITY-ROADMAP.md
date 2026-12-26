@@ -2831,3 +2831,12 @@ Eliminated two eager catalogue queries on ordinary forms. Six focused tests, sco
 ### 26 December 2026 · Check custom environment isolation under conflicting app settings
 
 186 tests across 38 selected files including all 12 provider categories. TypeScript passed in the scoped build tree and ESLint reported no errors or warnings on 100 files.
+
+
+### 26 December 2026 · 04h Zurich checkpoint for five private workflows and release readiness
+
+- All 109 non-documentation files changed since eccf6e2b matched the GitHub head and changed TypeScript sources matched the scoped test tree, ignoring final whitespace. 186/186 selected tests across 38 files, scoped TypeScript clean, ESLint 100 files with zero warnings or errors. These checks do not cover the entire application.
+- Local Next 16 webpack build of five relevant pages plus document route passed. Non-blocking file-type dynamic import warning via sponsor attachments. Real page modules and permission resolver, synthetic sessions, reduced layout and loopback disposable PGlite schema. No claim of full hosted authentication, Vercel Turbopack build or visual sign-off.
+- Nine fictional cases, all details and unrelated and foreign admin refusals after reload. Fourteen case revisions with return, reassignment of work, stale edit, close, archive, revocation and reopen. Team move persisted. Website selection excluded private team, required second reviewer and tracked withdrawal and reapproval. Compared version 5 to 4. Shared guardian recipients deduplicated in preview. No sending.
+- Material and requests exercised return for correction, resubmission, stale approval, single stock deduction, partial return, location change, version pinning, acknowledgement and rejection. Separate integration exercised 25 stock revisions and a 504-decision consent history. Sponsor route checked scoped upload, archive, restore and pending refusal. Only a simulated clean scanner contract in disposable storage. Real scanner unverified.
+- If scratch survives, sync exact changed source to three-check/ts and four-check/next before reuse. Never deploy these test trees. After rebuilding the local host, run node four-check/sample.cjs then node four-check/real.cjs routes website doc org lazy template smoke. Website goes before org because the latter moves the shared team. Run node four-check/real.cjs with ledger, teams, audience, consent, sponsor and revoke individually. Only one loopback database at a time.

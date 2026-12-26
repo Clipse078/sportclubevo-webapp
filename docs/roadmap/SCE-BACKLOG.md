@@ -1636,3 +1636,11 @@ Draft editing shows how many teams and units will be added and removed. A saved 
 ### 26 December 2026 · Check custom environment isolation under conflicting app settings
 
 Guard regression tests for the existing custom target. No deployment or settings changes. The custom target must stay authoritative even with copied APP_ENV labels. Unknown names, wildcards and whitespace do not enable external providers.
+
+
+### 26 December 2026 · 04h Zurich checkpoint for five private workflows and release readiness
+
+- Resumed feature/sce-org-hub-20261225 from 09d659f2. Tested head c90ae8a86a6b4a1849fbad1ff52204b67c5780e6, 92 ahead of STAGE 21aa16f3, zero behind. No Actions run returned for this head. This checkpoint changes documentation only.
+- 5df340f7 latest decision by purpose. 36369b22 effective denials, 25cf7f69 synthetic seed guards. 9d522955 team history, edabd9f0 deferred catalogue, f8c01b59 incident filters and PDF status. 67179bfe review queue and local times, e855010d movement balances, 7b5c4341 website selection comparison, c90ae8a8 provider policy tests. Details in PAGE-QUALITY-ROADMAP.
+- Read-only Vercel check at 04:37 Zurich found the acceptance custom target bound solely to stage.sportclubevo.com, ready on eccf6e2b. Live alias unchanged at 33972264. No settings changes, deployments, hosted database operations, new infrastructure, live publication or outbound activity. Do not replay any of the six hosted tables or existing fixtures.
+- Next session recheck GitHub before editing. Seek full application integration evidence and verify scanner availability without releasing pending files. Confirm isolated test account access, fixture counts and outbound configuration before touching STAGE. Reserve 06h and 07h for integration, one tested custom-target build where safe and authenticated workflows. Reverify environment ID, only the stage alias, sce_acceptance, sce-stage-fca / fc-allschwil-stage, outbound lockdown and exact SHA first. Never merge or target live.
