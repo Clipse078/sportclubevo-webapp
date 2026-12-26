@@ -1,6 +1,7 @@
 import {redirect} from "next/navigation";
 
 export const requestNotices={
+  inactive:"Das einreichende Konto ist nicht mehr berechtigt. Eine Genehmigung ist gesperrt.",
   confirmation:"Bitte alle Pflichtfelder ausfüllen und die Angaben bestätigen.",
   batch:"Formulare zugewiesen. Jede Person hat einen eigenen privaten Entwurf. Kein Versand.",
   assigned:"Formular zugewiesen. Der Entwurf ist nur für die zuständige Person sichtbar.",

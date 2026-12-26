@@ -1,6 +1,6 @@
 import {test, expect} from "vitest";
 import {definition,answers,assignmentTargets} from "./templates";
-import {decideRequest, type Application} from "./requests";
+import {changedFields, decideRequest, type Application} from "./requests";
 function form(items: Record<string,string>){
   const data=new FormData();
   for(const [k,v] of Object.entries(items))data.set(k,v);
@@ -105,4 +105,20 @@ test("only the draft owner can archive or restore, with no approval, issue or ac
   expect(changeDraftArchive(archived,"a",false)).toEqual(draft);
   for(const state of ["submitted","returned","approved","rejected","withdrawn"] as const)
     expect(()=>changeDraftArchive({...draft,state},"a",true)).toThrow();
+});
+
+test("resubmission comparison shows changed fields only to the same reviewer",()=>{
+  const sheet={...answers(template,form(valid)),acknowledged:true};
+  const a:Application={state:"submitted",owner:"o",reviewer:"r",reason:"",title:"A",category:"B",note:"alt",sheet,
+    material:{article:"k",title:"Shirt",team:"x",teamName:"Test",quantity:1,due:"2026-12-26"}};
+  const b:Application={...a,note:"neu",material:{...a.material!,quantity:3},
+    sheet:{...sheet,answers:["2026-12-27","B","yes","2"]}};
+  expect(changedFields(a,b,"r")).toEqual(["Ergänzung","Menge","Feld · Termin","Feld · Art"]);
+  expect(changedFields(a,a,"r")).toEqual([]);
+  expect(changedFields(a,{...a,material:undefined},"r")).toEqual(["Material entfernt"]);
+  expect(changedFields(a,b,"o")).toBeNull();
+  expect(changedFields({...a,reviewer:"elsewhere"},b,"r")).toBeNull();
+  expect(changedFields({...a,state:"draft"},b,"r")).toBeNull();
+  expect(changedFields({...a,owner:"other"},b,"r")).toBeNull();
+  expect(changedFields({...a,sheet:undefined},b,"r")).toBeNull();
 });

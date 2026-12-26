@@ -22,6 +22,8 @@ browserTest("template recipients stay explicit through search, retry and returni
       import {TemplateTargets} from "./lib/club-operations/TemplateTargets";
       window.writes=[];
       const people=Array.from({length:32},(_,i)=>({id:"test"+i,firstName:"Beispiel "+i,lastName:"x".repeat(80)}));
+      people[9].firstName=people[10].firstName="Gleich";
+      people[9].lastName=people[10].lastName="Test";
       async function save(data){
         window.writes.push(Array.from(data.entries()));
         return {message:"Test",stale:false};
@@ -40,6 +42,8 @@ browserTest("template recipients stay explicit through search, retry and returni
     const toggle=page.getByLabel("Mehrere Personen auswählen");
     const submit=page.getByRole("button",{name:/Formular zuweisen/});
     expect(await page.getByRole("combobox").inputValue()).toBe("test0");
+    expect(await page.getByRole("option",{name:"Gleich Test · Konto 1",exact:true}).count()).toBe(1);
+    expect(await page.getByRole("option",{name:"Gleich Test · Konto 2",exact:true}).count()).toBe(1);
     await toggle.check();
     expect(await submit.isDisabled()).toBe(true);
     expect(await page.getByRole("checkbox",{name:/Beispiel 0 /}).count()).toBe(0);

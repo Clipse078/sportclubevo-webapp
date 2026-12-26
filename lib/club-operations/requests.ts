@@ -62,3 +62,30 @@ export function changeDraftArchive(record:Application,actor:string,archive:boole
   else delete next.archived;
   return next;
 }
+
+// Only labels go to the view. Never compare to an owner's working draft or to
+// a submission addressed to another reviewer.
+export function changedFields(previous:Application|undefined,current:Application,actor:string):string[]|null {
+  if(!previous || !actor || current.state!=="submitted" || previous.state!=="submitted" ||
+    current.owner!==previous.owner || current.owner===actor || current.reviewer!==actor ||
+    previous.reviewer!==actor)return null;
+  const changes:string[]=[];
+  if(previous.title!==current.title)changes.push("Betreff");
+  if(previous.category!==current.category)changes.push("Kategorie");
+  if(previous.note!==current.note)changes.push(current.sheet?"Ergänzung":"Antragstext");
+  const a=previous.material,b=current.material;
+  if(!a&&b)changes.push("Material hinzugefügt");
+  if(a&&!b)changes.push("Material entfernt");
+  if(a&&b){
+    if(a.article!==b.article||a.title!==b.title)changes.push("Artikel");
+    if(a.team!==b.team||a.teamName!==b.teamName)changes.push("Team");
+    if(a.quantity!==b.quantity)changes.push("Menge");
+    if(a.due!==b.due)changes.push("Rückgabefrist");
+  }
+  const before=previous.sheet,after=current.sheet;
+  if(before?.template.id!==after?.template.id||before?.template.version!==after?.template.version)return null;
+  if(before&&after)after.template.definition.fields.forEach((field,index)=>{
+    if(before.answers[index]!==after.answers[index])changes.push("Feld · "+field.label);
+  });
+  return changes;
+}

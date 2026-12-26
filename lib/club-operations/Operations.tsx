@@ -1,3 +1,4 @@
+import {reviewerLabels} from "../reviewer-labels";
 import { requestNotices as notices, operationFailure } from "./operation-feedback";
 import { OperationForm } from "./OperationForm";
 import { MaterialFields } from "./MaterialFields";
@@ -16,7 +17,7 @@ import { PageShell } from "@/components/ui/page";
 import { activeAdmin, inventoryContext } from "./access";
 import type { RequestState } from "./workflows";
 import { type Inventory } from "./inventory";
-import { changeDraftArchive, articleLabel, issuePreview, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
+import { changedFields, changeDraftArchive, articleLabel, issuePreview, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
 
 type Row = {id:string; revision:number; body:Application; action:string; changed:Date;actor:string};
 type Article = {id:string;revision:number;body:Inventory};
@@ -94,6 +95,8 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
     }
     if(reason.length>500)return fail("invalid");
     if(action==="submitted"&&!await prisma.user.findFirst({where:{...activeAdmin(t),id:b.reviewer},select:{id:true}}))return fail("decision");
+    if(action==="approved" && (b.reviewer!==user || b.state!=="submitted" ||
+       !await prisma.user.findFirst({where:{...activeAdmin(t),id:b.owner},select:{id:true}})))return fail("inactive");
     let article=selected;
     if(!article && b.material && (action==="approved" || action==="submitted")){
       if(!teams || (action==="approved" ? b.reviewer!==user || b.state!=="submitted" : b.owner!==user))notFound();
@@ -154,7 +157,11 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   const list=inbox?review:current;
   const row=current.find(r=>r.id===item);
   if(item&&!row)notFound();
-  const history=row?await prisma.$queryRaw<(Omit<Row,"id"|"body">&{reason:string})[]>`SELECT revision,action,changed,actor,body->>'reason' AS reason FROM "ClubOperation" h
+  const history=row?await prisma.$queryRaw<(Omit<Row,"id"|"body">&{reason:string;prior:Application|null})[]>`SELECT revision,action,changed,actor,
+      CASE WHEN body->>'reviewer'=${user} AND body->>'state'='submitted'
+        AND revision=(SELECT max(revision) FROM "ClubOperation" WHERE tenant=${t} AND kind='request'
+          AND id=${item} AND revision<${row.revision} AND body->>'state'='submitted')
+        THEN body END AS prior,body->>'reason' AS reason FROM "ClubOperation" h
     WHERE tenant=${t} AND kind='request' AND id=${item}
       AND (SELECT max(revision) FROM "ClubOperation" WHERE tenant=${t} AND kind='request' AND id=${item})=${row.revision}
       AND (body->>'owner'=${user} OR (body->>'reviewer'=${user} AND body->>'state'<>'draft'))
@@ -163,7 +170,12 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   // queries. Never render a stale body after that scope check fails.
   if(row&&history[0]?.revision!==row.revision)notFound();
   const b=row?.body;
-  const name=(id:string)=>{const p=people.find(p=>p.id===id);return p?p.firstName+" "+p.lastName:"Nicht zugewiesen"};
+  const labels=new Map(reviewerLabels(people.map(p=>({
+    id:p.id,name:[p.firstName,p.lastName].join(" ")
+  }))).map(p=>[p.id,p.name] as const));
+  const name=(id:string)=>labels.get(id)??(id?"Nicht mehr berechtigt":"Nicht zugewiesen");
+  const unavailable=b?.reviewer===user && b.state==="submitted" && !labels.has(b.owner);
+  const changed=b?changedFields(history.find(entry=>entry.prior)?.prior??undefined,b,user):null;
   const send=save.bind(null,t,user,row?.id??randomUUID(),row?.revision??0);
   const ownerDraft=b?.owner===user && !b.archived && (b.state==="draft"||b.state==="returned");
   const editable=ownerDraft&&(!b?.material||canIssue);
@@ -212,6 +224,9 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       <a href={path+"?inbox=1"} className={button}>Zur Freigabe · {review.length}</a></div>
     {b&&row?<article className={panel}>
       <p>{b.archived?"Archivierter Entwurf":states[b.state]} · {b.category} · {row.id.slice(-8)}</p><h2 className="text-xl font-semibold">{b.title}</h2>
+      {changed&&<p className="rounded-xl bg-slate-50 p-3">
+        <strong>Erneut eingereicht</strong> · {changed.length?"Geändert seit der letzten Einreichung · "+changed.join(", "):"Angaben unverändert"}
+      </p>}
       {b.sheet&&<section className="space-y-2 rounded-xl bg-slate-50 p-4">
         <strong>{b.sheet.template.definition.title!==b.title&&b.sheet.template.definition.title+" · "}Version {b.sheet.template.version}</strong>
         <p className="whitespace-pre-wrap">{b.sheet.template.definition.instructions}</p>
@@ -238,14 +253,15 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
         {b.reviewer===user&&b.state==="submitted"&&<>
           <fieldset className="min-w-0 w-full space-y-3 rounded-xl bg-slate-50 p-4">
             <legend className="font-semibold">Entscheidung</legend>
+            {unavailable&&<p role="status" className="text-amber-900">{notices.inactive}</p>}
             <div className="flex flex-wrap gap-x-5">
-              <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="approved" disabled={!!b.material&&!preview?.ready}/>{b.material?"Genehmigen und ausgeben":"Genehmigen"}</label>
+              <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="approved" disabled={unavailable|| (!!b.material&&!preview?.ready)}/>{b.material?"Genehmigen und ausgeben":"Genehmigen"}</label>
               <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="returned"/>Ergänzung anfordern</label>
               <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="rejected"/>Ablehnen</label>
             </div>
             {b.material&&<p role="status" className={preview?.ready?"text-emerald-900":"text-amber-900"}>
               {preview?.message??"Zur Ausgabe fehlt die Berechtigung für Material und Teams."}
-              {preview?.ready&&" Bei Genehmigung wird der Bestand erneut geprüft und die Ausleihe sofort gebucht."}
+              {!unavailable&&preview?.ready&&" Bei Genehmigung wird der Bestand erneut geprüft und die Ausleihe sofort gebucht."}
             </p>}
             <label className="block">Begründung<textarea required name="reason" maxLength={500} rows={2} className={input}/></label>
             <button className={primary} name="action" value="review">Entscheidung bestätigen</button>

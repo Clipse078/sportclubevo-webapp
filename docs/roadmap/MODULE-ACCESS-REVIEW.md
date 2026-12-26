@@ -296,3 +296,7 @@ No new route or grant. Existing active operator, actor and tenant checks apply. 
 
 ### 26 December · Contract release check
 - Added a scoped metadata reread on GET. A file lacking current clearance, an unarchived record, the same digest or an active sponsor cannot be returned. No new access role or scan endpoint.
+
+
+### 26 December · Forms resubmission privacy
+- History projects only a prior submitted revision for the same authorised reviewer and current record. Cases and forms use only their own eligible account lists for label collisions. Active admin status of applicant checked again before approval. No widened permissions or external actions.

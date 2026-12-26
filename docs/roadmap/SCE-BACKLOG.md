@@ -1457,3 +1457,8 @@ Owners can park and restore the saved draft without sending, approving or affect
 ### 26 December · Private sponsor document release
 - Immediately before returning the PDF, query the same tenant, sponsor, file and approved digest again after hashing and rechecking the role. No second payload fetch.
 - 130/130 local tests. PGlite confirmed denial on archive, deactivation or loss of clearance while the download is in flight. Browser covered conflict retention and eight widths. Synthetic provider only, real scanner still unverified.
+
+
+### 26 December · Review amendments on the same page
+- A returning reviewer sees a concise list of changed fields. Compare only their immediately previous submission, withhold earlier answers. Distinguish same-name reviewers and assignment targets with the existing restricted-roster label helper.
+- Approval now rechecks the applicant's active eligibility. Inactive account test prevented both decision and stock revision. Synthetic SQL and server rendering covered partial changes, old answers withheld, rollback and single issue. 131/131 focused checks plus 14 persisted incident revisions after extracting the shared helper.
