@@ -480,24 +480,27 @@ export async function removeTenantRoleAssignment(
     return { removed: false };
   }
 
-  if (isProtectedRole(role)) {
-    const otherActiveAssignees = await prisma.userRole.count({
-      where: {
-        roleId: role.id,
-        tenantId: input.tenantId,
-        orgUnitId: null,
-        userId: { not: input.userId },
-        user: { tenantMemberships: { some: { tenantId: input.tenantId, isActive: true } } },
-      },
-    });
-    if (otherActiveAssignees === 0) {
-      throw new LastRequiredAdminError(
-        `"${role.name}" kann diesem Benutzer nicht entzogen werden — er/sie ist der letzte aktive Träger dieser systemkritischen Rolle in diesem Mandanten.`,
-      );
+  await prisma.$transaction(async (tx) => {
+    if (isProtectedRole(role)) {
+      const otherActiveAssignees = await tx.userRole.count({
+        where: {
+          roleId: role.id,
+          tenantId: input.tenantId,
+          orgUnitId: null,
+          userId: { not: input.userId },
+          scopeMode: null,
+          user: { isActive: true, tenantMemberships: { some: { tenantId: input.tenantId, isActive: true } } },
+        },
+      });
+      if (otherActiveAssignees === 0) {
+        throw new LastRequiredAdminError(
+          `"${role.name}" kann diesem Benutzer nicht entzogen werden — er/sie ist der letzte aktive Träger dieser systemkritischen Rolle in diesem Mandanten.`,
+        );
+      }
     }
-  }
 
-  await prisma.userRole.delete({ where: { id: existing.id } });
+    await tx.userRole.delete({ where: { id: existing.id } });
+  }, { isolationLevel: "Serializable" });
 
   await logAction({
     tenantId: input.tenantId,
@@ -615,45 +618,36 @@ export async function setTenantUserRoles(
     });
   }
 
-  // 4. Last-Club-Admin guard: protect only the canonical Club Admin role
-  //    (`club_admin__<tenantKey>`). Other isSystem roles are not protected here.
-  //    Uses getTenantClubAdminRoleKey — no fuzzy name matching.
-  if (toRemove.length > 0) {
-    const tenant = await prisma.tenant.findUnique({
-      where: { id: tenantId },
-      select: { key: true },
-    });
-    if (tenant) {
-      const clubAdminRoleKey = getTenantClubAdminRoleKey(tenant.key);
-      for (const ur of toRemove) {
-        if (ur.role.key === clubAdminRoleKey) {
-          const otherActiveClubAdmins = await prisma.userRole.count({
+  // Concurrent removals must read the remaining active admins and write in
+  // one serializable transaction. A conflict aborts without replaying stale intent.
+  if (toAdd.length || toRemove.length) {
+    await prisma.$transaction(async (tx) => {
+      if (toRemove.length) {
+        const tenant = await tx.tenant.findUniqueOrThrow({
+          where: { id: tenantId }, select: { key: true },
+        });
+        const adminKey = getTenantClubAdminRoleKey(tenant.key);
+        const admin = toRemove.find(row => row.role.key === adminKey);
+        if (admin) {
+          const remaining = await tx.userRole.count({
             where: {
-              tenantId,
+              tenantId, roleId: admin.roleId, orgUnitId: null, scopeMode: null,
               userId: { not: userId },
-              orgUnitId: null,
-              role: { key: clubAdminRoleKey },
-              user: { tenantMemberships: { some: { tenantId, isActive: true } } },
+              user: { isActive: true, tenantMemberships: { some: { tenantId, isActive: true } } },
             },
           });
-          if (otherActiveClubAdmins === 0) {
-            throw new LastRequiredAdminError(
-              `"${ur.role.name}" kann diesem Benutzer nicht entzogen werden — er/sie ist der letzte aktive Club Admin dieses Mandanten.`,
-            );
-          }
+          if (!remaining) throw new LastRequiredAdminError(
+            "Der letzte aktive Vereinsadministrator kann nicht entfernt werden.",
+          );
         }
       }
-    }
-  }
-
-  // 6. Apply additions and removals atomically.
-  if (toAdd.length > 0 || toRemove.length > 0) {
-    await prisma.$transaction([
-      ...toRemove.map((ur) => prisma.userRole.delete({ where: { id: ur.id } })),
-      ...toAdd.map((roleId) =>
-        prisma.userRole.create({ data: { userId, roleId, tenantId } }),
-      ),
-    ]);
+      for (const row of toRemove) {
+        await tx.userRole.delete({ where: { id: row.id, tenantId, userId, orgUnitId: null, roleId: row.roleId } });
+      }
+      for (const roleId of toAdd) {
+        await tx.userRole.create({ data: { userId, roleId, tenantId } });
+      }
+    }, { isolationLevel: "Serializable" });
   }
 
   // 7. Emit per-change audit entries (best-effort).
