@@ -1209,14 +1209,14 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
     "route": "/dashboard/formulare-freigaben",
     "source": "app/(admin)/dashboard/formulare-freigaben/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
+    "pageArchitecture": "legacy",
+    "headerFinanceAligned": false,
     "tabsFinanceAligned": false,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
+    "typographyConsistent": false,
+    "colorsContrastRisk": true,
     "interactionsLegacy": false,
-    "priority": "Low",
-    "action": "DS2-07: align header/tabs tokens"
+    "priority": "Medium",
+    "action": "DS2-07: migrate to unified workspace chrome"
   },
   {
     "route": "/dashboard/helfereinsaetze",
@@ -2829,14 +2829,14 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
     "route": "/vereinsleitung/material",
     "source": "app/(admin)/vereinsleitung/material/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
+    "pageArchitecture": "partial",
+    "headerFinanceAligned": false,
     "tabsFinanceAligned": false,
     "typographyConsistent": true,
     "colorsContrastRisk": false,
     "interactionsLegacy": false,
-    "priority": "Low",
-    "action": "DS2-07: align header/tabs tokens"
+    "priority": "Medium",
+    "action": "DS2-07: adopt ListPagePattern or DetailPagePattern"
   },
   {
     "route": "/vereinsleitung/meetings/[slug]/edit",

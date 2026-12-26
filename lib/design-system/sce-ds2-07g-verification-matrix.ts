@@ -2480,34 +2480,6 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "defects": []
   },
   {
-    "urlPattern": "/dashboard/formulare-freigaben",
-    "sourceFile": "app/(admin)/dashboard/formulare-freigaben/page.tsx",
-    "module": "dashboard",
-    "requiredPermissions": [
-      "dashboard.view"
-    ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
-    "pageArchetype": "future-module",
-    "intercept": false,
-    "parallelSlot": null,
-    "architectureAdoption": "IMPLEMENTED",
-    "automatedChecks": "PASSED",
-    "desktop": "VERIFIED",
-    "compactDesktop": "VERIFIED",
-    "tablet": "VERIFIED",
-    "mobile": "VERIFIED",
-    "accessibility": "PENDING",
-    "functional": "NOT_APPLICABLE",
-    "authenticatedVisual": "PENDING",
-    "evidenceReferences": [
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-desktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-compactDesktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-tablet.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_formulare-freigaben-mobile.png"
-    ],
-    "defects": []
-  },
-  {
     "urlPattern": "/dashboard/helfereinsaetze",
     "sourceFile": "app/(admin)/dashboard/helfereinsaetze/page.tsx",
     "module": "dashboard",
@@ -4763,7 +4735,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
       "dashboard.view"
     ],
     "testPersona": "FCA club admin (it@fcallschwil.ch)",
-    "pageArchetype": "future-module",
+    "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
     "architectureAdoption": "IMPLEMENTED",
@@ -5718,7 +5690,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
       "governance.view"
     ],
     "testPersona": "Vereinsleitung governance editor",
-    "pageArchetype": "list",
+    "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
     "architectureAdoption": "IMPLEMENTED",
@@ -5847,34 +5819,6 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
       "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_kpis-compactDesktop.png",
       "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_kpis-tablet.png",
       "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_kpis-mobile.png"
-    ],
-    "defects": []
-  },
-  {
-    "urlPattern": "/vereinsleitung/material",
-    "sourceFile": "app/(admin)/vereinsleitung/material/page.tsx",
-    "module": "vereinsleitung",
-    "requiredPermissions": [
-      "governance.view"
-    ],
-    "testPersona": "Vereinsleitung governance editor",
-    "pageArchetype": "list",
-    "intercept": false,
-    "parallelSlot": null,
-    "architectureAdoption": "IMPLEMENTED",
-    "automatedChecks": "PASSED",
-    "desktop": "VERIFIED",
-    "compactDesktop": "VERIFIED",
-    "tablet": "VERIFIED",
-    "mobile": "VERIFIED",
-    "accessibility": "PENDING",
-    "functional": "VERIFIED",
-    "authenticatedVisual": "PENDING",
-    "evidenceReferences": [
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-desktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-compactDesktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-tablet.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_material-mobile.png"
     ],
     "defects": []
   },
@@ -6421,12 +6365,12 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
 export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
   "matrixVersion": "2026-11-11-batch-11",
   "evidenceContractVersion": "2026-11-11-batch-11",
-  "generatedAt": "2026-12-15T15:28:25.901Z",
-  "totalCanonicalRoutes": 233,
+  "generatedAt": "2026-12-26T18:58:20.838Z",
+  "totalCanonicalRoutes": 231,
   "verifiedAuthenticatedVisualCount": 0,
-  "pendingAuthenticatedVisualCount": 233,
+  "pendingAuthenticatedVisualCount": 231,
   "blockedCount": 0,
-  "automatedChecksPassedCount": 233,
+  "automatedChecksPassedCount": 231,
   "highRiskBatchSize": 45,
   "highRiskVerifiedCount": 0,
   "highRiskResponsiveVerifiedCount": 41,
@@ -6446,6 +6390,6 @@ export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
 };
 
 export const SCE_DS2_07G_STATIC_AUDIT = {
-  "entriesScanned": 233,
+  "entriesScanned": 231,
   "defects": []
 };
