@@ -71,3 +71,9 @@ Run `node --test scripts/stage/temporary-access.rehearsal.test.mjs` with the exi
 Keep temporary read grants separate from permanent overrides because legacy editors replace the latter. The candidate view uses the database clock and an explicit read-only allowlist. Membership revision changes deliberately invalidate the grant, even if an unrelated membership edit caused the revision change. An explicit denial suppresses the grant. The view alone is not an authorization decision.
 
 Before activation, review the additive migration, bind the server request to the active membership and actor, revalidate delegation at issue time, audit issuance and revocation atomically, integrate all resolver paths, expire active sessions' cached views and confirm removal of the last access source in authenticated tests. Do not enable deadline controls before these checks.
+
+### Read-only application integration
+
+Run `node node_modules/vitest/vitest.mjs run --config scripts/stage/vitest.offline.mjs scripts/stage/temporary-read.offline.test.mjs` to exercise the server read adapter with a real Prisma client on in-memory PostgreSQL. Only this fixture opts into the rehearsal schema. The tests cover duplicate sources, expiry on the next request, explicit denial, permanent grants, revocation, inactive membership, cross-club isolation and the unchanged authority of the mutation resolver.
+
+The adapter is not enabled on hosted routes. It returns ordinary read keys only. Never pass the output into assignment, delegation, export or write checks. Production activation still requires reviewed persistence, audited issuance, authenticated route integration and session acceptance.

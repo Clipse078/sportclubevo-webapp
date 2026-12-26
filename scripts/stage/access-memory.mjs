@@ -1,6 +1,6 @@
 // Opt-in, disposable database for the access tests. No network listener or app config.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Duplex } from "node:stream";
@@ -53,11 +53,14 @@ function streamFor(memory) {
   });
 }
 
-export async function accessDatabase() {
+export async function accessDatabase({ temporaryReads = false } = {}) {
   const schema = applicationSchema();
   const memory = await PGlite.create("memory://");
   try {
     await memory.exec(schema);
+    if (temporaryReads) {
+      await memory.exec(readFileSync(new URL("./temporary-access.rehearsal.sql", import.meta.url), "utf8"));
+    }
     // Prisma schema diff does not include the hand-written partial unique indexes.
     await memory.exec(`
       CREATE UNIQUE INDEX IF NOT EXISTS "UserRole_userId_roleId_no_scope_key"
