@@ -38,6 +38,8 @@ Pair each person identity in the webapp with `components/shared/PersonAvatar.tsx
 
 ## SCE project continuity
 
+Read [SCE Manifest v2.0](docs/roadmap/SCE-Manifest-v2.md) for every change. Use its impact matrix and release record. Repeat the rights and roles review against the final diff after every feature or module, including existing roles. Verify isolated STAGE separately. PROD requires explicit approval by Michael for the exact release. Preserve stricter workstream gates.
+
 Read docs/roadmap/SCE-BACKLOG.md alongside the release and page quality roadmaps. Record incoming product requests, open decisions, verification environment and remaining follow-up there. Never include personal import records or credentials.
 
 For SCE page changes, read docs/design/SCE-WEBAPP-STYLE-GUIDE.md. Apply the Finance reference as each route is reviewed and record signed-in checks separately from sample renders.
@@ -63,7 +65,7 @@ Keep shared person, member and consent workflows provider- and country-neutral. 
 
 ## Performance for all future SCE work
 
-Read [the SCE performance manifest](docs/roadmap/PERFORMANCE-MANIFEST.md) before changing a feature, workflow, shared component, module, API or job. Aim for at least **9/10 on every critical path**. Define budgets, compare baseline and candidate, check clicks, taps and scrolling with realistic data at the relevant device sizes, and record evidence and unresolved gaps. Keep incomplete scores provisional and preserve tenant and role checks.
+Read [the SCE performance manifest](docs/roadmap/PERFORMANCE-MANIFEST.md) before changing a feature, workflow, shared component, module, API or job. Target **9.5/10 on every critical path**. A documented §8.5 exception may allow 9.0 or higher only where stricter requirements do not apply. Define budgets, compare baseline and candidate, check clicks, taps and scrolling with realistic data at the relevant device sizes, and record evidence and unresolved gaps. Keep incomplete scores provisional and preserve tenant and role checks.
 
 
 ## Required module access review

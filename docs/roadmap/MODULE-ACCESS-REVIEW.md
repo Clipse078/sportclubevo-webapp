@@ -2,6 +2,10 @@
 
 **Scope:** club administration and FC Allschwil's board access. Starting revision `6d18ac6393de6a5e8ab96cd7ebd6029af8a2ced6`. New code is a preview candidate, not a production release.
 
+## Completion review for every feature and module
+
+Apply [SCE Manifest v2.0](SCE-Manifest-v2.md) §10.2 before implementation and after the final change. Record role, tenant, object, action, expected and actual access and test evidence. Update policy, navigation, role editor, presets, tests and this inventory where affected. Document unchanged decisions. No automatic grants. The FCA decisions below remain club-specific.
+
 ## Approved access decisions
 
 | Destination | VL member | Responsible manager |
