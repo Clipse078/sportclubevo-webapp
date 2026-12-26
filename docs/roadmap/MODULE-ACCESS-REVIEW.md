@@ -239,3 +239,8 @@ No directory fields, read scopes or eligibility rules changed. Component uses th
 ### 26 December · Incident agenda visibility
 
 The extra date uses the same current-revision tenant and member filter as the existing due date. Category choices derive only from the authorised overview rows and never change the shared category suggestions. No extra case text, outside feed, notification or website exposure.
+
+
+### 26 December · Audience selection scope
+
+No automatic expansion. Active children of selected units require an explicit user action and submit as ordinary unit IDs, subject to the existing 100-unit cap and server checks. Only active parent references in the same supplied scope are passed. Seasonal inclusion requires active team ownership in addition to the existing roster, role, safeguarding and preference checks. No dispatch, IDs or addresses returned by the preview action.

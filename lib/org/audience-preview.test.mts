@@ -2,14 +2,14 @@ import {beforeEach,expect,test,vi} from "vitest";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
 const m=vi.hoisted(()=>({
   session:vi.fn(),tenant:vi.fn(),permissions:vi.fn(),account:vi.fn(),count:vi.fn(),
-  recipients:vi.fn(),memberships:vi.fn(),teams:vi.fn()
+  recipients:vi.fn(),memberships:vi.fn(),teams:vi.fn(),season:vi.fn()
 }));
 vi.mock("server-only",()=>({}));
 vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:m.tenant}));
 vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:m.session}));
 vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffectivePermissions:m.permissions}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{
-  teamSeason:{findMany:m.teams},user:{findFirst:m.account},orgUnit:{count:m.count},tenantMembership:{findMany:m.memberships}
+  season:{findFirst:m.season},teamSeason:{findMany:m.teams},user:{findFirst:m.account},orgUnit:{count:m.count},tenantMembership:{findMany:m.memberships}
 }}));
 vi.mock("@/lib/communication/platform/recipient-resolution/resolve-recipients",()=>({
   resolveCommunicationRecipients:m.recipients
@@ -28,6 +28,7 @@ beforeEach(()=>{
   m.session.mockResolvedValue({user:{id:"admin"}});
   m.permissions.mockResolvedValue({tenant:all});
   m.account.mockResolvedValue({id:"admin"});
+  m.season.mockResolvedValue({id:"current"});
   m.count.mockResolvedValue(1);
   m.memberships.mockResolvedValue([]);
 });
@@ -130,4 +131,15 @@ test("ambiguous assignments, oversize rosters and revoked grants withhold totals
   const parts=m.recipients.mock.calls[0][0].audience.components;
   expect(parts[1].explicit.includePersonIds).toHaveLength(500);
   expect(parts[2].explicit.includePersonIds).toHaveLength(1);
+});
+
+test("expired or foreign seasons with no active club team cannot imply a valid empty roster",async()=>{
+  m.permissions.mockResolvedValue({tenant:rosterKeys});
+  m.season.mockResolvedValue(null);
+  expect(await rosterPreview()).toBeNull();
+  expect(m.season).toHaveBeenCalledWith({where:{id:"current",teamSeasons:{some:{
+    status:"ACTIVE",team:{tenantId:"tenant",isActive:true}
+  }}},select:{id:true}});
+  expect(m.teams).not.toHaveBeenCalled();
+  expect(m.recipients).not.toHaveBeenCalled();
 });

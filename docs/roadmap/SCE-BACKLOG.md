@@ -1373,3 +1373,10 @@ Do not silently submit free text as an assignment. Added keyboard and touch sele
 A private case may now appear in both overdue work and the upcoming seven days. The scope-filtered summary returns the earliest open deadline and the next current or future one using the tenant's day. Added Today and category filters that combine with urgency, owner and status.
 
 107/107 focused tests. Local Chromium checked combined filters and overflow at eight widths. Synthetic PostgreSQL verified simultaneous past and future dates on the same case and the 13-revision workflow with unrelated and cross-tenant denials. No STAGE queries.
+
+
+### 26 December · Organisation audience preview
+
+Show parent labels for active units, explicitly add active descendants and inspect or remove any selection before computing counts. Block bulk expansion on loops or overflow instead of silently clipping. The seasonal roster path now checks for a current active team belonging to the tenant before calculating audience totals.
+
+39/39 local organisation tests, including a 10,000-deep synthetic hierarchy, overlapping branches, invalid season, combined selection and removal in Chromium at eight widths. Counts remain a preview. No messages sent.

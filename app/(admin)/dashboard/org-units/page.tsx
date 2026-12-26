@@ -60,6 +60,10 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
   const selected = seasonFor(seasons,season);
   const activeUnits = orgUnits.filter(u=>u.status==="ACTIVE" && !u.archivedAt).map(u=>({id:u.id,name:u.name}));
   const activeIds = activeUnits.map(u=>u.id);
+  const activeSet=new Set(activeIds);
+  const audienceUnits=audienceActor?orgUnits.filter(u=>activeSet.has(u.id)).map(u=>({
+    id:u.id,name:u.name,parentId:u.parentId&&activeSet.has(u.parentId)?u.parentId:null,
+  })):[];
   const editorActor = mayReview && selected ? await reviewAccess(tenant.id,true) : false;
   const assignments = editorActor && selected ? assignmentRows(tenant.id,selected.id) : undefined;
   const counts = assignments ? assignments.then(rows=>seasonSummary(activeIds,rows))
@@ -104,9 +108,9 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
         </div>}
         {editorActor&&selected&&teams&&teams.length>0&&<SeasonAssignments tenant={tenant.id} actor={editorActor}
           season={selected.id} teams={teams} units={activeUnits}/>}
-        {audienceActor&&<AudiencePreview key={JSON.stringify([tenant.id,audienceActor.id,selected?.id,audienceActor.canPreviewTeams,activeIds])}
+        {audienceActor&&<AudiencePreview key={JSON.stringify([tenant.id,audienceActor.id,selected?.id,audienceActor.canPreviewTeams,audienceUnits])}
           seasonName={audienceActor.canPreviewTeams?selected?.name:undefined}
-          units={activeUnits}
+          units={audienceUnits}
           preview={previewForSeason.bind(null,tenant.id,audienceActor.id,selected?.id??"")}/>}
         <OrgUnitBuilderWorkspace
           key={showArchived?"archived":view==="list"?"list":view==="canvas"?"canvas":"overview"}
