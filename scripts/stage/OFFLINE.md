@@ -77,3 +77,9 @@ Before activation, review the additive migration, bind the server request to the
 Run `node node_modules/vitest/vitest.mjs run --config scripts/stage/vitest.offline.mjs scripts/stage/temporary-read.offline.test.mjs` to exercise the server read adapter with a real Prisma client on in-memory PostgreSQL. Only this fixture opts into the rehearsal schema. The tests cover duplicate sources, expiry on the next request, explicit denial, permanent grants, revocation, inactive membership, cross-club isolation and the unchanged authority of the mutation resolver.
 
 The adapter is not enabled on hosted routes. It returns ordinary read keys only. Never pass the output into assignment, delegation, export or write checks. Production activation still requires reviewed persistence, audited issuance, authenticated route integration and session acceptance.
+
+### Temporary read editor rehearsal
+
+The rights editor and the corresponding server action require both the test runtime and the opt-in SCE_TEMPORARY_READ_REHEARSAL value 1. The isolated temporary-read test sets and restores the flag and substitutes a synthetic authenticated session and disposable Prisma client. Never point the test harness at a hosted database. The ordinary access matrix remains available without temporary controls.
+
+The test editor offers one hour, 24 hours or seven days and displays the precise deadline in Europe/Zurich before confirmation. These are editor presets. The server enforces a finite future instant and requires confirmation against that same instant. Permanent rights, sensitive features and explicit denials are excluded. Production activation still requires a migration review, a decision on the maximum duration, read-route integration and authenticated testing.

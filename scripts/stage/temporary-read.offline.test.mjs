@@ -1,9 +1,13 @@
-import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { issueTemporaryRead } from "../../lib/permissions/services/temporary-read-issue";
 import { accessDatabase } from "./access-memory.mjs";
 import { readTemporaryAccessSnapshot } from "../../lib/permissions/services/temporary-read-access";
 import { readFreshRecordPermissions } from "../../lib/permissions/services/effective-permission-resolver";
 
+import { temporaryReadAction } from "../../lib/permissions/temporary-read-action";
+const auth = vi.hoisted(() => ({ gate: vi.fn() }));
+vi.mock("@/lib/permissions/require-api-any-permission", () => ({ requireApiAnyPermission: auth.gate }));
+vi.mock("@/lib/db/prisma", () => ({ get prisma() { return database.db; } }));
 let database;
 const subject = { tenantId: "alpha", tenantKey: "alpha", userId: "member" };
 const read = (input = subject) => database.db.$transaction(
@@ -156,4 +160,27 @@ test("database rejection of the audit entry rolls back the grant", async () => {
   } finally {
     await db.$executeRaw`ALTER TABLE "AuditLog" DROP CONSTRAINT rehearsal_reject_issue`;
   }
+});
+
+test("editor action checks the active session on preview and confirmation", async () => {
+  const input = await request();
+  const session = { id: "admin", activeTenantId: "alpha" };
+  auth.gate.mockResolvedValue({ ok: true, session: { user: session } });
+  const call = confirmation => temporaryReadAction("alpha", input.userId, input.key,
+    input.expiresAt.toISOString(), confirmation);
+  try {
+    vi.stubEnv("SCE_TEMPORARY_READ_REHEARSAL", "0");
+    expect((await call(null)).status).toBe("unavailable");
+    expect(auth.gate).not.toHaveBeenCalled();
+    vi.stubEnv("SCE_TEMPORARY_READ_REHEARSAL", "1");
+    const plan = await call(null);
+    expect(plan.status).toBe("preview");
+    for (const patch of [{ activeTenantId: "beta" }, { isImpersonating: true }, { actorUserId: "other" }]) {
+      auth.gate.mockResolvedValueOnce({ ok: true, session: { user: { ...session, ...patch } } });
+      expect((await call(plan.revision)).status).toBe("unavailable");
+    }
+    expect((await read()).readKeys).not.toContain(input.key);
+    expect((await call(plan.revision)).status).toBe("issued");
+    expect((await read()).readKeys).toContain(input.key);
+  } finally { vi.unstubAllEnvs(); }
 });

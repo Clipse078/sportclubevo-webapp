@@ -222,3 +222,15 @@ test("unit removal can be cancelled and requires a second explicit action", asyn
   expect(actions.changeUnitScope).toHaveBeenCalledExactlyOnceWith("club", "id-0", "v1", "unit-link", "remove");
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
+
+test("a temporary review locks the selected member and cancellation never changes ordinary rights", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: { ...review, temporaryReads: true } });
+  const user = await open();
+  await user.click(await screen.findByText("Leserecht befristen"));
+  expect(screen.getByRole("button", { name: /Test Leitung/ }).hasAttribute("disabled")).toBe(true);
+  expect(screen.queryByRole("switch")).toBeNull();
+  await user.click(screen.getByText("Abbrechen"));
+  expect(screen.getByRole("button", { name: /Test Leitung/ }).hasAttribute("disabled")).toBe(false);
+  expect(screen.getByRole("switch", { name: "Teams · Lesen" }).getAttribute("aria-checked")).toBe("false");
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});

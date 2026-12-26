@@ -24,6 +24,7 @@ export const editableKeys: PermissionKey[] = features.flatMap(f => [f.read, f.ma
 export type Review = {
   canChangeAdmin?: boolean;
   canAssignUnit?: boolean;
+  temporaryReads?: boolean;
   userId: string;
   tenantId: string;
   revision: string;

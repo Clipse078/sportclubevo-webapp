@@ -145,6 +145,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
     })).digest("hex");
     const review: Review = {
       tenantId, userId, revision, current, editable,
+      temporaryReads: process.env.NODE_ENV === "test" && process.env.SCE_TEMPORARY_READ_REHEARSAL === "1" && !locked && editable.length > 0,
       canChangeAdmin, canAssignUnit: canSeeUnits && canEditScope && actorCanViewRoles,
       role: platform ? "SCE_SUPERADMIN" : admin ? "TENANT_ADMIN" : "USER",
       individual: known.filter(k => individual.has(k)),

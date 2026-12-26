@@ -11,6 +11,7 @@ import { separateGroups } from "@/lib/permissions/access-catalog";
 import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
 import { copyableRights, accessTemplates, templateDraft, differences, features, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
 import type { PermissionKey } from "@/lib/permissions/permissions";
+import TemporaryReadEditor from "./TemporaryReadEditor";
 import AccessBatchPreview from "./AccessBatchPreview";
 import styles from "./AccessMatrix.module.css";
 
@@ -94,6 +95,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
   const [descendants, setDescendants] = useState(false);
   const chosenRole = options?.roles.find(role => role.id === roleId);
   const chosenUnit = options?.units.find(unit => unit.id === unitId);
+  const [temporary, setTemporary] = useState(false);
   const [unitPreview, setUnitPreview] = useState<{ id: string; remove: boolean }>();
   const [rolePreview, setRolePreview] = useState<{
     role: "USER" | "TENANT_ADMIN"; revision: string; added: string[]; removed: string[];
@@ -256,14 +258,14 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
 
   return <>
     <div className={styles.mode}>
-      <button type="button" aria-pressed={!open} disabled={pending || !!options || !!rolePreview || count > 0}
+      <button type="button" aria-pressed={!open} disabled={pending || temporary || !!options || !!rolePreview || count > 0}
         onClick={() => { setOpen(false); setReview(undefined); setMember(undefined); setError(""); }}>Konten & Einladungen</button>
       <button type="button" aria-pressed={open} onClick={() => setOpen(true)}>Zugriffsrechte</button>
     </div>
     <div hidden={open}>{children}</div>
     {open && <section className={styles.layout} aria-label="Benutzer & Zugriffsrechte">
       <div className={styles.directory}>
-        <div hidden={pending || !!options || !!rolePreview || count > 0}><AccessBatchPreview key={tenantId} users={users} tenantId={tenantId}
+        <div hidden={pending || temporary || !!options || !!rolePreview || count > 0}><AccessBatchPreview key={tenantId} users={users} tenantId={tenantId}
           onReview={(person, revision, keys) => void request(person, false, { revision, keys })} /></div>
         <label className={styles.search}><Search size={17} aria-hidden="true" />
           <input type="search" aria-label="Benutzer suchen" placeholder="Benutzer suchen" value={search}
@@ -272,7 +274,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
         <div className={styles.meta}>Aktive Konten · {filtered.length}</div>
         <div className={styles.list}>
           {filtered.slice(0, limit).map(u => <button type="button" key={u.userId}
-            disabled={pending || !!options || !!rolePreview || count > 0} aria-pressed={u.userId === member?.userId}
+            disabled={pending || temporary || !!options || !!rolePreview || count > 0} aria-pressed={u.userId === member?.userId}
             onClick={() => void request(u)}>
             <span className={styles.avatar} aria-hidden="true">{initials(u.name)}</span>
             <span><strong>{u.name}</strong><small>{u.email}</small></span>
@@ -332,7 +334,15 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
           </> : <p>Keine passenden aktiven Einheiten oder übertragbaren Profile verfügbar.</p>}
           <button type="button" onClick={() => setOptions(undefined)}>Abbrechen</button>
         </div>}
-        {!options && !rolePreview && !pending && review && member && diff && <>
+        {temporary && review && member && <TemporaryReadEditor key={review.revision}
+          review={review} name={member.name} onClose={() => setTemporary(false)}
+          onSaved={() => {
+            setTemporary(false);
+            notifyAccessChange();
+            router.refresh();
+            setSaved(true);
+          }} />}
+        {!temporary && !options && !rolePreview && !pending && review && member && diff && <>
           {!confirm && <div className={styles.tabs}>{views.map(v => <button key={v} type="button"
             aria-pressed={view === v} onClick={() => { setUnitPreview(undefined); setView(v); }}>{v}</button>)}</div>}
           {saved && <p role="status"><CircleCheck aria-hidden="true" size={16} /> Änderungen gespeichert</p>}
@@ -343,6 +353,8 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
             {diff.removed.map(r => <div key={r.permission}>Verweigern · {label(r.permission)}</div>)}
             <p>Einzelrechte haben Vorrang vor den Rollenvorgaben.</p>
           </div> : view === views[0] ? <>
+            {review.temporaryReads && review.role === "USER" && !count &&
+              <button type="button" onClick={() => { setSaved(false); setTemporary(true); }}>Leserecht befristen</button>}
             {review.canAssignUnit && !count && <button type="button" onClick={() => void assignUnit()}>Bereich zuweisen</button>}
             {review.canChangeAdmin && !count && <button type="button" onClick={() => void changeRole()}>
               {review.role === "USER" ? "Tenant Admin zuweisen" : "Tenant Admin entziehen"}
