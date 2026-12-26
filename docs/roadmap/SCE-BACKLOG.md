@@ -1359,3 +1359,10 @@ A current delegated reader can submit an outcome against their own open measure.
 Added separate active and archive filters by title, date and category plus download state for larger collections. First ten rows render with a reveal control. Refresh the explicit management grant after reading the payload or body and before returning bytes or saving a change. No new route or migration.
 
 105/105 local tests in 27 files. Synthetic PostgreSQL and Chromium tested duplicates, pending files, digest-bound fixture scan, sponsor and tenant mismatch, inactive sponsor, archive, restore, filtering, form retry and 8 widths. No real scanner or hosted workflow verified. Downloads still require a clean matching scan.
+
+
+### 26 December · Person selection and consent history
+
+Do not silently submit free text as an assignment. Added keyboard and touch selection, stable duplicate-name suffixes, visible focus after selection, and distinct unchanged versus removed staff assignments. Closing the consent panel discards the selected person and history, even with a pending response.
+
+106/106 focused checks. Local Chromium covered a late search, Enter without selection, explicit selection, Escape, clear versus unassign, purpose change, closed-panel stale response and eight widths. No consent decision written.

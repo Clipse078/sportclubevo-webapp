@@ -229,3 +229,8 @@ No new endpoint or grant. Browser filtering changes presentation only. Save and 
 ### 26 December · Sponsor grants
 
 The same sponsor route gate and direct active tenant SPONSORING_MANAGE grant are required. Added non-memoized checks for revocation during file handling. Private filtering is limited to scoped list metadata and runs in memory. No file bytes or verdict evidence enter client props. Explicitly exercised session change, impersonation, missing membership, scoped role query and revoked grants with mocks. No expanded audience or external service.
+
+
+### 26 December · Shared person selection
+
+No directory fields, read scopes or eligibility rules changed. Component uses the existing authorised lookup and raw search terms have no form field. Changing purpose drops previous history and closing the panel unmounts sensitive results. Server checks remain authoritative.

@@ -1,38 +1,86 @@
 "use client";
-import { useEffect, useState } from "react";
+import {useEffect,useId,useRef,useState} from "react";
 
-type Option = {id:string; name:string};
-export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise<Option[]>;staff?:boolean}) {
+type Option={id:string;name:string};
+const selectHint="Bitte eine Person aus der Liste auswählen.";
+export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise<Option[]>;staff?:boolean}){
   const [term,setTerm]=useState("");
   const [results,setResults]=useState<Option[]>([]);
   const [status,setStatus]=useState("");
-  const [choice,choose]=useState<Option|null>(null);
+  const [choice,setChoice]=useState<Option|null>(null);
+  const [active,highlight]=useState(-1);
+  const input=useRef<HTMLInputElement>(null);
+  const change=useRef<HTMLButtonElement>(null);
+  const focusOnChange=useRef(false);
+  const list=useId();
+  const label=staff?"Verantwortung ändern":"Person suchen";
+  const name=staff?"responsible":"holder";
   useEffect(()=>{
-    if(term.trim().length<2 || choice) return;
+    if(term.trim().length<2||choice)return;
     let ignore=false;
     const timer=setTimeout(async()=>{
-      try {
+      try{
         const options=await lookup(term);
-        if(!ignore){setResults(options);setStatus(options.length?"Bitte auswählen":"Keine Treffer");}
-      }catch{if(!ignore)setStatus("Suche fehlgeschlagen.");}
+        if(ignore)return;
+        setResults(options);
+        setStatus(options.length>=15?"Erste 15 Treffer · Suche bei Bedarf verfeinern":
+          options.length?selectHint:"Keine Treffer");
+      }catch{if(!ignore)setStatus("Suche fehlgeschlagen. Bitte erneut versuchen.")}
     },350);
     return ()=>{ignore=true;clearTimeout(timer)};
   },[term,choice,lookup]);
-  const clear=()=>{choose(null);setTerm("");setResults([]);setStatus("")};
-  const name=staff?"responsible":"holder";
-  if(choice)return <div className="flex flex-wrap items-center gap-2">
-    <input type="hidden" name={name} value={choice.id}/>{choice.name}
-    <button type="button" className="min-h-11 underline" onClick={clear}>Ändern</button>
+  useEffect(()=>{
+    if(!focusOnChange.current)return;
+    focusOnChange.current=false;
+    (choice?change.current:input.current)?.focus();
+  },[choice]);
+  useEffect(()=>{
+    if(active>=0)document.getElementById(list+"-"+active)?.scrollIntoView({block:"nearest"});
+  },[active,list]);
+  function update(value:string){
+    input.current?.setCustomValidity(value?selectHint:"");
+    setTerm(value);setResults([]);highlight(-1);
+    setStatus(value.trim().length>=2?"Suche …":value?"Mindestens 2 Zeichen eingeben.":"");
+  }
+  function select(option:Option|null){
+    focusOnChange.current=true;
+    update("");
+    setChoice(option);
+  }
+  if(choice)return <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <input type="hidden" name={name} value={choice.id}/>
+    <span className="[overflow-wrap:anywhere]">{choice.name} {choice.id&&"· "+choice.id.slice(-5)}</span>
+    <button ref={change} type="button" className="min-h-11 underline" onClick={()=>select(null)}>Ändern</button>
   </div>;
   return <div className="min-w-0">
-    <label>{staff?"Verantwortung ändern":"Person suchen"}
-      <input className="mt-1 block min-h-11 w-full rounded-xl border bg-white px-3" autoComplete="off"
-        placeholder="Mindestens 2 Zeichen" maxLength={60} value={term}
-        onChange={e=>{setTerm(e.target.value);setResults([]);setStatus(e.target.value.trim().length>=2?"Suche …":"")}}/>
+    <label>{label}
+      <input ref={input} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3"
+        autoComplete="off" placeholder="Mindestens 2 Zeichen" maxLength={60} value={term} required={!staff}
+        role="combobox" aria-autocomplete="list" aria-controls={list} aria-expanded={results.length>0}
+        aria-activedescendant={active>=0?list+"-"+active:undefined} aria-describedby={list+"-status"}
+        onChange={e=>update(e.target.value)}
+        onKeyDown={e=>{
+          if(e.nativeEvent.isComposing)return;
+          if(e.key==="Escape"&&term){e.preventDefault();e.stopPropagation();update("");return}
+          if(e.key==="Enter"){
+            e.preventDefault();
+            if(active>=0&&results[active])select(results[active]);
+            else input.current?.reportValidity();
+            return;
+          }
+          if(!results.length||!["ArrowDown","ArrowUp"].includes(e.key))return;
+          e.preventDefault();
+          highlight(e.key==="ArrowDown"?(active+1)%results.length:active<=0?results.length-1:active-1);
+        }}/>
     </label>
-    <small role="status">{status}</small>
-    {results.map(r=><button type="button" key={r.id} onClick={()=>choose(r)}
-      className="block min-h-11 w-full border-b text-left hover:bg-slate-50">{r.name} · {r.id.slice(-5)}</button>)}
-    {staff && <button type="button" className="min-h-11 underline" onClick={()=>choose({id:"",name:"Nicht zugewiesen"})}>Zuweisung entfernen</button>}
+    <small role="status" id={list+"-status"}>{status}</small>
+    <div id={list} role="listbox" aria-label={label} hidden={!results.length} className="max-h-60 overflow-y-auto">
+      {results.map((r,i)=><button id={list+"-"+i} type="button" role="option" aria-selected={active===i}
+        tabIndex={-1} key={r.id} onClick={()=>select(r)}
+        className="block min-h-11 w-full border-b px-2 text-left [overflow-wrap:anywhere] hover:bg-slate-50 aria-selected:bg-orange-50">
+        {r.name} · {r.id.slice(-5)}
+      </button>)}
+    </div>
+    {staff&&<button type="button" className="min-h-11 underline" onClick={()=>select({id:"",name:"Nicht zugewiesen"})}>Zuweisung entfernen</button>}
   </div>;
 }

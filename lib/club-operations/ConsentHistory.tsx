@@ -4,18 +4,29 @@ import type {LogResult} from "./consent-review";
 import {CONSENT_CATEGORIES,CONSENT_CATEGORY_LABELS} from "../consent/categories";
 import {PersonPicker} from "./PersonPicker";
 
-export function ConsentHistory({lookup,review}:{
+type Props={
   lookup:(term:string)=>Promise<{id:string;name:string}[]>;
   review:(value:string,purpose:string)=>Promise<LogResult>;
-}){
+};
+
+export function ConsentHistory(props:Props){
+  const [open,setOpen]=useState(false);
+  return <details className="rounded-2xl border border-slate-200 p-4" onToggle={e=>setOpen(e.currentTarget.open)}>
+    <summary className="min-h-11 cursor-pointer py-3 font-semibold">Einwilligungen und Widerrufe</summary>
+    {open&&<ConsentLookup {...props}/>}
+  </details>;
+}
+
+// Closing the panel drops the selected person and the historical response.
+// An in-flight lookup can only update its original mounted instance.
+function ConsentLookup({lookup,review}:Props){
   const [result,show]=useState<LogResult>(null);
   const [failed,fail]=useState(false);
   const [pending,start]=useTransition();
   const clear=()=>{show(null);fail(false)};
-  return <details className="rounded-2xl border border-slate-200 p-4">
-    <summary className="cursor-pointer font-semibold">Einwilligungen und Widerrufe</summary>
+  return <>
     <p className="my-3">Historische Nachweise für eine Person. Vor einer Veröffentlichung ist die aktuelle Berechtigung gesondert zu prüfen.</p>
-    <form onSubmit={e=>{
+    <form autoComplete="off" onSubmit={e=>{
       e.preventDefault();
       const data=new FormData(e.currentTarget);
       const value=data.get("holder");
@@ -52,5 +63,5 @@ export function ConsentHistory({lookup,review}:{
         </div>)}
       </>}
     </div>
-  </details>;
+  </>;
 }
