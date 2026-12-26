@@ -6,6 +6,10 @@
 
 import { mitteilungListFilter } from "./mitteilung-list-filter";
 import type { PlatformCommunicationKind, Prisma } from "@prisma/client";
+import { resolvePublicationCommunicationPreferenceCategory } from "@/lib/communication/preferences/publication-category";
+import {
+  publicationPurposeBlock, readPublicationPurpose, withPublicationPurpose, type PublicationPurpose,
+} from "@/lib/communication/preferences/publication-purpose";
 import { prisma } from "@/lib/db/prisma";
 import { isCommunicationKind } from "@/lib/communication/platform/communication-kinds";
 import { validateCommunicationContextRef } from "@/lib/communication/platform/communication-context";
@@ -39,7 +43,10 @@ import { emitClubCommunicationPublishedNotifications } from "@/lib/communication
 import { resolveCommunicationChannelIntent } from "@/lib/communication/platform-email/communication-channel-intent";
 import { EmailSenderResolutionError } from "@/lib/communication/sender-identity/sender-identity-resolution-service";
 import { prepareEmailSenderForPublish } from "@/lib/communication/sender-identity/prepare-email-sender-for-publish";
-import { withEmailSenderIdentityInOrchestration } from "@/lib/communication/sender-identity/communication-email-sender-intent";
+import {
+  parseEmailSenderIdentityIdFromOrchestration,
+  withEmailSenderIdentityInOrchestration,
+} from "@/lib/communication/sender-identity/communication-email-sender-intent";
 import { defaultCampaignOrchestrationMeta } from "@/lib/communication/campaign/campaign-orchestration-meta";
 import { enqueuePlatformCommunicationEmailDeliveries } from "@/lib/communication/platform-email/platform-email-dispatch-service";
 import { resolvePersonIdForUser } from "@/lib/teams/team-document-auth";
@@ -75,6 +82,8 @@ export type ClubCommunicationListItem = {
 
 export type ClubCommunicationDetail = ClubCommunicationListItem & {
   audienceSpec: CommunicationAudienceSpec;
+  purpose: PublicationPurpose | null;
+  draftEmailSenderIdentityId: string | null;
 };
 
 const CLUB_KINDS = new Set<PlatformCommunicationKind>(["MESSAGE", "ANNOUNCEMENT", "ALERT"]);
@@ -215,6 +224,26 @@ export async function listClubCommunications(input: {
   });
 }
 
+async function draftOrchestration(input: {
+  tenantId: string;
+  purpose?: PublicationPurpose;
+  emailSenderIdentityId?: string | null;
+}, existing?: Prisma.JsonValue | Prisma.InputJsonValue): Promise<Prisma.InputJsonValue | undefined> {
+  if (!input.purpose && input.emailSenderIdentityId === undefined) return existing ?? undefined;
+  const base = existing ?? defaultCampaignOrchestrationMeta();
+  const meta = input.purpose ? withPublicationPurpose(base, input.purpose) : base;
+  if (input.emailSenderIdentityId === undefined) return meta;
+  const senderId = input.emailSenderIdentityId?.trim() || null;
+  if (senderId && senderId !== parseEmailSenderIdentityIdFromOrchestration(existing)) {
+    const sender = await prisma.tenantCommunicationSenderIdentity.findFirst({
+      where: { id: senderId, tenantId: input.tenantId, status: "ACTIVE" },
+      select: { id: true },
+    });
+    if (!sender) throw new TeamCommunicationValidationError("Bitte einen aktiven Vereinsabsender wählen.");
+  }
+  return withEmailSenderIdentityInOrchestration(meta, senderId) as Prisma.InputJsonObject;
+}
+
 export async function createClubCommunicationDraft(input: {
   tenantId: string;
   senderUserId: string;
@@ -224,6 +253,8 @@ export async function createClubCommunicationDraft(input: {
   audienceSpec: CommunicationAudienceSpec;
   contextRef?: CommunicationContextRef;
   acknowledgementRequired?: boolean;
+  purpose?: PublicationPurpose;
+  emailSenderIdentityId?: string | null;
   orchestrationMetaJson?: import("@prisma/client").Prisma.InputJsonValue;
 }): Promise<{ id: string }> {
   const kind = assertClubKind(input.kind ?? "MESSAGE");
@@ -235,6 +266,7 @@ export async function createClubCommunicationDraft(input: {
   const audienceErr = validateCommunicationAudienceSpec(input.audienceSpec);
   if (audienceErr) throw new TeamCommunicationValidationError(audienceErr);
   await validateAudienceTenantOwnership(input.tenantId, input.audienceSpec);
+  const orchestrationMetaJson = await draftOrchestration(input, input.orchestrationMetaJson);
 
   const conversation = await getOrCreateOrganisationCommunicationConversation({
     tenantId: input.tenantId,
@@ -252,7 +284,7 @@ export async function createClubCommunicationDraft(input: {
       subject: input.subject?.trim() || null,
       bodyText,
       audienceSpecJson: input.audienceSpec as unknown as Prisma.InputJsonValue,
-      orchestrationMetaJson: input.orchestrationMetaJson ?? undefined,
+      orchestrationMetaJson,
       acknowledgementRequired: input.acknowledgementRequired === true,
       createdByUserId: input.senderUserId,
     },
@@ -266,6 +298,7 @@ export async function createClubCommunicationDraft(input: {
     communicationId: created.id,
     kind: created.kind,
     status: created.status,
+    ...(input.purpose ? { metadata: { purpose: input.purpose } } : {}),
   });
 
   return { id: created.id };
@@ -279,6 +312,8 @@ export async function updateClubCommunicationDraft(input: {
   subject?: string | null;
   audienceSpec?: CommunicationAudienceSpec;
   acknowledgementRequired?: boolean;
+  purpose?: PublicationPurpose;
+  emailSenderIdentityId?: string | null;
   attachmentIds?: string[];
 }): Promise<{ id: string }> {
   const row = await loadClubCommunicationRow({
@@ -292,7 +327,10 @@ export async function updateClubCommunicationDraft(input: {
     throw new TeamCommunicationForbiddenError("draft edit denied");
   }
 
-  const data: Prisma.PlatformCommunicationUpdateInput = {};
+  const data: Prisma.PlatformCommunicationUpdateManyMutationInput = {};
+  if (input.purpose || input.emailSenderIdentityId !== undefined) {
+    data.orchestrationMetaJson = await draftOrchestration(input, row.orchestrationMetaJson);
+  }
   if (input.bodyText !== undefined) data.bodyText = sanitizeBodyText(input.bodyText);
   if (input.subject !== undefined) data.subject = input.subject?.trim() || null;
   if (input.acknowledgementRequired !== undefined) {
@@ -305,7 +343,17 @@ export async function updateClubCommunicationDraft(input: {
     data.audienceSpecJson = input.audienceSpec as unknown as Prisma.InputJsonValue;
   }
 
-  await prisma.platformCommunication.update({ where: { id: row.id }, data });
+  const result = await prisma.platformCommunication.updateMany({
+    where: {
+      tenantId: input.tenantId, id: row.id, status: "DRAFT", updatedAt: row.updatedAt,
+      OR: [
+        { publicationSchedule: null },
+        { publicationSchedule: { isNot: { status: { in: ["SCHEDULED", "PROCESSING"] } } } },
+      ],
+    },
+    data,
+  });
+  if (result.count !== 1) throw new TeamCommunicationValidationError("Die Nachricht wurde geändert. Bitte neu laden.");
 
   if (input.attachmentIds !== undefined) {
     await syncPlatformCommunicationAttachments({
@@ -323,6 +371,7 @@ export async function updateClubCommunicationDraft(input: {
     communicationId: row.id,
     kind: row.kind,
     status: row.status,
+    ...(input.purpose ? { metadata: { purpose: input.purpose } } : {}),
   });
 
   return { id: row.id };
@@ -348,8 +397,12 @@ export async function publishClubCommunication(input: {
   if (!canTransitionCommunicationStatus(row.status, "PUBLISHED")) {
     throw new TeamCommunicationValidationError("invalid status transition");
   }
+  const audience = row.audienceSpecJson as CommunicationAudienceSpec;
+  const restriction = publicationPurposeBlock(row.orchestrationMetaJson, audience);
+  if (restriction) throw new TeamCommunicationValidationError(restriction.message);
 
   let personalSignatureFreeze = parsePersonalSignatureFreezeJson(row.personalSignatureFreezeJson);
+  let signatureChanged = false;
   if (personalSignatureSupportedForMitteilungKind(row.kind)) {
     try {
       const applied = await applyPersonalSignatureToOutbound({
@@ -360,23 +413,14 @@ export async function publishClubCommunication(input: {
       });
       personalSignatureFreeze = applied.freeze;
       if (applied.bodyText !== row.bodyText || applied.freeze) {
-        await prisma.platformCommunication.update({
-          where: { id: row.id },
-          data: {
-            bodyText: sanitizeBodyText(applied.bodyText),
-            ...(applied.freeze
-              ? { personalSignatureFreezeJson: personalSignatureFreezeJson(applied.freeze) }
-              : {}),
-          },
-        });
-        row.bodyText = applied.bodyText;
+        row.bodyText = sanitizeBodyText(applied.bodyText);
+        signatureChanged = true;
       }
     } catch {
       throw new TeamCommunicationValidationError("body exceeds maximum length");
     }
   }
 
-  const audience = row.audienceSpecJson as CommunicationAudienceSpec;
   if (communicationAudienceMutable(row.status)) {
     const audienceErr = validateCommunicationAudienceSpec(audience);
     if (audienceErr) throw new TeamCommunicationValidationError(audienceErr);
@@ -384,8 +428,7 @@ export async function publishClubCommunication(input: {
   }
 
   const contextRef = row.contextRef as CommunicationContextRef;
-  const category =
-    row.kind === "ALERT" ? "CLUB_OPERATIONAL" : row.kind === "ANNOUNCEMENT" ? "CLUB_INFORMATION" : "CLUB_OPERATIONAL";
+  const category = resolvePublicationCommunicationPreferenceCategory(row);
 
   await validatePersonalisationBeforePublish({
     subject: row.subject,
@@ -466,16 +509,21 @@ export async function publishClubCommunication(input: {
   const publishedAt = dispatchAt;
 
   await prisma.$transaction(async (tx) => {
-    await tx.platformCommunication.update({
-      where: { id: row.id },
+    const result = await tx.platformCommunication.updateMany({
+      where: { tenantId: input.tenantId, id: row.id, status: row.status, updatedAt: row.updatedAt },
       data: {
         status: "PUBLISHED",
         publishedAt,
         audienceFingerprint: fingerprint,
+        ...(signatureChanged ? { bodyText: row.bodyText } : {}),
+        ...(signatureChanged && personalSignatureFreeze ? {
+          personalSignatureFreezeJson: personalSignatureFreezeJson(personalSignatureFreeze),
+        } : {}),
         ...(orchestrationMetaJson !== undefined ? { orchestrationMetaJson } : {}),
         ...emailSenderPublish.snapshotData,
       },
     });
+    if (result.count !== 1) throw new TeamCommunicationValidationError("Die Nachricht wurde geändert. Bitte neu laden.");
 
     await tx.platformCommunicationRecipientSnapshot.createMany({
       data: publishSnapshots.createManyData.map((snap) => ({
@@ -602,5 +650,8 @@ export async function getClubCommunicationById(input: {
     deliverySnapshotCount:
       full.status === "PUBLISHED" ? full._count.recipientSnapshots : null,
     audienceSpec: audience,
+    purpose: readPublicationPurpose(full.orchestrationMetaJson) ?? null,
+    draftEmailSenderIdentityId: input.viewerCanSend && full.status === "DRAFT"
+      ? parseEmailSenderIdentityIdFromOrchestration(full.orchestrationMetaJson) : null,
   };
 }

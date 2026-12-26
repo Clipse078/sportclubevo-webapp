@@ -1,3 +1,5 @@
+import { isPublicationPurpose, type PublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
+
 /**
  * SCE-COMM-12 — campaign channel/scheduling seams (transport-independent).
  */
@@ -21,6 +23,7 @@ export type CampaignOrchestrationMeta = {
   schemaVersion: typeof CAMPAIGN_ORCHESTRATION_SCHEMA_VERSION;
   channels: CampaignChannelIntent;
   scheduling: CampaignSchedulingIntent;
+  purpose?: PublicationPurpose;
   /** SCE-COMM-EVO-08 — optional explicit tenant sender identity for email channel. */
   emailSenderIdentityId?: string | null;
 };
@@ -46,6 +49,7 @@ export function parseCampaignOrchestrationMeta(
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
   if (record.schemaVersion !== CAMPAIGN_ORCHESTRATION_SCHEMA_VERSION) return null;
+  if (Object.hasOwn(record, "purpose") && !isPublicationPurpose(record.purpose)) return null;
   const channels = record.channels;
   if (!channels || typeof channels !== "object") return null;
   const channelRecord = channels as Record<string, unknown>;
@@ -74,6 +78,7 @@ export function parseCampaignOrchestrationMeta(
         ? (record.scheduling as CampaignOrchestrationMeta["scheduling"])
         : { mode: "IMMEDIATE", scheduledAt: null, timezone: null },
     ...(emailSenderIdentityId ? { emailSenderIdentityId } : {}),
+    ...(isPublicationPurpose(record.purpose) ? { purpose: record.purpose } : {}),
   };
 }
 

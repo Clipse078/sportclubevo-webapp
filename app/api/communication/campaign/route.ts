@@ -6,7 +6,8 @@ import {
   requireCampaignSend,
   requireCampaignView,
 } from "@/lib/communication/campaign/campaign-authorization";
-import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
+import { TeamCommunicationForbiddenError, TeamCommunicationValidationError } from "@/lib/communication/team/team-communication-errors";
+import { parseCampaignOrchestrationMeta } from "@/lib/communication/campaign/campaign-orchestration-meta";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
 
 export async function GET(request: Request) {
@@ -66,26 +67,34 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  const body = (await request.json()) as {
+  const body = (await request.json().catch(() => null)) as {
     internalName?: string;
     subject?: string | null;
     bodyText?: string;
     audienceSpec?: CommunicationAudienceSpec;
+    orchestration?: unknown;
     attachmentIds?: string[];
-  };
+  } | null;
+  if (!body?.audienceSpec) return NextResponse.json({ error: "Bitte die Zielgruppe prüfen." }, { status: 400 });
+  const orchestration = body.orchestration === undefined ? undefined : parseCampaignOrchestrationMeta(body.orchestration);
+  if (orchestration === null) return NextResponse.json({ error: "Bitte Zweck und Kanäle prüfen." }, { status: 400 });
 
-  const result = await createCampaignDraft({
-    tenantId: tenant.id,
-    senderUserId: session.user.id,
-    internalName: body.internalName ?? "",
-    subject: body.subject,
-    bodyText: body.bodyText ?? "",
-    attachmentIds: body.attachmentIds,
-    audienceSpec: body.audienceSpec ?? {
-      composition: "UNION",
-      components: [{ structural: { wholeOrganisation: true } }],
-    },
-  });
-
-  return NextResponse.json(result, { status: 201 });
+  try {
+    const result = await createCampaignDraft({
+      tenantId: tenant.id,
+      senderUserId: session.user.id,
+      internalName: body.internalName ?? "",
+      subject: body.subject,
+      bodyText: body.bodyText ?? "",
+      attachmentIds: body.attachmentIds,
+      audienceSpec: body.audienceSpec,
+      orchestration,
+    });
+    return NextResponse.json(result, { status: 201 });
+  } catch (error) {
+    if (error instanceof TeamCommunicationValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    throw error;
+  }
 }

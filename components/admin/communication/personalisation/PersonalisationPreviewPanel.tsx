@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
+import type { PublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 
 type PreviewRecipient = { personId: string; displayName: string };
@@ -21,6 +22,7 @@ type Props = {
   audience?: CommunicationAudienceSpec;
   recipients: PreviewRecipient[];
   communicationKind?: string;
+  purpose?: PublicationPurpose;
 };
 
 export function PersonalisationPreviewPanel({
@@ -30,12 +32,13 @@ export function PersonalisationPreviewPanel({
   audience,
   recipients,
   communicationKind,
+  purpose,
 }: Props) {
   const [selection, setSelection] = useState(recipients[0]?.personId ?? "");
   const selectedId = recipients.some((person) => person.personId === selection)
     ? selection : recipients[0]?.personId ?? "";
   const request = JSON.stringify({
-    subject, bodyText, contextRef, audience, subjectPersonId: selectedId, communicationKind,
+    subject, bodyText, contextRef, audience, subjectPersonId: selectedId, communicationKind, purpose,
   });
   const [requestState, setRequestState] = useState<{
     key: string; busy: boolean; result: PreviewResult | null;

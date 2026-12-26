@@ -14,6 +14,9 @@ import {
   requireClubCommunicationEngagementDetail,
 } from "@/lib/communication/club/club-communication-authorization";
 import { createOrganisationCommunicationContext } from "@/lib/communication/club/club-communication-context";
+import {
+  isPublicationPurpose, publicationPurposeBlock, type PublicationPurpose,
+} from "@/lib/communication/preferences/publication-purpose";
 
 export const dynamic = "force-dynamic";
 
@@ -28,10 +31,12 @@ function resolvePreviewContext(
 function resolveCategory(input: {
   contextParam: string | undefined;
   kind?: string;
+  purpose?: PublicationPurpose;
 }): CommunicationPreferenceCategory {
   if (input.contextParam === "DIRECT") return "CLUB_OPERATIONAL";
+  if (input.purpose === "CLUB_INFORMATION") return "CLUB_INFORMATION";
   if (input.contextParam === "CAMPAIGN") return "SPONSOR_COMMERCIAL";
-  if (input.kind === "ALERT" || input.kind === "ANNOUNCEMENT") return "CLUB_INFORMATION";
+  if (input.kind === "ANNOUNCEMENT") return "CLUB_INFORMATION";
   return "CLUB_OPERATIONAL";
 }
 
@@ -48,12 +53,15 @@ export async function POST(request: Request): Promise<NextResponse> {
     context?: string;
     kind?: string;
     includeRecipientDetail?: boolean;
+    purpose?: PublicationPurpose;
   } | null = await request.json().catch(() => null);
   const invalid = () => NextResponse.json({ error: "Zielgruppe oder Nachrichtentyp prüfen." }, { status: 400 });
 
   if (!body?.audienceSpec || (body.includeRecipientDetail !== undefined &&
     typeof body.includeRecipientDetail !== "boolean")) return invalid();
   const contextParam = body.context === undefined ? "ORGANISATION" : body.context;
+  if (body.purpose !== undefined && (!isPublicationPurpose(body.purpose) ||
+    (contextParam !== "ORGANISATION" && contextParam !== "CAMPAIGN"))) return invalid();
   if (!["DIRECT", "ORGANISATION", "CAMPAIGN", "TARGET_GROUP_MANAGEMENT"].includes(contextParam) ||
     ((contextParam === "ORGANISATION" || contextParam === "TARGET_GROUP_MANAGEMENT") &&
       body.kind !== undefined && !["MESSAGE", "ANNOUNCEMENT", "ALERT"].includes(body.kind))) return invalid();
@@ -88,12 +96,17 @@ export async function POST(request: Request): Promise<NextResponse> {
     throw error;
   }
 
+  const restriction = publicationPurposeBlock(
+    body.purpose === undefined ? null : { purpose: body.purpose }, body.audienceSpec,
+  );
+  if (restriction) return NextResponse.json({ error: restriction.message }, { status: 422 });
+
   const preview = await previewCommunicationAudience({
     tenantId: tenant.id,
     senderUserId: userId,
     audience: body.audienceSpec,
     context,
-    category: resolveCategory({ contextParam, kind: body.kind }),
+    category: resolveCategory({ contextParam, kind: body.kind, purpose: body.purpose }),
     includeRecipientDetail: body.includeRecipientDetail,
   });
 

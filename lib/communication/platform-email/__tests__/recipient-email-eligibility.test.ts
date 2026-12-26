@@ -108,7 +108,7 @@ it("skips a queued attempt after withdrawal before rendering or reaching the tra
   query.snapshots.mockResolvedValue([recipientSnapshot]);
   query.user.mockResolvedValue(linkedUser("ENABLED"));
   expect(await enqueuePlatformCommunicationEmailDeliveries({
-    tenantId: adult.tenantId, communicationId, category: commercial.category,
+    tenantId: adult.tenantId, communicationId, category: defaults.category,
     channelIntent: { inApp: false, push: false, email: true },
   })).toEqual({ examined: 1, queued: 1, skipped: 0 });
   const data = query.createAttempts.mock.calls[0]?.[0]?.data[0];
@@ -118,6 +118,7 @@ it("skips a queued attempt after withdrawal before rendering or reaching the tra
   query.claim.mockResolvedValue({ count: 1 });
   const orchestrationMetaJson = {
     ...defaultCampaignOrchestrationMeta(),
+    purpose: "CLUB_INFORMATION",
     scheduling: schedulingIntentFromPublicationSchedule({
       scheduledAt: new Date("2026-12-26T09:00:00Z"), timezone: "Europe/Zurich",
     }),
@@ -126,7 +127,7 @@ it("skips a queued attempt after withdrawal before rendering or reaching the tra
     ...data, id: "fictional-attempt", attemptCount: 0, recipientSnapshot,
     communication: {
       kind: "CAMPAIGN",
-      audienceSpecJson: { composition: "UNION", components: [{ sponsor: { sponsorContactIds: ["fictional-partner"] } }] },
+      audienceSpecJson: { composition: "UNION", components: [{ explicit: { includePersonIds: [adult.subjectPersonId] } }] },
       orchestrationMetaJson,
     },
   }]);
@@ -137,6 +138,30 @@ it("skips a queued attempt after withdrawal before rendering or reaching the tra
     where: { id: "fictional-attempt" },
     data: { status: "SKIPPED", failureCode: "PREFERENCE_EXPLICITLY_DISABLED" },
   });
+  expect(query.brand).not.toHaveBeenCalled();
+  expect(query.transport).not.toHaveBeenCalled();
+});
+
+it("blocks a queued advertising attempt before looking up identities or reaching transport", async () => {
+  query.claim.mockResolvedValue({ count: 1 });
+  query.attempts.mockResolvedValue([{
+    id: "blocked-attempt", tenantId: adult.tenantId, attemptCount: 0, status: "PENDING",
+    recipientSnapshot: adult,
+    communication: {
+      kind: "CAMPAIGN",
+      orchestrationMetaJson: { purpose: "CLUB_INFORMATION" },
+      audienceSpecJson: { composition: "UNION", components: [
+        { structural: { teamIds: ["fictional-team"] } },
+        { sponsor: { sponsorContactIds: ["fictional-partner"] } },
+      ] },
+    },
+  }]);
+  expect(await processPendingPlatformCommunicationEmailDeliveries()).toMatchObject({ skipped: 1, sent: 0 });
+  expect(query.updateAttempt).toHaveBeenCalledWith({
+    where: { id: "blocked-attempt" },
+    data: { status: "SKIPPED", failureCode: "PARTNER_ADVERTISING_BLOCKED" },
+  });
+  expect(query.user).not.toHaveBeenCalled();
   expect(query.brand).not.toHaveBeenCalled();
   expect(query.transport).not.toHaveBeenCalled();
 });

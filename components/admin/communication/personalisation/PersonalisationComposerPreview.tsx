@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
+import type { PublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 import {
   buildCommunicationAudienceSpec,
@@ -22,6 +23,7 @@ type Props = {
   audienceContext: PreviewContextParam;
   previewKind?: string;
   communicationKind?: string;
+  purpose?: PublicationPurpose;
 };
 
 export function PersonalisationComposerPreview({
@@ -32,6 +34,7 @@ export function PersonalisationComposerPreview({
   audienceContext,
   previewKind,
   communicationKind,
+  purpose,
 }: Props) {
   const audience = useMemo(
     () => buildCommunicationAudienceSpec(audienceSelection),
@@ -45,7 +48,7 @@ export function PersonalisationComposerPreview({
   }
 
   const request = JSON.stringify({
-    audienceSpec: audience, context: audienceContext, kind: previewKind, includeRecipientDetail: true,
+    audienceSpec: audience, context: audienceContext, kind: previewKind, purpose, includeRecipientDetail: true,
   });
   return (
     <RecipientPreview
@@ -56,13 +59,14 @@ export function PersonalisationComposerPreview({
       bodyText={bodyText}
       contextRef={contextRef}
       communicationKind={communicationKind}
+      purpose={purpose}
     />
   );
 }
 
 function RecipientPreview({
-  request, audience, subject, bodyText, contextRef, communicationKind,
-}: Pick<Props, "subject" | "bodyText" | "contextRef" | "communicationKind"> & {
+  request, audience, subject, bodyText, contextRef, communicationKind, purpose,
+}: Pick<Props, "subject" | "bodyText" | "contextRef" | "communicationKind" | "purpose"> & {
   request: string;
   audience: CommunicationAudienceSpec;
 }) {
@@ -125,6 +129,7 @@ function RecipientPreview({
         audience={audience}
         recipients={state.recipients}
         communicationKind={communicationKind}
+        purpose={purpose}
       />
     </div>
   );

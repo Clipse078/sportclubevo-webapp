@@ -14,6 +14,7 @@ import { renderPlatformCommunicationEmail } from "@/lib/communication/platform-e
 import { resolveRecipientSnapshotEmailEligibility } from "@/lib/communication/platform-email/recipient-email-eligibility";
 import { resolveCommunicationChannelIntent } from "@/lib/communication/platform-email/communication-channel-intent";
 import { resolvePublicationCommunicationPreferenceCategory } from "@/lib/communication/preferences/publication-category";
+import { publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
 import { loadPlatformCommunicationAttachmentsForDelivery } from "@/lib/communication/attachment-service";
 import { parsePersonalSignatureFreezeJson } from "@/lib/communication/personal-signature/personal-signature-freeze";
 import { loadSignatureCidMailAttachments } from "@/lib/communication/personal-signature/signature-email-delivery";
@@ -113,6 +114,18 @@ export async function processPendingPlatformCommunicationEmailDeliveries(
     if (!claimed) continue;
     summary.claimed += 1;
 
+    const restriction = publicationPurposeBlock(
+      attempt.communication.orchestrationMetaJson, attempt.communication.audienceSpecJson,
+    );
+    if (restriction) {
+      await prisma.platformCommunicationEmailDeliveryAttempt.update({
+        where: { id: attempt.id },
+        data: { status: PlatformCommunicationEmailDeliveryStatus.SKIPPED, failureCode: restriction.code },
+      });
+      summary.skipped += 1;
+      continue;
+    }
+
     const channelIntent = resolveCommunicationChannelIntent({
       orchestrationMetaJson: attempt.communication.orchestrationMetaJson,
     });
@@ -120,6 +133,7 @@ export async function processPendingPlatformCommunicationEmailDeliveries(
     const preferenceCategory = resolvePublicationCommunicationPreferenceCategory({
       kind: attempt.communication.kind,
       audienceSpecJson: attempt.communication.audienceSpecJson,
+      orchestrationMetaJson: attempt.communication.orchestrationMetaJson,
     });
 
     const eligibility = await resolveRecipientSnapshotEmailEligibility({

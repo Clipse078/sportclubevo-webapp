@@ -55,4 +55,19 @@ describe("communication audience preview", () => {
     expect(response.status).toBe(403);
     expect(mocked.preview).not.toHaveBeenCalled();
   });
+
+  test("applies club information preferences regardless of the selected message kind", async () => {
+    const response = await POST(request({ audienceSpec, kind: "MESSAGE", purpose: "CLUB_INFORMATION" }));
+    expect(response.status).toBe(200);
+    expect(mocked.preview).toHaveBeenCalledWith(expect.objectContaining({ category: "CLUB_INFORMATION" }));
+  });
+
+  test.each([
+    { audienceSpec, context: "ORGANISATION", purpose: "PARTNER_ADVERTISING", includeRecipientDetail: true },
+    { audienceSpec: { ...audienceSpec, components: [...audienceSpec.components, { sponsor: { sponsorContactIds: ["fictional"] } }] },
+      context: "CAMPAIGN", purpose: "CLUB_INFORMATION", includeRecipientDetail: true },
+  ])("does not resolve or disclose recipients for a restricted advertising preview", async body => {
+    expect((await POST(request(body))).status).toBe(422);
+    expect(mocked.preview).not.toHaveBeenCalled();
+  });
 });

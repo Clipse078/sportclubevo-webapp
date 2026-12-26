@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { getRuntimeEnvironment } from "@/lib/env";
+import { publicationPurposeLabel } from "@/lib/communication/preferences/publication-purpose";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import ClubCommunicationComposer from "@/components/admin/communication/club/ClubCommunicationComposer";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
@@ -118,6 +120,10 @@ export default async function ClubMitteilungDetailPage({ params }: PageProps) {
               <dt className="text-[var(--text-2)]">Zeitpunkt</dt>
               <dd className="mt-1">{formatMitteilungListTimestamp(item)}</dd>
             </div>
+            {item.purpose && <div>
+              <dt className="text-[var(--text-2)]">Zweck</dt>
+              <dd className="mt-1">{publicationPurposeLabel[item.purpose]}</dd>
+            </div>}
             <div>
               <dt className="text-[var(--text-2)]">Zielgruppe</dt>
               <dd className="mt-1">{item.audienceSummary}</dd>
@@ -140,6 +146,10 @@ export default async function ClubMitteilungDetailPage({ params }: PageProps) {
               initialSubject={item.subject ?? ""}
               initialBody={item.bodyText}
               initialAudienceSpec={item.audienceSpec}
+              initialPurpose={item.purpose}
+              initialEmailSenderIdentityId={item.draftEmailSenderIdentityId}
+              requireExplicitAudience
+              draftOnly={getRuntimeEnvironment().isAcceptance}
             />
           </SectionCard>
         ) : (

@@ -6,7 +6,8 @@ import {
   requireClubCommunicationSend,
   requireClubCommunicationView,
 } from "@/lib/communication/club/club-communication-authorization";
-import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
+import { TeamCommunicationForbiddenError, TeamCommunicationValidationError } from "@/lib/communication/team/team-communication-errors";
+import { isPublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
 
 export async function GET(request: Request) {
@@ -67,26 +68,46 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  const body = (await request.json()) as {
+  const body = (await request.json().catch(() => null)) as {
     kind?: string;
     subject?: string | null;
     bodyText?: string;
+    purpose?: unknown;
+    emailSenderIdentityId?: unknown;
     audienceSpec?: CommunicationAudienceSpec;
     acknowledgementRequired?: boolean;
-  };
+  } | null;
+  if (!body?.audienceSpec || (body.purpose !== undefined && !isPublicationPurpose(body.purpose))) {
+    return NextResponse.json({ error: "Bitte Zweck und Zielgruppe prüfen." }, { status: 400 });
+  }
 
-  const result = await createClubCommunicationDraft({
-    tenantId: tenant.id,
-    senderUserId: session.user.id,
-    kind: body.kind,
-    subject: body.subject,
-    bodyText: body.bodyText ?? "",
-    audienceSpec: body.audienceSpec ?? {
-      composition: "UNION",
-      components: [{ structural: { wholeOrganisation: true } }],
-    },
-    acknowledgementRequired: body.acknowledgementRequired,
-  });
+  const senderId = body.emailSenderIdentityId;
+  if (senderId !== undefined && senderId !== null &&
+    (typeof senderId !== "string" || senderId.length > 128)) {
+    return NextResponse.json({ error: "Bitte den Absender prüfen." }, { status: 400 });
+  }
 
-  return NextResponse.json(result, { status: 201 });
+  try {
+    const result = await createClubCommunicationDraft({
+      purpose: body.purpose,
+      emailSenderIdentityId: senderId,
+      tenantId: tenant.id,
+      senderUserId: session.user.id,
+      kind: body.kind,
+      subject: body.subject,
+      bodyText: body.bodyText ?? "",
+      audienceSpec: body.audienceSpec,
+      acknowledgementRequired: body.acknowledgementRequired,
+    });
+
+    return NextResponse.json(result, { status: 201 });
+  } catch (error) {
+    if (error instanceof TeamCommunicationValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    if (error instanceof TeamCommunicationForbiddenError) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    throw error;
+  }
 }

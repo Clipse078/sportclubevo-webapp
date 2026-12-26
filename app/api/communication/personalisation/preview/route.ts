@@ -16,6 +16,7 @@ import {
 } from "@/lib/communication/club/club-communication-authorization";
 import { requireTeamCommunicationSend } from "@/lib/communication/team/team-communication-authorization";
 import { resolveTeamIdForEventContextRef } from "@/lib/communication/event/event-participation-anchor";
+import { isPublicationPurpose, publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
 import { prisma } from "@/lib/db/prisma";
 
 export async function POST(req: NextRequest) {
@@ -50,7 +51,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Kontext oder Zielgruppe prüfen." }, { status: 400 });
   }
   const communicationKind = typeof body.communicationKind === "string" ? body.communicationKind : null;
-  const category = personalisationPreviewCategory(contextRef, communicationKind);
+  const purpose: unknown = body.purpose;
+  if (purpose !== undefined && (!isPublicationPurpose(purpose) || contextRef.kind !== "ORGANISATION")) {
+    return NextResponse.json({ error: "Bitte den Zweck der Nachricht prüfen." }, { status: 400 });
+  }
+  const category = purpose === "CLUB_INFORMATION" ? "CLUB_INFORMATION" : personalisationPreviewCategory(contextRef, communicationKind);
 
   const subjectPersonId = typeof body.subjectPersonId === "string" ? body.subjectPersonId.trim() : "";
   if (!subjectPersonId) {
@@ -59,6 +64,8 @@ export async function POST(req: NextRequest) {
 
   try {
     await requirePreviewContextAccess({ tenantId, tenantKey: tenant.key, userId: session.user.id }, contextRef);
+    const restriction = publicationPurposeBlock(purpose === undefined ? null : { purpose }, audience);
+    if (restriction) return NextResponse.json({ error: restriction.message }, { status: 422 });
     await assertPersonalisationPreviewRecipientAuthorized({
       tenantId,
       senderUserId: session.user.id,

@@ -21,6 +21,7 @@ import {
 import type { SceSelectorSourceType } from "@/lib/sce/list-selector/types";
 import { sceSelectorPickKey } from "@/lib/sce/list-selector/types";
 import type { SceSelectorCategoryId } from "@/lib/sce/list-selector/entity-presentation";
+import type { PublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 
 export type CommunicationAudienceSelectorContext =
   | "DIRECT"
@@ -51,6 +52,8 @@ type Props = {
   onLargeAudienceConfirmedChange?: (confirmed: boolean) => void;
   /** Mitteilungs-Art for preference category in preview (MESSAGE | ANNOUNCEMENT | ALERT). */
   previewKind?: string;
+  previewPurpose?: PublicationPurpose;
+  previewDisabled?: boolean;
   /** Hides composer heading/summary for embedded use (e.g. Zielgruppen builder). */
   compact?: boolean;
   /** Hides the wide search field trigger; keeps the primary add button. */
@@ -237,6 +240,8 @@ export default function CommunicationAudienceSelector({
   largeAudienceConfirmed = false,
   onLargeAudienceConfirmedChange,
   previewKind,
+  previewPurpose,
+  previewDisabled = false,
   compact = false,
   singleAddTrigger = false,
   batchDiscoverConfirm = false,
@@ -332,9 +337,9 @@ export default function CommunicationAudienceSelector({
     value.externalContactIds.length +
     (value.wholeOrganisation ? 1 : 0);
 
-  const previewKey = useMemo(() => hasSelection ? JSON.stringify({
-    audienceSpec: buildCommunicationAudienceSpec(value), context, kind: previewKind,
-  }) : null, [context, hasSelection, previewKind, value]);
+  const previewKey = useMemo(() => hasSelection && !previewDisabled ? JSON.stringify({
+    audienceSpec: buildCommunicationAudienceSpec(value), context, kind: previewKind, purpose: previewPurpose,
+  }) : null, [context, hasSelection, previewDisabled, previewKind, previewPurpose, value]);
   const [renderedPreviewKey, setRenderedPreviewKey] = useState(previewKey);
   if (renderedPreviewKey !== previewKey) {
     setRenderedPreviewKey(previewKey);
@@ -695,7 +700,7 @@ export default function CommunicationAudienceSelector({
         </p>
       ) : null}
 
-      {showInlinePreview && hasSelection ? (
+      {showInlinePreview && !previewDisabled && hasSelection ? (
         <div className="text-sm text-[var(--text-2)]" data-testid="communication-audience-preview">
           {previewLoading ? (
             <p aria-live="polite">Empfänger werden berechnet…</p>

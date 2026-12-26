@@ -36,15 +36,15 @@ export async function POST(_request: Request, context: RouteContext) {
   }
 
   try {
-    await consumeActivePublicationScheduleForImmediatePublish({
-      tenantId: tenant.id,
-      communicationId: campaignId,
-      actorUserId: session.user.id,
-    });
     const result = await publishCampaign({
       tenantId: tenant.id,
       campaignId,
       senderUserId: session.user.id,
+    });
+    await consumeActivePublicationScheduleForImmediatePublish({
+      tenantId: tenant.id,
+      communicationId: campaignId,
+      actorUserId: session.user.id,
     });
     return NextResponse.json(result);
   } catch (error) {

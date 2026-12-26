@@ -9,7 +9,8 @@ import {
   requireClubCommunicationSend,
   requireClubCommunicationView,
 } from "@/lib/communication/club/club-communication-authorization";
-import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
+import { TeamCommunicationForbiddenError, TeamCommunicationValidationError } from "@/lib/communication/team/team-communication-errors";
+import { isPublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
 
 type RouteContext = { params: Promise<{ communicationId: string }> };
@@ -70,24 +71,47 @@ export async function PATCH(request: Request, context: RouteContext) {
     throw error;
   }
 
-  const body = (await request.json()) as {
+  const body = (await request.json().catch(() => null)) as {
     bodyText?: string;
+    purpose?: unknown;
+    emailSenderIdentityId?: unknown;
     subject?: string | null;
     audienceSpec?: CommunicationAudienceSpec;
     acknowledgementRequired?: boolean;
     attachmentIds?: string[];
-  };
+  } | null;
+  if (!body || (body.purpose !== undefined && (!isPublicationPurpose(body.purpose) || !body.audienceSpec))) {
+    return NextResponse.json({ error: "Bitte Zweck und Zielgruppe prüfen." }, { status: 400 });
+  }
 
-  const result = await updateClubCommunicationDraft({
-    tenantId: tenant.id,
-    communicationId,
-    actorUserId: session.user.id,
-    bodyText: body.bodyText,
-    subject: body.subject,
-    audienceSpec: body.audienceSpec,
-    acknowledgementRequired: body.acknowledgementRequired,
-    attachmentIds: body.attachmentIds,
-  });
+  const senderId = body.emailSenderIdentityId;
+  if (senderId !== undefined && senderId !== null &&
+    (typeof senderId !== "string" || senderId.length > 128)) {
+    return NextResponse.json({ error: "Bitte den Absender prüfen." }, { status: 400 });
+  }
 
-  return NextResponse.json(result);
+  try {
+    const result = await updateClubCommunicationDraft({
+      purpose: body.purpose,
+      emailSenderIdentityId: senderId,
+      tenantId: tenant.id,
+      communicationId,
+      actorUserId: session.user.id,
+      bodyText: body.bodyText,
+      subject: body.subject,
+      audienceSpec: body.audienceSpec,
+      acknowledgementRequired: body.acknowledgementRequired,
+      attachmentIds: body.attachmentIds,
+    });
+
+    return NextResponse.json(result);
+  } catch (error) {
+    if (error instanceof TeamCommunicationValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    if (error instanceof TeamCommunicationForbiddenError) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    throw error;
+  }
 }

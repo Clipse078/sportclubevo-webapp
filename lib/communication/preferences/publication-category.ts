@@ -2,6 +2,7 @@ import type { PlatformCommunicationKind } from "@prisma/client";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
 import type { CommunicationPreferenceCategory } from "@/lib/communication/platform/preference-categories";
 import { sponsorSelectorsAreEmpty } from "@/lib/sponsoring/sponsor-audience-selectors";
+import { readPublicationPurpose } from "./publication-purpose";
 
 function audienceIsSponsorCommercialOnly(audience: CommunicationAudienceSpec): boolean {
   if (!audience?.components?.length) return false;
@@ -35,11 +36,13 @@ function audienceIsSponsorCommercialOnly(audience: CommunicationAudienceSpec): b
 export function resolvePublicationCommunicationPreferenceCategory(input: {
   kind: PlatformCommunicationKind;
   audienceSpecJson: unknown;
+  orchestrationMetaJson?: unknown;
 }): CommunicationPreferenceCategory {
   const audience = input.audienceSpecJson as CommunicationAudienceSpec;
   if (audienceIsSponsorCommercialOnly(audience)) {
     return "SPONSOR_COMMERCIAL";
   }
+  if (readPublicationPurpose(input.orchestrationMetaJson) === "CLUB_INFORMATION") return "CLUB_INFORMATION";
   switch (input.kind) {
     case "ALERT":
       return "CLUB_OPERATIONAL";
