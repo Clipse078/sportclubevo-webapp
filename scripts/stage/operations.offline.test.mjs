@@ -5,13 +5,13 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { disposable, bind } from "./offline-db.mjs";
 import Operations from "../../lib/club-operations/Operations";
 import { TemplatePanel } from "../../lib/club-operations/TemplatePanel";
-import { requestNotices } from "../../lib/club-operations/operation-feedback";
+import { inventoryNotices, requestNotices } from "../../lib/club-operations/operation-feedback";
 import { saveInventory } from "../../lib/club-operations/inventory-actions";
 import { available } from "../../lib/club-operations/workflows";
 
 const m = vi.hoisted(() => ({
   user: "applicant", club: "one", action: null, beforeWrite: null,
-  assign: null, create: null, edit: null,
+  assign: null, create: null, edit: null, people: false,
   read: vi.fn(), write: vi.fn(), transaction: vi.fn(), teams: true,
 }));
 vi.mock("server-only", () => ({}));
@@ -27,12 +27,14 @@ vi.mock("@/lib/db/prisma", () => ({ prisma: {
     findFirst: async ({ where }) => ({ id: where.id }),
   },
   team: { findFirst: async () => ({ id: "junior", name: "Junior" }) },
+  person: { findFirst: async ({ where }) =>
+    where.id === "staff" && where.tenantId === "one" && where.isActive ? { id: "staff" } : null },
 }}));
 vi.mock("@/components/ui/page", () => ({ PageShell: ({ children }) => children }));
 vi.mock("@/lib/club-operations/access", () => ({
   operator: async () => ({ user: m.user, t: m.club }),
   inventoryContext: async () => ({
-    user: m.user, t: m.club, today: "2026-12-26", zone: "UTC", teams: m.teams, people: false,
+    user: m.user, t: m.club, today: "2026-12-26", zone: "UTC", teams: m.teams, people: m.people,
   }),
   activeAdmin: t => ({ tenant: t }),
   operationTime: () => new Intl.DateTimeFormat("de-CH", { timeZone: "UTC" }),
@@ -89,6 +91,7 @@ beforeEach(async () => {
   m.beforeWrite = null;
   m.user = "applicant";
   m.teams = true;
+  m.people = false;
   m.club = "one";
   m.read.mockImplementation(bind(db).$queryRaw);
   m.write.mockImplementation(bind(db).$executeRaw);
@@ -196,4 +199,36 @@ test("versioned group assignment rolls back a replay and validates the original 
   });
   await saved((await show("reviewer", id))(decision()));
   expect(await records("stock")).toHaveLength(1);
+});
+
+test("a named loan, damaged return, loss, repair and stocktake keep the ledger balanced", async () => {
+  const holder = "person:staff";
+  const issue = { action: "issue", holder, due: "2027-01-15", quantity: "3" };
+  expect(await stock(1, issue)).toMatchObject({ message: inventoryNotices.holder });
+  m.people = true;
+  expect(await stock(1, { ...issue, holder: "person:foreign" })).toMatchObject({ message: inventoryNotices.holder });
+  await saved(stock(1, { action: "edit", title: "Ball", variant: "4", location: "Halle", category: "Sport",
+    minimum: "2", responsible: holder, total: "999" }));
+  await saved(stock(2, issue));
+  expect(await stock(2, issue)).toMatchObject({ stale: true });
+  expect(await stock(3, { action: "archive" })).toMatchObject({ message: inventoryNotices.open });
+  const returned = { holder, quantity: "1", returnDue: issue.due };
+  expect(await stock(3, { ...returned, action: "missing" })).toMatchObject({ message: inventoryNotices.reason });
+  await saved(stock(3, { ...returned, action: "broken", movementNote: "Defekt" }));
+  await saved(stock(4, { ...returned, action: "missing", movementNote: "Verloren" }));
+  m.people = false;
+  expect(await stock(5, { ...returned, action: "return" })).toMatchObject({ message: inventoryNotices.holder });
+  m.people = true;
+  await saved(stock(5, { ...returned, action: "return" }));
+  expect(await stock(6, { action: "archive" })).toMatchObject({ message: inventoryNotices.open });
+  await saved(stock(6, { action: "repair", quantity: "1" }));
+  const count = { action: "count", quantity: "4", confirmCount: "yes" };
+  expect(await stock(7, count)).toMatchObject({ message: inventoryNotices.reason });
+  await saved(stock(7, { ...count, movementNote: "Kontrollzählung" }));
+  await saved(stock(8, { action: "archive" }));
+  await saved(stock(9, { action: "restore" }));
+  const log = await records("stock");
+  expect(log.map(row => available(row.body.stock))).toEqual([6,6,3,3,3,4,5,4,4,4]);
+  expect(log.at(-1).body).toMatchObject({ archived: false, variant: "4", responsible: holder,
+    lastCount: "2026-12-26", stock: { total: 4, repair: 0, loans: {} } });
 });

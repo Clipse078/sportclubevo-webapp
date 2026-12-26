@@ -147,3 +147,28 @@ test("category conflicts and club switch do not reveal private categories", asyn
   session.tenant = "two";
   expect((await getCategories(await caseContext())).version).toBe(0);
 });
+
+test("a previously visible case never contributes to the queue after revocation, even at volume", async () => {
+  session.actor = "gamma";
+  const before = (await rows()).length;
+  await db.exec(`
+    INSERT INTO "DisciplineRevision"(tenant,id,revision,actor,action,body)
+    SELECT tenant_id, ('b394125b-21b1-41e3-b758-' || lpad(n::text,12,'0'))::uuid, 1, 'alpha', 'Test',
+      jsonb_build_object('creator','alpha','owner','alpha','readers',jsonb_build_array('alpha','gamma'),
+        'state','active','title',tenant_id,'category','Test','occurred','2020-01-01',
+        'facts','details_hidden','due','','measures',jsonb_build_array(jsonb_build_object(
+          'title','task_hidden','due','2020-01-03','done',false,'responsible','gamma')))
+    FROM generate_series(1,500) n CROSS JOIN (VALUES ('one'), ('two')) clubs(tenant_id);
+
+    INSERT INTO "DisciplineRevision"(tenant,id,revision,actor,action,body)
+    SELECT tenant,id,2,'alpha','Test',body || '{"title":"hidden","readers":["alpha"]}'::jsonb
+    FROM "DisciplineRevision" WHERE tenant='one' AND id::text LIKE 'b394125b-21b1-41e3-b758-%'
+      AND right(id::text,4)::int>250;
+  `);
+  const visible = await rows();
+  expect(visible).toHaveLength(before + 250);
+  const items = visible.filter(row => row.id.startsWith("b394125b-21b1-41e3-b758-"));
+  expect(items).toHaveLength(250);
+  expect(items.every(row => row.mine === 1 && row.pending === 1 && row.title === "one")).toBe(true);
+  expect(JSON.stringify(items)).not.toContain("hidden");
+});
