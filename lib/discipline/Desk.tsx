@@ -2,23 +2,23 @@
 
 import { useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import { ArrowLeft, ChevronRight, LockKeyhole, Plus, Search } from "lucide-react";
-import { standardCategories, openCase, canManage, agendaDate, states, type Summary, type Ticket, type Reviewer } from "./workflow";
+import { standardCategories, openCase, canManage, measureAgenda, agendaDate, states, type Summary, type Ticket, type Reviewer } from "./workflow";
 
 type Props = {
   actor: string; reviewers: Reviewer[]; rows: Summary[]; selected: Ticket | null;
   today: string; zone: string; categories:string[]; configure:(data:FormData)=>Promise<string>; save: (error: string, data: FormData) => Promise<string>;
 };
-const field = "block mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 min-h-11 text-base font-normal text-slate-900 focus:outline-2 focus:outline-[#A3501A]";
+const field = "block mt-1 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 min-h-11 text-base font-normal text-[color:var(--foreground)] focus:outline-2 focus:outline-[var(--sce-primary)]";
 const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
 const primary = btn + " bg-[#A3501A] text-white hover:bg-[#813C12]";
-const secondary = btn + " bg-white border border-slate-200 hover:bg-slate-50";
-const panel = "rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 min-w-0";
+const secondary = btn + " bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--surface-2)]";
+const panel = "rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-4 min-w-0";
 const grid = "grid gap-4 sm:grid-cols-2";
 const path = "/dashboard/vorfaelle-disziplin";
 const showDate = (iso: string) => iso ? iso.split("-").reverse().join(".") : "–";
 const tones = {
   new: "bg-amber-50 text-amber-900", active: "bg-blue-50 text-blue-900",
-  closed: "bg-emerald-50 text-emerald-900", archived: "bg-slate-100 text-slate-700"
+  closed: "bg-emerald-50 text-emerald-900", archived: "bg-slate-100 text-slate-800"
 };
 // Do not accept private form input until submit handlers are attached.
 const subscribe=()=>()=>{};
@@ -33,10 +33,10 @@ function History({history,who,zone}:{history:Ticket["history"];who:(actor:string
       <input type="search" className={field} autoComplete="off" maxLength={100} value={query}
         aria-label="Fallverlauf durchsuchen" placeholder="Notiz oder Änderung suchen"
         onChange={e=>{search(e.target.value);limit(20)}}/>
-      <p role="status" className="mt-2 text-xs text-slate-600">{matches.length} von {history.length} Einträgen</p>
+      <p role="status" className="mt-2 text-xs text-[color:var(--text-2)]">{matches.length} von {history.length} Einträgen</p>
     </div>}
-    <ol>{matches.slice(0,size).map(h=><li className="space-y-1 border-t border-slate-100 py-3" key={h.revision}>
-      <strong>{h.action}</strong><p className="text-xs text-slate-600">Nr. {h.revision} · {who(h.actor)} · <time dateTime={h.changed}>
+    <ol>{matches.slice(0,size).map(h=><li className="space-y-1 border-t border-[var(--border)] py-3" key={h.revision}>
+      <strong>{h.action}</strong><p className="text-xs text-[color:var(--text-2)]">Nr. {h.revision} · {who(h.actor)} · <time dateTime={h.changed}>
         {new Date(h.changed).toLocaleString("de-CH",{timeZone:zone,dateStyle:"medium",timeStyle:"short"})}
       </time></p>
       {h.detail && <p className="whitespace-pre-wrap">{h.detail}</p>}
@@ -67,7 +67,7 @@ function ClosedAccess({body,who,submit}:{
         </select>
       </label>
       {reader&&<input type="hidden" name="reader" value={reader}/>}
-      {(reader||all)&&<p role="status" className="rounded-xl bg-slate-50 p-3">
+      {(reader||all)&&<p role="status" className="rounded-xl bg-[var(--surface-2)] p-3">
         Zugriff behalten · {body.readers.filter(id=>all?id===body.creator:id!==reader).map(who).join(" · ")}.
         {body.owner!==body.creator&&(all||body.owner===reader)?" Du übernimmst die Fallleitung.":""} Der Status bleibt erhalten.
       </p>}
@@ -108,7 +108,7 @@ function AccessEditor({body,reviewers,submit}:{
           <input className={field} type="search" spellCheck={false} value={term} maxLength={100}
             onChange={e=>search(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault()}}/>
         </label>
-        <span role="status" className="text-sm text-slate-600">
+        <span role="status" className="text-sm text-[color:var(--text-2)]">
           {available.length===0?"Keine weiteren Treffer":available.length+" zur Auswahl"} · Ausgewählte bleiben sichtbar
         </span>
       </div>}
@@ -120,7 +120,7 @@ function AccessEditor({body,reviewers,submit}:{
             <span className="min-w-0">{r.name} zusätzlich einbeziehen</span>
           </label>)}
       </div>}
-      <div aria-live="polite" className="space-y-1 rounded-xl bg-slate-50 p-3">
+      <div aria-live="polite" className="space-y-1 rounded-xl bg-[var(--surface-2)] p-3">
         <strong>Nach dem Speichern · {next.size} {next.size===1?"Person":"Personen"}</strong>
         {!!added.length&&<p>Neu mit Zugriff · {names(added)}</p>}
         {!!removed.length&&<p>Ohne Zugriff · {names(removed)}</p>}
@@ -146,7 +146,19 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
   const b = selected?.body;
   const manager = b && canManage(b,actor);
   const editable = manager && b && openCase(b.state);
-  const pendingMeasures = b?.measures.filter(m=>!m.done).length ?? 0;
+  const agenda=b?measureAgenda(b,actor):[];
+  const pendingMeasures=agenda.filter(entry=>!entry.measure.done).length;
+  const [scope,setScope]=useState(pendingMeasures>0?"open":"all");
+  const tasks=[
+    ["open","Offen",pendingMeasures],
+    ["mine","Für mich",agenda.filter(entry=>entry.mine).length],
+    ["review","Ergebnisse prüfen",agenda.filter(entry=>entry.review).length],
+    ["done","Erledigt",agenda.length-pendingMeasures],
+    ["all","Alle",agenda.length]
+  ] as const;
+  const filters=tasks.filter(([key,,count])=>count>0&&(
+    key==="open" || (key==="all"?pendingMeasures<agenda.length:count<agenda.length)
+  ));
   const names = new Map(reviewers.map(r => [r.id, r.id === actor ? "Ich" : r.name]));
   const who = (id: string) => names.get(id) || "Frühere Zuständigkeit";
   const late = (r: Summary) => Boolean(r.due && r.due < today && openCase(r.state));
@@ -187,9 +199,9 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
     <label className="block">Wiedervorlage (optional)<input type="date" name="due" className={field} defaultValue={b?.due}/></label>
     <button className={primary} name="action" value={b ? "edit" : "create"}>{b ? "Änderungen speichern" : "Vertraulich erfassen"}</button>
   </form>;
-  return <section id="akte" spellCheck={false} className="sce-premium-workspace mx-auto max-w-[1200px] scroll-mt-24 space-y-4 text-sm text-slate-800 [overflow-wrap:anywhere]">
+  return <section id="akte" spellCheck={false} className="sce-premium-workspace mx-auto max-w-[1200px] scroll-mt-24 space-y-4 text-sm text-[color:var(--foreground)] [overflow-wrap:anywhere]">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="flex items-center gap-2 text-slate-600"><LockKeyhole size={16}/>Nur für das jeweilige Fallteam</p>
+      <p className="flex items-center gap-2 text-[color:var(--text-2)]"><LockKeyhole size={16}/>Nur für das jeweilige Fallteam</p>
       {selected ? <a className={secondary} href={path}><ArrowLeft size={16}/>Alle Fälle</a> :
         <button className={creating ? secondary : primary} onClick={()=>{setCreating(!creating);fail("")}} disabled={pending}>
           {!creating && <Plus size={17}/>}{creating ? "Abbrechen" : "Vorfall erfassen"}</button>}
@@ -205,11 +217,11 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
           <article className={panel}>
             <div className="flex flex-wrap items-center gap-3"><Status state={b.state}/>{b.sample && <strong>Testfall</strong>}{b.category} · {showDate(b.occurred)}</div>
             <h2 className="text-xl font-bold">{b.title}</h2>
-            {b.urgent && openCase(b.state) && <strong className="text-red-800">Dringend</strong>}
+            {b.urgent && openCase(b.state) && <strong className="text-[color:var(--sce-danger)]">Dringend</strong>}
             <p className="whitespace-pre-wrap leading-relaxed">{b.facts}</p>
             <p>Zuständig · <strong>{who(b.owner)}</strong>{b.due && " · Wiedervorlage "+showDate(b.due)}</p>
-            {editable && b.due && <details className="rounded-xl bg-slate-50 px-3">
-              <summary className={"cursor-pointer py-3 font-semibold "+(b.due<today?"text-red-800":"")}>
+            {editable && b.due && <details className="rounded-xl bg-[var(--surface-2)] px-3">
+              <summary className={"cursor-pointer py-3 font-semibold "+(b.due<today?"text-[color:var(--sce-danger)]":"")}>
                 {b.due<today?"Überfällig · ":b.due===today?"Heute · ":""}Wiedervorlage bearbeiten
               </summary>
               <form method="post" autoComplete="off" onSubmit={submit} className="space-y-3 pb-3">
@@ -236,19 +248,28 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
               </form></details>}
             {editable && <details><summary className="cursor-pointer py-3 font-semibold">Falldaten bearbeiten</summary>{fields}</details>}
           </article>
-          <div className={panel}>
-            <h3 className="text-base font-semibold">Massnahmen</h3>
+          <div id="massnahmen" className={panel+" scroll-mt-24"}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-semibold">Massnahmen</h3>
+              {pendingMeasures>0&&filters.length>1&&<select aria-label="Massnahmen anzeigen" className={field+" max-w-60"}
+                value={scope} onChange={e=>setScope(e.target.value)}>
+                {filters
+                  .map(([key,label,count])=><option key={key} value={key}>{label} · {count}</option>)}
+              </select>}
+            </div>
             {!b.measures.length && <p>Noch keine Massnahmen.</p>}
-            {b.measures.map((m,i)=><div key={i}><form method="post" autoComplete="off" className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3" onSubmit={submit}>
+            {agenda.map(({measure:m,index:i,mine,review})=><div key={i}
+              hidden={scope==="open"?m.done:scope==="done"?!m.done:scope==="mine"?!mine:scope==="review"?!review:false}>
+              <form method="post" autoComplete="off" className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3" onSubmit={submit}>
               <input type="hidden" name="index" value={i}/>
-              <div><strong>{m.title}</strong><p className={!m.done && m.due<today?"text-red-800":"text-slate-600"}>{!m.done && m.due<today && "Überfällig · "}{showDate(m.due)}</p>
-                <p className="text-xs text-slate-600">{m.responsible?who(m.responsible):"Fallleitung"}</p>
+              <div><strong>{m.title}</strong><p className={!m.done && m.due<today?"text-[color:var(--sce-danger)]":"text-[color:var(--text-2)]"}>{!m.done && (m.due<today?"Überfällig · ":m.due===today?"Heute · ":"")}{showDate(m.due)}</p>
+                <p className="text-xs text-[color:var(--text-2)]">{m.responsible?who(m.responsible):"Fallleitung"}</p>
               </div>
-              {!m.done&&m.changes&&<p className="w-full whitespace-pre-wrap rounded-lg bg-amber-50 p-3"><strong>Bitte ergänzen · </strong>{m.changes}</p>}
-              {!m.done&&m.feedback&&<div className="w-full min-w-0 space-y-1 rounded-xl bg-slate-50 p-3">
+              {!m.done&&m.changes&&<p className="w-full whitespace-pre-wrap rounded-lg bg-amber-50 text-amber-950 p-3"><strong>Bitte ergänzen · </strong>{m.changes}</p>}
+              {!m.done&&m.feedback&&<div className="w-full min-w-0 space-y-1 rounded-xl bg-[var(--surface-2)] p-3">
                 <strong>Rückmeldung · {who(m.feedback.author)}</strong>
                 <p className="whitespace-pre-wrap">{m.feedback.result}</p>
-                {!editable&&<p className="text-slate-600">Bestätigung durch die Fallleitung ausstehend</p>}
+                {!editable&&<p className="text-[color:var(--text-2)]">Bestätigung durch die Fallleitung ausstehend</p>}
               </div>}
               {!m.done&&openCase(b.state)&&!manager&&m.responsible===actor&&!m.feedback&&<>
                 <label className="block w-full min-w-0">Ergebnis für die Fallleitung
@@ -259,7 +280,7 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
               {!m.done&&editable&&!m.feedback&&<label className="min-w-0 flex-1">Ergebnis (optional)
                 <input className={field} name="result" maxLength={1000} spellCheck={false}/>
               </label>}
-              {m.done ? <span className="text-emerald-800">Erledigt</span> : editable && <button className={secondary} name="action" value="complete">{m.feedback?"Bestätigen und abschliessen":"Abschliessen"}</button>}
+              {m.done ? <span className="text-[color:var(--sce-success)]">Erledigt</span> : editable && <button className={secondary} name="action" value="complete">{m.feedback?"Bestätigen und abschliessen":"Abschliessen"}</button>}
             </form>
             {!m.done&&editable&&m.feedback&&<details>
               <summary className="cursor-pointer py-3 font-semibold">Ergänzung anfordern</summary>
@@ -270,7 +291,7 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
               </form>
             </details>}
             {!m.done&&editable&&<details>
-              <summary className="cursor-pointer py-3 font-semibold text-slate-600">{m.feedback?"Frist ändern":"Frist oder Zuständigkeit ändern"}</summary>
+              <summary className="cursor-pointer py-3 font-semibold text-[color:var(--text-2)]">{m.feedback?"Frist ändern":"Frist oder Zuständigkeit ändern"}</summary>
               <form method="post" autoComplete="off" onSubmit={submit} className="space-y-3">
                 <input name="index" type="hidden" value={i}/>
                 <label className="block">Neue Frist<input className={field} type="date" name="deadline" required min={b.occurred} defaultValue={m.due}/></label>
@@ -327,8 +348,8 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
         </aside>
       </div>}
     </fieldset>
-    {!selected && !creating && <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <div className="sce-premium-surface space-y-3 border-b border-slate-200 p-4">
+    {!selected && !creating && <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="sce-premium-surface space-y-3 border-b border-[var(--border)] p-4">
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
           <label className="relative min-w-0"><Search size={16} className="absolute top-[18px] left-3"/><input className={field+" pl-10"} type="search" autoComplete="off" value={q} aria-label="Fälle durchsuchen" placeholder="Titel oder Kategorie suchen" onChange={e=>{search(e.target.value);setPage(1)}}/></label>
           <select aria-label="Status" className={field} value={status} onChange={e=>{filter(e.target.value);if(["closed","archived","all"].includes(e.target.value))onlyUrgent(false);setPage(1)}}>
@@ -346,20 +367,20 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
             onlyUrgent(e.target.checked);if(e.target.checked&&["closed","archived","all"].includes(status))filter("open");setPage(1)
           }}/>Nur dringende offene Fälle</label>
           {(q||owner||category||urgent||status!=="open")&&<button className="min-h-11 underline" onClick={()=>{search("");filter("open");setOwner("");setCategory("");onlyUrgent(false);setPage(1)}}>Filter löschen</button>}
-          <button className="min-h-11 font-semibold text-[#914415]" onClick={()=>{filter(status==="late"?"open":"late");setPage(1)}}>{status==="late"?"Alle offenen Fälle":match.filter(late).length+" überfällig"}</button></div>
+          <button className="min-h-11 font-semibold text-[color:var(--sce-primary)]" onClick={()=>{filter(status==="late"?"open":"late");setPage(1)}}>{status==="late"?"Alle offenen Fälle":match.filter(late).length+" überfällig"}</button></div>
       </div>
       {!visible.length && <p className="p-6">{rows.length?"Keine passenden Fälle. Prüfe Status und Suchbegriff.":"Noch keine Fallakten für dich."}</p>}
-      {visible.slice((page-1)*25,page*25).map(r=><a key={r.id} className="grid items-center gap-2 border-b border-slate-100 p-4 hover:bg-slate-50 sm:grid-cols-[2fr_1fr_1fr_auto]" href={path+"?fall="+r.id+"#akte"}>
-        <div><strong className="text-base">{r.title}</strong><p className="mt-1 text-slate-600">{r.sample && "Testfall · "}{r.category} · {showDate(r.occurred)}</p></div>
-        <div><Status state={r.state}/>{r.urgent && openCase(r.state)&&<strong className="ml-2 text-red-800">Dringend</strong>}<p className="mt-1">{who(r.owner)}</p></div>
-        <div className={late(r)?"text-red-800":"text-slate-600"}>{r.due && (late(r)?"Überfällig · ":r.due===today?"Heute · ":"Fällig · ")+showDate(r.due)}
-          {late(r)&&agendaDate(r,today)&&<p className="text-slate-700">{r.nextDue===today?"Auch heute fällig":"Weitere Frist · "+showDate(agendaDate(r,today))}</p>}
-          {!!r.awaiting&&<p className="font-semibold text-amber-900">Ergebnisse prüfen · {r.awaiting}</p>}{r.pending>0 && <p>{r.pending} {r.pending===1?"Massnahme":"Massnahmen"} offen{r.mine?" · "+r.mine+" für mich":""}</p>}</div>
+      {visible.slice((page-1)*25,page*25).map(r=><a key={r.id} className="grid items-center gap-2 border-b border-[var(--border)] p-4 hover:bg-[var(--surface-2)] sm:grid-cols-[2fr_1fr_1fr_auto]" href={path+"?fall="+r.id+((status==="mine"||status==="results")?"#massnahmen":"#akte")}>
+        <div><strong className="text-base">{r.title}</strong><p className="mt-1 text-[color:var(--text-2)]">{r.sample && "Testfall · "}{r.category} · {showDate(r.occurred)}</p></div>
+        <div><Status state={r.state}/>{r.urgent && openCase(r.state)&&<strong className="ml-2 text-[color:var(--sce-danger)]">Dringend</strong>}<p className="mt-1">{who(r.owner)}</p></div>
+        <div className={late(r)?"text-[color:var(--sce-danger)]":"text-[color:var(--text-2)]"}>{r.due && (late(r)?"Überfällig · ":r.due===today?"Heute · ":"Fällig · ")+showDate(r.due)}
+          {late(r)&&agendaDate(r,today)&&<p className="text-[color:var(--text-2)]">{r.nextDue===today?"Auch heute fällig":"Weitere Frist · "+showDate(agendaDate(r,today))}</p>}
+          {!!r.awaiting&&<p className="font-semibold text-[color:var(--sce-warning)]">Ergebnisse prüfen · {r.awaiting}</p>}{r.pending>0 && <p>{r.pending} {r.pending===1?"Massnahme":"Massnahmen"} offen{r.mine?" · "+r.mine+" für mich":""}</p>}</div>
         <ChevronRight className="hidden sm:block" size={16}/>
       </a>)}
       {visible.length>25 && <div className="flex items-center justify-between p-3"><button className={secondary} disabled={page===1} onClick={()=>setPage(page-1)}>Zurück</button>{page}<button className={secondary} disabled={page*25>=visible.length} onClick={()=>setPage(page+1)}>Weiter</button></div>}
     </div>}
-    {!selected&&!creating&&configure&&<details className="px-1 text-slate-700">
+    {!selected&&!creating&&configure&&<details className="px-1 text-[color:var(--text-2)]">
       <summary className="cursor-pointer py-3 font-semibold">Kategorievorschläge verwalten</summary>
       <form method="post" autoComplete="off" className="max-w-xl space-y-3" onSubmit={e=>{
         e.preventDefault();if(pending)return;

@@ -1487,3 +1487,8 @@ Owners can park and restore the saved draft without sending, approving or affect
 ### 26 December · Forms and inventory at phone and desktop widths
 - Added an active review tab, readable dates, paired responses, and a clearer decision history. Group issued and repair quantities with availability and leave deadline exceptions in their own column. Replaced white-on-white legacy surfaces with shared palette tokens.
 - 138/138 focused tests passed. Local synthetic SQL and static server renders using repository CSS, 7 screens × 8 widths from 320 to 1440 × both palettes. No measured horizontal spill. No browser sign-in or full Next build in this check.
+
+
+### 26 December · Case work by deadline
+- Show open measures by deadline, preserve original revision positions for saves. Personal tasks and results queues open the measures section. Show filters only where choices help. Switching between pending, personal, review and completed entries preserves typed feedback.
+- 139/139 local tests. Isolated Chromium and PGlite with shared application styles exercised 14 synthetic revisions at 320, 390 and 1440 px with reload, assignment, result hand-back, completion, archive, revocation and reopen. No deployment.

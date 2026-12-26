@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { categoriesFromText, revise, canRead, agendaDate, deadline, type Report } from "./workflow";
+import { categoriesFromText, revise, canRead, measureAgenda, agendaDate, deadline, type Report } from "./workflow";
 
 const allowed = ["owner", "lead", "member"];
 const today = "2026-12-25";
@@ -245,4 +245,24 @@ test("case access changes reject duplicates, files and replay without changes",(
   expect(()=>apply(group,"assign",{owner:"lead",committee:"member"})).toThrow();
   const back=apply(group,"assign",{owner:"owner",committee:"member"});
   expect(back.readers).toEqual(["owner","member"]);
+});
+
+test("measure ordering preserves revision indices, delegation and independent confirmation",()=>{
+  const report=apply(initial,"assign",{owner:"lead",committee:"member"});
+  report.measures=[
+    {title:"Erledigt",due:"2026-12-21",done:true},
+    {title:"Leitung",due:today,done:false},
+    {title:"Bericht",due:"2026-12-23",done:false,responsible:"member",feedback:{author:"member",result:"Test"}},
+    {title:"Offen",due:"2026-12-23",done:false,responsible:"member"}
+  ];
+  const team=measureAgenda(report,"member");
+  expect(team.map(e=>e.index)).toEqual([2,3,1,0]);
+  expect(team.filter(e=>e.mine).map(e=>e.index)).toEqual([3]);
+  expect(team.some(e=>e.review)).toBe(false);
+  const lead=measureAgenda(report,"lead");
+  expect(lead.filter(e=>e.mine).map(e=>e.index)).toEqual([1]);
+  expect(lead.filter(e=>e.review).map(e=>e.index)).toEqual([2]);
+  const body=apply(report,"complete",{index:String(lead[0]!.index)},"lead");
+  expect(body.measures.map(m=>m.done)).toEqual([true,false,true,false]);
+  expect(report.measures.map(m=>m.done)).toEqual([true,false,false,false]);
 });

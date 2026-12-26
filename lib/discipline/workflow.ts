@@ -39,6 +39,17 @@ export function agendaDate(row:Pick<Summary,"due"|"nextDue"|"state">,today:strin
   return upcoming(next,today)?next:"";
 }
 
+// Keep the index from this revision. Display order must never decide which
+// measure gets closed, rescheduled or delegated on the server.
+export function measureAgenda(report:Report,actor:string) {
+  return report.measures.map((measure,index)=>({
+    measure,index,
+    mine:!measure.done&&!measure.feedback&&(measure.responsible||report.owner)===actor,
+    review:!measure.done&&!!measure.feedback&&canManage(report,actor)
+  })).sort((a,b)=> Number(a.measure.done)-Number(b.measure.done) ||
+    a.measure.due.localeCompare(b.measure.due) || a.index-b.index);
+}
+
 export function revise(previous: Report | null, data: FormData, actor: string, eligible: string[], today: string) {
   if (!eligible.includes(actor) || (previous && !canRead(previous, actor, eligible))) throw new Invalid("Kein Zugriff.");
   function field(key: string, max: number, optional = false) {

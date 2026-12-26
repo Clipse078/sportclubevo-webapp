@@ -320,3 +320,7 @@ No new route or grant. Existing active operator, actor and tenant checks apply. 
 
 ### 26 December · Forms and material presentation
 - Both desks keep existing route, membership, manager and row permissions. Review tabs and counts use the authorised rows only. No new route, grant, stock or decision action.
+
+
+### 26 December · Case work filters
+- Filters operate on the server-authorised case detail. No extra case or private content fetched. Review view for managers only. The new links use a fixed fragment. Reducer tests confirm persisted indices despite deadline sorting. Denied unrelated users, cross-tenant reads and post-revocation writes in isolated tests.
