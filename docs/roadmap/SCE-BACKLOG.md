@@ -1621,3 +1621,8 @@ Keep search and status visible with compact optional mobile filters and active c
 ### 26 December 2026 · Prioritise older approvals and align request and stock times with club days
 
 Reviewers can surface oldest submissions first, search the authorised requester, and see who is expected to decide. Omit missing categories and use the club time zone with an explicit zone for movement and request timestamps.
+
+
+### 26 December 2026 · Reconcile stock balances with on-demand movement history
+
+Show up to 20 movements at a time. Show the available count before and after each movement, borrowed and repair balances and the labels of changed article fields. Older movements load inline. Avoid querying the entire history and all previous borrowers on the initial article request.

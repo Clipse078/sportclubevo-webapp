@@ -417,3 +417,8 @@ Existing private scope and scanner rules unchanged. Refresh re-reads the authori
 ### 26 December 2026 · Prioritise older approvals and align request and stock times with club days
 
 Only the submitted rows already scoped to the creator and designated reviewer show the other party's existing active administrator label. No general user lookup or additional permission. Invalid zones fall back to UTC.
+
+
+### 26 December 2026 · Reconcile stock balances with on-demand movement history
+
+Bind history to tenant, actor, stock article and displayed revision. Read administrative and workspace access before and after, gate holder names by directory permissions, and project no raw identity or old article fields. Hide the history again on error, collapse or late response.

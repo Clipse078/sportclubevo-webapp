@@ -125,3 +125,10 @@ export function stocktake(item:Inventory, counted:number, today:string, reason:s
     {...item,detail:"",movementNote:reason.trim()};
   return {...next,lastCount:today};
 }
+
+export type MovementEntry={
+  revision:number; action:string; when:string; instant:string; by:string;
+  holder:string; note:string; free:number; total:number; borrowed:number; repair:number;
+  previousFree:number|null; changes:string[];
+};
+export type MovementPage={entries:MovementEntry[]; next:number|null};

@@ -1,8 +1,9 @@
 "use client";
 import { OperationForm, type OperationAction } from "./OperationForm";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { moves, requiresReason } from "./inventory";
+import type { MovementPage } from "./inventory";
 
 const field="min-h-11 block mt-1 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
@@ -141,4 +142,56 @@ export function Stocktake({action,free,lastCount}:{
       <button className={button} disabled={delta===null}>{changed?"Bestand korrigieren":"Zählung speichern"}</button>
     </OperationForm>
   </details>;
+}
+
+export function StockHistory({revision,load}:{revision:number;load:(cursor:number)=>Promise<MovementPage|null>}){
+  const [page,setPage]=useState<MovementPage|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const [open,setOpen]=useState(false);
+  const request=useRef(0);
+  async function read(cursor:number){
+    const target=++request.current;
+    setBusy(true);
+    try{
+      const data=await load(cursor);
+      if(request.current!==target)return;
+      if(!data)throw Error();
+      setPage(previous=>({entries:[...(previous?.entries??[]),...data.entries],next:data.next}));
+      setFailed(false);
+    }catch{
+      if(request.current===target){setPage(null);setFailed(true)}
+    }finally{
+      if(request.current===target)setBusy(false);
+    }
+  }
+  function toggle(){
+    if(open){
+      ++request.current;
+      setPage(null);setBusy(false);setFailed(false);
+    }else void read(revision);
+    setOpen(!open);
+  }
+  return <section className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 [overflow-wrap:anywhere]">
+    <button type="button" className="flex min-h-11 w-full items-center justify-between text-left font-semibold"
+      aria-expanded={open} onClick={toggle}>Verlauf · {revision}<span aria-hidden="true">{open?"−":"+"}</span></button>
+    {open&&<>
+      {failed&&<p role="alert" className="py-2">Verlauf nicht verfügbar. Artikel neu öffnen und Zugriff prüfen.</p>}
+      {page&&<ol aria-label="Bestandsverlauf" className="divide-y divide-[var(--border)]">
+        {page.entries.map(r=><li key={r.revision} className="space-y-1 py-3">
+          <strong>{r.action}</strong>
+          {r.holder&&<p>{r.holder}</p>}
+          {!!r.changes.length&&<p>Geändert · {r.changes.join(", ")}</p>}
+          <p className="tabular-nums">
+            Verfügbar {r.previousFree!==null&&r.previousFree!==r.free&&<>{r.previousFree} → </>}{r.free} von {r.total}
+          </p>
+          {(r.borrowed>0||r.repair>0)&&<p className="text-xs">{r.borrowed} ausgeliehen · {r.repair} in Reparatur</p>}
+          {r.note&&<p className="whitespace-pre-wrap">{r.note}</p>}
+          <p className="text-xs text-[color:var(--text-2)]"><time dateTime={r.instant}>{r.when}</time> · {r.by}</p>
+        </li>)}
+      </ol>}
+      <p role="status" className="text-xs text-[color:var(--text-2)]">{busy?"Verlauf wird geladen …":page?page.entries.length+" von "+revision:""}</p>
+      {page?.next&&<button type="button" className={button+" my-2"} disabled={busy} onClick={()=>void read(page.next!)}>Ältere anzeigen</button>}
+    </>}
+  </section>;
 }

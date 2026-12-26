@@ -20,15 +20,25 @@ browserTest("loan selection survives a failed save and count corrections require
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
       import {createRoot} from "react-dom/client";
-      import {StockMovement,Stocktake} from "./lib/club-operations/StockControls";
+      import {StockHistory,StockMovement,Stocktake} from "./lib/club-operations/StockControls";
       window.writes=[];
+      window.reads=[];
+      async function load(cursor){
+        window.reads.push(cursor);
+        const result={entries:[{revision:cursor,action:"Buchung "+cursor,by:"Ich",total:9,
+          borrowed:1,free:8,repair:0,changes:["Standort"],previousFree:cursor===1?null:7,
+          note:"X".repeat(130),holder:"Testteam",when:"26.12.2026",instant:"2026-12-26T08:00:00Z"}],next:cursor===1?null:1};
+        if(window.reads.length===1)return new Promise(resolve=>{window.finish=()=>resolve(result)});
+        if(window.reads.length===4)return null;
+        return result;
+      }
       async function save(data){
         window.writes.push(Object.fromEntries(data));
         return {message:"Test",stale:false};
       }
       createRoot(document.getElementById("root")).render(
         <><StockMovement action={save} free={10} repairs={0}
-          loan={{holder:"team:a",quantity:9,dates:[["",2],["2027-01-01",5],["2027-02-01",2]]}}/><Stocktake action={save} free={10}/></>);
+          loan={{holder:"team:a",quantity:9,dates:[["",2],["2027-01-01",5],["2027-02-01",2]]}}/><Stocktake action={save} free={10}/><StockHistory load={load} revision={2}/></>);
     `}});
   const browser=await chromium.launch({executablePath,headless:true});
   try{
@@ -74,10 +84,27 @@ browserTest("loan selection survives a failed save and count corrections require
     expect(await page.evaluate(()=>(window as FixtureWindow).writes[1])).toEqual({
       action:"count",quantity:"0",movementNote:"Zähltest",confirmCount:"yes",_inline:"yes"
     });
+    const history=page.getByRole("button",{name:"Verlauf · 2"});
+    expect(await page.evaluate("window.reads")).toEqual([]);
+    await history.click();
+    await page.getByText("Verlauf wird geladen …").waitFor();
+    await history.click();
+    await page.evaluate("window.finish()");
+    expect(await page.getByText("Buchung 2").count()).toBe(0);
+    await history.click();
+    await page.getByText("Verfügbar 7 → 8 von 9").waitFor();
+    await page.getByRole("button",{name:"Ältere anzeigen"}).click();
+    await page.getByText("2 von 2").waitFor();
+    expect(await page.evaluate("window.reads")).toEqual([2,2,1]);
+    expect(await page.locator("ol li").count()).toBe(2);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     }
     expect(page.url()).toBe("about:blank");
+    await history.click();
+    await history.click();
+    await page.getByText(/Verlauf nicht verfügbar/).waitFor();
+    expect(await page.locator("ol li").count()).toBe(0);
   }finally{await browser.close()}
 },45000);

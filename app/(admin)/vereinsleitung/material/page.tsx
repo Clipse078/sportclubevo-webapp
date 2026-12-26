@@ -5,10 +5,10 @@ import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
 import { prisma } from "@/lib/db/prisma";
-import { inventoryContext, operationTime } from "@/lib/club-operations/access";
-import { findHolders, saveInventory } from "@/lib/club-operations/inventory-actions";
+import { inventoryContext } from "@/lib/club-operations/access";
+import { findHolders, saveInventory, stockHistory } from "@/lib/club-operations/inventory-actions";
 import { available } from "@/lib/club-operations/workflows";
-import { StockList, StockMovement, Stocktake } from "@/lib/club-operations/StockControls";
+import { StockHistory, StockList, StockMovement, Stocktake } from "@/lib/club-operations/StockControls";
 import { shiftDay, returnWindow, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 
@@ -24,7 +24,6 @@ const grid="grid gap-4 sm:grid-cols-2";
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
   const [ctx,params]=await Promise.all([inventoryContext(),searchParams]);
   const {t,user,today}=ctx;
-  const clock=operationTime(ctx.zone);
   const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
   const rows=creating?[]:await prisma.$queryRaw<Row[]>`
@@ -37,17 +36,14 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const b=row?.body;
   const send=saveInventory.bind(null,t,user,row?.id??randomUUID(),row?.revision??0);
   const lookup=findHolders.bind(null,t,user);
-  const [teams,history]=await Promise.all([
-    ctx.teams&&b?prisma.team.findMany({where:{tenantId:t},select:{id:true,name:true,isActive:true},orderBy:{name:"asc"}}):[],
-    b?prisma.$queryRaw<{action:string;revision:number;changed:Date;holder:string;actor:string;note:string|null}[]>`
-      SELECT action,revision,changed,body->>'detail' AS holder,actor,body->>'movementNote' AS note FROM "ClubOperation"
-      WHERE tenant=${t} AND kind='stock' AND id=${id} ORDER BY revision DESC`:[]
-  ]);
+  const teams=ctx.teams&&b?await prisma.team.findMany({
+    where:{tenantId:t},select:{id:true,name:true,isActive:true},orderBy:{name:"asc"}
+  }):[];
   const personIds=new Set<string>();
   for(const r of rows) {
     if(r.body.responsible)personIds.add(r.body.responsible.slice(7));
   }
-  if(b)for(const key of [...Object.keys(b.stock.loans),...history.map(h=>h.holder)]){
+  if(b)for(const key of Object.keys(b.stock.loans)){
     if(key?.startsWith("person:"))personIds.add(key.slice(7));
   }
   const people=ctx.people&&personIds.size?await prisma.person.findMany({where:{tenantId:t,id:{in:Array.from(personIds)}},select:{id:true,firstName:true,lastName:true,isActive:true}}):[];
@@ -139,9 +135,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
               <button className={primary} name="action" value="issue">Ausgabe bestätigen</button></OperationForm>
           </details>}
         </section>}
-        <details className={panel}><summary className="cursor-pointer font-semibold">Verlauf · {history.length}</summary>
-          {history.map(h=><p key={h.revision}>{h.action} {h.holder&&who(h.holder)}{h.note&&<span className="block text-[color:var(--text-2)]">{h.note}</span>}<br/><small><time dateTime={h.changed.toISOString()}>{clock.format(h.changed)}</time> · {h.actor===user?"Ich":"Vereinsverwaltung"}</small></p>)}
-        </details>
+        {row&&<StockHistory key={JSON.stringify([t,user,id,row.revision])} revision={row.revision}
+          load={stockHistory.bind(null,t,user,id,row.revision)}/>}
         <OperationForm action={send}><button name="action" value={b.archived?"restore":"archive"} className={button}>{b.archived?"Wiederherstellen":"Artikel archivieren"}</button></OperationForm>
       </div>
     </div>:<StockList key={t+":"+user} items={items}/>}

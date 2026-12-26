@@ -2816,3 +2816,8 @@ Eliminated two eager catalogue queries on ordinary forms. Six focused tests, sco
 ### 26 December 2026 · Prioritise older approvals and align request and stock times with club days
 
 46 local club operations tests passed including DST, rollover at midnight, name search, 320px sorting and pagination. Synthetic Next browser routes covered review, resubmission, stale approval, partial return, template version pinning and refusal. Type check and ESLint on selected source passed.
+
+
+### 26 December 2026 · Reconcile stock balances with on-demand movement history
+
+48 focused checks passed. Disposable DB verified 25 actual revisions including two attempts on one version, team and person issue, partial return, loss, repair, extension, archive, restore, page boundary, stale cursor and revoked rights. Loopback browser verified 12 → 8 → 10 and a location change. No hosted tests yet.

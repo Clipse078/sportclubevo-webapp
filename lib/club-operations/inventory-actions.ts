@@ -5,8 +5,10 @@ import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { lookupPeople } from "./lookup-people";
-import { inventoryContext } from "./access";
+import { inventoryContext, operationTime } from "./access";
 import {available} from "./workflows";
+import { reviewerLabels } from "../reviewer-labels";
+import type { MovementPage } from "./inventory";
 import { book, stocktake, moves, onLoan, requiresReason, type Inventory } from "./inventory";
 
 const path = "/vereinsleitung/material";
@@ -96,4 +98,53 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   if(!ok) return fail("stale");
   revalidatePath(path);
   redirect(path+"?item="+id+"#inventory");
+}
+
+// Read at most one page plus the opening balance, and reject a changed article.
+// Historical names and the rest of the revision body are never client props.
+export async function stockHistory(tenant:string, actor:string, id:string, revision:number, cursor:number):Promise<MovementPage|null> {
+  const ctx=await inventoryContext();
+  if(ctx.t!==tenant || ctx.user!==actor || typeof id!=="string" || !/^[\w-]{1,110}$/.test(id) ||
+    !Number.isSafeInteger(revision) || !Number.isSafeInteger(cursor) || cursor<1 || cursor>revision)return null;
+  type Snapshot={
+    revision:number;action:string;changed:Date;actor:string;holder:string|null;note:string|null;
+    total:number;repair:number;borrowed:number;fields:string[]
+  };
+  const rows=await prisma.$queryRaw<Snapshot[]>`
+    SELECT s.revision,s.action,s.changed,s.actor,s.body->>'detail' AS holder,s.body->>'movementNote' AS note,
+      (s.body#>>'{stock,total}')::float8 AS total,(s.body#>>'{stock,repair}')::float8 AS repair,
+      COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(s.body#>'{stock,loans}')),0)::float8 AS borrowed,
+      ARRAY(SELECT label FROM (VALUES ('title','Artikel'),('category','Kategorie'),('variant','Variante'),
+        ('location','Standort'),('minimum','Mindestbestand'),('responsible','Verantwortung'),('note','Notiz')) AS f(key,label)
+        WHERE prior.id IS NOT NULL AND coalesce(s.body->>f.key,'')<>coalesce(prior.body->>f.key,'')) AS fields
+    FROM "ClubOperation" s LEFT JOIN "ClubOperation" prior ON prior.tenant=s.tenant AND prior.kind=s.kind
+      AND prior.id=s.id AND prior.revision=s.revision-1
+    WHERE s.tenant=${tenant} AND s.id=${id} AND s.kind='stock' AND s.revision<=${cursor}
+      AND (SELECT max(revision) FROM "ClubOperation" WHERE tenant=${tenant} AND id=${id} AND kind='stock')=${revision}
+    ORDER BY s.revision DESC LIMIT 21`;
+  if(rows[0]?.revision!==cursor)return null;
+  const page=rows.slice(0,20);
+  const recipients=(prefix:string)=>Array.from(new Set(page.flatMap(r=>r.holder?.startsWith(prefix)?[r.holder.slice(prefix.length)]:[])));
+  const peopleKeys=recipients("person:"), teamKeys=recipients("team:");
+  const [people,teams]=await Promise.all([
+    ctx.people&&peopleKeys.length?prisma.person.findMany({where:{tenantId:tenant,id:{in:peopleKeys}},select:{id:true,firstName:true,lastName:true}}):[],
+    ctx.teams&&teamKeys.length?prisma.team.findMany({where:{tenantId:tenant,id:{in:teamKeys}},select:{id:true,name:true}}):[]
+  ]);
+  const end=await inventoryContext();
+  if(end.t!==tenant||end.user!==actor||ctx.people!==end.people||ctx.teams!==end.teams)return null;
+  const names=new Map<string,string>();
+  for(const p of reviewerLabels(people.map(p=>({id:p.id,name:p.firstName+" "+p.lastName})),"Person"))names.set("person:"+p.id,p.name);
+  for(const t of reviewerLabels(teams,"Team"))names.set("team:"+t.id,t.name);
+  const clock=operationTime(end.zone);
+  const free=(row:Snapshot)=>row.total-row.repair-row.borrowed;
+  return {entries:page.map((row,i)=>{
+    const previous=rows[i+1];
+    return {
+      revision:row.revision,action:row.action,by:row.actor===actor?"Ich":"Vereinsverwaltung",
+      instant:row.changed.toISOString(),when:clock.format(row.changed),
+      holder:row.holder?names.get(row.holder)??"Nicht verfügbar":"",note:row.note??"",
+      free:free(row),total:row.total,borrowed:row.borrowed,repair:row.repair,changes:row.fields,
+      previousFree:previous?.revision===row.revision-1?free(previous):null
+    };
+  }),next:rows[20]?.revision??null};
 }

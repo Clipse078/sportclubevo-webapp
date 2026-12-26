@@ -20,7 +20,7 @@ vi.mock("@/lib/nav/vereinsleitung-access",()=>({VEREINSLEITUNG_DEMO_PERMISSIONS:
 vi.mock("@/lib/permissions/permissions",()=>({PERMISSIONS:{USERS_MANAGE_MEMBERSHIPS:"manage",TEAMS_VIEW:"teams",PEOPLE_VIEW:"people"}}));
 import {requestOptions} from "./material-options";
 import {inventoryContext, operationTime} from "./access";
-import {findHolders,saveInventory} from "./inventory-actions";
+import {findHolders,saveInventory,stockHistory} from "./inventory-actions";
 
 const save=()=>saveInventory("club","a","item",0,new FormData());
 beforeEach(()=>{
@@ -123,4 +123,39 @@ test("material picker binds the current actor and club, then checks the live gra
   expect(query.join(" ")).toContain("kind='stock'");
   expect(args).toContain("club");
   expect(m.write).not.toHaveBeenCalled();
+});
+
+test("stock history refuses a mismatched actor, tenant, revision cursor or revoked permission",async()=>{
+  expect(await stockHistory("other","a","kit",5,5)).toBeNull();
+  expect(await stockHistory("club","b","kit",5,5)).toBeNull();
+  expect(await stockHistory("club","a","kit",5,6)).toBeNull();
+  expect(await stockHistory("club","a","kit",5,0)).toBeNull();
+  expect(m.read).not.toHaveBeenCalled();
+  m.read.mockResolvedValueOnce([]);
+  expect(await stockHistory("club","a","kit",5,5)).toBeNull();
+  m.read.mockResolvedValueOnce([{revision:5,holder:"person:p"}]);
+  m.people.mockResolvedValueOnce([{id:"p",firstName:"Test",lastName:"Person"}]);
+  m.role.mockResolvedValueOnce({id:"role"}).mockResolvedValueOnce({id:"role"}).mockResolvedValue(null);
+  expect(await stockHistory("club","a","kit",5,5)).toBeNull();
+  expect(m.people.mock.calls[0][0].where).toEqual({tenantId:"club",id:{in:["p"]}});
+  expect(m.write).not.toHaveBeenCalled();
+});
+test("history carries the preceding balance across a page boundary and redacts identities without lookup rights",async()=>{
+  m.role.mockResolvedValue(null);
+  const rows=Array.from({length:21},(_,i)=>({
+    revision:21-i,action:"Rückgabe",actor:"private-actor",holder:i===2?"person:p":"team:tt",
+    note:null,changed:new Date("2026-12-25T23:30Z"),total:30,repair:1,borrowed:2+i,fields:[],body:"sensitive"
+  }));
+  m.read.mockResolvedValueOnce(rows);
+  const page=await stockHistory("club","a","kit",21,21);
+  expect(page?.entries).toHaveLength(20);
+  expect(page?.next).toBe(1);
+  expect(page?.entries[19]).toMatchObject({free:8,previousFree:7,by:"Vereinsverwaltung",holder:"Nicht verfügbar"});
+  expect(JSON.stringify(page)).not.toMatch(/private-actor|person:p|team:tt|sensitive/);
+  expect(m.people).not.toHaveBeenCalled();
+  expect(m.teams).not.toHaveBeenCalled();
+  m.read.mockResolvedValueOnce(rows.slice(20));
+  const first=await stockHistory("club","a","kit",21,1);
+  expect(first?.next).toBeNull();
+  expect(first?.entries[0].previousFree).toBeNull();
 });
