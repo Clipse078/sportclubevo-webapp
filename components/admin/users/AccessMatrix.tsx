@@ -94,7 +94,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
   const [descendants, setDescendants] = useState(false);
   const chosenRole = options?.roles.find(role => role.id === roleId);
   const chosenUnit = options?.units.find(unit => unit.id === unitId);
-  const [unitPreview, setUnitPreview] = useState<string>();
+  const [unitPreview, setUnitPreview] = useState<{ id: string; remove: boolean }>();
   const [rolePreview, setRolePreview] = useState<{
     role: "USER" | "TENANT_ADMIN"; revision: string; added: string[]; removed: string[];
   }>();
@@ -196,8 +196,8 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
     } finally { setPending(false); }
   }
 
-  async function saveScope(id: string, includeChildren: boolean) {
-    if (!review || !member || pending || count || unitPreview !== id) return;
+  async function saveScope(id: string, includeChildren: boolean | "remove") {
+    if (!review || !member || pending || count || unitPreview?.id !== id || unitPreview.remove !== (includeChildren === "remove")) return;
     setPending(true);
     setUnitPreview(undefined);
     setSaved(false);
@@ -391,18 +391,23 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
                 <small>{assignment.includesChildren ? "Inklusive Untereinheiten" : "Nur diese Einheit"}</small>
                 {assignment.edit && !count && <div>
                   <b>{assignment.edit.roleName}</b>
-                  {unitPreview === assignment.edit.id ? <>
-                    <p>{assignment.includesChildren
+                  {unitPreview?.id === assignment.edit.id ? <>
+                    <p>{unitPreview.remove
+                      ? "Nur diese Zuweisung wird entfernt. Rechte aus anderen Zuweisungen bleiben erhalten."
+                      : assignment.includesChildren
                       ? "Diese Zuweisung gilt künftig nur für die gewählte Einheit."
                       : "Diese Zuweisung gilt künftig auch für alle Untereinheiten."}</p>
                     <ul>{assignment.edit.keys.map(key => <li key={key}>{label(key)}</li>)}</ul>
                     <button type="button" onClick={() => setUnitPreview(undefined)}>Abbrechen</button>
-                    <button type="button" onClick={() => void saveScope(assignment.edit!.id, !assignment.includesChildren)}>
-                      Geltungsbereich bestätigen
+                    <button type="button" onClick={() => void saveScope(assignment.edit!.id, unitPreview.remove ? "remove" : !assignment.includesChildren)}>
+                      {unitPreview.remove ? "Entfernen bestätigen" : "Geltungsbereich bestätigen"}
                     </button>
-                  </> : <button type="button" onClick={() => setUnitPreview(assignment.edit?.id)}>
+                  </> : <><button type="button" onClick={() => setUnitPreview({ id: assignment.edit!.id, remove: false })}>
                     {assignment.includesChildren ? "Auf diese Einheit beschränken" : "Untereinheiten einbeziehen"}
-                  </button>}
+                  </button>
+                  <button type="button" onClick={() => setUnitPreview({ id: assignment.edit!.id, remove: true })}>
+                    Zuweisung entfernen
+                  </button></>}
                 </div>}
               </div>)}
             </details>}

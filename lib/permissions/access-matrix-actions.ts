@@ -255,7 +255,7 @@ export async function changeTenantAdmin(tenantId: string, userId: string, revisi
   }
 }
 
-export async function changeUnitScope(tenantId: string, userId: string, revision: string, assignmentId: string, includeChildren: boolean) {
+export async function changeUnitScope(tenantId: string, userId: string, revision: string, assignmentId: string, includeChildren: boolean | "remove") {
   try {
     if (typeof userId !== "string" || !userId.trim() || userId.length > 128 || !tenantId) return denied;
     const gate = await requireApiAnyPermission([P.USERS_MANAGE, P.USERS_VIEW]);
@@ -269,22 +269,34 @@ export async function changeUnitScope(tenantId: string, userId: string, revision
       const state = await inspect(tx, tenantId, actorId, userId);
       if (!state) return denied;
       if (state.review.revision !== revision) return stale;
-      if (typeof includeChildren !== "boolean" || typeof assignmentId !== "string") return denied;
+      if ((typeof includeChildren !== "boolean" && includeChildren !== "remove") || typeof assignmentId !== "string") return denied;
       const assignment = state.review.scopedAssignments?.find(s => s.edit?.id === assignmentId);
       const row = state.eligible.find(item => item.id === assignmentId);
       if (!assignment || !row?.orgUnitId || !row.scopeMode || includeChildren === assignment.includesChildren) return denied;
-      const scopeMode = includeChildren ? "THIS_ORG_UNIT_AND_DESCENDANTS" : "THIS_ORG_UNIT";
-      const updated = await tx.userRole.updateMany({
-        where: { tenantId, userId, id: assignmentId, orgUnitId: row.orgUnitId, roleId: row.roleId, scopeMode: row.scopeMode },
-        data: { scopeMode },
-      });
+      const removing = includeChildren === "remove";
+      const scopeMode = includeChildren === true ? "THIS_ORG_UNIT_AND_DESCENDANTS" : "THIS_ORG_UNIT";
+      const where = { tenantId, userId, id: assignmentId, orgUnitId: row.orgUnitId, roleId: row.roleId, scopeMode: row.scopeMode };
+      const updated = removing
+        ? await tx.userRole.deleteMany({ where })
+        : await tx.userRole.updateMany({ where, data: { scopeMode } });
       if (updated.count !== 1) throw new Error("Scope changed");
       const saved = await inspect(tx, tenantId, actorId, userId);
-      if (!saved?.review.scopedAssignments?.some(s => s.edit?.id === assignmentId && s.includesChildren === includeChildren) ||
-          JSON.stringify(saved.review.current) !== JSON.stringify(state.review.current)) throw new Error("Scope verification failed");
+      if (!saved || !saved.review.scopedAssignments ||
+          JSON.stringify(saved.review.current) !== JSON.stringify(state.review.current) ||
+          JSON.stringify(saved.review.separate) !== JSON.stringify(state.review.separate)) {
+        throw new Error("Club access changed");
+      }
+      const expected = state.review.scopedAssignments!.flatMap(s => {
+        if (s.edit?.id !== assignmentId) return [s];
+        return includeChildren === "remove" ? [] : [{ ...s, includesChildren: includeChildren }];
+      });
+      if (JSON.stringify(saved.review.scopedAssignments) !== JSON.stringify(expected)) {
+        throw new Error("Scope verification failed");
+      }
       await writeAuditRecord(tx, {
         tenantId, actorUserId: actorId, effectiveUserId: actorId, entityId: assignmentId, entityType: "UserRole",
-        moduleKey: "users", action: "UNIT_SCOPE_CHANGE", beforeJson: { scopeMode: row.scopeMode }, afterJson: { scopeMode },
+        moduleKey: "users", action: removing ? "UNIT_ACCESS_REMOVED" : "UNIT_SCOPE_CHANGE",
+        beforeJson: { scopeMode: row.scopeMode }, afterJson: removing ? { removed: true } : { scopeMode },
         metadataJson: { membershipId: state.membershipId, orgUnitId: row.orgUnitId, roleId: row.roleId },
       });
       return { review: saved.review };

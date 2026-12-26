@@ -6,7 +6,7 @@ import { differences, editableKeys, toggleSelection } from "../access-matrix";
 import { assignUnitAccess, changeUnitScope, readAccessMatrix, saveAccessMatrix } from "../access-matrix-actions";
 
 const f = vi.hoisted(() => ({
-  profiles: vi.fn(), createUnit: vi.fn(), scopeUpdate: vi.fn(), units: vi.fn(), actorRole: vi.fn(), gate: vi.fn(), tx: vi.fn(), membership: vi.fn(), roles: vi.fn(), catalog: vi.fn(),
+  profiles: vi.fn(), createUnit: vi.fn(), scopeDelete: vi.fn(), scopeUpdate: vi.fn(), units: vi.fn(), actorRole: vi.fn(), gate: vi.fn(), tx: vi.fn(), membership: vi.fn(), roles: vi.fn(), catalog: vi.fn(),
   overrides: vi.fn(), write: vi.fn(), audit: vi.fn(), history: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: f.tx } }));
@@ -56,7 +56,7 @@ beforeEach(() => {
           { id: "a", userId: "actor", updatedAt: 1 },
         ] }) },
         role: { findMany: f.profiles }, orgUnit: { findMany: f.units },
-        tenantMembership: { findFirst: f.membership }, userRole: { create: f.createUnit, updateMany: f.scopeUpdate, findMany: f.roles, findFirst: f.actorRole },
+        tenantMembership: { findFirst: f.membership }, userRole: { create: f.createUnit, deleteMany: f.scopeDelete, updateMany: f.scopeUpdate, findMany: f.roles, findFirst: f.actorRole },
         permission: { findMany: f.catalog },
         userPermissionOverride: { findMany: f.overrides, upsert: f.write },
         auditLog: { findMany: f.history, create: f.audit },
@@ -393,5 +393,34 @@ test("catalogue changes require review even when effective ordinary rights are u
   f.catalog.mockResolvedValue([...editableKeys.map(permission), permission(P.FINANCE_APPROVE)]);
   expect(await save(review.revision, [])).toHaveProperty("error");
   expect(f.audit).not.toHaveBeenCalled();
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("revoke exactly one selected unit assignment without losing independent access", async () => {
+  actorKeys = [...admin, P.ORG_VIEW, P.ROLES_ASSIGN];
+  const ordinary = f.roles.getMockImplementation()!;
+  const rows = ["first", "second"].map(id => ({
+    id, tenantId: "club", orgUnitId: "unit", roleId: id, scopeMode: "THIS_ORG_UNIT",
+    role: { key: id, name: id, isSystem: false, isTemplate: false,
+      rolePermissions: [{ permission: permission(P.TRAININGS_VIEW) }] },
+  }));
+  f.units.mockResolvedValue([{ id: "unit", name: "F2" }]);
+  f.roles.mockImplementation(input => input.select.id ? rows : ordinary(input));
+  const review = await initial();
+  const revoke = (id: string) => changeUnitScope("club", "target", review.revision, id, "remove");
+  expect(await revoke("unknown")).toHaveProperty("error");
+  expect(f.scopeDelete).not.toHaveBeenCalled();
+  f.scopeDelete.mockImplementation(({ where }) => {
+    expect(where).toEqual({ id: "first", tenantId: "club", userId: "target",
+      orgUnitId: "unit", roleId: "first", scopeMode: "THIS_ORG_UNIT" });
+    rows.shift();
+    return { count: 1 };
+  });
+  expect(await revoke("first")).toMatchObject({ review: {
+    current: [P.TRAININGS_VIEW], scopedAssignments: [{ edit: { id: "second" } }],
+  } });
+  expect(await revoke("second")).toHaveProperty("error");
+  expect(f.scopeDelete).toHaveBeenCalledOnce();
+  expect(f.audit).toHaveBeenCalledOnce();
   expect(f.write).not.toHaveBeenCalled();
 });

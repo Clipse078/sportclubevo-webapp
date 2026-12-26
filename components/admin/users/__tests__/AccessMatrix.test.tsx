@@ -205,3 +205,20 @@ test("a new unit assignment defaults to the exact unit and requires a separate c
   });
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
+
+test("unit removal can be cancelled and requires a second explicit action", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: { ...review, scopedAssignments: [{
+    unit: "F2", includesChildren: true, edit: { id: "unit-link", roleName: "Trainer", keys: [P.TEAMS_VIEW] },
+  }] } });
+  actions.changeUnitScope.mockResolvedValue({ review: { ...review, scopedAssignments: [], revision: "v2" } });
+  const user = await open();
+  await user.click(await screen.findByText("Effektiver Zugriff"));
+  await user.click(screen.getByText(/Zuordnungen zu Organisationseinheiten/));
+  await user.click(screen.getByText("Zuweisung entfernen"));
+  await user.click(screen.getByText("Abbrechen"));
+  expect(actions.changeUnitScope).not.toHaveBeenCalled();
+  await user.click(screen.getByText("Zuweisung entfernen"));
+  await user.click(screen.getByText("Entfernen bestätigen"));
+  expect(actions.changeUnitScope).toHaveBeenCalledExactlyOnceWith("club", "id-0", "v1", "unit-link", "remove");
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
