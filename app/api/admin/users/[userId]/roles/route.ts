@@ -3,7 +3,7 @@
  * user detail page (USER-ADMIN-02C).
  *
  * GET  → { roles: TenantRoleListItem[], assignedRoleIds: string[] }
- *        Lists all non-archived tenant roles + the user's current assignments.
+ *        Lists all non-archived tenant roles + the user's current club-wide assignments.
  *        Permission: users.view OR users.manage.
  *
  * PUT  → { roleIds: string[] } — syncs the user's tenant roles to the given
@@ -24,6 +24,7 @@ import { TENANT_USER_ROLES_SYNC } from "@/lib/roles/access";
 import { getTenantRolesOverview } from "@/lib/roles/tenant-queries";
 import { setTenantUserRoles } from "@/lib/roles/mutations";
 import { toRoleApiErrorResponse } from "@/lib/roles/errors";
+import { tenantAssignmentFilter } from "@/lib/roles/tenant-assignment-filter";
 import { prisma } from "@/lib/db/prisma";
 
 type RouteContext = { params: Promise<{ userId: string }> };
@@ -59,7 +60,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   const [allRoles, currentAssignments] = await Promise.all([
     getTenantRolesOverview(tenantId),
     prisma.userRole.findMany({
-      where: { tenantId, userId, role: { scope: "TENANT", tenantId } },
+      where: tenantAssignmentFilter(tenantId, userId),
       select: { roleId: true },
     }),
   ]);

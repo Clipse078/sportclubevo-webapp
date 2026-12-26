@@ -1,4 +1,5 @@
-﻿import { prisma } from "@/lib/db/prisma";
+﻿import { clubWideAssignments, tenantAssignmentFilter } from "@/lib/roles/tenant-assignment-filter";
+import { prisma } from "@/lib/db/prisma";
 
 /**
  * Returns all TenantMembership records for the given tenant, enriched with
@@ -30,7 +31,12 @@ export async function getTenantUsersListData(tenantId: string) {
           userRoles: {
             where: {
               OR: [
-                { tenantId },
+                clubWideAssignments(tenantId),
+                {
+                  tenantId, orgUnitId: { not: null }, scopeMode: { not: null },
+                  orgUnit: { tenantId, status: "ACTIVE", archivedAt: null },
+                  role: { tenantId, scope: "TENANT", isArchived: false, isTemplate: false },
+                },
                 { tenantId: null, role: { scope: "PLATFORM", tenantId: null } },
               ],
             },
@@ -54,6 +60,7 @@ export async function getTenantUsersListData(tenantId: string) {
           passwordResetTokens: {
             where: {
               isInvitation: true,
+              invitationTenantId: tenantId,
               usedAt: null,
               expiresAt: { gt: now },
             },
@@ -262,7 +269,7 @@ export async function getTenantUserDetail(tenantId: string, userId: string) {
           isActive: true,
           lastLoginAt: true,
           userRoles: {
-            where: { tenantId, orgUnitId: null },
+            where: tenantAssignmentFilter(tenantId, userId),
             select: {
               role: {
                 select: { id: true, name: true, key: true },
@@ -283,6 +290,7 @@ export async function getTenantUserDetail(tenantId: string, userId: string) {
           passwordResetTokens: {
             where: {
               isInvitation: true,
+              invitationTenantId: tenantId,
               usedAt: null,
               expiresAt: { gt: now },
             },

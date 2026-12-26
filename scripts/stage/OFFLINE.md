@@ -31,3 +31,24 @@ node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs
 These checks cannot establish hosted routing, authentication, real malware detection, email delivery or live publication. The in-memory transaction tests reproduce specific interleavings. They are not production load tests. Keep access checks, the independent reviewer requirement and quarantine enabled.
 
 The standalone `org-hub-readiness.sql` checks **initial** sample state. A changed balance or additional case revision after a manual exercise can be legitimate. Investigate unexpected results without replaying a migration or fixture. A second-reviewer flag is an explicit-role hint only. See the [German test guide](../../docs/roadmap/SCE-STAGE-TEST-20261226.md) for the isolated STAGE walkthrough.
+
+### Role and membership rehearsal
+
+With the locked development packages, local Prisma engine and generated client installed, run the access suite from the repository root.
+
+```sh
+node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/access.offline.test.mjs
+```
+
+The suite generates SQL from an empty schema using an isolated Prisma configuration. It applies that SQL and the two scoped-assignment indexes only to a new in-memory PGlite instance. A single in-process stream connects the application Prisma client. There is no listening socket, persistent directory, authentication provider or deployment connection. Fixtures use fictional accounts.
+
+Review the user directory, person editor and club role picker together. They should agree about current club-wide roles. Re-saving these selections must preserve scoped assignments and archived records. Verify rejected stale edits, inactive and foreign accounts, declined delegation, the final active admin, failed audit writes and revocation after preview. A single database session cannot demonstrate simultaneous transaction isolation. Concurrent last-admin changes still need independent PostgreSQL connections and authenticated browser checks on isolated STAGE.
+
+### Roster migration evidence
+
+The offline suite runs `roster-migration-readiness.sql` in a read-only transaction against synthetic databases. It exercises the two checked-in migrations only in memory. The query returns no member data. It is a diagnostic and does not run migrations.
+
+Before any hosted use, independently prove the Vercel project, sole STAGE domain, isolated database endpoint, cost and outbound safeguards. Keep a read-only transaction. Require precisely two rows for the two approved migration names. Missing tables, errors, no results, an unexpected active club or `REVIEW` stop the operation. A mismatch can result from a manual change. Do not replay or auto-resolve it.
+
+- `ABSENT_CHECK_PREREQUISITES` means neither a migration record nor the listed markers were found. Check privileges, base columns, ownership, compatibility, lock budget and recovery separately.
+- `PRESENT_CHECK_DEFINITION` means one successful checksum match and the expected markers. Do not apply again. Compare the actual index definitions, checks, foreign keys and trigger function against the migration SQL before accepting. Object names alone do not establish semantic equivalence.

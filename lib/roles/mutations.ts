@@ -19,6 +19,7 @@
  *     `lib/audit/log-action.ts` infrastructure after a successful commit.
  */
 
+import { tenantAssignmentFilter } from "@/lib/roles/tenant-assignment-filter";
 import { prisma } from "@/lib/db/prisma";
 import { logAction } from "@/lib/audit/log-action";
 import {
@@ -51,7 +52,7 @@ type RoleRow = {
 /** Fetches a role and asserts it belongs to `tenantId` and is TENANT-scoped. Throws RoleNotFoundError otherwise. */
 async function loadOwnedTenantRole(tenantId: string, roleId: string): Promise<RoleRow> {
   const role = await prisma.role.findFirst({
-    where: { id: roleId, scope: "TENANT", tenantId },
+    where: { id: roleId, scope: "TENANT", tenantId, isTemplate: false },
     select: { id: true, scope: true, tenantId: true, isSystem: true, isArchived: true, name: true },
   });
   if (!role) throw new RoleNotFoundError();
@@ -419,16 +420,13 @@ export async function assignTenantRoleToUser(
   // is no longer available; use findFirst with explicit orgUnitId: null.
   const existing = await prisma.userRole.findFirst({
     where: { userId: input.userId, roleId: role.id, orgUnitId: null },
-    select: { id: true, tenantId: true },
+    select: { tenantId: true, scopeMode: true },
   });
 
   if (existing) {
-    // Already assigned — idempotent no-op (self-heal tenantId if ever inconsistent).
-    if (existing.tenantId !== input.tenantId) {
-      await prisma.userRole.update({
-        where: { id: existing.id },
-        data: { tenantId: input.tenantId },
-      });
+    // Never turn inconsistent legacy data into an effective grant during a retry.
+    if (existing.tenantId !== input.tenantId || existing.scopeMode !== null) {
+      throw new RoleValidationError("Die bestehende Zuweisung muss zuerst geprüft werden.");
     }
     return { assigned: false };
   }
@@ -471,7 +469,7 @@ export async function removeTenantRoleAssignment(
   // ORG-ACCESS-01: look up tenant-wide assignment only (orgUnitId IS NULL).
   // Scoped assignments are managed separately and are never touched by this function.
   const existing = await prisma.userRole.findFirst({
-    where: { userId: input.userId, roleId: role.id, orgUnitId: null },
+    where: { userId: input.userId, roleId: role.id, orgUnitId: null, scopeMode: null },
     select: { id: true, tenantId: true },
   });
 
@@ -499,7 +497,10 @@ export async function removeTenantRoleAssignment(
       }
     }
 
-    await tx.userRole.delete({ where: { id: existing.id } });
+    await tx.userRole.delete({
+      where: { id: existing.id, tenantId: input.tenantId, userId: input.userId,
+        roleId: role.id, orgUnitId: null, scopeMode: null },
+    });
   }, { isolationLevel: "Serializable" });
 
   await logAction({
@@ -572,7 +573,7 @@ export async function setTenantUserRoles(
   const validRoles =
     deduped.length > 0
       ? await prisma.role.findMany({
-          where: { id: { in: deduped }, scope: "TENANT", tenantId },
+          where: { id: { in: deduped }, scope: "TENANT", tenantId, isTemplate: false },
           select: { id: true, name: true, isSystem: true, isArchived: true },
         })
       : [];
@@ -593,7 +594,7 @@ export async function setTenantUserRoles(
   // (orgUnitId set) are a separate concept and must not be clobbered by
   // this bulk-sync operation.
   const current = await prisma.userRole.findMany({
-    where: { tenantId, userId, orgUnitId: null, role: { scope: "TENANT", tenantId } },
+    where: tenantAssignmentFilter(tenantId, userId),
     select: {
       id: true,
       roleId: true,
@@ -642,7 +643,7 @@ export async function setTenantUserRoles(
         }
       }
       for (const row of toRemove) {
-        await tx.userRole.delete({ where: { id: row.id, tenantId, userId, orgUnitId: null, roleId: row.roleId } });
+        await tx.userRole.delete({ where: { id: row.id, tenantId, userId, orgUnitId: null, scopeMode: null, roleId: row.roleId } });
       }
       for (const roleId of toAdd) {
         await tx.userRole.create({ data: { userId, roleId, tenantId } });

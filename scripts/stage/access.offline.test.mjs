@@ -1,0 +1,251 @@
+// Real Prisma, role resolver, audit writer and server actions. Only sign-in and
+// the connection provider are replaced. Never use the deployment's database.
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { getTenantUserDetail, getTenantUsersListData } from "../../lib/users/queries";
+import { getEligibleTenantMembers, getTenantRoleAssignmentForUser, getTenantRoleDetail } from "../../lib/roles/tenant-queries";
+import { GET as getRoles } from "../../app/api/admin/users/[userId]/roles/route";
+import { accessDatabase } from "./access-memory.mjs";
+import { readAccessMatrix, saveAccessMatrix } from "../../lib/permissions/access-matrix-actions";
+import { assignTenantRoleToUser, removeTenantRoleAssignment, setTenantUserRoles } from "../../lib/roles/mutations";
+import { assignScopedRoleToUser, getScopedAssignmentsForOrgUnit, getScopedAssignmentsForUser, removeScopedRoleAssignment } from "../../lib/roles/scoped-mutations";
+
+const fixture = vi.hoisted(() => ({ user: { id: "admin", activeTenantId: "alpha" } }));
+vi.mock("@/auth", () => ({ auth: async () => ({ user: fixture.user }) }));
+vi.mock("@/lib/db/prisma", () => ({ get prisma() { return fixture.db; } }));
+
+let database;
+const tenantId = "alpha";
+const actorUserId = "admin";
+const scope = { tenantId, actorUserId, userId: "player", roleId: "coaching", orgUnitId: "youth" };
+const read = (id = "player") => readAccessMatrix(tenantId, id);
+const auditCount = () => fixture.db.auditLog.count({ where: { tenantId } });
+
+beforeAll(async () => {
+  database = await accessDatabase();
+  const db = fixture.db = database.db;
+  await db.tenant.createMany({ data: ["alpha", "beta"].map(id => ({ id, key: id, name: id })) });
+  const ids = ["admin", "player", "foreign", "helper", "blocked", "expired", "scoped", "backup", "edit", "stale", "damaged", "rollback", "revoked"];
+  await db.user.createMany({ data: ids.map(id => ({
+    id, email: id + "@example.invalid", passwordHash: "!", firstName: "Test", lastName: id,
+    isActive: id !== "blocked",
+  })) });
+  await db.tenantMembership.createMany({ data: [
+    ...ids.filter(id => id !== "foreign").map(userId => ({ userId, tenantId, isActive: userId !== "expired" })),
+    ...["player", "foreign", "edit", "expired"].map(userId => ({ userId, tenantId: "beta" })),
+  ] });
+  await db.orgUnit.createMany({ data: [
+    { id: "youth", key: "youth", name: "Junioren", tenantId },
+    { id: "other", key: "youth", name: "Fremde Einheit", tenantId: "beta" },
+    { id: "old", key: "old", name: "Archiv", tenantId, archivedAt: new Date() },
+  ] });
+  await db.role.createMany({ data: [
+    { id: "leader", key: "club_admin__alpha", name: "Admin", isSystem: true },
+    { id: "custom", key: "helper", name: "Helper" },
+    { id: "coaching", key: "coaching", name: "Training" },
+    { id: "template", key: "template", name: "Template", isTemplate: true },
+    { id: "other", key: "other", name: "Other", tenantId: "beta" },
+    { id: "sensitive", key: "restricted", name: "Restricted" },
+  ].map(role => ({ tenantId, scope: "TENANT", ...role })) });
+  const keys = ["users.view", "users.manage_memberships", "org.view", "teams.view", "teams.manage", "events.view"];
+  await db.permission.createMany({ data: [...keys, "teams.delete"].map(key => ({
+    id: key, key, name: key, module: "USERS", grantableByAdmin: key !== "teams.delete",
+  })) });
+  await db.rolePermission.createMany({ data: [
+    ...keys.flatMap(permissionId => ["leader", "custom"].map(roleId => ({ roleId, permissionId }))),
+    { roleId: "coaching", permissionId: "teams.view" },
+    { roleId: "sensitive", permissionId: "teams.delete" },
+  ] });
+  await db.userRole.createMany({ data: [
+    ...["admin", "blocked", "expired"].map(userId => ({ userId, roleId: "leader", tenantId })),
+    { userId: "scoped", roleId: "leader", tenantId, orgUnitId: "youth", scopeMode: "THIS_ORG_UNIT" },
+    { userId: "helper", roleId: "custom", tenantId },
+    { userId: "edit", roleId: "coaching", tenantId },
+    { userId: "edit", roleId: "other", tenantId: "beta" },
+  ] });
+});
+
+afterAll(async () => { await database?.close(); });
+
+test("only active members in the selected club are visible to an eligible administrator", async () => {
+  for (const user of ["blocked", "expired", "foreign"]) expect(await read(user)).toHaveProperty("error");
+  expect(await readAccessMatrix("beta", "player")).toHaveProperty("error");
+  expect(await read("admin")).toMatchObject({ review: { editable: [], role: "TENANT_ADMIN" } });
+  try {
+    for (const id of ["scoped", "helper", "player", "expired", "blocked"]) {
+      fixture.user.id = id;
+      expect(await read()).toHaveProperty("error");
+    }
+  } finally { fixture.user.id = actorUserId; }
+});
+
+test("both removal paths discount scoped, disabled and expired administrators", async () => {
+  const before = await auditCount();
+  const input = { tenantId, actorUserId, userId: "admin" };
+  await expect(removeTenantRoleAssignment({ ...input, roleId: "leader" }))
+    .rejects.toMatchObject({ code: "LAST_REQUIRED_ADMIN" });
+  await expect(setTenantUserRoles({ ...input, roleIds: [] }))
+    .rejects.toMatchObject({ code: "LAST_REQUIRED_ADMIN" });
+  expect(await auditCount()).toBe(before);
+  expect(await read("admin")).toMatchObject({ review: { role: "TENANT_ADMIN" } });
+});
+
+test("only a real second active administrator permits removal, and the survivor stays protected", async () => {
+  const input = { tenantId, actorUserId, userId: "backup" };
+  await setTenantUserRoles({ ...input, roleIds: ["leader"] });
+  expect(await read("backup")).toMatchObject({ review: { role: "TENANT_ADMIN", editable: [] } });
+  await setTenantUserRoles({ ...input, roleIds: [] });
+  expect(await read("backup")).toMatchObject({ review: { role: "USER" } });
+  await expect(setTenantUserRoles({ ...input, userId: "admin", roleIds: [] }))
+    .rejects.toMatchObject({ code: "LAST_REQUIRED_ADMIN" });
+});
+
+test("unit grants stay scoped, duplicate requests are inert, and removal is bound to the selected member", async () => {
+  const before = await auditCount();
+  const grant = await assignScopedRoleToUser(scope);
+  expect(grant.assigned).toBe(true);
+  expect(await assignScopedRoleToUser(scope)).toEqual({ ...grant, assigned: false });
+  await expect(assignScopedRoleToUser({ ...scope, scopeMode: "THIS_ORG_UNIT_AND_DESCENDANTS" }))
+    .rejects.toMatchObject({ code: "SCOPE_MISMATCH" });
+  const remove = { tenantId, actorUserId, userRoleId: grant.userRoleId, expectedUserId: "player" };
+  expect(await removeScopedRoleAssignment({ ...remove, expectedUserId: "helper" })).toEqual({ removed: false });
+  expect(await removeScopedRoleAssignment({ ...remove, tenantId: "beta" })).toEqual({ removed: false });
+  expect(await read()).toMatchObject({ review: {
+    role: "USER", current: [], scopedAssignments: [{ unit: "Junioren", includesChildren: false }],
+  } });
+  expect(await removeScopedRoleAssignment(remove)).toEqual({ removed: true });
+  expect(await read()).toMatchObject({ review: { scopedAssignments: [] } });
+  expect(await auditCount()).toBe(before + 2);
+});
+
+test.each([
+  [{ userId: "expired" }, "USER_NOT_FOUND"], [{ userId: "blocked" }, "USER_NOT_FOUND"],
+  [{ orgUnitId: "old" }, "VALIDATION_ERROR"], [{ orgUnitId: "other" }, "VALIDATION_ERROR"],
+  [{ roleId: "leader" }, "SCOPE_MISMATCH"], [{ roleId: "other" }, "ROLE_NOT_FOUND"],
+  [{ roleId: "template" }, "ROLE_NOT_FOUND"], [{ roleId: "sensitive" }, "DELEGATION_FORBIDDEN"],
+])("rejects ineligible assignment %j without audit side effects", async (change, code) => {
+  const before = await auditCount();
+  await expect(assignScopedRoleToUser({ ...scope, ...change })).rejects.toMatchObject({ code });
+  expect(await auditCount()).toBe(before);
+});
+
+test("an edit persists with its audit delta, preserves another club and rejects a stale tab", async () => {
+  const db = fixture.db;
+  const before = await auditCount();
+  const { review } = await read("edit");
+  expect(review.current).toEqual(["teams.view"]);
+  const save = keys => saveAccessMatrix(tenantId, "edit", review.revision, keys);
+  for (const keys of [["teams.manage"], ["teams.delete"]]) expect(await save(keys)).toHaveProperty("error");
+  const saved = await save(["events.view"]);
+  expect(saved).toMatchObject({ review: {
+    current: ["events.view"], history: [{ byMe: true, added: ["events.view"], removed: ["teams.view"] }],
+  } });
+  expect(await save([])).toHaveProperty("error");
+  expect(await read("edit")).toEqual(saved);
+  expect(await db.userRole.count({ where: { userId: "edit", tenantId: "beta" } })).toBe(1);
+  expect(await db.userPermissionOverride.count({ where: { tenantId: "beta" } })).toBe(0);
+  expect(await auditCount()).toBe(before + 1);
+});
+
+test("rejoining invalidates a pending proposal and cannot silently reinstate it", async () => {
+  const db = fixture.db;
+  const { review } = await read("stale");
+  const where = { tenantId_userId: { userId: "stale", tenantId } };
+  await db.tenantMembership.update({ where, data: { isActive: false } });
+  expect(await read("stale")).toHaveProperty("error");
+  await db.tenantMembership.update({ where, data: { isActive: true } });
+  expect(await saveAccessMatrix(tenantId, "stale", review.revision, ["teams.view"])).toHaveProperty("error");
+  expect(await read("stale")).toMatchObject({ review: { current: [], history: [] } });
+});
+
+test("a unit-only grant never preselects a club-wide grant in either editor", async () => {
+  const db = fixture.db;
+  const userId = "scoped";
+  const list = async () => {
+    const response = await getRoles(null, { params: Promise.resolve({ userId }) });
+    expect(response.status).toBe(200);
+    return response.json();
+  };
+  // A scoped row and an orphaned scope flag must both stay out of club-wide selection.
+  await db.userRole.create({ data: { tenantId, userId, roleId: "custom", scopeMode: "THIS_ORG_UNIT" } });
+  await db.role.create({ data: {
+    id: "archived", key: "archived", name: "Archiv", scope: "TENANT", tenantId, isArchived: true,
+  } });
+  await db.userRole.create({ data: { tenantId, userId, roleId: "archived" } });
+  const response = await list();
+  expect(response.assignedRoleIds).toEqual([]);
+  const eligible = await getEligibleTenantMembers(tenantId);
+  expect(eligible.find(user => user.userId === userId).roleIds).toEqual([]);
+  expect((await getTenantUserDetail(tenantId, userId)).user.userRoles).toEqual([]);
+  expect((await getTenantRoleDetail(tenantId, "leader")).assignedUsers.map(user => user.id)).not.toContain(userId);
+  await expect(setTenantUserRoles({ tenantId, actorUserId, userId, roleIds: ["template"] }))
+    .rejects.toMatchObject({ code: "ROLE_NOT_FOUND" });
+  expect(response.roles.map(role => role.id)).not.toContain("template");
+  expect((await getTenantRoleAssignmentForUser(tenantId, userId)).roleIds).toEqual([]);
+  await db.userRole.create({ data: { tenantId, userId, roleId: "coaching" } });
+  const withOrdinaryRole = await list();
+  expect(withOrdinaryRole.assignedRoleIds).toEqual(["coaching"]);
+  expect((await getTenantRoleAssignmentForUser(tenantId, userId)).roleIds).toEqual(["coaching"]);
+  const sync = await setTenantUserRoles({ tenantId, actorUserId, userId, roleIds: withOrdinaryRole.assignedRoleIds });
+  expect(sync).toEqual({ assigned: [], removed: [] });
+  expect(await db.userRole.count({ where: { tenantId, userId } })).toBe(4);
+});
+
+test("a malformed pre-existing assignment cannot be silently moved between tenants", async () => {
+  const db = fixture.db;
+  const input = { tenantId, actorUserId, userId: "damaged", roleId: "coaching" };
+  const before = await auditCount();
+  await db.userRole.create({ data: { id: "wrong-club", userId: input.userId, roleId: input.roleId, tenantId: "beta" } });
+  await expect(assignTenantRoleToUser(input)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  expect(await db.userRole.findUnique({ where: { id: "wrong-club" } })).toMatchObject({ tenantId: "beta" });
+  expect((await read(input.userId)).review.current).toEqual([]);
+  expect(await auditCount()).toBe(before);
+});
+
+test("an audit failure rolls back the proposed exceptions", async () => {
+  const db = fixture.db;
+  const { review } = await read("rollback");
+  const before = await auditCount();
+  // This constraint exists only in this isolated fixture and only for this target.
+  await db.$executeRaw`ALTER TABLE "AuditLog" ADD CONSTRAINT "reject_one_actor_change" CHECK ("entityId" <> 'rollback')`;
+  expect(await saveAccessMatrix(tenantId, "rollback", review.revision, ["events.view"])).toHaveProperty("error");
+  expect(await db.userPermissionOverride.count({ where: { tenantId, userId: "rollback" } })).toBe(0);
+  expect(await auditCount()).toBe(before);
+  expect((await read("rollback")).review.current).toEqual([]);
+});
+
+test("an administrator losing authority after preview cannot apply the change", async () => {
+  const db = fixture.db;
+  const { review } = await read("revoked");
+  const before = await auditCount();
+  const exception = await db.userPermissionOverride.create({
+    data: { tenantId, userId: actorUserId, permissionId: "users.manage_memberships", effect: "DENY",
+      createdByUserId: actorUserId, updatedByUserId: actorUserId },
+  });
+  try {
+    expect(await saveAccessMatrix(tenantId, "revoked", review.revision, ["events.view"])).toHaveProperty("error");
+    expect(await read("revoked")).toHaveProperty("error");
+    expect(await db.userPermissionOverride.count({ where: { tenantId, userId: "revoked" } })).toBe(0);
+    expect(await auditCount()).toBe(before);
+  } finally { await db.userPermissionOverride.delete({ where: { id: exception.id } }); }
+});
+
+test("the member directory separates invitations and scoped roles across clubs", async () => {
+  const db = fixture.db;
+  const userId = "player";
+  await db.passwordResetToken.create({ data: {
+    userId, tokenHash: "synthetic-only", isInvitation: true,
+    invitationTenantId: "beta", expiresAt: new Date(Date.now() + 60_000),
+  } });
+  await db.userRole.createMany({ data: ["old", "other", "youth"].map(orgUnitId => ({
+    tenantId, userId, roleId: "coaching", orgUnitId, scopeMode: "THIS_ORG_UNIT",
+  })) });
+  expect((await getScopedAssignmentsForUser(tenantId, userId)).map(row => row.orgUnitName)).toEqual(["Junioren"]);
+  expect(await getScopedAssignmentsForOrgUnit(tenantId, "other")).toEqual([]);
+  expect(await getScopedAssignmentsForOrgUnit(tenantId, "old")).toEqual([]);
+  const directory = await getTenantUsersListData(tenantId);
+  expect(directory.find(row => row.userId === userId)).toMatchObject({
+    pendingInvitation: false, roles: [], scopedRoles: [{ orgUnitName: "Junioren" }],
+  });
+  expect((await getTenantUserDetail(tenantId, userId)).user.passwordResetTokens).toEqual([]);
+  expect((await getTenantUserDetail("beta", userId)).user.passwordResetTokens).toHaveLength(1);
+});

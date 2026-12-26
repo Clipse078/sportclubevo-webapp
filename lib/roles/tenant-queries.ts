@@ -11,6 +11,7 @@
  * returned even if its id is guessed/brute-forced.
  */
 
+import { clubWideAssignments, tenantAssignmentFilter } from "@/lib/roles/tenant-assignment-filter";
 import { prisma } from "@/lib/db/prisma";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { isProtectedRole, lockedPermissionKeysForRole } from "@/lib/roles/protected";
@@ -30,7 +31,7 @@ export type TenantRoleListItem = {
 /** All TENANT-scoped roles owned by this exact tenant — system + custom, active + archived. */
 export async function getTenantRolesOverview(tenantId: string): Promise<TenantRoleListItem[]> {
   const roles = await prisma.role.findMany({
-    where: { scope: "TENANT", tenantId },
+    where: { scope: "TENANT", tenantId, isTemplate: false },
     orderBy: [{ isSystem: "desc" }, { name: "asc" }],
     select: {
       id: true,
@@ -44,7 +45,7 @@ export async function getTenantRolesOverview(tenantId: string): Promise<TenantRo
         select: {
           rolePermissions: true,
           userRoles: {
-            where: { tenantId, user: { tenantMemberships: { some: { tenantId, isActive: true } } } },
+            where: { tenantId, orgUnitId: null, scopeMode: null, user: { isActive: true, tenantMemberships: { some: { tenantId, isActive: true } } } },
           },
         },
       },
@@ -121,7 +122,7 @@ export async function getTenantRoleDetail(
         },
       },
       userRoles: {
-        where: { tenantId },
+        where: { tenantId, orgUnitId: null, scopeMode: null },
         orderBy: { createdAt: "asc" },
         select: {
           createdAt: true,
@@ -258,7 +259,7 @@ export async function getEligibleTenantMembers(tenantId: string): Promise<Eligib
           email: true,
           isActive: true,
           userRoles: {
-            where: { tenantId, role: { scope: "TENANT", tenantId } },
+            where: clubWideAssignments(tenantId),
             select: { roleId: true },
           },
         },
@@ -309,7 +310,7 @@ export type PersonLinkedUserRoleAssignment = {
  * tenant, so this read-side helper mirrors that exactly rather than
  * inventing a second eligibility rule.
  *
- * `roleIds` only ever contains TENANT-scoped roles owned by this exact
+ * `roleIds` contains only active, club-wide role selections owned by this exact
  * tenant (`role: { scope: "TENANT", tenantId }`) — a PLATFORM role, or a
  * TENANT role owned by a different tenant, can never appear here.
  */
@@ -324,7 +325,7 @@ export async function getTenantRoleAssignmentForUser(
   if (!membership) return null;
 
   const userRoles = await prisma.userRole.findMany({
-    where: { tenantId, userId, role: { scope: "TENANT", tenantId } },
+    where: tenantAssignmentFilter(tenantId, userId),
     select: { roleId: true },
   });
 

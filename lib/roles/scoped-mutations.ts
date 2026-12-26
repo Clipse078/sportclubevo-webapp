@@ -108,6 +108,17 @@ async function assertOrgUnitBelongsToTenant(
 // Read — list scoped assignments for an OrgUnit
 // ---------------------------------------------------------------------------
 
+// A denormalized tenantId on UserRole does not establish ownership of the linked
+// unit or user. Check each relation before projecting names into the directory.
+function activeUnitAssignments(tenantId: string) {
+  return {
+    tenantId, scopeMode: { not: null },
+    role: { scope: "TENANT" as const, tenantId, isArchived: false, isTemplate: false },
+    orgUnit: { tenantId, status: "ACTIVE" as const, archivedAt: null },
+    user: { isActive: true, tenantMemberships: { some: { tenantId, isActive: true } } },
+  };
+}
+
 export type ScopedRoleAssignment = {
   id: string;
   userId: string;
@@ -135,9 +146,7 @@ export async function getScopedAssignmentsForOrgUnit(
 ): Promise<ScopedRoleAssignment[]> {
   const rows = await prisma.userRole.findMany({
     where: {
-      orgUnitId,
-      tenantId,
-      role: { scope: "TENANT", tenantId },
+      ...activeUnitAssignments(tenantId), orgUnitId,
     },
     orderBy: [{ role: { name: "asc" } }, { user: { lastName: "asc" } }],
     select: {
@@ -154,7 +163,7 @@ export async function getScopedAssignmentsForOrgUnit(
           firstName: true,
           lastName: true,
           email: true,
-          person: { select: { id: true } },
+          person: { where: { tenantId }, select: { id: true } },
         },
       },
     },
@@ -180,7 +189,7 @@ export async function getScopedAssignmentsForOrgUnit(
 }
 
 /**
- * Returns all scoped UserRole assignments for a given user in a tenant.
+ * Returns active scoped UserRole assignments for a given user in a tenant.
  * Used by the consolidated user detail view.
  */
 export async function getScopedAssignmentsForUser(
@@ -189,10 +198,7 @@ export async function getScopedAssignmentsForUser(
 ): Promise<ScopedRoleAssignment[]> {
   const rows = await prisma.userRole.findMany({
     where: {
-      userId,
-      tenantId,
-      orgUnitId: { not: null },
-      role: { scope: "TENANT", tenantId },
+      ...activeUnitAssignments(tenantId), userId, orgUnitId: { not: null },
     },
     orderBy: [{ orgUnit: { name: "asc" } }, { role: { name: "asc" } }],
     select: {
@@ -209,7 +215,7 @@ export async function getScopedAssignmentsForUser(
           firstName: true,
           lastName: true,
           email: true,
-          person: { select: { id: true } },
+          person: { where: { tenantId }, select: { id: true } },
         },
       },
     },
@@ -372,7 +378,7 @@ export async function removeScopedRoleAssignment(
   const { tenantId, userRoleId, actorUserId } = input;
 
   const existing = await prisma.userRole.findFirst({
-    where: { id: userRoleId, tenantId, orgUnitId: { not: null },
+    where: { id: userRoleId, tenantId, orgUnitId: { not: null }, orgUnit: { tenantId },
       ...(input.expectedUserId !== undefined ? { userId: input.expectedUserId } : {}) },
     select: {
       id: true,
