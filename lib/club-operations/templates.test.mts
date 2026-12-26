@@ -66,3 +66,24 @@ test("template assignment targets are bounded, intentional and never mix own dra
   ambiguous.append("batch","yes");
   expect(assignmentTargets(ambiguous,"me")).toBeNull();
 });
+
+test("template versions reject incomplete, ambiguous or truncated field definitions",()=>{
+  for(const patch of [
+    {label0:" "},{label4:"",type4:"date"},{label5:"Lücke",type5:"date"},
+    {type20:"text",label20:"Überlauf"},{type01:"text"},{required0:"false"},
+    {options1:"A| |B"},{options1:"A | A"},{options0:"wrong"}
+  ])expect(()=>definition(form({...config,...patch}))).toThrow();
+  const duplicates=form(config);
+  duplicates.append("required2","on");
+  expect(()=>definition(duplicates)).toThrow();
+  const full=form({title:" Test ",instructions:" Info "});
+  for(let i=0;i<20;i++){
+    full.set("type"+i,"choice");
+    full.set("label"+i,"Frage "+i);
+    full.set("options"+i," Ja | Nein ");
+  }
+  const result=definition(full);
+  expect(result.fields).toHaveLength(20);
+  expect(result.fields[19]?.options).toEqual(["Ja","Nein"]);
+  expect(result.title).toBe("Test");
+});

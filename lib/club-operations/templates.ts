@@ -11,17 +11,29 @@ function read(data:FormData,name:string,length:number) {
 }
 export function definition(data:FormData):Definition {
   const title=read(data,"title",100), instructions=read(data,"instructions",1500);
+  if(!title || !instructions)throw Error("Titel und Hinweise ausfüllen.");
+  // Never silently drop a row. Responses refer to questions by position.
+  for(const key of data.keys()){
+    if(/^(label|type|options|required)/.test(key) && !/^(label|type|options|required)([0-9]|1[0-9])$/.test(key))
+      throw Error("Höchstens 20 Felder verwenden.");
+  }
   const fields:Question[]=[];
   for(let i=0;i<20;i++){
+    if(!["label","type","options","required"].some(k=>data.has(k+i)))continue;
+    if(i!==fields.length)throw Error("Reihenfolge der Felder prüfen.");
     const label=read(data,"label"+i,120);
-    if(!label)continue;
+    if(!label)throw Error(`Feld ${i+1} benennen oder entfernen.`);
     const type=read(data,"type"+i,12) as Question["type"];
-    if(!Object.hasOwn(types,type) || fields.some(f=>f.label===label))throw Error("Feld prüfen");
-    const options=type==="choice"?read(data,"options"+i,500).split("|").map(s=>s.trim()).filter(Boolean):[];
-    if(type==="choice" && (options.length<2 || new Set(options).size!==options.length))throw Error("Optionen prüfen");
-    fields.push({label,type,options,required:data.has("required"+i)});
+    if(!Object.hasOwn(types,type) || (type!=="choice" && data.has("options"+i)))throw Error(`Typ von Feld ${i+1} prüfen.`);
+    if(fields.some(f=>f.label===label))throw Error(`Feld ${i+1} eindeutig benennen.`);
+    const options=type==="choice"?read(data,"options"+i,500).split("|").map(s=>s.trim()):[];
+    if(type==="choice" && (options.length<2 || options.includes("") || new Set(options).size!==options.length))
+      throw Error(`Feld ${i+1} braucht mindestens zwei unterschiedliche Optionen ohne leere Einträge.`);
+    const required=data.has("required"+i);
+    if(required && read(data,"required"+i,2)!=="on")throw Error(`Pflichtangabe für Feld ${i+1} prüfen.`);
+    fields.push({label,type,options,required});
   }
-  if(!title || !instructions || !fields.length)throw Error("Vorlage unvollständig");
+  if(!fields.length)throw Error("Mindestens ein Feld hinzufügen.");
   return {title,instructions,fields,archived:false};
 }
 export function answers(template:Template,data:FormData,partial=false):ResponseSheet {

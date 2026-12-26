@@ -1401,3 +1401,10 @@ When one borrower has several deadlines, choose the correct return group or keep
 The inline staff editor now resets completely on a unit, actor or tenant change. Eligible administrators can explicitly end and later restore a unit function. No hard deletion. Ended functions load separately. Added ambiguity checks for person and label edits.
 
 118/118 local checks in 33 files. Synthetic tests verify CAS, duplicate restoration denial, missing roles, scoped query and audit payload. Browser verified unit changes during editing, explicit confirmations, end and restore, and eight widths using stubbed persistence. No hosted write.
+
+
+### 26 December · Versioned form authoring
+
+Preview and save use the same definition parser. Reject malformed, empty, gapped or excess rows instead of silently reindexing the submitted questions. Move fields up and down with keyboard-focus transfer. Keep the editor mounted and test answers outside the form. Existing versions remain bound to their assignments.
+
+120/120 focused local tests in 34 files. Chromium exercised invalid save, row order, options, required flag, answer exclusion, stale controls and eight widths. Reran synthetic SQL workflows for version locks, assignment replay and stock. No STAGE write.

@@ -259,3 +259,8 @@ Existing server stock gating and borrower scope remain in place. Date groups com
 ### 26 December · Reversible organisational labels
 
 Reuse the existing ORG_MANAGE, PEOPLE_VIEW and PEOPLE_MANAGE active tenant staff guard, no impersonation. The history toggle reads only unit-level inactive functions for active people in the current active unit. End and restore use the same person, unit, tenant, no season, no team, expected state and timestamp inside a serializable transaction. Active duplicate labels prevent restore. Logs record actor, assignment and unit without custom label text. No role, login, membership, contact, website or communication eligibility change.
+
+
+### 26 December · Question editor
+
+No route or grant changes. The server still validates active tenant operator, actor binding and prior version before insert. Preview uses local form controls only. Question reordering applies only to the proposed version. Preview answers do not enter the server action payload. No signature, sharing, web storage or messaging.
