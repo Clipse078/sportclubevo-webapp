@@ -1,14 +1,14 @@
 import {test,vi,expect,beforeEach} from "vitest";
 
 const m=vi.hoisted(()=>({
-  people:vi.fn(),account:vi.fn(),admin:vi.fn(),workspace:vi.fn(),resolve:vi.fn(),
+  teams:vi.fn(),people:vi.fn(),account:vi.fn(),admin:vi.fn(),workspace:vi.fn(),resolve:vi.fn(),
   role:vi.fn(),read:vi.fn(),write:vi.fn()
 }));
 vi.mock("server-only",()=>({}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")},redirect:()=>{throw Error("redirect")}}));
 vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{
-  person:{findMany:m.people},user:{findFirst:m.account},tenant:{findUnique:async()=>({timezone:"Europe/Zurich"})},
+  team:{findMany:m.teams},person:{findMany:m.people},user:{findFirst:m.account},tenant:{findUnique:async()=>({timezone:"Europe/Zurich"})},
   userRole:{findFirst:m.role},$queryRaw:m.read,$executeRaw:m.write
 }}));
 vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:async()=>"club"}));
@@ -18,6 +18,7 @@ vi.mock("@/lib/permissions/resolve-request-any-permission",()=>({resolveRequestA
 vi.mock("@/lib/permissions/vereinsleitung-workspace-access",()=>({userHasVereinsleitungWorkspaceAccess:m.workspace}));
 vi.mock("@/lib/nav/vereinsleitung-access",()=>({VEREINSLEITUNG_DEMO_PERMISSIONS:["management"]}));
 vi.mock("@/lib/permissions/permissions",()=>({PERMISSIONS:{USERS_MANAGE_MEMBERSHIPS:"manage",TEAMS_VIEW:"teams",PEOPLE_VIEW:"people"}}));
+import {requestOptions} from "./material-options";
 import {inventoryContext} from "./access";
 import {findHolders,saveInventory} from "./inventory-actions";
 
@@ -81,4 +82,30 @@ test("borrower lookup requires material workspace and active people access befor
   m.workspace.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   await expect(find()).rejects.toThrow("denied");
   expect(m.people.mock.calls[0][0]).toMatchObject({where:{tenantId:"club",isActive:true},take:15});
+});
+
+test("material picker binds the current actor and club, then checks the live grant again",async()=>{
+  const load=()=>requestOptions("club","a");
+  expect(await requestOptions("other","a")).toBeNull();
+  expect(await requestOptions("club","b")).toBeNull();
+  m.workspace.mockResolvedValueOnce(false);
+  expect(await load()).toBeNull();
+  expect(m.read).not.toHaveBeenCalled();
+  expect(m.teams).not.toHaveBeenCalled();
+  m.read.mockResolvedValue([
+    {id:"x",title:"Ball",location:"Nord",free:4,held:2,note:"private"},
+    {id:"broken",title:"Defekt",location:"West",free:-1}
+  ]);
+  m.teams.mockResolvedValue([{id:"team",name:"Test",privateNotes:"private"}]);
+  m.workspace.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  expect(await load()).toBeNull();
+  expect(m.read).toHaveBeenCalledTimes(1);
+  expect(await load()).toEqual({articles:[{id:"x",name:"Ball · Nord",free:4}],teams:[{id:"team",name:"Test"}]});
+  expect(m.teams).toHaveBeenCalledWith(expect.objectContaining({
+    where:{tenantId:"club",isActive:true},select:{id:true,name:true}
+  }));
+  const [query,...args]=m.read.mock.calls[0];
+  expect(query.join(" ")).toContain("kind='stock'");
+  expect(args).toContain("club");
+  expect(m.write).not.toHaveBeenCalled();
 });

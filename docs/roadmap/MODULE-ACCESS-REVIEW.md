@@ -402,3 +402,8 @@ Keep route permissions and current role checks. Exclude tenant-scoped DENY overr
 ### 26 December 2026 · Show seasonal team assignment history inline on demand
 
 Existing active tenant seasonal editor only. Actor and team rechecked after reading, with tenant, season and three permitted action types in the query. No raw audit payloads or personal identifiers returned. Cross-tenant, deactivated, stale, denied and revoked access tested locally. No route or grant added.
+
+
+### 26 December 2026 · Load material choices only for requests that need them
+
+New picker action binds actor and tenant, requires current Forms and Material access plus team access before and after reading. Only authorised selector labels, scoped IDs and aggregate availability go to the form. No stock notes, loan keys, recipients or changes to grants.

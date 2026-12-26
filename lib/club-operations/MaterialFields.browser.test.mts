@@ -18,7 +18,13 @@ browserTest("requester can correct stock shortages and omit material without sen
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
       import {createRoot} from "react-dom/client";
       import {MaterialFields} from "./lib/club-operations/MaterialFields";
-      createRoot(document.getElementById("root")).render(<form>
+      const root=createRoot(document.getElementById("root"));
+      window.attempts=0;
+      window.startEmpty=()=>root.render(<form key="lazy"><MaterialFields today="2026-12-26" articles={[]} teams={[]}
+        loadAction={async()=>++window.attempts===1?null:{
+          articles:[{id:"ball",name:"Ball",free:5}],teams:[{id:"green",name:"Team Grün"}]
+        }}/></form>);
+      root.render(<form>
         <MaterialFields initial={{team:"blue",article:"box",quantity:5,due:"2027-01-01"}}
           teams={[{id:"blue",name:"Team Blau"},{id:"blue2",name:"Team Blau"}]} today="2026-12-26"
           articles={[{id:"box",name:"Testbox".repeat(20),free:3},{id:"bag",name:"Tasche",free:0},{id:"bag2",name:"Tasche",free:0}]}/>
@@ -51,5 +57,21 @@ browserTest("requester can correct stock shortages and omit material without sen
     await page.locator('[name="article"]').selectOption("");
     expect(await valid()).toBe(true);
     expect(await page.locator("form").evaluate(f=>Object.fromEntries(new FormData(f as HTMLFormElement)))).toEqual({article:""});
+    await page.evaluate(()=>Reflect.get(window,"startEmpty")());
+    const toggle=page.locator("summary");
+    await page.locator("details:not([open])").waitFor();
+    expect(await page.evaluate(()=>Reflect.get(window,"attempts"))).toBe(0);
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("alert").waitFor();
+    await page.getByText("Erneut versuchen").click();
+    await page.locator('[name="article"]').selectOption("ball");
+    await page.locator('[name="team"]').selectOption("green");
+    await page.getByRole("spinbutton").fill("3");
+    await toggle.click();
+    await page.getByText("3 × Ball").waitFor();
+    await toggle.click();
+    expect(await page.locator('[name="team"]').inputValue()).toBe("green");
+    expect(await page.evaluate(()=>Reflect.get(window,"attempts"))).toBe(2);
   }finally{await browser.close()}
 },45000);

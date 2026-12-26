@@ -2801,3 +2801,8 @@ Local evidence for feature code e7ab86b8, with synthetic data, mocked session an
 ### 26 December 2026 · Show seasonal team assignment history inline on demand
 
 No initial history fetch. Scoped tsc, 98-file ESLint and ten targeted tests passed. 250-team editor at 320–5120 px, keyboard open, long labels, isolation on team switch, denied response and stale write checked in Chromium. Disposable generated Prisma fixture, 25 reads, p50 29 ms / p95 47 ms (local only, 22 SQL statements without request caching). No hosted rating.
+
+
+### 26 December 2026 · Load material choices only for requests that need them
+
+Eliminated two eager catalogue queries on ordinary forms. Six focused tests, scoped TypeScript and lint passed. Local Next fixture checked that initial form HTML contains neither the seeded team nor the article, with successful submission, return for correction, approval, concurrent stale rejection and partial return. 320–5120 px and keyboard retry checked. Local results only.

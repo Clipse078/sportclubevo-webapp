@@ -1,6 +1,7 @@
 import {reviewerLabels} from "../reviewer-labels";
 import { requestNotices as notices, operationFailure } from "./operation-feedback";
 import { OperationForm } from "./OperationForm";
+import { materialOptions, requestOptions } from "./material-options";
 import { MaterialFields } from "./MaterialFields";
 import { RequestQueue } from "./RequestQueue";
 import { ConsentHistory } from "./ConsentHistory";
@@ -186,20 +187,8 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   const focus=check??issued;
   // Fetch only labels and aggregate counts. Never pass
   // stock notes, borrower keys or individual loans to the forms workspace.
-  const [articles,teams]=canIssue && (editable||(!item&&!inbox)||focus)?await Promise.all([
-    prisma.$queryRaw<{id:string;title:string;variant?:string;location:string;free:number;held:number|null}[]>`
-      SELECT id,body->>'title' AS title,body->>'variant' AS variant,body->>'location' AS location,
-        CASE WHEN ${Boolean(issued)} THEN COALESCE((body#>'{stock,loans}'->>(${"team:"+(issued?.team??"")}::text))::float8,0) END AS held,
-        ((body#>>'{stock,total}')::numeric-(body#>>'{stock,repair}')::numeric-
-        COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(body#>'{stock,loans}')),0))::float8 AS free
-      FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
-        WHERE tenant=${t} AND kind='stock' AND (${!focus} OR id=${focus?.article??""})
-        ORDER BY id,revision DESC) latest
-      WHERE COALESCE((body->>'archived')::boolean,false)=false ORDER BY title,variant,location,id`,
-    prisma.team.findMany({where:{tenantId:t,isActive:true,...(focus?{id:focus.team}:{})},select:{id:true,name:true},orderBy:{name:"asc"}}),
-  ]):[[],[]];
-  const offers=articles.filter(a=>Number.isSafeInteger(a.free)&&a.free>=0)
-    .map(a=>({id:a.id,name:articleLabel(a),free:a.free}));
+  const {articles,teams,offers}=canIssue&&(focus||(editable&&b?.material))
+    ?await materialOptions(t,focus,!!issued):{articles:[],teams:[],offers:[]};
   const preview=check?issuePreview(check,today,offers[0],teams[0]):undefined;
   const handoff=issued?inventoryHandoff(issued,articles[0],teams[0]):null;
   const reviewers=people.filter(p=>p.id!==user && (!b?.assignedReviewer || b.assignedReviewer===p.id));
@@ -214,7 +203,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     {b?.assignedReviewer&&!reviewers.length&&<input type="hidden" name="reviewer" value={b.assignedReviewer}/>}
     {!reviewers.length&&<p>Für die Freigabe fehlt eine berechtigte zweite Person.</p>}
     {canIssue&&<MaterialFields today={today} teams={teams}
-      articles={offers}
+      articles={offers} loadAction={b?.material?undefined:requestOptions.bind(null,t,user)}
       initial={b?.material?{article:b.material.article,team:b.material.team,quantity:b.material.quantity,due:b.material.due}:undefined}/>}
     {b?.sheet&&reviewers.length>0&&<label className="flex min-h-11 items-center gap-3 sm:col-span-2">
       <input name="acknowledge" value="yes" type="checkbox" required/>Ich bestätige meine Angaben für Version {b.sheet.template.version}. Keine E-Signatur.</label>}
