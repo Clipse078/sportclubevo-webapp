@@ -254,3 +254,8 @@ Unchanged operator gate. Recheck all selected IDs against activeAdmin(t) in one 
 ### 26 December · Return grouping
 
 Existing server stock gating and borrower scope remain in place. Date groups come from the already visible borrower and item revision. The reducer independently checks quantity on that borrower and that exact date. Mismatched operations and dates are rejected and do not expose any other loan.
+
+
+### 26 December · Reversible organisational labels
+
+Reuse the existing ORG_MANAGE, PEOPLE_VIEW and PEOPLE_MANAGE active tenant staff guard, no impersonation. The history toggle reads only unit-level inactive functions for active people in the current active unit. End and restore use the same person, unit, tenant, no season, no team, expected state and timestamp inside a serializable transaction. Active duplicate labels prevent restore. Logs record actor, assignment and unit without custom label text. No role, login, membership, contact, website or communication eligibility change.

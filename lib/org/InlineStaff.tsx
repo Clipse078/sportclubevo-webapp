@@ -3,7 +3,7 @@
 import { useEffect,useState,useTransition,type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { PERSON_FUNCTION_OPTIONS,PERSON_FUNCTIONS,getPersonFunctionLabel } from "@/lib/people/functions";
-import { searchStaff,saveStaff,unitStaff } from "./staff-actions";
+import { searchStaff,saveStaff,setStaffStatus,unitStaff } from "./staff-actions";
 
 type Scope={tenantId:string;actor:string;unitId:string};
 type Entry=NonNullable<Awaited<ReturnType<typeof unitStaff>>>[number];
@@ -26,7 +26,12 @@ function FunctionField({entry}:{entry?:Entry}){
   </>;
 }
 
-export default function InlineStaff({tenantId,actor,unitId}:Scope){
+export default function InlineStaff(scope:Scope){
+  return <StaffPanel key={JSON.stringify([scope.tenantId,scope.actor,scope.unitId])} {...scope}/>;
+}
+
+function StaffPanel({tenantId,actor,unitId}:Scope){
+  const [ended,showEnded]=useState(false);
   const router=useRouter();
   const [entries,setEntries]=useState<Entry[]|null>(null);
   const [term,search]=useState("");
@@ -38,11 +43,11 @@ export default function InlineStaff({tenantId,actor,unitId}:Scope){
   const [revision,reload]=useState(0);
   useEffect(()=>{
     let ignore=false;
-    unitStaff({tenantId,actor,unitId}).then(rows=>{
+    unitStaff({tenantId,actor,unitId},ended).then(rows=>{
       if(!ignore){setEntries(rows);if(!rows)notify("Kein Zugriff. Bitte neu laden.")}
     }).catch(()=>{if(!ignore)notify("Funktionen konnten nicht geladen werden.")});
     return ()=>{ignore=true};
-  },[tenantId,actor,unitId,revision]);
+  },[tenantId,actor,unitId,revision,ended]);
   useEffect(()=>{
     if(selection||editing||term.trim().length<2)return;
     let ignore=false;
@@ -54,6 +59,21 @@ export default function InlineStaff({tenantId,actor,unitId}:Scope){
   },[tenantId,actor,unitId,term,selection,editing]);
   function reset(){
     pick(null);edit(null);search("");suggest(null);notify("");
+  }
+  function switchView(value:boolean){
+    reset();setEntries(null);showEnded(value);
+  }
+  function toggleStatus(entry:Entry){
+    if(busy)return;
+    start(async()=>{
+      try{
+        const error=await setStaffStatus({tenantId,actor,unitId},entry.id,entry.version,ended?"restore":"end");
+        if(error){notify(error);return}
+        reset();setEntries(null);reload(n=>n+1);
+        notify(ended?"Funktion wiederhergestellt.":"Funktion beendet.");
+        router.refresh();
+      }catch{notify("Bitte aktuellen Stand neu laden.")}
+    });
   }
   function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
@@ -67,9 +87,12 @@ export default function InlineStaff({tenantId,actor,unitId}:Scope){
       }catch{notify("Bitte aktuellen Stand neu laden.")}
     });
   }
-  return <section className="min-w-0 space-y-3">
+  return <section className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
     <h3 className="font-semibold">Personen & Funktionen</h3>
     <p className="text-slate-600">Für diese Einheit, ohne Saison oder Team. Zugriffsrechte bleiben unverändert.</p>
+    {!selection&&!editing&&<button className={button} type="button" disabled={busy} onClick={()=>switchView(!ended)}>
+      {ended?"Aktive Funktionen":"Beendete Funktionen"}
+    </button>}
     {notice&&<p role="status" className="rounded-xl bg-slate-50 p-3">{notice}</p>}
     {!entries?!notice&&<p role="status">Laden …</p>:editing||selection?
       <form method="post" autoComplete="off" key={editing?.id??selection?.id} className="min-w-0 space-y-3" onSubmit={submit}>
@@ -82,19 +105,28 @@ export default function InlineStaff({tenantId,actor,unitId}:Scope){
           <button className={button} type="button" disabled={busy} onClick={reset}>Abbrechen</button>
         </div>
       </form>:<>
+      {!ended&&<>
       <label className="block">Person hinzufügen
-        <input type="search" className={field} autoComplete="off" maxLength={60} placeholder="Mindestens zwei Zeichen"
+        <input type="search" className={field} autoComplete="off" maxLength={60} disabled={busy} placeholder="Mindestens zwei Zeichen"
           value={term} onChange={e=>{search(e.target.value);suggest(null);notify("")}}/>
       </label>
       {term.trim().length>=2&&<div aria-live="polite">
         {!options?"Suche …":!options.length?"Keine Treffer":options.map(r=><button type="button"
-          className="block min-h-11 w-full border-b px-1 text-left hover:bg-slate-50" key={r.id}
+          className="block min-h-11 w-full border-b px-1 text-left hover:bg-slate-50" key={r.id} disabled={busy}
           onClick={()=>pick(r)}>{r.name} · {r.id.slice(-5)}</button>)}
       </div>}
-      <h4 className="font-semibold">Zugewiesen · {entries.length}</h4>
+      </>}
+      <h4 className="font-semibold">{ended?"Beendet":"Zugewiesen"} · {entries.length}</h4>
       {entries.map(r=><div className="flex flex-wrap items-center justify-between gap-2 border-t py-2" key={r.id}>
         <div><strong>{r.name}</strong><p>{getPersonFunctionLabel(r.key)}</p></div>
-        <button className={button} type="button" onClick={()=>{reset();edit(r)}}>Ändern</button>
+        {!ended&&<button className={button} type="button" disabled={busy} onClick={()=>{reset();edit(r)}}>Ändern</button>}
+        <details className="min-w-0">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">{ended?"Wiederherstellen":"Beenden"}</summary>
+          <p className="mb-2">Nur diese Funktion in dieser Einheit ändern. Mitgliedschaft und Zugriffsrechte bleiben unverändert.</p>
+          <button type="button" disabled={busy} className={button} onClick={()=>toggleStatus(r)}>
+            {ended?"Funktion wiederherstellen":"Funktion beenden"}
+          </button>
+        </details>
       </div>)}
     </>}
   </section>;

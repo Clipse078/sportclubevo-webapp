@@ -1394,3 +1394,10 @@ Choose one administrator as before, or select up to 25 other active tenant admin
 When one borrower has several deadlines, choose the correct return group or keep the earliest-first default. A scoped transaction cannot move a larger quantity from another date. Handles legacy undated stock and repeated issues with one deadline. Selected dates appear in the movement history.
 
 115/115 local checks in 32 files. Chromium verified quantity constraints, retained choice on retry, repair details and eight widths. Synthetic SQL checked excess refusal, partial return, stale submission, damaged stock, reread and movement history. No live stock changed.
+
+
+### 26 December · Reversible unit responsibilities
+
+The inline staff editor now resets completely on a unit, actor or tenant change. Eligible administrators can explicitly end and later restore a unit function. No hard deletion. Ended functions load separately. Added ambiguity checks for person and label edits.
+
+118/118 local checks in 33 files. Synthetic tests verify CAS, duplicate restoration denial, missing roles, scoped query and audit payload. Browser verified unit changes during editing, explicit confirmations, end and restore, and eight widths using stubbed persistence. No hosted write.

@@ -14,7 +14,7 @@ vi.mock("@/lib/db/prisma",()=>({prisma:{
   user:{findFirst:mock.account},orgUnit:{findFirst:mock.unit},person:{findMany:mock.search},
   personAssignment:{findMany:mock.list},$transaction:mock.tx
 }}));
-import { searchStaff,saveStaff,unitStaff } from "./staff-actions";
+import { searchStaff,saveStaff,unitStaff,setStaffStatus } from "./staff-actions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 const scope={tenantId:"t",actor:"manager",unitId:"u"};
 const permissions=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.PEOPLE_MANAGE];
@@ -108,4 +108,47 @@ test("stale or reassigned staff edits fail before any grant, insert or audit",as
     data:{functionKey:"ANDERE:Testleitung"}});
   expect(mock.insert).not.toHaveBeenCalled();
   expect(mock.audit).toHaveBeenCalledTimes(1);
+});
+
+test("only the exact active unit and assignment version can be ended, with an atomic minimal audit",async()=>{
+  const date=new Date("2026-12-25T18:00:00Z");
+  const row={personId:"p",functionKey:"TRAINER",updatedAt:date};
+  const end=()=>setStaffStatus(scope,"link",date.toISOString(),"end");
+  mock.read.mockResolvedValueOnce(null);
+  expect(await end()).toBeTruthy();
+  mock.read.mockResolvedValueOnce(row);
+  expect(await setStaffStatus(scope,"link","stale","end")).toBeTruthy();
+  expect(mock.update).not.toHaveBeenCalled();
+  mock.read.mockResolvedValueOnce(row);
+  mock.update.mockResolvedValueOnce({count:0});
+  expect(await end()).toBeTruthy();
+  expect(mock.audit).not.toHaveBeenCalled();
+  mock.read.mockResolvedValueOnce(row);
+  mock.update.mockResolvedValueOnce({count:1});
+  expect(await end()).toBe("");
+  expect(mock.update.mock.calls[1][0]).toEqual({where:{
+    id:"link",tenantId:"t",orgUnitId:"u",status:"ACTIVE",teamId:null,seasonId:null,
+    orgUnit:{id:"u",tenantId:"t",status:"ACTIVE",archivedAt:null},person:{tenantId:"t",isActive:true},
+    ...row},data:{status:"INACTIVE"}});
+  expect(mock.audit.mock.calls[0][0].data).toEqual({tenantId:"t",actorUserId:"manager",moduleKey:"org",
+    entityType:"PersonAssignment",entityId:"link",action:"org.function.end",metadataJson:{orgUnitId:"u"}});
+});
+test("restore refuses duplicates, impersonation and cross-unit records",async()=>{
+  const updatedAt=new Date("2026-12-25T18:00:00Z");
+  const row={personId:"p",functionKey:"TRAINER",updatedAt};
+  const restore=()=>setStaffStatus(scope,"link",updatedAt.toISOString(),"restore");
+  mock.actor.mockResolvedValueOnce({user:{id:"manager",isImpersonating:true}});
+  expect(await restore()).toContain("Zugriff");
+  expect(await setStaffStatus({...scope,tenantId:"foreign"},"link",updatedAt.toISOString(),"restore")).toContain("Zugriff");
+  expect(mock.tx).not.toHaveBeenCalled();
+  mock.read.mockResolvedValueOnce(row).mockResolvedValueOnce({id:"existing"});
+  expect(await restore()).toBeTruthy();
+  expect(mock.update).not.toHaveBeenCalled();
+  mock.read.mockResolvedValueOnce(row).mockResolvedValueOnce(null);
+  mock.update.mockResolvedValueOnce({count:1});
+  expect(await restore()).toBe("");
+  expect(mock.update.mock.calls[0][0]).toMatchObject({where:{tenantId:"t",orgUnitId:"u",status:"INACTIVE"},data:{status:"ACTIVE"}});
+  expect(mock.audit.mock.calls[0][0].data.action).toBe("org.function.restore");
+  await unitStaff(scope,true);
+  expect(mock.list.mock.calls[0][0].where).toMatchObject({status:"INACTIVE",teamId:null,seasonId:null});
 });
