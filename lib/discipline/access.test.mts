@@ -16,8 +16,8 @@ vi.mock("@/lib/db/prisma",()=>({prisma:{
   $queryRaw:mocks.read,$executeRaw:mocks.write,
   user:{findMany:mocks.reviewers},tenant:{findUnique:mocks.club}
 }}));
-import { caseContext,ticket,summaries } from "./store";
-import { compareCorrection, saveCase } from "./save";
+import { caseContext,ticket,summaries,getCategories } from "./store";
+import { compareCorrection, saveCase, saveCategories } from "./save";
 
 const id="00000000-0000-4000-8000-000000000001";
 const report={creator:"a",owner:"a",readers:["a"],measures:[],state:"active",title:"Demo",
@@ -209,4 +209,70 @@ test("account or committee grant revoked during a write prevents an audit revisi
   await expect(saveCase("t","a",id,1,"",note())).rejects.toThrow("denied");
   expect(mocks.write).not.toHaveBeenCalled();
   expect(mocks.refresh).not.toHaveBeenCalled();
+});
+
+test("a new report always starts private and retries cannot turn it into an update",async()=>{
+  mocks.reviewers.mockResolvedValue([{id:"a",firstName:"Demo",lastName:"A"},{id:"b",firstName:"Demo",lastName:"B"}]);
+  const data=new FormData();
+  for(const [key,value] of Object.entries({
+    action:"create",title:"Testfall",category:"Material",facts:"Fiktiver Inhalt",occurred:"2024-01-01",
+    creator:"b",owner:"b",committee:"b",readers:"b",state:"closed",sample:"true",tenant:"other"
+  }))data.set(key,value);
+  mocks.write.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+  await expect(saveCase("t","a",id,0,"",data)).rejects.toThrow("redirect");
+  const [,tenant,key,version,json,actor,label,detail]=mocks.write.mock.calls[0];
+  expect([tenant,key,version,actor,label]).toEqual(["t",id,1,"a","Vertraulich erfasst"]);
+  expect(JSON.parse(json)).toEqual({
+    creator:"a",owner:"a",readers:["a"],state:"new",title:"Testfall",
+    category:"Material",facts:"Fiktiver Inhalt",occurred:"2024-01-01",due:"",measures:[]
+  });
+  expect(detail).not.toContain("Fiktiver Inhalt");
+  expect(await saveCase("t","a",id,0,"",data)).toMatch(/inzwischen/);
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  expect(mocks.refresh).toHaveBeenCalledWith("/dashboard/vorfaelle-disziplin");
+});
+
+test("shared category suggestions never mine reports or leak categories across clubs",async()=>{
+  const ctx=await caseContext();
+  const settings={version:3,categories:["Material","Testbetrieb"]};
+  mocks.read.mockResolvedValueOnce([settings]).mockResolvedValueOnce([]);
+  expect(await getCategories(ctx)).toEqual(settings);
+  expect(await getCategories({...ctx,tenant:"other"})).toMatchObject({version:0});
+  expect(mocks.read.mock.calls.map(call=>call.slice(1))).toEqual([["t"],["other"]]);
+  for(const [parts] of mocks.read.mock.calls){
+    expect(parts.join("")).toContain('FROM "DisciplineCategories" WHERE tenant=');
+    expect(parts.join("")).not.toContain("DisciplineRevision");
+  }
+});
+
+test("category updates reject stale context, duplicate labels and lost administrator status",async()=>{
+  const data=new FormData();
+  data.set("categories","Material");
+  for(const [tenant,actor,version] of [["other","a",1],["t","b",1],["t","a",-1],["t","a",2147483647]] as const){
+    expect(await saveCategories(tenant,actor,version,data)).toMatch(/Kontext/);
+  }
+  data.set("categories","Material\n MATERIAL");
+  expect(await saveCategories("t","a",1,data)).toMatch(/nur einmal/);
+  data.set("categories","Material");
+  mocks.reviewers.mockResolvedValueOnce([{id:"a",firstName:"Demo",lastName:"A"}]).mockResolvedValueOnce([]);
+  await expect(saveCategories("t","a",1,data)).rejects.toThrow("denied");
+  expect(mocks.write).not.toHaveBeenCalled();
+  expect(mocks.refresh).not.toHaveBeenCalled();
+});
+
+test("one category revision wins a conflict and history stays bound to the server actor",async()=>{
+  const data=new FormData();
+  data.set("categories"," Material \r\n\nFairplay ");
+  data.set("actor","b");
+  data.set("tenant","other");
+  mocks.write.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+  await expect(saveCategories("t","a",7,data)).rejects.toThrow("redirect");
+  expect(await saveCategories("t","a",7,data)).toMatch(/zwischenzeitlich/);
+  for(const [parts,...bindings] of mocks.write.mock.calls){
+    expect(parts.join("")).toContain("ON CONFLICT (tenant,version) DO NOTHING");
+    expect(parts.join("")).toContain("max(version)");
+    expect(bindings).toEqual(["t",8,JSON.stringify(["Material","Fairplay"]),"a","t",7]);
+  }
+  expect(mocks.refresh).toHaveBeenCalledTimes(1);
 });
