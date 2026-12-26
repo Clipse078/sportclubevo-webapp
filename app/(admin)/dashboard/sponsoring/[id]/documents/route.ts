@@ -13,6 +13,14 @@ export async function GET(req:Request,ctx:Context) {
     `SELECT d.payload,d.digest FROM "SponsorPrivateDocument" d JOIN "SponsorOrganisation" s ON s.id=d.sponsor AND s."tenantId"=d.tenant
       WHERE d.tenant=${a.tenant.id} AND d.sponsor=${id} AND d.id=${file} AND s.status='ACTIVE' AND d.archived IS NULL AND d.scan='CLEAN' AND d."scannedDigest"=d.digest`;
   if(!row || hash(row.payload)!==row.digest||!await currentDocumentGrant(a.tenant.id,a.userId)) return fail();
+  // Reading, hashing and rechecking the role may outlive the file's active
+  // status. Verify the exact approved digest again without refetching the PDF.
+  const [release]=await prisma.$queryRaw<{allowed:boolean}[]>
+    `SELECT TRUE AS allowed FROM "SponsorPrivateDocument" d
+      JOIN "SponsorOrganisation" s ON s.id=d.sponsor AND s."tenantId"=d.tenant
+      WHERE d.tenant=${a.tenant.id} AND d.sponsor=${id} AND d.id=${file} AND d.digest=${row.digest}
+        AND s.status='ACTIVE' AND d.archived IS NULL AND d.scan='CLEAN' AND d."scannedDigest"=d.digest`;
+  if(release?.allowed!==true) return fail();
   return new Response(new Uint8Array(row.payload),{headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="Dokument-'+row.digest.slice(0,12)+'.pdf"',"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store","Content-Security-Policy":"sandbox"}});
 }
 export async function POST(req:Request,ctx:Context) {

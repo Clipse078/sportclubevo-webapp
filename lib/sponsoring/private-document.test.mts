@@ -17,7 +17,7 @@ beforeEach(()=>{
   mocks.sponsor.mockResolvedValue({id:"s1"});
 });
 test("private attachment requires scoped clean digest, active sponsor and unarchived file",async()=>{
-  mocks.read.mockResolvedValue([{payload,digest}]);
+  mocks.read.mockResolvedValueOnce([{payload,digest}]).mockResolvedValueOnce([{allowed:true}]);
   const response=await GET(new Request(url),context);
   expect(response.status).toBe(200);
   expect(response.headers.get("content-disposition")).toContain("attachment");
@@ -115,4 +115,18 @@ test("a revoked grant after body or payload loading cannot release or mutate a P
   }
   expect(mocks.grant.mock.calls).toEqual(Array(4).fill(["tenant","admin"]));
   expect(mocks.write).not.toHaveBeenCalled();
+});
+
+test("archival, sponsor deactivation or withdrawal of clearance while loading prevents release",async()=>{
+  mocks.read.mockResolvedValueOnce([{payload,digest}]).mockResolvedValueOnce([]);
+  const response=await GET(new Request(url),context);
+  expect(response.status).toBe(404);
+  expect(response.headers.get("content-disposition")).toBeNull();
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  const [sql,...values]=mocks.read.mock.calls[1];
+  expect(values).toEqual(["tenant","s1","f1",digest]);
+  const query=sql.join("");
+  expect(query).not.toContain("payload");
+  for(const part of ["s.status='ACTIVE'","d.archived IS NULL","d.scan='CLEAN'",'d."scannedDigest"=d.digest','d.digest='])
+    expect(query).toContain(part);
 });

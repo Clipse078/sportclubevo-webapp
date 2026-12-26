@@ -1452,3 +1452,8 @@ Owners can park and restore the saved draft without sending, approving or affect
 ### 26 December · Case access picker
 - Search larger committees without dropping checked grants when the search changes. Enter in search never saves. Show the impact on pending delegate replies. Server refuses duplicate, malformed and unchanged reader sets.
 - Focused 129/129 plus synthetic PGlite and Chromium through 14 revisions at 320, 390 and 1440 including selective revocation and denied read/write/count, unrelated account and other tenant. No hosted access.
+
+
+### 26 December · Private sponsor document release
+- Immediately before returning the PDF, query the same tenant, sponsor, file and approved digest again after hashing and rechecking the role. No second payload fetch.
+- 130/130 local tests. PGlite confirmed denial on archive, deactivation or loss of clearance while the download is in flight. Browser covered conflict retention and eight widths. Synthetic provider only, real scanner still unverified.
