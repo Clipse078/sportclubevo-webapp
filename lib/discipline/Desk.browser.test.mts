@@ -25,17 +25,19 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
       const today="2026-12-25";
       const reviewers=["A","B","C"].map(id=>({id,name:"Test "+id}));
       const rows=Array.from({length:40},(_,i)=>({
-        id:String(i),title:"Testfall "+i,owner:"A",category:"Fairplay",pending:i===13?1:0,mine:i===13?1:0,
+        id:String(i),title:"Testfall "+i,owner:"A",category:"Fairplay",pending:i===13?1:0,mine:i===13?1:0,awaiting:i===14?1:0,
         due:i%2?"2026-12-24":"2026-12-26",state:"active",occurred:"2026-12-20",sample:true
       }));
+      let actor="A";
       function show(selected=null){
-        root.render(<Desk key={selected?.revision??0} rows={rows} selected={selected}
-          today={today} zone="Europe/Zurich" actor="A" reviewers={reviewers}
+        window.switchReader=id=>{actor=id;show(selected)};
+        root.render(<Desk key={actor+(selected?.revision??0)} rows={rows} selected={selected}
+          today={today} zone="Europe/Zurich" actor={actor} reviewers={reviewers}
           save={async(_,form)=>{
-            const {body,label,detail}=revise(selected?.body??null,form,"A",["A","B","C"],today);
+            const {body,label,detail}=revise(selected?.body??null,form,actor,["A","B","C"],today);
             const revision=(selected?.revision??0)+1;
             show({id:"synthetic",body,revision,history:[
-              {actor:"A",revision,action:label,detail,changed:"2026-12-25T10:00:00Z"},
+              {actor,revision,action:label,detail,changed:"2026-12-25T10:00:00Z"},
               ...(selected?.history??[])
             ]});
             return "";
@@ -52,6 +54,7 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await page.setContent('<!doctype html><html lang="de"><body style="padding:16px"><div id="root"></div></body></html>');
     await page.addStyleTag({content:css});
     await page.addScriptTag({content:result.outputFiles[0]!.text});
+    page.setDefaultTimeout(4500);
     const click=(text:string)=>page.getByText(text,{exact:true}).first().click();
     const fill=(name:string,value:string)=>page.locator('[name="'+name+'"]:visible').first().fill(value);
     async function widths(){
@@ -65,6 +68,9 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await widths();
     await page.selectOption('[aria-label="Status"]',"mine");
     expect(await page.getByText("1 Massnahme offen · 1 für mich").count()).toBe(1);
+    await page.selectOption('[aria-label="Status"]',"results");
+    await page.getByText("Ergebnisse prüfen · 1",{exact:true}).waitFor();
+    expect(await page.getByText("Testfall 14",{exact:true}).count()).toBe(1);
     await page.selectOption('[aria-label="Status"]',"open");
     await page.getByRole("searchbox").fill("Testfall 13");
     expect(await page.getByText("Testfall 13",{exact:true}).count()).toBe(1);
@@ -100,6 +106,24 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await fill("deadline","2026-12-31");
     await page.selectOption('[name="responsible"]:visible',"C");
     await click("Massnahme hinzufügen");
+    await page.getByText("Testauftrag",{exact:true}).waitFor();
+    await page.evaluate(()=>(window as any).switchReader("C"));
+    await fill("result","Erster Bericht");
+    expect(await page.getByText("Abschliessen",{exact:true}).count()).toBe(0);
+    await click("Ergebnis melden");
+    await page.getByText("Bestätigung durch die Fallleitung ausstehend").waitFor();
+    await widths();
+    await page.evaluate(()=>(window as any).switchReader("A"));
+    await click("Ergänzung anfordern");
+    await page.getByLabel("Was fehlt?").fill("Bitte genauer");
+    await click("Zur Ergänzung zurückgeben");
+    await page.getByText("Bitte ergänzen ·",{exact:true}).waitFor();
+    await page.evaluate(()=>(window as any).switchReader("C"));
+    await fill("result","Zweiter Bericht");
+    await click("Ergebnis melden");
+    await page.getByText("Bestätigung durch die Fallleitung ausstehend").waitFor();
+    await page.evaluate(()=>(window as any).switchReader("A"));
+    await page.getByText("Bestätigen und abschliessen",{exact:true}).waitFor();
     await click("Zugriff und Zuständigkeit ändern");
     await page.getByLabel("Test C zusätzlich einbeziehen").uncheck();
     await page.getByText("Ohne Zugriff · Test C").waitFor();

@@ -214,3 +214,8 @@ The shared unit selector applies the existing tenant check in the database query
 ### 26 December · Recoverable form errors
 
 The optional inline marker chooses fixed error copy only. Membership, actor, tenant, role, reviewer and stock checks remain ahead of changes. No raw values or drafts in URLs, browser storage or error payloads. New UI test and synthetic SQL-adapter checks, including cross-tenant rejection. Existing destinations and roles unchanged.
+
+
+### 26 December · Delegated observations for incidents
+
+Only explicitly listed active case readers assigned the individual measure can submit this observation. Other readers cannot submit by forging an author. Owner and creator retain exclusive decisions, revision conflicts reject stale writes, revoked access clears the working response and leaves history private. The existing admin checks and latest case ACL govern summary counts. No new permission, publication, upload, notification or sanction.

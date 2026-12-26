@@ -83,3 +83,23 @@ test("case member without leadership cannot change the outcome through the serve
   expect(await saveCase("t","a",id,2,"",data)).toContain("Fallleitung");
   expect(mocks.write).not.toHaveBeenCalled();
 });
+test("server binds result to current delegate and actual actor, without allowing case closure",async()=>{
+  const body={...report,creator:"b",owner:"b",readers:["a","b"],measures:[
+    {title:"Fiktiv",due:"2027-01-01",responsible:"a",done:false},
+  ]};
+  mocks.read.mockResolvedValue([{body,revision:2}]);
+  mocks.write.mockResolvedValue(1);
+  const data=new FormData();
+  data.set("action","sendResult");
+  data.set("result","Übung");
+  data.set("index","0");
+  data.set("author","b");
+  data.set("done","true");
+  await expect(saveCase("t","a",id,2,"",data)).rejects.toThrow("redirect");
+  const persisted=JSON.parse(mocks.write.mock.calls[0][4]);
+  expect(persisted.measures[0]).toMatchObject({done:false,feedback:{author:"a",result:"Übung"}});
+  expect(persisted.readers).toEqual(["a","b"]);
+  mocks.read.mockResolvedValue([{body:{...body,readers:["b"]},revision:3}]);
+  await expect(saveCase("t","a",id,3,"",data)).rejects.toThrow("denied");
+  expect(mocks.write).toHaveBeenCalledTimes(1);
+});

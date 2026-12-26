@@ -1338,3 +1338,10 @@ The canonical organisational recipient selector now constrains unit reads by ten
 Hydrated material, request, review and template forms now keep entries on validation errors without storing drafts in the browser. Preserve the exact clicked action, lock the pending form, focus the failure message and require a deliberate reload after a revision conflict. Native actions retain the original redirect flow before hydration. Server actions expose fixed messages only.
 
 Local 95/95 focused tests in 24 files. Chromium verified a retry, draft versus submit, focus, stale lock and eight widths. Synthetic PGlite and SSR drivers passed stock, form, review and partial return again including dedicated inline failures and foreign tenant rejection. Next hydration and signed-in STAGE still pending.
+
+
+### 26 December · Private measure results
+
+A current delegated reader can submit an outcome against their own open measure. The creator or lead confirms it or asks for a correction with a reason. Pending reviews have a private filter. The deadline and closure guard remain until confirmation. Removing a reader returns unfinished work to the lead without removing historic entries.
+
+98/98 focused tests. A local Chromium and PGlite scenario recorded 13 revisions with two synthetic operators, five changes of view between reader and manager, handback, correction, confirmation, archive and reopening at 320, 390 and 1440 px. Verified separate counts, reloads, denied unrelated reader and foreign tenant. No hosted data accessed.

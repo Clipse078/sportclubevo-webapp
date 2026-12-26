@@ -41,6 +41,8 @@ export async function summaries({ tenant, actor }: Context) {
     SELECT r.id::text AS id, body->>'title' AS title, body->>'owner' AS owner,
       body->>'state' AS state, body->>'occurred' AS occurred, body->>'category' AS category,
       (body->>'sample')::boolean AS sample, coalesce((body->>'urgent')::boolean,false) AS urgent, m.pending, m.mine,
+      CASE WHEN r.body->>'owner'=${actor} OR r.body->>'creator'=${actor}
+        THEN m.awaiting ELSE 0 END AS awaiting,
       CASE WHEN body->>'state' IN ('new','active')
         THEN coalesce(least(nullif(body->>'due',''),m.due),'') ELSE '' END AS due
     FROM (
@@ -48,7 +50,8 @@ export async function summaries({ tenant, actor }: Context) {
       WHERE tenant=${tenant} ORDER BY id,revision DESC
     ) r
     CROSS JOIN LATERAL (SELECT count(*)::int AS pending, min(item->>'due') AS due,
-        count(*) FILTER (WHERE coalesce(nullif(item->>'responsible',''),r.body->>'owner')=${actor})::int AS mine
+        count(*) FILTER (WHERE item->'feedback' IS NOT NULL)::int AS awaiting,
+        count(*) FILTER (WHERE item->'feedback' IS NULL AND coalesce(nullif(item->>'responsible',''),r.body->>'owner')=${actor})::int AS mine
       FROM jsonb_array_elements(r.body->'measures') item WHERE item->>'done'='false') m
     WHERE (r.body->'readers') @> jsonb_build_array(${actor}::text)
     ORDER BY r.changed DESC, r.id`;

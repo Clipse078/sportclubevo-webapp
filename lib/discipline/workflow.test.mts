@@ -158,3 +158,43 @@ test("responsibility is limited to the current case and never modifies reader or
   const done=apply(task,"complete",{index:"0",result:"Test"});
   expect(()=>apply(done,"delegate",{index:"0",responsible:"owner",reason:"Test"})).toThrow();
 });
+
+const assignedTask=apply(apply(initial,"assign",{owner:"lead",committee:"member"}),"add",{
+  measure:"Fiktive Prüfung",deadline:"2026-12-28",responsible:"member",
+});
+const feedback={index:"0",result:"Fiktives Ergebnis"};
+test("the delegated reader can report progress, only leadership decides and a handback keeps the deadline",()=>{
+  const reported=apply(assignedTask,"sendResult",feedback,"member");
+  expect(reported.measures[0].feedback).toEqual({author:"member",result:feedback.result});
+  expect(deadline(reported)).toBe("2026-12-28");
+  expect(()=>apply(reported,"sendResult",feedback,"member")).toThrow();
+  expect(()=>apply(reported,"close",{reason:"Test"},"lead")).toThrow();
+  expect(()=>apply(reported,"reviseResult",{index:"0",reason:"Test"},"member")).toThrow();
+  expect(()=>apply(reported,"complete",{index:"0"},"member")).toThrow();
+  expect(()=>apply(reported,"complete",feedback,"lead")).toThrow();
+  expect(()=>apply(reported,"delegate",{index:"0",responsible:"lead",reason:"Test"})).toThrow();
+  expect(()=>apply(reported,"reviseResult",{index:"0",reason:" "})).toThrow();
+  const returned=apply(reported,"reviseResult",{index:"0",reason:"Begründung ergänzen"},"lead");
+  expect(returned.measures[0].changes).toBe("Begründung ergänzen");
+  expect(returned.measures[0].feedback).toBeUndefined();
+  const revised=apply(returned,"sendResult",{index:"0",result:"Ergänzt"},"member");
+  expect(revised.measures[0].changes).toBeUndefined();
+  const complete=apply(revised,"complete",{index:"0"},"lead");
+  expect(complete.measures[0].done).toBe(true);
+  expect(complete.measures[0].feedback).toBeUndefined();
+  expect(()=>apply(complete,"sendResult",feedback,"member")).toThrow();
+  expect(apply(complete,"close",{reason:"Test"}).state).toBe("closed");
+});
+test("reporting cannot confer access or substitute for someone else",()=>{
+  expect(()=>apply(assignedTask,"sendResult",feedback,"owner")).toThrow();
+  expect(()=>apply(assignedTask,"sendResult",feedback,"member",["lead","owner"])).toThrow();
+  expect(()=>apply(assignedTask,"sendResult",{index:"0",result:" "},"member")).toThrow();
+  expect(()=>apply(assignedTask,"sendResult",{...feedback,index:"1"},"member")).toThrow();
+  const unassigned=apply(assignedTask,"delegate",{index:"0",reason:"Test"});
+  expect(()=>apply(unassigned,"sendResult",feedback,"member")).toThrow();
+  const reported=apply(assignedTask,"sendResult",feedback,"member");
+  const revoked=apply(reported,"assign",{owner:"lead"});
+  expect(revoked.measures[0].feedback).toBeUndefined();
+  expect(revoked.measures[0].done).toBe(false);
+  expect(()=>apply(revoked,"sendResult",feedback,"member")).toThrow();
+});

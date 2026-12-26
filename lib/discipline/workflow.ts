@@ -1,11 +1,11 @@
 export const states = { new: "Neu", active: "In Bearbeitung", closed: "Abgeschlossen", archived: "Archiviert" };
-export type Measure = { title: string; due: string; done: boolean; responsible?:string };
+export type Measure = { title: string; due: string; done: boolean; responsible?:string; feedback?:{author:string;result:string}; changes?:string };
 export type Report = {
   title: string; category: string; occurred: string; facts: string; due: string;
   creator: string; owner: string; readers: string[]; measures: Measure[];
   state: keyof typeof states; sample?: boolean; urgent?: boolean;
 };
-export type Summary = Omit<Report, "facts" | "creator" | "readers" | "measures"> & { id: string; pending: number; mine?:number };
+export type Summary = Omit<Report, "facts" | "creator" | "readers" | "measures"> & { id: string; pending: number; mine?:number; awaiting?:number };
 export type Reviewer = { id: string; name: string };
 export type Entry = { revision: number; action: string; actor: string; detail: string; changed: string };
 export type Ticket = { id: string; revision: number; body: Report; history: Entry[] };
@@ -61,7 +61,7 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
   }
   const save = (label: string, detail = "") => ({ body, label, detail });
   if (!previous && action !== "create") throw new Invalid("Fall fehlt.");
-  if (previous && !canManage(previous,actor) && action!=="note")
+  if (previous && !canManage(previous,actor) && action!=="note" && action!=="sendResult")
     throw new Invalid("Änderungen sind der Fallleitung und der erfassenden Person vorbehalten.");
   if (action==="restrict" && !openCase(body.state)) {
     if(body.creator!==actor || body.readers.length<2) throw new Invalid("Zugriff prüfen.");
@@ -125,8 +125,12 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
       // Removing access also clears any unfinished delegation. Completed
       // entries retain their historical assignment and never grant access.
       for(const task of body.measures) {
-        if(!task.done && task.responsible && !readers.includes(task.responsible))
+        if(!task.done && task.responsible && !readers.includes(task.responsible)) {
           delete task.responsible;
+          // Preserve the original observation only in the private timeline.
+          delete task.feedback;
+          delete task.changes;
+        }
       }
       body.state = "active";
       return save("Fallteam und Zuständigkeit aktualisiert");
@@ -150,6 +154,8 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
       body.state = "active";
       return save("Massnahme vereinbart", measure.title+" · Frist "+measure.due);
     }
+    case "sendResult":
+    case "reviseResult":
     case "delegate":
     case "reschedule":
     case "complete": {
@@ -157,9 +163,27 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
       if (!/^\d+$/.test(index)) throw new Invalid("Massnahme prüfen.");
       const item = body.measures[Number(index)];
       if (!item || item.done) throw new Invalid("Massnahme prüfen.");
+      if(action==="sendResult"){
+        // This is an observation by the named case member, never a decision.
+        if(item.responsible!==actor || canManage(body,actor) || item.feedback)
+          throw new Invalid("Zuständigkeit und Rückmeldung prüfen.");
+        const result=field("result",1000);
+        delete item.changes;
+        item.feedback={author:actor,result};
+        return save("Ergebnis gemeldet",item.title+" · "+result);
+      }
+      if(action==="reviseResult"){
+        if(!item.feedback)throw new Invalid("Keine Rückmeldung offen.");
+        const reason=field("reason",500);
+        delete item.feedback;
+        item.changes=reason;
+        return save("Ergänzung angefordert",item.title+" · "+reason);
+      }
       if(action==="delegate"){
+        if(item.feedback)throw new Invalid("Bitte zuerst die Rückmeldung prüfen.");
         const person=responsible();
         if((item.responsible??"")===person)throw new Invalid("Andere Zuständigkeit wählen.");
+        delete item.changes;
         if(person)item.responsible=person;
         else delete item.responsible;
         return save("Zuständigkeit geändert", item.title+" · "+field("reason",500));
@@ -171,6 +195,13 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
         item.due=due;
         return save("Frist angepasst", item.title+" · "+old+" → "+due+" · "+field("reason",1500));
       }
+      if(item.feedback) {
+        if(field("result",1000,true))throw new Invalid("Die Rückmeldung kann nicht überschrieben werden.");
+        delete item.feedback;
+        item.done=true;
+        return save("Ergebnis bestätigt und Massnahme erledigt",item.title);
+      }
+      delete item.changes;
       item.done = true;
       const result=field("result",1000,true);
       return save("Massnahme erledigt", item.title+(result?" · "+result:""));
