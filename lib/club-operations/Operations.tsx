@@ -4,8 +4,7 @@ import { OperationForm } from "./OperationForm";
 import { MaterialFields } from "./MaterialFields";
 import { RequestQueue } from "./RequestQueue";
 import { ConsentHistory } from "./ConsentHistory";
-import { canAudit, reviewConsent } from "./consent-review";
-import { findHolders } from "./inventory-actions";
+import { canAudit, reviewConsent, findConsentSubjects } from "./consent-review";
 import { TemplatePanel } from "./TemplatePanel";
 import { Questions } from "./TemplateEditor";
 import { answers } from "./templates";
@@ -296,7 +295,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
         </li>)}</ol></details>
     </article>:<>
       {!inbox&&await TemplatePanel({t,user,people,expanded})}
-      {audit&&<ConsentHistory lookup={findHolders.bind(null,t,user)} review={reviewConsent.bind(null,t,user)}/>}
+      {audit&&<ConsentHistory lookup={findConsentSubjects.bind(null,t,user)} review={reviewConsent.bind(null,t,user)}/>}
       {!inbox&&<details className={panel}><summary className="cursor-pointer font-semibold">+ Antrag erstellen</summary>{editor}</details>}
       <RequestQueue key={JSON.stringify([t,user,inbox])} inbox={inbox} initial={q.slice(0,100)} rows={list.map(r=>({
         id:r.id,title:r.body.title,category:r.body.category,state:r.body.state,material:Boolean(r.body.material),

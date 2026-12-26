@@ -352,3 +352,8 @@ No policy change. Retained tenant status, membership, independent reviewer and o
 ### 26 December 2026 · Withdraw internal website approval without losing team selections
 
 Same website review permissions, explicit tenant and actor, active membership, revision, fresh structure and saved selection. Reject selection edits during withdrawal. Private parent IDs stay out of the projected website labels. No grant or publication.
+
+
+### 26 December 2026 · Separate consent and material person searches and recheck grants
+
+Inventory requires its own workspace and inventory scope, consent requires audit scope. Each checks actor and tenant before and after read. Project only active names and IDs, no contact details. Fail closed on changed scope for consent history as well.

@@ -4,6 +4,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { CONSENT_CATEGORY_LABELS, isConsentCategory } from "@/lib/consent/categories";
 import { readConsentAuthorityReviewHolds } from "@/lib/consent/authority-review-holds";
+import { lookupPeople } from "./lookup-people";
 import { operator } from "./access";
 import { historicalSource, decisionLabel } from "./consent-log";
 
@@ -25,6 +26,18 @@ export async function canAudit(t:string,user:string){
       }
     },select:{id:true}
   }));
+}
+
+async function auditStillAllowed(tenant:string,actor:string){
+  const {t,user}=await operator();
+  return tenant===t && actor===user && await canAudit(t,user);
+}
+
+export async function findConsentSubjects(tenant:string,actor:string,term:string){
+  "use server";
+  if(!await auditStillAllowed(tenant,actor))return [];
+  const rows=await lookupPeople(tenant,term);
+  return rows.length && await auditStillAllowed(tenant,actor)?rows:[];
 }
 
 export type LogResult={
@@ -73,6 +86,7 @@ export async function reviewConsent(tenant:string,actor:string,value:string,purp
   }):[];
   const linked=new Map(links.filter(l=>l.relationshipType!=="OTHER")
     .map(l=>[l.guardianPersonId,l.createdAt] as const));
+  if(!await auditStillAllowed(tenant,actor))return null;
   const now=new Date();
   return {name:[subject.firstName,subject.lastName].join(" "),limited:rows.length>50,hold,
     ...(purpose&&rows.length>50?{nextBefore:rows[49].sequence}:{}),

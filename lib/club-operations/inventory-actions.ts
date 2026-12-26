@@ -4,22 +4,19 @@ import { inventoryNotices as notices, operationFailure } from "./operation-feedb
 import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
+import { lookupPeople } from "./lookup-people";
 import { inventoryContext } from "./access";
 import {available} from "./workflows";
 import { book, stocktake, moves, onLoan, requiresReason, type Inventory } from "./inventory";
 
 const path = "/vereinsleitung/material";
 export async function findHolders(tenant:string, actor:string, term:string) {
-  const ctx = await inventoryContext("forms");
-  if(tenant!==ctx.t || actor!==ctx.user || !ctx.people || typeof term!=="string") return [];
-  const query = term.trim();
-  if(query.length<2 || query.length>60 || /[%_\\]/.test(query)) return [];
-  const persons = await prisma.person.findMany({
-    where:{tenantId:ctx.t,isActive:true,AND:query.split(/\s+/).slice(0,4).map(word=>({
-      OR:[{firstName:{contains:word,mode:"insensitive" as const}},{lastName:{contains:word,mode:"insensitive" as const}}]
-    }))},select:{id:true,firstName:true,lastName:true},orderBy:[{lastName:"asc"},{firstName:"asc"}],take:15
-  });
-  return persons.map(p=>({id:"person:"+p.id,name:p.firstName+" "+p.lastName}));
+  const ctx=await inventoryContext();
+  if(tenant!==ctx.t || actor!==ctx.user || !ctx.people)return [];
+  const rows=await lookupPeople(tenant,term);
+  if(!rows.length)return [];
+  const current=await inventoryContext();
+  return current.t===tenant && current.user===actor && current.people?rows:[];
 }
 
 export async function saveInventory(tenant:string,actor:string,id:string,rev:number,data:FormData) {

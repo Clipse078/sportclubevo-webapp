@@ -1530,3 +1530,8 @@ Used exact GitHub schema and lockfile in a local, partial source tree. Generated
 ### 26 December 2026 · Withdraw internal website approval without losing team selections
 
 Vereinsorganisation now supports a confirmed withdrawal as a new revision. Preserve the selection as a draft and return to the existing website fallback. Reapproval requires a different authorised person. Include parent team identity in private source stamps. Older team approvals using the previous format need fresh review. Local SQL passed nine revisions across two seasons, stale and double withdrawal, reapproval and opt-out. 48 organisation tests passed. No public consumer activated.
+
+
+### 26 December 2026 · Separate consent and material person searches and recheck grants
+
+Inventory and consent now have independent name searches. Local locked suite 149/149, synthetic material, forms and consent checks passed. Partial strict project has 0 changed-file diagnostics with 185 remaining outside the feature subset. No deploy.

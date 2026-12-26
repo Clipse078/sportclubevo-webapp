@@ -1,16 +1,16 @@
 import {vi,beforeEach,test,expect} from "vitest";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
 const m=vi.hoisted(()=>({
-  operator:vi.fn(),permissions:vi.fn(),person:vi.fn(),decisions:vi.fn(),relationships:vi.fn(),declarations:vi.fn()
+  operator:vi.fn(),permissions:vi.fn(),find:vi.fn(),person:vi.fn(),decisions:vi.fn(),relationships:vi.fn(),declarations:vi.fn()
 }));
 vi.mock("server-only",()=>({}));
 vi.mock("./access",()=>({operator:m.operator}));
 vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffectivePermissions:m.permissions}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{
-  person:{findFirst:m.person},personConsentDecision:{findMany:m.decisions},
+  person:{findMany:m.find,findFirst:m.person},personConsentDecision:{findMany:m.decisions},
   guardianRelationship:{findMany:m.relationships},personConsentAuthorityDeclaration:{findMany:m.declarations}
 }}));
-import {reviewConsent} from "./consent-review";
+import {findConsentSubjects,reviewConsent} from "./consent-review";
 const grants=[PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.PEOPLE_AUDIT_VIEW,
   PERMISSIONS.CONSENT_AUDIT_VIEW,PERMISSIONS.CONSENT_MEDIA_VIEW];
 const row={
@@ -100,4 +100,29 @@ test("ambiguous or invalid sequence boundaries never reach decision records",asy
   for(const value of [-1,0.1,NaN,2147483648])expect(await reviewConsent("t","u","person:s","NAME_PUBLICATION",value)).toBeNull();
   expect(await reviewConsent("t","u","person:s","",9)).toBeNull();
   expect(m.decisions).not.toHaveBeenCalled();
+});
+
+test("consent lookup requires every grant and never widens a malformed search",async()=>{
+  const find=(term="Test")=>findConsentSubjects("t","u",term);
+  for(const key of grants){
+    m.permissions.mockResolvedValueOnce({tenant:grants.filter(g=>g!==key)});
+    expect(await find()).toEqual([]);
+  }
+  for(const term of ["%", "T_", "T\\", "Test\0", "x", "test ".repeat(9)])expect(await find(term)).toEqual([]);
+  expect(await findConsentSubjects("foreign","u","Test")).toEqual([]);
+  expect(m.find).not.toHaveBeenCalled();
+  m.find.mockResolvedValue([{id:"s",firstName:"Test",lastName:"Fixture",email:"private"}]);
+  expect(await find()).toEqual([{id:"person:s",name:"Test Fixture"}]);
+  expect(m.find.mock.calls[0][0]).toMatchObject({
+    select:{id:true,firstName:true,lastName:true},take:15,where:{tenantId:"t",isActive:true}
+  });
+  expect(m.decisions).not.toHaveBeenCalled();
+});
+test("revocation while searching or reading consent evidence suppresses the response",async()=>{
+  m.find.mockResolvedValue([{id:"s",firstName:"Test",lastName:"Fixture"}]);
+  m.permissions.mockResolvedValueOnce({tenant:grants}).mockResolvedValueOnce({tenant:[]});
+  expect(await findConsentSubjects("t","u","Test")).toEqual([]);
+  m.operator.mockResolvedValueOnce({t:"t",user:"u"}).mockResolvedValueOnce({t:"other",user:"u"});
+  expect(await review()).toBeNull();
+  expect(m.decisions).toHaveBeenCalledOnce();
 });

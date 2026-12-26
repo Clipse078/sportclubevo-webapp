@@ -1,14 +1,14 @@
 import {test,vi,expect,beforeEach} from "vitest";
 
 const m=vi.hoisted(()=>({
-  account:vi.fn(),admin:vi.fn(),workspace:vi.fn(),resolve:vi.fn(),
+  people:vi.fn(),account:vi.fn(),admin:vi.fn(),workspace:vi.fn(),resolve:vi.fn(),
   role:vi.fn(),read:vi.fn(),write:vi.fn()
 }));
 vi.mock("server-only",()=>({}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")},redirect:()=>{throw Error("redirect")}}));
 vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{
-  user:{findFirst:m.account},tenant:{findUnique:async()=>({timezone:"Europe/Zurich"})},
+  person:{findMany:m.people},user:{findFirst:m.account},tenant:{findUnique:async()=>({timezone:"Europe/Zurich"})},
   userRole:{findFirst:m.role},$queryRaw:m.read,$executeRaw:m.write
 }}));
 vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:async()=>"club"}));
@@ -19,7 +19,7 @@ vi.mock("@/lib/permissions/vereinsleitung-workspace-access",()=>({userHasVereins
 vi.mock("@/lib/nav/vereinsleitung-access",()=>({VEREINSLEITUNG_DEMO_PERMISSIONS:["management"]}));
 vi.mock("@/lib/permissions/permissions",()=>({PERMISSIONS:{USERS_MANAGE_MEMBERSHIPS:"manage",TEAMS_VIEW:"teams",PEOPLE_VIEW:"people"}}));
 import {inventoryContext} from "./access";
-import {saveInventory} from "./inventory-actions";
+import {findHolders,saveInventory} from "./inventory-actions";
 
 const save=()=>saveInventory("club","a","item",0,new FormData());
 beforeEach(()=>{
@@ -62,4 +62,18 @@ test("team assignment additionally needs a current tenant-wide team grant",async
   m.role.mockResolvedValue({id:"active"});
   m.resolve.mockImplementation(async ([key])=>({kind:key==="teams"?"forbidden":"granted"}));
   expect(await inventoryContext()).toMatchObject({people:true,teams:false});
+});
+
+test("borrower lookup requires material workspace and active people access before and after search",async()=>{
+  const find=()=>findHolders("club","a","Test");
+  m.workspace.mockResolvedValueOnce(false);
+  await expect(find()).rejects.toThrow("denied");
+  m.role.mockResolvedValue(null);
+  expect(await find()).toEqual([]);
+  expect(m.people).not.toHaveBeenCalled();
+  m.role.mockResolvedValue({id:"role"});
+  m.people.mockResolvedValueOnce([{id:"p",firstName:"Test",lastName:"Person"}]);
+  m.workspace.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  await expect(find()).rejects.toThrow("denied");
+  expect(m.people.mock.calls[0][0]).toMatchObject({where:{tenantId:"club",isActive:true},take:15});
 });
