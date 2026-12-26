@@ -68,6 +68,8 @@ beforeEach(() => {
   prismaMocks.userRoleDelete.mockResolvedValue({});
   prismaMocks.userRoleCreate.mockResolvedValue({});
   prismaMocks.transaction.mockImplementation(async (run) => run({
+    tenantMembership: { findUnique: prismaMocks.tenantMembershipFindUnique },
+    role: { findMany: prismaMocks.roleFindMany },
     tenant: { findUniqueOrThrow: prismaMocks.tenantFindUnique },
     userRole: { findMany: prismaMocks.candidates, delete: prismaMocks.userRoleDelete, create: prismaMocks.userRoleCreate },
   }));

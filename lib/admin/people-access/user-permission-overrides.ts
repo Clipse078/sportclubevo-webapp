@@ -1,6 +1,8 @@
 import type { PermissionOverrideEffect, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { logAction } from "@/lib/audit/log-action";
+import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
+import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
+import { requestAuditIdentity, writeAuditRecord } from "@/lib/audit/log-action";
 import {
   overrideRowsFromRecord,
   type PermissionOverrideRow,
@@ -98,6 +100,7 @@ export async function syncUserPermissionOverrides(input: {
   userId: string;
   actorUserId: string;
   overrides: readonly PermissionOverrideInput[];
+  source?: "invitation";
   db?: PrismaClient;
 }): Promise<void> {
   const db = input.db ?? prisma;
@@ -115,39 +118,67 @@ export async function syncUserPermissionOverrides(input: {
 
   const keyToId = await validateOverrideTargets(db, tenantId, actorUserId, overrides);
 
-  await db.$transaction(async (tx) => {
-    await tx.userPermissionOverride.deleteMany({ where: { tenantId, userId } });
+  if (keyToId.size !== overrides.length || userId === actorUserId) {
+    throw new UserPermissionOverrideError("Diese Anpassung ist nicht möglich.");
+  }
+  const audit = await requestAuditIdentity({ tenantId, actorUserId });
+  await db.$transaction(async tx => {
+    const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { key: true } });
+    const actor = await readFreshRecordPermissions(tx, { tenantId, tenantKey: tenant.key, userId: actorUserId });
+    const denied = new UserPermissionOverrideError("Berechtigungen bitte in der Zugriffsverwaltung prüfen.");
+    if (!actor || !(actor.platform.includes(PERMISSIONS.USERS_MANAGE) ||
+        actor.tenant.includes(PERMISSIONS.USERS_MANAGE_MEMBERSHIPS))) throw denied;
+    const target = await tx.tenantMembership.findUnique({
+      where: { tenantId_userId: { tenantId, userId } }, select: { id: true },
+    });
+    if (!target || target.id !== membership.id) throw denied;
+    const protectedRole = await tx.userRole.findFirst({
+      where: { userId, OR: [
+        { role: { scope: "PLATFORM", tenantId: null } },
+        { tenantId, role: { tenantId, key: getTenantClubAdminRoleKey(tenant.key) } },
+      ] }, select: { id: true },
+    });
+    if (protectedRole) throw denied;
 
-    if (overrides.length === 0) return;
-
-    for (const row of overrides) {
-      const permissionId = keyToId.get(row.permissionKey);
-      if (!permissionId) continue;
-      await tx.userPermissionOverride.create({
-        data: {
-          tenantId,
-          userId,
-          permissionId,
-          effect: row.effect,
-          createdByUserId: actorUserId,
-          updatedByUserId: actorUserId,
-        },
-      });
+    const before = await tx.userPermissionOverride.findMany({
+      where: { tenantId, userId }, select: { permissionId: true, effect: true, permission: { select: { key: true } } },
+    });
+    const current = new Map(before.map(row => [row.permission.key, row.effect]));
+    const next = input.source === "invitation" ? new Map(current) : new Map<string, PermissionOverrideEffect>();
+    for (const { permissionKey: key, effect } of overrides) {
+      if (input.source === "invitation" && current.has(key) && current.get(key) !== effect) throw denied;
+      next.set(key, effect);
     }
-  });
-
-  await logAction({
-    tenantId,
-    actorUserId,
-    moduleKey: "users",
-    entityType: "UserPermissionOverride",
-    entityId: userId,
-    action: "PERMISSION_OVERRIDES_SYNC",
-    metadataJson: {
-      targetUserId: userId,
-      overrideCount: overrides.length,
-    },
-  });
+    const changed = [...new Set([...current.keys(), ...next.keys()])].filter(key => current.get(key) !== next.get(key));
+    if (!changed.length) return;
+    // Removing a deny can restore inherited access. Apply the same ceiling as for an allow.
+    const eligible = await tx.permission.findMany({
+      where: { key: { in: changed }, scope: "TENANT", grantableByAdmin: true },
+      select: { id: true, key: true },
+    });
+    if (eligible.length !== changed.length) throw denied;
+    for (const { id: permissionId, key } of eligible) {
+      const effect = next.get(key);
+      if ((effect === "ALLOW" || current.get(key) === "DENY") && !actor.tenant.includes(key)) throw denied;
+      const identity = { tenantId, userId, permissionId };
+      if (!effect) {
+        await tx.userPermissionOverride.delete({ where: { tenantId_userId_permissionId: identity } });
+      } else {
+        await tx.userPermissionOverride.upsert({
+          where: { tenantId_userId_permissionId: identity },
+          create: { ...identity, effect, createdByUserId: actorUserId, updatedByUserId: actorUserId },
+          update: { effect, updatedByUserId: actorUserId },
+        });
+      }
+    }
+    const diff = (entries: typeof current) => changed.map(key => ({ key, effect: entries.get(key) ?? null }));
+    await writeAuditRecord(tx, {
+      ...audit, moduleKey: "users", entityType: "UserPermissionOverride",
+      entityId: userId, action: "PERMISSION_OVERRIDES_SYNC",
+      beforeJson: diff(current), afterJson: diff(next),
+      metadataJson: { targetUserId: userId, overrideCount: next.size },
+    });
+  }, { isolationLevel: "Serializable" });
 }
 
 export async function resetUserPermissionOverrides(input: {

@@ -21,6 +21,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { TENANT_ROLES_ASSIGN, TENANT_USER_ROLES_SYNC } from "./access";
 import { tenantAssignmentFilter } from "@/lib/roles/tenant-assignment-filter";
 import { prisma } from "@/lib/db/prisma";
@@ -439,6 +440,9 @@ export async function assignTenantRoleToUser(
 
   const audit = await requestAuditIdentity({ tenantId: input.tenantId, actorUserId: input.actorUserId });
   await prisma.$transaction(async tx => {
+    await requireAssignmentAuthority(tx, input.tenantId, input.actorUserId, TENANT_ROLES_ASSIGN, {
+      userId: input.userId, roleIds: [role.id], requireActive: true,
+    });
     await tx.userRole.create({
       data: { userId: input.userId, roleId: role.id, tenantId: input.tenantId },
     });
@@ -457,10 +461,11 @@ export async function assignTenantRoleToUser(
 }
 
 // Re-read the original endpoint grant inside the same transaction as the
-// deletion. An editor may revoke a role without being able to grant its keys.
-async function requireRemovalAuthority(
+// write. An editor may revoke a role without being able to grant its keys.
+async function requireAssignmentAuthority(
   tx: Prisma.TransactionClient, tenantId: string, actorUserId: string,
   allowed: readonly string[],
+  additions?: { userId: string; roleIds: string[]; requireActive: boolean },
 ) {
   const tenant = await tx.tenant.findUniqueOrThrow({
     where: { id: tenantId }, select: { key: true },
@@ -470,6 +475,27 @@ async function requireRemovalAuthority(
   });
   if (!rights || !allowed.some(key => rights.tenant.includes(key) || rights.platform.includes(key))) {
     throw new DelegationForbiddenError();
+  }
+  if (additions?.roleIds.length) {
+    const target = await tx.tenantMembership.findUnique({
+      where: { tenantId_userId: { tenantId, userId: additions.userId } },
+      select: { isActive: true },
+    });
+    if (!target) throw new RoleUserNotFoundError();
+    if (additions.requireActive && !target.isActive) throw new InactiveMembershipError();
+
+    // Revalidate the ceiling against current role contents at write time.
+    // Existing, untouched grants need not be delegable by this editor.
+    const eligible = await tx.role.findMany({
+      where: {
+        id: { in: additions.roleIds }, tenantId, scope: "TENANT", isTemplate: false, isArchived: false,
+        rolePermissions: { every: { permission: {
+          scope: "TENANT", grantableByAdmin: true, key: { in: [...rights.tenant] },
+        } } },
+      },
+      select: { id: true },
+    });
+    if (eligible.length !== additions.roleIds.length) throw new DelegationForbiddenError();
   }
   return tenant;
 }
@@ -506,7 +532,7 @@ export async function removeTenantRoleAssignment(
 
   const audit = await requestAuditIdentity({ tenantId: input.tenantId, actorUserId: input.actorUserId });
   await prisma.$transaction(async (tx) => {
-    const tenant = await requireRemovalAuthority(tx, input.tenantId, input.actorUserId, TENANT_ROLES_ASSIGN);
+    const tenant = await requireAssignmentAuthority(tx, input.tenantId, input.actorUserId, TENANT_ROLES_ASSIGN);
     if (isProtectedRole(role)) {
       const remaining = role.key === getTenantClubAdminRoleKey(tenant.key)
         ? await hasOtherTenantAdmin(tx, input.tenantId, tenant.key, input.userId)
@@ -548,7 +574,9 @@ export async function removeTenantRoleAssignment(
 export type SetTenantUserRolesInput = {
   tenantId: string;
   userId: string;
-  /** Desired full set of TENANT role IDs for this user in this tenant. */
+  /** Server-only. An invitation is additive and cannot replace an existing role set. */
+  source?: "invitation";
+  /** Full set in the editor, additions only on invitation. */
   roleIds: readonly string[];
   actorUserId: string;
 };
@@ -631,7 +659,7 @@ export async function setTenantUserRoles(
   const requestedSet = new Set(deduped);
 
   const toAdd = deduped.filter((id) => !currentRoleIds.has(id));
-  const toRemove = current.filter((ur) => !requestedSet.has(ur.roleId));
+  const toRemove = input.source === "invitation" ? [] : current.filter((ur) => !requestedSet.has(ur.roleId));
 
   // 3b. Grant ceiling: only newly assigned roles must be delegable by the actor.
   // Unchanged existing assignments are not re-validated — preserving a role the
@@ -650,8 +678,12 @@ export async function setTenantUserRoles(
   if (toAdd.length || toRemove.length) {
     const audit = await requestAuditIdentity({ tenantId, actorUserId });
     await prisma.$transaction(async (tx) => {
+      const allowed = input.source === "invitation"
+        ? [...TENANT_USER_ROLES_SYNC, PERMISSIONS.USERS_INVITE] : TENANT_USER_ROLES_SYNC;
+      const tenant = await requireAssignmentAuthority(tx, tenantId, actorUserId, allowed, {
+        userId, roleIds: toAdd, requireActive: false,
+      });
       if (toRemove.length) {
-        const tenant = await requireRemovalAuthority(tx, tenantId, actorUserId, TENANT_USER_ROLES_SYNC);
         const adminKey = getTenantClubAdminRoleKey(tenant.key);
         const admin = toRemove.find(row => row.role.key === adminKey);
         if (admin) {

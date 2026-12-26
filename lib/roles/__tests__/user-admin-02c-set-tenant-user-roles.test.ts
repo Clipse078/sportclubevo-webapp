@@ -28,7 +28,8 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { removeTenantRoleAssignment, setTenantUserRoles } from "@/lib/roles/mutations";
+import { applyOnboardRoleAssignments } from "@/lib/users/mutations";
+import { assignTenantRoleToUser, removeTenantRoleAssignment, setTenantUserRoles } from "@/lib/roles/mutations";
 import { getTenantRolesOverview } from "@/lib/roles/tenant-queries";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import {
@@ -386,6 +387,63 @@ describe("USER-ADMIN-02C — setTenantUserRoles (local PostgreSQL)", () => {
     expect(await prisma.userRole.count({ where: { tenantId, userId: user.id, roleId: role.id } })).toBe(1);
     expect(await prisma.auditLog.count({
       where: { tenantId, entityId: user.id + ":" + role.id, action: "USER_REMOVED" },
+    })).toBe(0);
+  });
+
+  it("adds invitation selections once and preserves existing roles and overrides", async () => {
+    const tenantId = tenantA.id;
+    const target = await createTestUser("existing");
+    createdUserIds.push(target.id);
+    await createTestMembership(tenantId, target.id);
+    const keys = ["users.invite", "users.manage_memberships", "teams.view", "teams.manage"];
+    for (const key of keys) await ensurePermission(key);
+    const actor = await createRoleEditorFixture(tenantId, keys);
+    createdUserIds.push(actor);
+    const existing = await createTenantRoleFixture({ tenantId, name: "Original" });
+    const extra = await createTenantRoleFixture({ tenantId, name: "Additional" });
+    await assignUserRoleFixture({ tenantId, roleId: existing.id, userId: target.id });
+    const denied = await prisma.userPermissionOverride.create({
+      data: { tenantId, userId: target.id, effect: "DENY",
+        permissionId: (await ensurePermission("teams.manage")).id },
+    });
+    const submit = () => applyOnboardRoleAssignments(tenantId, target.id, actor, {
+      roleIds: [extra.id], permissionOverrides: [{ permissionKey: "teams.view", effect: "ALLOW" }],
+    });
+    await submit();
+    await submit();
+    const where = { tenantId, userId: target.id };
+    const assigned = await prisma.userRole.findMany({ where, select: { roleId: true } });
+    expect(assigned.map(r => r.roleId).sort()).toEqual([existing.id, extra.id].sort());
+    expect(await prisma.userPermissionOverride.findUnique({ where: { id: denied.id } })).toEqual(denied);
+    expect(await prisma.userPermissionOverride.count({ where })).toBe(2);
+    expect(await prisma.auditLog.count({
+      where: { tenantId, actorUserId: actor, entityId: target.id + ":" + extra.id, action: "USER_ASSIGNED" },
+    })).toBe(1);
+    expect(await prisma.auditLog.count({
+      where: { tenantId, actorUserId: actor, entityId: target.id, action: "PERMISSION_OVERRIDES_SYNC" },
+    })).toBe(1);
+    await expect(applyOnboardRoleAssignments(tenantId, target.id, actor, {
+      permissionOverrides: [{ permissionKey: "teams.manage", effect: "ALLOW" }],
+    })).rejects.toThrow();
+    expect(await prisma.userPermissionOverride.findUnique({ where: { id: denied.id } })).toEqual(denied);
+  });
+
+  it.each(["single", "sync"])("does not mistake an empty role for %s assignment authority", async path => {
+    const tenantId = tenantA.id;
+    const user = await createTestUser("assign-target");
+    const member = await createTestUser("assign-member");
+    createdUserIds.push(user.id, member.id);
+    await createTestMembership(tenantId, user.id);
+    await createTestMembership(tenantId, member.id);
+    const role = await createTenantRoleFixture({ tenantId, name: "Empty " + path });
+    const input = { tenantId, userId: user.id, actorUserId: member.id };
+    const change = path === "single"
+      ? assignTenantRoleToUser({ ...input, roleId: role.id })
+      : setTenantUserRoles({ ...input, roleIds: [role.id] });
+    await expect(change).rejects.toBeInstanceOf(DelegationForbiddenError);
+    expect(await prisma.userRole.count({ where: { tenantId, userId: user.id } })).toBe(0);
+    expect(await prisma.auditLog.count({
+      where: { tenantId, entityId: user.id + ":" + role.id, action: "USER_ASSIGNED" },
     })).toBe(0);
   });
 

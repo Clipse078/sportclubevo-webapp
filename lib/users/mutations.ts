@@ -288,7 +288,7 @@ export async function applyOnboardRoleAssignments(
   const scopedRoles = options?.scopedRoles ?? [];
 
   if (roleIds.length > 0) {
-    await setTenantUserRoles({ tenantId, userId, roleIds, actorUserId });
+    await setTenantUserRoles({ tenantId, userId, roleIds, actorUserId, source: "invitation" });
   }
 
   for (const scoped of scopedRoles) {
@@ -308,6 +308,7 @@ export async function applyOnboardRoleAssignments(
       userId,
       actorUserId,
       overrides: options.permissionOverrides,
+      source: "invitation",
     });
   }
 }
