@@ -279,3 +279,8 @@ The account query still selects only id, firstName and lastName after the active
 ### 26 December · Website review freshness
 
 Existing active tenant editor gate, no delegated impersonation. Stamps stored in existing internal selection JSON only. Public projection remains label-only. Missing hidden, invalid, cyclic or orphan ancestors cannot be auto-selected. Stale approvals must return to draft. No extra permission, route or grant.
+
+
+### 26 December · Draft archive
+
+No new route or grant. Existing active operator, actor and tenant checks apply. Only the draft owner may park or restore a current revision. The record stays a draft, hidden from reviewers. Archived records cannot be submitted or edited until restored. Reviewed or submitted records cannot enter this archive.

@@ -6,13 +6,14 @@ export type MaterialRequest = {
   article: string; title: string; team: string; teamName: string; quantity: number; due: string;
 };
 export type Application = RequestRecord & {
-  title:string; category:string; note:string; reason:string; material?:MaterialRequest; sheet?:ResponseSheet; assignedReviewer?:string;
+  title:string; category:string; note:string; reason:string; material?:MaterialRequest; sheet?:ResponseSheet; assignedReviewer?:string; archived?:boolean;
 };
 export function visibleTo(record:RequestRecord, actor:string) {
   return Boolean(actor) && (record.owner===actor || (record.reviewer===actor && record.state!=="draft"));
 }
 export function decideRequest(record:Application, actor:string, target:RequestState, reason:string,
   today:string, item?:Inventory) {
+  if(record.archived)throw Error("Zuerst den Entwurf wiederherstellen");
   const state=decide(record,actor,target,reason);
   if(record.assignedReviewer && record.assignedReviewer!==record.reviewer)throw Error("Zuweisung prüfen");
   if(record.sheet && (target==="submitted" || target==="approved") && !completeSheet(record.sheet))
@@ -49,4 +50,15 @@ export function issuePreview(m:MaterialRequest,today:string,offer?:StockOffer,te
   if(offer.free<m.quantity)
     return {ready:false,message:"Nur "+offer.free+" verfügbar. Es fehlen "+(m.quantity-offer.free)+" Stück."};
   return {ready:true,message:offer.free+" verfügbar · nach Ausgabe "+(offer.free-m.quantity)+" frei."};
+}
+
+// Archiving is a reversible owner-only change, never a submission or a
+// withdrawal of an already submitted response. Preserve the assigned version.
+export function changeDraftArchive(record:Application,actor:string,archive:boolean):Application {
+  if(!actor||actor!==record.owner||record.state!=="draft"||!!record.archived===archive)
+    throw Error("Entwurf prüfen");
+  const next={...record};
+  if(archive)next.archived=true;
+  else delete next.archived;
+  return next;
 }

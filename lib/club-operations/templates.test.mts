@@ -87,3 +87,22 @@ test("template versions reject incomplete, ambiguous or truncated field definiti
   expect(result.fields[19]?.options).toEqual(["Ja","Nein"]);
   expect(result.title).toBe("Test");
 });
+
+import {changeDraftArchive,visibleTo} from "./requests";
+test("only the draft owner can archive or restore, with no approval, issue or access change",()=>{
+  const draft:Application={title:"Test",category:"Test",owner:"a",reviewer:"b",assignedReviewer:"b",
+    reason:"",note:"Privat",sheet:{...answers(template,form(valid)),acknowledged:true},state:"draft"};
+  const archived=changeDraftArchive(draft,"a",true);
+  expect(archived.archived).toBe(true);
+  expect(visibleTo(archived,"b")).toBe(false);
+  expect(visibleTo(archived,"a")).toBe(true);
+  expect(()=>decideRequest(archived,"a","submitted","","2026-12-26")).toThrow();
+  expect(()=>changeDraftArchive(archived,"a",true)).toThrow();
+  for(const user of ["","b","c"]){
+    expect(()=>changeDraftArchive(draft,user,true)).toThrow();
+    expect(()=>changeDraftArchive(archived,user,false)).toThrow();
+  }
+  expect(changeDraftArchive(archived,"a",false)).toEqual(draft);
+  for(const state of ["submitted","returned","approved","rejected","withdrawn"] as const)
+    expect(()=>changeDraftArchive({...draft,state},"a",true)).toThrow();
+});

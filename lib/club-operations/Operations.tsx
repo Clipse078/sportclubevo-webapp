@@ -16,7 +16,7 @@ import { PageShell } from "@/components/ui/page";
 import { activeAdmin, inventoryContext } from "./access";
 import type { RequestState } from "./workflows";
 import { type Inventory } from "./inventory";
-import { articleLabel, issuePreview, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
+import { changeDraftArchive, articleLabel, issuePreview, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
 
 type Row = {id:string; revision:number; body:Application; action:string; changed:Date;actor:string};
 type Article = {id:string;revision:number;body:Inventory};
@@ -36,10 +36,11 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
     const entries=data.getAll(key);
     if(entries.length>1 || entries.some(v=>typeof v!=="string" || v.includes("\0")))return fail("invalid");
   }
+  const archiving=action==="park"||action==="resume";
   const direct=action==="send";
   if(action==="review"){
     try{action=reviewChoice(data)}catch{return fail("decision")}
-  }else if(!["edit","send","withdrawn","submitted"].includes(action))return fail("decision");
+  }else if(!archiving&&!["edit","send","withdrawn","submitted"].includes(action))return fail("decision");
   const [old]=await prisma.$queryRaw<Row[]>`
     SELECT * FROM (SELECT body,revision FROM "ClubOperation" WHERE tenant=${t} AND kind='request' AND id=${id}
       ORDER BY revision DESC LIMIT 1) latest
@@ -50,6 +51,11 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
   const returned=b.state==="returned";
   let selected:Article|undefined;
   let issue:{article:Article;issued:Inventory}|undefined;
+  if(archiving){
+    if(!old||b.owner!==user||b.state!=="draft")notFound();
+    try{b=changeDraftArchive(b,user,action==="park")}catch{return fail("stale")}
+    label=b.archived?"Entwurf archiviert":"Entwurf wiederhergestellt";
+  }else if(b.archived)return fail("stale");
   if(action==="edit" || direct){
     if(b.owner!==user || !["draft","returned"].includes(b.state))notFound();
     if(!b.sheet)b.title=value("title");
@@ -78,7 +84,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
     label=old?"Entwurf geändert":"Entwurf erstellt";
     if(direct)action="submitted";
   }
-  if(action!=="edit"){
+  if(!archiving&&action!=="edit"){
     if((!old&&!direct) || !visibleTo(b,user))notFound();
     const reason=["withdrawn","submitted"].includes(action)?"":value("reason");
     if(action==="submitted" && (!b.sheet && !b.note.trim()))return fail("invalid");
@@ -135,7 +141,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     prisma.$queryRaw<Row[]>`
       SELECT id,revision,changed,CASE WHEN id=${item} THEN body ELSE
         jsonb_build_object('state',body->>'state','title',body->>'title','category',body->>'category',
-          'owner',body->>'owner','reviewer',body->>'reviewer','material',body ? 'material') END AS body
+          'archived',body->'archived','owner',body->>'owner','reviewer',body->>'reviewer','material',body ? 'material') END AS body
         FROM (SELECT DISTINCT ON (id) id,revision,body,changed FROM "ClubOperation"
         WHERE tenant=${t} AND kind='request' ORDER BY id,revision DESC) latest
       WHERE body->>'owner'=${user} OR (body->>'reviewer'=${user} AND body->>'state'<>'draft')
@@ -153,10 +159,13 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       AND (SELECT max(revision) FROM "ClubOperation" WHERE tenant=${t} AND kind='request' AND id=${item})=${row.revision}
       AND (body->>'owner'=${user} OR (body->>'reviewer'=${user} AND body->>'state'<>'draft'))
       ORDER BY revision DESC`:[];
+  // A new revision can remove the reviewer between the list and history
+  // queries. Never render a stale body after that scope check fails.
+  if(row&&history[0]?.revision!==row.revision)notFound();
   const b=row?.body;
   const name=(id:string)=>{const p=people.find(p=>p.id===id);return p?p.firstName+" "+p.lastName:"Nicht zugewiesen"};
   const send=save.bind(null,t,user,row?.id??randomUUID(),row?.revision??0);
-  const ownerDraft=b?.owner===user && (b.state==="draft"||b.state==="returned");
+  const ownerDraft=b?.owner===user && !b.archived && (b.state==="draft"||b.state==="returned");
   const editable=ownerDraft&&(!b?.material||canIssue);
   const check=canIssue&&b?.reviewer===user&&b.state==="submitted"?b.material:undefined;
   // Fetch only a current display label and aggregate availability. Never pass
@@ -199,10 +208,10 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   return <PageShell fullWidth><div id="desk" className="mx-auto max-w-6xl scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">Formulare & Freigaben</h1>
     {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={(notice==="assigned"||notice==="batch")?"rounded-xl bg-emerald-50 p-3":"rounded-xl bg-amber-50 p-3"}>{notices[notice as keyof typeof notices]}</p>}
-    <div className="flex flex-wrap gap-2"><a href={path} className={button}>Alle Anträge · {current.length}</a>
+    <div className="flex flex-wrap gap-2"><a href={path} className={button}>Anträge · {current.filter(r=>!r.body.archived).length}</a>
       <a href={path+"?inbox=1"} className={button}>Zur Freigabe · {review.length}</a></div>
     {b&&row?<article className={panel}>
-      <p>{states[b.state]} · {b.category} · {row.id.slice(-8)}</p><h2 className="text-xl font-semibold">{b.title}</h2>
+      <p>{b.archived?"Archivierter Entwurf":states[b.state]} · {b.category} · {row.id.slice(-8)}</p><h2 className="text-xl font-semibold">{b.title}</h2>
       {b.sheet&&<section className="space-y-2 rounded-xl bg-slate-50 p-4">
         <strong>{b.sheet.template.definition.title!==b.title&&b.sheet.template.definition.title+" · "}Version {b.sheet.template.version}</strong>
         <p className="whitespace-pre-wrap">{b.sheet.template.definition.instructions}</p>
@@ -219,6 +228,12 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       {ownerDraft&&!editable&&<p role="status" className="rounded-xl bg-amber-50 p-3">Für Änderungen am Materialantrag fehlt die Berechtigung für Material und Teams.</p>}
       {editable&&editor}
       <OperationForm key={JSON.stringify([t,user,row.id,row.revision])} action={send} className="flex flex-wrap gap-2">
+        {b.owner===user&&b.state==="draft"&&(b.archived?
+          <button name="action" value="resume" className={button}>Entwurf wiederherstellen</button>:
+          <details><summary className="cursor-pointer py-3">Entwurf archivieren</summary>
+            <p className="mb-2">Die gespeicherte Version bleibt privat. Ungespeicherte Eingaben werden verworfen.</p>
+            <button name="action" value="park" className={button}>Ins Archiv verschieben</button>
+          </details>)}
         {b.owner===user&&["returned","submitted"].includes(b.state)&&<button name="action" value="withdrawn" formNoValidate className={button}>Zurückziehen</button>}
         {b.reviewer===user&&b.state==="submitted"&&<>
           <fieldset className="min-w-0 w-full space-y-3 rounded-xl bg-slate-50 p-4">
@@ -243,8 +258,9 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       {!inbox&&await TemplatePanel({t,user,people,expanded})}
       {audit&&<ConsentHistory lookup={findHolders.bind(null,t,user)} review={reviewConsent.bind(null,t,user)}/>}
       {!inbox&&<details className={panel}><summary className="cursor-pointer font-semibold">+ Antrag erstellen</summary>{editor}</details>}
-      <RequestQueue inbox={inbox} initial={q.slice(0,100)} rows={list.map(r=>({
+      <RequestQueue key={JSON.stringify([t,user,inbox])} inbox={inbox} initial={q.slice(0,100)} rows={list.map(r=>({
         id:r.id,title:r.body.title,category:r.body.category,state:r.body.state,material:Boolean(r.body.material),
+        archived:r.body.archived===true,mine:r.body.owner===user,
         changed:r.changed.toLocaleString("de-CH",{timeZone:"UTC",dateStyle:"medium",timeStyle:"short"})+" UTC"
       }))}/>
     </>}

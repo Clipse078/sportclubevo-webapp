@@ -1437,3 +1437,8 @@ Distinguish same-name accounts and blank display names in the authorised reviewe
 Bind draft and approval to server-side update stamps for selected units, seasonal and underlying teams, and their primary placement. A recorded change that restores the old label or visibility now requires fresh independent review. Legacy selections without stamps require review too. Offer missing parents by name in one explicit step. Clearing the entire selection remains reversible before saving.
 
 125/125 local checks across 34 files. Temporary PGlite tested five successive revisions, races, independent review, same-label refresh, opt-out and tenant/season isolation. Chromium exercised blocked selection, explicit parent restoration, clearing, undo and eight widths. No live consumer, publish or deployment.
+
+
+### 26 December · Private draft archive and review inbox
+
+Owners can park and restore the saved draft without sending, approving or affecting stock. Added Meine Aufgaben, archive and material filters with reset and pagination. Detail refuses stale content if latest history is no longer visible. Synthetic PGlite tested owner archive and restoration, competing submissions, denied reviewer, empty history after a simulated loss of access, template workflows and exactly-once issue. Chromium exercised eight widths. 127/127 focused local tests. No hosted change.
