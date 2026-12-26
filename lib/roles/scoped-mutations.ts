@@ -340,6 +340,7 @@ export async function assignScopedRoleToUser(
 // ---------------------------------------------------------------------------
 
 export type RemoveScopedRoleInput = {
+  expectedUserId?: string;
   tenantId: string;
   userRoleId: string;
   actorUserId: string;
@@ -366,7 +367,8 @@ export async function removeScopedRoleAssignment(
   const { tenantId, userRoleId, actorUserId } = input;
 
   const existing = await prisma.userRole.findFirst({
-    where: { id: userRoleId, tenantId, orgUnitId: { not: null } },
+    where: { id: userRoleId, tenantId, orgUnitId: { not: null },
+      ...(input.expectedUserId !== undefined ? { userId: input.expectedUserId } : {}) },
     select: {
       id: true,
       userId: true,
@@ -378,7 +380,8 @@ export async function removeScopedRoleAssignment(
     },
   });
 
-  if (!existing || existing.orgUnitId === null) {
+  if (!existing || existing.orgUnitId === null ||
+      (input.expectedUserId !== undefined && existing.userId !== input.expectedUserId)) {
     return { removed: false };
   }
 
@@ -393,7 +396,7 @@ export async function removeScopedRoleAssignment(
     );
   }
 
-  await prisma.userRole.delete({ where: { id: existing.id } });
+  await prisma.userRole.delete({ where: { id: existing.id, tenantId, userId: existing.userId, orgUnitId: existing.orgUnitId, roleId: existing.roleId } });
 
   await logAction({
     tenantId,
