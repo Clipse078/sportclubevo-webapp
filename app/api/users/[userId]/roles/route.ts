@@ -30,7 +30,7 @@ import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requirePlatformApiPermission } from "@/lib/permissions/require-platform-api-permission";
 import { setPlatformUserRoles } from "@/lib/roles/platform-mutations";
-import { toRoleApiErrorResponse } from "@/lib/roles/errors";
+import { RoleValidationError, toRoleApiErrorResponse } from "@/lib/roles/errors";
 import { auditRejectedPrivilegedAction } from "@/lib/audit/security-events";
 
 type RouteContext = {
@@ -79,13 +79,15 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   }
 
   const { userId } = await context.params;
-  const body = await request.json().catch(() => ({}));
-
-  const roleIds = Array.isArray(body.roleIds)
-    ? body.roleIds.filter((value: unknown): value is string => typeof value === "string")
-    : [];
+  const body = await request.json().catch(() => null);
 
   try {
+    const roleIds: unknown = body?.roleIds;
+    if (!Array.isArray(roleIds) ||
+        roleIds.some(id => typeof id !== "string" || !id.length || id.trim() !== id) ||
+        new Set(roleIds).size !== roleIds.length) {
+      throw new RoleValidationError("Rollen müssen als eindeutige, gültige ID-Liste angegeben werden.");
+    }
     const result = await setPlatformUserRoles({
       userId,
       roleIds,
