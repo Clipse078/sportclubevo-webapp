@@ -53,7 +53,7 @@ function StaffPanel({tenantId,actor,unitId}:Scope){
     let ignore=false;
     const timer=setTimeout(()=>{
       searchStaff({tenantId,actor,unitId},term).then(rows=>{if(!ignore)suggest(rows)})
-        .catch(()=>{if(!ignore)notify("Suche fehlgeschlagen.")});
+        .catch(()=>{if(!ignore){suggest([]);notify("Suche fehlgeschlagen. Bitte erneut versuchen.")}});
     },300);
     return ()=>{ignore=true;clearTimeout(timer)};
   },[tenantId,actor,unitId,term,selection,editing]);
@@ -110,19 +110,19 @@ function StaffPanel({tenantId,actor,unitId}:Scope){
         <input type="search" className={field} autoComplete="off" maxLength={60} disabled={busy} placeholder="Mindestens zwei Zeichen"
           value={term} onChange={e=>{search(e.target.value);suggest(null);notify("")}}/>
       </label>
-      {term.trim().length>=2&&<div aria-live="polite">
+      {!notice&&term.trim().length>=2&&<div aria-live="polite">
         {!options?"Suche …":!options.length?"Keine Treffer":options.map(r=><button type="button"
           className="block min-h-11 w-full border-b px-1 text-left hover:bg-[var(--surface-2)]" key={r.id} disabled={busy}
-          onClick={()=>pick(r)}>{r.name} · {r.id.slice(-5)}</button>)}
+          onClick={()=>pick(r)}>{r.name}</button>)}
       </div>}
       </>}
       <h4 className="font-semibold">{ended?"Beendet":"Zugewiesen"} · {entries.length}</h4>
       {entries.map(r=><div className="flex flex-wrap items-center justify-between gap-2 border-t py-2" key={r.id}>
         <div><strong>{r.name}</strong><p>{getPersonFunctionLabel(r.key)}</p></div>
-        {!ended&&<button className={button} type="button" disabled={busy} onClick={()=>{reset();edit(r)}}>Ändern</button>}
+        {!ended&&<button className={button} type="button" disabled={busy} aria-label={r.name+" · "+getPersonFunctionLabel(r.key)+" ändern"} onClick={()=>{reset();edit(r)}}>Ändern</button>}
         <details className="min-w-0">
-          <summary className="min-h-11 cursor-pointer py-3 font-semibold">{ended?"Wiederherstellen":"Beenden"}</summary>
-          <p className="mb-2">Nur diese Funktion in dieser Einheit ändern. Mitgliedschaft und Zugriffsrechte bleiben unverändert.</p>
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold" aria-label={r.name+" · "+getPersonFunctionLabel(r.key)+(ended?" wiederherstellen":" beenden")}>{ended?"Wiederherstellen":"Beenden"}</summary>
+          <p className="mb-2"><strong>{r.name} · {getPersonFunctionLabel(r.key)}</strong><br/>Nur diese Funktion in dieser Einheit ändern. Mitgliedschaft und Zugriffsrechte bleiben unverändert.</p>
           <button type="button" disabled={busy} className={button} onClick={()=>toggleStatus(r)}>
             {ended?"Funktion wiederherstellen":"Funktion beenden"}
           </button>

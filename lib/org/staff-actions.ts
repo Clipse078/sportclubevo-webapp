@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { prisma } from "@/lib/db/prisma";
 import { assignmentFunctionKey,isPersonFunctionKey } from "@/lib/people/functions";
+import { reviewerLabels } from "../reviewer-labels";
 import { staffAccess } from "./website-review";
 
 type Scope={tenantId:string;actor:string;unitId:string};
@@ -25,10 +26,15 @@ export async function unitStaff(scope:Scope,ended=false){
   if(typeof ended!=="boolean"||!await authorised(scope))return null;
   const rows=await prisma.personAssignment.findMany({
     where:{...unitLevel(scope),status:ended?"INACTIVE":"ACTIVE",orgUnit:activeUnit(scope),person:{tenantId:scope.tenantId,isActive:true}},
-    select:{id:true,functionKey:true,updatedAt:true,person:{select:{firstName:true,lastName:true}}},
+    select:{id:true,personId:true,functionKey:true,updatedAt:true,person:{select:{firstName:true,lastName:true}}},
     orderBy:[{person:{lastName:"asc"}},{id:"asc"}]
   });
-  return rows.map(x=>({id:x.id,name:x.person.firstName+" "+x.person.lastName,key:x.functionKey,version:x.updatedAt.toISOString()}));
+  if(!await authorised(scope))return null;
+  // One person may hold several functions. Label identities, never individual roles.
+  const names=new Map(rows.map(r=>[r.personId,r.person.firstName+" "+r.person.lastName]));
+  const labels=new Map(reviewerLabels(Array.from(names,([id,name])=>({id,name})),"Person")
+    .map(r=>[r.id,r.name]));
+  return rows.map(x=>({id:x.id,name:labels.get(x.personId)!,key:x.functionKey,version:x.updatedAt.toISOString()}));
 }
 
 export async function searchStaff(scope:Scope,term:string) {
@@ -42,7 +48,8 @@ export async function searchStaff(scope:Scope,term:string) {
     orderBy:[{lastName:"asc"},{firstName:"asc"},{id:"asc"}],
     select:{id:true,firstName:true,lastName:true},take:15
   });
-  return people.map(p=>({id:p.id,name:p.firstName+" "+p.lastName}));
+  if(!await prisma.orgUnit.findFirst({where:activeUnit(scope),select:{id:true}})||!await authorised(scope))return [];
+  return reviewerLabels(people.map(p=>({id:p.id,name:p.firstName+" "+p.lastName})),"Person");
 }
 
 export async function saveStaff(scope:Scope,data:FormData){

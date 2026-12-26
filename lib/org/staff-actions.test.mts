@@ -152,3 +152,28 @@ test("restore refuses duplicates, impersonation and cross-unit records",async()=
   await unitStaff(scope,true);
   expect(mock.list.mock.calls[0][0].where).toMatchObject({status:"INACTIVE",teamId:null,seasonId:null});
 });
+
+test("staff lookup rechecks active unit and live grant after looking up names",async()=>{
+  mock.search.mockResolvedValue([{id:"p",firstName:"Demo",lastName:"Test"}]);
+  mock.unit.mockResolvedValueOnce({id:"u"}).mockResolvedValueOnce(null);
+  expect(await searchStaff(scope,"Demo")).toEqual([]);
+  mock.account.mockResolvedValueOnce({id:"manager"}).mockResolvedValueOnce(null);
+  expect(await searchStaff(scope,"Demo")).toEqual([]);
+  for(const ended of [true,false]){
+    mock.account.mockResolvedValueOnce({id:"manager"}).mockResolvedValueOnce(null);
+    expect(await unitStaff(scope,ended)).toBeNull();
+  }
+});
+
+test("same names and suffixes still identify different people across multiple functions without extra contacts",async()=>{
+  const people=["abc123456","def123456"].map(id=>({id,firstName:"Demo",lastName:"Test"}));
+  mock.search.mockResolvedValue([...people].reverse());
+  const options=await searchStaff(scope,"Demo");
+  expect(options.map(o=>o.name)).toEqual(["Demo Test · Person 2","Demo Test · Person 1"]);
+  mock.list.mockResolvedValue([people[0]!,people[1]!,people[0]!].map((person,i)=>({
+    personId:person.id,id:"assignment"+i,person,functionKey:i===2?"ANDERE:Zweitrolle":"TRAINER",updatedAt:new Date()
+  })));
+  const result=await unitStaff(scope);
+  expect(result?.map(r=>r.name)).toEqual([options[1]!.name,options[0]!.name,options[1]!.name]);
+  expect(result?.[0]).not.toHaveProperty("personId");
+});

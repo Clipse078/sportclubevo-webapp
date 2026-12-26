@@ -357,3 +357,8 @@ Same website review permissions, explicit tenant and actor, active membership, r
 ### 26 December 2026 · Separate consent and material person searches and recheck grants
 
 Inventory requires its own workspace and inventory scope, consent requires audit scope. Each checks actor and tenant before and after read. Project only active names and IDs, no contact details. Fail closed on changed scope for consent history as well.
+
+
+### 26 December 2026 · Keep organisation role identities clear through selection and confirmation
+
+Recheck current actor, tenant, membership and live role grants on return from organisation staff lookup and unit function reads. Recheck active unit after search. No new contact fields, permissions or routes. Individual assignment actions still use exact IDs and optimistic version checks.

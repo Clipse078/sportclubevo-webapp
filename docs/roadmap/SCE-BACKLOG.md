@@ -1535,3 +1535,8 @@ Vereinsorganisation now supports a confirmed withdrawal as a new revision. Prese
 ### 26 December 2026 · Separate consent and material person searches and recheck grants
 
 Inventory and consent now have independent name searches. Local locked suite 149/149, synthetic material, forms and consent checks passed. Partial strict project has 0 changed-file diagnostics with 185 remaining outside the feature subset. No deploy.
+
+
+### 26 December 2026 · Keep organisation role identities clear through selection and confirmation
+
+Repeated names disambiguated per person, including multiple functions, search, edit, end and restore confirmation. 50 organisation tests passed with locked dependencies, including Chromium from 320 through 5120 CSS pixels. Changed-file strict diagnostics 0 in partial project.

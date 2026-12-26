@@ -26,7 +26,7 @@ browserTest("unit staff resets on a context change and needs confirmation before
         export const setStaffStatus=async(ctx,id,v,action)=>{
           window.changes.push([ctx.unitId,id,v,action]);ended=action==="end";return "";
         };
-        export const searchStaff=async()=>[];
+        export const searchStaff=async()=>[1,2].map(i=>({id:"person"+i,name:"Demo · Person "+i}));
         export const saveStaff=async()=>"";
       `}));
     }}],
@@ -54,6 +54,11 @@ browserTest("unit staff resets on a context change and needs confirmation before
     expect(await page.getByText("Fiktive Person").count()).toBe(0);
     expect(await page.locator('input[name="assignment"]').count()).toBe(0);
     await page.evaluate(()=>(window as any).unit("first"));
+    await page.getByRole("searchbox").fill("Demo");
+    await click("Demo · Person 2");
+    expect(await page.locator('input[name="person"]').inputValue()).toBe("person2");
+    await page.getByText("Demo · Person 2",{exact:true}).waitFor();
+    await click("Abbrechen");
     await click("Beenden");
     expect(await page.evaluate(()=>(window as any).changes)).toEqual([]);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
