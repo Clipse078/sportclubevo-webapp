@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import {useTeamPlacements} from "@/lib/org/TeamEditor";
+import { Fragment, useCallback, useMemo, useRef, useState } from "react";
 import { unitOutline, visibleOutline } from "@/lib/org/unit-outline";
 import { ChevronRight } from "lucide-react";
 import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
@@ -141,7 +142,17 @@ export default function OrgUnitBuilderWorkspace({
   const [collapsed,setCollapsed] = useState<Set<string>>(()=>new Set());
   const term = query.trim().toLocaleLowerCase();
   const overview = useMemo(()=>unitOutline(orgUnits),[orgUnits]);
-  const visibleGroups = useMemo(()=>visibleOutline(overview,term,collapsed),[overview,term,collapsed]);
+  const placements=useTeamPlacements();
+  const [showTeams,toggleTeams]=useState(false);
+  const byUnit=placements?.byUnit;
+  const matchingTeams=useMemo(()=>{
+    const ids=new Set<string>();
+    if(term&&byUnit)for(const [id,teams] of byUnit){
+      if(teams.some(t=>t.name.toLocaleLowerCase().includes(term)))ids.add(id);
+    }
+    return ids;
+  },[byUnit,term]);
+  const visibleGroups = useMemo(()=>visibleOutline(overview,term,collapsed,matchingTeams),[overview,term,collapsed,matchingTeams]);
   function toggleBranch(id:string){
     setCollapsed(old=>{
       const next=new Set(old);
@@ -222,13 +233,18 @@ export default function OrgUnitBuilderWorkspace({
           <div className={cn("min-h-0 min-w-0 flex-1",view === "overview" && inspectorUnit && "max-lg:hidden")}>
             {view === "overview" ? <section aria-label="Vereinsstruktur" className="p-4 sm:p-5">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <strong role="status">{term?orgUnits.filter(u=>u.name.toLocaleLowerCase().includes(term)).length+" Treffer":orgUnits.length+" Einheiten"}</strong>
+                <strong role="status">{term?orgUnits.filter(u=>matchingTeams.has(u.id)||u.name.toLocaleLowerCase().includes(term)).length+" Treffer":orgUnits.length+" Einheiten"}</strong>
                 {!term&&overview.some(g=>g.rows.length>1)&&<button type="button"
                   className="min-h-11 text-sm font-medium text-[var(--sce-accent)]"
                   onClick={()=>setCollapsed(collapsed.size?new Set<string>():new Set(overview.flatMap(g=>g.rows.filter(r=>r.children).map(r=>r.unit.id))))}>
                   {collapsed.size?"Alle aufklappen":"Alle einklappen"}
                 </button>}
-                <input type="search" aria-label="Einheit suchen" placeholder="Einheit suchen …"
+                {!!byUnit?.size&&<label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                  <input type="checkbox" className="size-5" checked={showTeams} onChange={e=>toggleTeams(e.target.checked)}/>
+                  Teams anzeigen
+                </label>}
+                <input type="search" aria-label={byUnit?.size?"Einheit oder Team suchen":"Einheit suchen"}
+                  placeholder={byUnit?.size?"Einheit oder Team suchen …":"Einheit suchen …"}
                   className="min-h-11 w-full rounded-xl border border-[var(--border)] px-3 text-sm sm:max-w-xs"
                   value={query} onChange={event => setQuery(event.target.value)} />
               </div>
@@ -241,7 +257,10 @@ export default function OrgUnitBuilderWorkspace({
                     const teams = extra?.teamCount ?? 0;
                     const staff = extra?.staffCount ?? 0;
                     const members = extra?.membershipCount ?? unit._count.memberships;
-                    return <div key={unit.id} className={cn("flex items-center gap-1 border-b border-[var(--border)] pr-2 last:border-0",
+                    const linked=byUnit?.get(unit.id);
+                    const teamRows=term?linked?.filter(t=>t.name.toLocaleLowerCase().includes(term)||
+                      (showTeams&&unit.name.toLocaleLowerCase().includes(term))):showTeams?linked:undefined;
+                    return <Fragment key={unit.id}><div className={cn("flex items-center gap-1 border-b border-[var(--border)] pr-2 last:border-0",
                       !depth && "bg-[var(--surface-2)]", selectedId === unit.id && "ring-2 ring-inset ring-[var(--sce-accent)]")}>
                       {children>0&&!term&&<button type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--surface-2)]"
                         onClick={()=>toggleBranch(unit.id)} aria-expanded={!collapsed.has(unit.id)}
@@ -271,7 +290,19 @@ export default function OrgUnitBuilderWorkspace({
                       {canManage && <button type="button" className="h-11 w-11 shrink-0 rounded-lg text-xl text-[var(--sce-accent)] hover:bg-[var(--surface-2)]"
                         title="Untereinheit hinzufügen" aria-label={"Untereinheit hinzufügen unter " + unit.name}
                         onClick={() => openCreate(unit.id)}>+</button>}
-                    </div>;
+                    </div>
+                    {placements&&teamRows&&teamRows.length>0&&<ul aria-label={"Teams · "+unit.name}
+                      className="flex flex-wrap gap-x-2 border-b border-[var(--border)] px-3 py-1"
+                      style={{paddingInlineStart:24+Math.min(depth,4)*10}}>
+                      {teamRows.map(team=><li key={team.id} className="max-w-full">
+                        <button type="button" disabled={placements.pending} onClick={()=>placements.open(team.id)}
+                          aria-label={team.name+" · "+(team.primary?"Hauptzuordnung":"Zusatzzuordnung")+" bearbeiten"}
+                          className="min-h-11 max-w-full rounded-lg px-2 text-left text-sm text-[var(--sce-accent)] [overflow-wrap:anywhere] hover:underline">
+                          {team.name}{!team.primary&&<span className="text-xs text-[var(--muted)]"> · Zusätzlich</span>}
+                        </button>
+                      </li>)}
+                    </ul>}
+                    </Fragment>;
                   })}
                 </section>)}
               </div>

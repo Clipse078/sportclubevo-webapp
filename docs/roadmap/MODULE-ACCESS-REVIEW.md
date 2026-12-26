@@ -308,3 +308,7 @@ No new route or grant. Existing active operator, actor and tenant checks apply. 
 
 ### 26 December · Consent history
 - Existing operator, audit permissions, subject and tenant checks on every page. No cross-purpose cursor, evidence hash, guardian contact or mutation. Recheck holds for each read. Current withdrawal stays visible alongside historical entries. This is read-only, not a public authorisation source.
+
+
+### 26 December · Chart team shortcuts
+- Reuse the existing tenant-wide seasonal editor context only. No new read grants, URLs, storage, writes or recipient expansion. Skip ambiguous primary links and inactive units. Existing authenticated update and audit path retained.

@@ -16,3 +16,11 @@ test("deep and cyclic legacy paths render once with no recursive descent",()=>{
   expect(outline[1].rows[1].children).toBe(0);
   expect(visibleOutline(outline,"11999",new Set())[0].rows.length).toBe(12000);
 });
+
+test("matching season teams reveal only their unit and ancestor path",()=>{
+  const collapsed=new Set(["Club","Sport"]);
+  const result=visibleOutline(groups,"U17",collapsed,new Set(["Jugend"]));
+  expect(result.flatMap(g=>g.rows.map(r=>r.unit.id))).toEqual(["Club","Sport","Jugend"]);
+  expect(visibleOutline(groups,"U17",collapsed)).toEqual([]);
+  expect(visibleOutline(groups,"",collapsed)[0].rows.map(r=>r.unit.id)).toEqual(["Club"]);
+});

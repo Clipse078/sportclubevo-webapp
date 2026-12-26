@@ -1,12 +1,19 @@
 "use client";
 
-import {useActionState,useMemo,useState} from "react";
+import {createContext,useContext,useRef,useActionState,useMemo,useState,type ReactNode} from "react";
 import {linkVersion,type Link} from "./season-links";
 
 export type EditorTeam={id:string;displayName:string;orgUnits:Link[]};
 export type EditorUnit={id:string;name:string};
 export type SaveResult={ok:boolean}|null;
+type TeamPlacement={id:string;name:string;primary:boolean;order:number};
+const PlacementContext=createContext<{
+  byUnit:Map<string,TeamPlacement[]>;open:(team:string)=>void;pending:boolean;
+}|null>(null);
+export function useTeamPlacements(){return useContext(PlacementContext)}
+
 type Props={
+  children?:ReactNode;
   units:EditorUnit[];
   teams:EditorTeam[];
   saveAction:(previous:SaveResult,data:FormData)=>Promise<SaveResult>;
@@ -14,7 +21,9 @@ type Props={
 const field="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-slate-300 bg-white px-3 text-base";
 const button="fca-button-secondary min-h-11";
 
-export function TeamEditor({units,teams,saveAction}:Props){
+export function TeamEditor({units,teams,saveAction,children}:Props){
+  const editor=useRef<HTMLDetailsElement>(null);
+  const picker=useRef<HTMLSelectElement>(null);
   const [selected,select]=useState("");
   const [query,search]=useState("");
   const [onlyIssues,filter]=useState(false);
@@ -31,6 +40,24 @@ export function TeamEditor({units,teams,saveAction}:Props){
     const label=primary?names.get(primary.orgUnitId):reason;
     return {team,primary,label,extra,main,search:[team.displayName,...links.map(l=>names.get(l.orgUnitId))].join(" ").toLowerCase()};
   }).sort((a,b)=>Number(!!a.primary)-Number(!!b.primary)),[teams,names]);
+  // Reuse this editor's authorised, season-bound records. Never expose a
+  // second set of team data through the general organisation query.
+  const byUnit=useMemo(()=>{
+    const groups=new Map<string,TeamPlacement[]>();
+    if(!children)return groups;
+    for(const row of index){
+      if(!row.primary)continue;
+      for(const link of row.team.orgUnits){
+        if(!names.has(link.orgUnitId))continue;
+        const group=groups.get(link.orgUnitId)??[];
+        group.push({id:row.team.id,name:row.team.displayName,primary:link.isPrimary,order:link.displayOrder});
+        groups.set(link.orgUnitId,group);
+      }
+    }
+    for(const group of groups.values())group.sort((a,b)=>Number(b.primary)-Number(a.primary)||
+      a.order-b.order||a.name.localeCompare(b.name,"de"));
+    return groups;
+  },[index,names,children]);
   const conflicts=index.filter(r=>!r.primary).length;
   const term=query.trim().toLowerCase();
   const rows=index.filter(r=>(!onlyIssues||!r.primary)&&r.search.includes(term));
@@ -47,7 +74,16 @@ export function TeamEditor({units,teams,saveAction}:Props){
   </>;
   function resetChoice(){choose({team:"",unit:"",mode:"",version:""});setEdited("")}
   function track(){setEdited(row?.team.displayName??"")}
-  return <details className="mb-3 scroll-mt-24 rounded-2xl border border-slate-200 px-4 text-sm [overflow-wrap:anywhere]" id="season-links">
+  function jump(id:string){
+    if(!editor.current||pending||!index.some(r=>r.team.id===id))return;
+    search("");filter(false);select(id);resetChoice();
+    editor.current.open=true;
+    requestAnimationFrame(()=>{
+      picker.current?.focus({preventScroll:true});
+      editor.current?.scrollIntoView({block:"start"});
+    });
+  }
+  return <><details ref={editor} className="mb-3 scroll-mt-24 rounded-2xl border border-slate-200 px-4 text-sm [overflow-wrap:anywhere]" id="season-links">
     <summary className="min-h-11 cursor-pointer py-3 font-semibold">Teams zuordnen · {teams.length}
       {conflicts>0&&<span className="ml-2 text-amber-900">Haupteinheit prüfen · {conflicts}</span>}
     </summary>
@@ -61,7 +97,7 @@ export function TeamEditor({units,teams,saveAction}:Props){
         <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={onlyIssues}
           onChange={e=>{filter(e.target.checked);select("");resetChoice()}}/>Nur Konflikte ({conflicts})</label>
         <label className="min-w-0">Team · {rows.length}
-          <select className={field} disabled={!rows.length} value={row?.team.id??""} onChange={e=>{select(e.target.value);resetChoice()}}>
+          <select ref={picker} className={field} disabled={!rows.length} value={row?.team.id??""} onChange={e=>{select(e.target.value);resetChoice()}}>
             {rows.map(r=><option key={r.team.id} value={r.team.id}>{r.team.displayName} · {r.label}</option>)}
           </select>
         </label>
@@ -115,5 +151,7 @@ export function TeamEditor({units,teams,saveAction}:Props){
         </details>}
       </div>}
     </fieldset>
-  </details>;
+  </details>
+  {children&&<PlacementContext.Provider value={{byUnit,open:jump,pending}}>{children}</PlacementContext.Provider>}
+  </>;
 }

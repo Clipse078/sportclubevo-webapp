@@ -1,3 +1,4 @@
+import type {ReactNode} from "react";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
@@ -64,9 +65,10 @@ async function save(tenant:string,actor:string,season:string,_prior:SaveResult,d
   return {ok:true};
 }
 
-export function SeasonAssignments({tenant,actor,season,teams,units}:{
+export function SeasonAssignments({tenant,actor,season,teams,units,children}:{
+  children?:ReactNode;
   tenant:string;actor:string;season:string;teams:EditorTeam[];units:EditorUnit[];
 }) {
   return <TeamEditor key={JSON.stringify([tenant,actor,season])} teams={teams} units={units}
-    saveAction={save.bind(null,tenant,actor,season)}/>;
+    saveAction={save.bind(null,tenant,actor,season)}>{children}</TeamEditor>;
 }

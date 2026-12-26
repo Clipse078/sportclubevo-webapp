@@ -78,6 +78,27 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
   ]);
   const roleKeyToName = Object.fromEntries(tenantRoles.map((r) => [r.key, r.name]));
 
+  const workspace=<>
+        {audienceActor&&<AudiencePreview key={JSON.stringify([tenant.id,audienceActor.id,selected?.id,audienceActor.canPreviewTeams,audienceUnits])}
+          seasonName={audienceActor.canPreviewTeams?selected?.name:undefined}
+          units={audienceUnits}
+          preview={previewForSeason.bind(null,tenant.id,audienceActor.id,selected?.id??"")}/>}
+        <OrgUnitBuilderWorkspace
+          key={showArchived?"archived":view==="list"?"list":view==="canvas"?"canvas":"overview"}
+          staffActor={staffActor || undefined}
+          initialCanvas={view==="canvas"}
+          club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}
+          initialList={view === "list" || showArchived}
+          tenantId={tenant.id}
+          orgUnits={orgUnits}
+          builderEnrichment={builderEnrichment}
+          roleKeyToName={roleKeyToName}
+          archivedOrgUnits={archivedOrgUnits}
+          showArchived={showArchived}
+          canManage={canManage}
+          parentOptions={parentOptions}
+        />
+  </>;
   return (
     <PageShell fullWidth>
       <ListPagePattern
@@ -106,27 +127,10 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
           {mayReview&&<a href={"/dashboard/org-units?view=website"+(selected?"&season="+encodeURIComponent(selected.id):"")}
             className="fca-button-secondary ml-auto min-h-11">Website & Teams</a>}
         </div>}
-        {editorActor&&selected&&teams&&teams.length>0&&<SeasonAssignments tenant={tenant.id} actor={editorActor}
-          season={selected.id} teams={teams} units={activeUnits}/>}
-        {audienceActor&&<AudiencePreview key={JSON.stringify([tenant.id,audienceActor.id,selected?.id,audienceActor.canPreviewTeams,audienceUnits])}
-          seasonName={audienceActor.canPreviewTeams?selected?.name:undefined}
-          units={audienceUnits}
-          preview={previewForSeason.bind(null,tenant.id,audienceActor.id,selected?.id??"")}/>}
-        <OrgUnitBuilderWorkspace
-          key={showArchived?"archived":view==="list"?"list":view==="canvas"?"canvas":"overview"}
-          staffActor={staffActor || undefined}
-          initialCanvas={view==="canvas"}
-          club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}
-          initialList={view === "list" || showArchived}
-          tenantId={tenant.id}
-          orgUnits={orgUnits}
-          builderEnrichment={builderEnrichment}
-          roleKeyToName={roleKeyToName}
-          archivedOrgUnits={archivedOrgUnits}
-          showArchived={showArchived}
-          canManage={canManage}
-          parentOptions={parentOptions}
-        />
+        {editorActor&&selected&&teams&&teams.length>0?
+          <SeasonAssignments tenant={tenant.id} actor={editorActor} season={selected.id} teams={teams} units={activeUnits}>
+            {workspace}
+          </SeasonAssignments>:workspace}
       </ListPagePattern>
     </PageShell>
   );
