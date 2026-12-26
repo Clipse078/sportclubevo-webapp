@@ -224,3 +224,8 @@ Only explicitly listed active case readers assigned the individual measure can s
 ### 26 December · Website review selection
 
 No new endpoint or grant. Browser filtering changes presentation only. Save and independent approval still require a live tenant reviewer, revision and fresh source checks. Reject empty first drafts and identical repeated drafts server-side. Private, invalid and unassigned teams cannot be newly selected. No contacts, publication or website integration added.
+
+
+### 26 December · Sponsor grants
+
+The same sponsor route gate and direct active tenant SPONSORING_MANAGE grant are required. Added non-memoized checks for revocation during file handling. Private filtering is limited to scoped list metadata and runs in memory. No file bytes or verdict evidence enter client props. Explicitly exercised session change, impersonation, missing membership, scoped role query and revoked grants with mocks. No expanded audience or external service.

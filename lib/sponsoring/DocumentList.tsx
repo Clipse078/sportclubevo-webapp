@@ -1,0 +1,71 @@
+"use client";
+
+import {useState} from "react";
+import {DocumentForm} from "./DocumentForm";
+
+// Only scoped list metadata. Document bytes and scan evidence stay on the server.
+type DocumentEntry={
+  id:string;title:string;category:string;sizeKb:number;date:string;
+  state:"ready"|"pending"|"blocked"|"archived";
+};
+const descriptions={
+  ready:"Herunterladbar",pending:"Sicherheitsprüfung ausstehend",blocked:"Gesperrt",archived:"Archiviert"
+};
+const pageSize=10;
+
+export function DocumentList({rows,base,active,archived=false}:{
+  rows:DocumentEntry[];base:string;active:boolean;archived?:boolean
+}){
+  const [query,setQuery]=useState("");
+  const [category,setCategory]=useState("");
+  const [state,setState]=useState("");
+  const [limit,setLimit]=useState(pageSize);
+  const needle=query.trim().toLocaleLowerCase("de");
+  const filtered=rows.filter(row=>(!category||row.category===category)&&(!state||state===row.state)&&
+    (!needle||[row.title,row.category,row.date].some(v=>v.toLocaleLowerCase("de").includes(needle))));
+  const categories=Array.from(new Set(rows.map(row=>row.category))).sort();
+  const scope=archived?"Archiv":"Aktive Dokumente";
+  const field="min-h-11 w-full min-w-0 rounded-xl border bg-white px-3";
+  const filtering=Boolean(query||category||state);
+  const controls=rows.length>5||filtering;
+  return <div className="min-w-0" role="group" aria-label={scope}>
+    {controls&&<>
+      <div className="grid min-w-0 gap-2 py-2 sm:grid-cols-2 lg:grid-cols-3">
+        <input type="search" className={field} aria-label={scope+" durchsuchen"} autoComplete="off"
+          placeholder="Titel, Kategorie oder Datum" value={query} onChange={e=>{setQuery(e.target.value);setLimit(pageSize)}}/>
+        <select className={field} value={category} aria-label={scope+" nach Kategorie filtern"}
+          onChange={e=>{setCategory(e.target.value);setLimit(pageSize)}}>
+          <option value="">Alle Kategorien</option>
+          {category&&!categories.includes(category)&&<option>{category}</option>}
+          {categories.map(value=><option key={value}>{value}</option>)}
+        </select>
+        {!archived&&<select className={field} value={state} aria-label="Nach Downloadstatus filtern"
+          onChange={e=>{setState(e.target.value);setLimit(pageSize)}}>
+          <option value="">Alle Status</option>
+          {(["ready","pending","blocked"] as const).map(key=><option key={key} value={key}>{descriptions[key]}</option>)}
+        </select>}
+      </div>
+      <div className="mb-1 flex flex-wrap items-center gap-3">
+        <p aria-live="polite">{filtered.length?filtered.length+" von "+rows.length:"Keine Treffer"}</p>
+        {filtering&&<button type="button" className="min-h-11 underline" onClick={()=>{
+          setQuery("");setState("");setCategory("");setLimit(pageSize);
+        }}>Filter zurücksetzen</button>}
+      </div>
+    </>}
+    {filtered.slice(0,limit).map(row=><div key={row.id} className="flex flex-col gap-3 border-t border-[var(--border)] py-3 sm:flex-row sm:flex-wrap sm:items-center">
+      <div className="min-w-0 sm:flex-1">
+        <strong className="[overflow-wrap:anywhere]">{row.title}</strong>
+        <p className="text-xs text-[var(--muted)]">{row.category} · {row.sizeKb} KB · {row.date}</p>
+      </div>
+      {active&&!archived&&row.state==="ready"?
+        <a className="fca-button-secondary min-h-11" aria-label={"PDF herunterladen · "+row.title} href={base+"?file="+encodeURIComponent(row.id)}>PDF herunterladen</a>:
+        <span className="rounded-lg bg-slate-50 px-3 py-2 text-xs">{descriptions[row.state]}</span>}
+      {active&&<DocumentForm base={base} operation={archived?"restore":"archive"} title={row.title}>
+        <input type="hidden" name="file" value={row.id}/>
+      </DocumentForm>}
+    </div>)}
+    {filtered.length>limit&&<button type="button" className="min-h-11 underline" onClick={()=>setLimit(limit+pageSize)}>
+      Weitere anzeigen · {filtered.length-limit} verbleibend
+    </button>}
+  </div>;
+}

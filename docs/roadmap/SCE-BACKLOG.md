@@ -1352,3 +1352,10 @@ A current delegated reader can submit an outcome against their own open measure.
 - Search and page through units and seasonal teams, including parent labels. Switching lists or filtering to selected items keeps the full explicit selection. Editing requires hydration. A selection restored in another click order no longer creates an unsaved draft.
 - Ignore unchanged snapshots on the server to preserve approval. A changed source still requires a fresh review. No publication or live routing.
 - Local checks passed · 100 focused tests in 25 files, including 8 Chromium widths and the 80-unit, 250-team picker. Synthetic PostgreSQL adapter verified stale changes, simultaneous writers, opt-out and independent approval. Picker-only static HTML fell from 70,593 to 5,491 bytes with no selections. No deployed performance claim.
+
+
+### 26 December · Sponsor document controls
+
+Added separate active and archive filters by title, date and category plus download state for larger collections. First ten rows render with a reveal control. Refresh the explicit management grant after reading the payload or body and before returning bytes or saving a change. No new route or migration.
+
+105/105 local tests in 27 files. Synthetic PostgreSQL and Chromium tested duplicates, pending files, digest-bound fixture scan, sponsor and tenant mismatch, inactive sponsor, archive, restore, filtering, form retry and 8 widths. No real scanner or hosted workflow verified. Downloads still require a clean matching scan.

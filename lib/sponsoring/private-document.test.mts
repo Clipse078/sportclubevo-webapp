@@ -1,9 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { createHash } from "node:crypto";
 
-const mocks=vi.hoisted(()=>({read:vi.fn(),write:vi.fn(),access:vi.fn(),sponsor:vi.fn()}));
+const mocks=vi.hoisted(()=>({grant:vi.fn(),read:vi.fn(),write:vi.fn(),access:vi.fn(),sponsor:vi.fn()}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{$queryRaw:mocks.read,$executeRaw:mocks.write,sponsorOrganisation:{findFirst:mocks.sponsor}}}));
-vi.mock("@/lib/sponsoring/document-access",()=>({documentAccess:mocks.access}));
+vi.mock("@/lib/sponsoring/document-access",()=>({currentDocumentGrant:mocks.grant,documentAccess:mocks.access}));
 import { GET, POST } from "../../app/(admin)/dashboard/sponsoring/[id]/documents/route";
 
 const context={params:Promise.resolve({id:"s1"})};
@@ -12,6 +12,7 @@ const payload=Buffer.from("%PDF-1.4\n%%EOF");
 const digest=createHash("sha256").update(payload).digest("hex");
 beforeEach(()=>{
   vi.resetAllMocks();
+  mocks.grant.mockResolvedValue(true);
   mocks.access.mockResolvedValue({tenant:{id:"tenant"},userId:"admin"});
   mocks.sponsor.mockResolvedValue({id:"s1"});
 });
@@ -94,4 +95,24 @@ test("inline form gets a bodyless private response only on a confirmed write",as
   mocks.access.mockResolvedValueOnce(null);
   expect((await POST(req,context)).status).toBe(404);
   expect(mocks.write).toHaveBeenCalledTimes(2);
+});
+
+test("a revoked grant after body or payload loading cannot release or mutate a PDF",async()=>{
+  mocks.grant.mockResolvedValue(false);
+  mocks.read.mockResolvedValue([{payload,digest}]);
+  expect((await GET(new Request(url),context)).status).toBe(404);
+  for(const action of ["add","archive","restore"]){
+    const body=new FormData();
+    body.set("action",action);
+    if(action==="add"){
+      body.set("title","Test");
+      body.set("category","Offerte");
+      body.set("pdf",new File(["%PDF-1.5\n%%EOF"],"test.pdf",{type:"application/pdf"}));
+    }else body.set("file","f1");
+    const req=new Request(url,{method:"POST",body,headers:{origin:"https://example.invalid"}});
+    req.headers.set("content-length",String((await req.clone().arrayBuffer()).byteLength));
+    expect((await POST(req,context)).status).toBe(404);
+  }
+  expect(mocks.grant.mock.calls).toEqual(Array(4).fill(["tenant","admin"]));
+  expect(mocks.write).not.toHaveBeenCalled();
 });
