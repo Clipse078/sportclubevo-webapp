@@ -467,3 +467,8 @@ Existing administrator and tenant checks, revision collision handling, version p
 ### 26 December 2026 · Align private history and PDF dates with the club calendar
 
 Read the current tenant time zone only after existing gates. No client-supplied zone, new audience, public output or alteration of stored timestamps. One additional narrow tenant query on demand for nonempty team history.
+
+
+### 26 December 2026 · Add a read-only rehearsal check for the isolated fixtures
+
+One read-only statement gated by current_database()=sce_acceptance and an active sce-stage-fca with key fc-allschwil-stage. Only booleans returned. Incident scope restricted to nine known synthetic identifiers. No email, user identifier, case details or document data returned.

@@ -1679,3 +1679,8 @@ Compare the validated title, instructions and ordered fields before saving anoth
 ### 26 December 2026 · Align private history and PDF dates with the club calendar
 
 Use a shared formatter with a UTC fallback. Align website review, team assignments, consent withdrawals, case history and sponsor upload dates with inventory and requests. Keep ISO event times for machine-readable markup.
+
+
+### 26 December 2026 · Add a read-only rehearsal check for the isolated fixtures
+
+Once routing, target and safeguards have been independently confirmed, scripts/stage/org-hub-readiness.sql checks the six existing feature tables, active initial case administrator, case scope, candidate second administrator, articles, templates and unsubmitted drafts. This is diagnostic only and must never replace authentication, prove actual grants, reseed or auto-repair.
