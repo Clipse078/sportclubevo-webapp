@@ -1684,3 +1684,8 @@ Use a shared formatter with a UTC fallback. Align website review, team assignmen
 ### 26 December 2026 · Add a read-only rehearsal check for the isolated fixtures
 
 Once routing, target and safeguards have been independently confirmed, scripts/stage/org-hub-readiness.sql checks the six existing feature tables, active initial case administrator, case scope, candidate second administrator, articles, templates and unsubmitted drafts. This is diagnostic only and must never replace authentication, prove actual grants, reseed or auto-repair.
+
+
+### 26 December 2026 · Keep the active organisation view across season changes
+
+The season form now submits the current view after a local tab switch. Includes list, chart and overview FormData regression checks.

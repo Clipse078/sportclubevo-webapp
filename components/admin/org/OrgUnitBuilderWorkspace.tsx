@@ -174,6 +174,8 @@ export default function OrgUnitBuilderWorkspace({
   return (
     <OrgBuilderHistoryProvider>
     <div className="space-y-4" data-testid="org-unit-builder-workspace">
+      {/* Use the live tab when submitting the separate season form, even after a local view switch. */}
+      <input form="org-season-picker" type="hidden" name="view" value={showArchived?"archived":view}/>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {club && <div className="flex min-w-0 items-center gap-2 font-semibold">
           <ClubCrest identity={club} density="board" decorative />
@@ -364,4 +366,3 @@ export default function OrgUnitBuilderWorkspace({
     </OrgBuilderHistoryProvider>
   );
 }
-

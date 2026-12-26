@@ -113,8 +113,7 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
       >
         {(selected||mayReview)&&<div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
           {selected&&summary&&<>
-            {seasons.length>1?<form className="flex max-w-full items-center gap-2" method="get">
-              {(view==="canvas"||view==="list")&&<input type="hidden" name="view" value={view}/>}
+            {seasons.length>1?<form id="org-season-picker" className="flex max-w-full items-center gap-2" method="get">
               <select name="season" aria-label="Teamsaison" className="min-h-11 min-w-0 rounded-xl border px-3" defaultValue={selected.id}>
                 {seasons.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
@@ -136,4 +135,3 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
     </PageShell>
   );
 }
-

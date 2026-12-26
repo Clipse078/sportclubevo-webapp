@@ -55,11 +55,16 @@ browserTest("the season chart opens the exact team without routing, submitting o
   try{
     const page=await browser.newPage({locale:"de-CH",viewport:{width:320,height:840}});
     await page.route("**/*",r=>r.abort());
-    await page.setContent('<!doctype html><html lang="de"><body><div id="root" style="padding:16px"></div></body></html>');
+    await page.setContent('<!doctype html><html lang="de"><body><form id="org-season-picker"></form><div id="root" style="padding:16px"></div></body></html>');
     await page.addStyleTag({content:css});
     await page.addScriptTag({content:result.outputFiles[0]!.text});
     page.setDefaultTimeout(4000);
     const find=page.getByRole("searchbox",{name:"Einheit oder Team suchen"});
+    for(const [label,expected] of [["Liste","list"],["Organigramm","canvas"],["Übersicht","overview"]] as const){
+      await page.getByRole("tab",{name:label,exact:true}).click();
+      const views=await page.locator("#org-season-picker").evaluate(form=>new FormData(form as HTMLFormElement).getAll("view"));
+      expect(views).toEqual([expected]);
+    }
     await page.getByText("Alle einklappen").click();
     await find.fill("U19");
     const main=page.getByRole("button",{name:"Rangliste U19 · Hauptzuordnung bearbeiten"});

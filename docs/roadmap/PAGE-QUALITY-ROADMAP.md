@@ -2880,3 +2880,8 @@ Local focused Next 16 webpack build, Chromium and disposable Prisma integration 
 ### 26 December 2026 · Add a read-only rehearsal check for the isolated fixtures
 
 Local PGlite execution under BEGIN READ ONLY repeated successfully. Wrong database and wrong tenant returned no rows. A denied grant or changed reader set on a disposable test copy failed its respective check. No hosted database action.
+
+
+### 26 December 2026 · Keep the active organisation view across season changes
+
+Disposable two-season Next and Prisma test changed from A to B in Liste, then back in Übersicht. A primary move and history reload passed. Focused Chromium also checked Organigramm in the submitted form.

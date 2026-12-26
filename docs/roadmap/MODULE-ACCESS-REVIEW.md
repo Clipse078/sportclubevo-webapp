@@ -472,3 +472,8 @@ Read the current tenant time zone only after existing gates. No client-supplied 
 ### 26 December 2026 · Add a read-only rehearsal check for the isolated fixtures
 
 One read-only statement gated by current_database()=sce_acceptance and an active sce-stage-fca with key fc-allschwil-stage. Only booleans returned. Incident scope restricted to nine known synthetic identifiers. No email, user identifier, case details or document data returned.
+
+
+### 26 December 2026 · Keep the active organisation view across season changes
+
+Only view navigation changes. The GET continues to carry the selected season ID and a fixed view name. The page still resolves the current account, tenant and season access.
