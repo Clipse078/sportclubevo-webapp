@@ -184,7 +184,7 @@ test("a unit-only grant never preselects a club-wide grant in either editor", as
   const eligible = await getEligibleTenantMembers(tenantId);
   expect(eligible.find(user => user.userId === userId).roleIds).toEqual([]);
   expect((await getTenantUserDetail(tenantId, userId)).user.userRoles).toEqual([]);
-  expect((await getTenantRoleDetail(tenantId, "leader")).assignedUsers.map(user => user.id)).not.toContain(userId);
+  expect((await getTenantRoleDetail(tenantId, "leader", true)).assignedUsers.map(user => user.id)).not.toContain(userId);
   await expect(setTenantUserRoles({ tenantId, actorUserId, userId, roleIds: ["template"] }))
     .rejects.toMatchObject({ code: "ROLE_NOT_FOUND" });
   expect(response.roles.map(role => role.id)).not.toContain("template");

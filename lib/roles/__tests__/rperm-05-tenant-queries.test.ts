@@ -25,6 +25,7 @@ import {
 } from "@/lib/roles/tenant-queries";
 import {
   cleanupTestFixtures,
+  assignUserRoleFixture,
   createTenantRoleFixture,
   createTestMembership,
   createTestTenant,
@@ -71,6 +72,25 @@ describe("RPERM-05 — Tenant queries (live DB)", () => {
 
     const correctDetail = await getTenantRoleDetail(tenantB.id, roleB.id);
     expect(correctDetail?.id).toBe(roleB.id);
+  });
+
+  it("returns aggregate assignment counts by default, discloses current members only with explicit access", async () => {
+    const role = await createTenantRoleFixture({ tenantId: tenantA.id, name: "Confidential assignment list" });
+    const member = await createTestUser("permitted-member");
+    const orphan = await createTestUser("orphan-assignment");
+    userIds.push(member.id, orphan.id);
+    await createTestMembership(tenantA.id, member.id, false);
+    await createTestMembership(tenantB.id, orphan.id);
+    await assignUserRoleFixture({ tenantId: tenantA.id, roleId: role.id, userId: member.id });
+    await assignUserRoleFixture({ tenantId: tenantA.id, roleId: role.id, userId: orphan.id });
+    const summary = await getTenantRoleDetail(tenantA.id, role.id);
+    expect(summary?.assignedUserCount).toBe(1);
+    expect(summary?.assignedUsers).toEqual([]);
+    const detail = await getTenantRoleDetail(tenantA.id, role.id, true);
+    expect(detail?.assignedUserCount).toBe(1);
+    expect(detail?.assignedUsers.map(row => row.id)).toEqual([member.id]);
+    expect(detail?.assignedUsers[0]?.membershipIsActive).toBe(false);
+    expect(await getTenantRoleDetail(tenantB.id, role.id, true)).toBeNull();
   });
 
   it("TQ-03: a PLATFORM-scoped role never appears in a tenant overview even with a matching tenantId row", async () => {

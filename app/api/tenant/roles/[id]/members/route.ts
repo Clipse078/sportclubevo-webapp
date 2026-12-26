@@ -2,7 +2,7 @@
  * /api/tenant/roles/[id]/members — tenant role assignment.
  *
  * GET    → assigned users for this role (role detail's assignedUsers).
- *          Permission: roles.view OR roles.manage.
+ *          Permission: roles.view OR roles.manage + explicit identity access.
  * POST   → assign { userId } to this role. Idempotent — assigning an
  *          already-assigned user succeeds without creating a duplicate.
  *          The target user must have an ACTIVE TenantMembership in the
@@ -18,7 +18,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { requireTenantRoleApiContext } from "@/lib/roles/api-context";
-import { TENANT_ROLES_ASSIGN, TENANT_ROLES_VIEW } from "@/lib/roles/access";
+import { TENANT_ROLES_ASSIGN, TENANT_ROLES_VIEW, canSeeRoleMemberIdentities } from "@/lib/roles/access";
 import { getTenantRoleDetail } from "@/lib/roles/tenant-queries";
 import { assignTenantRoleToUser, removeTenantRoleAssignment } from "@/lib/roles/mutations";
 import { toRoleApiErrorResponse } from "@/lib/roles/errors";
@@ -29,13 +29,16 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   const guard = await requireTenantRoleApiContext(TENANT_ROLES_VIEW);
   if (!guard.ok) return guard.response;
 
+  if (!canSeeRoleMemberIdentities(guard.context.tenantPermissionKeys)) {
+    return NextResponse.json({ error: "Personendetails sind nicht freigegeben." }, { status: 403 });
+  }
   const { id } = await params;
-  const role = await getTenantRoleDetail(guard.context.tenantId, id);
+  const role = await getTenantRoleDetail(guard.context.tenantId, id, true);
   if (!role) {
     return NextResponse.json({ error: "Rolle nicht gefunden." }, { status: 404 });
   }
 
-  return NextResponse.json({ users: role.assignedUsers });
+  return NextResponse.json({ users: role.assignedUsers }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: NextRequest, { params }: RouteContext) {

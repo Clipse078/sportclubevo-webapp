@@ -7,6 +7,7 @@ export type ApiTenantPermissionContext = {
   tenantId: string;
   actorUserId: string;
   permissionKeys: string[];
+  tenantPermissionKeys: string[];
   roleKeys: string[];
 };
 
@@ -78,6 +79,7 @@ export async function requireApiTenantPermissionContext(
       tenantId,
       actorUserId,
       permissionKeys: Array.from(new Set([...platform, ...tenant])).sort(),
+      tenantPermissionKeys: Array.from(new Set(tenant)).sort(),
       roleKeys: Array.from(
         new Set(roleAssignments.map((assignment) => assignment.role.key)),
       ).sort(),

@@ -31,7 +31,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
   const canSeeMembers = canSeeRoleMemberIdentities(rights.tenant);
   const { id } = await params;
   const [role, moduleGroups] = await Promise.all([
-    getTenantRoleDetail(tenantId, id),
+    getTenantRoleDetail(tenantId, id, canSeeMembers),
     getTenantPermissionCatalog(),
   ]);
 
@@ -146,7 +146,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
                 <p className="text-sm font-semibold text-[var(--foreground)]">Zugewiesene Benutzer</p>
               </div>
               <span className="shrink-0 rounded-full bg-[var(--surface-3)] px-2.5 py-1 text-[0.72rem] font-semibold tabular-nums text-[var(--text-2)]">
-                {role.assignedUsers.length}
+                {role.assignedUserCount}
               </span>
             </div>
             <div className="sce-detail-section-body">

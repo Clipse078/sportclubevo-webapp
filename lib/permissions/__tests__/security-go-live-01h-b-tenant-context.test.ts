@@ -50,6 +50,7 @@ describe("SECURITY-GO-LIVE-01H-B tenant permission context", () => {
         tenantId: "tenant-a",
         actorUserId: "effective-user",
         permissionKeys: [PERMISSIONS.PEOPLE_VIEW],
+        tenantPermissionKeys: [PERMISSIONS.PEOPLE_VIEW],
         roleKeys: [],
       },
     });

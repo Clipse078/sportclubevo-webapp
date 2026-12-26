@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { requireTenantRoleApiContext } from "@/lib/roles/api-context";
-import { TENANT_ROLES_MANAGE, TENANT_ROLES_VIEW } from "@/lib/roles/access";
+import { TENANT_ROLES_MANAGE, TENANT_ROLES_VIEW, canSeeRoleMemberIdentities } from "@/lib/roles/access";
 import { getTenantRoleDetail } from "@/lib/roles/tenant-queries";
 import { updateTenantRoleDetails } from "@/lib/roles/mutations";
 import { parseRolePermissionKeys } from "@/lib/roles/permission-key-input";
@@ -26,11 +26,11 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   if (!guard.ok) return guard.response;
 
   const { id } = await params;
-  const role = await getTenantRoleDetail(guard.context.tenantId, id);
+  const role = await getTenantRoleDetail(guard.context.tenantId, id, canSeeRoleMemberIdentities(guard.context.tenantPermissionKeys));
   if (!role) {
     return NextResponse.json({ error: "Rolle nicht gefunden." }, { status: 404 });
   }
-  return NextResponse.json({ role });
+  return NextResponse.json({ role }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {

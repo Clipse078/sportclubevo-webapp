@@ -91,6 +91,7 @@ export type TenantRoleDetail = {
   createdAt: Date;
   updatedAt: Date;
   permissions: TenantRolePermissionItem[];
+  assignedUserCount: number;
   assignedUsers: TenantRoleAssignedUser[];
   lockedPermissionKeys: string[];
 };
@@ -104,9 +105,16 @@ export type TenantRoleDetail = {
 export async function getTenantRoleDetail(
   tenantId: string,
   roleId: string,
+  includeAssignedUsers = false,
 ): Promise<TenantRoleDetail | null> {
+  // A role overview may expose aggregate assignment counts, but account
+  // identities must be explicitly authorised by the caller. Orphaned legacy
+  // assignments without a current tenant membership never expose names.
+  const memberFilter = { tenantId, orgUnitId: null, scopeMode: null,
+    user: { tenantMemberships: { some: { tenantId } } },
+  };
   const role = await prisma.role.findFirst({
-    where: { id: roleId, scope: "TENANT", tenantId },
+    where: { id: roleId, scope: "TENANT", tenantId, isTemplate: false },
     select: {
       id: true,
       key: true,
@@ -121,29 +129,24 @@ export async function getTenantRoleDetail(
           permission: { select: { id: true, key: true, name: true, module: true } },
         },
       },
-      userRoles: {
-        where: { tenantId, orgUnitId: null, scopeMode: null },
-        orderBy: { createdAt: "asc" },
-        select: {
-          createdAt: true,
-          user: {
-            select: {
-              id: true,
-              firstName: true,
-              lastName: true,
-              email: true,
-              tenantMemberships: {
-                where: { tenantId },
-                select: { isActive: true },
-              },
-            },
-          },
-        },
-      },
+      _count: { select: { userRoles: { where: memberFilter } } },
+
     },
   });
 
   if (!role) return null;
+
+  // Do not issue a query selecting identity fields at all for count-only access.
+  const assignedUsers = includeAssignedUsers ? await prisma.userRole.findMany({
+    where: { ...memberFilter, roleId: role.id, role: { tenantId, scope: "TENANT", isTemplate: false } },
+    orderBy: { createdAt: "asc" },
+    select: {
+      createdAt: true,
+      user: { select: { id: true, firstName: true, lastName: true, email: true,
+        tenantMemberships: { where: { tenantId }, select: { isActive: true } },
+      } },
+    },
+  }) : [];
 
   const permissionKeys = role.rolePermissions.map((rp) => rp.permission.key);
 
@@ -162,7 +165,8 @@ export async function getTenantRoleDetail(
       name: rp.permission.name,
       module: String(rp.permission.module),
     })),
-    assignedUsers: role.userRoles.map((ur) => ({
+    assignedUserCount: role._count.userRoles,
+    assignedUsers: assignedUsers.map((ur) => ({
       id: ur.user.id,
       firstName: ur.user.firstName,
       lastName: ur.user.lastName,

@@ -16,6 +16,7 @@ import type { PermissionKey } from "@/lib/permissions/permissions";
 export type TenantRoleApiContext = {
   tenantId: string;
   actorUserId: string;
+  tenantPermissionKeys: string[];
 };
 
 export type TenantRoleApiGuardResult =
