@@ -233,3 +233,14 @@ test("team history returns only scoped event labels and dates, no raw audit or p
   }});
   expect(m.units.mock.calls[0][0].where).toEqual({tenantId:"club",status:"ACTIVE",archivedAt:null});
 });
+
+test("comparison is season-bound, uses earlier approvals only, and drops previous private identifiers",async()=>{
+  m.review.mockResolvedValueOnce([{revision:6,approved:false,selection:{units:["current"],teams:[]},
+    previous:{revision:4,units:["old-private"],teams:["removed-team"],snapshot:"not for the editor"}}]);
+  const page=await source("club","season");
+  expect(page.comparison).toEqual({revision:4,units:{added:1,removed:1},teams:{added:0,removed:1}});
+  expect(JSON.stringify(page)).not.toMatch(/old-private|removed-team|not for the editor/);
+  const sql=m.review.mock.calls[0][0].join("?");
+  expect(sql).toContain("p.tenant=current_review.tenant AND p.season=current_review.season");
+  expect(sql).toContain("p.approved AND p.revision<current_review.revision");
+});

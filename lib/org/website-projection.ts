@@ -177,3 +177,15 @@ export function missingParents(units:PublicUnitSource[],teams:PublicTeamSource[]
   }
   return missing;
 }
+
+// Counts only. Removed units or teams may now be private. Never reconstruct
+// labels from an old snapshot or pass its identifiers to the preview.
+export function selectionCounts(before:Selection,after:Selection){
+  function compare(previous:string[],current:string[]){
+    const a=new Set(previous), b=new Set(current);
+    let shared=0;
+    for(const id of a)if(b.has(id))shared++;
+    return {added:b.size-shared,removed:a.size-shared};
+  }
+  return {units:compare(before.units,after.units),teams:compare(before.teams,after.teams)};
+}

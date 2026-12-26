@@ -35,7 +35,7 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
         initial={{units:[],teams:[]}} priorName="Testsaison" save={submit}
         suggest={async()=>({units:["u0","u79"],teams:["t79"],skipped:2})}/>);
       root.render(
-        <WebsitePreview units={units} teams={teams} initial={{units:["u79","u0"],teams:["t79"]}} approve={submit} save={submit}/>);
+        <WebsitePreview units={units} teams={teams} initial={{units:["u79","u0"],teams:["t79"]}} comparison={{revision:3,units:{added:1,removed:0},teams:{added:1,removed:2}}} approve={submit} save={submit}/>);
     `}});
   const browser=await chromium.launch({executablePath,headless:true});
   try{
@@ -57,7 +57,11 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     await page.getByText("Fehlende Einheiten · Bereich 0",{exact:true}).waitFor();
     await page.getByText("Fehlende Einheiten auswählen").click();
     expect(await page.getByRole("checkbox",{name:"Bereich 0",exact:true}).isChecked()).toBe(true);
+    await page.getByText("Auswahl seit Freigabe · Version 3").waitFor();
+    await page.getByText("Teams · 1 neu · 2 entfernt").waitFor();
     await page.getByText("Gesamte Auswahl leeren").click();
+    await page.getByText("Einheiten · 0 neu · 2 entfernt").waitFor();
+    expect(await page.getByText("Auswahl seit Freigabe · Version 3").count()).toBe(0);
     expect(await page.getByText("Leere Auswahl speichern").isEnabled()).toBe(true);
     expect(await approval.count()).toBe(0);
     expect(await page.evaluate(()=>(window as FixtureWindow).writes.length)).toBe(0);
@@ -71,6 +75,7 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     expect(await page.getByRole("checkbox",{name:/^Team 2 · Zuordnung/}).isDisabled()).toBe(true);
     await search.fill("Team 239");
     await page.getByRole("checkbox",{name:/^Team 239/}).check();
+    await page.getByText("Teams · 1 neu · 0 entfernt").waitFor();
     await search.fill("Bereich 79");
     await page.getByText("Nur Auswahl").click();
     expect(await page.getByRole("checkbox",{name:/^Team /}).count()).toBe(2);

@@ -422,3 +422,8 @@ Only the submitted rows already scoped to the creator and designated reviewer sh
 ### 26 December 2026 · Reconcile stock balances with on-demand movement history
 
 Bind history to tenant, actor, stock article and displayed revision. Read administrative and workspace access before and after, gate holder names by directory permissions, and project no raw identity or old article fields. Hide the history again on error, collapse or late response.
+
+
+### 26 December 2026 · Compare website selections with the last internal approval
+
+Only aggregate change counts and a version number reach the comparison view. No historical identifiers or snapshots. Existing opt-in, reviewer and revocation checks remain. No live website connection or publication.

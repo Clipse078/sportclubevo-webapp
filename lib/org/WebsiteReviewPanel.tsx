@@ -49,7 +49,7 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
   const seasons=await orgSeasons(tenant);
   const selected=seasonFor(seasons,season);
   if(!selected)return <div>Keine Teams mit aktiver Saison. <a href={path}>Zur Struktur</a></div>;
-  const [{units,teams,last,fresh},history,canAssign]=await Promise.all([
+  const [{units,teams,last,fresh,comparison},history,canAssign]=await Promise.all([
     source(tenant,selected.id),
     reviewTimeline(tenant,actor,selected.id),
     reviewAccess(tenant,true)
@@ -79,7 +79,7 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
     </div>
     {stale&&<p role="alert">Änderung nicht gespeichert. Bitte aktuellen Stand und Berechtigung prüfen.</p>}
     {canAssign&&<SeasonAssignments actor={actor} tenant={tenant} season={selected.id} teams={teams} units={units}/>}
-    <WebsitePreview key={[tenant,actor,selected.id,revision,stale].join(":")} teams={teams} units={units} initial={visible} needsReview={Boolean(last&&!valid)}
+    <WebsitePreview key={[tenant,actor,selected.id,revision,stale].join(":")} teams={teams} units={units} initial={visible} comparison={valid?comparison:null} needsReview={Boolean(last&&!valid)}
       priorName={prior?.name} suggest={prior?suggestSeason.bind(null,tenant,actor,prior.id,selected.id):undefined}
       save={write.bind(null,tenant,actor,selected.id,revision,false)}
       withdraw={valid&&last?.approved?write.bind(null,tenant,actor,selected.id,revision,"withdraw"):undefined}

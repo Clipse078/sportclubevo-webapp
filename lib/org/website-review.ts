@@ -6,7 +6,7 @@ import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS,type PermissionKey } from "@/lib/permissions/permissions";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
-import { publicLabel, reviewedStructure, type PublicBranch, type Selection } from "./website-projection";
+import { publicLabel, reviewedStructure, selectionCounts, type PublicBranch, type Selection } from "./website-projection";
 
 const requiredKeys=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.WEBSITE_MANAGE];
 export async function reviewAccess(tenantId:string,modifyTeams=false) {
@@ -40,7 +40,7 @@ export async function reviewContext() {
 
 type Review={revision:number;actor:string;approved:boolean;selection:Selection & {sourceVersion?:string;withdrawn?:boolean};snapshot:PublicBranch[];changed:Date};
 export async function source(tenant:string,seasonId:string) {
-  const [unitRows,records,[last]]=await Promise.all([
+  const [unitRows,records,[row]]=await Promise.all([
     prisma.orgUnit.findMany({where:{tenantId:tenant,status:"ACTIVE",archivedAt:null},
       select:{id:true,name:true,parentId:true,updatedAt:true},orderBy:[{sortOrder:"asc"},{name:"asc"},{id:"asc"}]}),
     prisma.teamSeason.findMany({where:{seasonId,status:"ACTIVE",team:{tenantId:tenant,isActive:true}},
@@ -48,9 +48,18 @@ export async function source(tenant:string,seasonId:string) {
         where:{tenantId:tenant,orgUnit:{tenantId:tenant}},
         select:{orgUnitId:true,isPrimary:true,displayOrder:true,updatedAt:true}
       }},orderBy:[{displayName:"asc"},{id:"asc"}]}),
-    prisma.$queryRaw<Review[]>`SELECT revision,actor,approved,selection,snapshot,changed FROM "OrgWebsiteReview"
-      WHERE tenant=${tenant} AND season=${seasonId} ORDER BY revision DESC LIMIT 1`
+    prisma.$queryRaw<(Review & {previous:(Selection & {revision:number})|null})[]>`SELECT current_review.*,
+      (SELECT jsonb_build_object('revision',p.revision,'units',p.selection->'units','teams',p.selection->'teams')
+        FROM "OrgWebsiteReview" p WHERE p.tenant=current_review.tenant AND p.season=current_review.season
+        AND p.approved AND p.revision<current_review.revision ORDER BY p.revision DESC LIMIT 1) AS previous
+      FROM (SELECT tenant,season,revision,actor,approved,selection,snapshot,changed FROM "OrgWebsiteReview"
+        WHERE tenant=${tenant} AND season=${seasonId} ORDER BY revision DESC LIMIT 1) current_review`
   ]);
+  const last:Review|undefined=row?{revision:row.revision,actor:row.actor,approved:row.approved,
+    selection:row.selection,snapshot:row.snapshot,changed:row.changed}:undefined;
+  const previous=row?.previous;
+  const comparison=previous&&last&&Array.isArray(previous.units)&&Array.isArray(previous.teams)?
+    {revision:previous.revision,...selectionCounts(previous,last.selection)}:null;
   // Both the parent team and this season must opt in. Never send the
   // parent object to a client or reuse an earlier approval after opt-out.
   const units=unitRows.map(({id,name,parentId})=>({id,name,parentId}));
@@ -80,7 +89,7 @@ export async function source(tenant:string,seasonId:string) {
   }
   const fresh=Boolean(last?.selection?.sourceVersion&&version(last.selection)===last.selection.sourceVersion);
   const identities=new Map(records.map(row=>[row.id,row.teamId] as const));
-  return {units,teams,last,version,fresh,identities};
+  return {units,teams,last,version,fresh,identities,comparison};
 }
 
 // This only proposes a selection in the authenticated editor. Never copy a

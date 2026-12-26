@@ -2821,3 +2821,8 @@ Eliminated two eager catalogue queries on ordinary forms. Six focused tests, sco
 ### 26 December 2026 · Reconcile stock balances with on-demand movement history
 
 48 focused checks passed. Disposable DB verified 25 actual revisions including two attempts on one version, team and person issue, partial return, loss, repair, extension, archive, restore, page boundary, stale cursor and revoked rights. Loopback browser verified 12 → 8 → 10 and a location change. No hosted tests yet.
+
+
+### 26 December 2026 · Compare website selections with the last internal approval
+
+21 focused checks plus local browser walkthrough. Saved draft, approved with a second administrator, withdrew, approved again, proposed next season, removed a team and reloaded as the other reviewer. The version 5 comparison correctly referred to version 4. 167 selected checks passed, type and lint checks clean in the scoped host.

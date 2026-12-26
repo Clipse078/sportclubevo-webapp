@@ -1626,3 +1626,8 @@ Reviewers can surface oldest submissions first, search the authorised requester,
 ### 26 December 2026 · Reconcile stock balances with on-demand movement history
 
 Show up to 20 movements at a time. Show the available count before and after each movement, borrowed and repair balances and the labels of changed article fields. Older movements load inline. Avoid querying the entire history and all previous borrowers on the initial article request.
+
+
+### 26 December 2026 · Compare website selections with the last internal approval
+
+Draft editing shows how many teams and units will be added and removed. A saved revision compares membership with its own season's latest earlier approval. Warn when replacing a reviewed version. Labels and structure still need a separate human check.

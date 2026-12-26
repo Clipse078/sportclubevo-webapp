@@ -1,5 +1,5 @@
 import {test,expect} from "vitest";
-import {projectStructure,validSelection,sameSelection,sameStructure} from "./website-projection";
+import {selectionCounts,projectStructure,validSelection,sameSelection,sameStructure} from "./website-projection";
 
 const units=[{id:"a",name:"Verein",parentId:null,description:"privat"},{id:"b",name:"Aktive",parentId:"a"}];
 const team={id:"one",displayName:"Team 1",websiteVisible:true,orgUnits:[
@@ -118,4 +118,14 @@ test("ambiguous website paths require a fresh distinct selection, isolated acros
   const moved={...other,orgUnits:[{orgUnitId:"a",isPrimary:true,displayOrder:3}]};
   expect(projectStructure(units,[team,moved],both).blocked).toEqual([]);
   expect(projectStructure(units,[team,{...other,websiteVisible:false}],both).duplicates).toEqual([]);
+});
+
+test("selection comparison counts identity changes without retaining identifiers or labels",()=>{
+  const old={units:["unit-private","unit-repeat","unit-repeat"],teams:["old-team"]};
+  expect(selectionCounts(old,{units:["unit-repeat","new"],teams:["new-team"]})).toEqual({
+    units:{added:1,removed:1},teams:{added:1,removed:1}
+  });
+  expect(selectionCounts(select,{units:["b","a"],teams:["one"]})).toEqual({
+    units:{added:0,removed:0},teams:{added:0,removed:0}
+  });
 });

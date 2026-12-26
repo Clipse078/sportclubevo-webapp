@@ -2,7 +2,7 @@
 import { useMemo,useState,useSyncExternalStore,useTransition } from "react";
 import {unitLabels} from "./unit-outline";
 import {reviewerLabels} from "../reviewer-labels";
-import { missingParents,sameSelection,validSelection,projectStructure,publicLabel,navigationGroups,type PublicBranch,type Selection,type PublicTeamSource,type PublicUnitSource } from "./website-projection";
+import { selectionCounts,missingParents,sameSelection,validSelection,projectStructure,publicLabel,navigationGroups,type PublicBranch,type Selection,type PublicTeamSource,type PublicUnitSource } from "./website-projection";
 
 function Tree({nodes}:{nodes:PublicBranch[]}) {
   return <ul className="space-y-3">{nodes.map((n,i)=><li key={i} className="border-l-2 border-[var(--border)] pl-3">
@@ -15,7 +15,22 @@ function Tree({nodes}:{nodes:PublicBranch[]}) {
 const subscribe=()=>()=>{};
 const pageSize=20;
 
-export function WebsitePreview({units,teams,initial,save,approve,withdraw,needsReview=false,priorName,suggest}:{
+type Counts=ReturnType<typeof selectionCounts>;
+function SelectionChanges({counts,heading}:{counts:Counts;heading:string}){
+  const {units,teams}=counts;
+  return <div className="space-y-1 rounded-xl bg-[var(--surface-2)] p-3 text-sm">
+    <strong>{heading}</strong>
+    {units.added+units.removed+teams.added+teams.removed===0
+      ?<p>Gleiche Auswahl. Bezeichnungen und Zuordnung separat prüfen.</p>
+      :<ul className="tabular-nums">
+        {(units.added>0||units.removed>0)&&<li>Einheiten · {units.added} neu · {units.removed} entfernt</li>}
+        {(teams.added>0||teams.removed>0)&&<li>Teams · {teams.added} neu · {teams.removed} entfernt</li>}
+      </ul>}
+  </div>;
+}
+
+export function WebsitePreview({units,teams,initial,save,approve,withdraw,needsReview=false,priorName,suggest,comparison}:{
+  comparison?:(Counts & {revision:number})|null;
   withdraw?:(data:FormData)=>Promise<void>;
   priorName?:string;suggest?:()=>Promise<(Selection & {skipped:number})|null>;
   units:PublicUnitSource[];teams:PublicTeamSource[];initial:Selection;needsReview?:boolean;approve?:(data:FormData)=>Promise<void>;save:(data:FormData)=>Promise<void>;
@@ -31,6 +46,7 @@ export function WebsitePreview({units,teams,initial,save,approve,withdraw,needsR
   const hydrated=useSyncExternalStore(subscribe,()=>true,()=>false);
   const choice=draft??initial;
   const changed=!sameSelection(choice,initial);
+  const changes=useMemo(()=>changed?selectionCounts(initial,choice):null,[changed,initial,choice]);
   const invalid=useMemo(()=>!!draft&&!validSelection(choice,units,teams),[draft,choice,units,teams]);
   const {roots,blocked,unavailable,conflicts,assignments,duplicates}=useMemo(()=>projectStructure(units,teams,choice),[units,teams,choice]);
   const selectedUnits=new Set(choice.units),selectedTeams=new Set(choice.teams);
@@ -116,6 +132,8 @@ export function WebsitePreview({units,teams,initial,save,approve,withdraw,needsR
             set(sameSelection(next,initial)?null:next);
           }}>Fehlende Einheiten auswählen</button>
       </div>}
+      {changes&&<SelectionChanges counts={changes} heading="Ungespeicherte Änderungen"/>}
+      {changes&&withdraw&&!clearing&&<p className="py-2 text-sm text-amber-900">Ein neuer Entwurf benötigt eine erneute interne Freigabe.</p>}
       <form action={save} className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         {!invalid&&(["units","teams"] as const).map(key=>choice[key].map(id=><input key={key+id} type="hidden" name={key} value={id}/>))}
         <span aria-live="polite">Auswahl insgesamt · {choice.units.length} Einheiten · {choice.teams.length} Teams</span>
@@ -149,6 +167,8 @@ export function WebsitePreview({units,teams,initial,save,approve,withdraw,needsR
         </div>}
         {!parents.length&&unavailable.length>0&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-900">Auswahl und übergeordnete Einheiten prüfen · {unavailable.join(", ")}</p>}
       </div>
+      {!changed&&!needsReview&&comparison&&<SelectionChanges counts={comparison}
+        heading={"Auswahl seit Freigabe · Version "+comparison.revision}/>}
       {changed?<div role="status">Ungespeicherte Vorschau
         <button type="button" className="ml-3 min-h-11 underline" onClick={()=>{set(null);explain("")}}>Zurücksetzen</button></div>:!invalid&&!blocked.length&&!needsReview&&approve&&<form action={approve}>
         <label className="mb-2 flex min-h-11 items-center gap-2">
