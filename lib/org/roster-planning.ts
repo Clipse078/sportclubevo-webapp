@@ -6,6 +6,9 @@ export type PlanningRow = PlanningPerson & {
   blockedGroups: string[];
 };
 export type PlanningSeason = { id: string; name: string; start: number; end: number; active: boolean };
+export type RosterProposal = { personId: string; teamSeasonId: string };
+export type RosterDraft = { revision: number; proposals: RosterProposal[]; hiddenCount?: number };
+export type SaveRosterDraftResult = { ok: true; revision: number } | { ok: false; message: string };
 
 export function planningSeasons(seasons: readonly PlanningSeason[], from?: string, to?: string) {
   const current = seasons.find(season => season.id === from)

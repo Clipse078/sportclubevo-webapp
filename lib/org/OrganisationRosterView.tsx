@@ -7,6 +7,7 @@ import { loadOrganisationTeamRoster, loadRosterPlan } from "./roster-source";
 import { previewRosterAssignment, saveRosterAssignment, searchRosterPeople } from "./roster-assignment";
 import { InlineRosterAssignment } from "./InlineRosterAssignment";
 import { RosterPlan } from "./RosterPlan";
+import { loadRosterDraft, saveRosterDraft } from "./roster-draft";
 
 const path = "/dashboard/org-units";
 const field = "min-h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
@@ -20,6 +21,12 @@ export async function OrganisationRosterPlanning({ tenantId, from, to }: {
   const plan = await loadRosterPlan(tenantId, from, to);
   if (!plan) notFound();
   const { current, upcoming } = plan;
+  const draftScope = current && upcoming && !plan.tooLarge
+    ? { tenantId, fromSeasonId: current.id, toSeasonId: upcoming.id } : null;
+  const draft = draftScope ? await loadRosterDraft(draftScope) : null;
+  const draftRows = draft && !plan.tooLarge ? new Set(plan.rows.filter(row => row.current.length).map(row => row.id)) : null;
+  const draftTargets = draft && !plan.tooLarge ? new Set(plan.upcomingTeams.map(team => team.id)) : null;
+  const proposals = draft?.proposals.filter(entry => draftRows?.has(entry.personId) && draftTargets?.has(entry.teamSeasonId));
   return <PageShell fullWidth><ListPagePattern title="Kaderplanung" eyebrow="Vereinsorganisation"
     breadcrumbs={[{ label: "Vereinsorganisation", href: path }, { label: "Kaderplanung" }]}>
     <div className="mx-auto max-w-[1300px] space-y-4">
@@ -41,7 +48,9 @@ export async function OrganisationRosterPlanning({ tenantId, from, to }: {
           Dieser Saisonvergleich überschreitet die Anzeigegrenze. Bitte ein anderes Saisonpaar wählen.
         </p> : <RosterPlan key={JSON.stringify([tenantId, current.id, upcoming?.id])}
           rows={plan.rows} currentTeams={plan.currentTeams} upcomingTeams={plan.upcomingTeams}
-          currentName={current.name} upcomingName={upcoming?.name} />}
+          currentName={current.name} upcomingName={upcoming?.name}
+          draft={draft && proposals ? { ...draft, proposals, hiddenCount: draft.proposals.length - proposals.length } : undefined}
+          saveDraftAction={draft && draftScope ? saveRosterDraft.bind(null, draftScope) : undefined} />}
       </> : <p>Es sind noch keine Teamsaisons erfasst.</p>}
     </div>
   </ListPagePattern></PageShell>;

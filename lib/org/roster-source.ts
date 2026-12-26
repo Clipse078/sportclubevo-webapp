@@ -1,4 +1,5 @@
 import "server-only";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { evaluatePlayerBirthYearEligibility } from "@/lib/teams/player-birth-year-eligibility";
 import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
@@ -27,8 +28,15 @@ const rosterLimit = 4000;
 export async function loadRosterPlan(tenantId: string, from?: string, to?: string) {
   const actor = await rosterActor(tenantId);
   if (!actor) return null;
+  const plan = await readRosterPlan(prisma, tenantId, from, to);
+  return (await rosterActor(tenantId)) === actor ? plan : null;
+}
+
+export async function readRosterPlan(
+  db: Prisma.TransactionClient, tenantId: string, from?: string, to?: string, personIds?: string[],
+) {
   const teamScope = liveTeam(tenantId);
-  const seasonRows = await prisma.season.findMany({
+  const seasonRows = await db.season.findMany({
     where: { teamSeasons: { some: teamScope } },
     select: { id: true, name: true, startDate: true, endDate: true, isActive: true },
     orderBy: [{ isActive: "desc" }, { startDate: "desc" }, { id: "asc" }],
@@ -43,7 +51,7 @@ export async function loadRosterPlan(tenantId: string, from?: string, to?: strin
   if (!current) return { ...base, tooLarge: false as const, rows: [], currentTeams: [], upcomingTeams: [] };
 
   const seasonIds = upcoming ? [current.id, upcoming.id] : [current.id];
-  const teams = await prisma.teamSeason.findMany({
+  const teams = await db.teamSeason.findMany({
     where: { ...teamScope, seasonId: { in: seasonIds } },
     select: { id: true, teamId: true, seasonId: true, displayName: true, team: { select: { ageGroup: true } } },
     orderBy: [{ displayName: "asc" }, { id: "asc" }],
@@ -59,17 +67,16 @@ export async function loadRosterPlan(tenantId: string, from?: string, to?: strin
     .map(team => ({ id: team.id, teamId: team.teamId, name: names.get(team.id) ?? team.displayName, ageGroup: team.team.ageGroup }));
   const currentTeams = teamList(current.id);
   const upcomingTeams = teamList(upcoming?.id);
-  const memberships = await prisma.playerSquadMember.findMany({
+  const memberships = personIds?.length === 0 ? [] : await db.playerSquadMember.findMany({
     where: {
       teamSeasonId: { in: teams.map(team => team.id) },
       teamSeason: { ...teamScope, seasonId: { in: seasonIds } },
       status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] },
-      person: { tenantId, isActive: true },
+      person: { tenantId, isActive: true, ...(personIds ? { id: { in: personIds } } : {}) },
     },
     select: { teamSeasonId: true, person: { select: { ...personFields, isPlayer: true, dateOfBirth: true } } },
     take: rosterLimit + 1,
   });
-  if ((await rosterActor(tenantId)) !== actor) return null;
   if (memberships.length > rosterLimit) return { ...base, tooLarge: true as const };
 
   const marker = new Set(currentTeams.map(team => team.id));

@@ -9,7 +9,7 @@ import { expect, it } from "vitest";
 const executablePath = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(executablePath));
 
-browserTest("plans in memory only and confirms effective roster additions separately", async () => {
+browserTest("separates comparison, private draft persistence and effective additions", async () => {
   const compiler = await compile(["theme", "preflight", "utilities"].map(part =>
     readFileSync(resolve("node_modules/tailwindcss", part + ".css"), "utf8")).join("\n"));
   const css = compiler.build(["lib/org/RosterPlan.tsx", "lib/org/InlineRosterAssignment.tsx", "components/ui/SwitchToggle.tsx"]
@@ -34,6 +34,18 @@ browserTest("plans in memory only and confirms effective roster additions separa
       window.snapshot=()=>JSON.stringify(rows);
       window.planning=()=>root.render(<RosterPlan rows={rows} currentTeams={[{id:"old",teamId:"stable",name:"Rot"}]} upcomingTeams={upcomingTeams}
         currentName="2026/27" upcomingName="2027/28"/>);
+      let draft={revision:0,proposals:[]};
+      let mount=0;
+      window.draftCalls=[];
+      window.privatePlan=(stale=false)=>root.render(<RosterPlan key={++mount}
+        rows={stale ? rows.map(row=>row.id==="p2"?{...row,upcoming:["blue"]}:row) : rows}
+        currentTeams={[{id:"old",teamId:"stable",name:"Rot"}]} upcomingTeams={upcomingTeams}
+        currentName="2026/27" upcomingName="2027/28" draft={draft}
+        saveDraftAction={async(revision,proposals)=>{
+          window.draftCalls.push({revision,proposals});
+          draft={revision:revision+1,proposals};
+          return {ok:true,revision:draft.revision};
+        }}/>);
       window.assignment=()=>root.render(<InlineRosterAssignment team="Blau"
         searchAction={async()=>people.slice(2,4)}
         previewAction={async(role,ids)=>({revision:"preview",rows:ids.map(id=>({...people.find(p=>p.id===id),otherTeams:["Rot"]}))})}
@@ -94,6 +106,41 @@ browserTest("plans in memory only and confirms effective roster additions separa
     expect(await page.evaluate("window.snapshot()")).toBe(baseline);
     expect(await page.evaluate("window.calls")).toEqual([]);
     expect(requests).toEqual([]);
+
+    await page.setViewportSize({ width: 390, height: 880 });
+    await page.evaluate("window.privatePlan()");
+    await page.getByText("Privater Entwurf", { exact: true }).waitFor();
+    const save = page.getByRole("button", { name: "Entwurf speichern", exact: true });
+    const target = page.getByRole("combobox", { name: "Zielteam für Testperson 2", exact: true });
+    expect(await save.isDisabled()).toBe(true);
+    await target.selectOption("green");
+    expect(await page.evaluate("window.draftCalls")).toEqual([]);
+    await save.click();
+    await page.getByText("Entwurf gespeichert", { exact: true }).waitFor();
+    expect(await page.evaluate("window.draftCalls")).toEqual([{
+      revision: 0, proposals: [{ personId: "p2", teamSeasonId: "green" }],
+    }]);
+    await page.evaluate("window.privatePlan()");
+    await target.waitFor();
+    expect(await target.inputValue()).toBe("green");
+    await page.getByRole("button", { name: /Vorschläge leeren/ }).click();
+    await page.getByRole("button", { name: "Änderungen zurücksetzen" }).click();
+    expect(await target.inputValue()).toBe("green");
+    expect(await page.evaluate("window.snapshot()")).toBe(baseline);
+    expect(await page.evaluate("window.calls")).toEqual([]);
+    await page.evaluate("window.privatePlan(true)");
+    await page.getByRole("switch", { name: "Konflikte · 1" }).check();
+    await page.getByText("Grün · Bereits einem anderen Zielteam zugeordnet", { exact: true }).waitFor();
+    expect(await save.isDisabled()).toBe(true);
+    for (const width of [320, 390, 1440, 3440]) {
+      await page.setViewportSize({ width, height: 880 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    }
+    await page.getByRole("button", { name: "Vorschlag entfernen" }).click();
+    expect(await save.isDisabled()).toBe(false);
+    await save.click();
+    await page.getByText("Entwurf gespeichert", { exact: true }).waitFor();
+    expect(await page.evaluate("window.draftCalls[1]")).toEqual({ revision: 1, proposals: [] });
 
     await page.evaluate("window.assignment()");
     await page.getByLabel("Rolle").selectOption("trainer");
