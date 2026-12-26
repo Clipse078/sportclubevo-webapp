@@ -10,6 +10,24 @@ export type EditorTeam={id:string;displayName:string;orgUnits:Link[]};
 export type EditorUnit={id:string;name:string;parentId?:string|null};
 export type SaveResult={ok:boolean}|null;
 type TeamPlacement={id:string;name:string;primary:boolean;order:number};
+export function teamPlacementIndex(teams: EditorTeam[], activeUnits: ReadonlySet<string>, names?: ReadonlyMap<string,string>) {
+  const labels = names ?? new Map(reviewerLabels(teams.map(team => ({ id: team.id, name: team.displayName })), "Team")
+    .map(team => [team.id, team.name]));
+  const groups = new Map<string, TeamPlacement[]>();
+  for (const team of teams) {
+    const main = team.orgUnits.filter(link => link.isPrimary);
+    if (main.length !== 1 || !activeUnits.has(main[0].orgUnitId)) continue;
+    for (const link of team.orgUnits) {
+      if (!activeUnits.has(link.orgUnitId)) continue;
+      const group = groups.get(link.orgUnitId) ?? [];
+      group.push({ id: team.id, name: labels.get(team.id) ?? team.displayName, primary: link.isPrimary, order: link.displayOrder });
+      groups.set(link.orgUnitId, group);
+    }
+  }
+  for (const group of groups.values()) group.sort((a, b) => Number(b.primary) - Number(a.primary) ||
+    a.order - b.order || a.name.localeCompare(b.name, "de"));
+  return groups;
+}
 const PlacementContext=createContext<{
   byUnit:Map<string,TeamPlacement[]>;open:(team:string)=>void;pending:boolean;
 }|null>(null);
@@ -85,22 +103,9 @@ export function TeamEditor({units,teams,saveAction,historyAction,children}:Props
   }).sort((a,b)=>Number(!!a.primary)-Number(!!b.primary)),[teams,names,teamNames]);
   // Reuse this editor's authorised, season-bound records. Never expose a
   // second set of team data through the general organisation query.
-  const byUnit=useMemo(()=>{
-    const groups=new Map<string,TeamPlacement[]>();
-    if(!children)return groups;
-    for(const row of index){
-      if(!row.primary)continue;
-      for(const link of row.team.orgUnits){
-        if(!names.has(link.orgUnitId))continue;
-        const group=groups.get(link.orgUnitId)??[];
-        group.push({id:row.team.id,name:row.team.displayName,primary:link.isPrimary,order:link.displayOrder});
-        groups.set(link.orgUnitId,group);
-      }
-    }
-    for(const group of groups.values())group.sort((a,b)=>Number(b.primary)-Number(a.primary)||
-      a.order-b.order||a.name.localeCompare(b.name,"de"));
-    return groups;
-  },[index,names,children]);
+  const byUnit=useMemo(()=>children
+    ?teamPlacementIndex(teams,new Set(names.keys()),teamNames) : new Map<string,TeamPlacement[]>(),
+  [teams,names,teamNames,children]);
   const conflicts=index.filter(r=>!r.primary).length;
   const term=query.trim().toLowerCase();
   const rows=index.filter(r=>(!onlyIssues||!r.primary)&&r.search.includes(term));

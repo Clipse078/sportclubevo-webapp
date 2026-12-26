@@ -6,7 +6,7 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
-type FixtureWindow=Window & typeof globalThis & {display:(enabled:boolean)=>void; writes:number};
+type FixtureWindow=Window & typeof globalThis & {display:(enabled:boolean,roster?:boolean)=>void; writes:number};
 
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
@@ -24,16 +24,17 @@ browserTest("the season chart opens the exact team without routing, submitting o
       import {TeamEditor} from "./lib/org/TeamEditor";
       const root=createRoot(document.getElementById("root"));
       const units=Array.from({length:70},(_,i)=>({id:"u"+i,name:i?"Bereich "+i:"Verein",
-        parentId:i?"u"+Math.floor((i-1)/4):null,_count:{children:0,memberships:0}}));
+        parentId:i?"u"+Math.floor((i-1)/4):null,status:"ACTIVE",archivedAt:null,_count:{children:0,memberships:0}}));
       const link=(i,p=true)=>({orgUnitId:"u"+i,isPrimary:p,displayOrder:i});
       const teams=[{id:"other",displayName:"Andere",orgUnits:[link(3)]},
         {id:"conflict",displayName:"Konflikt",orgUnits:[link(2),link(3)]},
         {id:"target",displayName:"Rangliste U19",orgUnits:[link(12),link(19,false)]},
         {id:"long",displayName:"Team".repeat(25),orgUnits:[link(17)]}];
       window.writes=0;
-      window.display=editable=>{
+      window.display=(editable,roster=false)=>{
         const chart=<Workspace tenantId="fixture" orgUnits={units} builderEnrichment={{}} showArchived={false}
-          club={{displayName:"Sportverein"}} canManage={editable} archivedOrgUnits={[]} parentOptions={[]}/>;
+          club={{displayName:"Sportverein"}} canManage={editable} archivedOrgUnits={[]} parentOptions={[]}
+          rosterTeams={roster?teams:undefined} rosterSeason={roster?"season-25":undefined}/>;
         root.render(editable?<TeamEditor teams={teams} units={units} saveAction={async()=>{window.writes++;return null}}>
           {chart}</TeamEditor>:chart);
       };
@@ -107,6 +108,15 @@ browserTest("the season chart opens the exact team without routing, submitting o
     expect(await page.getByText("Teams anzeigen").count()).toBe(0);
     expect(await page.getByText(/Rangliste/).count()).toBe(0);
     expect(await page.evaluate(()=>(window as FixtureWindow).writes)).toBe(0);
+    expect(await page.getByRole("link",{name:/Kader/}).count()).toBe(0);
+    await page.evaluate(()=>(window as FixtureWindow).display(false,true));
+    const rosterSearch=page.getByRole("searchbox",{name:"Einheit oder Team suchen"});
+    await rosterSearch.fill("Rangliste");
+    const rosterLinks=page.getByRole("link",{name:"Kader · Rangliste U19"});
+    await rosterLinks.first().waitFor();
+    expect(await rosterLinks.count()).toBe(2);
+    expect(await rosterLinks.first().getAttribute("href")).toBe("/dashboard/org-units?view=kader&season=season-25&team=target");
+    expect(await page.getByRole("button",{name:/Rangliste U19.*bearbeiten/}).count()).toBe(0);
     expect(page.url()).toBe("about:blank");
   }finally{await browser.close()}
 },45000);

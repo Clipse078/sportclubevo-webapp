@@ -138,12 +138,14 @@ function playerMembershipIsReactivatable(status: PlayerSquadStatus): boolean {
   return status === "INACTIVE" || status === "ARCHIVED";
 }
 
-async function loadTeamSeasonForRoster(input: {
+type RosterDatabase = Pick<Prisma.TransactionClient, "teamSeason" | "person" | "playerSquadMember" | "trainerTeamMember">;
+
+async function loadTeamSeasonForRoster(db: RosterDatabase, input: {
   tenantId: string;
   teamId: string;
   teamSeasonId: string;
 }): Promise<RosterTeamSeasonContext | null> {
-  const row = await prisma.teamSeason.findFirst({
+  const row = await db.teamSeason.findFirst({
     where: {
       id: input.teamSeasonId,
       teamId: input.teamId,
@@ -193,8 +195,9 @@ function assertTeamSeasonMutable(
 
 export async function addPlayerToTeamSeason(
   input: AddPlayerToTeamSeasonInput,
+  db: RosterDatabase = prisma,
 ): Promise<AddPlayerToTeamSeasonResult> {
-  const teamSeason = await loadTeamSeasonForRoster(input);
+  const teamSeason = await loadTeamSeasonForRoster(db, input);
   if (!teamSeason) {
     return {
       ok: false,
@@ -208,7 +211,7 @@ export async function addPlayerToTeamSeason(
     return mutable;
   }
 
-  const person = await prisma.person.findFirst({
+  const person = await db.person.findFirst({
     where: { id: input.personId, tenantId: input.tenantId },
     select: {
       id: true,
@@ -259,7 +262,7 @@ export async function addPlayerToTeamSeason(
 
   const status = input.status ?? PlayerSquadStatus.ACTIVE;
 
-  const existing = await prisma.playerSquadMember.findUnique({
+  const existing = await db.playerSquadMember.findUnique({
     where: {
       teamSeasonId_personId: {
         teamSeasonId: input.teamSeasonId,
@@ -271,7 +274,7 @@ export async function addPlayerToTeamSeason(
 
   if (existing) {
     if (playerMembershipIsReactivatable(existing.status)) {
-      const updated = await prisma.playerSquadMember.update({
+      const updated = await db.playerSquadMember.update({
         where: { id: existing.id },
         data: {
           status,
@@ -312,7 +315,7 @@ export async function addPlayerToTeamSeason(
     };
   }
 
-  const created = await prisma.playerSquadMember.create({
+  const created = await db.playerSquadMember.create({
     data: {
       teamSeasonId: input.teamSeasonId,
       personId: input.personId,
@@ -539,8 +542,9 @@ function trainerMembershipIsReactivatable(status: TrainerTeamStatus): boolean {
 
 export async function addTrainerToTeamSeason(
   input: AddTrainerToTeamSeasonInput,
+  db: RosterDatabase = prisma,
 ): Promise<AddTrainerToTeamSeasonResult> {
-  const teamSeason = await loadTeamSeasonForRoster(input);
+  const teamSeason = await loadTeamSeasonForRoster(db, input);
   if (!teamSeason) {
     return {
       ok: false,
@@ -554,7 +558,7 @@ export async function addTrainerToTeamSeason(
     return mutable;
   }
 
-  const person = await prisma.person.findFirst({
+  const person = await db.person.findFirst({
     where: { id: input.personId, tenantId: input.tenantId },
     select: {
       id: true,
@@ -584,7 +588,7 @@ export async function addTrainerToTeamSeason(
 
   const status = input.status ?? TrainerTeamStatus.ACTIVE;
 
-  const existing = await prisma.trainerTeamMember.findUnique({
+  const existing = await db.trainerTeamMember.findUnique({
     where: {
       teamSeasonId_personId: {
         teamSeasonId: input.teamSeasonId,
@@ -596,7 +600,7 @@ export async function addTrainerToTeamSeason(
 
   if (existing) {
     if (trainerMembershipIsReactivatable(existing.status)) {
-      const updated = await prisma.trainerTeamMember.update({
+      const updated = await db.trainerTeamMember.update({
         where: { id: existing.id },
         data: {
           status,
@@ -625,7 +629,7 @@ export async function addTrainerToTeamSeason(
     };
   }
 
-  const created = await prisma.trainerTeamMember.create({
+  const created = await db.trainerTeamMember.create({
     data: {
       teamSeasonId: input.teamSeasonId,
       personId: input.personId,

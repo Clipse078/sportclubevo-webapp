@@ -1,0 +1,73 @@
+import { beforeEach, expect, test, vi } from "vitest";
+
+const f = vi.hoisted(() => ({
+  actor: vi.fn(), seasons: vi.fn(), teams: vi.fn(), members: vi.fn(), team: vi.fn(),
+}));
+vi.mock("./roster-access", () => ({ rosterActor: f.actor }));
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: {
+    season: { findMany: f.seasons },
+    teamSeason: { findMany: f.teams, findFirst: f.team },
+    playerSquadMember: { findMany: f.members },
+  },
+}));
+import { loadOrganisationTeamRoster, loadRosterPlan } from "./roster-source";
+
+const current = { id: "s26", name: "2026/27", startDate: new Date("2026-07-01"), endDate: new Date("2027-06-30"), isActive: true };
+const future = { id: "s27", name: "2027/28", startDate: new Date("2027-07-01"), endDate: new Date("2028-06-30"), isActive: false };
+const person = { id: "a", firstName: "Alex", lastName: "Test", displayName: null, imageUrl: null, dateOfBirth: new Date("2015-01-01"), isPlayer: true };
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  f.actor.mockResolvedValue("reader");
+  f.seasons.mockResolvedValue([current, future]);
+  f.teams.mockResolvedValue([
+    { id: "now", seasonId: "s26", displayName: "Rot", team: { ageGroup: "Aktive" } },
+    { id: "next", seasonId: "s27", displayName: "Blau", team: { ageGroup: "Aktive" } },
+  ]);
+  f.members.mockResolvedValue([{ teamSeasonId: "now", person }]);
+});
+
+test("only reads canonical current and upcoming seasonal roster records and returns no birth dates", async () => {
+  const plan = await loadRosterPlan("verein", "s26", "other");
+  expect(plan).toMatchObject({ current: { id: "s26" }, upcoming: { id: "s27" }, rows: [{
+    id: "a", name: "Alex Test", imageUrl: null, blockedGroups: [], current: ["now"], upcoming: [],
+  }] });
+  expect(JSON.stringify(plan)).not.toContain("2015");
+  expect(f.seasons).toHaveBeenCalledWith(expect.objectContaining({
+    where: { teamSeasons: { some: { status: "ACTIVE", team: { tenantId: "verein", isActive: true } } } },
+  }));
+  expect(f.members).toHaveBeenCalledWith(expect.objectContaining({
+    where: { teamSeasonId: { in: ["now", "next"] },
+      teamSeason: { seasonId: { in: ["s26", "s27"] }, status: "ACTIVE", team: { tenantId: "verein", isActive: true } },
+      status: { in: ["ACTIVE", "INJURED", "ABSENT"] }, person: { tenantId: "verein", isActive: true } },
+  }));
+});
+
+test("rejects missing or revoked access and reports excessive roster size without partial totals", async () => {
+  f.actor.mockResolvedValueOnce(null);
+  expect(await loadRosterPlan("verein")).toBeNull();
+  expect(f.seasons).not.toHaveBeenCalled();
+  f.actor.mockResolvedValueOnce("reader").mockResolvedValueOnce(null);
+  expect(await loadRosterPlan("verein")).toBeNull();
+  f.members.mockResolvedValue(Array.from({ length: 4001 }, () => ({ teamSeasonId: "now", person })));
+  expect(await loadRosterPlan("verein")).toMatchObject({ tooLarge: true });
+});
+
+test("team view restricts the exact scope and keeps coaching and staff roles separate from player rows", async () => {
+  f.team.mockResolvedValue({
+    id: "now", teamId: "root", displayName: "Rot", season: current,
+    playerSquadMembers: [{ person }], trainerTeamMembers: [{ person, roleLabel: "Assistenz" }],
+    staffAssignments: [{ person }],
+  });
+  f.actor.mockResolvedValueOnce("reader").mockResolvedValueOnce("reader").mockResolvedValueOnce(null);
+  const roster = await loadOrganisationTeamRoster("verein", "s26", "now");
+  expect(roster).toMatchObject({
+    canAdd: false, players: ["a"], trainers: ["a"],
+    people: [{ name: "Alex Test", roles: ["Spieler/in", "Trainerteam · Assistenz", "Staff"] }],
+  });
+  expect(f.team).toHaveBeenCalledWith(expect.objectContaining({
+    where: { status: "ACTIVE", team: { tenantId: "verein", isActive: true }, id: "now", seasonId: "s26" },
+  }));
+  expect(f.team).toHaveBeenCalledTimes(1);
+});

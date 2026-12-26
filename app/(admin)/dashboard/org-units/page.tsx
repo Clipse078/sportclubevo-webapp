@@ -1,3 +1,5 @@
+import { OrganisationRosterPlanning, OrganisationTeamRoster } from "@/lib/org/OrganisationRosterView";
+import { rosterActor } from "@/lib/org/roster-access";
 import { orgSeasons,loadSeasonCounts,assignmentRows } from "@/lib/org/season-source";
 import { SeasonAssignments } from "@/lib/org/SeasonAssignments";
 import { seasonFor,seasonSummary } from "@/lib/org/season-summary";
@@ -19,14 +21,19 @@ import OrgUnitBuilderWorkspace from "@/components/admin/org/OrgUnitBuilderWorksp
 import { ListPagePattern } from "@/components/ui/patterns";
 import { PageShell } from "@/components/ui/page";
 
-type PageProps = { searchParams: Promise<{ view?: string; season?: string; stale?: string }> };
+type PageProps = { searchParams: Promise<{ view?: string; season?: string; stale?: string; from?: string; to?: string; team?: string }> };
 
 export default async function OrgUnitsPage({ searchParams }: PageProps) {
   await requireAnyPermission([PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
   const tenant = await getActiveTenant();
   if (!tenant) notFound();
 
-  const { view,season,stale } = await searchParams;
+  const { view,season,stale,from,to,team } = await searchParams;
+  if (view === "kaderplanung") return <OrganisationRosterPlanning tenantId={tenant.id} from={from} to={to} />;
+  if (view === "kader") {
+    if (typeof season !== "string" || typeof team !== "string" || !season || !team || season.length > 120 || team.length > 120) notFound();
+    return <OrganisationTeamRoster tenantId={tenant.id} seasonId={season} teamSeasonId={team} />;
+  }
   const canManage = (await resolveRequestAnyPermission([PERMISSIONS.ORG_MANAGE], tenant.id)).kind === "granted";
   const showArchived = canManage && view === "archived";
 
@@ -38,7 +45,7 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
     </ListPagePattern></PageShell>;
   }
 
-  const [orgUnits, archivedOrgUnits, logoUrl, mayReview, staffActor, audienceActor, seasons] = await Promise.all([
+  const [orgUnits, archivedOrgUnits, logoUrl, mayReview, staffActor, audienceActor, seasons, rosterViewer] = await Promise.all([
     getOrgUnits(tenant.id),
     canManage ? getArchivedOrgUnits(tenant.id) : Promise.resolve([]),
     getTenantClubCrestUrlCached(tenant.id),
@@ -46,6 +53,7 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
     canManage && !showArchived ? staffAccess(tenant.id) : Promise.resolve(false as const),
     !showArchived ? previewActor(tenant.id) : Promise.resolve(null),
     showArchived ? [] : orgSeasons(tenant.id),
+    showArchived ? null : rosterActor(tenant.id),
   ]);
 
   const parentOptions = orgUnits.map((u) => ({
@@ -66,7 +74,7 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
   }));
   const audienceUnits=audienceActor?activeUnits:[];
   const editorActor = mayReview && selected ? await reviewAccess(tenant.id,true) : false;
-  const assignments = editorActor && selected ? assignmentRows(tenant.id,selected.id) : undefined;
+  const assignments = (editorActor || rosterViewer) && selected ? assignmentRows(tenant.id,selected.id) : undefined;
   const counts = assignments ? assignments.then(rows=>seasonSummary(activeIds,rows))
     : selected ? loadSeasonCounts(tenant.id,selected.id,activeIds) : undefined;
   const [builderEnrichment, tenantRoles,summary,teams] = await Promise.all([
@@ -94,6 +102,8 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
           showArchived={showArchived}
           canManage={canManage}
           parentOptions={parentOptions}
+          rosterSeason={rosterViewer ? selected?.id : undefined}
+          rosterTeams={rosterViewer ? teams : undefined}
         />
   );
   const workspace=audienceActor?<AudiencePreview
@@ -114,7 +124,7 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
           { label: "Organisation" },
         ]}
       >
-        {(selected||mayReview)&&<div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+        {(selected||mayReview||rosterViewer)&&<div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
           {selected&&summary&&<>
             {seasons.length>1?<form id="org-season-picker" className="flex max-w-full items-center gap-2" method="get">
               <select name="season" aria-label="Teamsaison" className="min-h-11 min-w-0 rounded-xl border px-3" defaultValue={selected.id}>
@@ -127,6 +137,8 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
               {summary.conflicts} ohne eindeutige Haupteinheit
             </span>}
           </>}
+          {rosterViewer&&<a href="/dashboard/org-units?view=kaderplanung"
+            className="fca-button-secondary min-h-11">Kaderplanung</a>}
           {mayReview&&<a href={"/dashboard/org-units?view=website"+(selected?"&season="+encodeURIComponent(selected.id):"")}
             className="fca-button-secondary ml-auto min-h-11">Website & Teams</a>}
         </div>}

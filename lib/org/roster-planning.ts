@@ -1,0 +1,37 @@
+export type PlanningTeam = { id: string; name: string; ageGroup: string | null };
+export type PlanningPerson = { id: string; name: string; imageUrl: string | null };
+export type PlanningRow = PlanningPerson & {
+  current: string[];
+  upcoming: string[];
+  blockedGroups: string[];
+};
+export type PlanningSeason = { id: string; name: string; start: number; end: number; active: boolean };
+
+export function planningSeasons(seasons: readonly PlanningSeason[], from?: string, to?: string) {
+  const current = seasons.find(season => season.id === from)
+    ?? seasons.find(season => season.active) ?? seasons[0];
+  const choices = current ? seasons.filter(season => season.start > current.start)
+    .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id)) : [];
+  return { current, upcoming: choices.find(season => season.id === to) ?? choices[0], choices };
+}
+
+export function proposalConflict(row: PlanningRow, team: PlanningTeam) {
+  if (row.upcoming.includes(team.id)) return "Bereits im Zielteam";
+  if (row.upcoming.length) return "Bereits einem anderen Zielteam zugeordnet";
+  if (row.blockedGroups.includes(team.ageGroup ?? "")) return "Jahrgang für dieses Team prüfen";
+  return "";
+}
+
+export function projectRoster(rows: readonly PlanningRow[], teams: readonly PlanningTeam[], proposals: ReadonlyMap<string, string>) {
+  const targets = new Map(teams.map(team => [team.id, team]));
+  const counts = new Map(teams.map(team => [team.id, { current: 0, proposed: 0 }]));
+  for (const row of rows) {
+    for (const teamId of new Set(row.upcoming)) {
+      const total = counts.get(teamId);
+      if (total) total.current++;
+    }
+    const target = targets.get(proposals.get(row.id) ?? "");
+    if (target && !proposalConflict(row, target)) counts.get(target.id)!.proposed++;
+  }
+  return counts;
+}

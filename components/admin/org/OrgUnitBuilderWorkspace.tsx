@@ -1,7 +1,7 @@
 "use client";
 
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
-import {useTeamPlacements} from "@/lib/org/TeamEditor";
+import {teamPlacementIndex,useTeamPlacements,type EditorTeam} from "@/lib/org/TeamEditor";
 import { Fragment, useCallback, useMemo, useRef, useState } from "react";
 import { unitOutline, visibleOutline } from "@/lib/org/unit-outline";
 import { ChevronRight } from "lucide-react";
@@ -26,6 +26,8 @@ type OrgUnitListItem = OrgUnitCanvasItem;
 type Props = {
   club?: ClubIdentity;
   tenantId: string;
+  rosterSeason?: string;
+  rosterTeams?: EditorTeam[];
   staffActor?: string;
   orgUnits: OrgUnitListItem[];
   builderEnrichment: OrgUnitBuilderEnrichmentMap;
@@ -42,6 +44,8 @@ type ViewMode = "overview" | "canvas" | "list";
 
 export default function OrgUnitBuilderWorkspace({
   tenantId,
+  rosterSeason,
+  rosterTeams,
   staffActor,
   orgUnits,
   builderEnrichment,
@@ -149,7 +153,12 @@ export default function OrgUnitBuilderWorkspace({
     .map(row=>row.unit.id))),[overview,branchState]);
   const placements=useTeamPlacements();
   const [showTeams,toggleTeams]=useState(false);
-  const byUnit=placements?.byUnit;
+  const rosterByUnit = useMemo(() => {
+    if (!rosterTeams || placements) return undefined;
+    const active = new Set(orgUnits.filter(unit => unit.status === "ACTIVE" && !unit.archivedAt).map(unit => unit.id));
+    return teamPlacementIndex(rosterTeams, active);
+  }, [orgUnits, placements, rosterTeams]);
+  const byUnit = placements?.byUnit ?? rosterByUnit;
   const matchingTeams=useMemo(()=>{
     const ids=new Set<string>();
     if(term&&byUnit)for(const [id,teams] of byUnit){
@@ -294,15 +303,22 @@ export default function OrgUnitBuilderWorkspace({
                         title="Untereinheit erstellen" aria-label={"Untereinheit erstellen unter " + unit.name}
                         onClick={() => openCreate(unit.id)}>+</button>}
                     </div>
-                    {placements&&teamRows&&teamRows.length>0&&<ul aria-label={"Teams · "+unit.name}
+                    {teamRows&&teamRows.length>0&&<ul aria-label={"Teams · "+unit.name}
                       className="flex flex-wrap gap-x-2 border-b border-[var(--border)] px-3 py-1"
                       style={{paddingInlineStart:24+Math.min(depth,4)*10}}>
-                      {teamRows.map(team=><li key={team.id} className="max-w-full">
-                        <button type="button" disabled={placements.pending} onClick={()=>placements.open(team.id)}
+                      {teamRows.map(team=><li key={team.id} className="flex max-w-full flex-wrap items-center gap-x-1">
+                        {placements ? <button type="button" disabled={placements.pending} onClick={()=>placements.open(team.id)}
                           aria-label={team.name+" · "+(team.primary?"Hauptzuordnung":"Zusatzzuordnung")+" bearbeiten"}
                           className="min-h-11 max-w-full rounded-lg px-2 text-left text-sm text-[var(--sce-accent)] [overflow-wrap:anywhere] hover:underline">
                           {team.name}{!team.primary&&<span className="text-xs text-[var(--muted)]"> · Zusätzlich</span>}
-                        </button>
+                        </button> : <span className="min-w-0 px-2 [overflow-wrap:anywhere]">
+                          {team.name}{!team.primary && " · Zusätzlich"}
+                        </span>}
+                        {rosterSeason && <a className="inline-flex min-h-11 items-center px-2 font-medium underline"
+                          aria-label={"Kader · " + team.name}
+                          href={"/dashboard/org-units?" + new URLSearchParams({ view: "kader", season: rosterSeason, team: team.id })}>
+                          Kader
+                        </a>}
                       </li>)}
                     </ul>}
                     </Fragment>;
