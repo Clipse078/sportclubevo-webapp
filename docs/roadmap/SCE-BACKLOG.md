@@ -1422,3 +1422,11 @@ A creator can remove one grant from a closed or archived case with a recorded re
 Distinguish same-name accounts and blank display names in the authorised reviewer list and private assignment history. Uses an opaque account suffix or a roster-local number for short or colliding IDs. Matching is case-insensitive and normalizes spaces. No change to eligibility.
 
 123/123 focused local checks. Reran the 14-revision Chromium and PGlite flow, concurrent-write and access checks. No deployment.
+
+
+### 26 December 2026 · 01h Zurich verification and handoff
+
+- Resumed 682903ec. Feature code head 0f17da6a. Organisation d2800c53, caeb5fa9, 8a5ee0fe. Material and forms 9c4e0688, c378d01f, 7c1dd2e0, c1fed63a, 6240edbc. Sponsor d7e06d53. Discipline 6104432f, 79007565, 62fa762f, 0f17da6a. Compared GitHub STAGE 21aa16f3 to this code head, 52 commits ahead and zero behind. No merge.
+- All 99 non-doc files changed since eccf6e2b matched GitHub after trimming trailing whitespace. All 91 TS/JS files transformed. 123/123 focused local Vitest tests in 34 files. PAGE-QUALITY-ROADMAP records Chromium, SQL and synthetic performance evidence. No GitHub workflow runs returned at 0f17da6a. Partial local source only. No full typecheck, Next build, Prisma generation or authenticated integration proof.
+- Vercel read-only around 01:33 Zurich. Custom environment env_gR9mYIW67SJrX1aCaweUaZP2HYyc bound only to stage.sportclubevo.com, alias ready at eccf6e2b. Live fcallschwil.sportclubevo.com still 33972264. No deployment, hosted database, role change, send, publication or scanner activation this session. Existing six isolated tables and fixtures recorded above. Do not replay.
+- Next check GitHub head first. Prioritise full build/type safety where available, invitation-free independent review, inactive access and guardian workflows, actual website integration fallback with no publication, and whether an existing private scanner is safely usable. No real clean verdict has been verified. Keep dispatch, downloads without proof and public outputs blocked. Reconfirm tenant, isolated database, outbound guards, alias and exact head before the 06h/07h release window. Never promote to production.
