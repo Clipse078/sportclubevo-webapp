@@ -75,3 +75,56 @@ browserTest("version editor validates, moves required choices and isolates previ
     ]);
   }finally{await browser.close()}
 },45000);
+
+browserTest("template history is lazy, paged, and clears the old snapshot on version change",async()=>{
+  const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
+    define:{"process.env.NODE_ENV":'"production"'},
+    stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
+      import {createRoot} from "react-dom/client";
+      import {TemplateHistory} from "./lib/club-operations/TemplateEditor";
+      const root=createRoot(document.getElementById("root"));
+      const calls=[];
+      function mount(version){
+        root.render(<>
+          <button onClick={()=>mount(24)}>Neu laden</button>
+          <TemplateHistory key={version} version={version} load={async through=>{
+            calls.push(through);
+            document.body.dataset.calls=calls.join(",");
+            if(through===24)throw Error("internal");
+            return Array.from({length:Math.min(10,through)},(_,i)=>({
+              version:through-i,author:"Test",changes:["Hinweise"],iso:"2026-12-26T00:00:00Z",when:"26.12.2026"
+            }));
+          }}/>
+        </>);
+      }
+      mount(23);
+    `}});
+  const browser=await chromium.launch({executablePath,headless:true});
+  try{
+    const page=await browser.newPage({locale:"de-CH",viewport:{width:320,height:800}});
+    await page.route("**/*",r=>r.abort());
+    await page.setContent('<!doctype html><html lang="de"><body><div id="root"></div></body></html>');
+    await page.addScriptTag({content:result.outputFiles[0]!.text});
+    page.setDefaultTimeout(4000);
+    const open=page.getByRole("button",{name:"Versionsverlauf anzeigen"});
+    const more=page.getByRole("button",{name:"Ältere Versionen anzeigen"});
+    await open.waitFor();
+    expect(await page.locator("body").getAttribute("data-calls")).toBeNull();
+    await open.click();
+    for(const count of [10,20,23]){
+      if(count>10)await more.click();
+      await page.locator("time").nth(count-1).waitFor();
+      expect(await page.locator("time").count()).toBe(count);
+    }
+    expect(await more.count()).toBe(0);
+    expect(await page.locator("strong").allTextContents()).toEqual(Array.from({length:23},(_,i)=>"Version "+(23-i)));
+    await page.getByText("Versionsverlauf ausblenden").click();
+    await open.click();
+    expect(await page.locator("body").getAttribute("data-calls")).toBe("23,13,3");
+    await page.getByRole("button",{name:"Neu laden"}).click();
+    await open.click();
+    await page.getByRole("alert").waitFor();
+    expect(await page.locator("time").count()).toBe(0);
+    expect(await page.locator("body").innerText()).not.toContain("internal");
+  }finally{await browser.close()}
+},45000);

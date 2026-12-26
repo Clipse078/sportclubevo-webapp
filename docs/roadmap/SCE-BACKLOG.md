@@ -1719,3 +1719,8 @@ Select an active unit, then Zur Zielgruppe hinzufügen. Retain other choices, op
 ### 26 December 2026 · Keep overdue stock and filters together on narrow displays
 
 Category and location share a row on narrow screens. Retain 44px controls with a direct overdue shortcut. The 320px regression budget places the first article above 260px in the component fixture.
+
+
+### 26 December 2026 · Exercise paged template history and stale snapshot removal in Chromium
+
+Regression coverage only. Production sources identical to 63483cb7. Three pages of 23 entries, no fetch on collapsed mount, no duplicate page on reopen and no stale history or internal error details after a version change.

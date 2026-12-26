@@ -2905,3 +2905,8 @@ Local reduced Next shell with two seasons, active unit, scoped grant and explici
 ### 26 December 2026 · Keep overdue stock and filters together on narrow displays
 
 Synthetic Chromium component, 500 articles with 16px padding. First result moved from 305px at 320 and 390 widths on 520d1cc7 to 221px at both. Corrected an intermediate 329px regression on 320. At 1440 width the added exact filters use a second line, moving the result from 109 to 165px. 24 alternating searches and clears per width after warmup. Two-frame synthetic feedback p95 at 320, 390 and 1440 was 35/35/34ms versus 35/37/51ms, within the 100ms lab budget. No horizontal overflow in these samples. Device INP and hosted sign-off pending.
+
+
+### 26 December 2026 · Exercise paged template history and stale snapshot removal in Chromium
+
+273 focused tests across 43 files, TypeScript and lint on 101 sources passed. Separate disposable route test checked a switched actor (404) and foreign tenant redirect with no history data.
