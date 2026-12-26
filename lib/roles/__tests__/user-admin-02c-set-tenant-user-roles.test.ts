@@ -28,6 +28,9 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  readOverrideReview, OverrideReviewConflict, syncUserPermissionOverrides, UserPermissionOverrideError,
+} from "@/lib/admin/people-access/user-permission-overrides";
 import { applyOnboardRoleAssignments } from "@/lib/users/mutations";
 import { assignTenantRoleToUser, removeTenantRoleAssignment, setTenantUserRoles } from "@/lib/roles/mutations";
 import { getTenantRolesOverview } from "@/lib/roles/tenant-queries";
@@ -388,6 +391,49 @@ describe("USER-ADMIN-02C — setTenantUserRoles (local PostgreSQL)", () => {
     expect(await prisma.auditLog.count({
       where: { tenantId, entityId: user.id + ":" + role.id, action: "USER_REMOVED" },
     })).toBe(0);
+  });
+
+  it("binds a review to one membership and rejects stale writes, self-edits and implicit grants", async () => {
+    const tenantId = tenantA.id;
+    const target = await createTestUser("review");
+    createdUserIds.push(target.id);
+    await createTestMembership(tenantId, target.id);
+    await createTestMembership(tenantB.id, target.id);
+    await ensurePermission("users.manage_memberships", { module: "USERS" });
+    const permission = await ensurePermission("teams.manage");
+    const actorUserId = await createRoleEditorFixture(tenantId, ["users.manage_memberships", "teams.manage"]);
+    const limited = await createRoleEditorFixture(tenantId, ["users.manage_memberships"]);
+    createdUserIds.push(actorUserId, limited);
+    const userId = target.id;
+    const input = { tenantId, userId, actorUserId };
+    const ownReview = await readOverrideReview(tenantId, actorUserId);
+    await expect(syncUserPermissionOverrides({
+      ...input, userId: actorUserId, revision: ownReview!.revision, overrides: [],
+    })).rejects.toBeInstanceOf(UserPermissionOverrideError);
+    const a = await readOverrideReview(tenantId, userId);
+    const b = await readOverrideReview(tenantB.id, userId);
+    await expect(syncUserPermissionOverrides({
+      ...input, revision: b!.revision, overrides: [],
+    })).rejects.toBeInstanceOf(OverrideReviewConflict);
+    const save = await syncUserPermissionOverrides({
+      ...input, revision: a!.revision, overrides: [{ permissionKey: permission.key, effect: "DENY" }],
+    });
+    expect(save.revision).not.toEqual(a!.revision);
+    await expect(syncUserPermissionOverrides({
+      ...input, revision: a!.revision, overrides: [],
+    })).rejects.toBeInstanceOf(OverrideReviewConflict);
+    await expect(syncUserPermissionOverrides({
+      ...input, actorUserId: limited, revision: save.revision, overrides: [],
+    })).rejects.toBeInstanceOf(UserPermissionOverrideError);
+    expect(await readOverrideReview(tenantId, userId)).toEqual({
+      revision: save.revision, overrides: [{ permissionKey: permission.key, effect: "DENY" }],
+    });
+    const where = { tenantId, entityId: userId, action: "PERMISSION_OVERRIDES_SYNC" };
+    expect(await prisma.auditLog.count({ where })).toBe(1);
+    await syncUserPermissionOverrides({ ...input, revision: save.revision, overrides: [] });
+    expect((await readOverrideReview(tenantId, userId))?.overrides).toEqual([]);
+    expect(await prisma.auditLog.count({ where })).toBe(2);
+    expect(await readOverrideReview(tenantB.id, userId)).toEqual(b);
   });
 
   it("adds invitation selections once and preserves existing roles and overrides", async () => {

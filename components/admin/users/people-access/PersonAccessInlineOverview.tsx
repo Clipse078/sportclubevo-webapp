@@ -3,7 +3,8 @@
 import { AccountHelp } from "./AccountHelp";
 import { buildPersonDetailTabHref } from "@/lib/admin/users/person-detail-workspace-config";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useOverrideReview } from "./useOverrideReview";
+import { useEffect, useState } from "react";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import ImpersonateButton from "@/components/admin/users/ImpersonateButton";
 import { PersonAccessQuickViewBody } from "@/components/admin/users/people-access/PersonAccessDrawer";
@@ -19,7 +20,6 @@ import {
   buildPersonQuickViewTabNavigationConfig,
 } from "@/lib/admin/users/person-quick-view-config";
 import { canShowImpersonateTenantUserAction } from "@/lib/admin/users/tenant-impersonation-eligibility";
-import type { PermissionOverrideEffect } from "@/lib/permissions/apply-permission-overrides";
 import type { EffectiveAccessModuleGroup } from "@/lib/roles/effective-access-summary";
 import type { TenantUserItem } from "@/lib/users/queries";
 
@@ -54,17 +54,19 @@ export default function PersonAccessInlineOverview({
   const [summaryGroups, setSummaryGroups] = useState<EffectiveAccessModuleGroup[]>([]);
   const [permissionKeys, setPermissionKeys] = useState<string[]>([]);
   const [roleNamesByKey, setRoleNamesByKey] = useState<Record<string, readonly string[]>>({});
-  const [overrideDraft, setOverrideDraft] = useState<Record<string, PermissionOverrideEffect>>({});
-  const [overrideSaving, setOverrideSaving] = useState(false);
+  const review = useOverrideReview(canManage ? user.userId : undefined);
 
   useEffect(() => {
+    const controller = new AbortController();
     fetch("/api/tenant/effective-access/preview", {
+      signal: controller.signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ roleIds: user.roles.map((r) => r.id) }),
     })
       .then((r) => r.json())
       .then((data) => {
+        if (controller.signal.aborted) return;
         setSummaryGroups(data.summary ?? []);
         setPermissionKeys(
           Array.isArray(data.permissionKeys)
@@ -76,61 +78,14 @@ export default function PersonAccessInlineOverview({
         );
       })
       .catch(() => {
+        if (controller.signal.aborted) return;
         setSummaryGroups([]);
         setPermissionKeys([]);
         setRoleNamesByKey({});
       });
 
-    fetch(`/api/admin/users/${encodeURIComponent(user.userId)}/permission-overrides`)
-      .then((r) => (r.ok ? r.json() : { overrides: [] }))
-      .then((data) => {
-        const record: Record<string, PermissionOverrideEffect> = {};
-        if (Array.isArray(data.overrides)) {
-          for (const row of data.overrides) {
-            if (
-              row &&
-              typeof row.permissionKey === "string" &&
-              (row.effect === "ALLOW" || row.effect === "DENY")
-            ) {
-              record[row.permissionKey] = row.effect;
-            }
-          }
-        }
-        setOverrideDraft(record);
-      })
-      .catch(() => setOverrideDraft({}));
+    return () => controller.abort();
   }, [user]);
-
-  const persistOverrides = useCallback(
-    async (next: Record<string, PermissionOverrideEffect>) => {
-      if (!canManage) return;
-      setOverrideSaving(true);
-      try {
-        const res = await fetch(
-          `/api/admin/users/${encodeURIComponent(user.userId)}/permission-overrides`,
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              overrides: Object.entries(next).map(([permissionKey, effect]) => ({
-                permissionKey,
-                effect,
-              })),
-            }),
-          },
-        );
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          window.alert(data.error ?? "Speichern der Anpassungen fehlgeschlagen.");
-          return;
-        }
-        setOverrideDraft(next);
-      } finally {
-        setOverrideSaving(false);
-      }
-    },
-    [user.userId, canManage],
-  );
 
   const accountStatus = resolvePeopleAccessAccountStatus(user);
   const isSelf = user.userId === currentUserId;
@@ -241,18 +196,17 @@ export default function PersonAccessInlineOverview({
             roleChips={roleChips}
             scopeLabels={scopeLabels}
             canInvite={canInvite}
-            canManage={canManage}
+            canManage={canManage && !isSelf && review.ready}
             permissionModuleGroups={permissionModuleGroups}
             summaryGroups={summaryGroups}
             permissionKeys={permissionKeys}
             roleNamesByKey={roleNamesByKey}
-            overrideDraft={overrideDraft}
-            overrideSaving={overrideSaving}
-            onOverrideDraftChange={(next) => {
-              setOverrideDraft(next);
-              void persistOverrides(next);
-            }}
-            onResetOverrides={() => void persistOverrides({})}
+            overrideDraft={review.draft}
+            overrideSaving={review.saving}
+            overrideError={review.error}
+            reloadOverrides={review.retry}
+            onOverrideDraftChange={next => void review.save(next)}
+            onResetOverrides={() => void review.save({})}
             profileHeaderMode="compact"
           />
         </SceContextTabsBoundary>

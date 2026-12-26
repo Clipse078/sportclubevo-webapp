@@ -8,10 +8,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
-  listUserPermissionOverrides,
+  readOverrideReview,
+  OverrideReviewConflict,
+  type PermissionOverrideInput,
   syncUserPermissionOverrides,
   UserPermissionOverrideError,
 } from "@/lib/admin/people-access/user-permission-overrides";
+
+import { isSerializationFailure } from "@/lib/consent/transaction-retry";
 
 type RouteContext = { params: Promise<{ userId: string }> };
 
@@ -27,8 +31,9 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   }
 
   const { userId } = await params;
-  const overrides = await listUserPermissionOverrides(tenantId, userId);
-  return NextResponse.json({ overrides });
+  const review = await readOverrideReview(tenantId, userId);
+  if (!review) return NextResponse.json({ error: "Benutzer nicht gefunden." }, { status: 404 });
+  return NextResponse.json(review, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function PUT(request: NextRequest, { params }: RouteContext) {
@@ -52,35 +57,33 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "Ungültiger Anfrage-Inhalt." }, { status: 400 });
   }
 
-  const raw = (body as { overrides?: unknown }).overrides;
-  const overrides = Array.isArray(raw)
-    ? raw
-        .filter(
-          (item) =>
-            typeof item === "object" &&
-            item !== null &&
-            typeof (item as { permissionKey?: unknown }).permissionKey === "string" &&
-            ((item as { effect?: unknown }).effect === "ALLOW" ||
-              (item as { effect?: unknown }).effect === "DENY"),
-        )
-        .map((item) => {
-          const row = item as { permissionKey: string; effect: "ALLOW" | "DENY" };
-          return { permissionKey: row.permissionKey, effect: row.effect };
-        })
-    : [];
+  // A partial list cannot safely express a replacement or an intentional reset.
+  const invalid = () => NextResponse.json({ error: "Bitte die vollständige Auswahl neu laden." }, { status: 400 });
+  if (!body || typeof body !== "object") return invalid();
+  const { revision, overrides } = body as Record<string, unknown>;
+  if (typeof revision !== "string" || !/^[a-f0-9]{64}$/.test(revision) || !Array.isArray(overrides)) return invalid();
+  const keys = new Set<string>();
+  const rows: PermissionOverrideInput[] = [];
+  for (const row of overrides) {
+    if (!row || typeof row !== "object" || typeof row.permissionKey !== "string" ||
+        !row.permissionKey || row.permissionKey.trim() !== row.permissionKey || keys.has(row.permissionKey) ||
+        (row.effect !== "ALLOW" && row.effect !== "DENY")) return invalid();
+    keys.add(row.permissionKey);
+    rows.push({ permissionKey: row.permissionKey, effect: row.effect });
+  }
 
   try {
-    await syncUserPermissionOverrides({
-      tenantId,
-      userId,
-      actorUserId,
-      overrides,
+    const saved = await syncUserPermissionOverrides({
+      tenantId, userId, actorUserId, overrides: rows, revision,
     });
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, revision: saved.revision });
   } catch (error) {
+    if (error instanceof OverrideReviewConflict || isSerializationFailure(error)) {
+      return NextResponse.json({ error: "Die Rechte haben sich geändert. Bitte neu laden und erneut prüfen." }, { status: 409 });
+    }
     if (error instanceof UserPermissionOverrideError) {
       return NextResponse.json({ error: error.message }, { status: 403 });
     }
-    throw error;
+    return NextResponse.json({ error: "Die Änderung konnte nicht gespeichert werden." }, { status: 500 });
   }
 }

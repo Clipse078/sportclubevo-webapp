@@ -1,4 +1,5 @@
-import type { PermissionOverrideEffect, PrismaClient } from "@prisma/client";
+import { createHash } from "node:crypto";
+import type { PermissionOverrideEffect, Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
@@ -95,14 +96,39 @@ export async function listUserPermissionOverrides(
   }));
 }
 
+export class OverrideReviewConflict extends Error {}
+
+async function loadOverrideReview(
+  db: Prisma.TransactionClient, tenantId: string, userId: string,
+) {
+  const membership = await db.tenantMembership.findUnique({
+    where: { tenantId_userId: { tenantId, userId } },
+    select: { id: true, updatedAt: true, user: { select: { userPermissionOverrides: {
+      where: { tenantId, userId }, orderBy: { id: "asc" },
+      select: { id: true, updatedAt: true, effect: true, permission: { select: { key: true } } },
+    } } } },
+  });
+  if (!membership) return null;
+  const revision = createHash("sha256").update(JSON.stringify([tenantId, userId, membership])).digest("hex");
+  const overrides = membership.user.userPermissionOverrides.map(row => ({
+    permissionKey: row.permission.key, effect: row.effect,
+  }));
+  return { overrides, revision };
+}
+
+export function readOverrideReview(tenantId: string, userId: string) {
+  return loadOverrideReview(prisma, tenantId, userId);
+}
+
 export async function syncUserPermissionOverrides(input: {
   tenantId: string;
   userId: string;
   actorUserId: string;
   overrides: readonly PermissionOverrideInput[];
   source?: "invitation";
+  revision?: string;
   db?: PrismaClient;
-}): Promise<void> {
+}) {
   const db = input.db ?? prisma;
   const { tenantId, userId, actorUserId, overrides } = input;
 
@@ -122,7 +148,7 @@ export async function syncUserPermissionOverrides(input: {
     throw new UserPermissionOverrideError("Diese Anpassung ist nicht möglich.");
   }
   const audit = await requestAuditIdentity({ tenantId, actorUserId });
-  await db.$transaction(async tx => {
+  return db.$transaction(async tx => {
     const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { key: true } });
     const actor = await readFreshRecordPermissions(tx, { tenantId, tenantKey: tenant.key, userId: actorUserId });
     const denied = new UserPermissionOverrideError("Berechtigungen bitte in der Zugriffsverwaltung prüfen.");
@@ -140,17 +166,18 @@ export async function syncUserPermissionOverrides(input: {
     });
     if (protectedRole) throw denied;
 
-    const before = await tx.userPermissionOverride.findMany({
-      where: { tenantId, userId }, select: { permissionId: true, effect: true, permission: { select: { key: true } } },
-    });
-    const current = new Map(before.map(row => [row.permission.key, row.effect]));
+    const review = await loadOverrideReview(tx, tenantId, userId);
+    if (!review || (input.source !== "invitation" && review.revision !== input.revision)) {
+      throw new OverrideReviewConflict();
+    }
+    const current = new Map(review.overrides.map(row => [row.permissionKey, row.effect]));
     const next = input.source === "invitation" ? new Map(current) : new Map<string, PermissionOverrideEffect>();
     for (const { permissionKey: key, effect } of overrides) {
       if (input.source === "invitation" && current.has(key) && current.get(key) !== effect) throw denied;
       next.set(key, effect);
     }
     const changed = [...new Set([...current.keys(), ...next.keys()])].filter(key => current.get(key) !== next.get(key));
-    if (!changed.length) return;
+    if (!changed.length) return { revision: review.revision };
     // Removing a deny can restore inherited access. Apply the same ceiling as for an allow.
     const eligible = await tx.permission.findMany({
       where: { key: { in: changed }, scope: "TENANT", grantableByAdmin: true },
@@ -178,10 +205,14 @@ export async function syncUserPermissionOverrides(input: {
       beforeJson: diff(current), afterJson: diff(next),
       metadataJson: { targetUserId: userId, overrideCount: next.size },
     });
+    const saved = await loadOverrideReview(tx, tenantId, userId);
+    if (!saved) throw new OverrideReviewConflict();
+    return { revision: saved.revision };
   }, { isolationLevel: "Serializable" });
 }
 
 export async function resetUserPermissionOverrides(input: {
+  revision: string;
   tenantId: string;
   userId: string;
   actorUserId: string;
