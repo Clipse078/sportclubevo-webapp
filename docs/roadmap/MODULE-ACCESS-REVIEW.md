@@ -372,3 +372,8 @@ Choice labels only use scoped active rows. No new permission or read route. The 
 ### 26 December 2026 · Show withdrawn website reviews correctly in private season history
 
 Revalidate live grant after season and history reads and immediately before an internal review write. History only projects revision, time, decision and self vs club administration. No additional actor names, IDs, stored selection or stamps returned.
+
+
+### 26 December 2026 · Recheck live discipline roles before returning cases and recording changes
+
+Maintain the current per-case latest-revision restriction plus a final active tenant role query. Require the actor on list, history, field comparison, writes and configuration. Include assigned readers and new delegates before writing. Removal of an inactive reader remains possible. No additional outputs or permission grants.

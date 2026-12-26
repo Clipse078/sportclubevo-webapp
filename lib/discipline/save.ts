@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
-import { caseContext, current } from "./store";
+import { caseContext, current, assertCurrentReviewers } from "./store";
 import { Invalid, categoriesFromText, revise, canManage, type Report } from "./workflow";
 
 const path = "/dashboard/vorfaelle-disziplin";
@@ -23,6 +23,7 @@ export async function saveCase(tenant: string, actor: string, id: string, revisi
   }
   const name = (id: string) => ctx.reviewers.find(r => r.id === id)?.name ?? "Frühere Zuständigkeit";
   const action=data.get("action");
+  const recheck=action==="assign"?[...change.body.readers]:[];
   if(action==="revoke" || action==="restrict"){
     const removed=old?.body.readers.filter(id=>!change.body.readers.includes(id))??[];
     change.detail+=" · Ohne Zugriff · "+removed.map(name).join(", ");
@@ -31,6 +32,7 @@ export async function saveCase(tenant: string, actor: string, id: string, revisi
   if(action==="add" || action==="delegate"){
     const tasks=change.body.measures;
     const task=tasks[action==="add"?tasks.length-1:Number(data.get("index"))];
+    if(task.responsible)recheck.push(task.responsible);
     change.detail+=" · Zuständig · "+(task.responsible?name(task.responsible):"Fallleitung");
   }
   if (action === "assign") {
@@ -38,6 +40,8 @@ export async function saveCase(tenant: string, actor: string, id: string, revisi
     const reverted=old?.body.measures.filter(m=>!m.done&&m.responsible&&!change.body.readers.includes(m.responsible));
     if(reverted?.length)change.detail+=" · Übernahme durch Fallleitung · "+reverted.map(m=>m.title).join(", ");
   }
+  // Removing a reader must remain possible when their account is inactive.
+  await assertCurrentReviewers(ctx,recheck);
   const key = id;
   const inserted = await prisma.$executeRaw`
     INSERT INTO "DisciplineRevision"(tenant,id,revision,body,actor,action,detail)
@@ -56,6 +60,7 @@ export async function saveCategories(tenant:string,actor:string,version:number,d
   let categories;
   try{categories=categoriesFromText(data.get("categories"))}
   catch(error){return error instanceof Invalid?error.message:"Kategorien prüfen."}
+  await assertCurrentReviewers(ctx);
   const saved=await prisma.$executeRaw`
     INSERT INTO "DisciplineCategories"(tenant,version,categories,actor)
     SELECT ${tenant},${version+1},ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(categories)}::jsonb)),${actor}
@@ -89,6 +94,7 @@ export async function compareCorrection(tenant:string, actor:string, id:string, 
   if(fresh.tenant!==tenant || fresh.actor!==actor)return null;
   const latest=await current(fresh,id);
   if(latest.revision!==version || !canManage(latest.body,actor))return null;
+  await assertCurrentReviewers(fresh);
   const fields:[keyof Fields,string][]=[
     ["title","Kurztitel"],["category","Kategorie"],["occurred","Vorfallsdatum"],
     ["facts","Sachverhalt"],["due","Wiedervorlage"]

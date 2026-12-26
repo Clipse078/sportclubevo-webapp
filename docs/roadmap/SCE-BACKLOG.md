@@ -1550,3 +1550,8 @@ Show which former primary units will become secondary before saving. Distinguish
 ### 26 December 2026 · Show withdrawn website reviews correctly in private season history
 
 Read withdrawal flag for each historical row. Regression test plus PGlite and local Next 16.3.4 Chromium smoke passed with synthetic context. Select parents, omit private team, preview team menu, require second reviewer, withdraw, reload, reapprove and suggest for next season without saving. No live publication.
+
+
+### 26 December 2026 · Recheck live discipline roles before returning cases and recording changes
+
+32 discipline tests passed with user and committee membership loss during requests. Combined local Next fixture and separate Chromium and PGlite run both passed 14 revisions with denial, conflicting edits, comparison, committee review, close, archive, revoke and reopen. No hosted access.

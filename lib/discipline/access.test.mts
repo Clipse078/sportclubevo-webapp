@@ -16,7 +16,7 @@ vi.mock("@/lib/db/prisma",()=>({prisma:{
   $queryRaw:mocks.read,$executeRaw:mocks.write,
   user:{findMany:mocks.reviewers},tenant:{findUnique:mocks.club}
 }}));
-import { caseContext,ticket } from "./store";
+import { caseContext,ticket,summaries } from "./store";
 import { compareCorrection, saveCase } from "./save";
 
 const id="00000000-0000-4000-8000-000000000001";
@@ -179,4 +179,32 @@ test("reviewer labels never collide with literal names or look-alike account suf
   expect(keys).toContain("konto 2");
   mocks.reviewers.mockResolvedValue([actor,...accounts].reverse());
   expect((await caseContext()).reviewers.reverse()).toEqual(reviewers);
+});
+
+test("losing the live admin grant while reading hides even counts and already-fetched history",async()=>{
+  const ctx=await caseContext();
+  mocks.reviewers.mockResolvedValue([]);
+  mocks.read.mockResolvedValueOnce([{title:"Test"}])
+    .mockResolvedValueOnce([{body:report,revision:1}]).mockResolvedValueOnce([{revision:1}]);
+  await expect(summaries(ctx)).rejects.toThrow("denied");
+  await expect(ticket(ctx,id)).rejects.toThrow("denied");
+  expect(mocks.reviewers.mock.calls.slice(1)).toHaveLength(2);
+  for(const [args] of mocks.reviewers.mock.calls.slice(1)){
+    expect(args.select).toEqual({id:true});
+    expect(args.where).toEqual({...mocks.reviewers.mock.calls[0][0].where,id:{in:["a"]}});
+  }
+});
+
+test("account or committee grant revoked during a write prevents an audit revision",async()=>{
+  const a={id:"a",firstName:"Demo",lastName:"A"},b={...a,id:"b"};
+  const data=new FormData();
+  data.set("action","assign");data.set("owner","a");data.append("committee","b");
+  mocks.read.mockResolvedValue([{body:report,revision:1}]);
+  mocks.reviewers.mockResolvedValueOnce([a,b]).mockResolvedValueOnce([a])
+    .mockResolvedValueOnce([a]).mockResolvedValueOnce([]);
+  await expect(saveCase("t","a",id,1,"",data)).rejects.toThrow("denied");
+  expect(mocks.reviewers.mock.calls[1][0].where.id.in).toEqual(["a","b"]);
+  await expect(saveCase("t","a",id,1,"",note())).rejects.toThrow("denied");
+  expect(mocks.write).not.toHaveBeenCalled();
+  expect(mocks.refresh).not.toHaveBeenCalled();
 });

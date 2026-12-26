@@ -6,21 +6,25 @@ import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
 import { reviewerLabels, standardCategories, canRead, type Report, type Ticket, type Summary } from "./workflow";
 
+function reviewerScope(tenant:string) {
+  return {
+    isActive: true,
+    tenantMemberships: { some: { tenantId: tenant, isActive: true, tenant: { status: "ACTIVE" } } },
+    userRoles: { some: {
+      tenantId: tenant, orgUnitId: null,
+      role: { tenantId: tenant, scope: "TENANT", isArchived: false, isTemplate: false,
+        rolePermissions: { some: { permission: { key: "users.manage_memberships" } } } }
+    } }
+  } as const;
+}
+
 export async function caseContext() {
   const tenant = await requireActiveTenantId();
   const { user } = await requireAnyPermission(TENANT_ADMINISTRATION_PERMISSIONS, tenant);
   if (user.isImpersonating || (user.effectiveUserId && user.effectiveUserId !== user.id)) notFound();
   const [accounts, club] = await Promise.all([
     prisma.user.findMany({
-      where: {
-        isActive: true,
-        tenantMemberships: { some: { tenantId: tenant, isActive: true, tenant: { status: "ACTIVE" } } },
-        userRoles: { some: {
-          tenantId: tenant, orgUnitId: null,
-          role: { tenantId: tenant, scope: "TENANT", isArchived: false, isTemplate: false,
-            rolePermissions: { some: { permission: { key: "users.manage_memberships" } } } }
-        } }
-      },
+      where: reviewerScope(tenant),
       select: { id: true, firstName: true, lastName: true }, orderBy: { lastName: "asc" }
     }),
     prisma.tenant.findUnique({ where: { id: tenant }, select: { timezone: true } })
@@ -35,9 +39,21 @@ export async function caseContext() {
 }
 type Context = Awaited<ReturnType<typeof caseContext>>;
 
+// Re-read only IDs, without memoized session permissions, at the end of the
+// operation. Deny the response if the caller lost their role while reading.
+export async function assertCurrentReviewers(ctx:Context, additional:string[]=[]){
+  const ids=Array.from(new Set([ctx.actor,...additional]));
+  const accounts=await prisma.user.findMany({
+    where:{...reviewerScope(ctx.tenant),id:{in:ids}},select:{id:true}
+  });
+  const active=new Set(accounts.map(a=>a.id));
+  if(!ids.every(id=>active.has(id)))notFound();
+}
+
 // The ACL on the current revision governs the entire case, including earlier entries.
-export async function summaries({ tenant, actor, today }: Context) {
-  return prisma.$queryRaw<Summary[]>`
+export async function summaries(ctx:Context) {
+  const {tenant,actor,today}=ctx;
+  const rows=await prisma.$queryRaw<Summary[]>`
     SELECT r.id::text AS id, body->>'title' AS title, body->>'owner' AS owner,
       body->>'state' AS state, body->>'occurred' AS occurred, body->>'category' AS category,
       (body->>'sample')::boolean AS sample, coalesce((body->>'urgent')::boolean,false) AS urgent, m.pending, m.mine,
@@ -59,6 +75,8 @@ export async function summaries({ tenant, actor, today }: Context) {
       FROM jsonb_array_elements(r.body->'measures') item WHERE item->>'done'='false') m
     WHERE (r.body->'readers') @> jsonb_build_array(${actor}::text)
     ORDER BY r.changed DESC, r.id`;
+  await assertCurrentReviewers(ctx);
+  return rows;
 }
 
 export async function current(ctx: Context, id: string) {
@@ -83,6 +101,7 @@ export async function ticket(ctx: Context, id: string): Promise<Ticket> {
       AND (latest.body->'readers') @> jsonb_build_array(${ctx.actor}::text))
     ORDER BY revision DESC`;
   if (!history.length) notFound();
+  await assertCurrentReviewers(ctx);
   return { id, ...record, history };
 }
 
