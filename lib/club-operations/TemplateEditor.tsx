@@ -3,7 +3,7 @@ import { OperationForm, type OperationAction } from "./OperationForm";
 import { useRef, useState } from "react";
 import { definition, types, type Question, type Definition } from "./templates";
 
-const input="mt-1 block w-full min-w-0 min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base";
+const input="mt-1 block w-full min-w-0 min-h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
 const blank=():Question=>({label:"",type:"text",options:[],required:false});
 
@@ -53,7 +53,7 @@ export function TemplateEditor({initial,save}:{initial?:Definition;save:Operatio
     requestAnimationFrame(()=>editor.current?.querySelector<HTMLInputElement>(`[name="label${to}"]`)?.focus());
   }
   return <div className="my-4 min-w-0 space-y-4" ref={editor}>
-    {preview&&<div className="min-w-0 space-y-3 break-words rounded-xl bg-slate-50 p-4">
+    {preview&&<div className="min-w-0 space-y-3 break-words rounded-xl bg-[var(--surface-2)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong>Vorschau · Eingaben werden nicht gespeichert</strong>
         <button type="button" className={button} onClick={()=>{

@@ -4,7 +4,7 @@ import {useState} from "react";
 
 type Option={id:string;name:string};
 type Prefill={article:string;team:string;quantity:number;due:string};
-const input="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-white px-3 text-base";
+const input="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-base";
 
 export function MaterialFields({articles,teams,today,initial}:{
   articles:(Option&{free:number})[];
@@ -18,7 +18,7 @@ export function MaterialFields({articles,teams,today,initial}:{
   const remaining=(current?.free??0)-Number(amount);
   return <details className="sm:col-span-2" open={!!id}>
     <summary className="cursor-pointer py-3 font-semibold">Material für ein Team anfordern</summary>
-    <div className="grid min-w-0 gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-2">
+    <div className="grid min-w-0 gap-3 rounded-xl bg-[var(--surface-2)] p-3 sm:grid-cols-2">
       <label className="min-w-0 sm:col-span-2">Artikel
         <select className={input} name="article" value={id} onChange={e=>{
           select(e.target.value);

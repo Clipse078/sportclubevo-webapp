@@ -5,7 +5,7 @@ import {assignmentLimit} from "./templates";
 
 type Target={id:string;firstName:string;lastName:string};
 
-const control="block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3 text-base";
+const control="block min-h-11 w-full min-w-0 rounded-xl border bg-[var(--surface)] px-3 text-base";
 export function TemplateTargets({people,user}:{people:Target[];user:string}){
   const [batch,enable]=useState(false);
   const [selected,select]=useState<string[]>([]);

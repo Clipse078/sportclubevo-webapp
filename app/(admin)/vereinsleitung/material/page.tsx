@@ -14,10 +14,10 @@ import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 export const dynamic = "force-dynamic";
 type Row={id:string;revision:number;body:Inventory};
 const path="/vereinsleitung/material";
-const input="block w-full min-h-11 mt-1 rounded-xl border border-slate-300 bg-white px-3 text-base";
+const input="block w-full min-h-11 mt-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
 const primary="fca-button-primary min-h-11";
-const panel="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5";
+const panel="min-w-0 space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5";
 const grid="grid gap-4 sm:grid-cols-2";
 
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
@@ -81,7 +81,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       <h1 className="text-3xl font-bold">Material & Inventar</h1>
       {b||creating?<a className={button} href={path}>Zur Liste</a>:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}
     </div>
-    {Object.hasOwn(notices,notice)&&<p role="alert" className="rounded-xl bg-amber-50 p-3">{notices[notice as keyof typeof notices]}</p>}
+    {Object.hasOwn(notices,notice)&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-950">{notices[notice as keyof typeof notices]}</p>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
     <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
       <div className="min-w-0 space-y-4">
@@ -90,7 +90,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
           <h2 className="text-xl font-bold">{b.title} {b.variant}</h2>
           <div className="flex flex-wrap gap-4">
             <strong>{available(b.stock)} / {b.stock.total} verfügbar</strong><span>{b.stock.repair} in Reparatur</span>
-            {low(b)&&<span className="text-amber-900">Nachbestellen · Minimum {b.minimum}</span>}
+            {low(b)&&<span className="text-[color:var(--sce-warning)]">Nachbestellen · Minimum {b.minimum}</span>}
           </div>
           <p>Verantwortlich · {who(b.responsible)}</p><p className="whitespace-pre-wrap">{b.note}</p>
           {!b.archived&&<details><summary className="cursor-pointer py-3 font-semibold">Artikel bearbeiten</summary>{editor}</details>}
@@ -99,11 +99,11 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
           <h3 className="font-semibold">Offene Ausleihen</h3>
           {byBorrower(b).map(({holder,quantity:n,dates})=><div key={holder} className="space-y-2 border-t pt-3">
             <strong>{who(holder)} · {n} Stück</strong>
-            {dates.map(([date,units])=><div key={date} className="rounded-xl bg-slate-50 px-3 py-2">
-              <span className={date&&date<today?"font-semibold text-red-800":""}>
+            {dates.map(([date,units])=><div key={date} className="rounded-xl bg-[var(--surface-2)] px-3 py-2">
+              <span className={date&&date<today?"font-semibold text-[color:var(--sce-danger)]":""}>
                 {date&&date<today&&"Überfällig · "}{units} Stück · {date?date.split("-").reverse().join("."):"Ohne Frist"}
               </span>
-              {names.has(holder)&&!active.has(holder)&&<p className="text-slate-600">Inaktiv · nur Rücknahme und Ausbuchung möglich</p>}
+              {names.has(holder)&&!active.has(holder)&&<p className="text-[color:var(--text-2)]">Inaktiv · nur Rücknahme und Ausbuchung möglich</p>}
               {active.has(holder)&&date!=="9999-12-31"&&<details><summary className="cursor-pointer py-3">Frist verlängern</summary>
                 <OperationForm action={send} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="holder" value={holder}/>
@@ -137,7 +137,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
           </details>}
         </section>}
         <details className={panel}><summary className="cursor-pointer font-semibold">Verlauf · {history.length}</summary>
-          {history.map(h=><p key={h.revision}>{h.action} {h.holder&&who(h.holder)}{h.note&&<span className="block text-slate-700">{h.note}</span>}<br/><small>{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC · {h.actor===user?"Ich":"Vereinsverwaltung"}</small></p>)}
+          {history.map(h=><p key={h.revision}>{h.action} {h.holder&&who(h.holder)}{h.note&&<span className="block text-[color:var(--text-2)]">{h.note}</span>}<br/><small>{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC · {h.actor===user?"Ich":"Vereinsverwaltung"}</small></p>)}
         </details>
         <OperationForm action={send}><button name="action" value={b.archived?"restore":"archive"} className={button}>{b.archived?"Wiederherstellen":"Artikel archivieren"}</button></OperationForm>
       </div>

@@ -4,7 +4,7 @@ import { OperationForm, type OperationAction } from "./OperationForm";
 import { useMemo, useState } from "react";
 import { moves, requiresReason } from "./inventory";
 
-const field="min-h-11 block mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base";
+const field="min-h-11 block mt-1 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
 type Movement=keyof typeof moves;
 type MovementProps={
@@ -38,7 +38,7 @@ export function StockMovement({action,loan,free,repairs}:MovementProps){
           {date?date.split("-").reverse().join("."):"Ohne Frist"} · {n} Stück
         </option>)}
       </select>
-      {group&&<span aria-live="polite" className="text-slate-600">Nur diese Frist · maximal {limit} Stück</span>}
+      {group&&<span aria-live="polite" className="text-[color:var(--text-2)]">Nur diese Frist · maximal {limit} Stück</span>}
     </label>}
     {reason&&<label className="sm:col-span-full">Grund
       <input className={field} required maxLength={300} name="movementNote" placeholder="Kurzer Sachverhalt ohne Personendaten"/>
@@ -73,30 +73,36 @@ export function StockList({items}:{items:StockSummary[]}){
   const reset=()=>{search("");setFilter("all");setOffset(0)};
   return <>
     <div className="flex flex-wrap items-center gap-2">
-      <input type="search" className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base md:max-w-xs"
+      <input type="search" className="min-h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base md:max-w-xs"
         aria-label="Material suchen" placeholder="Artikel, Standort oder Person" maxLength={100} autoComplete="off" value={q}
         onChange={e=>{search(e.target.value);setOffset(0)}}/>
       <div role="group" aria-label="Bestand" className="flex flex-wrap gap-1">
         {keys.map(k=><button key={k} type="button" aria-pressed={filter===k}
-          className={"min-h-11 rounded-xl px-3 "+(filter===k?"bg-orange-50 font-semibold text-amber-950 ring-1 ring-orange-200":"hover:bg-slate-50")}
+          className={"min-h-11 rounded-xl px-3 "+(filter===k?"bg-orange-50 font-semibold text-amber-950 ring-1 ring-orange-200":"hover:bg-[var(--surface-2)]")}
           onClick={()=>{setFilter(k);setOffset(0)}}>{filters[k]} <span className="tabular-nums">{results.filter(x=>match(x,k)).length}</span></button>)}
       </div>
     </div>
-    <section aria-label="Materialbestand" className="overflow-hidden rounded-2xl border border-slate-200 [overflow-wrap:anywhere]">
-      <div className="flex min-h-14 items-center justify-between px-4">
+    <section aria-label="Materialbestand" className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] [overflow-wrap:anywhere]">
+      <div className="flex min-h-12 items-center justify-between gap-3 bg-[var(--surface-2)] px-4">
         <h2 className="font-semibold" role="status">Artikel · {matches.length}</h2>
         {(q||filter!=="all")&&<button type="button" className="min-h-11 underline" onClick={reset}>Zurücksetzen</button>}
       </div>
       {!matches.length&&<p className="border-t p-5">{!items.length?"Noch kein Material erfasst.":"Keine Artikel in dieser Ansicht."}</p>}
       {matches.slice(start,start+size).map(x=><a key={x.id} href={"/vereinsleitung/material?item="+encodeURIComponent(x.id)+"#inventory"}
-        className="grid items-center gap-2 border-t border-slate-200 p-4 hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:grid-cols-[2fr_1fr_1fr_1fr]">
-        <div><strong>{x.title}</strong><p>{x.sample&&"Testartikel · "}{x.category}</p></div>
-        <div>{x.location}<p className="text-slate-600">{x.responsible}</p></div>
-        <strong className="tabular-nums">{x.free} / {x.total} verfügbar</strong>
-        <div>{x.late>0&&<p className="text-red-800">Überfällig · {x.late} Stück · älteste Frist {x.firstLate.split("-").reverse().join(".")}</p>}
-          {x.soon>0&&<p className="text-amber-900">{x.soon} in den nächsten 7 Tagen · erste Frist {x.firstSoon.split("-").reverse().join(".")}</p>}
-          {x.low&&!x.archive&&<p className="text-amber-900">Nachbestellen</p>}
-          {x.repair>0&&<p>{x.repair} in Reparatur</p>}{x.borrowed>0&&<p>{x.borrowed} ausgeliehen</p>}</div>
+        className="grid items-center gap-x-4 gap-y-2 border-t border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.3fr]">
+        <div><strong>{x.title}</strong><p className="text-[color:var(--text-2)]">{x.sample&&"Testartikel · "}{x.category}</p></div>
+        <div>{x.location}<p className="text-[color:var(--text-2)]">{x.responsible}</p></div>
+        <div className="tabular-nums">
+          <strong>{x.free} / {x.total} verfügbar</strong>
+          <div className="flex flex-wrap gap-x-3 text-xs text-[color:var(--text-2)]">
+            {x.borrowed>0&&<p>{x.borrowed} ausgeliehen</p>}{x.repair>0&&<p>{x.repair} in Reparatur</p>}
+          </div>
+        </div>
+        <div className="space-y-1 text-sm tabular-nums">
+          {x.late>0&&<p className="text-[color:var(--sce-danger)]"><strong>Überfällig · {x.late} Stück</strong><br/>Älteste Frist · <time dateTime={x.firstLate} className="whitespace-nowrap">{x.firstLate.split("-").reverse().join(".")}</time></p>}
+          {x.soon>0&&<p>{x.soon} bald fällig · ab <time dateTime={x.firstSoon} className="whitespace-nowrap">{x.firstSoon.split("-").reverse().join(".")}</time></p>}
+          {x.low&&!x.archive&&<p className="text-[color:var(--sce-warning)]">Nachbestellen</p>}
+        </div>
       </a>)}
     </section>
     {matches.length>size&&<div className="flex items-center justify-between">
@@ -113,13 +119,13 @@ export function Stocktake({action,free,lastCount}:{
   const [raw,setRaw]=useState("");
   const delta=/^\d{1,7}$/.test(raw)?Number(raw)-free:null;
   const changed=delta!==null && delta!==0;
-  return <details className="mt-3 border-t border-slate-200">
+  return <details className="mt-3 border-t border-[var(--border)]">
     <summary className="cursor-pointer py-3 font-semibold">Inventur
-      {lastCount&&<span className="ml-2 text-sm font-normal text-slate-600">Zuletzt am {lastCount.split("-").reverse().join(".")}</span>}
+      {lastCount&&<span className="ml-2 text-sm font-normal text-[color:var(--text-2)]">Zuletzt am {lastCount.split("-").reverse().join(".")}</span>}
     </summary>
     <OperationForm action={action} className="grid gap-3">
       <input type="hidden" name="action" value="count"/>
-      <p className="text-slate-600">Nur einsatzbereite Stücke im Lager zählen. Ausleihen und Reparaturen bleiben unverändert.</p>
+      <p className="text-[color:var(--text-2)]">Nur einsatzbereite Stücke im Lager zählen. Ausleihen und Reparaturen bleiben unverändert.</p>
       <label>Gezählt im Lager
         <input type="text" inputMode="numeric" pattern="[0-9]{1,7}" name="quantity" className={field}
           required value={raw} onChange={e=>setRaw(e.target.value)}/>

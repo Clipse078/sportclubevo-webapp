@@ -316,3 +316,7 @@ No new route or grant. Existing active operator, actor and tenant checks apply. 
 
 ### 26 December · Approved material summary
 - Only on the scoped owner or reviewer detail with current inventory and team grants. Limit the existing lookup to one current article and active team, compare both labels and IDs, and project a single balance. No holder IDs, movement notes or borrower list in Forms. The linked inventory page enforces its own permissions.
+
+
+### 26 December · Forms and material presentation
+- Both desks keep existing route, membership, manager and row permissions. Review tabs and counts use the authorised rows only. No new route, grant, stock or decision action.

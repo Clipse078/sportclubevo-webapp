@@ -35,7 +35,7 @@ export function OperationForm({action,children,className}:{
     <fieldset className="contents" disabled={pending||!!result?.stale}>
       {children}
     </fieldset>
-    {pending?<p role="status" className="w-full text-slate-600 sm:col-span-full">Wird gespeichert …</p>:
+    {pending?<p role="status" className="w-full text-[color:var(--text-2)] sm:col-span-full">Wird gespeichert …</p>:
       result&&<div role="alert" ref={alert} tabIndex={-1}
         className="w-full min-w-0 rounded-xl bg-amber-50 px-3 py-2 text-amber-950 outline-offset-2 sm:col-span-full">
         <strong>Nicht gespeichert.</strong> {result.message}

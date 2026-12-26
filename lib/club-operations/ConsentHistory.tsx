@@ -11,7 +11,7 @@ type Props={
 
 export function ConsentHistory(props:Props){
   const [open,setOpen]=useState(false);
-  return <details className="rounded-2xl border border-slate-200 p-4" onToggle={e=>setOpen(e.currentTarget.open)}>
+  return <details className="rounded-2xl border border-[var(--border)] p-4" onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary className="min-h-11 cursor-pointer py-3 font-semibold">Einwilligungen und Widerrufe</summary>
     {open&&<ConsentLookup {...props}/>}
   </details>;
@@ -49,7 +49,7 @@ function ConsentLookup({lookup,review}:Props){
       <fieldset disabled={pending} className="min-w-0 space-y-3">
         <div onClick={clear} onChange={clear}><PersonPicker lookup={lookup}/></div>
         <label className="block min-w-0">Zweck
-          <select name="purpose" onChange={clear} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3">
+          <select name="purpose" onChange={clear} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-[var(--surface)] px-3">
             <option value="">Alle Zwecke</option>
             {CONSENT_CATEGORIES.map(key=><option key={key} value={key}>{CONSENT_CATEGORY_LABELS[key]}</option>)}
           </select>
@@ -60,7 +60,7 @@ function ConsentLookup({lookup,review}:Props){
     <div className="mt-3 space-y-2">
       {failed&&<p role="alert">Bitte eine berechtigte Person auswählen oder den Zugriff prüfen.</p>}
       {result&&<>
-        {result.hold&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-900">
+        {result.hold&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-950">
           Vertretungsbefugnis offen. Vor der Verwendung den Nachweis prüfen.
         </p>}
         <h3 ref={heading} tabIndex={-1} className="scroll-mt-24 font-semibold [overflow-wrap:anywhere]">{result.name} · {result.latest?"Ältere Einträge":result.limited?"Letzte 50 Einträge":result.entries.length+" Einträge"}</h3>
@@ -70,9 +70,9 @@ function ConsentLookup({lookup,review}:Props){
         </div>}
         {result.limited&&!result.nextBefore&&<p>Für ältere Einträge einen einzelnen Zweck auswählen.</p>}
         {!result.entries.length&&<p>Keine dokumentierte Entscheidung.</p>}
-        {result.entries.map((entry,i)=><div key={i} className="grid gap-1 border-t border-slate-100 py-3 sm:grid-cols-[2fr_1fr_1fr]">
-          <div>{entry.category}<p className="text-xs text-slate-600">{entry.time} · Nr. {entry.sequence}</p></div>
-          <strong className={entry.decision==="Widerrufen"?"text-amber-900":""}>{entry.decision}</strong><span>{entry.source}</span>
+        {result.entries.map((entry,i)=><div key={i} className="grid gap-1 border-t border-[var(--border)] py-3 sm:grid-cols-[2fr_1fr_1fr]">
+          <div>{entry.category}<p className="text-xs text-[color:var(--text-2)]">{entry.time} · Nr. {entry.sequence}</p></div>
+          <strong className={entry.decision==="Widerrufen"?"text-[color:var(--sce-warning)]":""}>{entry.decision}</strong><span>{entry.source}</span>
         </div>)}
         {result.nextBefore!==undefined&&<button type="submit" form={formId} name="before" value={result.nextBefore}
           className="fca-button-secondary min-h-11">Ältere Einträge anzeigen</button>}

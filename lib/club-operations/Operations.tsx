@@ -22,6 +22,7 @@ import { inventoryHandoff, changedFields, changeDraftArchive, articleLabel, issu
 type Row = {id:string; revision:number; body:Application; action:string; changed:Date;actor:string};
 type Article = {id:string;revision:number;body:Inventory};
 const path="/dashboard/formulare-freigaben";
+const dayLabel=(iso:string)=>/^\d{4}-\d{2}-\d{2}$/.test(iso)?iso.split("-").reverse().join("."):iso;
 const states = {draft:"Entwurf",submitted:"Eingereicht",returned:"Zur Ergänzung",approved:"Genehmigt",rejected:"Abgelehnt",withdrawn:"Zurückgezogen"};
 
 
@@ -133,10 +134,10 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
   redirect(path+"?item="+id+"#desk");
 }
 
-const input="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-white px-3 text-base";
+const input="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
 const primary="fca-button-primary min-h-11";
-const panel="space-y-4 rounded-2xl border border-[var(--border)] bg-white p-4 sm:p-5";
+const panel="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5";
 
 export default async function Operations({notice,q="",item="",inbox=false,expanded=false}:{kind:"request";notice?:string;q?:string;item?:string;inbox?:boolean;expanded?:boolean}){
   const {t,user,teams:canIssue,people:canLookup,today}=await inventoryContext("forms");
@@ -174,12 +175,14 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     id:p.id,name:[p.firstName,p.lastName].join(" ")
   }))).map(p=>[p.id,p.name] as const));
   const name=(id:string)=>labels.get(id)??(id?"Nicht mehr berechtigt":"Nicht zugewiesen");
-  const unavailable=b?.reviewer===user && b.state==="submitted" && !labels.has(b.owner);
+  const awaitingReview=b?.reviewer===user && b.state==="submitted";
+  const unavailable=awaitingReview && !labels.has(b.owner);
+  const inReview=b?awaitingReview:inbox;
   const changed=b?changedFields(history.find(entry=>entry.prior)?.prior??undefined,b,user):null;
   const send=save.bind(null,t,user,row?.id??randomUUID(),row?.revision??0);
   const ownerDraft=b?.owner===user && !b.archived && (b.state==="draft"||b.state==="returned");
   const editable=ownerDraft&&(!b?.material||canIssue);
-  const check=canIssue&&b?.reviewer===user&&b.state==="submitted"?b.material:undefined;
+  const check=canIssue&&awaitingReview?b.material:undefined;
   const issued=canIssue&&b?.state==="approved"?b.material:undefined;
   const focus=check??issued;
   // Fetch only labels and aggregate counts. Never pass
@@ -223,32 +226,41 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   </OperationForm>;
   return <PageShell fullWidth><div id="desk" className="mx-auto max-w-6xl scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">Formulare & Freigaben</h1>
-    {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={(notice==="assigned"||notice==="batch")?"rounded-xl bg-emerald-50 p-3":"rounded-xl bg-amber-50 p-3"}>{notices[notice as keyof typeof notices]}</p>}
-    <div className="flex flex-wrap gap-2"><a href={path} className={button}>Anträge · {current.filter(r=>!r.body.archived).length}</a>
-      <a href={path+"?inbox=1"} className={button}>Zur Freigabe · {review.length}</a></div>
+    {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={(notice==="assigned"||notice==="batch")?"rounded-xl bg-emerald-50 p-3 text-emerald-950":"rounded-xl bg-amber-50 p-3 text-amber-950"}>{notices[notice as keyof typeof notices]}</p>}
+    <nav aria-label="Formulare" className="flex flex-wrap gap-x-5 border-b border-[var(--border)]">
+      {([["Anträge",path,current.filter(r=>!r.body.archived).length,!inReview],["Zur Freigabe",path+"?inbox=1",review.length,inReview]] as const)
+        .map(([label,href,count,active])=><a key={href} href={href} aria-current={active?"page":undefined}
+            className={"inline-flex min-h-11 items-center gap-2 border-b-2 font-semibold "+(active?
+              "border-current text-[color:var(--sce-primary)]":"border-transparent text-[color:var(--text-2)]")}>
+            {label}<span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-xs tabular-nums">{count}</span>
+          </a>)}
+    </nav>
     {b&&row?<article className={panel}>
-      <p>{b.archived?"Archivierter Entwurf":states[b.state]} · {b.category} · {row.id.slice(-8)}</p><h2 className="text-xl font-semibold">{b.title}</h2>
-      {changed&&<p className="rounded-xl bg-slate-50 p-3">
+      <header className="space-y-1">
+        <p className="text-xs text-[color:var(--text-2)]">{[b.archived?"Archivierter Entwurf":states[b.state],b.category,row.id.slice(-8)].filter(Boolean).join(" · ")}</p>
+        <h2 className="text-xl font-semibold">{b.title}</h2>
+      </header>
+      {changed&&<p className="rounded-xl bg-[var(--surface-2)] p-3">
         <strong>Erneut eingereicht</strong> · {changed.length?"Geändert seit der letzten Einreichung · "+changed.join(", "):"Angaben unverändert"}
       </p>}
-      {b.sheet&&<section className="space-y-2 rounded-xl bg-slate-50 p-4">
+      {b.sheet&&<section className="space-y-2 rounded-xl bg-[var(--surface-2)] p-4">
         <strong>{b.sheet.template.definition.title!==b.title&&b.sheet.template.definition.title+" · "}Version {b.sheet.template.version}</strong>
         <p className="whitespace-pre-wrap">{b.sheet.template.definition.instructions}</p>
-        {!editable&&b.sheet.answers.length>0&&<dl>{b.sheet.template.definition.fields.map((field,i)=><div className="border-t py-2" key={i}>
+        {!editable&&b.sheet.answers.length>0&&<dl className="grid gap-x-5 md:grid-cols-2">{b.sheet.template.definition.fields.map((field,i)=><div className="min-w-0 border-t border-[var(--border)] py-2" key={i}>
           <dt className="font-semibold">{field.label}</dt>
-          <dd>{field.type==="check"?(b.sheet?.answers[i]==="yes"?"Bestätigt":"Nicht bestätigt"):b.sheet?.answers[i]||"–"}</dd>
+          <dd className="whitespace-pre-wrap">{field.type==="date"?dayLabel(b.sheet?.answers[i]||"–"):field.type==="check"?(b.sheet?.answers[i]==="yes"?"Bestätigt":"Nicht bestätigt"):b.sheet?.answers[i]||"–"}</dd>
         </div>)}</dl>}
         {!editable&&b.sheet.acknowledged&&<p>Angaben bei Einreichung bestätigt · keine E-Signatur</p>}
       </section>}
-      {!editable&&<><p className="whitespace-pre-wrap">{b.note}</p>
+      {!editable&&<>{b.note&&<p className="whitespace-pre-wrap">{b.note}</p>}
       <p>Von {name(b.owner)} · Freigabe durch {name(b.reviewer)}</p>
-      {b.material&&<p className="rounded-xl bg-slate-50 p-3">{b.material.quantity} × {b.material.title} · {canIssue?b.material.teamName:"Team"} · bis {b.material.due}</p>}</>}
+      {b.material&&<p className="rounded-xl bg-[var(--surface-2)] p-3">{b.material.quantity} × {b.material.title} · {canIssue?b.material.teamName:"Team"} · bis <time className="whitespace-nowrap" dateTime={b.material.due}>{dayLabel(b.material.due)}</time></p>}</>}
       {handoff&&<div className="flex flex-wrap items-center justify-between gap-3">
-        <p>Beim Team · <strong>{handoff.held} Stück</strong> <span className="text-slate-600">aus allen Ausgaben dieses Artikels</span></p>
+        <p>Beim Team · <strong>{handoff.held} Stück</strong> <span className="text-[color:var(--text-2)]">aus allen Ausgaben dieses Artikels</span></p>
         <a className={button} href={handoff.href}>Zum Artikel</a>
       </div>}
-      {b.reason&&<p className="rounded-xl bg-slate-50 p-3"><strong>{b.state==="returned"?"Bitte ergänzen":"Begründung"}</strong> · {b.reason}</p>}
-      {ownerDraft&&!editable&&<p role="status" className="rounded-xl bg-amber-50 p-3">Für Änderungen am Materialantrag fehlt die Berechtigung für Material und Teams.</p>}
+      {b.reason&&<p className="rounded-xl bg-[var(--surface-2)] p-3"><strong>{b.state==="returned"?"Bitte ergänzen":"Begründung"}</strong> · {b.reason}</p>}
+      {ownerDraft&&!editable&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-950">Für Änderungen am Materialantrag fehlt die Berechtigung für Material und Teams.</p>}
       {editable&&editor}
       <OperationForm key={JSON.stringify([t,user,row.id,row.revision])} action={send} className="flex flex-wrap gap-2">
         {b.owner===user&&b.state==="draft"&&(b.archived?
@@ -259,15 +271,15 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
           </details>)}
         {b.owner===user&&["returned","submitted"].includes(b.state)&&<button name="action" value="withdrawn" formNoValidate className={button}>Zurückziehen</button>}
         {b.reviewer===user&&b.state==="submitted"&&<>
-          <fieldset className="min-w-0 w-full space-y-3 rounded-xl bg-slate-50 p-4">
+          <fieldset className="min-w-0 w-full space-y-3 rounded-xl bg-[var(--surface-2)] p-4">
             <legend className="font-semibold">Entscheidung</legend>
-            {unavailable&&<p role="status" className="text-amber-900">{notices.inactive}</p>}
+            {unavailable&&<p role="status" className="text-[color:var(--sce-warning)]">{notices.inactive}</p>}
             <div className="flex flex-wrap gap-x-5">
               <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="approved" disabled={unavailable|| (!!b.material&&!preview?.ready)}/>{b.material?"Genehmigen und ausgeben":"Genehmigen"}</label>
               <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="returned"/>Ergänzung anfordern</label>
               <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="rejected"/>Ablehnen</label>
             </div>
-            {b.material&&<p role="status" className={preview?.ready?"text-emerald-900":"text-amber-900"}>
+            {b.material&&<p role="status" className={preview?.ready?"text-[color:var(--sce-success)]":"text-[color:var(--sce-warning)]"}>
               {preview?.message??"Zur Ausgabe fehlt die Berechtigung für Material und Teams."}
               {!unavailable&&preview?.ready&&" Bei Genehmigung wird der Bestand erneut geprüft und die Ausleihe sofort gebucht."}
             </p>}
@@ -277,7 +289,11 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
         </>}
       </OperationForm>
       <details><summary className="cursor-pointer py-3">Verlauf · {history.length}</summary>
-        {history.map(h=><p key={h.revision} className="py-1">{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC · {name(h.actor)} · {h.action} {h.reason}</p>)}</details>
+        <ol>{history.map(h=><li key={h.revision} className="border-t border-[var(--border)] py-2">
+          <strong>{h.action}</strong> · {name(h.actor)}
+          <time dateTime={h.changed.toISOString()} className="block text-xs tabular-nums text-[color:var(--text-2)]">{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC</time>
+          {h.reason&&<p className="mt-1 whitespace-pre-wrap">{h.reason}</p>}
+        </li>)}</ol></details>
     </article>:<>
       {!inbox&&await TemplatePanel({t,user,people,expanded})}
       {audit&&<ConsentHistory lookup={findHolders.bind(null,t,user)} review={reviewConsent.bind(null,t,user)}/>}

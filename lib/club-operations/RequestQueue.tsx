@@ -24,9 +24,9 @@ export function RequestQueue({rows,inbox,initial}:{rows:Summary[];inbox:boolean;
     [r.title,r.category,r.id.slice(-8)].join(" ").toLocaleLowerCase("de").includes(term));
   const last=Math.max(1,Math.ceil(matches.length/25));
   const current=Math.min(page,last);
-  const control="min-w-0 rounded-xl border border-slate-200 bg-white px-3 min-h-11 text-base";
-  return <section className="overflow-hidden [overflow-wrap:anywhere] rounded-2xl border border-slate-200">
-    <div className="flex flex-wrap items-center gap-3 bg-slate-50 p-4">
+  const control="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 min-h-11 text-base";
+  return <section className="overflow-hidden [overflow-wrap:anywhere] rounded-2xl border border-[var(--border)]">
+    <div className="flex flex-wrap items-center gap-3 bg-[var(--surface-2)] p-4">
       <input value={q} type="search" autoComplete="off" maxLength={100} className={control+" grow"} placeholder="Betreff, Kategorie oder Nummer"
         aria-label="Anträge durchsuchen" onChange={e=>{search(e.target.value);jump(1)}}/>
       {!inbox&&<select className={control} value={state} aria-label="Antragsstatus" onChange={e=>{filter(e.target.value);jump(1)}}>
@@ -46,11 +46,11 @@ export function RequestQueue({rows,inbox,initial}:{rows:Summary[];inbox:boolean;
     </div>
     {!matches.length&&<p className="p-4">{term||state||material?"Keine passenden Anträge.":inbox?"Keine offenen Freigaben.":"Keine eigenen oder zugewiesenen Anträge."}</p>}
     {matches.slice((current-1)*25,current*25).map(r=><a key={r.id} href={"/dashboard/formulare-freigaben?item="+encodeURIComponent(r.id)+"#desk"}
-      className="grid min-w-0 items-center gap-2 border-t border-slate-100 p-4 hover:bg-slate-50 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
-      <div><strong>{r.title}</strong><p className="mt-1 text-xs text-slate-600">{r.category} · {r.id.slice(-8)}{r.material?" · Material":""}</p></div>
-      <span className="text-slate-600">{r.changed}</span>
-      <span className={"w-fit rounded-full px-3 py-1 text-xs font-semibold "+(r.state==="approved"?"bg-emerald-50 text-emerald-900":
-        r.state==="submitted"?"bg-blue-50 text-blue-900":r.state==="returned"?"bg-amber-50 text-amber-900":"bg-slate-100 text-slate-700")}>
+      className="grid min-w-0 items-center gap-2 border-t border-[var(--border)] p-4 hover:bg-[var(--surface-2)] sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
+      <div><strong>{r.title}</strong><p className="mt-1 text-xs text-[color:var(--text-2)]">{r.category} · {r.id.slice(-8)}{r.material?" · Material":""}</p></div>
+      <span className="text-[color:var(--text-2)]">{r.changed}</span>
+      <span className={"w-fit rounded-full px-3 py-1 text-xs font-semibold "+(r.state==="approved"?"bg-emerald-50 text-emerald-950":
+        r.state==="submitted"?"bg-blue-50 text-blue-900":r.state==="returned"?"bg-amber-50 text-amber-950":"bg-[var(--surface-3)] text-[color:var(--foreground)]")}>
         {labels[r.state]}</span>
     </a>)}
     {last>1&&<div className="flex flex-wrap items-center justify-between gap-2 border-t p-3">

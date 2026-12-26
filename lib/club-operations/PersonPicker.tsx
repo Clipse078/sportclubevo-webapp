@@ -54,7 +54,7 @@ export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise
   </div>;
   return <div className="min-w-0">
     <label>{label}
-      <input ref={input} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3"
+      <input ref={input} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-[var(--surface)] px-3"
         autoComplete="off" placeholder="Mindestens 2 Zeichen" maxLength={60} value={term} required={!staff}
         role="combobox" aria-autocomplete="list" aria-controls={list} aria-expanded={results.length>0}
         aria-activedescendant={active>=0?list+"-"+active:undefined} aria-describedby={list+"-status"}
@@ -77,7 +77,7 @@ export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise
     <div id={list} role="listbox" aria-label={label} hidden={!results.length} className="max-h-60 overflow-y-auto">
       {results.map((r,i)=><button id={list+"-"+i} type="button" role="option" aria-selected={active===i}
         tabIndex={-1} key={r.id} onClick={()=>select(r)}
-        className="block min-h-11 w-full border-b px-2 text-left [overflow-wrap:anywhere] hover:bg-slate-50 aria-selected:bg-orange-50">
+        className="block min-h-11 w-full border-b px-2 text-left [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] aria-selected:bg-[var(--surface-3)]">
         {r.name} · {r.id.slice(-5)}
       </button>)}
     </div>

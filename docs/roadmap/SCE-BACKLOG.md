@@ -1482,3 +1482,8 @@ Owners can park and restore the saved draft without sending, approving or affect
 ### 26 December · Stock follow-up on approved requests
 - Show current units across all issues of that article to the same team and a direct link to the item. No return implied against a specific request.
 - 138/138 focused tests. Synthetic PGlite and React rendering showed the correct total to the owner and reviewer after concurrent booking and approval retries. Hidden when team access is removed. Another user could not open the request.
+
+
+### 26 December · Forms and inventory at phone and desktop widths
+- Added an active review tab, readable dates, paired responses, and a clearer decision history. Group issued and repair quantities with availability and leave deadline exceptions in their own column. Replaced white-on-white legacy surfaces with shared palette tokens.
+- 138/138 focused tests passed. Local synthetic SQL and static server renders using repository CSS, 7 screens × 8 widths from 320 to 1440 × both palettes. No measured horizontal spill. No browser sign-in or full Next build in this check.
