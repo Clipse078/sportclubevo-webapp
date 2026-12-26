@@ -1408,3 +1408,10 @@ The inline staff editor now resets completely on a unit, actor or tenant change.
 Preview and save use the same definition parser. Reject malformed, empty, gapped or excess rows instead of silently reindexing the submitted questions. Move fields up and down with keyboard-focus transfer. Keep the editor mounted and test answers outside the form. Existing versions remain bound to their assignments.
 
 120/120 focused local tests in 34 files. Chromium exercised invalid save, row order, options, required flag, answer exclusion, stale controls and eight widths. Reran synthetic SQL workflows for version locks, assignment replay and stock. No STAGE write.
+
+
+### 26 December · Private closed-case access
+
+A creator can remove one grant from a closed or archived case with a recorded reason. Preview the remaining readers and any lead handover before saving. The case stays closed or archived.
+
+122/122 focused local checks across 34 files. The local Chromium and PGlite bridge completed 14 persisted revisions at 320, 390 and 1440 px including assignment, delegation, feedback return, confirmation, close, archive, revocation and reopen. After the removal, fresh detail/history and save calls were denied to the removed account and its list count was zero. Synthetic records and mocked identity only.

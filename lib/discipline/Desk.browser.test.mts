@@ -145,6 +145,15 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await fill("reason","Geklärt");
     await click("Abschluss bestätigen");
     await click("Archivieren");
+    await click("Zugriff einschränken");
+    expect(await page.getByRole("button",{name:"Zugriff entziehen",exact:true}).isDisabled()).toBe(true);
+    await page.getByLabel("Zugriff entziehen für").selectOption("one:B");
+    await page.getByText(/Du übernimmst die Fallleitung/).waitFor();
+    await widths();
+    await fill("reason","Ende Testauftrag");
+    await click("Zugriff entziehen");
+    await page.getByText("Fallzugriff entzogen",{exact:true}).waitFor();
+    expect(await page.getByText("Zugriff einschränken").count()).toBe(0);
     await click("Fall wiedereröffnen");
     await fill("reason","Neue Prüfung");
     await click("Wiedereröffnen");

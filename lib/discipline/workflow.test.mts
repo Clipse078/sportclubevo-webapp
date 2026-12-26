@@ -209,3 +209,26 @@ test("the next seven days include today and cross the year independently of over
   expect(agendaDate({...row,state:"closed"},"2026-12-26")).toBe("");
   expect(agendaDate({...row,state:"archived"},"2026-12-26")).toBe("");
 });
+
+test("closed and archived ACLs allow only the creator to remove individual grants",()=>{
+  const assigned=apply(initial,"assign",{owner:"lead",committee:"member"});
+  const closed=apply(assigned,"close",{reason:"Test"});
+  const values={reader:"lead",reason:"Rollenwechsel"};
+  expect(()=>apply(assigned,"revoke",values)).toThrow();
+  for(const before of [closed,apply(closed,"archive")]){
+    const reduced=apply(before,"revoke",values,"owner",["member","owner"]);
+    expect(reduced).toEqual({...before,readers:["owner","member"],owner:"owner"});
+    expect(before.readers).toEqual(allowed);
+    expect(canRead(reduced,"lead",allowed)).toBe(false);
+    expect(canRead(reduced,"member",allowed)).toBe(true);
+    expect(()=>apply(reduced,"reopen",{reason:"Test"},"lead")).toThrow();
+    expect(()=>apply(reduced,"revoke",values)).toThrow();
+    for(const actor of ["lead","member"])expect(()=>apply(before,"revoke",values,actor)).toThrow();
+    for(const patch of [{reader:"owner"},{reader:"other"},{reason:" "},{owner:"member"},{committee:"other"}])
+      expect(()=>apply(before,"revoke",{...values,...patch})).toThrow();
+    expect(()=>apply(before,"restrict",values)).toThrow();
+    const memberRemoved=apply(before,"revoke",{...values,reader:"member"});
+    expect(memberRemoved.owner).toBe("lead");
+    expect(memberRemoved.readers).toEqual(["owner","lead"]);
+  }
+});

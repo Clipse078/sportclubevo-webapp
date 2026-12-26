@@ -70,8 +70,19 @@ export function revise(previous: Report | null, data: FormData, actor: string, e
   if (!previous && action !== "create") throw new Invalid("Fall fehlt.");
   if (previous && !canManage(previous,actor) && action!=="note" && action!=="sendResult")
     throw new Invalid("Änderungen sind der Fallleitung und der erfassenden Person vorbehalten.");
-  if (action==="restrict" && !openCase(body.state)) {
+  if ((action==="restrict" || action==="revoke") && !openCase(body.state)) {
     if(body.creator!==actor || body.readers.length<2) throw new Invalid("Zugriff prüfen.");
+    if(action==="revoke"){
+      // Subtract only from the latest ACL, even if the account is now
+      // inactive. Reject replacement grants and leadership changes.
+      const reader=field("reader",120);
+      if(reader===actor || !body.readers.includes(reader) || data.has("owner") || data.has("committee"))
+        throw new Invalid("Zugriff prüfen.");
+      body.readers=body.readers.filter(id=>id!==reader);
+      if(reader===body.owner)body.owner=actor;
+      return save("Fallzugriff entzogen",field("reason",500));
+    }
+    if(data.has("reader"))throw new Invalid("Zugriff prüfen.");
     body.owner=actor;
     body.readers=[actor];
     return save("Zugriff auf erfassende Person begrenzt",field("reason",500));

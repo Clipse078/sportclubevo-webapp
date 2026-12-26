@@ -49,6 +49,35 @@ function History({history,who,zone}:{history:Ticket["history"];who:(actor:string
 function Status({ state }: { state: Summary["state"] }) {
   return <span className={"inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + tones[state]}>{states[state]}</span>;
 }
+function ClosedAccess({body,who,submit}:{
+  body:Ticket["body"];who:(id:string)=>string;submit:(e:FormEvent<HTMLFormElement>)=>void;
+}){
+  const [target,choose]=useState("");
+  const others=body.readers.filter(id=>id!==body.creator);
+  const reader=others.find(id=>"one:"+id===target);
+  const all=target==="all";
+  return <details>
+    <summary className="cursor-pointer py-3 font-semibold">Zugriff einschränken</summary>
+    <form method="post" autoComplete="off" onSubmit={submit} className="space-y-3">
+      <label className="block">Zugriff entziehen für
+        <select required className={field} value={target} onChange={e=>choose(e.target.value)}>
+          <option value="">Bitte auswählen</option>
+          {others.map(id=><option key={id} value={"one:"+id}>{who(id)}{body.owner===id?" · Fallleitung":""}</option>)}
+          {others.length>1&&<option value="all">Alle ausser mir</option>}
+        </select>
+      </label>
+      {reader&&<input type="hidden" name="reader" value={reader}/>}
+      {(reader||all)&&<p role="status" className="rounded-xl bg-slate-50 p-3">
+        Zugriff behalten · {body.readers.filter(id=>all?id===body.creator:id!==reader).map(who).join(" · ")}.
+        {body.owner!==body.creator&&(all||body.owner===reader)?" Du übernimmst die Fallleitung.":""} Der Status bleibt erhalten.
+      </p>}
+      <label className="block">Begründung<textarea className={field} spellCheck={false} name="reason" maxLength={500} required/></label>
+      <button className={secondary} name="action" disabled={!reader&&!all} value={all?"restrict":"revoke"}>
+        {all?"Zugriff für alle anderen entziehen":"Zugriff entziehen"}
+      </button>
+    </form>
+  </details>;
+}
 function AccessEditor({body,reviewers,submit}:{
   body:Ticket["body"];reviewers:Reviewer[];submit:(e:FormEvent<HTMLFormElement>)=>void;
 }){
@@ -254,14 +283,8 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
             <h3 className="font-semibold">Fallteam · {b.readers.length}</h3>
             <p>{b.readers.map(who).join(" · ")}</p>
             {!manager&&<p>Bei offenen Fällen kannst du Notizen ergänzen und Ergebnisse für eigene Massnahmen melden.</p>}
-            {b.creator===actor && !openCase(b.state) && b.readers.length>1 && <details>
-              <summary className="cursor-pointer py-3 font-semibold">Zugriff einschränken</summary>
-              <form method="post" autoComplete="off" onSubmit={submit} className="space-y-3">
-                <p>Nur du behältst Zugriff auf diese Akte und ihren Verlauf. Du übernimmst die Fallleitung. Der Status bleibt erhalten.</p>
-                <label className="block">Begründung<textarea className={field} spellCheck={false} name="reason" maxLength={500} required/></label>
-                <button className={secondary} name="action" value="restrict">Zugriff für alle anderen entziehen</button>
-              </form>
-            </details>}
+            {b.creator===actor && !openCase(b.state) && b.readers.length>1 &&
+              <ClosedAccess body={b} who={who} submit={submit}/>}
             {b.creator===actor && openCase(b.state) && <AccessEditor body={b} reviewers={reviewers} submit={submit}/>}
           </div>
           {manager && <div className={panel}>

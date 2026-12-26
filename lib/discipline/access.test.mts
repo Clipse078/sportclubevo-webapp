@@ -103,3 +103,17 @@ test("server binds result to current delegate and actual actor, without allowing
   await expect(saveCase("t","a",id,3,"",data)).rejects.toThrow("denied");
   expect(mocks.write).toHaveBeenCalledTimes(1);
 });
+
+test("selective revocation uses latest readers and records who lost leadership in the private revision",async()=>{
+  const body={...report,state:"archived",readers:["a","b","c"],owner:"b"};
+  mocks.reviewers.mockResolvedValue(["a","b","c"].map(id=>({id,firstName:"Test",lastName:id})));
+  mocks.read.mockResolvedValue([{body,revision:6}]);
+  mocks.write.mockResolvedValue(1);
+  const data=note();
+  data.set("action","revoke");data.set("reader","b");
+  await expect(saveCase("t","a",id,6,"",data)).rejects.toThrow("redirect");
+  const args=mocks.write.mock.calls[0];
+  expect(JSON.parse(args[4])).toMatchObject({state:"archived",owner:"a",readers:["a","c"]});
+  expect(args[7]).toContain("Ohne Zugriff · Test b · Leitung · Test a");
+  expect(mocks.refresh).toHaveBeenCalledWith("/dashboard/vorfaelle-disziplin");
+});

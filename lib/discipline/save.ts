@@ -23,6 +23,11 @@ export async function saveCase(tenant: string, actor: string, id: string, revisi
   }
   const name = (id: string) => ctx.reviewers.find(r => r.id === id)?.name ?? "Frühere Zuständigkeit";
   const action=data.get("action");
+  if(action==="revoke" || action==="restrict"){
+    const removed=old?.body.readers.filter(id=>!change.body.readers.includes(id))??[];
+    change.detail+=" · Ohne Zugriff · "+removed.map(name).join(", ");
+    if(old?.body.owner!==change.body.owner)change.detail+=" · Leitung · "+name(change.body.owner);
+  }
   if(action==="add" || action==="delegate"){
     const tasks=change.body.measures;
     const task=tasks[action==="add"?tasks.length-1:Number(data.get("index"))];

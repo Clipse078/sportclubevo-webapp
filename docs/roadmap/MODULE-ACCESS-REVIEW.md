@@ -264,3 +264,8 @@ Reuse the existing ORG_MANAGE, PEOPLE_VIEW and PEOPLE_MANAGE active tenant staff
 ### 26 December · Question editor
 
 No route or grant changes. The server still validates active tenant operator, actor binding and prior version before insert. Preview uses local form controls only. Question reordering applies only to the proposed version. Preview answers do not enter the server action payload. No signature, sharing, web storage or messaging.
+
+
+### 26 December · Narrowing an archived ACL
+
+No new permission. Only an active eligible creator already on the latest ACL may remove another existing reader. No self-removal, replacement grant or assigned successor. The creator takes responsibility if removing the lead. Existing whole-team restriction stays separate. Reasons and removed names stay within the restricted revision history. Earlier grants cannot restore access. Checked creator, lead, unrelated account, withdrawn grant, former eligibility and other tenant. No live role or case change.
