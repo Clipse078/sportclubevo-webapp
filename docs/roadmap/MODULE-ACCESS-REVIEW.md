@@ -427,3 +427,8 @@ Bind history to tenant, actor, stock article and displayed revision. Read admini
 ### 26 December 2026 · Compare website selections with the last internal approval
 
 Only aggregate change counts and a version number reach the comparison view. No historical identifiers or snapshots. Existing opt-in, reviewer and revocation checks remain. No live website connection or publication.
+
+
+### 26 December 2026 · Check custom environment isolation under conflicting app settings
+
+Pure policy calls with synthetic environment objects. No connections or credentials. Keep the actual provider allowlist disabled and confirm it again before hosted checks. These tests do not attest to the deployed environment.

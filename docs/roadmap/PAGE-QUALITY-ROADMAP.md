@@ -2826,3 +2826,8 @@ Eliminated two eager catalogue queries on ordinary forms. Six focused tests, sco
 ### 26 December 2026 · Compare website selections with the last internal approval
 
 21 focused checks plus local browser walkthrough. Saved draft, approved with a second administrator, withdrew, approved again, proposed next season, removed a team and reloaded as the other reviewer. The version 5 comparison correctly referred to version 4. 167 selected checks passed, type and lint checks clean in the scoped host.
+
+
+### 26 December 2026 · Check custom environment isolation under conflicting app settings
+
+186 tests across 38 selected files including all 12 provider categories. TypeScript passed in the scoped build tree and ESLint reported no errors or warnings on 100 files.

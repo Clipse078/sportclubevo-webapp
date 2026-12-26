@@ -1631,3 +1631,8 @@ Show up to 20 movements at a time. Show the available count before and after eac
 ### 26 December 2026 · Compare website selections with the last internal approval
 
 Draft editing shows how many teams and units will be added and removed. A saved revision compares membership with its own season's latest earlier approval. Warn when replacing a reviewed version. Labels and structure still need a separate human check.
+
+
+### 26 December 2026 · Check custom environment isolation under conflicting app settings
+
+Guard regression tests for the existing custom target. No deployment or settings changes. The custom target must stay authoritative even with copied APP_ENV labels. Unknown names, wildcards and whitespace do not enable external providers.
