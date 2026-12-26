@@ -5,7 +5,7 @@ import { notifyAccessChange } from "@/components/admin/layout/AccessRefresh";
 import { useRouter } from "next/navigation";
 import { Search, ChevronRight, LockKeyhole, CircleCheck } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { SwitchThumb } from "@/components/ui/SwitchToggle";
+import { SwitchThumb, SwitchToggle } from "@/components/ui/SwitchToggle";
 import { assignUnitAccess, changeUnitScope, changeTenantAdmin, readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
 import { separateGroups } from "@/lib/permissions/access-catalog";
 import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
@@ -323,8 +323,8 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
               </select>
             </label>
             {chosenUnit && chosenRole && <>
-              <label><input type="checkbox" checked={descendants}
-                onChange={e => setDescendants(e.target.checked)} /> Untereinheiten einbeziehen</label>
+              <SwitchToggle id="access-unit-descendants" label="Untereinheiten einbeziehen"
+                checked={descendants} onChange={setDescendants} />
               <p>{member.name} · {chosenRole.name} · {chosenUnit.name}
                 {descendants ? " inklusive Untereinheiten" : " · nur diese Einheit"}</p>
               <ul>{chosenRole.keys.map(key => <li key={key}>{label(key)}</li>)}</ul>

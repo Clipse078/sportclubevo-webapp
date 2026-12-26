@@ -21,7 +21,7 @@ async function component() {
     bundle: true, write: false, outfile: "editor.js", jsx: "automatic",
     define: { "process.env.NODE_ENV": '"production"' },
     plugins: [{ name: "disposable-transport", setup(builder) {
-      builder.onResolve({ filter: /^(next\/navigation|@\/lib\/permissions\/access-matrix-actions)$/ },
+      builder.onResolve({ filter: /^(next\/navigation|@\/lib\/permissions\/(access-matrix-actions|temporary-read-action))$/ },
         args => ({ path: args.path, namespace: "fixture" }));
       builder.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ contents: `
         export const useRouter = () => ({ refresh() {} });
@@ -30,6 +30,7 @@ async function component() {
         export const changeTenantAdmin = window.changeAdmin;
         export const changeUnitScope = window.changeScope;
         export const assignUnitAccess = window.assignUnitAccess;
+        export const temporaryReadAction = window.temporaryReadAction;
       ` }));
     } }],
   });
@@ -43,7 +44,7 @@ async function component() {
   };
 }
 
-export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin, changeScope, assignUnitAccess, auditCount }) {
+export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin, changeScope, assignUnitAccess, temporaryReadAction, auditCount }) {
   const { css, js } = await component();
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
   const errors = [];
@@ -56,7 +57,7 @@ export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin
     page.setDefaultTimeout(7000);
     await page.route("**/*", route => { errors.push("Unexpected request"); return route.abort(); });
     page.on("pageerror", error => errors.push(error.message));
-    for (const [name, action] of Object.entries({ readRights, saveRights, changeAdmin, changeScope, assignUnitAccess })) {
+    for (const [name, action] of Object.entries({ readRights, saveRights, changeAdmin, changeScope, assignUnitAccess, temporaryReadAction })) {
       await page.exposeFunction(name, action);
     }
     await page.setContent('<!doctype html><html lang="de"><main></main></html>');
@@ -128,6 +129,11 @@ export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin
     await editor.getByLabel("Organisationseinheit", { exact: true }).selectOption("youth");
     await editor.getByLabel("Berechtigungsprofil", { exact: true }).selectOption("coaching");
     await editor.getByText("Vereinsweite Rechte bleiben unverändert.").waitFor();
+    const scopeSwitch = editor.getByRole("switch", { name: "Untereinheiten einbeziehen" });
+    await scopeSwitch.press("Space");
+    await editor.getByText(/inklusive Untereinheiten/).waitFor();
+    await scopeSwitch.press("Space");
+    assert.equal(await scopeSwitch.getAttribute("aria-checked"), "false");
     await fits(editor);
     assert.equal(await auditCount(), before + 4);
     await button(editor, "Zuweisung bestätigen").click();
@@ -138,6 +144,18 @@ export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin
     await button(confirmed, "Untereinheiten einbeziehen").waitFor();
     await fits(confirmed);
     assert.equal(await auditCount(), before + 5);
+    await button(confirmed, "Zuweisung entfernen").click();
+    await button(confirmed, "Abbrechen").click();
+    assert.equal(await auditCount(), before + 5);
+    await button(confirmed, "Zuweisung entfernen").click();
+    await fits(confirmed);
+    await button(confirmed, "Entfernen bestätigen").click();
+    await confirmed.getByText("Änderungen gespeichert").waitFor();
+    const reopened = await open(1440, "backup");
+    await button(reopened, "Effektiver Zugriff").click();
+    assert.equal(await reopened.getByText("Junioren", { exact: true }).count(), 0);
+    assert.deepEqual((await readRights("alpha", "backup")).review.scopedAssignments, []);
+    assert.equal(await auditCount(), before + 6);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

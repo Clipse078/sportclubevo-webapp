@@ -197,6 +197,13 @@ test("a new unit assignment defaults to the exact unit and requires a separate c
   expect(screen.queryByText("Zuweisung bestätigen")).toBeNull();
   await user.selectOptions(screen.getByLabelText("Organisationseinheit"), "F2");
   await user.selectOptions(screen.getByLabelText("Berechtigungsprofil"), "coach");
+  const descendants = screen.getByRole("switch", { name: "Untereinheiten einbeziehen" });
+  expect(descendants.getAttribute("aria-checked")).toBe("false");
+  descendants.focus();
+  await user.keyboard(" ");
+  expect(descendants.getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByText(/inklusive Untereinheiten/)).toBeTruthy();
+  await user.keyboard(" ");
   expect(screen.getByText("Trainings · Lesen")).toBeTruthy();
   expect(actions.assignUnitAccess).toHaveBeenCalledExactlyOnceWith("club", "id-0", "v1", null);
   await user.click(screen.getByText("Zuweisung bestätigen"));

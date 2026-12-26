@@ -17,6 +17,7 @@
 
 "use client";
 
+import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import type { ComponentPropsWithoutRef } from "react";
 
 import {
@@ -121,7 +122,7 @@ export function SwitchToggle({
 
 /** A switch that retains native form submission and required-field validation. */
 export function NativeSwitch(props: Omit<ComponentPropsWithoutRef<"input">, "type" | "role" | "className">) {
-  return <input {...props} type="checkbox" role="switch"
+  return <SceCheckbox {...props} role="switch"
     className={[
       "relative inline-block h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border border-slate-500 bg-slate-500",
       "before:absolute before:left-0.5 before:top-0.5 before:size-[18px] before:rounded-full before:bg-white",

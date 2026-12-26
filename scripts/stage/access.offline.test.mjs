@@ -443,10 +443,11 @@ test("unit preview excludes unsafe grants and refuses stale, duplicate or foreig
 
 if (process.env.SCE_OFFLINE_BROWSER === "1") {
   test("browser review, stale tab, keyboard, batch template and protected role changes", async () => {
+    const { temporaryReadAction } = await import("../../lib/permissions/temporary-read-action");
     const { exerciseAccessEditor } = await import("./access-browser.mjs");
     await assignScopedRoleToUser(scope);
     await exerciseAccessEditor({
-      readRights: readAccessMatrix, saveRights: saveAccessMatrix, changeAdmin: changeTenantAdmin, changeScope: changeUnitScope, assignUnitAccess, auditCount,
+      readRights: readAccessMatrix, saveRights: saveAccessMatrix, changeAdmin: changeTenantAdmin, changeScope: changeUnitScope, assignUnitAccess, temporaryReadAction, auditCount,
     });
   }, 90_000);
 }
