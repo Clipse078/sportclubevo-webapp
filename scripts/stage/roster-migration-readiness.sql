@@ -33,8 +33,30 @@ WITH isolated AS (
     to_regprocedure('public.clear_ended_roster_primary()') AS clear_primary
   FROM isolated
 ), indexes AS (
-  SELECT indexrelid::regclass AS idx, indrelid, indisvalid AND indisready AS usable, indisunique
+  SELECT indexrelid::regclass AS idx, indrelid, indisvalid AND indisready AS usable, indisunique,
+         pg_get_indexdef(indexrelid) AS definition
   FROM pg_catalog.pg_index
+), draft_expected_indexes(name, definition) AS (
+  VALUES
+    ('RosterPlanDraft_pkey', 'CREATE UNIQUE INDEX "RosterPlanDraft_pkey" ON public."RosterPlanDraft" USING btree ("tenantId", "ownerId", "fromSeasonId", "toSeasonId")'),
+    ('RosterPlanDraft_ownerId_idx', 'CREATE INDEX "RosterPlanDraft_ownerId_idx" ON public."RosterPlanDraft" USING btree ("ownerId")'),
+    ('RosterPlanDraft_fromSeasonId_idx', 'CREATE INDEX "RosterPlanDraft_fromSeasonId_idx" ON public."RosterPlanDraft" USING btree ("fromSeasonId")'),
+    ('RosterPlanDraft_toSeasonId_idx', 'CREATE INDEX "RosterPlanDraft_toSeasonId_idx" ON public."RosterPlanDraft" USING btree ("toSeasonId")')
+), draft_expected_constraints(name, definition) AS (
+  VALUES
+    ('RosterPlanDraft_pkey', 'PRIMARY KEY ("tenantId", "ownerId", "fromSeasonId", "toSeasonId")'),
+    ('RosterPlanDraft_distinct_seasons', 'CHECK (("fromSeasonId" <> "toSeasonId"))'),
+    ('RosterPlanDraft_positive_revision', 'CHECK ((revision > 0))'),
+    ('RosterPlanDraft_proposals_array', 'CHECK ((jsonb_typeof(proposals) = ''array''::text))'),
+    ('RosterPlanDraft_tenantId_fkey', 'FOREIGN KEY ("tenantId") REFERENCES "Tenant"(id) ON UPDATE CASCADE ON DELETE CASCADE'),
+    ('RosterPlanDraft_ownerId_fkey', 'FOREIGN KEY ("ownerId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE CASCADE'),
+    ('RosterPlanDraft_fromSeasonId_fkey', 'FOREIGN KEY ("fromSeasonId") REFERENCES "Season"(id) ON UPDATE CASCADE ON DELETE CASCADE'),
+    ('RosterPlanDraft_toSeasonId_fkey', 'FOREIGN KEY ("toSeasonId") REFERENCES "Season"(id) ON UPDATE CASCADE ON DELETE CASCADE')
+), draft_columns(name, type, default_value) AS (
+  VALUES
+    ('tenantId', 'text', NULL), ('ownerId', 'text', NULL), ('fromSeasonId', 'text', NULL),
+    ('toSeasonId', 'text', NULL), ('proposals', 'jsonb', NULL), ('revision', 'integer', '1'),
+    ('updatedAt', 'timestamp(3) without time zone', NULL)
 ), draft_objects AS (
   SELECT 1 FROM facts WHERE draft IS NOT NULL
   UNION ALL
@@ -63,28 +85,42 @@ WITH isolated AS (
       to_regclass('public."User"') IS NOT NULL AND to_regclass('public."Season"') IS NOT NULL
     ELSE member IS NOT NULL AND season IS NOT NULL END AS dependencies,
     CASE WHEN name = '20261226112100_private_roster_plan_drafts' THEN
-      (SELECT count(*) FROM pg_catalog.pg_attribute WHERE attrelid = draft AND NOT attisdropped
-        AND attnotnull AND attname IN ('tenantId','ownerId','fromSeasonId','toSeasonId','proposals','revision','updatedAt')) = 7
-      AND (SELECT count(*) FROM indexes WHERE indrelid = draft AND usable AND idx IN
-        (to_regclass('public."RosterPlanDraft_pkey"'),to_regclass('public."RosterPlanDraft_ownerId_idx"'),
-         to_regclass('public."RosterPlanDraft_fromSeasonId_idx"'),to_regclass('public."RosterPlanDraft_toSeasonId_idx"'))) = 4
-      AND (SELECT count(*) FROM pg_catalog.pg_constraint WHERE conrelid = draft AND convalidated
-        AND conname IN ('RosterPlanDraft_pkey','RosterPlanDraft_distinct_seasons','RosterPlanDraft_positive_revision',
-          'RosterPlanDraft_proposals_array','RosterPlanDraft_tenantId_fkey','RosterPlanDraft_ownerId_fkey',
-          'RosterPlanDraft_fromSeasonId_fkey','RosterPlanDraft_toSeasonId_fkey')) = 8
+      (SELECT count(*) FROM pg_catalog.pg_attribute a
+       JOIN draft_columns e ON a.attname = e.name
+       LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+       WHERE a.attrelid = draft AND NOT a.attisdropped AND a.attnotnull AND a.attgenerated = ''
+         AND format_type(a.atttypid, a.atttypmod) = e.type
+         AND pg_get_expr(d.adbin, d.adrelid) IS NOT DISTINCT FROM e.default_value) = 7
+      AND (SELECT count(*) FROM indexes i JOIN draft_expected_indexes e
+         ON i.idx = to_regclass(format('public.%I', e.name)) AND i.definition = e.definition
+         WHERE i.indrelid = draft AND i.usable) = 4
+      AND (SELECT count(*) FROM pg_catalog.pg_constraint c JOIN draft_expected_constraints e
+         ON c.conname = e.name AND pg_get_constraintdef(c.oid) = e.definition
+         WHERE c.conrelid = draft AND c.convalidated AND NOT c.condeferrable) = 8
     ELSE
       EXISTS (SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid = member AND attname = 'rosterPrimarySeasonId'
         AND NOT attisdropped AND NOT attnotnull AND atttypid = 'text'::regtype)
       AND EXISTS (SELECT 1 FROM indexes WHERE indrelid = season AND usable AND indisunique
-        AND idx = to_regclass('public."TeamSeason_id_seasonId_key"'))
+        AND idx = to_regclass('public."TeamSeason_id_seasonId_key"')
+        AND definition = 'CREATE UNIQUE INDEX "TeamSeason_id_seasonId_key" ON public."TeamSeason" USING btree (id, "seasonId")')
       AND EXISTS (SELECT 1 FROM indexes WHERE indrelid = member AND usable AND indisunique
-        AND idx = to_regclass('public."PlayerSquadMember_personId_rosterPrimarySeasonId_key"'))
+        AND idx = to_regclass('public."PlayerSquadMember_personId_rosterPrimarySeasonId_key"')
+        AND definition = 'CREATE UNIQUE INDEX "PlayerSquadMember_personId_rosterPrimarySeasonId_key" ON public."PlayerSquadMember" USING btree ("personId", "rosterPrimarySeasonId")')
       AND EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = member AND confrelid = season
-        AND conname = 'PlayerSquadMember_primary_team_season_fkey' AND contype = 'f' AND convalidated)
+        AND conname = 'PlayerSquadMember_primary_team_season_fkey' AND contype = 'f' AND convalidated
+        AND NOT condeferrable
+        AND pg_get_constraintdef(oid) = 'FOREIGN KEY ("teamSeasonId", "rosterPrimarySeasonId") REFERENCES "TeamSeason"(id, "seasonId") ON UPDATE RESTRICT ON DELETE CASCADE')
       AND EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = member AND contype = 'c'
-        AND conname = 'PlayerSquadMember_primary_active_check' AND convalidated)
+        AND conname = 'PlayerSquadMember_primary_active_check' AND convalidated
+        AND pg_get_constraintdef(oid) = 'CHECK ((("rosterPrimarySeasonId" IS NULL) OR (status = ANY (ARRAY[''ACTIVE''::"PlayerSquadStatus", ''ABSENT''::"PlayerSquadStatus", ''INJURED''::"PlayerSquadStatus"]))))')
       AND EXISTS (SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid = member AND tgfoid = clear_primary
-        AND tgname = 'clear_ended_roster_primary' AND tgenabled IN ('O','A'))
+        AND tgname = 'clear_ended_roster_primary' AND tgenabled IN ('O','A')
+        AND pg_get_triggerdef(oid) = 'CREATE TRIGGER clear_ended_roster_primary BEFORE UPDATE OF status ON public."PlayerSquadMember" FOR EACH ROW EXECUTE FUNCTION clear_ended_roster_primary()')
+      AND EXISTS (SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_language l ON l.oid = p.prolang
+        WHERE p.oid = clear_primary AND l.lanname = 'plpgsql' AND p.prorettype = 'trigger'::regtype
+          AND p.pronargs = 0 AND NOT p.prosecdef AND p.provolatile = 'v' AND p.proconfig IS NULL
+          AND trim(regexp_replace(p.prosrc, '[[:space:]]+', ' ', 'g')) =
+            'BEGIN IF NEW."status" NOT IN (''ACTIVE'', ''ABSENT'', ''INJURED'') THEN NEW."rosterPrimarySeasonId" := NULL; END IF; RETURN NEW; END;')
     END AS markers
   FROM history CROSS JOIN facts
 )

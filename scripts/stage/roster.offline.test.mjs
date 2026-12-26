@@ -19,7 +19,8 @@ const setup = `
   CREATE TABLE "User"(id text PRIMARY KEY);
   CREATE TABLE "Season"(id text PRIMARY KEY);
   CREATE TABLE "TeamSeason"(id text PRIMARY KEY,"seasonId" text);
-  CREATE TABLE "PlayerSquadMember"(id text PRIMARY KEY,"teamSeasonId" text,"personId" text,status text);
+  CREATE TYPE "PlayerSquadStatus" AS ENUM ('ACTIVE', 'ABSENT', 'INJURED', 'LEFT');
+  CREATE TABLE "PlayerSquadMember"(id text PRIMARY KEY,"teamSeasonId" text,"personId" text,status "PlayerSquadStatus");
   INSERT INTO "Tenant" VALUES ('sce-stage-fca','fc-allschwil-stage','ACTIVE');
   INSERT INTO "_prisma_migrations" VALUES ('initial','example',now(),null);
 `;
@@ -68,6 +69,34 @@ test("rejects the wrong database and tenant, and distinguishes pending, partial,
     await record(primary);
     expect(await inspect(db)).toEqual([present, review]);
     await db.exec(primary.sql);
+    expect(await inspect(db)).toEqual([present, present]);
+    // Same names and checksums are not semantic proof.
+    await db.exec('DROP INDEX "RosterPlanDraft_ownerId_idx"; CREATE INDEX "RosterPlanDraft_ownerId_idx" ON "RosterPlanDraft"("tenantId")');
+    expect(await inspect(db)).toEqual([review, present]);
+    await db.exec('DROP INDEX "RosterPlanDraft_ownerId_idx"; CREATE INDEX "RosterPlanDraft_ownerId_idx" ON "RosterPlanDraft"("ownerId")');
+    await db.exec('ALTER TABLE "RosterPlanDraft" ALTER COLUMN "revision" SET DEFAULT 0');
+    expect(await inspect(db)).toEqual([review, present]);
+    await db.exec('ALTER TABLE "RosterPlanDraft" ALTER COLUMN "revision" SET DEFAULT 1');
+    await db.exec('ALTER TABLE "RosterPlanDraft" DROP CONSTRAINT "RosterPlanDraft_proposals_array", ADD CONSTRAINT "RosterPlanDraft_proposals_array" CHECK (true)');
+    expect(await inspect(db)).toEqual([review, present]);
+    await db.exec(`ALTER TABLE "RosterPlanDraft" DROP CONSTRAINT "RosterPlanDraft_proposals_array", ADD CONSTRAINT "RosterPlanDraft_proposals_array" CHECK (jsonb_typeof("proposals") = 'array')`);
+    await db.exec('ALTER TABLE "RosterPlanDraft" DROP CONSTRAINT "RosterPlanDraft_ownerId_fkey", ADD CONSTRAINT "RosterPlanDraft_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "Tenant"(id) ON DELETE CASCADE ON UPDATE CASCADE');
+    expect(await inspect(db)).toEqual([review, present]);
+    await db.exec('ALTER TABLE "RosterPlanDraft" DROP CONSTRAINT "RosterPlanDraft_ownerId_fkey", ADD CONSTRAINT "RosterPlanDraft_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"(id) ON DELETE CASCADE ON UPDATE CASCADE');
+    await db.exec(`CREATE OR REPLACE FUNCTION clear_ended_roster_primary() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END;$$;`);
+    expect(await inspect(db)).toEqual([present, review]);
+    await db.exec(`CREATE OR REPLACE FUNCTION clear_ended_roster_primary() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF NEW."status" NOT IN ('ACTIVE', 'ABSENT', 'INJURED') THEN
+          NEW."rosterPrimarySeasonId" := NULL;
+        END IF;
+        RETURN NEW;
+      END;
+    $$;`);
+    expect(await inspect(db)).toEqual([present, present]);
+    await db.exec('DROP INDEX "PlayerSquadMember_personId_rosterPrimarySeasonId_key"; CREATE UNIQUE INDEX "PlayerSquadMember_personId_rosterPrimarySeasonId_key" ON "PlayerSquadMember"("personId", "rosterPrimarySeasonId") WHERE status = \'ACTIVE\'');
+    expect(await inspect(db)).toEqual([present, review]);
+    await db.exec('DROP INDEX "PlayerSquadMember_personId_rosterPrimarySeasonId_key"; CREATE UNIQUE INDEX "PlayerSquadMember_personId_rosterPrimarySeasonId_key" ON "PlayerSquadMember"("personId", "rosterPrimarySeasonId")');
     expect(await inspect(db)).toEqual([present, present]);
     await db.exec('ALTER TABLE "PlayerSquadMember" DISABLE TRIGGER clear_ended_roster_primary');
     expect(await inspect(db)).toEqual([present, review]);

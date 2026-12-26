@@ -51,7 +51,7 @@ The offline suite runs `roster-migration-readiness.sql` in a read-only transacti
 Before any hosted use, independently prove the Vercel project, sole STAGE domain, isolated database endpoint, cost and outbound safeguards. Keep a read-only transaction. Require precisely two rows for the two approved migration names. Missing tables, errors, no results, an unexpected active club or `REVIEW` stop the operation. A mismatch can result from a manual change. Do not replay or auto-resolve it.
 
 - `ABSENT_CHECK_PREREQUISITES` means neither a migration record nor the listed markers were found. Check privileges, base columns, ownership, compatibility, lock budget and recovery separately.
-- `PRESENT_CHECK_DEFINITION` means one successful checksum match and the expected markers. Do not apply again. Compare the actual index definitions, checks, foreign keys and trigger function against the migration SQL before accepting. Object names alone do not establish semantic equivalence.
+- `PRESENT_CHECK_DEFINITION` means one successful checksum match and the expected catalogue definitions, not merely object names. The classifier compares column types/defaults, B-tree definitions, constraints, trigger and function body/attributes against the expected SQL. PostgreSQL 17 and PGlite exercised exact and same-name drift scenarios. A different PostgreSQL deparser or search path may conservatively return REVIEW; investigate rather than adapting the database or replaying SQL to satisfy the check. Do not apply again. Still compare with the approved migration, verify ownership, privileges, prerequisites and independent acceptance gates.
 
 ### Local access editor on mobile and desktop
 
