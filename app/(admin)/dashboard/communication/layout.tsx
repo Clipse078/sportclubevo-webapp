@@ -19,9 +19,10 @@ export default async function CommunicationModuleLayout({
   const permissions = user?.id
     ? await getRequestEffectivePermissions(user.id, user.activeTenantId ?? undefined)
     : null;
-  const links = permissions ? communicationLinks(resolveCommunicationHubCapabilityAccess(permissions.tenant)) : [];
+  const access = permissions ? resolveCommunicationHubCapabilityAccess(permissions.tenant) : null;
+  const links = access ? communicationLinks(access) : [];
   return <div className={SCE_DASHBOARD_MODULE_PAGE_SURFACE}>
-    {links.length > 0 && <WorkspaceNav links={links} />}
+    {links.length > 0 && <WorkspaceNav links={links} canCompose={access?.mitteilungenSend} />}
     {children}
   </div>;
 }

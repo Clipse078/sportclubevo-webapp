@@ -1,10 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 
 type PreviewRecipient = { personId: string; displayName: string };
+
+type PreviewResult = {
+  renderedSubject: string | null;
+  renderedBodyText: string;
+  contextSummary: string | null;
+  blocksSend: boolean;
+  warnings: string[];
+};
 
 type Props = {
   subject: string;
@@ -23,30 +31,35 @@ export function PersonalisationPreviewPanel({
   recipients,
   communicationKind,
 }: Props) {
-  const [selectedId, setSelectedId] = useState(recipients[0]?.personId ?? "");
-  const [result, setResult] = useState<{
-    renderedSubject: string | null;
-    renderedBodyText: string;
-    contextSummary: string | null;
-    blocksSend: boolean;
-    warnings: string[];
-  } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [selection, setSelection] = useState(recipients[0]?.personId ?? "");
+  const selectedId = recipients.some((person) => person.personId === selection)
+    ? selection : recipients[0]?.personId ?? "";
+  const request = JSON.stringify({
+    subject, bodyText, contextRef, audience, subjectPersonId: selectedId, communicationKind,
+  });
+  const [requestState, setRequestState] = useState<{
+    key: string; busy: boolean; result: PreviewResult | null;
+  }>({ key: request, busy: false, result: null });
+  if (requestState.key !== request) {
+    setRequestState({ key: request, busy: false, result: null });
+  }
+  const result = requestState.key === request ? requestState.result : null;
+  const busy = requestState.key === request && requestState.busy;
+  const activeRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => activeRequest.current?.abort(), [request]);
 
-  async function runPreview(personId: string) {
-    setBusy(true);
+  async function runPreview() {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    setRequestState({ key: request, busy: true, result: null });
+    let next: PreviewResult;
     try {
       const res = await fetch("/api/communication/personalisation/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          subject,
-          bodyText,
-          contextRef,
-          audience,
-          subjectPersonId: personId,
-          communicationKind,
-        }),
+        body: request,
+        signal: controller.signal,
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Vorschau fehlgeschlagen");
@@ -60,23 +73,24 @@ export function PersonalisationPreviewPanel({
           .filter((d: { outcome: string }) => d.outcome !== "RESOLVED")
           .map(mapDiagnostic),
       ];
-      setResult({
+      next = {
         renderedSubject: data.renderedSubject,
         renderedBodyText: data.renderedBodyText,
         contextSummary: data.contextSummary,
         blocksSend: data.blocksSend,
         warnings,
-      });
+      };
     } catch (e) {
-      setResult({
+      next = {
         renderedSubject: subject,
         renderedBodyText: bodyText,
         contextSummary: null,
         blocksSend: true,
         warnings: [e instanceof Error ? e.message : "Vorschau fehlgeschlagen"],
-      });
-    } finally {
-      setBusy(false);
+      };
+    }
+    if (!controller.signal.aborted) {
+      setRequestState({ key: request, busy: false, result: next });
     }
   }
 
@@ -85,23 +99,23 @@ export function PersonalisationPreviewPanel({
   return (
     <div className="rounded-lg border border-[var(--border)] p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium">Vorschau als:</span>
-        <select
-          className="rounded-md border border-[var(--border)] px-2 py-1 text-sm"
-          value={selectedId}
-          onChange={(e) => setSelectedId(e.target.value)}
-        >
-          {recipients.map((r) => (
-            <option key={r.personId} value={r.personId}>
-              {r.displayName}
-            </option>
-          ))}
-        </select>
+        <label className="flex max-w-full flex-wrap items-center gap-2 text-sm font-medium">
+          Vorschau für
+          <select
+            className="min-h-11 max-w-full rounded-md border border-[var(--border)] px-2 py-1 text-sm"
+            value={selectedId}
+            onChange={(e) => setSelection(e.target.value)}
+          >
+            {recipients.map((r) => (
+              <option key={r.personId} value={r.personId}>{r.displayName}</option>
+            ))}
+          </select>
+        </label>
         <button
           type="button"
           disabled={busy || !selectedId}
-          className="rounded-md bg-[var(--sce-primary)] px-3 py-1 text-sm text-white"
-          onClick={() => void runPreview(selectedId)}
+          className="fca-button-secondary min-h-11"
+          onClick={() => void runPreview()}
         >
           Vorschau aktualisieren
         </button>
@@ -119,7 +133,7 @@ export function PersonalisationPreviewPanel({
               {result.renderedSubject}
             </p>
           ) : null}
-          <pre className="whitespace-pre-wrap rounded-md bg-[var(--muted)] p-3">
+          <pre className="whitespace-pre-wrap rounded-md bg-[var(--muted)] p-3 [overflow-wrap:anywhere]">
             {result.renderedBodyText}
           </pre>
           {result.warnings.length > 0 ? (

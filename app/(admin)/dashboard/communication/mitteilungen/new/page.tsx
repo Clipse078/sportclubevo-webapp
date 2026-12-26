@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getRuntimeEnvironment } from "@/lib/env";
 import ClubCommunicationComposer from "@/components/admin/communication/club/ClubCommunicationComposer";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
 import { FormPagePattern } from "@/components/ui/patterns";
@@ -36,11 +37,11 @@ export default async function NewClubMitteilungPage() {
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Kommunikation", href: "/dashboard/communication" },
-          { label: "Mitteilungen", href: "/dashboard/communication/mitteilungen" },
+          { label: "Versand", href: "/dashboard/communication/mitteilungen" },
           { label: "Neu" },
         ]}
-        title="Neue Mitteilung"
-        description="Inhalt, Empfänger, Kanäle und Zeitpunkt in einem durchgängigen Ablauf."
+        title="Neue Nachricht"
+        description="Vereinsinformation vorbereiten und die Zielgruppe prüfen."
       >
         <CommunicationContentSurface>
           <ClubCommunicationComposer
@@ -48,6 +49,8 @@ export default async function NewClubMitteilungPage() {
             tenantTimezone={composer.tenantTimezone}
             templateOptions={composer.templateOptions}
             tenantId={composer.tenantId}
+            requireExplicitAudience
+            draftOnly={getRuntimeEnvironment().isAcceptance}
           />
         </CommunicationContentSurface>
       </FormPagePattern>

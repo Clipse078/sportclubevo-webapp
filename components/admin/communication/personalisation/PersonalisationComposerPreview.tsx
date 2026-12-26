@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 import {
@@ -9,6 +9,8 @@ import {
   type CommunicationAudienceSelection,
 } from "@/lib/communication/audience/communication-audience-selection";
 import { PersonalisationPreviewPanel } from "@/components/admin/communication/personalisation/PersonalisationPreviewPanel";
+
+type PreviewRecipient = { personId: string; displayName: string };
 
 type PreviewContextParam = "DIRECT" | "ORGANISATION" | "CAMPAIGN";
 
@@ -35,99 +37,95 @@ export function PersonalisationComposerPreview({
     () => buildCommunicationAudienceSpec(audienceSelection),
     [audienceSelection],
   );
-  const [recipients, setRecipients] = useState<{ personId: string; displayName: string }[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const hasAudience = !communicationAudienceSelectionIsEmpty(audienceSelection);
-  const canLoad = hasAudience && bodyText.trim().length > 0;
-
-  const loadRecipients = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const res = await fetch("/api/communication/audience/preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          audienceSpec: audience,
-          context: audienceContext,
-          kind: previewKind,
-          includeRecipientDetail: true,
-        }),
-      });
-      const data = (await res.json()) as {
-        recipients?: { personId: string; displayName: string }[];
-        error?: string;
-      };
-      if (!res.ok) {
-        setRecipients([]);
-        setLoadError(data.error ?? "Empfängervorschau nicht verfügbar");
-        return;
-      }
-      setRecipients(data.recipients ?? []);
-    } catch {
-      setRecipients([]);
-      setLoadError("Empfängervorschau nicht verfügbar");
-    } finally {
-      setLoading(false);
-    }
-  }, [audience, audienceContext, previewKind]);
-
-  useEffect(() => {
-    if (!canLoad) return undefined;
-    let cancelled = false;
-    const handle = window.setTimeout(() => {
-      void loadRecipients().then(() => {
-        if (cancelled) return;
-      });
-    }, 400);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(handle);
-    };
-  }, [canLoad, loadRecipients]);
-
   if (!bodyText.trim()) {
-    return (
-      <p className="text-sm text-[var(--muted-foreground)]">
-        Geben Sie eine Nachricht ein, um die Personalisierungsvorschau zu nutzen.
-      </p>
-    );
+    return <p className="text-sm text-[var(--muted-foreground)]">Geben Sie eine Nachricht ein.</p>;
+  }
+  if (communicationAudienceSelectionIsEmpty(audienceSelection)) {
+    return <p className="text-sm text-[var(--muted-foreground)]">Wählen Sie eine Zielgruppe.</p>;
   }
 
-  if (!hasAudience) {
-    return (
-      <p className="text-sm text-[var(--muted-foreground)]">
-        Wählen Sie Empfänger, um eine personalisierte Vorschau zu sehen.
-      </p>
-    );
-  }
-
-  if (loading && recipients.length === 0) {
-    return <p className="text-sm text-[var(--muted-foreground)]">Empfänger für Vorschau werden geladen…</p>;
-  }
-
-  if (loadError) {
-    return <p className="text-sm text-amber-700">{loadError}</p>;
-  }
-
-  if (recipients.length === 0) {
-    return (
-      <p className="text-sm text-amber-700">
-        Für diese Empfängerauswahl stehen keine Personen für die Vorschau zur Verfügung.
-      </p>
-    );
-  }
-
+  const request = JSON.stringify({
+    audienceSpec: audience, context: audienceContext, kind: previewKind, includeRecipientDetail: true,
+  });
   return (
-    <PersonalisationPreviewPanel
+    <RecipientPreview
+      key={JSON.stringify([request, contextRef, communicationKind])}
+      request={request}
+      audience={audience}
       subject={subject}
       bodyText={bodyText}
       contextRef={contextRef}
-      audience={audience as CommunicationAudienceSpec}
-      recipients={recipients}
       communicationKind={communicationKind}
     />
+  );
+}
+
+function RecipientPreview({
+  request, audience, subject, bodyText, contextRef, communicationKind,
+}: Pick<Props, "subject" | "bodyText" | "contextRef" | "communicationKind"> & {
+  request: string;
+  audience: CommunicationAudienceSpec;
+}) {
+  const [opened, setOpened] = useState(false);
+  const [state, setState] = useState<{ recipients: PreviewRecipient[] } | { error: string } | null>(null);
+
+  useEffect(() => {
+    if (!opened) return;
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const res = await fetch("/api/communication/audience/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: request,
+          signal: controller.signal,
+        });
+        const data = (await res.json()) as { recipients?: PreviewRecipient[]; error?: string };
+        if (!controller.signal.aborted) {
+          setState(res.ok
+            ? { recipients: data.recipients ?? [] }
+            : { error: data.error ?? "Empfängervorschau nicht verfügbar" });
+        }
+      } catch {
+        if (!controller.signal.aborted) setState({ error: "Empfängervorschau nicht verfügbar" });
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [opened, request]);
+
+  if (!opened) {
+    return (
+      <button type="button" className="fca-button-secondary min-h-11" onClick={() => setOpened(true)}>
+        Personalisierung prüfen
+      </button>
+    );
+  }
+  if (!state) {
+    return <p role="status" className="text-sm text-[var(--muted-foreground)]">Empfänger für Vorschau werden geladen…</p>;
+  }
+  if ("error" in state) {
+    return <p role="alert" className="text-sm text-amber-700">{state.error}</p>;
+  }
+  if (state.recipients.length === 0) {
+    return <p className="text-sm text-[var(--muted-foreground)]">Für diese Zielgruppe ist keine Person verfügbar.</p>;
+  }
+  return (
+    <div className="space-y-2">
+      <button type="button" className="fca-button-secondary min-h-11" onClick={() => {
+        setOpened(false);
+        setState(null);
+      }}>
+        Vorschau schliessen
+      </button>
+      <PersonalisationPreviewPanel
+        subject={subject}
+        bodyText={bodyText}
+        contextRef={contextRef}
+        audience={audience}
+        recipients={state.recipients}
+        communicationKind={communicationKind}
+      />
+    </div>
   );
 }

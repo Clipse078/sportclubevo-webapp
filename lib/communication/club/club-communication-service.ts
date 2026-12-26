@@ -4,7 +4,8 @@
  * Dynamic audiences resolve at publish time; draft save stores audience intent only.
  */
 
-import type { PlatformCommunicationKind, PlatformCommunicationStatus, Prisma } from "@prisma/client";
+import { mitteilungListFilter } from "./mitteilung-list-filter";
+import type { PlatformCommunicationKind, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { isCommunicationKind } from "@/lib/communication/platform/communication-kinds";
 import { validateCommunicationContextRef } from "@/lib/communication/platform/communication-context";
@@ -152,25 +153,15 @@ export async function listClubCommunications(input: {
   if (!conversation) return [];
 
   const limit = Math.min(Math.max(input.limit ?? 50, 1), 100);
-  const statusFilter: PlatformCommunicationStatus | undefined =
-    input.status === "DRAFT" || input.status === "PUBLISHED" || input.status === "ARCHIVED"
-      ? input.status
-      : undefined;
-
-  const allowedStatuses: PlatformCommunicationStatus[] = input.viewerCanSend
-    ? statusFilter
-      ? [statusFilter]
-      : ["PUBLISHED", "DRAFT", "ARCHIVED"]
-    : statusFilter && statusFilter !== "DRAFT"
-      ? [statusFilter]
-      : ["PUBLISHED", "ARCHIVED"];
+  const filter = mitteilungListFilter(input.tenantId, input.status, input.viewerCanSend);
+  if (!filter) return [];
 
   const rows = await prisma.platformCommunication.findMany({
     where: {
       tenantId: input.tenantId,
       conversationId: conversation.id,
       kind: input.kind ? assertClubKind(input.kind) : { not: "CAMPAIGN" },
-      status: { in: allowedStatuses },
+      ...filter.where,
       ...(input.senderPersonId ? { senderPersonId: input.senderPersonId } : {}),
       ...(input.search?.trim()
         ? {
@@ -181,7 +172,7 @@ export async function listClubCommunications(input: {
           }
         : {}),
     },
-    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    orderBy: filter.orderBy,
     take: limit,
     include: LIST_INCLUDE,
   });

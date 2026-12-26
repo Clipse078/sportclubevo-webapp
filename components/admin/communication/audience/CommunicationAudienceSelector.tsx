@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import type { CommunicationAudienceSelection } from "@/lib/communication/audience/communication-audience-selection";
 import {
   buildCommunicationAudienceSpec,
@@ -125,6 +125,7 @@ function TokenChip({
         type="button"
         className="shrink-0 rounded p-0.5 text-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
         aria-label={`${typeLabel} ${valueLabel} entfernen`}
+        data-icon-tone="inherit"
         disabled={disabled}
         onClick={onRemove}
       >
@@ -252,13 +253,14 @@ export default function CommunicationAudienceSelector({
   const [capabilities, setCapabilities] = useState<CommunicationAudienceSelectorFeatures | null>(
     null,
   );
-  const [preview, setPreview] = useState<CommunicationAudiencePreviewState | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState<string | null>(null);
-  const [recipientDetailOpen, setRecipientDetailOpen] = useState(false);
-  const [recipientDetail, setRecipientDetail] = useState<
-    { personId: string; displayName: string }[] | null
-  >(null);
+  const [snapshot, setSnapshot] = useState<{
+    key: string;
+    preview: CommunicationAudiencePreviewState | null;
+    error: string | null;
+    detailRequested: boolean;
+    recipients: { personId: string; displayName: string }[];
+  } | null>(null);
+  const [recipientDetailKey, setRecipientDetailKey] = useState<string | null>(null);
   const [discoverOpen, setDiscoverOpen] = useState(false);
   const discoverAnchorRef = useRef<HTMLButtonElement>(null);
 
@@ -330,40 +332,52 @@ export default function CommunicationAudienceSelector({
     value.externalContactIds.length +
     (value.wholeOrganisation ? 1 : 0);
 
+  const previewKey = useMemo(() => hasSelection ? JSON.stringify({
+    audienceSpec: buildCommunicationAudienceSpec(value), context, kind: previewKind,
+  }) : null, [context, hasSelection, previewKind, value]);
+  const [renderedPreviewKey, setRenderedPreviewKey] = useState(previewKey);
+  if (renderedPreviewKey !== previewKey) {
+    setRenderedPreviewKey(previewKey);
+    setSnapshot(null);
+    setRecipientDetailKey(null);
+  }
+  const current = snapshot && snapshot.key === previewKey ? snapshot : null;
+  const preview = current?.preview ?? null;
+  const previewError = current?.error ?? null;
+  const previewLoading = Boolean(previewKey && !current);
+  const recipientDetailOpen = previewKey !== null && recipientDetailKey === previewKey;
+  const recipientDetail = recipientDetailOpen && current?.detailRequested ? current.recipients : null;
+
   useEffect(() => {
-    if (!hasSelection) {
-      setPreview(null);
-      setRecipientDetail(null);
-      onPreviewChange?.(null);
-      return undefined;
-    }
-    let cancelled = false;
+    onPreviewChange?.(preview);
+  }, [onPreviewChange, preview]);
+
+  useEffect(() => {
+    if (!previewKey) return;
+    const controller = new AbortController();
     const handle = window.setTimeout(async () => {
-      setPreviewLoading(true);
-      setPreviewError(null);
       try {
-        const audienceSpec = buildCommunicationAudienceSpec(value);
         const res = await fetch("/api/communication/audience/preview", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            audienceSpec,
-            context,
-            kind: previewKind,
-            includeRecipientDetail: recipientDetailOpen,
-          }),
+          body: JSON.stringify({ ...JSON.parse(previewKey), includeRecipientDetail: recipientDetailOpen }),
+          signal: controller.signal,
         });
         const data = (await res.json()) as CommunicationAudiencePreviewState & {
           error?: string;
           recipients?: { personId: string; displayName: string }[];
         };
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         if (!res.ok) {
-          setPreview(null);
-          setPreviewError(data.error ?? "Vorschau nicht verfügbar");
-          onPreviewChange?.(null);
-        } else {
-          const next: CommunicationAudiencePreviewState = {
+          setSnapshot({
+            key: previewKey, preview: null, error: data.error ?? "Vorschau nicht verfügbar",
+            detailRequested: recipientDetailOpen, recipients: [],
+          });
+          return;
+        }
+        setSnapshot({
+          key: previewKey,
+          preview: {
             candidates: data.candidates,
             effective: data.effective,
             excluded: data.excluded,
@@ -371,27 +385,23 @@ export default function CommunicationAudienceSelector({
             audienceSummary: data.audienceSummary,
             dynamicAudienceNotice: data.dynamicAudienceNotice,
             guardianDeliveryCount: data.guardianDeliveryCount,
-          };
-          setPreview(next);
-          onPreviewChange?.(next);
-          if (recipientDetailOpen && data.recipients) {
-            setRecipientDetail(data.recipients);
-          }
-        }
+          },
+          error: null,
+          detailRequested: recipientDetailOpen,
+          recipients: recipientDetailOpen ? data.recipients ?? [] : [],
+        });
       } catch {
-        if (!cancelled) {
-          setPreviewError("Vorschau nicht verfügbar");
-          onPreviewChange?.(null);
-        }
-      } finally {
-        if (!cancelled) setPreviewLoading(false);
+        if (!controller.signal.aborted) setSnapshot({
+          key: previewKey, preview: null, error: "Vorschau nicht verfügbar",
+          detailRequested: recipientDetailOpen, recipients: [],
+        });
       }
     }, 350);
     return () => {
-      cancelled = true;
+      controller.abort();
       window.clearTimeout(handle);
     };
-  }, [context, hasSelection, onPreviewChange, previewKind, recipientDetailOpen, value]);
+  }, [previewKey, recipientDetailOpen]);
 
   function setWholeOrganisation(enabled: boolean) {
     if (enabled) {
@@ -518,9 +528,7 @@ export default function CommunicationAudienceSelector({
 
       {enabledFeatures.wholeOrganisation ? (
         <label className="flex min-h-10 cursor-pointer items-start gap-3 rounded-lg border border-[var(--border)] p-3 text-sm">
-          <input
-            type="checkbox"
-            className="mt-1"
+          <NativeSwitch
             checked={value.wholeOrganisation}
             disabled={disabled}
             onChange={(e) => setWholeOrganisation(e.target.checked)}
@@ -721,11 +729,13 @@ export default function CommunicationAudienceSelector({
                   type="button"
                   className="text-xs font-semibold text-[var(--sce-primary)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
                   data-testid="communication-audience-show-recipients"
-                  onClick={() => setRecipientDetailOpen((v) => !v)}
+                  aria-expanded={recipientDetailOpen}
+                  onClick={() => setRecipientDetailKey(recipientDetailOpen ? null : previewKey)}
                 >
                   {recipientDetailOpen ? "Empfänger ausblenden" : "Empfänger anzeigen"}
                 </button>
               ) : null}
+              {recipientDetailOpen && !current?.detailRequested && <p role="status">Namen werden geladen …</p>}
               {recipientDetailOpen && recipientDetail && recipientDetail.length > 0 ? (
                 <ul className="mt-1 max-h-40 overflow-y-auto text-xs" data-testid="communication-audience-recipient-detail">
                   {recipientDetail.map((r) => (
@@ -740,14 +750,13 @@ export default function CommunicationAudienceSelector({
 
       {requireLargeAudienceConfirm && (value.wholeOrganisation || (preview?.effective ?? 0) > 50) ? (
         <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
+          <NativeSwitch
             checked={largeAudienceConfirmed}
             disabled={disabled}
             onChange={(e) => onLargeAudienceConfirmedChange?.(e.target.checked)}
             data-testid="communication-audience-large-confirm"
           />
-          <span>Ich bestätige den Versand an eine sehr große Empfängergruppe.</span>
+          <span>Ich bestätige den Versand an eine sehr grosse Empfängergruppe.</span>
         </label>
       ) : null}
 

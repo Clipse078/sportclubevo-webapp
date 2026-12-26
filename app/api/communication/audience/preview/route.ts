@@ -4,6 +4,7 @@ import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS } from "@/lib/communication/direct/route-access";
 import { previewCommunicationAudience } from "@/lib/communication/audience/communication-audience-preview-service";
+import { validateCommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-validation";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 import type { CommunicationPreferenceCategory } from "@/lib/communication/platform/preference-categories";
@@ -42,14 +43,25 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
   }
 
-  const body = (await request.json()) as {
+  const body: {
     audienceSpec?: CommunicationAudienceSpec;
     context?: string;
     kind?: string;
     includeRecipientDetail?: boolean;
-  };
+  } | null = await request.json().catch(() => null);
+  const invalid = () => NextResponse.json({ error: "Zielgruppe oder Nachrichtentyp prüfen." }, { status: 400 });
 
-  const contextParam = body.context ?? "ORGANISATION";
+  if (!body?.audienceSpec || (body.includeRecipientDetail !== undefined &&
+    typeof body.includeRecipientDetail !== "boolean")) return invalid();
+  const contextParam = body.context === undefined ? "ORGANISATION" : body.context;
+  if (!["DIRECT", "ORGANISATION", "CAMPAIGN", "TARGET_GROUP_MANAGEMENT"].includes(contextParam) ||
+    ((contextParam === "ORGANISATION" || contextParam === "TARGET_GROUP_MANAGEMENT") &&
+      body.kind !== undefined && !["MESSAGE", "ANNOUNCEMENT", "ALERT"].includes(body.kind))) return invalid();
+  try {
+    if (validateCommunicationAudienceSpec(body.audienceSpec)) return invalid();
+  } catch {
+    return invalid();
+  }
   const context = resolvePreviewContext(contextParam, tenant.id);
 
   try {
@@ -79,14 +91,11 @@ export async function POST(request: Request): Promise<NextResponse> {
   const preview = await previewCommunicationAudience({
     tenantId: tenant.id,
     senderUserId: userId,
-    audience: body.audienceSpec ?? {
-      composition: "UNION",
-      components: [{ structural: { wholeOrganisation: true } }],
-    },
+    audience: body.audienceSpec,
     context,
     category: resolveCategory({ contextParam, kind: body.kind }),
     includeRecipientDetail: body.includeRecipientDetail,
   });
 
-  return NextResponse.json(preview);
+  return NextResponse.json(preview, { headers: { "Cache-Control": "private, no-store" } });
 }

@@ -42,7 +42,7 @@ export default async function CommunicationPage({ searchParams }: { searchParams
               variant="primary"
               data-sce-action-hierarchy="PRIMARY"
             >
-              Neue Mitteilung
+              Neue Nachricht
             </SceActionLink>
           ) : undefined,
           secondaryActions: access.kampagnenSend ? (
