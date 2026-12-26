@@ -61,13 +61,13 @@ export function unitOutline<T extends Unit>(units:T[]):Outline<T>[] {
 
 // Search temporarily reveals the ancestor path without changing collapsed branches.
 export function visibleOutline<T extends Unit>(groups:Outline<T>[],term:string,collapsed:ReadonlySet<string>,teamMatches?:ReadonlySet<string>){
-  const needle=term.trim().toLocaleLowerCase();
+  const needle=term.trim().toLocaleLowerCase("de");
   return groups.map(({root,rows})=>{
     if(needle){
       const keep=new Set<string>();
       for(let i=rows.length-1;i>=0;i--){
         const {unit}=rows[i];
-        if(keep.has(unit.id)||teamMatches?.has(unit.id)||unit.name.toLocaleLowerCase().includes(needle)){
+        if(keep.has(unit.id)||teamMatches?.has(unit.id)||unit.name.toLocaleLowerCase("de").includes(needle)){
           keep.add(unit.id);
           if(unit.parentId)keep.add(unit.parentId);
         }

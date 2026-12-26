@@ -14,7 +14,7 @@ const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System gov
 browserTest("the season chart opens the exact team without routing, submitting or widening read access",async()=>{
   const compiler=await compile(["theme","preflight","utilities"].map(part=>
     readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
-  const css=compiler.build(["components/admin/org/OrgUnitBuilderWorkspace.tsx","lib/org/TeamEditor.tsx"]
+  const css=compiler.build(["components/admin/org/OrgUnitBuilderWorkspace.tsx","lib/org/TeamEditor.tsx","components/ui/SwitchToggle.tsx"]
     .map(p=>readFileSync(p,"utf8")).join(" ").split(/[\s"'<>]+/));
   const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
     define:{"process.env.NODE_ENV":'"production"'},
@@ -42,11 +42,13 @@ browserTest("the season chart opens the exact team without routing, submitting o
       b.onResolve({filter:/^(?:@\/|next\/)/},a=>{
         if(a.path==="@/lib/org/TeamEditor")return {path:resolve("lib/org/TeamEditor.tsx")};
         if(a.path==="@/lib/org/unit-outline")return {path:resolve("lib/org/unit-outline.ts")};
+        if(a.path==="@/components/ui/SwitchToggle")return {path:resolve("components/ui/SwitchToggle.tsx")};
         return {path:a.path,namespace:"shell"};
       });
       b.onLoad({filter:/.*/,namespace:"shell"},()=>({loader:"tsx",resolveDir:process.cwd(),contents:`
         export const cn=(...args)=>args.filter(Boolean).join(" "),useRouter=()=>({}),ClubCrest=()=>null,
           buildSceOrgUnitPreviewModel=()=>({}),deriveOrgUnitPeopleFromAssignments=()=>({allPeople:[]}),
+          SCE_FORM_CONTROL_MICRO_UX_MARKERS={},SCE_FORM_CONTROL_MICRO_UX_FOCUS_RING_CLASS="",
           OrgBuilderHistoryProvider=({children})=>children;
         export default function Slot({unit,onClose}){return unit?<button onClick={onClose}>Zurück</button>:null}
       `}));
@@ -60,7 +62,17 @@ browserTest("the season chart opens the exact team without routing, submitting o
     await page.addScriptTag({content:result.outputFiles[0]!.text});
     page.setDefaultTimeout(4000);
     const find=page.getByRole("searchbox",{name:"Einheit oder Team suchen"});
-    for(const [label,expected] of [["Liste","list"],["Organigramm","canvas"],["Übersicht","overview"]] as const){
+    await find.waitFor();
+    expect(await page.getByRole("tab",{name:"Hierarchie"}).getAttribute("aria-selected")).toBe("true");
+    expect(await page.getByRole("button",{name:"Verein einklappen"}).getAttribute("aria-expanded")).toBe("true");
+    const branch=page.getByRole("button",{name:/^Bereich 1 (auf|ein)klappen$/});
+    expect(await branch.getAttribute("aria-expanded")).toBe("false");
+    expect(await page.getByRole("button",{name:"Bereich 5",exact:true}).count()).toBe(0);
+    await branch.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button",{name:"Bereich 5",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Alle aufklappen"}).click();
+    for(const [label,expected] of [["Liste","list"],["Organigramm","canvas"],["Hierarchie","overview"]] as const){
       await page.getByRole("tab",{name:label,exact:true}).click();
       const views=await page.locator("#org-season-picker").evaluate(form=>new FormData(form as HTMLFormElement).getAll("view"));
       expect(views).toEqual([expected]);
@@ -80,7 +92,10 @@ browserTest("the season chart opens the exact team without routing, submitting o
     await find.fill("");
     expect(await main.count()).toBe(0);
     await page.getByText("Alle aufklappen").click();
-    await page.getByLabel("Teams anzeigen").check();
+    const showTeams=page.getByRole("switch",{name:"Teams anzeigen"});
+    await showTeams.focus();
+    await page.keyboard.press("Space");
+    expect(await showTeams.isChecked()).toBe(true);
     await main.waitFor();
     expect(await page.getByRole("button",{name:/Konflikt · Hauptzuordnung/}).count()).toBe(0);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){

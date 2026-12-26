@@ -12,7 +12,7 @@ const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System gov
 browserTest("seasonal team assignment renders one responsive editor and handles conflicts, order and stale writes",async()=>{
   const compiler=await compile(["theme","preflight","utilities"].map(part=>
     readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
-  const css=compiler.build(readFileSync("lib/org/TeamEditor.tsx","utf8").split(/[\s"'<>`]+/));
+  const css=compiler.build((readFileSync("lib/org/TeamEditor.tsx","utf8")+" "+readFileSync("components/ui/SwitchToggle.tsx","utf8")).split(/[\s"'<>`]+/));
   const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
@@ -68,7 +68,7 @@ browserTest("seasonal team assignment renders one responsive editor and handles 
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     }
     await page.setViewportSize({width:320,height:850});
-    await page.getByRole("checkbox").check();
+    await page.getByRole("switch").check();
     await page.selectOption("select[name=unit]","u1");
     await page.getByText(/Künftig zusätzlich · Einheit 2/).waitFor();
     await page.getByRole("button",{name:"Zuweisen"}).click();
@@ -77,7 +77,7 @@ browserTest("seasonal team assignment renders one responsive editor and handles 
     await page.getByText("Haupteinheit fehlt",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Zuordnungsverlauf anzeigen"}).click();
     await page.getByText(/Verlauf nicht verfügbar/).waitFor();
-    await page.getByRole("checkbox").uncheck();
+    await page.getByRole("switch").uncheck();
     await page.getByRole("searchbox").fill("Testteam 0");
     await page.getByText("Zusätzlich · Einheit 2").waitFor();
     await page.getByText(/Reihenfolge in der Hauptgruppe/).click();

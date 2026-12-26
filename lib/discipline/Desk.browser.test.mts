@@ -16,7 +16,7 @@ const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System gov
 browserTest("private case workflow, follow-ups and explicit access preview across viewports",async()=>{
   const compiler=await compile(["theme","preflight","utilities"].map(part=>
     readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
-  const css=compiler.build(readFileSync("lib/discipline/Desk.tsx","utf8").split(/[\s"'<>\x60]+/));
+  const css=compiler.build((readFileSync("lib/discipline/Desk.tsx","utf8")+" "+readFileSync("components/ui/SwitchToggle.tsx","utf8")).split(/[\s"'<>\x60]+/));
   const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
@@ -78,19 +78,23 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     expect(await page.locator('a[href*="?fall="]').count()).toBe(1);
     await page.getByText("Testfall 16",{exact:true}).waitFor();
     expect(await page.getByText("inactive",{exact:true}).count()).toBe(0);
-    await page.selectOption('[aria-label="Status"]',"today");
-    await page.getByText("Auch heute fällig").waitFor();
+    await page.getByRole("button",{name:"Heute fällig · 1"}).click();
+    await page.getByText("Heute · 25.12.2026",{exact:true}).waitFor();
+    expect(await page.getByRole("button",{name:"Heute fällig · 1"}).getAttribute("aria-pressed")).toBe("true");
+    const urgent=page.getByRole("switch",{name:"Nur dringende Fälle"});
+    await urgent.focus();
+    await page.keyboard.press("Space");
+    expect(await urgent.isChecked()).toBe(true);
     const extras=page.getByRole("button",{name:/^Filter( · \d)?$/});
     expect(await page.getByLabel("Fallkategorie").isVisible()).toBe(false);
     await extras.focus();
     await page.keyboard.press("Enter");
-    await page.getByText("Nur dringende offene Fälle").click();
     expect(await page.getByLabel("Status",{exact:true}).inputValue()).toBe("today");
     await page.getByLabel("Fallkategorie").selectOption("Fairplay");
     await page.getByText(/Keine passenden Fälle/).waitFor();
     await page.getByLabel("Fallkategorie").selectOption("Material");
     await page.getByText("Testfall 13",{exact:true}).waitFor();
-    await page.getByText("Filter · 2",{exact:true}).click();
+    await page.getByText("Filter · 1",{exact:true}).click();
     expect(await page.getByLabel("Fallkategorie").isVisible()).toBe(false);
     await page.getByText("Testfall 13",{exact:true}).waitFor();
     await page.setViewportSize({width:1180,height:900});
@@ -99,12 +103,15 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await widths();
     await click("Filter löschen");
     await page.selectOption('[aria-label="Status"]',"mine");
-    expect(await page.getByText("1 Massnahme offen · 1 für mich").count()).toBe(1);
+    expect(await page.getByText("1 Massnahme offen",{exact:true}).count()).toBe(1);
+    expect(await page.getByRole("link",{name:"Meine Massnahmen · Testfall 13"}).getAttribute("href"))
+      .toContain("?fall=13&massnahmen=mine#massnahmen");
     await page.getByText("Meine Frist · 29.12.2026",{exact:true}).waitFor();
     expect(await page.locator('a[href$="#massnahmen"]').innerText()).not.toContain("Überfällig");
     await page.selectOption('[aria-label="Status"]',"results");
     await page.getByText("Frist der Massnahme · Überfällig · 23.12.2026",{exact:true}).waitFor();
-    await page.getByText("Ergebnisse prüfen · 1",{exact:true}).waitFor();
+    expect(await page.getByRole("link",{name:"Ergebnisse prüfen · Testfall 14"}).getAttribute("href"))
+      .toContain("?fall=14&massnahmen=review#massnahmen");
     expect(await page.getByText("Testfall 14",{exact:true}).count()).toBe(1);
     expect(await page.locator('a[href$="#massnahmen"]').count()).toBe(1);
     await page.selectOption('[aria-label="Status"]',"open");

@@ -14,13 +14,13 @@ const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System gov
 browserTest("loan selection survives a failed save and count corrections require fresh confirmation",async()=>{
   const compiler=await compile(["theme","preflight","utilities"].map(part=>
     readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
-  const css=compiler.build(["OperationForm","StockControls"].map(name=>
-    readFileSync("lib/club-operations/"+name+".tsx","utf8")).join(" ").split(/[\s"'<>]+/));
+  const css=compiler.build(["lib/club-operations/OperationForm.tsx","lib/club-operations/StockControls.tsx","components/ui/SwitchToggle.tsx"]
+    .map(path=>readFileSync(path,"utf8")).join(" ").split(/[\s"'<>]+/));
   const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
       import {createRoot} from "react-dom/client";
-      import {StockHistory,StockMovement,Stocktake} from "./lib/club-operations/StockControls";
+      import {StockHistory,StockList,StockMovement,Stocktake} from "./lib/club-operations/StockControls";
       window.writes=[];
       window.reads=[];
       async function load(cursor){
@@ -36,7 +36,16 @@ browserTest("loan selection survives a failed save and count corrections require
         window.writes.push(Object.fromEntries(data));
         return {message:"Test",stale:false};
       }
-      createRoot(document.getElementById("root")).render(
+      const base={category:"Ball",location:"Lager",responsible:"Testperson",sample:true,
+        free:1,total:1,repair:0,late:0,soon:0,firstLate:"",firstSoon:"",borrowed:0,low:false,archive:false};
+      const items=[
+        {...base,id:"due",title:"Überfälliger Ball",free:0,total:2,repair:1,late:1,borrowed:1,firstLate:"2026-12-20"},
+        {...base,id:"ready",title:"Freier Ball"},
+        {...base,id:"retired",title:"Archivierter Ball",archive:true}
+      ];
+      const root=createRoot(document.getElementById("root"));
+      window.inventory=canIssue=>root.render(<StockList items={items} canIssue={canIssue}/>);
+      root.render(
         <><StockMovement action={save} free={10} repairs={0}
           loan={{holder:"team:a",quantity:9,dates:[["",2],["2027-01-01",5],["2027-02-01",2]]}}/><Stocktake action={save} free={10}/><StockHistory load={load} revision={2}/></>);
     `}});
@@ -69,12 +78,12 @@ browserTest("loan selection survives a failed save and count corrections require
     await count.locator("summary").click();
     const input=count.locator('[name="quantity"]');
     await input.fill("10");
-    await count.getByRole("checkbox").check();
+    await count.getByRole("switch").check();
     expect(await count.locator("output").textContent()).toContain("Bestand stimmt");
     await input.fill("0");
-    expect(await count.getByRole("checkbox").isChecked()).toBe(false);
+    expect(await count.getByRole("switch").isChecked()).toBe(false);
     expect(await count.locator("output").textContent()).toContain("Differenz -10");
-    await count.getByRole("checkbox").check();
+    await count.getByRole("switch").check();
     const adjust=count.getByRole("button",{name:"Bestand korrigieren"});
     await adjust.click();
     expect(await page.evaluate(()=>(window as FixtureWindow).writes.length)).toBe(1);
@@ -106,5 +115,23 @@ browserTest("loan selection survives a failed save and count corrections require
     await history.click();
     await page.getByText(/Verlauf nicht verfügbar/).waitFor();
     expect(await page.locator("ol li").count()).toBe(0);
+    await page.evaluate(()=>(window as typeof window & {inventory:(allowed:boolean)=>void}).inventory(false));
+    const list=page.getByRole("region",{name:"Materialbestand"});
+    await list.getByText("Artikel · 2").waitFor();
+    expect(await list.getByRole("link",{name:/^Ausgeben/}).count()).toBe(0);
+    await page.evaluate(()=>(window as typeof window & {inventory:(allowed:boolean)=>void}).inventory(true));
+    const issue=list.getByRole("link",{name:"Ausgeben · Freier Ball"});
+    expect(await issue.getAttribute("href")).toContain("?item=ready#ausgeben");
+    await page.setViewportSize({width:320,height:850});
+    await page.getByRole("button",{name:"Überfällig · 1"}).click();
+    const loan=list.getByRole("link",{name:"Ausleihen · Überfälliger Ball"});
+    expect(await loan.getAttribute("href")).toContain("?item=due&bestand=late#ausleihen");
+    expect(await list.getByRole("link",{name:/Freier Ball/}).count()).toBe(0);
+    await page.getByLabel("Bestandsansicht").selectOption("repair");
+    expect(await list.getByRole("link",{name:"Reparaturen · Überfälliger Ball"}).getAttribute("href"))
+      .toContain("?item=due&bestand=repair#bestand-aendern");
+    await page.getByLabel("Bestandsansicht").selectOption("archive");
+    expect(await list.getByRole("link").count()).toBe(1);
+    await list.getByText("Archivierter Ball").waitFor();
   }finally{await browser.close()}
 },45000);

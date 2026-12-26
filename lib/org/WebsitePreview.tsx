@@ -1,4 +1,5 @@
 "use client";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { useMemo,useState,useSyncExternalStore,useTransition } from "react";
 import {unitLabels} from "./unit-outline";
 import {reviewerLabels} from "../reviewer-labels";
@@ -105,18 +106,18 @@ export function WebsitePreview({units,teams,initial,save,approve,withdraw,needsR
           {key==="units"?"Einheiten · "+matchingUnits.length:"Teams · "+matchingTeams.length}
         </button>)}
         <label className="flex min-h-11 items-center gap-2 px-2">
-          <input type="checkbox" disabled={!hydrated} checked={selectedOnly} onChange={e=>{filter(e.target.checked);show(pageSize)}}/>
+          <NativeSwitch disabled={!hydrated} checked={selectedOnly} onChange={e=>{filter(e.target.checked);show(pageSize)}}/>
           Nur Auswahl
         </label>
       </div>
       {!count&&<p role="status" className="py-3">{selectedOnly||needle?"Keine Treffer für diesen Filter.":"Noch keine Einträge."}</p>}
       {group==="units"?matchingUnits.slice(0,limit).map(u=><label className="flex min-h-11 items-center gap-3 border-t border-[var(--border)]" key={"u"+u.id}>
-        <input type="checkbox" disabled={!hydrated||!publicLabel(u.name)} checked={selectedUnits.has(u.id)} onChange={()=>toggle("units",u.id)}/>
+        <NativeSwitch disabled={!hydrated||!publicLabel(u.name)} checked={selectedUnits.has(u.id)} onChange={()=>toggle("units",u.id)}/>
         <span>{names.get(u.id)}{!publicLabel(u.name)&&" · Bezeichnung prüfen"}{u.name===names.get(u.id)&&u.parentId&&<small className="ml-2 text-[color:var(--text-2)]">unter {names.get(u.parentId)??"–"}</small>}</span>
       </label>):matchingTeams.slice(0,limit).map(t=>{
         const link=assignments.get(t.id);
         return <label className="flex min-h-11 items-center gap-3 border-t border-[var(--border)] py-2" key={"t"+t.id}>
-          <input type="checkbox" disabled={!hydrated||(!link&&!selectedTeams.has(t.id))||!t.websiteVisible||!publicLabel(t.displayName)}
+          <NativeSwitch disabled={!hydrated||(!link&&!selectedTeams.has(t.id))||!t.websiteVisible||!publicLabel(t.displayName)}
             checked={selectedTeams.has(t.id)} onChange={()=>toggle("teams",t.id)}/>
           <span>{teamNames.get(t.id)}{!publicLabel(t.displayName)&&" · Bezeichnung prüfen"}{!t.websiteVisible&&" · privat"}
             {!link&&" · Zuordnung prüfen"}
@@ -174,7 +175,7 @@ export function WebsitePreview({units,teams,initial,save,approve,withdraw,needsR
       {changed?<div role="status">Ungespeicherte Vorschau
         <button type="button" className="ml-3 min-h-11 underline" onClick={()=>{set(null);explain("")}}>Zurücksetzen</button></div>:!invalid&&!blocked.length&&!needsReview&&approve&&<form action={approve}>
         <label className="mb-2 flex min-h-11 items-center gap-2">
-          <input type="checkbox" name="checkedLabels" value="yes" required/>
+          <NativeSwitch name="checkedLabels" value="yes" required/>
           Bezeichnungen geprüft · keine personenbezogenen Angaben
         </label>
         <button className="fca-button-secondary min-h-11">Diese Version intern freigeben</button>

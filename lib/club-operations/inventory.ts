@@ -132,3 +132,13 @@ export type MovementEntry={
   previousFree:number|null; changes:string[];
 };
 export type MovementPage={entries:MovementEntry[]; next:number|null};
+
+export const stockFilters = {
+  all: "Aktiv", late: "Überfällig", soon: "Nächste 7 Tage", out: "Ausgeliehen",
+  repair: "Reparatur", low: "Nachbestellen", archive: "Archiv",
+};
+export type StockFilter = keyof typeof stockFilters;
+
+export function stockFilter(value: string): StockFilter {
+  return Object.hasOwn(stockFilters,value) ? value as StockFilter : "all";
+}

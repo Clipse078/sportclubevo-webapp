@@ -17,6 +17,8 @@
 
 "use client";
 
+import type { ComponentPropsWithoutRef } from "react";
+
 import {
   SCE_FORM_CONTROL_MICRO_UX_FOCUS_RING_CLASS,
   SCE_FORM_CONTROL_MICRO_UX_MARKERS,
@@ -115,4 +117,19 @@ export function SwitchToggle({
       />
     </label>
   );
+}
+
+/** A switch that retains native form submission and required-field validation. */
+export function NativeSwitch(props: Omit<ComponentPropsWithoutRef<"input">, "type" | "role" | "className">) {
+  return <input {...props} type="checkbox" role="switch"
+    className={[
+      "relative inline-block h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border border-slate-500 bg-slate-500",
+      "before:absolute before:left-0.5 before:top-0.5 before:size-[18px] before:rounded-full before:bg-white",
+      "before:transition-transform motion-reduce:before:transition-none checked:border-[var(--sce-primary)]",
+      "checked:bg-[var(--sce-primary)] checked:before:translate-x-5 focus-visible:outline-2 focus-visible:outline-offset-2",
+      "disabled:cursor-not-allowed disabled:opacity-60 forced-colors:border-[ButtonText] forced-colors:bg-[Canvas]",
+      "forced-colors:before:bg-[ButtonText] forced-colors:checked:border-[Highlight] forced-colors:checked:before:bg-[Highlight]",
+      "forced-colors:[forced-color-adjust:none] forced-colors:focus-visible:outline-[Highlight]",
+    ].join(" ")}
+  />;
 }

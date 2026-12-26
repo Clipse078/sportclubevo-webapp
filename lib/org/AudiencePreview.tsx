@@ -1,4 +1,5 @@
 "use client";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {createContext,startTransition,useActionState,useContext,useMemo,useRef,useState,type ReactNode} from "react";
 import {descendantChoices,unitLimit,type AudienceUnit} from "./audience-branches";
 import {unitLabels} from "./unit-outline";
@@ -67,12 +68,12 @@ export function AudiencePreview({units,preview,seasonName,children}:{
     }} className="space-y-3 pb-4">
       <p>Vereinsinformation in der App · Nur Vorschau. Mehrfachzuordnungen zählen einmal.</p>
       {seasonName&&<label className="flex min-h-11 items-center gap-2 [overflow-wrap:anywhere]">
-        <input type="checkbox" disabled={pending} checked={roster} onChange={e=>{include(e.target.checked);show(false)}}/>
+        <NativeSwitch disabled={pending} checked={roster} onChange={e=>{include(e.target.checked);show(false)}}/>
         Kader und Trainerteams der Haupteinheiten einbeziehen · {seasonName}
       </label>}
       {!!chosen.length&&<div className="flex flex-wrap items-center gap-x-4 rounded-xl bg-[var(--surface-2)] px-3">
         <label className="flex min-h-11 items-center gap-2">
-          <input type="checkbox" disabled={pending} checked={onlySelection}
+          <NativeSwitch disabled={pending} checked={onlySelection}
             onChange={e=>{restrict(e.target.checked);search("")}}/>Nur Auswahl · {chosen.length}
         </label>
         {extra===null?<p role="alert">Hierarchie prüfen. Einheiten einzeln auswählen.</p>:
@@ -93,7 +94,7 @@ export function AudiencePreview({units,preview,seasonName,children}:{
       {!matches.length&&<p>{units.length?"Keine passenden Einheiten.":"Keine aktiven Einheiten."}</p>}
       <fieldset disabled={pending} className="grid max-h-72 min-w-0 gap-x-4 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
         {matches.map(u=><label key={u.id} className="flex min-h-11 items-center gap-2 border-t border-[var(--border)] [overflow-wrap:anywhere]">
-          <input type="checkbox" name="units" value={u.id} disabled={chosen.length>=unitLimit&&!selected.has(u.id)} checked={selected.has(u.id)} onChange={e=>{
+          <NativeSwitch name="units" value={u.id} disabled={chosen.length>=unitLimit&&!selected.has(u.id)} checked={selected.has(u.id)} onChange={e=>{
             show(false);if(!e.target.checked&&chosen.length===1)restrict(false);set(e.target.checked?[...chosen,u.id]:chosen.filter(id=>id!==u.id));
           }}/><span>{names.get(u.id)}{u.name===names.get(u.id)&&u.parentId&&names.has(u.parentId)&&<small className="block text-[color:var(--text-2)]">unter {names.get(u.parentId)}</small>}</span></label>)}
       </fieldset>

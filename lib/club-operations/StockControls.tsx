@@ -1,8 +1,9 @@
 "use client";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { OperationForm, type OperationAction } from "./OperationForm";
 
 import { useMemo, useRef, useState } from "react";
-import { moves, requiresReason } from "./inventory";
+import { moves, requiresReason, stockFilters as filters, type StockFilter as Filter } from "./inventory";
 import type { MovementPage } from "./inventory";
 
 const field="min-h-11 block mt-1 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
@@ -54,15 +55,15 @@ export type StockSummary={
   id:string; title:string; category:string; location:string; responsible:string; sample:boolean;
   free:number; total:number; repair:number; late:number; soon:number; firstLate:string; firstSoon:string; borrowed:number; low:boolean; archive:boolean;
 };
-const filters={all:"Aktiv",late:"Überfällig",soon:"Nächste 7 Tage",out:"Ausgeliehen",repair:"Reparatur",low:"Nachbestellen",archive:"Archiv"};
-type Filter=keyof typeof filters;
 const match=(x:StockSummary,key:Filter)=>key==="archive"?x.archive:!x.archive&&
   (key==="all"|| (key==="out"?x.borrowed>0:Boolean(x[key])));
 const size=25;
 
-export function StockList({items}:{items:StockSummary[]}){
+export function StockList({items, initialFilter="all", canIssue=false}:{
+  items:StockSummary[]; initialFilter?:Filter; canIssue?:boolean;
+}){
   const [q,search]=useState("");
-  const [filter,setFilter]=useState<Filter>("all");
+  const [filter,setFilter]=useState<Filter>(initialFilter);
   const [category,setCategory]=useState("");
   const [location,setLocation]=useState("");
   const {categories,locations}=useMemo(()=>{
@@ -121,14 +122,24 @@ export function StockList({items}:{items:StockSummary[]}){
         <h2 className="font-semibold" role="status">Artikel · {matches.length}</h2>
         {(q||category||location||filter!=="all")&&<button type="button" className="min-h-11 underline" onClick={reset}>Zurücksetzen</button>}
       </div>
-      <div aria-hidden="true" className="hidden lg:grid lg:grid-cols-[1.4fr_1fr_1.2fr_1.3fr] gap-x-4 border-t border-[var(--border)] px-4 py-2 text-xs font-semibold text-[color:var(--text-2)]">
-        <span>Artikel & Kategorie</span><span>Standort & Verantwortung</span><span>Verfügbarkeit</span><span>Handlungsbedarf</span>
+      <div aria-hidden="true" className="hidden lg:grid lg:grid-cols-[minmax(0,1fr)_8rem] gap-x-2 border-t border-[var(--border)] px-4 py-2 text-xs font-semibold text-[color:var(--text-2)]">
+        <div className="grid grid-cols-[1.4fr_1fr_1.2fr_1.3fr] gap-x-4">
+          <span>Artikel & Kategorie</span><span>Standort & Verantwortung</span><span>Verfügbarkeit</span><span>Handlungsbedarf</span>
+        </div>
       </div>
       {!matches.length&&<p className="border-t p-5">{!items.length?"Noch kein Material erfasst.":"Keine Artikel in dieser Ansicht."}</p>}
-      {matches.slice(start,start+size).map(x=><a key={x.id} href={"/vereinsleitung/material?item="+encodeURIComponent(x.id)+"#inventory"}
-        className="relative grid items-center gap-x-4 gap-y-2 border-t border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.3fr]">
+      {matches.slice(start,start+size).map(x=>{
+        const href="/vereinsleitung/material?"+new URLSearchParams({item:x.id,...(filter==="all"?{}:{bestand:filter})});
+        const action=x.archive?null:filter==="repair"&&x.repair>0
+          ?{label:"Reparaturen",anchor:"#bestand-aendern"}
+          :x.borrowed>0&&(filter==="out"||x.late>0||x.soon>0)
+            ?{label:"Ausleihen",anchor:"#ausleihen"}
+            :canIssue&&x.free>0?{label:"Ausgeben",anchor:"#ausgeben"}:null;
+        return <div key={x.id} className="grid items-center border-t border-[var(--border)] lg:grid-cols-[minmax(0,1fr)_8rem] lg:gap-x-2 lg:pr-4">
+        <a href={href+"#inventory"}
+          className="relative grid grid-cols-2 items-start gap-x-3 gap-y-1.5 px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.3fr] lg:items-center lg:gap-x-4 lg:pr-0">
         <div><strong>{x.title}</strong><p className="text-[color:var(--text-2)]">{[x.sample&&"Testartikel",x.category].filter(Boolean).join(" · ")}</p></div>
-        <div>{x.location}<p className="text-[color:var(--text-2)]">{x.responsible}</p></div>
+        <div className="pr-4 text-xs lg:pr-0 lg:text-sm">{x.location}<p className="text-[color:var(--text-2)]">{x.responsible}</p></div>
         <div className="tabular-nums">
           <strong>{x.free} / {x.total} verfügbar</strong>
           <div aria-hidden="true" className="my-1.5 h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-slate-200">
@@ -139,12 +150,15 @@ export function StockList({items}:{items:StockSummary[]}){
           </div>
         </div>
         <div className="space-y-1 pr-6 text-sm tabular-nums">
-          {x.late>0&&<p className="text-[color:var(--sce-danger)]"><strong>Überfällig · {x.late} Stück</strong><br/>Älteste Frist · <time dateTime={x.firstLate} className="whitespace-nowrap">{x.firstLate.split("-").reverse().join(".")}</time></p>}
+          {x.late>0&&<p className="text-[color:var(--sce-danger)]"><strong>Überfällig · {x.late} Stück</strong><br/>Seit <time dateTime={x.firstLate} className="whitespace-nowrap">{x.firstLate.split("-").reverse().join(".")}</time></p>}
           {x.soon>0&&<p>{x.soon} bald fällig · ab <time dateTime={x.firstSoon} className="whitespace-nowrap">{x.firstSoon.split("-").reverse().join(".")}</time></p>}
           {x.low&&!x.archive&&<p className="w-fit rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">Nachbestellen</p>}
         </div>
-        <span aria-hidden="true" className="absolute right-3 top-3 text-xl text-[color:var(--sce-primary)] lg:top-1/2 lg:-translate-y-1/2">›</span>
-      </a>)}
+        <span aria-hidden="true" className="absolute right-3 top-3 text-xl text-[color:var(--sce-primary)] lg:hidden">›</span>
+        </a>
+        {action&&<a className={button+" mx-4 mb-2 w-fit px-3 lg:m-0 lg:justify-self-end"}
+          aria-label={action.label+" · "+x.title} href={href+action.anchor}>{action.label}</a>}
+      </div>})}
     </section>
     {matches.length>size&&<div className="flex items-center justify-between">
       <button type="button" className={button} disabled={!start} onClick={()=>setOffset(start-size)}>Zurück</button>
@@ -176,7 +190,7 @@ export function Stocktake({action,free,lastCount}:{
         <input className={field} name="movementNote" maxLength={300} required={changed}/>
       </label>
       <label className="flex min-h-11 cursor-pointer items-center gap-2">
-        <input key={raw} type="checkbox" role="switch" className="appearance-none relative inline-block h-6 w-11 shrink-0 cursor-pointer rounded-full border border-slate-500 bg-slate-500 before:absolute before:left-0.5 before:top-0.5 before:size-[18px] before:rounded-full before:bg-white before:transition-transform checked:border-[var(--sce-primary)] checked:bg-[var(--sce-primary)] checked:before:translate-x-5 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 forced-colors:appearance-auto" name="confirmCount" value="yes" required/>
+        <NativeSwitch key={raw} name="confirmCount" value="yes" required/>
         {delta===null?"Zählung bestätigen":Number(raw)+" freie Stück bestätigen"}
       </label>
       <button className={button} disabled={delta===null}>{changed?"Bestand korrigieren":"Zählung speichern"}</button>

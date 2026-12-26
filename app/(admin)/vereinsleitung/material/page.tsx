@@ -9,7 +9,7 @@ import { inventoryContext } from "@/lib/club-operations/access";
 import { findHolders, saveInventory, stockHistory } from "@/lib/club-operations/inventory-actions";
 import { available } from "@/lib/club-operations/workflows";
 import { StockHistory, StockList, StockMovement, Stocktake } from "@/lib/club-operations/StockControls";
-import { shiftDay, returnWindow, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
+import { shiftDay, stockFilter, returnWindow, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation"
     WHERE tenant=${t} AND kind='stock' AND (${id}='' OR id=${id})
     ORDER BY id,revision DESC) latest`;
+  const filter=stockFilter(pick("bestand"));
+  const listHref=path+(filter==="all"?"":"?bestand="+filter);
   const row=id?rows[0]:undefined;
   if(id && !row)notFound();
   const b=row?.body;
@@ -89,7 +91,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   return <PageShell fullWidth><div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="sce-premium-workspace mx-auto max-w-[1200px] scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-2xl font-bold sm:text-3xl">Material & Inventar</h1>
-      {b||creating?<a className={button} href={path}>Zur Liste</a>:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}
+      {b||creating?<a className={button} href={listHref}>Zur Liste</a>:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}
     </div>
     {Object.hasOwn(notices,notice)&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-950">{notices[notice as keyof typeof notices]}</p>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
@@ -105,7 +107,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
           <p>Verantwortlich · {who(b.responsible)}</p><p className="whitespace-pre-wrap">{b.note}</p>
           {!b.archived&&<details><summary className="cursor-pointer py-3 font-semibold">Artikel bearbeiten</summary>{editor}</details>}
         </section>
-        {Object.keys(b.stock.loans).length>0&&<section className={panel}>
+        {Object.keys(b.stock.loans).length>0&&<section id="ausleihen" tabIndex={-1} className={panel+" scroll-mt-24"}>
           <h3 className="font-semibold">Offene Ausleihen</h3>
           {byBorrower(b).map(({holder,quantity:n,dates})=><div key={holder} className="space-y-2 border-t pt-3">
             <strong>{who(holder)} · {n} Stück</strong>
@@ -127,21 +129,21 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
             {names.has(holder)&&<StockMovement key={row?.revision} action={send} loan={{holder,quantity:n,dates}} free={available(b.stock)} repairs={b.stock.repair}/>}
           </div>)}
         </section>}
-        {!b.archived&&<section className={panel}>
+        {!b.archived&&<section id="bestand-aendern" tabIndex={-1} className={panel+" scroll-mt-24"}>
           <h3 className="font-semibold">Bestand verändern</h3>
           <StockMovement key={"move:"+row?.id+":"+row?.revision} action={send} free={available(b.stock)} repairs={b.stock.repair}/>
           <Stocktake key={row?.id+":"+row?.revision} action={send} free={available(b.stock)} lastCount={b.lastCount}/>
         </section>}
       </div>
       <div className="min-w-0 space-y-4">
-        {!b.archived&&available(b.stock)>0&&(ctx.people||ctx.teams)&&<section className={panel}>
+        {!b.archived&&available(b.stock)>0&&(ctx.people||ctx.teams)&&<section id="ausgeben" tabIndex={-1} className={panel+" scroll-mt-24"}>
           <h3 className="text-base font-semibold">Material ausgeben</h3>
           {ctx.teams&&<OperationForm action={send} className="space-y-3">
             <label className="block">Team<select className={input} name="holder" required defaultValue=""><option value="">Team wählen</option>
               {teams.filter(x=>x.isActive).map(x=><option key={x.id} value={"team:"+x.id}>{who("team:"+x.id)}</option>)}</select></label>
             <div className={grid}>{quantity}{due}</div><button className={primary} name="action" value="issue">An Team ausgeben</button>
           </OperationForm>}
-          {ctx.people&&<details><summary className="cursor-pointer py-3 font-semibold">An Person ausgeben</summary>
+          {ctx.people&&<details open={!ctx.teams}><summary className="cursor-pointer py-3 font-semibold">An Person ausgeben</summary>
             <OperationForm action={send} className="space-y-3"><PersonPicker lookup={lookup}/><div className={grid}>{quantity}{due}</div>
               <button className={primary} name="action" value="issue">Ausgabe bestätigen</button></OperationForm>
           </details>}
@@ -150,6 +152,6 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
           load={stockHistory.bind(null,t,user,id,row.revision)}/>}
         <OperationForm action={send}><button name="action" value={b.archived?"restore":"archive"} className={button}>{b.archived?"Wiederherstellen":"Artikel archivieren"}</button></OperationForm>
       </div>
-    </div>:<StockList key={t+":"+user} items={items}/>}
+    </div>:<StockList key={t+":"+user+":"+filter} items={items} initialFilter={filter} canIssue={ctx.people||ctx.teams}/>}
   </div></PageShell>;
 }

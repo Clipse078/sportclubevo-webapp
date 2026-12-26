@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {useTeamPlacements} from "@/lib/org/TeamEditor";
 import { Fragment, useCallback, useMemo, useRef, useState } from "react";
 import { unitOutline, visibleOutline } from "@/lib/org/unit-outline";
@@ -54,7 +55,7 @@ export default function OrgUnitBuilderWorkspace({
   parentOptions,
 }: Props) {
   const router = useRouter();
-  const [view, setView] = useState<ViewMode>(initialList || showArchived ? "list" : !initialCanvas && orgUnits.length ? "overview" : "canvas");
+  const [view, setView] = useState<ViewMode>(initialList || showArchived ? "list" : initialCanvas ? "canvas" : "overview");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inspectorPeopleOpen, setInspectorPeopleOpen] = useState(false);
   const focusOrgUnitRef = useRef<(id: string) => void>(() => {});
@@ -139,26 +140,26 @@ export default function OrgUnitBuilderWorkspace({
   }, [selectedId, unitById, orgUnits, builderEnrichment, roleKeyToName]);
 
   const [query, setQuery] = useState("");
-  const [collapsed,setCollapsed] = useState<Set<string>>(()=>new Set());
-  const term = query.trim().toLocaleLowerCase();
+  const term = query.trim().toLocaleLowerCase("de");
   const overview = useMemo(()=>unitOutline(orgUnits),[orgUnits]);
+  const branchIds = useMemo(()=>overview.flatMap(({rows})=>rows.filter(row=>row.children>0).map(row=>row.unit.id)),[overview]);
+  const [branchState,setBranchState] = useState<Map<string,boolean>>(()=>new Map());
+  const collapsed = useMemo(()=>new Set(overview.flatMap(({rows})=>rows
+    .filter(row=>row.children>0&&(branchState.get(row.unit.id)??row.depth>0))
+    .map(row=>row.unit.id))),[overview,branchState]);
   const placements=useTeamPlacements();
   const [showTeams,toggleTeams]=useState(false);
   const byUnit=placements?.byUnit;
   const matchingTeams=useMemo(()=>{
     const ids=new Set<string>();
     if(term&&byUnit)for(const [id,teams] of byUnit){
-      if(teams.some(t=>t.name.toLocaleLowerCase().includes(term)))ids.add(id);
+      if(teams.some(t=>t.name.toLocaleLowerCase("de").includes(term)))ids.add(id);
     }
     return ids;
   },[byUnit,term]);
   const visibleGroups = useMemo(()=>visibleOutline(overview,term,collapsed,matchingTeams),[overview,term,collapsed,matchingTeams]);
   function toggleBranch(id:string){
-    setCollapsed(old=>{
-      const next=new Set(old);
-      if(next.has(id))next.delete(id);else next.add(id);
-      return next;
-    });
+    setBranchState(old=>new Map(old).set(id,!collapsed.has(id)));
   }
   const returnTo = useRef<HTMLButtonElement|null>(null);
   function closeInspector(){
@@ -188,7 +189,7 @@ export default function OrgUnitBuilderWorkspace({
         >
           {!showArchived && <button type="button" role="tab" aria-selected={view === "overview"}
             className="min-h-11 rounded-lg px-3 text-sm font-medium aria-selected:bg-[var(--surface-1)] aria-selected:shadow-sm"
-            onClick={() => {selectOrgUnit(null);setView("overview")}}>Übersicht</button>}
+            onClick={() => {selectOrgUnit(null);setView("overview")}}>Hierarchie</button>}
           <button
             type="button"
             role="tab"
@@ -231,18 +232,18 @@ export default function OrgUnitBuilderWorkspace({
       </div>
 
       {view !== "list" ? (
-        <div className={cn("flex flex-col gap-0 overflow-hidden rounded-xl border border-[var(--border)] lg:flex-row",view === "canvas" && "min-h-[min(70vh,640px)]")}>
+        <div className={cn("flex flex-col gap-0 overflow-hidden rounded-xl border border-[var(--border)] lg:flex-row",view === "canvas" && "min-h-[clamp(22rem,52svh,34rem)]")}>
           <div className={cn("min-h-0 min-w-0 flex-1",view === "overview" && inspectorUnit && "max-lg:hidden")}>
-            {view === "overview" ? <section aria-label="Vereinsstruktur" className="p-4 sm:p-5">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <strong role="status">{term?orgUnits.filter(u=>matchingTeams.has(u.id)||u.name.toLocaleLowerCase().includes(term)).length+" Treffer":orgUnits.length+" Einheiten"}</strong>
-                {!term&&overview.some(g=>g.rows.length>1)&&<button type="button"
+            {view === "overview" ? <section aria-label="Vereinsstruktur" className="p-3 sm:p-4">
+              <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <strong role="status">{term?orgUnits.filter(u=>matchingTeams.has(u.id)||u.name.toLocaleLowerCase("de").includes(term)).length+" Treffer":orgUnits.length+" Einheiten"}</strong>
+                {!term&&branchIds.length>0&&<button type="button"
                   className="min-h-11 text-sm font-medium text-[var(--sce-accent)]"
-                  onClick={()=>setCollapsed(collapsed.size?new Set<string>():new Set(overview.flatMap(g=>g.rows.filter(r=>r.children).map(r=>r.unit.id))))}>
+                  onClick={()=>setBranchState(new Map(branchIds.map(id=>[id,collapsed.size===0])))}>
                   {collapsed.size?"Alle aufklappen":"Alle einklappen"}
                 </button>}
                 {!!byUnit?.size&&<label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-                  <input type="checkbox" className="size-5" checked={showTeams} onChange={e=>toggleTeams(e.target.checked)}/>
+                  <NativeSwitch checked={showTeams} onChange={e=>toggleTeams(e.target.checked)}/>
                   Teams anzeigen
                 </label>}
                 <input type="search" aria-label={byUnit?.size?"Einheit oder Team suchen":"Einheit suchen"}
@@ -251,7 +252,7 @@ export default function OrgUnitBuilderWorkspace({
                   value={query} onChange={event => setQuery(event.target.value)} />
               </div>
               {!visibleGroups.length && <p role="status">{orgUnits.length ? "Keine passende Einheit gefunden." : "Noch keine Organisationseinheiten."}</p>}
-              <div className="space-y-4">
+              <div className="space-y-2.5">
                 {visibleGroups.map(({root, rows}) => <section key={root.id} aria-label={root.name}
                   className="overflow-hidden rounded-xl border border-[var(--border)]">
                   {rows.map(({unit, depth, children}) => {
@@ -260,8 +261,8 @@ export default function OrgUnitBuilderWorkspace({
                     const staff = extra?.staffCount ?? 0;
                     const members = extra?.membershipCount ?? unit._count.memberships;
                     const linked=byUnit?.get(unit.id);
-                    const teamRows=term?linked?.filter(t=>t.name.toLocaleLowerCase().includes(term)||
-                      (showTeams&&unit.name.toLocaleLowerCase().includes(term))):showTeams?linked:undefined;
+                    const teamRows=term?linked?.filter(t=>t.name.toLocaleLowerCase("de").includes(term)||
+                      (showTeams&&unit.name.toLocaleLowerCase("de").includes(term))):showTeams?linked:undefined;
                     return <Fragment key={unit.id}><div className={cn("flex items-center gap-1 border-b border-[var(--border)] pr-2 last:border-0",
                       !depth && "bg-[var(--surface-2)]", selectedId === unit.id && "ring-2 ring-inset ring-[var(--sce-accent)]")}>
                       {children>0&&!term&&<button type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--surface-2)]"
@@ -271,7 +272,7 @@ export default function OrgUnitBuilderWorkspace({
                       </button>}
                       <button type="button" aria-pressed={selectedId === unit.id}
                         style={{paddingInlineStart: (children&&!term?0:14) + Math.min(depth, 4) * 10}}
-                        className="flex min-h-12 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-left text-sm hover:text-[var(--sce-accent)]"
+                        className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-1.5 text-left text-sm hover:text-[var(--sce-accent)]"
                         onClick={event => {
                           returnTo.current=event.currentTarget;
                           selectOrgUnit(unit.id);
@@ -279,7 +280,7 @@ export default function OrgUnitBuilderWorkspace({
                             document.getElementById("org-panel-anchor")?.scrollIntoView({block:"center"}));
                         }}>
                         <span className={cn("min-w-0 [overflow-wrap:anywhere]", depth < 2 && "font-semibold",
-                          term && unit.name.toLocaleLowerCase().includes(term) && "text-[var(--sce-accent)]")}>
+                          term && unit.name.toLocaleLowerCase("de").includes(term) && "text-[var(--sce-accent)]")}>
                           {depth > 0 && <span aria-hidden className="mr-2 opacity-40">└</span>}{unit.name}
                         </span>
                         <span className="text-xs text-[var(--muted)]">{[
@@ -290,7 +291,7 @@ export default function OrgUnitBuilderWorkspace({
                         ].filter(Boolean).join(" · ")}</span>
                       </button>
                       {canManage && <button type="button" className="h-11 w-11 shrink-0 rounded-lg text-xl text-[var(--sce-accent)] hover:bg-[var(--surface-2)]"
-                        title="Untereinheit hinzufügen" aria-label={"Untereinheit hinzufügen unter " + unit.name}
+                        title="Untereinheit erstellen" aria-label={"Untereinheit erstellen unter " + unit.name}
                         onClick={() => openCreate(unit.id)}>+</button>}
                     </div>
                     {placements&&teamRows&&teamRows.length>0&&<ul aria-label={"Teams · "+unit.name}

@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {createContext,useContext,useRef,useActionState,useMemo,useState,useTransition,useId,type ReactNode} from "react";
 import {unitLabels} from "./unit-outline";
 import {reviewerLabels} from "../reviewer-labels";
@@ -137,7 +138,7 @@ export function TeamEditor({units,teams,saveAction,historyAction,children}:Props
           <input type="search" placeholder="Team oder Einheit" className={field} value={query} autoComplete="off"
             maxLength={100} onChange={e=>{search(e.target.value);select("");resetChoice()}}/>
         </label>
-        <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={onlyIssues}
+        <label className="flex min-h-11 items-center gap-2"><NativeSwitch checked={onlyIssues}
           onChange={e=>{filter(e.target.checked);select("");resetChoice()}}/>Nur Konflikte ({conflicts})</label>
         <label className="min-w-0">Team · {rows.length}
           <select ref={picker} className={field} disabled={!rows.length} value={row?.team.id??""} onChange={e=>{select(e.target.value);resetChoice()}}>

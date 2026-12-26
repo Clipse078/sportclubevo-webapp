@@ -14,7 +14,7 @@ const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System gov
 browserTest("filters preserve the full opt-in set and only an unchanged version can be approved",async()=>{
   const compiler=await compile(["theme","preflight","utilities"].map(part=>
     readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
-  const css=compiler.build(readFileSync("lib/org/WebsitePreview.tsx","utf8").split(/[\s"'<>]+/));
+  const css=compiler.build((readFileSync("lib/org/WebsitePreview.tsx","utf8")+" "+readFileSync("components/ui/SwitchToggle.tsx","utf8")).split(/[\s"'<>]+/));
   const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
@@ -55,13 +55,13 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     await approval.check();
     expect(await save.isDisabled()).toBe(true);
     await page.getByText(/Weitere anzeigen/).click();
-    expect(await page.getByRole("checkbox",{name:/^Bereich /}).count()).toBe(40);
-    await page.getByRole("checkbox",{name:"Bereich 0",exact:true}).uncheck();
+    expect(await page.getByRole("switch",{name:/^Bereich /}).count()).toBe(40);
+    await page.getByRole("switch",{name:"Bereich 0",exact:true}).uncheck();
     expect(await save.isDisabled()).toBe(true);
     expect(await approval.count()).toBe(0);
     await page.getByText("Fehlende Einheiten · Bereich 0",{exact:true}).waitFor();
     await page.getByText("Fehlende Einheiten auswählen").click();
-    expect(await page.getByRole("checkbox",{name:"Bereich 0",exact:true}).isChecked()).toBe(true);
+    expect(await page.getByRole("switch",{name:"Bereich 0",exact:true}).isChecked()).toBe(true);
     await page.getByText("Auswahl seit Freigabe · Version 3").waitFor();
     await page.getByText("Teams · 1 neu · 2 entfernt").waitFor();
     await page.getByText("Gesamte Auswahl leeren").click();
@@ -76,14 +76,14 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     await approval.check();
     await page.getByText("Diese Version intern freigeben").click();
     await page.getByRole("button",{name:/^Teams ·/}).click();
-    expect(await page.getByRole("checkbox",{name:/^Team 1 · privat/}).isDisabled()).toBe(true);
-    expect(await page.getByRole("checkbox",{name:/^Team 2 · Zuordnung/}).isDisabled()).toBe(true);
+    expect(await page.getByRole("switch",{name:/^Team 1 · privat/}).isDisabled()).toBe(true);
+    expect(await page.getByRole("switch",{name:/^Team 2 · Zuordnung/}).isDisabled()).toBe(true);
     await search.fill("Team 239");
-    await page.getByRole("checkbox",{name:/^Team 239/}).check();
+    await page.getByRole("switch",{name:/^Team 239/}).check();
     await page.getByText("Teams · 1 neu · 0 entfernt").waitFor();
     await search.fill("Bereich 79");
     await page.getByText("Nur Auswahl").click();
-    expect(await page.getByRole("checkbox",{name:/^Team /}).count()).toBe(2);
+    expect(await page.getByRole("switch",{name:/^Team /}).count()).toBe(2);
     await search.fill("Kein Treffer");
     await search.press("Enter");
     await page.getByText("Keine Treffer für diesen Filter.").waitFor();
@@ -117,7 +117,7 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     await page.setViewportSize({width:320,height:800});
     await page.evaluate(()=>(window as FixtureWindow).ambiguous());
     await page.getByRole("button",{name:/^Teams/}).click();
-    const extra=page.getByRole("checkbox",{name:/^TEAM 79/});
+    const extra=page.getByRole("switch",{name:/^TEAM 79/});
     await extra.check();
     await page.getByText("Doppelte Bezeichnungen").waitFor();
     expect(await approval.count()).toBe(0);
