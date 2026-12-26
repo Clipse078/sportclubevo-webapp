@@ -39,14 +39,15 @@ export async function DELETE(_req: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { userRoleId } = await params;
-  if (!userRoleId?.trim()) {
+  const { id: orgUnitId, userRoleId } = await params;
+  if (!orgUnitId?.trim() || !userRoleId?.trim()) {
     return NextResponse.json({ error: "Ungültige UserRole-ID." }, { status: 400 });
   }
 
   try {
     const result = await removeScopedRoleAssignment({
       tenantId,
+      expectedOrgUnitId: orgUnitId,
       userRoleId,
       actorUserId,
     });

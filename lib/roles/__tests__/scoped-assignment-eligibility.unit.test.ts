@@ -2,21 +2,23 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { assignScopedRoleToUser } from "../scoped-mutations";
 
 const f = vi.hoisted(() => ({
-  role: vi.fn(), unit: vi.fn(), member: vi.fn(), existing: vi.fn(), create: vi.fn(), audit: vi.fn(),
+  role: vi.fn(), unit: vi.fn(), member: vi.fn(), existing: vi.fn(), create: vi.fn(), audit: vi.fn(), rights: vi.fn(), transaction: vi.fn(),
 }));
 import { prisma } from "@/lib/db/prisma";
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
-  $transaction: async (fn: (client: unknown) => Promise<unknown>) => fn(prisma),
+  $transaction: f.transaction,
   role: { findFirst: f.role }, tenant: { findUnique: async () => ({ key: "club" }) },
   orgUnit: { findFirst: f.unit }, tenantMembership: { findUnique: f.member },
   userRole: { findFirst: f.existing, create: f.create },
 } }));
 vi.mock("@/lib/audit/log-action", () => ({ requestAuditIdentity: async (input: unknown) => input, writeAuditRecord: f.audit }));
-vi.mock("@/lib/roles/delegation", () => ({ assertTenantDelegationAllowed: vi.fn() }));
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({ readFreshRecordPermissions: f.rights }));
 
 const input = { tenantId: "club", userId: "person", actorUserId: "admin", roleId: "coach", orgUnitId: "F2" };
 beforeEach(() => {
   vi.resetAllMocks();
+  f.transaction.mockImplementation(async (fn: (client: unknown) => Promise<unknown>) => fn(prisma));
+  f.rights.mockResolvedValue({ tenant: ["org.manage"], platform: [] });
   f.role.mockResolvedValue({ id: "coach", key: "coach" });
   f.unit.mockResolvedValue({ id: "F2", name: "F2" });
   f.member.mockResolvedValue({ id: "membership" });
@@ -47,6 +49,42 @@ it("accepts an exact repeat but reports a conflicting scope without changing it"
   await expect(assignScopedRoleToUser(input)).rejects.toThrow(/anderen Geltungsbereich/);
   await expect(assignScopedRoleToUser({ ...input, scopeMode: "THIS_ORG_UNIT_AND_DESCENDANTS" }))
     .resolves.toEqual({ assigned: false, userRoleId: "current" });
+  expect(f.create).not.toHaveBeenCalled();
+  expect(f.audit).not.toHaveBeenCalled();
+});
+
+it("checks live authority and delegation inside the serializable write", async () => {
+  await expect(assignScopedRoleToUser(input)).resolves.toMatchObject({ assigned: true });
+  expect(f.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+  expect(f.rights).toHaveBeenCalledWith(prisma, {
+    tenantId: "club", tenantKey: "club", userId: "admin",
+  });
+  expect(f.role.mock.calls[1][0].where).toMatchObject({
+    tenantId: "club", isTemplate: false, isArchived: false,
+    rolePermissions: { every: { permission: {
+      scope: "TENANT", grantableByAdmin: true, key: { in: ["org.manage"] },
+    } } },
+  });
+});
+
+it.each([null, { tenant: [], platform: [] }])("rejects missing or revoked editor authority (%j)", async rights => {
+  f.rights.mockResolvedValue(rights);
+  await expect(assignScopedRoleToUser(input)).rejects.toMatchObject({ status: 403 });
+  expect(f.role).not.toHaveBeenCalled();
+  expect(f.create).not.toHaveBeenCalled();
+  expect(f.audit).not.toHaveBeenCalled();
+});
+
+it.each(["user-admin", "invitation"] as const)("does not substitute organisation rights in %s", async source => {
+  await expect(assignScopedRoleToUser({ ...input, source })).rejects.toMatchObject({ status: 403 });
+  expect(f.create).not.toHaveBeenCalled();
+  expect(f.audit).not.toHaveBeenCalled();
+});
+
+it("permits the original invitation gate, but not a stronger role", async () => {
+  f.rights.mockResolvedValue({ tenant: ["users.invite"], platform: [] });
+  f.role.mockResolvedValueOnce({ id: "coach", key: "coach" }).mockResolvedValueOnce(null);
+  await expect(assignScopedRoleToUser({ ...input, source: "invitation" })).rejects.toMatchObject({ status: 403 });
   expect(f.create).not.toHaveBeenCalled();
   expect(f.audit).not.toHaveBeenCalled();
 });

@@ -109,7 +109,12 @@ test("unit grants stay scoped, duplicate requests are inert, and removal is boun
     .rejects.toMatchObject({ code: "SCOPE_MISMATCH" });
   const remove = { tenantId, actorUserId, userRoleId: grant.userRoleId, expectedUserId: "player" };
   expect(await removeScopedRoleAssignment({ ...remove, expectedUserId: "helper" })).toEqual({ removed: false });
-  expect(await removeScopedRoleAssignment({ ...remove, tenantId: "beta" })).toEqual({ removed: false });
+  await expect(removeScopedRoleAssignment({ ...remove, tenantId: "beta" })).rejects.toThrow();
+  fixture.user.activeTenantId = "beta";
+  try {
+    await expect(removeScopedRoleAssignment({ ...remove, tenantId: "beta" })).rejects.toMatchObject({ code: "DELEGATION_FORBIDDEN" });
+  } finally { fixture.user.activeTenantId = tenantId; }
+  expect(await removeScopedRoleAssignment({ ...remove, expectedOrgUnitId: "other" })).toEqual({ removed: false });
   expect(await read()).toMatchObject({ review: {
     role: "USER", current: [], scopedAssignments: [{ unit: "Junioren", includesChildren: false }],
   } });
@@ -361,6 +366,26 @@ test("legacy single, bulk and unit assignment writes all roll back if their audi
     await expect(change()).rejects.toThrow(/reject_role_change/);
     expect(await rows()).toEqual(initial);
     expect(await auditCount()).toBe(before);
+  }
+});
+
+test("scoped mutations refuse an actor whose assignment authority was revoked", async () => {
+  const db = fixture.db;
+  const grant = await assignScopedRoleToUser(scope);
+  const before = await auditCount();
+  const deny = await db.userPermissionOverride.create({ data: {
+    tenantId, userId: actorUserId, permissionId: "roles.assign", effect: "DENY",
+  } });
+  try {
+    await expect(assignScopedRoleToUser({ ...scope, userId: "backup" }))
+      .rejects.toMatchObject({ code: "DELEGATION_FORBIDDEN" });
+    await expect(removeScopedRoleAssignment({ tenantId, actorUserId, userRoleId: grant.userRoleId }))
+      .rejects.toMatchObject({ code: "DELEGATION_FORBIDDEN" });
+    expect(await db.userRole.findUnique({ where: { id: grant.userRoleId } })).not.toBeNull();
+    expect(await auditCount()).toBe(before);
+  } finally {
+    await db.userPermissionOverride.delete({ where: { id: deny.id } });
+    await removeScopedRoleAssignment({ tenantId, actorUserId, userRoleId: grant.userRoleId });
   }
 });
 

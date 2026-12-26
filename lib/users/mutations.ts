@@ -299,6 +299,7 @@ export async function applyOnboardRoleAssignments(
       orgUnitId: scoped.orgUnitId,
       scopeMode: scoped.scopeMode ?? "THIS_ORG_UNIT",
       actorUserId,
+      source: "invitation",
     });
   }
 

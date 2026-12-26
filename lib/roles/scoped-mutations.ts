@@ -23,14 +23,16 @@ import { prisma } from "@/lib/db/prisma";
 import { requestAuditIdentity, writeAuditRecord } from "@/lib/audit/log-action";
 import {
   ArchivedRoleError,
+  DelegationForbiddenError,
   RoleDomainError,
   RoleNotFoundError,
   RoleUserNotFoundError,
   RoleValidationError,
 } from "@/lib/roles/errors";
 import { getTenantClubAdminRoleKey, CLUB_ADMIN_TEMPLATE_KEY } from "@/lib/roles/tenant-role-keys";
-import { assertTenantDelegationAllowed } from "@/lib/roles/delegation";
-import type { OrgUnitScopeMode } from "@prisma/client";
+import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import type { OrgUnitScopeMode, Prisma } from "@prisma/client";
 
 const AUDIT_MODULE_KEY = "roles";
 
@@ -49,8 +51,8 @@ type RoleRow = {
 };
 
 /** Load a TENANT-scoped role owned by `tenantId`. Rejects PLATFORM and cross-tenant roles. */
-async function loadOwnedTenantRole(tenantId: string, roleId: string): Promise<RoleRow> {
-  const role = await prisma.role.findFirst({
+async function loadOwnedTenantRole(tx: Prisma.TransactionClient, tenantId: string, roleId: string): Promise<RoleRow> {
+  const role = await tx.role.findFirst({
     where: { id: roleId, scope: "TENANT", tenantId, isTemplate: false },
     select: {
       id: true,
@@ -68,10 +70,11 @@ async function loadOwnedTenantRole(tenantId: string, roleId: string): Promise<Ro
 
 /** Rejects the canonical Club Admin role from being used as a scoped responsibility. */
 async function assertNotClubAdminRole(
+  tx: Prisma.TransactionClient,
   role: RoleRow,
   tenantId: string,
 ): Promise<void> {
-  const tenant = await prisma.tenant.findUnique({
+  const tenant = await tx.tenant.findUnique({
     where: { id: tenantId },
     select: { key: true },
   });
@@ -89,10 +92,11 @@ async function assertNotClubAdminRole(
 
 /** Verify that the OrgUnit exists and belongs to `tenantId`. */
 async function assertOrgUnitBelongsToTenant(
+  tx: Prisma.TransactionClient,
   tenantId: string,
   orgUnitId: string,
 ): Promise<{ id: string; name: string }> {
-  const orgUnit = await prisma.orgUnit.findFirst({
+  const orgUnit = await tx.orgUnit.findFirst({
     where: { id: orgUnitId, tenantId, status: "ACTIVE", archivedAt: null },
     select: { id: true, name: true },
   });
@@ -102,6 +106,43 @@ async function assertOrgUnitBelongsToTenant(
     );
   }
   return orgUnit;
+}
+
+// Server-selected entry point, never read from the request body.
+type ScopedAssignmentSource = "organisation" | "user-admin" | "invitation";
+
+async function requireScopedAuthority(
+  tx: Prisma.TransactionClient, tenantId: string, actorUserId: string,
+  source: ScopedAssignmentSource,
+) {
+  const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { key: true } });
+  const rights = tenant && await readFreshRecordPermissions(tx, {
+    tenantId, tenantKey: tenant.key, userId: actorUserId,
+  });
+  const allowed = source === "user-admin" ? [PERMISSIONS.USERS_MANAGE]
+    : source === "invitation" ? [PERMISSIONS.USERS_INVITE]
+    : [PERMISSIONS.ORG_MANAGE, PERMISSIONS.ROLES_ASSIGN, PERMISSIONS.USERS_MANAGE];
+  if (!rights || !allowed.some(key => rights.tenant.includes(key) || rights.platform.includes(key))) {
+    throw new DelegationForbiddenError();
+  }
+  return rights;
+}
+
+// Scope alone never authorises delegation. Re-read role contents inside the
+// serializable transaction and enforce the actor's current tenant-wide ceiling.
+async function requireScopedDelegation(
+  tx: Prisma.TransactionClient, tenantId: string, roleId: string, tenantKeys: readonly string[],
+) {
+  const eligible = await tx.role.findFirst({
+    where: {
+      id: roleId, tenantId, scope: "TENANT", isTemplate: false, isArchived: false,
+      rolePermissions: { every: { permission: {
+        scope: "TENANT", grantableByAdmin: true, key: { in: [...tenantKeys] },
+      } } },
+    },
+    select: { id: true },
+  });
+  if (!eligible) throw new DelegationForbiddenError();
 }
 
 // ---------------------------------------------------------------------------
@@ -256,6 +297,7 @@ export type AssignScopedRoleInput = {
    */
   scopeMode?: OrgUnitScopeMode;
   actorUserId: string;
+  source?: ScopedAssignmentSource;
 };
 
 export type AssignScopedRoleResult = {
@@ -276,44 +318,40 @@ export async function assignScopedRoleToUser(
   const { tenantId, userId, roleId, orgUnitId, actorUserId } = input;
   const scopeMode: OrgUnitScopeMode = input.scopeMode ?? "THIS_ORG_UNIT";
 
-  // 1. Validate role: TENANT-scoped, owned by tenantId, not archived, not Club Admin.
-  const role = await loadOwnedTenantRole(tenantId, roleId);
-  if (role.isArchived) {
-    throw new ArchivedRoleError("Archivierte Rollen können nicht als Zuständigkeit zugewiesen werden.");
+  if (scopeMode !== "THIS_ORG_UNIT" && scopeMode !== "THIS_ORG_UNIT_AND_DESCENDANTS") {
+    throw new RoleValidationError("Ungültiger Geltungsbereich.");
   }
-  await assertNotClubAdminRole(role, tenantId);
-  await assertTenantDelegationAllowed({
-    tenantId,
-    actorUserId,
-    roleIds: [role.id],
-  });
-
-  // 2. Validate OrgUnit: exists and belongs to tenantId.
-  const orgUnit = await assertOrgUnitBelongsToTenant(tenantId, orgUnitId);
-
-  // 3. Do not create dormant grants that become active when an account rejoins.
-  const membership = await prisma.tenantMembership.findUnique({
-    where: { tenantId_userId: { tenantId, userId }, isActive: true,
-      user: { isActive: true }, tenant: { status: "ACTIVE" } },
-    select: { id: true },
-  });
-  if (!membership) throw new RoleUserNotFoundError();
-
-  // 4. Check for exact duplicate (userId, roleId, orgUnitId).
-  const existing = await prisma.userRole.findFirst({
-    where: { tenantId, userId, roleId, orgUnitId },
-    select: { id: true, scopeMode: true },
-  });
-  if (existing) {
-    if (existing.scopeMode !== scopeMode) {
-      throw new RoleDomainError("SCOPE_MISMATCH",
-        "Diese Zuweisung hat bereits einen anderen Geltungsbereich. Bitte vor der Änderung prüfen.", 409);
-    }
-    return { assigned: false, userRoleId: existing.id };
-  }
-
   const audit = await requestAuditIdentity({ tenantId, actorUserId });
   return prisma.$transaction(async tx => {
+    const rights = await requireScopedAuthority(tx, tenantId, actorUserId, input.source ?? "organisation");
+
+    // Keep eligibility, duplicate detection, mutation and audit in one snapshot.
+    const role = await loadOwnedTenantRole(tx, tenantId, roleId);
+    if (role.isArchived) {
+      throw new ArchivedRoleError("Archivierte Rollen können nicht als Zuständigkeit zugewiesen werden.");
+    }
+    await assertNotClubAdminRole(tx, role, tenantId);
+    await requireScopedDelegation(tx, tenantId, role.id, rights.tenant);
+    const orgUnit = await assertOrgUnitBelongsToTenant(tx, tenantId, orgUnitId);
+    const membership = await tx.tenantMembership.findUnique({
+      where: { tenantId_userId: { tenantId, userId }, isActive: true,
+        user: { isActive: true }, tenant: { status: "ACTIVE" } },
+      select: { id: true },
+    });
+    if (!membership) throw new RoleUserNotFoundError();
+
+    const existing = await tx.userRole.findFirst({
+      where: { tenantId, userId, roleId, orgUnitId },
+      select: { id: true, scopeMode: true },
+    });
+    if (existing) {
+      if (existing.scopeMode !== scopeMode) {
+        throw new RoleDomainError("SCOPE_MISMATCH",
+          "Diese Zuweisung hat bereits einen anderen Geltungsbereich. Bitte vor der Änderung prüfen.", 409);
+      }
+      return { assigned: false, userRoleId: existing.id };
+    }
+
     const created = await tx.userRole.create({
       data: {
         userId,
@@ -352,6 +390,8 @@ export async function assignScopedRoleToUser(
 
 export type RemoveScopedRoleInput = {
   expectedUserId?: string;
+  expectedOrgUnitId?: string;
+  source?: Exclude<ScopedAssignmentSource, "invitation">;
   tenantId: string;
   userRoleId: string;
   actorUserId: string;
@@ -377,38 +417,40 @@ export async function removeScopedRoleAssignment(
 ): Promise<RemoveScopedRoleResult> {
   const { tenantId, userRoleId, actorUserId } = input;
 
-  const existing = await prisma.userRole.findFirst({
-    where: { id: userRoleId, tenantId, orgUnitId: { not: null }, orgUnit: { tenantId },
-      ...(input.expectedUserId !== undefined ? { userId: input.expectedUserId } : {}) },
-    select: {
-      id: true,
-      userId: true,
-      roleId: true,
-      orgUnitId: true,
-      scopeMode: true,
-      role: { select: { name: true, scope: true } },
-      orgUnit: { select: { name: true } },
-    },
-  });
-
-  if (!existing || existing.orgUnitId === null ||
-      (input.expectedUserId !== undefined && existing.userId !== input.expectedUserId)) {
-    return { removed: false };
-  }
-
-  // Tenant isolation: the row's role must also be TENANT-scoped and owned by tenantId.
-  const roleOwnedByTenant = await prisma.role.findFirst({
-    where: { id: existing.roleId, scope: "TENANT", tenantId },
-    select: { id: true },
-  });
-  if (!roleOwnedByTenant) {
-    throw new RoleValidationError(
-      "Die Zuweisung gehört nicht zum aktiven Mandanten.",
-    );
-  }
-
   const audit = await requestAuditIdentity({ tenantId, actorUserId });
-  await prisma.$transaction(async tx => {
+  return prisma.$transaction(async tx => {
+    await requireScopedAuthority(tx, tenantId, actorUserId, input.source ?? "organisation");
+    const existing = await tx.userRole.findFirst({
+      where: { id: userRoleId, tenantId, orgUnitId: input.expectedOrgUnitId ?? { not: null }, orgUnit: { tenantId },
+        ...(input.expectedUserId !== undefined ? { userId: input.expectedUserId } : {}) },
+      select: {
+        id: true,
+        userId: true,
+        roleId: true,
+        orgUnitId: true,
+        scopeMode: true,
+        role: { select: { name: true, scope: true } },
+        orgUnit: { select: { name: true } },
+      },
+    });
+
+    if (!existing || existing.orgUnitId === null ||
+        (input.expectedUserId !== undefined && existing.userId !== input.expectedUserId) ||
+        (input.expectedOrgUnitId !== undefined && existing.orgUnitId !== input.expectedOrgUnitId)) {
+      return { removed: false };
+    }
+
+    // Tenant isolation: the row's role must also be TENANT-scoped and owned by tenantId.
+    const roleOwnedByTenant = await tx.role.findFirst({
+      where: { id: existing.roleId, scope: "TENANT", tenantId },
+      select: { id: true },
+    });
+    if (!roleOwnedByTenant) {
+      throw new RoleValidationError(
+        "Die Zuweisung gehört nicht zum aktiven Mandanten.",
+      );
+    }
+
     await tx.userRole.delete({ where: { id: existing.id, tenantId, userId: existing.userId, orgUnitId: existing.orgUnitId, scopeMode: existing.scopeMode, roleId: existing.roleId } });
 
     await writeAuditRecord(tx, {
@@ -427,7 +469,6 @@ export async function removeScopedRoleAssignment(
         scopeMode: existing.scopeMode,
       },
     });
+    return { removed: true };
   }, { isolationLevel: "Serializable" });
-
-  return { removed: true };
 }

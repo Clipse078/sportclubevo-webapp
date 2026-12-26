@@ -18,7 +18,8 @@ import { requireTenantRoleApiContext } from "@/lib/roles/api-context";
 import { TENANT_ROLES_MANAGE, TENANT_ROLES_VIEW } from "@/lib/roles/access";
 import { getTenantRolesOverview } from "@/lib/roles/tenant-queries";
 import { createTenantRole } from "@/lib/roles/mutations";
-import { toRoleApiErrorResponse } from "@/lib/roles/errors";
+import { parseRolePermissionKeys } from "@/lib/roles/permission-key-input";
+import { toRoleApiErrorResponse, RoleValidationError } from "@/lib/roles/errors";
 
 export async function GET() {
   const guard = await requireTenantRoleApiContext(TENANT_ROLES_VIEW);
@@ -34,17 +35,21 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => ({}));
 
-  const name = typeof body.name === "string" ? body.name : "";
-  const description =
-    body.description === null || body.description === undefined
-      ? null
-      : String(body.description);
-  const permissionKeys: string[] = Array.isArray(body.permissionKeys)
-    ? body.permissionKeys.filter((k: unknown): k is string => typeof k === "string")
-    : [];
-  const isActive = body.isActive === undefined ? true : Boolean(body.isActive);
-
   try {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      throw new RoleValidationError("Ungültiger Anfrage-Inhalt.");
+    }
+    const name = typeof body.name === "string" ? body.name : "";
+    const description = body.description == null ? null : body.description;
+    if (description !== null && typeof description !== "string") {
+      throw new RoleValidationError("Ungültige Beschreibung.");
+    }
+    if (body.isActive !== undefined && typeof body.isActive !== "boolean") {
+      throw new RoleValidationError("Ungültiger Aktivstatus.");
+    }
+    const permissionKeys = body.permissionKeys === undefined ? [] : parseRolePermissionKeys(body.permissionKeys);
+    const isActive = body.isActive ?? true;
+
     const role = await createTenantRole({
       tenantId: guard.context.tenantId,
       name,

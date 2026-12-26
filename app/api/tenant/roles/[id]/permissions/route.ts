@@ -18,6 +18,7 @@ import { requireTenantRoleApiContext } from "@/lib/roles/api-context";
 import { TENANT_ROLES_MANAGE, TENANT_ROLES_VIEW } from "@/lib/roles/access";
 import { getTenantPermissionCatalog, getTenantRoleDetail } from "@/lib/roles/tenant-queries";
 import { setTenantRolePermissions } from "@/lib/roles/mutations";
+import { parseRolePermissionKeys } from "@/lib/roles/permission-key-input";
 import { toRoleApiErrorResponse } from "@/lib/roles/errors";
 import { auditRejectedPrivilegedAction } from "@/lib/audit/security-events";
 
@@ -48,15 +49,8 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 
   const { id } = await params;
   const body = await request.json().catch(() => ({}));
-  const rawKeys: unknown = body.permissionKeys;
-
-  if (!Array.isArray(rawKeys)) {
-    return NextResponse.json({ error: "permissionKeys muss ein Array sein." }, { status: 400 });
-  }
-
-  const permissionKeys = rawKeys.filter((k): k is string => typeof k === "string");
-
   try {
+    const permissionKeys = parseRolePermissionKeys(body?.permissionKeys);
     const result = await setTenantRolePermissions({
       tenantId: guard.context.tenantId,
       roleId: id,

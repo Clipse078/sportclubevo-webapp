@@ -124,10 +124,10 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     "THIS_ORG_UNIT",
     "THIS_ORG_UNIT_AND_DESCENDANTS",
   ];
-  const scopeMode: OrgUnitScopeMode =
-    typeof b.scopeMode === "string" && VALID_SCOPE_MODES.includes(b.scopeMode as OrgUnitScopeMode)
-      ? (b.scopeMode as OrgUnitScopeMode)
-      : "THIS_ORG_UNIT";
+  if (b.scopeMode !== undefined && !VALID_SCOPE_MODES.includes(b.scopeMode as OrgUnitScopeMode)) {
+    return NextResponse.json({ error: "Ungültiger Geltungsbereich." }, { status: 400 });
+  }
+  const scopeMode = (b.scopeMode as OrgUnitScopeMode | undefined) ?? "THIS_ORG_UNIT";
 
   try {
     const result = await assignScopedRoleToUser({
@@ -137,6 +137,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       orgUnitId: b.orgUnitId.trim(),
       scopeMode,
       actorUserId,
+      source: "user-admin",
     });
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
@@ -184,6 +185,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
       expectedUserId: userId,
       userRoleId: b.userRoleId.trim(),
       actorUserId,
+      source: "user-admin",
     });
     return NextResponse.json({ success: true, ...result });
   } catch (error) {

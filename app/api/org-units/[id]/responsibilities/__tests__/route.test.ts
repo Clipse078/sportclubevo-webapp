@@ -248,6 +248,7 @@ describe("DELETE /api/org-units/[id]/responsibilities/[userRoleId]", () => {
     expect(mocks.removeScopedRoleAssignment).toHaveBeenCalledWith({
       tenantId: TENANT_ID,
       userRoleId: "ur-1",
+      expectedOrgUnitId: ORG_UNIT_ID,
       actorUserId: ACTOR_ID,
     });
     expect(body.removed).toBe(true);

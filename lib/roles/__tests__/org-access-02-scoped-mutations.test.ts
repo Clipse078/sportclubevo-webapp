@@ -50,8 +50,8 @@ import {
 import {
   assignUserRoleFixture,
   createTenantRoleFixture,
+  createRoleEditorFixture,
   createTestMembership,
-  createTestTenant,
   createTestUser,
   cleanupTestFixtures,
   prisma,
@@ -103,6 +103,8 @@ async function createClubAdminRole(tenantId: string, tenantKey: string) {
 describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
   let tenantA: { id: string; key: string };
   let tenantB: { id: string; key: string };
+  let editorA: string;
+  let editorB: string;
   let userA: { id: string };
   let userB: { id: string };
   let orgUnitF2: { id: string; name: string };
@@ -140,6 +142,10 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
     await createTestMembership(tenantA.id, userA.id);
     await createTestMembership(tenantA.id, userB.id);
     await createTestMembership(tenantB.id, userB.id);
+
+    editorA = await createRoleEditorFixture(tenantA.id);
+    editorB = await createRoleEditorFixture(tenantB.id);
+    createdUserIds.push(editorA, editorB);
 
     // OrgUnits
     orgUnitF2 = await createOrgUnit({ tenantId: tenantA.id, name: "F2" });
@@ -201,7 +207,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
         roleId: trainerRole.id,
         orgUnitId: orgUnitF2.id,
         scopeMode: "THIS_ORG_UNIT",
-        actorUserId: userA.id,
+        actorUserId: editorA,
       });
       expect(result.assigned).toBe(true);
       expect(result.userRoleId).toBeTruthy();
@@ -223,7 +229,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
         roleId: trainerRole.id,
         orgUnitId: orgUnitE3.id,
         scopeMode: "THIS_ORG_UNIT",
-        actorUserId: userA.id,
+        actorUserId: editorA,
       });
       expect(result.assigned).toBe(true);
 
@@ -246,7 +252,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
         roleId: vizeRole.id,
         orgUnitId: orgUnitF2.id,
         scopeMode: "THIS_ORG_UNIT",
-        actorUserId: userA.id,
+        actorUserId: editorA,
       });
       expect(result.assigned).toBe(true);
 
@@ -263,7 +269,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
         roleId: vizeRole.id,
         orgUnitId: orgUnitE3.id,
         scopeMode: "THIS_ORG_UNIT_AND_DESCENDANTS",
-        actorUserId: userA.id,
+        actorUserId: editorA,
       });
       expect(result.assigned).toBe(true);
 
@@ -285,7 +291,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
         roleId: trainerRole.id,
         orgUnitId: orgUnitF2.id,
         scopeMode: "THIS_ORG_UNIT",
-        actorUserId: userA.id,
+        actorUserId: editorA,
       });
       expect(result.assigned).toBe(false);
 
@@ -304,7 +310,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
           userId: userA.id,
           roleId: platformRole.id,
           orgUnitId: orgUnitF2.id,
-          actorUserId: userA.id,
+          actorUserId: editorA,
         }),
       ).rejects.toThrow(RoleNotFoundError);
     });
@@ -318,7 +324,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
           userId: userA.id,
           roleId: crossTenantRole.id,
           orgUnitId: orgUnitF2.id,
-          actorUserId: userA.id,
+          actorUserId: editorA,
         }),
       ).rejects.toThrow(RoleNotFoundError);
     });
@@ -332,7 +338,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
           userId: userA.id,
           roleId: trainerRole.id,
           orgUnitId: orgUnitB.id,
-          actorUserId: userA.id,
+          actorUserId: editorA,
         }),
       ).rejects.toThrow();
     });
@@ -346,7 +352,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
           userId: userA.id,
           roleId: clubAdminRole.id,
           orgUnitId: orgUnitF2.id,
-          actorUserId: userA.id,
+          actorUserId: editorA,
         }),
       ).rejects.toThrow(RoleDomainError);
     });
@@ -358,7 +364,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
           userId: userA.id,
           roleId: clubAdminRole.id,
           orgUnitId: orgUnitF2.id,
-          actorUserId: userA.id,
+          actorUserId: editorA,
         });
       } catch (e) {
         expect(e).toBeInstanceOf(RoleDomainError);
@@ -375,7 +381,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
           userId: userA.id,
           roleId: archivedRole.id,
           orgUnitId: orgUnitF2.id,
-          actorUserId: userA.id,
+          actorUserId: editorA,
         }),
       ).rejects.toThrow(ArchivedRoleError);
     });
@@ -392,7 +398,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
           userId: outsideUser.id,
           roleId: trainerRole.id,
           orgUnitId: orgUnitF2.id,
-          actorUserId: userA.id,
+          actorUserId: editorA,
         }),
       ).rejects.toThrow(RoleUserNotFoundError);
     });
@@ -419,7 +425,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
       const result = await removeScopedRoleAssignment({
         tenantId: tenantA.id,
         userRoleId: f2Row.id,
-        actorUserId: userA.id,
+        actorUserId: editorA,
       });
       expect(result.removed).toBe(true);
 
@@ -452,7 +458,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
         await removeScopedRoleAssignment({
           tenantId: tenantA.id,
           userRoleId: e3Row.id,
-          actorUserId: userA.id,
+          actorUserId: editorA,
         });
       }
 
@@ -476,7 +482,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
         roleId: trainerRole.id,
         orgUnitId: orgUnitF2.id,
         scopeMode: "THIS_ORG_UNIT",
-        actorUserId: userA.id,
+        actorUserId: editorA,
       });
       expect(row.assigned).toBe(true);
 
@@ -484,7 +490,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
       const result = await removeScopedRoleAssignment({
         tenantId: tenantB.id,
         userRoleId: row.userRoleId,
-        actorUserId: userB.id,
+        actorUserId: editorB,
       });
       // Should not find the row in tenantB context
       expect(result.removed).toBe(false);
@@ -493,7 +499,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
       await removeScopedRoleAssignment({
         tenantId: tenantA.id,
         userRoleId: row.userRoleId,
-        actorUserId: userA.id,
+        actorUserId: editorA,
       });
     });
   });
@@ -503,7 +509,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
       const result = await removeScopedRoleAssignment({
         tenantId: tenantA.id,
         userRoleId: "nonexistent-id-xyz",
-        actorUserId: userA.id,
+        actorUserId: editorA,
       });
       expect(result.removed).toBe(false);
     });
@@ -520,7 +526,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
       const result = await removeScopedRoleAssignment({
         tenantId: tenantA.id,
         userRoleId: tenantWideRow.id,
-        actorUserId: userA.id,
+        actorUserId: editorA,
       });
       expect(result.removed).toBe(false);
 
@@ -541,7 +547,7 @@ describe("ORG-ACCESS-02 — Scoped role mutation tests (live DB)", () => {
         userId: userA.id,
         roleId: trainerRole.id,
         orgUnitId: orgUnitF2.id,
-        actorUserId: userA.id,
+        actorUserId: editorA,
       });
 
       const results = await getScopedAssignmentsForOrgUnit(tenantA.id, orgUnitF2.id);
