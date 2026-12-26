@@ -125,7 +125,7 @@ function AccessEditor({body,reviewers,submit}:{
   const removed=body.readers.filter(id=>!next.has(id));
   const returning=body.measures.filter(m=>!m.done&&m.responsible&&removed.includes(m.responsible));
   const names=(ids:string[])=>ids.map(id=>eligible.get(id)??"Nicht mehr berechtigt").join(" · ");
-  return <details><summary className="cursor-pointer py-3 font-semibold">Zugriff und Zuständigkeit ändern</summary>
+  return <details id="fallteam" className="scroll-mt-24"><summary className="cursor-pointer py-3 font-semibold">Zugriff und Zuständigkeit ändern</summary>
     <form method="post" autoComplete="off" onSubmit={submit} className="space-y-3">
       <p>Alle im Fallteam sehen die gesamte Akte und den Verlauf. Du und die Fallleitung dürfen den Fall bearbeiten.</p>
       <label className="block">Fallleitung<select name="owner" required className={field} value={owner} onChange={e=>lead(e.target.value)}>
@@ -190,6 +190,7 @@ export function Desk({ compare, actor, reviewers, rows, selected, today, zone, s
   ));
   const names = new Map(reviewers.map(r => [r.id, r.id === actor ? "Ich" : r.name]));
   const who = (id: string) => names.get(id) || "Frühere Zuständigkeit";
+  const needsLead = (r:Pick<Summary,"state"|"owner">) => openCase(r.state) && !names.has(r.owner);
   const late = (r: Summary) => Boolean(r.due && r.due < today && openCase(r.state));
   const term=q.trim().toLocaleLowerCase("de");
   const availableCategories=Array.from(new Set(rows.map(r=>r.category))).sort((a,b)=>a.localeCompare(b,"de"));
@@ -197,6 +198,7 @@ export function Desk({ compare, actor, reviewers, rows, selected, today, zone, s
   const match = rows.filter(r => (!category||category===r.category) && (!urgent || (r.urgent && openCase(r.state))) && (!owner || r.owner === owner) &&
     [r.title, r.category, who(r.owner)].join(" ").toLocaleLowerCase("de").includes(term));
   const visible = match.filter(r => status === "open" ? openCase(r.state) : status === "late" ? late(r) :
+    status === "unassigned" ? needsLead(r) :
     status === "results" ? openCase(r.state) && !!r.awaiting :
     status === "mine" ? openCase(r.state) && !!r.mine :
     status === "today" ? agendaDate(r,today)===today :
@@ -249,6 +251,19 @@ export function Desk({ compare, actor, reviewers, rows, selected, today, zone, s
             {b.urgent && openCase(b.state) && <strong className="text-[color:var(--sce-danger)]">Dringend</strong>}
             <p className="whitespace-pre-wrap leading-relaxed">{b.facts}</p>
             <p>Zuständig · <strong>{who(b.owner)}</strong>{b.due && " · Wiedervorlage "+showDate(b.due)}</p>
+            {needsLead(b)&&<div className="rounded-xl bg-amber-50 p-3 text-amber-950">
+              <strong>Fallleitung fehlt</strong>
+              {b.creator===actor ? <>
+                <p>Die bisherige Fallleitung ist nicht mehr berechtigt. Wähle eine neue Person oder übernimm selbst.</p>
+                <button type="button" className={secondary+" mt-2"} onClick={()=>{
+                  const editor=document.getElementById("fallteam");
+                  if(!(editor instanceof HTMLDetailsElement))return;
+                  editor.open=true;
+                  editor.querySelector<HTMLSelectElement>('select[name="owner"]')?.focus({preventScroll:true});
+                  editor.scrollIntoView({block:"start"});
+                }}>Fallleitung wählen</button>
+              </> : <p>Nur die erfassende Person kann die Fallleitung neu zuweisen.</p>}
+            </div>}
             {editable && b.due && <details className="rounded-xl bg-[var(--surface-2)] px-3">
               <summary className={"cursor-pointer py-3 font-semibold "+(b.due<today?"text-[color:var(--sce-danger)]":"")}>
                 {b.due<today?"Überfällig · ":b.due===today?"Heute · ":""}Wiedervorlage bearbeiten
@@ -354,7 +369,10 @@ export function Desk({ compare, actor, reviewers, rows, selected, today, zone, s
             {!manager&&<p>Bei offenen Fällen kannst du Notizen ergänzen und Ergebnisse für eigene Massnahmen melden.</p>}
             {b.creator===actor && !openCase(b.state) && b.readers.length>1 &&
               <ClosedAccess body={b} who={who} submit={submit}/>}
-            {b.creator===actor && openCase(b.state) && <AccessEditor body={b} reviewers={reviewers} submit={submit}/>}
+            {/* Discard stale role selections if the directory changes between renders. */}
+            {b.creator===actor && openCase(b.state) && <AccessEditor
+              key={b.readers.map(id=>Number(names.has(id))).join("")}
+              body={b} reviewers={reviewers} submit={submit}/>}
           </div>
           {manager && <div className={panel}>
             {pendingMeasures>0 && openCase(b.state) ? <p>Vor dem Abschluss noch {pendingMeasures} {pendingMeasures===1?"Massnahme":"Massnahmen"} erledigen.</p> :
@@ -383,6 +401,7 @@ export function Desk({ compare, actor, reviewers, rows, selected, today, zone, s
           <label className="relative min-w-0"><Search size={16} className="absolute top-[18px] left-3"/><input className={field+" pl-10"} type="search" autoComplete="off" value={q} aria-label="Fälle durchsuchen" placeholder="Titel oder Kategorie suchen" onChange={e=>{search(e.target.value);setPage(1)}}/></label>
           <select aria-label="Status" className={field} value={status} onChange={e=>{filter(e.target.value);if(["closed","archived","all"].includes(e.target.value))onlyUrgent(false);setPage(1)}}>
             <option value="open">Offene Fälle</option><option value="mine">Meine offenen Massnahmen</option><option value="results">Ergebnisse prüfen</option><option value="late">Überfällig</option><option value="today">Heute fällig</option><option value="week">Nächste 7 Tage</option>
+            {rows.some(needsLead)&&<option value="unassigned">Ohne aktive Fallleitung</option>}
             {Object.entries(states).map(([s,label])=><option key={s} value={s}>{label}</option>)}<option value="all">Alle Fälle</option>
           </select>
           <select aria-label="Fallkategorie" className={field} value={category} onChange={e=>{setCategory(e.target.value);setPage(1)}}>
@@ -401,7 +420,7 @@ export function Desk({ compare, actor, reviewers, rows, selected, today, zone, s
       {!visible.length && <p className="p-6">{rows.length?"Keine passenden Fälle. Prüfe Status und Suchbegriff.":"Noch keine Fallakten für dich."}</p>}
       {visible.slice((page-1)*25,page*25).map(r=><a key={r.id} className="grid items-center gap-2 border-b border-[var(--border)] p-4 hover:bg-[var(--surface-2)] sm:grid-cols-[2fr_1fr_1fr_auto]" href={path+"?fall="+r.id+((status==="mine"||status==="results")?"#massnahmen":"#akte")}>
         <div><strong className="text-base">{r.title}</strong><p className="mt-1 text-[color:var(--text-2)]">{r.sample && "Testfall · "}{r.category} · {showDate(r.occurred)}</p></div>
-        <div><Status state={r.state}/>{r.urgent && openCase(r.state)&&<strong className="ml-2 text-[color:var(--sce-danger)]">Dringend</strong>}<p className="mt-1">{who(r.owner)}</p></div>
+        <div><Status state={r.state}/>{r.urgent && openCase(r.state)&&<strong className="ml-2 text-[color:var(--sce-danger)]">Dringend</strong>}{needsLead(r)?<p className="mt-1 font-semibold text-[color:var(--sce-warning)]">Fallleitung fehlt</p>:<p className="mt-1">{who(r.owner)}</p>}</div>
         <div className={late(r)?"text-[color:var(--sce-danger)]":"text-[color:var(--text-2)]"}>{r.due && (late(r)?"Überfällig · ":r.due===today?"Heute · ":"Fällig · ")+showDate(r.due)}
           {late(r)&&agendaDate(r,today)&&<p className="text-[color:var(--text-2)]">{r.nextDue===today?"Auch heute fällig":"Weitere Frist · "+showDate(agendaDate(r,today))}</p>}
           {!!r.awaiting&&<p className="font-semibold text-[color:var(--sce-warning)]">Ergebnisse prüfen · {r.awaiting}</p>}{r.pending>0 && <p>{r.pending} {r.pending===1?"Massnahme":"Massnahmen"} offen{r.mine?" · "+r.mine+" für mich":""}</p>}</div>

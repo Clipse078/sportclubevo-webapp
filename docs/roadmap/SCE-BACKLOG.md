@@ -1570,3 +1570,8 @@ Replaced 42 explicit-any assertions in eleven browser specs with fixture-specifi
 ### 26 December 2026 · Restore native Node 24 discipline fixture generation
 
 Moved the reviewer display helper to the server store, leaving only a type re-export in the pure workflow. A regression check executes the fixture generator under Node 24. The generated SQL rejected the wrong database, mismatched tenant key, missing and ambiguous admin in disposable PGlite. Two passes produced exactly 9 fictional cases and 31 revisions. No hosted seed was applied. 156/156 local tests passed. No diagnostics against changed files in the partial TypeScript check. Full project validation remains open.
+
+
+### 26 December 2026 · Find open cases without an active lead and recover assignments
+
+Show ‘Ohne aktive Fallleitung’ only for affected authorised lists. The creator can go straight to the existing editor, explicitly choose an active lead and confirm. Directory changes discard obsolete selections. 157 scoped tests passed using repository Vitest config. Chromium and disposable SQL verified deactivation, task return and denied former lead after reactivation.

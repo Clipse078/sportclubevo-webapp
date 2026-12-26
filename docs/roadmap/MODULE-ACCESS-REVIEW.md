@@ -382,3 +382,8 @@ Maintain the current per-case latest-revision restriction plus a final active te
 ### 26 December 2026 · Distinguish name collisions in loan and consent pickers
 
 No new identity fields sent. The opaque person key remains unmodified for server validation, unrelated names and contact details are not consulted.
+
+
+### 26 December 2026 · Find open cases without an active lead and recover assignments
+
+Derive the missing lead from already-scoped rows and eligible reviewers. This adds no grants, case reads, automatic transfers or organisation-based access. Only the creator can replace the lead and only authorised users who already have case access see the indicator. A case with no eligible creator still needs a separate recovery decision. Do not grant generic admins access.

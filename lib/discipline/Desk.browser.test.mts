@@ -6,7 +6,7 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
-type FixtureWindow=Window & typeof globalThis & {switchReader:(reader:string)=>void};
+type FixtureWindow=Window & typeof globalThis & {switchReader:(reader:string)=>void;retireLead:()=>void};
 
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
@@ -27,14 +27,17 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
       const today="2026-12-25";
       const reviewers=["A","B","C","D","E","F","G","H"].map(id=>({id,name:"Test "+id}));
       const rows=Array.from({length:40},(_,i)=>({
-        id:String(i),title:"Testfall "+i,owner:"A",category:i===13?"Material":"Fairplay",urgent:i===13,nextDue:i===13?today:undefined,pending:i===13?1:0,mine:i===13?1:0,awaiting:i===14?1:0,
+        id:String(i),title:"Testfall "+i,owner:i===16?"inactive":"A",category:i===13?"Material":"Fairplay",urgent:i===13,nextDue:i===13?today:undefined,pending:i===13?1:0,mine:i===13?1:0,awaiting:i===14?1:0,
         due:i%2?"2026-12-24":"2026-12-26",state:"active",occurred:"2026-12-20",sample:true
       }));
-      let actor="A";
+      let actor="A",inactive="";
+      window.retireLead=()=>{inactive="B";show(latest)};
+      let latest=null;
       function show(selected=null){
+        latest=selected;
         window.switchReader=id=>{actor=id;show(selected)};
         root.render(<Desk key={actor+(selected?.revision??0)} rows={rows} selected={selected}
-          today={today} zone="Europe/Zurich" actor={actor} reviewers={reviewers}
+          today={today} zone="Europe/Zurich" actor={actor} reviewers={reviewers.filter(r=>inactive!==r.id)}
           compare={async revision=>revision===2?[{label:"Sachverhalt",before:"Vorheriger Text",after:"Ä".repeat(420)}]:null}
           save={async(_,form)=>{
             const {body,label,detail}=revise(selected?.body??null,form,actor,["A","B","C"],today);
@@ -69,6 +72,11 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     }
     await page.getByRole("searchbox").waitFor();
     await widths();
+    await page.selectOption('[aria-label="Status"]',"unassigned");
+    expect(await page.getByText("Fallleitung fehlt",{exact:true}).count()).toBe(1);
+    expect(await page.locator('a[href*="?fall="]').count()).toBe(1);
+    await page.getByText("Testfall 16",{exact:true}).waitFor();
+    expect(await page.getByText("inactive",{exact:true}).count()).toBe(0);
     await page.selectOption('[aria-label="Status"]',"today");
     await page.getByText("Auch heute fällig").waitFor();
     await page.getByText("Nur dringende offene Fälle").click();
@@ -195,6 +203,27 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await lookup.fill("unbekannt");
     expect(await page.locator("aside li").count()).toBe(0);
     await lookup.clear();
+    await click("Zugriff und Zuständigkeit ändern");
+    await page.selectOption('[name="owner"]',"B");
+    await page.getByLabel("Test C zusätzlich einbeziehen").check();
+    await click("Fallteam speichern");
+    await page.getByText("Fallteam und Zuständigkeit aktualisiert",{exact:true}).first().waitFor();
+    await page.evaluate(()=>(window as FixtureWindow).retireLead());
+    await page.getByText("Fallleitung fehlt",{exact:true}).waitFor();
+    await click("Fallleitung wählen");
+    expect(await page.locator('select[name="owner"]').inputValue()).toBe("");
+    expect(await page.getByRole("button",{name:"Fallteam speichern"}).isDisabled()).toBe(true);
+    await widths();
+    await page.evaluate(()=>(window as FixtureWindow).switchReader("C"));
+    await page.getByText(/Nur die erfassende Person kann/).waitFor();
+    expect(await page.getByText("Fallleitung wählen",{exact:true}).count()).toBe(0);
+    await page.evaluate(()=>(window as FixtureWindow).switchReader("A"));
+    await click("Fallleitung wählen");
+    expect(await page.locator('select[name="owner"]:focus').count()).toBe(1);
+    expect(await page.getByRole("button",{name:"Fallteam speichern"}).isDisabled()).toBe(true);
+    await page.selectOption('[name="owner"]',"A");
+    await click("Fallteam speichern");
+    await page.getByText("Fallleitung fehlt",{exact:true}).waitFor({state:"detached"});
     expect(await page.locator("aside li").count()).toBeGreaterThan(5);
     await widths();
     expect(errors).toEqual([]);

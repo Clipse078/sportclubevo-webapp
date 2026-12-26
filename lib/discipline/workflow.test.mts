@@ -284,3 +284,18 @@ test.skipIf(Number(process.versions.node.split(".")[0])<24)("Node 24 prints a gu
   expect(ids).toHaveLength(31);
   expect(sql.match(/"sample":true/g)).toHaveLength(ids.length);
 });
+
+test("replacing a deactivated lead preserves selected readers and returns their task without automatic re-grant",()=>{
+  const assigned=apply(initial,"assign",{owner:"lead",committee:"member"});
+  const tasked=apply(assigned,"add",{measure:"Abklärung",deadline:"2026-12-28",responsible:"lead"});
+  const active=["owner","member"];
+  expect(canRead(tasked,"lead",active)).toBe(false);
+  expect(()=>apply(tasked,"assign",{owner:"member"},"member",active)).toThrow();
+  expect(()=>apply(tasked,"assign",{owner:"lead"},"owner",active)).toThrow();
+  const recovered=apply(tasked,"assign",{owner:"owner",committee:"member"},"owner",active);
+  expect(recovered.readers).toEqual(["owner","member"]);
+  expect(canRead(recovered,"lead",allowed)).toBe(false);
+  expect(recovered.measures[0].responsible).toBeUndefined();
+  expect(measureAgenda(recovered,"owner")[0].mine).toBe(true);
+  expect(tasked.measures[0].responsible).toBe("lead");
+});
