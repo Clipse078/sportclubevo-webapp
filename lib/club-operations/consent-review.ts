@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
-import { CONSENT_CATEGORY_LABELS, isConsentCategory } from "@/lib/consent/categories";
+import { CONSENT_CATEGORIES, CONSENT_CATEGORY_LABELS, isConsentCategory } from "@/lib/consent/categories";
 import { readConsentAuthorityReviewHolds } from "@/lib/consent/authority-review-holds";
 import { lookupPeople } from "./lookup-people";
 import { operator } from "./access";
@@ -43,6 +43,7 @@ export async function findConsentSubjects(tenant:string,actor:string,term:string
 export type LogResult={
   name:string;limited:boolean;hold:boolean;
   nextBefore?:number;
+  byPurpose?:Array<{purpose:typeof CONSENT_CATEGORIES[number];decision:string;sequence:number}>;
   latest?:{decision:string;sequence:number};
   entries:Array<{category:string;decision:string;sequence:number;time:string;source:string}>;
 }|null;
@@ -78,17 +79,34 @@ export async function reviewConsent(tenant:string,actor:string,value:string,purp
     }):[]
   ]);
   if(before&&!newest[0])return null;
+  // One index lookup per configured purpose in one round trip, independent of
+  // the length of the history. A recent burst in one purpose cannot obscure a
+  // withdrawal in another. Never use this historical view as permission.
+  const overview=purpose||!rows.length ? [] : await prisma.$queryRaw<
+    Array<{category:string;decision:string;sequence:number}>
+  >`
+    SELECT p.category, d.decision, d.sequence
+    FROM jsonb_array_elements_text(${JSON.stringify(CONSENT_CATEGORIES)}::jsonb) WITH ORDINALITY AS p(category,position)
+    CROSS JOIN LATERAL (
+      SELECT decision,sequence FROM "PersonConsentDecision"
+      WHERE "tenantId"=${t} AND "personId"=${personId} AND category=p.category
+      ORDER BY sequence DESC LIMIT 1
+    ) d
+    ORDER BY CASE d.decision WHEN 'WITHDRAWN' THEN 0 WHEN 'DENIED' THEN 1 ELSE 2 END,p.position`;
   const hold=holds.get(personId)!==false;
   const actors=Array.from(new Set(rows.map(r=>r.authority.actorPersonId).filter(id=>id!==personId)));
   const links=actors.length?await prisma.guardianRelationship.findMany({
     where:{tenantId:t,childPersonId:personId,guardianPersonId:{in:actors},
-      guardianPerson:{tenantId:t,isActive:true}},select:{guardianPersonId:true,createdAt:true,relationshipType:true}
+      childPerson:{tenantId:t,isActive:true},guardianPerson:{tenantId:t,isActive:true}},select:{guardianPersonId:true,createdAt:true,relationshipType:true}
   }):[];
   const linked=new Map(links.filter(l=>l.relationshipType!=="OTHER")
     .map(l=>[l.guardianPersonId,l.createdAt] as const));
   if(!await auditStillAllowed(tenant,actor))return null;
+  if(!await prisma.person.findFirst({where:{tenantId:t,id:personId,isActive:true},select:{id:true}}))return null;
   const now=new Date();
   return {name:[subject.firstName,subject.lastName].join(" "),limited:rows.length>50,hold,
+    ...(overview.length?{byPurpose:overview.flatMap(r=>isConsentCategory(r.category)
+      ? [{purpose:r.category,decision:decisionLabel(r.decision),sequence:r.sequence}] : [])}:{}),
     ...(purpose&&rows.length>50?{nextBefore:rows[49].sequence}:{}),
     ...(newest[0]?{latest:{decision:decisionLabel(newest[0].decision),sequence:newest[0].sequence}}:{}),
     entries:rows.slice(0,50).map(row=>({

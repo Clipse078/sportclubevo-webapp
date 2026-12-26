@@ -387,3 +387,8 @@ No new identity fields sent. The opaque person key remains unmodified for server
 ### 26 December 2026 · Find open cases without an active lead and recover assignments
 
 Derive the missing lead from already-scoped rows and eligible reviewers. This adds no grants, case reads, automatic transfers or organisation-based access. Only the creator can replace the lead and only authorised users who already have case access see the indicator. A case with no eligible creator still needs a separate recovery decision. Do not grant generic admins access.
+
+
+### 26 December 2026 · Surface the latest consent decision for each purpose
+
+No permission changes. Lookup still requires the admin and people/media/audit grants. Recheck the subject is active and restrict guardian links to the same active subject. Return only purpose, decision label and sequence in this summary. Historical records do not authorise publication.

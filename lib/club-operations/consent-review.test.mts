@@ -1,13 +1,13 @@
 import {vi,beforeEach,test,expect} from "vitest";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
 const m=vi.hoisted(()=>({
-  operator:vi.fn(),permissions:vi.fn(),find:vi.fn(),person:vi.fn(),decisions:vi.fn(),relationships:vi.fn(),declarations:vi.fn()
+  overview:vi.fn(),operator:vi.fn(),permissions:vi.fn(),find:vi.fn(),person:vi.fn(),decisions:vi.fn(),relationships:vi.fn(),declarations:vi.fn()
 }));
 vi.mock("server-only",()=>({}));
 vi.mock("./access",()=>({operator:m.operator}));
 vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffectivePermissions:m.permissions}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{
-  person:{findMany:m.find,findFirst:m.person},personConsentDecision:{findMany:m.decisions},
+  $queryRaw:m.overview,person:{findMany:m.find,findFirst:m.person},personConsentDecision:{findMany:m.decisions},
   guardianRelationship:{findMany:m.relationships},personConsentAuthorityDeclaration:{findMany:m.declarations}
 }}));
 import {findConsentSubjects,reviewConsent} from "./consent-review";
@@ -28,6 +28,7 @@ beforeEach(()=>{
   m.decisions.mockResolvedValue([row]);
   m.relationships.mockResolvedValue([{guardianPersonId:"g",createdAt:new Date("2024-01-01"),relationshipType:"LEGAL_GUARDIAN"}]);
   m.declarations.mockResolvedValue([]);
+  m.overview.mockResolvedValue([]);
 });
 test("foreign scope, switched account, unrecognised purpose and partial permissions cannot query records",async()=>{
   expect(await reviewConsent("elsewhere","u","person:s")).toBeNull();
@@ -43,6 +44,7 @@ test("foreign scope, switched account, unrecognised purpose and partial permissi
   expect(await review()).toBeNull();
   expect(m.decisions).not.toHaveBeenCalled();
   expect(m.relationships).not.toHaveBeenCalled();
+  expect(m.overview).not.toHaveBeenCalled();
   expect(m.declarations).not.toHaveBeenCalled();
 });
 test("purpose filter applies before limiting, attribution is minimal and withdrawal retained",async()=>{
@@ -125,4 +127,27 @@ test("revocation while searching or reading consent evidence suppresses the resp
   m.operator.mockResolvedValueOnce({t:"t",user:"u"}).mockResolvedValueOnce({t:"other",user:"u"});
   expect(await review()).toBeNull();
   expect(m.decisions).toHaveBeenCalledOnce();
+});
+
+test("all purposes expose the most recent withdrawal outside the history window without actor evidence",async()=>{
+  m.decisions.mockResolvedValue(Array.from({length:51},(_,i)=>({...row,sequence:80-i,decision:"GRANTED"})));
+  m.overview.mockResolvedValue([{category:"VIDEO_PUBLICATION",sequence:7,decision:"WITHDRAWN",secret:"hidden"},
+    {category:"unknown",decision:"DENIED",sequence:2}]);
+  const result=await reviewConsent("t","u","person:s");
+  expect(result?.byPurpose).toEqual([{purpose:"VIDEO_PUBLICATION",sequence:7,decision:"Widerrufen"}]);
+  expect(result?.entries).toHaveLength(50);
+  const [sql,keys,t,person]=m.overview.mock.calls[0];
+  expect(sql.join(" ")).toContain("ORDER BY sequence DESC LIMIT 1");
+  expect(JSON.parse(keys)).toContain("VIDEO_PUBLICATION");
+  expect([t,person]).toEqual(["t","s"]);
+  await review();
+  expect(m.overview).toHaveBeenCalledOnce();
+});
+test("deactivated subject and lost role cannot return the purpose summary",async()=>{
+  m.overview.mockResolvedValue([{category:"VIDEO_PUBLICATION",decision:"DENIED",sequence:2}]);
+  m.person.mockResolvedValueOnce({id:"u"}).mockResolvedValueOnce({id:"s"})
+    .mockResolvedValueOnce({id:"u"}).mockResolvedValueOnce(null);
+  expect(await reviewConsent("t","u","person:s")).toBeNull();
+  m.permissions.mockResolvedValueOnce({tenant:grants}).mockResolvedValueOnce({tenant:[]});
+  expect(await reviewConsent("t","u","person:s")).toBeNull();
 });

@@ -22,6 +22,7 @@ export function ConsentHistory(props:Props){
 function ConsentLookup({lookup,review}:Props){
   const formId=useId();
   const [result,show]=useState<LogResult>(null);
+  const selector=useRef<HTMLSelectElement>(null);
   const heading=useRef<HTMLHeadingElement>(null);
   useEffect(()=>{
     if(!result||!heading.current)return;
@@ -33,7 +34,7 @@ function ConsentLookup({lookup,review}:Props){
   const clear=()=>{show(null);fail(false)};
   return <>
     <p className="my-3">Historische Nachweise für eine Person. Vor einer Veröffentlichung ist die aktuelle Berechtigung gesondert zu prüfen.</p>
-    <form id={formId} autoComplete="off" onSubmit={e=>{
+    <form method="post" id={formId} autoComplete="off" onSubmit={e=>{
       e.preventDefault();
       const data=new FormData(e.currentTarget,(e.nativeEvent as SubmitEvent).submitter);
       const before=Number(data.get("before")??0);
@@ -49,7 +50,7 @@ function ConsentLookup({lookup,review}:Props){
       <fieldset disabled={pending} className="min-w-0 space-y-3">
         <div onClick={clear} onChange={clear}><PersonPicker lookup={lookup}/></div>
         <label className="block min-w-0">Zweck
-          <select name="purpose" onChange={clear} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-[var(--surface)] px-3">
+          <select ref={selector} name="purpose" onChange={clear} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-[var(--surface)] px-3">
             <option value="">Alle Zwecke</option>
             {CONSENT_CATEGORIES.map(key=><option key={key} value={key}>{CONSENT_CATEGORY_LABELS[key]}</option>)}
           </select>
@@ -64,6 +65,24 @@ function ConsentLookup({lookup,review}:Props){
           Vertretungsbefugnis offen. Vor der Verwendung den Nachweis prüfen.
         </p>}
         <h3 ref={heading} tabIndex={-1} className="scroll-mt-24 font-semibold [overflow-wrap:anywhere]">{result.name} · {result.latest?"Ältere Einträge":result.limited?"Letzte 50 Einträge":result.entries.length+" Einträge"}</h3>
+        {result.byPurpose?.length ? <section aria-label="Letzte Entscheidung je Zweck" className="space-y-2">
+          <h4 className="font-semibold">Letzte Entscheidung je Zweck</h4>
+          <div className="grid min-w-0 gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {result.byPurpose.map(row=><button key={row.purpose} type="button" disabled={pending}
+              className="min-h-11 min-w-0 rounded-xl border border-[var(--border)] p-3 text-left [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] focus-visible:outline-2"
+              onClick={()=>{
+                const select=selector.current;
+                if(!select?.form)return;
+                select.value=row.purpose;
+                select.form.requestSubmit();
+              }}>
+              <span className="block">{CONSENT_CATEGORY_LABELS[row.purpose]}</span>
+              <strong className={row.decision==="Erteilt"?"":"text-[color:var(--sce-warning)]"}>{row.decision}</strong>
+              <span className="text-xs text-[color:var(--text-2)]"> · Nr. {row.sequence} · Verlauf →</span>
+            </button>)}
+          </div>
+          <h4 className="pt-2 font-semibold">Verlauf</h4>
+        </section> : null}
         {result.latest&&<div className="rounded-xl border p-3">
           <strong>Neueste Entscheidung · {result.latest.decision} · Nr. {result.latest.sequence}</strong>
           <button className="block min-h-11 text-left underline" form={formId} type="submit">Zurück zu den neuesten Einträgen</button>

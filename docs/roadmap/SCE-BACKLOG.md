@@ -1586,3 +1586,8 @@ Show ‘Ohne aktive Fallleitung’ only for affected authorised lists. The creat
 - This run used local synthetic data only. No hosted DB, Vercel, outbound activity or PROD changes. Prior checkpoint reported STAGE eccf6e2b, live 33972264. Do not replay six existing tables or seeds. No deployment this hour.
 - Next session check the branch and concurrent work first. Complete integrated build if possible. Test guardian and recipient policy against real permission wiring without sending, private website projection and fallback without publishing, and scanner availability without releasing pending documents. If local scratch survives, three-check/ts has the lockfile install and a partial source tree, three-check/local is a synthetic standalone Next host. Never deploy either. Refresh from exact GitHub head before use.
 - Reserve 06h/07h for isolated integration. Confirm the custom environment binds only stage.sportclubevo.com, database sce_acceptance, tenant sce-stage-fca / fc-allschwil-stage and outbound restrictions. Use only an exact tested feature SHA and the approved per-deployment override. Verify domain, build logs, hosted auth, all five areas including the nine test cases, and unchanged live alias. Do not merge or target production.
+
+
+### 26 December 2026 · Surface the latest consent decision for each purpose
+
+Consent review now surfaces withdrawals and refusals across purpose histories, even outside the newest 50 rows. Direct drill-down stays on the selected subject and resets paging. 44 focused checks, targeted TypeScript and 96-file lint passed. Local generated Prisma and synthetic PGlite checked 504 decisions including a withdrawal older than 501 decisions for another purpose. No publication or hosted data.

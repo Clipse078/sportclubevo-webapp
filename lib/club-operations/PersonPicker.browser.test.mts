@@ -32,7 +32,8 @@ browserTest("name searches require an explicit person and a closed consent panel
         if(purpose==="VIDEO_PUBLICATION")return before?{...value,latest:{sequence:52,decision:"Widerrufen"},
           entries:[{...value.entries[0],decision:"Erteilt",sequence:1}]}:{...value,nextBefore:2};
         if(purpose)return new Promise(resolve=>window.later=()=>resolve(value));
-        return value;
+        return {...value,byPurpose:[{purpose:"VIDEO_PUBLICATION",sequence:52,decision:"Widerrufen"},
+          {purpose:"WEBSITE_GROUP_PHOTOS",sequence:18,decision:"Abgelehnt"}]};
       };
       createRoot(document.getElementById("root")).render(<>
         <form id="stock"><PersonPicker staff lookup={lookup}/></form>
@@ -78,13 +79,15 @@ browserTest("name searches require an explicit person and a closed consent panel
     expect(await page.evaluate(()=>(window as FixtureWindow).reads)).toEqual([]);
     await page.getByRole("option",{name:/Person 1$/}).click();
     await page.getByText("Verlauf prüfen").click();
-    await page.getByText("Widerrufen").waitFor();
+    await page.getByText("Letzte Entscheidung je Zweck").waitFor();
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     }
-    await page.locator("select").selectOption("VIDEO_PUBLICATION");
-    await page.getByText("Verlauf prüfen").click();
+    const video=page.getByRole("button",{name:/Videoveröffentlichungen.*Widerrufen.*52/});
+    await video.press("Enter");
+    expect(await page.locator("select").inputValue()).toBe("VIDEO_PUBLICATION");
+    expect(await page.getByText("Letzte Entscheidung je Zweck").count()).toBe(0);
     await page.getByText("Ältere Einträge anzeigen").click();
     await page.getByText("Neueste Entscheidung · Widerrufen · Nr. 52").waitFor();
     await page.getByText("Erteilt",{exact:true}).waitFor();
