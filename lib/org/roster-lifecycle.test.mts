@@ -12,6 +12,7 @@ const f = vi.hoisted(() => {
   };
   return {
     actor: vi.fn(), live: vi.fn(), refresh: vi.fn(), source, target, transfer: vi.fn(), removeStaff: vi.fn(),
+    supportsPrimary: vi.fn(), primaries: vi.fn(), assignPrimary: vi.fn(),
     tx: {
       teamSeason: { findFirst: vi.fn() },
       playerSquadMember: { findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
@@ -26,6 +27,9 @@ vi.mock("@/lib/db/prisma", () => ({ prisma: { ...f.tx, $transaction: f.transacti
 vi.mock("./roster-access", () => ({ rosterActor: f.actor, liveRosterActor: f.live }));
 vi.mock("@/lib/teams/squad-change", () => ({ changeSquad: f.transfer }));
 vi.mock("@/lib/teams/staff-service", () => ({ changeStaff: f.removeStaff }));
+vi.mock("@/lib/teams/roster-primary", () => ({
+  supportsRosterPrimary: f.supportsPrimary, readRosterPrimaries: f.primaries, assignRosterPrimary: f.assignPrimary,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: f.refresh }));
 
 import { previewRosterChange, saveRosterChange, type RosterChange } from "./roster-lifecycle";
@@ -39,6 +43,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   f.actor.mockResolvedValue("editor");
   f.live.mockResolvedValue("editor");
+  f.supportsPrimary.mockResolvedValue(false);
+  f.primaries.mockResolvedValue([]);
   f.tx.teamSeason.findFirst.mockResolvedValue(f.target);
   f.tx.playerSquadMember.findFirst.mockResolvedValue(f.source);
   f.tx.playerSquadMember.findMany.mockResolvedValue([{ teamSeason: { displayName: "Gelb" } }]);
@@ -53,7 +59,8 @@ beforeEach(() => {
 
 test("previews one exact seasonal role, protects other tenants and flags an existing target", async () => {
   const preview = await previewRosterChange(scope, transfer);
-  expect(preview).toEqual({ sourceName: "Rot", targetName: "Blau", otherTeams: ["Gelb"], conflict: undefined, revision: expect.stringMatching(/^[a-f0-9]{64}$/) });
+  expect(preview).toEqual({ sourceName: "Rot", targetName: "Blau", otherTeams: ["Gelb"], conflict: undefined,
+    revision: expect.stringMatching(/^[a-f0-9]{64}$/), effectiveOn: expect.any(String) });
   expect(f.transaction).not.toHaveBeenCalled();
   expect(f.transfer).not.toHaveBeenCalled();
   expect(f.tx.playerSquadMember.findFirst).toHaveBeenCalledWith(expect.objectContaining({
@@ -84,7 +91,7 @@ test("delegates a confirmed transfer to the canonical transaction and refreshes 
   expect(f.live).toHaveBeenCalledWith(f.tx, "club", "editor", true);
   expect(f.transfer).toHaveBeenCalledWith({
     tenantId: "club", actor: "editor", teamSeasonId: "red-season", teamId: "red", squadMemberId: "source-entry",
-  }, { action: "transfer", targetId: "blue-season", version: f.source.updatedAt.toISOString(), shirtNumber: null }, f.tx);
+  }, { action: "transfer", targetId: "blue-season", version: f.source.updatedAt.toISOString(), shirtNumber: null }, f.tx, false);
   expect(f.refresh.mock.calls).toEqual([
     ["/dashboard/org-units"], ["/dashboard/teams/red", "layout"], ["/dashboard/teams/blue", "layout"],
   ]);
@@ -156,4 +163,32 @@ test("rejects staff roles with existing or newly added grants and rejects concur
   expect(await saveRosterChange(scope, endStaff, preview.revision, true)).toMatchObject({ ok: false });
   expect(f.removeStaff).not.toHaveBeenCalled();
   expect(f.tx.auditLog.create).not.toHaveBeenCalled();
+});
+
+test("promotes an existing additional team only after an explicit preview and leaves both roster rows alone", async () => {
+  const promote: RosterChange = { kind: "primary", role: "player", personId: "p1" };
+  f.supportsPrimary.mockResolvedValue(true);
+  f.primaries.mockResolvedValue([{ personId: "p1", teamSeasonId: "green-season", teamId: "green", name: "Grün" }]);
+  const preview = (await previewRosterChange(scope, promote))!;
+  expect(preview).toMatchObject({ sourceName: "Rot", primaryName: "Grün", sourceIsPrimary: false });
+  expect((await saveRosterChange(scope, promote, preview.revision, false)).ok).toBe(false);
+  f.primaries.mockResolvedValueOnce([{ personId: "p1", teamSeasonId: "red-season", teamId: "red", name: "Rot" }]);
+  expect((await saveRosterChange(scope, promote, preview.revision, true)).ok).toBe(false);
+  expect(f.assignPrimary).not.toHaveBeenCalled();
+  expect(await saveRosterChange(scope, promote, preview.revision, true)).toEqual({ ok: true });
+  expect(f.assignPrimary).toHaveBeenCalledWith(f.tx, { ...scope, personId: "p1" });
+  expect(f.tx.playerSquadMember.updateMany).not.toHaveBeenCalled();
+  expect(f.transfer).not.toHaveBeenCalled();
+  expect(f.tx.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+    action: "SET_PRIMARY_TEAM", beforeJson: { teamSeasonId: "green-season" }, afterJson: { teamSeasonId: "red-season" },
+  }) });
+});
+
+test("makes a separate primary transfer explicit before invoking the canonical team change", async () => {
+  f.supportsPrimary.mockResolvedValue(true);
+  f.primaries.mockResolvedValue([{ personId: "p1", teamSeasonId: "red-season", teamId: "red", name: "Rot" }]);
+  const preview = (await previewRosterChange(scope, transfer))!;
+  expect(preview).toMatchObject({ sourceIsPrimary: true, primaryName: "Rot", targetName: "Blau" });
+  expect((await saveRosterChange(scope, transfer, preview.revision, true)).ok).toBe(true);
+  expect(f.transfer).toHaveBeenCalledWith(expect.anything(), expect.anything(), f.tx, true);
 });

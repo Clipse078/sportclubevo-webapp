@@ -70,11 +70,12 @@ export async function OrganisationTeamRoster({ tenantId, seasonId, teamSeasonId 
         <div><h2 className="text-lg font-semibold">{roster.name}</h2><p>{roster.seasonName} · {range(roster)}</p></div>
         <a className={secondary} href={back}>Zur Struktur</a>
       </div>
-      {roster.canAdd && <InlineRosterAssignment team={roster.name}
+      {roster.canAdd && <InlineRosterAssignment team={roster.name} primaryAvailable={roster.primaryAvailable}
         searchAction={searchRosterPeople.bind(null, scope)}
         previewAction={previewRosterAssignment.bind(null, scope)}
         saveAction={saveRosterAssignment.bind(null, scope)} />}
       <TeamRosterList key={scope.teamSeasonId} people={roster.people}
+        primaryAvailable={roster.primaryAvailable}
         players={roster.canAdd ? roster.players : []} trainers={roster.canAdd ? roster.trainers : []}
         editableStaff={roster.editableStaff}
         targets={roster.destinations} actions={roster.canAdd ? {

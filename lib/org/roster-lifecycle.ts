@@ -8,20 +8,26 @@ import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { evaluatePlayerBirthYearEligibility } from "@/lib/teams/player-birth-year-eligibility";
 import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
 import { changeSquad } from "@/lib/teams/squad-change";
+import { assignRosterPrimary, readRosterPrimaries, supportsRosterPrimary } from "@/lib/teams/roster-primary";
 import { changeStaff } from "@/lib/teams/staff-service";
 import { staffRoles, type StaffRole } from "@/lib/teams/staff";
 import { liveRosterActor, rosterActor } from "./roster-access";
+import { rosterEffectiveDate } from "./roster-effective-date";
 
 type Scope = { tenantId: string; seasonId: string; teamSeasonId: string };
 export type RosterChange =
   | { kind: "end"; role: "player" | "trainer"; personId: string }
   | { kind: "end"; role: "staff"; staffRole: StaffRole; personId: string }
+  | { kind: "primary"; role: "player"; personId: string }
   | { kind: "transfer"; role: "player"; personId: string; targetId: string };
 
 export type RosterChangePreview = {
   revision: string;
+  effectiveOn: string;
   sourceName: string;
   targetName?: string;
+  primaryName?: string;
+  sourceIsPrimary?: boolean;
   otherTeams: string[];
   conflict?: string;
 };
@@ -31,6 +37,7 @@ const validId = (value: unknown): value is string => typeof value === "string" &
 function validChange(change: RosterChange): boolean {
   if (!change || !validId(change.personId)) return false;
   if (change.role === "staff") return change.kind === "end" && Object.hasOwn(staffRoles, change.staffRole);
+  if (change.kind === "primary") return change.role === "player";
   return change.kind === "end" ? change.role === "player" || change.role === "trainer"
     : change.kind === "transfer" && change.role === "player" && validId(change.targetId);
 }
@@ -53,6 +60,7 @@ function sourceScope(scope: Scope, change: RosterChange) {
 
 async function inspect(db: Prisma.TransactionClient, scope: Scope, change: RosterChange) {
   const where = sourceScope(scope, change);
+  const effectiveOn = rosterEffectiveDate();
   if (change.role === "staff") {
     const source = await db.teamStaffAssignment.findFirst({
       where: { ...where, role: change.staffRole },
@@ -66,9 +74,9 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, change: Roste
       ? "Diese Staff-Zuweisung hat Zugriffsrechte. Bitte im Trainerteam verwalten." : undefined;
     const revision = createHash("sha256").update(JSON.stringify([
       scope.tenantId, scope.seasonId, scope.teamSeasonId, change.personId, change.staffRole,
-      source.id, source.revision, source.teamSeason.displayName, conflict,
+      source.id, source.revision, source.teamSeason.displayName, conflict, effectiveOn,
     ])).digest("hex");
-    return { kind: "staff" as const, source, staffRole: change.staffRole, conflict, revision, otherTeams: [], target: undefined };
+    return { kind: "staff" as const, source, staffRole: change.staffRole, conflict, revision, effectiveOn, otherTeams: [], target: undefined };
   }
   const select = {
     id: true, status: true, updatedAt: true,
@@ -79,9 +87,13 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, change: Roste
     ? await db.playerSquadMember.findFirst({ where: { ...where, status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] } }, select })
     : await db.trainerTeamMember.findFirst({ where: { ...where, status: "ACTIVE" }, select });
   if (!source) return null;
+  const primaryAvailable = change.role === "player" && await supportsRosterPrimary(db);
+  if (change.kind === "primary" && (!primaryAvailable || !source.person.isPlayer)) return null;
+  const [primary] = primaryAvailable ? await readRosterPrimaries(db, scope, [change.personId]) : [];
 
   let target;
-  let conflict;
+  let conflict = change.kind === "primary" && primary?.teamSeasonId === scope.teamSeasonId
+    ? "Dieses Team ist bereits als Hauptteam festgelegt." : undefined;
   let otherTeams: string[] = [];
   if (change.kind === "transfer") {
     if (change.targetId === scope.teamSeasonId || !source.person.isPlayer) return null;
@@ -116,9 +128,9 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, change: Roste
   const revision = createHash("sha256").update(JSON.stringify([
     scope.tenantId, scope.seasonId, scope.teamSeasonId, change.kind, change.role, change.personId,
     source.id, source.status, source.updatedAt, source.teamSeason.displayName,
-    target?.id, target?.updatedAt, target?.displayName, target?.team.ageGroup, conflict, otherTeams,
+    target?.id, target?.updatedAt, target?.displayName, target?.team.ageGroup, conflict, otherTeams, primary, effectiveOn,
   ])).digest("hex");
-  return { kind: "roster" as const, source, target, conflict, revision, otherTeams };
+  return { kind: "roster" as const, source, target, conflict, revision, effectiveOn, otherTeams, primary };
 }
 
 export async function previewRosterChange(scope: Scope, change: RosterChange): Promise<RosterChangePreview | null> {
@@ -129,7 +141,10 @@ export async function previewRosterChange(scope: Scope, change: RosterChange): P
   if (!preview || await rosterActor(scope.tenantId, true) !== actor) return null;
   return {
     sourceName: preview.source.teamSeason.displayName, targetName: preview.target?.displayName,
-    revision: preview.revision, conflict: preview.conflict, otherTeams: preview.otherTeams,
+    revision: preview.revision, effectiveOn: preview.effectiveOn, conflict: preview.conflict, otherTeams: preview.otherTeams,
+    ...(preview.kind === "roster" && preview.primary ? {
+      primaryName: preview.primary.name, sourceIsPrimary: preview.primary.teamSeasonId === scope.teamSeasonId,
+    } : {}),
   };
 }
 
@@ -162,11 +177,22 @@ export async function saveRosterChange(scope: Scope, change: RosterChange, revis
       }
       const { source, target } = preview;
       const teamId = source.teamSeason.teamId;
+      if (change.kind === "primary") {
+        await assignRosterPrimary(tx, { ...scope, personId: change.personId });
+        await tx.auditLog.create({ data: {
+          tenantId, actorUserId: actor, moduleKey: "teams", entityType: "PlayerSquadMember",
+          entityId: source.id, action: "SET_PRIMARY_TEAM",
+          beforeJson: { teamSeasonId: preview.primary?.teamSeasonId ?? null },
+          afterJson: { teamSeasonId }, metadataJson: { seasonId, personId: change.personId, source: "organisation" },
+        } });
+        return preview.primary ? [teamId, preview.primary.teamId] : [teamId];
+      }
       if (change.kind === "transfer") {
         if (!target) return null;
+        const primaryTransfer = preview.primary?.teamSeasonId === teamSeasonId;
         const result = await changeSquad({
           tenantId, teamId, teamSeasonId, squadMemberId: source.id, actor,
-        }, { action: "transfer", targetId: target.id, version: source.updatedAt.toISOString(), shirtNumber: null }, tx);
+        }, { action: "transfer", targetId: target.id, version: source.updatedAt.toISOString(), shirtNumber: null }, tx, primaryTransfer);
         return result.status === 200 ? [teamId, target.teamId] : null;
       }
 
@@ -178,12 +204,15 @@ export async function saveRosterChange(scope: Scope, change: RosterChange, revis
         })
         : await tx.trainerTeamMember.updateMany({ where: { ...where, status: "ACTIVE" }, data: archived });
       if (changed.count !== 1) return null;
+      const endedPrimary = preview.primary?.teamSeasonId === teamSeasonId;
       await tx.auditLog.create({
         data: {
           tenantId, actorUserId: actor, moduleKey: "teams",
           entityType: change.role === "player" ? "PlayerSquadMember" : "TrainerTeamMember",
-          entityId: source.id, action: "ARCHIVE", beforeJson: { status: source.status },
-          afterJson: archived, metadataJson: { teamSeasonId, seasonId, personId: change.personId, source: "organisation" },
+          entityId: source.id, action: "ARCHIVE",
+          beforeJson: { status: source.status, ...(endedPrimary ? { rosterPrimarySeasonId: seasonId } : {}) },
+          afterJson: { ...archived, ...(endedPrimary ? { rosterPrimarySeasonId: null } : {}) },
+          metadataJson: { teamSeasonId, seasonId, personId: change.personId, source: "organisation" },
         },
       });
       return [teamId];

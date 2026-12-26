@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { currentTeamSeasonWhere } from "./current-season";
 import { evaluatePlayerBirthYearEligibility } from "./player-birth-year-eligibility";
 import { rosterEligibilityErrorMessage } from "./roster-eligibility-presentation";
+import { assignRosterPrimary, readRosterPrimaries, supportsRosterPrimary } from "./roster-primary";
 
 const version = z.string().datetime();
 const number = z.number().int().min(1).max(99).nullable();
@@ -36,7 +37,9 @@ export async function squadDestinations(tenantId: string, seasonId: string, endD
 type Scope = { tenantId: string; teamId: string; teamSeasonId: string; squadMemberId: string; actor: string };
 const conflict = { status: 409, error: "Kader wurde geändert. Bitte neu laden." };
 
-export async function changeSquad(scope: Scope, change: z.infer<typeof squadChange>, transaction?: Prisma.TransactionClient) {
+export async function changeSquad(
+  scope: Scope, change: z.infer<typeof squadChange>, transaction?: Prisma.TransactionClient, reviewedPrimaryTransfer = false,
+) {
   const { tenantId, teamId, teamSeasonId, squadMemberId, actor } = scope;
   const team = { tenantId, isActive: true };
   try {
@@ -55,6 +58,16 @@ export async function changeSquad(scope: Scope, change: z.infer<typeof squadChan
       });
       if (!source) return { status: 404, error: "Kein bearbeitbarer Kadereintrag." };
       if (source.updatedAt.toISOString() !== change.version) return conflict;
+      const seasonScope = { tenantId, seasonId: source.teamSeason.seasonId };
+      let movesPrimary = false;
+      if (change.action === "transfer" && await supportsRosterPrimary(tx)) {
+        const [primary] = await readRosterPrimaries(tx, seasonScope, [source.personId]);
+        movesPrimary = primary?.teamSeasonId === teamSeasonId;
+        if (movesPrimary && !reviewedPrimaryTransfer) {
+          return { status: 409, error: "Hauptteam unter Vereinsorganisation → Struktur → Kader mit Vorschau wechseln." };
+        }
+      }
+      if (reviewedPrimaryTransfer && !movesPrimary) return conflict;
       const targetId = change.action === "edit" ? teamSeasonId : change.targetId;
       const { shirtNumber } = change;
       if (change.action !== "edit") {
@@ -108,12 +121,13 @@ export async function changeSquad(scope: Scope, change: z.infer<typeof squadChan
           await tx.playerSquadMember.update({
             where: { id: squadMemberId }, data: { status: "ARCHIVED", isWebsiteVisible: false, showInMatchPlan: false },
           });
+          if (movesPrimary) await assignRosterPrimary(tx, { ...seasonScope, teamSeasonId: targetId, personId: source.personId });
         }
       }
       await tx.auditLog.create({ data: {
         actorUserId: actor, tenantId, moduleKey: "teams", entityType: "PlayerSquadMember",
         entityId: squadMemberId, action: change.action.toUpperCase(),
-        metadataJson: { teamSeasonId, targetId, personId: source.personId },
+        metadataJson: { teamSeasonId, targetId, personId: source.personId, ...(movesPrimary ? { primaryTeamMoved: true } : {}) },
       } });
       return { status: 200 };
     };

@@ -2,8 +2,12 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 const f = vi.hoisted(() => ({
   actor: vi.fn(), seasons: vi.fn(), teams: vi.fn(), members: vi.fn(), team: vi.fn(),
+  supportsPrimary: vi.fn(), primaries: vi.fn(),
 }));
 vi.mock("./roster-access", () => ({ rosterActor: f.actor }));
+vi.mock("@/lib/teams/roster-primary", () => ({
+  supportsRosterPrimary: f.supportsPrimary, readRosterPrimaries: f.primaries,
+}));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     season: { findMany: f.seasons },
@@ -20,6 +24,7 @@ const person = { id: "a", firstName: "Alex", lastName: "Test", displayName: null
 beforeEach(() => {
   vi.resetAllMocks();
   f.actor.mockResolvedValue("reader");
+  f.supportsPrimary.mockResolvedValue(false);
   f.seasons.mockResolvedValue([current, future]);
   f.teams.mockResolvedValue([
     { id: "now", seasonId: "s26", displayName: "Rot", team: { ageGroup: "Aktive" } },
@@ -60,7 +65,7 @@ test("team view restricts the exact scope and keeps coaching and staff roles sep
     playerSquadMembers: [{ person }], trainerTeamMembers: [{ person, roleLabel: "Assistenz" }],
     staffAssignments: [{ person, role: "CARE" }],
   });
-  f.actor.mockResolvedValueOnce("reader").mockResolvedValueOnce("reader").mockResolvedValueOnce(null);
+  f.actor.mockResolvedValueOnce("reader").mockResolvedValueOnce(null).mockResolvedValueOnce("reader");
   const roster = await loadOrganisationTeamRoster("verein", "s26", "now");
   expect(roster).toMatchObject({
     canAdd: false, players: ["a"], trainers: ["a"],
@@ -84,4 +89,20 @@ test("only offers staff rows without grants in the inline management view", asyn
   }).mockResolvedValueOnce({ id: "now" });
   const roster = await loadOrganisationTeamRoster("verein", "s26", "now");
   expect(roster).toMatchObject({ canAdd: true, editableStaff: [{ personId: "a", role: "CARE" }] });
+});
+
+test("shows a scoped primary or additional marker without disclosing another team's identity", async () => {
+  f.team.mockResolvedValue({
+    id: "now", teamId: "root", displayName: "Rot", season: current,
+    playerSquadMembers: [{ person }], trainerTeamMembers: [], staffAssignments: [],
+  });
+  f.actor.mockImplementation(async (_tenant, edit) => edit ? null : "reader");
+  f.supportsPrimary.mockResolvedValue(true);
+  f.primaries.mockResolvedValueOnce([{ personId: "a", teamSeasonId: "other", teamId: "blue", name: "Blau", available: true }]);
+  const team = await loadOrganisationTeamRoster("verein", "s26", "now");
+  expect(team).toMatchObject({ canAdd: false, primaryAvailable: true, people: [{ id: "a", placement: "additional" }] });
+  expect(JSON.stringify(team)).not.toContain("Blau");
+  expect(f.primaries).toHaveBeenCalledWith(expect.anything(), { tenantId: "verein", seasonId: "s26" }, ["a"]);
+  f.primaries.mockResolvedValueOnce([{ personId: "a", teamSeasonId: "now", teamId: "root", name: "Rot", available: true }]);
+  expect(await loadOrganisationTeamRoster("verein", "s26", "now")).toMatchObject({ people: [{ placement: "primary" }] });
 });

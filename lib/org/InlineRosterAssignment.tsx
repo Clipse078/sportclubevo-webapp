@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useId, useState, useTransition, type FormEvent } from "react";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { roleKeys, staffRoles } from "@/lib/teams/staff";
-import type { RosterPreview, RosterRole } from "./roster-assignment";
+import type { RosterPlacement, RosterPreview, RosterRole } from "./roster-assignment";
 import type { PlanningPerson } from "./roster-planning";
 
 const label = { player: "Spieler/in", trainer: "Trainer/in", ...staffRoles };
@@ -13,14 +13,17 @@ const secondary = "fca-button-secondary min-h-11";
 
 type Props = {
   team: string;
+  primaryAvailable?: boolean;
   searchAction: (role: RosterRole, query: string) => Promise<PlanningPerson[]>;
-  previewAction: (role: RosterRole, ids: string[]) => Promise<RosterPreview | null>;
-  saveAction: (role: RosterRole, ids: string[], revision: string, confirmed: boolean) =>
+  previewAction: (role: RosterRole, ids: string[], placement?: RosterPlacement) => Promise<RosterPreview | null>;
+  saveAction: (role: RosterRole, ids: string[], revision: string, confirmed: boolean, placement?: RosterPlacement) =>
     Promise<{ ok: true; count: number } | { ok: false; message: string }>;
 };
 
-export function InlineRosterAssignment({ team, searchAction, previewAction, saveAction }: Props) {
+export function InlineRosterAssignment({ team, primaryAvailable, searchAction, previewAction, saveAction }: Props) {
+  const placementControl = useId();
   const [role, setRole] = useState<RosterRole>("player");
+  const [placement, setPlacement] = useState<RosterPlacement | "">("");
   const [query, setQuery] = useState("");
   const [matches, setMatches] = useState<PlanningPerson[] | null>(null);
   const [picked, setPicked] = useState<PlanningPerson[]>([]);
@@ -57,7 +60,8 @@ export function InlineRosterAssignment({ team, searchAction, previewAction, save
     resetPreview();
     run(async () => {
       try {
-        const result = await previewAction(role, picked.map(row => row.id));
+        const ids = picked.map(row => row.id);
+        const result = placement ? await previewAction(role, ids, placement) : await previewAction(role, ids);
         if (result) setPreview(result);
         else fail("Vorschau nicht verfügbar. Auswahl und Berechtigungen prüfen.");
       } catch { fail("Vorschau gerade nicht verfügbar."); }
@@ -70,7 +74,9 @@ export function InlineRosterAssignment({ team, searchAction, previewAction, save
     fail("");
     run(async () => {
       try {
-        const result = await saveAction(role, picked.map(row => row.id), preview.revision, confirmed);
+        const ids = picked.map(row => row.id);
+        const result = placement ? await saveAction(role, ids, preview.revision, confirmed, placement)
+          : await saveAction(role, ids, preview.revision, confirmed);
         if (!result.ok) {
           setPreview(null);
           confirm(false);
@@ -99,6 +105,7 @@ export function InlineRosterAssignment({ team, searchAction, previewAction, save
       <form method="post" autoComplete="off" onSubmit={find} className="grid items-end gap-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]">
         <label>Rolle<select className={field} value={role} onChange={event => {
           setRole(event.target.value as RosterRole);
+          setPlacement("");
           setPicked([]);
           setMatches(null);
           resetPreview();
@@ -110,6 +117,17 @@ export function InlineRosterAssignment({ team, searchAction, previewAction, save
           placeholder="Vor- oder Nachname" onChange={event => { setQuery(event.target.value); setMatches(null); }} /></label>
         <button className={secondary} disabled={query.trim().length < 2}>Suchen</button>
       </form>
+      {primaryAvailable && role === "player" && <div className="min-w-0 sm:max-w-64">
+        <label htmlFor={placementControl}>Teamzuweisung</label>
+        <select id={placementControl} className={field} value={placement} onChange={event => {
+          setPlacement(event.target.value as RosterPlacement | "");
+          resetPreview();
+        }}>
+          <option value="">Team zuweisen</option>
+          <option value="primary">Hauptteam</option>
+          <option value="additional">Zusatzteam</option>
+        </select>
+      </div>}
       {matches && <div className="rounded-xl border border-[var(--border)] px-3">
         {matches.length === 0 && <p className="py-3">Keine passenden Personen. Suche präzisieren.</p>}
         {matches.map(person => <label key={person.id}
@@ -129,20 +147,23 @@ export function InlineRosterAssignment({ team, searchAction, previewAction, save
         <button type="button" className={secondary} onClick={showPreview}>Vorschau · {picked.length}</button>
       </div>}
       {preview && <form method="post" onSubmit={save} className="space-y-3 rounded-xl bg-[var(--surface-2)] p-3">
-        <h3 className="font-semibold">{label[role]} · {team}</h3>
-        <p>Die Zuweisung gilt ab dem Speichern für diese Saison.</p>
+        <h3 className="font-semibold">{label[role]} · {team}{placement ? placement === "primary" ? " · Hauptteam" : " · Zusatzteam" : ""}</h3>
+        <p>Gültig ab Speichern{preview.effectiveOn ? " · " + preview.effectiveOn : ""}</p>
         {role !== "player" && role !== "trainer" && <p>Staff-Zuweisung ohne zusätzliche Zugriffsrechte.</p>}
         <ul className="divide-y divide-[var(--border)]">{preview.rows.map(row => <li key={row.id} className="flex items-center gap-2 py-2">
           <PersonAvatar name={row.name} imageUrl={row.imageUrl} size={24} />
           <div><strong>{row.name}</strong>
-            {row.otherTeams.length > 0 && <p>Bereits bei {row.otherTeams.join(" · ")} · Zuweisung bleibt bestehen</p>}
+            {row.primaryTeam && <p>{placement === "primary"
+              ? `Hauptteam ${row.primaryTeam.name} → ${team}. ${row.primaryTeam.name} bleibt Zusatzteam.`
+              : `Hauptteam bleibt ${row.primaryTeam.name}.`}</p>}
+            {row.otherTeams.length > 0 && !row.primaryTeam && <p>Bereits bei {row.otherTeams.join(" · ")} · Zuweisung bleibt bestehen</p>}
             {row.conflict && <p className="text-amber-900">{row.conflict}</p>}
           </div>
         </li>)}</ul>
         {!preview.rows.some(row => row.conflict) && <>
           <label className="flex min-h-11 cursor-pointer items-center gap-2">
             <NativeSwitch checked={confirmed} required onChange={event => confirm(event.target.checked)} />
-            Zuweisung für diese Saison bestätigen
+            {placement === "primary" ? "Hauptteam für diese Saison bestätigen" : "Zuweisung für diese Saison bestätigen"}
           </label>
           <button className="fca-button-primary min-h-11" disabled={!confirmed}>Personen zuweisen</button>
         </>}

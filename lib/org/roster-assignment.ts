@@ -12,14 +12,18 @@ import { changeStaff } from "@/lib/teams/staff-service";
 import { staffRoles, type StaffRole } from "@/lib/teams/staff";
 import { liveRosterActor, rosterActor } from "./roster-access";
 import type { PlanningPerson } from "./roster-planning";
+import { rosterEffectiveDate } from "./roster-effective-date";
+import { assignRosterPrimary, readRosterPrimaries, supportsRosterPrimary } from "@/lib/teams/roster-primary";
 
 export type RosterRole = "player" | "trainer" | StaffRole;
+export type RosterPlacement = "primary" | "additional";
 type Scope = { tenantId: string; seasonId: string; teamSeasonId: string };
 export type RosterPreview = {
   revision: string;
-  rows: (PlanningPerson & { otherTeams: string[]; conflict?: string })[];
+  effectiveOn: string;
+  rows: (PlanningPerson & { otherTeams: string[]; primaryTeam?: { name: string }; conflict?: string })[];
 };
-type Selection = { role: RosterRole; ids: string[] };
+type Selection = { role: RosterRole; ids: string[]; placement?: RosterPlacement };
 type SaveResult = { ok: true; count: number } | { ok: false; message: string };
 
 const maxBatch = 12;
@@ -28,10 +32,12 @@ const id = (value: unknown): value is string => typeof value === "string" && /^[
 const validRole = (role: unknown): role is RosterRole =>
   role === "player" || role === "trainer" || typeof role === "string" && Object.hasOwn(staffRoles, role);
 
-function selection(role: unknown, ids: unknown): Selection | null {
+function selection(role: unknown, ids: unknown, placement: unknown): Selection | null {
   if (!validRole(role) || !Array.isArray(ids) || ids.length < 1 || ids.length > maxBatch ||
     !ids.every(id) || new Set(ids).size !== ids.length) return null;
-  return { role, ids: [...ids].sort() };
+  if (placement === undefined) return { role, ids: [...ids].sort() };
+  if (role !== "player" || placement !== "primary" && placement !== "additional") return null;
+  return { role, ids: [...ids].sort(), placement };
 }
 
 function mutableTeam(db: Prisma.TransactionClient, scope: Scope) {
@@ -61,8 +67,9 @@ function eligible(team: Team, birthDate: Date | null) {
   }).ok;
 }
 
-async function inspect(db: Prisma.TransactionClient, scope: Scope, team: Team, picked: Selection): Promise<RosterPreview | null> {
-  const { role, ids } = picked;
+async function inspect(db: Prisma.TransactionClient, scope: Scope, team: Team, picked: Selection) {
+  const { role, ids, placement } = picked;
+  if (placement && !await supportsRosterPrimary(db)) return null;
   const people = await db.person.findMany({
     where: { ...peopleScope(scope.tenantId, role), id: { in: ids } }, select: fields,
   });
@@ -75,22 +82,29 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, team: Team, p
     ? await db.playerSquadMember.findMany({ where: { ...match, status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] } }, select: shape })
     : role === "trainer" ? await db.trainerTeamMember.findMany({ where: { ...match, status: "ACTIVE" }, select: shape })
     : await db.teamStaffAssignment.findMany({ where: { ...match, role }, select: shape });
+  const primaries = placement ? await readRosterPrimaries(db, scope, ids) : [];
+  const byPerson = new Map(primaries.map(primary => [primary.personId, primary]));
   const rows = people.map(person => {
     const assignments = memberships.filter(row => row.personId === person.id);
+    const primaryTeam = byPerson.get(person.id);
     const conflict = assignments.some(row => row.teamSeasonId === team.id) ? "Bereits in diesem Team"
-      : role === "player" && !eligible(team, person.dateOfBirth) ? "Jahrgang für dieses Team prüfen" : undefined;
+      : role === "player" && !eligible(team, person.dateOfBirth) ? "Jahrgang für dieses Team prüfen"
+      : placement === "additional" && !primaryTeam?.available ? "Zuerst ein aktives Hauptteam festlegen" : undefined;
     return {
       ...project(person),
       otherTeams: assignments.filter(row => row.teamSeasonId !== team.id).map(row => row.teamSeason.displayName)
         .sort((a, b) => a.localeCompare(b, "de-CH")),
+      ...(primaryTeam ? { primaryTeam } : {}),
       conflict,
     };
   }).sort((a, b) => a.name.localeCompare(b.name, "de-CH") || a.id.localeCompare(b.id));
+  const effectiveOn = rosterEffectiveDate();
   const revision = createHash("sha256").update(JSON.stringify([
-    scope.tenantId, scope.seasonId, team.id, role, ids,
+    scope.tenantId, scope.seasonId, team.id, role, ids, placement, effectiveOn,
     memberships.map(row => [row.id, row.updatedAt.toISOString()]).sort(),
+    primaries.map(row => [row.personId, row.teamSeasonId, row.name, row.available]).sort(),
   ])).digest("hex");
-  return { revision, rows };
+  return { revision, effectiveOn, rows };
 }
 
 export async function searchRosterPeople(scope: Scope, role: RosterRole, query: string) {
@@ -129,15 +143,18 @@ export async function searchRosterPeople(scope: Scope, role: RosterRole, query: 
   return people.filter(person => role !== "player" || eligible(team, person.dateOfBirth)).map(project);
 }
 
-export async function previewRosterAssignment(scope: Scope, role: RosterRole, ids: string[]): Promise<RosterPreview | null> {
-  const picked = selection(role, ids);
+export async function previewRosterAssignment(scope: Scope, role: RosterRole, ids: string[], placement?: RosterPlacement): Promise<RosterPreview | null> {
+  const picked = selection(role, ids, placement);
   if (!picked) return null;
   const actor = await rosterActor(scope.tenantId, true);
   if (!actor) return null;
   const team = await mutableTeam(prisma, scope);
   if (!team) return null;
   const preview = await inspect(prisma, scope, team, picked);
-  return (await rosterActor(scope.tenantId, true)) === actor ? preview : null;
+  if (!preview || await rosterActor(scope.tenantId, true) !== actor) return null;
+  return { ...preview, rows: preview.rows.map(({ primaryTeam, ...row }) => ({
+    ...row, ...(primaryTeam ? { primaryTeam: { name: primaryTeam.name } } : {}),
+  })) };
 }
 
 async function addToRoster(tx: Prisma.TransactionClient, input: {
@@ -166,9 +183,9 @@ async function addToRoster(tx: Prisma.TransactionClient, input: {
 }
 
 export async function saveRosterAssignment(
-  scope: Scope, role: RosterRole, ids: string[], revision: string, confirmed: boolean,
+  scope: Scope, role: RosterRole, ids: string[], revision: string, confirmed: boolean, placement?: RosterPlacement,
 ): Promise<SaveResult> {
-  const picked = selection(role, ids);
+  const picked = selection(role, ids, placement);
   if (!picked || confirmed !== true || typeof revision !== "string" || !/^[a-f0-9]{64}$/.test(revision)) {
     return { ok: false, message: genericError };
   }
@@ -182,25 +199,34 @@ export async function saveRosterAssignment(
       if (!preview || preview.revision !== revision || preview.rows.some(row => row.conflict)) return null;
       if (await liveRosterActor(tx, scope.tenantId, actor, true) !== actor) return null;
 
-      for (const personId of picked.ids) {
+      const otherTeams = new Set<string>();
+      for (const { id: personId, primaryTeam } of preview.rows) {
         const result = await addToRoster(tx, {
           tenantId: scope.tenantId, teamId: team.teamId, teamSeasonId: team.id, personId, isWebsiteVisible: false,
         }, actor, picked.role);
         if (!result) throw new Error(genericError);
+        if (picked.placement === "primary") {
+          await assignRosterPrimary(tx, { ...scope, personId });
+          if (primaryTeam) otherTeams.add(primaryTeam.teamId);
+        }
         await tx.auditLog.create({
           data: {
             tenantId: scope.tenantId, actorUserId: actor, moduleKey: "teams",
             action: result.outcome === "REACTIVATED" ? "UPDATE" : "CREATE",
             entityType: result.entityType, entityId: result.entityId,
-            metadataJson: { seasonId: scope.seasonId, teamSeasonId: team.id, personId, source: "organisation" },
+            metadataJson: {
+              seasonId: scope.seasonId, teamSeasonId: team.id, personId, source: "organisation",
+              ...(picked.placement ? { placement: picked.placement, previousPrimary: primaryTeam?.teamSeasonId ?? null } : {}),
+            },
           },
         });
       }
-      return { teamId: team.teamId, count: picked.ids.length };
+      return { teamId: team.teamId, count: picked.ids.length, otherTeams: [...otherTeams] };
     }, { isolationLevel: "Serializable" });
     if (!result) return { ok: false, message: "Kaderstand geändert. Bitte eine neue Vorschau öffnen." };
     revalidatePath("/dashboard/org-units");
     revalidatePath("/dashboard/teams/" + result.teamId, "layout");
+    for (const teamId of result.otherTeams) revalidatePath("/dashboard/teams/" + teamId, "layout");
     return { ok: true, count: result.count };
   } catch {
     return { ok: false, message: genericError };

@@ -3100,6 +3100,7 @@ model TeamSeason {
   tournamentEvents       Event[]                 @relation("TournamentTeamSeason")
 
   @@unique([teamId, seasonId])
+  @@unique([id, seasonId], map: "TeamSeason_id_seasonId_key")
   @@index([seasonId])
   @@index([status])
   @@index([participationType])
@@ -3171,6 +3172,9 @@ model PlayerSquadMember {
   sortOrder        Int               @default(0)
   remarks          String?
   showInMatchPlan  Boolean           @default(false)
+  /// Optional designation on the canonical roster row. The dedicated primary-team operation
+  /// uses SQL so existing Prisma roster reads and writes still work before this migration.
+  rosterPrimarySeasonId String?     @ignore
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
@@ -3178,6 +3182,7 @@ model PlayerSquadMember {
   person     Person     @relation(fields: [personId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@unique([teamSeasonId, personId])
+  @@unique([personId, rosterPrimarySeasonId], map: "PlayerSquadMember_personId_rosterPrimarySeasonId_key")
   @@index([personId])
   @@index([teamSeasonId, status])
   @@index([teamSeasonId, isWebsiteVisible])

@@ -8,7 +8,7 @@ const f = vi.hoisted(() => {
   const team = { id: "team-season", teamId: "team", team: { ageGroup: "Aktive" }, season: { startDate: new Date("2026-07-01") } };
   return {
     actor: vi.fn(), live: vi.fn(), addPlayer: vi.fn(), addTrainer: vi.fn(), addStaff: vi.fn(), refresh: vi.fn(),
-    people, team,
+    people, team, supportsPrimary: vi.fn(), primaries: vi.fn(), assignPrimary: vi.fn(),
     tx: {
       teamSeason: { findFirst: vi.fn() }, person: { findMany: vi.fn() },
       playerSquadMember: { findMany: vi.fn() }, trainerTeamMember: { findMany: vi.fn() },
@@ -22,6 +22,9 @@ vi.mock("@/lib/db/prisma", () => ({ prisma: { ...f.tx, $transaction: f.transacti
 vi.mock("./roster-access", () => ({ rosterActor: f.actor, liveRosterActor: f.live }));
 vi.mock("@/lib/teams/roster-membership-service", () => ({ addPlayerToTeamSeason: f.addPlayer, addTrainerToTeamSeason: f.addTrainer }));
 vi.mock("@/lib/teams/staff-service", () => ({ changeStaff: f.addStaff }));
+vi.mock("@/lib/teams/roster-primary", () => ({
+  supportsRosterPrimary: f.supportsPrimary, readRosterPrimaries: f.primaries, assignRosterPrimary: f.assignPrimary,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: f.refresh }));
 
 import { previewRosterAssignment, saveRosterAssignment, searchRosterPeople } from "./roster-assignment";
@@ -32,6 +35,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   f.actor.mockResolvedValue("editor");
   f.live.mockResolvedValue("editor");
+  f.supportsPrimary.mockResolvedValue(false);
+  f.primaries.mockResolvedValue([]);
   f.tx.teamSeason.findFirst.mockResolvedValue(f.team);
   f.tx.person.findMany.mockResolvedValue(f.people);
   f.tx.playerSquadMember.findMany.mockResolvedValue([]);
@@ -134,4 +139,48 @@ test("adds canonical staff labels with both access flags off and independent aud
   expect(f.tx.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({
     entityType: "TeamStaffAssignment", entityId: "staff-new", action: "CREATE",
   }) });
+});
+
+test("previews and audits a batch main-team change while keeping the old roster assignments", async () => {
+  const main = { personId: "p1", teamSeasonId: "older-season-team", teamId: "old", name: "Blau", available: true };
+  f.supportsPrimary.mockResolvedValue(true);
+  f.primaries.mockResolvedValue([main]);
+  const preview = await previewRosterAssignment(scope, "player", ids, "primary");
+  expect(preview).toMatchObject({ effectiveOn: expect.stringMatching(/^\d\d\.\d\d\.\d{4}$/), rows: [{ primaryTeam: { name: "Blau" } }, { id: "p2" }] });
+  expect(preview?.rows[0]?.primaryTeam).toEqual({ name: "Blau" });
+  expect(f.addPlayer).not.toHaveBeenCalled();
+  expect((await saveRosterAssignment(scope, "player", ids, preview!.revision, true, "additional")).ok).toBe(false);
+  f.primaries.mockResolvedValueOnce([{ ...main, teamSeasonId: "changed" }]);
+  expect((await saveRosterAssignment(scope, "player", ids, preview!.revision, true, "primary")).ok).toBe(false);
+  expect(await saveRosterAssignment(scope, "player", ids, preview!.revision, true, "primary")).toEqual({ ok: true, count: 2 });
+  expect(f.assignPrimary).toHaveBeenNthCalledWith(1, f.tx, { ...scope, personId: "p1" });
+  expect(f.assignPrimary).toHaveBeenNthCalledWith(2, f.tx, { ...scope, personId: "p2" });
+  expect(f.tx.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+    metadataJson: expect.objectContaining({ placement: "primary", previousPrimary: "older-season-team" }),
+  }) });
+  expect(f.refresh).toHaveBeenCalledWith("/dashboard/teams/old", "layout");
+});
+
+test("blocks additional teams without a main team, wrong roles and an absent migration", async () => {
+  expect(await previewRosterAssignment(scope, "player", ids, "primary")).toBeNull();
+  f.supportsPrimary.mockResolvedValue(true);
+  expect(await previewRosterAssignment(scope, "trainer", ids, "primary")).toBeNull();
+  const preview = await previewRosterAssignment(scope, "player", ids, "additional");
+  expect(preview?.rows[0]?.conflict).toBe("Zuerst ein aktives Hauptteam festlegen");
+  expect((await saveRosterAssignment(scope, "player", ids, preview!.revision, true, "additional")).ok).toBe(false);
+  expect(f.assignPrimary).not.toHaveBeenCalled();
+  expect(f.addPlayer).not.toHaveBeenCalled();
+});
+
+test("adds an additional team while preserving the active primary designation", async () => {
+  f.supportsPrimary.mockResolvedValue(true);
+  f.tx.person.findMany.mockResolvedValue([f.people[0]]);
+  f.primaries.mockResolvedValue([{ personId: "p1", teamSeasonId: "main-season", teamId: "main", name: "Blau", available: true }]);
+  const preview = (await previewRosterAssignment(scope, "player", ["p1"], "additional"))!;
+  expect(preview.rows).toMatchObject([{ primaryTeam: { name: "Blau" }, conflict: undefined }]);
+  expect(await saveRosterAssignment(scope, "player", ["p1"], preview.revision, true, "additional")).toEqual({ ok: true, count: 1 });
+  expect(f.addPlayer).toHaveBeenCalledWith({
+    tenantId: "verein", teamId: "team", teamSeasonId: "team-season", personId: "p1", isWebsiteVisible: false,
+  }, f.tx);
+  expect(f.assignPrimary).not.toHaveBeenCalled();
 });

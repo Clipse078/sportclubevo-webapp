@@ -7,6 +7,7 @@ import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { staffRoles } from "@/lib/teams/staff";
 import { reviewerLabels } from "../reviewer-labels";
 import { rosterActor } from "./roster-access";
+import { readRosterPrimaries, supportsRosterPrimary } from "@/lib/teams/roster-primary";
 import {
   planningSeasons, type PlanningPerson, type PlanningRow, type PlanningTeam,
 } from "./roster-planning";
@@ -100,6 +101,7 @@ export async function readRosterPlan(
 
 export type TeamRosterPerson = PlanningPerson & {
   roles: string[];
+  placement?: "primary" | "additional";
 };
 
 export async function loadOrganisationTeamRoster(tenantId: string, seasonId: string, teamSeasonId: string) {
@@ -125,18 +127,23 @@ export async function loadOrganisationTeamRoster(tenantId: string, seasonId: str
       },
     },
   });
-  if (!row || await rosterActor(tenantId) !== actor) return null;
+  if (!row) return null;
 
-  const canAdd = (await rosterActor(tenantId, true)) === actor &&
-    Boolean(await prisma.teamSeason.findFirst({
+  const [editor, primaryAvailable] = await Promise.all([rosterActor(tenantId, true), supportsRosterPrimary(prisma)]);
+  const canAdd = editor === actor && Boolean(await prisma.teamSeason.findFirst({
       where: { ...liveTeam(tenantId), id: row.id, seasonId, ...currentTeamSeasonWhere() },
       select: { id: true },
     }));
-  const destinations = canAdd && row.playerSquadMembers.length > 0 ? await prisma.teamSeason.findMany({
-    where: { ...liveTeam(tenantId), seasonId, id: { not: row.id }, ...currentTeamSeasonWhere() },
-    select: { id: true, displayName: true },
-    orderBy: [{ displayName: "asc" }, { id: "asc" }],
-  }) : [];
+  const players = row.playerSquadMembers.map(member => member.person.id);
+  const [destinations, primaries] = await Promise.all([
+    canAdd && players.length ? prisma.teamSeason.findMany({
+      where: { ...liveTeam(tenantId), seasonId, id: { not: row.id }, ...currentTeamSeasonWhere() },
+      select: { id: true, displayName: true },
+      orderBy: [{ displayName: "asc" }, { id: "asc" }],
+    }) : [],
+    primaryAvailable ? readRosterPrimaries(prisma, { tenantId, seasonId }, players) : [],
+  ]);
+  if (await rosterActor(tenantId) !== actor) return null;
   const people = new Map<string, TeamRosterPerson>();
   function add(person: Name & { imageUrl: string | null }, role: string) {
     const entry = people.get(person.id) ?? {
@@ -148,10 +155,14 @@ export async function loadOrganisationTeamRoster(tenantId: string, seasonId: str
   for (const record of row.playerSquadMembers) add(record.person, "Spieler/in");
   for (const record of row.trainerTeamMembers) add(record.person, record.roleLabel ? "Trainerteam · " + record.roleLabel : "Trainer/in");
   for (const record of row.staffAssignments) add(record.person, "Staff · " + staffRoles[record.role]);
+  for (const primary of primaries) {
+    const entry = people.get(primary.personId);
+    if (entry && primary.available) entry.placement = primary.teamSeasonId === row.id ? "primary" : "additional";
+  }
   return { id: row.id, teamId: row.teamId, name: row.displayName, seasonName: row.season.name,
     start: Number(row.season.startDate), end: Number(row.season.endDate),
     people: Array.from(people.values()).sort((a, b) => a.name.localeCompare(b.name, "de-CH")),
-    destinations, players: row.playerSquadMembers.map(member => member.person.id),
+    destinations, players, primaryAvailable,
     trainers: row.trainerTeamMembers.map(member => member.person.id),
     editableStaff: canAdd ? row.staffAssignments
       .filter(record => !record.readDocuments && !record.recordAttendance)
