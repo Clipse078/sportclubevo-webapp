@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import OrgUnitBuilderWorkspace from "@/components/admin/org/OrgUnitBuilderWorkspace";
@@ -85,6 +86,35 @@ describe("OrgUnit canvas search viewport loop regression", () => {
     vi.restoreAllMocks();
   });
 
+  it("moves focus across views without losing the active view before confirmation", () => {
+    render(<OrgUnitBuilderWorkspace tenantId="tenant-loop-test" orgUnits={[root, juniors]}
+      builderEnrichment={enrichment} archivedOrgUnits={[]} showArchived={false}
+      canManage={false} parentOptions={[]} />);
+    const tab = (name: string) => screen.getByRole("tab", { name });
+    const hierarchy = tab("Hierarchie");
+    hierarchy.focus();
+    expect(hierarchy.tabIndex).toBe(0);
+    expect(tab("Organigramm").tabIndex).toBe(-1);
+    fireEvent.keyDown(hierarchy, { key: "ArrowLeft" });
+    expect(tab("Liste")).toHaveFocus();
+    expect(hierarchy).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(tab("Liste"), { key: "ArrowRight" });
+    expect(hierarchy).toHaveFocus();
+    fireEvent.keyDown(hierarchy, { key: "End" });
+    expect(tab("Liste")).toHaveFocus();
+    fireEvent.keyDown(tab("Liste"), { key: "Home" });
+    expect(hierarchy).toHaveFocus();
+    fireEvent.keyDown(hierarchy, { key: "ArrowRight" });
+    const chart = tab("Organigramm");
+    expect(chart).toHaveFocus();
+    fireEvent.click(chart);
+    expect(chart.tabIndex).toBe(0);
+    expect(hierarchy.tabIndex).toBe(-1);
+    const panel = screen.getByRole("tabpanel", { name: "Organigramm" });
+    expect(panel.id).toBe(chart.getAttribute("aria-controls"));
+    expect(document.querySelector('input[name="view"]')).toHaveValue("canvas");
+  });
+
   it("does not exceed React update depth when searching after fit-all and with inspector open", async () => {
     const depthErrors: string[] = [];
     const origConsoleError = console.error;
@@ -107,6 +137,9 @@ describe("OrgUnit canvas search viewport loop regression", () => {
         parentOptions={[]}
       />,
     );
+    expect(screen.getByRole("tab", { name: "Hierarchie", selected: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Organigramm" }));
+    expect(screen.getByRole("tab", { name: "Organigramm", selected: true })).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("org-canvas-fit"));
     await act(async () => {});

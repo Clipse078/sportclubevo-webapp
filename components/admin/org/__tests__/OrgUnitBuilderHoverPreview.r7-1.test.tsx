@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import "@testing-library/jest-dom/vitest";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import OrgUnitBuilderWorkspace from "@/components/admin/org/OrgUnitBuilderWorkspace";
@@ -22,21 +23,6 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-
-function mockMatchMediaCoarse() {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  });
-}
 
 function mockNodeRects() {
   Element.prototype.getBoundingClientRect = vi.fn(function (this: Element) {
@@ -129,8 +115,10 @@ const populatedEnrichment: OrgUnitBuilderEnrichmentMap = {
         id: "m1",
         isPrimary: true,
         roleKey: "CLUB_MANAGER",
+        user: null,
         person: {
           id: "p-lead",
+          email: null,
           firstName: "Lea",
           lastName: "Leitung",
           displayName: "Lea Leitung",
@@ -196,6 +184,9 @@ describe("OrgUnitBuilder R7.1 composed hover preview", () => {
         parentOptions={[]}
       />,
     );
+    expect(screen.getByRole("tab", { name: "Hierarchie", selected: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Organigramm" }));
+    expect(screen.getByRole("tab", { name: "Organigramm", selected: true })).toBeInTheDocument();
     if (selectedViaClick) {
       fireEvent.click(screen.getByTestId(`org-unit-node-${selectedViaClick}`));
     }

@@ -2,7 +2,7 @@
 
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {teamPlacementIndex,useTeamPlacements,type EditorTeam} from "@/lib/org/TeamEditor";
-import { Fragment, useCallback, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useId, useMemo, useRef, useState } from "react";
 import { unitOutline, visibleOutline } from "@/lib/org/unit-outline";
 import { ChevronRight } from "lucide-react";
 import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
@@ -59,6 +59,7 @@ export default function OrgUnitBuilderWorkspace({
   parentOptions,
 }: Props) {
   const router = useRouter();
+  const tabsId = useId();
   const [view, setView] = useState<ViewMode>(initialList || showArchived ? "list" : initialCanvas ? "canvas" : "overview");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inspectorPeopleOpen, setInspectorPeopleOpen] = useState(false);
@@ -171,6 +172,16 @@ export default function OrgUnitBuilderWorkspace({
     setBranchState(old=>new Map(old).set(id,!collapsed.has(id)));
   }
   const returnTo = useRef<HTMLButtonElement|null>(null);
+  function tabProps(mode: ViewMode) {
+    return {
+      id: `${tabsId}-${mode}`,
+      role: "tab",
+      tabIndex: view === mode ? 0 : -1,
+      "aria-selected": view === mode,
+      "aria-controls": `${tabsId}-panel`,
+    };
+  }
+
   function closeInspector(){
     selectOrgUnit(null);
     if(view==="overview")requestAnimationFrame(()=>returnTo.current?.focus());
@@ -195,14 +206,31 @@ export default function OrgUnitBuilderWorkspace({
           className="inline-flex max-w-full flex-wrap rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-0.5"
           role="tablist"
           aria-label="Organisationsansicht"
+          onKeyDown={event => {
+            // Manual activation avoids loading the chart or navigating out of
+            // the archive until the user confirms with Enter or Space.
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="tab"]'));
+            const current = tabs.findIndex(tab => tab === event.target);
+            if (current < 0) return;
+            let next: number;
+            switch (event.key) {
+              case "Home": next = 0; break;
+              case "End": next = tabs.length - 1; break;
+              case "ArrowLeft": next = (current + tabs.length - 1) % tabs.length; break;
+              case "ArrowRight": next = (current + 1) % tabs.length; break;
+              default: return;
+            }
+            event.preventDefault();
+            tabs[next]?.focus();
+          }}
         >
-          {!showArchived && <button type="button" role="tab" aria-selected={view === "overview"}
+          {!showArchived && <button type="button" {...tabProps("overview")}
             className="min-h-11 rounded-lg px-3 text-sm font-medium aria-selected:bg-[var(--surface-1)] aria-selected:shadow-sm"
             onClick={() => {selectOrgUnit(null);setView("overview")}}>Hierarchie</button>}
           <button
             type="button"
-            role="tab"
-            aria-selected={view === "canvas"}
+            {...tabProps("canvas")}
             className={cn(
               "min-h-11 rounded-lg px-4 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-accent)]",
               view === "canvas"
@@ -216,8 +244,7 @@ export default function OrgUnitBuilderWorkspace({
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={view === "list"}
+            {...tabProps("list")}
             className={cn(
               "min-h-11 rounded-lg px-4 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-accent)]",
               view === "list"
@@ -240,6 +267,8 @@ export default function OrgUnitBuilderWorkspace({
         ) : null}
       </div>
 
+      <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${view}`} tabIndex={0}
+        className="min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-accent)]">
       {view !== "list" ? (
         <div className={cn("flex flex-col gap-0 overflow-hidden rounded-xl border border-[var(--border)] lg:flex-row",view === "canvas" && "min-h-[clamp(22rem,52svh,34rem)]")}>
           <div className={cn("min-h-0 min-w-0 flex-1",view === "overview" && inspectorUnit && "max-lg:hidden")}>
@@ -369,6 +398,7 @@ export default function OrgUnitBuilderWorkspace({
           canManage={canManage}
         />
       )}
+      </div>
 
       {canManage ? (
         <OrgUnitCreateComposerDialog
