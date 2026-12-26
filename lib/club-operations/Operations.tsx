@@ -14,7 +14,7 @@ import { revalidatePath } from "next/cache";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { PageShell } from "@/components/ui/page";
-import { activeAdmin, inventoryContext } from "./access";
+import { activeAdmin, inventoryContext, operationTime } from "./access";
 import type { RequestState } from "./workflows";
 import { type Inventory } from "./inventory";
 import { inventoryHandoff, changedFields, changeDraftArchive, articleLabel, issuePreview, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
@@ -140,7 +140,8 @@ const primary="fca-button-primary min-h-11";
 const panel="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5";
 
 export default async function Operations({notice,q="",item="",inbox=false,expanded=false}:{kind:"request";notice?:string;q?:string;item?:string;inbox?:boolean;expanded?:boolean}){
-  const {t,user,teams:canIssue,people:canLookup,today}=await inventoryContext("forms");
+  const {t,user,teams:canIssue,people:canLookup,today,zone}=await inventoryContext("forms");
+  const clock=operationTime(zone);
   const [rows,people,audit]=await Promise.all([
     prisma.$queryRaw<Row[]>`
       SELECT id,revision,changed,CASE WHEN id=${item} THEN body ELSE
@@ -149,7 +150,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
         FROM (SELECT DISTINCT ON (id) id,revision,body,changed FROM "ClubOperation"
         WHERE tenant=${t} AND kind='request' ORDER BY id,revision DESC) latest
       WHERE body->>'owner'=${user} OR (body->>'reviewer'=${user} AND body->>'state'<>'draft')
-      ORDER BY changed DESC`,
+      ORDER BY changed DESC,id ASC`,
     prisma.user.findMany({where:activeAdmin(t),select:{id:true,firstName:true,lastName:true},orderBy:{lastName:"asc"}}),
     canLookup&&!item&&!inbox?canAudit(t,user):false
   ]);
@@ -279,7 +280,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       <details><summary className="cursor-pointer py-3">Verlauf · {history.length}</summary>
         <ol>{history.map(h=><li key={h.revision} className="border-t border-[var(--border)] py-2">
           <strong>{h.action}</strong> · {name(h.actor)}
-          <time dateTime={h.changed.toISOString()} className="block text-xs tabular-nums text-[color:var(--text-2)]">{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC</time>
+          <time dateTime={h.changed.toISOString()} className="block text-xs tabular-nums text-[color:var(--text-2)]">{clock.format(h.changed)}</time>
           {h.reason&&<p className="mt-1 whitespace-pre-wrap">{h.reason}</p>}
         </li>)}</ol></details>
     </article>:<>
@@ -289,7 +290,8 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       <RequestQueue key={JSON.stringify([t,user,inbox])} inbox={inbox} initial={q.slice(0,100)} rows={list.map(r=>({
         id:r.id,title:r.body.title,category:r.body.category,state:r.body.state,material:Boolean(r.body.material),
         archived:r.body.archived===true,mine:r.body.owner===user,
-        changed:r.changed.toLocaleString("de-CH",{timeZone:"UTC",dateStyle:"medium",timeStyle:"short"})+" UTC"
+        changed:clock.format(r.changed),
+        counterpart:r.body.state==="submitted"?name(r.body.owner===user?r.body.reviewer:r.body.owner):undefined
       }))}/>
     </>}
   </div></PageShell>;

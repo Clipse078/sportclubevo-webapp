@@ -1,14 +1,14 @@
 import {test,vi,expect,beforeEach} from "vitest";
 
 const m=vi.hoisted(()=>({
-  teams:vi.fn(),people:vi.fn(),account:vi.fn(),admin:vi.fn(),workspace:vi.fn(),resolve:vi.fn(),
+  club:vi.fn(),teams:vi.fn(),people:vi.fn(),account:vi.fn(),admin:vi.fn(),workspace:vi.fn(),resolve:vi.fn(),
   role:vi.fn(),read:vi.fn(),write:vi.fn()
 }));
 vi.mock("server-only",()=>({}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")},redirect:()=>{throw Error("redirect")}}));
 vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{
-  team:{findMany:m.teams},person:{findMany:m.people},user:{findFirst:m.account},tenant:{findUnique:async()=>({timezone:"Europe/Zurich"})},
+  team:{findMany:m.teams},person:{findMany:m.people},user:{findFirst:m.account},tenant:{findUnique:m.club},
   userRole:{findFirst:m.role},$queryRaw:m.read,$executeRaw:m.write
 }}));
 vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:async()=>"club"}));
@@ -19,17 +19,32 @@ vi.mock("@/lib/permissions/vereinsleitung-workspace-access",()=>({userHasVereins
 vi.mock("@/lib/nav/vereinsleitung-access",()=>({VEREINSLEITUNG_DEMO_PERMISSIONS:["management"]}));
 vi.mock("@/lib/permissions/permissions",()=>({PERMISSIONS:{USERS_MANAGE_MEMBERSHIPS:"manage",TEAMS_VIEW:"teams",PEOPLE_VIEW:"people"}}));
 import {requestOptions} from "./material-options";
-import {inventoryContext} from "./access";
+import {inventoryContext, operationTime} from "./access";
 import {findHolders,saveInventory} from "./inventory-actions";
 
 const save=()=>saveInventory("club","a","item",0,new FormData());
 beforeEach(()=>{
   vi.resetAllMocks();
+  m.club.mockResolvedValue({timezone:"Europe/Zurich"});
   m.admin.mockResolvedValue({user:{id:"a"}});
   m.account.mockResolvedValue({id:"a"});
   m.workspace.mockResolvedValue(true);
   m.resolve.mockResolvedValue({kind:"granted"});
   m.role.mockResolvedValue({id:"role"});
+});
+test("a club's deadlines and movement history agree across midnight, DST and invalid zones",async()=>{
+  vi.useFakeTimers();
+  try{
+    const now=new Date("2026-12-25T23:30:00Z");
+    vi.setSystemTime(now);
+    const ctx=await inventoryContext();
+    expect(ctx).toMatchObject({today:"2026-12-26",zone:"Europe/Zurich"});
+    const clock=operationTime(ctx.zone);
+    expect(clock.format(now)).toContain("00:30:00");
+    expect(clock.format(new Date("2026-10-25T00:10:00Z"))).not.toBe(clock.format(new Date("2026-10-25T01:10:00Z")));
+    m.club.mockResolvedValueOnce({timezone:"not-a-zone"});
+    expect(await inventoryContext("forms")).toMatchObject({today:"2026-12-25",zone:"UTC"});
+  }finally{vi.useRealTimers()}
 });
 test("effective identity and active tenant membership precede stock reads",async()=>{
   for(const user of [{id:"a",effectiveUserId:"x"},{id:"a",isImpersonating:true}]){

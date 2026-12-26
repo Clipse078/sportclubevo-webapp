@@ -2811,3 +2811,8 @@ Eliminated two eager catalogue queries on ordinary forms. Six focused tests, sco
 ### 26 December 2026 · Compact incident filters on phones and distinguish private PDF actions
 
 21 focused checks plus loopback Next route tests with disposable PostgreSQL-compatible storage. Nine synthetic cases persisted and denied across all details to unrelated and foreign administrators. Browser tested pending PDF upload, refresh, archive, restore and blocked download. Hosted clean scanner not verified.
+
+
+### 26 December 2026 · Prioritise older approvals and align request and stock times with club days
+
+46 local club operations tests passed including DST, rollover at midnight, name search, 320px sorting and pagination. Synthetic Next browser routes covered review, resubmission, stale approval, partial return, template version pinning and refusal. Type check and ESLint on selected source passed.

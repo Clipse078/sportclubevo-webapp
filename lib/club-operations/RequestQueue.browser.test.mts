@@ -23,7 +23,13 @@ browserTest("inbox filters keep archived drafts separate and show only actions f
         material:i===1||i===4,archived:i===0,mine:i!==4&&i!==5,
         state:["draft","draft","returned","submitted","submitted","returned"][i]||"approved"
       }));
-      createRoot(document.getElementById("root")).render(<RequestQueue rows={rows} inbox={false} initial=""/>);
+      const root=createRoot(document.getElementById("root"));
+      rows[3].counterpart="Person Z";
+      root.render(<RequestQueue rows={rows} inbox={false} initial=""/>);
+      window.showInbox=()=>root.render(<RequestQueue key="review" inbox initial="" rows={rows.map((row,i)=>({
+        ...row,material:i%2===0,category:"",mine:false,archived:false,state:"submitted",
+        counterpart:i===2?"Testmitglied":"Person "+i
+      }))}/>);
     `}});
   const browser=await chromium.launch({executablePath,headless:true});
   try{
@@ -52,6 +58,22 @@ browserTest("inbox filters keep archived drafts separate and show only actions f
     await page.getByRole("searchbox").fill("Anderes");
     await page.getByText("Filter löschen").click();
     expect(await rows.count()).toBe(25);
+    await page.getByText("Freigabe durch Person Z").waitFor();
+    await page.setViewportSize({width:320,height:780});
+    await page.evaluate("window.showInbox()");
+    await page.getByText("60 Anträge").waitFor();
+    await page.getByText("Weiter",{exact:true}).click();
+    await page.getByLabel("Reihenfolge").selectOption("old");
+    expect(await rows.first().textContent()).toBe("Fiktiv 59");
+    expect(await page.locator("a").first().innerText()).not.toContain("· item");
+    await page.getByLabel("Nur Material").check();
+    expect(await rows.first().textContent()).toBe("Fiktiv 58");
+    await page.getByRole("searchbox").fill("testMITGLIED");
+    await page.getByText("Von Testmitglied").waitFor();
+    expect(await rows.allTextContents()).toEqual(["Fiktiv 2"]);
+    await page.getByText("Filter löschen").click();
+    expect(await rows.first().textContent()).toBe("Fiktiv 59");
+    expect(await page.locator("section").evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
     expect(page.url()).toBe("about:blank");
   }finally{await browser.close()}
 },45000);

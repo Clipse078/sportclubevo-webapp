@@ -412,3 +412,8 @@ New picker action binds actor and tenant, requires current Forms and Material ac
 ### 26 December 2026 · Compact incident filters on phones and distinguish private PDF actions
 
 Existing private scope and scanner rules unchanged. Refresh re-reads the authorised route. No scanning, downloads, extra grants or release triggered by refresh.
+
+
+### 26 December 2026 · Prioritise older approvals and align request and stock times with club days
+
+Only the submitted rows already scoped to the creator and designated reviewer show the other party's existing active administrator label. No general user lookup or additional permission. Invalid zones fall back to UTC.

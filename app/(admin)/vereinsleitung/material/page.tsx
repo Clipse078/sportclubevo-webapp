@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
 import { prisma } from "@/lib/db/prisma";
-import { inventoryContext } from "@/lib/club-operations/access";
+import { inventoryContext, operationTime } from "@/lib/club-operations/access";
 import { findHolders, saveInventory } from "@/lib/club-operations/inventory-actions";
 import { available } from "@/lib/club-operations/workflows";
 import { StockList, StockMovement, Stocktake } from "@/lib/club-operations/StockControls";
@@ -24,6 +24,7 @@ const grid="grid gap-4 sm:grid-cols-2";
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
   const [ctx,params]=await Promise.all([inventoryContext(),searchParams]);
   const {t,user,today}=ctx;
+  const clock=operationTime(ctx.zone);
   const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
   const rows=creating?[]:await prisma.$queryRaw<Row[]>`
@@ -139,7 +140,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
           </details>}
         </section>}
         <details className={panel}><summary className="cursor-pointer font-semibold">Verlauf · {history.length}</summary>
-          {history.map(h=><p key={h.revision}>{h.action} {h.holder&&who(h.holder)}{h.note&&<span className="block text-[color:var(--text-2)]">{h.note}</span>}<br/><small>{h.changed.toLocaleString("de-CH",{timeZone:"UTC"})} UTC · {h.actor===user?"Ich":"Vereinsverwaltung"}</small></p>)}
+          {history.map(h=><p key={h.revision}>{h.action} {h.holder&&who(h.holder)}{h.note&&<span className="block text-[color:var(--text-2)]">{h.note}</span>}<br/><small><time dateTime={h.changed.toISOString()}>{clock.format(h.changed)}</time> · {h.actor===user?"Ich":"Vereinsverwaltung"}</small></p>)}
         </details>
         <OperationForm action={send}><button name="action" value={b.archived?"restore":"archive"} className={button}>{b.archived?"Wiederherstellen":"Artikel archivieren"}</button></OperationForm>
       </div>

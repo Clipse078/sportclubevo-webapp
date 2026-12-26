@@ -1616,3 +1616,8 @@ Forms with no linked material now defer article catalogue and team lists to expl
 ### 26 December 2026 · Compact incident filters on phones and distinguish private PDF actions
 
 Keep search and status visible with compact optional mobile filters and active count. Sponsor documents now distinguish PDF archive and restore from sponsor archive. Close upload on success. Allow a manual refresh of pending checks.
+
+
+### 26 December 2026 · Prioritise older approvals and align request and stock times with club days
+
+Reviewers can surface oldest submissions first, search the authorised requester, and see who is expected to decide. Omit missing categories and use the club time zone with an explicit zone for movement and request timestamps.

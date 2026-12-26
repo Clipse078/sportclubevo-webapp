@@ -41,7 +41,19 @@ export async function inventoryContext(scope:"material"|"forms"="material") {
   }
   const [people,teams,club] = await Promise.all([permitted(PERMISSIONS.PEOPLE_VIEW),inventory && permitted(PERMISSIONS.TEAMS_VIEW),
     prisma.tenant.findUnique({where:{id:t},select:{timezone:true}})]);
-  let today = new Date().toISOString().slice(0,10);
-  try { today = new Intl.DateTimeFormat("sv-SE",{timeZone:club?.timezone||"UTC"}).format(new Date()); } catch { /* UTC */ }
-  return {t,user,people,teams,today};
+  let zone=club?.timezone||"UTC";
+  const now=new Date();
+  let today=now.toISOString().slice(0,10);
+  try { today=new Intl.DateTimeFormat("sv-SE",{timeZone:zone}).format(now); }
+  catch { zone="UTC"; }
+  return {t,user,people,teams,today,zone};
+}
+
+// Use the same club day as the due-date checks. Keep the zone on audit entries
+// so that repeated local times at the end of daylight saving remain distinct.
+export function operationTime(zone:string) {
+  return new Intl.DateTimeFormat("de-CH",{
+    timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",
+    hour:"2-digit",minute:"2-digit",second:"2-digit",timeZoneName:"short"
+  });
 }
