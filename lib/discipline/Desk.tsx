@@ -56,12 +56,12 @@ function History({history,who,zone,compare}:{compare?:CompareCorrection;history:
   const [size,limit]=useState(20);
   const clock=clubAuditTime(zone);
   const term=query.trim().toLocaleLowerCase("de");
-  const matches=term?history.filter(h=>[h.action,h.detail,who(h.actor),String(h.revision)]
+  const matches=term?history.filter(h=>[h.action,h.detail,who(h.actor),String(h.revision),clock.format(new Date(h.changed))]
     .join(" ").toLocaleLowerCase("de").includes(term)):history;
   return <>
     {history.length>5&&<div>
       <input type="search" className={field} autoComplete="off" maxLength={100} value={query}
-        aria-label="Fallverlauf durchsuchen" placeholder="Notiz oder Änderung suchen"
+        aria-label="Fallverlauf durchsuchen" placeholder="Notiz, Datum oder Änderung"
         onChange={e=>{search(e.target.value);limit(20)}}/>
       <p role="status" className="mt-2 text-xs text-[color:var(--text-2)]">{matches.length} von {history.length} Einträgen</p>
     </div>}

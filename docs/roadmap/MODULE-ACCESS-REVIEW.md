@@ -477,3 +477,8 @@ One read-only statement gated by current_database()=sce_acceptance and an active
 ### 26 December 2026 · Keep the active organisation view across season changes
 
 Only view navigation changes. The GET continues to carry the selected season ID and a fixed view name. The page still resolves the current account, tenant and season access.
+
+
+### 26 December 2026 · Find private case events by their displayed club date
+
+No additional data leaves the case. The search remains local to the detail view after current per-case access checks. Browser test verifies the date does not enter the URL.

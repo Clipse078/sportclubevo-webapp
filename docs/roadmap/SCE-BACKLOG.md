@@ -1689,3 +1689,8 @@ Once routing, target and safeguards have been independently confirmed, scripts/s
 ### 26 December 2026 · Keep the active organisation view across season changes
 
 The season form now submits the current view after a local tab switch. Includes list, chart and overview FormData regression checks.
+
+
+### 26 December 2026 · Find private case events by their displayed club date
+
+Add the displayed club date and time to the in-memory history search inside a case. Tested around local midnight.

@@ -44,7 +44,7 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
             const {body,label,detail}=revise(selected?.body??null,form,actor,["A","B","C"],today);
             const revision=(selected?.revision??0)+1;
             show({id:"synthetic",body,revision,history:[
-              {actor,revision,action:label,detail,changed:"2026-12-25T10:00:00Z"},
+              {actor,revision,action:label,detail,changed:revision===1?"2026-12-24T23:05:00Z":"2026-12-25T23:10:00Z"},
               ...(selected?.history??[])
             ]});
             return "";
@@ -211,6 +211,9 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await page.getByText("Wiedereröffnet",{exact:true}).waitFor();
     expect(await page.locator("form").evaluateAll(forms=>forms.every(f=>f.getAttribute("method")==="post"))).toBe(true);
     const lookup=page.getByRole("searchbox",{name:"Fallverlauf durchsuchen"});
+    await lookup.fill("25.12.2026");
+    expect(await page.locator("aside li").count()).toBe(1);
+    expect(page.url()).not.toContain("25.12.2026");
     await lookup.fill("Fiktives Ergebnis");
     expect(await page.locator("aside li").count()).toBe(1);
     expect(page.url()).not.toContain("Fiktiv");
