@@ -258,6 +258,7 @@ export default function CommunicationAudienceSelector({
   const [capabilities, setCapabilities] = useState<CommunicationAudienceSelectorFeatures | null>(
     null,
   );
+  const [previewAttempt, setPreviewAttempt] = useState(0);
   const [snapshot, setSnapshot] = useState<{
     key: string;
     preview: CommunicationAudiencePreviewState | null;
@@ -373,9 +374,11 @@ export default function CommunicationAudienceSelector({
           recipients?: { personId: string; displayName: string }[];
         };
         if (controller.signal.aborted) return;
-        if (!res.ok) {
+        const validCounts = [data?.candidates, data?.excluded, data?.effective]
+          .every(value => Number.isSafeInteger(value) && value >= 0);
+        if (!res.ok || !validCounts) {
           setSnapshot({
-            key: previewKey, preview: null, error: data.error ?? "Vorschau nicht verfügbar",
+            key: previewKey, preview: null, error: !res.ok && typeof data?.error === "string" && data.error.trim() ? data.error : "Vorschau nicht verfügbar",
             detailRequested: recipientDetailOpen, recipients: [],
           });
           return;
@@ -406,7 +409,7 @@ export default function CommunicationAudienceSelector({
       controller.abort();
       window.clearTimeout(handle);
     };
-  }, [previewKey, recipientDetailOpen]);
+  }, [previewKey, recipientDetailOpen, previewAttempt]);
 
   function setWholeOrganisation(enabled: boolean) {
     if (enabled) {
@@ -705,9 +708,17 @@ export default function CommunicationAudienceSelector({
           {previewLoading ? (
             <p aria-live="polite">Empfänger werden berechnet…</p>
           ) : previewError ? (
-            <p className="text-red-600" role="alert">
-              {previewError}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p role="alert">{previewError}</p>
+              <button type="button" className="fca-button-secondary min-h-11" disabled={disabled}
+                onClick={() => {
+                  setSnapshot(null);
+                  onLargeAudienceConfirmedChange?.(false);
+                  setPreviewAttempt(attempt => attempt + 1);
+                }}>
+                Erneut versuchen
+              </button>
+            </div>
           ) : preview ? (
             <div className="space-y-1">
               <p aria-live="polite">

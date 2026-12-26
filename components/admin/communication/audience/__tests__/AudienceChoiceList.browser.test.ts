@@ -7,8 +7,9 @@ import { chromium } from "playwright";
 import { expect, it } from "vitest";
 
 // The design-system workflow installs Chromium. A plain local unit run can omit browsers.
+const executablePath = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(
-  process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(chromium.executablePath()),
+  process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(executablePath),
 );
 const widths = [320, 390, 768, 1180, 1600, 2560, 3440, 5120];
 const folder = resolve("components/admin/communication/audience");
@@ -62,7 +63,7 @@ browserTest("scopes sponsor selection to loaded matches across pages on touch an
       },
     }],
   });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath });
   try {
     const page = await browser.newPage({ hasTouch: true, locale: "de-CH" });
     page.setDefaultTimeout(5000);
@@ -78,7 +79,7 @@ browserTest("scopes sponsor selection to loaded matches across pages on touch an
       await page.setViewportSize({ width, height: width < 500 ? 740 : 1080 });
       const result = await page.evaluate(() => ({
         fits: document.documentElement.scrollWidth <= window.innerWidth,
-        mounted: document.querySelectorAll('label > input[type=checkbox]').length,
+        mounted: document.querySelectorAll('label input[role=switch]').length,
         usable: Array.from(document.querySelectorAll("button,input[type=search]"))
           .every(el => el.getBoundingClientRect().height >= 44 && el.scrollWidth <= el.clientWidth + 1),
       }));
@@ -90,7 +91,7 @@ browserTest("scopes sponsor selection to loaded matches across pages on touch an
     await page.getByRole("button", { name: "Alle 13 auswählen" }).tap();
     await page.getByRole("button", { name: "Nächste" }).tap();
     await page.getByText(/13–15 von 15 · 16 direkt gewählt/).waitFor();
-    expect(await page.getByRole("checkbox", { name: /Example 14 / }).isDisabled()).toBe(true);
+    expect(await page.getByRole("switch", { name: /Example 14 / }).isDisabled()).toBe(true);
     await page.getByRole("button", { name: "13 abwählen" }).press("Enter");
     await page.getByText(/13–15 von 15 · 3 direkt gewählt/).waitFor();
     expect(await page.locator("input[type=hidden]").inputValue()).toBe("id-0,id-20,other");

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { SelectionActions } from "@/components/sce/list-selector/SelectionActions";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 export type AudienceChoice = {
@@ -106,7 +106,7 @@ export function AudienceChoiceList({ label, options, selected, change, limit, di
           const blocked = disabled || row.locked || (!checked && !remaining);
           return (
             <label key={row.id} className="flex min-h-11 min-w-0 items-center gap-2 py-2 text-sm">
-              <SceCheckbox checked={checked} disabled={blocked}
+              <NativeSwitch checked={checked} disabled={blocked}
                 onChange={() => update([row], !checked)} />
               {contacts && <span aria-hidden="true"><PersonAvatar name={row.name} size={28} /></span>}
               <span className="min-w-0 flex-1">

@@ -71,6 +71,11 @@ const connectorMocks = vi.hoisted(() => ({
   fetchNewInboxMessages: vi.fn(),
 }));
 
+const replyRights = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  createEffectivePermissionResolver: () => ({ getEffectivePermissions: replyRights }),
+}));
+
 const transportMocks = vi.hoisted(() => ({
   sendOutboundEmail: vi.fn(),
   evaluatePlatformEmailReadiness: vi.fn(),
@@ -138,6 +143,9 @@ const {
 describe("SCE-COMM-15 Communication Center inbound email", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    prismaMocks.communicationCenterMessage.findFirst.mockReset();
+    prismaMocks.communicationCenterConversation.findFirst.mockReset();
+    replyRights.mockReset().mockResolvedValue({ platform: [], tenant: [] });
     process.env.SCE_COMMUNICATION_ENCRYPTION_KEY = COMMUNICATION_SECRET_CRYPTO_TEST_KEY_BASE64;
     prismaMocks.userCommunicationPersonalSignature.findUnique.mockResolvedValue(null);
     prismaMocks.platformCommunication.findFirst.mockResolvedValue(null);
@@ -158,7 +166,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
   });
 
   it("fails closed on production encryption key misconfiguration", () => {
-    const prodEnv = { ...process.env, NODE_ENV: "production", APP_ENV: "prod" };
+    const prodEnv: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "production", APP_ENV: "prod" };
     delete prodEnv.SCE_COMMUNICATION_ENCRYPTION_KEY;
     expect(() => resolveCommunicationEncryptionKey(prodEnv)).toThrow(CommunicationSecretCryptoError);
     expect(() =>
@@ -180,7 +188,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
   });
 
   it("allows test-only encryption key fallback in NODE_ENV=test", () => {
-    const testEnv = { ...process.env, NODE_ENV: "test" };
+    const testEnv: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "test" };
     delete testEnv.SCE_COMMUNICATION_ENCRYPTION_KEY;
     expect(() => resolveCommunicationEncryptionKey(testEnv)).not.toThrow();
   });
@@ -406,7 +414,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     it("retains the cursor and surfaces a mailbox conflict rather than a false sync success", async () => {
       prismaMocks.communicationCenterMailbox.updateMany.mockResolvedValue({ count: 1 });
       prismaMocks.communicationCenterMailboxFolder.findFirst.mockResolvedValue({
-        id: "folder-1", uidValidity: 100n, lastProcessedUid: 10n,
+        id: "folder-1", uidValidity: BigInt(100), lastProcessedUid: BigInt(10),
       });
       connectorMocks.fetchNewInboxMessages.mockResolvedValue({
         uidValidity: 100, highestUid: 12, messages: [
@@ -425,7 +433,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
       } as never);
       expect(result).toMatchObject({ failed: 1, duplicate: 0, ingested: 0 });
       expect(prismaMocks.communicationCenterMailboxFolder.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ lastProcessedUid: 10n, lastSyncStatus: "ERROR", lastError: "INBOUND_MAILBOX_SCOPE_CONFLICT" }) }),
+        expect.objectContaining({ data: expect.objectContaining({ lastProcessedUid: BigInt(10), lastSyncStatus: "ERROR", lastError: "INBOUND_MAILBOX_SCOPE_CONFLICT" }) }),
       );
       expect(prismaMocks.communicationCenterMailbox.update).toHaveBeenCalledWith({
         where: { id: "mb-1" }, data: {
@@ -440,8 +448,8 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     prismaMocks.communicationCenterMailbox.updateMany.mockResolvedValue({ count: 1 });
     prismaMocks.communicationCenterMailboxFolder.findFirst.mockResolvedValue({
       id: "folder-1",
-      uidValidity: 100n,
-      lastProcessedUid: 5n,
+      uidValidity: BigInt(100),
+      lastProcessedUid: BigInt(5),
     });
     connectorMocks.fetchNewInboxMessages.mockResolvedValue({
       uidValidity: 100,
@@ -488,7 +496,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     } as never);
 
     expect(prismaMocks.communicationCenterMailboxFolder.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ lastProcessedUid: 6n, lastSyncStatus: "ERROR", lastError: "INBOUND_INGEST_FAILED" }) }),
+      expect.objectContaining({ data: expect.objectContaining({ lastProcessedUid: BigInt(6), lastSyncStatus: "ERROR", lastError: "INBOUND_INGEST_FAILED" }) }),
     );
   });
 
@@ -497,8 +505,8 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     prismaMocks.communicationCenterMailbox.updateMany.mockResolvedValue({ count: 1 });
     prismaMocks.communicationCenterMailboxFolder.findFirst.mockResolvedValue({
       id: "folder-1",
-      uidValidity: 100n,
-      lastProcessedUid: 5n,
+      uidValidity: BigInt(100),
+      lastProcessedUid: BigInt(5),
     });
     connectorMocks.fetchNewInboxMessages.mockResolvedValue({
       uidValidity: 100,
@@ -543,7 +551,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
 
     expect(summary.fetched).toBe(2);
     expect(prismaMocks.communicationCenterMailboxFolder.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ lastProcessedUid: 7n }) }),
+      expect.objectContaining({ data: expect.objectContaining({ lastProcessedUid: BigInt(7) }) }),
     );
   });
 
@@ -626,7 +634,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
 
   describe("outbound reply status", () => {
     beforeEach(() => {
-      prismaMocks.communicationCenterMessage.findFirst.mockReset();
+      replyRights.mockResolvedValue({ platform: [], tenant: [PERMISSIONS.COMMUNICATION_INBOX_REPLY] });
       prismaMocks.communicationCenterMessage.create.mockReset();
       prismaMocks.communicationCenterMessage.update.mockReset();
       prismaMocks.communicationCenterConversation.update.mockReset();
@@ -639,7 +647,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
         subject: "Hello",
         mailboxId: "mb-1",
         threadRootMessageId: "<root@example.com>",
-        mailbox: { emailAddress: "it@example.com" },
+        mailbox: { tenantId: "tenant-a", emailAddress: "it@example.com" },
         messages: [
           {
             direction: CommunicationCenterMessageDirection.INBOUND,
@@ -665,6 +673,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
       tenantId: "tenant-a",
       conversationId: "conv-1",
       actorUserId: "user-1",
+      expectedInboundMessageId: "in-1",
       bodyText: "Thanks",
       idempotencyKey: "idem-1",
     };
@@ -682,6 +691,15 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
       await expect(replyToCommunicationCenterConversation({ ...input, expectedInboundMessageId: "older" }))
         .rejects.toMatchObject({ code: "REPLY_TARGET_CHANGED" });
       expect(prismaMocks.communicationCenterMessage.create).not.toHaveBeenCalled();
+      expect(transportMocks.sendOutboundEmail).not.toHaveBeenCalled();
+    });
+
+    it("checks the current actor again after reservation and blocks a revoked reply", async () => {
+      replyRights.mockResolvedValue({ tenant: [], platform: [] });
+      await expect(replyToCommunicationCenterConversation(input)).resolves.toMatchObject({
+        status: "FAILED", deliveryError: "FORBIDDEN",
+      });
+      expect(replyRights).toHaveBeenCalledWith({ tenantId: "tenant-a", userId: "user-1" });
       expect(transportMocks.sendOutboundEmail).not.toHaveBeenCalled();
     });
 
@@ -789,13 +807,14 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
   ])("fails closed when the inbound reply target is absent, invalid or in the wrong mailbox", async (message) => {
     prismaMocks.communicationCenterConversation.findFirst.mockResolvedValue({
       id: "conv-1", channel: "EMAIL", repliesAllowed: true, mailboxId: "mb-1",
-      messages: message ? [message] : [],
+      mailbox: { tenantId: "tenant-a", emailAddress: "it@example.com" },
+      messages: message ? [{ id: "in-1", ...message }] : [],
     });
     prismaMocks.communicationCenterMessage.findFirst.mockResolvedValueOnce(null);
     await expect(replyToCommunicationCenterConversation({
       tenantId: "tenant-a", conversationId: "conv-1", actorUserId: "user-1",
-      bodyText: "Reply", idempotencyKey: "fresh-key",
-    })).rejects.toMatchObject({ code: "INVALID_STATE" });
+      bodyText: "Reply", idempotencyKey: "fresh-key", expectedInboundMessageId: "in-1",
+    })).rejects.toMatchObject({ code: message ? "INVALID_STATE" : "REPLY_TARGET_CHANGED" });
     expect(transportMocks.sendOutboundEmail).not.toHaveBeenCalled();
     expect(prismaMocks.communicationCenterMessage.create).not.toHaveBeenCalled();
     expect(prismaMocks.communicationCenterConversation.update).not.toHaveBeenCalled();
