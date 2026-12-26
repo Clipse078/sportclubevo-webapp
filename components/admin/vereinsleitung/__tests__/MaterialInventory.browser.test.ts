@@ -20,7 +20,7 @@ browserTest("inventory keeps responsive metadata, keyboard navigation, local fil
       import {createRoot} from "react-dom/client";
       import {StockList,StockMovement} from "@/lib/club-operations/StockControls";
       const items=Array.from({length:500},(_,i)=>({
-        id:"i"+i,title:"Test "+i,category:"Sport",location:i%2?"Süd":"Nord",
+        id:"i"+i,title:"Test "+i,category:i===1?"":i===2?"T".repeat(70):"Sport",location:i%2?"Süd":"Nord",
         responsible:"Testteam",sample:true,free:2,total:10,repair:2,late:i%2===0?2:0,firstLate:i%2===0?"2026-12-24":"",
         soon:i%5===0?3:0,firstSoon:i===5?"2026-12-26":i%5===0?"2027-01-01":"",borrowed:6,low:false,archive:i>=400
       }));
@@ -75,7 +75,25 @@ browserTest("inventory keeps responsive metadata, keyboard navigation, local fil
     await page.getByRole("button",{name:"Nächste 7 Tage 80"}).click();
     expect(await rows.first().innerText()).toContain("Test 5");
     expect(await rows.first().innerText()).toContain("26.12.2026");
-    await page.selectOption("select","broken");
+    const category=page.getByLabel("Nach Kategorie filtern");
+    const location=page.getByLabel("Nach Standort filtern");
+    await location.selectOption({label:"Nord"});
+    expect(await rows.first().innerText()).toContain("Test 0");
+    await page.getByRole("button",{name:"Aktiv 200"}).click();
+    await page.getByRole("button",{name:"Weiter"}).click();
+    await category.selectOption({label:"T".repeat(70)});
+    await page.getByText("Test 2",{exact:true}).waitFor();
+    expect(await rows.count()).toBe(1);
+    await category.selectOption({label:"Ohne Kategorie"});
+    expect(await rows.count()).toBe(0);
+    await location.selectOption({label:"Süd"});
+    expect(await rows.count()).toBe(1);
+    expect(await rows.first().innerText()).not.toContain("Testartikel ·");
+    await page.getByRole("button",{name:"Zurücksetzen"}).click();
+    expect(await location.inputValue()).toBe("");
+    expect(await category.inputValue()).toBe("");
+    expect(await rows.count()).toBe(25);
+    await page.selectOption("form select","broken");
     await page.locator("form button").click();
     expect(await page.locator("output").textContent()).toBe("");
     await page.fill("[name=movementNote]","Test");

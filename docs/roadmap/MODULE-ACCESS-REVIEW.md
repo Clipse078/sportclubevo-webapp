@@ -447,3 +447,8 @@ Reuse inventory and team grants, owner or assigned reviewer scope and existing a
 ### 26 December 2026 · Distinguish selection changes from website tree changes
 
 Compare prior approved and current JSONB snapshots inside PostgreSQL in the same tenant and season. Only a boolean accompanies the existing counts. No historical names or additional queries.
+
+
+### 26 December 2026 · Reuse active stock labels and filter inventory by location and category
+
+Only active labels from the tenant's latest stock revisions are suggested and only to inventory editors. No global catalogue or profile query. Exact filters stay local.

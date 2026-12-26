@@ -34,6 +34,17 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const row=id?rows[0]:undefined;
   if(id && !row)notFound();
   const b=row?.body;
+  // Native suggestions stay editable. Only use active, current labels from
+  // this club. Never transfer retired locations or article notes to the form.
+  const choices=creating||b&&!b.archived?await prisma.$queryRaw<{category:string;location:string}[]>`
+    SELECT DISTINCT coalesce(body->>'category','') AS category,coalesce(body->>'location','') AS location
+    FROM (SELECT DISTINCT ON (id) body FROM "ClubOperation"
+      WHERE tenant=${t} AND kind='stock' ORDER BY id,revision DESC) latest
+    WHERE NOT (body @> '{"archived":true}'::jsonb)`:[];
+  const suggestions=(key:"category"|"location")=><datalist id={"stock-"+key}>
+    {Array.from(new Set(choices.map(row=>row[key]).filter(Boolean))).sort((a,b)=>a.localeCompare(b,"de"))
+      .map(value=><option key={value} value={value}/>)}
+  </datalist>;
   const send=saveInventory.bind(null,t,user,row?.id??randomUUID(),row?.revision??0);
   const lookup=findHolders.bind(null,t,user);
   const teams=ctx.teams&&b?await prisma.team.findMany({
@@ -67,8 +78,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const editor=<OperationForm action={send} className={grid}>
     <label>Artikel<input className={input} name="title" maxLength={100} required defaultValue={b?.title}/></label>
     <label>Variante / Grösse<input className={input} name="variant" maxLength={60} defaultValue={b?.variant}/></label>
-    <label>Kategorie<input name="category" className={input} maxLength={70} defaultValue={b?.category}/></label>
-    <label>Standort<input name="location" className={input} maxLength={100} defaultValue={b?.location}/></label>
+    <label>Kategorie<input name="category" list="stock-category" className={input} maxLength={70} defaultValue={b?.category}/>{suggestions("category")}</label>
+    <label>Standort<input name="location" list="stock-location" className={input} maxLength={100} defaultValue={b?.location}/>{suggestions("location")}</label>
     <label>Mindestbestand<input name="minimum" type="number" min={0} required defaultValue={b?.minimum??0} className={input}/></label>
     {!b&&<label>Anfangsbestand<input name="total" type="number" min={0} required defaultValue={0} className={input}/></label>}
     {ctx.people&&<PersonPicker staff lookup={lookup}/>}
@@ -85,7 +96,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
       <div className="min-w-0 space-y-4">
         <section className={panel}>
-          <p>{b.sample&&"Testartikel · "}{b.category} · {b.location}</p>
+          {(b.sample||b.category||b.location)&&<p>{[b.sample&&"Testartikel",b.category,b.location].filter(Boolean).join(" · ")}</p>}
           <h2 className="text-xl font-bold">{b.title} {b.variant}</h2>
           <div className="flex flex-wrap gap-4">
             <strong>{available(b.stock)} / {b.stock.total} verfügbar</strong><span>{b.stock.repair} in Reparatur</span>

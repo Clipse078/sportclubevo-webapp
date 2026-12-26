@@ -2855,3 +2855,8 @@ Local focused Next 16 webpack build, Chromium and disposable Prisma integration 
 ### 26 December 2026 · Distinguish selection changes from website tree changes
 
 57 focused organisation tests passed including 320px review state. Local Prisma and disposable PostgreSQL-compatible integration proved a repeated tree compares equal and a renamed team differs despite an unchanged selection. Rechecked seasonal history, revoked grant, tenant scope and opt-out invalidation.
+
+
+### 26 December 2026 · Reuse active stock labels and filter inventory by location and category
+
+10 material tests passed. 500 rows at mobile through desktop, pagination reset, blank category, 70-character label, combined location and overdue searches and keyboard flow. Local focused Next 16 Turbopack route verified persisted labels in new and edit forms, issue on approval, stale approval and partial return.

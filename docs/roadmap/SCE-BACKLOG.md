@@ -1659,3 +1659,8 @@ Submitted team requests show the club-local return deadline, expired count withi
 ### 26 December 2026 · Distinguish selection changes from website tree changes
 
 When a rename, primary move or reorder changes the chart without changing any selected IDs, flag the rendered change to the independent reviewer. No approval carry-over or website publication.
+
+
+### 26 December 2026 · Reuse active stock labels and filter inventory by location and category
+
+Add editable suggestions on new and existing items. Combine exact location and category filters, including empty values, with free text and lifecycle views. Remove dangling separators on unclassified articles.

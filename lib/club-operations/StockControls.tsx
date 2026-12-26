@@ -63,20 +63,41 @@ const size=25;
 export function StockList({items}:{items:StockSummary[]}){
   const [q,search]=useState("");
   const [filter,setFilter]=useState<Filter>("all");
+  const [category,setCategory]=useState("");
+  const [location,setLocation]=useState("");
+  const {categories,locations}=useMemo(()=>{
+    const values=(key:"category"|"location")=>Array.from(new Set(items.map(x=>x[key])))
+      .sort((a,b)=>(a||"").localeCompare(b||"","de"));
+    return {categories:values("category"),locations:values("location")};
+  },[items]);
   const [offset,setOffset]=useState(0);
   const keys=Object.keys(filters) as Filter[];
   const terms=q.trim().toLocaleLowerCase("de").split(/\s+/);
   const index=useMemo(()=>items.map(x=>({x,text:[x.title,x.category,x.location,x.responsible].join(" ").toLocaleLowerCase("de")})),[items]);
-  const results=index.filter(({text})=>terms.every(word=>text.includes(word))).map(({x})=>x);
+  // Prefix the exact values to keep a missing category or location selectable.
+  const results=index.filter(({x,text})=>(!category||category==="="+x.category)
+    &&(!location||location==="="+x.location)&&terms.every(word=>text.includes(word))).map(({x})=>x);
   const matches=results.filter(x=>match(x,filter));
   if(filter==="soon")matches.sort((a,b)=>a.firstSoon.localeCompare(b.firstSoon));
   const start=offset<matches.length?offset:0;
-  const reset=()=>{search("");setFilter("all");setOffset(0)};
+  const reset=()=>{search("");setCategory("");setLocation("");setFilter("all");setOffset(0)};
   return <>
     <div className="flex flex-wrap items-center gap-2">
       <input type="search" className="min-h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base md:max-w-xs"
         aria-label="Material suchen" placeholder="Artikel, Standort oder Person" maxLength={100} autoComplete="off" value={q}
         onChange={e=>{search(e.target.value);setOffset(0)}}/>
+      {(categories.length>1||locations.length>1||category||location)&&<div className="flex min-w-0 max-w-full flex-wrap gap-2">
+        {(categories.length>1||category)&&<select aria-label="Nach Kategorie filtern" className={field+" mt-0 flex-1 basis-40 md:max-w-60"}
+          value={category} onChange={e=>{setCategory(e.target.value);setOffset(0)}}>
+          <option value="">Alle Kategorien</option>
+          {categories.map(v=><option key={v} value={"="+v}>{v||"Ohne Kategorie"}</option>)}
+        </select>}
+        {(locations.length>1||location)&&<select aria-label="Nach Standort filtern" className={field+" mt-0 flex-1 basis-40 md:max-w-60"}
+          value={location} onChange={e=>{setLocation(e.target.value);setOffset(0)}}>
+          <option value="">Alle Standorte</option>
+          {locations.map(v=><option key={v} value={"="+v}>{v||"Ohne Standort"}</option>)}
+        </select>}
+      </div>}
       <div role="group" aria-label="Bestand" className="flex flex-wrap gap-1">
         {keys.map(k=><button key={k} type="button" aria-pressed={filter===k}
           className={"min-h-11 rounded-xl px-3 "+(filter===k?"bg-orange-50 font-semibold text-amber-950 ring-1 ring-orange-200":"hover:bg-[var(--surface-2)]")}
@@ -86,12 +107,12 @@ export function StockList({items}:{items:StockSummary[]}){
     <section aria-label="Materialbestand" className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] [overflow-wrap:anywhere]">
       <div className="flex min-h-12 items-center justify-between gap-3 bg-[var(--surface-2)] px-4">
         <h2 className="font-semibold" role="status">Artikel · {matches.length}</h2>
-        {(q||filter!=="all")&&<button type="button" className="min-h-11 underline" onClick={reset}>Zurücksetzen</button>}
+        {(q||category||location||filter!=="all")&&<button type="button" className="min-h-11 underline" onClick={reset}>Zurücksetzen</button>}
       </div>
       {!matches.length&&<p className="border-t p-5">{!items.length?"Noch kein Material erfasst.":"Keine Artikel in dieser Ansicht."}</p>}
       {matches.slice(start,start+size).map(x=><a key={x.id} href={"/vereinsleitung/material?item="+encodeURIComponent(x.id)+"#inventory"}
         className="grid items-center gap-x-4 gap-y-2 border-t border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.3fr]">
-        <div><strong>{x.title}</strong><p className="text-[color:var(--text-2)]">{x.sample&&"Testartikel · "}{x.category}</p></div>
+        <div><strong>{x.title}</strong><p className="text-[color:var(--text-2)]">{[x.sample&&"Testartikel",x.category].filter(Boolean).join(" · ")}</p></div>
         <div>{x.location}<p className="text-[color:var(--text-2)]">{x.responsible}</p></div>
         <div className="tabular-nums">
           <strong>{x.free} / {x.total} verfügbar</strong>
