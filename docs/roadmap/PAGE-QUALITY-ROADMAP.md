@@ -2850,3 +2850,8 @@ Eliminated two eager catalogue queries on ordinary forms. Six focused tests, sco
 ### 26 December 2026 · Surface expired material return dates before a review decision
 
 Local focused Next 16 webpack build, Chromium and disposable Prisma integration passed. Submitted today, sorted by deadline, returned, resubmitted, approved once, stale approval blocked, partial return persisted. Unrelated actor denied. The same run checked sponsor pending lock, archive and restore, nine synthetic incident cases, 14 incident revisions, organisation assignment, internal website approval and template versions.
+
+
+### 26 December 2026 · Distinguish selection changes from website tree changes
+
+57 focused organisation tests passed including 320px review state. Local Prisma and disposable PostgreSQL-compatible integration proved a repeated tree compares equal and a renamed team differs despite an unchanged selection. Rechecked seasonal history, revoked grant, tenant scope and opt-out invalidation.

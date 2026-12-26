@@ -48,8 +48,9 @@ export async function source(tenant:string,seasonId:string) {
         where:{tenantId:tenant,orgUnit:{tenantId:tenant}},
         select:{orgUnitId:true,isPrimary:true,displayOrder:true,updatedAt:true}
       }},orderBy:[{displayName:"asc"},{id:"asc"}]}),
-    prisma.$queryRaw<(Review & {previous:(Selection & {revision:number})|null})[]>`SELECT current_review.*,
-      (SELECT jsonb_build_object('revision',p.revision,'units',p.selection->'units','teams',p.selection->'teams')
+    prisma.$queryRaw<(Review & {previous:(Selection & {revision:number;structureChanged:boolean})|null})[]>`SELECT current_review.*,
+      (SELECT jsonb_build_object('revision',p.revision,'units',p.selection->'units','teams',p.selection->'teams',
+        'structureChanged',p.snapshot IS DISTINCT FROM current_review.snapshot)
         FROM "OrgWebsiteReview" p WHERE p.tenant=current_review.tenant AND p.season=current_review.season
         AND p.approved AND p.revision<current_review.revision ORDER BY p.revision DESC LIMIT 1) AS previous
       FROM (SELECT tenant,season,revision,actor,approved,selection,snapshot,changed FROM "OrgWebsiteReview"
@@ -58,8 +59,10 @@ export async function source(tenant:string,seasonId:string) {
   const last:Review|undefined=row?{revision:row.revision,actor:row.actor,approved:row.approved,
     selection:row.selection,snapshot:row.snapshot,changed:row.changed}:undefined;
   const previous=row?.previous;
+  // A rename, reordering or move can change the reviewed tree with no
+  // selection delta. Keep superseded labels entirely inside PostgreSQL.
   const comparison=previous&&last&&Array.isArray(previous.units)&&Array.isArray(previous.teams)?
-    {revision:previous.revision,...selectionCounts(previous,last.selection)}:null;
+    {revision:previous.revision,structureChanged:previous.structureChanged,...selectionCounts(previous,last.selection)}:null;
   // Both the parent team and this season must opt in. Never send the
   // parent object to a client or reuse an earlier approval after opt-out.
   const units=unitRows.map(({id,name,parentId})=>({id,name,parentId}));

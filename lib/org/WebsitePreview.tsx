@@ -16,12 +16,14 @@ const subscribe=()=>()=>{};
 const pageSize=20;
 
 type Counts=ReturnType<typeof selectionCounts>;
-function SelectionChanges({counts,heading}:{counts:Counts;heading:string}){
+function SelectionChanges({counts,heading}:{counts:Counts & {structureChanged?:boolean};heading:string}){
   const {units,teams}=counts;
   return <div className="space-y-1 rounded-xl bg-[var(--surface-2)] p-3 text-sm">
     <strong>{heading}</strong>
     {units.added+units.removed+teams.added+teams.removed===0
-      ?<p>Gleiche Auswahl. Bezeichnungen und Zuordnung separat prüfen.</p>
+      ?counts.structureChanged===true
+        ?<p className="font-semibold text-[color:var(--sce-warning)]">Gleiche Auswahl, andere Darstellung. Bezeichnungen, Zuordnung und Reihenfolge prüfen.</p>
+        :<p>Auswahl und Darstellung unverändert.</p>
       :<ul className="tabular-nums">
         {(units.added>0||units.removed>0)&&<li>Einheiten · {units.added} neu · {units.removed} entfernt</li>}
         {(teams.added>0||teams.removed>0)&&<li>Teams · {teams.added} neu · {teams.removed} entfernt</li>}
@@ -30,7 +32,7 @@ function SelectionChanges({counts,heading}:{counts:Counts;heading:string}){
 }
 
 export function WebsitePreview({units,teams,initial,save,approve,withdraw,needsReview=false,priorName,suggest,comparison}:{
-  comparison?:(Counts & {revision:number})|null;
+  comparison?:(Counts & {revision:number;structureChanged:boolean})|null;
   withdraw?:(data:FormData)=>Promise<void>;
   priorName?:string;suggest?:()=>Promise<(Selection & {skipped:number})|null>;
   units:PublicUnitSource[];teams:PublicTeamSource[];initial:Selection;needsReview?:boolean;approve?:(data:FormData)=>Promise<void>;save:(data:FormData)=>Promise<void>;

@@ -29,13 +29,18 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
         initial={{units:["u0","u79"],teams:["t79"]}} approve={submit} save={submit}/>);
       const submit=async data=>{window.writes.push(Array.from(data.entries()))};
       const root=createRoot(document.getElementById("root"));
+      window.compareTree=structureChanged=>root.render(
+        <WebsitePreview key="compare" units={units} teams={teams}
+          initial={{units:["u79","u0"],teams:["t79"]}}
+          comparison={{revision:3,structureChanged,units:{added:0,removed:0},teams:{added:0,removed:0}}}
+          approve={submit} save={submit}/>);
       window.approved=()=>root.render(<WebsitePreview key="approved" units={units} teams={teams}
         initial={{units:["u0","u79"],teams:["t79"]}} withdraw={submit} save={submit}/>);
       window.trySeason=()=>root.render(<WebsitePreview key="fresh" units={units} teams={teams}
         initial={{units:[],teams:[]}} priorName="Testsaison" save={submit}
         suggest={async()=>({units:["u0","u79"],teams:["t79"],skipped:2})}/>);
       root.render(
-        <WebsitePreview units={units} teams={teams} initial={{units:["u79","u0"],teams:["t79"]}} comparison={{revision:3,units:{added:1,removed:0},teams:{added:1,removed:2}}} approve={submit} save={submit}/>);
+        <WebsitePreview units={units} teams={teams} initial={{units:["u79","u0"],teams:["t79"]}} comparison={{revision:3,structureChanged:true,units:{added:1,removed:0},teams:{added:1,removed:2}}} approve={submit} save={submit}/>);
     `}});
   const browser=await chromium.launch({executablePath,headless:true});
   try{
@@ -129,5 +134,12 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     await page.waitForFunction(()=>(window as FixtureWindow).writes.length===4);
     expect(await page.evaluate(()=>(window as FixtureWindow).writes[3])).toEqual([["withdraw","yes"]]);
     expect(page.url()).toBe("about:blank");
+    await page.evaluate("window.compareTree(true)");
+    await page.getByText(/Gleiche Auswahl, andere Darstellung/).waitFor();
+    expect(await approval.isChecked()).toBe(false);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+    await page.evaluate("window.compareTree(false)");
+    await page.getByText("Auswahl und Darstellung unverändert.").waitFor();
+    expect(await page.getByText(/Gleiche Auswahl, andere Darstellung/).count()).toBe(0);
   }finally{await browser.close()}
 },45000);

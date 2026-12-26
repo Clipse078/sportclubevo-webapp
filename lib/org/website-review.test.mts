@@ -236,11 +236,24 @@ test("team history returns only scoped event labels and dates, no raw audit or p
 
 test("comparison is season-bound, uses earlier approvals only, and drops previous private identifiers",async()=>{
   m.review.mockResolvedValueOnce([{revision:6,approved:false,selection:{units:["current"],teams:[]},
-    previous:{revision:4,units:["old-private"],teams:["removed-team"],snapshot:"not for the editor"}}]);
+    previous:{revision:4,structureChanged:true,units:["old-private"],teams:["removed-team"],snapshot:"not for the editor"}}]);
   const page=await source("club","season");
-  expect(page.comparison).toEqual({revision:4,units:{added:1,removed:1},teams:{added:0,removed:1}});
+  expect(page.comparison).toEqual({revision:4,structureChanged:true,units:{added:1,removed:1},teams:{added:0,removed:1}});
   expect(JSON.stringify(page)).not.toMatch(/old-private|removed-team|not for the editor/);
   const sql=m.review.mock.calls[0][0].join("?");
   expect(sql).toContain("p.tenant=current_review.tenant AND p.season=current_review.season");
   expect(sql).toContain("p.approved AND p.revision<current_review.revision");
+  expect(sql).toContain("p.snapshot IS DISTINCT FROM current_review.snapshot");
+});
+
+test("the same opted-in IDs can have a different approved tree",async()=>{
+  const selection={units:["top"],teams:["team"]};
+  for(const structureChanged of [true,false]){
+    m.review.mockResolvedValueOnce([{revision:3,approved:false,selection,
+      previous:{revision:2,structureChanged,...selection,snapshot:[{label:"hidden"}]}}]);
+    const page=await source("club","season");
+    expect(page.comparison).toEqual({revision:2,structureChanged,
+      units:{added:0,removed:0},teams:{added:0,removed:0}});
+    expect(JSON.stringify(page)).not.toContain("hidden");
+  }
 });

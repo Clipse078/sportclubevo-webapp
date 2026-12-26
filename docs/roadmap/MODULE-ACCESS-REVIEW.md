@@ -442,3 +442,8 @@ After the existing scoped document index check only a configuration boolean reac
 ### 26 December 2026 · Surface expired material return dates before a review decision
 
 Reuse inventory and team grants, owner or assigned reviewer scope and existing approval transaction. Project only the submitted deadline for permitted users. No additional lookups or inclusion of a stock or team catalogue.
+
+
+### 26 December 2026 · Distinguish selection changes from website tree changes
+
+Compare prior approved and current JSONB snapshots inside PostgreSQL in the same tenant and season. Only a boolean accompanies the existing counts. No historical names or additional queries.

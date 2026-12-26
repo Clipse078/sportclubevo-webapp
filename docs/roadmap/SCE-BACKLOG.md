@@ -1654,3 +1654,8 @@ Show the limitation before upload and beside pending sponsor records. Hide refre
 ### 26 December 2026 · Surface expired material return dates before a review decision
 
 Submitted team requests show the club-local return deadline, expired count within the current search and optional earliest due sort. Reviewers can request corrections before issue.
+
+
+### 26 December 2026 · Distinguish selection changes from website tree changes
+
+When a rename, primary move or reorder changes the chart without changing any selected IDs, flag the rendered change to the independent reviewer. No approval carry-over or website publication.
