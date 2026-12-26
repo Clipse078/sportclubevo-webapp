@@ -1807,3 +1807,9 @@ Regression coverage only. Production sources identical to 63483cb7. Three pages 
 ## 2026-12-26 · Tulip Digital standard v2.1
 
 [Universal manifest](../TULIP-DIGITAL-MANIFEST.md) and [SCE style guide](../design/SCE-WEBAPP-STYLE-GUIDE.md) aligned. The previous manifest path is now the SCE appendix. Theme implementation and route-level evidence are separate work.
+
+### 26 December 2026 · Communication sender scope
+
+- DIRECT and ORGANISATION contexts with a conflicting tenant now return an empty restricted scope before permission resolution. Existing grants and role definitions remain unchanged.
+- Independent membership reads and audience expansions run concurrently in two phases. Lookup failures reject the result. The unit, team and sender union preserves order and uniqueness.
+- Local Vitest passed 8/8 sender scope tests with mocked persistence and synthetic identities, including denied scope, overlap and partial failure. No measured latency claim. Full build, integration checks with real database permissions and isolated STAGE verification are pending. No deployment or delivery. Include in the existing integration batch.

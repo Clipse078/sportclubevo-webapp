@@ -69,3 +69,54 @@ test("a sender without direct-message scope cannot query trainer or organisation
   expect(f.trainers).not.toHaveBeenCalled();
   expect(f.units).not.toHaveBeenCalled();
 });
+
+test.each(["DIRECT", "ORGANISATION"] as const)("rejects mismatched %s tenant before resolving any grants", async (kind) => {
+  f.grants.mockResolvedValueOnce({ tenant: [PERMISSIONS.COMMUNICATION_CLUB_SEND] });
+  const result = await resolveSenderCommunicationScope({ ...sender, context: { kind, tenantId: "other" } });
+  expect(result.previewScopeLimited).toBe(true);
+  expect(result.scope.allowedSubjectPersonIds).toEqual(new Set());
+  expect(f.grants).not.toHaveBeenCalled();
+  expect(f.self).not.toHaveBeenCalled();
+});
+
+test("a failed team lookup cannot produce a partial preview", async () => {
+  f.units.mockResolvedValueOnce([{ orgUnitId: "unit" }]);
+  f.trainers.mockResolvedValueOnce([{ teamSeason: { teamId: "current" } }]);
+  f.unitAudience.mockResolvedValueOnce(["one"]);
+  f.teamAudience.mockRejectedValueOnce(new Error("lookup failed"));
+  await expect(resolveSenderCommunicationScope(sender)).rejects.toThrow("lookup failed");
+});
+
+test("independent membership reads start without waiting for the unit query", async () => {
+  let finish!: (rows: never[]) => void;
+  f.units.mockReturnValueOnce(new Promise<never[]>((resolve) => { finish = resolve; }));
+  const result = resolveSenderCommunicationScope(sender);
+  try {
+    await vi.waitFor(() => expect(f.units).toHaveBeenCalledOnce());
+    expect(f.trainers).toHaveBeenCalledOnce();
+    expect(f.self).toHaveBeenCalledOnce();
+  } finally {
+    finish([]);
+  }
+  expect((await result).scope.allowedSubjectPersonIds).toEqual(new Set(["self"]));
+});
+
+test("overlapping memberships expand once each and retain a stable union regardless of completion order", async () => {
+  const trainer = { teamSeason: { teamId: "current" } };
+  f.trainers.mockResolvedValueOnce([trainer, trainer]);
+  f.units.mockResolvedValueOnce([{ orgUnitId: "unit" }, { orgUnitId: "unit" }]);
+  f.self.mockResolvedValueOnce(null);
+  let finish!: (rows: string[]) => void;
+  f.unitAudience.mockReturnValueOnce(new Promise<string[]>((resolve) => { finish = resolve; }));
+  f.teamAudience.mockResolvedValueOnce(["team", "shared"]);
+  const result = resolveSenderCommunicationScope(sender);
+  try {
+    await vi.waitFor(() => expect(f.unitAudience).toHaveBeenCalledOnce());
+    expect(f.teamAudience).toHaveBeenCalledOnce();
+    expect(f.teamAudience).toHaveBeenCalledWith("club", ["current"]);
+    expect(f.unitAudience).toHaveBeenCalledWith("club", ["unit"]);
+  } finally {
+    finish(["unit", "shared"]);
+  }
+  expect([...(await result).scope.allowedSubjectPersonIds]).toEqual(["unit", "shared", "team"]);
+});
