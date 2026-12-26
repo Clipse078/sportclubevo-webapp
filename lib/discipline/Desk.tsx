@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import { ArrowLeft, ChevronRight, LockKeyhole, Plus, Search } from "lucide-react";
-import { standardCategories, openCase, canManage, upcoming, states, type Summary, type Ticket, type Reviewer } from "./workflow";
+import { standardCategories, openCase, canManage, agendaDate, states, type Summary, type Ticket, type Reviewer } from "./workflow";
 
 type Props = {
   actor: string; reviewers: Reviewer[]; rows: Summary[]; selected: Ticket | null;
@@ -90,6 +90,7 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
   const [q, search] = useState("");
   const [status, filter] = useState("open");
   const [urgent, onlyUrgent] = useState(false);
+  const [category,setCategory]=useState("");
   const [owner, setOwner] = useState("");
   const [pending, start] = useTransition();
   const [error, fail] = useState("");
@@ -102,12 +103,15 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
   const who = (id: string) => names.get(id) || "Frühere Zuständigkeit";
   const late = (r: Summary) => Boolean(r.due && r.due < today && openCase(r.state));
   const term=q.trim().toLocaleLowerCase("de");
-  const match = rows.filter(r => (!urgent || (r.urgent && openCase(r.state))) && (!owner || r.owner === owner) &&
+  const availableCategories=Array.from(new Set(rows.map(r=>r.category))).sort((a,b)=>a.localeCompare(b,"de"));
+  const sortDate=(r:Summary)=>status==="week"||status==="today"?agendaDate(r,today):r.due;
+  const match = rows.filter(r => (!category||category===r.category) && (!urgent || (r.urgent && openCase(r.state))) && (!owner || r.owner === owner) &&
     [r.title, r.category, who(r.owner)].join(" ").toLocaleLowerCase("de").includes(term));
   const visible = match.filter(r => status === "open" ? openCase(r.state) : status === "late" ? late(r) :
     status === "results" ? openCase(r.state) && !!r.awaiting :
     status === "mine" ? openCase(r.state) && !!r.mine :
-    status === "week" ? openCase(r.state) && upcoming(r.due,today) : status === "all" || r.state === status).sort((a,b) => Number(Boolean(b.urgent && openCase(b.state)))-Number(Boolean(a.urgent && openCase(a.state))) || (a.due || "z").localeCompare(b.due || "z"));
+    status === "today" ? agendaDate(r,today)===today :
+    status === "week" ? !!agendaDate(r,today) : status === "all" || r.state === status).sort((a,b) => Number(Boolean(b.urgent && openCase(b.state)))-Number(Boolean(a.urgent && openCase(a.state))) || (sortDate(a) || "z").localeCompare(sortDate(b) || "z"));
   const choices = reviewers.map(r => <option key={r.id} value={r.id}>{r.name}{r.id === actor ? " (ich)" : ""}</option>);
   const responsibleOptions=reviewers.filter(r=>b?.readers.includes(r.id)).map(r=>
     <option key={r.id} value={r.id}>{who(r.id)}</option>);
@@ -283,26 +287,32 @@ export function Desk({ actor, reviewers, rows, selected, today, zone, save, cate
     </fieldset>
     {!selected && !creating && <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       <div className="sce-premium-surface space-y-3 border-b border-slate-200 p-4">
-        <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr]">
-          <label className="relative"><Search size={16} className="absolute top-[18px] left-3"/><input className={field+" pl-10"} type="search" autoComplete="off" value={q} aria-label="Fälle durchsuchen" placeholder="Titel oder Kategorie suchen" onChange={e=>{search(e.target.value);setPage(1)}}/></label>
-          <select aria-label="Status" className={field} value={status} onChange={e=>{filter(e.target.value);onlyUrgent(false);setPage(1)}}>
-            <option value="open">Offene Fälle</option><option value="mine">Meine offenen Massnahmen</option><option value="results">Ergebnisse prüfen</option><option value="late">Überfällig</option><option value="week">Nächste 7 Tage</option>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+          <label className="relative min-w-0"><Search size={16} className="absolute top-[18px] left-3"/><input className={field+" pl-10"} type="search" autoComplete="off" value={q} aria-label="Fälle durchsuchen" placeholder="Titel oder Kategorie suchen" onChange={e=>{search(e.target.value);setPage(1)}}/></label>
+          <select aria-label="Status" className={field} value={status} onChange={e=>{filter(e.target.value);if(["closed","archived","all"].includes(e.target.value))onlyUrgent(false);setPage(1)}}>
+            <option value="open">Offene Fälle</option><option value="mine">Meine offenen Massnahmen</option><option value="results">Ergebnisse prüfen</option><option value="late">Überfällig</option><option value="today">Heute fällig</option><option value="week">Nächste 7 Tage</option>
             {Object.entries(states).map(([s,label])=><option key={s} value={s}>{label}</option>)}<option value="all">Alle Fälle</option>
+          </select>
+          <select aria-label="Fallkategorie" className={field} value={category} onChange={e=>{setCategory(e.target.value);setPage(1)}}>
+            <option value="">Alle Kategorien</option>
+            {availableCategories.map(value=><option key={value} value={value}>{value}</option>)}
           </select>
           <select aria-label="Zuständigkeit" className={field} value={owner} onChange={e=>{setOwner(e.target.value);setPage(1)}}><option value="">Alle Zuständigen</option>{choices}</select>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2"><strong>{visible.length} {visible.length===1?"Fall":"Fälle"}</strong>
           <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={urgent} onChange={e=>{
-            onlyUrgent(e.target.checked);if(e.target.checked)filter("open");setPage(1)
+            onlyUrgent(e.target.checked);if(e.target.checked&&["closed","archived","all"].includes(status))filter("open");setPage(1)
           }}/>Nur dringende offene Fälle</label>
-          {(q||owner||urgent||status!=="open")&&<button className="min-h-11 underline" onClick={()=>{search("");filter("open");setOwner("");onlyUrgent(false);setPage(1)}}>Filter löschen</button>}
+          {(q||owner||category||urgent||status!=="open")&&<button className="min-h-11 underline" onClick={()=>{search("");filter("open");setOwner("");setCategory("");onlyUrgent(false);setPage(1)}}>Filter löschen</button>}
           <button className="min-h-11 font-semibold text-[#914415]" onClick={()=>{filter(status==="late"?"open":"late");setPage(1)}}>{status==="late"?"Alle offenen Fälle":match.filter(late).length+" überfällig"}</button></div>
       </div>
       {!visible.length && <p className="p-6">{rows.length?"Keine passenden Fälle. Prüfe Status und Suchbegriff.":"Noch keine Fallakten für dich."}</p>}
       {visible.slice((page-1)*25,page*25).map(r=><a key={r.id} className="grid items-center gap-2 border-b border-slate-100 p-4 hover:bg-slate-50 sm:grid-cols-[2fr_1fr_1fr_auto]" href={path+"?fall="+r.id+"#akte"}>
         <div><strong className="text-base">{r.title}</strong><p className="mt-1 text-slate-600">{r.sample && "Testfall · "}{r.category} · {showDate(r.occurred)}</p></div>
         <div><Status state={r.state}/>{r.urgent && openCase(r.state)&&<strong className="ml-2 text-red-800">Dringend</strong>}<p className="mt-1">{who(r.owner)}</p></div>
-        <div className={late(r)?"text-red-800":"text-slate-600"}>{r.due && (late(r)?"Überfällig · ":r.due===today?"Heute · ":"Fällig · ")+showDate(r.due)}{!!r.awaiting&&<p className="font-semibold text-amber-900">Ergebnisse prüfen · {r.awaiting}</p>}{r.pending>0 && <p>{r.pending} {r.pending===1?"Massnahme":"Massnahmen"} offen{r.mine?" · "+r.mine+" für mich":""}</p>}</div>
+        <div className={late(r)?"text-red-800":"text-slate-600"}>{r.due && (late(r)?"Überfällig · ":r.due===today?"Heute · ":"Fällig · ")+showDate(r.due)}
+          {late(r)&&agendaDate(r,today)&&<p className="text-slate-700">{r.nextDue===today?"Auch heute fällig":"Weitere Frist · "+showDate(agendaDate(r,today))}</p>}
+          {!!r.awaiting&&<p className="font-semibold text-amber-900">Ergebnisse prüfen · {r.awaiting}</p>}{r.pending>0 && <p>{r.pending} {r.pending===1?"Massnahme":"Massnahmen"} offen{r.mine?" · "+r.mine+" für mich":""}</p>}</div>
         <ChevronRight className="hidden sm:block" size={16}/>
       </a>)}
       {visible.length>25 && <div className="flex items-center justify-between p-3"><button className={secondary} disabled={page===1} onClick={()=>setPage(page-1)}>Zurück</button>{page}<button className={secondary} disabled={page*25>=visible.length} onClick={()=>setPage(page+1)}>Weiter</button></div>}

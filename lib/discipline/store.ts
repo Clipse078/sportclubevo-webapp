@@ -36,7 +36,7 @@ export async function caseContext() {
 type Context = Awaited<ReturnType<typeof caseContext>>;
 
 // The ACL on the current revision governs the entire case, including earlier entries.
-export async function summaries({ tenant, actor }: Context) {
+export async function summaries({ tenant, actor, today }: Context) {
   return prisma.$queryRaw<Summary[]>`
     SELECT r.id::text AS id, body->>'title' AS title, body->>'owner' AS owner,
       body->>'state' AS state, body->>'occurred' AS occurred, body->>'category' AS category,
@@ -44,12 +44,16 @@ export async function summaries({ tenant, actor }: Context) {
       CASE WHEN r.body->>'owner'=${actor} OR r.body->>'creator'=${actor}
         THEN m.awaiting ELSE 0 END AS awaiting,
       CASE WHEN body->>'state' IN ('new','active')
+        THEN coalesce(least(CASE WHEN body->>'due' >= ${today}::text THEN body->>'due' END,m.next_due),'')
+        ELSE '' END AS "nextDue",
+      CASE WHEN body->>'state' IN ('new','active')
         THEN coalesce(least(nullif(body->>'due',''),m.due),'') ELSE '' END AS due
     FROM (
       SELECT DISTINCT ON (id) id,body,changed FROM "DisciplineRevision"
       WHERE tenant=${tenant} ORDER BY id,revision DESC
     ) r
     CROSS JOIN LATERAL (SELECT count(*)::int AS pending, min(item->>'due') AS due,
+        min(item->>'due') FILTER (WHERE item->>'due' >= ${today}::text) AS next_due,
         count(*) FILTER (WHERE item->'feedback' IS NOT NULL)::int AS awaiting,
         count(*) FILTER (WHERE item->'feedback' IS NULL AND coalesce(nullif(item->>'responsible',''),r.body->>'owner')=${actor})::int AS mine
       FROM jsonb_array_elements(r.body->'measures') item WHERE item->>'done'='false') m

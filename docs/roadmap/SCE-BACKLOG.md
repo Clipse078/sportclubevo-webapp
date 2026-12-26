@@ -1366,3 +1366,10 @@ Added separate active and archive filters by title, date and category plus downl
 Do not silently submit free text as an assignment. Added keyboard and touch selection, stable duplicate-name suffixes, visible focus after selection, and distinct unchanged versus removed staff assignments. Closing the consent panel discards the selected person and history, even with a pending response.
 
 106/106 focused checks. Local Chromium covered a late search, Enter without selection, explicit selection, Escape, clear versus unassign, purpose change, closed-panel stale response and eight widths. No consent decision written.
+
+
+### 26 December · Incident agenda
+
+A private case may now appear in both overdue work and the upcoming seven days. The scope-filtered summary returns the earliest open deadline and the next current or future one using the tenant's day. Added Today and category filters that combine with urgency, owner and status.
+
+107/107 focused tests. Local Chromium checked combined filters and overflow at eight widths. Synthetic PostgreSQL verified simultaneous past and future dates on the same case and the 13-revision workflow with unrelated and cross-tenant denials. No STAGE queries.

@@ -5,7 +5,7 @@ export type Report = {
   creator: string; owner: string; readers: string[]; measures: Measure[];
   state: keyof typeof states; sample?: boolean; urgent?: boolean;
 };
-export type Summary = Omit<Report, "facts" | "creator" | "readers" | "measures"> & { id: string; pending: number; mine?:number; awaiting?:number };
+export type Summary = Omit<Report, "facts" | "creator" | "readers" | "measures"> & { id: string; pending: number; mine?:number; awaiting?:number; nextDue?:string };
 export type Reviewer = { id: string; name: string };
 export type Entry = { revision: number; action: string; actor: string; detail: string; changed: string };
 export type Ticket = { id: string; revision: number; body: Report; history: Entry[] };
@@ -30,6 +30,13 @@ export function canManage(body:Report, actor:string) {
 export function upcoming(due:string,today:string) {
   const days=(Date.parse(due)-Date.parse(today))/86400000;
   return days>=0 && days<7;
+}
+
+// A case can be overdue and still have a different open deadline this week.
+export function agendaDate(row:Pick<Summary,"due"|"nextDue"|"state">,today:string) {
+  if(!openCase(row.state))return "";
+  const next=row.nextDue??row.due;
+  return upcoming(next,today)?next:"";
 }
 
 export function revise(previous: Report | null, data: FormData, actor: string, eligible: string[], today: string) {

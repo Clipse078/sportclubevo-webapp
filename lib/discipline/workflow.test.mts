@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { categoriesFromText, revise, canRead, deadline, type Report } from "./workflow";
+import { categoriesFromText, revise, canRead, agendaDate, deadline, type Report } from "./workflow";
 
 const allowed = ["owner", "lead", "member"];
 const today = "2026-12-25";
@@ -197,4 +197,15 @@ test("reporting cannot confer access or substitute for someone else",()=>{
   expect(revoked.measures[0].feedback).toBeUndefined();
   expect(revoked.measures[0].done).toBe(false);
   expect(()=>apply(revoked,"sendResult",feedback,"member")).toThrow();
+});
+
+test("the next seven days include today and cross the year independently of overdue work",()=>{
+  const row={due:"2026-12-20",nextDue:"2027-01-01",state:"active"} as const;
+  expect(agendaDate(row,"2026-12-26")).toBe("2027-01-01");
+  expect(agendaDate(row,"2026-12-25")).toBe("");
+  expect(agendaDate(row,"2027-01-01")).toBe("2027-01-01");
+  expect(agendaDate(row,"2027-01-02")).toBe("");
+  expect(agendaDate({...row,nextDue:""},"2026-12-26")).toBe("");
+  expect(agendaDate({...row,state:"closed"},"2026-12-26")).toBe("");
+  expect(agendaDate({...row,state:"archived"},"2026-12-26")).toBe("");
 });

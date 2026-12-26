@@ -234,3 +234,8 @@ The same sponsor route gate and direct active tenant SPONSORING_MANAGE grant are
 ### 26 December · Shared person selection
 
 No directory fields, read scopes or eligibility rules changed. Component uses the existing authorised lookup and raw search terms have no form field. Changing purpose drops previous history and closing the panel unmounts sensitive results. Server checks remain authoritative.
+
+
+### 26 December · Incident agenda visibility
+
+The extra date uses the same current-revision tenant and member filter as the existing due date. Category choices derive only from the authorised overview rows and never change the shared category suggestions. No extra case text, outside feed, notification or website exposure.

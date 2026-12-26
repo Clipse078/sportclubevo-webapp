@@ -25,7 +25,7 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
       const today="2026-12-25";
       const reviewers=["A","B","C"].map(id=>({id,name:"Test "+id}));
       const rows=Array.from({length:40},(_,i)=>({
-        id:String(i),title:"Testfall "+i,owner:"A",category:"Fairplay",pending:i===13?1:0,mine:i===13?1:0,awaiting:i===14?1:0,
+        id:String(i),title:"Testfall "+i,owner:"A",category:i===13?"Material":"Fairplay",urgent:i===13,nextDue:i===13?today:undefined,pending:i===13?1:0,mine:i===13?1:0,awaiting:i===14?1:0,
         due:i%2?"2026-12-24":"2026-12-26",state:"active",occurred:"2026-12-20",sample:true
       }));
       let actor="A";
@@ -66,6 +66,16 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     }
     await page.getByRole("searchbox").waitFor();
     await widths();
+    await page.selectOption('[aria-label="Status"]',"today");
+    await page.getByText("Auch heute fällig").waitFor();
+    await page.getByText("Nur dringende offene Fälle").click();
+    expect(await page.getByLabel("Status",{exact:true}).inputValue()).toBe("today");
+    await page.getByLabel("Fallkategorie").selectOption("Fairplay");
+    await page.getByText(/Keine passenden Fälle/).waitFor();
+    await page.getByLabel("Fallkategorie").selectOption("Material");
+    await page.getByText("Testfall 13",{exact:true}).waitFor();
+    await widths();
+    await click("Filter löschen");
     await page.selectOption('[aria-label="Status"]',"mine");
     expect(await page.getByText("1 Massnahme offen · 1 für mich").count()).toBe(1);
     await page.selectOption('[aria-label="Status"]',"results");
