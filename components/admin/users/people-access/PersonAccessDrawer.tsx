@@ -1,7 +1,7 @@
 "use client";
 
 import { useOverrideReview } from "./useOverrideReview";
-import { useEffect, useState } from "react";
+import { useRolePreview } from "./useRolePreview";
 import Link from "next/link";
 import { Sheet } from "@/components/ui/Sheet";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
@@ -266,43 +266,9 @@ export default function PersonAccessDrawer({
   permissionModuleGroups = [],
   onEditAccess,
 }: Props) {
-  const [summaryGroups, setSummaryGroups] = useState<EffectiveAccessModuleGroup[]>([]);
-  const [permissionKeys, setPermissionKeys] = useState<string[]>([]);
-  const [roleNamesByKey, setRoleNamesByKey] = useState<Record<string, readonly string[]>>({});
+  const preview = useRolePreview(open && user ? user : undefined);
+  const { summaryGroups, permissionKeys, roleNamesByKey } = preview;
   const review = useOverrideReview(open && canManage ? user?.userId : undefined);
-
-  useEffect(() => {
-    if (!open || !user) return;
-
-    const controller = new AbortController();
-    fetch("/api/tenant/effective-access/preview", {
-      signal: controller.signal,
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ roleIds: user.roles.map((r) => r.id) }),
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        setSummaryGroups(data.summary ?? []);
-        setPermissionKeys(
-          Array.isArray(data.permissionKeys)
-            ? data.permissionKeys.filter((k: unknown) => typeof k === "string")
-            : [],
-        );
-        setRoleNamesByKey(
-          data.roleNamesByKey && typeof data.roleNamesByKey === "object" ? data.roleNamesByKey : {},
-        );
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setSummaryGroups([]);
-        setPermissionKeys([]);
-        setRoleNamesByKey({});
-      });
-
-    return () => controller.abort();
-  }, [open, user]);
 
   if (!user) return null;
 
@@ -379,15 +345,15 @@ export default function PersonAccessDrawer({
           roleChips={roleChips}
           scopeLabels={scopeLabels}
           canInvite={canInvite}
-          canManage={canManage && !isSelf && review.ready}
+          canManage={canManage && !isSelf && review.ready && preview.ready}
           permissionModuleGroups={permissionModuleGroups}
           summaryGroups={summaryGroups}
           permissionKeys={permissionKeys}
           roleNamesByKey={roleNamesByKey}
           overrideDraft={review.draft}
           overrideSaving={review.saving}
-          overrideError={review.error}
-          reloadOverrides={review.retry}
+          overrideError={preview.error ?? review.error}
+          reloadOverrides={preview.error ? preview.retry : review.retry}
           onOverrideDraftChange={next => void review.save(next)}
           onResetOverrides={() => void review.save({})}
         />

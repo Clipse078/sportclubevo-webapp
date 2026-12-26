@@ -28,6 +28,8 @@ export function useOverrideReview(userId?: string) {
   const writing = useRef<AbortController | null>(null);
   const url = userId ? "/api/admin/users/" + encodeURIComponent(userId) + "/permission-overrides" : "";
   const target = JSON.stringify([url, attempt]);
+  // Drop the prior selection even if the same member is reopened before a reply.
+  if (state && state.target !== target) setState(undefined);
   const review = state?.target === target ? state : undefined;
 
   useEffect(() => {
