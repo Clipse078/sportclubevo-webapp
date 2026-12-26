@@ -86,3 +86,18 @@ test("selection compares actual choices irrespective of click order and rejects 
   expect(sameSelection(select,{units:["a","b"],teams:[]})).toBe(false);
   expect(sameSelection(select,{units:["a","one"],teams:["b"]})).toBe(false);
 });
+
+import {missingParents} from "./website-projection";
+test("parent suggestions are explicit, complete, ordered and exclude secondary and sibling units",()=>{
+  const all=[...units,{id:"c",name:"Andere",parentId:"a"}];
+  const placed={...team,orgUnits:team.orgUnits.map(r=>r.isPrimary?r:{...r,orgUnitId:"c"})};
+  const empty={units:[],teams:["one"]};
+  expect(missingParents(all,[placed],empty).map(u=>u.id)).toEqual(["a","b"]);
+  expect(empty.units).toEqual([]);
+  expect(missingParents(all,[placed],{units:["b"],teams:["one"]}).map(u=>u.id)).toEqual(["a"]);
+  expect(missingParents(all,[placed],select)).toEqual([]);
+  for(const source of [all.slice(1),[{...units[0],parentId:"b"},units[1]],[{...units[0],name:"a@example.invalid"},units[1]]])
+    expect(missingParents(source,[placed],empty)).toEqual([]);
+  for(const patch of [{websiteVisible:false},{orgUnits:[]},{orgUnits:placed.orgUnits.map(l=>({...l,isPrimary:true}))}])
+    expect(missingParents(all,[{...placed,...patch}],empty)).toEqual([]);
+});

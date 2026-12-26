@@ -66,15 +66,15 @@ test("website review does not grant seasonal team mutations",async()=>{
 test("structure uses only active scoped sources, allowlisted fields and latest tenant-season review",async()=>{
   const review={revision:3,approved:false};
   m.review.mockResolvedValueOnce([review]);
-  expect(await source("club","season")).toEqual({units:[],teams:[],last:review});
+  expect(await source("club","season")).toMatchObject({units:[],teams:[],last:review,fresh:false});
   const [units]=m.units.mock.calls[0];
   expect(units.where).toEqual({tenantId:"club",status:"ACTIVE",archivedAt:null});
-  expect(units.select).toEqual({id:true,name:true,parentId:true});
+  expect(units.select).toEqual({id:true,name:true,parentId:true,updatedAt:true});
   const [teams]=m.teams.mock.calls[0];
   expect(teams.where).toEqual({seasonId:"season",status:"ACTIVE",team:{tenantId:"club",isActive:true}});
-  expect(teams.select).toEqual({id:true,displayName:true,websiteVisible:true,team:{select:{websiteVisible:true}},orgUnits:{
+  expect(teams.select).toEqual({id:true,displayName:true,updatedAt:true,websiteVisible:true,team:{select:{websiteVisible:true,updatedAt:true}},orgUnits:{
     where:{tenantId:"club",orgUnit:{tenantId:"club"}},
-    select:{orgUnitId:true,isPrimary:true,displayOrder:true}
+    select:{orgUnitId:true,isPrimary:true,displayOrder:true,updatedAt:true}
   }});
   const [sql,...bindings]=m.review.mock.calls[0];
   expect(bindings).toEqual(["club","season"]);
@@ -90,4 +90,32 @@ test("both seasonal and team visibility are required and the parent stays server
       ]);
     }
   }
+});
+
+test("a restored opt-in or moved-and-restored primary cannot revive approval",async()=>{
+  const stamp=new Date(1000),later=new Date(2000);
+  const unit={id:"unit",name:"Club",parentId:null,updatedAt:stamp};
+  const other={...unit,id:"other"};
+  const team={id:"team",displayName:"Test",updatedAt:stamp,websiteVisible:true,
+    team:{updatedAt:stamp,websiteVisible:true},
+    orgUnits:[{orgUnitId:"unit",isPrimary:true,displayOrder:0,updatedAt:stamp}]};
+  m.units.mockResolvedValue([unit,other]);
+  m.teams.mockResolvedValue([team]);
+  const load=()=>source("club","season");
+  const first=await load();
+  const selected={units:["unit"],teams:["team"]};
+  m.review.mockResolvedValue([{selection:{...selected,sourceVersion:first.version(selected)},approved:true}]);
+  expect((await load()).fresh).toBe(true);
+  expect(JSON.stringify([first.units,first.teams])).not.toContain("updatedAt");
+  other.updatedAt=later;
+  expect((await load()).fresh).toBe(true);
+  for(const record of [unit,team,team.team,team.orgUnits[0]]){
+    record.updatedAt=later;
+    expect((await load()).fresh).toBe(false);
+    record.updatedAt=stamp;
+  }
+  m.teams.mockResolvedValue([]);
+  expect((await load()).fresh).toBe(false);
+  m.review.mockResolvedValue([{selection:selected,approved:true}]);
+  expect((await load()).fresh).toBe(false);
 });

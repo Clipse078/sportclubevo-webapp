@@ -38,23 +38,46 @@ export async function reviewContext() {
   return {tenant,actor};
 }
 
-type Review={revision:number;actor:string;approved:boolean;selection:Selection;snapshot:PublicBranch[];changed:Date};
+type Review={revision:number;actor:string;approved:boolean;selection:Selection & {sourceVersion?:string};snapshot:PublicBranch[];changed:Date};
 export async function source(tenant:string,seasonId:string) {
-  const [units,records,[last]]=await Promise.all([
+  const [unitRows,records,[last]]=await Promise.all([
     prisma.orgUnit.findMany({where:{tenantId:tenant,status:"ACTIVE",archivedAt:null},
-      select:{id:true,name:true,parentId:true},orderBy:[{sortOrder:"asc"},{name:"asc"},{id:"asc"}]}),
+      select:{id:true,name:true,parentId:true,updatedAt:true},orderBy:[{sortOrder:"asc"},{name:"asc"},{id:"asc"}]}),
     prisma.teamSeason.findMany({where:{seasonId,status:"ACTIVE",team:{tenantId:tenant,isActive:true}},
-      select:{id:true,displayName:true,websiteVisible:true,team:{select:{websiteVisible:true}},orgUnits:{
+      select:{id:true,displayName:true,updatedAt:true,websiteVisible:true,team:{select:{websiteVisible:true,updatedAt:true}},orgUnits:{
         where:{tenantId:tenant,orgUnit:{tenantId:tenant}},
-        select:{orgUnitId:true,isPrimary:true,displayOrder:true}
+        select:{orgUnitId:true,isPrimary:true,displayOrder:true,updatedAt:true}
       }},orderBy:[{displayName:"asc"},{id:"asc"}]}),
     prisma.$queryRaw<Review[]>`SELECT revision,actor,approved,selection,snapshot,changed FROM "OrgWebsiteReview"
       WHERE tenant=${tenant} AND season=${seasonId} ORDER BY revision DESC LIMIT 1`
   ]);
   // Both the parent team and this season must opt in. Never send the
   // parent object to a client or reuse an earlier approval after opt-out.
-  const teams=records.map(({team,...row})=>({
-    ...row,websiteVisible:row.websiteVisible===true && team.websiteVisible===true
+  const units=unitRows.map(({id,name,parentId})=>({id,name,parentId}));
+  const teams=records.map(({id,displayName,team,websiteVisible,orgUnits})=>({
+    id,displayName,websiteVisible:websiteVisible===true && team.websiteVisible===true,
+    orgUnits:orgUnits.map(({orgUnitId,isPrimary,displayOrder})=>({orgUnitId,isPrimary,displayOrder}))
   }));
-  return {units,teams,last};
+
+  // Bind the review to the selected records, including visibility changes
+  // reverted between reads. Never forward these stamps to the public tree.
+  const unitDates=new Map(unitRows.map(u=>[u.id,u.updatedAt] as const));
+  const teamDates=new Map(records.map(t=>[t.id,t] as const));
+  function version(selection:Selection) {
+    const stamps:unknown[]=[];
+    for(const id of selection.units){
+      const date=unitDates.get(id);
+      if(!date)return null;
+      stamps.push([id,date]);
+    }
+    for(const id of selection.teams){
+      const row=teamDates.get(id);
+      const links=row?.orgUnits.filter(link=>link.isPrimary);
+      if(!row?.updatedAt||!row.team.updatedAt||!links||links.length!==1||!links[0].updatedAt)return null;
+      stamps.push([id,row.updatedAt,row.team.updatedAt,links[0].orgUnitId,links[0].updatedAt]);
+    }
+    return JSON.stringify(stamps);
+  }
+  const fresh=Boolean(last?.selection?.sourceVersion&&version(last.selection)===last.selection.sourceVersion);
+  return {units,teams,last,version,fresh};
 }

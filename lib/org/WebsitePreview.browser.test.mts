@@ -43,7 +43,14 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     await page.getByRole("checkbox",{name:"Bereich 0",exact:true}).uncheck();
     expect(await save.isDisabled()).toBe(true);
     expect(await approval.count()).toBe(0);
-    await page.getByRole("checkbox",{name:"Bereich 0",exact:true}).check();
+    await page.getByText("Fehlende Einheiten · Bereich 0",{exact:true}).waitFor();
+    await page.getByText("Fehlende Einheiten auswählen").click();
+    expect(await page.getByRole("checkbox",{name:"Bereich 0",exact:true}).isChecked()).toBe(true);
+    await page.getByText("Gesamte Auswahl leeren").click();
+    expect(await page.getByText("Leere Auswahl speichern").isEnabled()).toBe(true);
+    expect(await approval.count()).toBe(0);
+    expect(await page.evaluate(()=>(window as any).writes.length)).toBe(0);
+    await page.getByText("Zurücksetzen").click();
     expect(await approval.isChecked()).toBe(false);
     expect(await save.isDisabled()).toBe(true);
     await approval.check();

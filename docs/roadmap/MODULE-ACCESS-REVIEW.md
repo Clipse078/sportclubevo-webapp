@@ -274,3 +274,8 @@ No new permission. Only an active eligible creator already on the latest ACL may
 ### 26 December · Case reviewer names
 
 The account query still selects only id, firstName and lastName after the active scoped administration gate. Labels are for display only, never used as keys or as proof of authority. No contact details, photos or extra people loaded. Synthetic test verifies roster order independence and identical grant set.
+
+
+### 26 December · Website review freshness
+
+Existing active tenant editor gate, no delegated impersonation. Stamps stored in existing internal selection JSON only. Public projection remains label-only. Missing hidden, invalid, cyclic or orphan ancestors cannot be auto-selected. Stale approvals must return to draft. No extra permission, route or grant.

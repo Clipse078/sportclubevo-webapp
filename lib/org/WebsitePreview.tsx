@@ -1,6 +1,6 @@
 "use client";
 import { useMemo,useState,useSyncExternalStore } from "react";
-import { sameSelection,validSelection,projectStructure,publicLabel,navigationGroups,type PublicBranch,type Selection,type PublicTeamSource,type PublicUnitSource } from "./website-projection";
+import { missingParents,sameSelection,validSelection,projectStructure,publicLabel,navigationGroups,type PublicBranch,type Selection,type PublicTeamSource,type PublicUnitSource } from "./website-projection";
 
 function Tree({nodes}:{nodes:PublicBranch[]}) {
   return <ul className="space-y-3">{nodes.map((n,i)=><li key={i} className="border-l-2 border-slate-200 pl-3">
@@ -25,10 +25,12 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
   const hydrated=useSyncExternalStore(subscribe,()=>true,()=>false);
   const choice=draft??initial;
   const changed=!sameSelection(choice,initial);
-  const invalid=!!draft&&!validSelection(choice,units,teams);
+  const invalid=useMemo(()=>!!draft&&!validSelection(choice,units,teams),[draft,choice,units,teams]);
   const {roots,blocked,conflicts,assignments}=useMemo(()=>projectStructure(units,teams,choice),[units,teams,choice]);
   const selectedUnits=new Set(choice.units),selectedTeams=new Set(choice.teams);
-  const navigation=navigationGroups(roots);
+  const navigation=useMemo(()=>menu?navigationGroups(roots):[],[menu,roots]);
+  const parents=useMemo(()=>blocked.length?missingParents(units,teams,choice):[],[blocked,choice,units,teams]);
+  const clearing=changed&&!choice.units.length&&!choice.teams.length;
   const names=new Map(units.map(u=>[u.id,u.name]));
   const needle=search.trim().toLocaleLowerCase("de");
   const match=(value:string)=>value.toLocaleLowerCase("de").includes(needle);
@@ -76,12 +78,23 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
         </label>
       })}
       {limit<count&&<button type="button" className="min-h-11 underline" onClick={()=>show(limit+pageSize)}>Weitere anzeigen · {count-limit} verbleibend</button>}
+      {parents.length>0&&<div className="my-2 rounded-xl bg-amber-50 p-3 text-amber-950" role="status">
+        <p>Fehlende Einheiten · {parents.map(p=>p.name).join(" · ")}</p>
+        <button type="button" className="min-h-11 font-semibold underline" disabled={!hydrated}
+          onClick={()=>{
+            const next={units:[...choice.units,...parents.map(p=>p.id)],teams:choice.teams};
+            set(sameSelection(next,initial)?null:next);
+          }}>Fehlende Einheiten auswählen</button>
+      </div>}
       <form action={save} className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         {!invalid&&(["units","teams"] as const).map(key=>choice[key].map(id=><input key={key+id} type="hidden" name={key} value={id}/>))}
         <span aria-live="polite">Auswahl insgesamt · {choice.units.length} Einheiten · {choice.teams.length} Teams</span>
         {invalid&&<p role="alert">Daten geändert. Bitte Auswahl zurücksetzen.</p>}
-        <button className="fca-button-primary min-h-11" disabled={!hydrated||invalid||blocked.length>0||(!changed&&!needsReview)}>Entwurf speichern</button>
+        <button className="fca-button-primary min-h-11" disabled={!hydrated||invalid||blocked.length>0||(!changed&&!needsReview)}>{clearing?"Leere Auswahl speichern":"Entwurf speichern"}</button>
       </form>
+      {clearing?<p role="status" className="mt-2 rounded-xl bg-amber-50 p-3">Nach dem Speichern entfällt die interne Freigabe für diese Saison. Der Verlauf bleibt erhalten.</p>:
+        !!(choice.units.length||choice.teams.length)&&<button type="button" disabled={!hydrated} className="min-h-11 text-slate-600 underline"
+          onClick={()=>{set({units:[],teams:[]});filter(false);query("");show(pageSize)}}>Gesamte Auswahl leeren</button>}
     </div>
     <section className="min-w-0 space-y-4 lg:sticky lg:top-20">
       <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
@@ -99,10 +112,10 @@ export function WebsitePreview({units,teams,initial,save,approve,needsReview=fal
             <strong>{path.join(" › ")}</strong>
             <ul>{teams.map((label,j)=><li key={j} className="mt-2 border-t border-slate-100 pt-2">{label}</li>)}</ul>
           </li>)}</ul>}
-        {blocked.length>0&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-900">Auswahl und übergeordnete Einheiten prüfen · {blocked.join(", ")}</p>}
+        {!parents.length&&blocked.length>0&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-900">Auswahl und übergeordnete Einheiten prüfen · {blocked.join(", ")}</p>}
       </div>
       {changed?<div role="status">Ungespeicherte Vorschau
-        <button type="button" className="ml-3 min-h-11 underline" onClick={()=>set(null)}>Zurücksetzen</button></div>:approve&&<form action={approve}>
+        <button type="button" className="ml-3 min-h-11 underline" onClick={()=>set(null)}>Zurücksetzen</button></div>:!invalid&&!blocked.length&&!needsReview&&approve&&<form action={approve}>
         <label className="mb-2 flex min-h-11 items-center gap-2">
           <input type="checkbox" name="checkedLabels" value="yes" required/>
           Bezeichnungen geprüft · keine personenbezogenen Angaben

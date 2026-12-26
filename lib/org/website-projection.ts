@@ -123,3 +123,36 @@ export function sameSelection(a:Selection,b:Selection) {
       new Set(b[key]).size===ids.size && b[key].every(id=>ids.has(id));
   });
 }
+
+// Offer only the missing chain up to the root. Never include neighbouring
+// units, secondary placements or extra teams. An incomplete chain gives no
+// suggestion, so the editor cannot accidentally opt in an unrelated branch.
+export function missingParents(units:PublicUnitSource[],teams:PublicTeamSource[],choice:Selection){
+  const byId=new Map(units.map(u=>[u.id,u]));
+  const included=new Set(choice.units);
+  const wanted=new Set(choice.teams);
+  const known=new Set<string>();
+  const missing:PublicUnitSource[]=[];
+  const starts=choice.units.slice();
+  for(const team of teams){
+    if(!wanted.delete(team.id))continue;
+    const main=team.orgUnits.filter(link=>link.isPrimary);
+    if(!team.websiteVisible||!publicLabel(team.displayName)||main.length!==1)return [];
+    starts.push(main[0].orgUnitId);
+  }
+  if(wanted.size)return [];
+  for(const start of starts){
+    const trail:PublicUnitSource[]=[];
+    let id:string|null=start;
+    while(id!==null&&!known.has(id)){
+      const node:PublicUnitSource|undefined=byId.get(id);
+      if(!node||!publicLabel(node.name))return [];
+      known.add(id);
+      trail.push(node);
+      id=node.parentId;
+    }
+    if(id!==null&&trail.some(node=>node.id===id))return [];
+    for(const node of trail.reverse())if(!included.has(node.id))missing.push(node);
+  }
+  return missing;
+}

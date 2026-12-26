@@ -14,11 +14,11 @@ async function write(tenant:string,actor:string,season:string,revision:number,ap
   "use server";
   const ctx=await reviewContext();
   if(ctx.tenant!==tenant||ctx.actor!==actor||typeof season!=="string"||typeof approve!=="boolean")notFound();
-  const {units,teams,last}=await source(tenant,season);
+  const {units,teams,last,version,fresh}=await source(tenant,season);
   if(!teams.length)notFound();
   const fail=():never=>redirect(url(season)+"&stale=1");
   if((last?.revision??0)!==revision)return fail();
-  if(approve&&(!last||data.get("checkedLabels")!=="yes"))return fail();
+  if(approve&&(!last||!fresh||data.getAll("checkedLabels").length!==1||data.get("checkedLabels")!=="yes"))return fail();
   const selection:Selection=approve?last.selection:{
     units:Array.from(new Set(data.getAll("units").map(String))),
     teams:Array.from(new Set(data.getAll("teams").map(String)))
@@ -27,9 +27,11 @@ async function write(tenant:string,actor:string,season:string,revision:number,ap
   const plan=projectStructure(units,teams,selection);
   if(plan.blocked.length)return fail();
   if(approve&&(!last||last.approved||last.actor===actor||!plan.roots.length||!sameStructure(plan.roots,last.snapshot)))return fail();
-  if(!approve && (last ? sameSelection(selection,last.selection)&&sameStructure(plan.roots,last.snapshot) : !plan.roots.length))return fail();
+  if(!approve && (last ? fresh&&sameSelection(selection,last.selection)&&sameStructure(plan.roots,last.snapshot) : !plan.roots.length))return fail();
+  const sourceVersion=version(selection);
+  if(!sourceVersion)return fail();
   const saved=await prisma.$executeRaw`INSERT INTO "OrgWebsiteReview"(tenant,season,revision,actor,selection,snapshot,approved)
-    VALUES(${tenant},${season},${revision+1},${actor},${JSON.stringify(selection)}::jsonb,${JSON.stringify(plan.roots)}::jsonb,${approve})
+    VALUES(${tenant},${season},${revision+1},${actor},${JSON.stringify({units:selection.units,teams:selection.teams,sourceVersion})}::jsonb,${JSON.stringify(plan.roots)}::jsonb,${approve})
     ON CONFLICT DO NOTHING`;
   if(!saved)return fail();
   revalidatePath(path);
@@ -41,7 +43,7 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
   const seasons=await orgSeasons(tenant);
   const selected=seasonFor(seasons,season);
   if(!selected)return <div>Keine Teams mit aktiver Saison. <a href={path}>Zur Struktur</a></div>;
-  const [{units,teams,last},history,canAssign]=await Promise.all([
+  const [{units,teams,last,fresh},history,canAssign]=await Promise.all([
     source(tenant,selected.id),
     prisma.$queryRaw<{revision:number;changed:Date;approved:boolean;actor:string}[]>`
       SELECT revision,actor,changed,approved FROM "OrgWebsiteReview"
@@ -50,7 +52,7 @@ export async function WebsiteReviewPanel({season,stale}:{season:string;stale:boo
   ]);
   const initial=last?.selection??{units:[],teams:[]};
   const preview=projectStructure(units,teams,initial);
-  const valid=last && (last.approved ? Boolean(reviewedStructure(units,teams,last)) :
+  const valid=last && fresh && (last.approved ? Boolean(reviewedStructure(units,teams,last)) :
     validSelection(initial,units,teams)&&!preview.blocked.length&&sameStructure(preview.roots,last.snapshot));
   const revision=last?.revision??0;
   const safeUnits=new Set(units.filter(u=>publicLabel(u.name)).map(u=>u.id));
