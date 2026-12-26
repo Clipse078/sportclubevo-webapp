@@ -437,3 +437,8 @@ Pure policy calls with synthetic environment objects. No connections or credenti
 ### 26 December 2026 · Explain pending private PDFs when no scanner is configured
 
 After the existing scoped document index check only a configuration boolean reaches DocumentList. No worker, network call, upload permission, verdict or download policy change.
+
+
+### 26 December 2026 · Surface expired material return dates before a review decision
+
+Reuse inventory and team grants, owner or assigned reviewer scope and existing approval transaction. Project only the submitted deadline for permitted users. No additional lookups or inclusion of a stock or team catalogue.

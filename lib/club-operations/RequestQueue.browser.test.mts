@@ -28,6 +28,8 @@ browserTest("inbox filters keep archived drafts separate and show only actions f
       root.render(<RequestQueue rows={rows} inbox={false} initial=""/>);
       window.showInbox=()=>root.render(<RequestQueue key="review" inbox initial="" rows={rows.map((row,i)=>({
         ...row,material:i%2===0,category:"",mine:false,archived:false,state:"submitted",
+        returnBy:i===26?{iso:"2026-12-24",label:"24.12.2026",expired:true,today:false}:
+          i===2?{iso:"2026-12-26",label:"26.12.2026",expired:false,today:true}:undefined,
         counterpart:i===2?"Testmitglied":"Person "+i
       }))}/>);
     `}});
@@ -62,6 +64,12 @@ browserTest("inbox filters keep archived drafts separate and show only actions f
     await page.setViewportSize({width:320,height:780});
     await page.evaluate("window.showInbox()");
     await page.getByText("60 Anträge").waitFor();
+    await page.getByText("1 Rückgabefrist verstrichen").waitFor();
+    await page.getByLabel("Reihenfolge").selectOption("due");
+    expect((await rows.allTextContents()).slice(0,3)).toEqual(["Fiktiv 26","Fiktiv 2","Fiktiv 0"]);
+    await page.getByText("Rückgabe heute").waitFor();
+    await page.getByText(/Neues Datum anfordern/).waitFor();
+    expect(await page.locator("section").evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
     await page.getByText("Weiter",{exact:true}).click();
     await page.getByLabel("Reihenfolge").selectOption("old");
     expect(await rows.first().textContent()).toBe("Fiktiv 59");

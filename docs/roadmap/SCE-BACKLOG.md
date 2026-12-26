@@ -1649,3 +1649,8 @@ Guard regression tests for the existing custom target. No deployment or settings
 ### 26 December 2026 · Explain pending private PDFs when no scanner is configured
 
 Show the limitation before upload and beside pending sponsor records. Hide refresh when no provider is configured. The isolated target has no scanner keys visible in the custom-environment metadata. Do not send files or claim a working scanner.
+
+
+### 26 December 2026 · Surface expired material return dates before a review decision
+
+Submitted team requests show the club-local return deadline, expired count within the current search and optional earliest due sort. Reviewers can request corrections before issue.

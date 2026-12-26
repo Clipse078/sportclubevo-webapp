@@ -2845,3 +2845,8 @@ Eliminated two eager catalogue queries on ordinary forms. Six focused tests, sco
 ### 26 December 2026 · Explain pending private PDFs when no scanner is configured
 
 19 sponsor tests in five files and focused TypeScript passed locally. Browser checks cover both provider states and verify no pending links while clean links remain available. Actual provider unavailable.
+
+
+### 26 December 2026 · Surface expired material return dates before a review decision
+
+Local focused Next 16 webpack build, Chromium and disposable Prisma integration passed. Submitted today, sorted by deadline, returned, resubmitted, approved once, stale approval blocked, partial return persisted. Unrelated actor denied. The same run checked sponsor pending lock, archive and restore, nine synthetic incident cases, 14 incident revisions, organisation assignment, internal website approval and template versions.

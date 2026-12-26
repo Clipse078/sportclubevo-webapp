@@ -143,8 +143,11 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   const {t,user,teams:canIssue,people:canLookup,today,zone}=await inventoryContext("forms");
   const clock=operationTime(zone);
   const [rows,people,audit]=await Promise.all([
-    prisma.$queryRaw<Row[]>`
-      SELECT id,revision,changed,CASE WHEN id=${item} THEN body ELSE
+    prisma.$queryRaw<(Row & {returnBy:string|null})[]>`
+      SELECT id,revision,changed,
+        CASE WHEN ${canIssue} AND body->>'state'='submitted'
+          THEN body#>>'{material,due}' END AS "returnBy",
+        CASE WHEN id=${item} THEN body ELSE
         jsonb_build_object('state',body->>'state','title',body->>'title','category',body->>'category',
           'archived',body->'archived','owner',body->>'owner','reviewer',body->>'reviewer','material',body ? 'material') END AS body
         FROM (SELECT DISTINCT ON (id) id,revision,body,changed FROM "ClubOperation"
@@ -291,6 +294,9 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
         id:r.id,title:r.body.title,category:r.body.category,state:r.body.state,material:Boolean(r.body.material),
         archived:r.body.archived===true,mine:r.body.owner===user,
         changed:clock.format(r.changed),
+        returnBy:canIssue&&r.returnBy&&/^\d{4}-\d{2}-\d{2}$/.test(r.returnBy)?{
+          iso:r.returnBy, label:dayLabel(r.returnBy),expired:r.returnBy<today,today:r.returnBy===today
+        }:undefined,
         counterpart:r.body.state==="submitted"?name(r.body.owner===user?r.body.reviewer:r.body.owner):undefined
       }))}/>
     </>}
