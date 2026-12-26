@@ -32,6 +32,8 @@ export type Review = {
   current: PermissionKey[];
   editable: PermissionKey[];
   individual: PermissionKey[];
+  /** Known tenant rights from active club-wide roles before individual denials. Display only. */
+  inherited?: PermissionKey[];
   separate: PermissionKey[];
   installed: PermissionKey[];
   scopedAssignments: { unit: string; includesChildren: boolean;

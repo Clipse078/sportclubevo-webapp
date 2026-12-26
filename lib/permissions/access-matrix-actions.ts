@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db/prisma";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { requireApiAnyPermission } from "./require-api-any-permission";
-import { readFreshRecordPermissions } from "./services/effective-permission-resolver";
+import { readFreshRecordSources } from "./services/effective-permission-resolver";
 import { PERMISSIONS as P, type PermissionKey } from "./permissions";
 import { separateKeys } from "./access-catalog";
 import { editableKeys, validateSelection, type Review } from "./access-matrix";
@@ -39,7 +39,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
   const subject = memberships.find(m => m.userId === userId);
   if (!subject || !memberships.some(m => m.userId === actorId)) return null;
   const context = { tenantId, tenantKey: tenant.key };
-  const actor = await readFreshRecordPermissions(tx, { ...context, userId: actorId });
+  const actor = await readFreshRecordSources(tx, { ...context, userId: actorId });
   if (!actor || !(actor.platform.includes(P.USERS_MANAGE) ||
       (actor.tenant.includes(P.USERS_MANAGE_MEMBERSHIPS) && actor.tenant.includes(P.USERS_VIEW)))) return null;
   const adminKey = getTenantClubAdminRoleKey(tenant.key);
@@ -56,7 +56,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
     ] }, select: { id: true },
   });
   if (!actorRole) return null;
-  const target = actorId === userId ? actor : await readFreshRecordPermissions(tx, { ...context, userId });
+  const target = actorId === userId ? actor : await readFreshRecordSources(tx, { ...context, userId });
   if (!target) return null;
 
   const assignments = await tx.userRole.findMany({
@@ -127,7 +127,9 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
 
   // The actor, roles and catalogue are immutable within this serializable operation.
   // Re-read the subject's actual grants, overrides and audit history after writes.
-  async function project(effective: readonly string[]) {
+  async function project(snapshot: NonNullable<Awaited<ReturnType<typeof readFreshRecordSources>>>) {
+    const effective = snapshot.tenant;
+    const inherited = known.filter(key => installed.has(key) && snapshot.inherited.has(key));
     const overrides = await tx.userPermissionOverride.findMany({
       where: { tenantId, userId, permissionId: { in: grantable.map(p => p.id) } },
       select: { id: true, updatedAt: true, effect: true, permissionId: true },
@@ -141,14 +143,14 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
     const individual = new Set(overrides.map(o => permissionNames.get(o.permissionId)));
     const revision = createHash("sha256").update(JSON.stringify({
       tenantId, actorId, userId, actorRole, memberships, assignments, units, eligible, scopeOptions, current, editable, overrides, catalog,
-      effective: [...effective].sort(), installedRows,
+      effective: [...effective].sort(), installedRows, inherited,
     })).digest("hex");
     const review: Review = {
       tenantId, userId, revision, current, editable,
       temporaryReads: process.env.NODE_ENV === "test" && process.env.SCE_TEMPORARY_READ_REHEARSAL === "1" && !locked && editable.length > 0,
       canChangeAdmin, canAssignUnit: canSeeUnits && canEditScope && actorCanViewRoles,
       role: platform ? "SCE_SUPERADMIN" : admin ? "TENANT_ADMIN" : "USER",
-      individual: known.filter(k => individual.has(k)),
+      individual: known.filter(k => individual.has(k)), inherited,
       installed: known.filter(k => installed.has(k)),
       scopedAssignments,
       history: history.map(item => {
@@ -166,12 +168,12 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
   }
 
   return {
-    review: await project(target.tenant),
+    review: await project(target),
     catalog,
     eligible, membershipId: subject.id, tenantKey: tenant.key, held: actor.tenant,
     async verify() {
-      const saved = await readFreshRecordPermissions(tx, { ...context, userId });
-      return saved && project(saved.tenant);
+      const saved = await readFreshRecordSources(tx, { ...context, userId });
+      return saved && project(saved);
     },
   };
 }

@@ -26,6 +26,17 @@ const groups = separateGroups.map(group => ({
   rights: group.keys.map(key => ({ key, title: permissionDisplayLabel(key, "", group.title) })),
 }));
 
+function explainAccess(review: Review, key: PermissionKey) {
+  if (!review.installed.includes(key)) return "Nicht eingerichtet";
+  const active = review.current.includes(key) || review.separate.includes(key);
+  const fromRole = review.inherited?.includes(key);
+  if (review.individual.includes(key)) {
+    if (active) return fromRole ? "Ja · Rolle und Einzelrecht" : "Ja · Einzelrecht";
+    return fromRole ? "Nein · Einzelsperre hat Vorrang vor der Rolle" : "Nein · Einzelsperre";
+  }
+  return active ? "Ja · Rolle" : "Nein · Keine Freigabe";
+}
+
 function label(key: PermissionKey) {
   const feature = features.find(f => f.read === key || f.manage === key);
   return feature ? feature.name + " · " + (feature.read === key ? "Lesen" : "Verwalten") : key;
@@ -424,7 +435,9 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
               </div>)}
             </details>}
             {features.map(f => <div key={f.read}><b>{f.name}</b>
-              {[f.read, f.manage].map(k => <small key={k}>{k === f.read ? "Lesen" : "Verwalten"} · {review.current.includes(k) ? "Ja" : "Nein"} · {review.individual.includes(k) ? "Einzelrecht" : review.current.includes(k) ? "Rolle" : "Keine Freigabe"}</small>)}
+              {[f.read, f.manage].map(k => <small key={k}>
+                {k === f.read ? "Lesen" : "Verwalten"} · {explainAccess(review, k)}
+              </small>)}
             </div>)}
             <h2>Separate Rechte</h2>
             <p>Diese Rechte werden unabhängig geprüft und hier nicht geändert.</p>
@@ -436,13 +449,9 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
             {matches.map(({ title, rights }) => <details className={styles.group}
               key={title + (rightsSearch.trim() ? "-search" : "")} open={rightsSearch.trim() ? true : undefined}>
               <summary>{title} · {rights.filter(r => review.separate.includes(r.key)).length} von {rights.length} aktiv</summary>
-              {rights.map(r => {
-                const active = review.separate.includes(r.key);
-                const origin = review.individual.includes(r.key) ? "Einzelrecht" : active ? "Rolle" : "Keine Freigabe";
-                return <div key={r.key}><b>{r.title}</b>
-                  <small>{review.installed.includes(r.key) ? (active ? "Ja" : "Nein") + " · " + origin : "Nicht eingerichtet"}</small>
-                </div>;
-              })}
+              {rights.map(r => <div key={r.key}><b>{r.title}</b>
+                <small>{explainAccess(review, r.key)}</small>
+              </div>)}
             </details>)}
           </div> : <div className={styles.summary}>
             <h2>Änderungen in dieser Ansicht</h2>

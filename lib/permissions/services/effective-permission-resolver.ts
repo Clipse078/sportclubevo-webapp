@@ -899,6 +899,16 @@ export async function readFreshRecordPermissions(
   db: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">,
   input: { tenantId: string; tenantKey: string; userId: string },
 ): Promise<EffectivePermissionsResult | null> {
+  const snapshot = await readFreshRecordSources(db, input);
+  return snapshot && { platform: snapshot.platform, tenant: snapshot.tenant };
+}
+
+/** Internal, uncached diagnostic for the authorised access editor. The
+ * pre-override baseline must never be used for authorisation or sessions. */
+export async function readFreshRecordSources(
+  db: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">,
+  input: { tenantId: string; tenantKey: string; userId: string },
+): Promise<(EffectivePermissionsResult & { inherited: ReadonlySet<string> }) | null> {
   const { tenantId, tenantKey, userId } = input;
   if (!tenantId || !tenantKey || !userId) return null;
   const member = await db.tenantMembership.findFirst({
@@ -912,6 +922,7 @@ export async function readFreshRecordPermissions(
   ]);
   const role = mapRoleRows(roles, tenantId);
   return {
+    inherited: role.tenantRoleBaseline,
     platform: [...role.platform].sort(),
     tenant: [...applyPermissionOverrides(role.tenantRoleBaseline, mapOverrideRows(overrides))].sort(),
   };

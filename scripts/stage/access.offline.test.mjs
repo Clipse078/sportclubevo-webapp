@@ -138,7 +138,9 @@ test("an edit persists with its audit delta, preserves another club and rejects 
   for (const keys of [["teams.manage"], ["teams.delete"]]) expect(await save(keys)).toHaveProperty("error");
   const saved = await save(["events.view"]);
   expect(saved).toMatchObject({ review: {
-    current: ["events.view"], history: [{ byMe: true, added: ["events.view"], removed: ["teams.view"] }],
+    current: ["events.view"], inherited: ["teams.view"],
+    individual: ["teams.view", "events.view"],
+    history: [{ byMe: true, added: ["events.view"], removed: ["teams.view"] }],
   } });
   expect(await save([])).toHaveProperty("error");
   expect(await read("edit")).toEqual(saved);

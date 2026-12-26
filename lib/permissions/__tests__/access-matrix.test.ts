@@ -424,3 +424,18 @@ test("revoke exactly one selected unit assignment without losing independent acc
   expect(f.audit).toHaveBeenCalledOnce();
   expect(f.write).not.toHaveBeenCalled();
 });
+
+test("changing a role underneath an individual denial invalidates the draft even with identical effective rights", async () => {
+  effects.set(P.TRAININGS_VIEW, "DENY");
+  const before = await initial();
+  expect(before.current).toEqual([]);
+  expect(before.inherited).toEqual([P.TRAININGS_VIEW]);
+  targetKeys = [];
+  const after = await initial();
+  expect(after.current).toEqual(before.current);
+  expect(after.inherited).toEqual([]);
+  expect(after.revision).not.toBe(before.revision);
+  expect(await save(before.revision, [P.TEAMS_VIEW])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+  expect(f.audit).not.toHaveBeenCalled();
+});

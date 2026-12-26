@@ -241,3 +241,19 @@ test("a temporary review locks the selected member and cancellation never change
   expect(screen.getByRole("switch", { name: "Teams · Lesen" }).getAttribute("aria-checked")).toBe("false");
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
+
+test("explains denials and overlapping sources without enabling sensitive controls", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: {
+    ...review, current: [P.TRAININGS_VIEW], separate: [],
+    inherited: [P.TRAININGS_VIEW, P.TEAMS_DELETE],
+    individual: [P.TRAININGS_VIEW, P.TEAMS_DELETE],
+  } });
+  const user = await open();
+  await user.click(await screen.findByText("Effektiver Zugriff"));
+  expect(screen.getByText("Lesen · Ja · Rolle und Einzelrecht")).toBeTruthy();
+  await user.type(screen.getByLabelText("Separate Rechte suchen"), "Teams");
+  expect(screen.getByText("Teams dauerhaft löschen").parentElement?.textContent)
+    .toContain("Nein · Einzelsperre hat Vorrang vor der Rolle");
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
