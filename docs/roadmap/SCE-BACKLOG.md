@@ -1724,3 +1724,12 @@ Category and location share a row on narrow screens. Retain 44px controls with a
 ### 26 December 2026 · Exercise paged template history and stale snapshot removal in Chromium
 
 Regression coverage only. Production sources identical to 63483cb7. Three pages of 23 entries, no fetch on collapsed mount, no duplicate page on reopen and no stale history or internal error details after a version change.
+
+
+### 26 December 2026 · 05h Zurich checkpoint for isolated integration and browser coverage
+
+- Resumed feature/sce-org-hub-20261225 at 520d1cc7. Checked GitHub 05:41 Zurich. 283a3f56d348de041382cdaf08e19b4146079a75 is 109 ahead, 0 behind STAGE 21aa16f3. No Actions run returned. Runtime unchanged since 63483cb7. This checkpoint is documentation only.
+- Organisation 670cc78a, 9c4aae7a, 2f90e260. Sponsor scanner messaging 7d946d14. Inventory and approval queue 3aec933d, 1a03555a, 4cb93772, 63483cb7. Forms e1fb7f1f, 7bfb8b46, 98687c6a, 283a3f56. Private cases aaceadd6, afbe902a. Local times e32a3836. Read-only readiness SQL 1702e98b. See PAGE-QUALITY-ROADMAP for test evidence.
+- 05:34 Vercel read-only check found custom environment env_gR9mYIW67SJrX1aCaweUaZP2HYyc bound solely to stage.sportclubevo.com (READY eccf6e2b). Live alias fcallschwil.sportclubevo.com remained on 33972264. No deployment, hosted database access, live site change, merge, external communication, paid service or actual scan this session. Custom environment key names gave no evidence of a scanner. Keep pending downloads restricted.
+- For 06h and 07h recheck the exact feature head and overlapping work first. Confirm custom target, alias, isolated sce_acceptance, sce-stage-fca / fc-allschwil-stage and outbound safeguards before hosted checks. Run scripts/stage/org-hub-readiness.sql read-only only if isolation is proven. Do not replay the six existing tables or fixtures. Verify account eligibility in the actual session, especially the additional inventory gates and a separate reviewer. No automatic grant changes.
+- Integrate once via the specified Vercel custom target on a tested exact SHA. Never set production or change project settings globally. Check alias, SHA and build logs, then use only authenticated, fictional STAGE data. Keep approval internal, no website publication or live provider calls. Preserve time for fixes, avoid repeat deployments, report gaps at 08h.
