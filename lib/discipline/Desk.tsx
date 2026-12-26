@@ -196,7 +196,25 @@ export function Desk({ compare, actor, reviewers, rows, selected, today, zone, s
   const late = (r: Summary) => Boolean(r.due && r.due < today && openCase(r.state));
   const term=q.trim().toLocaleLowerCase("de");
   const availableCategories=Array.from(new Set(rows.map(r=>r.category))).sort((a,b)=>a.localeCompare(b,"de"));
-  const sortDate=(r:Summary)=>status==="week"||status==="today"?agendaDate(r,today):r.due;
+  // A case can have an overdue follow-up and later tasks for different
+  // readers. Personal queues must sort and label their own deadlines.
+  const taskDate=(r:Summary)=>status==="mine"?r.mineDue:status==="results"?r.reviewDue:undefined;
+  const sortDate=(r:Summary)=>status==="week"||status==="today"?agendaDate(r,today):taskDate(r)||r.due;
+  function deadlines(r:Summary){
+    const specific=taskDate(r);
+    const due=specific||r.due;
+    if(!due)return null;
+    const missed=due<today&&openCase(r.state);
+    const label=status==="mine"?"Meine Frist":"Frist der Massnahme";
+    const timing=missed?"Überfällig":due===today?"Heute":specific?"":"Fällig";
+    return <>
+      <p className={missed?"font-semibold text-[color:var(--sce-danger)]":""}>
+        {specific&&label+" · "}{timing&&timing+" · "}
+        <time dateTime={due}>{showDate(due)}</time>
+      </p>
+      {!specific&&late(r)&&agendaDate(r,today)&&<p>{r.nextDue===today?"Auch heute fällig":"Weitere Frist · "+showDate(agendaDate(r,today))}</p>}
+    </>;
+  }
   const match = rows.filter(r => (!category||category===r.category) && (!urgent || (r.urgent && openCase(r.state))) && (!owner || r.owner === owner) &&
     [r.title, r.category, who(r.owner)].join(" ").toLocaleLowerCase("de").includes(term));
   const visible = match.filter(r => status === "open" ? openCase(r.state) : status === "late" ? late(r) :
@@ -429,8 +447,7 @@ export function Desk({ compare, actor, reviewers, rows, selected, today, zone, s
       {visible.slice((page-1)*25,page*25).map(r=><a key={r.id} className="grid items-center gap-2 border-b border-[var(--border)] p-4 hover:bg-[var(--surface-2)] sm:grid-cols-[2fr_1fr_1fr_auto]" href={path+"?fall="+r.id+((status==="mine"||status==="results")?"#massnahmen":"#akte")}>
         <div><strong className="text-base">{r.title}</strong><p className="mt-1 text-[color:var(--text-2)]">{r.sample && "Testfall · "}{r.category} · {showDate(r.occurred)}</p></div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:block"><Status state={r.state}/>{r.urgent && openCase(r.state)&&<strong className="ml-2 text-[color:var(--sce-danger)]">Dringend</strong>}{needsLead(r)?<p className="mt-1 font-semibold text-[color:var(--sce-warning)]">Fallleitung fehlt</p>:<p className="mt-1">{who(r.owner)}</p>}</div>
-        <div className="text-[color:var(--text-2)]">{r.due && <p className={late(r)?"font-semibold text-[color:var(--sce-danger)]":""}>{(late(r)?"Überfällig · ":r.due===today?"Heute · ":"Fällig · ")+showDate(r.due)}</p>}
-          {late(r)&&agendaDate(r,today)&&<p className="text-[color:var(--text-2)]">{r.nextDue===today?"Auch heute fällig":"Weitere Frist · "+showDate(agendaDate(r,today))}</p>}
+        <div className="text-[color:var(--text-2)]">{deadlines(r)}
           {!!r.awaiting&&<p className="font-semibold text-[color:var(--sce-warning)]">Ergebnisse prüfen · {r.awaiting}</p>}{r.pending>0 && <p>{r.pending} {r.pending===1?"Massnahme":"Massnahmen"} offen{r.mine?" · "+r.mine+" für mich":""}</p>}</div>
         <ChevronRight className="hidden sm:block" size={16}/>
       </a>)}

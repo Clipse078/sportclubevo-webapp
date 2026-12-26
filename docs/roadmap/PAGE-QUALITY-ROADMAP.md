@@ -2860,3 +2860,8 @@ Local focused Next 16 webpack build, Chromium and disposable Prisma integration 
 ### 26 December 2026 · Reuse active stock labels and filter inventory by location and category
 
 10 material tests passed. 500 rows at mobile through desktop, pagination reset, blank category, 70-character label, combined location and overdue searches and keyboard flow. Local focused Next 16 Turbopack route verified persisted labels in new and edit forms, issue on approval, stale approval and partial return.
+
+
+### 26 December 2026 · Show personal and review deadlines in the confidential incident queues
+
+34 incident tests, scoped PostgreSQL-compatible local matrix for a lead, assignee and unrelated reviewer and real focused Next 16 Turbopack route at 320px passed. Exercised 14 revisions with separate personal and results queues, reload, stale writes, cross-tenant, unrelated and revoked readers.

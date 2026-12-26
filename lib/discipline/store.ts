@@ -57,6 +57,9 @@ export async function summaries(ctx:Context) {
     SELECT r.id::text AS id, body->>'title' AS title, body->>'owner' AS owner,
       body->>'state' AS state, body->>'occurred' AS occurred, body->>'category' AS category,
       (body->>'sample')::boolean AS sample, coalesce((body->>'urgent')::boolean,false) AS urgent, m.pending, m.mine,
+      coalesce(m.mine_due,'') AS "mineDue",
+      CASE WHEN r.body->>'owner'=${actor} OR r.body->>'creator'=${actor}
+        THEN coalesce(m.review_due,'') ELSE '' END AS "reviewDue",
       CASE WHEN r.body->>'owner'=${actor} OR r.body->>'creator'=${actor}
         THEN m.awaiting ELSE 0 END AS awaiting,
       CASE WHEN body->>'state' IN ('new','active')
@@ -68,11 +71,19 @@ export async function summaries(ctx:Context) {
       SELECT DISTINCT ON (id) id,body,changed FROM "DisciplineRevision"
       WHERE tenant=${tenant} ORDER BY id,revision DESC
     ) r
-    CROSS JOIN LATERAL (SELECT count(*)::int AS pending, min(item->>'due') AS due,
-        min(item->>'due') FILTER (WHERE item->>'due' >= ${today}::text) AS next_due,
-        count(*) FILTER (WHERE item->'feedback' IS NOT NULL)::int AS awaiting,
-        count(*) FILTER (WHERE item->'feedback' IS NULL AND coalesce(nullif(item->>'responsible',''),r.body->>'owner')=${actor})::int AS mine
-      FROM jsonb_array_elements(r.body->'measures') item WHERE item->>'done'='false') m
+    CROSS JOIN LATERAL (
+      SELECT count(*)::int AS pending, min(task_due) AS due,
+        min(task_due) FILTER (WHERE task_due >= ${today}::text) AS next_due,
+        count(*) FILTER (WHERE review)::int AS awaiting,
+        min(task_due) FILTER (WHERE review) AS review_due,
+        count(*) FILTER (WHERE mine)::int AS mine,
+        min(task_due) FILTER (WHERE mine) AS mine_due
+      FROM (
+        SELECT item->>'due' AS task_due, item->'feedback' IS NOT NULL AS review,
+          item->'feedback' IS NULL AND coalesce(nullif(item->>'responsible',''),r.body->>'owner')=${actor} AS mine
+        FROM jsonb_array_elements(r.body->'measures') item WHERE item->>'done'='false'
+      ) tasks
+    ) m
     WHERE (r.body->'readers') @> jsonb_build_array(${actor}::text)
     ORDER BY r.changed DESC, r.id`;
   await assertCurrentReviewers(ctx);

@@ -452,3 +452,8 @@ Compare prior approved and current JSONB snapshots inside PostgreSQL in the same
 ### 26 December 2026 · Reuse active stock labels and filter inventory by location and category
 
 Only active labels from the tenant's latest stock revisions are suggested and only to inventory editors. No global catalogue or profile query. Exact filters stay local.
+
+
+### 26 December 2026 · Show personal and review deadlines in the confidential incident queues
+
+Reuse the latest tenant-scoped case reader list. Derive task aggregates in the same query without projecting facts or measure text. Review date and count require the lead or creator. No additional access or changes to writes.

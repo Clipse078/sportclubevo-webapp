@@ -1664,3 +1664,8 @@ When a rename, primary move or reorder changes the chart without changing any se
 ### 26 December 2026 · Reuse active stock labels and filter inventory by location and category
 
 Add editable suggestions on new and existing items. Combine exact location and category filters, including empty values, with free text and lifecycle views. Remove dangling separators on unclassified articles.
+
+
+### 26 December 2026 · Show personal and review deadlines in the confidential incident queues
+
+Sort and label the assigned person's earliest open measure and the lead's earliest review separately from the case follow-up. General overdue and upcoming views keep the whole-case dates.
