@@ -80,3 +80,18 @@ export function toggleSelection(review: Review, draft: PermissionKey[], key: Per
   if (!result) return null;
   return result.some(k => !draft.includes(k) && !review.editable.includes(k)) ? null : result;
 }
+
+export const accessTemplates = [
+  { name: "Spielbetrieb lesen", keys: [P.TEAMS_VIEW, P.TRAININGS_VIEW, P.EVENTS_VIEW] },
+  { name: "Saisonplanung lesen", keys: [P.SEASONS_VIEW, P.COMPETITIONS_VIEW, P.FACILITIES_VIEW] },
+  { name: "Vereinsentwicklung lesen", keys: [P.TARGETS_VIEW, P.INITIATIVES_VIEW, P.TASKS_VIEW] },
+] as const;
+
+// A template only prepares the normal, server-reviewed draft. Never silently
+// skip a missing capability or reinstate a right removed in this draft.
+export function templateDraft(review: Review, draft: PermissionKey[], keys: readonly PermissionKey[]) {
+  const additions = keys.filter(key => !draft.includes(key));
+  if (!additions.length || additions.some(key => review.current.includes(key) ||
+    !review.installed.includes(key) || !review.editable.includes(key))) return null;
+  return validateSelection(review, [...draft, ...additions]);
+}

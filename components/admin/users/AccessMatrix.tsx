@@ -8,7 +8,7 @@ import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
 import { separateGroups } from "@/lib/permissions/access-catalog";
 import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
-import { differences, features, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
+import { accessTemplates, templateDraft, differences, features, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
 import type { PermissionKey } from "@/lib/permissions/permissions";
 import styles from "./AccessMatrix.module.css";
 
@@ -147,6 +147,21 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
             <p className={styles.scope}><LockKeyhole size={15} aria-hidden="true" />
               {review.editable.length ? "Vereinsweit · Verwalten umfasst Lesen. Teamzuordnungen bleiben unverändert." : "Vereinsweit · Dieses Konto ist hier schreibgeschützt."}
             </p>
+            {review.editable.length > 0 && <details className={styles.group}>
+              <summary>Vorlagen für Leserechte</summary>
+              <p>Vereinsweit · Die Vorlage ergänzt nur den Entwurf. Bestehende Rechte bleiben erhalten.</p>
+              {accessTemplates.map(template => {
+                const next = templateDraft(review, draft, template.keys);
+                const complete = template.keys.every(key => draft.includes(key));
+                return <div key={template.name}>
+                  <b>{template.name}</b>
+                  <p>{template.keys.map(label).join(" · ")}</p>
+                  {next ? <button type="button" aria-label={template.name + " zum Entwurf hinzufügen"}
+                    onClick={() => { setDraft(next); setSaved(false); }}>Zum Entwurf hinzufügen</button>
+                    : <small>{complete ? "Im Entwurf enthalten" : "Gesperrte oder abgewählte Rechte"}</small>}
+                </div>;
+              })}
+            </details>}
             <div className={styles.row}><strong>Bereich</strong><strong>Lesen</strong><strong>Verwalten</strong><strong>Geltungsbereich</strong></div>
             {features.map((feature, i) => <div className={styles.row} key={feature.read}>
               <span><ProductDomainSceIcon name={icons[i]} /><b>{feature.name}</b></span>

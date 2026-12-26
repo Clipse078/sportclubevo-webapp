@@ -100,3 +100,27 @@ test("a tab change keeps unfinished directory input without loading any grants",
   expect(actions.readAccessMatrix).not.toHaveBeenCalled();
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
+
+test("a template adds only the listed reads, preserves draft edits and requires review", async () => {
+  const user = await open();
+  await user.click(await screen.findByRole("switch", { name: "Aufgaben · Lesen" }));
+  await user.click(screen.getByText("Vorlagen für Leserechte"));
+  await user.click(screen.getByRole("button", { name: "Spielbetrieb lesen zum Entwurf hinzufügen" }));
+  expect(screen.getByRole("switch", { name: "Teams · Verwalten" }).getAttribute("aria-checked")).toBe("false");
+  await user.click(screen.getByText("Änderungen prüfen"));
+  for (const name of ["Teams", "Trainings", "Veranstaltungen", "Aufgaben"]) {
+    expect(screen.getByText("Erlauben · " + name + " · Lesen")).toBeTruthy();
+  }
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("a locked permission prevents partial template application", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: {
+    ...review, editable: editableKeys.filter(key => key !== P.TRAININGS_VIEW),
+  } });
+  const user = await open();
+  await user.click(await screen.findByText("Vorlagen für Leserechte"));
+  expect(screen.queryByRole("button", { name: "Spielbetrieb lesen zum Entwurf hinzufügen" })).toBeNull();
+  expect(screen.getByText("Gesperrte oder abgewählte Rechte")).toBeTruthy();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
