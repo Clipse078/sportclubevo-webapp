@@ -141,6 +141,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
     const individual = new Set(overrides.map(o => permissionNames.get(o.permissionId)));
     const revision = createHash("sha256").update(JSON.stringify({
       tenantId, actorId, userId, actorRole, memberships, assignments, units, eligible, scopeOptions, current, editable, overrides, catalog,
+      effective: [...effective].sort(), installedRows,
     })).digest("hex");
     const review: Review = {
       tenantId, userId, revision, current, editable,
@@ -211,7 +212,8 @@ async function run(tenantId: string, userId: string, change?: { revision: string
         metadataJson: { membershipId: state.membershipId },
       });
       const saved = await state.verify();
-      if (!saved || JSON.stringify(saved.current) !== JSON.stringify(next)) {
+      if (!saved || JSON.stringify(saved.current) !== JSON.stringify(next) ||
+          JSON.stringify(saved.separate) !== JSON.stringify(review.separate)) {
         throw new Error("Access verification failed");
       }
       return { review: saved };

@@ -373,3 +373,25 @@ test("new unit assignments reject protected profiles, stale catalogues and forei
   expect(f.audit).toHaveBeenCalledOnce();
   expect(f.write).not.toHaveBeenCalled();
 });
+
+test("an inherited sensitive grant invalidates a pending ordinary edit without creating overrides", async () => {
+  f.catalog.mockResolvedValue([...editableKeys, P.FINANCE_APPROVE].map(permission));
+  const review = await initial();
+  targetKeys = [...targetKeys, P.FINANCE_APPROVE];
+  expect(await save(review.revision, [])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+  expect(f.audit).not.toHaveBeenCalled();
+  const fresh = await initial();
+  expect(fresh.separate).toEqual([P.FINANCE_APPROVE]);
+  targetKeys = targetKeys.filter(k => k !== P.FINANCE_APPROVE);
+  expect(await save(fresh.revision, [])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("catalogue changes require review even when effective ordinary rights are unchanged", async () => {
+  const review = await initial();
+  f.catalog.mockResolvedValue([...editableKeys.map(permission), permission(P.FINANCE_APPROVE)]);
+  expect(await save(review.revision, [])).toHaveProperty("error");
+  expect(f.audit).not.toHaveBeenCalled();
+  expect(f.write).not.toHaveBeenCalled();
+});
