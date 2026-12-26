@@ -2,7 +2,6 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
-import { hasPermission } from "@/lib/permissions/has-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { ROUTE_PERMISSION_SETS } from "@/lib/permissions/route-permission-sets";
 import { logAction } from "@/lib/audit/log-action";
@@ -538,9 +537,15 @@ export async function POST(request: NextRequest) {
     }
 
     // TOURNAMENTCENTER-01: tenantId comes from the authenticated session, never from input.
+    // Review/publish rights are live, not a stale JWT UI snapshot. Scoped
+    // planning creation still cannot acquire club-wide publication authority.
+    const publicationPermissions = await createEffectivePermissionResolver(prisma).getEffectivePermissions({
+      userId: actorUserId ?? "",
+      tenantId: actorTenantId,
+    });
     const hasLeadingEventCapability =
-      hasPermission(session, PERMISSIONS.EVENTS_PUBLISH_WEBSITE) ||
-      hasPermission(session, PERMISSIONS.EVENTS_PUBLISH_INFOBOARD);
+      publicationPermissions.tenant.includes(PERMISSIONS.EVENTS_PUBLISH_WEBSITE) ||
+      publicationPermissions.tenant.includes(PERMISSIONS.EVENTS_PUBLISH_INFOBOARD);
 
     const eventReviewDecision = resolveEventReviewDecision("create_event", {
       canCreate: true,

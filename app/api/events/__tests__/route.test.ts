@@ -15,11 +15,13 @@
 
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 // ORG-ACCESS-03: route now uses auth() + planning policy instead of requireApiPermission.
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   canCreateForTeam: vi.fn(),
+  getEffectivePermissions: vi.fn(),
   seasonFindUnique: vi.fn(),
   teamFindFirst: vi.fn(),
   teamSeasonFindMany: vi.fn(),
@@ -47,7 +49,7 @@ vi.mock("@/lib/planning/planning-authorization-policy", () => ({
 // Mock effective permission resolver for non-planning types (not used in these tests, but imported).
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
   createEffectivePermissionResolver: () => ({
-    getEffectivePermissions: vi.fn().mockResolvedValue({ platform: [], tenant: [] }),
+    getEffectivePermissions: mocks.getEffectivePermissions,
   }),
 }));
 
@@ -111,6 +113,7 @@ describe("POST /api/events", () => {
     vi.clearAllMocks();
     // ORG-ACCESS-03: auth() and planning policy replace requireApiPermission.
     mocks.auth.mockResolvedValue(VALID_AUTH_SESSION);
+    mocks.getEffectivePermissions.mockResolvedValue({ platform: [], tenant: [] });
     mocks.canCreateForTeam.mockResolvedValue({
       allowed: true,
       isCoordinator: true,
@@ -144,6 +147,33 @@ describe("POST /api/events", () => {
 
     const call = mocks.eventCreate.mock.calls[0]![0] as { data: Record<string, unknown> };
     expect(call.data.tenantId).toBe("tenant-1");
+  });
+
+  it("does not use revoked publication rights from the cached session", async () => {
+    mocks.auth.mockResolvedValue({ user: {
+      ...VALID_AUTH_SESSION.user, permissionKeys: [PERMISSIONS.EVENTS_PUBLISH_WEBSITE],
+    } });
+    const res = await POST(makeRequest(VALID_BODY));
+    expect(res.status).toBe(201);
+    expect(mocks.getEffectivePermissions).toHaveBeenCalledWith({ userId: "user-1", tenantId: "tenant-1" });
+    expect(mocks.eventCreate.mock.calls[0]![0].data.reviewStage).toBe("SUBMITTED");
+  });
+
+  it("uses a current tenant-wide publication right without requiring a new login", async () => {
+    mocks.getEffectivePermissions.mockResolvedValue({
+      platform: [], tenant: [PERMISSIONS.EVENTS_PUBLISH_WEBSITE],
+    });
+    expect((await POST(makeRequest(VALID_BODY))).status).toBe(201);
+    expect(mocks.eventCreate.mock.calls[0]![0].data.reviewStage).toBe("APPROVED");
+  });
+
+  it("keeps scoped creation in draft even if the live resolver returns publication authority", async () => {
+    mocks.canCreateForTeam.mockResolvedValue({ allowed: true, isCoordinator: false, isScoped: true });
+    mocks.getEffectivePermissions.mockResolvedValue({
+      platform: [], tenant: [PERMISSIONS.EVENTS_PUBLISH_WEBSITE],
+    });
+    expect((await POST(makeRequest(VALID_BODY))).status).toBe(201);
+    expect(mocks.eventCreate.mock.calls[0]![0].data.reviewStage).toBe("DRAFT");
   });
 
   it("never reads tenantId from the request body", async () => {
@@ -248,6 +278,7 @@ describe("POST /api/events — MATCHCENTER-CANONICAL-OPPONENT-01B", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.auth.mockResolvedValue(VALID_AUTH_SESSION);
+    mocks.getEffectivePermissions.mockResolvedValue({ platform: [], tenant: [] });
     mocks.canCreateForTeam.mockResolvedValue({
       allowed: true,
       isCoordinator: true,

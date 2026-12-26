@@ -1,19 +1,21 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { hasPermission } from "@/lib/permissions/has-permission";
+import { requireApiActorTenantPermission } from "@/lib/permissions/require-api-actor-tenant-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { resolvePersonIdForUser } from "@/lib/sce/activity-governance/persistence/resolve-person-id";
 import { recordTrainingApprovalDecision } from "@/lib/training/composer/training-approval-service";
 
 export async function POST(request: Request) {
-  const session = await auth();
+  const access = await requireApiActorTenantPermission(PERMISSIONS.ACTIVITIES_TRAINING_APPROVE);
+  if (!access.ok) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
+  }
   const tenant = await getActiveTenant();
-  if (!session?.user?.id || !tenant) {
-    return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+  if (!access.actorUserId || !tenant || tenant.id !== access.session.user.activeTenantId) {
+    return NextResponse.json({ error: "Kein gültiger Vereinskontext." }, { status: 403 });
   }
 
-  const personId = await resolvePersonIdForUser(tenant.id, session.user.id);
+  const personId = await resolvePersonIdForUser(tenant.id, access.actorUserId);
   if (!personId) {
     return NextResponse.json({ error: "Keine Personenzuordnung." }, { status: 403 });
   }
@@ -24,7 +26,9 @@ export async function POST(request: Request) {
     comment?: string;
   } | null;
 
-  if (!body?.revisionId || !body.decision) {
+  if (typeof body?.revisionId !== "string" || !body.revisionId.trim() ||
+      !body.decision || !["APPROVE", "REQUEST_CHANGES", "REJECT"].includes(body.decision) ||
+      (body.comment !== undefined && typeof body.comment !== "string")) {
     return NextResponse.json({ error: "revisionId und decision sind erforderlich." }, { status: 400 });
   }
 
@@ -34,8 +38,8 @@ export async function POST(request: Request) {
     approverPersonId: personId,
     decision: body.decision,
     comment: body.comment,
-    actorUserId: session.user.id,
-    approverHeldApprovePermission: hasPermission(session, PERMISSIONS.ACTIVITIES_TRAINING_APPROVE),
+    actorUserId: access.actorUserId,
+    approverHeldApprovePermission: true,
   });
 
   if (!result.ok) {

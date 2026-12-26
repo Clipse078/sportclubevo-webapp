@@ -1,23 +1,24 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requirePermission } from "@/lib/permissions/require-permission";
+import { requireApiActorTenantPermission } from "@/lib/permissions/require-api-actor-tenant-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { hasPermission } from "@/lib/permissions/has-permission";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { commitClubEventComposerDraft } from "@/lib/club-events/composer/club-event-commit-service";
 import { resolvePersonIdForUser } from "@/lib/sce/activity-governance/persistence/resolve-person-id";
 import { resolvePersonEffectiveActivityGovernance } from "@/lib/sce/activity-governance/persistence/resolve-person-effective-governance";
 import type { ClubEventComposerDraftPayload } from "@/lib/club-events/composer/club-event-composer-draft-types";
 
 export async function POST(request: Request) {
-  await requirePermission(PERMISSIONS.EVENTS_MANAGE);
-  const session = await auth();
+  const access = await requireApiActorTenantPermission(PERMISSIONS.EVENTS_MANAGE);
+  if (!access.ok) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
+  }
   const tenant = await getActiveTenant();
-  if (!session?.user?.id || !tenant) {
-    return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+  if (!access.actorUserId || !tenant || tenant.id !== access.session.user.activeTenantId) {
+    return NextResponse.json({ error: "Kein gültiger Vereinskontext." }, { status: 403 });
   }
 
-  const personId = await resolvePersonIdForUser(tenant.id, session.user.id);
+  const personId = await resolvePersonIdForUser(tenant.id, access.actorUserId);
   if (!personId) {
     return NextResponse.json(
       { error: "Keine Personenzuordnung für diesen Benutzer." },
@@ -34,8 +35,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Veranstaltungsdaten fehlen." }, { status: 400 });
   }
 
+  const permissions = await getRequestEffectivePermissions(access.actorUserId, tenant.id);
+  if (!permissions.tenant.includes(PERMISSIONS.EVENTS_MANAGE)) {
+    return NextResponse.json({ error: "Keine Berechtigung zum Erstellen." }, { status: 403 });
+  }
   const held = new Set(
-    Object.values(PERMISSIONS).filter((key) => hasPermission(session, key)),
+    Object.values(PERMISSIONS).filter((key) => permissions.tenant.includes(key)),
   );
 
   const effectiveGovernance = await resolvePersonEffectiveActivityGovernance({
@@ -52,7 +57,7 @@ export async function POST(request: Request) {
   try {
     const result = await commitClubEventComposerDraft({
       tenantId: tenant.id,
-      actorUserId: session.user.id,
+      actorUserId: access.actorUserId,
       actorPersonId: personId,
       timezone: tenant.timezone ?? "Europe/Zurich",
       payload: body.payload,
