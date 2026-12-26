@@ -9,7 +9,7 @@ import {expect,it} from "vitest";
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
-browserTest("later-date returns use the correct limit and preserve the chosen loan on a failed save",async()=>{
+browserTest("loan selection survives a failed save and count corrections require fresh confirmation",async()=>{
   const compiler=await compile(["theme","preflight","utilities"].map(part=>
     readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
   const css=compiler.build(["OperationForm","StockControls"].map(name=>
@@ -18,15 +18,15 @@ browserTest("later-date returns use the correct limit and preserve the chosen lo
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
       import {createRoot} from "react-dom/client";
-      import {StockMovement} from "./lib/club-operations/StockControls";
+      import {StockMovement,Stocktake} from "./lib/club-operations/StockControls";
       window.writes=[];
       async function save(data){
         window.writes.push(Object.fromEntries(data));
         return {message:"Test",stale:false};
       }
       createRoot(document.getElementById("root")).render(
-        <StockMovement action={save} free={10} repairs={0}
-          loan={{holder:"team:a",quantity:9,dates:[["",2],["2027-01-01",5],["2027-02-01",2]]}}/>);
+        <><StockMovement action={save} free={10} repairs={0}
+          loan={{holder:"team:a",quantity:9,dates:[["",2],["2027-01-01",5],["2027-02-01",2]]}}/><Stocktake action={save} free={10}/></>);
     `}});
   const browser=await chromium.launch({executablePath,headless:true});
   try{
@@ -45,14 +45,33 @@ browserTest("later-date returns use the correct limit and preserve the chosen lo
     await page.getByRole("button",{name:"Zurücknehmen"}).click();
     expect(await page.evaluate(()=>(window as any).writes)).toEqual([]);
     await qty.fill("2");
-    await page.locator('[name="action"]').selectOption("broken");
-    await page.locator('[name="movementNote"]').fill("Fiktiver Defekt");
+    await page.locator('select[name="action"]').selectOption("broken");
+    await page.locator('form:has(select) [name="movementNote"]').fill("Fiktiver Defekt");
     await page.getByRole("button",{name:"In Reparatur übernehmen"}).click();
     await page.getByRole("alert").waitFor();
     expect(await target.inputValue()).toBe("2027-02-01");
     expect(await page.evaluate(()=>(window as any).writes)).toEqual([{
       action:"broken",holder:"team:a",returnDue:"2027-02-01",quantity:"2",movementNote:"Fiktiver Defekt",_inline:"yes"
     }]);
+    const count=page.locator("details");
+    await count.locator("summary").click();
+    const input=count.locator('[name="quantity"]');
+    await input.fill("10");
+    await count.getByRole("checkbox").check();
+    expect(await count.locator("output").textContent()).toContain("Bestand stimmt");
+    await input.fill("0");
+    expect(await count.getByRole("checkbox").isChecked()).toBe(false);
+    expect(await count.locator("output").textContent()).toContain("Differenz -10");
+    await count.getByRole("checkbox").check();
+    const adjust=count.getByRole("button",{name:"Bestand korrigieren"});
+    await adjust.click();
+    expect(await page.evaluate(()=>(window as any).writes.length)).toBe(1);
+    await count.locator('[name="movementNote"]').fill("Zähltest");
+    await adjust.click();
+    await count.getByRole("alert").waitFor();
+    expect(await page.evaluate(()=>(window as any).writes[1])).toEqual({
+      action:"count",quantity:"0",movementNote:"Zähltest",confirmCount:"yes",_inline:"yes"
+    });
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);

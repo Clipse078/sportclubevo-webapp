@@ -284,3 +284,7 @@ Existing active tenant editor gate, no delegated impersonation. Stamps stored in
 ### 26 December · Draft archive
 
 No new route or grant. Existing active operator, actor and tenant checks apply. Only the draft owner may park or restore a current revision. The record stays a draft, hidden from reviewers. Archived records cannot be submitted or edited until restored. Reviewed or submitted records cannot enter this archive.
+
+
+### 26 December · Material stocktake
+- Same inventoryContext and bound actor, tenant, article and revision checks as movements. Server derives adjustment, rejects missing confirmation, invalid stock and unexplained differences. Does not expose borrowers or modify loans or repairs. Retains article history.

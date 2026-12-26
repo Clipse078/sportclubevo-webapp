@@ -4,7 +4,7 @@ export type Inventory = {
   title: string; category: string; location: string; variant?: string; note: string;
   responsible?: string; minimum: number; archived: boolean; stock: Stock;
   lots?: { holder: string; quantity: number; due: string }[];
-  detail: string; movementNote?: string; sample?: boolean;
+  detail: string; lastCount?: string; movementNote?: string; sample?: boolean;
 };
 export const moves = {
   receive: "Zugang", issue: "Ausgabe", return: "Rückgabe", damage: "In Reparatur",
@@ -111,4 +111,17 @@ export function returnWindow(item:Inventory,today:string,until:string) {
     }
   }
   return {late,soon,firstLate,firstSoon};
+}
+
+// Count serviceable units in the store only. Outstanding loans and units in
+// repair are accounted for separately and never enter this adjustment.
+export function stocktake(item:Inventory, counted:number, today:string, reason:string):Inventory {
+  if(item.archived || !Number.isSafeInteger(counted) || counted<0 || counted>9999999 ||
+     reason.length>300 || reason.includes("\0")) throw Error("Zählung prüfen");
+  loans(item);
+  const delta=counted-available(item.stock);
+  if(delta && !reason.trim()) throw Error("Begründung erforderlich");
+  const next=delta ? book(item,delta>0?"receive":"loss",Math.abs(delta),"","",today,"",reason) :
+    {...item,detail:"",movementNote:reason.trim()};
+  return {...next,lastCount:today};
 }

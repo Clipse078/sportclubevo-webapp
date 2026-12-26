@@ -106,3 +106,33 @@ export function StockList({items}:{items:StockSummary[]}){
     </div>}
   </>;
 }
+
+export function Stocktake({action,free,lastCount}:{
+  action:OperationAction; free:number; lastCount?:string;
+}){
+  const [raw,setRaw]=useState("");
+  const delta=/^\d{1,7}$/.test(raw)?Number(raw)-free:null;
+  const changed=delta!==null && delta!==0;
+  return <details className="mt-3 border-t border-slate-200">
+    <summary className="cursor-pointer py-3 font-semibold">Inventur
+      {lastCount&&<span className="ml-2 text-sm font-normal text-slate-600">Zuletzt am {lastCount.split("-").reverse().join(".")}</span>}
+    </summary>
+    <OperationForm action={action} className="grid gap-3">
+      <input type="hidden" name="action" value="count"/>
+      <p className="text-slate-600">Nur einsatzbereite Stücke im Lager zählen. Ausleihen und Reparaturen bleiben unverändert.</p>
+      <label>Gezählt im Lager
+        <input type="text" inputMode="numeric" pattern="[0-9]{1,7}" name="quantity" className={field}
+          required value={raw} onChange={e=>setRaw(e.target.value)}/>
+      </label>
+      <output className="font-medium">Soll {free} Stück{delta===null?"":delta===0?" · Bestand stimmt":" · Differenz "+(delta>0?"+":"")+delta+" Stück"}</output>
+      <label>{changed?"Grund für die Abweichung":"Vermerk (optional)"}
+        <input className={field} name="movementNote" maxLength={300} required={changed}/>
+      </label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-2">
+        <input key={raw} type="checkbox" name="confirmCount" value="yes" className="size-5 shrink-0" required/>
+        {delta===null?"Zählung bestätigen":Number(raw)+" freie Stück bestätigen"}
+      </label>
+      <button className={button} disabled={delta===null}>{changed?"Bestand korrigieren":"Zählung speichern"}</button>
+    </OperationForm>
+  </details>;
+}

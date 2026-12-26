@@ -1442,3 +1442,8 @@ Bind draft and approval to server-side update stamps for selected units, seasona
 ### 26 December · Private draft archive and review inbox
 
 Owners can park and restore the saved draft without sending, approving or affecting stock. Added Meine Aufgaben, archive and material filters with reset and pagination. Detail refuses stale content if latest history is no longer visible. Synthetic PGlite tested owner archive and restoration, competing submissions, denied reviewer, empty history after a simulated loss of access, template workflows and exactly-once issue. Chromium exercised eight widths. 127/127 focused local tests. No hosted change.
+
+
+### 26 December · Count usable stock on the article
+- Added inline Inventur with signed delta, reconfirmation on quantity edits, mandatory explanation of differences and last count date. Existing stock revision handles concurrent saves, including matching counts. No migration.
+- Local focused 128/128 including offline Chromium at eight widths. Synthetic PGlite verified zero, matching, missing reason, stale correction and reload with preserved loan and repair. No hosted write or release.

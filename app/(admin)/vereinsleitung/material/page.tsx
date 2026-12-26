@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db/prisma";
 import { inventoryContext } from "@/lib/club-operations/access";
 import { findHolders, saveInventory } from "@/lib/club-operations/inventory-actions";
 import { available } from "@/lib/club-operations/workflows";
-import { StockList, StockMovement } from "@/lib/club-operations/StockControls";
+import { StockList, StockMovement, Stocktake } from "@/lib/club-operations/StockControls";
 import { shiftDay, returnWindow, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 
@@ -119,7 +119,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         </section>}
         {!b.archived&&<section className={panel}>
           <h3 className="font-semibold">Bestand verändern</h3>
-          <StockMovement key={row?.revision} action={send} free={available(b.stock)} repairs={b.stock.repair}/>
+          <StockMovement key={"move:"+row?.id+":"+row?.revision} action={send} free={available(b.stock)} repairs={b.stock.repair}/>
+          <Stocktake key={row?.id+":"+row?.revision} action={send} free={available(b.stock)} lastCount={b.lastCount}/>
         </section>}
       </div>
       <div className="min-w-0 space-y-4">

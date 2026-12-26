@@ -25,7 +25,7 @@ assert.throws(()=>decide({...x,state:"approved"},"b","rejected","nein"));
 
 });
 
-import { book, loans, type Inventory } from "./inventory";
+import { book, loans, stocktake, type Inventory } from "./inventory";
 test("partial returns settle earliest due, losses consume only borrowed units",()=>{
   const item:Inventory={title:"Ball",category:"Material",location:"Lager",note:"",detail:"",minimum:1,archived:false,stock:{total:12,repair:0,loans:{}}};
   const day="2026-12-25";
@@ -242,4 +242,26 @@ test("specific returns, damage and loss cannot consume another date or borrower"
   assert.deepEqual(byBorrower(book(x,"return",1,"team:a","",day,"","","undated"))[0].dates,[["",1],[first,5],[second,3]]);
   assert.deepEqual(byBorrower(x)[0].dates,[["",2],[first,5],[second,3]]);
   assert.throws(()=>book(x,"damage",1,"","",day,"","Test",first));
+});
+
+test("physical counts correct only free stock, including zero and verified matches",()=>{
+  const item:Inventory={title:"Trikot",category:"",location:"",note:"",detail:"team:t",movementNote:"Alt",minimum:2,
+    archived:false,stock:{total:12,repair:2,loans:{"team:t":5}},lots:[{holder:"team:t",quantity:5,due:"2027-01-01"}]};
+  const today="2026-12-26";
+  const match=stocktake(item,5,today,"");
+  assert.equal(match.lastCount,today);
+  assert.equal(match.detail+match.movementNote,"");
+  for(const n of [0,3,9]){
+    const next=stocktake(item,n,today," Test ");
+    assert.deepEqual(next.stock,{...item.stock,total:n+7});
+    assert.equal(next.movementNote,"Test");
+    assert.deepEqual(next.lots,item.lots);
+    assert.equal(available(next.stock),n);
+  }
+  assert.equal(item.stock.total,12);
+  for(const n of [-1,0.1,NaN,10000000])assert.throws(()=>stocktake(item,n,today,"Test"));
+  assert.throws(()=>stocktake(item,4,today," "));
+  assert.throws(()=>stocktake({...item,lots:[]},5,today,""));
+  assert.throws(()=>stocktake({...item,archived:true},5,today,""));
+  assert.throws(()=>stocktake(item,5,today,"a".repeat(301)));
 });

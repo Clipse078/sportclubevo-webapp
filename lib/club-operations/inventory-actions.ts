@@ -5,7 +5,8 @@ import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { inventoryContext } from "./access";
-import { book, moves, onLoan, requiresReason, type Inventory } from "./inventory";
+import {available} from "./workflows";
+import { book, stocktake, moves, onLoan, requiresReason, type Inventory } from "./inventory";
 
 const path = "/vereinsleitung/material";
 export async function findHolders(tenant:string, actor:string, term:string) {
@@ -27,7 +28,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   if(t!==tenant || user!==actor || typeof id!=="string" || !/^[\w-]{1,110}$/.test(id) || !Number.isSafeInteger(rev) || rev<0) notFound();
   const value=(key:string)=>String(data.get(key)??"").trim();
   const fail=(msg:keyof typeof notices)=>operationFailure(data,notices,msg,path+"?notice="+msg+(rev?"&item="+id:"")+"#inventory");
-  for(const key of ["action","holder","quantity","total","minimum","due","previousDue","returnDue","movementNote",
+  for(const key of ["action","holder","confirmCount","quantity","total","minimum","due","previousDue","returnDue","movementNote",
     "responsible","title","location","category","variant","note"]){
     const fields=data.getAll(key);
     if(fields.length>1 || fields.some(x=>typeof x!=="string" || x.includes("\0")))return fail("invalid");
@@ -64,6 +65,16 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
       b.responsible=key;
     }
     label=old?"Artikel bearbeitet":"Erfasst · "+b.stock.total;
+  } else if(action==="count") {
+    const counted=number("quantity"), note=value("movementNote");
+    if(!Number.isSafeInteger(counted) || value("confirmCount")!=="yes") return fail("invalid");
+    let before:number;
+    try { before=available(b.stock); } catch { return fail("stock"); }
+    if(counted!==before && !note) return fail("reason");
+    try {
+      b=stocktake(b,counted,ctx.today,note);
+      label="Inventur · frei "+before+" → "+counted;
+    } catch { return fail("stock"); }
   } else if(action==="archive" || action==="restore") {
     if(Object.keys(b.stock.loans).length || b.stock.repair || (action==="restore")!==b.archived) return fail("open");
     b.archived=action==="archive";
