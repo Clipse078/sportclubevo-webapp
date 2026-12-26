@@ -14,10 +14,14 @@ const descriptions={
 };
 const pageSize=10;
 
-function ScanStatus({count}:{count:number}){
+function ScanStatus({count,configured}:{count:number;configured:boolean}){
   const router=useRouter();
   const [busy,start]=useTransition();
   const [requested,setRequested]=useState(false);
+  if(!configured)return <p role="status" className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950">
+    <strong className="block">{count===1?"1 PDF ungeprüft":count+" PDFs ungeprüft"}</strong>
+    Kein Scanner eingerichtet. Diese Downloads bleiben gesperrt.
+  </p>;
   return <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-sm">
     <p role="status" className="min-w-0 flex-1 basis-60">
       <strong>{count===1?"1 PDF wartet auf Prüfung":count+" PDFs warten auf Prüfung"}</strong>
@@ -30,8 +34,8 @@ function ScanStatus({count}:{count:number}){
   </div>;
 }
 
-export function DocumentList({rows,base,active,archived=false}:{
-  rows:DocumentEntry[];base:string;active:boolean;archived?:boolean
+export function DocumentList({rows,base,active,archived=false,scannerConfigured=false}:{
+  rows:DocumentEntry[];base:string;active:boolean;archived?:boolean;scannerConfigured?:boolean
 }){
   const [query,setQuery]=useState("");
   const [category,setCategory]=useState("");
@@ -47,7 +51,7 @@ export function DocumentList({rows,base,active,archived=false}:{
   const controls=rows.length>5||filtering;
   const waiting=active&&!archived?rows.filter(row=>row.state==="pending").length:0;
   return <div className="min-w-0" role="group" aria-label={scope}>
-    {waiting>0&&<ScanStatus count={waiting}/>}
+    {waiting>0&&<ScanStatus count={waiting} configured={scannerConfigured}/>}
     {controls&&<>
       <div className="grid min-w-0 gap-2 py-2 sm:grid-cols-2 lg:grid-cols-3">
         <input type="search" className={field} aria-label={scope+" durchsuchen"} autoComplete="off"
@@ -78,7 +82,7 @@ export function DocumentList({rows,base,active,archived=false}:{
       </div>
       {active&&!archived&&row.state==="ready"?
         <a className="fca-button-secondary min-h-11" aria-label={"PDF herunterladen · "+row.title} href={base+"?file="+encodeURIComponent(row.id)}>PDF herunterladen</a>:
-        <span className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs">{descriptions[row.state]}</span>}
+        <span className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs">{row.state==="pending"&&!scannerConfigured?"Download gesperrt":descriptions[row.state]}</span>}
       {active&&<DocumentForm base={base} operation={archived?"restore":"archive"} title={row.title}>
         <input type="hidden" name="file" value={row.id}/>
       </DocumentForm>}

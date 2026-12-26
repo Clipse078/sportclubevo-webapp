@@ -1644,3 +1644,8 @@ Guard regression tests for the existing custom target. No deployment or settings
 - 5df340f7 latest decision by purpose. 36369b22 effective denials, 25cf7f69 synthetic seed guards. 9d522955 team history, edabd9f0 deferred catalogue, f8c01b59 incident filters and PDF status. 67179bfe review queue and local times, e855010d movement balances, 7b5c4341 website selection comparison, c90ae8a8 provider policy tests. Details in PAGE-QUALITY-ROADMAP.
 - Read-only Vercel check at 04:37 Zurich found the acceptance custom target bound solely to stage.sportclubevo.com, ready on eccf6e2b. Live alias unchanged at 33972264. No settings changes, deployments, hosted database operations, new infrastructure, live publication or outbound activity. Do not replay any of the six hosted tables or existing fixtures.
 - Next session recheck GitHub before editing. Seek full application integration evidence and verify scanner availability without releasing pending files. Confirm isolated test account access, fixture counts and outbound configuration before touching STAGE. Reserve 06h and 07h for integration, one tested custom-target build where safe and authenticated workflows. Reverify environment ID, only the stage alias, sce_acceptance, sce-stage-fca / fc-allschwil-stage, outbound lockdown and exact SHA first. Never merge or target live.
+
+
+### 26 December 2026 · Explain pending private PDFs when no scanner is configured
+
+Show the limitation before upload and beside pending sponsor records. Hide refresh when no provider is configured. The isolated target has no scanner keys visible in the custom-environment metadata. Do not send files or claim a working scanner.

@@ -432,3 +432,8 @@ Only aggregate change counts and a version number reach the comparison view. No 
 ### 26 December 2026 · Check custom environment isolation under conflicting app settings
 
 Pure policy calls with synthetic environment objects. No connections or credentials. Keep the actual provider allowlist disabled and confirm it again before hosted checks. These tests do not attest to the deployed environment.
+
+
+### 26 December 2026 · Explain pending private PDFs when no scanner is configured
+
+After the existing scoped document index check only a configuration boolean reaches DocumentList. No worker, network call, upload permission, verdict or download policy change.

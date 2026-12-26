@@ -2840,3 +2840,8 @@ Eliminated two eager catalogue queries on ordinary forms. Six focused tests, sco
 - Nine fictional cases, all details and unrelated and foreign admin refusals after reload. Fourteen case revisions with return, reassignment of work, stale edit, close, archive, revocation and reopen. Team move persisted. Website selection excluded private team, required second reviewer and tracked withdrawal and reapproval. Compared version 5 to 4. Shared guardian recipients deduplicated in preview. No sending.
 - Material and requests exercised return for correction, resubmission, stale approval, single stock deduction, partial return, location change, version pinning, acknowledgement and rejection. Separate integration exercised 25 stock revisions and a 504-decision consent history. Sponsor route checked scoped upload, archive, restore and pending refusal. Only a simulated clean scanner contract in disposable storage. Real scanner unverified.
 - If scratch survives, sync exact changed source to three-check/ts and four-check/next before reuse. Never deploy these test trees. After rebuilding the local host, run node four-check/sample.cjs then node four-check/real.cjs routes website doc org lazy template smoke. Website goes before org because the latter moves the shared team. Run node four-check/real.cjs with ledger, teams, audience, consent, sponsor and revoke individually. Only one loopback database at a time.
+
+
+### 26 December 2026 · Explain pending private PDFs when no scanner is configured
+
+19 sponsor tests in five files and focused TypeScript passed locally. Browser checks cover both provider states and verify no pending links while clean links remain available. Actual provider unavailable.

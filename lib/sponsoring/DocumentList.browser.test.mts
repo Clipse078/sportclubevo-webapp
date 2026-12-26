@@ -30,8 +30,10 @@ browserTest("private search, archive and download states stay scoped to the sele
       const base="/dashboard/sponsoring/fixture/documents";
       window.ops=[];
       window.fetch=async (url,{body})=>{window.ops.push([url,body.get("action"),body.get("file")]);return {status:204}};
-      createRoot(document.getElementById("root")).render(<>
-        <DocumentList rows={rows} base={base} active/>
+      const root=createRoot(document.getElementById("root"));
+      window.noScanner=()=>root.render(<DocumentList rows={rows} base={base} active/>);
+      root.render(<>
+        <DocumentList rows={rows} base={base} active scannerConfigured/>
         <DocumentList rows={rows.map(r=>({...r,state:"archived"}))} base={base} archived active/>
       </>);
     `}});
@@ -72,6 +74,14 @@ browserTest("private search, archive and download states stay scoped to the sele
     expect(await page.evaluate(()=>(window as FixtureWindow).ops)).toEqual([[base,"archive","doc21"],[base,"restore","doc23"]]);
     await current.getByText("Filter zurücksetzen").click();
     expect(await current.getByRole("button",{name:/PDF archivieren/}).count()).toBe(10);
+    await page.evaluate("window.noScanner()");
+    await current.getByText("8 PDFs ungeprüft").waitFor();
+    expect(await refresh.count()).toBe(0);
+    await current.getByLabel("Nach Downloadstatus filtern").selectOption("pending");
+    expect(await current.getByRole("link").count()).toBe(0);
+    expect(await current.getByText("Download gesperrt").count()).toBe(8);
+    await current.getByLabel("Nach Downloadstatus filtern").selectOption("ready");
+    expect(await current.getByRole("link").count()).toBe(8);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
