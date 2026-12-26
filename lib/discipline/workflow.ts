@@ -6,7 +6,7 @@ export type Report = {
   state: keyof typeof states; sample?: boolean; urgent?: boolean;
 };
 export type Summary = Omit<Report, "facts" | "creator" | "readers" | "measures"> & { id: string; pending: number; mine?:number; awaiting?:number; nextDue?:string };
-export { reviewerLabels, type Reviewer } from "../reviewer-labels";
+export type { Reviewer } from "../reviewer-labels";
 export type Entry = { revision: number; action: string; actor: string; detail: string; changed: string };
 export type Ticket = { id: string; revision: number; body: Report; history: Entry[] };
 export class Invalid extends Error {}

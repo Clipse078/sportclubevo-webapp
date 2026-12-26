@@ -4,7 +4,8 @@ import { prisma } from "@/lib/db/prisma";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
-import { reviewerLabels, standardCategories, canRead, type Report, type Ticket, type Summary } from "./workflow";
+import { reviewerLabels } from "../reviewer-labels";
+import { standardCategories, canRead, type Report, type Ticket, type Summary } from "./workflow";
 
 function reviewerScope(tenant:string) {
   return {

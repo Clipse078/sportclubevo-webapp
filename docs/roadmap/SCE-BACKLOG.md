@@ -1565,3 +1565,8 @@ Use the existing collision-safe name labels, including when names and ID endings
 ### 26 December 2026 · Type the browser test fixtures across the five workspaces
 
 Replaced 42 explicit-any assertions in eleven browser specs with fixture-specific types. ESLint across 96 scoped files has zero warnings or errors. Locked Vitest run covering 37 files passed all 156 checks locally. No changes to hosted services.
+
+
+### 26 December 2026 · Restore native Node 24 discipline fixture generation
+
+Moved the reviewer display helper to the server store, leaving only a type re-export in the pure workflow. A regression check executes the fixture generator under Node 24. The generated SQL rejected the wrong database, mismatched tenant key, missing and ambiguous admin in disposable PGlite. Two passes produced exactly 9 fictional cases and 31 revisions. No hosted seed was applied. 156/156 local tests passed. No diagnostics against changed files in the partial TypeScript check. Full project validation remains open.

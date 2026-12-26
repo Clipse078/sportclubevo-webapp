@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { test, expect } from "vitest";
 import { categoriesFromText, revise, canRead, measureAgenda, agendaDate, deadline, type Report } from "./workflow";
 
@@ -266,4 +267,20 @@ test("measure ordering preserves revision indices, delegation and independent co
   const body=apply(report,"complete",{index:String(lead[0]!.index)},"lead");
   expect(body.measures.map(m=>m.done)).toEqual([true,false,true,false]);
   expect(report.measures.map(m=>m.done)).toEqual([true,false,false,false]);
+});
+
+// Exercise native resolution as documented. The script only prints SQL.
+// Vitest's TypeScript resolver would hide an extensionless runtime import.
+test.skipIf(Number(process.versions.node.split(".")[0])<24)("Node 24 prints a guarded synthetic seed without application services",()=>{
+  const sql=execFileSync(process.execPath,["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON","scripts/stage/discipline-fixtures.mjs"],{
+    encoding:"utf8",env:{NODE_ENV:"test"},timeout:5000
+  });
+  expect(sql).toContain("current_database() <> 'sce_acceptance'");
+  expect(sql).toContain("id='sce-stage-fca' AND key='fc-allschwil-stage'");
+  expect(sql).toContain("INTO STRICT admin_id");
+  expect(sql).toContain("ON CONFLICT DO NOTHING");
+  const ids=Array.from(sql.matchAll(/'([a-f0-9-]{36})',\d+,'\{/g),m=>m[1]);
+  expect(new Set(ids).size).toBe(9);
+  expect(ids).toHaveLength(31);
+  expect(sql.match(/"sample":true/g)).toHaveLength(ids.length);
 });
