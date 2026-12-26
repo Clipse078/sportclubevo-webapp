@@ -76,6 +76,7 @@ export async function OrganisationTeamRoster({ tenantId, seasonId, teamSeasonId 
         saveAction={saveRosterAssignment.bind(null, scope)} />}
       <TeamRosterList key={scope.teamSeasonId} people={roster.people}
         players={roster.canAdd ? roster.players : []} trainers={roster.canAdd ? roster.trainers : []}
+        editableStaff={roster.editableStaff}
         targets={roster.destinations} actions={roster.canAdd ? {
           previewAction: previewRosterChange.bind(null, scope), saveAction: saveRosterChange.bind(null, scope),
         } : undefined} />

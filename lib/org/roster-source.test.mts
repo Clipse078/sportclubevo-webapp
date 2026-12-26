@@ -71,3 +71,17 @@ test("team view restricts the exact scope and keeps coaching and staff roles sep
   }));
   expect(f.team).toHaveBeenCalledTimes(1);
 });
+
+test("only offers staff rows without grants in the inline management view", async () => {
+  f.team.mockResolvedValueOnce({
+    id: "now", teamId: "root", displayName: "Rot", season: current,
+    playerSquadMembers: [], trainerTeamMembers: [],
+    staffAssignments: [
+      { person, role: "CARE", readDocuments: false, recordAttendance: false },
+      { person, role: "EQUIPMENT", readDocuments: true, recordAttendance: false },
+      { person, role: "ASSISTANT", readDocuments: false, recordAttendance: true },
+    ],
+  }).mockResolvedValueOnce({ id: "now" });
+  const roster = await loadOrganisationTeamRoster("verein", "s26", "now");
+  expect(roster).toMatchObject({ canAdd: true, editableStaff: [{ personId: "a", role: "CARE" }] });
+});

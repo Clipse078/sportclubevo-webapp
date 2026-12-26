@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
+import { staffRoles, type StaffRole } from "@/lib/teams/staff";
 import type { TeamRosterPerson } from "./roster-source";
 import type { RosterChange, RosterChangePreview } from "./roster-lifecycle";
 
@@ -20,11 +21,13 @@ const commands = {
   player: "Spielerzuweisung beenden",
   trainer: "Trainerzuweisung beenden",
 } as const;
+type Command = keyof typeof commands | StaffRole;
 
-function ChangeRoster({ person, player, trainer, targets, actions, onSaved }: {
-  person: string; player: boolean; trainer: boolean; targets: Target[]; actions: Actions; onSaved: (label: string) => void;
+function ChangeRoster({ person, player, trainer, staff, targets, actions, onSaved }: {
+  person: string; player: boolean; trainer: boolean; staff: StaffRole[];
+  targets: Target[]; actions: Actions; onSaved: (label: string) => void;
 }) {
-  const [kind, choose] = useState<keyof typeof commands>(player ? "player" : "trainer");
+  const [kind, choose] = useState<Command>(player ? "player" : trainer ? "trainer" : staff[0] ?? "trainer");
   const [target, select] = useState("");
   const [preview, setPreview] = useState<RosterChangePreview | null>(null);
   const [confirmed, confirm] = useState(false);
@@ -38,7 +41,10 @@ function ChangeRoster({ person, player, trainer, targets, actions, onSaved }: {
   }
 
   const change: RosterChange = kind === "transfer" ? { kind, role: "player", personId: person, targetId: target }
-    : { kind: "end", role: kind, personId: person };
+    : kind === "player" || kind === "trainer" ? { kind: "end", role: kind, personId: person }
+    : { kind: "end", role: "staff", staffRole: kind, personId: person };
+  const action = kind === "transfer" || kind === "player" || kind === "trainer" ? commands[kind]
+    : "Staff-Zuweisung beenden";
 
   function review() {
     reset();
@@ -76,12 +82,13 @@ function ChangeRoster({ person, player, trainer, targets, actions, onSaved }: {
     <div className="flex flex-wrap items-end gap-2">
       <label className="min-w-0 flex-1 sm:max-w-64">Aktion
         <select className={field} value={kind} onChange={event => {
-          choose(event.target.value as keyof typeof commands);
+          choose(event.target.value as Command);
           reset();
         }}>
           {player && <option value="player">{commands.player}</option>}
           {trainer && <option value="trainer">{commands.trainer}</option>}
           {player && targets.length > 0 && <option value="transfer">{commands.transfer}</option>}
+          {staff.map(role => <option key={role} value={role}>{staffRoles[role]} beenden</option>)}
         </select>
       </label>
       {kind === "transfer" && <label className="w-full min-w-0 sm:flex-1 sm:max-w-64">Zielteam
@@ -95,7 +102,7 @@ function ChangeRoster({ person, player, trainer, targets, actions, onSaved }: {
     {preview && <form method="post" onSubmit={event => { event.preventDefault(); save(); }} className="space-y-2">
       {preview.targetName
         ? <p><strong>{preview.sourceName}</strong> → <strong>{preview.targetName}</strong></p>
-        : <p>{commands[kind]} · <strong>{preview.sourceName}</strong></p>}
+        : <p>{action}{change.role === "staff" ? " · " + staffRoles[change.staffRole] : ""} · <strong>{preview.sourceName}</strong></p>}
       {preview.otherTeams.length > 0 && <p>Weitere Teams in dieser Saison · {preview.otherTeams.join(" · ")}</p>}
       {preview.conflict ? <p role="alert" className="rounded-lg bg-amber-50 p-2 text-amber-950">{preview.conflict}</p> : <>
         <p>Die Änderung gilt ab dem Speichern für diese Saison. Andere Teamzuweisungen und die Vereinsmitgliedschaft bleiben bestehen.</p>
@@ -103,7 +110,7 @@ function ChangeRoster({ person, player, trainer, targets, actions, onSaved }: {
           <NativeSwitch required checked={confirmed} onChange={event => confirm(event.target.checked)} />
           {kind === "transfer" ? "Teamwechsel bestätigen" : "Ende der Zuweisung bestätigen"}
         </label>
-        <button className="fca-button-primary min-h-11" disabled={!confirmed}>{commands[kind]}</button>
+        <button className="fca-button-primary min-h-11" disabled={!confirmed}>{action}</button>
       </>}
     </form>}
     {pending && <p role="status">Wird verarbeitet …</p>}
@@ -111,13 +118,20 @@ function ChangeRoster({ person, player, trainer, targets, actions, onSaved }: {
   </fieldset>;
 }
 
-export function TeamRosterList({ people, players, trainers, targets, actions }: {
-  people: TeamRosterPerson[]; players: string[]; trainers: string[]; targets: Target[]; actions?: Actions;
+export function TeamRosterList({ people, players, trainers, editableStaff = [], targets, actions }: {
+  people: TeamRosterPerson[]; players: string[]; trainers: string[];
+  editableStaff?: { personId: string; role: StaffRole }[]; targets: Target[]; actions?: Actions;
 }) {
   const [selected, open] = useState("");
   const [notice, announce] = useState("");
   const playerIds = new Set(players);
   const trainerIds = new Set(trainers);
+  const staffByPerson = new Map<string, StaffRole[]>();
+  for (const { personId, role } of editableStaff) {
+    const roles = staffByPerson.get(personId) ?? [];
+    roles.push(role);
+    staffByPerson.set(personId, roles);
+  }
   return <section className="overflow-hidden rounded-2xl border border-[var(--border)]" aria-label="Saisonkader">
     <h3 className="bg-[var(--surface-2)] px-3 py-2 font-semibold">Kader · {people.length}</h3>
     {notice && <p role="status" className="px-3 py-2">{notice}</p>}
@@ -126,6 +140,8 @@ export function TeamRosterList({ people, players, trainers, targets, actions }: 
       {people.map(person => {
         const player = playerIds.has(person.id);
         const trainer = trainerIds.has(person.id);
+        const staff = staffByPerson.get(person.id) ?? [];
+        const editable = actions && (player || trainer || staff.length > 0);
         const expanded = selected === person.id;
         return <li key={person.id} className="space-y-2 px-3 py-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -133,13 +149,13 @@ export function TeamRosterList({ people, players, trainers, targets, actions }: 
               <PersonAvatar name={person.name} imageUrl={person.imageUrl} size={32} />{person.name}
             </span>
             <span className="text-[color:var(--text-2)]">{person.roles.join(" · ")}</span>
-            {actions && (player || trainer) && <button type="button" aria-expanded={expanded}
+            {editable && <button type="button" aria-expanded={expanded}
               className={secondary + " sm:ml-auto"} aria-label={(expanded ? "Zuweisung schliessen · " : "Zuweisung bearbeiten · ") + person.name}
               onClick={() => { open(expanded ? "" : person.id); announce(""); }}>
               {expanded ? "Schliessen" : "Zuweisung bearbeiten"}
             </button>}
           </div>
-          {actions && expanded && (player || trainer) && <ChangeRoster person={person.id} player={player} trainer={trainer}
+          {actions && expanded && editable && <ChangeRoster person={person.id} player={player} trainer={trainer} staff={staff}
             targets={targets} actions={actions} onSaved={label => { open(""); announce(label); }} />}
         </li>;
       })}

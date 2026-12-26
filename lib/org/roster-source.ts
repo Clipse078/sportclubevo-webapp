@@ -120,7 +120,8 @@ export async function loadOrganisationTeamRoster(tenantId: string, seasonId: str
         select: { roleLabel: true, person: { select: personFields } },
       },
       staffAssignments: {
-        where: { person }, select: { role: true, person: { select: personFields } },
+        where: { person },
+        select: { role: true, readDocuments: true, recordAttendance: true, person: { select: personFields } },
       },
     },
   });
@@ -151,6 +152,10 @@ export async function loadOrganisationTeamRoster(tenantId: string, seasonId: str
     start: Number(row.season.startDate), end: Number(row.season.endDate),
     people: Array.from(people.values()).sort((a, b) => a.name.localeCompare(b.name, "de-CH")),
     destinations, players: row.playerSquadMembers.map(member => member.person.id),
-    trainers: row.trainerTeamMembers.map(member => member.person.id), canAdd,
+    trainers: row.trainerTeamMembers.map(member => member.person.id),
+    editableStaff: canAdd ? row.staffAssignments
+      .filter(record => !record.readDocuments && !record.recordAttendance)
+      .map(record => ({ personId: record.person.id, role: record.role })) : [],
+    canAdd,
   };
 }

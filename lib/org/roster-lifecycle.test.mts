@@ -11,11 +11,12 @@ const f = vi.hoisted(() => {
     team: { ageGroup: "Aktive" }, season: { startDate: new Date("2026-07-01") }, playerSquadMembers: [],
   };
   return {
-    actor: vi.fn(), live: vi.fn(), refresh: vi.fn(), source, target, transfer: vi.fn(),
+    actor: vi.fn(), live: vi.fn(), refresh: vi.fn(), source, target, transfer: vi.fn(), removeStaff: vi.fn(),
     tx: {
       teamSeason: { findFirst: vi.fn() },
       playerSquadMember: { findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
       trainerTeamMember: { findFirst: vi.fn(), updateMany: vi.fn() },
+      teamStaffAssignment: { findFirst: vi.fn() },
       auditLog: { create: vi.fn() },
     },
     transaction: vi.fn(),
@@ -24,12 +25,15 @@ const f = vi.hoisted(() => {
 vi.mock("@/lib/db/prisma", () => ({ prisma: { ...f.tx, $transaction: f.transaction } }));
 vi.mock("./roster-access", () => ({ rosterActor: f.actor, liveRosterActor: f.live }));
 vi.mock("@/lib/teams/squad-change", () => ({ changeSquad: f.transfer }));
+vi.mock("@/lib/teams/staff-service", () => ({ changeStaff: f.removeStaff }));
 vi.mock("next/cache", () => ({ revalidatePath: f.refresh }));
 
 import { previewRosterChange, saveRosterChange, type RosterChange } from "./roster-lifecycle";
 const scope = { tenantId: "club", seasonId: "s26", teamSeasonId: "red-season" };
 const transfer: RosterChange = { kind: "transfer", role: "player", personId: "p1", targetId: "blue-season" };
 const end: RosterChange = { kind: "end", role: "trainer", personId: "p1" };
+const endStaff: RosterChange = { kind: "end", role: "staff", personId: "p1", staffRole: "EQUIPMENT" };
+const staff = { id: "staff-entry", revision: 3, readDocuments: false, recordAttendance: false, teamSeason: f.source.teamSeason };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -41,6 +45,8 @@ beforeEach(() => {
   f.tx.trainerTeamMember.findFirst.mockResolvedValue(f.source);
   f.tx.playerSquadMember.updateMany.mockResolvedValue({ count: 1 });
   f.tx.trainerTeamMember.updateMany.mockResolvedValue({ count: 1 });
+  f.tx.teamStaffAssignment.findFirst.mockResolvedValue(staff);
+  f.removeStaff.mockResolvedValue(200);
   f.transfer.mockResolvedValue({ status: 200 });
   f.transaction.mockImplementation(async apply => apply(f.tx));
 });
@@ -115,4 +121,39 @@ test("rejects a changed preview, revoked permission, and a write race without re
   expect(f.refresh).not.toHaveBeenCalled();
   f.actor.mockResolvedValue(null);
   expect(await previewRosterChange(scope, transfer)).toBeNull();
+});
+
+test("ends one unprivileged staff assignment using the canonical operation and audit", async () => {
+  const preview = (await previewRosterChange(scope, endStaff))!;
+  expect(f.tx.teamStaffAssignment.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+    where: {
+      role: "EQUIPMENT", personId: "p1", teamSeasonId: "red-season",
+      person: { tenantId: "club", isActive: true },
+      teamSeason: { seasonId: "s26", status: "ACTIVE", team: { tenantId: "club", isActive: true }, season: { isActive: true } },
+    },
+  }));
+  expect(await saveRosterChange(scope, endStaff, preview.revision, false)).toMatchObject({ ok: false });
+  expect(await saveRosterChange(scope, endStaff, preview.revision, true)).toEqual({ ok: true });
+  expect(f.removeStaff).toHaveBeenCalledExactlyOnceWith({
+    tenantId: "club", teamId: "red", teamSeasonId: "red-season",
+  }, "editor", { action: "remove", id: "staff-entry", revision: 3 }, f.tx);
+  expect(f.tx.playerSquadMember.updateMany).not.toHaveBeenCalled();
+  expect(f.tx.trainerTeamMember.updateMany).not.toHaveBeenCalled();
+  expect(f.tx.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+    action: "DELETE", entityType: "TeamStaffAssignment", entityId: "staff-entry", beforeJson: { role: "EQUIPMENT" },
+  }) });
+});
+
+test("rejects staff roles with existing or newly added grants and rejects concurrent revision changes", async () => {
+  const preview = (await previewRosterChange(scope, endStaff))!;
+  f.tx.teamStaffAssignment.findFirst.mockResolvedValueOnce({ ...staff, readDocuments: true });
+  expect(await previewRosterChange(scope, endStaff)).toMatchObject({
+    conflict: "Diese Staff-Zuweisung hat Zugriffsrechte. Bitte im Trainerteam verwalten.",
+  });
+  f.tx.teamStaffAssignment.findFirst.mockResolvedValueOnce({ ...staff, recordAttendance: true, revision: 4 });
+  expect(await saveRosterChange(scope, endStaff, preview.revision, true)).toMatchObject({ ok: false });
+  f.tx.teamStaffAssignment.findFirst.mockResolvedValueOnce({ ...staff, revision: 4 });
+  expect(await saveRosterChange(scope, endStaff, preview.revision, true)).toMatchObject({ ok: false });
+  expect(f.removeStaff).not.toHaveBeenCalled();
+  expect(f.tx.auditLog.create).not.toHaveBeenCalled();
 });

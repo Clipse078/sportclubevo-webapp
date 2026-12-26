@@ -8,11 +8,14 @@ import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { evaluatePlayerBirthYearEligibility } from "@/lib/teams/player-birth-year-eligibility";
 import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
 import { changeSquad } from "@/lib/teams/squad-change";
+import { changeStaff } from "@/lib/teams/staff-service";
+import { staffRoles, type StaffRole } from "@/lib/teams/staff";
 import { liveRosterActor, rosterActor } from "./roster-access";
 
 type Scope = { tenantId: string; seasonId: string; teamSeasonId: string };
 export type RosterChange =
   | { kind: "end"; role: "player" | "trainer"; personId: string }
+  | { kind: "end"; role: "staff"; staffRole: StaffRole; personId: string }
   | { kind: "transfer"; role: "player"; personId: string; targetId: string };
 
 export type RosterChangePreview = {
@@ -27,6 +30,7 @@ const validId = (value: unknown): value is string => typeof value === "string" &
 
 function validChange(change: RosterChange): boolean {
   if (!change || !validId(change.personId)) return false;
+  if (change.role === "staff") return change.kind === "end" && Object.hasOwn(staffRoles, change.staffRole);
   return change.kind === "end" ? change.role === "player" || change.role === "trainer"
     : change.kind === "transfer" && change.role === "player" && validId(change.targetId);
 }
@@ -49,6 +53,23 @@ function sourceScope(scope: Scope, change: RosterChange) {
 
 async function inspect(db: Prisma.TransactionClient, scope: Scope, change: RosterChange) {
   const where = sourceScope(scope, change);
+  if (change.role === "staff") {
+    const source = await db.teamStaffAssignment.findFirst({
+      where: { ...where, role: change.staffRole },
+      select: {
+        id: true, revision: true, readDocuments: true, recordAttendance: true,
+        teamSeason: { select: { displayName: true, teamId: true } },
+      },
+    });
+    if (!source) return null;
+    const conflict = source.readDocuments || source.recordAttendance
+      ? "Diese Staff-Zuweisung hat Zugriffsrechte. Bitte im Trainerteam verwalten." : undefined;
+    const revision = createHash("sha256").update(JSON.stringify([
+      scope.tenantId, scope.seasonId, scope.teamSeasonId, change.personId, change.staffRole,
+      source.id, source.revision, source.teamSeason.displayName, conflict,
+    ])).digest("hex");
+    return { kind: "staff" as const, source, staffRole: change.staffRole, conflict, revision, otherTeams: [], target: undefined };
+  }
   const select = {
     id: true, status: true, updatedAt: true,
     person: { select: { isPlayer: true, dateOfBirth: true } },
@@ -97,7 +118,7 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, change: Roste
     source.id, source.status, source.updatedAt, source.teamSeason.displayName,
     target?.id, target?.updatedAt, target?.displayName, target?.team.ageGroup, conflict, otherTeams,
   ])).digest("hex");
-  return { source, target, conflict, revision, otherTeams };
+  return { kind: "roster" as const, source, target, conflict, revision, otherTeams };
 }
 
 export async function previewRosterChange(scope: Scope, change: RosterChange): Promise<RosterChangePreview | null> {
@@ -122,8 +143,24 @@ export async function saveRosterChange(scope: Scope, change: RosterChange, revis
       const preview = await inspect(tx, scope, change);
       if (!preview || preview.conflict || revision !== preview.revision) return null;
       if (await liveRosterActor(tx, scope.tenantId, actor, true) !== actor) return null;
-      const { source, target } = preview;
       const { tenantId, teamSeasonId, seasonId } = scope;
+      if (preview.kind === "staff") {
+        const { source, staffRole } = preview;
+        const teamId = source.teamSeason.teamId;
+        const status = await changeStaff({ tenantId, teamId, teamSeasonId }, actor, {
+          action: "remove", id: source.id, revision: source.revision,
+        }, tx);
+        if (status !== 200) return null;
+        await tx.auditLog.create({
+          data: {
+            tenantId, actorUserId: actor, moduleKey: "teams", action: "DELETE",
+            entityType: "TeamStaffAssignment", entityId: source.id, beforeJson: { role: staffRole },
+            metadataJson: { teamSeasonId, seasonId, personId: change.personId, source: "organisation" },
+          },
+        });
+        return [teamId];
+      }
+      const { source, target } = preview;
       const teamId = source.teamSeason.teamId;
       if (change.kind === "transfer") {
         if (!target) return null;

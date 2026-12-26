@@ -25,11 +25,12 @@ browserTest("requires an explicit preview and confirmation, and keeps conflicts 
       import { createRoot } from "react-dom/client";
       import { TeamRosterList } from "./lib/org/TeamRosterList";
       const people = Array.from({length: 80}, (_,i)=>({id:"p"+i,name:"Testperson "+i,imageUrl:null,
-        roles:i===0?["Spieler/in","Trainer/in"]:i===1?["Staff · Betreuung"]:["Spieler/in"]}));
+        roles:i===0?["Spieler/in","Trainer/in"]:i===1?["Staff · Betreuung"]:i===2?["Staff · Materialwart"]:["Spieler/in"]}));
       const targets = [{id:"blue",displayName:"Blau"},{id:"green",displayName:"Grün"}];
       const root=createRoot(document.getElementById("root"));
       window.saved=[];
       window.render=authorized=>root.render(<TeamRosterList people={people} players={["p0"]} trainers={["p0"]} targets={targets}
+        editableStaff={authorized?[{personId:"p1",role:"CARE"}]:[]}
         actions={authorized?{
           previewAction:async change=>({revision:"fixture",sourceName:"Rot",targetName:change.kind==="transfer"?(change.targetId==="blue"?"Blau":"Grün"):undefined,
             conflict:change.targetId==="blue"?"Bereits im Zielkader":undefined,
@@ -53,7 +54,7 @@ browserTest("requires an explicit preview and confirmation, and keeps conflicts 
     await page.evaluate("window.render(true)");
     const open = page.getByRole("button", { name: "Zuweisung bearbeiten · Testperson 0" });
     await open.click();
-    expect(await page.getByRole("button", { name: "Zuweisung bearbeiten · Testperson 1", exact: true }).count()).toBe(0);
+    expect(await page.getByRole("button", { name: "Zuweisung bearbeiten · Testperson 2", exact: true }).count()).toBe(0);
     const kind = page.getByLabel("Aktion");
     await kind.selectOption("transfer");
     await page.getByLabel("Zielteam").selectOption("blue");
@@ -81,9 +82,16 @@ browserTest("requires an explicit preview and confirmation, and keeps conflicts 
     }
     await page.getByRole("button", { name: "Trainerzuweisung beenden", exact: true }).click();
     await page.getByText("Zuweisung beendet.").waitFor();
+    await page.getByRole("button", { name: "Zuweisung bearbeiten · Testperson 1", exact: true }).click();
+    await page.getByRole("button", { name: "Vorschau", exact: true }).click();
+    await page.getByText("Staff-Zuweisung beenden · Betreuung · Rot", { exact: true }).waitFor();
+    await page.getByRole("switch", { name: "Ende der Zuweisung bestätigen" }).check();
+    await page.getByRole("button", { name: "Staff-Zuweisung beenden", exact: true }).click();
+    await page.getByText("Zuweisung beendet.").waitFor();
     expect(await page.evaluate("window.saved")).toEqual([
       [{ kind: "transfer", role: "player", personId: "p0", targetId: "green" }, "fixture", true],
       [{ kind: "end", role: "trainer", personId: "p0" }, "fixture", true],
+      [{ kind: "end", role: "staff", personId: "p1", staffRole: "CARE" }, "fixture", true],
     ]);
     expect(errors).toEqual([]);
   } finally {
