@@ -11,6 +11,7 @@ import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { PILOT_TENANT_KEY } from "@/lib/roles/pilot-fc-allschwil-role-definitions";
 import { getPrivilegedTenantRoleIds } from "@/lib/admin/people-access/privileged";
 import { prisma } from "@/lib/db/prisma";
+import AccessMatrix from "@/components/admin/users/AccessMatrix";
 import TenantUsersSearchableList from "@/components/admin/users/TenantUsersSearchableList";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
@@ -151,32 +152,46 @@ export default async function PeopleAccessPage({ searchParams }: PageProps) {
     permissionModuleGroups,
   };
 
+  const actor = users.find(u => u.userId === actorUserId && u.userIsActive && u.membershipIsActive);
+  const matrixEnabled = canManage && !session.user.isImpersonating && actorUserId === currentUserId &&
+    (actor?.platformRoles.some(r => r.key === "super_admin") ||
+      actor?.roles.some(r => r.key === getTenantClubAdminRoleKey(tenant.key)));
+  const directory = (
+    <TenantUsersSearchableList
+      initialUsers={users}
+      personsWithoutUser={personsWithoutUser}
+      currentUserId={currentUserId}
+      actorUserId={actorUserId}
+      canImpersonateTenant={canImpersonateTenant}
+      canInvite={canInvite}
+      allowRecovery={privilegedResult !== null && !session.user.isImpersonating && hasPermission(session, PERMISSIONS.USERS_MANAGE)}
+      canManagePeople={hasPermission(session, PERMISSIONS.PEOPLE_MANAGE)}
+      canManage={canManage}
+      canGlobalDelete={canGlobalDelete}
+      wizardConfig={wizardConfig}
+      vlOnboardingEnabled={tenant.key === PILOT_TENANT_KEY}
+    />
+  );
+
   return (
     <PageShell widthMode="operational" className="mx-auto w-full max-w-[1440px]">
       <ListPagePattern
         eyebrow="Administration"
-        title="Personen & Zugänge"
+        title={matrixEnabled ? "Benutzer & Zugriffsrechte" : "Personen & Zugänge"}
         description={canManage || canInvite ? "Konten, Einladungen und Zugriffsrechte." : "Konten und Zugriffsstatus im Verein."}
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Administration", href: "/dashboard/admin" },
-          { label: "Personen & Zugänge" },
+          { label: matrixEnabled ? "Benutzer & Zugriffsrechte" : "Personen & Zugänge" },
         ]}
       >
-        <TenantUsersSearchableList
-          initialUsers={users}
-          personsWithoutUser={personsWithoutUser}
-          currentUserId={currentUserId}
-          actorUserId={actorUserId}
-          canImpersonateTenant={canImpersonateTenant}
-          canInvite={canInvite}
-          allowRecovery={privilegedResult !== null && !session.user.isImpersonating && hasPermission(session, PERMISSIONS.USERS_MANAGE)}
-          canManagePeople={hasPermission(session, PERMISSIONS.PEOPLE_MANAGE)}
-          canManage={canManage}
-          canGlobalDelete={canGlobalDelete}
-          wizardConfig={wizardConfig}
-          vlOnboardingEnabled={tenant.key === PILOT_TENANT_KEY}
-        />
+        {matrixEnabled ? (
+          <AccessMatrix key={JSON.stringify([tenantId, actorUserId])} tenantId={tenantId} users={users
+            .filter(u => u.userIsActive && u.membershipIsActive)
+            .map(({ userId, name, email }) => ({ userId, name, email }))}>
+            {directory}
+          </AccessMatrix>
+        ) : directory}
       </ListPagePattern>
     </PageShell>
   );

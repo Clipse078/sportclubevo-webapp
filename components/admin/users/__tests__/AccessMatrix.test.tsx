@@ -1,0 +1,87 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { editableKeys, type Review } from "@/lib/permissions/access-matrix";
+import { PERMISSIONS as P } from "@/lib/permissions/permissions";
+import AccessMatrix from "../AccessMatrix";
+
+const actions = vi.hoisted(() => ({ readAccessMatrix: vi.fn(), saveAccessMatrix: vi.fn() }));
+vi.mock("@/lib/permissions/access-matrix-actions", () => actions);
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
+const users = ["Ada Beispiel", "Test Leitung"].map((name, i) => ({
+  name, email: "test" + i + "@example.invalid", userId: "id-" + i,
+}));
+const review: Review = {
+  tenantId: "club", userId: "id-0", role: "USER", revision: "v1", editable: editableKeys,
+  current: [], individual: [], separate: [P.TEAMS_DELETE], scopedAssignments: 1, history: [],
+};
+beforeEach(() => {
+  vi.resetAllMocks();
+  actions.readAccessMatrix.mockResolvedValue({ review });
+});
+afterEach(cleanup);
+
+async function open() {
+  const user = userEvent.setup();
+  render(<AccessMatrix users={users} tenantId="club">Verzeichnis</AccessMatrix>);
+  expect(actions.readAccessMatrix).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Zugriffsrechte" }));
+  await user.click(screen.getByText("Ada Beispiel"));
+  return user;
+}
+
+test("keyboard changes are reviewed before any save and restricted rights remain separate", async () => {
+  actions.saveAccessMatrix.mockResolvedValue({ review: {
+    ...review, current: [P.TEAMS_VIEW, P.TEAMS_MANAGE], revision: "v2",
+  } });
+  const user = await open();
+  expect(actions.readAccessMatrix).toHaveBeenCalledWith("club", "id-0");
+  const manage = await screen.findByRole("switch", { name: "Teams · Verwalten" });
+  manage.focus();
+  await user.keyboard(" ");
+  expect(screen.getByRole("switch", { name: "Teams · Lesen" }).getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByRole("button", { name: /Test Leitung/ }).hasAttribute("disabled")).toBe(true);
+  await user.click(screen.getByText("Änderungen prüfen"));
+  expect(screen.getByText("Erlauben · Teams · Lesen")).toBeTruthy();
+  expect(screen.getByText("Erlauben · Teams · Verwalten")).toBeTruthy();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+  await user.click(screen.getByText("Verbindlich speichern"));
+  expect(actions.saveAccessMatrix).toHaveBeenCalledExactlyOnceWith(
+    "club", "id-0", "v1", [P.TEAMS_VIEW, P.TEAMS_MANAGE],
+  );
+  expect(await screen.findByText("Änderungen gespeichert")).toBeTruthy();
+  await user.click(screen.getByText("Effektiver Zugriff"));
+  await user.type(screen.getByLabelText("Separate Rechte suchen"), "Teams");
+  expect(screen.getByText("Teams löschen · Ja")).toBeTruthy();
+  expect(screen.queryByRole("switch")).toBeNull();
+});
+
+test("discard, filtering and protected administrator view do not write", async () => {
+  const user = await open();
+  await user.click(await screen.findByRole("switch", { name: "Trainings · Lesen" }));
+  await user.click(screen.getByText("Verwerfen"));
+  await user.type(screen.getByLabelText("Benutzer suchen"), "Leitung");
+  actions.readAccessMatrix.mockResolvedValue({ review: {
+    ...review, userId: "id-1", role: "TENANT_ADMIN", editable: [],
+  } });
+  await user.click(screen.getByText("Test Leitung"));
+  expect(await screen.findByText("Tenant Admin")).toBeTruthy();
+  expect(screen.getAllByRole("switch").every(el => el.hasAttribute("disabled"))).toBe(true);
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("stale saves require a fresh review, foreign response never renders", async () => {
+  actions.saveAccessMatrix.mockResolvedValue({ error: "Neu prüfen" });
+  const user = await open();
+  await user.click(await screen.findByRole("switch", { name: "Teams · Lesen" }));
+  await user.click(screen.getByText("Änderungen prüfen"));
+  await user.click(screen.getByText("Verbindlich speichern"));
+  expect((await screen.findByRole("alert")).textContent).toBe("Neu prüfen");
+  actions.readAccessMatrix.mockResolvedValue({ review: { ...review, tenantId: "other" } });
+  await user.click(screen.getByText("Neu laden"));
+  expect((await screen.findByRole("alert")).textContent).toContain("Auswahl");
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(actions.saveAccessMatrix).toHaveBeenCalledTimes(1);
+});

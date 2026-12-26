@@ -1,0 +1,188 @@
+"use client";
+
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { Search, ChevronRight, LockKeyhole, CircleCheck } from "lucide-react";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
+import { readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
+import { differences, features, protectedRights, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
+import type { PermissionKey } from "@/lib/permissions/permissions";
+import styles from "./AccessMatrix.module.css";
+
+type Member = { userId: string; name: string; email: string };
+type Props = { tenantId: string; users: Member[]; children: ReactNode };
+const icons = ["team", "training", "events", "tasks", "calendar", "goal"] as const;
+const views = ["Zugriffsrechte", "Effektiver Zugriff", "Verlauf"] as const;
+const date = new Intl.DateTimeFormat("de-CH", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Zurich" });
+
+function label(key: PermissionKey) {
+  const feature = features.find(f => f.read === key || f.manage === key);
+  return feature ? feature.name + " · " + (feature.read === key ? "Lesen" : "Verwalten") : key;
+}
+
+function initials(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase();
+}
+
+export default function AccessMatrix({ users, tenantId, children }: Props) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(30);
+  const [member, setMember] = useState<Member>();
+  const [review, setReview] = useState<Review>();
+  const [draft, setDraft] = useState<PermissionKey[]>([]);
+  const [view, setView] = useState<typeof views[number]>("Zugriffsrechte");
+  const [confirm, setConfirm] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const router = useRouter();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const summary = useRef<HTMLHeadingElement>(null);
+  const [rightsSearch, setRightsSearch] = useState("");
+  const matches = protectedRights.filter(([, title]) =>
+    title.toLowerCase().includes(rightsSearch.trim().toLowerCase()));
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return users.filter(u => (u.name + " " + u.email).toLowerCase().includes(q));
+  }, [users, search]);
+
+  const diff = review && differences(review, draft);
+  const count = diff ? diff.added.length + diff.removed.length : 0;
+
+  async function request(target: Member, saving = false) {
+    if (pending) return;
+    setPending(true);
+    setMember(target);
+    setRightsSearch("");
+    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+    setError("");
+    setSaved(false);
+    setConfirm(false);
+    setView("Zugriffsrechte");
+    setReview(undefined);
+    try {
+      const response = saving && review
+        ? await saveAccessMatrix(tenantId, target.userId, review.revision, draft)
+        : await readAccessMatrix(tenantId, target.userId);
+      if ("error" in response) return setError(response.error);
+      if (response.review.userId !== target.userId || response.review.tenantId !== tenantId) {
+        return setError("Auswahl hat sich geändert. Bitte neu laden.");
+      }
+      setReview(response.review);
+      setDraft(response.review.current);
+      if (saving) {
+        setSaved(true);
+        router.refresh();
+      }
+    } catch {
+      setError("Keine Bestätigung erhalten. Bitte zuerst neu laden.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <>
+    <div className={styles.mode}>
+      <button type="button" aria-pressed={!open} disabled={pending || count > 0}
+        onClick={() => { setOpen(false); setReview(undefined); setMember(undefined); setError(""); }}>Konten & Einladungen</button>
+      <button type="button" aria-pressed={open} onClick={() => setOpen(true)}>Zugriffsrechte</button>
+    </div>
+    {!open ? children : <section className={styles.layout} aria-label="Benutzer & Zugriffsrechte">
+      <div className={styles.directory}>
+        <label className={styles.search}><Search size={17} aria-hidden="true" />
+          <input type="search" aria-label="Benutzer suchen" placeholder="Benutzer suchen" value={search}
+            onChange={e => { setSearch(e.target.value); setLimit(30); }} />
+        </label>
+        <div className={styles.meta}>Aktive Konten · {filtered.length}</div>
+        <div className={styles.list}>
+          {filtered.slice(0, limit).map(u => <button type="button" key={u.userId}
+            disabled={pending || count > 0} aria-pressed={u.userId === member?.userId}
+            onClick={() => void request(u)}>
+            <span className={styles.avatar} aria-hidden="true">{initials(u.name)}</span>
+            <span><strong>{u.name}</strong><small>{u.email}</small></span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>)}
+          {!filtered.length && <p>Keine passenden Konten.</p>}
+          {filtered.length > limit && <button type="button" onClick={() => setLimit(limit + 30)}>Weitere anzeigen</button>}
+        </div>
+      </div>
+      <div className={styles.detail} aria-busy={pending}>
+        {!member && <div className={styles.blank}><ProductDomainSceIcon name="team-management" size={32} />
+          <h2>Benutzer auswählen</h2><p>Vereinsweite Rechte prüfen und gezielt anpassen.</p></div>}
+        {member && <header className={styles.identity}>
+          <span className={styles.avatar} aria-hidden="true">{initials(member.name)}</span>
+          <div><h2 tabIndex={-1} ref={heading}>{member.name}</h2><small>{member.email}</small></div>
+          {review && <div><small>Systemrolle</small><strong>{systemLabels[review.role]}</strong></div>}
+        </header>}
+        {pending && <p role="status">Rechte werden geprüft …</p>}
+        {error && member && <div className={styles.feedback}><p role="alert">{error}</p>
+          <button type="button" onClick={() => void request(member)}>Neu laden</button></div>}
+        {review && member && diff && <>
+          {!confirm && <div className={styles.tabs}>{views.map(v => <button key={v} type="button"
+            aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}</div>}
+          {saved && <p role="status"><CircleCheck aria-hidden="true" size={16} /> Änderungen gespeichert</p>}
+          {confirm ? <div className={styles.summary}>
+            <h2 ref={summary} tabIndex={-1}>Änderungen prüfen</h2>
+            <p>Diese Ausnahmen gelten für {member.name} im gesamten Verein und bleiben bei einem Teamwechsel bestehen.</p>
+            {diff.added.map(r => <div key={r.permission}>Erlauben · {label(r.permission)}</div>)}
+            {diff.removed.map(r => <div key={r.permission}>Verweigern · {label(r.permission)}</div>)}
+            <p>Einzelrechte haben Vorrang vor den Rollenvorgaben.</p>
+          </div> : view === views[0] ? <>
+            <p className={styles.scope}><LockKeyhole size={15} aria-hidden="true" />
+              {review.editable.length ? "Vereinsweit · Verwalten umfasst Lesen. Teamzuordnungen bleiben unverändert." : "Vereinsweit · Dieses Konto ist hier schreibgeschützt."}
+            </p>
+            <div className={styles.row}><strong>Bereich</strong><strong>Lesen</strong><strong>Verwalten</strong><strong>Geltungsbereich</strong></div>
+            {features.map((feature, i) => <div className={styles.row} key={feature.read}>
+              <span><ProductDomainSceIcon name={icons[i]} /><b>{feature.name}</b></span>
+              {[feature.read, feature.manage].map(key => {
+                const next = toggleSelection(review, draft, key);
+                return <span key={key}><SwitchThumb id={"access-" + key} aria-label={label(key)}
+                  checked={draft.includes(key)} disabled={!next}
+                  onChange={() => { if (next) { setDraft(next); setSaved(false); } }} /></span>;
+              })}
+              <span>Verein</span>
+            </div>)}
+            {review.editable.length > 0 && review.editable.length < features.length * 2 &&
+              <p>Gesperrte Rechte können Sie nicht weitergeben.</p>}
+          </> : view === views[1] ? <div className={styles.summary}>
+            <h2>Gespeicherte Vereinsrechte</h2>
+            <p>Ohne Entwurf · {review.scopedAssignments} Zuordnungen zu Organisationseinheiten. Teamrechte und vertrauliche Fallzugriffe werden separat geprüft.</p>
+            {features.map(f => <div key={f.read}><b>{f.name}</b>
+              {[f.read, f.manage].map(k => <small key={k}>{k === f.read ? "Lesen" : "Verwalten"} · {review.current.includes(k) ? "Ja" : "Nein"} · {review.individual.includes(k) ? "Einzelrecht" : review.current.includes(k) ? "Rolle" : "Keine Freigabe"}</small>)}
+            </div>)}
+            <h2>Separate Rechte</h2>
+            <p>Diese Rechte werden unabhängig geprüft und hier nicht geändert.</p>
+            <label className={styles.search}><Search size={17} aria-hidden="true" />
+              <input type="search" aria-label="Separate Rechte suchen" placeholder="Separate Rechte suchen"
+                value={rightsSearch} onChange={e => setRightsSearch(e.target.value)} />
+            </label>
+            {!matches.length && <p>Keine passenden Rechte.</p>}
+            {matches.map(([key, title]) => <div key={key}>{title} · {review.separate.includes(key) ? "Ja" : "Nein"}</div>)}
+          </div> : <div className={styles.summary}>
+            <h2>Änderungen in dieser Ansicht</h2>
+            <p>Letzte zehn gespeicherte Anpassungen · Zeit in Zürich</p>
+            {!review.history.length && <p>Noch keine Änderungen.</p>}
+            {review.history.map((item, i) => <div key={i}>
+              <b>{date.format(new Date(item.time))} · {item.byMe ? "Von mir" : "Andere Person"}</b>
+              {item.added.map(k => <small key={k}>Erlaubt · {label(k)}</small>)}
+              {item.removed.map(k => <small key={k}>Verweigert · {label(k)}</small>)}
+            </div>)}
+          </div>}
+          {count > 0 && <footer className={styles.footer}>
+            <strong role="status">{count} {count === 1 ? "Änderung" : "Änderungen"}</strong>
+            <button type="button" onClick={() => confirm ? setConfirm(false) : setDraft(review.current)}>{confirm ? "Zurück" : "Verwerfen"}</button>
+            <button type="button" className={styles.primary}
+              onClick={() => {
+                if (confirm) return void request(member, true);
+                setConfirm(true);
+                requestAnimationFrame(() => summary.current?.focus());
+              }}>
+              {confirm ? "Verbindlich speichern" : "Änderungen prüfen"}</button>
+          </footer>}
+        </>}
+      </div>
+    </section>}
+  </>;
+}

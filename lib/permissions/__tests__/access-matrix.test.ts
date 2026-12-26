@@ -1,0 +1,194 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { PERMISSIONS as P, type PermissionKey } from "../permissions";
+import { differences, editableKeys, toggleSelection } from "../access-matrix";
+import { readAccessMatrix, saveAccessMatrix } from "../access-matrix-actions";
+
+const f = vi.hoisted(() => ({
+  actorRole: vi.fn(), gate: vi.fn(), tx: vi.fn(), membership: vi.fn(), roles: vi.fn(), catalog: vi.fn(),
+  overrides: vi.fn(), write: vi.fn(), audit: vi.fn(), history: vi.fn(),
+}));
+vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: f.tx } }));
+vi.mock("../require-api-any-permission", () => ({ requireApiAnyPermission: f.gate }));
+
+const session = { id: "actor", activeTenantId: "club" };
+const admin = [P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, ...editableKeys];
+const permission = (key: string) => ({ id: key, key, scope: "TENANT", grantableByAdmin: true });
+const read = () => readAccessMatrix("club", "target");
+const save = (revision: string, keys: PermissionKey[]) => saveAccessMatrix("club", "target", revision, keys);
+let actorKeys: PermissionKey[];
+let targetKeys: PermissionKey[];
+let effects: Map<string, string>;
+let inactive: string;
+let protectedRole: boolean;
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  actorKeys = admin;
+  targetKeys = [P.TRAININGS_VIEW];
+  effects = new Map([[P.PEOPLE_VIEW, "DENY"]]);
+  inactive = "";
+  protectedRole = false;
+  f.actorRole.mockResolvedValue({ id: "admin-role" });
+  f.gate.mockResolvedValue({ ok: true, session: { user: session } });
+  f.membership.mockImplementation(({ where }) =>
+    where.tenantId === "club" && where.userId !== inactive && where.isActive && where.user.isActive &&
+      where.tenant.status === "ACTIVE" && where.tenant.key === "example" ? { id: "active" } : null);
+  f.roles.mockImplementation(({ where, select }) => {
+    if (select.id) return protectedRole ? [{ id: "role", tenantId: "club", role: { key: "club_admin__example", isSystem: true, isTemplate: false } }] : [];
+    const permissions = where.userId === "actor" ? actorKeys : targetKeys;
+    return [{ tenantId: "club", role: { rolePermissions: permissions.map(key => ({ permission: permission(key) })) } }];
+  });
+  f.catalog.mockResolvedValue(editableKeys.map(permission));
+  f.overrides.mockImplementation(({ where }) => where.userId === "actor" ? [] :
+    [...effects].map(([key, effect]) => ({ id: key, permission: permission(key), effect })));
+  f.write.mockImplementation(({ create }) => effects.set(create.permissionId, create.effect));
+  f.history.mockResolvedValue([]);
+  f.tx.mockImplementation(async run => {
+    const previous = new Map(effects);
+    try {
+      return await run({
+        tenant: { findFirst: () => ({ key: "example" }) },
+        tenantMembership: { findFirst: f.membership }, userRole: { findMany: f.roles, findFirst: f.actorRole },
+        permission: { findMany: f.catalog },
+        userPermissionOverride: { findMany: f.overrides, upsert: f.write },
+        auditLog: { findMany: f.history, create: f.audit },
+      });
+    } catch (error) {
+      effects = previous;
+      throw error;
+    }
+  });
+});
+
+async function initial() {
+  const result = await read();
+  if ("error" in result) throw new Error(result.error);
+  return result.review;
+}
+
+test("manage implies read, removing read clears both, unrelated explicit denies survive reload", async () => {
+  const review = await initial();
+  const next = toggleSelection(review, review.current, P.TEAMS_MANAGE)!;
+  expect(differences(review, next).added.map(row => row.permission)).toEqual([P.TEAMS_VIEW, P.TEAMS_MANAGE]);
+  expect(toggleSelection(review, next, P.TEAMS_VIEW)).toEqual(review.current);
+  expect(await save(review.revision, next)).toHaveProperty("review");
+  const saved = await initial();
+  expect(saved.current).toEqual(next);
+  expect(effects.get(P.PEOPLE_VIEW)).toBe("DENY");
+  expect(f.write).toHaveBeenCalledTimes(2);
+  expect(f.tx).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+  expect(f.audit).toHaveBeenCalledWith({ data: expect.objectContaining({
+    entityId: "target", actorUserId: "actor", tenantId: "club", action: "PERMISSION_MATRIX_EDIT",
+  }) });
+  expect(f.history).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({ tenantId: "club", entityId: "target" }),
+    take: 10, select: { createdAt: true, actorUserId: true, beforeJson: true, afterJson: true },
+  }));
+  expect(await save(review.revision, [])).toHaveProperty("error");
+  expect(f.audit).toHaveBeenCalledTimes(1);
+});
+
+test("denying an inherited right only touches its override", async () => {
+  const review = await initial();
+  expect(await save(review.revision, [])).toHaveProperty("review");
+  expect(effects.get(P.TRAININGS_VIEW)).toBe("DENY");
+  expect((await initial()).current).toEqual([]);
+});
+
+test.each([P.USERS_MANAGE, P.USERS_MANAGE_MEMBERSHIPS, P.FINANCE_REPORTING_PUBLISH,
+  P.TEAMS_DELETE, P.COMMUNICATION_TEAM_SEND, P.TEAMS_MANAGE])("rejects unpaired or protected %s", async key => {
+  const review = await initial();
+  expect(await save(review.revision, [...review.current, key])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("a non-grantable key cannot be added and the catalogue uses the tenant boundary", async () => {
+  f.catalog.mockResolvedValue([permission(P.TRAININGS_VIEW)]);
+  expect(await save((await initial()).revision, [P.TEAMS_VIEW])).toHaveProperty("error");
+  expect(f.catalog).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({ scope: "TENANT", grantableByAdmin: true }),
+  }));
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("self, protected admin and last admin role never have editing controls", async () => {
+  expect(await readAccessMatrix("club", "actor")).toMatchObject({ review: { editable: [] } });
+  protectedRole = true;
+  expect(await initial()).toMatchObject({ role: "TENANT_ADMIN", editable: [] });
+  protectedRole = false;
+  targetKeys = admin;
+  const review = await initial();
+  expect(review.role).toBe("USER"); // delegated privileges are not a system role
+  expect(await save(review.revision, [])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("actor cannot delegate an unheld key or bypass revocation", async () => {
+  actorKeys = [P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.TRAININGS_VIEW];
+  const review = await initial();
+  expect(await save(review.revision, [...review.current, P.TEAMS_VIEW])).toHaveProperty("error");
+  actorKeys = [P.USERS_VIEW];
+  expect(await save(review.revision, [])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test.each(["actor", "target"])("inactive %s cannot be used for read or write", async subject => {
+  const review = await initial();
+  inactive = subject;
+  expect(await read()).toHaveProperty("error");
+  expect(await save(review.revision, [])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("foreign context, unauthorised sessions and impersonation stop before the transaction", async () => {
+  expect(await readAccessMatrix("another", "target")).toHaveProperty("error");
+  f.gate.mockResolvedValueOnce({ ok: false });
+  expect(await read()).toHaveProperty("error");
+  f.gate.mockResolvedValueOnce({ ok: true, session: { user: { ...session, isImpersonating: true } } });
+  expect(await read()).toHaveProperty("error");
+  expect(f.tx).not.toHaveBeenCalled();
+});
+
+test("transaction aborts if audit fails or persistence disagrees with the proposed access", async () => {
+  const review = await initial();
+  f.audit.mockRejectedValueOnce(new Error("private database failure"));
+  expect(await save(review.revision, [])).toHaveProperty("error");
+  expect(effects.has(P.TRAININGS_VIEW)).toBe(false);
+  f.write.mockImplementationOnce(() => undefined);
+  expect(await save(review.revision, [])).toHaveProperty("error");
+});
+
+test("membership management alone never grants editor authority", async () => {
+  const review = await initial();
+  expect(f.actorRole).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({ userId: "actor", orgUnitId: null, scopeMode: null,
+      OR: [{ tenantId: "club", role: { key: "club_admin__example", tenantId: "club",
+        scope: "TENANT", isSystem: true, isTemplate: false, isArchived: false } }],
+    }),
+  }));
+  f.actorRole.mockResolvedValue(null);
+  expect(await read()).toHaveProperty("error");
+  expect(await save(review.revision, [])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("history only returns recognised feature deltas, without raw data or actor ids", async () => {
+  f.history.mockResolvedValue([{ createdAt: new Date(0), actorUserId: "other-person",
+    beforeJson: { permissions: [P.TEAMS_VIEW, "unknown"] },
+    afterJson: { permissions: [P.TRAININGS_VIEW, P.USERS_MANAGE], note: "private" },
+  }]);
+  expect((await initial()).history).toEqual([{
+    time: new Date(0).toISOString(), byMe: false, removed: [P.TEAMS_VIEW], added: [P.TRAININGS_VIEW],
+  }]);
+});
+
+test("scoped assignments are never promoted to tenant or system grants", async () => {
+  const original = f.roles.getMockImplementation()!;
+  f.roles.mockImplementation(input => input.select.id ? [{
+    id: "unit", tenantId: "club", orgUnitId: "org", scopeMode: "THIS_ORG_UNIT",
+    role: { key: "club_admin__example", isSystem: true, isTemplate: false },
+  }] : original(input));
+  expect(await initial()).toMatchObject({
+    role: "USER", editable: [], current: [P.TRAININGS_VIEW], scopedAssignments: 1,
+  });
+});
