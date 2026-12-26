@@ -1,4 +1,5 @@
 "use client";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {useState} from "react";
 import type {RequestState} from "./workflows";
 
@@ -48,7 +49,7 @@ export function RequestQueue({rows,inbox,initial}:{rows:Summary[];inbox:boolean;
         {Object.entries(labels).map(([value,label])=><option value={value} key={value}>{label}</option>)}
       </select>}
       <label className="flex min-h-11 items-center gap-2">
-        <input type="checkbox" checked={material} onChange={e=>{onlyMaterial(e.target.checked);jump(1)}}/>
+        <NativeSwitch checked={material} onChange={e=>{onlyMaterial(e.target.checked);jump(1)}}/>
         Nur Material
       </label>
       {(q||state||material)&&<button type="button" className="min-h-11 underline" onClick={()=>{

@@ -1,4 +1,5 @@
 "use client";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {reviewerLabels} from "../reviewer-labels";
 import {useMemo,useState} from "react";
 import {assignmentLimit} from "./templates";
@@ -20,7 +21,7 @@ export function TemplateTargets({people,user}:{people:Target[];user:string}){
   const hidden=selected.length-shown.filter(p=>targets.has(p.id)).length;
   return <div className="min-w-0 space-y-3">
     {options.length>1&&<label className="flex min-h-11 items-center gap-2">
-      <input type="checkbox" checked={batch} onChange={e=>{enable(e.target.checked);select([]);search("")}}/>
+      <NativeSwitch checked={batch} onChange={e=>{enable(e.target.checked);select([]);search("")}}/>
       Mehrere Personen auswählen
     </label>}
     {batch?<>
@@ -33,7 +34,7 @@ export function TemplateTargets({people,user}:{people:Target[];user:string}){
       <div className="max-h-60 overflow-y-auto">
         {!shown.length&&<p>Keine Treffer.</p>}
         {shown.map(p=><label key={p.id} className="flex min-h-11 items-center gap-2 border-b [overflow-wrap:anywhere]">
-          <input type="checkbox" checked={targets.has(p.id)} disabled={!targets.has(p.id)&&selected.length>=assignmentLimit}
+          <NativeSwitch checked={targets.has(p.id)} disabled={!targets.has(p.id)&&selected.length>=assignmentLimit}
             onChange={e=>select(e.target.checked?[...selected,p.id]:selected.filter(id=>id!==p.id))}/>
           {p.name}
         </label>)}

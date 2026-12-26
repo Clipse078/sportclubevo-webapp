@@ -12,6 +12,7 @@ export const statusLabels = {
     "started", "in planung", "in entwicklung", "in vorbereitung", "in versand",
   ],
   waiting: [
+    "bald fällig", "nachbestellen", "wartung fällig", "niedriger bestand",
     "wartet", "wartend", "waiting", "ausstehend", "pending",
     "pendent", "warten auf antwort", "bestätigung ausstehend", "in prüfung", "in review",
     "review", "zur prüfung", "prüfung erforderlich", "versand prüfen", "unbestätigt",

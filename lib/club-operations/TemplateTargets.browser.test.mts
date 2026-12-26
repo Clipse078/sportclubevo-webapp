@@ -14,8 +14,8 @@ const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System gov
 browserTest("template recipients stay explicit through search, retry and returning to a solo assignment",async()=>{
   const compiler=await compile(["theme","preflight","utilities"].map(part=>
     readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
-  const css=compiler.build(["OperationForm","TemplateTargets"].map(name=>
-    readFileSync("lib/club-operations/"+name+".tsx","utf8")).join(" ").split(/[\s"'<>]+/));
+  const css=compiler.build([readFileSync("components/ui/SwitchToggle.tsx","utf8"), ...["OperationForm","TemplateTargets"].map(name=>
+    readFileSync("lib/club-operations/"+name+".tsx","utf8"))].join(" ").split(/[\s"'<>]+/));
   const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
@@ -48,13 +48,13 @@ browserTest("template recipients stay explicit through search, retry and returni
     expect(await page.getByRole("option",{name:"Gleich Test · Konto 2",exact:true}).count()).toBe(1);
     await toggle.check();
     expect(await submit.isDisabled()).toBe(true);
-    expect(await page.getByRole("checkbox",{name:/Beispiel 0 /}).count()).toBe(0);
+    expect(await page.getByRole("switch",{name:/Beispiel 0 /}).count()).toBe(0);
     const search=page.getByRole("searchbox");
-    await page.getByRole("checkbox",{name:/Beispiel 1 /}).check();
+    await page.getByRole("switch",{name:/Beispiel 1 /}).check();
     await search.fill("Beispiel 29");
     await search.press("Enter");
     await page.getByText(/1 ausserhalb der Suche/).waitFor();
-    await page.getByRole("checkbox",{name:/Beispiel 29/}).check();
+    await page.getByRole("switch",{name:/Beispiel 29/}).check();
     await submit.click();
     await page.getByRole("alert").waitFor();
     expect(await page.locator('[name="owner"]').count()).toBe(2);

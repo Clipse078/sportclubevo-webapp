@@ -14,10 +14,11 @@ const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System gov
 browserTest("validation preserves private fields, submit intent and focus, stale revisions cannot be resubmitted",async()=>{
   const compiler=await compile(["theme","preflight","utilities"].map(part=>
     readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
-  const css=compiler.build((readFileSync("lib/club-operations/OperationForm.tsx","utf8")+" grid gap-3 sm:grid-cols-2").split(/[\s"'<>]+/));
+  const css=compiler.build((readFileSync("lib/club-operations/OperationForm.tsx","utf8")+" "+readFileSync("components/ui/SwitchToggle.tsx","utf8")+" grid gap-3 sm:grid-cols-2").split(/[\s"'<>]+/));
   const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
+      import {NativeSwitch} from "./components/ui/SwitchToggle";
       import {createRoot} from "react-dom/client";
       import {OperationForm} from "./lib/club-operations/OperationForm";
       window.writes=[];
@@ -29,7 +30,7 @@ browserTest("validation preserves private fields, submit intent and focus, stale
       createRoot(document.getElementById("root")).render(
         <OperationForm action={retry} className="grid gap-3 sm:grid-cols-2">
           <textarea required name="note"/>
-          <input type="checkbox" value="yes" name="acknowledge"/>
+          <NativeSwitch aria-label="Angaben bestätigen" value="yes" name="acknowledge" required/>
           <button name="action" value="edit" formNoValidate>Entwurf speichern</button>
           <button name="action" value="send">Einreichen</button>
         </OperationForm>);
@@ -42,9 +43,10 @@ browserTest("validation preserves private fields, submit intent and focus, stale
     await page.addStyleTag({content:css});
     await page.addScriptTag({content:result.outputFiles[0]!.text});
     page.setDefaultTimeout(4000);
-    const note=page.getByRole("textbox"),ack=page.getByRole("checkbox"),save=page.getByText("Entwurf speichern");
+    const note=page.getByRole("textbox"),ack=page.getByRole("switch",{name:"Angaben bestätigen"}),save=page.getByText("Entwurf speichern");
     await note.fill("Fiktive Ergänzung");
-    await ack.check();
+    await ack.press("Space");
+    expect(await ack.isChecked()).toBe(true);
     await save.click();
     await page.getByRole("status").waitFor();
     expect(await save.isDisabled()).toBe(true);

@@ -41,6 +41,8 @@ browserTest("keeps Sunrise visible on white and uses contextual ink for essentia
         root.render(<>
           <IconPaint/>
           <WorkspaceNav links={links} canCompose={canCompose} canDirect={canDirect}/>
+          <span data-sce-status-tone="progress"><AlertCircle aria-hidden="true"/>In Bearbeitung</span>
+          <span data-sce-status-tone="waiting"><AlertCircle aria-hidden="true"/>Nachbestellen</span>
           <p role="status" style={{color:"rgb(161, 32, 32)"}}><AlertCircle aria-hidden="true"/>Fehler</p>
           <button data-icon-tone="inherit" aria-label="Auswahl entfernen"><X aria-hidden="true"/></button>
         </>);
@@ -56,6 +58,7 @@ browserTest("keeps Sunrise visible on white and uses contextual ink for essentia
     await page.addStyleTag({ content: navStyles });
     await page.addStyleTag({ content: readFileSync("app/icon-paint.css", "utf8") });
     await page.addStyleTag({ content: ":root{--surface-2:#f4f5f6;--border:#dedfe0} body { background: white; color: #212121; padding: 16px; } .fca-button-primary { background: #9c4b26; color: white; } button { color: inherit; }" });
+    await page.addStyleTag({ content: readFileSync("app/status-colors.css", "utf8") });
     await page.addScriptTag({ content: fixture.outputFiles[0]!.text });
 
     const nav = page.getByRole("navigation", { name: "Kommunikation" });
@@ -92,6 +95,14 @@ browserTest("keeps Sunrise visible on white and uses contextual ink for essentia
     await page.evaluate("window.show('/dashboard/communication/inbox', false, false)");
     await bulkAction.waitFor({ state: "detached" });
 
+    for (const brand of ["#a3501a", "#0b4aa2"]) {
+      await page.evaluate(value => document.documentElement.style.setProperty("--sce-primary", value), brand);
+      for (const [tone, ink] of [["progress", "rgb(29, 78, 216)"], ["waiting", "rgb(146, 64, 14)"]]) {
+        const chip = page.locator(`[data-sce-status-tone="${tone}"]`);
+        expect(await chip.evaluate(el => getComputedStyle(el).color)).toBe(ink);
+        expect(await chip.locator("svg").evaluate(el => getComputedStyle(el).stroke)).toBe(ink);
+      }
+    }
     await page.emulateMedia({ forcedColors: "active" });
     const activeIcon = nav.getByRole("link", { name: "Posteingang" }).locator("svg");
     expect(await activeIcon.evaluate((element) => getComputedStyle(element).stroke)).not.toContain("url(");

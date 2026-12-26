@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {clubAuditTime} from "../club-audit-time";
 import { useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
@@ -20,10 +21,6 @@ const panel = "rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4
 const grid = "grid gap-4 sm:grid-cols-2";
 const path = "/dashboard/vorfaelle-disziplin";
 const showDate = (iso: string) => iso ? iso.split("-").reverse().join(".") : "–";
-const tones = {
-  new: "bg-amber-50 text-amber-900", active: "bg-blue-50 text-blue-900",
-  closed: "bg-emerald-50 text-emerald-900", archived: "bg-slate-100 text-slate-800"
-};
 // Do not accept private form input until submit handlers are attached.
 const subscribe=()=>()=>{};
 function Comparison({revision,compare}:{revision:number;compare:CompareCorrection}) {
@@ -80,7 +77,7 @@ function History({history,who,zone,compare}:{compare?:CompareCorrection;history:
   </>;
 }
 function Status({ state }: { state: Summary["state"] }) {
-  return <span className={"inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + tones[state]}>{states[state]}</span>;
+  return <span data-sce-status-tone={sceStatusTone(states[state])} className="inline-block rounded-full px-2.5 py-1 text-xs font-semibold">{states[state]}</span>;
 }
 function ClosedAccess({body,who,submit}:{
   body:Ticket["body"];who:(id:string)=>string;submit:(e:FormEvent<HTMLFormElement>)=>void;

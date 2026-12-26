@@ -6,7 +6,7 @@ import { getTenantUserDetail, getTenantUsersListData } from "../../lib/users/que
 import { getEligibleTenantMembers, getTenantRoleAssignmentForUser, getTenantRoleDetail } from "../../lib/roles/tenant-queries";
 import { GET as getRoles } from "../../app/api/admin/users/[userId]/roles/route";
 import { accessDatabase } from "./access-memory.mjs";
-import { readAccessMatrix, saveAccessMatrix, changeTenantAdmin, changeUnitScope } from "../../lib/permissions/access-matrix-actions";
+import { readAccessMatrix, saveAccessMatrix, changeTenantAdmin, changeUnitScope, assignUnitAccess } from "../../lib/permissions/access-matrix-actions";
 import { assignTenantRoleToUser, removeTenantRoleAssignment, setTenantUserRoles } from "../../lib/roles/mutations";
 import { assignScopedRoleToUser, getScopedAssignmentsForOrgUnit, getScopedAssignmentsForUser, removeScopedRoleAssignment } from "../../lib/roles/scoped-mutations";
 
@@ -47,7 +47,7 @@ beforeAll(async () => {
     { id: "other", key: "other", name: "Other", tenantId: "beta" },
     { id: "sensitive", key: "restricted", name: "Restricted" },
   ].map(role => ({ tenantId, scope: "TENANT", ...role })) });
-  const keys = ["users.view", "users.manage_memberships", "roles.assign", "org.view", "teams.view", "teams.manage", "events.view", "trainings.view"];
+  const keys = ["users.view", "users.manage_memberships", "roles.assign", "roles.view", "org.view", "teams.view", "teams.manage", "events.view", "trainings.view"];
   await db.permission.createMany({ data: [...keys, "teams.delete"].map(key => ({
     id: key, key, name: key, module: "USERS", grantableByAdmin: key !== "teams.delete",
   })) });
@@ -393,12 +393,60 @@ test("unit extension is bound to the assignment, revision, eligible rights and s
   await removeScopedRoleAssignment({ tenantId, actorUserId, userRoleId, expectedUserId: id });
 });
 
+test("unit preview excludes unsafe grants and refuses stale, duplicate or foreign assignments", async () => {
+  const db = fixture.db;
+  const { userId } = scope;
+  const initial = (await read()).review;
+  const before = await auditCount();
+  const apply = choice => assignUnitAccess(tenantId, userId, initial.revision, choice);
+  const deny = await db.userPermissionOverride.create({ data: { tenantId, userId: actorUserId,
+    permissionId: "roles.view", effect: "DENY", createdByUserId: actorUserId, updatedByUserId: actorUserId } });
+  try {
+    const restricted = (await read()).review;
+    expect(restricted.canAssignUnit).toBe(false);
+    expect(await assignUnitAccess(tenantId, userId, restricted.revision, null)).toHaveProperty("error");
+  } finally { await db.userPermissionOverride.delete({ where: { id: deny.id } }); }
+  const { options } = await apply(null);
+  expect(options.units.map(unit => unit.id)).toEqual(["youth"]);
+  expect(options.roles).toContainEqual({ id: "coaching", name: "Training", keys: ["teams.view"] });
+  const choice = { unitId: "youth", roleId: "coaching", descendants: false, catalogue: options.catalogue };
+  for (const roleId of ["template", "sensitive", "leader", "other"]) {
+    expect(options.roles.some(role => role.id === roleId)).toBe(false);
+    expect(await apply({ ...choice, roleId })).toHaveProperty("error");
+  }
+  for (const unitId of ["other", "old"]) expect(await apply({ ...choice, unitId })).toHaveProperty("error");
+  expect(await apply({ ...choice, descendants: "false" })).toHaveProperty("error");
+  expect(await assignUnitAccess("beta", userId, initial.revision, null)).toHaveProperty("error");
+  expect(await assignUnitAccess(tenantId, "foreign", initial.revision, null)).toHaveProperty("error");
+  const extra = await db.rolePermission.create({ data: { roleId: "coaching", permissionId: "teams.delete" } });
+  try {
+    expect(await apply(choice)).toHaveProperty("error");
+  } finally { await db.rolePermission.delete({ where: { id: extra.id } }); }
+  expect(await auditCount()).toBe(before);
+  const saved = (await apply(choice)).review;
+  expect(saved.current).toEqual(initial.current);
+  expect(saved.separate).toEqual(initial.separate);
+  expect(saved.scopedAssignments).toHaveLength(1);
+  const assignment = saved.scopedAssignments[0];
+  expect(assignment.includesChildren).toBe(false);
+  expect(await apply(choice)).toHaveProperty("error");
+  const latest = await assignUnitAccess(tenantId, userId, saved.revision, null);
+  expect(await assignUnitAccess(tenantId, userId, saved.revision, {
+    ...choice, catalogue: latest.options.catalogue,
+  })).toHaveProperty("error");
+  expect(await auditCount()).toBe(before + 1);
+  expect(await db.auditLog.count({ where: {
+    tenantId, actorUserId, action: "UNIT_ACCESS_ASSIGNED", entityId: assignment.edit.id,
+  } })).toBe(1);
+  await removeScopedRoleAssignment({ tenantId, actorUserId, userRoleId: assignment.edit.id, expectedUserId: userId });
+});
+
 if (process.env.SCE_OFFLINE_BROWSER === "1") {
   test("browser review, stale tab, keyboard, batch template and protected role changes", async () => {
     const { exerciseAccessEditor } = await import("./access-browser.mjs");
     await assignScopedRoleToUser(scope);
     await exerciseAccessEditor({
-      readRights: readAccessMatrix, saveRights: saveAccessMatrix, changeAdmin: changeTenantAdmin, changeScope: changeUnitScope, auditCount,
+      readRights: readAccessMatrix, saveRights: saveAccessMatrix, changeAdmin: changeTenantAdmin, changeScope: changeUnitScope, assignUnitAccess, auditCount,
     });
   }, 90_000);
 }

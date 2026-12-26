@@ -1,14 +1,10 @@
 /* Status surfaces override legacy utility and inline colours only on tagged labels.
    Keep padding, dimensions, focus outlines and interaction states local. */
-[data-sce-status-tone="open"] {
+[data-sce-status-tone="open"],
+[data-sce-status-tone="progress"] {
   --sce-status-ink: #1d4ed8;
   --sce-status-fill: #eaf2ff;
   --sce-status-line: #b7cffc;
-}
-[data-sce-status-tone="progress"] {
-  --sce-status-ink: #6835a6;
-  --sce-status-fill: #f2eaff;
-  --sce-status-line: #d8c2f5;
 }
 [data-sce-status-tone="waiting"] {
   --sce-status-ink: #92400e;

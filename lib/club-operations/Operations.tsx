@@ -1,3 +1,4 @@
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {reviewerLabels} from "../reviewer-labels";
 import { requestNotices as notices, operationFailure } from "./operation-feedback";
 import { OperationForm } from "./OperationForm";
@@ -210,7 +211,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       articles={offers} loadAction={b?.material?undefined:requestOptions.bind(null,t,user)}
       initial={b?.material?{article:b.material.article,team:b.material.team,quantity:b.material.quantity,due:b.material.due}:undefined}/>}
     {b?.sheet&&reviewers.length>0&&<label className="flex min-h-11 items-center gap-3 sm:col-span-2">
-      <input name="acknowledge" value="yes" type="checkbox" required/>Ich bestätige meine Angaben für Version {b.sheet.template.version}. Keine E-Signatur.</label>}
+      <NativeSwitch name="acknowledge" value="yes" required/>Ich bestätige meine Angaben für Version {b.sheet.template.version}. Keine E-Signatur.</label>}
     <div className="flex flex-wrap gap-2 sm:col-span-2">
       <button className={reviewers.length?button:primary} name="action" value="edit" formNoValidate>Entwurf speichern</button>
       {reviewers.length>0&&<button name="action" className={primary} value="send">{b?.state==="returned"?"Erneut einreichen":"Einreichen"}</button>}

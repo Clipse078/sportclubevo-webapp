@@ -152,7 +152,7 @@ export function StockList({items, initialFilter="all", canIssue=false}:{
         <div className="space-y-1 pr-6 text-sm tabular-nums">
           {x.late>0&&<p className="text-[color:var(--sce-danger)]"><strong>Überfällig · {x.late} Stück</strong><br/>Seit <time dateTime={x.firstLate} className="whitespace-nowrap">{x.firstLate.split("-").reverse().join(".")}</time></p>}
           {x.soon>0&&<p>{x.soon} bald fällig · ab <time dateTime={x.firstSoon} className="whitespace-nowrap">{x.firstSoon.split("-").reverse().join(".")}</time></p>}
-          {x.low&&!x.archive&&<p className="w-fit rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">Nachbestellen</p>}
+          {x.low&&!x.archive&&<span data-sce-status-tone="waiting" className="inline-block rounded-full px-2 py-1 text-xs font-semibold">Nachbestellen</span>}
         </div>
         <span aria-hidden="true" className="absolute right-3 top-3 text-xl text-[color:var(--sce-primary)] lg:hidden">›</span>
         </a>

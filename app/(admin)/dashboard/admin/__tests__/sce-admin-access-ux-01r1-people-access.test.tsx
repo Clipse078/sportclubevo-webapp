@@ -158,8 +158,8 @@ describe("SCE-ADMIN-ACCESS-UX-01R1", () => {
     fireEvent.change(screen.getByLabelText("Vorname"), { target: { value: "A" } });
     fireEvent.change(screen.getByLabelText("Nachname"), { target: { value: "B" } });
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
-    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Trainer/i })).toBeTruthy());
-    fireEvent.click(screen.getByRole("checkbox", { name: /Trainer/i }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: /Trainer/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole("switch", { name: /Trainer/i }));
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
 
     expect(await screen.findByText(/Rollen-Zugriff/i)).toBeTruthy();

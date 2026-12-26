@@ -1,4 +1,5 @@
 "use client";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { OperationForm, type OperationAction } from "./OperationForm";
 import { useRef, useState } from "react";
 import { definition, templateChanges, types, type Question, type Definition, type TemplateEvent } from "./templates";
@@ -45,7 +46,7 @@ export function Questions({fields,values=[]}:{fields:Question[];values?:string[]
     const label=f.label+(f.required?" *":"");
     return <label key={i} className="block min-w-0 break-words">
       {f.type==="check"?<span className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" {...common} value="yes" defaultChecked={values[i]==="yes"}/>{label}</span>:<>
+        <NativeSwitch {...common} value="yes" defaultChecked={values[i]==="yes"}/>{label}</span>:<>
         {label}
         {f.type==="choice"?<select className={input} {...common} defaultValue={values[i]??""}>
           <option value="">Auswählen</option>{f.options.map(v=><option key={v} value={v}>{v}</option>)}</select>:
@@ -132,7 +133,7 @@ export function TemplateEditor({initial,save}:{initial?:Definition;save:Operatio
           {Object.entries(types).map(([key,label])=><option value={key} key={key}>{label}</option>)}
         </select></label>
         {f.type==="choice"&&<label className="sm:col-span-2">Optionen mit | trennen<input className={input} required maxLength={500} name={"options"+i} value={f.options.join("|")} onChange={e=>change(i,{options:e.target.value.split("|")})}/></label>}
-        <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name={"required"+i} checked={f.required} onChange={e=>change(i,{required:e.target.checked})}/>Pflichtfeld</label>
+        <label className="flex min-h-11 items-center gap-2"><NativeSwitch name={"required"+i} checked={f.required} onChange={e=>change(i,{required:e.target.checked})}/>Pflichtfeld</label>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           {fields.length>1&&<>
             <button type="button" className={button} aria-label={`Feld ${i+1} nach oben`} disabled={!i} onClick={()=>move(i,i-1)}>↑</button>

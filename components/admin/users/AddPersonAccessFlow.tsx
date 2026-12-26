@@ -1,10 +1,11 @@
 "use client";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Building2, Check, ChevronRight, Mail } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight } from "lucide-react";
 import EffectiveAccessSummary from "@/components/admin/users/EffectiveAccessSummary";
 import type { EffectiveAccessModuleGroup } from "@/lib/roles/effective-access-summary";
 import type { TenantPersonWithoutUser } from "@/lib/users/queries";
@@ -267,11 +268,9 @@ export default function AddPersonAccessFlow({
                     key={role.id}
                     className="flex cursor-pointer items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)] transition"
                   >
-                    <input
-                      type="checkbox"
+                    <NativeSwitch
                       checked={selectedRoleIds.includes(role.id)}
                       onChange={() => toggleRole(role.id)}
-                      className="h-4 w-4 rounded border-[var(--border)]"
                     />
                     <span className="text-sm font-medium text-[var(--foreground)]">{role.name}</span>
                   </label>

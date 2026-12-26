@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { useState } from "react";
 
 type RoleItem = {
@@ -93,11 +94,9 @@ export default function UserRolesForm({
               key={role.id}
               className="fca-section-card flex items-start gap-3 px-4 py-4"
             >
-              <input
-                type="checkbox"
+              <NativeSwitch
                 checked={selectedRoleIds.includes(role.id)}
                 onChange={() => toggleRole(role.id)}
-                className="mt-1 fca-toggle-checkbox"
               />
 
               <div>

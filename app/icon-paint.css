@@ -19,7 +19,7 @@ svg.sce-icon-paint {
   /* Sunrise applies on white surfaces too. */
   :where(svg.sce-icon, svg.lucide, svg[data-sce-resource], svg.sce-animated-nav-icon):is(
     :where(.dark, [data-theme="dark"], [data-icon-tone="inherit"], [disabled],
-      [aria-disabled="true"], [role="alert"], [role="status"], [aria-invalid="true"],
+      [aria-disabled="true"], [role="alert"], [role="status"], [data-sce-status-tone], [aria-invalid="true"],
       [class*="text-white"], [class*="text-destructive"], [class*="text-red-"],
       [class*="text-green-"], [class*="text-emerald-"], [class*="text-success"],
       [class*="text-danger"], [class*="text-warning"], [class*="text-primary-foreground"],

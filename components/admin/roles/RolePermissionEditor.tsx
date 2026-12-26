@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, KeyRound, Loader2, Save, AlertTriangle } from "lucide-react";
@@ -42,7 +43,7 @@ type Props = {
 /**
  * Inline permission editor for a single role.
  *
- * Renders all system permissions grouped by module as checkboxes.
+ * Renders all system permissions grouped by module as individually labelled switches.
  * Tracks local changes; a single "Speichern" button bulk-replaces the
  * role's permissions via PUT /api/roles/[id]/permissions.
  *
@@ -74,16 +75,6 @@ export default function RolePermissionEditor({
       const next = new Set(prev);
       if (checked) next.add(key);
       else next.delete(key);
-      return next;
-    });
-    setSaveState("idle");
-    setErrorMsg(null);
-  }
-
-  function toggleModule(keys: string[], checked: boolean) {
-    setCheckedKeys((prev) => {
-      const next = new Set(prev);
-      keys.forEach((k) => (checked ? next.add(k) : next.delete(k)));
       return next;
     });
     setSaveState("idle");
@@ -169,30 +160,17 @@ export default function RolePermissionEditor({
       {moduleGroups.map(({ module, permissions }) => {
         const keys = permissions.map((p) => p.key);
         const checkedInModule = keys.filter((k) => checkedKeys.has(k)).length;
-        const allChecked = checkedInModule === keys.length;
-        const someChecked = checkedInModule > 0 && !allChecked;
         const moduleLabel = MODULE_LABELS[module] ?? module;
 
         return (
           <div key={module} className="sce-detail-section">
             <div className="sce-detail-section-header">
               <div className="flex items-center gap-3">
-                <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    checked={allChecked}
-                    ref={(el) => {
-                      if (el) el.indeterminate = someChecked;
-                    }}
-                    onChange={(e) => toggleModule(keys, e.target.checked)}
-                    className="h-4 w-4 cursor-pointer rounded accent-[var(--blue)]"
-                  />
-                  <span className="text-sm font-semibold text-[var(--foreground)]">
-                    {moduleLabel}
-                  </span>
-                </label>
-                <span className="text-[0.68rem] text-[var(--muted)]">
-                  {checkedInModule}/{keys.length}
+                <span className="text-sm font-semibold text-[var(--foreground)]">
+                  {moduleLabel}
+                </span>
+                <span className="text-xs text-[var(--muted)]">
+                  {checkedInModule} von {keys.length} aktiv
                 </span>
               </div>
             </div>
@@ -203,11 +181,9 @@ export default function RolePermissionEditor({
                     key={perm.id}
                     className="flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-xl [overflow-wrap:anywhere] has-[:checked]:border-[var(--sce-primary)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--sce-primary)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 transition hover:border-[var(--sce-primary)] hover:bg-[var(--surface-2)]"
                   >
-                    <input
-                      type="checkbox"
+                    <NativeSwitch
                       checked={checkedKeys.has(perm.key)}
                       onChange={(e) => toggle(perm.key, e.target.checked)}
-                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[var(--blue)]"
                     />
                     <div className="min-w-0">
                       <p className="text-[0.78rem] font-semibold leading-snug text-[var(--foreground)]">

@@ -29,6 +29,7 @@ async function component() {
         export const saveAccessMatrix = window.saveRights;
         export const changeTenantAdmin = window.changeAdmin;
         export const changeUnitScope = window.changeScope;
+        export const assignUnitAccess = window.assignUnitAccess;
       ` }));
     } }],
   });
@@ -42,7 +43,7 @@ async function component() {
   };
 }
 
-export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin, changeScope, auditCount }) {
+export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin, changeScope, assignUnitAccess, auditCount }) {
   const { css, js } = await component();
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
   const errors = [];
@@ -55,7 +56,7 @@ export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin
     page.setDefaultTimeout(7000);
     await page.route("**/*", route => { errors.push("Unexpected request"); return route.abort(); });
     page.on("pageerror", error => errors.push(error.message));
-    for (const [name, action] of Object.entries({ readRights, saveRights, changeAdmin, changeScope })) {
+    for (const [name, action] of Object.entries({ readRights, saveRights, changeAdmin, changeScope, assignUnitAccess })) {
       await page.exposeFunction(name, action);
     }
     await page.setContent('<!doctype html><html lang="de"><main></main></html>');
@@ -123,6 +124,20 @@ export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin
     await button(refreshed, "Auf diese Einheit beschränken").waitFor();
     await fits(refreshed);
     assert.equal(await auditCount(), before + 4);
+    await button(editor, "Bereich zuweisen").click();
+    await editor.getByLabel("Organisationseinheit", { exact: true }).selectOption("youth");
+    await editor.getByLabel("Berechtigungsprofil", { exact: true }).selectOption("coaching");
+    await editor.getByText("Vereinsweite Rechte bleiben unverändert.").waitFor();
+    await fits(editor);
+    assert.equal(await auditCount(), before + 4);
+    await button(editor, "Zuweisung bestätigen").click();
+    await editor.getByText("Änderungen gespeichert").waitFor();
+    const confirmed = await open(320, "backup");
+    await button(confirmed, "Effektiver Zugriff").click();
+    await confirmed.getByText(/Zuordnungen zu Organisationseinheiten/).click();
+    await button(confirmed, "Untereinheiten einbeziehen").waitFor();
+    await fits(confirmed);
+    assert.equal(await auditCount(), before + 5);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

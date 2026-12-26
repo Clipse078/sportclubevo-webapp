@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check, ChevronRight } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
@@ -772,11 +773,9 @@ export default function PeopleAccessWizard({
                 return (
                   <li key={role.id}>
                     <label className="flex cursor-pointer gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)]">
-                      <input
-                        type="checkbox"
+                      <NativeSwitch
                         checked={checked}
                         onChange={() => toggleRole(role.id)}
-                        className="mt-1 h-4 w-4"
                         aria-describedby={`role-desc-${role.id}`}
                       />
                       <span className="min-w-0 flex-1">
@@ -811,8 +810,7 @@ export default function PeopleAccessWizard({
                       Diese Person kann Personen, Rollen, Zugänge und vereinsweite Einstellungen verwalten.
                     </p>
                     <label className="mt-3 flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
+                      <NativeSwitch
                         checked={privilegedConfirmed}
                         onChange={(e) => setPrivilegedConfirmed(e.target.checked)}
                       />
@@ -1076,8 +1074,7 @@ export default function PeopleAccessWizard({
                   ? vlWizard.liveSendBlocker === null
                   : standardInviteWizard.liveSendBlocker === null) ? (
                   <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
-                    <input
-                      type="checkbox"
+                    <NativeSwitch
                       checked={liveSendConfirmed}
                       onChange={(e) => setLiveSendConfirmed(e.target.checked)}
                       data-testid="people-access-live-send-confirm"
