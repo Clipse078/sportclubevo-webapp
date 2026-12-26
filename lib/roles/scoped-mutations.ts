@@ -13,7 +13,7 @@
  *   - Role must NOT be the tenant's canonical Club Admin role (tenant-wide only)
  *   - PLATFORM roles are rejected
  *   - OrgUnit must belong to the given tenant
- *   - User must have a TenantMembership in the given tenant
+ *   - User and membership must be active in the active tenant
  *   - Exact duplicates (userId, roleId, orgUnitId) are rejected (or no-op on idempotent assign)
  *   - Removing one scoped assignment never touches other scoped or tenant-wide assignments
  *   - Audit entries written via logAction after successful commit
@@ -51,7 +51,7 @@ type RoleRow = {
 /** Load a TENANT-scoped role owned by `tenantId`. Rejects PLATFORM and cross-tenant roles. */
 async function loadOwnedTenantRole(tenantId: string, roleId: string): Promise<RoleRow> {
   const role = await prisma.role.findFirst({
-    where: { id: roleId, scope: "TENANT", tenantId },
+    where: { id: roleId, scope: "TENANT", tenantId, isTemplate: false },
     select: {
       id: true,
       key: true,
@@ -93,7 +93,7 @@ async function assertOrgUnitBelongsToTenant(
   orgUnitId: string,
 ): Promise<{ id: string; name: string }> {
   const orgUnit = await prisma.orgUnit.findFirst({
-    where: { id: orgUnitId, tenantId },
+    where: { id: orgUnitId, tenantId, status: "ACTIVE", archivedAt: null },
     select: { id: true, name: true },
   });
   if (!orgUnit) {
@@ -285,19 +285,24 @@ export async function assignScopedRoleToUser(
   // 2. Validate OrgUnit: exists and belongs to tenantId.
   const orgUnit = await assertOrgUnitBelongsToTenant(tenantId, orgUnitId);
 
-  // 3. Validate user: must have TenantMembership (any state — same leniency as setTenantUserRoles).
+  // 3. Do not create dormant grants that become active when an account rejoins.
   const membership = await prisma.tenantMembership.findUnique({
-    where: { tenantId_userId: { tenantId, userId } },
-    select: { isActive: true },
+    where: { tenantId_userId: { tenantId, userId }, isActive: true,
+      user: { isActive: true }, tenant: { status: "ACTIVE" } },
+    select: { id: true },
   });
   if (!membership) throw new RoleUserNotFoundError();
 
   // 4. Check for exact duplicate (userId, roleId, orgUnitId).
   const existing = await prisma.userRole.findFirst({
-    where: { userId, roleId, orgUnitId },
-    select: { id: true },
+    where: { tenantId, userId, roleId, orgUnitId },
+    select: { id: true, scopeMode: true },
   });
   if (existing) {
+    if (existing.scopeMode !== scopeMode) {
+      throw new RoleDomainError("SCOPE_MISMATCH",
+        "Diese Zuweisung hat bereits einen anderen Geltungsbereich. Bitte vor der Änderung prüfen.", 409);
+    }
     return { assigned: false, userRoleId: existing.id };
   }
 
