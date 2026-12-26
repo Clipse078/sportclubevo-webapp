@@ -328,3 +328,7 @@ No new route or grant. Existing active operator, actor and tenant checks apply. 
 
 ### 26 December · Website label ambiguity
 - Test only labels that reach the selected, privacy-filtered preview. No probing adjacent private branches. Server rejects save, approval, and reuse of ambiguous public trees through the same projection. Neither publication nor a public endpoint was added.
+
+
+### 26 December · Sponsor metadata scope
+- Reapply current user, active tenant and sponsor administration checks after a nonempty document lookup. Project only title, document ID, date, category, size and release state. A missing, mismatched or stale verdict cannot become a download. Existing GET and POST checks remain independent. No new caller-configurable scanner or upload destination.

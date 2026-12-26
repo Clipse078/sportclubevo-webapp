@@ -25,7 +25,7 @@ export function DocumentList({rows,base,active,archived=false}:{
     (!needle||[row.title,row.category,row.date].some(v=>v.toLocaleLowerCase("de").includes(needle))));
   const categories=Array.from(new Set(rows.map(row=>row.category))).sort();
   const scope=archived?"Archiv":"Aktive Dokumente";
-  const field="min-h-11 w-full min-w-0 rounded-xl border bg-white px-3";
+  const field="min-h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3";
   const filtering=Boolean(query||category||state);
   const controls=rows.length>5||filtering;
   return <div className="min-w-0" role="group" aria-label={scope}>
@@ -55,11 +55,11 @@ export function DocumentList({rows,base,active,archived=false}:{
     {filtered.slice(0,limit).map(row=><div key={row.id} className="flex flex-col gap-3 border-t border-[var(--border)] py-3 sm:flex-row sm:flex-wrap sm:items-center">
       <div className="min-w-0 sm:flex-1">
         <strong className="[overflow-wrap:anywhere]">{row.title}</strong>
-        <p className="text-xs text-[var(--muted)]">{row.category} · {row.sizeKb} KB · {row.date}</p>
+        <p className="text-xs text-[color:var(--text-2)]">{row.category} · {row.sizeKb} KB · {row.date}</p>
       </div>
       {active&&!archived&&row.state==="ready"?
         <a className="fca-button-secondary min-h-11" aria-label={"PDF herunterladen · "+row.title} href={base+"?file="+encodeURIComponent(row.id)}>PDF herunterladen</a>:
-        <span className="rounded-lg bg-slate-50 px-3 py-2 text-xs">{descriptions[row.state]}</span>}
+        <span className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs">{descriptions[row.state]}</span>}
       {active&&<DocumentForm base={base} operation={archived?"restore":"archive"} title={row.title}>
         <input type="hidden" name="file" value={row.id}/>
       </DocumentForm>}

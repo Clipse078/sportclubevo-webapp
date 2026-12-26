@@ -1497,3 +1497,8 @@ Owners can park and restore the saved draft without sending, approving or affect
 ### 26 December · Website structure review
 - Detect repeated labels on the same level of the selected website chart or under the same team group, including spacing, case and compatibility characters. Preserve the same team label in distinct groups. Give the editor the affected label and parent. Keep independent review, opt-in, fallback and no publication.
 - 140/140 focused tests. Synthetic SQL rejected duplicate selections without a new revision. Chromium checked blocked review at phone width and immediate recovery when unselected. Shared theme surfaces for organisation controls.
+
+
+### 26 December · Private sponsor index
+- Separated the narrow metadata read. Revalidate the current grant after the query, before rendering any private title. Clarify pending scan status and improve contrast.
+- 143 focused tests in 37 files passed after a new revocation test first exposed missing protection. Local PGlite verified pending, approved fixture, archive, other-sponsor and other-tenant scope. UI checks at eight widths. The repository default workspace provider is unconfigured and the sponsor scan helper still needs a trusted byte adapter. No real scanner verification or release of pending documents.

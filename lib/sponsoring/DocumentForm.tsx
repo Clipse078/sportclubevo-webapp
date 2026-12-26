@@ -67,7 +67,7 @@ export function DocumentForm({base,operation,children,title}:{
         {busy?"Speichern …":captions[operation]}
       </button>
     </fieldset>
-    {error&&<p className="mt-2 text-sm text-red-800" role="alert">{error}</p>}
-    <div role="status">{notice&&<p className="mt-2 text-sm text-emerald-800">{notice}</p>}</div>
+    {error&&<p className="mt-2 text-sm text-[color:var(--sce-danger)]" role="alert">{error}</p>}
+    <div role="status">{notice&&<p className="mt-2 text-sm text-[color:var(--sce-success)]">{notice}</p>}</div>
   </form>;
 }
