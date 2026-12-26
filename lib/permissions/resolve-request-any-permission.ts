@@ -1,5 +1,6 @@
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { requestPermissionSession } from "@/lib/permissions/request-permission-session";
 import type { PermissionKey } from "@/lib/permissions/permissions";
 
 type AuthenticatedRequestSession = NonNullable<
@@ -29,18 +30,18 @@ export async function resolveRequestAnyPermission(
   const effectiveUserId = session.user.effectiveUserId ?? session.user.id;
   const effectiveTenantId = tenantId ?? session.user.activeTenantId ?? undefined;
 
-  const { platform, tenant } = await getRequestEffectivePermissions(
+  const permissions = await getRequestEffectivePermissions(
     effectiveUserId,
     effectiveTenantId,
   );
 
   const allowed = permissionKeys.some(
-    (key) => platform.includes(key) || tenant.includes(key),
+    (key) => permissions.platform.includes(key) || permissions.tenant.includes(key),
   );
 
   if (!allowed) {
-    return { kind: "forbidden", session };
+    return { kind: "forbidden", session: await requestPermissionSession(session, effectiveTenantId, permissions) };
   }
 
-  return { kind: "granted", session };
+  return { kind: "granted", session: await requestPermissionSession(session, effectiveTenantId, permissions) };
 }

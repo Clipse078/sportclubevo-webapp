@@ -1,6 +1,7 @@
-﻿import { redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { requestPermissionSession } from "@/lib/permissions/request-permission-session";
 import type { PermissionKey } from "@/lib/permissions/permissions";
 
 /**
@@ -34,16 +35,16 @@ export async function requirePermission(permissionKey: PermissionKey, tenantId?:
   const effectiveTenantId = tenantId ?? session.user.activeTenantId ?? undefined;
   const effectiveUserId = session.user.effectiveUserId ?? session.user.id;
 
-  const { platform, tenant } = await getRequestEffectivePermissions(
+  const permissions = await getRequestEffectivePermissions(
     effectiveUserId,
     effectiveTenantId,
   );
 
-  const allowed = platform.includes(permissionKey) || tenant.includes(permissionKey);
+  const allowed = permissions.platform.includes(permissionKey) || permissions.tenant.includes(permissionKey);
 
   if (!allowed) {
     redirect("/dashboard");
   }
 
-  return session;
+  return requestPermissionSession(session, effectiveTenantId, permissions);
 }
