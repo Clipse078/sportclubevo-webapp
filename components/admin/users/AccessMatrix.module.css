@@ -133,3 +133,8 @@
   .layout .tabs button { font-size: .8rem; padding: .4rem .25rem; }
   .layout .footer .primary { width: 100%; }
 }
+.group { border-bottom: 1px solid var(--line); }
+.group summary { cursor: pointer; padding: .8rem .15rem; font-weight: 600; min-height: 44px; }
+.group summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.group > div { padding: .5rem .85rem; }
+.group > div:last-child { padding-bottom: 1rem; }

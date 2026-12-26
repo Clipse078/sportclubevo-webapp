@@ -15,7 +15,7 @@ const users = ["Ada Beispiel", "Test Leitung"].map((name, i) => ({
 }));
 const review: Review = {
   tenantId: "club", userId: "id-0", role: "USER", revision: "v1", editable: editableKeys,
-  current: [], individual: [], separate: [P.TEAMS_DELETE], scopedAssignments: 1, history: [],
+  current: [], individual: [], installed: [...editableKeys, P.TEAMS_DELETE], separate: [P.TEAMS_DELETE], scopedAssignments: [{ unit: "Testgruppe", includesChildren: true }], history: [],
 };
 beforeEach(() => {
   vi.resetAllMocks();
@@ -53,8 +53,11 @@ test("keyboard changes are reviewed before any save and restricted rights remain
   );
   expect(await screen.findByText("Änderungen gespeichert")).toBeTruthy();
   await user.click(screen.getByText("Effektiver Zugriff"));
+  await user.click(screen.getByText(/Zuordnungen zu Organisationseinheiten/));
+  expect(screen.getByText("Testgruppe")).toBeTruthy();
+  expect(screen.getByText("Inklusive Untereinheiten")).toBeTruthy();
   await user.type(screen.getByLabelText("Separate Rechte suchen"), "Teams");
-  expect(screen.getByText("Teams löschen · Ja")).toBeTruthy();
+  expect(screen.getByText("Teams dauerhaft löschen").parentElement?.textContent).toContain("Ja · Rolle");
   expect(screen.queryByRole("switch")).toBeNull();
 });
 
@@ -84,4 +87,16 @@ test("stale saves require a fresh review, foreign response never renders", async
   expect((await screen.findByRole("alert")).textContent).toContain("Auswahl");
   expect(screen.queryByRole("switch")).toBeNull();
   expect(actions.saveAccessMatrix).toHaveBeenCalledTimes(1);
+});
+
+test("a tab change keeps unfinished directory input without loading any grants", async () => {
+  const user = userEvent.setup();
+  render(<AccessMatrix users={users} tenantId="club"><input aria-label="Einladung" /></AccessMatrix>);
+  await user.type(screen.getByRole("textbox", { name: "Einladung" }), "Test");
+  await user.click(screen.getByRole("button", { name: "Zugriffsrechte" }));
+  expect(screen.queryByRole("textbox", { name: "Einladung" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Konten & Einladungen" }));
+  expect(screen.getByDisplayValue("Test")).toBeTruthy();
+  expect(actions.readAccessMatrix).not.toHaveBeenCalled();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });

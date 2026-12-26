@@ -15,28 +15,6 @@ export const features = [
   { name: "Ziele", read: P.TARGETS_VIEW, manage: P.TARGETS_MANAGE },
 ] as const;
 
-export const protectedRights = [
-  [P.TASKS_CREATE, "Aufgaben erstellen"], [P.TASKS_ASSIGN, "Aufgaben zuweisen"],
-  [P.TASKS_VIEW_ALL, "Alle Aufgaben lesen"], [P.TASKS_DELETE, "Aufgaben löschen"],
-  [P.MEETINGS_DELETE, "Sitzungen löschen"], [P.TARGETS_DELETE, "Ziele löschen"],
-  [P.EVENTS_IMPORT, "Veranstaltungen importieren"],
-  [P.EVENTS_DELETE, "Veranstaltungen löschen"],
-  [P.EVENTS_PUBLISH_INFOBOARD, "Am Infoboard veröffentlichen"],
-  [P.TEAMS_DELETE, "Teams löschen"], [P.TRAININGS_DELETE, "Trainings löschen"],
-  [P.EVENTS_PUBLISH_WEBSITE, "Veranstaltungen veröffentlichen"],
-  [P.COMMUNICATION_TEAM_SEND, "Teamnachrichten versenden"],
-  [P.COMMUNICATION_CLUB_SEND, "Vereinsnachrichten versenden"],
-  [P.COMMUNICATION_INBOX_REPLY, "Nachrichten beantworten"],
-  [P.COMMUNICATION_ZIELGRUPPEN_MANAGE, "Zielgruppen verwalten"],
-  [P.PEOPLE_HEALTH_VIEW, "Gesundheitsdaten lesen"],
-  [P.PEOPLE_PRIVATE_DOCUMENTS_VIEW, "Private Personendokumente lesen"],
-  [P.FINANCE_COMMITMENT_APPROVE, "Verpflichtungen genehmigen"],
-  [P.FINANCE_APPROVE, "Finanzfreigaben erteilen"],
-  [P.FINANCE_REPORTING_PUBLISH, "Finanzberichte veröffentlichen"],
-  [P.USERS_MANAGE_MEMBERSHIPS, "Mitgliedschaften verwalten"],
-  [P.ROLES_ASSIGN, "Rollen zuweisen"], [P.ROLES_MANAGE, "Rollen verwalten"],
-] as const;
-
 export const editableKeys: PermissionKey[] = features.flatMap(f => [f.read, f.manage]);
 export type Review = {
   userId: string;
@@ -47,7 +25,8 @@ export type Review = {
   editable: PermissionKey[];
   individual: PermissionKey[];
   separate: PermissionKey[];
-  scopedAssignments: number;
+  installed: PermissionKey[];
+  scopedAssignments: { unit: string; includesChildren: boolean }[] | null;
   history: {
     time: string;
     byMe: boolean;

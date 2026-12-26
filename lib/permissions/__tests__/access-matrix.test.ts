@@ -1,10 +1,12 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { PERMISSIONS as P, type PermissionKey } from "../permissions";
+import { platformOnly, separateKeys } from "../access-catalog";
+import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
 import { differences, editableKeys, toggleSelection } from "../access-matrix";
 import { readAccessMatrix, saveAccessMatrix } from "../access-matrix-actions";
 
 const f = vi.hoisted(() => ({
-  actorRole: vi.fn(), gate: vi.fn(), tx: vi.fn(), membership: vi.fn(), roles: vi.fn(), catalog: vi.fn(),
+  units: vi.fn(), actorRole: vi.fn(), gate: vi.fn(), tx: vi.fn(), membership: vi.fn(), roles: vi.fn(), catalog: vi.fn(),
   overrides: vi.fn(), write: vi.fn(), audit: vi.fn(), history: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: f.tx } }));
@@ -18,6 +20,7 @@ const save = (revision: string, keys: PermissionKey[]) => saveAccessMatrix("club
 let actorKeys: PermissionKey[];
 let targetKeys: PermissionKey[];
 let effects: Map<string, string>;
+let membershipRevision: number;
 let inactive: string;
 let protectedRole: boolean;
 
@@ -27,6 +30,7 @@ beforeEach(() => {
   targetKeys = [P.TRAININGS_VIEW];
   effects = new Map([[P.PEOPLE_VIEW, "DENY"]]);
   inactive = "";
+  membershipRevision = 1;
   protectedRole = false;
   f.actorRole.mockResolvedValue({ id: "admin-role" });
   f.gate.mockResolvedValue({ ok: true, session: { user: session } });
@@ -40,14 +44,18 @@ beforeEach(() => {
   });
   f.catalog.mockResolvedValue(editableKeys.map(permission));
   f.overrides.mockImplementation(({ where }) => where.userId === "actor" ? [] :
-    [...effects].map(([key, effect]) => ({ id: key, permission: permission(key), effect })));
+    [...effects].map(([key, effect]) => ({ id: key, permissionId: key, permission: permission(key), effect })));
   f.write.mockImplementation(({ create }) => effects.set(create.permissionId, create.effect));
   f.history.mockResolvedValue([]);
   f.tx.mockImplementation(async run => {
     const previous = new Map(effects);
     try {
       return await run({
-        tenant: { findFirst: () => ({ key: "example" }) },
+        tenant: { findFirst: () => ({ key: "example", tenantMemberships: [
+          { id: "t", userId: "target", updatedAt: membershipRevision },
+          { id: "a", userId: "actor", updatedAt: 1 },
+        ] }) },
+        orgUnit: { findMany: f.units },
         tenantMembership: { findFirst: f.membership }, userRole: { findMany: f.roles, findFirst: f.actorRole },
         permission: { findMany: f.catalog },
         userPermissionOverride: { findMany: f.overrides, upsert: f.write },
@@ -103,10 +111,10 @@ test.each([P.USERS_MANAGE, P.USERS_MANAGE_MEMBERSHIPS, P.FINANCE_REPORTING_PUBLI
 });
 
 test("a non-grantable key cannot be added and the catalogue uses the tenant boundary", async () => {
-  f.catalog.mockResolvedValue([permission(P.TRAININGS_VIEW)]);
+  f.catalog.mockResolvedValue([permission(P.TRAININGS_VIEW), { ...permission(P.TEAMS_VIEW), grantableByAdmin: false }]);
   expect(await save((await initial()).revision, [P.TEAMS_VIEW])).toHaveProperty("error");
   expect(f.catalog).toHaveBeenCalledWith(expect.objectContaining({
-    where: expect.objectContaining({ scope: "TENANT", grantableByAdmin: true }),
+    where: expect.objectContaining({ scope: "TENANT", key: { in: [...editableKeys, ...separateKeys] } }),
   }));
   expect(f.write).not.toHaveBeenCalled();
 });
@@ -189,6 +197,92 @@ test("scoped assignments are never promoted to tenant or system grants", async (
     role: { key: "club_admin__example", isSystem: true, isTemplate: false },
   }] : original(input));
   expect(await initial()).toMatchObject({
-    role: "USER", editable: [], current: [P.TRAININGS_VIEW], scopedAssignments: 1,
+    role: "USER", editable: [], current: [P.TRAININGS_VIEW], scopedAssignments: null,
   });
+  expect(f.units).not.toHaveBeenCalled();
+  actorKeys = [...admin, P.ORG_VIEW];
+  f.units.mockResolvedValueOnce([]);
+  expect((await initial()).scopedAssignments).toEqual([]);
+  expect(f.units).toHaveBeenCalledWith(expect.objectContaining({
+    where: { tenantId: "club", status: "ACTIVE", archivedAt: null, id: { in: ["org"] } },
+    select: { id: true, name: true },
+  }));
+  f.units.mockResolvedValueOnce([{ id: "org", name: "Testgruppe" }]);
+  expect((await initial()).scopedAssignments).toEqual([{ unit: "Testgruppe", includesChildren: false }]);
+});
+
+test("every SCE key is reviewed exactly once, platform powers never enter the tenant catalogue", () => {
+  expect([...editableKeys, ...separateKeys, ...platformOnly].sort()).toEqual(Object.values(P).sort());
+  expect(new Set([...editableKeys, ...separateKeys, ...platformOnly]).size).toBe(Object.values(P).length);
+  for (const key of separateKeys) {
+    const title = permissionDisplayLabel(key, "", "UNMAPPED");
+    expect(title).not.toContain("UNMAPPED");
+    expect(title).not.toEqual(key);
+  }
+});
+
+test("separate access is explained without allowing its modification or exposing platform grants", async () => {
+  f.catalog.mockResolvedValue([...editableKeys, P.FINANCE_APPROVE, P.PEOPLE_VIEW].map(permission));
+  targetKeys = [...targetKeys, P.FINANCE_APPROVE];
+  const review = await initial();
+  expect(review.separate).toEqual([P.FINANCE_APPROVE]);
+  expect(review.individual).toContain(P.PEOPLE_VIEW);
+  expect(review.installed).not.toContain(P.USERS_MANAGE);
+  expect(await save(review.revision, [...review.current, P.FINANCE_APPROVE])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("an otherwise identical reactivated membership invalidates a pending review", async () => {
+  const review = await initial();
+  membershipRevision++;
+  expect(await save(review.revision, [])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+  expect(f.audit).not.toHaveBeenCalled();
+});
+
+test("SCE Superadmin must still hold each tenant grant, even when managing the selected club", async () => {
+  const original = f.roles.getMockImplementation()!;
+  f.roles.mockImplementation(input => input.where.userId === "actor" ? [{
+    tenantId: null, role: { rolePermissions: [{ permission: { ...permission(P.USERS_MANAGE), scope: "PLATFORM" } }] },
+  }] : original(input));
+  const review = await initial();
+  expect(f.actorRole).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({
+      OR: [{ tenantId: null, role: { key: "super_admin", scope: "PLATFORM", tenantId: null,
+        isSystem: true, isTemplate: false, isArchived: false } }],
+    }),
+  }));
+  expect(review.editable).toEqual([]);
+  expect(await save(review.revision, [P.TEAMS_VIEW])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("a platform identity is never an editable tenant target", async () => {
+  const original = f.roles.getMockImplementation()!;
+  f.roles.mockImplementation(input => input.select.id ? [{
+    id: "platform", tenantId: null,
+    role: { key: "super_admin", isSystem: true, isTemplate: false },
+  }] : original(input));
+  const review = await initial();
+  expect(review).toMatchObject({ role: "SCE_SUPERADMIN", editable: [] });
+  expect(await save(review.revision, [])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("a serialization conflict asks for review instead of retrying a grant", async () => {
+  const review = await initial();
+  f.tx.mockRejectedValueOnce({ code: "P2034" });
+  expect(await save(review.revision, [])).toMatchObject({ error: expect.stringContaining("neu laden") });
+  expect(f.tx).toHaveBeenCalledTimes(2);
+  expect(f.write).not.toHaveBeenCalled();
+});
+
+test("no-op, duplicate keys and an unknown capability cannot create overrides", async () => {
+  const review = await initial();
+  expect(await save(review.revision, review.current)).toHaveProperty("review");
+  for (const keys of [[P.TEAMS_VIEW, P.TEAMS_VIEW], ["unknown"]] as PermissionKey[][]) {
+    expect(await save(review.revision, keys)).toHaveProperty("error");
+  }
+  expect(f.write).not.toHaveBeenCalled();
+  expect(f.audit).not.toHaveBeenCalled();
 });

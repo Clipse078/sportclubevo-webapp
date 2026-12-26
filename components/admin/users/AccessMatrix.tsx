@@ -6,7 +6,9 @@ import { Search, ChevronRight, LockKeyhole, CircleCheck } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
-import { differences, features, protectedRights, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
+import { separateGroups } from "@/lib/permissions/access-catalog";
+import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
+import { differences, features, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
 import type { PermissionKey } from "@/lib/permissions/permissions";
 import styles from "./AccessMatrix.module.css";
 
@@ -15,6 +17,11 @@ type Props = { tenantId: string; users: Member[]; children: ReactNode };
 const icons = ["team", "training", "events", "tasks", "calendar", "goal"] as const;
 const views = ["Zugriffsrechte", "Effektiver Zugriff", "Verlauf"] as const;
 const date = new Intl.DateTimeFormat("de-CH", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Zurich" });
+
+const groups = separateGroups.map(group => ({
+  title: group.title,
+  rights: group.keys.map(key => ({ key, title: permissionDisplayLabel(key, "", group.title) })),
+}));
 
 function label(key: PermissionKey) {
   const feature = features.find(f => f.read === key || f.manage === key);
@@ -41,8 +48,14 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const summary = useRef<HTMLHeadingElement>(null);
   const [rightsSearch, setRightsSearch] = useState("");
-  const matches = protectedRights.filter(([, title]) =>
-    title.toLowerCase().includes(rightsSearch.trim().toLowerCase()));
+  const matches = useMemo(() => {
+    const q = rightsSearch.trim().toLowerCase();
+    if (!q) return groups;
+    return groups.map(group => ({
+      ...group,
+      rights: group.rights.filter(r => (group.title + " " + r.title).toLowerCase().includes(q)),
+    })).filter(g => g.rights.length > 0);
+  }, [rightsSearch]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return users.filter(u => (u.name + " " + u.email).toLowerCase().includes(q));
@@ -89,7 +102,8 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
         onClick={() => { setOpen(false); setReview(undefined); setMember(undefined); setError(""); }}>Konten & Einladungen</button>
       <button type="button" aria-pressed={open} onClick={() => setOpen(true)}>Zugriffsrechte</button>
     </div>
-    {!open ? children : <section className={styles.layout} aria-label="Benutzer & Zugriffsrechte">
+    <div hidden={open}>{children}</div>
+    {open && <section className={styles.layout} aria-label="Benutzer & Zugriffsrechte">
       <div className={styles.directory}>
         <label className={styles.search}><Search size={17} aria-hidden="true" />
           <input type="search" aria-label="Benutzer suchen" placeholder="Benutzer suchen" value={search}
@@ -148,7 +162,14 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
               <p>Gesperrte Rechte können Sie nicht weitergeben.</p>}
           </> : view === views[1] ? <div className={styles.summary}>
             <h2>Gespeicherte Vereinsrechte</h2>
-            <p>Ohne Entwurf · {review.scopedAssignments} Zuordnungen zu Organisationseinheiten. Teamrechte und vertrauliche Fallzugriffe werden separat geprüft.</p>
+            <p>Ohne Entwurf. Teamrechte und vertrauliche Fallzugriffe werden separat geprüft.</p>
+            {review.scopedAssignments && review.scopedAssignments.length > 0 && <details className={styles.group}>
+              <summary>Zuordnungen zu Organisationseinheiten · {review.scopedAssignments.length}</summary>
+              <p>Diese Zuordnungen gelten nur im angegebenen Bereich. Sie erteilen keine vereinsweiten Rechte.</p>
+              {review.scopedAssignments.map((assignment, i) => <div key={i}><b>{assignment.unit}</b>
+                <small>{assignment.includesChildren ? "Inklusive Untereinheiten" : "Nur diese Einheit"}</small>
+              </div>)}
+            </details>}
             {features.map(f => <div key={f.read}><b>{f.name}</b>
               {[f.read, f.manage].map(k => <small key={k}>{k === f.read ? "Lesen" : "Verwalten"} · {review.current.includes(k) ? "Ja" : "Nein"} · {review.individual.includes(k) ? "Einzelrecht" : review.current.includes(k) ? "Rolle" : "Keine Freigabe"}</small>)}
             </div>)}
@@ -159,7 +180,17 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
                 value={rightsSearch} onChange={e => setRightsSearch(e.target.value)} />
             </label>
             {!matches.length && <p>Keine passenden Rechte.</p>}
-            {matches.map(([key, title]) => <div key={key}>{title} · {review.separate.includes(key) ? "Ja" : "Nein"}</div>)}
+            {matches.map(({ title, rights }) => <details className={styles.group}
+              key={title + (rightsSearch.trim() ? "-search" : "")} open={rightsSearch.trim() ? true : undefined}>
+              <summary>{title} · {rights.filter(r => review.separate.includes(r.key)).length} von {rights.length} aktiv</summary>
+              {rights.map(r => {
+                const active = review.separate.includes(r.key);
+                const origin = review.individual.includes(r.key) ? "Einzelrecht" : active ? "Rolle" : "Keine Freigabe";
+                return <div key={r.key}><b>{r.title}</b>
+                  <small>{review.installed.includes(r.key) ? (active ? "Ja" : "Nein") + " · " + origin : "Nicht eingerichtet"}</small>
+                </div>;
+              })}
+            </details>)}
           </div> : <div className={styles.summary}>
             <h2>Änderungen in dieser Ansicht</h2>
             <p>Letzte zehn gespeicherte Anpassungen · Zeit in Zürich</p>

@@ -46,15 +46,26 @@ browserTest("inventory keeps responsive metadata, keyboard navigation, local fil
     await page.addScriptTag({content:bundle.outputFiles[0]!.text});
     const region=page.getByRole("region",{name:"Materialbestand"});
     await region.waitFor();
-    const rows=region.getByRole("link");
+    // Each item has one detail link and may have a contextual action alongside it.
+    const rows=region.locator('a[href$="#inventory"]');
+    const loans=region.getByRole("link",{name:/^Ausleihen · /});
+    expect(await loans.count()).toBe(15);
+    expect(await loans.first().getAttribute("href")).toBe("/vereinsleitung/material?item=i0#ausleihen");
+    expect(await region.getByRole("link",{name:/^Ausgeben · /}).count()).toBe(0);
     expect(await rows.count()).toBe(25);
     expect((await rows.first().boundingBox())!.y).toBeLessThan(260);
     const status=page.getByLabel("Bestandsansicht");
     await page.getByRole("button",{name:"Überfällig · 200"}).click();
     expect(await status.inputValue()).toBe("late");
+    expect(await loans.count()).toBe(25);
+    expect(await loans.first().getAttribute("href")).toBe("/vereinsleitung/material?item=i4&bestand=late#ausleihen");
     expect(await rows.first().innerText()).toContain("Test 4");
     await status.selectOption("archive");
     expect(await rows.first().innerText()).toContain("Test 400");
+    expect(await loans.count()).toBe(0);
+    await status.selectOption("repair");
+    expect(await region.getByRole("link",{name:"Reparaturen · Test 0"}).getAttribute("href"))
+      .toBe("/vereinsleitung/material?item=i0&bestand=repair#bestand-aendern");
     await status.selectOption("soon");
     expect(await rows.first().innerText()).toContain("Test 5");
     await page.getByRole("button",{name:"Zurücksetzen"}).click();
