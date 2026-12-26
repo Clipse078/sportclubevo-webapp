@@ -26,7 +26,7 @@ beforeEach(()=>{
   m.permissions.mockResolvedValue({tenant:grants});
   m.person.mockResolvedValue({id:"s",firstName:"Test",lastName:"Fixture"});
   m.decisions.mockResolvedValue([row]);
-  m.relationships.mockResolvedValue([{guardianPersonId:"g"}]);
+  m.relationships.mockResolvedValue([{guardianPersonId:"g",createdAt:new Date("2024-01-01"),relationshipType:"LEGAL_GUARDIAN"}]);
   m.declarations.mockResolvedValue([]);
 });
 test("foreign scope, switched account, unrecognised purpose and partial permissions cannot query records",async()=>{
@@ -69,4 +69,35 @@ test("outstanding, denied and over-limit reviews require verification even for l
   expect(m.declarations.mock.calls[0][0].where).toMatchObject({tenantId:"t",invitation:{tenantId:"t",subjectPersonId:{in:["s"]}}});
   m.declarations.mockResolvedValueOnce([{...open,reviews:[{decision:"APPROVED"}]}]);
   expect((await review())?.hold).toBe(false);
+});
+
+test("a later relationship or unspecified contact alone never substantiates historical guardian evidence",async()=>{
+  for(const [relationshipType,createdAt] of [["MOTHER","2025-04-10"],["OTHER","2024-01-01"]]){
+    m.relationships.mockResolvedValueOnce([{guardianPersonId:"g",createdAt:new Date(createdAt),relationshipType}]);
+    expect((await review())?.entries[0].source).toBe("Vertretung prüfen");
+  }
+});
+test("history window stays scoped and refreshes the latest withdrawal above older decisions",async()=>{
+  const many=Array.from({length:51},(_,i)=>({...row,sequence:90-i}));
+  m.decisions.mockResolvedValueOnce(many);
+  const first=await review();
+  expect(first?.entries.length).toBe(50);
+  expect(first?.nextBefore).toBe(41);
+  m.decisions.mockResolvedValueOnce([{...row,sequence:40,decision:"GRANTED"}])
+    .mockResolvedValueOnce([{decision:"WITHDRAWN",sequence:91}]);
+  const past=await reviewConsent("t","u","person:s","NAME_PUBLICATION",41);
+  expect(past?.nextBefore).toBeUndefined();
+  expect(past?.entries[0].decision).toBe("Erteilt");
+  expect(past?.latest).toEqual({decision:"Widerrufen",sequence:91});
+  const where={tenantId:"t",personId:"s",category:"NAME_PUBLICATION"};
+  expect(m.decisions.mock.calls[1][0].where).toEqual({...where,sequence:{lt:41}});
+  expect(m.decisions.mock.calls[2][0]).toMatchObject({where,orderBy:{sequence:"desc"},take:1});
+  m.permissions.mockResolvedValue({tenant:[]});
+  expect(await reviewConsent("t","u","person:s","NAME_PUBLICATION",41)).toBeNull();
+  expect(m.decisions).toHaveBeenCalledTimes(3);
+});
+test("ambiguous or invalid sequence boundaries never reach decision records",async()=>{
+  for(const value of [-1,0.1,NaN,2147483648])expect(await reviewConsent("t","u","person:s","NAME_PUBLICATION",value)).toBeNull();
+  expect(await reviewConsent("t","u","person:s","",9)).toBeNull();
+  expect(m.decisions).not.toHaveBeenCalled();
 });

@@ -29,13 +29,16 @@ export async function canAudit(t:string,user:string){
 
 export type LogResult={
   name:string;limited:boolean;hold:boolean;
+  nextBefore?:number;
+  latest?:{decision:string;sequence:number};
   entries:Array<{category:string;decision:string;sequence:number;time:string;source:string}>;
 }|null;
 
-export async function reviewConsent(tenant:string,actor:string,value:string,purpose=""):Promise<LogResult>{
+export async function reviewConsent(tenant:string,actor:string,value:string,purpose="",before=0):Promise<LogResult>{
   "use server";
   const {t,user}=await operator();
   if(t!==tenant || actor!==user || typeof value!=="string" || !/^person:[\w-]{1,110}$/.test(value) ||
+    !Number.isSafeInteger(before)||before<0||before>2147483647||(before>0&&!purpose)||
     (purpose!=="" && !isConsentCategory(purpose)) || !await canAudit(t,user))return null;
   const personId=value.slice(7);
   const subject=await prisma.person.findFirst({where:{tenantId:t,id:personId,isActive:true},
@@ -43,27 +46,37 @@ export async function reviewConsent(tenant:string,actor:string,value:string,purp
   if(!subject)return null;
   // A newer withdrawal for one purpose must stay discoverable even if
   // many unrelated decisions have filled the recent history.
-  const [holds,rows]=await Promise.all([
+  // Sequence is unique only within one tenant, subject and purpose. Older
+  // pages always refresh the latest decision to keep withdrawals visible.
+  const [holds,rows,newest]=await Promise.all([
     readConsentAuthorityReviewHolds(prisma,t,[personId]),
     prisma.personConsentDecision.findMany({
-    where:{tenantId:t,personId,...(purpose?{category:purpose}:{})},
+    where:{tenantId:t,personId,...(purpose?{category:purpose}:{}),...(before?{sequence:{lt:before}}:{})},
     orderBy:purpose?[{sequence:"desc"}]:[{createdAt:"desc"},{sequence:"desc"},{id:"desc"}],take:51,
     select:{
       category:true,decision:true,sequence:true,createdAt:true,templateVersionId:true,wordingHash:true,
       authority:{select:{tenantId:true,actorPersonId:true,subjectPersonId:true,verifiedAt:true,
         templateVersionId:true,wordingHash:true,validUntil:true,actor:{select:{isActive:true,tenantId:true}}}}
     }
-    })
+    }),
+    before?prisma.personConsentDecision.findMany({
+      where:{tenantId:t,personId,category:purpose},orderBy:{sequence:"desc"},take:1,
+      select:{decision:true,sequence:true}
+    }):[]
   ]);
+  if(before&&!newest[0])return null;
   const hold=holds.get(personId)!==false;
   const actors=Array.from(new Set(rows.map(r=>r.authority.actorPersonId).filter(id=>id!==personId)));
   const links=actors.length?await prisma.guardianRelationship.findMany({
     where:{tenantId:t,childPersonId:personId,guardianPersonId:{in:actors},
-      guardianPerson:{tenantId:t,isActive:true}},select:{guardianPersonId:true}
+      guardianPerson:{tenantId:t,isActive:true}},select:{guardianPersonId:true,createdAt:true,relationshipType:true}
   }):[];
-  const linked=new Set(links.map(l=>l.guardianPersonId));
+  const linked=new Map(links.filter(l=>l.relationshipType!=="OTHER")
+    .map(l=>[l.guardianPersonId,l.createdAt] as const));
   const now=new Date();
   return {name:[subject.firstName,subject.lastName].join(" "),limited:rows.length>50,hold,
+    ...(purpose&&rows.length>50?{nextBefore:rows[49].sequence}:{}),
+    ...(newest[0]?{latest:{decision:decisionLabel(newest[0].decision),sequence:newest[0].sequence}}:{}),
     entries:rows.slice(0,50).map(row=>({
       category:isConsentCategory(row.category)?CONSENT_CATEGORY_LABELS[row.category]:"Weiterer Zweck",
       decision:decisionLabel(row.decision),sequence:row.sequence,

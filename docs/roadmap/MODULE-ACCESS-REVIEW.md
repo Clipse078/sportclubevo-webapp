@@ -304,3 +304,7 @@ No new route or grant. Existing active operator, actor and tenant checks apply. 
 
 ### 26 December · Seasonal website suggestion
 - Read-only action repeats reviewContext and bound tenant/actor checks. Require both seasons to be active in the same tenant via active teams, chronological ordering, a fresh source approval, and no target version. Return current selection IDs and skipped count only. An editor must still save the proposed draft and a second person must approve.
+
+
+### 26 December · Consent history
+- Existing operator, audit permissions, subject and tenant checks on every page. No cross-purpose cursor, evidence hash, guardian contact or mutation. Recheck holds for each read. Current withdrawal stays visible alongside historical entries. This is read-only, not a public authorisation source.

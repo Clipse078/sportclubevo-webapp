@@ -1467,3 +1467,8 @@ Owners can park and restore the saved draft without sending, approving or affect
 ### 26 December · Website season transition
 - A new website review can suggest the previous season's approved units and teams on demand. Match by server-only parent identity, unchanged public label and primary placement. Respect current active scope and both visibility switches. Never overwrite a saved selection, reuse approval or publish.
 - 132/132 local tests. Synthetic two-season PGlite workflow reloaded seven revisions, rejected stale and same-actor approval, skipped a private team and required an independent decision. Chromium checked discard and explicit save. No website consumer activated.
+
+
+### 26 December · Purpose-specific evidence history
+- Added older history beyond the initial 50 for a single purpose. Page by subject-purpose sequence with an independently refreshed latest decision. Return to latest and focus on the result. A guardian link added after verification or an unspecified relationship is marked for review.
+- 135/135 local tests. Chromium checked past grant and newer withdrawal, clearing stale history and keyboard focus. Mocked data ports checked invalid cursors, lost grants and bounded scoped reads. No change to canonical consent decisions.

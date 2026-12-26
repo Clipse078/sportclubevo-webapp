@@ -23,10 +23,12 @@ browserTest("name searches require an explicit person and a closed consent panel
       window.reads=[];
       const lookup=async q=>q==="alt"?new Promise(resolve=>window.release=()=>resolve([{id:"person:11111",name:"Alt"}])):
         [1,2].map(i=>({id:"person:0000"+i,name:"Beispiel "+"A".repeat(85)}));
-      const review=async (id,purpose)=>{
-        window.reads.push([id,purpose]);
+      const review=async (id,purpose,before)=>{
+        window.reads.push([id,purpose,before]);
         const value={name:"Testnachweis",limited:false,hold:false,entries:[
           {category:"Fotos",decision:"Widerrufen",time:"11.11.2026",source:"Test",sequence:2}]};
+        if(purpose==="VIDEO_PUBLICATION")return before?{...value,latest:{sequence:52,decision:"Widerrufen"},
+          entries:[{...value.entries[0],decision:"Erteilt",sequence:1}]}:{...value,nextBefore:2};
         if(purpose)return new Promise(resolve=>window.later=()=>resolve(value));
         return value;
       };
@@ -77,6 +79,19 @@ browserTest("name searches require an explicit person and a closed consent panel
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     }
+    await page.locator("select").selectOption("VIDEO_PUBLICATION");
+    await page.getByText("Verlauf prüfen").click();
+    await page.getByText("Ältere Einträge anzeigen").click();
+    await page.getByText("Neueste Entscheidung · Widerrufen · Nr. 52").waitFor();
+    await page.getByText("Erteilt",{exact:true}).waitFor();
+    await page.waitForFunction(()=>document.activeElement?.textContent?.includes("Ältere Einträge"));
+    for(const width of [320,390,768,1440]){
+      await page.setViewportSize({width,height:820});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+    }
+    await page.getByText("Zurück zu den neuesten Einträgen").click();
+    await page.getByText("Ältere Einträge anzeigen").waitFor();
+    expect(await page.getByText("Erteilt",{exact:true}).count()).toBe(0);
     await page.locator("select").selectOption("NAME_PUBLICATION");
     expect(await page.getByText("Widerrufen").count()).toBe(0);
     await page.getByText("Verlauf prüfen").click();
@@ -88,7 +103,10 @@ browserTest("name searches require an explicit person and a closed consent panel
     await page.evaluate(()=>(window as any).later());
     expect(await person.inputValue()).toBe("");
     expect(await page.getByText("Widerrufen").count()).toBe(0);
-    expect(await page.evaluate(()=>(window as any).reads)).toEqual([["person:00001",""],["person:00001","NAME_PUBLICATION"]]);
+    expect(await page.evaluate(()=>(window as any).reads)).toEqual([
+      ["person:00001","",0],["person:00001","VIDEO_PUBLICATION",0],["person:00001","VIDEO_PUBLICATION",2],
+      ["person:00001","VIDEO_PUBLICATION",0],["person:00001","NAME_PUBLICATION",0]
+    ]);
     expect(page.url()).toBe("about:blank");
   }finally{await browser.close()}
 },45000);

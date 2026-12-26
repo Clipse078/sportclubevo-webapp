@@ -9,7 +9,7 @@ const row:ConsentEvent={
  }
 };
 const check=(patch:Partial<ConsentEvent["authority"]>,links=["adult"])=>historicalSource(
-  {...row,authority:{...row.authority,...patch}},"t","subject",new Set(links),now);
+  {...row,authority:{...row.authority,...patch}},"t","subject",new Map(links.map(id=>[id,new Date("2026-01-01")] as const)),now);
 test("linked representative requires matching evidence and active actor",()=>{
  expect(check({})).toBe("Vertretung mit Nachweis");
  expect(check({},[])).toBe("Vertretung prüfen");
