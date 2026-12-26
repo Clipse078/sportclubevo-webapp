@@ -3283,10 +3283,10 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKind": "RENDERABLE_PAGE",
     "intercept": false,
     "parallelSlot": null,
-    "architecture": "LEGACY",
-    "migrationStatus": "NOT_STARTED",
-    "migrationPackage": "DS2-07F",
-    "priority": "Medium",
+    "architecture": "CANONICAL",
+    "migrationStatus": "IMPLEMENTED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
     "visualVerificationStatus": "PENDING",
     "accessibilityVerificationStatus": "PENDING",
     "functionalVerificationStatus": "PENDING",
@@ -7646,10 +7646,10 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKind": "RENDERABLE_PAGE",
     "intercept": false,
     "parallelSlot": null,
-    "architecture": "PARTIAL",
-    "migrationStatus": "NOT_STARTED",
-    "migrationPackage": "DS2-07F",
-    "priority": "Medium",
+    "architecture": "CANONICAL",
+    "migrationStatus": "IMPLEMENTED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
     "visualVerificationStatus": "PENDING",
     "accessibilityVerificationStatus": "PENDING",
     "functionalVerificationStatus": "PENDING",
@@ -9982,22 +9982,22 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
   "routeHandlerCount": 735,
   "frameworkFileCount": 42,
   "architecture": {
-    "CANONICAL": 231,
-    "PARTIAL": 1,
-    "LEGACY": 1,
+    "CANONICAL": 233,
+    "PARTIAL": 0,
+    "LEGACY": 0,
     "NOT_APPLICABLE": 0
   },
   "migrationStatus": {
-    "NOT_STARTED": 2,
+    "NOT_STARTED": 0,
     "IN_PROGRESS": 0,
-    "IMPLEMENTED": 224,
+    "IMPLEMENTED": 226,
     "VERIFIED": 7,
     "EXCEPTION": 75
   },
   "verifiedAuthenticatedVisualCount": 7,
   "verifiedAuthenticatedVisualPercent": 3,
-  "architecturalCanonicalCount": 231,
-  "architecturalCanonicalPercent": 99.1,
+  "architecturalCanonicalCount": 233,
+  "architecturalCanonicalPercent": 100,
   "unassignedCount": 0,
   "exceptionsById": {
     "SCE-DS2-07B-EX-REDIRECT": 27,
@@ -10009,10 +10009,10 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "DS2-07C": 0,
     "DS2-07D": 0,
     "DS2-07E": 0,
-    "DS2-07F": 2,
-    "DS2-07G": 224
+    "DS2-07F": 0,
+    "DS2-07G": 226
   },
   "introducedAfterBaselineCount": 6,
   "blockingCount": 0,
-  "trackedDebtCount": 2
+  "trackedDebtCount": 0
 };

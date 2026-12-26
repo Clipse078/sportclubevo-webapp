@@ -3,7 +3,7 @@ import { inventoryNotices as notices } from "@/lib/club-operations/operation-fee
 import { OperationForm } from "@/lib/club-operations/OperationForm";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
-import { PageShell } from "@/components/ui/page";
+import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { prisma } from "@/lib/db/prisma";
 import { inventoryContext } from "@/lib/club-operations/access";
 import { findHolders, saveInventory, stockHistory } from "@/lib/club-operations/inventory-actions";
@@ -88,11 +88,17 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <label className="sm:col-span-2">Notiz<textarea className={input} name="note" maxLength={1600} defaultValue={b?.note}/></label>
     <button className={primary+" justify-self-start"} name="action" value="edit">Speichern</button>
   </OperationForm>;
-  return <PageShell fullWidth><div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="sce-premium-workspace mx-auto max-w-[1200px] scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-bold sm:text-3xl">Material & Inventar</h1>
-      {b||creating?<a className={button} href={listHref}>Zur Liste</a>:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}
-    </div>
+  return <SceWorkspaceChrome
+    className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0"
+    density="dense"
+    header={{
+      title: "Material & Inventar",
+      primaryAction: b || creating
+        ? <a className={button} href={listHref}>Zur Liste</a>
+        : <a className={primary} href={path + "?new=1"}>+ Artikel erfassen</a>,
+    }}
+  >
+    <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     {Object.hasOwn(notices,notice)&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-950">{notices[notice as keyof typeof notices]}</p>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
     <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
@@ -153,5 +159,6 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         <OperationForm action={send}><button name="action" value={b.archived?"restore":"archive"} className={button}>{b.archived?"Wiederherstellen":"Artikel archivieren"}</button></OperationForm>
       </div>
     </div>:<StockList key={t+":"+user+":"+filter} items={items} initialFilter={filter} canIssue={ctx.people||ctx.teams}/>}
-  </div></PageShell>;
+    </div>
+  </SceWorkspaceChrome>;
 }

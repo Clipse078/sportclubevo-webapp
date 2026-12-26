@@ -14,7 +14,6 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
-import { PageShell } from "@/components/ui/page";
 import { activeAdmin, inventoryContext, operationTime } from "./access";
 import type { RequestState } from "./workflows";
 import { type Inventory } from "./inventory";
@@ -217,8 +216,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       {reviewers.length>0&&<button name="action" className={primary} value="send">{b?.state==="returned"?"Erneut einreichen":"Einreichen"}</button>}
     </div>
   </OperationForm>;
-  return <PageShell fullWidth><div id="desk" className="mx-auto max-w-6xl scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
-    <h1 className="text-2xl font-bold sm:text-3xl">Formulare & Freigaben</h1>
+  return <div id="desk" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={(notice==="assigned"||notice==="batch")?"rounded-xl bg-emerald-50 p-3 text-emerald-950":"rounded-xl bg-amber-50 p-3 text-amber-950"}>{notices[notice as keyof typeof notices]}</p>}
     <nav aria-label="Formulare" className="flex flex-wrap gap-x-5 border-b border-[var(--border)]">
       {([["Anträge",path,current.filter(r=>!r.body.archived).length,!inReview],["Zur Freigabe",path+"?inbox=1",review.length,inReview]] as const)
@@ -306,5 +304,5 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
         counterpart:r.body.state==="submitted"?name(r.body.owner===user?r.body.reviewer:r.body.owner):undefined
       }))}/>
     </>}
-  </div></PageShell>;
+  </div>;
 }

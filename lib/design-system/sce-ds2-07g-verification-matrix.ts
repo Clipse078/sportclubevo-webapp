@@ -2480,6 +2480,29 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "defects": []
   },
   {
+    "urlPattern": "/dashboard/formulare-freigaben",
+    "sourceFile": "app/(admin)/dashboard/formulare-freigaben/page.tsx",
+    "module": "dashboard",
+    "requiredPermissions": [
+      "users.manage_memberships"
+    ],
+    "testPersona": "Synthetic Tenant Admin",
+    "pageArchetype": "workspace-hub",
+    "intercept": false,
+    "parallelSlot": null,
+    "architectureAdoption": "IMPLEMENTED",
+    "automatedChecks": "PASSED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
+    "accessibility": "PENDING",
+    "functional": "PENDING",
+    "authenticatedVisual": "PENDING",
+    "evidenceReferences": [],
+    "defects": []
+  },
+  {
     "urlPattern": "/dashboard/helfereinsaetze",
     "sourceFile": "app/(admin)/dashboard/helfereinsaetze/page.tsx",
     "module": "dashboard",
@@ -5823,6 +5846,29 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "defects": []
   },
   {
+    "urlPattern": "/vereinsleitung/material",
+    "sourceFile": "app/(admin)/vereinsleitung/material/page.tsx",
+    "module": "vereinsleitung",
+    "requiredPermissions": [
+      "users.manage_memberships"
+    ],
+    "testPersona": "Synthetic Tenant Admin with Vereinsleitung access and targets.manage or meetings.manage",
+    "pageArchetype": "workspace-hub",
+    "intercept": false,
+    "parallelSlot": null,
+    "architectureAdoption": "IMPLEMENTED",
+    "automatedChecks": "PASSED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
+    "accessibility": "PENDING",
+    "functional": "PENDING",
+    "authenticatedVisual": "PENDING",
+    "evidenceReferences": [],
+    "defects": []
+  },
+  {
     "urlPattern": "/vereinsleitung/meetings",
     "sourceFile": "app/(admin)/vereinsleitung/meetings/page.tsx",
     "module": "vereinsleitung",
@@ -6365,18 +6411,18 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
 export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
   "matrixVersion": "2026-11-11-batch-11",
   "evidenceContractVersion": "2026-11-11-batch-11",
-  "generatedAt": "2026-12-26T18:58:20.838Z",
-  "totalCanonicalRoutes": 231,
+  "generatedAt": "2026-12-26T20:13:10.449Z",
+  "totalCanonicalRoutes": 233,
   "verifiedAuthenticatedVisualCount": 0,
-  "pendingAuthenticatedVisualCount": 231,
+  "pendingAuthenticatedVisualCount": 233,
   "blockedCount": 0,
-  "automatedChecksPassedCount": 231,
+  "automatedChecksPassedCount": 233,
   "highRiskBatchSize": 45,
   "highRiskVerifiedCount": 0,
   "highRiskResponsiveVerifiedCount": 41,
   "dimensionClosureCompleteCount": 0,
   "dimensionAccessibilityPassCount": 0,
-  "dimensionFunctionalPassCount": 136,
+  "dimensionFunctionalPassCount": 135,
   "authenticatedBrowserAvailable": false,
   "contrastSmokeDebt": [
     "vitest contrast smoke may time out during cold Playwright install; direct script passes (scripts/sce-ds2-06-visual-archetypes-browser-check.mjs)"
@@ -6390,6 +6436,6 @@ export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
 };
 
 export const SCE_DS2_07G_STATIC_AUDIT = {
-  "entriesScanned": 231,
+  "entriesScanned": 233,
   "defects": []
 };

@@ -128,7 +128,15 @@ export function inferTestPersona(module) {
   return MODULE_TEST_PERSONA[module] ?? MODULE_TEST_PERSONA.workspace;
 }
 
+// inventoryContext delegates to operator(), so scanning page-level literals
+// alone misses the mandatory active tenant grant on both routes.
+const operationPersonas = new Map([
+  ["app/(admin)/dashboard/formulare-freigaben/page.tsx", "Synthetic Tenant Admin"],
+  ["app/(admin)/vereinsleitung/material/page.tsx", "Synthetic Tenant Admin with Vereinsleitung access and targets.manage or meetings.manage"],
+]);
+
 export function inferPermissions(module, sourceFile) {
+  if (operationPersonas.has(sourceFile)) return ["users.manage_memberships"];
   const extracted = extractRequiredPermissions(sourceFile);
   if (extracted?.length) return extracted;
   return PERMISSION_FALLBACK[module] ?? PERMISSION_FALLBACK.workspace;
@@ -182,7 +190,7 @@ export function buildVerificationMatrix({ evidenceBySource = {}, authenticatedBr
     const evidence = evidenceBySource[entry.sourceFile] ?? null;
     const permissions = inferPermissions(entry.module, entry.sourceFile);
     const archetype = inferPageArchetype(entry.sourceFile, entry.intercept);
-    const persona = inferTestPersona(entry.module);
+    const persona = operationPersonas.get(entry.sourceFile) ?? inferTestPersona(entry.module);
     const automated = entry.architecture === "CANONICAL" ? "PASSED" : "PENDING";
     const dimensions = evidence ? extractDimensions(evidence) : null;
     const channels = dimensions

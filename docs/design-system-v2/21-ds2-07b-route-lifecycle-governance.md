@@ -32,20 +32,20 @@ Counts below are authenticated renderable pages excluding approved exceptions. T
 
 | Architecture | Count |
 | --- | ---: |
-| CANONICAL | 231 |
-| PARTIAL | 1 |
-| LEGACY | 1 |
+| CANONICAL | 233 |
+| PARTIAL | 0 |
+| LEGACY | 0 |
 | NOT_APPLICABLE | 0 |
 
-Architectural canonical adoption: **231 / 233 (99.1%)**.
+Architectural canonical adoption: **233 / 233 (100%)**.
 
 ## Verification
 
 | Migration status | Count |
 | --- | ---: |
-| NOT_STARTED | 2 |
+| NOT_STARTED | 0 |
 | IN_PROGRESS | 0 |
-| IMPLEMENTED | 224 |
+| IMPLEMENTED | 226 |
 | VERIFIED | 7 |
 | EXCEPTION | 75 |
 
@@ -62,8 +62,8 @@ Unassigned authenticated visual routes: **0**.
 | DS2-07C | 0 | Admin and configuration |
 | DS2-07D | 0 | Communication and website CMS |
 | DS2-07E | 0 | Planning, matches, training, tournaments and events |
-| DS2-07F | 2 | Vereinsleitung and remaining workspaces |
-| DS2-07G | 224 | Authenticated visual/accessibility verification and closure |
+| DS2-07F | 0 | Vereinsleitung and remaining workspaces |
+| DS2-07G | 226 | Authenticated visual/accessibility verification and closure |
 
 Canonical pages that are not yet visually verified stay on DS2-07G. Legacy and partial pages stay on DS2-07C–F. Existing tracked debt does not fail CI.
 
@@ -123,10 +123,7 @@ None.
 
 ### DS2-07F
 
-| URL pattern | Architecture | Status | Priority | Source |
-| --- | --- | --- | --- | --- |
-| `/dashboard/formulare-freigaben` | LEGACY | NOT_STARTED | Medium | `app/(admin)/dashboard/formulare-freigaben/page.tsx` |
-| `/vereinsleitung/material` | PARTIAL | NOT_STARTED | Medium | `app/(admin)/vereinsleitung/material/page.tsx` |
+None.
 
 ### DS2-07G
 
@@ -218,6 +215,7 @@ None.
 | `/dashboard/finance/reports` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/reports/page.tsx` |
 | `/dashboard/finance/settings` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/settings/page.tsx` |
 | `/dashboard/finance/structure` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/structure/page.tsx` |
+| `/dashboard/formulare-freigaben` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/formulare-freigaben/page.tsx` |
 | `/dashboard/helfereinsaetze` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/helfereinsaetze/page.tsx` |
 | `/dashboard/infoboard` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/infoboard/page.tsx` |
 | `/dashboard/infoboard/[id]` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/infoboard/[id]/page.tsx` |
@@ -335,6 +333,7 @@ None.
 | `/vereinsleitung/initiativen/[slug]/edit` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/initiativen/[slug]/edit/page.tsx` |
 | `/vereinsleitung/initiativen/new` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/initiativen/new/page.tsx` |
 | `/vereinsleitung/kpis` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/kpis/page.tsx` |
+| `/vereinsleitung/material` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/material/page.tsx` |
 | `/vereinsleitung/meetings` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/meetings/page.tsx` |
 | `/vereinsleitung/meetings/[slug]` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/meetings/[slug]/page.tsx` |
 | `/vereinsleitung/meetings/[slug]/edit` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/meetings/[slug]/edit/page.tsx` |
@@ -370,7 +369,7 @@ New routes introduced since the previous baseline: **6**.
 
 ## CI
 
-Blocking violations: **0**. Tracked existing debt: **2**.
+Blocking violations: **0**. Tracked existing debt: **0**.
 
 Blocking codes cover unregistered pages, duplicate URLs, missing lifecycle reconciliation, non-canonical new authenticated pages, missing verification evidence, redirect aliases marked verified, and invalid package assignments. Tracked debt is reported and does not fail the job.
 

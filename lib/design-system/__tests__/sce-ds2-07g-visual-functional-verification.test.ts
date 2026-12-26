@@ -27,6 +27,29 @@ describe("SCE-DS2-07G visual and functional verification", () => {
     expect(new Set(SCE_DS2_07G_VERIFICATION_MATRIX.map((row) => row.sourceFile)).size).toBe(233);
   });
 
+  it.each(["/dashboard/formulare-freigaben", "/vereinsleitung/material"])(
+    "requires fresh evidence for the operational workspace %s",
+    (url) => {
+      const row = SCE_DS2_07G_VERIFICATION_MATRIX.find((entry) => entry.urlPattern === url);
+      expect(row?.requiredPermissions).toContain("users.manage_memberships");
+      expect(row?.testPersona).toContain("Synthetic");
+      const manifest = JSON.parse(
+        readFileSync(join(ROOT, "lib/design-system/sce-ds2-07g-verification-evidence.json"), "utf8"),
+      );
+      const source = row!.sourceFile;
+      expect(manifest.supersededBySourceFile[source]).toBeDefined();
+      if (!manifest.bySourceFile[source]) {
+        expect(row).toMatchObject({
+          desktop: "PENDING", compactDesktop: "PENDING", tablet: "PENDING", mobile: "PENDING",
+          authenticatedVisual: "PENDING", functional: "PENDING", accessibility: "PENDING",
+          evidenceReferences: [],
+        });
+      } else {
+        expect(row?.functional).not.toBe("NOT_APPLICABLE");
+      }
+    },
+  );
+
   it("uses the batch-9 evidence contract in the matrix summary", () => {
     expect(SCE_DS2_07G_VERIFICATION_SUMMARY.evidenceContractVersion).toBe(
       SCE_DS2_07G_EVIDENCE_CONTRACT_VERSION,
