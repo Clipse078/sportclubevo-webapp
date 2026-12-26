@@ -1,5 +1,5 @@
 import {test, expect} from "vitest";
-import {definition,answers} from "./templates";
+import {definition,answers,assignmentTargets} from "./templates";
 import {decideRequest, type Application} from "./requests";
 function form(items: Record<string,string>){
   const data=new FormData();
@@ -44,4 +44,25 @@ test("assigned reviewer cannot be replaced on submission or approval",()=>{
   const req:Application={title:"Test",category:"",note:"A",reason:"",owner:"a",reviewer:"c",assignedReviewer:"b",state:"draft"};
   expect(()=>decideRequest(req,"a","submitted","","2026-12-25")).toThrow();
   expect(()=>decideRequest({...req,state:"submitted"},"c","approved","Grund","2026-12-25")).toThrow();
+});
+
+test("template assignment targets are bounded, intentional and never mix own drafts into a batch",()=>{
+  const parse=(ids:string[],batch=true)=>{
+    const data=new FormData();
+    if(batch)data.set("batch","yes");
+    for(const id of ids)data.append("owner",id);
+    return assignmentTargets(data,"me");
+  };
+  expect(parse(["me"],false)).toEqual(["me"]);
+  expect(parse(["one","two"])).toEqual(["one","two"]);
+  expect(parse(["one","two"],false)).toBeNull();
+  for(const ids of [[],["me","one"],["one","one"],[""],[" one"],["a\0b"]]){
+    expect(parse(ids)).toBeNull();
+  }
+  const full=Array.from({length:25},(_,i)=>"person"+i);
+  expect(parse(full)).toEqual(full);
+  expect(parse([...full,"extra"])).toBeNull();
+  const ambiguous=form({owner:"one",batch:"yes"});
+  ambiguous.append("batch","yes");
+  expect(assignmentTargets(ambiguous,"me")).toBeNull();
 });

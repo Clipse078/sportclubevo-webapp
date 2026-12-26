@@ -244,3 +244,8 @@ The extra date uses the same current-revision tenant and member filter as the ex
 ### 26 December · Audience selection scope
 
 No automatic expansion. Active children of selected units require an explicit user action and submit as ordinary unit IDs, subject to the existing 100-unit cap and server checks. Only active parent references in the same supplied scope are passed. Seasonal inclusion requires active team ownership in addition to the existing roster, role, safeguarding and preference checks. No dispatch, IDs or addresses returned by the preview action.
+
+
+### 26 December · Targeted internal drafts
+
+Unchanged operator gate. Recheck all selected IDs against activeAdmin(t) in one lookup. Invalid, foreign, duplicate, over-limit or mixed self and others fail as a whole. Each draft is separately owner-scoped. A reviewer is locked to the assigning admin and cannot read unsubmitted answers. No distribution to ordinary members or guardians and no consent or notification side effects.

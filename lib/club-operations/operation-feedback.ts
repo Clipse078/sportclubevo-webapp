@@ -2,6 +2,7 @@ import {redirect} from "next/navigation";
 
 export const requestNotices={
   confirmation:"Bitte alle Pflichtfelder ausfüllen und die Angaben bestätigen.",
+  batch:"Formulare zugewiesen. Jede Person hat einen eigenen privaten Entwurf. Kein Versand.",
   assigned:"Formular zugewiesen. Der Entwurf ist nur für die zuständige Person sichtbar.",
   template:"Bitte eindeutige Feldnamen, Pflichtfelder und Auswahloptionen prüfen.",
   invalid:"Bitte Pflichtfelder und Zuständigkeit prüfen.",stale:"Antrag oder Bestand inzwischen geändert. Bitte erneut prüfen.",

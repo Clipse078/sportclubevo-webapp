@@ -198,7 +198,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   </OperationForm>;
   return <PageShell fullWidth><div id="desk" className="mx-auto max-w-6xl scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">Formulare & Freigaben</h1>
-    {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={notice==="assigned"?"rounded-xl bg-emerald-50 p-3":"rounded-xl bg-amber-50 p-3"}>{notices[notice as keyof typeof notices]}</p>}
+    {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={(notice==="assigned"||notice==="batch")?"rounded-xl bg-emerald-50 p-3":"rounded-xl bg-amber-50 p-3"}>{notices[notice as keyof typeof notices]}</p>}
     <div className="flex flex-wrap gap-2"><a href={path} className={button}>Alle Anträge · {current.length}</a>
       <a href={path+"?inbox=1"} className={button}>Zur Freigabe · {review.length}</a></div>
     {b&&row?<article className={panel}>

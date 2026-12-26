@@ -1380,3 +1380,10 @@ A private case may now appear in both overdue work and the upcoming seven days. 
 Show parent labels for active units, explicitly add active descendants and inspect or remove any selection before computing counts. Block bulk expansion on loops or overflow instead of silently clipping. The seasonal roster path now checks for a current active team belonging to the tenant before calculating audience totals.
 
 39/39 local organisation tests, including a 10,000-deep synthetic hierarchy, overlapping branches, invalid season, combined selection and removal in Chromium at eight widths. Counts remain a preview. No messages sent.
+
+
+### 26 December · Internal template assignments
+
+Choose one administrator as before, or select up to 25 other active tenant administrators. Search preserves selected recipients. Each target gets a separate private versioned draft. The assigning administrator can review after submission only. An atomic insert compares the template version and uses the first bound ID to reject a replay of the entire batch. No dispatch.
+
+113/113 local checks in 31 files. Synthetic PostgreSQL exercised simultaneous submits, replay with a changed order, duplicate and invalid targets, draft isolation, the existing review/issue race and rollback. Browser verified single and multiple modes, hidden selections, retry, eight widths. No live recipient data used.

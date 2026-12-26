@@ -50,3 +50,20 @@ export function completeSheet(sheet:ResponseSheet) {
   }
   try {answers(sheet.template,fields);return true} catch {return false}
 }
+
+// One independent, private response per target. Never default to an entire
+// role, team or directory when the user leaves a selection blank.
+export const assignmentLimit=25;
+export function assignmentTargets(data:FormData,actor:string) {
+  const ids=data.getAll("owner");
+  const mode=data.getAll("batch");
+  if(mode.length>1||mode.length===1&&mode[0]!=="yes")return null;
+  if(!ids.length||ids.length>(mode.length?assignmentLimit:1))return null;
+  const owners=new Set<string>();
+  for(const id of ids){
+    if(typeof id!=="string"||!id||id.length>120||id!==id.trim()||/[\u0000-\u001f]/.test(id)||
+      owners.has(id)||(mode.length&&id===actor))return null;
+    owners.add(id);
+  }
+  return Array.from(owners);
+}
