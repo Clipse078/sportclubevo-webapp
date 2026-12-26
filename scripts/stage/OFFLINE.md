@@ -63,3 +63,11 @@ SCE_OFFLINE_BROWSER=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium \
 ```
 
 The exercise uses a synthetic session and in-process transport to the real access actions and disposable database. It loads the editor and its CSS, blocks network requests, and checks keyboard interaction, stale revisions across two windows, locked accounts, template preview and confirmed admin changes. It does not exercise Next.js routing, login, the complete application shell, hosted data or multi-connection races.
+
+## Temporary access storage rehearsal
+
+Run `node --test scripts/stage/temporary-access.rehearsal.test.mjs` with the existing PGlite dependency. The test creates an in-memory synthetic schema only. The SQL is outside the migration ledger and must not be run against hosted databases.
+
+Keep temporary read grants separate from permanent overrides because legacy editors replace the latter. The candidate view uses the database clock and an explicit read-only allowlist. Membership revision changes deliberately invalidate the grant, even if an unrelated membership edit caused the revision change. An explicit denial suppresses the grant. The view alone is not an authorization decision.
+
+Before activation, review the additive migration, bind the server request to the active membership and actor, revalidate delegation at issue time, audit issuance and revocation atomically, integrate all resolver paths, expire active sessions' cached views and confirm removal of the last access source in authenticated tests. Do not enable deadline controls before these checks.
