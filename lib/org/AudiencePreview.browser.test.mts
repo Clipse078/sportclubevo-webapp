@@ -6,6 +6,8 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
+type FixtureWindow=Window & typeof globalThis & {calls:[string,FormDataEntryValue][][]};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -51,7 +53,7 @@ browserTest("branch preview expands only on request and every selected unit can 
     await page.getByLabel(/Kader und Trainerteams/).check();
     await page.getByText("Vorschau berechnen · 3").click();
     await page.getByText("3 erreichbare Konten").waitFor();
-    expect(await page.evaluate(()=>(window as any).calls)).toEqual([
+    expect(await page.evaluate(()=>(window as FixtureWindow).calls)).toEqual([
       [["units","u0"]],[["units","u0"],["units","u2"],["units","u3"],["roster","yes"]]
     ]);
     await page.getByText("Auswahl löschen").click();

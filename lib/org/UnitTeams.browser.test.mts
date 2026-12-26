@@ -6,6 +6,8 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
+type FixtureWindow=Window & typeof globalThis & {display:(enabled:boolean)=>void; writes:number};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -80,11 +82,11 @@ browserTest("the season chart opens the exact team without routing, submitting o
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     }
-    await page.evaluate(()=>(window as any).display(false));
+    await page.evaluate(()=>(window as FixtureWindow).display(false));
     await page.getByRole("searchbox",{name:"Einheit suchen"}).waitFor();
     expect(await page.getByText("Teams anzeigen").count()).toBe(0);
     expect(await page.getByText(/Rangliste/).count()).toBe(0);
-    expect(await page.evaluate(()=>(window as any).writes)).toBe(0);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes)).toBe(0);
     expect(page.url()).toBe("about:blank");
   }finally{await browser.close()}
 },45000);

@@ -6,6 +6,8 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
+type FixtureWindow=Window & typeof globalThis & {writes:[string,FormDataEntryValue][][]; trySeason:()=>void; ambiguous:()=>void; approved:()=>void};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -58,7 +60,7 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     await page.getByText("Gesamte Auswahl leeren").click();
     expect(await page.getByText("Leere Auswahl speichern").isEnabled()).toBe(true);
     expect(await approval.count()).toBe(0);
-    expect(await page.evaluate(()=>(window as any).writes.length)).toBe(0);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes.length)).toBe(0);
     await page.getByText("Zurücksetzen").click();
     expect(await approval.isChecked()).toBe(false);
     expect(await save.isDisabled()).toBe(true);
@@ -77,8 +79,8 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     await page.getByText("Keine Treffer für diesen Filter.").waitFor();
     expect(await approval.count()).toBe(0);
     await save.click();
-    await page.waitForFunction(()=>(window as any).writes.length===2);
-    expect(await page.evaluate(()=>(window as any).writes)).toEqual([
+    await page.waitForFunction(()=>(window as FixtureWindow).writes.length===2);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes)).toEqual([
       [["checkedLabels","yes"]],
       [["units","u79"],["units","u0"],["teams","t79"],["teams","t239"]]
     ]);
@@ -88,22 +90,22 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     }
-    await page.evaluate(()=>(window as any).trySeason());
+    await page.evaluate(()=>(window as FixtureWindow).trySeason());
     await page.getByText("Auswahl aus Testsaison vorschlagen").click();
     await page.getByText(/Nicht übernommen · 2 Teams/).waitFor();
     await page.getByText("Teammenü").click();
     await page.getByText("Team 79",{exact:true}).waitFor();
     expect(await approval.count()).toBe(0);
-    expect(await page.evaluate(()=>(window as any).writes.length)).toBe(2);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes.length)).toBe(2);
     await page.getByText("Zurücksetzen").click();
     expect(await save.isDisabled()).toBe(true);
     await page.getByText("Auswahl aus Testsaison vorschlagen").click();
     await page.getByText(/Nicht übernommen · 2 Teams/).waitFor();
     await save.click();
-    await page.waitForFunction(()=>(window as any).writes.length===3);
-    expect(await page.evaluate(()=>(window as any).writes[2])).toEqual([["units","u0"],["units","u79"],["teams","t79"]]);
+    await page.waitForFunction(()=>(window as FixtureWindow).writes.length===3);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes[2])).toEqual([["units","u0"],["units","u79"],["teams","t79"]]);
     await page.setViewportSize({width:320,height:800});
-    await page.evaluate(()=>(window as any).ambiguous());
+    await page.evaluate(()=>(window as FixtureWindow).ambiguous());
     await page.getByRole("button",{name:/^Teams/}).click();
     const extra=page.getByRole("checkbox",{name:/^TEAM 79/});
     await extra.check();
@@ -113,14 +115,14 @@ browserTest("filters preserve the full opt-in set and only an unchanged version 
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
     await extra.uncheck();
     await approval.waitFor();
-    expect(await page.evaluate(()=>(window as any).writes.length)).toBe(3);
-    await page.evaluate(()=>(window as any).approved());
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes.length)).toBe(3);
+    await page.evaluate(()=>(window as FixtureWindow).approved());
     await page.getByText("Interne Freigabe zurückziehen",{exact:true}).click();
-    expect(await page.evaluate(()=>(window as any).writes.length)).toBe(3);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes.length)).toBe(3);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
     await page.getByRole("button",{name:"Freigabe zurückziehen",exact:true}).click();
-    await page.waitForFunction(()=>(window as any).writes.length===4);
-    expect(await page.evaluate(()=>(window as any).writes[3])).toEqual([["withdraw","yes"]]);
+    await page.waitForFunction(()=>(window as FixtureWindow).writes.length===4);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes[3])).toEqual([["withdraw","yes"]]);
     expect(page.url()).toBe("about:blank");
   }finally{await browser.close()}
 },45000);

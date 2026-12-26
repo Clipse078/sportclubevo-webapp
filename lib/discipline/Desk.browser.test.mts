@@ -6,6 +6,8 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
+type FixtureWindow=Window & typeof globalThis & {switchReader:(reader:string)=>void};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -135,7 +137,7 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await page.selectOption('[name="responsible"]:visible',"C");
     await click("Massnahme hinzufügen");
     await page.getByText("Testauftrag",{exact:true}).waitFor();
-    await page.evaluate(()=>(window as any).switchReader("C"));
+    await page.evaluate(()=>(window as FixtureWindow).switchReader("C"));
     const agenda=page.getByLabel("Massnahmen anzeigen");
     await agenda.selectOption("mine");
     await fill("result","Erster Bericht");
@@ -148,18 +150,18 @@ browserTest("private case workflow, follow-ups and explicit access preview acros
     await click("Ergebnis melden");
     await page.getByText("Bestätigung durch die Fallleitung ausstehend").waitFor();
     await widths();
-    await page.evaluate(()=>(window as any).switchReader("A"));
+    await page.evaluate(()=>(window as FixtureWindow).switchReader("A"));
     await agenda.selectOption("review");
     await widths();
     await click("Ergänzung anfordern");
     await page.getByLabel("Was fehlt?").fill("Bitte genauer");
     await click("Zur Ergänzung zurückgeben");
     await page.getByText("Bitte ergänzen ·",{exact:true}).waitFor();
-    await page.evaluate(()=>(window as any).switchReader("C"));
+    await page.evaluate(()=>(window as FixtureWindow).switchReader("C"));
     await fill("result","Zweiter Bericht");
     await click("Ergebnis melden");
     await page.getByText("Bestätigung durch die Fallleitung ausstehend").waitFor();
-    await page.evaluate(()=>(window as any).switchReader("A"));
+    await page.evaluate(()=>(window as FixtureWindow).switchReader("A"));
     await page.getByText("Bestätigen und abschliessen",{exact:true}).waitFor();
     await click("Zugriff und Zuständigkeit ändern");
     await page.getByLabel("Test C zusätzlich einbeziehen").uncheck();

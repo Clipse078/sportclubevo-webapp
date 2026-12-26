@@ -6,6 +6,8 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
+type FixtureWindow=Window & typeof globalThis & {ops:[string,string,string][]};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -60,7 +62,7 @@ browserTest("private search, archive and download states stay scoped to the sele
     await current.getByRole("button",{name:/Archivieren/}).click();
     await archive.getByRole("searchbox").fill("Beispiel 23");
     await archive.getByRole("button",{name:/Wiederherstellen/}).click();
-    expect(await page.evaluate(()=>(window as any).ops)).toEqual([[base,"archive","doc21"],[base,"restore","doc23"]]);
+    expect(await page.evaluate(()=>(window as FixtureWindow).ops)).toEqual([[base,"archive","doc21"],[base,"restore","doc23"]]);
     await current.getByText("Filter zurücksetzen").click();
     expect(await current.getByRole("button",{name:/Archivieren/}).count()).toBe(10);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){

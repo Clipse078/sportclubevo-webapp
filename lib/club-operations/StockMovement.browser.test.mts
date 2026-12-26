@@ -6,6 +6,8 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
+type FixtureWindow=Window & typeof globalThis & {writes:Record<string,FormDataEntryValue>[]};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -43,14 +45,14 @@ browserTest("loan selection survives a failed save and count corrections require
     await target.selectOption("2027-02-01");
     expect(await qty.getAttribute("max")).toBe("2");
     await page.getByRole("button",{name:"Zurücknehmen"}).click();
-    expect(await page.evaluate(()=>(window as any).writes)).toEqual([]);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes)).toEqual([]);
     await qty.fill("2");
     await page.locator('select[name="action"]').selectOption("broken");
     await page.locator('form:has(select) [name="movementNote"]').fill("Fiktiver Defekt");
     await page.getByRole("button",{name:"In Reparatur übernehmen"}).click();
     await page.getByRole("alert").waitFor();
     expect(await target.inputValue()).toBe("2027-02-01");
-    expect(await page.evaluate(()=>(window as any).writes)).toEqual([{
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes)).toEqual([{
       action:"broken",holder:"team:a",returnDue:"2027-02-01",quantity:"2",movementNote:"Fiktiver Defekt",_inline:"yes"
     }]);
     const count=page.locator("details");
@@ -65,11 +67,11 @@ browserTest("loan selection survives a failed save and count corrections require
     await count.getByRole("checkbox").check();
     const adjust=count.getByRole("button",{name:"Bestand korrigieren"});
     await adjust.click();
-    expect(await page.evaluate(()=>(window as any).writes.length)).toBe(1);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes.length)).toBe(1);
     await count.locator('[name="movementNote"]').fill("Zähltest");
     await adjust.click();
     await count.getByRole("alert").waitFor();
-    expect(await page.evaluate(()=>(window as any).writes[1])).toEqual({
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes[1])).toEqual({
       action:"count",quantity:"0",movementNote:"Zähltest",confirmCount:"yes",_inline:"yes"
     });
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){

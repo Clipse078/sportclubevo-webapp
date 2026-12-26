@@ -6,6 +6,8 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
+type FixtureWindow=Window & typeof globalThis & {release:()=>void; later:()=>void; reads:[string,string,number][]};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -50,11 +52,11 @@ browserTest("name searches require an explicit person and a closed consent panel
     await staff.waitFor();
     expect(await valid()).toBe(true);
     await staff.fill("alt");
-    await page.waitForFunction(()=>!!(window as any).release);
+    await page.waitForFunction(()=>!!(window as FixtureWindow).release);
     expect(await valid()).toBe(false);
     await staff.fill("neu");
     await page.getByRole("option",{name:/Person 2$/}).waitFor();
-    await page.evaluate(()=>(window as any).release());
+    await page.evaluate(()=>(window as FixtureWindow).release());
     await staff.press("ArrowUp");
     await staff.press("Enter");
     expect(await page.locator('[name="responsible"]').inputValue()).toBe("person:sample2123456");
@@ -73,7 +75,7 @@ browserTest("name searches require an explicit person and a closed consent panel
     const person=page.getByRole("combobox",{name:"Person suchen"});
     await person.fill("neu");
     await person.press("Enter");
-    expect(await page.evaluate(()=>(window as any).reads)).toEqual([]);
+    expect(await page.evaluate(()=>(window as FixtureWindow).reads)).toEqual([]);
     await page.getByRole("option",{name:/Person 1$/}).click();
     await page.getByText("Verlauf prüfen").click();
     await page.getByText("Widerrufen").waitFor();
@@ -97,15 +99,15 @@ browserTest("name searches require an explicit person and a closed consent panel
     await page.locator("select").selectOption("NAME_PUBLICATION");
     expect(await page.getByText("Widerrufen").count()).toBe(0);
     await page.getByText("Verlauf prüfen").click();
-    await page.waitForFunction(()=>!!(window as any).later);
+    await page.waitForFunction(()=>!!(window as FixtureWindow).later);
     await panel.click();
     await page.locator('[name="holder"]').waitFor({state:"detached"});
     await panel.click();
     await person.waitFor();
-    await page.evaluate(()=>(window as any).later());
+    await page.evaluate(()=>(window as FixtureWindow).later());
     expect(await person.inputValue()).toBe("");
     expect(await page.getByText("Widerrufen").count()).toBe(0);
-    expect(await page.evaluate(()=>(window as any).reads)).toEqual([
+    expect(await page.evaluate(()=>(window as FixtureWindow).reads)).toEqual([
       ["person:sample1123456","",0],["person:sample1123456","VIDEO_PUBLICATION",0],["person:sample1123456","VIDEO_PUBLICATION",2],
       ["person:sample1123456","VIDEO_PUBLICATION",0],["person:sample1123456","NAME_PUBLICATION",0]
     ]);

@@ -6,6 +6,8 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
+type FixtureWindow=Window & typeof globalThis & {writes:[import("./templates").Definition,boolean][]};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -48,7 +50,7 @@ browserTest("version editor validates, moves required choices and isolates previ
     await field("options1").fill(" Halle | Halle ");
     await action("Version speichern").click();
     await page.getByRole("alert").waitFor();
-    expect(await page.evaluate(()=>(window as any).writes)).toEqual([]);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes)).toEqual([]);
     await field("options1").fill(" Halle | Platz ");
     await action("Feld 2 nach oben").click();
     await page.waitForFunction(()=>document.activeElement?.getAttribute("name")==="label0");
@@ -65,7 +67,7 @@ browserTest("version editor validates, moves required choices and isolates previ
     await action("Version speichern").click();
     await page.getByRole("alert").waitFor();
     expect(await action("Vorschau").isDisabled()).toBe(true);
-    expect(await page.evaluate(()=>(window as any).writes)).toEqual([
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes)).toEqual([
       [{title:"T".repeat(100),instructions:"I".repeat(200),archived:false,fields:[
         {label:"Ort",type:"choice",options:["Halle","Platz"],required:true},
         {label:"Datum",type:"date",options:[],required:false}

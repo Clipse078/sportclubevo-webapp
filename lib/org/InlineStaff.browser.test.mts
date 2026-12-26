@@ -6,6 +6,8 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
+type FixtureWindow=Window & typeof globalThis & {unit:(id:string)=>void; changes:[string,string,string,string][]};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -49,18 +51,18 @@ browserTest("unit staff resets on a context change and needs confirmation before
     const click=(label:string)=>page.getByText(label,{exact:true}).click();
     await click("Ändern");
     await page.locator('input[name="assignment"]').waitFor({state:"attached"});
-    await page.evaluate(()=>(window as any).unit("second"));
+    await page.evaluate(()=>(window as FixtureWindow).unit("second"));
     await page.getByText("Zugewiesen · 0").waitFor();
     expect(await page.getByText("Fiktive Person").count()).toBe(0);
     expect(await page.locator('input[name="assignment"]').count()).toBe(0);
-    await page.evaluate(()=>(window as any).unit("first"));
+    await page.evaluate(()=>(window as FixtureWindow).unit("first"));
     await page.getByRole("searchbox").fill("Demo");
     await click("Demo · Person 2");
     expect(await page.locator('input[name="person"]').inputValue()).toBe("person2");
     await page.getByText("Demo · Person 2",{exact:true}).waitFor();
     await click("Abbrechen");
     await click("Beenden");
-    expect(await page.evaluate(()=>(window as any).changes)).toEqual([]);
+    expect(await page.evaluate(()=>(window as FixtureWindow).changes)).toEqual([]);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
@@ -73,7 +75,7 @@ browserTest("unit staff resets on a context change and needs confirmation before
     await page.getByText("Beendet · 0").waitFor();
     await click("Aktive Funktionen");
     await page.getByText("Zugewiesen · 1").waitFor();
-    expect(await page.evaluate(()=>(window as any).changes)).toEqual([
+    expect(await page.evaluate(()=>(window as FixtureWindow).changes)).toEqual([
       ["first","role1","v1","end"],["first","role1","v1","restore"]
     ]);
   }finally{await browser.close()}

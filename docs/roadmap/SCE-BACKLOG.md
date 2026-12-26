@@ -1560,3 +1560,8 @@ Read withdrawal flag for each historical row. Regression test plus PGlite and lo
 ### 26 December 2026 · Distinguish name collisions in loan and consent pickers
 
 Use the existing collision-safe name labels, including when names and ID endings match. Labels remain visible after selection. All 42 focused material and forms checks passed, including keyboard selection and closing the consent panel with a pending request.
+
+
+### 26 December 2026 · Type the browser test fixtures across the five workspaces
+
+Replaced 42 explicit-any assertions in eleven browser specs with fixture-specific types. ESLint across 96 scoped files has zero warnings or errors. Locked Vitest run covering 37 files passed all 156 checks locally. No changes to hosted services.

@@ -6,6 +6,8 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
+type FixtureWindow=Window & typeof globalThis & {writes:[string,FormDataEntryValue][][]};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -63,8 +65,8 @@ browserTest("template recipients stay explicit through search, retry and returni
     }
     await toggle.uncheck();
     await submit.click();
-    await page.waitForFunction(()=>(window as any).writes.length===2);
-    expect(await page.evaluate(()=>(window as any).writes)).toEqual([
+    await page.waitForFunction(()=>(window as FixtureWindow).writes.length===2);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes)).toEqual([
       [["batch","yes"],["owner","test1"],["owner","test29"],["_inline","yes"]],
       [["owner","test0"],["_inline","yes"]]
     ]);

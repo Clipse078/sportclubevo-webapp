@@ -6,6 +6,8 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {expect,it} from "vitest";
 
+type FixtureWindow=Window & typeof globalThis & {finish:()=>void; writes:Record<string,FormDataEntryValue>[]};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -46,7 +48,7 @@ browserTest("validation preserves private fields, submit intent and focus, stale
     await save.click();
     await page.getByRole("status").waitFor();
     expect(await save.isDisabled()).toBe(true);
-    await page.evaluate(()=>(window as any).finish());
+    await page.evaluate(()=>(window as FixtureWindow).finish());
     await page.getByText(/Bitte Menge/).waitFor();
     await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="alert");
     expect(await note.inputValue()).toBe("Fiktive Ergänzung");
@@ -54,11 +56,11 @@ browserTest("validation preserves private fields, submit intent and focus, stale
     await note.fill("Korrektur");
     await page.getByText("Einreichen").click();
     await page.getByRole("status").waitFor();
-    await page.evaluate(()=>(window as any).finish());
+    await page.evaluate(()=>(window as FixtureWindow).finish());
     await page.getByText(/verwerfen und neu laden/).waitFor();
     expect(await save.isDisabled()).toBe(true);
     expect(await note.inputValue()).toBe("Korrektur");
-    expect(await page.evaluate(()=>(window as any).writes)).toEqual([
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes)).toEqual([
       {note:"Fiktive Ergänzung",acknowledge:"yes",action:"edit",_inline:"yes"},
       {note:"Korrektur",acknowledge:"yes",action:"send",_inline:"yes"},
     ]);
