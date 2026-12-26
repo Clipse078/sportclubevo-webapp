@@ -1,7 +1,7 @@
 /**
  * USER-ADMIN-02C — setTenantUserRoles integration tests (lib/roles/mutations.ts)
  *
- * Requires a live PostgreSQL database (DATABASE_URL). Each test creates its
+ * Requires disposable local PostgreSQL (TEST_DATABASE_URL). Each test creates its
  * own randomly-suffixed fixtures and tears them down in afterAll.
  *
  * Covers:
@@ -40,10 +40,12 @@ import {
 import {
   assignUserRoleFixture,
   cleanupTestFixtures,
+  createRoleEditorFixture,
   createTenantRoleFixture,
   createTestMembership,
   createTestTenant,
   createTestUser,
+  ensurePermission,
   prisma,
 } from "./test-helpers";
 
@@ -63,7 +65,8 @@ async function createClubAdminRole(tenantId: string, tenantKey: string) {
   });
 }
 
-describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
+describe("USER-ADMIN-02C — setTenantUserRoles (local PostgreSQL)", () => {
+  let editorId: string;
   let tenantA: { id: string; key: string };
   let tenantB: { id: string; key: string };
   let platformRole: { id: string };
@@ -75,6 +78,8 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
     tenantA = await createTestTenant("02c-a");
     tenantB = await createTestTenant("02c-b");
     createdTenantIds.push(tenantA.id, tenantB.id);
+    editorId = await createRoleEditorFixture(tenantA.id);
+    createdUserIds.push(editorId);
 
     platformRole = await prisma.role.create({
       data: {
@@ -123,7 +128,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [role.id],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     expect(result.assigned).toEqual([role.name]);
@@ -149,7 +154,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [roleToKeep.id],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     expect(result.removed).toEqual([roleToRemove.name]);
@@ -177,7 +182,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
         tenantId: tenantA.id,
         userId: user.id,
         roleIds: [roleTenantB.id],
-        actorUserId: "actor-test",
+        actorUserId: editorId,
       }),
     ).rejects.toBeInstanceOf(RoleNotFoundError);
   });
@@ -192,7 +197,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
         tenantId: tenantA.id,
         userId: user.id,
         roleIds: [platformRole.id],
-        actorUserId: "actor-test",
+        actorUserId: editorId,
       }),
     ).rejects.toBeInstanceOf(RoleNotFoundError);
   });
@@ -207,7 +212,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
         tenantId: tenantA.id,
         userId: user.id,
         roleIds: [role.id],
-        actorUserId: "actor-test",
+        actorUserId: editorId,
       }),
     ).rejects.toBeInstanceOf(RoleUserNotFoundError);
   });
@@ -224,7 +229,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [role.id],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     expect(result.assigned).toEqual([role.name]);
@@ -245,7 +250,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     expect(result.removed).toEqual([role.name]);
@@ -265,7 +270,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [role.id],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     const mem = await prisma.tenantMembership.findUnique({
@@ -286,7 +291,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     const mem = await prisma.tenantMembership.findUnique({
@@ -303,6 +308,8 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
   it("SR-11: removing the last active canonical Club Admin is blocked (LastRequiredAdminError)", async () => {
     const tenant = await createTestTenant("sr11ca");
     createdTenantIds.push(tenant.id);
+    const localEditor = await createRoleEditorFixture(tenant.id);
+    createdUserIds.push(localEditor);
     const user = await createTestUser("sr11");
     createdUserIds.push(user.id);
     await createTestMembership(tenant.id, user.id, true);
@@ -314,7 +321,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
         tenantId: tenant.id,
         userId: user.id,
         roleIds: [],
-        actorUserId: "actor-test",
+        actorUserId: localEditor,
       }),
     ).rejects.toBeInstanceOf(LastRequiredAdminError);
   });
@@ -322,6 +329,8 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
   it("SR-12: Club Admin can be removed when another active Club Admin exists", async () => {
     const tenant = await createTestTenant("sr12ca");
     createdTenantIds.push(tenant.id);
+    const localEditor = await createRoleEditorFixture(tenant.id);
+    createdUserIds.push(localEditor);
     const userA = await createTestUser("sr12a");
     const userB = await createTestUser("sr12b");
     createdUserIds.push(userA.id, userB.id);
@@ -331,18 +340,56 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
     await assignUserRoleFixture({ userId: userA.id, roleId: caRole.id, tenantId: tenant.id });
     await assignUserRoleFixture({ userId: userB.id, roleId: caRole.id, tenantId: tenant.id });
 
-    const result = await setTenantUserRoles({
-      tenantId: tenant.id,
-      userId: userA.id,
-      roleIds: [],
-      actorUserId: "actor-test",
+    // A second role label alone does not provide a recovery path.
+    const change = { tenantId: tenant.id, userId: userA.id, roleIds: [], actorUserId: localEditor };
+    await expect(setTenantUserRoles(change)).rejects.toBeInstanceOf(LastRequiredAdminError);
+    for (const key of ["users.view", "users.manage_memberships"]) {
+      const permission = await ensurePermission(key, { module: "USERS" });
+      await prisma.rolePermission.create({ data: { roleId: caRole.id, permissionId: permission.id } });
+    }
+    const result = await setTenantUserRoles(change);
+    const audit = await prisma.auditLog.findMany({
+      where: { tenantId: tenant.id, entityId: `${userA.id}:${caRole.id}`, action: "USER_REMOVED" },
+      select: { actorUserId: true },
     });
-
+    expect(audit).toEqual([{ actorUserId: localEditor }]);
     expect(result.removed).toEqual(["Club Admin"]);
     const ur = await prisma.userRole.findFirst({
       where: { userId: userA.id, roleId: caRole.id, orgUnitId: null },
     });
     expect(ur).toBeNull();
+  });
+
+  it("serializes two concurrent admin removals and audits only the committed one", async () => {
+    const tenant = await createTestTenant("race");
+    createdTenantIds.push(tenant.id);
+    const actorUserId = await createRoleEditorFixture(tenant.id);
+    createdUserIds.push(actorUserId);
+    const admin = await createClubAdminRole(tenant.id, tenant.key);
+    for (const key of ["users.view", "users.manage_memberships"]) {
+      const permission = await ensurePermission(key, { module: "USERS" });
+      await prisma.rolePermission.create({ data: { roleId: admin.id, permissionId: permission.id } });
+    }
+    const holders = await Promise.all(["race-a", "race-b"].map(async label => {
+      const { id } = await createTestUser(label);
+      createdUserIds.push(id);
+      await createTestMembership(tenant.id, id);
+      await assignUserRoleFixture({ tenantId: tenant.id, roleId: admin.id, userId: id });
+      return id;
+    }));
+    const attempts = await Promise.allSettled(holders.map(userId =>
+      setTenantUserRoles({ tenantId: tenant.id, userId, roleIds: [], actorUserId }),
+    ));
+    expect(attempts.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    const survivor = attempts.findIndex(result => result.status === "rejected");
+    const rejected = attempts[survivor] as PromiseRejectedResult;
+    expect(rejected.reason instanceof LastRequiredAdminError || rejected.reason.code === "P2034").toBe(true);
+    expect(await prisma.userRole.findMany({
+      where: { tenantId: tenant.id, roleId: admin.id }, select: { userId: true },
+    })).toEqual([{ userId: holders[survivor] }]);
+    expect(await prisma.auditLog.findMany({
+      where: { tenantId: tenant.id, action: "USER_REMOVED" }, select: { actorUserId: true, entityId: true },
+    })).toEqual([{ actorUserId, entityId: `${holders[1 - survivor]}:${admin.id}` }]);
   });
 
   it("SR-13: last holder of a non-Club-Admin isSystem role CAN be removed", async () => {
@@ -361,7 +408,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     expect(result.removed).toEqual([systemRole.name]);
@@ -406,7 +453,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     const tenantBAssignment = await prisma.userRole.findFirst({
@@ -431,7 +478,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [roleA.id],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     const platformStillAssigned = await prisma.userRole.findUnique({
@@ -452,7 +499,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [role.id],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     let mem = await prisma.tenantMembership.findUnique({
@@ -465,7 +512,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     mem = await prisma.tenantMembership.findUnique({
@@ -486,7 +533,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
       tenantId: tenantA.id,
       userId: user.id,
       roleIds: [role.id],
-      actorUserId: "actor-test",
+      actorUserId: editorId,
     });
 
     expect(result.assigned).toEqual([]);
@@ -511,7 +558,7 @@ describe("USER-ADMIN-02C — setTenantUserRoles (live DB)", () => {
         tenantId: tenantA.id,
         userId: user.id,
         roleIds: [archivedRole.id],
-        actorUserId: "actor-test",
+        actorUserId: editorId,
       }),
     ).rejects.toBeInstanceOf(ArchivedRoleError);
   });

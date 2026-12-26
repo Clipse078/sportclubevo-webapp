@@ -1,7 +1,7 @@
 /**
  * RPERM-05 — Role mutation integration tests (lib/roles/mutations.ts)
  *
- * Requires a live PostgreSQL database (DATABASE_URL). Run against a
+ * Requires disposable local PostgreSQL (TEST_DATABASE_URL). Run against a
  * disposable local database — never STAGE. Each test creates its own
  * randomly-suffixed tenant/user/role fixtures and tears them down in
  * afterAll, so this file is safe to re-run against a database that also
@@ -48,15 +48,14 @@ import {
   DelegationForbiddenError,
   DuplicateRoleNameError,
   InactiveMembershipError,
-  InvalidPermissionScopeError,
   LastRequiredAdminError,
   ProtectedRoleError,
   RoleNotFoundError,
   RoleUserNotFoundError,
-  RoleValidationError,
 } from "@/lib/roles/errors";
 import {
   assignUserRoleFixture,
+  createRoleEditorFixture,
   createTenantRoleFixture,
   createTestMembership,
   createTestTenant,
@@ -66,8 +65,10 @@ import {
   prisma,
 } from "./test-helpers";
 
-describe("RPERM-05 — Role mutations (live DB)", () => {
+describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
+  let editorId: string;
   let tenantA: { id: string };
+  let otherEditorId: string;
   let tenantB: { id: string };
   const createdTenantIds: string[] = [];
   const createdUserIds: string[] = [];
@@ -85,11 +86,22 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
     await ensurePermission("roles.manage", { module: "ROLES", scope: "TENANT", grantableByAdmin: true });
     await ensurePermission("roles.assign", { module: "ROLES", scope: "TENANT", grantableByAdmin: true });
     await ensurePermission("users.manage_memberships", { module: "USERS", scope: "TENANT", grantableByAdmin: true });
+    editorId = await createRoleEditorFixture(tenantA.id, ["teams.view", "teams.manage", "users.manage_memberships"]);
+    otherEditorId = await createRoleEditorFixture(tenantB.id);
+    createdUserIds.push(editorId, otherEditorId);
   });
 
   afterAll(async () => {
     await cleanupTestFixtures({ tenantIds: createdTenantIds, userIds: createdUserIds });
     await prisma.$disconnect();
+  });
+
+  it("denies an editor from a different tenant even for an empty role and persists nothing", async () => {
+    const name = "Unrelated tenant editor";
+    await expect(createTenantRole({
+      tenantId: tenantA.id, name, permissionKeys: [], isActive: true, actorUserId: otherEditorId,
+    })).rejects.toBeInstanceOf(DelegationForbiddenError);
+    expect(await prisma.role.count({ where: { tenantId: tenantA.id, name } })).toBe(0);
   });
 
   it("RL-01: creates a tenant custom role with permissions atomically", async () => {
@@ -99,7 +111,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       description: "Verwaltet Dokumente",
       permissionKeys: ["teams.view", "teams.manage"],
       isActive: true,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
 
     expect(result.permissionKeys.sort()).toEqual(["teams.manage", "teams.view"]);
@@ -121,7 +133,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       name,
       permissionKeys: [],
       isActive: true,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
 
     await expect(
@@ -130,7 +142,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
         name: name.toUpperCase(),
         permissionKeys: [],
         isActive: true,
-        actorUserId: "actor-1",
+        actorUserId: editorId,
       }),
     ).rejects.toBeInstanceOf(DuplicateRoleNameError);
   });
@@ -142,7 +154,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       name,
       permissionKeys: [],
       isActive: true,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
 
     await expect(
@@ -151,7 +163,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
         name,
         permissionKeys: [],
         isActive: true,
-        actorUserId: "actor-1",
+        actorUserId: otherEditorId,
       }),
     ).resolves.toBeDefined();
   });
@@ -163,9 +175,9 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
         name: `Invalid Scope ${Date.now()}`,
         permissionKeys: ["users.manage"],
         isActive: true,
-        actorUserId: "actor-1",
+        actorUserId: editorId,
       }),
-    ).rejects.toBeInstanceOf(InvalidPermissionScopeError);
+    ).rejects.toBeInstanceOf(DelegationForbiddenError);
   });
 
   it("PS-03: rejects an unknown permission key", async () => {
@@ -175,9 +187,9 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
         name: `Unknown Perm ${Date.now()}`,
         permissionKeys: ["not.a.real.permission"],
         isActive: true,
-        actorUserId: "actor-1",
+        actorUserId: editorId,
       }),
-    ).rejects.toBeInstanceOf(RoleValidationError);
+    ).rejects.toBeInstanceOf(DelegationForbiddenError);
   });
 
   it("PS-05: rejects users.impersonate_tenant on custom roles (non-delegatable)", async () => {
@@ -193,7 +205,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
         name: `Impersonate Escalation ${Date.now()}`,
         permissionKeys: ["users.impersonate_tenant"],
         isActive: true,
-        actorUserId: "actor-1",
+        actorUserId: editorId,
       }),
     ).rejects.toBeInstanceOf(DelegationForbiddenError);
 
@@ -202,7 +214,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       name: `R8 Base ${Date.now()}`,
       permissionKeys: ["teams.view"],
       isActive: true,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
 
     await expect(
@@ -210,9 +222,13 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
         tenantId: tenantA.id,
         roleId: role.id,
         permissionKeys: ["users.impersonate_tenant"],
-        actorUserId: "actor-1",
+        actorUserId: editorId,
       }),
-    ).rejects.toBeInstanceOf(InvalidPermissionScopeError);
+    ).rejects.toBeInstanceOf(DelegationForbiddenError);
+    const retained = await prisma.rolePermission.findMany({
+      where: { roleId: role.id }, select: { permission: { select: { key: true } } },
+    });
+    expect(retained).toEqual([{ permission: { key: "teams.view" } }]);
   });
 
   it("RL-04: renames and edits description of a custom role", async () => {
@@ -221,7 +237,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       name: `Original Name ${Date.now()}`,
       permissionKeys: [],
       isActive: true,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
 
     const updated = await updateTenantRoleDetails({
@@ -229,7 +245,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       roleId: role.id,
       name: "Renamed Role",
       description: "Neue Beschreibung",
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
 
     expect(updated.name).toBe("Renamed Role");
@@ -242,14 +258,14 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       name: `Archivable ${Date.now()}`,
       permissionKeys: [],
       isActive: true,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
 
     const archived = await updateTenantRoleDetails({
       tenantId: tenantA.id,
       roleId: role.id,
       isArchived: true,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
     expect(archived.isArchived).toBe(true);
 
@@ -257,7 +273,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       tenantId: tenantA.id,
       roleId: role.id,
       isArchived: false,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
     expect(restored.isArchived).toBe(false);
   });
@@ -268,14 +284,14 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       name: `Archived Perms ${Date.now()}`,
       permissionKeys: ["teams.view"],
       isActive: true,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
 
     const active = await setTenantRolePermissions({
       tenantId: tenantA.id,
       roleId: role.id,
       permissionKeys: ["teams.view", "teams.manage"],
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
     expect(active.permissionKeys.sort()).toEqual(["teams.manage", "teams.view"]);
 
@@ -283,7 +299,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       tenantId: tenantA.id,
       roleId: role.id,
       isArchived: true,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
 
     await expect(
@@ -291,7 +307,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
         tenantId: tenantA.id,
         roleId: role.id,
         permissionKeys: ["teams.view"],
-        actorUserId: "actor-1",
+        actorUserId: editorId,
       }),
     ).rejects.toBeInstanceOf(ArchivedRoleError);
   });
@@ -309,7 +325,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
         tenantId: tenantA.id,
         roleId: systemRole.id,
         name: "Renamed",
-        actorUserId: "actor-1",
+        actorUserId: editorId,
       }),
     ).rejects.toBeInstanceOf(ProtectedRoleError);
 
@@ -318,7 +334,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
         tenantId: tenantA.id,
         roleId: systemRole.id,
         isArchived: true,
-        actorUserId: "actor-1",
+        actorUserId: editorId,
       }),
     ).rejects.toBeInstanceOf(ProtectedRoleError);
   });
@@ -336,7 +352,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
         tenantId: tenantA.id,
         roleId: systemRole.id,
         permissionKeys: ["teams.view"], // drops all three essential keys
-        actorUserId: "actor-1",
+        actorUserId: editorId,
       }),
     ).rejects.toBeInstanceOf(ProtectedRoleError);
 
@@ -345,7 +361,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       tenantId: tenantA.id,
       roleId: systemRole.id,
       permissionKeys: ["roles.manage", "roles.assign", "users.manage_memberships"],
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
     expect(result.permissionKeys).not.toContain("teams.view");
   });
@@ -384,7 +400,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       tenantId: tenantA.id,
       roleId: role.id,
       userId: user.id,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
     expect(first.assigned).toBe(true);
 
@@ -392,7 +408,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       tenantId: tenantA.id,
       roleId: role.id,
       userId: user.id,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
     expect(second.assigned).toBe(false);
 
@@ -407,7 +423,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
     const role = await createTenantRoleFixture({ tenantId: tenantA.id, name: `Inactive Target ${Date.now()}` });
 
     await expect(
-      assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: "actor-1" }),
+      assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: editorId }),
     ).rejects.toBeInstanceOf(InactiveMembershipError);
   });
 
@@ -417,7 +433,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
     const role = await createTenantRoleFixture({ tenantId: tenantA.id, name: `No Membership Target ${Date.now()}` });
 
     await expect(
-      assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: "actor-1" }),
+      assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: editorId }),
     ).rejects.toBeInstanceOf(RoleUserNotFoundError);
   });
 
@@ -427,12 +443,12 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
     await createTestMembership(tenantA.id, user.id, true);
     const role = await createTenantRoleFixture({ tenantId: tenantA.id, name: `Removable ${Date.now()}` });
 
-    await assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: "actor-1" });
+    await assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: editorId });
     const removed = await removeTenantRoleAssignment({
       tenantId: tenantA.id,
       roleId: role.id,
       userId: user.id,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
     expect(removed.removed).toBe(true);
 
@@ -450,7 +466,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
     const roleInB = await createTenantRoleFixture({ tenantId: tenantB.id, name: `Cross Tenant Role ${Date.now()}` });
 
     await expect(
-      assignTenantRoleToUser({ tenantId: tenantA.id, roleId: roleInB.id, userId: user.id, actorUserId: "actor-1" }),
+      assignTenantRoleToUser({ tenantId: tenantA.id, roleId: roleInB.id, userId: user.id, actorUserId: editorId }),
     ).rejects.toBeInstanceOf(RoleNotFoundError);
   });
 
@@ -465,7 +481,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
     });
 
     await expect(
-      assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: "actor-1" }),
+      assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: editorId }),
     ).rejects.toBeInstanceOf(ArchivedRoleError);
   });
 
@@ -490,7 +506,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
         tenantId: tenantA.id,
         roleId: systemRole.id,
         userId: userOne.id,
-        actorUserId: "actor-1",
+        actorUserId: editorId,
       }),
     ).rejects.toBeInstanceOf(LastRequiredAdminError);
 
@@ -501,7 +517,7 @@ describe("RPERM-05 — Role mutations (live DB)", () => {
       tenantId: tenantA.id,
       roleId: systemRole.id,
       userId: userOne.id,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
     expect(result.removed).toBe(true);
   });

@@ -1,6 +1,6 @@
 /**
  * ADMIN-MASTERDATA-UX-01 (Part A) — Person <-> tenant-role assignment
- * integration tests (live DB, disposable — never STAGE; see
+ * integration tests (local TEST_DATABASE_URL, disposable — never STAGE; see
  * lib/roles/__tests__/test-helpers.ts).
  *
  * Covers the task's Part A test list end-to-end through the canonical
@@ -17,7 +17,7 @@
  *      permission-gated API route itself; see
  *      app/api/tenant/roles/[id]/members/__tests__/route.test.ts, which
  *      this UI reuses verbatim)
- *   7. Person without a linked User (getPersonById().user === null)
+ *   7. Person without a linked User (getPersonByIdForTenant().user === null)
  *   8. role changes use the canonical UserRole relationship (asserted
  *      directly against the UserRole table, not a second model)
  */
@@ -26,8 +26,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { assignTenantRoleToUser, removeTenantRoleAssignment } from "@/lib/roles/mutations";
 import { RoleNotFoundError } from "@/lib/roles/errors";
 import { getTenantRoleAssignmentForUser, getTenantRolesOverview } from "@/lib/roles/tenant-queries";
-import { getPersonById } from "@/lib/people/queries";
+import { getPersonByIdForTenant } from "@/lib/people/queries";
 import {
+  createRoleEditorFixture,
   createTenantRoleFixture,
   createTestMembership,
   createTestTenant,
@@ -38,7 +39,8 @@ import {
   uniqueSuffix,
 } from "./test-helpers";
 
-describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (live DB)", () => {
+describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (local PostgreSQL)", () => {
+  let editorId: string;
   let tenantA: { id: string };
   let tenantB: { id: string };
   const createdTenantIds: string[] = [];
@@ -49,6 +51,8 @@ describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (live DB)
     tenantA = await createTestTenant("person-role-a");
     tenantB = await createTestTenant("person-role-b");
     createdTenantIds.push(tenantA.id, tenantB.id);
+    editorId = await createRoleEditorFixture(tenantA.id);
+    createdUserIds.push(editorId);
 
     await ensurePermission("roles.manage", { module: "ROLES", scope: "TENANT", grantableByAdmin: true });
     await ensurePermission("roles.assign", { module: "ROLES", scope: "TENANT", grantableByAdmin: true });
@@ -69,6 +73,7 @@ describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (live DB)
 
     const person = await prisma.person.create({
       data: {
+        tenantId: tenantA.id,
         firstName: "Test",
         lastName: `Person-${label}-${suffix}`,
         userId: user.id,
@@ -83,12 +88,12 @@ describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (live DB)
   it("7. Person without a linked User resolves user: null (no-account state)", async () => {
     const suffix = uniqueSuffix();
     const person = await prisma.person.create({
-      data: { firstName: "Ohne", lastName: `Konto-${suffix}` },
+      data: { tenantId: tenantA.id, firstName: "Ohne", lastName: `Konto-${suffix}` },
       select: { id: true },
     });
     createdPersonIds.push(person.id);
 
-    const loaded = await getPersonById(person.id);
+    const loaded = await getPersonByIdForTenant(person.id, tenantA.id);
     expect(loaded?.userId).toBeNull();
     expect(loaded?.user).toBeNull();
   });
@@ -96,8 +101,9 @@ describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (live DB)
   it("1/8. FIRST inspects and reuses the explicit Person.userId <-> User relation — no email matching", async () => {
     const { user, person } = await createLinkedPerson("explicit-link");
 
-    const loaded = await getPersonById(person.id);
+    const loaded = await getPersonByIdForTenant(person.id, tenantA.id);
     expect(loaded?.userId).toBe(user.id);
+    expect(await getPersonByIdForTenant(person.id, tenantB.id)).toBeNull();
     expect(loaded?.user?.id).toBe(user.id);
     expect(loaded?.user?.email).toBe(user.email);
   });
@@ -107,9 +113,9 @@ describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (live DB)
     await createTestMembership(tenantA.id, user.id, true);
     const role = await createTenantRoleFixture({ tenantId: tenantA.id, name: `Zugang Rolle ${Date.now()}` });
 
-    await assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: "actor-1" });
+    await assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: editorId });
 
-    const loaded = await getPersonById(person.id);
+    const loaded = await getPersonByIdForTenant(person.id, tenantA.id);
     const assignment = await getTenantRoleAssignmentForUser(tenantA.id, loaded!.userId!);
 
     expect(assignment).not.toBeNull();
@@ -129,7 +135,7 @@ describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (live DB)
       tenantId: tenantA.id,
       roleId: role.id,
       userId: user.id,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
     expect(result.assigned).toBe(true);
 
@@ -142,7 +148,7 @@ describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (live DB)
     await createTestMembership(tenantA.id, user.id, true);
     const role = await createTenantRoleFixture({ tenantId: tenantA.id, name: `Remove Test ${Date.now()}` });
 
-    await assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: "actor-1" });
+    await assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: editorId });
     let assignment = await getTenantRoleAssignmentForUser(tenantA.id, user.id);
     expect(assignment!.roleIds).toContain(role.id);
 
@@ -150,7 +156,7 @@ describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (live DB)
       tenantId: tenantA.id,
       roleId: role.id,
       userId: user.id,
-      actorUserId: "actor-1",
+      actorUserId: editorId,
     });
     expect(result.removed).toBe(true);
 
@@ -164,7 +170,7 @@ describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (live DB)
     const roleInB = await createTenantRoleFixture({ tenantId: tenantB.id, name: `Tenant B Role ${Date.now()}` });
 
     await expect(
-      assignTenantRoleToUser({ tenantId: tenantA.id, roleId: roleInB.id, userId: user.id, actorUserId: "actor-1" }),
+      assignTenantRoleToUser({ tenantId: tenantA.id, roleId: roleInB.id, userId: user.id, actorUserId: editorId }),
     ).rejects.toBeInstanceOf(RoleNotFoundError);
 
     // Read side never lists a role belonging to a different tenant either.
@@ -191,7 +197,7 @@ describe("ADMIN-MASTERDATA-UX-01 — Person <-> tenant-role assignment (live DB)
           tenantId: tenantA.id,
           roleId: platformRole.id,
           userId: user.id,
-          actorUserId: "actor-1",
+          actorUserId: editorId,
         }),
       ).rejects.toBeInstanceOf(RoleNotFoundError);
 
