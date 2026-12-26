@@ -63,7 +63,7 @@ describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Einstellungen" })).toBeInTheDocument();
 
-    expect(screen.getByRole("link", { name: "Neue Mitteilung" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Neue Nachricht" })).toHaveAttribute(
       "href",
       "/dashboard/communication/mitteilungen/new",
     );
@@ -81,7 +81,7 @@ describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
     expect(screen.queryByText(/Unified Inbox/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/IMAP/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Empfängervorschau/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Neue Nachricht/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /^Neue Nachricht$/ })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Signatur verwalten" })).toBeInTheDocument();
     expect(screen.queryByText(/Demnächst/i)).not.toBeInTheDocument();
   });
@@ -91,7 +91,7 @@ describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
 
     render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
 
-    expect(screen.queryByRole("link", { name: "Neue Mitteilung" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Neue Nachricht" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Neue Kampagne" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Mitteilungen öffnen" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Kampagnen öffnen" })).toBeInTheDocument();

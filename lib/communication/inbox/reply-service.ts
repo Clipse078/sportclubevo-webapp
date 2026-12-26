@@ -157,6 +157,14 @@ export async function replyToCommunicationCenterConversation(input: {
   if (getRuntimeEnvironment().isAcceptance) {
     throw new CommunicationCenterError("OUTBOUND_DISABLED", "Versand auf STAGE gesperrt.");
   }
+  const replyPolicy = await assertConversationAllowsReplies({
+    tenantId: input.tenantId,
+    conversationId: conversation.id,
+  });
+  if (!replyPolicy.repliesAllowed) {
+    throw new CommunicationCenterError("REPLIES_DISABLED", "Antworten sind für diese Nachricht deaktiviert.");
+  }
+  if (replyPolicy.channel !== conversation.channel) throw changedReplyTarget();
   if (conversation.channel === "EMAIL" && (conversation.mailboxOrganization === "TRASHED" ||
       !input.expectedInboundMessageId || conversation.messages[0]?.id !== input.expectedInboundMessageId)) {
     throw changedReplyTarget();
@@ -188,16 +196,6 @@ export async function replyToCommunicationCenterConversation(input: {
     throw error;
   }
 
-  const replyPolicy = await assertConversationAllowsReplies({
-    tenantId: input.tenantId,
-    conversationId: conversation.id,
-  });
-  if (!replyPolicy.repliesAllowed) {
-    throw new CommunicationCenterError(
-      "REPLIES_DISABLED",
-      "Antworten sind für diese Nachricht deaktiviert.",
-    );
-  }
   if (replyPolicy.channel === "SCE") {
     const { replyToSceDirectConversation } = await import(
       "@/lib/communication/direct/direct-reply-service"
