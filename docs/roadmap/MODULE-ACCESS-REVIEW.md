@@ -269,3 +269,8 @@ No route or grant changes. The server still validates active tenant operator, ac
 ### 26 December · Narrowing an archived ACL
 
 No new permission. Only an active eligible creator already on the latest ACL may remove another existing reader. No self-removal, replacement grant or assigned successor. The creator takes responsibility if removing the lead. Existing whole-team restriction stays separate. Reasons and removed names stay within the restricted revision history. Earlier grants cannot restore access. Checked creator, lead, unrelated account, withdrawn grant, former eligibility and other tenant. No live role or case change.
+
+
+### 26 December · Case reviewer names
+
+The account query still selects only id, firstName and lastName after the active scoped administration gate. Labels are for display only, never used as keys or as proof of authority. No contact details, photos or extra people loaded. Synthetic test verifies roster order independence and identical grant set.

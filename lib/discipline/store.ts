@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
-import { standardCategories, canRead, type Report, type Ticket, type Summary } from "./workflow";
+import { reviewerLabels, standardCategories, canRead, type Report, type Ticket, type Summary } from "./workflow";
 
 export async function caseContext() {
   const tenant = await requireActiveTenantId();
@@ -25,7 +25,7 @@ export async function caseContext() {
     }),
     prisma.tenant.findUnique({ where: { id: tenant }, select: { timezone: true } })
   ]);
-  const reviewers = accounts.map(u => ({ id: u.id, name: [u.firstName, u.lastName].join(" ").trim() }));
+  const reviewers = reviewerLabels(accounts.map(u => ({ id: u.id, name: [u.firstName, u.lastName].join(" ").trim() })));
   const eligible = reviewers.map(u => u.id);
   if (!eligible.includes(user.id)) notFound();
   let zone = club?.timezone || "UTC";

@@ -1415,3 +1415,10 @@ Preview and save use the same definition parser. Reject malformed, empty, gapped
 A creator can remove one grant from a closed or archived case with a recorded reason. Preview the remaining readers and any lead handover before saving. The case stays closed or archived.
 
 122/122 focused local checks across 34 files. The local Chromium and PGlite bridge completed 14 persisted revisions at 320, 390 and 1440 px including assignment, delegation, feedback return, confirmation, close, archive, revocation and reopen. After the removal, fresh detail/history and save calls were denied to the removed account and its list count was zero. Synthetic records and mocked identity only.
+
+
+### 26 December · Case reviewer clarity
+
+Distinguish same-name accounts and blank display names in the authorised reviewer list and private assignment history. Uses an opaque account suffix or a roster-local number for short or colliding IDs. Matching is case-insensitive and normalizes spaces. No change to eligibility.
+
+123/123 focused local checks. Reran the 14-revision Chromium and PGlite flow, concurrent-write and access checks. No deployment.

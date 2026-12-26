@@ -117,3 +117,21 @@ test("selective revocation uses latest readers and records who lost leadership i
   expect(args[7]).toContain("Ohne Zugriff · Test b · Leitung · Test a");
   expect(mocks.refresh).toHaveBeenCalledWith("/dashboard/vorfaelle-disziplin");
 });
+
+test("case selectors distinguish homonyms without fetching contact information",async()=>{
+  const accounts=[
+    {id:"test-000001",firstName:"Demo",lastName:"Gleich"},
+    {id:"test-000002",firstName:"demo ",lastName:"gleich"},
+    {id:"a",firstName:"",lastName:""},
+    {id:"b",firstName:"",lastName:""},
+    {id:"c",firstName:"Test",lastName:"Solo"},
+  ];
+  mocks.reviewers.mockResolvedValueOnce(accounts);
+  const ctx=await caseContext();
+  expect(ctx.reviewers.map(r=>r.name)).toEqual(["Demo Gleich · Konto 000001","demo gleich · Konto 000002",
+    "Konto 1","Konto 2","Test Solo"]);
+  expect(ctx.eligible).toEqual(accounts.map(a=>a.id));
+  expect(mocks.reviewers.mock.calls[0][0].select).toEqual({id:true,firstName:true,lastName:true});
+  mocks.reviewers.mockResolvedValueOnce([...accounts].reverse());
+  expect((await caseContext()).reviewers.reverse()).toEqual(ctx.reviewers);
+});
