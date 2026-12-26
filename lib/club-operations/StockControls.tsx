@@ -121,22 +121,29 @@ export function StockList({items}:{items:StockSummary[]}){
         <h2 className="font-semibold" role="status">Artikel · {matches.length}</h2>
         {(q||category||location||filter!=="all")&&<button type="button" className="min-h-11 underline" onClick={reset}>Zurücksetzen</button>}
       </div>
+      <div aria-hidden="true" className="hidden lg:grid lg:grid-cols-[1.4fr_1fr_1.2fr_1.3fr] gap-x-4 border-t border-[var(--border)] px-4 py-2 text-xs font-semibold text-[color:var(--text-2)]">
+        <span>Artikel & Kategorie</span><span>Standort & Verantwortung</span><span>Verfügbarkeit</span><span>Handlungsbedarf</span>
+      </div>
       {!matches.length&&<p className="border-t p-5">{!items.length?"Noch kein Material erfasst.":"Keine Artikel in dieser Ansicht."}</p>}
       {matches.slice(start,start+size).map(x=><a key={x.id} href={"/vereinsleitung/material?item="+encodeURIComponent(x.id)+"#inventory"}
-        className="grid items-center gap-x-4 gap-y-2 border-t border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.3fr]">
+        className="relative grid items-center gap-x-4 gap-y-2 border-t border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.3fr]">
         <div><strong>{x.title}</strong><p className="text-[color:var(--text-2)]">{[x.sample&&"Testartikel",x.category].filter(Boolean).join(" · ")}</p></div>
         <div>{x.location}<p className="text-[color:var(--text-2)]">{x.responsible}</p></div>
         <div className="tabular-nums">
           <strong>{x.free} / {x.total} verfügbar</strong>
+          <div aria-hidden="true" className="my-1.5 h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-slate-200">
+            <div className={x.low?"h-full bg-amber-600":"h-full bg-teal-700"} style={{width:(x.total>0?100*x.free/x.total:0)+"%"}}/>
+          </div>
           <div className="flex flex-wrap gap-x-3 text-xs text-[color:var(--text-2)]">
             {x.borrowed>0&&<p>{x.borrowed} ausgeliehen</p>}{x.repair>0&&<p>{x.repair} in Reparatur</p>}
           </div>
         </div>
-        <div className="space-y-1 text-sm tabular-nums">
+        <div className="space-y-1 pr-6 text-sm tabular-nums">
           {x.late>0&&<p className="text-[color:var(--sce-danger)]"><strong>Überfällig · {x.late} Stück</strong><br/>Älteste Frist · <time dateTime={x.firstLate} className="whitespace-nowrap">{x.firstLate.split("-").reverse().join(".")}</time></p>}
           {x.soon>0&&<p>{x.soon} bald fällig · ab <time dateTime={x.firstSoon} className="whitespace-nowrap">{x.firstSoon.split("-").reverse().join(".")}</time></p>}
-          {x.low&&!x.archive&&<p className="text-[color:var(--sce-warning)]">Nachbestellen</p>}
+          {x.low&&!x.archive&&<p className="w-fit rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">Nachbestellen</p>}
         </div>
+        <span aria-hidden="true" className="absolute right-3 top-3 text-xl text-[color:var(--sce-primary)] lg:top-1/2 lg:-translate-y-1/2">›</span>
       </a>)}
     </section>
     {matches.length>size&&<div className="flex items-center justify-between">
@@ -169,7 +176,7 @@ export function Stocktake({action,free,lastCount}:{
         <input className={field} name="movementNote" maxLength={300} required={changed}/>
       </label>
       <label className="flex min-h-11 cursor-pointer items-center gap-2">
-        <input key={raw} type="checkbox" name="confirmCount" value="yes" className="size-5 shrink-0" required/>
+        <input key={raw} type="checkbox" role="switch" className="appearance-none relative inline-block h-6 w-11 shrink-0 cursor-pointer rounded-full border border-slate-500 bg-slate-500 before:absolute before:left-0.5 before:top-0.5 before:size-[18px] before:rounded-full before:bg-white before:transition-transform checked:border-[var(--sce-primary)] checked:bg-[var(--sce-primary)] checked:before:translate-x-5 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 forced-colors:appearance-auto" name="confirmCount" value="yes" required/>
         {delta===null?"Zählung bestätigen":Number(raw)+" freie Stück bestätigen"}
       </label>
       <button className={button} disabled={delta===null}>{changed?"Bestand korrigieren":"Zählung speichern"}</button>
