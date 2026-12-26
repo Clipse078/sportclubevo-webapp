@@ -1477,3 +1477,8 @@ Owners can park and restore the saved draft without sending, approving or affect
 ### 26 December · Find teams in the organisation overview
 - Show seasonal placements on demand, or search by team name through collapsed branches. Distinguish additional units. Jump to the exact existing editor and focus its selector without leaving the page. No second query or list of team objects.
 - 137/137 local tests over 36 files including real chart and editor components under an isolated shell. Seventy-unit synthetic chart at eight widths. Verified conflict suppression, editor focus from a secondary link, no writes and no team names outside the authorised context.
+
+
+### 26 December · Stock follow-up on approved requests
+- Show current units across all issues of that article to the same team and a direct link to the item. No return implied against a specific request.
+- 138/138 focused tests. Synthetic PGlite and React rendering showed the correct total to the owner and reviewer after concurrent booking and approval retries. Hidden when team access is removed. Another user could not open the request.

@@ -17,7 +17,7 @@ import { PageShell } from "@/components/ui/page";
 import { activeAdmin, inventoryContext } from "./access";
 import type { RequestState } from "./workflows";
 import { type Inventory } from "./inventory";
-import { changedFields, changeDraftArchive, articleLabel, issuePreview, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
+import { inventoryHandoff, changedFields, changeDraftArchive, articleLabel, issuePreview, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
 
 type Row = {id:string; revision:number; body:Application; action:string; changed:Date;actor:string};
 type Article = {id:string;revision:number;body:Inventory};
@@ -180,22 +180,26 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   const ownerDraft=b?.owner===user && !b.archived && (b.state==="draft"||b.state==="returned");
   const editable=ownerDraft&&(!b?.material||canIssue);
   const check=canIssue&&b?.reviewer===user&&b.state==="submitted"?b.material:undefined;
-  // Fetch only a current display label and aggregate availability. Never pass
+  const issued=canIssue&&b?.state==="approved"?b.material:undefined;
+  const focus=check??issued;
+  // Fetch only labels and aggregate counts. Never pass
   // stock notes, borrower keys or individual loans to the forms workspace.
-  const [articles,teams]=canIssue && (editable||(!item&&!inbox)||check)?await Promise.all([
-    prisma.$queryRaw<{id:string;title:string;variant?:string;location:string;free:number}[]>`
+  const [articles,teams]=canIssue && (editable||(!item&&!inbox)||focus)?await Promise.all([
+    prisma.$queryRaw<{id:string;title:string;variant?:string;location:string;free:number;held:number|null}[]>`
       SELECT id,body->>'title' AS title,body->>'variant' AS variant,body->>'location' AS location,
+        CASE WHEN ${Boolean(issued)} THEN COALESCE((body#>'{stock,loans}'->>(${"team:"+(issued?.team??"")}::text))::float8,0) END AS held,
         ((body#>>'{stock,total}')::numeric-(body#>>'{stock,repair}')::numeric-
         COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(body#>'{stock,loans}')),0))::float8 AS free
       FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
-        WHERE tenant=${t} AND kind='stock' AND (${check?.article??""}='' OR id=${check?.article??""})
+        WHERE tenant=${t} AND kind='stock' AND (${!focus} OR id=${focus?.article??""})
         ORDER BY id,revision DESC) latest
       WHERE COALESCE((body->>'archived')::boolean,false)=false ORDER BY title,variant,location,id`,
-    prisma.team.findMany({where:{tenantId:t,isActive:true,...(check?{id:check.team}:{})},select:{id:true,name:true},orderBy:{name:"asc"}}),
+    prisma.team.findMany({where:{tenantId:t,isActive:true,...(focus?{id:focus.team}:{})},select:{id:true,name:true},orderBy:{name:"asc"}}),
   ]):[[],[]];
   const offers=articles.filter(a=>Number.isSafeInteger(a.free)&&a.free>=0)
     .map(a=>({id:a.id,name:articleLabel(a),free:a.free}));
   const preview=check?issuePreview(check,today,offers[0],teams[0]):undefined;
+  const handoff=issued?inventoryHandoff(issued,articles[0],teams[0]):null;
   const reviewers=people.filter(p=>p.id!==user && (!b?.assignedReviewer || b.assignedReviewer===p.id));
   const editor=<OperationForm key={JSON.stringify([t,user,row?.id,row?.revision])} action={send} className="grid gap-3 py-4 sm:grid-cols-2">
     {b?.sheet?<input type="hidden" name="title" value={b.title}/>:<label>Betreff<input className={input} name="title" required maxLength={100} defaultValue={b?.title}/></label>}
@@ -239,6 +243,10 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       {!editable&&<><p className="whitespace-pre-wrap">{b.note}</p>
       <p>Von {name(b.owner)} · Freigabe durch {name(b.reviewer)}</p>
       {b.material&&<p className="rounded-xl bg-slate-50 p-3">{b.material.quantity} × {b.material.title} · {canIssue?b.material.teamName:"Team"} · bis {b.material.due}</p>}</>}
+      {handoff&&<div className="flex flex-wrap items-center justify-between gap-3">
+        <p>Beim Team · <strong>{handoff.held} Stück</strong> <span className="text-slate-600">aus allen Ausgaben dieses Artikels</span></p>
+        <a className={button} href={handoff.href}>Zum Artikel</a>
+      </div>}
       {b.reason&&<p className="rounded-xl bg-slate-50 p-3"><strong>{b.state==="returned"?"Bitte ergänzen":"Begründung"}</strong> · {b.reason}</p>}
       {ownerDraft&&!editable&&<p role="status" className="rounded-xl bg-amber-50 p-3">Für Änderungen am Materialantrag fehlt die Berechtigung für Material und Teams.</p>}
       {editable&&editor}

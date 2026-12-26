@@ -203,7 +203,7 @@ test("club-local return windows count units across borrowers, overlap and year b
   assert.deepEqual(returnWindow(e,day,until),{late:0,soon:6,firstLate:"",firstSoon:day});
 });
 
-import {issuePreview} from "./requests";
+import {inventoryHandoff, issuePreview} from "./requests";
 test("approval preview is unavailable for changed teams, articles, expired dates and missing or insufficient balance",()=>{
   const today="2026-12-26";
   const request={title:"Set · M",article:"set",team:"t",teamName:"Test",quantity:2,due:today};
@@ -264,4 +264,18 @@ test("physical counts correct only free stock, including zero and verified match
   assert.throws(()=>stocktake({...item,lots:[]},5,today,""));
   assert.throws(()=>stocktake({...item,archived:true},5,today,""));
   assert.throws(()=>stocktake(item,5,today,"a".repeat(301)));
+});
+
+test("approved request handoff shows only a verified team-wide balance, including zero",()=>{
+  const m={article:"kit",title:"Kegel · S · Halle",quantity:2,due:"2027-01-01",team:"t1",teamName:"Team"};
+  const team={id:"t1",name:"Team"};
+  const item={id:"kit",title:"Kegel",variant:"S",location:"Halle",held:6,note:"private"};
+  assert.deepEqual(inventoryHandoff(m,item,team),{held:6,href:"/vereinsleitung/material?item=kit#inventory"});
+  assert.equal(inventoryHandoff(m,{...item,held:0},team)?.held,0);
+  for(const held of [-1,null,1.5,NaN])assert.equal(inventoryHandoff(m,{...item,held},team),null);
+  for(const changed of [{id:"other"},{location:"Stadion"},{variant:"L"}])
+    assert.equal(inventoryHandoff(m,{...item,...changed},team),null);
+  assert.equal(inventoryHandoff(m,undefined,team),null);
+  for(const other of [undefined,{...team,name:"Neu"},{...team,id:"t2"}])
+    assert.equal(inventoryHandoff(m,item,other),null);
 });

@@ -89,3 +89,14 @@ export function changedFields(previous:Application|undefined,current:Application
   });
   return changes;
 }
+
+// A return is posted against a holder and a date, not an individual request.
+// Never infer that the units from this approval were returned or lost.
+export function inventoryHandoff(m:MaterialRequest,
+  item:{id:string;title:string;variant?:string;location:string;held:number|null}|undefined,
+  team:{id:string;name:string}|undefined) {
+  if(!item || !team || !m.article || item.id!==m.article || articleLabel(item)!==m.title ||
+    !m.team || team.id!==m.team || team.name!==m.teamName || item.held===null ||
+    !Number.isSafeInteger(item.held) || item.held<0)return null;
+  return {held:item.held,href:"/vereinsleitung/material?item="+encodeURIComponent(item.id)+"#inventory"};
+}

@@ -312,3 +312,7 @@ No new route or grant. Existing active operator, actor and tenant checks apply. 
 
 ### 26 December · Chart team shortcuts
 - Reuse the existing tenant-wide seasonal editor context only. No new read grants, URLs, storage, writes or recipient expansion. Skip ambiguous primary links and inactive units. Existing authenticated update and audit path retained.
+
+
+### 26 December · Approved material summary
+- Only on the scoped owner or reviewer detail with current inventory and team grants. Limit the existing lookup to one current article and active team, compare both labels and IDs, and project a single balance. No holder IDs, movement notes or borrower list in Forms. The linked inventory page enforces its own permissions.
