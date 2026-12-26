@@ -115,6 +115,8 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
               <TenantRoleDetailsForm
                 roleId={role.id}
                 initialName={role.name}
+                initialUpdatedAt={role.updatedAt.toISOString()}
+                initialPermissionKeys={role.permissions.map(p => p.key)}
                 initialDescription={role.description}
                 isArchived={role.isArchived}
                 isSystem={role.isSystem}

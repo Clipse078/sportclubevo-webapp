@@ -1,7 +1,7 @@
 /**
  * RPERM-05 — /api/tenant/roles route tests
  *
- * Mocks the canonical live permission gate (requireApiAnyPermission) and
+ * Mocks the session and live permission data underneath the actual tenant guard, and
  * the query/mutation layer, following the existing repository pattern
  * (see app/api/workspace/folders/__tests__/route.test.ts). Verifies:
  *   - 403 when the live permission check fails
@@ -16,13 +16,20 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  requireApiAnyPermission: vi.fn(),
+  auth: vi.fn(),
+  membership: vi.fn(),
+  effective: vi.fn(),
+  roles: vi.fn(),
   getTenantRolesOverview: vi.fn(),
   createTenantRole: vi.fn(),
 }));
 
-vi.mock("@/lib/permissions/require-api-any-permission", () => ({
-  requireApiAnyPermission: mocks.requireApiAnyPermission,
+vi.mock("@/auth", () => ({ auth: mocks.auth }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  tenantMembership: { findFirst: mocks.membership }, userRole: { findMany: mocks.roles },
+} }));
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  createEffectivePermissionResolver: () => ({ getEffectivePermissions: mocks.effective }),
 }));
 
 vi.mock("@/lib/roles/tenant-queries", () => ({
@@ -40,21 +47,18 @@ const SESSION_TENANT_ID = "tenant-session";
 const ACTOR_USER_ID = "user-1";
 
 function mockAuthorized(overrides: { tenantId?: string | null; userId?: string | null } = {}) {
-  mocks.requireApiAnyPermission.mockResolvedValue({
-    ok: true,
-    status: 200,
-    error: null,
-    session: {
-      user: {
-        id: overrides.userId === undefined ? ACTOR_USER_ID : overrides.userId,
-        activeTenantId: overrides.tenantId === undefined ? SESSION_TENANT_ID : overrides.tenantId,
-      },
-    },
-  });
+  mocks.auth.mockResolvedValue({ user: {
+    id: overrides.userId === undefined ? ACTOR_USER_ID : overrides.userId,
+    activeTenantId: overrides.tenantId === undefined ? SESSION_TENANT_ID : overrides.tenantId,
+  } });
+  mocks.membership.mockResolvedValue({ id: "membership" });
+  mocks.effective.mockResolvedValue({ platform: [], tenant: ["roles.view", "roles.manage"] });
+  mocks.roles.mockResolvedValue([]);
 }
 
-function mockDenied(status = 403, error = "Forbidden") {
-  mocks.requireApiAnyPermission.mockResolvedValue({ ok: false, status, error, session: null });
+function mockDenied() {
+  mockAuthorized();
+  mocks.effective.mockResolvedValue({ platform: [], tenant: [] });
 }
 
 function makePostRequest(body: unknown): NextRequest {
@@ -66,7 +70,7 @@ function makePostRequest(body: unknown): NextRequest {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
 
 describe("GET /api/tenant/roles", () => {
@@ -74,6 +78,20 @@ describe("GET /api/tenant/roles", () => {
     mockDenied();
     const res = await GET();
     expect(res.status).toBe(403);
+    expect(mocks.getTenantRolesOverview).not.toHaveBeenCalled();
+  });
+
+  it("returns 401 without an authenticated session", async () => {
+    mocks.auth.mockResolvedValue(null);
+    expect((await GET()).status).toBe(401);
+    expect(mocks.getTenantRolesOverview).not.toHaveBeenCalled();
+  });
+
+  it("rejects an inactive or unrelated tenant membership", async () => {
+    mockAuthorized();
+    mocks.membership.mockResolvedValue(null);
+    expect((await GET()).status).toBe(403);
+    expect(mocks.effective).not.toHaveBeenCalled();
     expect(mocks.getTenantRolesOverview).not.toHaveBeenCalled();
   });
 

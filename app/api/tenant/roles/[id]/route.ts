@@ -16,7 +16,8 @@ import { requireTenantRoleApiContext } from "@/lib/roles/api-context";
 import { TENANT_ROLES_MANAGE, TENANT_ROLES_VIEW } from "@/lib/roles/access";
 import { getTenantRoleDetail } from "@/lib/roles/tenant-queries";
 import { updateTenantRoleDetails } from "@/lib/roles/mutations";
-import { toRoleApiErrorResponse } from "@/lib/roles/errors";
+import { parseRolePermissionKeys } from "@/lib/roles/permission-key-input";
+import { toRoleApiErrorResponse, RoleValidationError } from "@/lib/roles/errors";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -40,17 +41,23 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const body = await request.json().catch(() => ({}));
 
   try {
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        (body.name !== undefined && typeof body.name !== "string") ||
+        (body.description !== undefined && body.description !== null && typeof body.description !== "string") ||
+        (body.isArchived !== undefined && typeof body.isArchived !== "boolean") ||
+        typeof body.expectedUpdatedAt !== "string" ||
+        !Number.isFinite(Date.parse(body.expectedUpdatedAt))) {
+      throw new RoleValidationError("Ungültige Rollendetails oder fehlender Prüfstand.");
+    }
+    const expectedPermissionKeys = parseRolePermissionKeys(body.expectedPermissionKeys);
     const role = await updateTenantRoleDetails({
       tenantId: guard.context.tenantId,
       roleId: id,
-      name: typeof body.name === "string" ? body.name : undefined,
-      description:
-        body.description === undefined
-          ? undefined
-          : body.description === null
-            ? null
-            : String(body.description),
-      isArchived: typeof body.isArchived === "boolean" ? body.isArchived : undefined,
+      name: body.name,
+      description: body.description,
+      isArchived: body.isArchived,
+      expectedUpdatedAt: body.expectedUpdatedAt,
+      expectedPermissionKeys,
       actorUserId: guard.context.actorUserId,
     });
     return NextResponse.json({ role });

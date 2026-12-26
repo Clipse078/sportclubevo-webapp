@@ -1,9 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "../route";
+import { PATCH } from "../[id]/route";
 import { PUT } from "../[id]/permissions/route";
 
-const f = vi.hoisted(() => ({ save: vi.fn(), create: vi.fn(), audit: vi.fn() }));
+const f = vi.hoisted(() => ({ save: vi.fn(), create: vi.fn(), details: vi.fn(), audit: vi.fn() }));
 vi.mock("@/lib/roles/api-context", () => ({
   requireTenantRoleApiContext: async () => ({
     ok: true, context: { tenantId: "club", actorUserId: "actor" },
@@ -11,7 +12,7 @@ vi.mock("@/lib/roles/api-context", () => ({
 }));
 vi.mock("@/lib/roles/tenant-queries", () => ({}));
 vi.mock("@/lib/roles/mutations", () => ({
-  setTenantRolePermissions: f.save, createTenantRole: f.create,
+  setTenantRolePermissions: f.save, createTenantRole: f.create, updateTenantRoleDetails: f.details,
 }));
 vi.mock("@/lib/audit/security-events", () => ({ auditRejectedPrivilegedAction: f.audit }));
 
@@ -24,6 +25,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   f.save.mockResolvedValue({ permissionKeys: [] });
   f.create.mockResolvedValue({ id: "role" });
+  f.details.mockResolvedValue({ id: "role" });
 });
 
 it.each([null, {}, { permissionKeys: null }, { permissionKeys: [null] },
@@ -62,4 +64,18 @@ it.each([undefined, null, [42], [""]])("requires a valid reviewed baseline (%j)"
   const result = await PUT(request("PUT", { permissionKeys: [], expectedPermissionKeys }), ctx());
   expect(result.status).toBe(400);
   expect(f.save).not.toHaveBeenCalled();
+});
+
+const detailsBaseline = { expectedUpdatedAt: "2026-12-27T00:00:00.000Z", expectedPermissionKeys: ["teams.manage"] };
+it.each([null, [], { name: "New" }, { ...detailsBaseline, name: 123 },
+  { ...detailsBaseline, description: {} }, { ...detailsBaseline, isArchived: "false" },
+  { ...detailsBaseline, expectedUpdatedAt: "invalid" }, { ...detailsBaseline, expectedPermissionKeys: [false] }])
+  ("rejects malformed role details %j without mutating", async body => {
+    expect((await PATCH(request("PATCH", body), ctx())).status).toBe(400);
+    expect(f.details).not.toHaveBeenCalled();
+  });
+it("passes the reviewed role lifecycle baseline without trusting body tenant/user", async () => {
+  const result = await PATCH(request("PATCH", { ...detailsBaseline, isArchived: false, tenantId: "foreign", actorUserId: "other" }), ctx());
+  expect(result.status).toBe(200);
+  expect(f.details).toHaveBeenCalledWith({ ...detailsBaseline, tenantId: "club", actorUserId: "actor", roleId: "role", isArchived: false, name: undefined, description: undefined });
 });

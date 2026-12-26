@@ -7,6 +7,8 @@ import { AlertTriangle, Archive, Check, Loader2, RotateCcw, Save } from "lucide-
 type Props = {
   roleId: string;
   initialName: string;
+  initialUpdatedAt: string;
+  initialPermissionKeys: string[];
   initialDescription: string | null;
   isArchived: boolean;
   isSystem: boolean;
@@ -21,6 +23,8 @@ type Props = {
 export default function TenantRoleDetailsForm({
   roleId,
   initialName,
+  initialUpdatedAt,
+  initialPermissionKeys,
   initialDescription,
   isArchived,
   isSystem,
@@ -31,26 +35,32 @@ export default function TenantRoleDetailsForm({
   const [submitting, setSubmitting] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [baseline, setBaseline] = useState(() => ({ expectedUpdatedAt: initialUpdatedAt, expectedPermissionKeys: initialPermissionKeys }));
+  const [needsReload, setNeedsReload] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
   const isDirty = name !== initialName || description !== (initialDescription ?? "");
 
+  const busy = submitting || archiving;
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    if (busy || needsReload) return;
     setError(null);
     setSubmitting(true);
     try {
       const res = await fetch(`/api/tenant/roles/${roleId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, description: description.trim() || null }),
+        body: JSON.stringify({ ...baseline, name, description: description.trim() || null }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 409 && data?.code === "STALE_REVIEW") setNeedsReload(true);
         setError(data?.error ?? "Rolle konnte nicht gespeichert werden.");
         return;
       }
+      setBaseline({ expectedUpdatedAt: data.role.updatedAt, expectedPermissionKeys: data.role.permissionKeys });
       setSaved(true);
       router.refresh();
     } catch {
@@ -61,7 +71,8 @@ export default function TenantRoleDetailsForm({
   }
 
   async function handleArchiveToggle() {
-    if (!isArchived && !confirmArchive) {
+    if (busy || needsReload) return;
+    if (!confirmArchive) {
       setConfirmArchive(true);
       return;
     }
@@ -71,13 +82,15 @@ export default function TenantRoleDetailsForm({
       const res = await fetch(`/api/tenant/roles/${roleId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isArchived: !isArchived }),
+        body: JSON.stringify({ ...baseline, isArchived: !isArchived }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 409 && data?.code === "STALE_REVIEW") setNeedsReload(true);
         setError(data?.error ?? "Aktion fehlgeschlagen.");
         return;
       }
+      setBaseline({ expectedUpdatedAt: data.role.updatedAt, expectedPermissionKeys: data.role.permissionKeys });
       setConfirmArchive(false);
       router.refresh();
     } catch {
@@ -107,7 +120,7 @@ export default function TenantRoleDetailsForm({
           id="tenant-role-name"
           type="text"
           value={name}
-          disabled={isSystem}
+          disabled={isSystem || busy || needsReload}
           onChange={(e) => setName(e.target.value)}
           className="fca-input mt-1 w-full"
           maxLength={120}
@@ -120,7 +133,7 @@ export default function TenantRoleDetailsForm({
         <textarea
           id="tenant-role-description"
           value={description}
-          disabled={isSystem}
+          disabled={isSystem || busy || needsReload}
           onChange={(e) => setDescription(e.target.value)}
           className="fca-input mt-1 w-full"
           rows={2}
@@ -128,15 +141,16 @@ export default function TenantRoleDetailsForm({
       </div>
 
       {error && (
-        <div className="rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-medium text-rose-700">
+        <div role="alert" className="rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-medium text-rose-700">
           {error}
+          {needsReload && <button type="button" className="ml-2 underline" onClick={() => window.location.reload()}>Neu laden und prüfen</button>}
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="submit"
-          disabled={isSystem || !isDirty || submitting}
+          disabled={isSystem || !isDirty || busy || needsReload}
           className="fca-button-primary disabled:opacity-50"
         >
           {submitting ? (
@@ -151,13 +165,15 @@ export default function TenantRoleDetailsForm({
 
         {!isSystem && (
           <div className="flex items-center gap-2">
-            {confirmArchive && !isArchived && (
-              <span className="text-[0.75rem] font-medium text-rose-700">Wirklich archivieren?</span>
+            {confirmArchive && (
+              <span className="text-[0.75rem] font-medium text-[var(--text-2)]">
+                {isArchived ? "Bestehende Zuweisungen können dadurch wieder Zugriff erhalten. Reaktivieren?" : "Bestehende Zuweisungen verlieren den Zugriff über diese Rolle. Archivieren?"}
+              </span>
             )}
             <button
               type="button"
               onClick={handleArchiveToggle}
-              disabled={archiving}
+              disabled={busy || needsReload}
               className="fca-button-secondary flex items-center gap-2 disabled:opacity-50"
             >
               {archiving ? (
@@ -167,9 +183,9 @@ export default function TenantRoleDetailsForm({
               ) : (
                 <Archive className="h-4 w-4" />
               )}
-              {isArchived ? "Reaktivieren" : confirmArchive ? "Ja, archivieren" : "Archivieren"}
+              {isArchived ? (confirmArchive ? "Ja, reaktivieren" : "Reaktivieren") : confirmArchive ? "Ja, archivieren" : "Archivieren"}
             </button>
-            {confirmArchive && !isArchived && (
+            {confirmArchive && (
               <button
                 type="button"
                 onClick={() => setConfirmArchive(false)}

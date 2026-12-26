@@ -15,8 +15,7 @@
  *     states;
  *   - throws a typed `RoleDomainError` subclass (see `lib/roles/errors.ts`)
  *     for every rejected case instead of a generic Error;
- *   - commits user assignments and permission-matrix replacement with audit.
- *     Other role definition changes retain their existing best-effort logging.
+ *   - commits every role definition and user assignment mutation with audit.
  */
 
 import type { Prisma, PrismaClient } from "@prisma/client";
@@ -25,7 +24,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { TENANT_ROLES_ASSIGN, TENANT_ROLES_MANAGE, TENANT_USER_ROLES_SYNC } from "./access";
 import { tenantAssignmentFilter } from "@/lib/roles/tenant-assignment-filter";
 import { prisma } from "@/lib/db/prisma";
-import { logAction, requestAuditIdentity, writeAuditRecord } from "@/lib/audit/log-action";
+import { requestAuditIdentity, writeAuditRecord } from "@/lib/audit/log-action";
 import {
   ArchivedRoleError,
   DelegationForbiddenError,
@@ -56,13 +55,15 @@ type RoleRow = {
   isSystem: boolean;
   isArchived: boolean;
   name: string;
+  description: string | null;
+  updatedAt: Date;
 };
 
 /** Fetches a role and asserts it belongs to `tenantId` and is TENANT-scoped. Throws RoleNotFoundError otherwise. */
 async function loadOwnedTenantRole(tenantId: string, roleId: string, db: Prisma.TransactionClient = prisma): Promise<RoleRow> {
   const role = await db.role.findFirst({
     where: { id: roleId, scope: "TENANT", tenantId, isTemplate: false },
-    select: { id: true, key: true, scope: true, tenantId: true, isSystem: true, isArchived: true, name: true },
+    select: { id: true, key: true, scope: true, tenantId: true, isSystem: true, isArchived: true, name: true, description: true, updatedAt: true },
   });
   if (!role) throw new RoleNotFoundError();
   return role;
@@ -72,9 +73,10 @@ async function assertUniqueTenantRoleName(
   tenantId: string,
   name: string,
   excludeRoleId?: string,
+  db: Prisma.TransactionClient = prisma,
 ): Promise<void> {
   const trimmed = name.trim();
-  const existing = await prisma.role.findFirst({
+  const existing = await db.role.findFirst({
     where: {
       scope: "TENANT",
       tenantId,
@@ -145,6 +147,7 @@ export type TenantRoleMutationResult = {
   isSystem: boolean;
   isArchived: boolean;
   permissionKeys: string[];
+  updatedAt: Date;
 };
 
 /**
@@ -165,72 +168,40 @@ export async function createTenantRole(
 
   const description = input.description?.trim() || null;
 
-  await assertUniqueTenantRoleName(input.tenantId, name);
-  await assertTenantDelegationAllowed({
-    tenantId: input.tenantId,
-    actorUserId: input.actorUserId,
-    permissionKeys: input.permissionKeys,
-  });
-  const permissions = await resolveTenantPermissions(input.permissionKeys);
-  const vlCapabilityFlags = deriveTenantRoleVereinsleitungCapabilityFlags(
-    permissions.map((p) => p.key),
-  );
-
-  const key = `custom_${input.tenantId.slice(0, 8)}_${Date.now().toString(36)}_${Math.random()
+  const permissionKeys = parseRolePermissionKeys(input.permissionKeys);
+  const { tenantId, actorUserId } = input;
+  const audit = await requestAuditIdentity({ tenantId, actorUserId });
+  const key = `custom_${tenantId.slice(0, 8)}_${Date.now().toString(36)}_${Math.random()
     .toString(36)
     .slice(2, 8)}`;
 
-  const role = await prisma.$transaction(async (tx) => {
-    const created = await tx.role.create({
+  return prisma.$transaction(async tx => {
+    await requireAssignmentAuthority(tx, tenantId, actorUserId, TENANT_ROLES_MANAGE);
+    await assertUniqueTenantRoleName(tenantId, name, undefined, tx);
+    await assertTenantDelegationAllowed({ tenantId, actorUserId, permissionKeys }, tx as PrismaClient);
+    const permissions = await resolveTenantPermissions(permissionKeys, tx);
+    const vlCapabilityFlags = deriveTenantRoleVereinsleitungCapabilityFlags(permissions.map(p => p.key));
+    const role = await tx.role.create({
       data: {
-        key,
-        name,
-        description,
-        scope: "TENANT",
-        tenantId: input.tenantId,
-        isSystem: false,
-        isTemplate: false,
-        isArchived: !input.isActive,
+        key, name, description, scope: "TENANT", tenantId,
+        isSystem: false, isTemplate: false, isArchived: !input.isActive,
         ...vlCapabilityFlags,
       },
-      select: { id: true, key: true, name: true, description: true, isSystem: true, isArchived: true },
+      select: { id: true, key: true, name: true, description: true, isSystem: true, isArchived: true, updatedAt: true },
     });
-
     if (permissions.length > 0) {
       await tx.rolePermission.createMany({
-        data: permissions.map((p) => ({ roleId: created.id, permissionId: p.id })),
+        data: permissions.map(p => ({ roleId: role.id, permissionId: p.id })),
         skipDuplicates: true,
       });
     }
-
-    return created;
-  });
-
-  await logAction({
-    tenantId: input.tenantId,
-    actorUserId: input.actorUserId,
-    moduleKey: AUDIT_MODULE_KEY,
-    entityType: "Role",
-    entityId: role.id,
-    action: "CREATE",
-    afterJson: {
-      tenantId: input.tenantId,
-      name: role.name,
-      permissionKeys: permissions.map((p) => p.key),
-      isArchived: role.isArchived,
-      ...vlCapabilityFlags,
-    },
-  });
-
-  return {
-    id: role.id,
-    key: role.key,
-    name: role.name,
-    description: role.description,
-    isSystem: role.isSystem,
-    isArchived: role.isArchived,
-    permissionKeys: permissions.map((p) => p.key),
-  };
+    await writeAuditRecord(tx, {
+      ...audit, moduleKey: AUDIT_MODULE_KEY, entityType: "Role", entityId: role.id,
+      action: "CREATE",
+      afterJson: { tenantId, name: role.name, permissionKeys, isArchived: role.isArchived, ...vlCapabilityFlags },
+    });
+    return { ...role, permissionKeys };
+  }, { isolationLevel: "Serializable" });
 }
 
 // ---------------------------------------------------------------------------
@@ -243,76 +214,63 @@ export type UpdateTenantRoleDetailsInput = {
   name?: string;
   description?: string | null;
   isArchived?: boolean;
+  expectedUpdatedAt: string;
+  expectedPermissionKeys: readonly string[];
   actorUserId: string;
 };
 
 export async function updateTenantRoleDetails(
   input: UpdateTenantRoleDetailsInput,
 ): Promise<TenantRoleMutationResult> {
-  const role = await loadOwnedTenantRole(input.tenantId, input.roleId);
+  const { tenantId, actorUserId } = input;
+  const expectedKeys = new Set(parseRolePermissionKeys(input.expectedPermissionKeys));
+  const audit = await requestAuditIdentity({ tenantId, actorUserId });
 
-  const wantsIdentityChange = input.name !== undefined || input.description !== undefined;
-  const wantsArchiveChange = input.isArchived !== undefined && input.isArchived !== role.isArchived;
-
-  if (isProtectedRole(role) && (wantsIdentityChange || wantsArchiveChange)) {
-    throw new ProtectedRoleError(
-      `"${role.name}" ist eine systemgeschützte Rolle und kann nicht umbenannt, beschrieben oder archiviert werden.`,
-    );
-  }
-
-  const data: { name?: string; description?: string | null; isArchived?: boolean } = {};
-
-  if (input.name !== undefined) {
-    const name = input.name.trim();
-    if (!name) throw new RoleValidationError("Der Rollenname ist erforderlich.");
-    await assertUniqueTenantRoleName(input.tenantId, name, role.id);
-    data.name = name;
-  }
-
-  if (input.description !== undefined) {
-    data.description = input.description?.trim() || null;
-  }
-
-  if (input.isArchived !== undefined) {
-    data.isArchived = input.isArchived;
-  }
-
-  const before = { name: role.name, isArchived: role.isArchived };
-
-  const updated = await prisma.role.update({
-    where: { id: role.id },
-    data,
-    select: {
-      id: true,
-      key: true,
-      name: true,
-      description: true,
-      isSystem: true,
-      isArchived: true,
-      rolePermissions: { select: { permission: { select: { key: true } } } },
-    },
-  });
-
-  await logAction({
-    tenantId: input.tenantId,
-    actorUserId: input.actorUserId,
-    moduleKey: AUDIT_MODULE_KEY,
-    entityType: "Role",
-    entityId: updated.id,
-    action: wantsArchiveChange ? (input.isArchived ? "ARCHIVE" : "RESTORE") : "UPDATE",
-    beforeJson: before,
-    afterJson: { name: updated.name, isArchived: updated.isArchived },
-  });
-
-  return {
-    id: updated.id,
-    key: updated.key,
-    name: updated.name,
-    description: updated.description,
-    isSystem: updated.isSystem,
-    isArchived: updated.isArchived,
-    permissionKeys: updated.rolePermissions.map((rp) => rp.permission.key),
-  };
+  return prisma.$transaction(async tx => {
+    const role = await loadOwnedTenantRole(tenantId, input.roleId, tx);
+    await requireAssignmentAuthority(tx, tenantId, actorUserId, TENANT_ROLES_MANAGE);
+    const wantsIdentityChange = input.name !== undefined || input.description !== undefined;
+    const wantsArchiveChange = input.isArchived !== undefined && input.isArchived !== role.isArchived;
+    if (isProtectedRole(role) && (wantsIdentityChange || wantsArchiveChange)) {
+      throw new ProtectedRoleError(
+        `"${role.name}" ist eine systemgeschützte Rolle und kann nicht umbenannt, beschrieben oder archiviert werden.`,
+      );
+    }
+    const currentPermissions = await tx.rolePermission.findMany({
+      where: { roleId: role.id }, select: { permission: { select: { key: true } } },
+    });
+    const permissionKeys = currentPermissions.map(rp => rp.permission.key);
+    if (role.updatedAt.toISOString() !== input.expectedUpdatedAt ||
+        permissionKeys.length !== expectedKeys.size || permissionKeys.some(key => !expectedKeys.has(key))) {
+      throw new RoleDomainError("STALE_REVIEW", "Die Rolle wurde zwischenzeitlich geändert. Bitte neu laden und erneut prüfen.", 409);
+    }
+    // Restoring a role re-enables its existing assignments. It is a grant,
+    // not a cosmetic change: validate every live key against the actor ceiling.
+    if (wantsArchiveChange && input.isArchived === false) {
+      await assertTenantDelegationAllowed({ tenantId, actorUserId, permissionKeys }, tx as PrismaClient);
+    }
+    const data: { name?: string; description?: string | null; isArchived?: boolean } = {};
+    if (input.name !== undefined) {
+      const name = input.name.trim();
+      if (!name || name.length > 120) throw new RoleValidationError("Der Rollenname muss 1 bis 120 Zeichen enthalten.");
+      await assertUniqueTenantRoleName(tenantId, name, role.id, tx);
+      data.name = name;
+    }
+    if (input.description !== undefined) data.description = input.description?.trim() || null;
+    if (wantsArchiveChange) data.isArchived = input.isArchived;
+    if (Object.keys(data).length === 0) throw new RoleValidationError("Keine Änderung angegeben.");
+    const updated = await tx.role.update({
+      where: { id: role.id, tenantId, scope: "TENANT", isTemplate: false }, data,
+      select: { id: true, key: true, name: true, description: true, isSystem: true, isArchived: true, updatedAt: true },
+    });
+    await writeAuditRecord(tx, {
+      ...audit, moduleKey: AUDIT_MODULE_KEY, entityType: "Role", entityId: updated.id,
+      action: wantsArchiveChange ? (input.isArchived ? "ARCHIVE" : "RESTORE") : "UPDATE",
+      beforeJson: { name: role.name, isArchived: role.isArchived, permissionKeys },
+      afterJson: { name: updated.name, isArchived: updated.isArchived, permissionKeys },
+    });
+    return { ...updated, permissionKeys };
+  }, { isolationLevel: "Serializable" });
 }
 
 // ---------------------------------------------------------------------------

@@ -244,6 +244,7 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
     const updated = await updateTenantRoleDetails({
       tenantId: tenantA.id,
       roleId: role.id,
+      expectedUpdatedAt: role.updatedAt.toISOString(), expectedPermissionKeys: role.permissionKeys,
       name: "Renamed Role",
       description: "Neue Beschreibung",
       actorUserId: editorId,
@@ -265,6 +266,7 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
     const archived = await updateTenantRoleDetails({
       tenantId: tenantA.id,
       roleId: role.id,
+      expectedUpdatedAt: role.updatedAt.toISOString(), expectedPermissionKeys: role.permissionKeys,
       isArchived: true,
       actorUserId: editorId,
     });
@@ -273,10 +275,58 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
     const restored = await updateTenantRoleDetails({
       tenantId: tenantA.id,
       roleId: role.id,
+      expectedUpdatedAt: archived.updatedAt.toISOString(), expectedPermissionKeys: archived.permissionKeys,
       isArchived: false,
       actorUserId: editorId,
     });
     expect(restored.isArchived).toBe(false);
+  });
+
+  it("does not restore a preserved grant above the current editor's ceiling", async () => {
+    const limitedEditor = await createRoleEditorFixture(tenantA.id, ["teams.view"]);
+    createdUserIds.push(limitedEditor);
+    const role = await createTenantRole({
+      tenantId: tenantA.id, name: `Privileged archived ${Date.now()}`, permissionKeys: ["teams.manage"],
+      isActive: false, actorUserId: editorId,
+    });
+    const member = await createTestUser("archived-grant");
+    createdUserIds.push(member.id);
+    await createTestMembership(tenantA.id, member.id);
+    await assignUserRoleFixture({ tenantId: tenantA.id, roleId: role.id, userId: member.id });
+    const input = { tenantId: tenantA.id, roleId: role.id, expectedUpdatedAt: role.updatedAt.toISOString(),
+      expectedPermissionKeys: role.permissionKeys, isArchived: false };
+    await expect(updateTenantRoleDetails({ ...input, actorUserId: limitedEditor })).rejects.toBeInstanceOf(DelegationForbiddenError);
+    expect((await prisma.role.findUniqueOrThrow({ where: { id: role.id } })).isArchived).toBe(true);
+    expect(await prisma.auditLog.count({ where: { tenantId: tenantA.id, entityId: role.id, action: "RESTORE" } })).toBe(0);
+    const restored = await updateTenantRoleDetails({ ...input, actorUserId: editorId });
+    expect(restored.isArchived).toBe(false);
+    expect(await prisma.userRole.count({ where: { tenantId: tenantA.id, roleId: role.id, userId: member.id } })).toBe(1);
+    expect(await prisma.auditLog.count({ where: { tenantId: tenantA.id, entityId: role.id, action: "RESTORE" } })).toBe(1);
+  });
+
+  it("rejects stale changes and role-permission drift independently of updatedAt", async () => {
+    const role = await createTenantRole({
+      tenantId: tenantA.id, name: `Stale details ${Date.now()}`, permissionKeys: [], isActive: false, actorUserId: editorId,
+    });
+    const base = { tenantId: tenantA.id, roleId: role.id, expectedUpdatedAt: role.updatedAt.toISOString(), expectedPermissionKeys: [], actorUserId: editorId };
+    const changed = await updateTenantRoleDetails({ ...base, name: "Reviewed description change" });
+    await expect(updateTenantRoleDetails({ ...base, description: "Stale tab" })).rejects.toMatchObject({ code: "STALE_REVIEW" });
+    const permission = await prisma.permission.findUniqueOrThrow({ where: { key: "teams.view" } });
+    await prisma.rolePermission.create({ data: { roleId: role.id, permissionId: permission.id } });
+    await expect(updateTenantRoleDetails({ ...base, expectedUpdatedAt: changed.updatedAt.toISOString(), isArchived: false })).rejects.toMatchObject({ code: "STALE_REVIEW" });
+    expect((await prisma.role.findUniqueOrThrow({ where: { id: role.id } })).isArchived).toBe(true);
+  });
+
+  it("requires live role-management permission for ordinary lifecycle edits even if all delegated keys are held", async () => {
+    const member = await createTestUser("role-no-manage");
+    createdUserIds.push(member.id);
+    await createTestMembership(tenantA.id, member.id);
+    const limitedRole = await createTenantRoleFixture({ tenantId: tenantA.id, name: "Read-only editor", permissionKeys: ["teams.view"] });
+    await assignUserRoleFixture({ tenantId: tenantA.id, roleId: limitedRole.id, userId: member.id });
+    await expect(createTenantRole({ tenantId: tenantA.id, name: "Denied creation", permissionKeys: [], isActive: true, actorUserId: member.id })).rejects.toBeInstanceOf(DelegationForbiddenError);
+    await expect(updateTenantRoleDetails({ tenantId: tenantA.id, roleId: limitedRole.id,
+      expectedUpdatedAt: limitedRole.updatedAt.toISOString(), expectedPermissionKeys: ["teams.view"], isArchived: true,
+      actorUserId: member.id })).rejects.toBeInstanceOf(DelegationForbiddenError);
   });
 
   it("RL-06 / PS-01: archived role rejects permission edits; active role persists TENANT permissions", async () => {
@@ -297,9 +347,11 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
     });
     expect(active.permissionKeys.sort()).toEqual(["teams.manage", "teams.view"]);
 
+    const latest = await prisma.role.findUniqueOrThrow({ where: { id: role.id } });
     await updateTenantRoleDetails({
       tenantId: tenantA.id,
       roleId: role.id,
+      expectedUpdatedAt: latest.updatedAt.toISOString(), expectedPermissionKeys: active.permissionKeys,
       isArchived: true,
       actorUserId: editorId,
     });
@@ -327,6 +379,7 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
       updateTenantRoleDetails({
         tenantId: tenantA.id,
         roleId: systemRole.id,
+        expectedUpdatedAt: systemRole.updatedAt.toISOString(), expectedPermissionKeys: ["roles.manage", "roles.assign", "users.manage_memberships"],
         name: "Renamed",
         actorUserId: editorId,
       }),
@@ -336,6 +389,7 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
       updateTenantRoleDetails({
         tenantId: tenantA.id,
         roleId: systemRole.id,
+        expectedUpdatedAt: systemRole.updatedAt.toISOString(), expectedPermissionKeys: ["roles.manage", "roles.assign", "users.manage_memberships"],
         isArchived: true,
         actorUserId: editorId,
       }),
@@ -378,6 +432,7 @@ describe("RPERM-05 — Role mutations (local PostgreSQL)", () => {
       updateTenantRoleDetails({
         tenantId: tenantA.id,
         roleId: roleInB.id,
+        expectedUpdatedAt: roleInB.updatedAt.toISOString(), expectedPermissionKeys: [],
         name: "Hijacked",
         actorUserId: "attacker",
       }),
