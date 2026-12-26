@@ -492,3 +492,8 @@ Same eligibility, conditional editor and on-demand history. The controls render 
 ### 26 December 2026 · Surface overdue stock on phones and order it by oldest deadline
 
 Only uses the existing authorised list in memory. No new reads or writes. Synthetic Chromium tested 500 rows, oldest first, archive, upcoming, reset, keyboard and responsive widths.
+
+
+### 26 December 2026 · Audit template versions inline without exposing old field text
+
+Each read revalidates the current administrator, bound tenant, actor and template, then confirms active access before returning. Request and answer tables are never queried by this history. No earlier labels, instructions, options or internal IDs in its result. Earlier actors without active admin status have a neutral label.

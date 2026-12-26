@@ -2890,3 +2890,8 @@ Disposable two-season Next and Prisma test changed from A to B in Liste, then ba
 ### 26 December 2026 · Prioritise request creation and bring the forms inbox into view on phones
 
 Local reduced-shell Chromium 390px capture places search panel at y=223 instead of 363. Verified 320, 390, 1440, 2560 widths, template version retention, return for correction, single approval issue, stale review denial and partial return. No hosted UX rating.
+
+
+### 26 December 2026 · Audit template versions inline without exposing old field text
+
+Focused build, lint, types and 272 tests passed locally. Next, Prisma and disposable PostgreSQL exercised version 1 assignment retained after edit, archive and restore. Another run with matching template IDs in two tenants checked 23 revisions in three pages, closed access on a changed actor and cross-tenant redirect with no history returned.

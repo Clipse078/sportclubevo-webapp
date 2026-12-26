@@ -1704,3 +1704,8 @@ Present Antrag erstellen first as a full-width phone action. Templates and conse
 ### 26 December 2026 · Surface overdue stock on phones and order it by oldest deadline
 
 Compact native status picker on narrow displays with a direct overdue action on active lists. Keep category and location filters. Desktop keeps count buttons, sharing the same filter state.
+
+
+### 26 December 2026 · Audit template versions inline without exposing old field text
+
+Expand Versionsverlauf on a template, including archived ones. Load ten rows at a time, with author, club time, field changes by position, archive and restore. Existing assignments continue using their snapshot.

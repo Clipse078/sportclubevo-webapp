@@ -4,10 +4,10 @@ import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
-import { operator, activeAdmin } from "./access";
-import { TemplateEditor } from "./TemplateEditor";
+import { operator, activeAdmin, operationTime } from "./access";
+import { TemplateEditor, TemplateHistory } from "./TemplateEditor";
 import {TemplateTargets} from "./TemplateTargets";
-import { assignmentTargets, definition, templateChanges, type Template } from "./templates";
+import { assignmentTargets, definition, templateChanges, versionSummary, type Template, type TemplateEvent } from "./templates";
 
 const path="/dashboard/formulare-freigaben";
 const valid=(key:string)=>/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(key);
@@ -67,6 +67,33 @@ async function assign(tenant:string,actor:string,id:string,version:number,reques
   redirect(owners[0]===user?path+"?item="+requestId:owners.length===1?path+"?notice=assigned":path+"?notice=batch&templates=1#desk");
 }
 
+// The client gets field positions and change labels only. Do not fetch responses
+// or send older definitions, actor IDs or account details to the browser.
+async function history(tenant:string,actor:string,id:string,latest:number,through:number):Promise<TemplateEvent[]>{
+  "use server";
+  const {t,user}=await operator();
+  if(t!==tenant||user!==actor||!valid(id)||!Number.isSafeInteger(through)||through<1||through>latest)notFound();
+  const [rows,club]=await Promise.all([
+    prisma.$queryRaw<(Template&{actor:string;changed:Date})[]>`
+      SELECT id,version,definition,changed,actor FROM "OperationTemplate"
+      WHERE tenant=${t} AND id=${id}::uuid AND version<=${through}
+      ORDER BY version DESC LIMIT 11`,
+    prisma.tenant.findUnique({where:{id:t},select:{timezone:true}})
+  ]);
+  const accounts=await prisma.user.findMany({
+    where:{...activeAdmin(t),id:{in:[user,...rows.slice(0,10).map(r=>r.actor)]}},
+    select:{id:true,firstName:true,lastName:true}
+  });
+  const names=new Map(accounts.map(a=>[a.id,[a.firstName,a.lastName].join(" ").trim()]));
+  if(!names.has(user)||rows[0]?.version!==through)notFound();
+  const clock=operationTime(club?.timezone);
+  return rows.slice(0,10).map((row,i)=>({
+    version:row.version,when:clock.format(row.changed),iso:row.changed.toISOString(),
+    author:row.actor===user?"Ich":names.get(row.actor)||"Frühere Verwaltung",
+    changes:versionSummary(row,rows[i+1])
+  }));
+}
+
 export async function TemplatePanel({t,user,people,expanded}:{t:string;user:string;people:{id:string;firstName:string;lastName:string}[];expanded:boolean}){
   const templates=await prisma.$queryRaw<Template[]>`
     SELECT * FROM (SELECT DISTINCT ON (id) id,version,definition FROM "OperationTemplate"
@@ -86,6 +113,7 @@ export async function TemplatePanel({t,user,people,expanded}:{t:string;user:stri
         <details><summary className="cursor-pointer py-3 font-semibold">Vorschau und Bearbeitung</summary>
           <TemplateEditor initial={d} save={update.bind(null,t,user,id,version,false)}/></details>
       </>}
+      <TemplateHistory version={version} load={history.bind(null,t,user,id,version)}/>
       <OperationForm action={update.bind(null,t,user,id,version,true)}><button className="fca-button-secondary min-h-11">{d.archived?"Wiederherstellen":"Archivieren"}</button></OperationForm>
     </details>)}
   </details>;

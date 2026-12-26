@@ -1,11 +1,43 @@
 "use client";
 import { OperationForm, type OperationAction } from "./OperationForm";
 import { useRef, useState } from "react";
-import { definition, templateChanges, types, type Question, type Definition } from "./templates";
+import { definition, templateChanges, types, type Question, type Definition, type TemplateEvent } from "./templates";
 
 const input="mt-1 block w-full min-w-0 min-h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
 const blank=():Question=>({label:"",type:"text",options:[],required:false});
+
+export function TemplateHistory({version,load}:{version:number;load:(through:number)=>Promise<TemplateEvent[]>}){
+  const [open,toggle]=useState(false);
+  const [events,show]=useState<TemplateEvent[]>([]);
+  const [busy,wait]=useState(false);
+  const [failed,fail]=useState(false);
+  const next=(events.at(-1)?.version??version+1)-1;
+  async function more(){
+    wait(true);fail(false);
+    try{
+      const result=await load(next);
+      if(!result.length)throw Error();
+      show([...events,...result]);
+    }catch{fail(true)}
+    finally{wait(false)}
+  }
+  return <div className="mb-3">
+    <button type="button" aria-expanded={open} className="min-h-11 font-semibold" onClick={()=>{
+      if(!open&&!busy&&!events.length)void more();
+      toggle(!open);
+    }}>{open?"Versionsverlauf ausblenden":"Versionsverlauf anzeigen"}</button>
+    {open&&<div aria-busy={busy}>
+      <ol>{events.map(e=><li key={e.version} className="border-t border-[var(--border)] py-3">
+        <strong>Version {e.version}</strong> · {e.author}
+        <time className="block text-xs tabular-nums text-[color:var(--text-2)]" dateTime={e.iso}>{e.when}</time>
+        <ul className="mt-1 list-inside list-disc">{e.changes.map(label=><li key={label}>{label}</li>)}</ul>
+      </li>)}</ol>
+      {busy?<p role="status">Verlauf wird geladen …</p>:failed?<p role="alert">Verlauf nicht verfügbar. Bitte neu laden.</p>:
+        next>0&&<button className={button} type="button" onClick={more}>Ältere Versionen anzeigen</button>}
+    </div>}
+  </div>;
+}
 
 export function Questions({fields,values=[]}:{fields:Question[];values?:string[]}) {
   return <div className="space-y-4">{fields.map((f,i)=>{

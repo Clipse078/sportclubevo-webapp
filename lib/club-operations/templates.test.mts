@@ -1,5 +1,5 @@
 import {test, expect} from "vitest";
-import {definition,answers,assignmentTargets,templateChanges} from "./templates";
+import {definition,answers,assignmentTargets,templateChanges,versionSummary} from "./templates";
 import {changedFields, decideRequest, type Application} from "./requests";
 function form(items: Record<string,string>){
   const data=new FormData();
@@ -8,6 +8,16 @@ function form(items: Record<string,string>){
 }
 const config={title:"Test",instructions:"Ausfüllen",label0:"Termin",type0:"date",required0:"on",label1:"Art",type1:"choice",options1:"A|B",label2:"Kontrolle",type2:"check",required2:"on",label3:"Anzahl",type3:"number"};
 const template={id:"one",version:1,definition:definition(form(config))};
+test("version history compares adjacent definitions without exposing earlier wording",()=>{
+  const revised={...template,version:2,definition:{...template.definition,title:"Test zweite Version",instructions:"Interner Hinweis"}};
+  const archived={...revised,version:3,definition:{...revised.definition,archived:true}};
+  expect(versionSummary(template)).toEqual(["Vorlage erstellt"]);
+  expect(versionSummary(revised,template)).toEqual(["Titel","Hinweise"]);
+  expect(versionSummary(archived,revised)).toEqual(["Archiviert"]);
+  expect(versionSummary({...revised,version:4},archived)).toEqual(["Wiederhergestellt"]);
+  expect(versionSummary(archived,template)).toEqual(["Vergleich nicht verfügbar"]);
+  expect(versionSummary(revised,{...template,id:"two"})).toEqual(["Vergleich nicht verfügbar"]);
+});
 const valid={answer0:"2026-12-25",answer1:"A",answer2:"yes",answer3:"2"};
 test("configured choices, dates, numbers and acknowledgements are validated server side",()=>{
   expect(answers(template,form(valid)).answers).toEqual(Object.values(valid));

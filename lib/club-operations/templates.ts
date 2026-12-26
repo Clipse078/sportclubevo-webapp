@@ -56,6 +56,16 @@ export function templateChanges(before:Definition,after:Definition){
   return changes;
 }
 
+export type TemplateEvent={version:number;when:string;iso:string;author:string;changes:string[]};
+export function versionSummary(row:Template,previous?:Template){
+  if(row.version===1)return ["Vorlage erstellt"];
+  if(!previous||previous.version!==row.version-1||previous.id!==row.id)return ["Vergleich nicht verfügbar"];
+  const changes=templateChanges(previous.definition,row.definition);
+  if(previous.definition.archived!==row.definition.archived)
+    changes.unshift(row.definition.archived?"Archiviert":"Wiederhergestellt");
+  return changes.length?changes:["Keine inhaltlichen Änderungen"];
+}
+
 export function answers(template:Template,data:FormData,partial=false):ResponseSheet {
   const result=template.definition.fields.map((field,i)=>{
     const value=read(data,"answer"+i,800);
