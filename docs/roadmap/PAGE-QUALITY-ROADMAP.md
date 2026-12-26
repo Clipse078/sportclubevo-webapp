@@ -2965,3 +2965,8 @@ Synthetic Chromium component, 500 articles with 16px padding. First result moved
 
 - The existing editors offer the same German purpose choice, require an audience and explain why Partnerwerbung can only be saved as a draft. An accessible switch controls the campaign recipient preview. The legacy draft routes retain their existing entry points.
 - Synthetic Chromium covered 320, 390, 1440 and 3440 CSS px, keyboard audience controls and stale preview handling. Club and campaign fixtures exercised purpose changes, draft persistence, recipient preview restrictions and the explicit audience requirement. The regression also covered roster, inventory, discipline and the Sunrise icon contract. Full authenticated navigation, hosted latency and the 9.5 target remain unverified.
+
+### 26 December 2026 · Structure roster primary team
+
+- Primary and additional labels share the existing roster row with the person avatar and sporting role. On narrow screens the row keeps a short, 44 px edit control. The form shows the full selected action and the former and new primary team before confirmation. Local Chromium checked 320, 390, 1440 and 3440 CSS px, keyboard switch operation, the explicit save step and a blocked additional-team selection. Service tests checked the audit entry.
+- Local Chromium open and close benchmark with 80 fictional row entries, four viewport widths, 40 interactions per variant and no network. Click to two animation frames was 32.1 ms p75 on the baseline and 32.2 ms on the candidate, below the 50 ms local fixture budget. This measurement excludes server actions, database time and mobile device throttling. Hosted performance, customer themes and the 9.5 quality score are unverified.
