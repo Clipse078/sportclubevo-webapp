@@ -1,3 +1,5 @@
+import { isSerializationFailure } from "@/lib/consent/transaction-retry";
+
 /**
  * lib/roles/errors.ts
  *
@@ -132,7 +134,7 @@ export class RoleValidationError extends RoleDomainError {
  */
 export function toRoleApiErrorResponse(error: unknown): {
   status: number;
-  body: { error: string; code?: RoleDomainErrorCode };
+  body: { error: string; code?: RoleDomainErrorCode; missingPermissionKeys?: string[] };
 } {
   if (error instanceof RoleDomainError) {
     const body: { error: string; code?: RoleDomainErrorCode; missingPermissionKeys?: string[] } = {
@@ -144,8 +146,8 @@ export function toRoleApiErrorResponse(error: unknown): {
     }
     return { status: error.status, body };
   }
-  if (error && typeof error === "object" && "code" in error &&
-      (error.code === "P2034" || error.code === "P2025" || error.code === "P2002")) {
+  if (isSerializationFailure(error) || (error && typeof error === "object" && "code" in error &&
+      (error.code === "P2025" || error.code === "P2002"))) {
     return { status: 409, body: { error: "Änderung konnte nicht bestätigt werden. Bitte neu laden und erneut prüfen." } };
   }
   return { status: 500, body: { error: "Die Anfrage konnte nicht abgeschlossen werden. Bitte erneut versuchen." } };

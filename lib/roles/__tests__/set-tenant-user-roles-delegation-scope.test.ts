@@ -39,7 +39,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 
   const TEAMS_VIEW = `teams.view-deleg-${uniqueSuffix()}`;
   const USERS_INVITE = `users.invite-deleg-${uniqueSuffix()}`;
-  const ROLES_ASSIGN = `roles.assign-deleg-${uniqueSuffix()}`;
+  const ROLES_ASSIGN = "roles.assign";
 
   beforeAll(async () => {
     tenant = await createTestTenant("deleg-scope");

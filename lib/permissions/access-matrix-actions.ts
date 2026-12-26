@@ -1,5 +1,6 @@
 "use server";
 
+import { isSerializationFailure } from "@/lib/consent/transaction-retry";
 import { tenantAdminChange } from "./tenant-admin-change";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -222,7 +223,7 @@ async function run(tenantId: string, userId: string, change?: { revision: string
       return { review: saved };
     }, { isolationLevel: "Serializable" });
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "P2034") return stale;
+    if (isSerializationFailure(error)) return stale;
     return { error: "Rechte konnten nicht bestätigt werden. Bitte neu laden." };
   }
 }

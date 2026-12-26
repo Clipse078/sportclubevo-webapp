@@ -269,10 +269,14 @@ test("a platform identity is never an editable tenant target", async () => {
   expect(f.write).not.toHaveBeenCalled();
 });
 
-test("a serialization conflict asks for review instead of retrying a grant", async () => {
+test.each([
+  { code: "P2034" },
+  { name: "DriverAdapterError", cause: { originalCode: "40001" } },
+  { code: "P2010", meta: { code: "40P01" } },
+])("a serialization conflict asks for review instead of retrying a grant (%#)", async conflict => {
   const review = await initial();
-  f.tx.mockRejectedValueOnce({ code: "P2034" });
-  expect(await save(review.revision, [])).toMatchObject({ error: expect.stringContaining("neu laden") });
+  f.tx.mockRejectedValueOnce(conflict);
+  expect(await save(review.revision, [])).toMatchObject({ error: expect.stringContaining("erneut prüfen") });
   expect(f.tx).toHaveBeenCalledTimes(2);
   expect(f.write).not.toHaveBeenCalled();
 });

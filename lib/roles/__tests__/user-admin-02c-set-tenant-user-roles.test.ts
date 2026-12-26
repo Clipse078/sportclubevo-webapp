@@ -28,14 +28,16 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { setTenantUserRoles } from "@/lib/roles/mutations";
+import { removeTenantRoleAssignment, setTenantUserRoles } from "@/lib/roles/mutations";
 import { getTenantRolesOverview } from "@/lib/roles/tenant-queries";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import {
   ArchivedRoleError,
+  DelegationForbiddenError,
   LastRequiredAdminError,
   RoleNotFoundError,
   RoleUserNotFoundError,
+  toRoleApiErrorResponse,
 } from "@/lib/roles/errors";
 import {
   assignUserRoleFixture,
@@ -360,6 +362,57 @@ describe("USER-ADMIN-02C — setTenantUserRoles (local PostgreSQL)", () => {
     expect(ur).toBeNull();
   });
 
+  it.each(["single", "sync"])("rechecks the editor before %s removal and leaves no partial audit", async path => {
+    const tenantId = tenantA.id;
+    const user = await createTestUser("remove-target");
+    const member = await createTestUser("remove-member");
+    const revoked = await createRoleEditorFixture(tenantId);
+    const foreign = await createRoleEditorFixture(tenantB.id);
+    createdUserIds.push(user.id, member.id, revoked, foreign);
+    await createTestMembership(tenantId, user.id, true);
+    await createTestMembership(tenantId, member.id, true);
+    const role = await createTenantRoleFixture({ tenantId, name: "Removal " + path });
+    await assignUserRoleFixture({ tenantId, userId: user.id, roleId: role.id });
+    await prisma.tenantMembership.update({
+      where: { tenantId_userId: { tenantId, userId: revoked } }, data: { isActive: false },
+    });
+    for (const actorUserId of [member.id, revoked, foreign]) {
+      const input = { tenantId, userId: user.id, actorUserId };
+      const change = path === "single"
+        ? removeTenantRoleAssignment({ ...input, roleId: role.id })
+        : setTenantUserRoles({ ...input, roleIds: [] });
+      await expect(change).rejects.toBeInstanceOf(DelegationForbiddenError);
+    }
+    expect(await prisma.userRole.count({ where: { tenantId, userId: user.id, roleId: role.id } })).toBe(1);
+    expect(await prisma.auditLog.count({
+      where: { tenantId, entityId: user.id + ":" + role.id, action: "USER_REMOVED" },
+    })).toBe(0);
+  });
+
+  it("honours the distinct single-role and membership-sync gates on removal", async () => {
+    const tenantId = tenantA.id;
+    const actor = await createTestUser("sync-only");
+    const user = await createTestUser("sync-target");
+    createdUserIds.push(actor.id, user.id);
+    await createTestMembership(tenantId, actor.id, true);
+    await createTestMembership(tenantId, user.id, true);
+    await ensurePermission("users.manage_memberships", { module: "USERS" });
+    const editor = await createTenantRoleFixture({
+      tenantId, name: "Membership editor", permissionKeys: ["users.manage_memberships"],
+    });
+    const role = await createTenantRoleFixture({ tenantId, name: "Sync assignment" });
+    await assignUserRoleFixture({ tenantId, userId: actor.id, roleId: editor.id });
+    await assignUserRoleFixture({ tenantId, userId: user.id, roleId: role.id });
+    const input = { tenantId, userId: user.id, actorUserId: actor.id };
+    await expect(removeTenantRoleAssignment({ ...input, roleId: role.id }))
+      .rejects.toBeInstanceOf(DelegationForbiddenError);
+    await expect(setTenantUserRoles({ ...input, roleIds: [] }))
+      .resolves.toEqual({ assigned: [], removed: [role.name] });
+    expect(await prisma.auditLog.count({
+      where: { tenantId, entityId: user.id + ":" + role.id, action: "USER_REMOVED" },
+    })).toBe(1);
+  });
+
   it("serializes two concurrent admin removals and audits only the committed one", async () => {
     const tenant = await createTestTenant("race");
     createdTenantIds.push(tenant.id);
@@ -383,7 +436,13 @@ describe("USER-ADMIN-02C — setTenantUserRoles (local PostgreSQL)", () => {
     expect(attempts.filter(result => result.status === "fulfilled")).toHaveLength(1);
     const survivor = attempts.findIndex(result => result.status === "rejected");
     const rejected = attempts[survivor] as PromiseRejectedResult;
-    expect(rejected.reason instanceof LastRequiredAdminError || rejected.reason.code === "P2034").toBe(true);
+    if (!(rejected.reason instanceof LastRequiredAdminError)) {
+      // The pg adapter can surface a conflict either at the write or at COMMIT.
+      expect(toRoleApiErrorResponse(rejected.reason).status).toBe(409);
+      expect([rejected.reason.code, rejected.reason.cause?.originalCode]).toEqual(
+        expect.arrayContaining([expect.stringMatching(/^(P2034|40001|40P01)$/)]),
+      );
+    }
     expect(await prisma.userRole.findMany({
       where: { tenantId: tenant.id, roleId: admin.id }, select: { userId: true },
     })).toEqual([{ userId: holders[survivor] }]);
@@ -425,6 +484,10 @@ describe("USER-ADMIN-02C — setTenantUserRoles (local PostgreSQL)", () => {
     createdUserIds.push(actor.id);
     await createTestMembership(tenant.id, actor.id, true);
     const caRole = await createClubAdminRole(tenant.id, tenant.key);
+    for (const key of ["users.view", "users.manage_memberships"]) {
+      const permission = await ensurePermission(key, { module: "USERS" });
+      await prisma.rolePermission.create({ data: { roleId: caRole.id, permissionId: permission.id } });
+    }
     await assignUserRoleFixture({ userId: actor.id, roleId: caRole.id, tenantId: tenant.id });
 
     await expect(

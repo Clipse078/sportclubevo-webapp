@@ -17,7 +17,7 @@ const prismaMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
-  readFreshRecordPermissions: vi.fn().mockResolvedValue({ tenant: ["users.view", "users.manage_memberships"] }),
+  readFreshRecordPermissions: vi.fn().mockResolvedValue({ platform: [], tenant: ["users.view", "users.manage_memberships", "roles.assign"] }),
 }));
 
 const delegationMock = vi.hoisted(() => vi.fn());
@@ -129,7 +129,7 @@ describe("setTenantUserRoles — delegation unit", () => {
     });
   });
 
-  it("does not re-delegate when only removing roles (removal authority is route-level)", async () => {
+  it("does not re-delegate when only removing roles", async () => {
     await setTenantUserRoles({
       tenantId: "tenant-a",
       userId: "user-target",

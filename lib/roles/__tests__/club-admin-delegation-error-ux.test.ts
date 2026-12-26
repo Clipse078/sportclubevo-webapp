@@ -129,6 +129,15 @@ describe("role mutation error privacy", () => {
     expect(JSON.stringify(result)).not.toContain("private fixture");
   });
 
+  it.each([
+    { name: "DriverAdapterError", cause: { originalCode: "40001" } },
+    { code: "P2010", meta: { driverAdapterError: { cause: { originalCode: "40P01" } } } },
+  ])("maps a PostgreSQL abort to a fresh review (%#)", conflict => {
+    const result = toRoleApiErrorResponse({ ...conflict, message: "private fixture" });
+    expect(result.status).toBe(409);
+    expect(JSON.stringify(result)).not.toContain("private fixture");
+  });
+
   it("never includes an unexpected exception in the response", () => {
     const response = toRoleApiErrorResponse(new Error("private fixture identifier"));
     expect(response.status).toBe(500);

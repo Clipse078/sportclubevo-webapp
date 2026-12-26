@@ -19,11 +19,15 @@
  *     changes retain their existing best-effort logging.
  */
 
+import type { Prisma } from "@prisma/client";
+import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
+import { TENANT_ROLES_ASSIGN, TENANT_USER_ROLES_SYNC } from "./access";
 import { tenantAssignmentFilter } from "@/lib/roles/tenant-assignment-filter";
 import { prisma } from "@/lib/db/prisma";
 import { logAction, requestAuditIdentity, writeAuditRecord } from "@/lib/audit/log-action";
 import {
   ArchivedRoleError,
+  DelegationForbiddenError,
   DuplicateRoleNameError,
   InactiveMembershipError,
   InvalidPermissionScopeError,
@@ -452,6 +456,24 @@ export async function assignTenantRoleToUser(
   return { assigned: true };
 }
 
+// Re-read the original endpoint grant inside the same transaction as the
+// deletion. An editor may revoke a role without being able to grant its keys.
+async function requireRemovalAuthority(
+  tx: Prisma.TransactionClient, tenantId: string, actorUserId: string,
+  allowed: readonly string[],
+) {
+  const tenant = await tx.tenant.findUniqueOrThrow({
+    where: { id: tenantId }, select: { key: true },
+  });
+  const rights = await readFreshRecordPermissions(tx, {
+    tenantId, tenantKey: tenant.key, userId: actorUserId,
+  });
+  if (!rights || !allowed.some(key => rights.tenant.includes(key) || rights.platform.includes(key))) {
+    throw new DelegationForbiddenError();
+  }
+  return tenant;
+}
+
 export type RemoveTenantRoleAssignmentInput = {
   tenantId: string;
   roleId: string;
@@ -484,10 +506,8 @@ export async function removeTenantRoleAssignment(
 
   const audit = await requestAuditIdentity({ tenantId: input.tenantId, actorUserId: input.actorUserId });
   await prisma.$transaction(async (tx) => {
+    const tenant = await requireRemovalAuthority(tx, input.tenantId, input.actorUserId, TENANT_ROLES_ASSIGN);
     if (isProtectedRole(role)) {
-      const tenant = await tx.tenant.findUniqueOrThrow({
-        where: { id: input.tenantId }, select: { key: true },
-      });
       const remaining = role.key === getTenantClubAdminRoleKey(tenant.key)
         ? await hasOtherTenantAdmin(tx, input.tenantId, tenant.key, input.userId)
         : await tx.userRole.count({
@@ -631,9 +651,7 @@ export async function setTenantUserRoles(
     const audit = await requestAuditIdentity({ tenantId, actorUserId });
     await prisma.$transaction(async (tx) => {
       if (toRemove.length) {
-        const tenant = await tx.tenant.findUniqueOrThrow({
-          where: { id: tenantId }, select: { key: true },
-        });
+        const tenant = await requireRemovalAuthority(tx, tenantId, actorUserId, TENANT_USER_ROLES_SYNC);
         const adminKey = getTenantClubAdminRoleKey(tenant.key);
         const admin = toRemove.find(row => row.role.key === adminKey);
         if (admin) {
