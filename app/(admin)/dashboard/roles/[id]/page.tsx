@@ -218,6 +218,7 @@ export default async function RoleDetailPage({ params }: PageProps) {
           {/* Permissions — editable matrix */}
           {editorData ? (
             <RolePermissionEditor
+              key={role.id}
               roleId={role.id}
               roleName={role.name}
               moduleGroups={editorData.moduleGroups}

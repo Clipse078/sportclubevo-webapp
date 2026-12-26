@@ -21,6 +21,8 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
+import type { Prisma } from "@prisma/client";
+import { parseRolePermissionKeys } from "@/lib/roles/permission-key-input";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import {
   ArchivedRoleError,
@@ -28,6 +30,8 @@ import {
   LastRequiredAdminError,
   ProtectedRoleError,
   RoleNotFoundError,
+  RoleDomainError,
+  RoleValidationError,
   RoleUserNotFoundError,
   ScopeMismatchError,
 } from "@/lib/roles/errors";
@@ -37,12 +41,13 @@ import {
   usablePlatformSuperAdminWhere,
 } from "@/lib/security/platform-superadmin";
 
-async function loadPlatformRole(roleId: string): Promise<{ id: string; key: string }> {
-  const role = await prisma.role.findFirst({
-    where: { id: roleId, scope: "PLATFORM" },
-    select: { id: true, key: true },
+async function loadPlatformRole(roleId: string, db: Pick<Prisma.TransactionClient, "role"> = prisma) {
+  const role = await db.role.findFirst({
+    where: { id: roleId, scope: "PLATFORM", tenantId: null },
+    select: { id: true, key: true, isArchived: true, isTemplate: true },
   });
   if (!role) throw new RoleNotFoundError();
+  if (role.isArchived || role.isTemplate) throw new ArchivedRoleError();
   return role;
 }
 
@@ -51,17 +56,17 @@ async function loadPlatformRole(roleId: string): Promise<{ id: string; key: stri
  * before returning the matching rows. A single TENANT-scoped key anywhere
  * in the batch rejects the whole request atomically — mirrors
  * `resolveTenantPermissions()` in `lib/roles/mutations.ts`, inverted.
- * Unknown keys (no matching `Permission` row at all) are silently dropped,
- * matching this endpoint's pre-existing tolerance for stale client state —
- * only a *known, wrongly-scoped* key is a hard rejection.
+ * Unknown keys also reject the entire replacement: a stale catalogue must
+ * not silently remove existing permissions.
  */
 async function resolvePlatformPermissions(
   requestedKeys: readonly string[],
+  db: Pick<Prisma.TransactionClient, "permission"> = prisma,
 ): Promise<{ id: string; key: string }[]> {
-  const uniqueKeys = Array.from(new Set(requestedKeys));
+  const uniqueKeys = parseRolePermissionKeys(requestedKeys);
   if (uniqueKeys.length === 0) return [];
 
-  const permissions = await prisma.permission.findMany({
+  const permissions = await db.permission.findMany({
     where: { key: { in: uniqueKeys } },
     select: { id: true, key: true, scope: true },
   });
@@ -75,12 +80,16 @@ async function resolvePlatformPermissions(
     );
   }
 
+  if (permissions.length !== uniqueKeys.length) {
+    throw new RoleValidationError("Eine Berechtigung ist nicht mehr verfügbar. Bitte neu laden und erneut prüfen.");
+  }
   return permissions.map((p) => ({ id: p.id, key: p.key }));
 }
 
 export type SetPlatformRolePermissionsInput = {
   roleId: string;
   permissionKeys: readonly string[];
+  expectedPermissionKeys: readonly string[];
   actorUserId: string | null;
 };
 
@@ -98,17 +107,25 @@ export type SetPlatformRolePermissionsResult = {
 export async function setPlatformRolePermissions(
   input: SetPlatformRolePermissionsInput,
 ): Promise<SetPlatformRolePermissionsResult> {
-  const role = await loadPlatformRole(input.roleId);
+  const expected = new Set(parseRolePermissionKeys(input.expectedPermissionKeys));
+  // Reject malformed/scope-mismatched requests before taking the lock; recheck inside it.
+  await loadPlatformRole(input.roleId);
+  await resolvePlatformPermissions(input.permissionKeys);
 
-  const permissions = await resolvePlatformPermissions(input.permissionKeys);
-
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     await acquirePlatformSuperAdminMutationLock(tx);
+    const role = await loadPlatformRole(input.roleId, tx);
+    const permissions = await resolvePlatformPermissions(input.permissionKeys, tx);
 
     const current = await tx.rolePermission.findMany({
-      where: { roleId: role.id },
+      where: { roleId: role.id, permission: { scope: "PLATFORM" } },
       select: { permission: { select: { key: true } } },
     });
+
+    const currentKeys = current.map((assignment) => assignment.permission.key);
+    if (currentKeys.length !== expected.size || currentKeys.some(key => !expected.has(key))) {
+      throw new RoleDomainError("STALE_REVIEW", "Die Berechtigungen wurden zwischenzeitlich geändert. Bitte neu laden und erneut prüfen.", 409);
+    }
 
     if (role.key === PLATFORM_SUPERADMIN_ROLE_KEY) {
       const requested = new Set(permissions.map((permission) => permission.key));
@@ -122,8 +139,10 @@ export async function setPlatformRolePermissions(
       }
     }
 
-    await tx.rolePermission.deleteMany({ where: { roleId: role.id } });
-    await tx.rolePermission.createMany({
+    // Do not silently remove historically stored non-platform grants. They
+    // are excluded from this editor and handled separately by reconciliation.
+    await tx.rolePermission.deleteMany({ where: { roleId: role.id, permission: { scope: "PLATFORM" } } });
+    if (permissions.length) await tx.rolePermission.createMany({
       data: permissions.map((permission) => ({
         roleId: role.id,
         permissionId: permission.id,
@@ -142,9 +161,8 @@ export async function setPlatformRolePermissions(
       },
       afterJson: { permissionKeys: permissions.map((permission) => permission.key) },
     });
-  });
-
-  return { permissionKeys: permissions.map((p) => p.key) };
+    return { permissionKeys: permissions.map((p) => p.key) };
+  }, { isolationLevel: "Serializable" });
 }
 
 // ---------------------------------------------------------------------------

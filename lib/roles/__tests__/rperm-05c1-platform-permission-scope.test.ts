@@ -124,7 +124,7 @@ describe("RPERM-05-C1 — setPlatformRolePermissions (mutation)", () => {
     const perm = await ensurePlatformPermission("rperm05c1-platform-allowed-perm");
     const role = await createPlatformRole("rperm05c1-platform-allowed-role");
 
-    const result = await setPlatformRolePermissions({ roleId: role.id, permissionKeys: [perm.key], actorUserId: null });
+    const result = await setPlatformRolePermissions({ roleId: role.id, permissionKeys: [perm.key], expectedPermissionKeys: [], actorUserId: null });
     expect(result.permissionKeys).toEqual([perm.key]);
 
     const persisted = await prisma.rolePermission.findMany({
@@ -143,7 +143,7 @@ describe("RPERM-05-C1 — setPlatformRolePermissions (mutation)", () => {
     await prisma.rolePermission.create({ data: { roleId: role.id, permissionId: platformPerm.id } });
 
     await expect(
-      setPlatformRolePermissions({ roleId: role.id, permissionKeys: [platformPerm.key, tenantPerm.key], actorUserId: null }),
+      setPlatformRolePermissions({ roleId: role.id, permissionKeys: [platformPerm.key, tenantPerm.key], expectedPermissionKeys: [platformPerm.key], actorUserId: null }),
     ).rejects.toBeInstanceOf(InvalidPermissionScopeError);
 
     // Atomicity: the pre-existing valid PLATFORM permission set is untouched
@@ -161,7 +161,7 @@ describe("RPERM-05-C1 — setPlatformRolePermissions (mutation)", () => {
     const role = await createPlatformRole("rperm05c1-mixed2-scope-role");
 
     await expect(
-      setPlatformRolePermissions({ roleId: role.id, permissionKeys: [platformPerm.key, tenantPerm.key], actorUserId: null }),
+      setPlatformRolePermissions({ roleId: role.id, permissionKeys: [platformPerm.key, tenantPerm.key], expectedPermissionKeys: [], actorUserId: null }),
     ).rejects.toBeInstanceOf(InvalidPermissionScopeError);
 
     const rolePermissionRow = await prisma.rolePermission.findFirst({
@@ -177,7 +177,7 @@ describe("RPERM-05-C1 — setPlatformRolePermissions (mutation)", () => {
     const tenantRole = await createTenantRole("rperm05c1-mutation-scope-tenant-role", tenant.id);
 
     await expect(
-      setPlatformRolePermissions({ roleId: tenantRole.id, permissionKeys: [], actorUserId: null }),
+      setPlatformRolePermissions({ roleId: tenantRole.id, permissionKeys: [], expectedPermissionKeys: [], actorUserId: null }),
     ).rejects.toBeInstanceOf(RoleNotFoundError);
 
     await prisma.role.delete({ where: { id: tenantRole.id } });
@@ -185,14 +185,31 @@ describe("RPERM-05-C1 — setPlatformRolePermissions (mutation)", () => {
     await prisma.tenant.delete({ where: { id: tenant.id } });
   });
 
-  it("unknown permission keys are silently dropped (no error, no row)", async () => {
+  it("unknown permission keys are rejected without altering the reviewed role", async () => {
     const role = await createPlatformRole("rperm05c1-unknown-key-role");
 
-    const result = await setPlatformRolePermissions({
+    await expect(setPlatformRolePermissions({
       roleId: role.id,
       permissionKeys: ["rperm05c1-does-not-exist"],
+      expectedPermissionKeys: [],
       actorUserId: null,
-    });
-    expect(result.permissionKeys).toEqual([]);
+    })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
+  it("preserves non-platform legacy rows and rejects an outdated review", async () => {
+    const valid = await ensurePlatformPermission("rperm05c1-review-platform");
+    const legacy = await ensureTenantPermission("rperm05c1-review-legacy");
+    const role = await createPlatformRole("rperm05c1-review-role");
+    await prisma.rolePermission.createMany({ data: [
+      { roleId: role.id, permissionId: valid.id }, { roleId: role.id, permissionId: legacy.id },
+    ] });
+    await expect(setPlatformRolePermissions({
+      roleId: role.id, permissionKeys: [], expectedPermissionKeys: [], actorUserId: null,
+    })).rejects.toMatchObject({ code: "STALE_REVIEW" });
+    await setPlatformRolePermissions({
+      roleId: role.id, permissionKeys: [], expectedPermissionKeys: [valid.key], actorUserId: null,
+    });
+    const remaining = await prisma.rolePermission.findMany({ where: { roleId: role.id } });
+    expect(remaining.map(row => row.permissionId)).toEqual([legacy.id]);
+  });
+
 });

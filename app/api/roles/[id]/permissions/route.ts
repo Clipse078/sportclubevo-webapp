@@ -15,8 +15,7 @@
  *   (not tenant-scoped in the current schema). This matches existing behavior.
  * - super_admin lockout guard: refuses to remove users.manage from the
  *   super_admin role if it is the last role possessing that permission.
- * - Unknown permissionKeys are silently ignored (no error for stale client
- *   state) — but a *known* TENANT-scoped key is a hard, atomic rejection.
+ * - Unknown, malformed, mixed-scope and stale permission replacements are rejected.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -25,6 +24,7 @@ import { requirePlatformApiPermission } from "@/lib/permissions/require-platform
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { setPlatformRolePermissions } from "@/lib/roles/platform-mutations";
 import { toRoleApiErrorResponse } from "@/lib/roles/errors";
+import { parseRolePermissionKeys } from "@/lib/roles/permission-key-input";
 import { auditRejectedPrivilegedAction } from "@/lib/audit/security-events";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -37,9 +37,10 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   // for the tenant equivalent of this endpoint.
   const { id } = await params;
   const role = await prisma.role.findFirst({
-    where: { id, scope: "PLATFORM" },
+    where: { id, scope: "PLATFORM", tenantId: null },
     select: {
       rolePermissions: {
+        where: { permission: { scope: "PLATFORM" } },
         select: { permission: { select: { key: true } } },
       },
     },
@@ -48,7 +49,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
 
   return NextResponse.json({
     permissionKeys: role.rolePermissions.map((rp) => rp.permission.key),
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function PUT(req: NextRequest, { params }: RouteContext) {
@@ -57,23 +58,14 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
 
   const { id } = await params;
 
-  const body = await req.json().catch(() => ({}));
-  const rawKeys: unknown = body.permissionKeys;
-  if (!Array.isArray(rawKeys)) {
-    return NextResponse.json(
-      { error: "permissionKeys muss ein Array sein." },
-      { status: 400 },
-    );
-  }
-
-  const requestedKeys: string[] = rawKeys
-    .filter((k): k is string => typeof k === "string" && k.trim().length > 0)
-    .map((k) => k.trim());
-
   try {
+    const body = await req.json().catch(() => null);
+    const requestedKeys = parseRolePermissionKeys(body?.permissionKeys);
+    const expectedPermissionKeys = parseRolePermissionKeys(body?.expectedPermissionKeys);
     const result = await setPlatformRolePermissions({
       roleId: id,
       permissionKeys: requestedKeys,
+      expectedPermissionKeys,
       actorUserId: access.actorUserId,
     });
     return NextResponse.json(result);

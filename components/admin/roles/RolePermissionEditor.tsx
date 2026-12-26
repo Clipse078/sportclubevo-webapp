@@ -47,8 +47,7 @@ type Props = {
  * Tracks local changes; a single "Speichern" button bulk-replaces the
  * role's permissions via PUT /api/roles/[id]/permissions.
  *
- * Warns after save that active users must re-login for the JWT to reflect
- * the new permission set (JWTs are not invalidated server-side).
+ * Warns after save that open views must be refreshed; server gates recheck rights.
  */
 export default function RolePermissionEditor({
   roleId,
@@ -61,16 +60,21 @@ export default function RolePermissionEditor({
   const [checkedKeys, setCheckedKeys] = useState<Set<string>>(
     new Set(initialAssignedKeys),
   );
+  const [reviewedKeys, setReviewedKeys] = useState(initialAssignedKeys);
+  const [reviewRequired, setReviewRequired] = useState(false);
   const [saveState, setSaveState] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const isDirty =
-    checkedKeys.size !== initialAssignedKeys.length ||
-    initialAssignedKeys.some((k) => !checkedKeys.has(k));
+    checkedKeys.size !== reviewedKeys.length ||
+    reviewedKeys.some((k) => !checkedKeys.has(k));
+
+  const locked = saveState === "saving" || isPending || reviewRequired;
 
   function toggle(key: string, checked: boolean) {
+    if (locked) return;
     setCheckedKeys((prev) => {
       const next = new Set(prev);
       if (checked) next.add(key);
@@ -82,20 +86,23 @@ export default function RolePermissionEditor({
   }
 
   async function handleSave() {
+    if (locked || !isDirty) return;
     setSaveState("saving");
     setErrorMsg(null);
     try {
       const res = await fetch(`/api/roles/${roleId}/permissions`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ permissionKeys: Array.from(checkedKeys) }),
+        body: JSON.stringify({ permissionKeys: Array.from(checkedKeys), expectedPermissionKeys: reviewedKeys }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErrorMsg(data?.error ?? "Fehler beim Speichern.");
         setSaveState("error");
+        if (res.status === 409) setReviewRequired(true);
         return;
       }
+      setReviewedKeys(Array.from(checkedKeys));
       setSaveState("saved");
       startTransition(() => {
         router.refresh();
@@ -124,7 +131,7 @@ export default function RolePermissionEditor({
         <button
           type="button"
           onClick={handleSave}
-          disabled={!isDirty || saveState === "saving" || isPending}
+          disabled={!isDirty || locked}
           className="fca-button-primary min-h-11 whitespace-normal disabled:opacity-50"
         >
           {saveState === "saving" || isPending ? (
@@ -143,16 +150,16 @@ export default function RolePermissionEditor({
         <div className="flex items-start gap-3 rounded-[var(--radius-xl)] border border-amber-200 bg-amber-50 px-4 py-3">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <p className="text-[12px] text-amber-800">
-            Berechtigungen gespeichert. Nutzer mit der Rolle <strong>{roleName}</strong> müssen sich
-            neu anmelden, damit die Änderungen in ihrer Sitzung wirksam werden.
+            Berechtigungen gespeichert. Nutzer mit der Rolle <strong>{roleName}</strong> erhalten die aktuellen Rechte bei der nächsten Serverprüfung. Offene Ansichten bitte neu laden.
           </p>
         </div>
       )}
 
       {/* Error */}
       {saveState === "error" && errorMsg && (
-        <div className="rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-medium text-rose-700">
+        <div role="alert" className="rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-medium text-rose-700">
           {errorMsg}
+          {reviewRequired && <button type="button" className="ml-2 underline" onClick={() => window.location.reload()}>Neu laden und prüfen</button>}
         </div>
       )}
 
@@ -183,6 +190,7 @@ export default function RolePermissionEditor({
                   >
                     <NativeSwitch
                       checked={checkedKeys.has(perm.key)}
+                      disabled={locked}
                       onChange={(e) => toggle(perm.key, e.target.checked)}
                     />
                     <div className="min-w-0">

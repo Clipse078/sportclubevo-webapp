@@ -42,7 +42,7 @@ vi.mock("@/lib/db/prisma", () => ({
   },
 }));
 
-import { PUT } from "@/app/api/roles/[id]/permissions/route";
+import { GET, PUT } from "@/app/api/roles/[id]/permissions/route";
 
 function mockAuthorized() {
   mocks.requirePlatformApiPermission.mockResolvedValue({
@@ -54,11 +54,11 @@ function mockAuthorized() {
   });
 }
 
-function makeRequest(permissionKeys: unknown) {
+function makeRequest(permissionKeys: unknown, expectedPermissionKeys: unknown = []) {
   return new Request("http://localhost/api/roles/role-1/permissions", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ permissionKeys }),
+    body: JSON.stringify({ permissionKeys, expectedPermissionKeys }),
   });
 }
 
@@ -70,7 +70,9 @@ beforeEach(() => {
   mocks.transaction.mockImplementation(
     async (callback: (tx: unknown) => unknown) =>
       callback({
-        $queryRawUnsafe: mocks.queryRaw,
+        $executeRawUnsafe: mocks.queryRaw,
+        role: mocks.role,
+        permission: mocks.permission,
         rolePermission: mocks.rolePermission,
         auditLog: { create: mocks.auditLogCreate },
       }),
@@ -164,12 +166,54 @@ describe("PUT /api/roles/[id]/permissions — RPERM-05-C1 scope validation", () 
       { id: "perm-manage", key: "users.manage", scope: "PLATFORM" },
     ]);
 
-    const res = await PUT(makeRequest(["users.manage"]) as never, {
+    const res = await PUT(makeRequest(["users.manage"], ["users.manage", "users.delete"]) as never, {
       params: Promise.resolve({ id: "role-super" }),
     });
 
     expect(res.status).toBe(409);
     expect((await res.json()).code).toBe("PROTECTED_ROLE");
     expect(mocks.rolePermission.deleteMany).not.toHaveBeenCalled();
+  });
+  it("rejects stale review without deleting permissions", async () => {
+    mocks.rolePermission.findMany.mockResolvedValue([{ permission: { key: "users.manage" } }]);
+    mocks.permission.findMany.mockResolvedValue([{ id: "perm-1", key: "users.view", scope: "PLATFORM" }]);
+    const res = await PUT(makeRequest(["users.view"]) as never, { params: Promise.resolve({ id: "role-1" }) });
+    expect(res.status).toBe(409);
+    expect((await res.json()).code).toBe("STALE_REVIEW");
+    expect(mocks.rolePermission.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it.each([["unknown"], ["users.view", null], ["users.view", "users.view"], [" users.view"]])(
+    "rejects unknown or malformed permission lists before any deletion",
+    async (...keys) => {
+      mocks.permission.findMany.mockResolvedValue([]);
+      const res = await PUT(makeRequest(keys) as never, { params: Promise.resolve({ id: "role-1" }) });
+      expect(res.status).toBe(400);
+      expect(mocks.rolePermission.deleteMany).not.toHaveBeenCalled();
+    }
+  );
+
+  it("replaces only platform rows, preserving mismatched historical assignments", async () => {
+    mocks.permission.findMany.mockResolvedValue([{ id: "perm-1", key: "users.view", scope: "PLATFORM" }]);
+    const res = await PUT(makeRequest(["users.view"]) as never, { params: Promise.resolve({ id: "role-1" }) });
+    expect(res.status).toBe(200);
+    expect(mocks.rolePermission.deleteMany).toHaveBeenCalledWith({
+      where: { roleId: "role-1", permission: { scope: "PLATFORM" } },
+    });
+  });
+
+});
+
+it("GET returns platform-only reviewed keys with private no-store caching", async () => {
+  mocks.role.findFirst.mockResolvedValue({ rolePermissions: [{ permission: { key: "users.view" } }] });
+  const result = await GET(new Request("http://localhost/api/roles/role-1/permissions") as never,
+    { params: Promise.resolve({ id: "role-1" }) });
+  expect(result.status).toBe(200);
+  expect(result.headers.get("cache-control")).toBe("private, no-store");
+  expect(await result.json()).toEqual({ permissionKeys: ["users.view"] });
+  expect(mocks.role.findFirst).toHaveBeenCalledWith({
+    where: { id: "role-1", scope: "PLATFORM", tenantId: null },
+    select: { rolePermissions: { where: { permission: { scope: "PLATFORM" } },
+      select: { permission: { select: { key: true } } } } },
   });
 });
