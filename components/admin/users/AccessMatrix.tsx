@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
+import { notifyAccessChange } from "@/components/admin/layout/AccessRefresh";
 import { useRouter } from "next/navigation";
 import { Search, ChevronRight, LockKeyhole, CircleCheck } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
@@ -150,6 +151,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
       setDraft(proposed ?? fresh.current);
       if (saving) {
         setSaved(true);
+        notifyAccessChange();
         router.refresh();
       }
     } catch {
@@ -181,6 +183,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
         setReview(result.review);
         setDraft(result.review.current);
         setSaved(true);
+        notifyAccessChange();
         router.refresh();
       } else {
         setReview(undefined);
@@ -208,6 +211,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
       setReview(result.review);
       setDraft(result.review.current);
       setSaved(true);
+      notifyAccessChange();
       router.refresh();
     } catch {
       setReview(undefined);
@@ -231,6 +235,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
       } else {
         setRolePreview(undefined);
         setReview(undefined);
+        notifyAccessChange();
         router.refresh();
         const fresh = await readAccessMatrix(tenantId, member.userId);
         if ("error" in fresh || fresh.review.userId !== member.userId || fresh.review.tenantId !== tenantId ||

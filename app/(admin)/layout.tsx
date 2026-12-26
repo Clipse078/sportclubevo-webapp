@@ -1,3 +1,4 @@
+import AccessRefresh from "@/components/admin/layout/AccessRefresh";
 import { dashboardStartup } from "@/lib/dashboard/preview-startup";
 import { cookies } from "next/headers";
 import { isolatedPreview } from "@/lib/db/preview-capacity";
@@ -142,6 +143,7 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
       data-sce-modal-background
       {...whiteEditionTheme}
     >
+      <AccessRefresh />
       <div className="sce-authenticated-sticky-shell-chrome">
         <div className="sce-authenticated-safety-chrome-stack">
           <ImpersonationSafetyChrome
