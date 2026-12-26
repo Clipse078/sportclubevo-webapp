@@ -1,5 +1,7 @@
 "use client";
 import { useMemo,useState,useSyncExternalStore,useTransition } from "react";
+import {unitLabels} from "./unit-outline";
+import {reviewerLabels} from "../reviewer-labels";
 import { missingParents,sameSelection,validSelection,projectStructure,publicLabel,navigationGroups,type PublicBranch,type Selection,type PublicTeamSource,type PublicUnitSource } from "./website-projection";
 
 function Tree({nodes}:{nodes:PublicBranch[]}) {
@@ -35,13 +37,15 @@ export function WebsitePreview({units,teams,initial,save,approve,withdraw,needsR
   const navigation=useMemo(()=>menu?navigationGroups(roots):[],[menu,roots]);
   const parents=useMemo(()=>blocked.length?missingParents(units,teams,choice):[],[blocked,choice,units,teams]);
   const clearing=changed&&!choice.units.length&&!choice.teams.length;
-  const names=new Map(units.map(u=>[u.id,u.name]));
+  const names=useMemo(()=>unitLabels(units),[units]);
+  const teamNames=useMemo(()=>new Map(reviewerLabels(teams.map(t=>({id:t.id,name:t.displayName})),"Team")
+    .map(t=>[t.id,t.name])),[teams]);
   const needle=search.trim().toLocaleLowerCase("de");
   const match=(value:string)=>value.toLocaleLowerCase("de").includes(needle);
   const matchingUnits=units.filter(u=>(!selectedOnly||selectedUnits.has(u.id))&&
-    (match(u.name)||match(names.get(u.parentId??"")??"")));
+    (match(names.get(u.id)!)||match(names.get(u.parentId??"")??"")));
   const matchingTeams=teams.filter(t=>(!selectedOnly||selectedTeams.has(t.id))&&
-    (match(t.displayName)||t.orgUnits.some(link=>match(names.get(link.orgUnitId)??""))));
+    (match(teamNames.get(t.id)!)||t.orgUnits.some(link=>match(names.get(link.orgUnitId)??""))));
   const count=group==="units"?matchingUnits.length:matchingTeams.length;
   function propose(){
     if(!suggest||loading||changed)return;
@@ -90,13 +94,13 @@ export function WebsitePreview({units,teams,initial,save,approve,withdraw,needsR
       {!count&&<p role="status" className="py-3">{selectedOnly||needle?"Keine Treffer für diesen Filter.":"Noch keine Einträge."}</p>}
       {group==="units"?matchingUnits.slice(0,limit).map(u=><label className="flex min-h-11 items-center gap-3 border-t border-[var(--border)]" key={"u"+u.id}>
         <input type="checkbox" disabled={!hydrated||!publicLabel(u.name)} checked={selectedUnits.has(u.id)} onChange={()=>toggle("units",u.id)}/>
-        <span>{u.name}{!publicLabel(u.name)&&" · Bezeichnung prüfen"}{u.parentId&&<small className="ml-2 text-[color:var(--text-2)]">unter {names.get(u.parentId)??"–"}</small>}</span>
+        <span>{names.get(u.id)}{!publicLabel(u.name)&&" · Bezeichnung prüfen"}{u.name===names.get(u.id)&&u.parentId&&<small className="ml-2 text-[color:var(--text-2)]">unter {names.get(u.parentId)??"–"}</small>}</span>
       </label>):matchingTeams.slice(0,limit).map(t=>{
         const link=assignments.get(t.id);
         return <label className="flex min-h-11 items-center gap-3 border-t border-[var(--border)] py-2" key={"t"+t.id}>
           <input type="checkbox" disabled={!hydrated||(!link&&!selectedTeams.has(t.id))||!t.websiteVisible||!publicLabel(t.displayName)}
             checked={selectedTeams.has(t.id)} onChange={()=>toggle("teams",t.id)}/>
-          <span>{t.displayName}{!publicLabel(t.displayName)&&" · Bezeichnung prüfen"}{!t.websiteVisible&&" · privat"}
+          <span>{teamNames.get(t.id)}{!publicLabel(t.displayName)&&" · Bezeichnung prüfen"}{!t.websiteVisible&&" · privat"}
             {!link&&" · Zuordnung prüfen"}
             {link&&<small className="block text-[color:var(--text-2)]">Hauptgruppe · {names.get(link.primary)}
               {link.secondary.length>0&&" · Zusätzlich "+link.secondary.map(k=>names.get(k)).join(", ")}</small>}

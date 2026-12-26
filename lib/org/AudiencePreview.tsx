@@ -1,6 +1,7 @@
 "use client";
 import {startTransition,useActionState,useMemo,useState} from "react";
 import {descendantChoices,unitLimit,type AudienceUnit} from "./audience-branches";
+import {unitLabels} from "./unit-outline";
 import type {Counts} from "./audience-preview";
 
 export function AudiencePreview({units,preview,seasonName}:{
@@ -13,12 +14,12 @@ export function AudiencePreview({units,preview,seasonName}:{
   const [requested,show]=useState(false);
   const [query,search]=useState("");
   const [onlySelection,restrict]=useState(false);
-  const names=useMemo(()=>new Map(units.map(u=>[u.id,u.name])),[units]);
+  const names=useMemo(()=>unitLabels(units),[units]);
   const selected=useMemo(()=>new Set(chosen),[chosen]);
   const extra=useMemo(()=>chosen.length?descendantChoices(units,chosen):[],[units,chosen]);
   const term=query.trim().toLocaleLowerCase("de");
   const matches=units.filter(u=>(!onlySelection||selected.has(u.id))&&
-    (u.name.toLocaleLowerCase("de").includes(term)||(names.get(u.parentId??"")??"").toLocaleLowerCase("de").includes(term)));
+    (names.get(u.id)!.toLocaleLowerCase("de").includes(term)||(names.get(u.parentId??"")??"").toLocaleLowerCase("de").includes(term)));
   const hidden=chosen.length-matches.filter(u=>selected.has(u.id)).length;
   return <details className="mb-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-sm">
     <summary className="cursor-pointer py-3 font-semibold">Zielgruppe prüfen</summary>
@@ -63,7 +64,7 @@ export function AudiencePreview({units,preview,seasonName}:{
         {matches.map(u=><label key={u.id} className="flex min-h-11 items-center gap-2 border-t border-[var(--border)] [overflow-wrap:anywhere]">
           <input type="checkbox" name="units" value={u.id} disabled={chosen.length>=unitLimit&&!selected.has(u.id)} checked={selected.has(u.id)} onChange={e=>{
             show(false);if(!e.target.checked&&chosen.length===1)restrict(false);set(e.target.checked?[...chosen,u.id]:chosen.filter(id=>id!==u.id));
-          }}/><span>{u.name}{u.parentId&&names.has(u.parentId)&&<small className="block text-[color:var(--text-2)]">unter {names.get(u.parentId)}</small>}</span></label>)}
+          }}/><span>{names.get(u.id)}{u.name===names.get(u.id)&&u.parentId&&names.has(u.parentId)&&<small className="block text-[color:var(--text-2)]">unter {names.get(u.parentId)}</small>}</span></label>)}
       </fieldset>
       <button type="submit" className="fca-button-secondary min-h-11" disabled={pending||!chosen.length||chosen.length>unitLimit}>
         {pending?"Prüfung läuft …":"Vorschau berechnen · "+chosen.length}

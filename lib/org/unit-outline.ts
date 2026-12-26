@@ -1,4 +1,30 @@
+import { reviewerLabels } from "../reviewer-labels";
+
 type Unit={id:string;parentId?:string|null;name:string};
+// Private picker labels only. Do not persist them or feed them into the public projection.
+// Parent context comes exclusively from the already scoped active set.
+export function unitLabels(units:Unit[]) {
+  const byId=new Map(units.map(u=>[u.id,u]));
+  const key=(name:string)=>name.normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase("de");
+  const counts=new Map<string,number>();
+  for(const {name} of units)counts.set(key(name),(counts.get(key(name))??0)+1);
+  const choices=units.map(unit=>{
+    if(counts.get(key(unit.name))===1)return unit;
+    const path:string[]=[];
+    const seen=new Set([unit.id]);
+    let parent=unit.parentId;
+    while(parent && !seen.has(parent) && path.length<4){
+      const next=byId.get(parent);
+      if(!next)break;
+      path.unshift(next.name);
+      seen.add(parent);
+      parent=next.parentId;
+    }
+    return {id:unit.id,name:path.length?unit.name+" · "+path.join(" / "):unit.name};
+  });
+  return new Map(reviewerLabels(choices,"Einheit").map(u=>[u.id,u.name]));
+}
+
 type Line<T>={unit:T;depth:number;children:number};
 export type Outline<T>={root:T;rows:Line<T>[]};
 export function unitOutline<T extends Unit>(units:T[]):Outline<T>[] {

@@ -1,10 +1,12 @@
 "use client";
 
 import {createContext,useContext,useRef,useActionState,useMemo,useState,type ReactNode} from "react";
+import {unitLabels} from "./unit-outline";
+import {reviewerLabels} from "../reviewer-labels";
 import {linkVersion,type Link} from "./season-links";
 
 export type EditorTeam={id:string;displayName:string;orgUnits:Link[]};
-export type EditorUnit={id:string;name:string};
+export type EditorUnit={id:string;name:string;parentId?:string|null};
 export type SaveResult={ok:boolean}|null;
 type TeamPlacement={id:string;name:string;primary:boolean;order:number};
 const PlacementContext=createContext<{
@@ -30,16 +32,19 @@ export function TeamEditor({units,teams,saveAction,children}:Props){
   const [result,send,pending]=useActionState(saveAction,null);
   const [edited,setEdited]=useState("");
   const [choice,choose]=useState({team:"",unit:"",mode:"",version:""});
-  const names=useMemo(()=>new Map(units.map(u=>[u.id,u.name])),[units]);
+  const names=useMemo(()=>unitLabels(units),[units]);
+  const teamNames=useMemo(()=>new Map(reviewerLabels(teams.map(t=>({id:t.id,name:t.displayName})),"Team")
+    .map(t=>[t.id,t.name])),[teams]);
   const index=useMemo(()=>teams.map(team=>{
+    const displayName=teamNames.get(team.id)!;
     const links=team.orgUnits;
     const main=links.filter(l=>l.isPrimary);
     const primary=main.length===1&&names.has(main[0].orgUnitId)?main[0]:undefined;
     const extra=links.filter(l=>!l.isPrimary);
     const reason=main.length>1?"Mehrere Haupteinheiten":main.length?"Haupteinheit inaktiv":"Haupteinheit fehlt";
     const label=primary?names.get(primary.orgUnitId):reason;
-    return {team,primary,label,extra,main,search:[team.displayName,...links.map(l=>names.get(l.orgUnitId))].join(" ").toLowerCase()};
-  }).sort((a,b)=>Number(!!a.primary)-Number(!!b.primary)),[teams,names]);
+    return {team:{...team,displayName},primary,label,extra,main,search:[displayName,...links.map(l=>names.get(l.orgUnitId))].join(" ").toLowerCase()};
+  }).sort((a,b)=>Number(!!a.primary)-Number(!!b.primary)),[teams,names,teamNames]);
   // Reuse this editor's authorised, season-bound records. Never expose a
   // second set of team data through the general organisation query.
   const byUnit=useMemo(()=>{
@@ -68,6 +73,7 @@ export function TeamEditor({units,teams,saveAction,children}:Props){
   const mode=!row?.primary?"primary":same?choice.mode:"";
   const assigned=row?.extra.some(l=>l.orgUnitId===target);
   const duplicate=!!assigned&&mode==="secondary";
+  const former=row?.main.filter(l=>l.orgUnitId!==target).map(l=>names.get(l.orgUnitId)??"Inaktiv");
   const hidden=row&&<>
     <input type="hidden" name="team" value={row.team.id}/>
     <input type="hidden" name="version" value={version}/>
@@ -118,7 +124,7 @@ export function TeamEditor({units,teams,saveAction,children}:Props){
             <select name="unit" required className={field} value={target}
               onChange={e=>choose({team:row.team.id,version,unit:e.target.value,mode})}>
               <option value="">Einheit wählen</option>
-              {units.map(u=><option key={u.id} value={u.id} disabled={u.id===row.primary?.orgUnitId}>{u.name}</option>)}
+              {units.map(u=><option key={u.id} value={u.id} disabled={u.id===row.primary?.orgUnitId}>{names.get(u.id)}</option>)}
             </select>
           </label>
           <label className="min-w-0">Zuordnung
@@ -129,11 +135,14 @@ export function TeamEditor({units,teams,saveAction,children}:Props){
               {row.primary&&<option value="secondary">Zusätzlich zuweisen</option>}
             </select>
           </label>
-          <button className="fca-button-primary min-h-11" disabled={!units.length||duplicate}>Zuweisen</button>
+          <button className="fca-button-primary min-h-11" disabled={!target||!mode||duplicate||!names.has(target)}>Zuweisen</button>
         </form>
         <p className="text-[color:var(--text-2)]" aria-live="polite">
           {duplicate?"Bereits zusätzlich zugeordnet. Eine andere Einheit wählen oder zur Haupteinheit machen.":
-            target&&mode==="primary"?"Neue Haupteinheit · "+names.get(target)+". Weitere Zuordnungen bleiben erhalten.":
+            target&&mode==="primary"?<>Neue Haupteinheit · <strong>{names.get(target)}</strong>
+              {!!former?.length&&<> · Künftig zusätzlich · {former.join(", ")}</>}
+              <span className="block">Nur die Haupteinheit zählt für die Teamübersicht und die Website-Vorschau.</span></>:
+            target&&mode==="secondary"?<>Zusätzlich · {names.get(target)}. Die Hauptgruppe bleibt unverändert.</>:
             "Nur für die gewählte Saison. Bisherige Haupteinheiten bleiben zusätzlich zugeordnet."}
         </p>
         {row.primary&&<details>

@@ -3,7 +3,7 @@ export type Reviewer = { id: string; name: string };
 // Work only with the authorised projection. Do not look up contact details.
 // Reserve real names first so a literal "Konto 1" cannot mimic a generated
 // option. Resolve collisions in ID order, independent of query ordering.
-export function reviewerLabels(accounts:Reviewer[], kind:"Konto"|"Person"|"Team"|"Artikel"="Konto") {
+export function reviewerLabels(accounts:Reviewer[], kind:"Konto"|"Person"|"Team"|"Einheit"|"Artikel"="Konto") {
   const rows=accounts.map(({id,name})=>({
     id,name:name.normalize("NFC").trim().replace(/\s+/g," ")
   }));

@@ -21,6 +21,7 @@ browserTest("seasonal team assignment renders one responsive editor and handles 
       import {addLink,changeOrder,linkVersion} from "./lib/org/season-links";
       const root=createRoot(document.getElementById("root"));
       const units=Array.from({length:80},(_,i)=>({id:"u"+i,name:"Einheit "+i}));
+      units.push({id:"a",name:"Leitung",parentId:"u4"},{id:"b",name:"Leitung",parentId:"u5"});
       const link=(id)=>({orgUnitId:id,isPrimary:true,displayOrder:0});
       const teams=Array.from({length:250},(_,i)=>({id:"s"+i,displayName:"Testteam "+i,
         orgUnits:i===0?[link("u1"),link("u2")]:i===2?[]:[link("u3")]}));
@@ -57,6 +58,7 @@ browserTest("seasonal team assignment renders one responsive editor and handles 
     await page.setViewportSize({width:320,height:850});
     await page.getByRole("checkbox").check();
     await page.selectOption("select[name=unit]","u1");
+    await page.getByText(/Künftig zusätzlich · Einheit 2/).waitFor();
     await page.getByRole("button",{name:"Zuweisen"}).click();
     await page.getByText("Testteam 0 · Gespeichert").waitFor();
     await page.getByText("Haupteinheit fehlt",{exact:true}).waitFor();
@@ -67,6 +69,7 @@ browserTest("seasonal team assignment renders one responsive editor and handles 
     await page.getByRole("spinbutton").fill("9");
     await page.getByText("Reihenfolge speichern").click();
     await page.getByText(/Hauptgruppe · 9/).waitFor({state:"attached"});
+    expect(await page.locator('option[value="b"]').textContent()).toBe("Leitung · Einheit 5");
     await page.selectOption("select[name=unit]","u2");
     await page.selectOption("select[name=mode]","secondary");
     expect(await page.getByText("Zuweisen",{exact:true}).isDisabled()).toBe(true);

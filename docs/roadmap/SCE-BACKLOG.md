@@ -1540,3 +1540,8 @@ Inventory and consent now have independent name searches. Local locked suite 149
 ### 26 December 2026 · Keep organisation role identities clear through selection and confirmation
 
 Repeated names disambiguated per person, including multiple functions, search, edit, end and restore confirmation. 50 organisation tests passed with locked dependencies, including Chromium from 320 through 5120 CSS pixels. Changed-file strict diagnostics 0 in partial project.
+
+
+### 26 December 2026 · Clarify seasonal primary changes and distinguish matching organisation names
+
+Show which former primary units will become secondary before saving. Distinguish matching unit labels with active parent paths and same-name teams with private picker labels in the editor and selection screens. No source names change. Local locked 51 organisation checks passed, no feature diagnostics in partial strict project.

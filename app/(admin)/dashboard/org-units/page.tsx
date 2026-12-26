@@ -58,12 +58,13 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
 
   const orgUnitIds = orgUnits.map((u) => u.id);
   const selected = seasonFor(seasons,season);
-  const activeUnits = orgUnits.filter(u=>u.status==="ACTIVE" && !u.archivedAt).map(u=>({id:u.id,name:u.name}));
-  const activeIds = activeUnits.map(u=>u.id);
+  const active = orgUnits.filter(u=>u.status==="ACTIVE" && !u.archivedAt);
+  const activeIds = active.map(u=>u.id);
   const activeSet=new Set(activeIds);
-  const audienceUnits=audienceActor?orgUnits.filter(u=>activeSet.has(u.id)).map(u=>({
+  const activeUnits=active.map(u=>({
     id:u.id,name:u.name,parentId:u.parentId&&activeSet.has(u.parentId)?u.parentId:null,
-  })):[];
+  }));
+  const audienceUnits=audienceActor?activeUnits:[];
   const editorActor = mayReview && selected ? await reviewAccess(tenant.id,true) : false;
   const assignments = editorActor && selected ? assignmentRows(tenant.id,selected.id) : undefined;
   const counts = assignments ? assignments.then(rows=>seasonSummary(activeIds,rows))

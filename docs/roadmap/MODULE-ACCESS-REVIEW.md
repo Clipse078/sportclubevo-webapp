@@ -362,3 +362,8 @@ Inventory requires its own workspace and inventory scope, consent requires audit
 ### 26 December 2026 · Keep organisation role identities clear through selection and confirmation
 
 Recheck current actor, tenant, membership and live role grants on return from organisation staff lookup and unit function reads. Recheck active unit after search. No new contact fields, permissions or routes. Individual assignment actions still use exact IDs and optimistic version checks.
+
+
+### 26 December 2026 · Clarify seasonal primary changes and distinguish matching organisation names
+
+Choice labels only use scoped active rows. No new permission or read route. The actual website preview and team navigation retain their label-only projections, separate from private picker context.
