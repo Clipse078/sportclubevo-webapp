@@ -77,7 +77,11 @@ export function StockList({items}:{items:StockSummary[]}){
   // Prefix the exact values to keep a missing category or location selectable.
   const results=index.filter(({x,text})=>(!category||category==="="+x.category)
     &&(!location||location==="="+x.location)&&terms.every(word=>text.includes(word))).map(({x})=>x);
+  const counts=keys.map(key=>({key,count:results.filter(x=>match(x,key)).length}));
+  const overdue=counts.find(entry=>entry.key==="late")?.count??0;
+  const choose=(key:Filter)=>{setFilter(key);setOffset(0)};
   const matches=results.filter(x=>match(x,filter));
+  if(filter==="late")matches.sort((a,b)=>a.firstLate.localeCompare(b.firstLate));
   if(filter==="soon")matches.sort((a,b)=>a.firstSoon.localeCompare(b.firstSoon));
   const start=offset<matches.length?offset:0;
   const reset=()=>{search("");setCategory("");setLocation("");setFilter("all");setOffset(0)};
@@ -98,10 +102,18 @@ export function StockList({items}:{items:StockSummary[]}){
           {locations.map(v=><option key={v} value={"="+v}>{v||"Ohne Standort"}</option>)}
         </select>}
       </div>}
-      <div role="group" aria-label="Bestand" className="flex flex-wrap gap-1">
-        {keys.map(k=><button key={k} type="button" aria-pressed={filter===k}
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-2 md:hidden">
+        <select aria-label="Bestandsansicht" className={field+" mt-0 flex-1 basis-36"} value={filter}
+          onChange={e=>choose(e.target.value as Filter)}>
+          {counts.map(({key,count})=><option key={key} value={key}>{filters[key]} · {count}</option>)}
+        </select>
+        {filter==="all"&&overdue>0&&<button type="button" className="min-h-11 rounded-xl bg-red-50 px-3 font-semibold text-red-900"
+          onClick={()=>choose("late")}>Überfällig · {overdue}</button>}
+      </div>
+      <div role="group" aria-label="Bestand" className="hidden flex-wrap gap-1 md:flex">
+        {counts.map(({key:k,count})=><button key={k} type="button" aria-pressed={filter===k}
           className={"min-h-11 rounded-xl px-3 "+(filter===k?"bg-orange-50 font-semibold text-amber-950 ring-1 ring-orange-200":"hover:bg-[var(--surface-2)]")}
-          onClick={()=>{setFilter(k);setOffset(0)}}>{filters[k]} <span className="tabular-nums">{results.filter(x=>match(x,k)).length}</span></button>)}
+          onClick={()=>choose(k)}>{filters[k]} <span className="tabular-nums">{count}</span></button>)}
       </div>
     </div>
     <section aria-label="Materialbestand" className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] [overflow-wrap:anywhere]">

@@ -88,7 +88,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   </OperationForm>;
   return <PageShell fullWidth><div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="sce-premium-workspace mx-auto max-w-[1200px] scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-3xl font-bold">Material & Inventar</h1>
+      <h1 className="text-2xl font-bold sm:text-3xl">Material & Inventar</h1>
       {b||creating?<a className={button} href={path}>Zur Liste</a>:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}
     </div>
     {Object.hasOwn(notices,notice)&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-950">{notices[notice as keyof typeof notices]}</p>}

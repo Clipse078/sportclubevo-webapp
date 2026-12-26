@@ -21,7 +21,7 @@ browserTest("inventory keeps responsive metadata, keyboard navigation, local fil
       import {StockList,StockMovement} from "@/lib/club-operations/StockControls";
       const items=Array.from({length:500},(_,i)=>({
         id:"i"+i,title:"Test "+i,category:i===1?"":i===2?"T".repeat(70):"Sport",location:i%2?"Süd":"Nord",
-        responsible:"Testteam",sample:true,free:2,total:10,repair:2,late:i%2===0?2:0,firstLate:i%2===0?"2026-12-24":"",
+        responsible:"Testteam",sample:true,free:2,total:10,repair:2,late:i%2===0?2:0,firstLate:i===4?"2026-12-17":i%2===0?"2026-12-24":"",
         soon:i%5===0?3:0,firstSoon:i===5?"2026-12-26":i%5===0?"2027-01-01":"",borrowed:6,low:false,archive:i>=400
       }));
       createRoot(document.getElementById("root")).render(<>
@@ -48,7 +48,17 @@ browserTest("inventory keeps responsive metadata, keyboard navigation, local fil
     await region.waitFor();
     const rows=region.getByRole("link");
     expect(await rows.count()).toBe(25);
-    expect((await rows.first().boundingBox())!.y).toBeLessThan(600);
+    expect((await rows.first().boundingBox())!.y).toBeLessThan(380);
+    const status=page.getByLabel("Bestandsansicht");
+    await page.getByRole("button",{name:"Überfällig · 200"}).click();
+    expect(await status.inputValue()).toBe("late");
+    expect(await rows.first().innerText()).toContain("Test 4");
+    await status.selectOption("archive");
+    expect(await rows.first().innerText()).toContain("Test 400");
+    await status.selectOption("soon");
+    expect(await rows.first().innerText()).toContain("Test 5");
+    await page.getByRole("button",{name:"Zurücksetzen"}).click();
+    expect(await status.inputValue()).toBe("all");
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
@@ -60,6 +70,7 @@ browserTest("inventory keeps responsive metadata, keyboard navigation, local fil
     await page.setViewportSize({width:768,height:850});
     await page.evaluate(()=>document.body.style.zoom="2");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(769);
+    await page.evaluate(()=>document.body.style.zoom="1");
     await page.emulateMedia({forcedColors:"active"});
     await page.getByRole("button",{name:"Archiv 100"}).focus();
     await page.keyboard.press("Tab");

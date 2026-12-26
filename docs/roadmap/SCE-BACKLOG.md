@@ -1699,3 +1699,8 @@ Add the displayed club date and time to the in-memory history search inside a ca
 ### 26 December 2026 · Prioritise request creation and bring the forms inbox into view on phones
 
 Present Antrag erstellen first as a full-width phone action. Templates and consent history open inline with compact labels. Keep reviewer queue free of creation controls.
+
+
+### 26 December 2026 · Surface overdue stock on phones and order it by oldest deadline
+
+Compact native status picker on narrow displays with a direct overdue action on active lists. Keep category and location filters. Desktop keeps count buttons, sharing the same filter state.

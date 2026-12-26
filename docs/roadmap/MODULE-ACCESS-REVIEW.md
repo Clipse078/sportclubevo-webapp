@@ -487,3 +487,8 @@ No additional data leaves the case. The search remains local to the detail view 
 ### 26 December 2026 · Prioritise request creation and bring the forms inbox into view on phones
 
 Same eligibility, conditional editor and on-demand history. The controls render together on the applicant list only.
+
+
+### 26 December 2026 · Surface overdue stock on phones and order it by oldest deadline
+
+Only uses the existing authorised list in memory. No new reads or writes. Synthetic Chromium tested 500 rows, oldest first, archive, upcoming, reset, keyboard and responsive widths.
