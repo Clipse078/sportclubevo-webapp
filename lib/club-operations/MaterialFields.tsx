@@ -1,6 +1,7 @@
 "use client";
 
-import {useState} from "react";
+import { reviewerLabels } from "../reviewer-labels";
+import {useMemo,useState} from "react";
 
 type Option={id:string;name:string};
 type Prefill={article:string;team:string;quantity:number;due:string};
@@ -14,6 +15,8 @@ export function MaterialFields({articles,teams,today,initial}:{
 }){
   const [id,select]=useState(initial?.article??"");
   const [amount,setAmount]=useState(String(initial?.quantity??1));
+  const teamOptions=useMemo(()=>reviewerLabels(teams,"Team"),[teams]);
+  const stockOptions=useMemo(()=>reviewerLabels(articles,"Artikel"),[articles]);
   const current=articles.find(a=>a.id===id);
   const remaining=(current?.free??0)-Number(amount);
   return <details className="sm:col-span-2" open={!!id}>
@@ -26,7 +29,7 @@ export function MaterialFields({articles,teams,today,initial}:{
         }}>
           <option value="">Kein Material</option>
           {id&&!current&&<option value={id}>Artikel nicht mehr verfügbar</option>}
-          {articles.map(a=><option key={a.id} value={a.id}>{a.name} ({a.free} verfügbar)</option>)}
+          {stockOptions.map((a,i)=><option key={a.id} value={a.id}>{a.name} ({articles[i].free} verfügbar)</option>)}
         </select>
       </label>
       {id&&(!current||!teams.length)&&<p role="alert" className="sm:col-span-2">Bitte Artikel und Team prüfen oder «Kein Material» wählen.</p>}
@@ -34,7 +37,7 @@ export function MaterialFields({articles,teams,today,initial}:{
         <label className="min-w-0 sm:col-span-2">Team
           <select required name="team" className={input} defaultValue={initial?.team}>
             <option value="">Team wählen</option>
-            {teams.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}
+            {teamOptions.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}
           </select>
         </label>
         <label>Menge<input key={id} type="number" name="quantity" className={input} required min={1} max={current.free}

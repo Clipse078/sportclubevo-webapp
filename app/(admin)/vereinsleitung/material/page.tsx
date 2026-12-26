@@ -1,3 +1,4 @@
+import { reviewerLabels } from "@/lib/reviewer-labels";
 import { inventoryNotices as notices } from "@/lib/club-operations/operation-feedback";
 import { OperationForm } from "@/lib/club-operations/OperationForm";
 import { randomUUID } from "node:crypto";
@@ -50,8 +51,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   }
   const people=ctx.people&&personIds.size?await prisma.person.findMany({where:{tenantId:t,id:{in:Array.from(personIds)}},select:{id:true,firstName:true,lastName:true,isActive:true}}):[];
   const names=new Map<string,string>();
-  for(const p of people)names.set("person:"+p.id,p.firstName+" "+p.lastName);
-  for(const team of teams)names.set("team:"+team.id,team.name);
+  const holders=reviewerLabels(people.map(p=>({id:p.id,name:p.firstName+" "+p.lastName})),"Person");
+  for(const p of holders)names.set("person:"+p.id,p.name);
+  for(const team of reviewerLabels(teams,"Team"))names.set("team:"+team.id,team.name);
   const who=(key?:string)=>key?names.get(key)||"Nicht verfügbar":"Nicht zugewiesen";
   const active=new Set([...people.filter(p=>p.isActive).map(p=>"person:"+p.id),
     ...teams.filter(p=>p.isActive).map(p=>"team:"+p.id)]);
@@ -128,7 +130,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
           <h3 className="text-base font-semibold">Material ausgeben</h3>
           {ctx.teams&&<OperationForm action={send} className="space-y-3">
             <label className="block">Team<select className={input} name="holder" required defaultValue=""><option value="">Team wählen</option>
-              {teams.filter(x=>x.isActive).map(x=><option key={x.id} value={"team:"+x.id}>{x.name}</option>)}</select></label>
+              {teams.filter(x=>x.isActive).map(x=><option key={x.id} value={"team:"+x.id}>{who("team:"+x.id)}</option>)}</select></label>
             <div className={grid}>{quantity}{due}</div><button className={primary} name="action" value="issue">An Team ausgeben</button>
           </OperationForm>}
           {ctx.people&&<details><summary className="cursor-pointer py-3 font-semibold">An Person ausgeben</summary>

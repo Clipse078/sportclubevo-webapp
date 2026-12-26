@@ -166,3 +166,17 @@ test("comparison denies another context, committee-only reader, absent historica
   await expect(compareCorrection("t","a",id,3,2)).rejects.toThrow("denied");
   expect(mocks.write).not.toHaveBeenCalled();
 });
+
+test("reviewer labels never collide with literal names or look-alike account suffixes",async()=>{
+  const accounts=["","Konto 1","Fiktiv","Ｆiktiv","Fiktiv · Konto 1"].map((name,i)=>({
+    id:"example-"+i+(i===2?"Abc123":"abc123"),firstName:name,lastName:""
+  }));
+  const actor={id:"a",firstName:"Beispiel",lastName:""};
+  mocks.reviewers.mockResolvedValue([actor,...accounts]);
+  const {reviewers}=await caseContext();
+  const keys=reviewers.map(r=>r.name.normalize("NFKC").toLowerCase());
+  expect(new Set(keys).size).toBe(reviewers.length);
+  expect(keys).toContain("konto 2");
+  mocks.reviewers.mockResolvedValue([actor,...accounts].reverse());
+  expect((await caseContext()).reviewers.reverse()).toEqual(reviewers);
+});

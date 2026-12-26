@@ -1515,3 +1515,8 @@ Owners can park and restore the saved draft without sending, approving or affect
 ### 26 December 2026 · Compare private incident corrections on demand
 
 The current creator or lead can open and close a correction in Verlauf. Only changed fields cross the boundary. No old facts are serialized in the initial history list. 29 local discipline tests passed plus synthetic Chromium/PGlite across 14 revisions, including a successful historical read and stale and member-only denial.
+
+
+### 26 December 2026 · Distinguish duplicate team, stock and account options
+
+Material forms disambiguate repeated article and team labels. Loan history and staff references disambiguate repeated authorised names. Reserve literal names before assigning suffixes, including compatibility and case collisions. 146 focused tests passed, plus isolated PGlite stock and approval workflows.

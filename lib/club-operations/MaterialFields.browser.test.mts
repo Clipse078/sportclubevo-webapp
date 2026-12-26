@@ -20,8 +20,8 @@ browserTest("requester can correct stock shortages and omit material without sen
       import {MaterialFields} from "./lib/club-operations/MaterialFields";
       createRoot(document.getElementById("root")).render(<form>
         <MaterialFields initial={{team:"blue",article:"box",quantity:5,due:"2027-01-01"}}
-          teams={[{id:"blue",name:"Team Blau"}]} today="2026-12-26"
-          articles={[{id:"box",name:"Testbox".repeat(20),free:3},{id:"bag",name:"Tasche",free:0}]}/>
+          teams={[{id:"blue",name:"Team Blau"},{id:"blue2",name:"Team Blau"}]} today="2026-12-26"
+          articles={[{id:"box",name:"Testbox".repeat(20),free:3},{id:"bag",name:"Tasche",free:0},{id:"bag2",name:"Tasche",free:0}]}/>
       </form>);
     `}});
   const browser=await chromium.launch({executablePath,headless:true});
@@ -32,6 +32,9 @@ browserTest("requester can correct stock shortages and omit material without sen
     await page.addStyleTag({content:css});
     await page.addScriptTag({content:result.outputFiles[0]!.text});
     await page.getByText(/Es fehlen 2 Stück/).waitFor();
+    expect(await page.getByRole("option",{name:"Team Blau · Team 1"}).count()).toBe(1);
+    expect(await page.getByRole("option",{name:"Tasche · Artikel 2 (0 verfügbar)"}).count()).toBe(1);
+    expect(await page.locator('[name="team"]').inputValue()).toBe("blue");
     const valid=()=>page.locator("form").evaluate(f=>(f as HTMLFormElement).checkValidity());
     expect(await valid()).toBe(false);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){

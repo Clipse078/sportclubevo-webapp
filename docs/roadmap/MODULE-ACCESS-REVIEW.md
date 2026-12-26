@@ -337,3 +337,8 @@ No new route or grant. Existing active operator, actor and tenant checks apply. 
 ### 26 December 2026 · Compare private incident corrections on demand
 
 Existing admin route and explicit current case ACL required. No new permission, grant or navigation. Server action rechecks active account, tenant, current lead/creator, revision and case membership after reading both scoped historical entries. Both historical ACLs must include the actor. No URL text, external output or writes.
+
+
+### 26 December 2026 · Distinguish duplicate team, stock and account options
+
+Only already visible names and internal IDs from the existing tenant and permission-filtered sets. No new lookup or recipient. Presentation only, unchanged canonical IDs, history and decision rules. Synthetic duplicate account and selection tests passed.
