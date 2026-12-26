@@ -2796,3 +2796,8 @@ Local evidence for feature code e7ab86b8, with synthetic data, mocked session an
 - Chromium and local SQL verified 14 incident revisions including delegated work, feedback return, resubmission, closure, archive, reopen, selective revocation, stale edits and private comparison. Separate inactive-lead exercise confirmed creator recovery and denial after the former lead regained their role. At 300 synthetic cases of 10 revisions, 25 local samples yielded list p50/p95 9.13/16.18 ms, detail 1.91/4.33 ms. Directory stubs, no network.
 - Browser tests covered template v1/v2, assignment, acknowledgment, reasoned rejection, privacy, resubmission, one issue despite stale approval, partial return, reload and issue input reset. One six-second stock wait timed out under parallel load. Two separate retries passed unchanged. Website checks included private team exclusion, independent review, withdrawal, reapproval and next-season suggestion.
 - Sponsor PDF upload, reload, wrong role, tenant and sponsor, archive, restore and pending download denial passed locally. Trusted scan remains unverified. Keep pending and failed documents locked. No hosted changes.
+
+
+### 26 December 2026 · Show seasonal team assignment history inline on demand
+
+No initial history fetch. Scoped tsc, 98-file ESLint and ten targeted tests passed. 250-team editor at 320–5120 px, keyboard open, long labels, isolation on team switch, denied response and stale write checked in Chromium. Disposable generated Prisma fixture, 25 reads, p50 29 ms / p95 47 ms (local only, 22 SQL statements without request caching). No hosted rating.

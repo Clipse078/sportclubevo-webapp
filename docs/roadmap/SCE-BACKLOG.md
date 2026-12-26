@@ -1601,3 +1601,8 @@ Fixed denied users still being listed as eligible reviewers. Scoped tsc passed, 
 ### 26 December 2026 · Guard synthetic STAGE fixtures against inactive clubs and denied accounts
 
 Hardened the four optional fixture scripts and their regression test. On a disposable local PostgreSQL-compatible database, the scripts failed closed for wrong database, absent tenant and denied reviewer. Two valid passes yielded nine cases with 31 revisions, nine stock rows and three draft requests without duplicates. Hosted fixtures have not been replayed.
+
+
+### 26 December 2026 · Show seasonal team assignment history inline on demand
+
+Open a team's Zuordnungsverlauf for its most recent 20 changes, including previous and current main unit, added secondary unit and order. Uses existing audit data. Pending integration on isolated STAGE.

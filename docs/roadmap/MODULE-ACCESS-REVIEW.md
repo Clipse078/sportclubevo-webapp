@@ -397,3 +397,8 @@ No permission changes. Lookup still requires the admin and people/media/audit gr
 ### 26 December 2026 · Respect explicit tenant denials in private workflow grants
 
 Keep route permissions and current role checks. Exclude tenant-scoped DENY overrides for grantable permissions from incident and form reviewer lists and private workflow checks including sponsor documents, org review, audience, consent and stock target permissions. Only explicit tenant-wide, non-template, active roles qualify. No new grants.
+
+
+### 26 December 2026 · Show seasonal team assignment history inline on demand
+
+Existing active tenant seasonal editor only. Actor and team rechecked after reading, with tenant, season and three permitted action types in the query. No raw audit payloads or personal identifiers returned. Cross-tenant, deactivated, stale, denied and revoked access tested locally. No route or grant added.

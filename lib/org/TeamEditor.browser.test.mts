@@ -35,7 +35,14 @@ browserTest("seasonal team assignment renders one responsive editor and handles 
         show();
         return {ok:true};
       }
-      function show(){root.render(<TeamEditor teams={structuredClone(teams)} units={units} saveAction={save}/>);}
+      const history=async id=>{
+        window.calls=(window.calls||0)+1;
+        if(id!=="s0")return null;
+        return Array.from({length:20},(_,i)=>({
+          at:"2026-12-25T09:15:00Z",author:"Ich",event:"Haupteinheit · "+i+" → "+("Lang".repeat(30))
+        }));
+      };
+      function show(){root.render(<TeamEditor historyAction={history} teams={structuredClone(teams)} units={units} saveAction={save}/>);}
       show();
     `}});
   const browser=await chromium.launch({executablePath,headless:true});
@@ -51,6 +58,11 @@ browserTest("seasonal team assignment renders one responsive editor and handles 
     await page.getByText(/Mehrere Haupteinheiten · Einheit 1/).waitFor();
     expect(await page.locator("form").count()).toBe(1);
     expect(await page.locator("option").count()).toBeLessThan(350);
+    expect(await page.evaluate(()=>Reflect.get(window,"calls"))).toBeUndefined();
+    await page.getByRole("button",{name:"Zuordnungsverlauf anzeigen"}).focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("list",{name:"Zuordnungsverlauf"}).waitFor();
+    expect(await page.getByRole("listitem").count()).toBe(20);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
@@ -61,7 +73,10 @@ browserTest("seasonal team assignment renders one responsive editor and handles 
     await page.getByText(/Künftig zusätzlich · Einheit 2/).waitFor();
     await page.getByRole("button",{name:"Zuweisen"}).click();
     await page.getByText("Testteam 0 · Gespeichert").waitFor();
+    expect(await page.getByRole("list",{name:"Zuordnungsverlauf"}).count()).toBe(0);
     await page.getByText("Haupteinheit fehlt",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Zuordnungsverlauf anzeigen"}).click();
+    await page.getByText(/Verlauf nicht verfügbar/).waitFor();
     await page.getByRole("checkbox").uncheck();
     await page.getByRole("searchbox").fill("Testteam 0");
     await page.getByText("Zusätzlich · Einheit 2").waitFor();

@@ -1,6 +1,6 @@
 "use client";
 
-import {createContext,useContext,useRef,useActionState,useMemo,useState,type ReactNode} from "react";
+import {createContext,useContext,useRef,useActionState,useMemo,useState,useTransition,useId,type ReactNode} from "react";
 import {unitLabels} from "./unit-outline";
 import {reviewerLabels} from "../reviewer-labels";
 import {linkVersion,type Link} from "./season-links";
@@ -14,7 +14,10 @@ const PlacementContext=createContext<{
 }|null>(null);
 export function useTeamPlacements(){return useContext(PlacementContext)}
 
+type HistoryEntry={at:string;author:string;event:string};
+type LoadHistory=(team:string)=>Promise<HistoryEntry[]|null>;
 type Props={
+  historyAction?:LoadHistory;
   children?:ReactNode;
   units:EditorUnit[];
   teams:EditorTeam[];
@@ -23,7 +26,41 @@ type Props={
 const field="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
 
-export function TeamEditor({units,teams,saveAction,children}:Props){
+function TeamHistory({load,team}:{load:LoadHistory;team:string}){
+  const [entries,set]=useState<HistoryEntry[]|null|undefined>();
+  const [pending,start]=useTransition();
+  const id=useId();
+  const open=pending||entries!==undefined;
+  function toggle(){
+    if(open){set(undefined);return}
+    start(async()=>{
+      try{set(await load(team))}
+      catch{set(null)}
+    });
+  }
+  return <div className="border-t border-[var(--border)]">
+    <button type="button" disabled={pending} aria-expanded={open} aria-controls={id}
+      onClick={toggle} className="min-h-11 py-2 font-semibold">
+      {open?"Zuordnungsverlauf schliessen":"Zuordnungsverlauf anzeigen"}
+    </button>
+    <div id={id} role="status" aria-busy={pending}>
+      {pending?<p>Verlauf wird geladen …</p>:entries===null?<p>Verlauf nicht verfügbar. Bitte die Seite neu laden.</p>:
+        entries&&(!entries.length?<p>Noch keine Änderungen in dieser Saison.</p>:<>
+          <p className="text-[color:var(--text-2)]">Letzte Änderungen · heutige Namen der Einheiten</p>
+          <ol className="max-h-72 overflow-y-auto overscroll-contain" tabIndex={0} aria-label="Zuordnungsverlauf">
+            {entries.map(({author,event,at},i)=><li key={at+i} className="border-b border-[var(--border)] py-2 last:border-0">
+              <strong className="block">{event}</strong>
+              <span className="text-[color:var(--text-2)]">{author} · <time dateTime={at}>
+                {new Date(at).toLocaleString("de-CH",{dateStyle:"medium",timeStyle:"short"})}
+              </time></span>
+            </li>)}
+          </ol>
+        </>)}
+    </div>
+  </div>;
+}
+
+export function TeamEditor({units,teams,saveAction,historyAction,children}:Props){
   const editor=useRef<HTMLDetailsElement>(null);
   const picker=useRef<HTMLSelectElement>(null);
   const [selected,select]=useState("");
@@ -113,7 +150,7 @@ export function TeamEditor({units,teams,saveAction,children}:Props){
           <p className={result.ok?"text-[color:var(--sce-success)]":"text-[color:var(--sce-warning)]"}>{edited} · {result.ok?"Gespeichert":"Nicht gespeichert. Aktuellen Stand und Berechtigung prüfen."}</p>}
         {!row&&<p>{onlyIssues&&!conflicts?"Alle Teams haben eine Haupteinheit.":"Keine passenden Teams."}</p>}
       </div>
-      {row&&<div key={row.team.id+version} className="min-w-0 space-y-3 rounded-xl bg-[var(--surface-2)] p-3">
+      {row&&<div key={JSON.stringify([row.team.id,version])} className="min-w-0 space-y-3 rounded-xl bg-[var(--surface-2)] p-3">
         <p className="font-semibold">{row.team.displayName}</p>
         <p className={row.primary?"":"text-[color:var(--sce-warning)]"}>{row.primary?"Haupteinheit · "+row.label:row.label}
           {row.main.length>1&&" · "+row.main.map(l=>names.get(l.orgUnitId)??"Inaktiv").join(", ")}</p>
@@ -158,6 +195,7 @@ export function TeamEditor({units,teams,saveAction,children}:Props){
           </form>
           <p className="pt-2">Kleinere Zahlen zuerst, bei Gleichstand alphabetisch.</p>
         </details>}
+        {historyAction&&<TeamHistory team={row.team.id} load={historyAction}/>}
       </div>}
     </fieldset>
   </details>

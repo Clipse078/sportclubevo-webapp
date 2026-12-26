@@ -3,7 +3,7 @@ import {PERMISSIONS} from "@/lib/permissions/permissions";
 
 const m=vi.hoisted(()=>({
   session:vi.fn(),tenant:vi.fn(),permissions:vi.fn(),account:vi.fn(),
-  seasons:vi.fn(),units:vi.fn(),teams:vi.fn(),review:vi.fn()
+  active:vi.fn(),entries:vi.fn(),seasons:vi.fn(),units:vi.fn(),teams:vi.fn(),review:vi.fn()
 }));
 vi.mock("server-only",()=>({}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")}}));
@@ -11,8 +11,9 @@ vi.mock("@/lib/tenants/active-tenant",()=>({requireActiveTenantId:m.tenant}));
 vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:m.session}));
 vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffectivePermissions:m.permissions}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{
-  season:{findMany:m.seasons},user:{findFirst:m.account},orgUnit:{findMany:m.units},teamSeason:{findMany:m.teams},$queryRaw:m.review
+  season:{findMany:m.seasons},user:{findFirst:m.account},orgUnit:{findMany:m.units},teamSeason:{findMany:m.teams,findFirst:m.active},auditLog:{findMany:m.entries},$queryRaw:m.review
 }}));
+import {assignmentHistory} from "./assignment-history";
 import {reviewAccess,reviewContext,source,suggestSeason,reviewTimeline} from "./website-review";
 
 const grants=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.WEBSITE_MANAGE];
@@ -181,4 +182,54 @@ test("private website history distinguishes withdrawal from draft without return
   const [query,...values]=m.review.mock.calls[0];
   expect(values).toEqual(["editor","club","season"]);
   expect(query.join("?")).toContain('selection @> \'{"withdrawn":true}\'::jsonb AS withdrawn');
+});
+
+test("team history requires a live editor in the selected season, including after the read",async()=>{
+  const load=()=>assignmentHistory("club","editor","current","team");
+  expect(await load()).toBeNull();
+  expect(m.active).not.toHaveBeenCalled();
+  m.permissions.mockResolvedValue({tenant:[...grants,PERMISSIONS.TEAMS_MANAGE]});
+  expect(await assignmentHistory("other","editor","current","team")).toBeNull();
+  expect(await assignmentHistory("club","other","current","team")).toBeNull();
+  expect(await assignmentHistory("club","editor","current","")).toBeNull();
+  expect(m.active).not.toHaveBeenCalled();
+  m.active.mockResolvedValue(null);
+  expect(await load()).toBeNull();
+  expect(m.active.mock.calls[0][0].where).toEqual({id:"team",seasonId:"current",status:"ACTIVE",team:{tenantId:"club",isActive:true}});
+  expect(m.entries).not.toHaveBeenCalled();
+  m.active.mockResolvedValue({id:"team"});
+  m.entries.mockResolvedValue([]);
+  m.account.mockResolvedValueOnce({id:"editor"}).mockResolvedValueOnce(null);
+  expect(await load()).toBeNull();
+  m.active.mockResolvedValueOnce({id:"team"}).mockResolvedValueOnce(null);
+  expect(await load()).toBeNull();
+  expect(await load()).toEqual([]);
+  expect(m.units).not.toHaveBeenCalled();
+});
+
+test("team history returns only scoped event labels and dates, no raw audit or people",async()=>{
+  m.permissions.mockResolvedValue({tenant:[...grants,PERMISSIONS.TEAMS_MANAGE]});
+  m.active.mockResolvedValue({id:"team"});
+  m.units.mockResolvedValue([{id:"a",name:"Sport"},{id:"b",name:"Jugend"}]);
+  const at="2026-12-20T16:30:00.000Z";
+  const row={createdAt:new Date(at),actorUserId:"other",metadataJson:{note:"private"}};
+  const link={orgUnitId:"a",displayOrder:1,isPrimary:true};
+  m.entries.mockResolvedValue([
+    {...row,action:"org.primary.order",beforeJson:[link],afterJson:[{...link,displayOrder:5}]},
+    {...row,action:"org.primary.set",actorUserId:"editor",beforeJson:[{...link,orgUnitId:"foreign"}],afterJson:[link]},
+    {...row,action:"org.secondary.add",beforeJson:[link],afterJson:[link,{...link,orgUnitId:"b",isPrimary:false}]},
+    {...row,action:"org.primary.set",beforeJson:null,afterJson:[{},null,"private"]}
+  ]);
+  expect(await assignmentHistory("club","editor","current","team")).toEqual([
+    {at,author:"Vereinsverwaltung",event:"Sport · Position 1 → 5"},
+    {at,author:"Ich",event:"Haupteinheit · Nicht aktive Einheit → Sport"},
+    {at,author:"Vereinsverwaltung",event:"Zusätzlich zugeordnet · Jugend"},
+    {at,author:"Vereinsverwaltung",event:"Haupteinheit geändert"}
+  ]);
+  expect(m.entries.mock.calls[0][0]).toMatchObject({take:20,where:{
+    tenantId:"club",moduleKey:"org",entityType:"TeamSeason",entityId:"team",
+    metadataJson:{path:["seasonId"],equals:"current"},
+    action:{in:["org.primary.set","org.secondary.add","org.primary.order"]}
+  }});
+  expect(m.units.mock.calls[0][0].where).toEqual({tenantId:"club",status:"ACTIVE",archivedAt:null});
 });

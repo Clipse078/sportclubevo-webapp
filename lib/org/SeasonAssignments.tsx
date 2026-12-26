@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { addLink,changeOrder } from "./season-links";
 import { reviewAccess,reviewContext } from "./website-review";
+import { assignmentHistory } from "./assignment-history";
 import { TeamEditor, type EditorTeam, type EditorUnit, type SaveResult } from "./TeamEditor";
 
 async function save(tenant:string,actor:string,season:string,_prior:SaveResult,data:FormData):Promise<SaveResult>{
@@ -70,5 +71,6 @@ export function SeasonAssignments({tenant,actor,season,teams,units,children}:{
   tenant:string;actor:string;season:string;teams:EditorTeam[];units:EditorUnit[];
 }) {
   return <TeamEditor key={JSON.stringify([tenant,actor,season])} teams={teams} units={units}
+    historyAction={assignmentHistory.bind(null,tenant,actor,season)}
     saveAction={save.bind(null,tenant,actor,season)}>{children}</TeamEditor>;
 }
