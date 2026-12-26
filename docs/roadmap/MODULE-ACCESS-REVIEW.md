@@ -4,7 +4,7 @@
 
 ## Completion review for every feature and module
 
-Apply [SCE Manifest v2.0](SCE-Manifest-v2.md) §10.2 before implementation and after the final change. Record role, tenant, object, action, expected and actual access and test evidence. Update policy, navigation, role editor, presets, tests and this inventory where affected. Document unchanged decisions. No automatic grants. The FCA decisions below remain club-specific.
+Apply [Tulip Digital Manifest](../TULIP-DIGITAL-MANIFEST.md) §10.2 before implementation and after the final change. Record role, tenant, object, action, expected and actual access and test evidence. Update policy, navigation, role editor, presets, tests and this inventory where affected. Document unchanged decisions. No automatic grants. The FCA decisions below remain club-specific.
 
 ## Approved access decisions
 

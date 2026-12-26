@@ -2,7 +2,7 @@
 
 **Target · 9.5/10 for every new or changed feature, module and critical workflow.** Applies to shared components, authenticated pages, mobile interactions, APIs, imports, scheduled jobs and integrations. This is an SCE engineering standard, separate from design ratings and manual acceptance. It grants no deployment or data access.
 
-Apply [SCE Manifest v2.0](SCE-Manifest-v2.md) §8.5 for the release score. Measure both sets of applicable budgets and keep stricter gates. A documented, owner-approved effort exception may allow 9.0–9.4 where permitted. Below 9.0 always fails.
+Apply [Tulip Digital Manifest](../TULIP-DIGITAL-MANIFEST.md) §8.5 for the release score. Measure both sets of applicable budgets and keep stricter gates. A documented, owner-approved effort exception may allow 9.0–9.4 where permitted. Below 9.0 always fails.
 
 ## How to work
 

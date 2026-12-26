@@ -38,7 +38,7 @@ Pair each person identity in the webapp with `components/shared/PersonAvatar.tsx
 
 ## SCE project continuity
 
-Read [SCE Manifest v2.0](docs/roadmap/SCE-Manifest-v2.md) for every change. Use its impact matrix and release record. Repeat the rights and roles review against the final diff after every feature or module, including existing roles. Verify isolated STAGE separately. PROD requires explicit approval by Michael for the exact release. Preserve stricter workstream gates.
+Read [Tulip Digital Manifest](docs/TULIP-DIGITAL-MANIFEST.md) and the [SCE appendix](docs/roadmap/SCE-Manifest-v2.md) for every change. Use its impact matrix and release record. Repeat the rights and roles review against the final diff after every feature or module, including existing roles. Verify isolated STAGE separately. PROD requires explicit approval by Michael for the exact release. Preserve stricter workstream gates.
 
 Read docs/roadmap/SCE-BACKLOG.md alongside the release and page quality roadmaps. Record incoming product requests, open decisions, verification environment and remaining follow-up there. Never include personal import records or credentials.
 
@@ -46,7 +46,7 @@ For SCE page changes, read docs/design/SCE-WEBAPP-STYLE-GUIDE.md. Apply the Fina
 
 ## UI review for every SCE page
 
-Follow [the webapp style guide](docs/design/SCE-WEBAPP-STYLE-GUIDE.md) for every UI change. Review the actual workflow and alternatives, optimise, then render and rate again on phone, desktop and ultrawide. Target 9.5/10 per page and state. Document remaining gaps and distinguish local fixtures from deployed checks.
+Follow [the webapp style guide](docs/design/SCE-WEBAPP-STYLE-GUIDE.md) for every UI change. Review the actual workflow and alternatives, optimise, then render and rate again on phone, desktop and ultrawide. Require 9.5/10 separately for UI, UX, end-to-end workflow and overall quality. Check default and customer themes across states. Document remaining gaps and distinguish local fixtures from deployed checks.
 
 
 ## Independent performance release gate (Clubcorner and consent workstream)

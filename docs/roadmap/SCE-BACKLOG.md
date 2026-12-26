@@ -1803,3 +1803,7 @@ Regression coverage only. Production sources identical to 63483cb7. Three pages 
 ## 2026-12-26 · Development manifest v2.0
 
 [Full standard and release record](SCE-Manifest-v2.md) added to feature-branch documentation. Review dependencies and access at completion. Target performance 9.5 with the limited §8.5 exception. Documentation review only. Automated coverage of the impact inventory remains to be assessed. No STAGE or PROD release.
+
+## 2026-12-26 · Tulip Digital standard v2.1
+
+[Universal manifest](../TULIP-DIGITAL-MANIFEST.md) and [SCE style guide](../design/SCE-WEBAPP-STYLE-GUIDE.md) aligned. The previous manifest path is now the SCE appendix. Theme implementation and route-level evidence are separate work.
