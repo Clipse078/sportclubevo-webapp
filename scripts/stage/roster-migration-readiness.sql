@@ -10,7 +10,12 @@ WITH isolated AS (
       WHERE id = 'sce-stage-fca' AND key = 'fc-allschwil-stage' AND status = 'ACTIVE'
     )
     AND NOT EXISTS (
-      SELECT 1 FROM public."Tenant" WHERE id <> 'sce-stage-fca' AND status = 'ACTIVE'
+      SELECT 1 FROM public."Tenant" WHERE status = 'ACTIVE' AND (id,key) NOT IN (
+        ('sce-stage-fca','fc-allschwil-stage'),
+        ('sce-acceptance-tenant-alpha','sce-acceptance-club-alpha'),
+        ('sce-acceptance-tenant-beta','sce-acceptance-club-beta'),
+        ('sce-acceptance-tenant-attention','sce-acceptance-club-attention')
+      )
     )
 ), expected(name, digest) AS (
   VALUES

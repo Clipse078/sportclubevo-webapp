@@ -1890,3 +1890,7 @@ First slice: lib/permissions/access-review.ts compares two supplied snapshots wi
 ### 27 December 2026 · daytime recovery through 16:00 Zurich
 
 Michael prioritises all recent work release reconciliation, a full modern Finance upgrade across the 14 views, and a realistic, privacy-safe STAGE refresh. See [daytime handoff](SCE-DAYTIME-HANDOFF-20261227.md) for the confirmed Vereinsentwicklung schema incident, exact two isolated repairs and remaining release/fixture gates. No raw production clone or live-linked merge; the 9.5 targets remain unverified.
+
+### 27 Dec — consolidated STAGE first, connected Finance after
+
+Michael explicitly prioritises the tested last-days release to isolated STAGE before implementing additional Finance UI. The [connected Finance workspace target](../design/SCE-FINANCE-CONNECTED-WORKSPACE-20261227.md) covers all fourteen requested entry points and the shared workflow/data/rights/quality contract; 9.5/10 is an independently measured acceptance target, not achieved. See [daytime checkpoint](SCE-DAYTIME-HANDOFF-20261227.md) for actual anonymous refresh and completed roster migrations, no replay. Full build and safe release remain P0.

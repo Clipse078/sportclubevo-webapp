@@ -59,6 +59,12 @@ test("rejects the wrong database and tenant, and distinguishes pending, partial,
     expect(await inspect(db)).toEqual([]);
     await db.exec(`UPDATE "Tenant" SET status='INACTIVE' WHERE id='second'`);
     expect(await inspect(db)).toEqual([absent, absent]);
+    await db.exec(`INSERT INTO "Tenant" VALUES ('sce-acceptance-tenant-alpha','sce-acceptance-club-alpha','ACTIVE'),('sce-acceptance-tenant-beta','sce-acceptance-club-beta','ACTIVE'),('sce-acceptance-tenant-attention','sce-acceptance-club-attention','ACTIVE')`);
+    expect(await inspect(db)).toEqual([absent, absent]);
+    await db.exec(`UPDATE "Tenant" SET key='wrong' WHERE id='sce-acceptance-tenant-alpha'`);
+    expect(await inspect(db)).toEqual([]);
+    await db.exec(`UPDATE "Tenant" SET key='sce-acceptance-club-alpha' WHERE id='sce-acceptance-tenant-alpha'`);
+    expect(await inspect(db)).toEqual([absent, absent]);
 
     const [draft, primary] = migrations;
     const record = m => db.query("INSERT INTO _prisma_migrations VALUES ($1,$2,now(),null)", [m.name, m.checksum]);
@@ -110,3 +116,18 @@ test("rejects the wrong database and tenant, and distinguishes pending, partial,
     expect(await inspect(db)).toEqual([review, review]);
   } finally { await db.close(); }
 }, 45_000);
+
+test("operator plan applies both exact migrations with a single transaction and rejects replay", async()=>{
+  const {rosterMigrationRepairPlan}=await import('./roster-migration-repair.mjs');
+  const source=await PGlite.create(); let data;
+  try { await source.exec('CREATE DATABASE sce_acceptance'); data=await source.dumpDataDir('none'); } finally {await source.close();}
+  const db=await PGlite.create({loadDataDir:data,database:'sce_acceptance'});
+  try {
+    await db.exec(setup+`ALTER TABLE _prisma_migrations ADD COLUMN id text, ADD COLUMN started_at timestamptz, ADD COLUMN applied_steps_count int;`);
+    const plan=rosterMigrationRepairPlan();
+    const run=()=>db.transaction(async tx=>{for(const s of plan) await tx.exec(s);});
+    await run(); expect(await inspect(db)).toEqual([present,present]);
+    await expect(run()).rejects.toThrow(/Roster migration readiness failed/);
+    expect(await inspect(db)).toEqual([present,present]);
+  } finally {await db.close();}
+},45_000);
