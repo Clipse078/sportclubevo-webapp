@@ -14,14 +14,14 @@ export default function VorlageUsagePanel({ usage }: Props) {
       </h2>
       {usage.totalCount === 0 ? (
         <p className="text-sm text-[var(--text-2)]">
-          Noch keine Entwürfe oder Kommunikationen mit nachweisbarer Vorlagen-Herkunft.
+          Keine für Sie sichtbaren Verwendungen mit gespeicherter Vorlagen-Referenz.
         </p>
       ) : (
         <>
           <p className="text-sm text-[var(--text-2)]">
             {usage.totalCount === 1
-              ? "1 Kommunikation mit gespeicherter Vorlagen-Referenz"
-              : `${usage.totalCount} Kommunikationen mit gespeicherter Vorlagen-Referenz`}
+              ? "1 sichtbare Kommunikation mit gespeicherter Vorlagen-Referenz"
+              : `${usage.totalCount} sichtbare Kommunikationen mit gespeicherter Vorlagen-Referenz`}
             {usage.truncated ? " (Auszug)" : ""}
           </p>
           <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">

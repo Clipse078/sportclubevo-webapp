@@ -171,6 +171,34 @@ describe("SCE-COMM-UX-07 Vorlagen", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/Name ist erforderlich/i);
   });
 
+  it("keeps a text-only template text-only and offers channel switches", async () => {
+    const user = userEvent.setup();
+    mocks.fetch.mockResolvedValue(new Response(JSON.stringify({id:"tpl"}), {status:200}));
+    render(<VorlageManagementForm mode="edit" templateId="tpl" canManage targetGroups={[]}
+      defaultValues={{kind:"CAMPAIGN",name:"Fiktiv",bodyText:"Text",audienceSpec:null}} />);
+    await user.click(screen.getByRole("button",{name:"Weiter"}));
+    await user.click(screen.getByRole("button",{name:"Weiter"}));
+    expect(screen.getByRole("radio",{name:"Keine Standard-Zielgruppe"})).toBeChecked();
+    expect(screen.getByRole("switch",{name:"E-Mail"})).toHaveAttribute("aria-checked","true");
+    expect(screen.getByRole("option",{name:"Partnerwerbung"})).toBeDisabled();
+    await user.click(screen.getByRole("switch",{name:"E-Mail"}));
+    await user.click(screen.getByRole("button",{name:"Weiter"}));
+    await user.click(screen.getByRole("button",{name:"Speichern"}));
+    await vi.waitFor(()=>expect(mocks.fetch).toHaveBeenCalled());
+    const [,request] = mocks.fetch.mock.calls.find(([url]) => String(url).endsWith("/templates/tpl"))!;
+    expect(JSON.parse(String(request.body))).toMatchObject({audienceSpec:null,orchestration:{channels:{email:false}}});
+  });
+
+  it("keeps the restricted purpose locked when editing a partner advertising template",async()=>{
+    const user=userEvent.setup();
+    render(<VorlageManagementForm mode="edit" templateId="p" targetGroups={[]} canPlanSponsorCampaign
+      defaultValues={{kind:"CAMPAIGN",name:"Fiktiv",bodyText:"Text",orchestration:{schemaVersion:1,channels:{email:true,inApp:true,push:true},scheduling:{mode:"IMMEDIATE",scheduledAt:null},purpose:"PARTNER_ADVERTISING"}}}/>);
+    await user.click(screen.getByRole("button",{name:"Weiter"}));
+    await user.click(screen.getByRole("button",{name:"Weiter"}));
+    expect(screen.getByLabelText("Zweck (optional)")).toBeDisabled();
+    expect(screen.getByText(/Sponsor-Vorlagen bleiben auf Kampagnenentwürfe beschränkt/)).toBeInTheDocument();
+  });
+
   it("supported kind options match COMM-16", () => {
     expect(PLATFORM_COMMUNICATION_TEMPLATE_KINDS).toEqual([
       "CAMPAIGN",

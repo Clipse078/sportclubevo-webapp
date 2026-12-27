@@ -16,7 +16,7 @@ import {
   vorlageKindLabel,
   vorlageStatusLabel,
 } from "@/lib/communication/templates/vorlagen-display";
-import { inferKampagnenAudienceEditorState } from "@/lib/communication/campaign/kampagnen-audience-editor";
+import { inferKampagnenAudienceEditorState, isEditableSponsorAudience } from "@/lib/communication/campaign/kampagnen-audience-editor";
 import { inferMitteilungAudienceEditorState } from "@/lib/communication/club/mitteilungen-audience-editor";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
 import {
@@ -24,6 +24,8 @@ import {
   type CampaignOrchestrationMeta,
 } from "@/lib/communication/campaign/campaign-orchestration-meta";
 import { PersonalisationFieldInsert } from "@/components/admin/communication/personalisation/PersonalisationFieldInsert";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
+import { hasSponsorAudience, isPublicationPurpose, publicationPurposeLabel, type PublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 
 type TargetGroupOption = { id: string; name: string; status: string };
@@ -31,7 +33,7 @@ type TargetGroupOption = { id: string; name: string; status: string };
 type SponsorOrgOption = {
   id: string;
   name: string;
-  contacts: { id: string; firstName: string; lastName: string; isPrimary: boolean }[];
+  contacts: { id: string; displayName: string; isPrimary: boolean }[];
 };
 
 type DefaultValues = {
@@ -52,6 +54,7 @@ type Props = {
   defaultValues?: Partial<DefaultValues>;
   targetGroups: TargetGroupOption[];
   sponsorOrganisations?: SponsorOrgOption[];
+  canPlanSponsorCampaign?: boolean;
   canManage?: boolean;
   startEditing?: boolean;
   tenantId?: string;
@@ -86,6 +89,7 @@ export default function VorlageManagementForm({
   defaultValues,
   targetGroups,
   sponsorOrganisations = [],
+  canPlanSponsorCampaign = false,
   canManage = true,
   startEditing = true,
   tenantId,
@@ -137,8 +141,8 @@ export default function VorlageManagementForm({
   const [internalName, setInternalName] = useState(defaultValues?.internalName ?? "");
   const [subject, setSubject] = useState(defaultValues?.subject ?? "");
   const [bodyText, setBodyText] = useState(defaultValues?.bodyText ?? "");
-  const [audienceMode, setAudienceMode] = useState(
-    isCampaignInitial ? campaignAudience.mode : mitteilungAudience.mode,
+  const [audienceMode, setAudienceMode] = useState<"NONE" | "WHOLE_ORG" | "TARGET_GROUPS" | "SPONSORS">(
+    initialAudience ? (isCampaignInitial ? campaignAudience.mode : mitteilungAudience.mode) : "NONE",
   );
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>(
     isCampaignInitial ? campaignAudience.selectedGroupIds : mitteilungAudience.selectedGroupIds,
@@ -149,22 +153,28 @@ export default function VorlageManagementForm({
   const [selectedSponsorOrgIds, setSelectedSponsorOrgIds] = useState<string[]>(
     campaignAudience.sponsorOrganisationIds,
   );
-  const savedContactIds = campaignAudience.sponsorContactIds;
+  const [selectedSponsorContactIds, setSelectedSponsorContactIds] = useState(campaignAudience.sponsorContactIds);
   const orchestrationInitial =
     defaultValues?.orchestration ?? defaultCampaignOrchestrationMeta();
+  const [purpose, setPurpose] = useState<PublicationPurpose | undefined>(orchestrationInitial.purpose);
+  const originalPartner = mode === "edit" && orchestrationInitial.purpose === "PARTNER_ADVERTISING";
+  const originalSponsor = mode === "edit" && hasSponsorAudience(initialAudience);
+  const unsupportedSponsor = originalSponsor && !isEditableSponsorAudience(initialAudience ?? undefined);
+  const sponsorAccessMissing = !canPlanSponsorCampaign && (originalPartner || originalSponsor || purpose === "PARTNER_ADVERTISING" || audienceMode === "SPONSORS");
   const [inAppEnabled, setInAppEnabled] = useState(orchestrationInitial.channels.inApp);
   const [pushEnabled, setPushEnabled] = useState(orchestrationInitial.channels.push);
   const [emailEnabled, setEmailEnabled] = useState(orchestrationInitial.channels.email);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const readOnly = !canManage || !editing;
+  const readOnly = !canManage || !editing || sponsorAccessMissing || unsupportedSponsor;
   const stepIndex = STEPS.findIndex((s) => s.id === step);
   const isCampaign = kind === "CAMPAIGN";
 
   const applicability = vorlageApplicabilityLabel(kind);
 
-  function buildAudienceSpec(): CommunicationAudienceSpec {
+  function buildAudienceSpec(): CommunicationAudienceSpec | null {
+    if (audienceMode === "NONE") return null;
     if (isCampaign && audienceMode === "SPONSORS") {
       if (sponsorMode === "ALL_ACTIVE") {
         return { composition: "UNION", components: [{ sponsor: { allActiveSponsors: true } }] };
@@ -175,7 +185,7 @@ export default function VorlageManagementForm({
           {
             sponsor: {
               sponsorOrganisationIds: selectedSponsorOrgIds,
-              sponsorContactIds: savedContactIds,
+              sponsorContactIds: selectedSponsorContactIds,
             },
           },
         ],
@@ -198,18 +208,18 @@ export default function VorlageManagementForm({
       schemaVersion: 1,
       channels: { inApp: inAppEnabled, push: pushEnabled, email: emailEnabled },
       scheduling: { mode: "IMMEDIATE", scheduledAt: null, timezone: null },
+      ...(isCampaign && purpose ? { purpose } : {}),
     };
   }
 
-  const choices = useMemo(() => sponsorChoices(sponsorOrganisations.map(org => ({
-    ...org,
-    contacts: org.contacts.map(c => ({ ...c, displayName: [c.firstName, c.lastName].filter(Boolean).join(" ") })),
-  })), selectedSponsorOrgIds, savedContactIds), [sponsorOrganisations, selectedSponsorOrgIds, savedContactIds]);
+  const choices = useMemo(() => sponsorChoices(canPlanSponsorCampaign ? sponsorOrganisations : [], selectedSponsorOrgIds, selectedSponsorContactIds),
+    [canPlanSponsorCampaign, sponsorOrganisations, selectedSponsorOrgIds, selectedSponsorContactIds]);
   const audienceSummaryLabel = useMemo(() => {
     if (isCampaign && audienceMode === "SPONSORS") {
       if (sponsorMode === "ALL_ACTIVE") return "Alle aktiven Sponsoren / Partner";
-      return sponsorSummary(selectedSponsorOrgIds, savedContactIds, choices);
+      return sponsorSummary(selectedSponsorOrgIds, selectedSponsorContactIds, choices);
     }
+    if (audienceMode === "NONE") return "Keine Standard-Zielgruppe";
     if (audienceMode === "WHOLE_ORG") return "Ganzer Verein";
     if (selectedGroupIds.length === 0) return "Keine Zielgruppe ausgewählt";
     return choiceSummary(selectedGroupIds, targetGroups);
@@ -220,7 +230,7 @@ export default function VorlageManagementForm({
     selectedSponsorOrgIds,
     sponsorMode,
     choices,
-    savedContactIds,
+    selectedSponsorContactIds,
     targetGroups,
   ]);
 
@@ -237,11 +247,13 @@ export default function VorlageManagementForm({
   }
 
   function validateDefaults(): string | null {
+    if (sponsorAccessMissing || unsupportedSponsor) return "Diese Sponsor-Vorlage kann nicht sicher bearbeitet werden.";
+    if (originalPartner && purpose !== "PARTNER_ADVERTISING" || originalSponsor && audienceMode !== "SPONSORS") return "Erstellen Sie eine separate Vorlage für einen anderen Zweck.";
     if (audienceMode === "TARGET_GROUPS" && selectedGroupIds.length === 0) {
       return "Bitte mindestens eine Zielgruppe wählen oder „Ganzer Verein“.";
     }
     if (isCampaign && audienceMode === "SPONSORS" && sponsorMode === "SELECTED" &&
-        !selectedSponsorOrgIds.length && !savedContactIds.length) {
+        !selectedSponsorOrgIds.length && !selectedSponsorContactIds.length) {
       return "Bitte mindestens einen Sponsor auswählen.";
     }
     if (!inAppEnabled && !pushEnabled && !emailEnabled) {
@@ -435,7 +447,7 @@ export default function VorlageManagementForm({
                 <select
                   id="vl-kind"
                   value={kind}
-                  onChange={(e) => setKind(e.target.value)}
+                  onChange={(e) => { setKind(e.target.value); if (e.target.value !== "CAMPAIGN") { setPurpose(undefined); if (audienceMode === "SPONSORS") setAudienceMode("NONE"); } }}
                   disabled={readOnly}
                   className="fca-select min-h-11 min-w-0 w-full text-base sm:text-sm"
                   aria-describedby="vl-kind-hint"
@@ -541,16 +553,31 @@ export default function VorlageManagementForm({
 
       {step === "defaults" ? (
         <div className="space-y-6">
+          {isCampaign && <label className="block text-sm">
+            <span className={labelClass}>Zweck (optional)</span>
+            <select aria-label="Zweck (optional)" className="fca-select min-h-11 w-full" value={purpose ?? ""} disabled={readOnly || originalPartner}
+              onChange={event => { const value = event.target.value; if (value === "") setPurpose(undefined); else if (isPublicationPurpose(value) && (value !== "PARTNER_ADVERTISING" || canPlanSponsorCampaign)) setPurpose(value); }}>
+              <option value="">Beim Erstellen der Kampagne wählen</option>
+              <option value="CLUB_INFORMATION">{publicationPurposeLabel.CLUB_INFORMATION}</option>
+              <option value="PARTNER_ADVERTISING" disabled={!canPlanSponsorCampaign}>{publicationPurposeLabel.PARTNER_ADVERTISING}</option>
+            </select>
+          </label>}
+          {(purpose === "PARTNER_ADVERTISING" || audienceMode === "SPONSORS") && <p className="text-sm">Sponsor-Vorlagen bleiben auf Kampagnenentwürfe beschränkt. Versand und Freigabe sind gesperrt.</p>}
+          {(unsupportedSponsor || sponsorAccessMissing) && <p role="alert" className="text-sm">Diese Sponsor-Vorlage kann nicht sicher bearbeitet werden.</p>}
           <fieldset disabled={loading} className="min-w-0 space-y-3">
             <legend className={labelClass}>Standard-Zielgruppe</legend>
             <div className="flex flex-col gap-2">
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input type="radio" name="audienceMode" checked={audienceMode === "NONE"} onChange={() => setAudienceMode("NONE")} disabled={readOnly || originalSponsor} />
+                Keine Standard-Zielgruppe
+              </label>
               <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
                 <input
                   type="radio"
                   name="audienceMode"
                   checked={audienceMode === "WHOLE_ORG"}
                   onChange={() => setAudienceMode("WHOLE_ORG")}
-                  disabled={readOnly}
+                  disabled={readOnly || originalSponsor}
                 />
                 Ganzer Verein
               </label>
@@ -560,11 +587,11 @@ export default function VorlageManagementForm({
                   name="audienceMode"
                   checked={audienceMode === "TARGET_GROUPS"}
                   onChange={() => setAudienceMode("TARGET_GROUPS")}
-                  disabled={readOnly}
+                  disabled={readOnly || originalSponsor}
                 />
                 Gespeicherte Zielgruppen
               </label>
-              {isCampaign && sponsorOrganisations.length > 0 ? (
+              {isCampaign && canPlanSponsorCampaign ? (
                 <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
                   <input
                     type="radio"
@@ -600,7 +627,7 @@ export default function VorlageManagementForm({
                 </select>
                 {sponsorMode === "SELECTED" ? (
                   <SponsorAudienceFields choices={choices} orgIds={selectedSponsorOrgIds}
-                    contactIds={savedContactIds} onOrgs={setSelectedSponsorOrgIds} disabled={readOnly || loading} />
+                    contactIds={selectedSponsorContactIds} onOrgs={setSelectedSponsorOrgIds} onContacts={setSelectedSponsorContactIds} disabled={readOnly || loading} />
                 ) : null}
               </div>
             ) : null}
@@ -612,30 +639,15 @@ export default function VorlageManagementForm({
             <p className="text-xs text-[var(--text-2)]">{VORLAGEN_SCHEDULING_BOUNDARY_NOTICE}</p>
             <div className="flex flex-wrap gap-4">
               <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
-                <input
-                  type="checkbox"
-                  checked={inAppEnabled}
-                  onChange={(e) => setInAppEnabled(e.target.checked)}
-                  disabled={readOnly}
-                />
+                <SwitchThumb id="vl-channel-inapp" aria-label="In-App" checked={inAppEnabled} onChange={setInAppEnabled} disabled={readOnly} />
                 In-App
               </label>
               <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
-                <input
-                  type="checkbox"
-                  checked={pushEnabled}
-                  onChange={(e) => setPushEnabled(e.target.checked)}
-                  disabled={readOnly}
-                />
+                <SwitchThumb id="vl-channel-push" aria-label="Push" checked={pushEnabled} onChange={setPushEnabled} disabled={readOnly} />
                 Push
               </label>
               <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
-                <input
-                  type="checkbox"
-                  checked={emailEnabled}
-                  onChange={(e) => setEmailEnabled(e.target.checked)}
-                  disabled={readOnly}
-                />
+                <SwitchThumb id="vl-channel-email" aria-label="E-Mail" checked={emailEnabled} onChange={setEmailEnabled} disabled={readOnly} />
                 E-Mail
               </label>
             </div>

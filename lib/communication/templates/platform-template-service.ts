@@ -29,6 +29,8 @@ import {
   isPlatformCommunicationTemplateKind,
   type PlatformCommunicationTemplateKind,
 } from "@/lib/communication/templates/platform-template-constants";
+import { readPublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
+import { campaignNeedsSponsorScope, requireCampaignSponsorScope, visibleSponsorScopedRows } from "@/lib/communication/campaign/campaign-sponsor-scope";
 import { recordPlatformTemplateAudit } from "@/lib/communication/templates/platform-template-audit";
 
 export type PlatformTemplateListItem = {
@@ -39,9 +41,11 @@ export type PlatformTemplateListItem = {
   status: PlatformCommunicationTemplateStatus;
   subject: string | null;
   updatedAt: string;
+  sponsorRestricted?: boolean;
 };
 
 function sanitizeName(name: string): string {
+  if (typeof name !== "string") throw new TeamCommunicationValidationError("template name is required");
   const trimmed = name.trim();
   if (!trimmed) throw new TeamCommunicationValidationError("template name is required");
   if (trimmed.length > 160) {
@@ -51,12 +55,40 @@ function sanitizeName(name: string): string {
 }
 
 function sanitizeBody(body: string): string {
+  if (typeof body !== "string") throw new TeamCommunicationValidationError("body is required");
   const trimmed = body.replace(/\r\n/g, "\n").trim();
   if (!trimmed) throw new TeamCommunicationValidationError("body is required");
   if (trimmed.length > MAX_TEAM_COMMUNICATION_BODY_LENGTH) {
     throw new TeamCommunicationValidationError("body exceeds maximum length");
   }
   return trimmed;
+}
+
+function templateOrchestration(value: unknown): CampaignOrchestrationMeta {
+  const parsed = parseCampaignOrchestrationMeta(value);
+  if (parsed) return parsed;
+  // Malformed legacy metadata must not lose the restricted purpose.
+  return {
+    ...defaultCampaignOrchestrationMeta(),
+    ...(readPublicationPurpose(value) === "PARTNER_ADVERTISING" ? { purpose: "PARTNER_ADVERTISING" as const } : {}),
+  };
+}
+
+function validateEditableTemplateData(input: {
+  description?: string | null; internalName?: string | null; subject?: string | null;
+  status?: PlatformCommunicationTemplateStatus; orchestration?: CampaignOrchestrationMeta;
+}) {
+  for (const field of [input.description, input.internalName, input.subject]) {
+    if (field !== undefined && field !== null && typeof field !== "string") {
+      throw new TeamCommunicationValidationError("Ungültiger Vorlageninhalt.");
+    }
+  }
+  if (input.status !== undefined && input.status !== "DRAFT" && input.status !== "ACTIVE") {
+    throw new TeamCommunicationValidationError("Vorlagen werden über die Archiv-Aktion archiviert.");
+  }
+  if (input.orchestration !== undefined && !parseCampaignOrchestrationMeta(input.orchestration)) {
+    throw new TeamCommunicationValidationError("Ungültige Kanäle oder Zweck.");
+  }
 }
 
 async function validateOptionalAudience(
@@ -92,6 +124,7 @@ async function loadTemplateRow(input: { tenantId: string; templateId: string }) 
 
 export async function listPlatformCommunicationTemplates(input: {
   tenantId: string;
+  viewerUserId: string;
   status?: PlatformCommunicationTemplateStatus;
   kind?: string;
 }): Promise<PlatformTemplateListItem[]> {
@@ -106,7 +139,8 @@ export async function listPlatformCommunicationTemplates(input: {
     orderBy: [{ updatedAt: "desc" }],
     take: 100,
   });
-  return rows.map((row) => ({
+  const visible = await visibleSponsorScopedRows(input.tenantId, input.viewerUserId, rows);
+  return visible.map((row) => ({
     id: row.id,
     name: row.name,
     description: row.description,
@@ -114,17 +148,20 @@ export async function listPlatformCommunicationTemplates(input: {
     status: row.status,
     subject: row.subject,
     updatedAt: row.updatedAt.toISOString(),
+    sponsorRestricted: campaignNeedsSponsorScope(row),
   }));
 }
 
 export async function getPlatformCommunicationTemplate(input: {
   tenantId: string;
   templateId: string;
+  viewerUserId: string;
 }) {
   const row = await loadTemplateRow(input);
+  await requireCampaignSponsorScope(input.tenantId, input.viewerUserId, row);
   const audienceSpec = (row.audienceSpecJson ?? null) as CommunicationAudienceSpec | null;
   const orchestration =
-    parseCampaignOrchestrationMeta(row.orchestrationMetaJson) ?? defaultCampaignOrchestrationMeta();
+    templateOrchestration(row.orchestrationMetaJson);
 
   return {
     id: row.id,
@@ -157,10 +194,17 @@ export async function createPlatformCommunicationTemplate(input: {
   orchestration?: CampaignOrchestrationMeta;
   status?: PlatformCommunicationTemplateStatus;
 }): Promise<{ id: string }> {
+  validateEditableTemplateData(input);
   if (!isPlatformCommunicationTemplateKind(input.kind)) {
     throw new TeamCommunicationValidationError("unsupported template kind");
   }
+  const scope = { audienceSpecJson: input.audienceSpec, orchestrationMetaJson: input.orchestration };
+  await requireCampaignSponsorScope(input.tenantId, input.actorUserId, scope);
+  if (campaignNeedsSponsorScope(scope) && input.kind !== "CAMPAIGN") {
+    throw new TeamCommunicationValidationError("Sponsor-Vorlagen sind nur für Kampagnen verfügbar.");
+  }
   await validateOptionalAudience(input.tenantId, input.audienceSpec ?? null);
+  await requireCampaignSponsorScope(input.tenantId, input.actorUserId, scope);
 
   const created = await prisma.platformCommunicationTemplate.create({
     data: {
@@ -206,11 +250,13 @@ export async function updatePlatformCommunicationTemplate(input: {
   status?: PlatformCommunicationTemplateStatus;
 }): Promise<{ id: string }> {
   const row = await loadTemplateRow(input);
+  await requireCampaignSponsorScope(input.tenantId, input.actorUserId, row);
+  validateEditableTemplateData(input);
   if (row.status === "ARCHIVED") {
     throw new TeamCommunicationValidationError("archived templates cannot be edited");
   }
 
-  const data: Prisma.PlatformCommunicationTemplateUpdateInput = {};
+  const data: Prisma.PlatformCommunicationTemplateUpdateManyMutationInput = {};
   if (input.name !== undefined) data.name = sanitizeName(input.name);
   if (input.description !== undefined) data.description = input.description?.trim() || null;
   if (input.internalName !== undefined) data.internalName = input.internalName?.trim() || null;
@@ -227,7 +273,22 @@ export async function updatePlatformCommunicationTemplate(input: {
     data.orchestrationMetaJson = input.orchestration as unknown as Prisma.InputJsonValue;
   }
 
-  await prisma.platformCommunicationTemplate.update({ where: { id: row.id, tenantId: input.tenantId }, data });
+  const nextScope = {
+    audienceSpecJson: input.audienceSpec === undefined ? row.audienceSpecJson : input.audienceSpec,
+    orchestrationMetaJson: input.orchestration ?? row.orchestrationMetaJson,
+  };
+  await requireCampaignSponsorScope(input.tenantId, input.actorUserId, row, nextScope);
+  if (campaignNeedsSponsorScope(row) && !campaignNeedsSponsorScope(nextScope)) {
+    throw new TeamCommunicationValidationError("Diese Sponsor-Vorlage darf nicht umgewidmet werden. Erstellen Sie eine separate Vorlage.");
+  }
+  if (campaignNeedsSponsorScope(nextScope) && row.kind !== "CAMPAIGN") {
+    throw new TeamCommunicationValidationError("Sponsor-Vorlagen sind nur für Kampagnen verfügbar.");
+  }
+  const changed = await prisma.platformCommunicationTemplate.updateMany({
+    where: { id: row.id, tenantId: input.tenantId, updatedAt: row.updatedAt, status: row.status },
+    data,
+  });
+  if (changed.count !== 1) throw new TeamCommunicationValidationError("Vorlage wurde zwischenzeitlich geändert. Bitte neu laden.");
 
   await recordPlatformTemplateAudit({
     tenantId: input.tenantId,
@@ -246,6 +307,7 @@ export async function duplicatePlatformCommunicationTemplate(input: {
   name?: string;
 }): Promise<{ id: string }> {
   const row = await loadTemplateRow(input);
+  await requireCampaignSponsorScope(input.tenantId, input.actorUserId, row);
   const created = await createPlatformCommunicationTemplate({
     tenantId: input.tenantId,
     actorUserId: input.actorUserId,
@@ -257,7 +319,7 @@ export async function duplicatePlatformCommunicationTemplate(input: {
     bodyText: row.bodyText,
     audienceSpec: (row.audienceSpecJson ?? null) as CommunicationAudienceSpec | null,
     orchestration:
-      parseCampaignOrchestrationMeta(row.orchestrationMetaJson) ?? defaultCampaignOrchestrationMeta(),
+      templateOrchestration(row.orchestrationMetaJson),
     status: "DRAFT",
   });
 
@@ -278,12 +340,14 @@ export async function archivePlatformCommunicationTemplate(input: {
   actorUserId: string;
 }): Promise<void> {
   const row = await loadTemplateRow(input);
+  await requireCampaignSponsorScope(input.tenantId, input.actorUserId, row);
   if (row.status === "ARCHIVED") return;
 
-  await prisma.platformCommunicationTemplate.update({
-    where: { id: row.id, tenantId: input.tenantId },
+  const changed = await prisma.platformCommunicationTemplate.updateMany({
+    where: { id: row.id, tenantId: input.tenantId, updatedAt: row.updatedAt, status: row.status },
     data: { status: "ARCHIVED", archivedAt: new Date() },
   });
+  if (changed.count !== 1) throw new TeamCommunicationValidationError("Vorlage wurde zwischenzeitlich geändert. Bitte neu laden.");
 
   await recordPlatformTemplateAudit({
     tenantId: input.tenantId,
@@ -299,6 +363,10 @@ export async function createDraftFromPlatformTemplate(input: {
   actorUserId: string;
 }): Promise<{ id: string; kind: PlatformCommunicationTemplateKind; redirectPath: string }> {
   const row = await loadTemplateRow({ tenantId: input.tenantId, templateId: input.templateId });
+  await requireCampaignSponsorScope(input.tenantId, input.actorUserId, row);
+  if (campaignNeedsSponsorScope(row) && row.kind !== "CAMPAIGN") {
+    throw new TeamCommunicationValidationError("Sponsor-Vorlagen sind nur für Kampagnen verfügbar.");
+  }
   if (row.status !== "ACTIVE" && row.status !== "DRAFT") {
     throw new TeamCommunicationValidationError("template is not available for use");
   }
@@ -314,7 +382,7 @@ export async function createDraftFromPlatformTemplate(input: {
   }
 
   const orchestration =
-    parseCampaignOrchestrationMeta(row.orchestrationMetaJson) ?? defaultCampaignOrchestrationMeta();
+    templateOrchestration(row.orchestrationMetaJson);
 
   let draftId: string;
 
@@ -330,7 +398,7 @@ export async function createDraftFromPlatformTemplate(input: {
     });
     draftId = draft.id;
     await prisma.platformCommunication.update({
-      where: { id: draftId },
+      where: { id: draftId, tenantId: input.tenantId },
       data: {
         sourcePlatformTemplateId: row.id,
         sourcePlatformTemplateVersion: row.updatedAt,
@@ -348,7 +416,7 @@ export async function createDraftFromPlatformTemplate(input: {
     });
     draftId = draft.id;
     await prisma.platformCommunication.update({
-      where: { id: draftId },
+      where: { id: draftId, tenantId: input.tenantId },
       data: {
         orchestrationMetaJson: orchestration as unknown as Prisma.InputJsonValue,
         sourcePlatformTemplateId: row.id,
@@ -393,9 +461,13 @@ export async function createTemplateFromCommunication(input: {
         teamId: null,
       },
     },
-    select: { kind: true, internalName: true, subject: true, bodyText: true },
+    select: { kind: true, internalName: true, subject: true, bodyText: true, audienceSpecJson: true, orchestrationMetaJson: true },
   });
   if (!communication) throw new TeamCommunicationNotFoundError();
+  await requireCampaignSponsorScope(input.tenantId, input.actorUserId, communication);
+  if (campaignNeedsSponsorScope(communication)) {
+    throw new TeamCommunicationValidationError("Sponsor-Entwürfe können nicht in allgemeine Textvorlagen kopiert werden.");
+  }
   if (!isPlatformCommunicationTemplateKind(communication.kind)) {
     throw new TeamCommunicationValidationError("communication kind cannot be saved as template");
   }

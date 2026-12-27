@@ -7,13 +7,14 @@ type TargetGroupOption = { id: string; name: string; status: string };
 type SponsorOrgOption = {
   id: string;
   name: string;
-  contacts: { id: string; firstName: string; lastName: string; isPrimary: boolean }[];
+  contacts: { id: string; displayName: string; isPrimary: boolean }[];
 };
 
 type Props = {
   tenantId: string;
   targetGroups: TargetGroupOption[];
   sponsorOrganisations: SponsorOrgOption[];
+  canPlanSponsorCampaign: boolean;
   className?: string;
   label?: string;
 };
@@ -22,6 +23,7 @@ export default function VorlageCreateTrigger({
   tenantId,
   targetGroups,
   sponsorOrganisations,
+  canPlanSponsorCampaign,
   className,
   label = "Neue Vorlage",
 }: Props) {
@@ -46,6 +48,7 @@ export default function VorlageCreateTrigger({
         tenantId={tenantId}
         targetGroups={targetGroups}
         sponsorOrganisations={sponsorOrganisations}
+          canPlanSponsorCampaign={canPlanSponsorCampaign}
       />
     </>
   );

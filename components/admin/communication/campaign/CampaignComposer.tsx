@@ -921,7 +921,7 @@ export default function CampaignComposer({
             Jetzt veröffentlichen
           </button>
         ))}
-        {canSaveAsTemplate && campaignId && !sponsorAccessMissing ? (
+        {canSaveAsTemplate && campaignId && !advertisingDraft && !originalPartnerPurpose && !originalSponsorAudience ? (
           <button
             type="button"
             disabled={busy}

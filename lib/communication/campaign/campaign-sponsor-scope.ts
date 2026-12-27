@@ -23,3 +23,13 @@ export async function requireCampaignSponsorScope(tenantId:string,userId:string,
     throw new TeamCommunicationForbiddenError("SPONSOR_CAMPAIGN_ACCESS_DENIED");
   }
 }
+
+/** Never project restricted row titles, bodies, counts or references before
+ * checking the second domain. This helper serves campaign/template read models. */
+export async function visibleSponsorScopedRows<T extends CampaignScopeRecord>(
+  tenantId: string, viewerUserId: string, rows: T[],
+): Promise<T[]> {
+  return rows.some(campaignNeedsSponsorScope) && !await hasCampaignSponsorScope(tenantId, viewerUserId)
+    ? rows.filter(row => !campaignNeedsSponsorScope(row))
+    : rows;
+}

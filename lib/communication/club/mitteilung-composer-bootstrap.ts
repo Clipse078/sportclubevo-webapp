@@ -22,10 +22,10 @@ export async function bootstrapMitteilungComposer(input: {
   });
 
   const templateOptions = templateAuthz.canView
-    ? (await listPlatformCommunicationTemplates({ tenantId: input.tenantId }))
+    ? (await listPlatformCommunicationTemplates({ tenantId: input.tenantId, viewerUserId: input.userId }))
         .filter(
           (t) =>
-            templateKindAllowedForMitteilungComposer(t.kind) &&
+            !t.sponsorRestricted && templateKindAllowedForMitteilungComposer(t.kind) &&
             (t.status === "ACTIVE" || t.status === "DRAFT"),
         )
         .map((t) => ({ id: t.id, name: t.name, kind: t.kind }))

@@ -281,6 +281,17 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
     expect(screen.getByText("E-Mail (wenn verfügbar)")).toBeInTheDocument();
   });
 
+  it("refuses to apply a legacy sponsor template to an ordinary notice", async () => {
+    mocks.fetch.mockImplementation(async (url: RequestInfo | URL) => Response.json(String(url).includes("/templates/")
+      ? {template:{kind:"ANNOUNCEMENT",bodyText:"Fiktive Sponsorwerbung",orchestrationMetaJson:{purpose:"PARTNER_ADVERTISING"}}}
+      : {}));
+    render(<ClubCommunicationComposer targetGroups={[]} templateOptions={[{id:"legacy",name:"Alte Vorlage",kind:"ANNOUNCEMENT"}]}/>);
+    fireEvent.change(screen.getByLabelText("Vorlage (optional)"),{target:{value:"legacy"}});
+    fireEvent.click(screen.getByRole("button",{name:"Vorlage übernehmen"}));
+    expect(await screen.findByRole("alert")).toHaveTextContent("nur für Kampagnenentwürfe");
+    expect(screen.queryByText("Fiktive Sponsorwerbung")).toBeNull();
+  });
+
   it("composer supports saved Zielgruppen and preview API", async () => {
     render(
       <ClubCommunicationComposer

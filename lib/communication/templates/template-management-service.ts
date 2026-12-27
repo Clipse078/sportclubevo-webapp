@@ -2,6 +2,7 @@
  * SCE-COMM-UX-07 — Vorlagen list/detail helpers (COMM-16 canonical model).
  */
 
+import { campaignNeedsSponsorScope, requireCampaignSponsorScope, visibleSponsorScopedRows } from "@/lib/communication/campaign/campaign-sponsor-scope";
 import { prisma } from "@/lib/db/prisma";
 import type { PlatformCommunicationTemplateStatus } from "@prisma/client";
 import {
@@ -30,6 +31,8 @@ export type VorlageOverviewRow = PlatformTemplateListItem & {
 
 export async function listVorlagenForManagement(input: {
   tenantId: string;
+  viewerUserId: string;
+  tenantKey: string;
   search?: string;
   kindFilter?: VorlagenKindFilter;
   statusFilter?: VorlagenStatusFilter;
@@ -64,9 +67,10 @@ export async function listVorlagenForManagement(input: {
     },
   });
 
+  const visible = await visibleSponsorScopedRows(input.tenantId, input.viewerUserId, rows);
   const q = input.search?.trim().toLowerCase();
   const filtered = q
-    ? rows.filter((row) => {
+    ? visible.filter((row) => {
         const haystack = [
           row.name,
           row.description ?? "",
@@ -77,14 +81,15 @@ export async function listVorlagenForManagement(input: {
           .toLowerCase();
         return haystack.includes(q);
       })
-    : rows;
+    : visible;
 
   const usageCounts = await countTemplateUsageByIds(
-    input.tenantId,
+    { tenantId: input.tenantId, tenantKey: input.tenantKey, userId: input.viewerUserId },
     filtered.map((r) => r.id),
   );
 
-  return filtered.map((row) => ({
+  const finalRows = await visibleSponsorScopedRows(input.tenantId, input.viewerUserId, filtered);
+  return finalRows.map((row) => ({
     id: row.id,
     name: row.name,
     description: row.description,
@@ -92,6 +97,7 @@ export async function listVorlagenForManagement(input: {
     status: row.status,
     subject: row.subject,
     updatedAt: row.updatedAt.toISOString(),
+    sponsorRestricted: campaignNeedsSponsorScope(row),
     applicabilityLabel: vorlageApplicabilityLabel(row.kind),
     contentPreview: buildVorlageContentPreview(row.bodyText, row.subject),
     usageCount: usageCounts[row.id] ?? 0,
@@ -115,7 +121,7 @@ function resolveCreatorDisplayName(
   return named || null;
 }
 
-export async function getVorlageForManagement(input: { tenantId: string; templateId: string }) {
+export async function getVorlageForManagement(input: { tenantId: string; templateId: string; viewerUserId: string }) {
   const row = await prisma.platformCommunicationTemplate.findFirst({
     where: { id: input.templateId, tenantId: input.tenantId },
     include: {
@@ -129,6 +135,7 @@ export async function getVorlageForManagement(input: { tenantId: string; templat
     },
   });
   if (!row) return null;
+  await requireCampaignSponsorScope(input.tenantId, input.viewerUserId, row);
 
   const template = await getPlatformCommunicationTemplate(input);
   const audience = template.audienceSpec;

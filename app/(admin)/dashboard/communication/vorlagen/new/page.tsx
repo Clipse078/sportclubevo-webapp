@@ -8,8 +8,7 @@ import { PLATFORM_TEMPLATE_MANAGE_ROUTE_PERMISSIONS } from "@/lib/communication/
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { requirePlatformTemplateManage } from "@/lib/communication/templates/platform-template-authorization";
 import { listZielgruppenForManagement } from "@/lib/communication/zielgruppen/management-service";
-import { resolveSponsorAudienceAuthorization } from "@/lib/sponsoring/sponsor-authorization";
-import { prisma } from "@/lib/db/prisma";
+import { loadCampaignSponsorOptions } from "@/lib/communication/campaign/campaign-sponsor-options";
 
 export const dynamic = "force-dynamic";
 
@@ -33,27 +32,7 @@ export default async function NewPlatformTemplatePage() {
     statusFilter: "ACTIVE",
   });
 
-  const sponsorAuth = await resolveSponsorAudienceAuthorization({
-    tenantId: tenant.id,
-    tenantKey: tenant.key,
-    userId: session.user.id,
-  });
-  const sponsorOrganisations = sponsorAuth.canViewSponsorData
-    ? await prisma.sponsorOrganisation.findMany({
-        where: { tenantId: tenant.id, status: "ACTIVE" },
-        select: {
-          id: true,
-          name: true,
-          contacts: {
-            where: { tenantId: tenant.id, isActive: true },
-            select: { id: true, firstName: true, lastName: true, isPrimary: true },
-            orderBy: [{ isPrimary: "desc" }, { lastName: "asc" }],
-          },
-        },
-        orderBy: { name: "asc" },
-        take: 200,
-      })
-    : [];
+  const sponsorOptions = await loadCampaignSponsorOptions({ tenantId: tenant.id, tenantKey: tenant.key, userId: session.user.id });
 
   return (
     <PageShell>
@@ -78,7 +57,8 @@ export default async function NewPlatformTemplatePage() {
             name: tg.name,
             status: tg.status,
           }))}
-          sponsorOrganisations={sponsorOrganisations}
+          sponsorOrganisations={sponsorOptions.organisations}
+          canPlanSponsorCampaign={sponsorOptions.canPlanSponsorCampaign}
         />
         </CommunicationContentSurface>
       </FormPagePattern>

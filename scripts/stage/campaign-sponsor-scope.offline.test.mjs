@@ -15,7 +15,7 @@ vi.mock("@/auth",()=>({auth:async()=>null}));
 vi.mock("@/lib/teams/team-document-auth",()=>({resolvePersonIdForUser:async()=>null}));
 vi.mock("@/lib/communication/platform/recipient-resolution/resolve-recipients",()=>({resolveCommunicationRecipientsForDispatch:transport.resolve,resolveCommunicationRecipients:transport.resolve}));
 const tenantId="fiction", senderUserId="planner",ordinary="editor",foreign="foreign";
-const keys=[P.SPONSORING_VIEW,P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_SEND];
+const keys=[P.SPONSORING_VIEW,P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_TEMPLATES_MANAGE];
 const purpose={...defaultCampaignOrchestrationMeta(),purpose:"PARTNER_ADVERTISING"};
 const audienceSpec={composition:"UNION",components:[{structural:{wholeOrganisation:true}}]};
 const draft={tenantId,senderUserId,internalName:"Fictional partner campaign",bodyText:"Synthetic planning only",audienceSpec,orchestration:purpose};
@@ -29,7 +29,7 @@ beforeAll(async()=>{
   await db.tenantMembership.createMany({data:[senderUserId,ordinary].map(userId=>({tenantId,userId}))});
   await db.permission.createMany({data:keys.map(key=>({id:key,key,name:key,module:"USERS",grantableByAdmin:true}))});
   await db.role.createMany({data:[{id:"sponsor",key:"sponsor-scope",name:"Fictional sponsor",scope:"TENANT",tenantId},{id:"communication",key:"communication-scope",name:"Fictional communication",scope:"TENANT",tenantId}]});
-  await db.rolePermission.createMany({data:[{roleId:"sponsor",permissionId:P.SPONSORING_VIEW},{roleId:"communication",permissionId:P.COMMUNICATION_CLUB_SEND}]});
+  await db.rolePermission.createMany({data:[{roleId:"sponsor",permissionId:P.SPONSORING_VIEW},{roleId:"communication",permissionId:P.COMMUNICATION_CLUB_SEND},{roleId:"communication",permissionId:P.COMMUNICATION_TEMPLATES_MANAGE}]});
   await db.userRole.createMany({data:[{roleId:"sponsor",userId:senderUserId,tenantId},{roleId:"communication",userId:senderUserId,tenantId},{roleId:"communication",userId:ordinary,tenantId}]});
   await db.sponsorOrganisation.createMany({data:[{id:"fixture-sponsor",tenantId,name:"Fictional partner"},{id:"fixture-foreign",tenantId:foreign,name:"Unrelated fictional partner"},{id:"archived",tenantId,name:"Inactive fictional partner",status:"INACTIVE"}]});
 });
@@ -87,4 +87,43 @@ test("sponsor option rows fail closed for unrelated membership and malformed nes
   expect(validSponsorPreselection(result,["fixture-sponsor"],["picker-foreign"])).toBe(false);
   expect(validSponsorPreselection(result,["fixture-sponsor"],["picker-valid"])).toBe(true);
   expect(await loadCampaignSponsorOptions({tenantId,tenantKey:tenantId,userId:ordinary})).toEqual({canPlanSponsorCampaign:false,organisations:[]});
+});
+
+test("template access and provenance never declassify partner advertisements or reveal sponsor drafts",async()=>{
+  const {listPlatformCommunicationTemplates,getPlatformCommunicationTemplate,createPlatformCommunicationTemplate,updatePlatformCommunicationTemplate,archivePlatformCommunicationTemplate,duplicatePlatformCommunicationTemplate,createDraftFromPlatformTemplate,createTemplateFromCommunication}=await import("../../lib/communication/templates/platform-template-service");
+  const {listVorlagenForManagement}=await import("../../lib/communication/templates/template-management-service");
+  const {getTemplateUsageSummary}=await import("../../lib/communication/templates/template-usage-references");
+  const template={tenantId,actorUserId:senderUserId,name:"Fictional advertisement",kind:"CAMPAIGN",bodyText:"Synthetic only",audienceSpec,orchestration:purpose};
+  await expect(createPlatformCommunicationTemplate({...template,actorUserId:ordinary})).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+  const {id}=await createPlatformCommunicationTemplate(template);
+  const general=await createPlatformCommunicationTemplate({...template,name:"Ordinary",actorUserId:ordinary,orchestration:{...purpose,purpose:"CLUB_INFORMATION"}});
+  const read=viewerUserId=>({tenantId,viewerUserId});
+  expect((await listPlatformCommunicationTemplates(read(ordinary))).map(t=>t.id)).toEqual([general.id]);
+  expect((await listVorlagenForManagement({...read(ordinary),tenantKey:tenantId})).map(t=>t.id)).toEqual([general.id]);
+  expect((await listPlatformCommunicationTemplates(read(senderUserId))).map(t=>t.id).sort()).toEqual([id,general.id].sort());
+  await expect(getPlatformCommunicationTemplate({...read(ordinary),templateId:id})).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+  const asOrdinary={tenantId,templateId:id,actorUserId:ordinary};
+  await expect(duplicatePlatformCommunicationTemplate(asOrdinary)).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+  await expect(createDraftFromPlatformTemplate(asOrdinary)).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+  await expect(archivePlatformCommunicationTemplate(asOrdinary)).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+  await expect(updatePlatformCommunicationTemplate({...asOrdinary,name:"Changed"})).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+  await expect(updatePlatformCommunicationTemplate({...asOrdinary,actorUserId:senderUserId,orchestration:{...purpose,purpose:"CLUB_INFORMATION"}})).rejects.toThrow("separate Vorlage");
+  const created=await createDraftFromPlatformTemplate({...asOrdinary,actorUserId:senderUserId});
+  expect((await get(created.id)).orchestration.purpose).toBe("PARTNER_ADVERTISING");
+  await expect(createTemplateFromCommunication({tenantId,actorUserId:senderUserId,communicationId:created.id,name:"Generic copy"})).rejects.toThrow("allgemeine Textvorlagen");
+  // A general template can later be used to create restricted content. Its
+  // provenance must not expose that restricted communication through counts.
+  await db.platformCommunication.update({where:{id:created.id},data:{sourcePlatformTemplateId:general.id}});
+  const usage=viewerUserId=>getTemplateUsageSummary({tenantId,tenantKey:tenantId,userId:viewerUserId},general.id);
+  expect((await usage(senderUserId)).references.map(row=>row.id)).toEqual([created.id]);
+  expect(await usage(ordinary)).toEqual({totalCount:0,truncated:false,references:[]});
+  expect(await usage("no-membership")).toEqual({totalCount:0,truncated:false,references:[]});
+  const legacy=await db.platformCommunicationTemplate.create({data:{tenantId,name:"Malformed fictional legacy",kind:"CAMPAIGN",status:"DRAFT",bodyText:"Fiktiv",audienceSpecJson:audienceSpec,orchestrationMetaJson:{purpose:"PARTNER_ADVERTISING"}}});
+  expect((await getPlatformCommunicationTemplate({...read(senderUserId),templateId:legacy.id})).orchestration.purpose).toBe("PARTNER_ADVERTISING");
+  await expect(getPlatformCommunicationTemplate({...read(ordinary),templateId:legacy.id})).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+  const duplicate=await duplicatePlatformCommunicationTemplate({...asOrdinary,actorUserId:senderUserId});
+  expect((await getPlatformCommunicationTemplate({...read(senderUserId),templateId:duplicate.id})).orchestration.purpose).toBe("PARTNER_ADVERTISING");
+  await archivePlatformCommunicationTemplate({...asOrdinary,actorUserId:senderUserId});
+  expect((await getPlatformCommunicationTemplate({...read(senderUserId),templateId:id})).status).toBe("ARCHIVED");
+  expect(transport.resolve).not.toHaveBeenCalled();
 });

@@ -34,7 +34,7 @@ const mocks = vi.hoisted(() => ({
     create: vi.fn(),
     findFirst: vi.fn(),
     findMany: vi.fn(),
-    update: vi.fn(),
+    updateMany: vi.fn(),
   },
   platformCommunicationPublicationSchedule: {
     create: vi.fn(),
@@ -148,14 +148,14 @@ describe("SCE-COMM-16 templates", () => {
       kind: "CAMPAIGN",
       updatedAt: new Date(),
     });
-    mocks.platformCommunicationTemplate.update.mockResolvedValue({});
+    mocks.platformCommunicationTemplate.updateMany.mockResolvedValue({count:1});
     await updatePlatformCommunicationTemplate({
       tenantId: "tenant-a",
       templateId: "tpl-1",
       actorUserId: "user-1",
       name: "Frühjahr 2026",
     });
-    expect(mocks.platformCommunicationTemplate.update).toHaveBeenCalled();
+    expect(mocks.platformCommunicationTemplate.updateMany).toHaveBeenCalled();
   });
 
   it("duplicates and archives templates", async () => {
@@ -181,13 +181,13 @@ describe("SCE-COMM-16 templates", () => {
     });
     expect(dup.id).toBe("tpl-2");
 
-    mocks.platformCommunicationTemplate.update.mockResolvedValue({});
+    mocks.platformCommunicationTemplate.updateMany.mockResolvedValue({count:1});
     await archivePlatformCommunicationTemplate({
       tenantId: "tenant-a",
       templateId: "tpl-1",
       actorUserId: "user-1",
     });
-    expect(mocks.platformCommunicationTemplate.update).toHaveBeenCalledWith(
+    expect(mocks.platformCommunicationTemplate.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: "ARCHIVED" }) }),
     );
   });
@@ -271,7 +271,7 @@ describe("SCE-COMM-16 templates", () => {
         contextRef: { equals: { kind: "ORGANISATION", tenantId: "tenant-a" } },
         conversation: { tenantId: "tenant-a", contextKind: "ORGANISATION", conversationKind: "ORG_GENERAL", teamId: null },
       },
-      select: { kind: true, internalName: true, subject: true, bodyText: true },
+      select: { kind: true, internalName: true, subject: true, bodyText: true, audienceSpecJson: true, orchestrationMetaJson: true },
     });
     expect(mocks.platformCommunicationTemplate.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ audienceSpecJson: undefined, bodyText: "Fictional text" }),
@@ -720,7 +720,7 @@ describe("SCE-COMM-16 template draft independence", () => {
       }),
     );
 
-    mocks.platformCommunicationTemplate.update.mockResolvedValue({});
+    mocks.platformCommunicationTemplate.updateMany.mockResolvedValue({count:1});
     await updatePlatformCommunicationTemplate({
       tenantId: "tenant-a",
       templateId: "tpl-1",

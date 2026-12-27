@@ -7,7 +7,7 @@ type TargetGroupOption = { id: string; name: string; status: string };
 type SponsorOrgOption = {
   id: string;
   name: string;
-  contacts: { id: string; firstName: string; lastName: string; isPrimary: boolean }[];
+  contacts: { id: string; displayName: string; isPrimary: boolean }[];
 };
 
 type Props = {
@@ -16,6 +16,7 @@ type Props = {
   tenantId: string;
   targetGroups: TargetGroupOption[];
   sponsorOrganisations: SponsorOrgOption[];
+  canPlanSponsorCampaign: boolean;
 };
 
 export default function VorlageCreateComposerDialog({
@@ -24,6 +25,7 @@ export default function VorlageCreateComposerDialog({
   tenantId,
   targetGroups,
   sponsorOrganisations,
+  canPlanSponsorCampaign,
 }: Props) {
   return (
     <Dialog
@@ -42,6 +44,7 @@ export default function VorlageCreateComposerDialog({
           canManage
           targetGroups={targetGroups}
           sponsorOrganisations={sponsorOrganisations}
+          canPlanSponsorCampaign={canPlanSponsorCampaign}
         />
       </div>
     </Dialog>

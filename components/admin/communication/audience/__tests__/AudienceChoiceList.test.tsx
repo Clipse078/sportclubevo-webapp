@@ -85,9 +85,9 @@ it("separates explicit and organisation coverage and labels the contact-only sum
 it("round-trips a contact-only template without replacing it with the entire organisation", async () => {
   const save = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => Response.json({ id: "template" }));
   vi.stubGlobal("fetch", save);
-  render(<VorlageManagementForm mode="edit" templateId="template" targetGroups={[]}
+  render(<VorlageManagementForm mode="edit" templateId="template" targetGroups={[]} canPlanSponsorCampaign
     sponsorOrganisations={[{ id: "a", name: "West AG", contacts: [
-      { id: "one", firstName: "Alpha", lastName: "Test", isPrimary: true },
+      { id: "one", displayName: "Alpha Test", isPrimary: true },
     ] }]}
     defaultValues={{ kind: "CAMPAIGN", name: "Test", bodyText: "Beispiel",
       audienceSpec: { composition: "UNION", components: [{ sponsor: { sponsorContactIds: ["one"] } }] },
@@ -95,7 +95,7 @@ it("round-trips a contact-only template without replacing it with the entire org
   const next = () => fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
   next();
   next();
-  expect(screen.getByRole("switch", { name: /Alpha Test/ })).toBeDisabled();
+  expect(screen.getByRole("switch", { name: /Alpha Test/ })).toBeChecked();
   next();
   expect(screen.getByText("Direkt · Alpha Test")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Speichern" }));

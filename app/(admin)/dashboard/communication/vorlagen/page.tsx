@@ -5,8 +5,7 @@ import { notFound } from "next/navigation";
 import VorlagenListToolbar from "@/components/admin/communication/vorlagen/VorlagenListToolbar";
 import VorlageCreateTrigger from "@/components/admin/communication/vorlagen/VorlageCreateTrigger";
 import { listZielgruppenForManagement } from "@/lib/communication/zielgruppen/management-service";
-import { resolveSponsorAudienceAuthorization } from "@/lib/sponsoring/sponsor-authorization";
-import { prisma } from "@/lib/db/prisma";
+import { loadCampaignSponsorOptions } from "@/lib/communication/campaign/campaign-sponsor-options";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
@@ -51,6 +50,8 @@ export default async function CommunicationTemplatesPage(props: PageProps = {}) 
 
   const rows = await listVorlagenForManagement({
     tenantId: tenant.id,
+    viewerUserId: session.user.id,
+    tenantKey: tenant.key,
     search: params.q,
     kindFilter,
   });
@@ -58,30 +59,9 @@ export default async function CommunicationTemplatesPage(props: PageProps = {}) 
   const targetGroups = authz.canManage
     ? await listZielgruppenForManagement({ tenantId: tenant.id, statusFilter: "ACTIVE" })
     : [];
-  const sponsorAuth = authz.canManage
-    ? await resolveSponsorAudienceAuthorization({
-        tenantId: tenant.id,
-        tenantKey: tenant.key,
-        userId: session.user.id,
-      })
-    : null;
-  const sponsorOrganisations =
-    authz.canManage && sponsorAuth?.canViewSponsorData
-      ? await prisma.sponsorOrganisation.findMany({
-          where: { tenantId: tenant.id, status: "ACTIVE" },
-          select: {
-            id: true,
-            name: true,
-            contacts: {
-              where: { isActive: true },
-              select: { id: true, firstName: true, lastName: true, isPrimary: true },
-              orderBy: [{ isPrimary: "desc" }, { lastName: "asc" }],
-            },
-          },
-          orderBy: { name: "asc" },
-          take: 200,
-        })
-      : [];
+  const sponsorOptions = authz.canManage
+    ? await loadCampaignSponsorOptions({ tenantId: tenant.id, tenantKey: tenant.key, userId: session.user.id })
+    : { canPlanSponsorCampaign: false, organisations: [] };
 
   const hasActiveFilters = Boolean(params.q?.trim() || kindParam !== "all");
 
@@ -93,7 +73,8 @@ export default async function CommunicationTemplatesPage(props: PageProps = {}) 
         name: tg.name,
         status: tg.status,
       }))}
-      sponsorOrganisations={sponsorOrganisations}
+      sponsorOrganisations={sponsorOptions.organisations}
+      canPlanSponsorCampaign={sponsorOptions.canPlanSponsorCampaign}
     />
   ) : undefined;
 
@@ -161,7 +142,7 @@ export default async function CommunicationTemplatesPage(props: PageProps = {}) 
                       Status
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      Verwendung
+                      Sichtbare Verwendung
                     </th>
                     <th scope="col" className="px-4 py-3">
                       Geändert

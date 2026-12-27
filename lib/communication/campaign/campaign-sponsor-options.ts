@@ -11,7 +11,7 @@ const noAccess = () => ({
   }[],
 });
 
-/** Callers first require campaign-send rights; this independent check prevents
+/** Callers first require their workspace write rights (campaign send or template manage); this independent check prevents
  * ordinary communication access from discovering sponsor contacts. No email,
  * linked person or unrelated tenant contact is needed to choose an audience. */
 export async function loadCampaignSponsorOptions(input: Context, selectedOrgIds?: string[]) {

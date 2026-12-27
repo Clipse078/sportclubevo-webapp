@@ -17,8 +17,7 @@ import { resolvePlatformTemplateAuthorization } from "@/lib/communication/templa
 import { getVorlageForManagement } from "@/lib/communication/templates/template-management-service";
 import { getTemplateUsageSummary } from "@/lib/communication/templates/template-usage-references";
 import { listZielgruppenForManagement } from "@/lib/communication/zielgruppen/management-service";
-import { resolveSponsorAudienceAuthorization } from "@/lib/sponsoring/sponsor-authorization";
-import { prisma } from "@/lib/db/prisma";
+import { loadCampaignSponsorOptions } from "@/lib/communication/campaign/campaign-sponsor-options";
 import {
   formatVorlagenListTimestamp,
   formatVorlageChannelDefaults,
@@ -51,7 +50,7 @@ export default async function VorlageDetailPage({ params, searchParams }: PagePr
   });
   if (!authz.canView) notFound();
 
-  const template = await getVorlageForManagement({ tenantId: tenant.id, templateId: id });
+  const template = await getVorlageForManagement({ tenantId: tenant.id, templateId: id, viewerUserId: session.user.id }).catch(() => null);
   if (!template) notFound();
 
   const workspace = await getRequestCommunicationWorkspaceAccess(session.user.id, tenant.id, tenant.key);
@@ -62,29 +61,11 @@ export default async function VorlageDetailPage({ params, searchParams }: PagePr
     statusFilter: "ALL",
   });
 
-  const sponsorAuth = await resolveSponsorAudienceAuthorization({
-    tenantId: tenant.id,
-    tenantKey: tenant.key,
-    userId: session.user.id,
-  });
-  const sponsorOrganisations = sponsorAuth.canViewSponsorData
-    ? await prisma.sponsorOrganisation.findMany({
-        where: { tenantId: tenant.id, status: "ACTIVE" },
-        select: {
-          id: true,
-          name: true,
-          contacts: {
-            where: { tenantId: tenant.id, isActive: true },
-            select: { id: true, firstName: true, lastName: true, isPrimary: true },
-            orderBy: [{ isPrimary: "desc" }, { lastName: "asc" }],
-          },
-        },
-        orderBy: { name: "asc" },
-        take: 200,
-      })
-    : [];
+  const sponsorOptions = authz.canManage
+    ? await loadCampaignSponsorOptions({ tenantId: tenant.id, tenantKey: tenant.key, userId: session.user.id })
+    : { canPlanSponsorCampaign: false, organisations: [] };
 
-  const usage = await getTemplateUsageSummary(tenant.id, id);
+  const usage = await getTemplateUsageSummary({tenantId: tenant.id, tenantKey: tenant.key, userId: session.user.id}, id);
   const showEditor = forceEdit && authz.canManage && template.status !== "ARCHIVED";
 
   return (
@@ -143,7 +124,8 @@ export default async function VorlageDetailPage({ params, searchParams }: PagePr
               name: tg.name,
               status: tg.status,
             }))}
-            sponsorOrganisations={sponsorOrganisations}
+            sponsorOrganisations={sponsorOptions.organisations}
+            canPlanSponsorCampaign={sponsorOptions.canPlanSponsorCampaign}
             defaultValues={{
               name: template.name,
               description: template.description ?? "",
@@ -169,7 +151,8 @@ export default async function VorlageDetailPage({ params, searchParams }: PagePr
                   name: tg.name,
                   status: tg.status,
                 }))}
-                sponsorOrganisations={sponsorOrganisations}
+                sponsorOrganisations={sponsorOptions.organisations}
+                canPlanSponsorCampaign={sponsorOptions.canPlanSponsorCampaign}
                 defaultValues={{
                   name: template.name,
                   description: template.description ?? "",

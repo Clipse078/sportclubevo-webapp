@@ -60,7 +60,7 @@ export default async function NewCampaignPage({ searchParams }: PageProps) {
   });
 
   const templateOptions = templateAuthz.canView
-    ? (await listPlatformCommunicationTemplates({ tenantId: tenant.id }))
+    ? (await listPlatformCommunicationTemplates({ tenantId: tenant.id, viewerUserId: session.user.id }))
         .filter((t) => t.kind === "CAMPAIGN" && (t.status === "ACTIVE" || t.status === "DRAFT"))
         .map((t) => ({ id: t.id, name: t.name }))
     : [];

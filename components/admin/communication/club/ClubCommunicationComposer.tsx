@@ -31,7 +31,7 @@ import { PersonalisationFieldInsert } from "@/components/admin/communication/per
 import { PersonalisationComposerPreview } from "@/components/admin/communication/personalisation/PersonalisationComposerPreview";
 import { insertPersonalisationAtSelection } from "@/lib/communication/personalisation/insert-personalisation-at-selection";
 import {
-  isPublicationPurpose, PARTNER_DRAFT_NOTICE, publicationPurposeLabel, type PublicationPurpose,
+  hasSponsorAudience, readPublicationPurpose, isPublicationPurpose, PARTNER_DRAFT_NOTICE, publicationPurposeLabel, type PublicationPurpose,
 } from "@/lib/communication/preferences/publication-purpose";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 
@@ -202,7 +202,11 @@ export default function ClubCommunicationComposer({
         subject?: string | null;
         bodyText: string;
         audienceSpecJson?: CommunicationAudienceSpec;
+        orchestrationMetaJson?: unknown;
       };
+      if (hasSponsorAudience(template.audienceSpecJson) || readPublicationPurpose(template.orchestrationMetaJson) === "PARTNER_ADVERTISING") {
+        throw new Error("Sponsor-Vorlagen dürfen nur für Kampagnenentwürfe verwendet werden.");
+      }
       if (template.kind !== kind) {
         throw new Error("Diese Vorlage passt nicht zur gewählten Mitteilungs-Art.");
       }

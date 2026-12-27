@@ -37,14 +37,17 @@ export async function GET() {
     throw error;
   }
 
-  const templates = await listPlatformCommunicationTemplates({ tenantId: tenant.id });
-  return NextResponse.json({ templates });
+  const templates = await listPlatformCommunicationTemplates({ tenantId: tenant.id, viewerUserId: session.user.id });
+  return NextResponse.json({ templates }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (session.user.isImpersonating || (session.user.effectiveUserId && session.user.effectiveUserId !== session.user.id)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const tenant = await getActiveTenant();
   if (!tenant) {
@@ -64,7 +67,8 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Ungültige Vorlage" }, { status: 400 });
   try {
     const created = await createPlatformCommunicationTemplate({
       tenantId: tenant.id,
@@ -81,6 +85,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
+    if (error instanceof TeamCommunicationForbiddenError) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     if (error instanceof TeamCommunicationValidationError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
