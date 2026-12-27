@@ -923,7 +923,7 @@ export async function readFreshRecordPermissions(
 export async function readFreshRecordSources(
   db: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">,
   input: { tenantId: string; tenantKey: string; userId: string },
-): Promise<(EffectivePermissionsResult & { inherited: ReadonlySet<string> }) | null> {
+): Promise<(EffectivePermissionsResult & { inherited: ReadonlySet<string>; denied: ReadonlySet<string> }) | null> {
   const { tenantId, tenantKey, userId } = input;
   if (!tenantId || !tenantKey || !userId) return null;
   const member = await db.tenantMembership.findFirst({
@@ -936,9 +936,11 @@ export async function readFreshRecordSources(
     roleRows(db, userId, tenantId), overrideRows(db, userId, tenantId),
   ]);
   const role = mapRoleRows(roles, tenantId);
+  const individual = mapOverrideRows(overrides);
   return {
     inherited: role.tenantRoleBaseline,
+    denied: new Set(individual.filter(row => row.effect === "DENY").map(row => row.permissionKey)),
     platform: [...role.platform].sort(),
-    tenant: [...applyPermissionOverrides(role.tenantRoleBaseline, mapOverrideRows(overrides))].sort(),
+    tenant: [...applyPermissionOverrides(role.tenantRoleBaseline, individual)].sort(),
   };
 }

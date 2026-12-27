@@ -61,9 +61,9 @@ describe("fresh transactional sponsor send authority", () => {
       where:{tenantId:scope.tenantId,userId:scope.actorUserId,isActive:true,user:{isActive:true},tenant:{key:scope.tenantKey,status:"ACTIVE"}},
       select:{id:true},
     });
-    expect(db.userRole.findMany.mock.calls[0]![0].where).toEqual({userId:scope.actorUserId,OR:[
-      {tenantId:null,role:{scope:"PLATFORM",tenantId:null,isArchived:false}},
-      {tenantId:scope.tenantId,orgUnitId:null,scopeMode:null,role:{scope:"TENANT",tenantId:scope.tenantId,isArchived:false}},
+    expect(db.userRole.findMany.mock.calls[0]![0].where).toEqual({userId:scope.actorUserId,user:{isActive:true},OR:[
+      {tenantId:null,orgUnitId:null,scopeMode:null,role:{scope:"PLATFORM",tenantId:null,isArchived:false,isTemplate:false}},
+      {tenantId:scope.tenantId,orgUnitId:null,scopeMode:null,role:{scope:"TENANT",tenantId:scope.tenantId,isArchived:false,isTemplate:false}},
     ]});
     expect(db.userPermissionOverride.findMany.mock.calls[0]![0].where).toEqual({tenantId:scope.tenantId,userId:scope.actorUserId});
     expect(db.sponsorOrganisation.findFirst.mock.calls[0]![0]).toMatchObject({
@@ -108,15 +108,26 @@ describe("fresh transactional sponsor send authority", () => {
     db.userRole.count.mockResolvedValueOnce(1);
     expect(await check()).toBe(true);
     expect(db.userRole.count).toHaveBeenCalledExactlyOnceWith({where:{
-      userId:scope.actorUserId,orgUnitId:null,scopeMode:null,OR:[
-        {tenantId:null,role:{key:"super_admin",scope:"PLATFORM",tenantId:null,isArchived:false}},
-        {tenantId:scope.tenantId,role:{key:"club_admin__a",scope:"TENANT",tenantId:scope.tenantId,isArchived:false}},
+      userId:scope.actorUserId,orgUnitId:null,scopeMode:null,user:{isActive:true},OR:[
+        {tenantId:null,orgUnitId:null,scopeMode:null,user:{isActive:true},role:{key:"super_admin",scope:"PLATFORM",tenantId:null,isArchived:false,isTemplate:false}},
+        {tenantId:scope.tenantId,orgUnitId:null,scopeMode:null,role:{key:"club_admin__a",scope:"TENANT",tenantId:scope.tenantId,isArchived:false,isTemplate:false,isSystem:true}},
       ],
     }});
     db.userRole.findMany.mockResolvedValueOnce([]);
     db.userRole.count.mockResolvedValueOnce(1);
     expect(await check()).toBe(false);
     expect(db.userRole.count).toHaveBeenCalledTimes(1);
+  });
+  it("never restores an explicitly denied sponsoring capability via the legacy admin fallback", async () => {
+    db.userRole.count.mockResolvedValue(1);
+    db.userPermissionOverride.findMany.mockResolvedValue([override(PERMISSIONS.SPONSORING_MANAGE,"DENY")]);
+    expect(await check()).toBe(false);
+    expect(db.userRole.count).not.toHaveBeenCalled();
+    expect(db.sponsorOrganisation.findFirst).not.toHaveBeenCalled();
+    db.userRole.findMany.mockResolvedValueOnce([role([PERMISSIONS.COMMUNICATION_INBOX_VIEW])]);
+    db.userPermissionOverride.findMany.mockResolvedValueOnce([override(PERMISSIONS.SPONSORING_VIEW,"DENY")]);
+    expect(await hasSponsorRecordViewAuthority(tx, scope)).toBe(false);
+    expect(db.userRole.count).not.toHaveBeenCalled();
   });
   it("denies changed, missing or foreign sponsor and changed unrecognized address", async () => {
     db.sponsorOrganisation.findFirst.mockResolvedValueOnce(null);

@@ -15,11 +15,11 @@ vi.mock("@/lib/auth/get-request-auth-session", () => ({getRequestAuthSession:m.s
 vi.mock("@/lib/permissions/active-render-membership", () => ({getActiveRenderMembership:m.member}));
 vi.mock("@/lib/permissions/request-effective-permissions", () => ({getRequestEffectivePermissions:m.rights}));
 vi.mock("@/lib/db/prisma", () => ({prisma:{userRole:{findFirst:m.assignment}}}));
-vi.mock("@/lib/security/platform-superadmin", () => ({isPlatformSuperAdmin:m.platform}));
+vi.mock("@/lib/security/platform-superadmin", () => ({isUsablePlatformSuperAdmin:m.platform}));
 vi.mock("@/lib/roles/is-tenant-club-admin", () => ({isTenantClubAdmin:m.admin}));
 
 const session = {user:{id:"operator",effectiveUserId:"delegate",activeTenantId:"club-a"}};
-const open = () => MaterialLayout({children:"demo"});
+const open = () => MaterialLayout({children:"material"});
 beforeEach(() => {
   vi.resetAllMocks();
   m.session.mockResolvedValue(session);
@@ -33,10 +33,10 @@ beforeEach(() => {
 
 it.each([PERMISSIONS.MEETINGS_MANAGE,PERMISSIONS.TARGETS_MANAGE])("checks the effective actor and both tenant boundaries with %s",async permission=>{
   m.rights.mockResolvedValue({tenant:[permission],platform:[]});
-  expect(await open()).toBe("demo");
+  expect(await open()).toBe("material");
   expect(m.rights).toHaveBeenCalledWith("delegate","club-a");
   expect(m.assignment).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({
-    userId:"delegate", role:{isArchived:false,canAccessVereinsleitung:true},
+    userId:"delegate", orgUnitId:null,scopeMode:null,user:{isActive:true},role:{isTemplate:false,isArchived:false,canAccessVereinsleitung:true},
     OR:[{tenantId:null,role:{scope:"PLATFORM",tenantId:null}},
         {tenantId:"club-a",role:{scope:"TENANT",tenantId:"club-a"}}],
   })}));
@@ -53,7 +53,7 @@ it("stops at inactive membership, before admin and grant reads",async()=>{
   expect(m.admin).not.toHaveBeenCalled();
   expect(m.rights).not.toHaveBeenCalled();
 });
-it("does not expose a demo to a pilot reader even with workspace access",async()=>{
+it("does not expose the material layout to a pilot reader even with workspace access",async()=>{
   m.rights.mockResolvedValue({tenant:[PERMISSIONS.MEETINGS_VIEW,PERMISSIONS.TARGETS_VIEW],platform:[]});
   await expect(open()).rejects.toThrow("not found");
 });
@@ -64,7 +64,7 @@ it("does not use a management grant alone to admit a non-board user",async()=>{
 });
 it("checks the second gate even for an active club admin",async()=>{
   m.admin.mockResolvedValue(true);
-  expect(await open()).toBe("demo");
+  expect(await open()).toBe("material");
   expect(m.admin).toHaveBeenCalledWith("delegate","club-a","club-key");
   expect(m.assignment).not.toHaveBeenCalled();
   m.rights.mockResolvedValue({tenant:[],platform:[]});

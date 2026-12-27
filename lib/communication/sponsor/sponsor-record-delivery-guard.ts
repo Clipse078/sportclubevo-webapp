@@ -1,8 +1,9 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
+import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
+import { tenantAdminAssignment } from "@/lib/roles/tenant-admin-recovery";
+import { usablePlatformSuperAdminWhere } from "@/lib/security/platform-superadmin";
 import { INBOX_REPLY_PERMISSIONS, INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 import { resolveSponsorRecordRecipients } from "@/lib/communication/sponsor/sponsor-record-recipient-evidence";
 
@@ -19,18 +20,22 @@ async function hasSponsorRecordAuthority(
   mode: "VIEW" | "SEND",
 ): Promise<boolean> {
   const { tenantId, tenantKey, actorUserId } = scope;
-  const effective = await readFreshRecordPermissions(tx, { tenantId, tenantKey, userId: actorUserId });
+  const effective = await readFreshRecordSources(tx, { tenantId, tenantKey, userId: actorUserId });
   const permissions = mode === "SEND" ? INBOX_REPLY_PERMISSIONS : INBOX_VIEW_PERMISSIONS;
   if (!effective || !permissions.some(permission =>
       effective.tenant.includes(permission) || effective.platform.includes(permission))) return false;
   if (!effective.tenant.includes(PERMISSIONS.SPONSORING_MANAGE) &&
       !(mode === "VIEW" && effective.tenant.includes(PERMISSIONS.SPONSORING_VIEW))) {
+    // A legacy system-role fallback supports existing holders only. It must
+    // never recreate an explicitly revoked sponsoring permission.
+    if (effective.denied.has(PERMISSIONS.SPONSORING_MANAGE) ||
+      (mode === "VIEW" && effective.denied.has(PERMISSIONS.SPONSORING_VIEW))) return false;
     const admin = await tx.userRole.count({
       where: {
-        userId: actorUserId, orgUnitId: null, scopeMode: null,
+        userId: actorUserId, orgUnitId: null, scopeMode: null, user: { isActive: true },
         OR: [
-          { tenantId: null, role: { key: "super_admin", scope: "PLATFORM", tenantId: null, isArchived: false } },
-          { tenantId, role: { key: getTenantClubAdminRoleKey(tenantKey), scope: "TENANT", tenantId, isArchived: false } },
+          usablePlatformSuperAdminWhere,
+          tenantAdminAssignment(tenantId, tenantKey),
         ],
       },
     });
