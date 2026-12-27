@@ -242,12 +242,13 @@ describe("COMM-01C outbound delivery", () => {
         from: "FC Allschwil <info@fcallschwil.ch>",
         subject: "Willkommen",
         text: "Hallo Anna",
-        html: expect.stringMatching(/SportClubEvo[\s\S]*FC Test[\s\S]*club\.png[\s\S]*<p>Hallo Anna<\/p>/),
+        html: expect.stringMatching(/<img src="https:\/\/sce\.test\/club\.png"[\s\S]*FC Test[\s\S]*<p>Hallo Anna<\/p>/),
         replyTo: `reply+${STABLE_TOKEN}@${INBOUND_DOMAIN}`,
         idempotencyKey: "message-a",
       }),
     );
     const sentPayload = vi.mocked(mocks.sendMail).mock.calls[0]?.[0];
+    expect((sentPayload as { html?: string }).html).not.toMatch(/fcallschwil|club-v2@sportclubevo/);
     const replyTo = (sentPayload as { replyTo?: string }).replyTo ?? "";
     const localPart = replyTo.split("@")[0] ?? "";
     expect(localPart.length).toBeLessThanOrEqual(64);

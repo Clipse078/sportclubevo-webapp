@@ -15,7 +15,8 @@ import { resolveTeamChatMentionDeliveryUserIds } from "@/lib/communication/team/
 const prismaMocks = vi.hoisted(() => ({
   tenantCommunicationSafeguardingPolicy: { findUnique: vi.fn() },
   guardianRelationship: { findMany: vi.fn() },
-  person: { findMany: vi.fn() },
+  person: { findMany: vi.fn(), findFirst: vi.fn() },
+  communicationExternalContact: { findFirst: vi.fn() },
   user: { findFirst: vi.fn() },
 }));
 
@@ -471,7 +472,12 @@ describe("SCE-COMM-18 youth / guardian safeguarding", () => {
     });
 
     it("30 minor private contact data not leaked on guardian substitution email", async () => {
-      prismaMocks.user.findFirst.mockResolvedValue({ email: "guardian@example.ch" });
+      prismaMocks.user.findFirst.mockResolvedValue({ email: "guardian@example.ch", communicationPreferences: [] });
+      prismaMocks.person.findFirst.mockResolvedValue({ dateOfBirth: minorDob(), userId: "u-child" });
+      prismaMocks.guardianRelationship.findMany.mockResolvedValue([{
+        id: "gr-a", guardianPersonId: "gp-a", isPrimary: true,
+        guardianPerson: { userId: "gu-a" },
+      }]);
       const result = await resolveRecipientSnapshotEmailEligibility({
         tenantId: "tenant-a",
         emailChannelEnabled: true,
@@ -483,6 +489,8 @@ describe("SCE-COMM-18 youth / guardian safeguarding", () => {
           deliveryUserId: "gu-a",
           externalSnapshotJson: null,
           viaGuardianSubstitution: true,
+          guardianPersonId: "gp-a",
+          subjectMinorAtDispatch: true,
         },
       });
       expect(result.email).toBe("guardian@example.ch");
@@ -649,6 +657,7 @@ describe("SCE-ZIELGRUPPEN-02 external communication contacts", () => {
   });
 
   it("external communication contact snapshots carry no guardian substitution", async () => {
+    prismaMocks.communicationExternalContact.findFirst.mockResolvedValue({ emailNormalized: "parent@example.com" });
     const result = await resolveRecipientSnapshotEmailEligibility({
       tenantId: "tenant-a",
       emailChannelEnabled: true,
@@ -656,6 +665,7 @@ describe("SCE-ZIELGRUPPEN-02 external communication contacts", () => {
       snapshot: {
         tenantId: "tenant-a",
         recipientKind: "EXTERNAL_COMMUNICATION_CONTACT",
+        communicationExternalContactId: "ext-1",
         subjectPersonId: null,
         deliveryUserId: null,
         viaGuardianSubstitution: false,

@@ -185,7 +185,7 @@ describe("COMM-01A tenant isolation matrix", () => {
 
     expect(thread).toBeNull();
     expect(mocks.communicationThreadFindFirst).toHaveBeenCalledWith({
-      where: { id: THREAD_B, tenantId: TENANT_A },
+      where: { id: THREAD_B, tenantId: TENANT_A, targetType: { not: "PERSON" } },
       select: expect.any(Object),
     });
   });

@@ -204,7 +204,10 @@ describe("SCE-COMM-INBOX-01 mailbox organization", () => {
     expect(result.updatedCount).toBe(1);
     expect(prismaMocks.communicationCenterConversation.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenantId: "tenant-a", id: { in: ["conv-1", "missing"] } },
+        where: { tenantId: "tenant-a", id: { in: ["conv-1", "missing"] }, OR: [
+          { channel: "EMAIL" },
+          { channel: "SCE", participants: { some: { tenantId: "tenant-a", userId: "user-1" } } },
+        ] },
       }),
     );
   });

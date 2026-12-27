@@ -23,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   sponsorContact: { findFirst: vi.fn() },
   user: { findFirst: vi.fn() },
   person: { findFirst: vi.fn() },
+  tenantCommunicationSafeguardingPolicy: { findUnique: vi.fn() },
+  communicationExternalContact: { findFirst: vi.fn() },
   logAction: vi.fn(),
 }));
 
@@ -33,6 +35,8 @@ vi.mock("@/lib/db/prisma", () => ({
     sponsorContact: mocks.sponsorContact,
     user: mocks.user,
     person: mocks.person,
+    tenantCommunicationSafeguardingPolicy: mocks.tenantCommunicationSafeguardingPolicy,
+    communicationExternalContact: mocks.communicationExternalContact,
   },
 }));
 
@@ -176,7 +180,9 @@ describe("SCE-COMM-17 preferences & consent", () => {
 
   it("allows internal email when preference allows", async () => {
     mocks.userCommunicationPreference.findMany.mockResolvedValue([]);
-    mocks.user.findFirst.mockResolvedValue({ email: "user@example.com" });
+    mocks.user.findFirst.mockResolvedValue({ email: "user@example.com", communicationPreferences: [] });
+    mocks.person.findFirst.mockResolvedValue({ email: null, dateOfBirth: new Date("1985-06-01"), userId: "u1" });
+    mocks.tenantCommunicationSafeguardingPolicy.findUnique.mockResolvedValue(null);
     const result = await resolveRecipientSnapshotEmailEligibility({
       tenantId: "t1",
       emailChannelEnabled: true,
@@ -273,6 +279,7 @@ describe("SCE-COMM-17 preferences & consent", () => {
       mocks.userCommunicationPreference.findMany.mockResolvedValue([
         { category: "CLUB_INFORMATION", channel: "EMAIL", explicitState: "DISABLED" },
       ]);
+      mocks.communicationExternalContact.findFirst.mockResolvedValue({ emailNormalized: "external.parent@example.com" });
       const result = await resolveRecipientSnapshotEmailEligibility({
         tenantId: "t1",
         emailChannelEnabled: true,
@@ -280,6 +287,7 @@ describe("SCE-COMM-17 preferences & consent", () => {
         snapshot: {
           tenantId: "t1",
           recipientKind: "EXTERNAL_COMMUNICATION_CONTACT",
+          communicationExternalContactId: "ext-1",
           subjectPersonId: null,
           deliveryUserId: null,
           externalSnapshotJson: {
@@ -301,6 +309,7 @@ describe("SCE-COMM-17 preferences & consent", () => {
         snapshot: {
           tenantId: "t1",
           recipientKind: "EXTERNAL_COMMUNICATION_CONTACT",
+          communicationExternalContactId: "ext-1",
           subjectPersonId: null,
           deliveryUserId: null,
           externalSnapshotJson: {
@@ -322,6 +331,7 @@ describe("SCE-COMM-17 preferences & consent", () => {
         snapshot: {
           tenantId: "t1",
           recipientKind: "EXTERNAL_COMMUNICATION_CONTACT",
+          communicationExternalContactId: "ext-1",
           subjectPersonId: null,
           deliveryUserId: null,
           externalSnapshotJson: {
@@ -330,7 +340,7 @@ describe("SCE-COMM-17 preferences & consent", () => {
           },
         },
       });
-      expect(result.eligible).toBe(true);
+      expect(result).toMatchObject({ eligible: false, email: null, skipReason: "CONSENT_REQUIRED" });
       expect(mocks.sponsorContactCommunicationPreference.findMany).not.toHaveBeenCalled();
     });
 
@@ -358,6 +368,7 @@ describe("SCE-COMM-17 preferences & consent", () => {
         snapshot: {
           tenantId: "other-tenant",
           recipientKind: "EXTERNAL_COMMUNICATION_CONTACT",
+          communicationExternalContactId: "ext-1",
           subjectPersonId: null,
           deliveryUserId: null,
           externalSnapshotJson: {

@@ -33,5 +33,8 @@ it("checks the exact domain and provider independently",async()=>{
 it("never leaks the FCA crest or arbitrary image URLs to another club",()=>{
   const html=sponsorEmailHtml("Test",{name:"Club <B>",key:"other",logoUrl:"https://invalid.example/x"});
   expect(html).toContain("Club &lt;B&gt;");
-  expect(html).not.toMatch(/fcallschwil|invalid.example|<img/);
+  expect(html).not.toMatch(/fcallschwil|invalid\.example|club-v2@sportclubevo/);
+  expect([...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map(m => m[1])).toEqual([
+    "cid:sce-v2@sportclubevo.com", "cid:tulip-v2@sportclubevo.com",
+  ]);
 });

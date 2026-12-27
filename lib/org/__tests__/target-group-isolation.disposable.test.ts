@@ -5,6 +5,8 @@ import {
   cleanupTestFixtures, createTestTenant, createTestUser, createTestMembership,
   createTenantRoleFixture, uniqueSuffix, prisma, ensurePermission,
 } from "@/lib/roles/__tests__/test-helpers";
+import { resolveRecipientSnapshotEmailEligibility } from "@/lib/communication/platform-email/recipient-email-eligibility";
+import { EXTERNAL_EMAIL_DELIVERY_CANDIDATE } from "@/lib/communication/platform-email/delivery-capability";
 import { resolveTargetGroup } from "../target-group-resolver";
 import { seasonAudiencePeople } from "../season-audience-people";
 import { resolveEventSenderOrigin } from "@/lib/communication/event/event-sender-scope";
@@ -248,6 +250,63 @@ describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 targe
     } finally {
       await prisma.teamSeasonOrgUnit.delete({ where: { id: corrupt.id } });
     }
+  });
+  it("queued internal email eligibility uses actual active tenant membership and current person link", async () => {
+    const user = await createTestUser("delivery"); userIds.push(user.id);
+    await createTestMembership(a, user.id);
+    const person = await prisma.person.create({ data: { tenantId: a, userId: user.id, firstName: "Synthetic", lastName: "Delivery", dateOfBirth: new Date("1980-01-01") } });
+    const input = {
+      tenantId: a, emailChannelEnabled: true, category: "CLUB_INFORMATION" as const,
+      snapshot: { tenantId: a, recipientKind: "INTERNAL_IN_APP" as const, subjectPersonId: person.id, deliveryUserId: user.id, externalSnapshotJson: null },
+    };
+    expect(user.tenantId).toBeNull();
+    expect(await resolveRecipientSnapshotEmailEligibility(input)).toEqual({ eligible: true, email: user.email, skipReason: null });
+    await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: user.id }, data: { isActive: false } });
+    // Even a legacy home tenant must not restore a revoked membership.
+    await prisma.user.update({ where: { id: user.id }, data: { tenantId: a } });
+    expect(await resolveRecipientSnapshotEmailEligibility(input)).toMatchObject({ eligible: false, email: null });
+    await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: user.id }, data: { isActive: true } });
+    await prisma.person.update({ where: { id: person.id }, data: { userId: null } });
+    expect(await resolveRecipientSnapshotEmailEligibility(input)).toMatchObject({ eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" });
+  });
+  it("queued guardian eligibility denies a removed relationship and cross-tenant substitution", async () => {
+    const user = await createTestUser("guardian-delivery"); userIds.push(user.id);
+    await createTestMembership(a, user.id);
+    const guardian = await prisma.person.create({ data: { tenantId: a, userId: user.id, firstName: "Synthetic", lastName: "Guardian" } });
+    const child = await prisma.person.create({ data: { tenantId: a, firstName: "Synthetic", lastName: "Child", dateOfBirth: new Date(Date.now() - 10 * 365 * 86400000), email: "child@example.test" } });
+    const local = await prisma.guardianRelationship.create({ data: { tenantId: a, childPersonId: child.id, guardianPersonId: guardian.id, isPrimary: true } });
+    const foreign = await prisma.guardianRelationship.create({ data: { tenantId: a, childPersonId: child.id, guardianPersonId: pb } });
+    try {
+      const input = {
+        tenantId: a, emailChannelEnabled: true, category: "TEAM_OPERATIONAL" as const,
+        snapshot: { tenantId: a, recipientKind: "INTERNAL_IN_APP" as const, subjectPersonId: child.id, deliveryUserId: user.id, externalSnapshotJson: null, viaGuardianSubstitution: true, guardianPersonId: guardian.id, subjectMinorAtDispatch: true },
+      };
+      expect(await resolveRecipientSnapshotEmailEligibility(input)).toMatchObject({ eligible: true, email: user.email });
+      // An active account in both clubs does not make a foreign Person a guardian in club A.
+      await createTestMembership(a, ub);
+      try {
+        expect(await resolveRecipientSnapshotEmailEligibility({ ...input, snapshot: { ...input.snapshot, deliveryUserId: ub, guardianPersonId: pb } })).toMatchObject({ eligible: false, email: null });
+      } finally {
+        await prisma.tenantMembership.deleteMany({ where: { tenantId: a, userId: ub } });
+      }
+      await prisma.guardianRelationship.delete({ where: { id: local.id } });
+      expect(await resolveRecipientSnapshotEmailEligibility(input)).toMatchObject({ eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" });
+    } finally {
+      await prisma.guardianRelationship.deleteMany({ where: { id: { in: [local.id, foreign.id] } } });
+    }
+  });
+  it("queued external contact eligibility denies changed, archived and foreign contact identities", async () => {
+    const contact = await prisma.communicationExternalContact.create({ data: { tenantId: a, emailNormalized: "external@example.test" } });
+    const input = {
+      tenantId: a, emailChannelEnabled: true, category: "CLUB_OPERATIONAL" as const,
+      snapshot: { tenantId: a, recipientKind: "EXTERNAL_COMMUNICATION_CONTACT" as const, subjectPersonId: null, deliveryUserId: null, communicationExternalContactId: contact.id, externalSnapshotJson: { email: contact.emailNormalized, deliveryCapability: EXTERNAL_EMAIL_DELIVERY_CANDIDATE } },
+    };
+    expect(await resolveRecipientSnapshotEmailEligibility(input)).toMatchObject({ eligible: true, email: contact.emailNormalized });
+    expect(await resolveRecipientSnapshotEmailEligibility({ ...input, tenantId: b, snapshot: { ...input.snapshot, tenantId: b } })).toMatchObject({ eligible: false, email: null });
+    await prisma.communicationExternalContact.update({ where: { id: contact.id }, data: { emailNormalized: "new@example.test" } });
+    expect(await resolveRecipientSnapshotEmailEligibility(input)).toMatchObject({ eligible: false, email: null });
+    await prisma.communicationExternalContact.update({ where: { id: contact.id }, data: { emailNormalized: contact.emailNormalized, status: "ARCHIVED" } });
+    expect(await resolveRecipientSnapshotEmailEligibility(input)).toMatchObject({ eligible: false, email: null });
   });
   it("uses v2 canonical include/exclude rules rather than the compatibility include-only clause", async () => {
     const id = await group({

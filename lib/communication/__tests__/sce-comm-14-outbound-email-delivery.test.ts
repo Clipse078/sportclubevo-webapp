@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   tenant: { findFirst: vi.fn() },
   user: { findFirst: vi.fn() },
   person: { findFirst: vi.fn() },
+  tenantCommunicationSafeguardingPolicy: { findUnique: vi.fn() },
   userCommunicationPreference: { findMany: vi.fn() },
   sponsorContactCommunicationPreference: { findMany: vi.fn() },
   sponsorContact: { findFirst: vi.fn() },
@@ -44,6 +45,7 @@ vi.mock("@/lib/db/prisma", () => ({
     tenant: mocks.tenant,
     user: mocks.user,
     person: mocks.person,
+    tenantCommunicationSafeguardingPolicy: mocks.tenantCommunicationSafeguardingPolicy,
     userCommunicationPreference: mocks.userCommunicationPreference,
     sponsorContactCommunicationPreference: mocks.sponsorContactCommunicationPreference,
     sponsorContact: mocks.sponsorContact,
@@ -83,6 +85,8 @@ vi.mock("@/lib/communication/attachment-service", () => ({
 describe("SCE-COMM-14 outbound email delivery", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.person.findFirst.mockResolvedValue({ email: null, dateOfBirth: new Date("1985-06-01"), userId: "u-1" });
+    mocks.tenantCommunicationSafeguardingPolicy.findUnique.mockResolvedValue(null);
     mocks.userCommunicationPreference.findMany.mockResolvedValue([]);
     mocks.sponsorContactCommunicationPreference.findMany.mockResolvedValue([]);
     process.env.APP_BASE_URL = "https://app.sportclubevo.test";
@@ -153,7 +157,7 @@ describe("SCE-COMM-14 outbound email delivery", () => {
   });
 
   it("resolves internal user email eligibility", async () => {
-    mocks.user.findFirst.mockResolvedValue({ email: "member@example.com" });
+    mocks.user.findFirst.mockResolvedValue({ email: "member@example.com", communicationPreferences: [] });
     const result = await resolveRecipientSnapshotEmailEligibility({
       tenantId: "tenant-a",
       emailChannelEnabled: true,
@@ -170,7 +174,7 @@ describe("SCE-COMM-14 outbound email delivery", () => {
   });
 
   it("skips missing internal email addresses explicitly", async () => {
-    mocks.user.findFirst.mockResolvedValue({ email: null });
+    mocks.user.findFirst.mockResolvedValue({ email: null, communicationPreferences: [] });
     mocks.person.findFirst.mockResolvedValue({ email: null });
     const result = await resolveRecipientSnapshotEmailEligibility({
       tenantId: "tenant-a",
@@ -256,7 +260,7 @@ describe("SCE-COMM-14 outbound email delivery", () => {
         },
       },
     ]);
-    mocks.user.findFirst.mockResolvedValueOnce({ email: "member@example.com" });
+    mocks.user.findFirst.mockResolvedValueOnce({ email: "member@example.com", communicationPreferences: [] });
 
     const summary = await enqueuePlatformCommunicationEmailDeliveries({
       tenantId: "tenant-a",
@@ -300,7 +304,7 @@ describe("SCE-COMM-14 outbound email delivery", () => {
       },
     ]);
     mocks.platformCommunicationEmailDeliveryAttempt.updateMany.mockResolvedValue({ count: 1 });
-    mocks.user.findFirst.mockResolvedValue({ email: "member@example.com" });
+    mocks.user.findFirst.mockResolvedValue({ email: "member@example.com", communicationPreferences: [] });
     mocks.tenant.findFirst.mockResolvedValue({ name: "FCA" });
     mocks.platformCommunicationEmailDeliveryAttempt.update.mockResolvedValue({});
 
@@ -410,8 +414,8 @@ describe("SCE-COMM-14 outbound email delivery", () => {
       },
     ]);
     mocks.user.findFirst
-      .mockResolvedValueOnce({ email: "a@example.com" })
-      .mockResolvedValueOnce({ email: "b@example.com" });
+      .mockResolvedValueOnce({ email: "a@example.com", communicationPreferences: [] })
+      .mockResolvedValueOnce({ email: "b@example.com", communicationPreferences: [] });
 
     await enqueuePlatformCommunicationEmailDeliveries({
       tenantId: "tenant-a",

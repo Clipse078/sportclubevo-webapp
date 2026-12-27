@@ -39,7 +39,7 @@ describe("sponsor email eligibility at enqueue and delivery", () => {
     });
     expect(mocks.findFirst).toHaveBeenCalledExactlyOnceWith({
       where: {
-        id: "contact-1", tenantId: "club-a", isActive: true, personId: null,
+        id: "contact-1", tenantId: "club-a", isActive: true, tenant: { status: "ACTIVE" }, personId: null,
         sponsorOrganisation: { tenantId: "club-a", status: "ACTIVE" },
       },
       select: {

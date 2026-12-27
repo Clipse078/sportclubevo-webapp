@@ -4,6 +4,8 @@ const query = vi.hoisted(() => ({
   user: vi.fn(),
   person: vi.fn(),
   safeguardingPolicy: vi.fn(),
+  guardian: vi.fn(),
+  externalContact: vi.fn(),
   sponsor: vi.fn(),
   snapshots: vi.fn(),
   createAttempts: vi.fn(),
@@ -18,6 +20,8 @@ vi.mock("@/lib/db/prisma", () => ({
     user: { findFirst: query.user },
     person: { findFirst: query.person },
     tenantCommunicationSafeguardingPolicy: { findUnique: query.safeguardingPolicy },
+    guardianRelationship: { findMany: query.guardian },
+    communicationExternalContact: { findFirst: query.externalContact },
     sponsorContact: { findFirst: query.sponsor },
     platformCommunicationRecipientSnapshot: { findMany: query.snapshots },
     platformCommunicationEmailDeliveryAttempt: {
@@ -73,7 +77,7 @@ const externalSnapshotJson = { deliveryCapability: EXTERNAL_EMAIL_DELIVERY_CANDI
 
 beforeEach(() => {
   vi.resetAllMocks();
-  query.person.mockResolvedValue({ dateOfBirth: new Date("1989-06-12T00:00:00Z") });
+  query.person.mockResolvedValue({ dateOfBirth: new Date("1989-06-12T00:00:00Z"), userId: adult.deliveryUserId, email: null });
   query.safeguardingPolicy.mockResolvedValue(null);
 });
 
@@ -93,7 +97,7 @@ it("rechecks current consent when a previously eligible candidate reaches delive
     eligible: false, email: null, skipReason: "PREFERENCE_EXPLICITLY_DISABLED",
   });
   expect(query.user).toHaveBeenCalledWith(expect.objectContaining({
-    where: { id: adult.deliveryUserId, tenantId: adult.tenantId, isActive: true },
+    where: { id: adult.deliveryUserId, isActive: true, tenantMemberships: { some: { tenantId: adult.tenantId, isActive: true, tenant: { status: "ACTIVE" } } } },
     select: expect.objectContaining({
       communicationPreferences: expect.objectContaining({
         where: { tenantId: adult.tenantId, category: "SPONSOR_COMMERCIAL", channel: "EMAIL" },
@@ -196,7 +200,7 @@ it("blocks advertising with an unknown or minor birth date even if the snapshot 
   }
   expect(query.person).toHaveBeenCalledWith({
     where: { id: adult.subjectPersonId, tenantId: adult.tenantId, userId: adult.deliveryUserId, isActive: true },
-    select: { dateOfBirth: true },
+    select: { dateOfBirth: true, email: true, userId: true },
   });
 });
 
@@ -254,5 +258,95 @@ it("does not redirect opted-in advertising to an address outside the delivery ac
 it("rejects a snapshot from another tenant before reading any preference", async () => {
   expect(await resolveRecipientSnapshotEmailEligibility({ ...defaults, snapshot: { ...adult, tenantId: "other-club" } }))
     .toMatchObject({ eligible: false, skipReason: "TENANT_MISMATCH" });
+  expect(query.user).not.toHaveBeenCalled();
+});
+
+const guardianSnapshot = {
+  ...adult, subjectPersonId: "fictional-child", guardianPersonId: "fictional-guardian",
+  subjectMinorAtDispatch: true, viaGuardianSubstitution: true,
+};
+const relationship = {
+  id: "fictional-relationship", guardianPersonId: guardianSnapshot.guardianPersonId,
+  isPrimary: true, guardianPerson: { userId: adult.deliveryUserId },
+};
+
+it("rechecks current guardian authority without reading the child's email", async () => {
+  query.user.mockResolvedValue(linkedUser());
+  query.person.mockResolvedValue({ dateOfBirth: new Date(Date.now() - 10 * 365 * 86400000), userId: null });
+  query.guardian.mockResolvedValueOnce([relationship]).mockResolvedValueOnce([]);
+  expect(await resolveRecipientSnapshotEmailEligibility({ ...defaults, snapshot: guardianSnapshot }))
+    .toMatchObject({ eligible: true, email: "familie@example.invalid" });
+  expect(query.person).toHaveBeenCalledWith({
+    where: { tenantId: adult.tenantId, id: guardianSnapshot.subjectPersonId, isActive: true },
+    select: { dateOfBirth: true, userId: true, email: false },
+  });
+  expect(query.guardian).toHaveBeenCalledWith(expect.objectContaining({
+    where: {
+      tenantId: adult.tenantId, childPersonId: guardianSnapshot.subjectPersonId,
+      childPerson: { tenantId: adult.tenantId, isActive: true },
+      guardianPerson: {
+        tenantId: adult.tenantId, isActive: true,
+        user: { isActive: true, tenantMemberships: { some: { tenantId: adult.tenantId, isActive: true, tenant: { status: "ACTIVE" } } } },
+      },
+    },
+  }));
+  expect(await resolveRecipientSnapshotEmailEligibility({ ...defaults, snapshot: guardianSnapshot }))
+    .toMatchObject({ eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" });
+});
+
+it("does not turn a different guardian or newly adult subject into the frozen recipient", async () => {
+  query.user.mockResolvedValue(linkedUser());
+  query.person.mockResolvedValueOnce({ dateOfBirth: new Date(), userId: null })
+    .mockResolvedValueOnce({ dateOfBirth: new Date("1980-01-01"), userId: null });
+  query.guardian.mockResolvedValue([{ ...relationship, guardianPersonId: "other-guardian" }]);
+  for (let i = 0; i < 2; i++) {
+    expect(await resolveRecipientSnapshotEmailEligibility({ ...defaults, snapshot: guardianSnapshot }))
+      .toMatchObject({ eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" });
+  }
+});
+
+it("rejects direct delivery after an account relink or stricter minor policy", async () => {
+  query.user.mockResolvedValue(linkedUser());
+  query.person.mockResolvedValueOnce(null).mockResolvedValueOnce({ dateOfBirth: new Date(), userId: adult.deliveryUserId });
+  for (let i = 0; i < 2; i++) {
+    expect(await resolveRecipientSnapshotEmailEligibility({ ...defaults, snapshot: adult }))
+      .toMatchObject({ eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" });
+  }
+});
+
+it("allows email fallback only to the current linked subject", async () => {
+  query.user.mockResolvedValue({ ...linkedUser(), email: null });
+  query.person.mockResolvedValue({ dateOfBirth: new Date("1980-01-01"), userId: adult.deliveryUserId, email: "profile@example.invalid" });
+  expect(await resolveRecipientSnapshotEmailEligibility({ ...defaults, snapshot: adult }))
+    .toMatchObject({ eligible: true, email: "profile@example.invalid" });
+  query.person.mockResolvedValue(null);
+  expect(await resolveRecipientSnapshotEmailEligibility({ ...defaults, snapshot: adult }))
+    .toMatchObject({ eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" });
+});
+
+it("does not repurpose a bare person address into a delivery channel", async () => {
+  expect(await resolveRecipientSnapshotEmailEligibility({ ...defaults, snapshot: { ...adult, recipientKind: "INTERNAL_PERSON_NO_CHANNEL" } }))
+    .toMatchObject({ eligible: false, email: null, skipReason: "INTERNAL_NO_CHANNEL" });
+  expect(query.person).not.toHaveBeenCalled();
+});
+
+it("rechecks external contact identity and never redirects a queued address", async () => {
+  const snapshot = {
+    ...adult, subjectPersonId: null, deliveryUserId: null,
+    recipientKind: "EXTERNAL_COMMUNICATION_CONTACT" as const,
+    communicationExternalContactId: "fictional-external", externalSnapshotJson,
+  };
+  query.externalContact.mockResolvedValueOnce({ emailNormalized: externalSnapshotJson.email })
+    .mockResolvedValueOnce({ emailNormalized: "changed@example.invalid" })
+    .mockResolvedValueOnce(null);
+  expect((await resolveRecipientSnapshotEmailEligibility({ ...defaults, snapshot })).eligible).toBe(true);
+  for (let i = 0; i < 2; i++) {
+    expect(await resolveRecipientSnapshotEmailEligibility({ ...defaults, snapshot }))
+      .toMatchObject({ eligible: false, email: null, skipReason: "EXTERNAL_NOT_CANDIDATE" });
+  }
+  expect(query.externalContact).toHaveBeenCalledWith({
+    where: { id: "fictional-external", tenantId: adult.tenantId, status: "ACTIVE", tenant: { status: "ACTIVE" } },
+    select: { emailNormalized: true },
+  });
   expect(query.user).not.toHaveBeenCalled();
 });

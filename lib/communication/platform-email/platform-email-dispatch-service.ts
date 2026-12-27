@@ -51,6 +51,8 @@ export async function enqueuePlatformCommunicationEmailDeliveries(input: {
       recipientKind: true,
       subjectPersonId: true,
       sponsorContactId: true,
+      communicationExternalContactId: true,
+      guardianPersonId: true,
       deliveryUserId: true,
       externalSnapshotJson: true,
       viaGuardianSubstitution: true,

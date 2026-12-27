@@ -7,6 +7,8 @@ import {
   type ExternalSnapshotDeliveryCapability,
 } from "@/lib/communication/platform-email/delivery-capability";
 import { isEligibleEmailAddress, normalizeEmailAddress } from "@/lib/communication/platform-email/email-address";
+import { evaluateCommunicationSafeguarding } from "@/lib/communication/platform/safeguarding/evaluate-communication-safeguarding";
+import { resolveSafeguardingDeliveryTargets } from "@/lib/communication/platform/safeguarding/resolve-safeguarding-delivery-targets";
 import { isPersonMinorUnderTenantPolicy } from "@/lib/communication/platform/safeguarding/subject-age-policy";
 import { loadTenantCommunicationSafeguardingPolicy } from "@/lib/communication/platform/safeguarding/tenant-safeguarding-policy";
 
@@ -37,6 +39,7 @@ type SnapshotShape = {
   deliveryUserId: string | null;
   externalSnapshotJson: unknown;
   viaGuardianSubstitution?: boolean;
+  guardianPersonId?: string | null;
   subjectMinorAtDispatch?: boolean | null;
 };
 
@@ -92,21 +95,9 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
   }
 
   if (input.snapshot.recipientKind === "INTERNAL_PERSON_NO_CHANNEL") {
-    if (!subjectPersonId) {
-      return { eligible: false, email: null, skipReason: "INTERNAL_NO_CHANNEL" };
-    }
-    const person = await prisma.person.findFirst({
-      where: { id: subjectPersonId, tenantId: input.tenantId },
-      select: { email: true },
-    });
-    const email = normalizeEmailAddress(person?.email);
-    if (!email) {
-      return { eligible: false, email: null, skipReason: "MISSING_EMAIL" };
-    }
-    if (!isEligibleEmailAddress(email)) {
-      return { eligible: false, email: null, skipReason: "INVALID_EMAIL" };
-    }
-    return { eligible: true, email, skipReason: null };
+    // No canonical delivery account/guardian preference. A linked, unregistered
+    // person is not an external contact and must not bypass safeguarding.
+    return { eligible: false, email: null, skipReason: "INTERNAL_NO_CHANNEL" };
   }
 
   if (input.snapshot.recipientKind === "EXTERNAL_COMMUNICATION_CONTACT") {
@@ -125,6 +116,18 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
     }
     if (!isEligibleEmailAddress(email)) {
       return { eligible: false, email: null, skipReason: "INVALID_EMAIL" };
+    }
+    const contactId = input.snapshot.communicationExternalContactId?.trim();
+    if (!contactId || input.snapshot.viaGuardianSubstitution || subjectPersonId ||
+        input.snapshot.deliveryUserId) {
+      return { eligible: false, email: null, skipReason: "EXTERNAL_NOT_CANDIDATE" };
+    }
+    const contact = await prisma.communicationExternalContact.findFirst({
+      where: { id: contactId, tenantId: input.tenantId, status: "ACTIVE", tenant: { status: "ACTIVE" } },
+      select: { emailNormalized: true },
+    });
+    if (!contact || normalizeEmailAddress(contact.emailNormalized) !== email) {
+      return { eligible: false, email: null, skipReason: "EXTERNAL_NOT_CANDIDATE" };
     }
     return { eligible: true, email, skipReason: null };
   }
@@ -152,6 +155,7 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
         id: sponsorContactId,
         tenantId: input.tenantId,
         isActive: true,
+        tenant: { status: "ACTIVE" },
         personId: null,
         sponsorOrganisation: { tenantId: input.tenantId, status: "ACTIVE" },
       },
@@ -190,8 +194,12 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
     return { eligible: false, email: null, skipReason: "MISSING_EMAIL" };
   }
 
+  const activeTenantMembership = {
+    isActive: true,
+    tenantMemberships: { some: { tenantId: input.tenantId, isActive: true, tenant: { status: "ACTIVE" as const } } },
+  };
   const user = await prisma.user.findFirst({
-    where: { id: deliveryUserId, tenantId: input.tenantId, isActive: true },
+    where: { id: deliveryUserId, ...activeTenantMembership },
     select: {
       email: true,
       communicationPreferences: {
@@ -218,17 +226,80 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
   }
 
   let email = normalizeEmailAddress(user.email);
-  if (
-    !email &&
-    emailCategory !== "SPONSOR_COMMERCIAL" &&
-    subjectPersonId &&
-    !input.snapshot.viaGuardianSubstitution
-  ) {
-    const person = await prisma.person.findFirst({
-      where: { id: subjectPersonId, tenantId: input.tenantId },
-      select: { email: true },
+  // Advertising must never be redirected to a profile address.
+  if (!email && emailCategory === "SPONSOR_COMMERCIAL") {
+    return { eligible: false, email: null, skipReason: "MISSING_EMAIL" };
+  }
+  const safeguardingBlocked = { eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" } as const;
+  if (!subjectPersonId) return safeguardingBlocked;
+  const viaGuardian = input.snapshot.viaGuardianSubstitution === true;
+  const subject = await prisma.person.findFirst({
+    where: {
+      id: subjectPersonId,
+      tenantId: input.tenantId,
+      isActive: true,
+      ...(viaGuardian ? {} : { userId: deliveryUserId }),
+    },
+    select: { email: !viaGuardian, dateOfBirth: true, userId: true },
+  });
+  if (!subject) return safeguardingBlocked;
+  const policy = await loadTenantCommunicationSafeguardingPolicy(input.tenantId);
+  const isMinor = subject.dateOfBirth
+    ? isPersonMinorUnderTenantPolicy({
+      dateOfBirth: subject.dateOfBirth,
+      minorAgeThresholdYears: policy.minorAgeThresholdYears,
+      referenceDate: new Date(),
+    })
+    : input.snapshot.subjectMinorAtDispatch === true;
+  if (emailCategory === "SPONSOR_COMMERCIAL" && (!subject.dateOfBirth || isMinor)) {
+    return safeguardingBlocked;
+  }
+
+  if (viaGuardian) {
+    // A frozen guardian snapshot is not a continuing authorization. Reapply the
+    // current policy to active same-tenant relationships and active accounts;
+    // do not redirect to a different guardian or to the child's email.
+    if (!input.snapshot.guardianPersonId || !policy.safeguardingEnabled || !isMinor) {
+      return safeguardingBlocked;
+    }
+    const relationships = await prisma.guardianRelationship.findMany({
+      where: {
+        tenantId: input.tenantId,
+        childPersonId: subjectPersonId,
+        childPerson: { tenantId: input.tenantId, isActive: true },
+        guardianPerson: { tenantId: input.tenantId, isActive: true, user: activeTenantMembership },
+      },
+      select: {
+        id: true, guardianPersonId: true, isPrimary: true,
+        guardianPerson: { select: { userId: true } },
+      },
+      orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }, { id: "asc" }],
     });
-    email = normalizeEmailAddress(person?.email);
+    const evaluation = evaluateCommunicationSafeguarding({
+      policy,
+      subject: {
+        subjectPersonId, dateOfBirth: subject.dateOfBirth, selfUserId: subject.userId,
+        subjectIsMinorOverride: isMinor,
+        guardianRecipients: relationships.map((relationship) => ({
+          relationshipId: relationship.id,
+          guardianPersonId: relationship.guardianPersonId,
+          guardianUserId: relationship.guardianPerson.userId,
+          isPrimary: relationship.isPrimary,
+        })),
+      },
+    });
+    const stillAuthorized = resolveSafeguardingDeliveryTargets({ evaluation, selfUserId: subject.userId })
+      .some((target) => target.viaGuardianSubstitution &&
+        target.deliveryUserId === deliveryUserId &&
+        target.guardianPersonId === input.snapshot.guardianPersonId);
+    if (!stillAuthorized) return safeguardingBlocked;
+  } else {
+    if (policy.safeguardingEnabled && isMinor &&
+        (policy.guardianOnlyDeliveryRequired || !policy.allowDirectMinorDelivery)) {
+      return safeguardingBlocked;
+    }
+    // Only the currently linked active subject may provide the fallback address.
+    if (!email) email = normalizeEmailAddress(subject.email);
   }
 
   if (!email) {
@@ -236,29 +307,6 @@ export async function resolveRecipientSnapshotEmailEligibility(input: {
   }
   if (!isEligibleEmailAddress(email)) {
     return { eligible: false, email: null, skipReason: "INVALID_EMAIL" };
-  }
-
-  if (emailCategory === "SPONSOR_COMMERCIAL") {
-    const person = await prisma.person.findFirst({
-      where: {
-        id: subjectPersonId,
-        tenantId: input.tenantId,
-        userId: deliveryUserId,
-        isActive: true,
-      },
-      select: { dateOfBirth: true },
-    });
-    if (!person?.dateOfBirth) {
-      return { eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" };
-    }
-    const policy = await loadTenantCommunicationSafeguardingPolicy(input.tenantId);
-    if (isPersonMinorUnderTenantPolicy({
-      dateOfBirth: person.dateOfBirth,
-      minorAgeThresholdYears: policy.minorAgeThresholdYears,
-      referenceDate: new Date(),
-    })) {
-      return { eligible: false, email: null, skipReason: "SAFEGUARDING_BLOCKED" };
-    }
   }
 
   return { eligible: true, email, skipReason: null };
