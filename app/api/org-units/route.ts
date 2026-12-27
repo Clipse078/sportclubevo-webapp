@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
-import { OrgUnitType } from "@prisma/client";
+import { OrgUnitType, Prisma } from "@prisma/client";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getOrgUnits } from "@/lib/org/queries";
 import { getTenantFromSession } from "@/lib/tenants/queries";
+import { levelForParent, orgMutationIdentity } from "@/lib/org/hierarchy-mutations";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
 
 // Slice 11.2b: tenant resolved from session-carried tenantId via getTenantFromSession().
 // No default-tenant fallback: an authenticated active tenant is required.
@@ -34,51 +36,44 @@ export async function POST(req: NextRequest) {
   const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
-  const body = await req.json().catch(() => ({}));
-  const name = (body?.name ?? "").trim();
-  if (!name) return NextResponse.json({ error: "Name ist erforderlich." }, { status: 400 });
-
-  const rawKey = (body?.key ?? "").trim();
-  const key = rawKey || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-
-  // Slice 11.2: key uniqueness is now tenant-scoped (@@unique([tenantId, key])).
-  // Use findFirst with explicit tenantId filter rather than the removed global @unique.
-  const existing = await prisma.orgUnit.findFirst({
-    where: { tenantId: tenant.id, key },
-    select: { id: true },
-  });
-  if (existing) return NextResponse.json({ error: `Key "${key}" ist bereits vergeben.` }, { status: 409 });
-
-  const validTypes = Object.values(OrgUnitType);
-  const type: OrgUnitType = validTypes.includes(body?.type) ? body.type : OrgUnitType.DEPARTMENT;
-
-  // Max depth 3 enforcement
-  let level = 0;
-  if (body?.parentId) {
-    const parent = await prisma.orgUnit.findUnique({ where: { id: body.parentId, tenantId: tenant.id, status: { not: "ARCHIVED" }, OR: [{ parentId: null }, { parent: { tenantId: tenant.id } }] }, select: { level: true, tenantId: true } });
-    if (!parent) return NextResponse.json({ error: "Übergeordnete Einheit nicht gefunden." }, { status: 400 });
-    // Ensure parent belongs to the same tenant.
-    if (parent.tenantId !== tenant.id) {
-      return NextResponse.json({ error: "Übergeordnete Einheit nicht gefunden." }, { status: 400 });
-    }
-    if (parent.level >= 2) return NextResponse.json({ error: "Maximale Verschachtelungstiefe von 3 Ebenen erreicht." }, { status: 400 });
-    level = parent.level + 1;
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      typeof body.name !== "string" || !body.name.trim() ||
+      (body.key != null && typeof body.key !== "string") ||
+      (body.parentId != null && typeof body.parentId !== "string") ||
+      (body.description != null && typeof body.description !== "string") ||
+      (body.sortOrder != null && (!Number.isInteger(body.sortOrder) || Math.abs(body.sortOrder) > 2147483647)) ||
+      (body.type != null && !Object.values(OrgUnitType).includes(body.type))) {
+    return NextResponse.json({ error: "Eingaben prüfen." }, { status: 400 });
   }
-
+  const name = body.name.trim();
+  const rawKey = body.key?.trim() ?? "";
+  const key = rawKey || name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  if (!key) return NextResponse.json({ error: "Bitte einen eindeutigen Schlüssel angeben." }, { status: 400 });
+  const type: OrgUnitType = body.type ?? OrgUnitType.DEPARTMENT;
+  const parentId: string | null = body.parentId?.trim() || null;
   try {
-    const orgUnit = await prisma.orgUnit.create({
-      data: {
-        tenantId: tenant.id,
-        key, name, type, level,
-        description: body?.description?.trim() || null,
-        parentId: body?.parentId?.trim() || null,
-        sortOrder: body?.sortOrder ?? 0,
-      },
-      select: { id: true, key: true, name: true, type: true, level: true },
-    });
-    return NextResponse.json({ orgUnit }, { status: 201 });
+    return await prisma.$transaction(async tx => {
+      const identity = await orgMutationIdentity(tx, tenant, access.session.user);
+      if (!identity) return NextResponse.json({ error: "Kein Zugriff." }, { status: 403 });
+      if (await tx.orgUnit.findFirst({ where: { tenantId: tenant.id, key }, select: { id: true } })) {
+        return NextResponse.json({ error: "Schlüssel ist bereits vergeben." }, { status: 409 });
+      }
+      const level = await levelForParent(tx, tenant.id, parentId);
+      if (level === null) return NextResponse.json({ error: "Übergeordnete Einheit ist nicht aktiv oder die maximale Tiefe von 3 Ebenen ist erreicht." }, { status: 400 });
+      const orgUnit = await tx.orgUnit.create({
+        data: { tenantId: tenant.id, key, name, type, level,
+          description: body.description?.trim() || null, parentId, sortOrder: body.sortOrder ?? 0 },
+        select: { id: true, key: true, name: true, type: true, level: true },
+      });
+      await writeAuditRecord(tx, { ...identity, moduleKey: "org", entityType: "OrgUnit", entityId: orgUnit.id,
+        action: "ORG_UNIT_CREATED", afterJson: { parentId, level, type, status: "ACTIVE" } });
+      return NextResponse.json({ orgUnit }, { status: 201 });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (e) {
-    console.error(e);
+    if (e instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(e.code)) {
+      return NextResponse.json({ error: "Organisation wurde gleichzeitig geändert oder der Schlüssel ist vergeben. Bitte neu laden." }, { status: 409 });
+    }
     return NextResponse.json({ error: "Organisationseinheit konnte nicht erstellt werden." }, { status: 500 });
   }
 }

@@ -12,10 +12,10 @@ import { assignScopedRoleToUser, getScopedAssignmentsForUser } from "@/lib/roles
 import { OrgUnitPermissionResolver } from "@/lib/permissions/services/org-unit-permission-resolver";
 import { getOrgUnitById, getOrgUnits, getOrgUnitMembershipHistory, loadOrgUnitIds } from "../queries";
 
-const mocks = vi.hoisted(() => ({ tenantId: "", allowed: true }));
+const mocks = vi.hoisted(() => ({ tenantId: "", tenantKey: "", actorId: "", allowed: true }));
 vi.mock("@/lib/permissions/require-api-permission", () => ({
   requireApiPermission: async () => mocks.allowed
-    ? { ok: true, session: { user: { activeTenantId: mocks.tenantId } } }
+    ? { ok: true, session: { user: { id: mocks.actorId, activeTenantId: mocks.tenantId } } }
     : { ok: false, status: 403, error: "Forbidden" },
 }));
 vi.mock("@/lib/permissions/require-api-tenant-context", () => ({
@@ -24,10 +24,12 @@ vi.mock("@/lib/permissions/require-api-tenant-context", () => ({
     : { ok: false, status: 403, error: "Forbidden" },
 }));
 vi.mock("@/lib/tenants/queries", () => ({
-  getTenantFromSession: async (tenantId: string) => ({ id: tenantId }),
+  getTenantFromSession: async (tenantId: string) => ({ id: tenantId, key: mocks.tenantKey }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-import { PUT } from "@/app/api/org-units/[id]/route";
+import { PUT, DELETE as archiveUnit } from "@/app/api/org-units/[id]/route";
+import { POST as createUnit } from "@/app/api/org-units/route";
+import { POST as restoreUnit } from "@/app/api/org-units/[id]/restore/route";
 import { PATCH } from "@/app/api/org-units/[id]/memberships/[membershipId]/route";
 
 const disposable = process.env.SCE_DISPOSABLE_ORG_TEST === "1";
@@ -35,7 +37,7 @@ describe.runIf(disposable)("Organisation: disposable two-tenant isolation", () =
   let identityVerified = false;
   const tenantIds: string[] = [], userIds: string[] = [], unitIds: string[] = [];
   let uaId = "", a = "", b = "", root = "", otherRoot = "", localChild = "", foreignChild = "",
-    unowned = "", badParent = "", goodMember = "", foreignMember = "", nullMember = "", wrongPerson = "";
+    unowned = "", badParent = "", goodMember = "", foreignMember = "", nullMember = "", wrongPerson = "", ubId = "";
   async function unit(tenantId: string | null, key: string, parentId: string | null = null, level = 0) {
     const row = await prisma.orgUnit.create({ data: { tenantId, key, name: "Synthetic " + key, parentId, level } });
     unitIds.push(row.id);
@@ -58,9 +60,11 @@ describe.runIf(disposable)("Organisation: disposable two-tenant isolation", () =
       throw new Error("Disposable database identity mismatch");
     }
     identityVerified = true;
-    a = (await createTestTenant("org-a")).id; tenantIds.push(a);
+    const tenantA = await createTestTenant("org-a"); a = tenantA.id; mocks.tenantKey = tenantA.key; tenantIds.push(a);
     b = (await createTestTenant("org-b")).id; tenantIds.push(b);
     mocks.tenantId = a;
+    await ensurePermission("org.manage", { module: "ROLES" });
+    mocks.actorId = await createRoleEditorFixture(a, ["org.manage"]); userIds.push(mocks.actorId);
     root = await unit(a, "root");
     otherRoot = await unit(a, "other-root");
     localChild = await unit(a, "local-child", root, 1);
@@ -68,7 +72,7 @@ describe.runIf(disposable)("Organisation: disposable two-tenant isolation", () =
     unowned = await unit(null, "unowned");
     badParent = await unit(a, "bad-parent", foreignChild, 2);
     const ua = await createTestUser("org-a"); userIds.push(ua.id); uaId = ua.id;
-    const ub = await createTestUser("org-b"); userIds.push(ub.id);
+    const ub = await createTestUser("org-b"); userIds.push(ub.id); ubId = ub.id;
     await createTestMembership(a, ua.id);
     await createTestMembership(b, ub.id);
     const foreignPerson = await prisma.person.create({ data: {
@@ -164,7 +168,7 @@ describe.runIf(disposable)("Organisation: disposable two-tenant isolation", () =
     await prisma.orgUnitMembership.createMany({ data: [
       { tenantId: a, orgUnitId: leaf, userId: uaId },
       { tenantId: a, orgUnitId: mismatch, userId: uaId, personId: notLinked.id },
-      { tenantId: a, orgUnitId: mismatch, userId: userIds[1], personId: linked.id },
+      { tenantId: a, orgUnitId: mismatch, userId: ubId, personId: linked.id },
       { tenantId: a, orgUnitId: linkedUnit, personId: linked.id },
     ] });
     await prisma.personAssignment.createMany({ data: [
@@ -202,9 +206,75 @@ describe.runIf(disposable)("Organisation: disposable two-tenant isolation", () =
     await prisma.orgUnit.update({ where: { id: parent }, data: { status: "ACTIVE" } });
     expect(await canRead()).toBe(true);
   });
+  it("creation uses real ancestry, rejects foreign/inactive/deep parents and validates request fields", async () => {
+    const staleRoot = await unit(a, "stale-level-root", null, 9);
+    const inactive = await unit(a, "inactive-create-parent");
+    await prisma.orgUnit.update({ where: { id: inactive }, data: { status: "INACTIVE" } });
+    const rootDepth2 = await unit(a, "depth-two", staleRoot, 0);
+    const rootDepth3 = await unit(a, "depth-three", rootDepth2, 0);
+    for (const parentId of [inactive, badParent, foreignChild, rootDepth3]) {
+      expect((await createUnit(req({ name: "Invalid", parentId }))).status).toBe(400);
+    }
+    for (const body of [{ name: 12 }, { name: "Invalid", parentId: {} }, { name: "Invalid", sortOrder: "1" }]) {
+      expect((await createUnit(req(body))).status).toBe(400);
+    }
+    const response = await createUnit(req({ name: "Valid child", key: "valid-child", parentId: staleRoot }));
+    expect(response.status).toBe(201);
+    const saved = (await response.json()).orgUnit;
+    unitIds.push(saved.id);
+    expect(saved.level).toBe(1);
+    expect(await prisma.auditLog.count({ where: { tenantId: a, actorUserId: mocks.actorId, entityId: saved.id, action: "ORG_UNIT_CREATED" } })).toBe(1);
+    expect((await createUnit(req({ name: "Valid child", key: "valid-child", parentId: staleRoot }))).status).toBe(409);
+  });
+  it("reparenting rejects descendant and invalid destinations and preserves partial edits", async () => {
+    const original = await unit(a, "move-root");
+    const destination = await unit(a, "destination", null, 7);
+    const child = await unit(a, "move-child", original, 1);
+    const descendant = await unit(a, "move-descendant", child, 8);
+    await prisma.orgUnit.update({ where: { id: child }, data: { description: "Synthetic description" } });
+    const move = (body: object) => PUT(req(body), { params: Promise.resolve({ id: child }) });
+    for (const parentId of [descendant, badParent, foreignChild, child]) expect((await move({ parentId })).status).toBe(400);
+    expect((await move({ name: 12 })).status).toBe(400);
+    expect((await move({ parentId: destination, sortOrder: 2 })).status).toBe(200);
+    expect(await prisma.orgUnit.findUnique({ where: { id: child }, select: { parentId: true, level: true, description: true } })).toEqual({
+      parentId: destination, level: 1, description: "Synthetic description",
+    });
+    expect((await prisma.orgUnit.findUnique({ where: { id: descendant } }))?.level).toBe(2);
+  });
+  it("restore requires an active rooted parent and leaves child archive status unchanged", async () => {
+    const parent = await unit(a, "parent-restore");
+    const archived = await unit(a, "archived-restore", parent, 9);
+    const child = await unit(a, "restored-descendant", archived, 9);
+    await prisma.orgUnit.updateMany({ where: { id: { in: [parent, archived, child] } }, data: { status: "ARCHIVED", archivedAt: new Date() } });
+    const restore = () => restoreUnit(req({}), { params: Promise.resolve({ id: archived }) });
+    expect((await restore()).status).toBe(409);
+    expect((await PUT(req({ status: "ACTIVE" }), { params: Promise.resolve({ id: archived }) })).status).toBe(400);
+    await prisma.orgUnit.update({ where: { id: parent }, data: { status: "ACTIVE", archivedAt: null } });
+    expect((await restore()).status).toBe(200);
+    expect((await prisma.orgUnit.findUnique({ where: { id: archived } }))?.level).toBe(1);
+    expect(await prisma.orgUnit.findUnique({ where: { id: child }, select: { level: true, status: true } })).toEqual({ level: 2, status: "ARCHIVED" });
+  });
+  it("archive is idempotent and a revoked actor cannot mutate through a previously successful route gate", async () => {
+    const created = await unit(a, "archive-leaf");
+    const ctx = { params: Promise.resolve({ id: created }) };
+    await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: mocks.actorId }, data: { isActive: false } });
+    try {
+      expect((await createUnit(req({ name: "Revoked create" }))).status).toBe(403);
+      expect((await PUT(req({ name: "Revoked edit" }), ctx)).status).toBe(403);
+      expect((await archiveUnit(req({}), ctx)).status).toBe(403);
+    } finally {
+      await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: mocks.actorId }, data: { isActive: true } });
+    }
+    expect((await archiveUnit(req({}), ctx)).status).toBe(200);
+    expect((await archiveUnit(req({}), ctx)).status).toBe(200);
+    expect(await prisma.auditLog.count({ where: { tenantId: a, actorUserId: mocks.actorId, entityId: created, action: "ORG_UNIT_ARCHIVED" } })).toBe(1);
+    expect((await restoreUnit(req({}), ctx)).status).toBe(200);
+    expect(await prisma.auditLog.count({ where: { tenantId: a, actorUserId: mocks.actorId, entityId: created, action: "ORG_UNIT_RESTORED" } })).toBe(1);
+  });
   it("denies permissionless operations before mutation", async () => {
     mocks.allowed = false;
     try {
+      expect((await createUnit(req({ name: "Must not create" }))).status).toBe(403);
       expect((await PUT(req({ name: "Must not change" }), { params: Promise.resolve({ id: root }) })).status).toBe(403);
       expect((await PATCH(req({ notes: "Must not change" }), { params: Promise.resolve({ id: root, membershipId: goodMember }) })).status).toBe(403);
     } finally { mocks.allowed = true; }

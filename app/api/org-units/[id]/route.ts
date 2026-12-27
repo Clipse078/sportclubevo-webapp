@@ -6,6 +6,9 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getOrgUnitById } from "@/lib/org/queries";
 import { getTenantFromSession } from "@/lib/tenants/queries";
 import { revalidatePath } from "next/cache";
+import { levelForParent, maxSubtreeDepth, cascadeLevelUpdate, orgMutationIdentity } from "@/lib/org/hierarchy-mutations";
+import { maxOrgUnitDepth } from "@/lib/org/active-unit-tree";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
 
 // Slice 11.2b: tenant resolved from session-carried tenantId via getTenantFromSession().
 // Slice 11.5: PUT now handles parentId re-parenting with cycle detection,
@@ -16,56 +19,6 @@ type RouteContext = { params: Promise<{ id: string }> };
 /** Unowned legacy rows require explicit reconciliation; never infer ownership. */
 function isCrossTenant(orgUnitTenantId: string | null, resolvedTenantId: string): boolean {
   return orgUnitTenantId !== resolvedTenantId;
-}
-
-/**
- * Walk up the ancestor chain of `candidateParentId`. Returns true if `unitId`
- * appears in that chain, which would create a cycle.
- */
-async function wouldCreateCycle(tx: Prisma.TransactionClient, tenantId: string, unitId: string, candidateParentId: string): Promise<boolean> {
-  let current: string | null = candidateParentId;
-  const visited = new Set([unitId]);
-  while (current !== null) {
-    if (visited.has(current) || visited.size > 3) return true;
-    visited.add(current);
-    const found: { parentId: string | null } | null = await tx.orgUnit.findUnique({
-      where: { id: current, tenantId },
-      select: { parentId: true },
-    });
-    if (!found) return true;
-    current = found.parentId;
-  }
-  return false;
-}
-
-/** Inspect the subtree without reading names or changing foreign rows. Corrupt
- * links and over-depth/cyclic records require reviewed reconciliation. */
-async function maxSubtreeDepth(tx: Prisma.TransactionClient, tenantId: string, unitId: string, depth = 0, visited = new Set<string>()): Promise<number> {
-  if (depth > 2 || visited.has(unitId)) return Infinity;
-  visited.add(unitId);
-  const children = await tx.orgUnit.findMany({
-    where: { parentId: unitId },
-    select: { id: true, tenantId: true },
-  });
-  if (children.some(child => child.tenantId !== tenantId)) return Infinity;
-  if (children.length === 0) return 0;
-  const depths = await Promise.all(children.map(c => maxSubtreeDepth(tx, tenantId, c.id, depth + 1, visited)));
-  return 1 + Math.max(...depths);
-}
-
-/** Same transaction and ownership boundary as the subtree validation. */
-async function cascadeLevelUpdate(tx: Prisma.TransactionClient, tenantId: string, parentId: string, parentLevel: number): Promise<void> {
-  const children = await tx.orgUnit.findMany({
-    where: { parentId, tenantId },
-    select: { id: true },
-  });
-  for (const child of children) {
-    await tx.orgUnit.update({
-      where: { id: child.id, tenantId },
-      data: { level: parentLevel + 1 },
-    });
-    await cascadeLevelUpdate(tx, tenantId, child.id, parentLevel + 1);
-  }
 }
 
 export async function GET(_req: NextRequest, { params }: RouteContext) {
@@ -96,12 +49,23 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
   const { id } = await params;
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      ("name" in body && (typeof body.name !== "string" || !body.name.trim())) ||
+      ("description" in body && body.description !== null && typeof body.description !== "string") ||
+      ("parentId" in body && body.parentId !== null && typeof body.parentId !== "string") ||
+      ("type" in body && !Object.values(OrgUnitType).includes(body.type)) ||
+      ("status" in body && !Object.values(OrgUnitStatus).includes(body.status)) ||
+      ("sortOrder" in body && (!Number.isInteger(body.sortOrder) || Math.abs(body.sortOrder) > 2147483647))) {
+    return NextResponse.json({ error: "Eingaben prüfen." }, { status: 400 });
+  }
   try {
     const response = await prisma.$transaction(async tx => {
+      const identity = await orgMutationIdentity(tx, tenant, access.session.user);
+      if (!identity) return NextResponse.json({ error: "Kein Zugriff." }, { status: 403 });
       const existing = await tx.orgUnit.findUnique({
         where: { id, tenantId: tenant.id, OR: [{ parentId: null }, { parent: { tenantId: tenant.id } }] },
-        select: { id: true, level: true, tenantId: true, parentId: true },
+        select: { id: true, level: true, tenantId: true, parentId: true, status: true, archivedAt: true },
       });
       if (!existing) return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
       if (isCrossTenant(existing.tenantId, tenant.id)) {
@@ -126,79 +90,25 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
           : String(parentIdRaw).trim() || null;
 
       let newLevel: number | undefined;
-
-      if (newParentId !== undefined && newParentId !== existing.parentId) {
-        if (newParentId === id) {
+      const parentChanged = newParentId !== undefined && newParentId !== existing.parentId;
+      const reactivating = newStatus === "ACTIVE" && (existing.status !== "ACTIVE" || existing.archivedAt !== null);
+      if (parentChanged || reactivating) {
+        const parentId = newParentId === undefined ? existing.parentId : newParentId;
+        const level = await levelForParent(tx, tenant.id, parentId, id);
+        if (level === null || level + await maxSubtreeDepth(tx, tenant.id, id) >= maxOrgUnitDepth) {
           return NextResponse.json(
-            { error: "Eine Einheit kann nicht ihre eigene übergeordnete Einheit sein." },
+            { error: "Ungültige Überordnung: aktive Hierarchie, Rundbezüge und maximale Tiefe von 3 Ebenen prüfen." },
             { status: 400 }
           );
         }
-
-        if (newParentId !== null) {
-          // Validate new parent: must exist and belong to the same tenant.
-          const newParent = await tx.orgUnit.findUnique({
-            where: { id: newParentId, tenantId: tenant.id },
-            select: { id: true, level: true, tenantId: true },
-          });
-          if (!newParent) {
-            return NextResponse.json(
-              { error: "Übergeordnete Einheit nicht gefunden." },
-              { status: 404 }
-            );
-          }
-          if (isCrossTenant(newParent.tenantId, tenant.id)) {
-            return NextResponse.json(
-              { error: "Übergeordnete Einheit nicht gefunden." },
-              { status: 404 }
-            );
-          }
-
-          // Cycle detection: new parent must not be a descendant of the unit being updated.
-          const cycle = await wouldCreateCycle(tx, tenant.id, id, newParentId);
-          if (cycle) {
-            return NextResponse.json(
-              { error: "Ungültige Überordnung: die gewählte Einheit ist eine Untereinheit dieser Einheit." },
-              { status: 400 }
-            );
-          }
-
-          newLevel = newParent.level + 1;
-
-          // Max depth guard: resulting level must not exceed 2 (0-indexed, so depth 3 total).
-          if (newLevel > 2) {
-            return NextResponse.json(
-              { error: "Maximale Verschachtelungstiefe von 3 Ebenen erreicht." },
-              { status: 400 }
-            );
-          }
-
-          // Subtree depth guard: deepest descendant must also not exceed level 2.
-          const subtreeDepth = await maxSubtreeDepth(tx, tenant.id, id);
-          if (newLevel + subtreeDepth > 2) {
-            return NextResponse.json(
-              { error: "Diese Einheit hat Untereinheiten; die gewählte Überordnung würde die maximale Tiefe von 3 Ebenen überschreiten." },
-              { status: 400 }
-            );
-          }
-        } else {
-          // Becoming a root unit (no parent).
-          newLevel = 0;
-          const subtreeDepth = await maxSubtreeDepth(tx, tenant.id, id);
-          if (subtreeDepth > 2) {
-            return NextResponse.json(
-              { error: "Diese Einheit hat zu tiefe Untereinheiten, um als Haupteinheit gesetzt zu werden." },
-              { status: 400 }
-            );
-          }
-        }
+        newLevel = level;
       }
 
         const updated = await tx.orgUnit.update({
           where: { id, tenantId: tenant.id, OR: [{ parentId: null }, { parent: { tenantId: tenant.id } }] },
           data: {
             name: body?.name?.trim() || undefined,
-            description: body?.description?.trim() || null,
+            description: "description" in body ? body.description?.trim() || null : undefined,
             type: validTypes.includes(body?.type) ? body.type : undefined,
             status: newStatus,
             // Clear archivedAt when restoring from ARCHIVED; set when archiving via status change.
@@ -208,16 +118,22 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
                 ? { archivedAt: new Date() }
                 : {}),
             sortOrder: body?.sortOrder !== undefined ? Number(body.sortOrder) : undefined,
-            ...(newParentId !== undefined ? { parentId: newParentId, level: newLevel } : {}),
+            ...(newParentId !== undefined ? { parentId: newParentId } : {}),
+            ...(newLevel !== undefined ? { level: newLevel } : {}),
           },
           select: { id: true, key: true, name: true, type: true, status: true, level: true, parentId: true, archivedAt: true },
         });
 
-        // Cascade level update to all descendants when the level changed.
-        if (newLevel !== undefined && newLevel !== existing.level) {
+        // The real ancestry may differ even when an older stored level happens to match.
+        if (newLevel !== undefined) {
           await cascadeLevelUpdate(tx, tenant.id, id, newLevel);
         }
 
+        await writeAuditRecord(tx, { ...identity, moduleKey: "org", entityType: "OrgUnit", entityId: id,
+          action: parentChanged ? "ORG_UNIT_REPARENTED" : reactivating ? "ORG_UNIT_REACTIVATED" : "ORG_UNIT_UPDATED",
+          beforeJson: { parentId: existing.parentId, level: existing.level, status: existing.status },
+          afterJson: { parentId: updated.parentId, level: updated.level, status: updated.status },
+          metadataJson: { fields: ["name", "description", "type", "status", "sortOrder", "parentId"].filter(field => field in body) } });
         return NextResponse.json({ orgUnit: updated });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     if (response.ok) {
@@ -243,22 +159,33 @@ export async function DELETE(_req: NextRequest, { params }: RouteContext) {
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
   const { id } = await params;
-  const existing = await prisma.orgUnit.findUnique({
-    where: { id, tenantId: tenant.id, OR: [{ parentId: null }, { parent: { tenantId: tenant.id } }] },
-    select: { id: true, tenantId: true, _count: { select: { children: true } } },
-  });
-  if (!existing) return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
-  if (isCrossTenant(existing.tenantId, tenant.id)) {
-    return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
+  try {
+    const response = await prisma.$transaction(async tx => {
+      const identity = await orgMutationIdentity(tx, tenant, access.session.user);
+      if (!identity) return NextResponse.json({ error: "Kein Zugriff." }, { status: 403 });
+      const existing = await tx.orgUnit.findUnique({
+        where: { id, tenantId: tenant.id, OR: [{ parentId: null }, { parent: { tenantId: tenant.id } }] },
+        select: { id: true, tenantId: true, status: true, _count: { select: { children: true } } },
+      });
+      if (!existing || isCrossTenant(existing.tenantId, tenant.id)) {
+        return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
+      }
+      if (existing._count.children > 0) {
+        return NextResponse.json({ error: "Organisationseinheiten mit Untereinheiten können nicht archiviert werden. Bitte zuerst die Hierarchie prüfen." }, { status: 409 });
+      }
+      if (existing.status !== "ARCHIVED") {
+        await tx.orgUnit.update({ where: { id, tenantId: tenant.id }, data: { status: OrgUnitStatus.ARCHIVED, archivedAt: new Date() } });
+        await writeAuditRecord(tx, { ...identity, moduleKey: "org", entityType: "OrgUnit", entityId: id,
+          action: "ORG_UNIT_ARCHIVED", beforeJson: { status: existing.status }, afterJson: { status: "ARCHIVED" } });
+      }
+      return NextResponse.json({ message: "Organisationseinheit wurde archiviert." });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    if (response.ok) revalidatePath("/dashboard/org-units");
+    return response;
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && ["P2025", "P2034"].includes(e.code)) {
+      return NextResponse.json({ error: "Organisation wurde gleichzeitig geändert. Bitte neu laden." }, { status: 409 });
+    }
+    return NextResponse.json({ error: "Organisationseinheit konnte nicht archiviert werden." }, { status: 500 });
   }
-  if (existing._count.children > 0) {
-    return NextResponse.json({ error: "Organisationseinheiten mit Untereinheiten können nicht gelöscht werden. Bitte Untereinheiten zuerst entfernen oder archivieren." }, { status: 409 });
-  }
-
-  await prisma.orgUnit.update({
-    where: { id, tenantId: tenant.id, OR: [{ parentId: null }, { parent: { tenantId: tenant.id } }] },
-    data: { status: OrgUnitStatus.ARCHIVED, archivedAt: new Date() },
-  });
-  revalidatePath("/dashboard/org-units");
-  return NextResponse.json({ message: "Organisationseinheit wurde archiviert." });
 }
