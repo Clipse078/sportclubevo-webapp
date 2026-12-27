@@ -27,7 +27,9 @@ export async function GET() {
   const access = await requireZielgruppenViewApi();
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
+  const activeTenantId = access.session.user?.activeTenantId;
+  if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
+  const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
   const targetGroups = await listZielgruppenForManagement({
@@ -41,7 +43,9 @@ export async function POST(req: NextRequest) {
   const access = await requireZielgruppenManageApi();
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
+  const activeTenantId = access.session.user?.activeTenantId;
+  if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
+  const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
   const body = await req.json().catch(() => ({}));

@@ -40,7 +40,9 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   const access = await requireZielgruppenViewApi();
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
+  const activeTenantId = access.session.user?.activeTenantId;
+  if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
+  const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
   const { id } = await params;
@@ -54,7 +56,9 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
   const access = await requireZielgruppenManageApi();
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
+  const activeTenantId = access.session.user?.activeTenantId;
+  if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
+  const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
   const { id } = await params;
@@ -100,7 +104,9 @@ export async function DELETE(_req: NextRequest, { params }: RouteContext) {
   const access = await requireZielgruppenManageApi();
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
+  const activeTenantId = access.session.user?.activeTenantId;
+  if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
+  const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
   const { id } = await params;

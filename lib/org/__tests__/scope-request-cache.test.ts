@@ -47,6 +47,9 @@ it("preserves explicit identity scope without matching other IDs or unknown rule
     { id: "direct", ruleJson: user },
     { id: "nested", ruleJson: { type: "union", clauses: [null, person] } },
     { id: "both", ruleJson: { type: "intersection", clauses: [user, person] } },
+    { id: "and-not-member", ruleJson: { type: "intersection", clauses: [user, { type: "personIds", value: ["different"] }] } },
+    { id: "and-unknown", ruleJson: { type: "intersection", clauses: [user, { type: "teamIds", value: ["t1"] }] } },
+    { id: "and-empty", ruleJson: { type: "intersection", clauses: [] } },
     { id: "ignored", ruleJson: { type: "other", clauses: [user] } },
     { id: "invalid", ruleJson: { type: "userIds", value: "u33" } },
     { id: "wrong-kind", ruleJson: { type: "personIds", value: ["u33"] } },
@@ -56,6 +59,6 @@ it("preserves explicit identity scope without matching other IDs or unknown rule
   expect(await loadTargetGroupIds("u33", "club33")).toEqual(["direct", "nested", "both"]);
   expect(await loadTargetGroupIds("33", "other33")).toEqual([]);
   expect(db.targetGroup.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
-    where: { tenantId: "other33", status: { not: "ARCHIVED" } },
+    where: { tenantId: "other33", status: "ACTIVE" },
   }));
 });

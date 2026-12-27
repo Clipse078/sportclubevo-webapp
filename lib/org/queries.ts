@@ -326,10 +326,11 @@ export type MembershipHistoryItem = Awaited<ReturnType<typeof getOrgUnitMembersh
 // ── TargetGroup queries ───────────────────────────────────────────────────────
 
 export async function getTargetGroups(tenantId?: string) {
+  if (!tenantId) return [];
   return prisma.targetGroup.findMany({
     where: {
       status: { not: "ARCHIVED" },
-      ...(tenantId ? { tenantId } : {}),
+      tenantId,
     },
     orderBy: { name: "asc" },
     select: {
@@ -345,9 +346,10 @@ export async function getTargetGroups(tenantId?: string) {
   });
 }
 
-export async function getTargetGroupById(id: string) {
+export async function getTargetGroupById(id: string, tenantId: string) {
+  if (!tenantId || !id) return null;
   return prisma.targetGroup.findUnique({
-    where: { id },
+    where: { id, tenantId },
     select: {
       id: true,
       tenantId: true,
@@ -375,15 +377,13 @@ export async function loadTargetGroupIds(
   tenantId?: string,
   personId?: string,
 ): Promise<string[]> {
-  const linkedPerson =
-    tenantId !== undefined
-      ? resolveLinkedPersonIdForTenant(userId, tenantId, personId)
-      : Promise.resolve(personId);
+  if (!tenantId || !userId) return [];
+  const linkedPerson = resolveLinkedPersonIdForTenant(userId, tenantId, personId);
 
   const [resolvedPersonId, groups] = await Promise.all([
     linkedPerson,
     prisma.targetGroup.findMany({
-      where: { status: { not: "ARCHIVED" }, ...(tenantId ? { tenantId } : {}) },
+      where: { status: "ACTIVE", tenantId },
       select: { id: true, ruleJson: true },
     }),
   ]);
@@ -395,14 +395,16 @@ export async function loadTargetGroupIds(
   return ids;
 }
 
-// This scope lookup checks explicit mentions in either kind of nested clause.
-// Full rule evaluation stays in target-group-resolver.ts.
-function mentionsMember(clause: unknown, userId: string, personId?: string): boolean {
-  if (!clause || typeof clause !== "object") return false;
+// Narrow legacy visibility: only explicit identity clauses confer scope.
+// Unknown/dynamic predicates cannot prove an intersection; no v2 compatibility
+// clause grants read access. Bound recursion even for malformed historical rules.
+function mentionsMember(clause: unknown, userId: string, personId?: string, depth = 0): boolean {
+  if (depth > 10 || !clause || typeof clause !== "object") return false;
   const rule = clause as Record<string, unknown>;
   if (rule.type === "userIds") return typeof userId === "string" && Array.isArray(rule.value) && rule.value.includes(userId);
   if (rule.type === "personIds") return !!personId && typeof personId === "string" && Array.isArray(rule.value) && rule.value.includes(personId);
-  return (rule.type === "union" || rule.type === "intersection") &&
-    Array.isArray(rule.clauses) &&
-    rule.clauses.some(child => mentionsMember(child, userId, personId));
+  if (!Array.isArray(rule.clauses) || rule.clauses.length === 0) return false;
+  if (rule.type === "union") return rule.clauses.some(child => mentionsMember(child, userId, personId, depth + 1));
+  if (rule.type === "intersection") return rule.clauses.every(child => mentionsMember(child, userId, personId, depth + 1));
+  return false;
 }

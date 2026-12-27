@@ -1,0 +1,125 @@
+/** Synthetic two-club audience tests; opt-in and disposable loopback only. */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Prisma } from "@prisma/client";
+import {
+  cleanupTestFixtures, createTestTenant, createTestUser, createTestMembership,
+  createTenantRoleFixture, uniqueSuffix, prisma,
+} from "@/lib/roles/__tests__/test-helpers";
+import { resolveTargetGroup } from "../target-group-resolver";
+import { loadTargetGroupIds } from "../queries";
+
+describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 target groups: disposable tenant privacy", () => {
+  let safe = false;
+  const tenantIds: string[] = [], userIds: string[] = [], unitIds: string[] = [],
+    groupIds: string[] = [], teamIds: string[] = [], seasonIds: string[] = [];
+  let a = "", b = "", ua = "", ub = "", pa = "", pb = "", historical = "", unitA = "", unitB = "",
+    roleA = "", roleB = "", teamA = "", teamB = "";
+  async function group(ruleJson: Prisma.InputJsonValue, tenantId: string | null = a, status: "ACTIVE" | "INACTIVE" = "ACTIVE") {
+    const record = await prisma.targetGroup.create({ data: { tenantId, status, key: "test-" + uniqueSuffix(), name: "Synthetic group", ruleJson } });
+    groupIds.push(record.id);
+    return record.id;
+  }
+  beforeAll(async () => {
+    const url = new URL(process.env.DATABASE_URL ?? "");
+    if (url.hostname !== "127.0.0.1" || url.pathname !== "/sce_disposable_role_test") throw Error("Disposable loopback DB required");
+    const [identity] = await prisma.$queryRaw<Array<{ db: string; host: string; actor: string }>>`
+      SELECT current_database() db, host(inet_server_addr()) host, current_user actor`;
+    if (identity?.db !== "sce_disposable_role_test" || identity.host !== "127.0.0.1" || identity.actor !== "sce_test") throw Error("Disposable identity mismatch");
+    safe = true;
+    a = (await createTestTenant("audience-a")).id; tenantIds.push(a);
+    b = (await createTestTenant("audience-b")).id; tenantIds.push(b);
+    ua = (await createTestUser("audience-a")).id; userIds.push(ua);
+    ub = (await createTestUser("audience-b")).id; userIds.push(ub);
+    await createTestMembership(a, ua);
+    await createTestMembership(b, ub);
+    pa = (await prisma.person.create({ data: { tenantId: a, userId: ua, firstName: "Synthetic", lastName: "Local", email: "a@example.test" } })).id;
+    historical = (await prisma.person.create({ data: { tenantId: a, firstName: "Synthetic", lastName: "Historical" } })).id;
+    pb = (await prisma.person.create({ data: { tenantId: b, userId: ub, firstName: "Synthetic", lastName: "Foreign", email: "b@example.test" } })).id;
+    unitA = (await prisma.orgUnit.create({ data: { tenantId: a, key: "unit", name: "Synthetic local" } })).id; unitIds.push(unitA);
+    unitB = (await prisma.orgUnit.create({ data: { tenantId: b, key: "unit", name: "Synthetic foreign" } })).id; unitIds.push(unitB);
+    await prisma.orgUnitMembership.createMany({ data: [
+      { tenantId: a, orgUnitId: unitA, personId: pa },
+      { tenantId: a, orgUnitId: unitA, personId: pb },
+      { tenantId: a, orgUnitId: unitB, personId: pa },
+      { tenantId: a, orgUnitId: unitA, userId: ub },
+      { tenantId: a, orgUnitId: unitA, personId: historical, startsAt: new Date("2099-01-01") },
+    ] });
+    const ra = await createTenantRoleFixture({ tenantId: a, name: "Synthetic role A" }); roleA = ra.key;
+    const rb = await createTenantRoleFixture({ tenantId: b, name: "Synthetic role B" }); roleB = rb.key;
+    await prisma.userRole.createMany({ data: [
+      { tenantId: a, userId: ua, roleId: ra.id },
+      { tenantId: b, userId: ub, roleId: rb.id },
+      // Deliberately inconsistent tenant A assignment to a tenant B role.
+      { tenantId: a, userId: ua, roleId: rb.id },
+    ] });
+    const season = await prisma.season.create({ data: { key: "test-" + uniqueSuffix(), name: "Synthetic season", startDate: new Date("2026-07-01"), endDate: new Date("2027-06-30"), isActive: true } }); seasonIds.push(season.id);
+    const past = await prisma.season.create({ data: { key: "test-" + uniqueSuffix(), name: "Synthetic previous season", startDate: new Date("2025-07-01"), endDate: new Date("2026-06-30") } }); seasonIds.push(past.id);
+    teamA = (await prisma.team.create({ data: { tenantId: a, name: "Synthetic local", slug: "local", category: "JUNIOREN" } })).id; teamIds.push(teamA);
+    teamB = (await prisma.team.create({ data: { tenantId: b, name: "Synthetic foreign", slug: "foreign", category: "JUNIOREN" } })).id; teamIds.push(teamB);
+    const sa = await prisma.teamSeason.create({ data: { teamId: teamA, seasonId: season.id, displayName: "Synthetic local" } });
+    const sb = await prisma.teamSeason.create({ data: { teamId: teamB, seasonId: season.id, displayName: "Synthetic foreign" } });
+    const old = await prisma.teamSeason.create({ data: { teamId: teamA, seasonId: past.id, displayName: "Synthetic historical" } });
+    await prisma.playerSquadMember.createMany({ data: [
+      { teamSeasonId: sa.id, personId: pa },
+      { teamSeasonId: sa.id, personId: pb },
+      { teamSeasonId: sb.id, personId: pb },
+      { teamSeasonId: old.id, personId: historical },
+    ] });
+  }, 30_000);
+  afterAll(async () => {
+    if (!safe) return;
+    if (groupIds.length) await prisma.targetGroup.deleteMany({ where: { id: { in: groupIds } } });
+    if (teamIds.length) await prisma.team.deleteMany({ where: { id: { in: teamIds } } });
+    if (seasonIds.length) await prisma.season.deleteMany({ where: { id: { in: seasonIds } } });
+    if (unitIds.length) await prisma.orgUnit.deleteMany({ where: { id: { in: unitIds } } });
+    await cleanupTestFixtures({ tenantIds, userIds });
+    await prisma.$disconnect();
+  }, 30_000);
+  it("rejects absent, foreign, unowned and inactive group contexts", async () => {
+    const rule = { type: "userIds", value: [ua, ub] };
+    expect(await resolveTargetGroup(await group(rule), undefined)).toBeNull();
+    expect(await resolveTargetGroup(await group(rule, b), a)).toBeNull();
+    expect(await resolveTargetGroup(await group(rule, null), a)).toBeNull();
+    expect(await resolveTargetGroup(await group(rule, a, "INACTIVE"), a)).toBeNull();
+  });
+  it("scopes explicit users and persons before selecting identity or email", async () => {
+    const result = await resolveTargetGroup(await group({ type: "union", clauses: [
+      { type: "userIds", value: [ua, ub, ua] }, { type: "personIds", value: [pa, pb, pa] },
+    ] }), a);
+    expect(result?.userIds).toEqual([ua]);
+    expect(result?.personIds).toEqual([pa]);
+    expect(result?.members.every(m => m.email !== "b@example.test")).toBe(true);
+  });
+  it("filters foreign org units, linked foreign persons, users and future assignments", async () => {
+    const result = await resolveTargetGroup(await group({ type: "orgUnitIds", value: [unitA, unitB] }), a);
+    expect(result?.personIds).toEqual([pa]);
+    expect(result?.userIds).toEqual([]);
+  });
+  it("excludes foreign role keys even for a user with an active tenant membership", async () => {
+    const local = await resolveTargetGroup(await group({ type: "roleKeys", value: [roleA, roleB] }), a);
+    expect(local?.userIds).toEqual([ua]);
+    expect(local?.members[0].viaRoleKeys).toEqual([roleA]);
+    expect((await resolveTargetGroup(await group({ type: "roleKeys", value: [roleB] }), a))?.userIds).toEqual([]);
+  });
+  it("only resolves owned current-season teams and same-tenant squad members", async () => {
+    const local = await resolveTargetGroup(await group({ type: "teamIds", value: [teamA, teamB] }), a);
+    expect(local?.personIds).toEqual([pa]);
+    expect(local?.members[0].viaTeamIds).toEqual([teamA]);
+  });
+  it("requires all explicit predicates for restricted visibility, rather than any mention", async () => {
+    const matching = await group({ type: "intersection", clauses: [{ type: "userIds", value: [ua] }, { type: "personIds", value: [pa] }] });
+    const unmatched = await group({ type: "intersection", clauses: [{ type: "userIds", value: [ua] }, { type: "personIds", value: [pb] }] });
+    const groups = await loadTargetGroupIds(ua, a);
+    expect(groups).toContain(matching);
+    expect(groups).not.toContain(unmatched);
+    expect(await loadTargetGroupIds(ua)).toEqual([]);
+  });
+  it("uses v2 canonical include/exclude rules rather than the compatibility include-only clause", async () => {
+    const id = await group({
+      schemaVersion: 2,
+      audience: { composition: "UNION", components: [{ explicit: { includePersonIds: [pa, historical, pb], excludePersonIds: [historical] } }] },
+      resolverClause: { type: "personIds", value: [pa, historical, pb] },
+    });
+    expect((await resolveTargetGroup(id, a))?.personIds).toEqual([pa]);
+  });
+});

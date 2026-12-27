@@ -88,7 +88,13 @@ describe("SCE-COMM-03 recipient resolution", () => {
     mocks.tenantMembership.findMany.mockResolvedValue([]);
     mocks.userRole.findMany.mockResolvedValue([]);
     mocks.role.findMany.mockResolvedValue([]);
-    mocks.team.findMany.mockResolvedValue([{ id: "team-1", tenantId: "tenant-a" }]);
+    mocks.team.findMany.mockResolvedValue([{
+      id: "team-1", tenantId: "tenant-a",
+      teamSeasons: [{
+        playerSquadMembers: [{ person: { id: "p-player", isActive: true, tenantId: "tenant-a" }, personId: "p-player" }],
+        trainerTeamMembers: [{ person: { id: "p-trainer", isActive: true, tenantId: "tenant-a" }, personId: "p-trainer" }],
+      }],
+    }]);
     mocks.orgUnit.findMany.mockResolvedValue([
       { id: "ou-1", tenantId: "tenant-a", archivedAt: null, status: "ACTIVE" },
     ]);
@@ -255,6 +261,25 @@ describe("SCE-COMM-03 recipient resolution", () => {
     expect(
       result.excludedRecipients.some((e) => e.reasonCodes.includes("COMPOSITION_CYCLE")),
     ).toBe(true);
+  });
+
+  it("honours saved v2 structural exclusions during nested resolution", async () => {
+    mocks.orgUnitMembership.findMany.mockResolvedValue([{ personId: "p-ou", userId: null }]);
+    mocks.targetGroup.findUnique.mockResolvedValue({
+      id: "tg-exclude", tenantId: "tenant-a", status: "ACTIVE",
+      ruleJson: {
+        schemaVersion: 2,
+        audience: { composition: "UNION", components: [{ explicit: { includePersonIds: ["p-ou", "p-other"] } }] },
+        resolverClause: { type: "personIds", value: ["p-ou", "p-other"] },
+        structuralExclusion: { orgUnitIds: ["ou-1"] },
+      },
+    });
+    const result = await resolveAudienceCandidates({
+      tenantId: "tenant-a",
+      audience: { composition: "UNION", components: [{ savedTargetGroupIds: ["tg-exclude"] }] },
+    });
+    expect(result.candidatePersonIds).toEqual(["p-other"]);
+    expect(result.excludedRecipients).toContainEqual({ personId: "p-ou", reasonCodes: ["EXPLICITLY_EXCLUDED"] });
   });
 
   it("enforces nesting depth protection", async () => {

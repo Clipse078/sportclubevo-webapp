@@ -141,10 +141,10 @@ async function resolveSavedTargetGroupPersonIds(
   }
 
   const group = await prisma.targetGroup.findUnique({
-    where: { id: targetGroupId },
+    where: { id: targetGroupId, tenantId: ctx.tenantId, status: "ACTIVE" },
     select: { id: true, tenantId: true, status: true, ruleJson: true },
   });
-  if (!group || group.tenantId !== ctx.tenantId || group.status === "ARCHIVED") {
+  if (!group || group.tenantId !== ctx.tenantId || group.status !== "ACTIVE") {
     return [];
   }
 
@@ -156,7 +156,16 @@ async function resolveSavedTargetGroupPersonIds(
 
   const parsed = parseTargetGroupRuleJson(group.ruleJson);
   if (parsed.audience) {
-    return resolveAudienceSpecPersonIds(parsed.audience, nextCtx);
+    const candidates = await resolveAudienceSpecPersonIds(parsed.audience, nextCtx);
+    if (!parsed.structuralExclusion) return candidates;
+    const excluded = await resolveStructuralExclusionPersonIds({
+      tenantId: ctx.tenantId,
+      selectors: parsed.structuralExclusion,
+    });
+    for (const id of excluded) {
+      if (candidates.includes(id)) ctx.trace.excludedRecipients.push({ personId: id, reasonCodes: ["EXPLICITLY_EXCLUDED"] });
+    }
+    return differenceSortedSets(candidates, excluded);
   }
   if (parsed.resolverClause) {
     const resolved = await resolveTargetGroup(targetGroupId, ctx.tenantId);

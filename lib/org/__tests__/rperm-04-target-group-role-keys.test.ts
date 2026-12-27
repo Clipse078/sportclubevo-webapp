@@ -13,8 +13,7 @@
  *   - A user without a TenantMembership for the requested tenant is
  *     excluded, even if they hold the matching role.
  *   - Inactive users are always excluded.
- *   - Without a tenantId context, all users holding the role are included
- *     (no membership filter applied).
+ *   - Without a tenantId or exact group ownership, no role holders are read.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -103,16 +102,30 @@ describe("resolveTargetGroup — roleKeys clause tenant isolation (RPERM-04)", (
     expect(result?.userIds).toEqual([]);
   });
 
-  it("includes all active role holders when no tenant context is provided", async () => {
-    mocks.targetGroupFindUnique.mockResolvedValue(makeGroup(null));
-    mocks.userRoleFindMany.mockResolvedValue([
-      { roleId: "role-1", user: makeUser("user-a") },
-      { roleId: "role-1", user: makeUser("user-b") },
-    ]);
+  it("denies absent tenant context before reading any group or role", async () => {
+    expect(await resolveTargetGroup("tg-1")).toBeNull();
+    expect(mocks.targetGroupFindUnique).not.toHaveBeenCalled();
+    expect(mocks.userRoleFindMany).not.toHaveBeenCalled();
+  });
 
-    const result = await resolveTargetGroup("tg-1");
+  it("denies an unowned or foreign group even if a legacy query returned it", async () => {
+    for (const owner of [null, "tenant-b"]) {
+      mocks.targetGroupFindUnique.mockResolvedValue(makeGroup(owner));
+      expect(await resolveTargetGroup("tg-1", "tenant-1")).toBeNull();
+    }
+    expect(mocks.userRoleFindMany).not.toHaveBeenCalled();
+  });
 
-    expect(result?.userIds?.sort()).toEqual(["user-a", "user-b"]);
-    expect(mocks.tenantMembershipFindMany).not.toHaveBeenCalled();
+  it("selects only canonical tenant roles and unscoped tenant assignments", async () => {
+    mocks.targetGroupFindUnique.mockResolvedValue(makeGroup("tenant-1"));
+    mocks.userRoleFindMany.mockResolvedValue([]);
+    mocks.tenantMembershipFindMany.mockResolvedValue([]);
+    await resolveTargetGroup("tg-1", "tenant-1");
+    expect(mocks.roleFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { key: { in: ["match_coordinator"] }, tenantId: "tenant-1", scope: "TENANT", isArchived: false, isTemplate: false },
+    }));
+    expect(mocks.userRoleFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ tenantId: "tenant-1", orgUnitId: null, scopeMode: null }),
+    }));
   });
 });
