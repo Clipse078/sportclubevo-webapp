@@ -2,6 +2,7 @@
  * Tenant-scoped impersonation authorization (Club Admin "Als Benutzer ansehen").
  */
 
+import type { PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { userHasPlatformSystemIdentity } from "@/lib/admin/people-access/platform-identity";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
@@ -15,7 +16,7 @@ export async function assertCanImpersonateTenantMember(input: {
   actorUserId: string;
   actorTenantId: string | null | undefined;
   targetUserId: string;
-}): Promise<ImpersonationGateResult> {
+}, db: Pick<PrismaClient, "user" | "tenantMembership"> = prisma): Promise<ImpersonationGateResult> {
   const { actorUserId, targetUserId } = input;
   const tenantId = input.actorTenantId ?? null;
 
@@ -39,7 +40,7 @@ export async function assertCanImpersonateTenantMember(input: {
 
   const now = new Date();
 
-  const targetUser = await prisma.user.findUnique({
+  const targetUser = await db.user.findUnique({
     where: { id: targetUserId },
     select: {
       id: true,
@@ -88,7 +89,7 @@ export async function assertCanImpersonateTenantMember(input: {
     };
   }
 
-  const membership = await prisma.tenantMembership.findFirst({
+  const membership = await db.tenantMembership.findFirst({
     where: {
       tenantId,
       userId: targetUserId,
@@ -114,10 +115,11 @@ export async function assertCanImpersonateTenantMember(input: {
 export async function actorHasImpersonateTenantPermission(
   actorUserId: string,
   tenantId: string | null | undefined,
+  db: PrismaClient = prisma,
 ): Promise<boolean> {
   if (!actorUserId || !tenantId) return false;
 
-  const resolver = createEffectivePermissionResolver(prisma);
+  const resolver = createEffectivePermissionResolver(db);
   return resolver.hasPermission({
     userId: actorUserId,
     permission: PERMISSIONS.USERS_IMPERSONATE_TENANT,

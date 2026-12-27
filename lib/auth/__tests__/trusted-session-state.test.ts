@@ -9,6 +9,13 @@ const mocks = vi.hoisted(() => ({
   resolveSessionUserForTenant: vi.fn(),
   userFindUnique: vi.fn(),
   userFindFirst: vi.fn(),
+  actorCanImpersonate: vi.fn(),
+  targetGate: vi.fn(),
+}));
+
+vi.mock("@/lib/admin/users/tenant-impersonation", () => ({
+  actorHasImpersonateTenantPermission: mocks.actorCanImpersonate,
+  assertCanImpersonateTenantMember: mocks.targetGate,
 }));
 
 vi.mock("@/lib/auth/session-context", () => ({
@@ -108,6 +115,8 @@ beforeEach(() => {
     liveUser(where.id),
   );
   mocks.userFindFirst.mockResolvedValue({ id: "target-1" });
+  mocks.actorCanImpersonate.mockResolvedValue(true);
+  mocks.targetGate.mockResolvedValue({ ok: true });
 });
 
 describe("generic client session update trust boundary", () => {
@@ -453,6 +462,48 @@ describe("trusted impersonation lifecycle", () => {
       "tenant-a",
     );
   });
+
+  it("ends an ongoing delegated session when the original actor loses the tenant grant", async () => {
+    mocks.actorCanImpersonate.mockResolvedValueOnce(false);
+    const token = cloneToken({
+      ...actorToken, id: "target-1", effectiveUserId: "target-1", isImpersonating: true,
+    });
+    await expect(applyTrustedJwtState({ token }, prisma)).resolves.toBeNull();
+    expect(mocks.actorCanImpersonate).toHaveBeenCalledWith("actor-1", "tenant-a", prisma);
+    expect(mocks.targetGate).not.toHaveBeenCalled();
+    expect(mocks.resolveSessionUserForTenant).not.toHaveBeenCalled();
+  });
+
+  it("rechecks the actor during a trusted start and preserves the normal session if revoked", async () => {
+    mocks.actorCanImpersonate.mockResolvedValueOnce(false);
+    const token = cloneToken();
+    const capability = issueTrustedSessionUpdateIntent({
+      kind: "start-impersonation", actorUserId: "actor-1", targetUserId: "target-1",
+    });
+    await applyTrustedJwtState({ token, trigger: "update", session: trustedUpdatePayload(capability) }, prisma);
+    expect(token.effectiveUserId).toBe("actor-1");
+    expect(token.isImpersonating).toBe(false);
+    expect(mocks.resolveSessionUserForTenant).not.toHaveBeenCalled();
+  });
+
+  it.each(["PLATFORM_TARGET", "PENDING_INVITATION", "CROSS_TENANT_OR_INACTIVE_MEMBERSHIP"])(
+    "ends impersonation when target eligibility changes: %s", async reasonCode => {
+      mocks.targetGate.mockResolvedValueOnce({ ok: false, reasonCode });
+      const token = cloneToken({
+        ...actorToken, id: "target-1", effectiveUserId: "target-1", isImpersonating: true,
+      });
+      const capability = issueTrustedSessionUpdateIntent({
+        kind: "refresh-effective-user", actorUserId: "actor-1",
+      });
+      await expect(applyTrustedJwtState({
+        token, trigger: "update", session: trustedUpdatePayload(capability),
+      }, prisma)).resolves.toBeNull();
+      expect(mocks.targetGate).toHaveBeenCalledWith({
+        actorUserId: "actor-1", actorTenantId: "tenant-a", targetUserId: "target-1",
+      }, prisma);
+      expect(mocks.resolveSessionUserForTenant).not.toHaveBeenCalled();
+    },
+  );
 
   it("starts impersonation with server-derived effective identity and tenant", async () => {
     const token = cloneToken();

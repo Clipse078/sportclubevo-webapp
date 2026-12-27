@@ -2,6 +2,10 @@ import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import type { JWT } from "next-auth/jwt";
 import {
+  actorHasImpersonateTenantPermission,
+  assertCanImpersonateTenantMember,
+} from "@/lib/admin/users/tenant-impersonation";
+import {
   resolveSessionPermissionKeys,
   resolveSessionRoleKeys,
   resolveSessionUserForTenant,
@@ -91,26 +95,28 @@ async function loadActorSecurityState(
   });
 }
 
-async function isCurrentEffectiveUserEligible(
+/**
+ * Existing impersonation is a delegated session, not a permanent grant.
+ * Re-authorize the original actor and the target against the pinned club
+ * on every callback, including a trusted start or explicit session refresh.
+ * Never hydrate a new target if the actor loses the impersonation right.
+ */
+async function readLiveImpersonationTarget(
   prisma: PrismaClient,
-  effectiveUserId: string,
+  actorUserId: string,
+  targetUserId: string,
   tenantId: string,
-): Promise<boolean> {
-  const user = await prisma.user.findFirst({
-    where: {
-      id: effectiveUserId,
-      isActive: true,
-      tenantMemberships: {
-        some: {
-          tenantId,
-          isActive: true,
-          tenant: { status: "ACTIVE" },
-        },
-      },
-    },
-    select: { id: true },
-  });
-  return Boolean(user);
+) {
+  if (!actorUserId || !targetUserId || !tenantId || actorUserId === targetUserId) return null;
+  if (!await actorHasImpersonateTenantPermission(actorUserId, tenantId, prisma)) return null;
+  const gate = await assertCanImpersonateTenantMember({
+    actorUserId, actorTenantId: tenantId, targetUserId,
+  }, prisma);
+  if (!gate.ok) return null;
+  const target = await resolveSessionUserForTenant(prisma, targetUserId, tenantId);
+  if (!target || target.id !== targetUserId || target.activeTenantId !== tenantId ||
+      !target.activeMembershipId) return null;
+  return target;
 }
 
 function removeExpiredIntents(now = Date.now()) {
@@ -339,10 +345,8 @@ export async function applyTrustedJwtState(
           : [];
         if (!pinnedTenantId) return token;
 
-        const target = await resolveSessionUserForTenant(
-          prisma,
-          intent.targetUserId,
-          pinnedTenantId,
+        const target = await readLiveImpersonationTarget(
+          prisma, canonicalActorUserId, intent.targetUserId, pinnedTenantId,
         );
         if (!target) return token;
 
@@ -384,10 +388,8 @@ export async function applyTrustedJwtState(
           typeof token.activeTenantId === "string" ? token.activeTenantId : "";
         const liveEffective =
           effectiveUserId && pinnedTenantId
-            ? await resolveSessionUserForTenant(
-                prisma,
-                effectiveUserId,
-                pinnedTenantId,
+            ? await readLiveImpersonationTarget(
+                prisma, canonicalActorUserId, effectiveUserId, pinnedTenantId,
               )
             : null;
         if (!liveEffective) return null;
@@ -423,10 +425,8 @@ export async function applyTrustedJwtState(
       typeof token.activeTenantId === "string" ? token.activeTenantId : "";
     const liveEffective =
       effectiveUserId && pinnedTenantId
-        ? await resolveSessionUserForTenant(
-            prisma,
-            effectiveUserId,
-            pinnedTenantId,
+        ? await readLiveImpersonationTarget(
+            prisma, canonicalActorUserId, effectiveUserId, pinnedTenantId,
           )
         : null;
     if (!liveEffective) {

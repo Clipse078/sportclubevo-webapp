@@ -106,3 +106,7 @@ Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scri
 ### Canonical access gates without a configured database
 
 Run `node node_modules/vitest/vitest.mjs run --config scripts/stage/vitest.offline.mjs scripts/stage/canonical-access.offline.test.mjs`. This keeps the existing PostgreSQL integration suites intact and uses real Prisma over a new in-memory PGlite schema (no DATABASE_URL or TEST_DATABASE_URL needed). Fixtures establish a canonical Tenant Admin, ordinary scoped/legacy users, a SCE Superadmin, malformed/template assignments and a second fictional tenant. Current membership, exact tenant key/status, actor authority, explicit denies, descendant and foreign/corrupt ancestor boundaries are checked through the application resolvers and workspace gate. This is not proof of hosted session refresh, load/concurrency or live reconciliation.
+
+### Delegated session revocation (disposable only)
+
+Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/impersonation.offline.test.mjs` with database environment variables unset. The synthetic Prisma/PGlite fixture exercises trusted JWT refresh with a real current authorization resolver and target eligibility. It checks revoked actor authority, tenant membership loss, and target invitation, platform identity and membership changes; no hosted impersonation or authentication is exercised.

@@ -466,3 +466,7 @@ Diagnosis content from `cursor/people-access-impersonation-01-reconcile-ce84` in
 | FACILITY-INTEGRITY-01 | CLOSED |
 | PEOPLE-ACCESS-IMPERSONATION-01 | **CLOSED** |
 | PR #808 | **MERGED → STAGE** (`90075c0f`) |
+
+### 27 Dec 2026 — feature-branch hardening (not released)
+
+A delegated session now rechecks the original actor's current exact-tenant impersonation permission and the pinned target's eligibility on trusted start and every JWT refresh. A rejected start leaves the normal actor session; an existing delegation that becomes ineligible fails closed and requires sign-in recovery. Target promotion to platform identity, a new active invitation, membership loss and actor right revocation are checked without changing any existing grant. Trusted stop remains available to restore the real actor if the session is valid. This does not promise cancellation of already executing requests or cross-device hosted acceptance.

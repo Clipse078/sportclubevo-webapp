@@ -1054,3 +1054,8 @@ Detailed scenario and commitment approval routes retain dedicated permission and
 ### 27 Dec 07:58 CET — final local transaction regression
 
 - Seven disposable suites: six passed (46 tests), five older ledger fixture tests failed because transaction clients lacked the newly required directory delegates. Restored synthetic transaction directory delegates on the real ledger SQL, and consumed the one-shot competing-stock hook before running it (first corrected run was interrupted when its recursive hook stalled). Final ledger suite 6/6 passed including a newly added between-preview-and-append permission-loss assertion. The other six suites were unchanged and already green; changed-file lint and whitespace pass. Real Prisma authority is independently tested by the separate disposable authority suite, not inferred from directory stubs. No hosted test or authority weakened. Full-head aggregate rerun remains next.
+
+### 27 Dec 08:06 CET — delegated session safety
+
+- Fixed a stale impersonation boundary: trusted start and refresh reauthorize the real actor and target in the pinned tenant, fail closed for revoked rights and ineligible targets, and require sign-in recovery for invalid ongoing delegation. Ordinary sessions and stored grants are unchanged. 64 focused unit/route tests and 2 real synthetic Prisma/PGlite tests passed; no hosted session exercised. The 08:00 starting head also passed 131/131 aggregate offline checks.
+- Hosted metadata at start: acceptance alias READY on b5b7dd80; live alias READY on 33972264. No SQL or deployment; cost and actual DB identity not proven.
