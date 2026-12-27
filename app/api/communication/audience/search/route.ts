@@ -1,18 +1,15 @@
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS } from "@/lib/communication/direct/route-access";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
   searchCommunicationAudienceTargets,
   type CommunicationAudienceSearchKind,
 } from "@/lib/communication/audience/communication-audience-search-service";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
-import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
-import {
-  requireClubCommunicationSend,
-} from "@/lib/communication/club/club-communication-authorization";
+
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
+import { resolveCommunicationAudienceCapabilities, audienceCapabilitiesNarrowed, audienceSearchCapability } from "@/lib/communication/audience/communication-audience-capabilities";
+import { parseCommunicationAudienceDiscoverContextParam } from "@/lib/sce/list-selector/selector-authorization-context";
 
 export const dynamic = "force-dynamic";
 
@@ -37,51 +34,37 @@ function parseContext(value: unknown, tenantId: string): CommunicationContextRef
 
 export async function GET(request: Request): Promise<NextResponse> {
   const session = await auth();
-  const userId = session?.user?.id;
+  const userId = session?.user?.effectiveUserId ?? session?.user?.id;
   const tenant = await getActiveTenant();
   if (!tenant || !userId) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
+    return privateInboxJson({ error: "Nicht autorisiert." }, 401);
   }
 
   const url = new URL(request.url);
   const kind = parseKind(url.searchParams.get("kind"));
   const query = url.searchParams.get("q") ?? "";
-  const contextParam = url.searchParams.get("context") ?? "ORGANISATION";
+  const contextParam = parseCommunicationAudienceDiscoverContextParam(url.searchParams.get("context") ?? "ORGANISATION");
+  if (!contextParam) return privateInboxJson({error:"Ungültiger Kontext."},400);
   const context = parseContext(contextParam, tenant.id);
 
   if (!kind) {
-    return NextResponse.json({ error: "Ungültiger Suchtyp." }, { status: 400 });
+    return privateInboxJson({ error: "Ungültiger Suchtyp." }, 400);
   }
 
-  try {
-    if (context.kind === "DIRECT") {
-      await requireAnyPermission(DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS);
-    } else if (contextParam === "CAMPAIGN") {
-      await requireClubCommunicationSend({
-        tenantId: tenant.id,
-        tenantKey: tenant.key,
-        userId,
-      });
-    } else {
-      await requireAnyPermission([
-        PERMISSIONS.COMMUNICATION_CLUB_SEND,
-        PERMISSIONS.COMMUNICATION_CLUB_VIEW,
-      ]);
-    }
-  } catch (error) {
-    if (error instanceof TeamCommunicationForbiddenError) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-    throw error;
-  }
+  const authorityInput = {tenantId:tenant.id,userId,context,discoverContext:contextParam};
+  const before = await resolveCommunicationAudienceCapabilities(authorityInput);
+  if (!before[audienceSearchCapability[kind]]) return privateInboxJson({error:"Kein Zugriff."},403);
 
   const options = await searchCommunicationAudienceTargets({
     tenantId: tenant.id,
     senderUserId: userId,
     context,
+    discoverContext: contextParam,
     kind,
     query,
   });
 
-  return NextResponse.json({ options });
+  const after = await resolveCommunicationAudienceCapabilities(authorityInput);
+  if (audienceCapabilitiesNarrowed(before,after)) return privateInboxJson({error:"Kein Zugriff."},403);
+  return privateInboxJson({ options });
 }

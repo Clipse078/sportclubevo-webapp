@@ -1,23 +1,20 @@
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 import {
   discoverCommunicationAudienceTargets,
   type CommunicationAudienceDiscoverCategory,
   type CommunicationAudienceSearchKind,
 } from "@/lib/communication/audience/communication-audience-search-service";
 import {
-  parseSelectorSourceTypesParam,
+  parseSelectorSourceTypesParamStrict,
   selectorTypeToCommunicationSearchKind,
 } from "@/lib/sce/list-selector/communication-bridge";
-import { resolveCommunicationAudienceCapabilities } from "@/lib/communication/audience/communication-audience-capabilities";
+import { resolveCommunicationAudienceCapabilities, audienceCapabilitiesNarrowed } from "@/lib/communication/audience/communication-audience-capabilities";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
-import { requireClubCommunicationSend } from "@/lib/communication/club/club-communication-authorization";
 import {
-  communicationDiscoverParamToAuthorizationContext,
   parseCommunicationAudienceDiscoverContextParam,
-  routePermissionsForSelectorAuthorizationContext,
   type CommunicationAudienceDiscoverContextParam,
 } from "@/lib/sce/list-selector/selector-authorization-context";
 import { sceSelectorDiscoverApiErrorBody } from "@/lib/sce/list-selector/selector-discover-api-errors";
@@ -92,13 +89,10 @@ function logDiscoverEvent(
 
 export async function GET(request: Request): Promise<NextResponse> {
   const startedAt = Date.now();
-  const correlationId =
-    request.headers.get("x-correlation-id")?.trim() ||
-    request.headers.get("x-request-id")?.trim() ||
-    `sce-discover-${startedAt}`;
+  const correlationId = `sce-discover-${startedAt}`;
 
   const session = await auth();
-  const userId = session?.user?.id;
+  const userId = session?.user?.effectiveUserId ?? session?.user?.id;
   const tenant = await getActiveTenant();
   if (!tenant || !userId) {
     logDiscoverEvent(correlationId, {
@@ -107,10 +101,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       httpStatus: 401,
       durationMs: Date.now() - startedAt,
     });
-    return NextResponse.json(
-      { error: sceSelectorDiscoverApiErrorBody(401) },
-      { status: 401 },
-    );
+    return privateInboxJson({ error: sceSelectorDiscoverApiErrorBody(401) },401);
   }
 
   const url = new URL(request.url);
@@ -120,10 +111,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       ? "ORGANISATION"
       : parseCommunicationAudienceDiscoverContextParam(rawContextParam);
   if (!discoverContextParam) {
-    return NextResponse.json(
-      { error: "Ungültiger Kontext.", groups: [] },
-      { status: 400 },
-    );
+    return privateInboxJson({ error: "Ungültiger Kontext.", groups: [] },400);
   }
 
   const context = parseContextRef(discoverContextParam, tenant.id);
@@ -137,61 +125,28 @@ export async function GET(request: Request): Promise<NextResponse> {
     context: discoverContextParam,
     category,
     queryLength: query.length,
-    sources: rawSources,
     tenantId: tenant.id,
     authenticated: true,
   });
 
-  const authContext = communicationDiscoverParamToAuthorizationContext(discoverContextParam);
-
-  if (discoverContextParam === "CAMPAIGN") {
-    try {
-      await requireClubCommunicationSend({
-        tenantId: tenant.id,
-        tenantKey: tenant.key,
-        userId,
-      });
-    } catch {
-      logDiscoverEvent(correlationId, {
-        phase: "permissions",
-        permissionsResolved: false,
-        httpStatus: 403,
-        durationMs: Date.now() - startedAt,
-      });
-      return NextResponse.json(
-        { error: sceSelectorDiscoverApiErrorBody(403) },
-        { status: 403 },
-      );
-    }
-  } else {
-    const access = await requireApiAnyPermission(
-      routePermissionsForSelectorAuthorizationContext(authContext),
-      tenant.id,
-    );
-    if (!access.ok) {
-      logDiscoverEvent(correlationId, {
-        phase: "permissions",
-        permissionsResolved: false,
-        httpStatus: access.status,
-        durationMs: Date.now() - startedAt,
-      });
-      return NextResponse.json(
-        { error: sceSelectorDiscoverApiErrorBody(access.status) },
-        { status: access.status },
-      );
-    }
-  }
-
-  const capabilities = await resolveCommunicationAudienceCapabilities({
+  const authorityInput = {
     tenantId: tenant.id,
     userId,
     context,
     discoverContext: discoverContextParam,
-  });
+  };
+  const capabilities = await resolveCommunicationAudienceCapabilities(authorityInput);
+  if (!Object.values(capabilities).some(Boolean)) {
+    return privateInboxJson({error:sceSelectorDiscoverApiErrorBody(403),groups:[]},403);
+  }
 
   let enabledKinds = enabledKindsFromCapabilities(capabilities);
 
-  const requestedSources = parseSelectorSourceTypesParam(rawSources);
+  const sourceRequest = parseSelectorSourceTypesParamStrict(rawSources);
+  if (sourceRequest.invalidTokens.length || sourceRequest.types?.includes("USER")) {
+    return privateInboxJson({error:"Ungültige Zielgruppenquelle.",groups:[]},400);
+  }
+  const requestedSources = sourceRequest.types;
   if (requestedSources?.length) {
     const allowed = new Set(enabledKinds);
     enabledKinds = requestedSources
@@ -210,7 +165,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       httpStatus: 200,
       durationMs: Date.now() - startedAt,
     });
-    return NextResponse.json({ groups: [], noAccess: true });
+    return privateInboxJson({ groups: [], noAccess: true });
   }
 
   try {
@@ -225,19 +180,22 @@ export async function GET(request: Request): Promise<NextResponse> {
       cursors,
     });
 
-    const optionCount = groups.reduce((sum, g) => sum + g.options.length, 0);
+    const after = await resolveCommunicationAudienceCapabilities(authorityInput);
+    if (audienceCapabilitiesNarrowed(capabilities,after)) return privateInboxJson({error:sceSelectorDiscoverApiErrorBody(403),groups:[]},403);
+    const allowedGroups = groups.filter(group => enabledKinds.includes(group.kind));
+    const optionCount = allowedGroups.reduce((sum, g) => sum + g.options.length, 0);
     logDiscoverEvent(correlationId, {
       phase: "response_completed",
       permissionsResolved: true,
       enabledKinds: enabledKinds.join(","),
-      groupCount: groups.length,
+      groupCount: allowedGroups.length,
       optionCount,
       noAccess: false,
       httpStatus: 200,
       durationMs: Date.now() - startedAt,
     });
 
-    return NextResponse.json({ groups, noAccess: false });
+    return privateInboxJson({ groups: allowedGroups, noAccess: false });
   } catch (error) {
     logDiscoverEvent(correlationId, {
       phase: "response_error",
@@ -246,9 +204,6 @@ export async function GET(request: Request): Promise<NextResponse> {
       httpStatus: 500,
       durationMs: Date.now() - startedAt,
     });
-    return NextResponse.json(
-      { error: sceSelectorDiscoverApiErrorBody(500), groups: [] },
-      { status: 500 },
-    );
+    return privateInboxJson({ error: sceSelectorDiscoverApiErrorBody(500), groups: [] },500);
   }
 }

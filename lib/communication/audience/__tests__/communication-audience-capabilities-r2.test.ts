@@ -3,19 +3,20 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const mocks = vi.hoisted(() => ({
   getEffectivePermissions: vi.fn(),
+  tenant: vi.fn(),
 }));
 
+vi.mock("@/lib/db/prisma",()=>({prisma:{tenant:{findFirst:mocks.tenant}}}));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
-  createEffectivePermissionResolver: () => ({
-    getEffectivePermissions: mocks.getEffectivePermissions,
-  }),
+  readFreshRecordSources: async () => { const result = await mocks.getEffectivePermissions(); return result && {denied:new Set(),legacyDomainAdmin:false,...result}; },
 }));
 
 import { resolveCommunicationAudienceCapabilities } from "@/lib/communication/audience/communication-audience-capabilities";
 
 describe("resolveCommunicationAudienceCapabilities (R2)", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    mocks.tenant.mockResolvedValue({key:"club"});
   });
 
   it("TARGET_GROUP_MANAGEMENT — manager without communication send can see structural sources", async () => {
@@ -64,5 +65,28 @@ describe("resolveCommunicationAudienceCapabilities (R2)", () => {
       discoverContext: "TARGET_GROUP_MANAGEMENT",
     });
     expect(caps.orgUnits).toBe(false);
+  });
+});
+
+describe("current audience capability authority",()=>{
+  it("denied group-manage cannot be restored by generic administration",async()=>{
+    mocks.tenant.mockResolvedValue({key:"club"});
+    mocks.getEffectivePermissions.mockResolvedValue({tenant:[PERMISSIONS.USERS_MANAGE_MEMBERSHIPS],platform:[],denied:new Set([PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE])});
+    const caps=await resolveCommunicationAudienceCapabilities({tenantId:"t1",userId:"u1",context:{kind:"ORGANISATION",tenantId:"t1"},discoverContext:"TARGET_GROUP_MANAGEMENT"});
+    expect(Object.values(caps).every(value=>!value)).toBe(true);
+  });
+  it("requires a fresh exact member snapshot even for an existing tenant",async()=>{
+    mocks.tenant.mockResolvedValue({key:"club"});
+    mocks.getEffectivePermissions.mockResolvedValue(null);
+    const caps=await resolveCommunicationAudienceCapabilities({tenantId:"t1",userId:"u1",context:{kind:"ORGANISATION",tenantId:"t1"}});
+    expect(Object.values(caps).every(value=>!value)).toBe(true);
+  });
+  it("uses the same legacy administrator fallback as club send, not a separate selector-only rule",async()=>{
+    mocks.tenant.mockResolvedValue({key:"club"});
+    mocks.getEffectivePermissions.mockResolvedValue({tenant:[],platform:[],legacyDomainAdmin:true});
+    const caps=await resolveCommunicationAudienceCapabilities({tenantId:"t1",userId:"u1",context:{kind:"ORGANISATION",tenantId:"t1"}});
+    expect(Object.values(caps).every(Boolean)).toBe(true);
+    mocks.getEffectivePermissions.mockResolvedValue({tenant:[],platform:[],legacyDomainAdmin:true,denied:new Set([PERMISSIONS.COMMUNICATION_CLUB_SEND])});
+    expect(Object.values(await resolveCommunicationAudienceCapabilities({tenantId:"t1",userId:"u1",context:{kind:"ORGANISATION",tenantId:"t1"}})).every(value=>!value)).toBe(true);
   });
 });

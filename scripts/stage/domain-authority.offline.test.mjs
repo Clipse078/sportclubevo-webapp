@@ -19,7 +19,7 @@ const sponsor = (overrides = {}) => resolveSponsorAudienceAuthorization({...scop
 const club = (overrides = {}) => resolveClubCommunicationAuthorization({...scope,...overrides});
 const template = (overrides = {}) => resolvePlatformTemplateAuthorization({...scope,...overrides});
 const keys = [P.SPONSORING_VIEW,P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_VIEW,
-  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE, P.COMMUNICATION_INBOX_SETTINGS, P.COMMUNICATION_INBOX_VIEW, P.COMMUNICATION_INBOX_MANAGE, P.COMMUNICATION_INBOX_REPLY, P.COMMUNICATION_TEAM_SEND];
+  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE, P.COMMUNICATION_INBOX_SETTINGS, P.COMMUNICATION_INBOX_VIEW, P.COMMUNICATION_INBOX_MANAGE, P.COMMUNICATION_INBOX_REPLY, P.COMMUNICATION_TEAM_SEND, P.COMMUNICATION_ZIELGRUPPEN_MANAGE];
 
 beforeAll(async () => {
   fixture = await accessDatabase();
@@ -367,4 +367,37 @@ test("direct shared preview projects only current synthetic scope; actor and out
       } finally { await db.userPermissionOverride.delete({where:{id:grant.id}}); }
     });
   } finally { state.user=previous; }
+});
+
+test("actual legacy search, browse and capability endpoints agree on current effective actor and selector context",async()=>{
+  const { GET:search }=await import("../../app/api/communication/audience/search/route");
+  const { GET:discover }=await import("../../app/api/communication/audience/discover/route");
+  const { GET:capabilities }=await import("../../app/api/communication/audience/capabilities/route");
+  const prev=state.user;
+  state.user={id:"admin",effectiveUserId:"sender",activeTenantId:"club"};
+  const request=(context,kind="targetGroup")=>new Request(`https://example.invalid?context=${context}&kind=${kind}&category=${kind}&q=test`);
+  try {
+    await deny("sender",P.COMMUNICATION_CLUB_SEND,async()=>{
+      const team=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.COMMUNICATION_TEAM_SEND,effect:"ALLOW"}});
+      const group=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.COMMUNICATION_ZIELGRUPPEN_MANAGE,effect:"ALLOW"}});
+      try {
+        const result=await capabilities(request("DIRECT"));
+        expect(result.status).toBe(200);
+        expect((await result.json()).capabilities).toMatchObject({persons:true,targetGroups:false,wholeOrganisation:false});
+        expect((await search(request("DIRECT"))).status).toBe(403);
+        expect((await discover(request("ORGANISATION","team"))).status).toBe(403);
+        expect((await search(request("ORGANISATION","team"))).status).toBe(403);
+        const target=await capabilities(request("TARGET_GROUP_MANAGEMENT","team"));
+        expect((await target.json()).capabilities).toMatchObject({teams:true,wholeOrganisation:false,targetGroups:false});
+        const groups=await discover(new Request("https://example.invalid?context=TARGET_GROUP_MANAGEMENT&sources=TARGET_GROUP"));
+        expect(groups.status).toBe(200);
+        expect((await groups.json()).groups).toEqual([]);
+      } finally { await db.userPermissionOverride.deleteMany({where:{id:{in:[team.id,group.id]}}}); }
+    });
+    state.user={id:"admin",activeTenantId:"club"};
+    await deny("admin",P.COMMUNICATION_ZIELGRUPPEN_MANAGE,async()=>{
+      expect((await discover(request("TARGET_GROUP_MANAGEMENT","team"))).status).toBe(403);
+      expect((await search(request("TARGET_GROUP_MANAGEMENT","team"))).status).toBe(403);
+    });
+  } finally { state.user=prev; }
 });

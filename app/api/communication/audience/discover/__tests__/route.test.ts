@@ -16,7 +16,8 @@ vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: mocks.getActive
 vi.mock("@/lib/permissions/require-api-any-permission", () => ({
   requireApiAnyPermission: mocks.requireApiAnyPermission,
 }));
-vi.mock("@/lib/communication/audience/communication-audience-capabilities", () => ({
+vi.mock("@/lib/communication/audience/communication-audience-capabilities", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/communication/audience/communication-audience-capabilities")>(),
   resolveCommunicationAudienceCapabilities: mocks.resolveCommunicationAudienceCapabilities,
 }));
 vi.mock("@/lib/communication/audience/communication-audience-search-service", () => ({
@@ -89,13 +90,25 @@ describe("GET /api/communication/audience/discover", () => {
     );
   });
 
+  it.each(["USER","not-a-source","TEAM,not-a-source"])("rejects invalid requested source %s instead of broadening to all", async sources => {
+    const result=await GET(new Request(`https://example.invalid?context=ORGANISATION&sources=${sources}`));
+    expect(result.status).toBe(400);
+    expect(mocks.discoverCommunicationAudienceTargets).not.toHaveBeenCalled();
+  });
+
+  it("withholds an in-flight private result after live rights narrow", async () => {
+    const previous={wholeOrganisation:true,orgUnits:true,teams:true,roles:true,targetGroups:true,persons:true,externalContacts:true};
+    mocks.resolveCommunicationAudienceCapabilities.mockResolvedValueOnce(previous).mockResolvedValueOnce({...previous,wholeOrganisation:false,targetGroups:false,externalContacts:false});
+    mocks.auth.mockResolvedValue({user:{id:"original",effectiveUserId:"limited"}});
+    const res=await GET(new Request("http://local/api/communication/audience/discover?context=DIRECT&category=all&sources=team"));
+    expect(res.status).toBe(403);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(await res.json()).toMatchObject({groups:[]});
+    expect(mocks.discoverCommunicationAudienceTargets).toHaveBeenCalledWith(expect.objectContaining({senderUserId:"limited"}));
+  });
+
   it("returns 403 JSON for unauthorized API callers (no NEXT_REDIRECT)", async () => {
-    mocks.requireApiAnyPermission.mockResolvedValue({
-      ok: false,
-      status: 403,
-      error: "Forbidden",
-      session: { user: { id: "user-1" } },
-    });
+    mocks.resolveCommunicationAudienceCapabilities.mockResolvedValue({wholeOrganisation:false,orgUnits:false,teams:false,roles:false,targetGroups:false,persons:false,externalContacts:false});
     const req = new Request(
       "http://local/api/communication/audience/discover?context=ORGANISATION&category=all&q=&sources=orgUnit,team,role",
     );

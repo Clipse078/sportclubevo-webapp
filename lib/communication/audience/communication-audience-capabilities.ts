@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
+import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
-import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
 import { resolveLiveDirectMessageScope } from "@/lib/communication/direct/live-direct-scope";
 import { tenantPermissionsIncludeZielgruppenManage } from "@/lib/communication/zielgruppen/route-access";
+import { clubDomainCapabilities } from "@/lib/permissions/domain-access-policy";
 import type { CommunicationAudienceDiscoverContextParam } from "@/lib/sce/list-selector/selector-authorization-context";
 
 export type CommunicationAudienceCapabilities = {
@@ -34,18 +34,19 @@ export async function resolveCommunicationAudienceCapabilities(input: {
     };
   }
 
-  const resolver = createEffectivePermissionResolver(prisma);
-  const { tenant } = await resolver.getEffectivePermissions({
-    userId: input.userId,
-    tenantId: input.tenantId,
-  });
-
-  const has = (key: string) => tenant.includes(key);
+  const inactive = {
+    wholeOrganisation: false, orgUnits: false, teams: false, targetGroups: false,
+    roles: false, persons: false, externalContacts: false,
+  };
+  if (input.context.kind !== "ORGANISATION" || input.context.tenantId !== input.tenantId) return inactive;
+  const tenant = await prisma.tenant.findFirst({where:{id:input.tenantId,status:"ACTIVE"},select:{key:true}});
+  if (!tenant) return inactive;
+  const effective = await readFreshRecordSources(prisma,{tenantId:input.tenantId,tenantKey:tenant.key,userId:input.userId});
+  if (!effective) return inactive;
 
   if (input.discoverContext === "TARGET_GROUP_MANAGEMENT") {
-    const canManage =
-      tenantPermissionsIncludeZielgruppenManage(tenant) ||
-      TENANT_ADMINISTRATION_PERMISSIONS.some((key) => has(key));
+    const canManage = !effective.denied.has(PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE) &&
+      tenantPermissionsIncludeZielgruppenManage(effective.tenant);
     return {
       wholeOrganisation: false,
       orgUnits: canManage,
@@ -57,7 +58,7 @@ export async function resolveCommunicationAudienceCapabilities(input: {
     };
   }
 
-  const canSend = has(PERMISSIONS.COMMUNICATION_CLUB_SEND);
+  const canSend = clubDomainCapabilities(effective,effective.legacyDomainAdmin).canSend;
   return {
     wholeOrganisation: canSend,
     orgUnits: canSend,
@@ -68,3 +69,13 @@ export async function resolveCommunicationAudienceCapabilities(input: {
     externalContacts: canSend,
   };
 }
+
+/** If rights narrowed during a private read, do not return its earlier data. */
+export function audienceCapabilitiesNarrowed(before: CommunicationAudienceCapabilities, after: CommunicationAudienceCapabilities): boolean {
+  return (Object.keys(before) as Array<keyof CommunicationAudienceCapabilities>).some(key => before[key] && !after[key]);
+}
+
+export const audienceSearchCapability = {
+  person: "persons", team: "teams", orgUnit: "orgUnits", role: "roles",
+  targetGroup: "targetGroups", external: "externalContacts",
+} as const;

@@ -2,7 +2,6 @@
  * SCE-SELECTOR-01R2 — communication audience discover authorization recovery
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -17,7 +16,8 @@ vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: mocks.getActive
 vi.mock("@/lib/permissions/require-api-any-permission", () => ({
   requireApiAnyPermission: mocks.requireApiAnyPermission,
 }));
-vi.mock("@/lib/communication/audience/communication-audience-capabilities", () => ({
+vi.mock("@/lib/communication/audience/communication-audience-capabilities", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/communication/audience/communication-audience-capabilities")>(),
   resolveCommunicationAudienceCapabilities: mocks.resolveCommunicationAudienceCapabilities,
 }));
 vi.mock("@/lib/communication/audience/communication-audience-search-service", () => ({
@@ -58,10 +58,7 @@ describe("GET /api/communication/audience/discover (R2 authorization)", () => {
     );
     const res = await GET(req);
     expect(res.status).toBe(200);
-    expect(mocks.requireApiAnyPermission).toHaveBeenCalledWith(
-      expect.arrayContaining([PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE]),
-      "tenant-1",
-    );
+    expect(mocks.resolveCommunicationAudienceCapabilities).toHaveBeenCalledWith(expect.objectContaining({tenantId:"tenant-1",userId:"user-1",discoverContext:"TARGET_GROUP_MANAGEMENT"}));
     expect(mocks.resolveCommunicationAudienceCapabilities).toHaveBeenCalledWith(
       expect.objectContaining({ discoverContext: "TARGET_GROUP_MANAGEMENT" }),
     );
@@ -78,19 +75,11 @@ describe("GET /api/communication/audience/discover (R2 authorization)", () => {
       "http://local/api/communication/audience/discover?context=ORGANISATION&category=all&q=&sources=orgUnit",
     );
     await GET(req);
-    expect(mocks.requireApiAnyPermission).toHaveBeenCalledWith(
-      expect.arrayContaining([PERMISSIONS.COMMUNICATION_CLUB_SEND]),
-      "tenant-1",
-    );
+    expect(mocks.resolveCommunicationAudienceCapabilities).toHaveBeenCalledWith(expect.objectContaining({tenantId:"tenant-1",userId:"user-1",discoverContext:"ORGANISATION"}));
   });
 
   it("returns German 403 body (not raw Forbidden)", async () => {
-    mocks.requireApiAnyPermission.mockResolvedValue({
-      ok: false,
-      status: 403,
-      error: "Forbidden",
-      session: { user: { id: "user-1" } },
-    });
+    mocks.resolveCommunicationAudienceCapabilities.mockResolvedValue({wholeOrganisation:false,orgUnits:false,teams:false,roles:false,targetGroups:false,persons:false,externalContacts:false});
     const req = new Request(
       "http://local/api/communication/audience/discover?context=TARGET_GROUP_MANAGEMENT&category=all&q=&sources=orgUnit",
     );
