@@ -20,7 +20,8 @@ import {
   isClubEventRelevantForParticipationAttention,
   isClubEventType,
 } from "@/lib/events/domain-audience/club-event-relevance";
-import { permissionKeysIncludeClubEventAudienceView } from "@/lib/events/domain-audience/club-event-authorization";
+import { canDiscoverClubEventAudience } from "@/lib/events/domain-audience/club-event-authorization";
+import { clubEventAudienceEventWhere } from "@/lib/events/club-event-participation-audience-policy";
 
 export const clubEventTeilnahmeDomainAudienceSource: DomainAudienceSource = {
   key: EVENTS_TEILNAHME_REGISTRY_KEY,
@@ -31,14 +32,14 @@ export const clubEventTeilnahmeDomainAudienceSource: DomainAudienceSource = {
     "Live Zielgruppen aus Teilnahmeanfragen für Vereinsanlässe (Einladungsliste, aktueller Rückmeldungsstand).",
   requiredPermissions: [PERMISSIONS.EVENTS_VIEW],
   async canDiscover(ctx) {
-    return permissionKeysIncludeClubEventAudienceView(ctx.permissionKeys);
+    return canDiscoverClubEventAudience(ctx);
   },
-  async searchCandidates({ tenantId, query, limit }) {
+  async searchCandidates({ tenantId, senderUserId, query, limit }) {
+    if (!await canDiscoverClubEventAudience({ tenantId, userId: senderUserId })) return [];
     const now = new Date();
     const events = await prisma.event.findMany({
       where: {
-        tenantId,
-        type: "OTHER",
+        ...clubEventAudienceEventWhere(tenantId),
         participationResponseDueAt: { not: null },
         status: { in: ["SCHEDULED", "LIVE"] },
       },
@@ -96,6 +97,7 @@ export const clubEventTeilnahmeDomainAudienceSource: DomainAudienceSource = {
       }
     }
 
+    if (!await canDiscoverClubEventAudience({ tenantId, userId: senderUserId })) return [];
     return candidates.slice(0, Math.min(Math.max(limit, 1), 50));
   },
   toAudienceComponent() {

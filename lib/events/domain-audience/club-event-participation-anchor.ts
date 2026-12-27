@@ -5,6 +5,7 @@
 import { prisma } from "@/lib/db/prisma";
 import type { ResolvedEventParticipationAnchor } from "@/lib/communication/event/event-participation-anchor";
 import { TeamCommunicationNotFoundError } from "@/lib/communication/team/team-communication-errors";
+import { clubEventAudienceEventWhere } from "@/lib/events/club-event-participation-audience-policy";
 import { isClubEventType } from "@/lib/events/domain-audience/club-event-relevance";
 
 export async function resolveClubEventParticipationAnchor(input: {
@@ -12,7 +13,7 @@ export async function resolveClubEventParticipationAnchor(input: {
   eventId: string;
 }): Promise<ResolvedEventParticipationAnchor> {
   const calendarEvent = await prisma.event.findFirst({
-    where: { id: input.eventId, tenantId: input.tenantId, type: "OTHER" },
+    where: { id: input.eventId, ...clubEventAudienceEventWhere(input.tenantId) },
     select: {
       id: true,
       title: true,
@@ -20,9 +21,14 @@ export async function resolveClubEventParticipationAnchor(input: {
       type: true,
       teamId: true,
       teamSeasonId: true,
+      team: { select: { tenantId: true } },
+      teamSeason: { select: { teamId: true, team: { select: { tenantId: true } } } },
     },
   });
-  if (!calendarEvent || !isClubEventType(calendarEvent.type)) {
+  if (!calendarEvent || !isClubEventType(calendarEvent.type)
+      || (calendarEvent.teamId && calendarEvent.team?.tenantId !== input.tenantId)
+      || (calendarEvent.teamSeasonId && (calendarEvent.teamSeason?.team.tenantId !== input.tenantId
+        || calendarEvent.teamSeason.teamId !== calendarEvent.teamId))) {
     throw new TeamCommunicationNotFoundError("club event not found");
   }
 

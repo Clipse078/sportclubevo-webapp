@@ -66,6 +66,7 @@ export async function POST(request: Request, context: RouteContext) {
         roleId: typeof body?.roleId === "string" ? body.roleId : null,
       },
       userId,
+      session.user.id ?? userId,
     );
     await ensureClubEventParticipationResponses(tenantId, eventId);
     const entries = await listClubEventAudienceEntries(tenantId, eventId);

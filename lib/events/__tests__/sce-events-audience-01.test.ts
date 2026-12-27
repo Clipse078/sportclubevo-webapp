@@ -14,6 +14,8 @@ import {
 import { DomainAudienceError } from "@/lib/communication/platform/audience/domain-audience-errors";
 import { TeamCommunicationNotFoundError } from "@/lib/communication/team/team-communication-errors";
 import { listEventParticipationSubjectPersonIds } from "@/lib/communication/event/event-participation-recipients";
+import { materializeClubEventParticipationAudienceComponent } from "@/lib/events/domain-audience/club-event-recipient-materialization";
+import { clubEventTeilnahmeDomainAudienceSource } from "@/lib/events/domain-audience/club-event-domain-audience-source";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { ensureEventsDomainAudienceRegistered } from "@/lib/events/domain-audience/register-events-domain-audience";
 import {
@@ -40,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   participationResponse: { findMany: vi.fn() },
   resolveClubEventInviteePersonIds: vi.fn(),
   getEffectivePermissions: vi.fn(),
+  liveEventAccess: vi.fn(),
   resolveClubCommunicationAuthorization: vi.fn(),
   resolveTeamCommunicationAuthorization: vi.fn(),
   createTeamCommunicationDraft: vi.fn(),
@@ -64,6 +67,10 @@ vi.mock("@/lib/db/prisma", () => ({
 vi.mock("@/lib/events/club-event-participation-audience-service", () => ({
   resolveClubEventInviteePersonIds: (...args: unknown[]) =>
     mocks.resolveClubEventInviteePersonIds(...args),
+}));
+
+vi.mock("@/lib/events/club-event-participation-audience-access", () => ({
+  readLiveClubEventAudienceAccess: (...args: unknown[]) => mocks.liveEventAccess(...args),
 }));
 
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
@@ -148,6 +155,8 @@ describe("SCE-EVENTS-AUDIENCE-01", () => {
     ensureTrainingDomainAudienceRegistered();
     ensureSpielbetriebDomainAudienceRegistered();
     mocks.tenant.findFirst.mockResolvedValue({ key: "demo" });
+    mocks.liveEventAccess.mockReset();
+    mocks.liveEventAccess.mockResolvedValue({canView:true,canManage:true});
     mocks.resolveClubEventInviteePersonIds.mockResolvedValue(["p1", "p2", "p3"]);
     mocks.eventParticipationAudienceEntry.findMany.mockImplementation(async () =>
       (await mocks.resolveClubEventInviteePersonIds()).map((personId: string) => ({
@@ -280,6 +289,7 @@ describe("SCE-EVENTS-AUDIENCE-01", () => {
     const withOutstanding = await evaluateClubEventParticipationOperationalAttention(ctx);
     expect(withOutstanding).toHaveLength(1);
     expect(withOutstanding[0]?.count).toBe(2);
+    expect(withOutstanding[0]?.actions).toEqual([]);
 
     mocks.participationResponse.findMany.mockResolvedValue([
       { eventId: EVENT, personId: "p1", status: "YES" },
@@ -398,6 +408,8 @@ describe("SCE-EVENTS-AUDIENCE-01", () => {
       ...defaultEventRow(),
       teamId: "team-1",
       teamSeasonId: "ts-1",
+      team: { tenantId: TENANT },
+      teamSeason: { teamId: "team-1", team: { tenantId: TENANT } },
     };
     mocks.event.findFirst.mockResolvedValue(teamScoped);
     mocks.teamSeason.findFirst.mockResolvedValue({ id: "ts-1", teamId: "team-1", seasonId: "s-1" });
@@ -416,6 +428,47 @@ describe("SCE-EVENTS-AUDIENCE-01", () => {
       ]),
     });
     expect(mocks.createTeamCommunicationDraft).toHaveBeenCalled();
+    expect(mocks.createClubCommunicationDraft).not.toHaveBeenCalled();
+  });
+
+  it("stale caller keys cannot authorize private audience discovery, direct candidate search, materialization or counts", async () => {
+    mocks.liveEventAccess.mockResolvedValue({canView:false,canManage:false});
+    const ctx = { tenantId:TENANT,userId:"user-1",permissionKeys:new Set([PERMISSIONS.EVENTS_VIEW,PERMISSIONS.EVENTS_MANAGE]),now:new Date() };
+    expect(await getAuthorizedDomainAudienceSource(ctx,EVENTS_TEILNAHME_REGISTRY_KEY)).toBeNull();
+    expect(await clubEventTeilnahmeDomainAudienceSource.searchCandidates({tenantId:TENANT,senderUserId:"user-1",query:"",limit:10})).toEqual([]);
+    expect(await evaluateClubEventParticipationOperationalAttention(ctx)).toEqual([]);
+    await expect(materializeClubEventParticipationAudienceComponent({tenantId:TENANT,senderUserId:"user-1",candidateId:candidateNotResponded(),permissionKeys:new Set([PERMISSIONS.EVENTS_VIEW])})).rejects.toThrow("EVENTS_AUDIENCE_VIEW_DENIED");
+    expect(mocks.event.findMany).not.toHaveBeenCalled();
+    expect(mocks.event.findFirst).not.toHaveBeenCalled();
+    expect(mocks.resolveClubEventInviteePersonIds).not.toHaveBeenCalled();
+  });
+
+  it("permission withdrawn during materialization cannot return private recipients", async () => {
+    mocks.liveEventAccess.mockResolvedValueOnce({canView:true,canManage:true}).mockResolvedValueOnce({canView:false,canManage:false});
+    mocks.participationResponse.findMany.mockResolvedValue([]);
+    await expect(materializeClubEventParticipationAudienceComponent({tenantId:TENANT,senderUserId:"user-1",candidateId:candidateNotResponded()})).rejects.toThrow("EVENTS_AUDIENCE_VIEW_DENIED");
+    expect(mocks.resolveClubEventInviteePersonIds).toHaveBeenCalled();
+  });
+
+  it("permission withdrawn after the count or after draft creation prevents reminder delivery", async () => {
+    const input = {tenantId:TENANT,userId:"user-1",candidateId:candidateNotResponded(),permissionKeys:new Set([PERMISSIONS.EVENTS_MANAGE,PERMISSIONS.COMMUNICATION_CLUB_SEND])};
+    mocks.participationResponse.findMany.mockResolvedValue([]);
+    mocks.liveEventAccess.mockResolvedValueOnce({canView:true,canManage:true}).mockResolvedValueOnce({canView:true,canManage:false});
+    await expect(executeClubEventOutstandingParticipationReminder(input)).rejects.toThrow("EVENTS_AUDIENCE_MANAGE_DENIED");
+    expect(mocks.createClubCommunicationDraft).not.toHaveBeenCalled();
+    expect(mocks.publishClubCommunication).not.toHaveBeenCalled();
+    mocks.liveEventAccess.mockReset();
+    mocks.liveEventAccess.mockResolvedValueOnce({canView:true,canManage:true}).mockResolvedValueOnce({canView:true,canManage:true}).mockResolvedValueOnce({canView:true,canManage:true}).mockResolvedValueOnce({canView:true,canManage:false});
+    mocks.createClubCommunicationDraft.mockResolvedValue({id:"synthetic-draft"});
+    await expect(executeClubEventOutstandingParticipationReminder(input)).rejects.toThrow("EVENTS_AUDIENCE_MANAGE_DENIED");
+    expect(mocks.createClubCommunicationDraft).toHaveBeenCalledTimes(1);
+    expect(mocks.publishClubCommunication).not.toHaveBeenCalled();
+  });
+
+  it("foreign team association cannot become a reminder destination", async () => {
+    mocks.event.findFirst.mockResolvedValue({...defaultEventRow(),teamId:"team-foreign",teamSeasonId:"ts-foreign",team:{tenantId:"foreign"},teamSeason:{teamId:"team-foreign",team:{tenantId:"foreign"}}});
+    await expect(executeClubEventOutstandingParticipationReminder({tenantId:TENANT,userId:"user-1",candidateId:candidateNotResponded(),permissionKeys:new Set([PERMISSIONS.EVENTS_MANAGE,PERMISSIONS.COMMUNICATION_CLUB_SEND])})).rejects.toBeInstanceOf(TeamCommunicationNotFoundError);
+    expect(mocks.createTeamCommunicationDraft).not.toHaveBeenCalled();
     expect(mocks.createClubCommunicationDraft).not.toHaveBeenCalled();
   });
 

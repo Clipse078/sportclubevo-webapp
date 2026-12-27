@@ -20,13 +20,7 @@ import {
 import { resolveClubEventParticipationAnchor } from "@/lib/events/domain-audience/club-event-participation-anchor";
 import { prisma } from "@/lib/db/prisma";
 import { TeamCommunicationNotFoundError } from "@/lib/communication/team/team-communication-errors";
-import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
-
-async function loadPermissionKeys(tenantId: string, userId: string): Promise<Set<string>> {
-  const resolver = createEffectivePermissionResolver(prisma);
-  const { tenant } = await resolver.getEffectivePermissions({ userId, tenantId });
-  return new Set(tenant);
-}
+import { clubEventAudienceEventWhere } from "@/lib/events/club-event-participation-audience-policy";
 
 export async function materializeClubEventParticipationAudienceComponent(input: {
   tenantId: string;
@@ -40,19 +34,13 @@ export async function materializeClubEventParticipationAudienceComponent(input: 
     throw new Error(`Ungültige Veranstaltungsteilnahme-Zielgruppe «${input.candidateId}».`);
   }
 
-  const permissionKeys =
-    input.permissionKeys ?? (await loadPermissionKeys(input.tenantId, input.senderUserId));
-  await assertClubEventAudienceView({
-    tenantId: input.tenantId,
-    userId: input.senderUserId,
-    permissionKeys,
-  });
+  const actor = { tenantId: input.tenantId, userId: input.senderUserId, permissionKeys: input.permissionKeys };
+  await assertClubEventAudienceView(actor);
 
   const event = await prisma.event.findFirst({
     where: {
       id: parsed.eventId,
-      tenantId: input.tenantId,
-      type: "OTHER",
+      ...clubEventAudienceEventWhere(input.tenantId),
     },
     select: {
       id: true,
@@ -101,6 +89,7 @@ export async function materializeClubEventParticipationAudienceComponent(input: 
     preset: parsed.preset,
   });
 
+  await assertClubEventAudienceView(actor);
   const label = clubEventAudienceDisplayLabel({
     eventTitle: event.title,
     eventStartAt: event.startAt,

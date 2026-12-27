@@ -5,7 +5,6 @@
 import { parseClubEventAudienceCandidateId } from "@/lib/events/domain-audience/club-event-audience-candidates";
 import {
   assertClubEventParticipationReminderSend,
-  permissionKeysIncludeClubEventAudienceManage,
 } from "@/lib/events/domain-audience/club-event-authorization";
 import {
   isClubEventRelevantForParticipationAttention,
@@ -26,7 +25,7 @@ import {
 import { listParticipationSubjectPersonIds } from "@/lib/participation/participation-audience-resolution";
 import { prisma } from "@/lib/db/prisma";
 import { TeamCommunicationNotFoundError } from "@/lib/communication/team/team-communication-errors";
-import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
+import { clubEventAudienceEventWhere } from "@/lib/events/club-event-participation-audience-policy";
 import { resolveTeamCommunicationAuthorization } from "@/lib/communication/team/team-communication-authorization";
 import { resolveTenantKey } from "@/lib/spielbetrieb/domain-audience/spielbetrieb-team-authorization";
 
@@ -36,12 +35,6 @@ export type ClubEventParticipationReminderResult = {
   duplicate?: boolean;
   resolvedOutstandingCount: number;
 };
-
-async function loadPermissionKeys(tenantId: string, userId: string): Promise<Set<string>> {
-  const resolver = createEffectivePermissionResolver(prisma);
-  const { tenant } = await resolver.getEffectivePermissions({ userId, tenantId });
-  return new Set(tenant);
-}
 
 export async function executeClubEventOutstandingParticipationReminder(input: {
   tenantId: string;
@@ -60,20 +53,14 @@ export async function executeClubEventOutstandingParticipationReminder(input: {
     throw new Error("Erinnerung senden ist nur für «Rückmeldung ausstehend» verfügbar.");
   }
 
-  const permissionKeys =
-    input.permissionKeys ?? (await loadPermissionKeys(input.tenantId, input.userId));
-  await assertClubEventParticipationReminderSend({
-    tenantId: input.tenantId,
-    userId: input.userId,
-    permissionKeys,
-  });
+  const actor = { tenantId: input.tenantId, userId: input.userId, permissionKeys: input.permissionKeys };
+  await assertClubEventParticipationReminderSend(actor);
 
   const now = input.now ?? new Date();
   const event = await prisma.event.findFirst({
     where: {
       id: parsed.eventId,
-      tenantId: input.tenantId,
-      type: "OTHER",
+      ...clubEventAudienceEventWhere(input.tenantId),
     },
     select: {
       id: true,
@@ -128,6 +115,8 @@ export async function executeClubEventOutstandingParticipationReminder(input: {
     };
   }
 
+  // Re-check after resolving private counts, before creating or publishing.
+  await assertClubEventParticipationReminderSend(actor);
   const teamId = event.teamId?.trim();
   const teamSeasonId = event.teamSeasonId?.trim();
   if (teamId && teamSeasonId) {
@@ -142,6 +131,7 @@ export async function executeClubEventOutstandingParticipationReminder(input: {
       throw new TeamCommunicationNotFoundError("team communication send denied for club event");
     }
 
+    await assertClubEventParticipationReminderSend(actor);
     const result = await sendEventNoResponseSmartReminder({
       tenantId: input.tenantId,
       teamId,
@@ -161,10 +151,6 @@ export async function executeClubEventOutstandingParticipationReminder(input: {
     };
   }
 
-  if (!permissionKeysIncludeClubEventAudienceManage(permissionKeys)) {
-    throw new TeamCommunicationNotFoundError("events manage required");
-  }
-
   const subjectPersonIds = await listEventParticipationSubjectPersonIds({
     anchor,
     preset: "NOT_RESPONDED",
@@ -172,6 +158,10 @@ export async function executeClubEventOutstandingParticipationReminder(input: {
   const bodyText =
     input.bodyText?.trim() || defaultEventNoResponseReminderBody(event.title);
   const audienceSpec = eventAudienceSpecFromPersonIds(subjectPersonIds);
+  await assertClubEventParticipationReminderSend(actor);
+  if (subjectPersonIds.length === 0) {
+    return { recipientCount: 0, communicationId: null, resolvedOutstandingCount: 0 };
+  }
   const draft = await createClubCommunicationDraft({
     tenantId: input.tenantId,
     senderUserId: input.userId,
@@ -180,6 +170,7 @@ export async function executeClubEventOutstandingParticipationReminder(input: {
     audienceSpec,
     contextRef: eventCommunicationContext(event.id),
   });
+  await assertClubEventParticipationReminderSend(actor);
   const published = await publishClubCommunication({
     tenantId: input.tenantId,
     communicationId: draft.id,

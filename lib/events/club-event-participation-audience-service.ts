@@ -17,6 +17,7 @@ import {
   clubEventAudienceReferenceSelect,
   type ClubEventAudienceReference,
 } from "./club-event-participation-audience-policy";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { assertClubEventAudienceManage } from "./club-event-participation-audience-access";
 
 export type ClubEventAudienceEntryDto = {
@@ -177,6 +178,7 @@ export async function replaceClubEventAudiencePerson(
   eventId: string,
   personId: string,
   actorUserId: string,
+  authenticatedActorUserId = actorUserId,
 ): Promise<void> {
   const data = audienceData(tenantId, eventId, { kind: "PERSON", personId }, actorUserId);
   const previousEntries = await prisma.$transaction(async (tx) => {
@@ -187,10 +189,17 @@ export async function replaceClubEventAudiencePerson(
       where: { ...clubEventAudienceEntryWhere(tenantId, [eventId]), kind: "PERSON" },
       select: clubEventAudienceReferenceSelect,
     });
-    await tx.eventParticipationAudienceEntry.deleteMany({
+    const removed = await tx.eventParticipationAudienceEntry.deleteMany({
       where: { tenantId, eventId, kind: "PERSON" },
     });
-    await tx.eventParticipationAudienceEntry.create({ data });
+    const added = await tx.eventParticipationAudienceEntry.create({ data, select: { id: true } });
+    await writeAuditRecord(tx, {
+      tenantId, actorUserId: authenticatedActorUserId, effectiveUserId: actorUserId,
+      moduleKey: "events", entityType: "ClubEventParticipationAudience", entityId: eventId,
+      action: "club-event.audience.replace-person",
+      beforeJson: { count: removed.count },
+      afterJson: { count: 1, entryId: added.id, kind: "PERSON" },
+    });
     return previous;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   scheduleAudienceRefresh(tenantId, eventId, previousEntries);
@@ -201,6 +210,7 @@ export async function addClubEventAudienceEntry(
   eventId: string,
   input: AudienceTarget,
   actorUserId: string,
+  authenticatedActorUserId = actorUserId,
 ): Promise<void> {
   const data = audienceData(tenantId, eventId, input, actorUserId);
   await prisma.$transaction(async (tx) => {
@@ -214,7 +224,13 @@ export async function addClubEventAudienceEntry(
       select: { id: true },
     });
     if (existing) return;
-    await tx.eventParticipationAudienceEntry.create({ data });
+    const added = await tx.eventParticipationAudienceEntry.create({ data, select: { id: true } });
+    await writeAuditRecord(tx, {
+      tenantId, actorUserId: authenticatedActorUserId, effectiveUserId: actorUserId,
+      moduleKey: "events", entityType: "ClubEventParticipationAudience", entityId: eventId,
+      action: "club-event.audience.add",
+      afterJson: { entryId: added.id, kind: data.kind },
+    });
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   scheduleAudienceRefresh(tenantId, eventId);
 }
@@ -224,6 +240,7 @@ export async function removeClubEventAudienceEntry(
   eventId: string,
   entryId: string,
   actorUserId: string,
+  authenticatedActorUserId = actorUserId,
 ): Promise<void> {
   const previousEntries = await prisma.$transaction(async (tx) => {
     await assertClubEventAudienceManage(tenantId, actorUserId, tx);
@@ -239,6 +256,13 @@ export async function removeClubEventAudienceEntry(
       where: { id: entryId, tenantId, eventId, event: clubEventAudienceEventWhere(tenantId) },
     });
     if (result.count !== 1) throw new Error("ENTRY_NOT_FOUND");
+    await writeAuditRecord(tx, {
+      tenantId, actorUserId: authenticatedActorUserId, effectiveUserId: actorUserId,
+      moduleKey: "events", entityType: "ClubEventParticipationAudience", entityId: eventId,
+      action: "club-event.audience.remove",
+      beforeJson: { entryId },
+      afterJson: { removed: true },
+    });
     return previous;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   scheduleAudienceRefresh(tenantId, eventId, previousEntries);

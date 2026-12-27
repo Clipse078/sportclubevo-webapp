@@ -9,6 +9,10 @@ import { domainCapabilityReview } from "../../lib/permissions/domain-access-poli
 import { readFreshRecordSources } from "../../lib/permissions/services/effective-permission-resolver";
 import { listParticipationSubjectPersonIds } from "../../lib/participation/participation-audience-resolution";
 import { buildResolvedEventParticipationAnchorFromKnown, countNotRespondedParticipantsByContextEventId } from "../../lib/participation/batch-not-responded-participation-counts";
+import { clubEventTeilnahmeDomainAudienceSource } from "../../lib/events/domain-audience/club-event-domain-audience-source";
+import { materializeClubEventParticipationAudienceComponent } from "../../lib/events/domain-audience/club-event-recipient-materialization";
+import { evaluateClubEventParticipationOperationalAttention } from "../../lib/events/operational-attention/club-event-participation-attention-source";
+import { buildClubEventAudienceCandidateId } from "../../lib/events/domain-audience/club-event-audience-candidates";
 import { GET, POST } from "../../app/api/events/[eventId]/participation-audience/route";
 import { DELETE } from "../../app/api/events/[eventId]/participation-audience/[entryId]/route";
 const m = vi.hoisted(() => ({ db: null, user: {id:"manager",activeTenantId:"club"}, invalidate:vi.fn(async()=>{}), reconcile:vi.fn(), collaboration:vi.fn() }));
@@ -73,7 +77,7 @@ beforeAll(async () => {
     {id:"foreign-branch",tenantId:"club",key:"foreign-branch",name:"Orphan",parentId:"foreign-root"},
   ]});
   await db.event.createMany({data:[
-    {id:"a",type:"OTHER",tenantId:"club"},{id:"b",type:"OTHER",tenantId:"club"},
+    {id:"a",type:"OTHER",tenantId:"club",participationResponseDueAt:ts},{id:"b",type:"OTHER",tenantId:"club",participationResponseDueAt:ts},
     {id:"stale",type:"OTHER",tenantId:"club",status:"ARCHIVED"},
     {id:"foreign-event",type:"OTHER",tenantId:"other"},
     {id:"match",type:"MATCH",tenantId:"club",teamId:"home",teamSeasonId:"season-home"},
@@ -131,9 +135,14 @@ test("current actor, targets and the requested parent must all be valid, and rep
   await direct("b","p2"); await direct("b","p2");
   const added = await db.eventParticipationAudienceEntry.findMany({where:{eventId:"b",personId:"p2"}});
   expect(added).toHaveLength(1);
+  const addAudit = await db.auditLog.findMany({where:{tenantId:"club",entityId:"b",action:"club-event.audience.add"}});
+  expect(addAudit).toHaveLength(1);
+  expect(addAudit[0]).toMatchObject({actorUserId:"manager",afterJson:{entryId:added[0].id,kind:"PERSON"}});
+  expect(JSON.stringify(addAudit[0].afterJson)).not.toContain("p2");
   await removeClubEventAudienceEntry("club","b",added[0].id,"manager");
   expect(await db.eventParticipationAudienceEntry.findUnique({where:{id:added[0].id}})).toBeNull();
   expect(m.invalidate).toHaveBeenLastCalledWith("club","b",[{kind:"PERSON",personId:"p2",teamId:null,orgUnitId:null,roleId:null}]);
+  expect(await db.auditLog.findFirst({where:{tenantId:"club",entityId:"b",action:"club-event.audience.remove"}})).toMatchObject({actorUserId:"manager",beforeJson:{entryId:added[0].id},afterJson:{removed:true}});
 });
 
 test("route and effective review obey exact membership, explicit denial, and private response policy", async () => {
@@ -183,4 +192,35 @@ test("route and effective review obey exact membership, explicit denial, and pri
   expect((await deleted.json()).entries.some(x=>x.id===added.id)).toBe(false);
   expect(m.reconcile).toHaveBeenCalledTimes(1);
   expect(m.collaboration).toHaveBeenCalledTimes(2);
+});
+
+test("discovery, direct search, materialization and attention counts use the actual active permission snapshot, not stale keys", async () => {
+  const caller={tenantId:"club",userId:"reader",permissionKeys:new Set([P.EVENTS_VIEW]),now:new Date("2029-01-01")};
+  const query={tenantId:"club",senderUserId:"reader",query:"",limit:20};
+  const input={tenantId:"club",senderUserId:"reader",candidateId:buildClubEventAudienceCandidateId({eventId:"a",preset:"NOT_RESPONDED"}),now:caller.now};
+  expect(await clubEventTeilnahmeDomainAudienceSource.canDiscover(caller)).toBe(true);
+  expect((await clubEventTeilnahmeDomainAudienceSource.searchCandidates(query)).length).toBeGreaterThan(0);
+  const component=await materializeClubEventParticipationAudienceComponent(input);
+  expect(component.explicit.includePersonIds.sort()).toEqual(["p1","p2"]);
+  const attention=await evaluateClubEventParticipationOperationalAttention(caller);
+  expect(attention.find(x=>x.contextEntityId==="a")).toMatchObject({count:2,actions:[]});
+  const denial=await db.userPermissionOverride.create({data:{userId:"reader",tenantId:"club",permissionId:P.EVENTS_VIEW,effect:"DENY"}});
+  try {
+    expect(await clubEventTeilnahmeDomainAudienceSource.canDiscover(caller)).toBe(false);
+    expect(await clubEventTeilnahmeDomainAudienceSource.searchCandidates(query)).toEqual([]);
+    expect(await evaluateClubEventParticipationOperationalAttention(caller)).toEqual([]);
+    await expect(materializeClubEventParticipationAudienceComponent(input)).rejects.toThrow("EVENTS_AUDIENCE_VIEW_DENIED");
+  } finally { await db.userPermissionOverride.delete({where:{id:denial.id}}); }
+  expect(await clubEventTeilnahmeDomainAudienceSource.searchCandidates({...query,senderUserId:"other-user"})).toEqual([]);
+});
+
+test("disposable audit writer failure rolls back a new audience entry", async () => {
+  // This is an isolated embedded database with synthetic records only.
+  await db.$executeRawUnsafe(`ALTER TABLE "AuditLog" ADD CONSTRAINT "test_event_audience_audit_failure" CHECK ("action" <> 'club-event.audience.add' OR "entityId" <> 'a')`);
+  try {
+    await expect(direct("a","p3")).rejects.toThrow();
+    expect(await db.eventParticipationAudienceEntry.findFirst({where:{eventId:"a",personId:"p3"}})).toBeNull();
+  } finally {
+    await db.$executeRawUnsafe('ALTER TABLE "AuditLog" DROP CONSTRAINT "test_event_audience_audit_failure"');
+  }
 });

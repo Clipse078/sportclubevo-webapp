@@ -23,7 +23,9 @@ import {
   isClubEventRelevantForParticipationAttention,
   isClubEventType,
 } from "@/lib/events/domain-audience/club-event-relevance";
-import { permissionKeysIncludeClubEventAudienceView } from "@/lib/events/domain-audience/club-event-authorization";
+import { canDiscoverClubEventAudience, assertClubEventParticipationReminderSend } from "@/lib/events/domain-audience/club-event-authorization";
+import { clubEventAudienceEventWhere } from "@/lib/events/club-event-participation-audience-policy";
+import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
 import { getVeranstaltungHref } from "@/lib/events/veranstaltung-navigation";
 
 export const CLUB_EVENT_PARTICIPATION_OUTSTANDING_ATTENTION_KIND =
@@ -41,19 +43,18 @@ export const clubEventParticipationOutstandingAttentionSource: DomainOperational
     domainKey: EVENTS_DOMAIN_KEY,
     requiredPermissions: [PERMISSIONS.EVENTS_VIEW],
     async canDiscover(ctx) {
-      return permissionKeysIncludeClubEventAudienceView(ctx.permissionKeys);
+      return canDiscoverClubEventAudience(ctx);
     },
     async evaluateAttention(
       ctx: DomainOperationalAttentionEvaluationContext,
     ): Promise<DomainOperationalAttentionItem[]> {
-      if (!permissionKeysIncludeClubEventAudienceView(ctx.permissionKeys)) {
+      if (!await canDiscoverClubEventAudience(ctx)) {
         return [];
       }
 
       const events = await prisma.event.findMany({
         where: {
-          tenantId: ctx.tenantId,
-          type: "OTHER",
+          ...clubEventAudienceEventWhere(ctx.tenantId),
           participationResponseDueAt: { not: null },
           status: { in: ["SCHEDULED", "LIVE"] },
         },
@@ -95,6 +96,18 @@ export const clubEventParticipationOutstandingAttentionSource: DomainOperational
 
       const outstandingByEventId = await countNotRespondedParticipantsByContextEventId(anchors);
 
+      if (!await canDiscoverClubEventAudience(ctx)) return [];
+      // A permitted count is read access only. Do not present send actions
+      // to a viewer, or a manager whose live communication right was denied.
+      let canRemind = false;
+      if ([...outstandingByEventId.values()].some(count => count > 0)) {
+        try {
+          await assertClubEventParticipationReminderSend(ctx);
+          canRemind = true;
+        } catch (error) {
+          if (!(error instanceof TeamCommunicationForbiddenError)) throw error;
+        }
+      }
       const items: DomainOperationalAttentionItem[] = [];
 
       for (const event of relevantEvents) {
@@ -131,7 +144,7 @@ export const clubEventParticipationOutstandingAttentionSource: DomainOperational
           dueAt: event.participationResponseDueAt?.toISOString() ?? null,
           deepLink: getVeranstaltungHref(event.id),
           optionalDomainAudience: deferredAudience,
-          actions: [
+          actions: canRemind ? [
             {
               actionKey: CLUB_EVENT_PARTICIPATION_REMINDER_ACTION_KEY,
               label: "Erinnerung senden",
@@ -143,7 +156,7 @@ export const clubEventParticipationOutstandingAttentionSource: DomainOperational
               domainAudience: deferredAudience,
               href: getVeranstaltungHref(event.id),
             },
-          ],
+          ] : [],
         });
       }
 
@@ -154,8 +167,5 @@ export const clubEventParticipationOutstandingAttentionSource: DomainOperational
 export async function evaluateClubEventParticipationOperationalAttention(
   ctx: DomainOperationalAttentionEvaluationContext,
 ): Promise<DomainOperationalAttentionItem[]> {
-  if (!(await clubEventParticipationOutstandingAttentionSource.canDiscover(ctx))) {
-    return [];
-  }
   return clubEventParticipationOutstandingAttentionSource.evaluateAttention(ctx);
 }

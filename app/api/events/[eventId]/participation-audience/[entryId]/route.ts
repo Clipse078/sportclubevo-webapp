@@ -27,7 +27,7 @@ export async function DELETE(request: Request, context: RouteContext) {
   const { eventId, entryId } = await context.params;
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   try {
-    await removeClubEventAudienceEntry(tenantId, eventId, entryId, userId);
+    await removeClubEventAudienceEntry(tenantId, eventId, entryId, userId, session.user.id ?? userId);
     const entries = await listClubEventAudienceEntries(tenantId, eventId);
     const tenantKey = await resolveTenantKeyForCollaboration(tenantId);
     const collaborationPayload = userId
