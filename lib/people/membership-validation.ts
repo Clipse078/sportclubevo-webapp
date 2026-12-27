@@ -47,7 +47,7 @@ export function membershipDayForTenant(now: Date, timeZone?: string | null): str
 
 export type MembershipPeriod = "current" | "upcoming" | "expired" | "ended";
 
-function membershipDateKey(value: Date | string): string {
+export function membershipDateKey(value: Date | string): string {
   return (typeof value === "string" ? value : value.toISOString()).slice(0, 10);
 }
 

@@ -146,3 +146,9 @@ Personen badges, profile summary and the membership tab use the tenant's calenda
 Local: 72 focused checks covered tenant calendar day boundaries, planned/current/expired/ended states, overview selection and assignment. Actual Prisma on disposable PGlite confirmed person, tenant, parallel category and end-day filtering. In a 600-person fixture with 1800 stored periods, the database selected 600 current periods and produced the same labels as the previous code on the same day. Chromium inspected the real component at 320 and 1366 CSS px, and exercised layout and keyboard editing across eight widths from 320 to 5120px. The narrow header overflow and low-contrast current row found in the first render were corrected. Authenticated STAGE, real devices and independent scoring remain pending.
 
 The wider non-database People, permission and organisation verification passed 1353 cases with seven skips. The separate account-linking database suite and disposable measurement ran independently of that selection. Affected strict TypeScript and lint passed after the responsive update.
+
+## Batch S · One calendar rule for historical timestamps (CR040/041)
+
+The category overlap guard now uses the same persisted calendar dates as the person views. Legacy timestamps on the same day share one effective day. A time correction within an existing day does not expand the membership period. The database comparison accepts the first day after an inclusive exit and preserves the original recorded timestamps.
+
+Local: 70 focused checks and a disposable PostgreSQL-compatible test proved that a proposed renewal later on the same exit day is rejected. The following day and an independent category still work.

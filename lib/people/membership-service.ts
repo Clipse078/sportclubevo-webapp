@@ -20,7 +20,7 @@ import { Prisma, PersonMembershipStatus, PersonMembershipType } from "@prisma/cl
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
-import { validateDates } from "@/lib/people/membership-validation";
+import { membershipDateKey, validateDates } from "@/lib/people/membership-validation";
 
 export { validateDates };
 export type { MembershipValidationResult } from "@/lib/people/membership-validation";
@@ -211,14 +211,18 @@ async function requireAvailableCategoryPeriod(
   input: { tenantId: string; personId: string; categoryId: string; startsAt: Date; endsAt: Date | null },
   excludeMembershipId?: string,
 ) {
+  const firstDay = new Date(membershipDateKey(input.startsAt));
+  const dayAfterExit = input.endsAt ? new Date(membershipDateKey(input.endsAt)) : null;
+  if (dayAfterExit) dayAfterExit.setUTCDate(dayAfterExit.getUTCDate() + 1);
+
   const conflict = await tx.personMembership.findFirst({
     where: {
       tenantId: input.tenantId,
       personId: input.personId,
       categoryId: input.categoryId,
       ...(excludeMembershipId ? { id: { not: excludeMembershipId } } : {}),
-      ...(input.endsAt ? { startsAt: { lte: input.endsAt } } : {}),
-      OR: [{ endsAt: null }, { endsAt: { gte: input.startsAt } }],
+      ...(dayAfterExit ? { startsAt: { lt: dayAfterExit } } : {}),
+      OR: [{ endsAt: null }, { endsAt: { gte: firstDay } }],
     },
     select: { id: true },
   });
@@ -282,8 +286,8 @@ export async function updateCategorizedMembership(tenantId: string, personId: st
       throw new MembershipCategoryAssignmentError(400, "Zum Beenden der Mitgliedschaft ist ein Austrittsdatum erforderlich.");
     }
 
-    const expandsPeriod = startsAt < existing.startsAt ||
-      (existing.endsAt !== null && (endsAt === null || endsAt > existing.endsAt));
+    const expandsPeriod = membershipDateKey(startsAt) < membershipDateKey(existing.startsAt) ||
+      (existing.endsAt !== null && (endsAt === null || membershipDateKey(endsAt) > membershipDateKey(existing.endsAt)));
     const reactivates = input.status === PersonMembershipStatus.ACTIVE && existing.status !== PersonMembershipStatus.ACTIVE;
     if (!existing.categoryId || expandsPeriod || reactivates) {
       await requireAvailableCategoryPeriod(tx, { tenantId, personId, categoryId: assignedCategory, startsAt, endsAt }, membershipId);

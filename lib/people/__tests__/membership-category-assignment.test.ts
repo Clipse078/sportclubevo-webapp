@@ -68,13 +68,14 @@ describe("explicit membership category assignment",()=>{
     expect(m.update).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({categoryId:"cat-a",status:"ENDED"})}));
   });
   it("rejects an overlapping categorised period without writing or auditing", async () => {
-    const endsAt = new Date("2026-09-30");
+    const endsAt = new Date("2026-09-30T08:00:00Z");
+    const startsAt = new Date("2026-01-01T16:00:00Z");
     m.overlap.mockResolvedValueOnce({ id: "period-a" });
-    await expect(createCategorizedMembership({ ...input, endsAt }, actor)).rejects.toMatchObject({ status: 409 });
+    await expect(createCategorizedMembership({ ...input, startsAt, endsAt }, actor)).rejects.toMatchObject({ status: 409 });
     expect(m.overlap).toHaveBeenCalledWith({
       where: {
         tenantId: "alpha", personId: "person-a", categoryId: "cat-a",
-        startsAt: { lte: endsAt },
+        startsAt: { lt: new Date("2026-10-01") },
         OR: [{ endsAt: null }, { endsAt: { gte: start } }],
       },
       select: { id: true },
@@ -117,6 +118,12 @@ describe("explicit membership category assignment",()=>{
     expect(m.update).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ endsAt: shorterEnd }),
     }));
+  });
+
+  it("can correct a legacy timestamp without treating the same calendar day as an extension", async () => {
+    m.find.mockResolvedValue({ ...categorized, startsAt: new Date("2026-01-01T12:00:00Z") });
+    await updateCategorizedMembership("alpha", "person-a", "member-a", undefined, { startsAt: start }, actor);
+    expect(m.overlap).not.toHaveBeenCalled();
   });
 
   it("requires an end date to close a categorised period", async () => {
