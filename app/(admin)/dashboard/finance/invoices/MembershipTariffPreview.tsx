@@ -1,0 +1,176 @@
+"use client";
+
+import { useId, useState, type FormEvent } from "react";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import type {
+  MembershipTariffMapping,
+  MembershipTariffOptions,
+  MembershipTariffResult,
+} from "@/lib/finance/invoicing/membership-tariff-preview";
+import { loadMembershipTariffOptions, previewMembershipTariffs } from "./membership-tariff-actions";
+
+const blankMapping: MembershipTariffMapping = { categoryId: "", tariffName: "" };
+const fieldClass = "min-h-11 min-w-0 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2";
+
+function actionError(reason: string) {
+  switch (reason) {
+    case "denied": return "Sie haben keinen Zugriff auf diese Vorschau.";
+    case "changed": return "Mitgliedschaftstypen, Tarife oder das Finanzjahr wurden geändert.";
+    case "invalid": return "Bitte prüfen Sie das Datum und die Zuordnungen.";
+    case "limit": return "Zu viele Mitgliedschaften für eine Vorschau. Wählen Sie weniger Mitgliedschaftstypen.";
+    default: return "Die Vorschau ist derzeit nicht verfügbar.";
+  }
+}
+
+export function MembershipTariffPreview({ tenantId }: { tenantId: string }) {
+  const formId = useId();
+  const [options, setOptions] = useState<MembershipTariffOptions>();
+  const [result, setResult] = useState<MembershipTariffResult>();
+  const [error, setError] = useState<string>();
+  const [phase, setPhase] = useState<"idle" | "loading" | "preview">("idle");
+  const [day, setDay] = useState("");
+  const [mappings, setMappings] = useState([blankMapping]);
+
+  async function loadOptions() {
+    setPhase("loading");
+    setError(undefined);
+    setResult(undefined);
+    setOptions(undefined);
+    try {
+      const response = await loadMembershipTariffOptions(tenantId);
+      if (response.ok) {
+        setOptions(response.data);
+        setDay(response.data.defaultDay);
+        setMappings([blankMapping]);
+      } else {
+        setError(response.reason);
+      }
+    } catch {
+      setError("unavailable");
+    } finally {
+      setPhase("idle");
+    }
+  }
+
+  async function preview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!options || phase !== "idle") return;
+    setPhase("preview");
+    setError(undefined);
+    setResult(undefined);
+    try {
+      const response = await previewMembershipTariffs(tenantId, { revision: options.revision, day, mappings });
+      if (response.ok) {
+        setResult(response.data);
+      } else {
+        setError(response.reason);
+        if (response.reason === "changed" || response.reason === "denied") setOptions(undefined);
+      }
+    } catch {
+      setError("unavailable");
+    } finally {
+      setPhase("idle");
+    }
+  }
+
+  function editMappings(next: MembershipTariffMapping[]) {
+    setMappings(next);
+    setResult(undefined);
+    setError(undefined);
+  }
+
+  return (
+    <details
+      className="mb-4 rounded-xl border border-[var(--border)]"
+      onToggle={(event) => {
+        if (event.currentTarget.open && !options && !error && phase === "idle") void loadOptions();
+      }}
+    >
+      <summary className="min-h-11 cursor-pointer px-4 py-3 font-semibold">Mitgliedschaftstypen und Tarife prüfen</summary>
+      <div className="space-y-3 border-t border-[var(--border)] p-4 text-sm">
+        <p className="text-[var(--muted)]">Die Vorschau zählt aktive Mitgliedschaften nach Ihrer Auswahl. Tarifbedingungen wie Alter und Team, Familienrabatte und Beträge werden hier nicht geprüft.</p>
+        {phase === "loading" && <p role="status">Auswahl wird geladen …</p>}
+        {error && <p role="alert">{actionError(error)}</p>}
+        {!options && error && error !== "denied" && (
+          <Button type="button" variant="secondary" onClick={() => void loadOptions()}>Auswahl neu laden</Button>
+        )}
+        {options && (!options.tariffs.length || !options.categories.length) && (
+          <p>Für die Vorschau braucht es aktive Mitgliedschaftstypen und mindestens einen gespeicherten Tarif.</p>
+        )}
+        {!!options?.tariffs.length && !!options.categories.length && (
+          <form onSubmit={preview} className="space-y-3">
+            <fieldset disabled={phase !== "idle"} className="min-w-0 space-y-3">
+              <legend className="mb-2 font-semibold">Finanzjahr {options.year}</legend>
+              <label className="block max-w-52 space-y-1">
+                <span>Stichtag</span>
+                <input
+                  type="date" value={day} onChange={(event) => {
+                    setDay(event.target.value);
+                    setResult(undefined);
+                    setError(undefined);
+                  }} min={options.firstDay} max={options.lastDay} required className={fieldClass}
+                />
+              </label>
+              {mappings.map((mapping, index) => (
+                <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                  <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
+                    <label htmlFor={`${formId}-category-${index}`}>Mitgliedschaftstyp{mappings.length > 1 ? ` ${index + 1}` : ""}</label>
+                    <select id={`${formId}-category-${index}`} required value={mapping.categoryId} className={fieldClass} onChange={(event) => {
+                      editMappings(mappings.map((item, i) => i === index ? { ...item, categoryId: event.target.value } : item));
+                    }}>
+                      <option value="">Typ auswählen</option>
+                      {options.categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                    </select>
+                  </div>
+                  <div className={mappings.length === 1 ? "col-span-2 min-w-0 space-y-1 sm:col-span-1" : "min-w-0 space-y-1"}>
+                    <label htmlFor={`${formId}-tariff-${index}`}>Tarif{mappings.length > 1 ? ` ${index + 1}` : ""}</label>
+                    <select id={`${formId}-tariff-${index}`} required value={mapping.tariffName} className={fieldClass} onChange={(event) => {
+                      editMappings(mappings.map((item, i) => i === index ? { ...item, tariffName: event.target.value } : item));
+                    }}>
+                      <option value="">Tarif auswählen</option>
+                      {options.tariffs.map(({ name }) => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                  </div>
+                  {mappings.length > 1 && (
+                    <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11"
+                      aria-label={`Zuordnung ${index + 1} entfernen`}
+                      onClick={() => editMappings(mappings.filter((_, i) => i !== index))}>
+                      <X className="size-4" aria-hidden="true" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" className="min-h-11">Vorschau berechnen</Button>
+                {mappings.length < options.maxMappings && (
+                  <Button type="button" variant="secondary" className="min-h-11"
+                    onClick={() => editMappings([...mappings, blankMapping])}>Zuordnung hinzufügen</Button>
+                )}
+              </div>
+            </fieldset>
+          </form>
+        )}
+        {phase === "preview" && <p role="status">Vorschau wird berechnet …</p>}
+        {result && (
+          <section className="rounded-lg border border-[var(--border)] p-3" aria-label="Tarifvorschau">
+            <p role="status" className="flex flex-wrap gap-x-3 gap-y-1 font-semibold">
+              <span>{result.people} {result.people === 1 ? "Person" : "Personen"} in der Auswahl</span>
+              <span className={result.conflicts > 0 ? "text-[var(--sce-color-status-warning)]" : "text-[var(--muted)]"}>
+                {result.conflicts} mit überschneidenden Grund- oder Befreiungstarifen
+              </span>
+            </p>
+            <ul className="mt-2 divide-y divide-[var(--border)]">
+              {result.rows.map((row) => (
+                <li key={row.name} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+                  <span className="min-w-0 break-words"><strong>{row.name}</strong> · {row.kind} · {row.period}</span>
+                  <span>{row.matches} {row.matches === 1 ? "Zuordnung" : "Zuordnungen"}{row.conflicts > 0 && ` · ${row.conflicts} prüfen`}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </details>
+  );
+}

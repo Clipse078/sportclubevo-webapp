@@ -14,6 +14,9 @@ import { invoiceContext } from "@/lib/finance/invoicing/access";
 import { contacts, ledger } from "@/lib/finance/invoicing/service";
 import { storedIssuerSchema, today } from "@/lib/finance/invoicing/model";
 import { InvoiceWorkspace } from "./InvoiceWorkspace";
+import { MembershipTariffPreview } from "./MembershipTariffPreview";
+import { hasFinancePermission } from "@/lib/finance/finance-authorization";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 
 
@@ -52,6 +55,9 @@ export async function ClubInvoicesPage({inline=false, header, memberSeason, SceW
   const content = <>
       {showHandoff && (deals!==null ? !!deals.length && <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
         <section id="sponsor-invoice-requests" className="mb-5 rounded-2xl border border-[var(--border)] p-4"><h2 className="font-semibold">Rechnungsanforderungen</h2><p role="alert" className="text-sm">Sponsoring-Abrechnung derzeit nicht verfügbar.</p></section>)}
+      {memberSeason && hasFinancePermission(ctx, PERMISSIONS.PEOPLE_VIEW) && (
+        <MembershipTariffPreview key={ctx.tenantId} tenantId={ctx.tenantId} />
+      )}
       <InvoiceWorkspace
         unified={inline}
         memberSeason={memberSeason}

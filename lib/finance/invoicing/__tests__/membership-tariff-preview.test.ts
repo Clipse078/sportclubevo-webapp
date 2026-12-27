@@ -1,0 +1,223 @@
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import {
+  loadMembershipTariffOptions,
+  previewMembershipTariffs,
+} from "@/app/(admin)/dashboard/finance/invoices/membership-tariff-actions";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { accessDatabase } from "../../../../scripts/stage/access-memory.mjs";
+import { calculateMembershipTariffPreview, type MembershipTariffOptions } from "../membership-tariff-preview";
+
+const actor = vi.hoisted(() => ({
+  tenant: "club-a",
+  people: true,
+  financeView: true,
+  financeAdmin: true,
+  denied: new Set<string>(),
+  impersonating: false,
+  transaction: vi.fn(),
+  groupBy: vi.fn(),
+}));
+vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: actor.transaction } }));
+vi.mock("@/lib/auth/get-request-auth-session", () => ({
+  getRequestAuthSession: async () => ({ user: {
+    id: "synthetic-user",
+    activeTenantId: actor.tenant,
+    isImpersonating: actor.impersonating,
+  } }),
+}));
+vi.mock("@/lib/tenants/active-tenant", () => ({
+  getActiveTenant: async () => ({ id: actor.tenant, key: actor.tenant, timezone: "Europe/Zurich" }),
+}));
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  readFreshRecordSources: async () => ({
+    platform: [],
+    tenant: [
+      ...(actor.financeView ? [PERMISSIONS.FINANCE_VIEW] : []),
+      ...(actor.financeAdmin ? [PERMISSIONS.FINANCE_ADMIN] : []),
+      ...(actor.people ? [PERMISSIONS.PEOPLE_VIEW] : []),
+    ],
+    denied: actor.denied,
+  }),
+}));
+
+const tenantId = "club-a";
+const other = "club-b";
+const day = "2026-12-27";
+const first = new Date("2026-07-01");
+const last = new Date("2027-06-30");
+const year = "2026/27";
+const tariff = { name: "Kinder", amountMinor: 1000, discount: 0, category: "", min: null, max: null, team: "" } as const;
+const tariffs = [
+  tariff,
+  { ...tariff, name: "Passiv", cycle: "Jahr" },
+  { ...tariff, name: "Ausrüstung", kind: "Zusatz", cycle: "Quartal" },
+  { ...tariff, name: "Ehrenmitglied", kind: "Befreit", amountMinor: 0 },
+];
+const mappings = [
+  { categoryId: "kids", tariffName: "Kinder" },
+  { categoryId: "sports-school", tariffName: "Kinder" },
+  { categoryId: "passive", tariffName: "Passiv" },
+  { categoryId: "kids", tariffName: "Ausrüstung" },
+];
+let fixture: Awaited<ReturnType<typeof accessDatabase>>;
+
+async function options() {
+  const response = await loadMembershipTariffOptions(tenantId);
+  if (!response.ok) throw Error(`Could not load synthetic preview: ${response.reason}`);
+  return response.data;
+}
+
+beforeAll(async () => {
+  fixture = await accessDatabase();
+  const { db } = fixture;
+  await db.tenant.createMany({ data: [
+    { id: tenantId, key: tenantId, name: "Synthetic club A" },
+    { id: other, key: other, name: "Synthetic club B" },
+  ] });
+  await db.financeYear.createMany({ data: [
+    { id: "fy-a", tenantId, name: year, startDate: first, endDate: last, status: "ACTIVE" },
+    { id: "fy-b", tenantId: other, name: "Foreign", startDate: first, endDate: last, status: "ACTIVE" },
+  ] });
+  await db.financeConfiguration.create({ data: { tenantId, currentFinanceYearId: "fy-a" } });
+  await db.clubInvoiceProfile.createMany({ data: [
+    { tenantId, issuer: {}, tariffs, updatedBy: "fixture" },
+    { tenantId: other, issuer: {}, tariffs: [{ ...tariff, name: "Foreign" }], updatedBy: "fixture" },
+  ] });
+  const people = ["p1", "p2", "p3", "p-ending", "p-expired", "p-future", "p-inactive", "p-ended", "p-archive", "p-foreign"];
+  await db.person.createMany({ data: people.map(id => ({
+    id,
+    tenantId: id === "p-foreign" ? other : tenantId,
+    firstName: "Synthetic",
+    lastName: id,
+    isActive: id !== "p-inactive",
+  })) });
+  await db.membershipCategory.createMany({ data: [
+    { id: "kids", name: "Kinderfussball", tenantId },
+    { id: "sports-school", name: "Sportschule", tenantId },
+    { id: "passive", name: "Passivmitglied", tenantId },
+    { id: "archived", name: "Archiviert", tenantId, archivedAt: first },
+    { id: "foreign", name: "Foreign", tenantId: other },
+  ].map(row => ({ ...row, normalizedName: row.name.toLowerCase(), colorHex: "#914828", legacyType: "ACTIVE_MEMBER" })) });
+  await db.personMembership.createMany({ data: [
+    { personId: "p1", categoryId: "kids" },
+    { personId: "p1", categoryId: "kids" },
+    { personId: "p1", categoryId: "sports-school" },
+    { personId: "p1", categoryId: "passive" },
+    { personId: "p2", categoryId: "sports-school" },
+    { personId: "p3", categoryId: "passive" },
+    { personId: "p-ending", categoryId: "kids", endsAt: new Date(day) },
+    { personId: "p-expired", categoryId: "kids", endsAt: new Date("2026-12-26T23:59:59Z") },
+    { personId: "p-future", categoryId: "kids", startsAt: new Date("2026-12-28") },
+    { personId: "p-inactive", categoryId: "kids" },
+    { personId: "p-ended", categoryId: "kids", status: "ENDED" as const },
+    { personId: "p-archive", categoryId: "archived" },
+    { personId: "p-foreign", categoryId: "kids" },
+    { personId: "p-foreign", categoryId: "foreign", tenantId: other },
+  ].map(row => ({ tenantId, startsAt: first, ...row })) });
+}, 45_000);
+
+afterAll(async () => fixture?.close());
+
+beforeEach(() => {
+  Object.assign(actor, { tenant: tenantId, people: true, financeView: true, financeAdmin: true, impersonating: false });
+  actor.denied.clear();
+  actor.transaction.mockReset().mockImplementation((callback, settings) => fixture.db.$transaction(tx => callback({
+    financeConfiguration: { findUnique: tx.financeConfiguration.findUnique.bind(tx.financeConfiguration) },
+    clubInvoiceProfile: { findUnique: tx.clubInvoiceProfile.findUnique.bind(tx.clubInvoiceProfile) },
+    membershipCategory: { findMany: tx.membershipCategory.findMany.bind(tx.membershipCategory) },
+    personMembership: { groupBy: (args: Parameters<typeof tx.personMembership.groupBy>[0]) => {
+      actor.groupBy(args);
+      return tx.personMembership.groupBy(args);
+    } },
+  }), settings));
+  actor.groupBy.mockClear();
+});
+
+it("deduplicates same tariff matches and flags conflicting base choices while leaving add-ons distinct", async () => {
+  const available = await options();
+  expect(available).toMatchObject({ year, firstDay: "2026-07-01", lastDay: "2027-06-30" });
+  expect(available.categories.map(category => category.id)).toEqual(["kids", "passive", "sports-school"]);
+  expect(available.tariffs[0]).toEqual({ name: "Kinder", kind: "Grundbeitrag", cycle: "Saison" });
+  expect(JSON.stringify(available)).not.toMatch(/Foreign|amountMinor|discount|tenantId/);
+  const response = await previewMembershipTariffs(tenantId, { revision: available.revision, day, mappings });
+  expect(response).toMatchObject({
+    ok: true, data: { people: 4, conflicts: 1, rows: [
+      { name: "Kinder", matches: 3, conflicts: 1, period: year },
+      { name: "Passiv", matches: 2, conflicts: 1, period: "2026" },
+      { name: "Ausrüstung", matches: 2, conflicts: 0, period: "2026 Q4" },
+    ] },
+  });
+  expect(JSON.stringify(response)).not.toMatch(/personId|p-ending|p-foreign|p1|amountMinor/);
+  expect(actor.transaction).toHaveBeenLastCalledWith(expect.any(Function), { isolationLevel: "RepeatableRead" });
+  expect(actor.groupBy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ take: 10_001 }));
+});
+
+it.each([
+  { people: false }, { financeView: false }, { financeAdmin: false },
+  { impersonating: true }, { tenant: other }, { denied: new Set([PERMISSIONS.PEOPLE_VIEW]) },
+])("denies options and preview before any data reads with %j", async (change) => {
+  Object.assign(actor, change);
+  const blocked = { ok: false, reason: "denied" };
+  expect(await loadMembershipTariffOptions(tenantId)).toEqual(blocked);
+  expect(await previewMembershipTariffs(tenantId, { revision: "a".repeat(64), day, mappings })).toEqual(blocked);
+  expect(actor.transaction).not.toHaveBeenCalled();
+});
+
+it("forces reloading a changed saved tariff and blocks forged, archived and out-of-season input", async () => {
+  const { revision } = await options();
+  const preview = (raw: object) => previewMembershipTariffs(tenantId, { revision, day, mappings, ...raw });
+  for (const raw of [
+    { day: "2026-02-31" }, { day: "2026-06-30" }, { extra: 1 },
+    { mappings: [{ categoryId: "archived", tariffName: "Kinder" }] },
+    { mappings: [{ categoryId: "foreign", tariffName: "Kinder" }] },
+    { mappings: [{ categoryId: "kids", tariffName: "Foreign" }] },
+  ]) expect(await preview(raw)).toEqual({ ok: false, reason: "invalid" });
+  await fixture.db.clubInvoiceProfile.update({
+    where: { tenantId }, data: { tariffs: [{ ...tariff, amountMinor: 2000 }, ...tariffs.slice(1)] },
+  });
+  try {
+    expect(await preview({})).toEqual({ ok: false, reason: "changed" });
+  } finally {
+    await fixture.db.clubInvoiceProfile.update({ where: { tenantId }, data: { tariffs } });
+  }
+  expect(actor.groupBy).not.toHaveBeenCalled();
+});
+
+it("rejects a foreign current-year reference without querying memberships", async () => {
+  const { revision } = await options();
+  await fixture.db.financeConfiguration.update({
+    where: { tenantId }, data: { currentFinanceYearId: "fy-b" },
+  });
+  try {
+    expect(await loadMembershipTariffOptions(tenantId)).toEqual({ ok: false, reason: "unavailable" });
+    expect(await previewMembershipTariffs(tenantId, { revision, day, mappings })).toEqual({ ok: false, reason: "changed" });
+    expect(actor.groupBy).not.toHaveBeenCalled();
+  } finally {
+    await fixture.db.financeConfiguration.update({
+      where: { tenantId }, data: { currentFinanceYearId: "fy-a" },
+    });
+  }
+});
+
+it("treats exemptions as a base choice, ignores duplicate mappings and displays zero-match selections", () => {
+  const available: Pick<MembershipTariffOptions, "year" | "tariffs"> = { year, tariffs: [
+    { name: "Kinder", cycle: "Saison", kind: "Grundbeitrag" },
+    { name: "Ehrenmitglied", cycle: "Einmalig", kind: "Befreit" },
+    { name: "Andere", cycle: "Monat", kind: "Zusatz" },
+  ] };
+  const selections = [
+    { categoryId: "kids", tariffName: "Kinder" },
+    { categoryId: "kids", tariffName: "Kinder" },
+    { categoryId: "honorary", tariffName: "Ehrenmitglied" },
+    { categoryId: "unused", tariffName: "Andere" },
+  ];
+  expect(calculateMembershipTariffPreview([
+    { personId: "one", categoryId: "kids" }, { personId: "one", categoryId: "honorary" },
+  ], selections, available, day)).toMatchObject({
+    people: 1, conflicts: 1, rows: [
+      { name: "Kinder", matches: 1, conflicts: 1 },
+      { name: "Ehrenmitglied", matches: 1, conflicts: 1, period: "Einmalig" },
+      { name: "Andere", matches: 0, conflicts: 0, period: "2026-12" },
+    ],
+  });
+});
