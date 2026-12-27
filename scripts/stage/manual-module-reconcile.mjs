@@ -38,6 +38,15 @@ export async function manualModuleReconcilePlan() {
   const names=reference.map(r=>quote(r.migration)).join(',');
   const expected = post => reference.map(r=>`(${quote(r.name)},${r.name===sender&&!post?'NULL::jsonb':quote(JSON.stringify(r.definition))+'::jsonb'})`).join(',');
   const sameCatalog = post => `(SELECT count(*)=7 AND bool_and(a.definition IS NOT DISTINCT FROM e.definition) FROM (${catalog}) a JOIN (VALUES ${expected(post)}) e(name,definition) ON e.name=a.name)`;
+  // Same owner as both core relations; no explicit table or column ACL,
+  // public/extra grants, or current-role default table ACL. This intentionally
+  // fails closed for installations with a different permission model. A
+  // different role's default ACL cannot be inherited when creating a table.
+  // The check does not prove application-level access or runtime role identity.
+  const samePrivileges = post => {
+    const tables = ['Tenant','_prisma_migrations',...reference.filter(r=>post||r.name!==sender).map(r=>r.name)];
+    return `(SELECT count(*)=${tables.length} AND bool_and(c.relowner=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user) AND c.relacl IS NULL AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_attribute a WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped AND a.attacl IS NOT NULL)) FROM pg_catalog.pg_class c WHERE c.relnamespace='public'::regnamespace AND c.relkind='r' AND c.relname IN (${tables.map(quote).join(',')})) AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_default_acl d WHERE d.defaclrole=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user) AND d.defaclobjtype='r' AND (d.defaclnamespace=0 OR d.defaclnamespace='public'::regnamespace))`;
+  };
   const ledgerPost = reference.map(r=>`(SELECT count(*)=1 AND bool_and(checksum=${quote(r.checksum)} AND finished_at IS NOT NULL AND rolled_back_at IS NULL AND applied_steps_count=1) FROM public._prisma_migrations WHERE migration_name=${quote(r.migration)})`).join(' AND ');
   const plan = [
     "SET LOCAL lock_timeout = '3s'", "SET LOCAL statement_timeout = '20s'", "SET LOCAL search_path = public, pg_catalog",
@@ -47,11 +56,11 @@ export async function manualModuleReconcilePlan() {
     guard(identity+' AND '+clean),
     // No DDL for these existing tables. Locks only during bounded transaction.
     'LOCK TABLE '+reference.filter(r=>r.name!==sender).map(r=>'public.'+ident(r.name)).join(', ')+' IN SHARE ROW EXCLUSIVE MODE',
-    guard(`NOT EXISTS (SELECT 1 FROM public._prisma_migrations WHERE migration_name IN (${names})) AND to_regclass('public."TenantModuleSender"') IS NULL AND ${sameCatalog(false)}`),
+    guard(`NOT EXISTS (SELECT 1 FROM public._prisma_migrations WHERE migration_name IN (${names})) AND to_regclass('public."TenantModuleSender"') IS NULL AND ${sameCatalog(false)} AND ${samePrivileges(false)}`),
     sql.trim().replace(/;$/,''),
-    guard(sameCatalog(true)+' AND NOT EXISTS (SELECT 1 FROM public."TenantModuleSender")'),
+    guard(sameCatalog(true)+' AND '+samePrivileges(true)+' AND NOT EXISTS (SELECT 1 FROM public."TenantModuleSender")'),
     ...reference.map(r=>`INSERT INTO public._prisma_migrations (id,checksum,started_at,finished_at,migration_name,applied_steps_count) VALUES (${quote(randomUUID())},${quote(r.checksum)},transaction_timestamp(),clock_timestamp(),${quote(r.migration)},1)`),
-    guard(identity+' AND '+clean+' AND '+sameCatalog(true)+' AND '+ledgerPost+' AND NOT EXISTS (SELECT 1 FROM public."TenantModuleSender")'),
+    guard(identity+' AND '+clean+' AND '+sameCatalog(true)+' AND '+samePrivileges(true)+' AND '+ledgerPost+' AND NOT EXISTS (SELECT 1 FROM public."TenantModuleSender")'),
   ];
   return plan;
 }

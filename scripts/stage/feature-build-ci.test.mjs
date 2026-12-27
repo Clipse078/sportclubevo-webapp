@@ -1,0 +1,52 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const script = fileURLToPath(new URL("./feature-build-ci.sh", import.meta.url));
+test("build CI only uses a synthetic environment and keeps the real strict build commands", () => {
+  const root = mkdtempSync(join(tmpdir(), "sce-build-guard-"));
+  try {
+    mkdirSync(join(root,"scripts/stage"),{recursive:true});
+    mkdirSync(join(root,"bin"));
+    mkdirSync(join(root,"node_modules/.bin"),{recursive:true});
+    const target=join(root,"scripts/stage/feature-build-ci.sh");
+    copyFileSync(script,target);
+    // Stub commands inspect the environment without printing any real values.
+    const stub = `#!/bin/sh
+set -eu
+test -z "${'$'}{VERCEL_ENV:-}"
+test -z "${'$'}{VERCEL_TARGET_ENV:-}"
+test -z "${'$'}{VERCEL_TOKEN:-}"
+test -z "${'$'}{RESEND_API_KEY:-}"
+test -z "${'$'}{DIRECT_URL:-}"
+test -z "${'$'}{GITHUB_TOKEN:-}"
+test "${'$'}{DATABASE_URL}" = 'postgresql://sce_build:disposable_ci_only@127.0.0.1:1/sce_build?connect_timeout=1'
+test "${'$'}{APP_ENV}" = local
+test "${'$'}{SCE_CONSENT_LIVE_ENABLED}" = false
+test "${'$'}{SCE_CLUBCORNER_LIVE_ENABLED}" = false
+printf '%s %s\\n' "\$0" "\$*" >> calls.log
+`;
+    for (const f of ["bin/npm","bin/node","node_modules/.bin/next"]) writeFileSync(join(root,f),stub,{mode:0o755});
+    const env = {...process.env,PATH:join(root,"bin")+":"+process.env.PATH,
+      VERCEL_ENV:"production",VERCEL_TARGET_ENV:"production",VERCEL_TOKEN:"fake",RESEND_API_KEY:"fake",
+      DIRECT_URL:"fake-hosted-url",GITHUB_TOKEN:"fake",DATABASE_URL:"fake-hosted-url"};
+    const run=arg=>spawnSync("bash",[target,arg],{env,cwd:root,encoding:"utf8"});
+    for (const arg of ["install","typecheck","build"]) {
+      const result=run(arg);
+      assert.equal(result.status,0,result.stderr);
+    }
+    const log=readFileSync(join(root,"calls.log"),"utf8");
+    assert.match(log,/npm ci --no-audit --no-fund/);
+    assert.match(log,/next typegen/);
+    assert.match(log,/tsc -p tsconfig\.build\.json --noEmit --incremental false --extendedDiagnostics/);
+    assert.match(log,/npm run build/);
+    writeFileSync(join(root,".env.production.local"),"DUMMY=never-loaded");
+    assert.equal(run("build").status,2);
+    assert.equal(run("invalid").status,2);
+    assert.equal(readFileSync(join(root,"calls.log"),"utf8"),log);
+  } finally {rmSync(root,{recursive:true,force:true});}
+});

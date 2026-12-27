@@ -34,6 +34,20 @@ test('foreign tenant blocks; drift blocks; successful exact repair records six w
   await expect(run()).rejects.toThrow(/Manual module reconciliation blocked/);
   expect((await db.query('SELECT count(*)::int AS n FROM _prisma_migrations')).rows[0].n).toBe(1);
   await db.exec(`ALTER TABLE "ClubOperation" DROP COLUMN "unexpected"`);
+  // Table grants, column grants, and changed default privileges each fail
+  // closed. A rollback must preserve the six tables and leave no sender.
+  for (const grant of [
+    'GRANT SELECT ON "SponsorPrivateDocument" TO PUBLIC',
+    'GRANT SELECT (id) ON "ClubOperation" TO PUBLIC',
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO PUBLIC',
+  ]) {
+    await expect(db.transaction(async tx=>{
+      await tx.exec(grant);
+      for(const sql of plan) await tx.exec(sql);
+    })).rejects.toThrow(/Manual module reconciliation blocked/);
+    expect((await db.query('SELECT count(*)::int AS n FROM _prisma_migrations')).rows[0].n).toBe(1);
+    expect((await db.query(`SELECT to_regclass('public."TenantModuleSender"') IS NULL AS absent`)).rows[0].absent).toBe(true);
+  }
   await run();
   const actual=(await db.query(evidenceSql)).rows;
   expect(compareModuleEvidence(reference,actual).every(x=>x.classification==='EXACT_DEFINITION')).toBe(true);

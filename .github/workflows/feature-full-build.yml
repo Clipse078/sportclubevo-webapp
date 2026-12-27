@@ -1,0 +1,41 @@
+name: SCE feature full build
+# Initial bounded rollout: exact draft #1165 only, no push/production trigger,
+# deployment environment, credentials, persistent cache or artifact upload.
+on:
+  pull_request:
+    branches: [STAGE]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: sce-feature-full-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  full-build:
+    if: >-
+      github.event.pull_request.number == 1165 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'feature/sce-org-hub-20261225'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact proposed commit and runner capacity
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD
+          free -h
+      - name: Install locked dependencies without hosted credentials
+        run: bash scripts/stage/feature-build-ci.sh install
+      - name: Full strict TypeScript including generated Next route types
+        run: bash scripts/stage/feature-build-ci.sh typecheck
+      - name: Full Next.js build using the existing unmodified build command
+        run: bash scripts/stage/feature-build-ci.sh build
