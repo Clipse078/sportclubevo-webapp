@@ -114,3 +114,7 @@ Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scri
 ### Person relation boundaries (disposable only)
 
 Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/person-boundaries.offline.test.mjs`. A synthetic two-club fixture inserts intentionally inconsistent foreign assignment/membership references into the disposable application schema. The real list/detail predicates, API read and denied PATCH/DELETE routes must not reveal or change those rows. The pre-existing null/global unit and team compatibility is tested separately. No historical/live rows are accessed or repaired.
+
+### Vereinsentwicklung incident readiness (27 December)
+
+`node --test scripts/stage/development-migration-readiness.test.mjs` exercises the two immutable order/priority migrations and the exact database/tenant guard using disposable PGlite. The read-only diagnostic recognises only the isolated FCA test tenant and the three exact documented synthetic bootstrap tenant pairs. An unknown active tenant, incomplete migration, checksum mismatch, partial schema or unrecorded object blocks execution. The repair plan is not a seed or a general migration runner: the statements must run as one transaction with a locked ledger, before/after definitions and bounded lock/statement timeouts. Never replay it on an already repaired database or use it on any other environment. No access changes.
