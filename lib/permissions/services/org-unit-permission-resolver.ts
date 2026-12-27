@@ -28,8 +28,8 @@
  *
  * ── Ancestor-walk strategy ────────────────────────────────────────────────────
  * The OrgUnit hierarchy has a max depth of 3 levels (enforced by org-unit API).
- * For THIS_ORG_UNIT_AND_DESCENDANTS checks, the target's ancestor chain is
- * loaded in a single eager query (parent → parent.parent → parent.parent.parent)
+ * For every check, the target's ancestor chain is
+ * loaded in a single eager query (target → parent → grandparent)
  * rather than a recursive DB query. This is O(1) in DB round-trips regardless
  * of tenant size.
  *
@@ -63,50 +63,36 @@ export interface HasPermissionInOrgUnitParams {
  * Loads the ordered ancestor chain for `targetOrgUnitId`, including the
  * target itself, as a Set of OrgUnit IDs.
  *
- * Returns { target, ancestorIds } where `ancestorIds` contains the target id
- * and all its ancestors (up to the root). Uses a single Prisma query with
+ * Returns the target id and all its ancestors (up to the root), or null
+ * for an invalid target or ancestor chain. Uses a single Prisma query with
  * eager nested parent navigation (max 3 levels deep per the org hierarchy
  * depth constraint).
  */
 async function loadAncestorChain(
   prisma: PrismaClient,
+  tenantId: string,
   targetOrgUnitId: string,
-): Promise<{ found: boolean; tenantId: string | null; ancestorIds: Set<string> }> {
+): Promise<Set<string> | null> {
+  // Even club-wide and exact-match grants must identify an existing, active
+  // resource in this tenant. The current organisation editor permits 3 levels.
+  const fields = { id: true, tenantId: true, parentId: true, status: true, archivedAt: true } as const;
   const unit = await prisma.orgUnit.findUnique({
-    where: { id: targetOrgUnitId },
-    select: {
-      id: true,
-      tenantId: true,
-      parentId: true,
-      parent: {
-        select: {
-          id: true,
-          parentId: true,
-          parent: {
-            select: {
-              id: true,
-              parentId: true,
-            },
-          },
-        },
-      },
-    },
+    where: { id: targetOrgUnitId, tenantId, status: "ACTIVE", archivedAt: null },
+    select: { ...fields, parent: { select: { ...fields, parent: { select: fields } } } },
   });
-
-  if (!unit) {
-    return { found: false, tenantId: null, ancestorIds: new Set() };
-  }
-
+  if (!unit || unit.id !== targetOrgUnitId) return null;
+  const chain = [unit, unit.parent, unit.parent?.parent].filter(row => row != null);
   const ids = new Set<string>();
-  ids.add(unit.id);
-  if (unit.parent) {
-    ids.add(unit.parent.id);
-    if (unit.parent.parent) {
-      ids.add(unit.parent.parent.id);
-    }
+  for (let i = 0; i < chain.length; i++) {
+    const row = chain[i]!;
+    const expectedParent = chain[i + 1]?.id ?? null;
+    // A corrupt foreign/archived ancestor, dangling link, cycle or hierarchy
+    // deeper than supported is not a valid authorisation path.
+    if (row.tenantId !== tenantId || row.status !== "ACTIVE" || row.archivedAt !== null ||
+        row.parentId !== expectedParent || ids.has(row.id)) return null;
+    ids.add(row.id);
   }
-
-  return { found: true, tenantId: unit.tenantId, ancestorIds: ids };
+  return ids;
 }
 
 // ---------------------------------------------------------------------------
@@ -134,89 +120,44 @@ export class OrgUnitPermissionResolver {
 
     if (!userId || !permission || !tenantId || !orgUnitId) return false;
 
-    // Gate 1: active TenantMembership + operationally ACTIVE tenant.
-    // Same gate as existing resolveTenantPermissions — fail-closed.
-    const membership = await this.prisma.tenantMembership.findUnique({
-      where: { tenantId_userId: { tenantId, userId } },
-      select: { isActive: true, tenant: { select: { status: true } } },
-    });
-    if (!membership?.isActive || membership.tenant.status !== "ACTIVE") {
-      return false;
-    }
+    // Resolve the live membership and actual unit before checking any grant.
+    const [membership, ancestorIds] = await Promise.all([
+      this.prisma.tenantMembership.findUnique({
+        where: { tenantId_userId: { tenantId, userId } },
+        select: { isActive: true, tenant: { select: { status: true } }, user: { select: { isActive: true } } },
+      }),
+      loadAncestorChain(this.prisma, tenantId, orgUnitId),
+    ]);
+    if (!membership?.isActive || !membership.user?.isActive ||
+        membership.tenant.status !== "ACTIVE" || !ancestorIds) return false;
 
-    // Gate 2: load ALL tenant-scoped UserRoles for this user that carry the
-    // requested permission (both tenant-wide and OrgUnit-scoped).
-    // role.tenantId = tenantId enforces role ownership (RPERM-04 invariant).
-    const userRoles = await this.prisma.userRole.findMany({
-      where: {
-        userId,
-        tenantId,
-        role: {
-          scope: "TENANT",
+    const [individual, userRoles] = await Promise.all([
+      // The explicit tenant-wide override governs the feature regardless of
+      // whether the inherited role was club-wide or confined to this unit.
+      this.prisma.userPermissionOverride.findFirst({
+        where: { tenantId, userId, permission: { key: permission, scope: "TENANT", grantableByAdmin: true } },
+        select: { effect: true },
+      }),
+      this.prisma.userRole.findMany({
+        where: {
+          userId,
           tenantId,
-          isArchived: false,
-          rolePermissions: {
-            some: {
-              permission: { key: permission, scope: "TENANT" },
-            },
+          role: {
+            scope: "TENANT", tenantId, isArchived: false, isTemplate: false,
+            rolePermissions: { some: { permission: { key: permission, scope: "TENANT" } } },
           },
         },
-      },
-      select: {
-        orgUnitId: true,
-        scopeMode: true,
-      },
-    });
+        select: { orgUnitId: true, scopeMode: true },
+      }),
+    ]);
+    if (individual?.effect === "DENY") return false;
+    if (individual?.effect === "ALLOW") return true;
 
-    if (userRoles.length === 0) return false;
-
-    // Fast path: a genuine tenant-wide assignment (orgUnitId IS NULL AND scopeMode IS NULL)
-    // grants access for all OrgUnits in the tenant.
-    // Defense-in-depth: a malformed row where orgUnitId=null but scopeMode is set
-    // (e.g. left behind by a SET NULL cascade) MUST NOT be treated as tenant-wide.
-    // With the Cascade FK this state cannot arise from normal OrgUnit deletion, but
-    // we guard here regardless so no persisted anomaly can ever escalate privileges.
-    if (userRoles.some((ur) => ur.orgUnitId === null && ur.scopeMode === null)) {
-      return true;
-    }
-
-    // Collect the OrgUnit IDs referenced by scoped assignments.
-    const relevantOrgUnitIds = new Set(userRoles.map((ur) => ur.orgUnitId).filter(Boolean));
-
-    // Exact-match fast path: if any assignment is THIS_ORG_UNIT and targets
-    // exactly orgUnitId → granted immediately without ancestor lookup.
-    const hasExactMatch = userRoles.some(
-      (ur) => ur.orgUnitId === orgUnitId && ur.scopeMode === "THIS_ORG_UNIT",
-    );
-    if (hasExactMatch) return true;
-
-    // Check whether any THIS_ORG_UNIT_AND_DESCENDANTS assignment covers the target.
-    // An assignment on ancestor X covers orgUnitId iff X is in the ancestor chain
-    // of orgUnitId (i.e. X is orgUnitId itself, or a parent/grandparent).
-    const descendantAssignments = userRoles.filter(
-      (ur) => ur.orgUnitId !== null && ur.scopeMode === "THIS_ORG_UNIT_AND_DESCENDANTS",
-    );
-
-    if (descendantAssignments.length === 0) return false;
-
-    // Load the ancestor chain of the target OrgUnit once.
-    const { found, tenantId: unitTenantId, ancestorIds } = await loadAncestorChain(
-      this.prisma,
-      orgUnitId,
-    );
-
-    if (!found) return false;
-
-    // Cross-tenant safety: OrgUnit must belong to the same tenant.
-    if (unitTenantId !== tenantId) return false;
-
-    // If any assigned OrgUnit is in the ancestor chain of the target,
-    // then the assignment covers the target.
-    for (const ur of descendantAssignments) {
-      if (ur.orgUnitId && ancestorIds.has(ur.orgUnitId)) {
-        return true;
-      }
-    }
+    // Never derive a club-wide right from a malformed orphaned scope flag.
+    if (userRoles.some(ur => ur.orgUnitId === null && ur.scopeMode === null)) return true;
+    if (userRoles.some(ur => ur.orgUnitId === orgUnitId && ur.scopeMode === "THIS_ORG_UNIT")) return true;
+    if (userRoles.some(ur => ur.orgUnitId !== null && ur.scopeMode === "THIS_ORG_UNIT_AND_DESCENDANTS" &&
+        ancestorIds.has(ur.orgUnitId))) return true;
 
     return false;
   }

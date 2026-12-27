@@ -42,7 +42,7 @@
  *   OA-E-04  Multiple assignments — any match → YES (union semantics)
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 import {
   OrgUnitPermissionResolver,
@@ -56,22 +56,18 @@ import { EffectivePermissionResolver } from "../effective-permission-resolver";
 
 type MockFn = ReturnType<typeof vi.fn>;
 
-interface MockPrisma {
-  userRole: { findMany: MockFn };
-  tenantMembership: { findUnique: MockFn };
-  orgUnit: { findUnique: MockFn };
-}
 
 function makeMockPrisma(overrides: {
   userRoleFindMany?: MockFn;
   tenantMembershipFindUnique?: MockFn;
   orgUnitFindUnique?: MockFn;
+  overrideFindFirst?: MockFn;
 }): PrismaClient {
   return {
     userRole: {
       findMany: overrides.userRoleFindMany ?? vi.fn().mockResolvedValue([]),
     },
-    userPermissionOverride: { findMany: vi.fn().mockResolvedValue([]) },
+    userPermissionOverride: { findMany: vi.fn().mockResolvedValue([]), findFirst: overrides.overrideFindFirst ?? vi.fn().mockResolvedValue(null) },
     tenantMembership: {
       findUnique:
         overrides.tenantMembershipFindUnique ?? vi.fn().mockResolvedValue(null),
@@ -116,17 +112,17 @@ function makeOrgUnit(id: string, tenantId: string, parentChain: string[] = []) {
   // parentChain[0] = direct parent id, parentChain[1] = grandparent id
   const parent = parentChain[0]
     ? {
-        id: parentChain[0],
+        id: parentChain[0], tenantId, status: "ACTIVE", archivedAt: null,
         parentId: parentChain[1] ?? null,
         parent: parentChain[1]
-          ? { id: parentChain[1], parentId: null }
+          ? { id: parentChain[1], tenantId, status: "ACTIVE", archivedAt: null, parentId: null }
           : null,
       }
     : null;
 
   return {
     id,
-    tenantId,
+    tenantId, status: "ACTIVE", archivedAt: null,
     parentId: parent?.id ?? null,
     parent,
   };
@@ -160,11 +156,11 @@ describe("OrgUnitPermissionResolver.hasPermissionInOrgUnit", () => {
         userRoleFindMany: vi.fn().mockResolvedValue([
           makeUserRoleWithPerm({ orgUnitId: null, scopeMode: null, permissionKey: PERM }),
         ]),
-        orgUnitFindUnique: vi.fn().mockResolvedValue(makeOrgUnit(F2, TENANT_ID)),
+        orgUnitFindUnique: vi.fn().mockImplementation(({ where }: { where: { id: string } }) => makeOrgUnit(where.id, TENANT_ID)),
       });
 
       const resolver = new OrgUnitPermissionResolver(prisma);
-      // Tenant-wide: should be YES for any orgUnitId — no ancestor lookup needed
+      // Tenant-wide: should be YES for any orgUnitId after validating the target unit
       await expect(
         resolver.hasPermissionInOrgUnit({ userId: USER_ID, permission: PERM, tenantId: TENANT_ID, orgUnitId: F2 }),
       ).resolves.toBe(true);
@@ -589,5 +585,64 @@ describe("OrgUnitPermissionResolver.hasPermissionInOrgUnit", () => {
       const resolver = createOrgUnitPermissionResolver(prisma);
       expect(resolver).toBeInstanceOf(OrgUnitPermissionResolver);
     });
+  });
+});
+
+describe("Canonical target and override scope", () => {
+  const params = { userId: USER_ID, permission: PERM, tenantId: TENANT_ID, orgUnitId: F2 };
+  const clubWide = makeUserRoleWithPerm({ orgUnitId: null, scopeMode: null, permissionKey: PERM });
+  const exact = makeUserRoleWithPerm({ orgUnitId: F2, scopeMode: "THIS_ORG_UNIT", permissionKey: PERM });
+
+  it.each([
+    ["missing", null],
+    ["foreign", makeOrgUnit(F2, "other")],
+    ["archived", { ...makeOrgUnit(F2, TENANT_ID), archivedAt: new Date() }],
+    ["foreign parent", { ...makeOrgUnit(F2, TENANT_ID, [F3]), parent: makeOrgUnit(F3, "other") }],
+    ["cycle", makeOrgUnit(F2, TENANT_ID, [F3, F2])],
+  ])("denies a %s target even with club-wide and exact grants", async (_, unit) => {
+    const prisma = makeMockPrisma({
+      tenantMembershipFindUnique: vi.fn().mockResolvedValue(activeMembership()),
+      userRoleFindMany: vi.fn().mockResolvedValue([clubWide, exact]),
+      orgUnitFindUnique: vi.fn().mockResolvedValue(unit),
+      overrideFindFirst: vi.fn().mockResolvedValue({ effect: "ALLOW" }),
+    });
+    await expect(new OrgUnitPermissionResolver(prisma).hasPermissionInOrgUnit(params)).resolves.toBe(false);
+  });
+
+  it("blocks an inactive user with an active membership", async () => {
+    const prisma = makeMockPrisma({
+      tenantMembershipFindUnique: vi.fn().mockResolvedValue({ ...activeMembership(), user: { isActive: false } }),
+      userRoleFindMany: vi.fn().mockResolvedValue([exact]),
+      orgUnitFindUnique: vi.fn().mockResolvedValue(makeOrgUnit(F2, TENANT_ID)),
+    });
+    await expect(new OrgUnitPermissionResolver(prisma).hasPermissionInOrgUnit(params)).resolves.toBe(false);
+  });
+
+  it("honours an explicit DENY before inherited unit and club-wide grants", async () => {
+    const override = vi.fn().mockResolvedValue({ effect: "DENY" });
+    const roles = vi.fn().mockResolvedValue([exact, clubWide]);
+    const prisma = makeMockPrisma({
+      tenantMembershipFindUnique: vi.fn().mockResolvedValue(activeMembership()),
+      userRoleFindMany: roles,
+      orgUnitFindUnique: vi.fn().mockResolvedValue(makeOrgUnit(F2, TENANT_ID)),
+      overrideFindFirst: override,
+    });
+    await expect(new OrgUnitPermissionResolver(prisma).hasPermissionInOrgUnit(params)).resolves.toBe(false);
+    expect(override).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: TENANT_ID, userId: USER_ID, permission: { key: PERM, scope: "TENANT", grantableByAdmin: true } },
+    }));
+    expect(roles).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ tenantId: TENANT_ID, role: expect.objectContaining({ tenantId: TENANT_ID, isTemplate: false, isArchived: false }) }),
+    }));
+  });
+
+  it("honours a tenant-wide ALLOW for a valid unit but never a foreign unit", async () => {
+    const prisma = makeMockPrisma({
+      tenantMembershipFindUnique: vi.fn().mockResolvedValue(activeMembership()),
+      orgUnitFindUnique: vi.fn().mockResolvedValue(makeOrgUnit(F2, TENANT_ID)),
+      overrideFindFirst: vi.fn().mockResolvedValue({ effect: "ALLOW" }),
+    });
+    await expect(new OrgUnitPermissionResolver(prisma).hasPermissionInOrgUnit(params)).resolves.toBe(true);
+    await expect(new OrgUnitPermissionResolver(prisma).hasPermissionInOrgUnit({ ...params, tenantId: "other" })).resolves.toBe(false);
   });
 });

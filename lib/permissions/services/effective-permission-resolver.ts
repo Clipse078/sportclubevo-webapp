@@ -190,10 +190,14 @@ async function resolvePlatformPermissions(
     where: {
       userId,
       tenantId: null,
+      orgUnitId: null,
+      scopeMode: null,
+      user: { isActive: true },
       role: {
         scope: "PLATFORM",
         tenantId: null,
         isArchived: false,
+        isTemplate: false,
       },
     },
     select: {
@@ -263,10 +267,14 @@ async function resolvePlatformRolePermissionKeys(
     where: {
       userId,
       tenantId: null,
+      orgUnitId: null,
+      scopeMode: null,
+      user: { isActive: true },
       role: {
         scope: "PLATFORM",
         tenantId: null,
         isArchived: false,
+        isTemplate: false,
       },
     },
     select: {
@@ -368,6 +376,7 @@ async function resolveTenantPermissions(
         scope: "TENANT",
         tenantId,
         isArchived: false,
+        isTemplate: false,
       },
     },
     select: {
@@ -457,13 +466,17 @@ function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in:
   return prisma.userRole.findMany({
     where: {
       userId,
+      user: { isActive: true },
       OR: [
         {
           tenantId: null,
+          orgUnitId: null,
+          scopeMode: null,
           role: {
             scope: "PLATFORM",
             tenantId: null,
             isArchived: false,
+            isTemplate: false,
           },
         },
         {
@@ -474,6 +487,7 @@ function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in:
             scope: "TENANT",
             tenantId,
             isArchived: false,
+            isTemplate: false,
           },
         },
       ],
@@ -554,6 +568,7 @@ async function resolveEffectiveTenantPermissionKeys(
           scope: "TENANT",
           tenantId,
           isArchived: false,
+          isTemplate: false,
         },
       },
       select: {

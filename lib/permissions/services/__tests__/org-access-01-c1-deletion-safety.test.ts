@@ -18,7 +18,7 @@
  *        (defense-in-depth filter is present in the DB query)
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 import { OrgUnitPermissionResolver } from "../org-unit-permission-resolver";
 import { EffectivePermissionResolver } from "../effective-permission-resolver";
@@ -29,22 +29,18 @@ import { EffectivePermissionResolver } from "../effective-permission-resolver";
 
 type MockFn = ReturnType<typeof vi.fn>;
 
-interface MockPrisma {
-  userRole: { findMany: MockFn };
-  tenantMembership: { findUnique: MockFn };
-  orgUnit: { findUnique: MockFn };
-}
 
 function makeMockPrisma(overrides: {
   userRoleFindMany?: MockFn;
   tenantMembershipFindUnique?: MockFn;
   orgUnitFindUnique?: MockFn;
+  overrideFindFirst?: MockFn;
 }): PrismaClient {
   return {
     userRole: {
       findMany: overrides.userRoleFindMany ?? vi.fn().mockResolvedValue([]),
     },
-    userPermissionOverride: { findMany: vi.fn().mockResolvedValue([]) },
+    userPermissionOverride: { findMany: vi.fn().mockResolvedValue([]), findFirst: overrides.overrideFindFirst ?? vi.fn().mockResolvedValue(null) },
     tenantMembership: {
       findUnique:
         overrides.tenantMembershipFindUnique ??
@@ -68,14 +64,14 @@ function makeOrgUnit(
 ) {
   const parent = parentChain[0]
     ? {
-        id: parentChain[0],
+        id: parentChain[0], tenantId, status: "ACTIVE", archivedAt: null,
         parentId: parentChain[1] ?? null,
         parent: parentChain[1]
-          ? { id: parentChain[1], parentId: null }
+          ? { id: parentChain[1], tenantId, status: "ACTIVE", archivedAt: null, parentId: null }
           : null,
       }
     : null;
-  return { id, tenantId, parentId: parent?.id ?? null, parent };
+  return { id, tenantId, status: "ACTIVE", archivedAt: null, parentId: parent?.id ?? null, parent };
 }
 
 // ---------------------------------------------------------------------------
