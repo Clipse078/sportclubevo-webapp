@@ -2,6 +2,7 @@
 
 import { Trophy, Star, Smile, MoreHorizontal } from "lucide-react";
 import { TrainingSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import { cn } from "@/lib/cn";
 import type { ParticipationType, WizardFormData } from "./types";
 import { PARTICIPATION_TYPES } from "./types";
@@ -9,6 +10,10 @@ import { PARTICIPATION_TYPES } from "./types";
 type Props = {
   participationType: WizardFormData["participationType"];
   onParticipationTypeChange: (value: ParticipationType) => void;
+  tournamentOnly: boolean;
+  standingsEnabled: boolean;
+  onTournamentOnlyChange: (value: boolean) => void;
+  onStandingsEnabledChange: (value: boolean) => void;
 };
 
 const TYPE_ICONS: Record<ParticipationType, React.ReactNode> = {
@@ -21,15 +26,18 @@ const TYPE_ICONS: Record<ParticipationType, React.ReactNode> = {
 /**
  * StepParticipation — Step 4 of the Team registration wizard (TEAM-CREATE-02).
  *
- * User selects how the team participates in this season.
- * Selecting "Wettkampfteam" (COMPETITION) will reveal the Competition step.
- * All other types skip the Competition step.
+ * Select seasonal participation and the views available for the team.
  *
  * German UI. Provider-independent.
  */
 export default function StepParticipation({
   participationType,
-  onParticipationTypeChange }: Props) {
+  onParticipationTypeChange,
+  tournamentOnly,
+  standingsEnabled,
+  onTournamentOnlyChange,
+  onStandingsEnabledChange,
+}: Props) {
   return (
     <div
       className="space-y-3"
@@ -37,7 +45,7 @@ export default function StepParticipation({
       aria-labelledby="participation-heading"
     >
       <p id="participation-heading" className="sr-only">
-        Teilnahmetyp auswählen
+        Teilnahme und Sportangebot
       </p>
 
       {PARTICIPATION_TYPES.map((type) => {
@@ -114,6 +122,28 @@ export default function StepParticipation({
           </label>
         );
       })}
+      <fieldset className="mt-5 min-w-0 space-y-2 rounded-xl border border-[var(--border)] px-4 pb-4 pt-2">
+        <legend className="px-1 text-sm font-semibold">Sportangebot</legend>
+        <SwitchToggle
+          id="register-tournament-only"
+          label="Turniere statt Einzelspiele"
+          description="Blendet Einzelspiele, Resultate und Ranglisten im Team-Cockpit und auf der Teamseite aus."
+          checked={tournamentOnly}
+          onChange={onTournamentOnlyChange}
+        />
+        <SwitchToggle
+          id="register-standings-enabled"
+          label="Rangliste zulassen"
+          description={
+            tournamentOnly
+              ? "Im Turniermodus ist die Rangliste ausgeblendet."
+              : "Die Rangliste erscheint, wenn passende Ligadaten verfügbar sind."
+          }
+          checked={standingsEnabled && !tournamentOnly}
+          disabled={tournamentOnly}
+          onChange={onStandingsEnabledChange}
+        />
+      </fieldset>
     </div>
   );
 }

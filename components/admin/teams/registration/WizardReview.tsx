@@ -212,19 +212,25 @@ export default function WizardReview({
             }
           />
         )}
+        {form.tournamentOnly && (
+          <ReviewRow label="Sportangebot" value="Turniere statt Einzelspiele" />
+        )}
+        {!form.tournamentOnly && !form.standingsEnabled && (
+          <ReviewRow label="Rangliste" value="Ausgeblendet" />
+        )}
       </ReviewSection>
 
       {/* Wettkampf — only shown for COMPETITION type */}
-      {form.participationType === "COMPETITION" && (
+      {form.participationType === "COMPETITION" && (!form.tournamentOnly || competitions.length > 0) && (
         <ReviewSection
-          title="Wettkampf"
+          title={form.tournamentOnly ? "Turnierserie" : "Wettkampf"}
           onEdit={() => onGoToStep(STEP_COMPETITION)}
         >
           {selectedCompetition ? (
             <>
               <ReviewRow
                 icon={<CompetitionSceIcon className="h-3.5 w-3.5" />}
-                label="Wettkampf"
+                label={form.tournamentOnly ? "Turnierserie" : "Wettkampf"}
                 value={
                   selectedCompetition.shortName ??
                   selectedCompetition.officialName
@@ -248,11 +254,13 @@ export default function WizardReview({
           ) : (
             <ReviewRow
               icon={<CompetitionSceIcon className="h-3.5 w-3.5 text-[var(--text-3)]" />}
-              label="Wettkampf"
+              label={form.tournamentOnly ? "Turnierserie" : "Wettkampf"}
               value={
-                <span className="text-amber-600">
-                  Kein Wettkampf ausgewählt — wird später ergänzt
-                </span>
+                form.tournamentOnly ? "Keine Turnierserie ausgewählt" : (
+                  <span className="text-amber-600">
+                    Kein Wettkampf ausgewählt — wird später ergänzt
+                  </span>
+                )
               }
             />
           )}

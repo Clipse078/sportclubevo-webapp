@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { ParticipationType } from "@prisma/client";
+import { CompetitionType, ParticipationType } from "@prisma/client";
 import type { RegisterTeamInput } from "../team-registration-service";
 
 // ── Mock Prisma ────────────────────────────────────────────────────────────────
@@ -59,6 +59,8 @@ const TEAM_ID = "team-01-id";
 const TEAM_SEASON_ID = "team-season-01-id";
 const ORG_UNIT_ID_1 = "org-unit-01-id";
 const COMPETITION_ID = "competition-01-id";
+const createSeason = vi.fn();
+const createSeasonOrgUnits = vi.fn();
 
 const baseInput: RegisterTeamInput = {
   tenantId: TENANT_A,
@@ -74,6 +76,8 @@ const baseInput: RegisterTeamInput = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  createSeason.mockResolvedValue({ id: TEAM_SEASON_ID });
+  createSeasonOrgUnits.mockResolvedValue({ count: 1 });
 
   vi.mocked(prisma.season.findUnique).mockResolvedValue({
     id: SEASON_ID,
@@ -111,10 +115,10 @@ beforeEach(() => {
       },
       teamSeason: {
         findUnique: vi.fn().mockResolvedValue(null),
-        create: vi.fn().mockResolvedValue({ id: TEAM_SEASON_ID }),
+        create: createSeason,
       },
       teamSeasonOrgUnit: {
-        createMany: vi.fn().mockResolvedValue({ count: 1 }),
+        createMany: createSeasonOrgUnits,
       },
       teamSeasonCompetition: {
         create: vi.fn().mockResolvedValue({ id: "tsc-01" }),
@@ -126,6 +130,80 @@ beforeEach(() => {
       },
     };
     return fn(tx);
+  });
+});
+
+describe("team registration seasonal sport offer", () => {
+  it("writes sport options with the season and its canonical primary placement", async () => {
+    const result = await registerTeamSeason({
+      ...baseInput,
+      participationType: ParticipationType.DEVELOPMENT,
+      tournamentOnly: true,
+      standingsEnabled: false,
+      websiteVisible: false,
+      infoboardVisible: false,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(createSeason).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        participationType: ParticipationType.DEVELOPMENT,
+        tournamentOnly: true,
+        standingsEnabled: false,
+        websiteVisible: false,
+        infoboardVisible: false,
+      }),
+    }));
+    expect(createSeasonOrgUnits).toHaveBeenCalledWith({
+      data: [{
+        tenantId: TENANT_A,
+        teamSeasonId: TEAM_SEASON_ID,
+        orgUnitId: ORG_UNIT_ID_1,
+        isPrimary: true,
+        displayOrder: 0,
+      }],
+    });
+  });
+
+  it("keeps database defaults for unchanged callers", async () => {
+    expect((await registerTeamSeason(baseInput)).ok).toBe(true);
+    const data = createSeason.mock.calls[0]?.[0]?.data;
+    expect(data).not.toHaveProperty("tournamentOnly");
+    expect(data).not.toHaveProperty("standingsEnabled");
+  });
+
+  it("registers an ad hoc tournament team without assigning an existing league", async () => {
+    vi.mocked(prisma.competition.count).mockResolvedValue(3 as never);
+    const result = await registerTeamSeason({
+      ...baseInput,
+      participationType: ParticipationType.COMPETITION,
+      tournamentOnly: true,
+    });
+    expect(result.ok).toBe(true);
+    expect(prisma.competition.count).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { competitionType: CompetitionType.LEAGUE, allowed: false },
+    { competitionType: CompetitionType.TOURNAMENT_SERIES, allowed: true },
+  ])("applies the tourney-only rule to $competitionType", async ({ competitionType, allowed }) => {
+    vi.mocked(prisma.competition.findFirst).mockResolvedValue({
+      id: COMPETITION_ID,
+      tenantId: TENANT_A,
+      isArchived: false,
+      competitionType,
+    } as never);
+    const result = await registerTeamSeason({
+      ...baseInput,
+      participationType: ParticipationType.COMPETITION,
+      tournamentOnly: true,
+      competitionId: COMPETITION_ID,
+    });
+    expect(result.ok).toBe(allowed);
+    if (!allowed) {
+      expect(result).toMatchObject({ code: "COMPETITION_NOT_ALLOWED" });
+      expect(createSeason).not.toHaveBeenCalled();
+    }
   });
 });
 

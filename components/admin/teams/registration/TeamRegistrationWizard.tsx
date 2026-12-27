@@ -76,6 +76,7 @@ function validateStep(
     // Competition is required for COMPETITION type when competitions exist
     if (
       form.participationType === "COMPETITION" &&
+      !form.tournamentOnly &&
       !form.competitionId &&
       competitions.length > 0
     ) {
@@ -119,16 +120,24 @@ export default function TeamRegistrationWizard() {
   // ── Focus management ──────────────────────────────────────────────────────
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
 
+  const eligibleCompetitions = eligibleData?.eligibleCompetitions;
+  const tournamentSeries = useMemo(
+    () => eligibleCompetitions?.filter((competition) => competition.competitionType === "TOURNAMENT_SERIES") ?? [],
+    [eligibleCompetitions],
+  );
+  const competitions = form.tournamentOnly ? tournamentSeries : eligibleCompetitions ?? [];
+
   // ── Effective (visible) steps — Competition step is conditional ───────────
   const effectiveSteps = useMemo(
     () =>
       WIZARD_STEP_DEFS.filter((s) => {
         if (s.index === STEP_COMPETITION) {
-          return form.participationType === "COMPETITION";
+          return form.participationType === "COMPETITION" &&
+            (!form.tournamentOnly || tournamentSeries.length > 0);
         }
         return true;
       }),
-    [form.participationType],
+    [form.participationType, form.tournamentOnly, tournamentSeries.length],
   );
 
   // Resolve next/prev step indices considering conditional steps
@@ -287,9 +296,20 @@ export default function TeamRegistrationWizard() {
     setStepErrors({});
   }
 
+  function handleTournamentOnlyChange(checked: boolean) {
+    setForm((prev) => ({
+      ...prev,
+      tournamentOnly: checked,
+      competitionId: checked && !tournamentSeries.some((series) => series.id === prev.competitionId)
+        ? null
+        : prev.competitionId,
+    }));
+    setHasEdited(true);
+    setStepErrors({});
+  }
+
   // ── Navigation ─────────────────────────────────────────────────────────────
   function handleNext() {
-    const competitions = eligibleData?.eligibleCompetitions ?? [];
     const errors = validateStep(currentStep, form, competitions);
     if (Object.keys(errors).length > 0) {
       setStepErrors(errors);
@@ -358,6 +378,8 @@ export default function TeamRegistrationWizard() {
           ageGroup: form.teamAgeGroup || undefined,
           sortOrder: form.teamSortOrder },
         participationType: form.participationType,
+        tournamentOnly: form.tournamentOnly || undefined,
+        standingsEnabled: form.standingsEnabled ? undefined : false,
         competitionId: form.competitionId ?? undefined,
         federationMapping:
           form.federationProvider &&
@@ -447,7 +469,6 @@ export default function TeamRegistrationWizard() {
     );
   }
 
-  const competitions = eligibleData?.eligibleCompetitions ?? [];
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
@@ -535,10 +556,15 @@ export default function TeamRegistrationWizard() {
           <StepParticipation
             participationType={form.participationType}
             onParticipationTypeChange={handleParticipationTypeChange}
+            tournamentOnly={form.tournamentOnly}
+            standingsEnabled={form.standingsEnabled}
+            onTournamentOnlyChange={handleTournamentOnlyChange}
+            onStandingsEnabledChange={(checked) => handleFieldChange("standingsEnabled", checked)}
           />
         ) : currentStep === STEP_COMPETITION ? (
           <StepCompetition
             competitions={competitions}
+            tournamentOnly={form.tournamentOnly}
             selectedCompetitionId={form.competitionId}
             onSelectCompetition={(id) => handleFieldChange("competitionId", id)}
             loading={dataLoading}

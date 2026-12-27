@@ -209,6 +209,61 @@ describe("POST /api/teams/register — input validation", () => {
   });
 });
 
+describe("POST /api/teams/register — seasonal sport offer", () => {
+  it("passes explicit options and preserves private channel defaults", async () => {
+    const result = await POST(makeRequest({
+      ...VALID_BODY,
+      websiteVisible: undefined,
+      infoboardVisible: undefined,
+      tournamentOnly: true,
+      standingsEnabled: false,
+    }));
+
+    const settings = {
+      tournamentOnly: true,
+      standingsEnabled: false,
+      websiteVisible: false,
+      infoboardVisible: false,
+    };
+    expect(result.status).toBe(201);
+    expect(mocks.registerTeamSeason).toHaveBeenCalledWith(expect.objectContaining(settings));
+    expect(mocks.logAction).toHaveBeenCalledWith(expect.objectContaining({
+      afterJson: expect.objectContaining(settings),
+    }));
+  });
+
+  it("keeps sport options absent for older callers", async () => {
+    expect((await POST(makeRequest(VALID_BODY))).status).toBe(201);
+    expect(mocks.registerTeamSeason.mock.calls[0]?.[0]).not.toHaveProperty("tournamentOnly");
+    expect(mocks.registerTeamSeason.mock.calls[0]?.[0]).not.toHaveProperty("standingsEnabled");
+  });
+
+  it.each([{ tournamentOnly: "true" }, { standingsEnabled: null }])(
+    "rejects malformed options %j before writing",
+    async (settings) => {
+      expect((await POST(makeRequest({ ...VALID_BODY, ...settings }))).status).toBe(400);
+      expect(mocks.registerTeamSeason).not.toHaveBeenCalled();
+      expect(mocks.logAction).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { activeTenantId: null },
+    { activeTenantId: "tenant-b" },
+    { isImpersonating: true },
+  ])("rejects options without the authenticated tenant context %j", async (session) => {
+    mocks.requireApiPermission.mockResolvedValue(makeSessionOk(session));
+    expect((await POST(makeRequest({ ...VALID_BODY, standingsEnabled: false }))).status).toBe(403);
+    expect(mocks.registerTeamSeason).not.toHaveBeenCalled();
+  });
+
+  it("rejects options for an inactive tenant", async () => {
+    mocks.getTenantFromSession.mockResolvedValue({ ...TENANT, status: "INACTIVE" });
+    expect((await POST(makeRequest({ ...VALID_BODY, tournamentOnly: true }))).status).toBe(403);
+    expect(mocks.registerTeamSeason).not.toHaveBeenCalled();
+  });
+});
+
 // ── TEAM-IDENTITY-01 — canonical Team.alternativeName pass-through ────────────
 
 describe("POST /api/teams/register — TEAM-IDENTITY-01 naming fields", () => {

@@ -136,6 +136,32 @@ export async function POST(request: NextRequest) {
   }
   const participationType = rawParticipationType as ParticipationType;
 
+  const { tournamentOnly, standingsEnabled } = b;
+  if (
+    (tournamentOnly !== undefined && typeof tournamentOnly !== "boolean") ||
+    (standingsEnabled !== undefined && typeof standingsEnabled !== "boolean")
+  ) {
+    return NextResponse.json(
+      { error: "Ungültige Einstellung für das Sportangebot." },
+      { status: 400 },
+    );
+  }
+  const sportOffer = {
+    ...(tournamentOnly !== undefined && { tournamentOnly }),
+    ...(standingsEnabled !== undefined && { standingsEnabled }),
+  };
+  if (
+    (tournamentOnly !== undefined || standingsEnabled !== undefined) &&
+    (tenant.status !== "ACTIVE" ||
+      access.session.user?.activeTenantId !== tenant.id ||
+      access.session.user.isImpersonating)
+  ) {
+    return NextResponse.json(
+      { error: "Sportangebot-Einstellungen erfordern eine eigene Sitzung im aktiven Mandanten." },
+      { status: 403 },
+    );
+  }
+
   const competitionId =
     typeof b.competitionId === "string" ? b.competitionId.trim() || null : null;
 
@@ -190,6 +216,7 @@ export async function POST(request: NextRequest) {
       sortOrder: teamSortOrder,
     },
     participationType,
+    ...sportOffer,
     competitionId,
     federationMapping,
     websiteVisible,
@@ -253,6 +280,7 @@ export async function POST(request: NextRequest) {
         seasonId,
         orgUnitIds,
         participationType,
+        ...sportOffer,
         competitionId,
         websiteVisible,
         infoboardVisible,

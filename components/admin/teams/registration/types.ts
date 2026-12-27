@@ -139,6 +139,8 @@ export type WizardFormData = {
 
   // Step 4 — Teilnahme (Participation) — TEAM-CREATE-02
   participationType: ParticipationType;
+  tournamentOnly: boolean;
+  standingsEnabled: boolean;
 
   // Step 5 — Wettkampf (Competition) — TEAM-CREATE-02 (conditional: COMPETITION only)
   competitionId: string | null;
@@ -165,6 +167,8 @@ export const INITIAL_FORM_DATA: WizardFormData = {
   federationProviderTeamName: null,
   federationProviderLeagueName: null,
   participationType: "TRAINING",
+  tournamentOnly: false,
+  standingsEnabled: true,
   competitionId: null,
   websiteVisible: false,
   infoboardVisible: false,

@@ -14,6 +14,7 @@ import type { EligibleCompetition, WizardFormData } from "./types";
 
 type Props = {
   competitions: EligibleCompetition[];
+  tournamentOnly: boolean;
   selectedCompetitionId: WizardFormData["competitionId"];
   onSelectCompetition: (id: string | null) => void;
   loading: boolean;
@@ -35,7 +36,7 @@ const PROVIDER_LABELS: Record<string, string> = {
  * StepCompetition — Step 5 of the Team registration wizard (TEAM-CREATE-02).
  *
  * Shown only when Participation Type = COMPETITION.
- * Displays all non-archived competitions for the tenant.
+ * Displays eligible competitions, limited to tournament series in tournament mode.
  * Provider-independent: shows both manual and synced competitions.
  *
  * Empty state: if no competitions exist, shows a message with a link to create one.
@@ -43,6 +44,7 @@ const PROVIDER_LABELS: Record<string, string> = {
  */
 export default function StepCompetition({
   competitions,
+  tournamentOnly,
   selectedCompetitionId,
   onSelectCompetition,
   loading,
@@ -174,8 +176,9 @@ export default function StepCompetition({
             aria-hidden="true"
           />
           <p className="text-xs text-[var(--text-2)]">
-            Wettkampfteams sollten einem Wettkampf zugeordnet sein. Wähle einen
-            Wettkampf aus der Liste aus.
+            {tournamentOnly
+              ? "Du kannst eine Turnierserie auswählen oder ohne Zuordnung weiterfahren."
+              : "Wähle einen Wettkampf aus der Liste aus."}
           </p>
         </div>
       )}

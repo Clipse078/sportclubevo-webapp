@@ -267,6 +267,8 @@ export type WriteTeamSeasonInTxInput = {
   status: TeamSeasonStatus;
   /** How the TeamSeason participates this season (TEAM-CREATE-02). Defaults to TRAINING. */
   participationType?: ParticipationType;
+  tournamentOnly?: boolean;
+  standingsEnabled?: boolean;
   websiteVisible: boolean;
   infoboardVisible: boolean;
 };
@@ -304,6 +306,8 @@ export async function writeTeamSeasonInTx(
       shortName: input.shortName,
       status: input.status,
       participationType: input.participationType ?? ParticipationType.TRAINING,
+      ...(input.tournamentOnly !== undefined && { tournamentOnly: input.tournamentOnly }),
+      ...(input.standingsEnabled !== undefined && { standingsEnabled: input.standingsEnabled }),
       websiteVisible: input.websiteVisible,
       infoboardVisible: input.infoboardVisible,
     },

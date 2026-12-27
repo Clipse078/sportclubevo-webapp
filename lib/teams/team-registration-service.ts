@@ -39,7 +39,7 @@
 
 import { prisma } from "@/lib/db/prisma";
 import type { Prisma, OrgUnitStatus } from "@prisma/client";
-import { TeamSeasonStatus, ParticipationType } from "@prisma/client";
+import { CompetitionType, TeamSeasonStatus, ParticipationType } from "@prisma/client";
 import {
   normalizeTeamName,
   normalizeTeamSlug,
@@ -117,9 +117,12 @@ export type RegisterTeamInput = {
    * Required. Defaults to TRAINING when not explicitly set by the caller.
    */
   participationType: ParticipationType;
+  tournamentOnly?: boolean;
+  standingsEnabled?: boolean;
   /**
    * Competition to assign to this TeamSeason (TEAM-CREATE-02).
-   * Required when participationType = COMPETITION and competitions exist.
+   * Required for regular competition teams when competitions exist.
+   * Optional for tournament-only teams, with an active tournament series.
    * Must belong to tenantId.
    * When provided, a TeamSeasonCompetition row is created (isPrimary=true).
    */
@@ -285,6 +288,7 @@ export async function registerTeamSeason(
   //   - competitionId may only be provided when participationType = COMPETITION.
   //     Other participation types must not have a competition assignment.
   //   - When competitionId is provided: must belong to tenant, must not be archived.
+  //   - Tournament-only registration permits an optional tournament series.
   //   - When participationType = COMPETITION and no competitionId:
   //       if non-archived competitions exist → COMPETITION_REQUIRED
   //       if none exist               → allow (empty-state bypass, user returns later)
@@ -305,7 +309,7 @@ export async function registerTeamSeason(
     // Competition provided — verify it exists, belongs to this tenant, and is not archived.
     const competition = await prisma.competition.findFirst({
       where: { id: competitionId, tenantId: input.tenantId },
-      select: { id: true, tenantId: true, isArchived: true },
+      select: { id: true, tenantId: true, isArchived: true, competitionType: true },
     });
 
     if (!competition) {
@@ -339,7 +343,14 @@ export async function registerTeamSeason(
           "Archivierte Wettkämpfe können nicht zugeordnet werden. Bitte wähle einen aktiven Wettkampf.",
       };
     }
-  } else if (input.participationType === ParticipationType.COMPETITION) {
+    if (input.tournamentOnly && competition.competitionType !== CompetitionType.TOURNAMENT_SERIES) {
+      return {
+        ok: false,
+        code: "COMPETITION_NOT_ALLOWED",
+        message: "Für ein Team im Turniermodus kann nur eine Turnierserie zugeordnet werden.",
+      };
+    }
+  } else if (input.participationType === ParticipationType.COMPETITION && !input.tournamentOnly) {
     // COMPETITION type without a competition: check if competitions exist for
     // this tenant. If none exist, registration is not blocked (empty state).
     // If competitions exist, the caller must provide one.
@@ -472,6 +483,8 @@ export async function registerTeamSeason(
           shortName,
           status: TeamSeasonStatus.ACTIVE,
           participationType: input.participationType,
+          tournamentOnly: input.tournamentOnly,
+          standingsEnabled: input.standingsEnabled,
           websiteVisible: input.websiteVisible,
           infoboardVisible: input.infoboardVisible,
         });
