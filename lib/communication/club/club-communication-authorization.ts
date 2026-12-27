@@ -3,7 +3,7 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { clubDomainCapabilities } from "@/lib/permissions/domain-access-policy";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import {
   isPlatformSuperAdmin,
@@ -32,39 +32,12 @@ export async function resolveClubCommunicationAuthorization(input: {
     ...input, canView: false, canSend: false,
     canViewEngagementDetail: false, engagementDetailDenied: true, canManageDrafts: false,
   };
-  const has = (key: string) => effective.tenant.includes(key);
-
   const [isSuperAdmin, isClubAdmin] = await Promise.all([
     isPlatformSuperAdmin(input.userId),
     isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
   ]);
 
-  const admin = isSuperAdmin || isClubAdmin;
-  const adminSend = admin && !effective.denied.has(PERMISSIONS.COMMUNICATION_CLUB_SEND);
-  const adminView = admin && !effective.denied.has(PERMISSIONS.COMMUNICATION_CLUB_VIEW);
-  const hasSend = has(PERMISSIONS.COMMUNICATION_CLUB_SEND);
-  const canView = has(PERMISSIONS.COMMUNICATION_CLUB_VIEW) || hasSend ||
-    has(PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE) || adminView;
-  const canSend = canView && (hasSend || adminSend);
-
-  // Person-level engagement is sensitive. An explicit DENY cannot be restored
-  // by a broad sender privilege or an administrator fallback.
-  const engagementDetailDenied = effective.denied.has(PERMISSIONS.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL);
-  const canViewEngagementDetail = !engagementDetailDenied &&
-    (has(PERMISSIONS.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL) || canSend);
-
-  const canManageDrafts = canSend;
-
-  return {
-    tenantId: input.tenantId,
-    tenantKey: input.tenantKey,
-    userId: input.userId,
-    canView,
-    canSend,
-    canViewEngagementDetail,
-    engagementDetailDenied,
-    canManageDrafts,
-  };
+  return { ...input, ...clubDomainCapabilities(effective, isSuperAdmin || isClubAdmin) };
 }
 
 export async function requireClubCommunicationView(input: {

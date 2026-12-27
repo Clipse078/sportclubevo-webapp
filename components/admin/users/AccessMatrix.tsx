@@ -65,6 +65,32 @@ function WorkflowRolePrerequisites({ review }: { review: Review }) {
   </details>;
 }
 
+function DomainCapabilities({ review }: { review: Review }) {
+  const capabilities = review.domainCapabilities;
+  if (!capabilities) return null;
+  const { sponsoring, communication, legacyAdministratorRule } = capabilities;
+  const rows = [
+    ["Sponsoring · Lesen", sponsoring.canViewSponsorData],
+    ["Sponsoring · Verwalten", sponsoring.canManageSponsorData],
+    ["Kommunikation · Lesen", communication.canView],
+    ["Mitteilungen & Kampagnen · Entwürfe verwalten", communication.canManageDrafts],
+    ["Empfängerbezogene Auswertung · Separates Zugriffsrecht", communication.canViewEngagementDetail],
+  ] as const;
+  return <details className={styles.group}>
+    <summary>Modulzugriff · {rows.filter(([,allowed]) => allowed).length} von {rows.length} Funktionen</summary>
+    <p>Aus den gespeicherten Rechten und den aktuellen Modulregeln. Kein Zugriff auf einzelne Akten,
+      Empfänger oder Dokumente und keine Versandfreigabe.</p>
+    {legacyAdministratorRule && <p>Eine bestehende Administratorregel kann weitere Modulrechte ergeben.
+      Individuelle Sperren bleiben verbindlich.</p>}
+    {rows.map(([name, allowed]) => <div key={name}>
+      <b>{name}</b><small>{allowed ? "Modulregel erlaubt" : "Modulregel verweigert"}
+        {name.startsWith("Empfängerbezogene") && communication.engagementDetailDenied && " · Explizite Einzelsperre"}
+      </small>
+    </div>)}
+    <small>Veröffentlichung, Zustellung, Datenschutz, Fallfreigabe und Dokumentenscan bleiben eigene Prüfungen.</small>
+  </details>;
+}
+
 function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase();
 }
@@ -432,6 +458,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
           </> : view === views[1] ? <div className={styles.summary}>
             <h2>Gespeicherte Vereinsrechte</h2>
             <p>Ohne Entwurf. Teamrechte und vertrauliche Fallzugriffe werden separat geprüft.</p>
+            <DomainCapabilities review={review} />
             <WorkflowRolePrerequisites review={review} />
             {!!review.unavailableScopedAssignments && <p role="status" className={styles.scopeWarning}>
               {review.unavailableScopedAssignments} {review.unavailableScopedAssignments===1?"Bereichszuordnung ist":"Bereichszuordnungen sind"} wegen einer ungültigen oder inaktiven Hierarchie nicht wirksam. Bestehende Zuweisungen bleiben erhalten.

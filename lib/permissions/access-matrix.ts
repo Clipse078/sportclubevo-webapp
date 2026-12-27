@@ -1,5 +1,6 @@
 import { PERMISSIONS as P, type PermissionKey } from "./permissions";
 import { compareMembershipAccess, type SystemAccessRole } from "./access-review";
+import type { DomainCapabilityReview } from "./domain-access-policy";
 
 export const systemLabels = {
   SCE_SUPERADMIN: "SCE Superadmin", TENANT_ADMIN: "Tenant Admin", USER: "User",
@@ -40,6 +41,8 @@ export type Review = {
   /** Known tenant rights from active club-wide roles before individual denials. Display only. */
   inherited?: PermissionKey[];
   separate: PermissionKey[];
+  /** Existing live module rules; read-only, no record or delivery authority. */
+  domainCapabilities?: DomainCapabilityReview;
   installed: PermissionKey[];
   /** Existing assignments with an inactive/invalid target; never disclose its foreign identity. */
   unavailableScopedAssignments?: number;

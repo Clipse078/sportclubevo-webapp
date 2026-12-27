@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { editableKeys, type Review } from "@/lib/permissions/access-matrix";
+import { domainCapabilityReview } from "@/lib/permissions/domain-access-policy";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import AccessMatrix from "../AccessMatrix";
 
@@ -284,5 +285,21 @@ test("effective workflow explanation distinguishes live role prerequisites from 
   expect(row.textContent).toContain("Rollenprüfung nicht erfüllt");
   expect(row.textContent).toContain("Vereinsweite Rolle fehlt (Einzelrecht reicht nicht)");
   expect(screen.getByText("Vorfälle & Disziplin").parentElement!.textContent).toContain("Vereinsrolle allein reicht nie aus");
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("effective module access explains legacy administrator fallback and explicit sensitive denial without editing", async () => {
+  actions.readAccessMatrix.mockResolvedValue({review:{...review,role:"TENANT_ADMIN",editable:[],
+    domainCapabilities:domainCapabilityReview({
+      tenant:[],denied:new Set([P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL]),
+    },true),
+  }});
+  const user=await open();
+  await user.click(await screen.findByText("Effektiver Zugriff"));
+  await user.click(screen.getByText(/Modulzugriff · 4 von 5 Funktionen/));
+  expect(screen.getByText("Sponsoring · Verwalten").parentElement?.textContent).toContain("Modulregel erlaubt");
+  expect(screen.getByText(/Empfängerbezogene Auswertung/).parentElement?.textContent).toContain("Modulregel verweigert · Explizite Einzelsperre");
+  expect(screen.getByText(/bestehende Administratorregel/)).toBeTruthy();
+  expect(screen.queryByRole("switch")).toBeNull();
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });

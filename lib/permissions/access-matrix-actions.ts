@@ -11,6 +11,8 @@ import { requireApiAnyPermission } from "./require-api-any-permission";
 import { readFreshRecordSources } from "./services/effective-permission-resolver";
 import { PERMISSIONS as P, type PermissionKey } from "./permissions";
 import { separateKeys } from "./access-catalog";
+import { domainCapabilityReview } from "./domain-access-policy";
+import { PLATFORM_SUPERADMIN_ROLE_KEY } from "@/lib/security/platform-superadmin";
 import { editableKeys, ordinaryGrantKeys, validateSelection, type Review } from "./access-matrix";
 import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
 
@@ -74,6 +76,10 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
     a.role.isSystem && !a.role.isTemplate);
   const platform = systemRoles.some(a => a.tenantId === null && a.role.key === "super_admin");
   const admin = systemRoles.some(a => a.tenantId === tenantId && a.role.key === adminKey);
+  // Match the legacy module guard precisely (platform assignment predicate
+  // does not require isSystem). The three-role UI classification stays separate.
+  const moduleAdmin = admin || assignments.some(a => a.tenantId === null && !a.orgUnitId &&
+    !a.scopeMode && !a.role.isTemplate && a.role.key === PLATFORM_SUPERADMIN_ROLE_KEY);
   const locked = userId === actorId || assignments.some(a => !a.tenantId || a.role.key === adminKey) ||
     [P.ROLES_MANAGE, P.ROLES_ASSIGN, P.USERS_MANAGE_MEMBERSHIPS].some(k => target.tenant.includes(k));
   const canChangeAdmin = actorId !== userId && !assignments.some(a => !a.tenantId) &&
@@ -166,6 +172,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
         };
       }),
       separate: separateKeys.filter(key => installed.has(key) && effective.includes(key)),
+      domainCapabilities: domainCapabilityReview(snapshot, moduleAdmin),
     };
     return review;
   }
@@ -219,7 +226,8 @@ async function run(tenantId: string, userId: string, change?: { revision: string
       });
       const saved = await state.verify();
       if (!saved || JSON.stringify(saved.current) !== JSON.stringify(next) ||
-          JSON.stringify(saved.separate) !== JSON.stringify(review.separate)) {
+          JSON.stringify(saved.separate) !== JSON.stringify(review.separate) ||
+          JSON.stringify(saved.domainCapabilities) !== JSON.stringify(review.domainCapabilities)) {
         throw new Error("Access verification failed");
       }
       return { review: saved };

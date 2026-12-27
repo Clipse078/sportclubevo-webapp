@@ -3,7 +3,7 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { sponsorDomainCapabilities } from "@/lib/permissions/domain-access-policy";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import {
   isPlatformSuperAdmin,
@@ -29,29 +29,13 @@ export async function resolveSponsorAudienceAuthorization(input: {
     canViewSponsorData: false, canSelectSponsorAudience: false,
     canManageSponsorData: false, canDeleteSponsorData: false,
   };
-  const has = (key: string) => effective.tenant.includes(key);
-
   const [isSuperAdmin, isClubAdmin] = await Promise.all([
     isPlatformSuperAdmin(input.userId),
     isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
   ]);
 
-  // Keep current system-role fallback for legacy members, but never recreate
-  // an explicit DENY. Direct manage grants continue to imply domain read.
-  const admin = isSuperAdmin || isClubAdmin;
-  const adminManage = admin && !effective.denied.has(PERMISSIONS.SPONSORING_MANAGE);
-  const adminView = adminManage && !effective.denied.has(PERMISSIONS.SPONSORING_VIEW);
-  const canViewSponsorData = has(PERMISSIONS.SPONSORING_VIEW) ||
-    has(PERMISSIONS.SPONSORING_MANAGE) || adminView;
-  const canManageSponsorData = canViewSponsorData &&
-    (has(PERMISSIONS.SPONSORING_MANAGE) || adminManage);
-
-  return {
-    canViewSponsorData,
-    canSelectSponsorAudience: canViewSponsorData,
-    canManageSponsorData,
-    canDeleteSponsorData: admin && canManageSponsorData,
-  };
+  // Current system-role fallback is still subject to explicit DENY.
+  return sponsorDomainCapabilities(effective, isSuperAdmin || isClubAdmin);
 }
 
 export async function requireSponsorAudienceSelect(input: {

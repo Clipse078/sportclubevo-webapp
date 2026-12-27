@@ -1,0 +1,44 @@
+// Pure projection shared by actual domain guards and the authorized access
+// review. The caller must establish current exact-tenant membership, effective
+// permission sources and canonical administrator assignment beforehand. Never
+// accept a client-provided snapshot as authority.
+import { PERMISSIONS as P } from "./permissions";
+
+type Sources = { tenant: readonly string[]; denied: ReadonlySet<string> };
+
+export function sponsorDomainCapabilities(effective: Sources, admin: boolean) {
+  const has = (key: string) => effective.tenant.includes(key);
+  const adminManage = admin && !effective.denied.has(P.SPONSORING_MANAGE);
+  const adminView = adminManage && !effective.denied.has(P.SPONSORING_VIEW);
+  const canViewSponsorData = has(P.SPONSORING_VIEW) || has(P.SPONSORING_MANAGE) || adminView;
+  const canManageSponsorData = canViewSponsorData && (has(P.SPONSORING_MANAGE) || adminManage);
+  return {
+    canViewSponsorData,
+    canSelectSponsorAudience: canViewSponsorData,
+    canManageSponsorData,
+    canDeleteSponsorData: admin && canManageSponsorData,
+  };
+}
+
+export function clubDomainCapabilities(effective: Sources, admin: boolean) {
+  const has = (key: string) => effective.tenant.includes(key);
+  const adminSend = admin && !effective.denied.has(P.COMMUNICATION_CLUB_SEND);
+  const adminView = admin && !effective.denied.has(P.COMMUNICATION_CLUB_VIEW);
+  const hasSend = has(P.COMMUNICATION_CLUB_SEND);
+  const canView = has(P.COMMUNICATION_CLUB_VIEW) || hasSend ||
+    has(P.COMMUNICATION_ZIELGRUPPEN_MANAGE) || adminView;
+  const canSend = canView && (hasSend || adminSend);
+  const engagementDetailDenied = effective.denied.has(P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL);
+  const canViewEngagementDetail = !engagementDetailDenied &&
+    (has(P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL) || canSend);
+  return { canView, canSend, canManageDrafts: canSend, canViewEngagementDetail, engagementDetailDenied };
+}
+
+export function domainCapabilityReview(effective: Sources, admin: boolean) {
+  return {
+    sponsoring: sponsorDomainCapabilities(effective, admin),
+    communication: clubDomainCapabilities(effective, admin),
+    legacyAdministratorRule: admin,
+  };
+}
+export type DomainCapabilityReview = ReturnType<typeof domainCapabilityReview>;

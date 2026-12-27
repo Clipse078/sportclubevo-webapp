@@ -4,17 +4,18 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { accessDatabase } from "./access-memory.mjs";
 import { PERMISSIONS as P } from "../../lib/permissions/permissions";
 import { resolveSponsorAudienceAuthorization } from "../../lib/sponsoring/sponsor-authorization";
+import { readAccessMatrix } from "../../lib/permissions/access-matrix-actions";
 import { resolveClubCommunicationAuthorization } from "../../lib/communication/club/club-communication-authorization";
-const state = vi.hoisted(() => ({}));
+const state = vi.hoisted(() => ({ user: {id:"admin",activeTenantId:"club"} }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/auth", () => ({ auth: async () => null }));
+vi.mock("@/auth", () => ({ auth: async () => ({ user:state.user }) }));
 vi.mock("@/lib/db/prisma", () => ({ get prisma() { return state.db; } }));
 let fixture, db;
 const scope = { tenantId: "club", tenantKey: "club", userId: "admin" };
 const sponsor = (overrides = {}) => resolveSponsorAudienceAuthorization({...scope,...overrides});
 const club = (overrides = {}) => resolveClubCommunicationAuthorization({...scope,...overrides});
 const keys = [P.SPONSORING_VIEW,P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_VIEW,
-  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL];
+  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS];
 
 beforeAll(async () => {
   fixture = await accessDatabase();
@@ -29,6 +30,7 @@ beforeAll(async () => {
     {id:"platform",key:"super_admin",name:"Platform",scope:"PLATFORM"},
   ]});
   await db.rolePermission.createMany({data:[P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_SEND].map(permissionId=>({permissionId,roleId:"sender"}))});
+  await db.rolePermission.createMany({data:[P.USERS_VIEW,P.USERS_MANAGE_MEMBERSHIPS].map(permissionId=>({permissionId,roleId:"admin"}))});
   await db.userRole.createMany({data:[{userId:"admin",roleId:"admin",tenantId:"club"},{userId:"sender",roleId:"sender",tenantId:"club"},{userId:"platform",roleId:"platform"}]});
 });
 afterAll(async () => fixture?.close());
@@ -67,5 +69,26 @@ test("exact active membership and tenant key bind all grants including global ad
       expect(await sponsor({userId})).toMatchObject({canViewSponsorData:false});
       expect(await club({userId})).toMatchObject({canView:false});
     } finally { await db.tenantMembership.update({where:{tenantId_userId:{tenantId:"club",userId}},data:{isActive:true}}); }
+  }
+});
+
+test("authorized access review projects exactly the actual domain rules, before and after a sensitive denial", async () => {
+  async function check(userId) {
+    const result = await readAccessMatrix("club",userId);
+    expect(result).toHaveProperty("review.domainCapabilities");
+    const actualClub = await club({userId});
+    const { tenantId, tenantKey, userId: subject, ...communication } = actualClub;
+    expect(result.review.domainCapabilities.sponsoring).toEqual(await sponsor({userId}));
+    expect(result.review.domainCapabilities.communication).toEqual(communication);
+    expect(subject).toBe(userId);
+    expect(tenantId).toBe("club");
+    expect(tenantKey).toBe("club");
+    return result.review.domainCapabilities;
+  }
+  for (const userId of ["admin","sender","platform"]) {
+    await check(userId);
+    await deny(userId,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL,async()=>{
+      expect((await check(userId)).communication).toMatchObject({canSend:true,engagementDetailDenied:true,canViewEngagementDetail:false});
+    });
   }
 });
