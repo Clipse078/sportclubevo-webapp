@@ -47,7 +47,7 @@ it("shows a dual-role team once and includes support staff in the staff filter",
   expect(view.getByText("Betreuung")).toBeInTheDocument();
   expect(view.getByText("Materialwart")).toBeInTheDocument();
   for (const [name, expected] of [
-    ["Spieler", ["Dual"]], ["Trainer & Staff", ["Dual", "Support"]], ["Ohne Zuordnung", ["Unassigned"]],
+    ["Spieler", ["Dual"]], ["Trainer & Staff", ["Dual", "Support"]], ["Zuordnung prüfen", ["Unassigned"]],
   ] as const) {
     fireEvent.click(view.getByRole("button", { name }));
     expect(view.getAllByRole("link").map(link => link.getAttribute("href")))

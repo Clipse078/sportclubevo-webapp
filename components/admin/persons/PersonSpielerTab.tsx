@@ -32,9 +32,10 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { Trophy, Star, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { useState } from "react";
+import Link from "next/link";
 import type { PersonSquadMembership, PersonAssessmentRecord, TenantCriterion, PersonAssignment } from "@/lib/people/queries";
 import { getPersonFunctionLabel } from "@/lib/people/functions";
-import { teamSquadOnboardingHref } from "@/lib/teams/team-roster-navigation";
+import { organisationTeamRosterHref, teamSquadOnboardingHref } from "@/lib/teams/team-roster-navigation";
 import { EmptyState } from "@/components/ui/page";
 import PersonAssessmentSection from "./PersonAssessmentSection";
 
@@ -114,7 +115,7 @@ function PlayerStatusBadge({ status }: { status: string }) {
   );
 }
 
-function PlayerEntry({ sq }: { sq: PersonSquadMembership }) {
+function PlayerEntry({ sq, current = false }: { sq: PersonSquadMembership; current?: boolean }) {
   return (
     <div className="flex items-start gap-3 px-4 py-3">
       <ProductDomainSceIcon name="people" size={16} className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sce-primary)]" />
@@ -126,6 +127,14 @@ function PlayerEntry({ sq }: { sq: PersonSquadMembership }) {
           <span className="rounded-full bg-[var(--sce-accent-subtle)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
             Spieler/in
           </span>
+          {sq.rosterPlacement ? (
+            <span className="rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-medium text-[var(--foreground)]">
+              {sq.rosterPlacement === "primary" ? "Hauptteam" : "Zusatzteam"}
+            </span>
+          ) : null}
+          {current && sq.rosterPlacement ? (
+            <Link href={organisationTeamRosterHref(sq.teamSeason.season.id, sq.teamSeason.id)} prefetch={false} aria-label={`Kader von ${sq.teamSeason.team.name} öffnen`} className="text-xs font-medium text-[var(--sce-primary)] hover:underline">Kader öffnen</Link>
+          ) : null}
           {sq.isCaptain ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
               <Star className="h-3 w-3" />
@@ -238,7 +247,7 @@ export default function PersonSpielerTab({
           <div className="space-y-2">
             <div className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
               {activeSquads.map((sq) => (
-                <PlayerEntry key={sq.id} sq={sq} />
+                <PlayerEntry key={sq.id} sq={sq} current />
               ))}
             </div>
             {/* State B alongside C: additional incomplete player assignments */}

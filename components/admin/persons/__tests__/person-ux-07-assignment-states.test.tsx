@@ -913,3 +913,34 @@ describe("selected-season current relationship",()=>{
     expect(screen.getByText("2025/26")).toBeVisible();
   });
 });
+
+describe("canonical current roster placement", () => {
+  const primary = { ...makeSquad(TEAM_F2), rosterPlacement: "primary" as const };
+  const additional = { ...makeSquad(TEAM_E3), rosterPlacement: "additional" as const };
+  it("shows the authoritative primary and additional distinction in Spieler", () => {
+    render(<PersonSpielerTab squadMemberships={[primary, additional]} activeSeason={SEASON_ACTIVE}/>);
+    expect(screen.getAllByText("Hauptteam").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Zusatzteam").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /Kader von .* öffnen/ }).map(link=>link.getAttribute("href"))).toEqual([
+      "/dashboard/org-units?view=kader&season="+SEASON_ACTIVE.id+"&team="+primary.teamSeason.id,
+      "/dashboard/org-units?view=kader&season="+SEASON_ACTIVE.id+"&team="+additional.teamSeason.id,
+    ]);
+  });
+  it("overview replaces the rejected primary removal with its canonical roster link", () => {
+    render(<PersonWorkspaceOverviewTab
+      person={{ ...makePerson({ isPlayer: true }), assignments: [], squadMemberships: [primary, additional], trainerMemberships: [] }}
+      activeSeason={SEASON_ACTIVE} canManage onNavigateToTab={vi.fn()}/>);
+    expect(screen.getByText("Hauptteam")).toBeVisible();
+    expect(screen.getByText("Zusatzteam")).toBeVisible();
+    expect(screen.getByRole("link", {name: `Kader von ${TEAM_F2.name} öffnen`})).toHaveAttribute("href",
+      "/dashboard/org-units?view=kader&season="+SEASON_ACTIVE.id+"&team="+primary.teamSeason.id);
+    expect(screen.queryByRole("button", { name: `Spieler-Zuordnung zu ${TEAM_F2.name} entfernen` })).toBeNull();
+    expect(screen.getByRole("button", { name: `Spieler-Zuordnung zu ${TEAM_E3.name} entfernen` })).toBeVisible();
+  });
+  it("does not invent a placement when the server withholds it", () => {
+    render(<PersonSpielerTab squadMemberships={[makeSquad(TEAM_F2)]} activeSeason={SEASON_ACTIVE}/>);
+    expect(screen.queryByText("Hauptteam")).toBeNull();
+    expect(screen.queryByText("Zusatzteam")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Kader von .* öffnen/ })).toBeNull();
+  });
+});

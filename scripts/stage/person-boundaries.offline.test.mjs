@@ -2,16 +2,18 @@
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { accessDatabase } from "./access-memory.mjs";
-import { getPersonAssignments, getPersonMemberships, getPersonDirectoryRows, getPersonsForDirectory } from "../../lib/people/queries";
+import { getPersonAssignments, getPersonMemberships, getPersonDirectoryRows, getPersonsForDirectory, getPersonSquadMemberships } from "../../lib/people/queries";
 import { PATCH, DELETE } from "../../app/api/people/[id]/assignments/[assignmentId]/route";
 import { GET, POST } from "../../app/api/people/[id]/assignments/route";
 import { DELETE as deleteSquad } from "../../app/api/people/[id]/squad-memberships/[squadMemberId]/route";
 import { DELETE as deleteTrainer } from "../../app/api/people/[id]/trainer-memberships/[trainerMemberId]/route";
 import { assignRosterPrimary, readRosterPrimaries } from "../../lib/teams/roster-primary";
+import { withPersonRosterPlacements } from "../../lib/people/person-roster-placement";
+import { workflowRolePrerequisites } from "../../lib/permissions/workflow-role-prerequisites";
 import { runPersonAssignmentMutation } from "../../lib/people/person-assignment-mutations";
 
 const club = "fictional-club", other = "fictional-other";
-const fixture = vi.hoisted(() => ({ db: null, audit: vi.fn() }));
+const fixture = vi.hoisted(() => ({ db: null, audit: vi.fn(), rosterReadKeys: [] }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/prisma", () => ({ get prisma() { return fixture.db; } }));
 vi.mock("@/lib/permissions/require-api-permission", () => ({
@@ -22,8 +24,13 @@ vi.mock("@/lib/permissions/require-api-any-permission", () => ({
 }));
 vi.mock("@/lib/tenants/active-tenant", () => ({
   requireApiActiveTenantId: async () => ({ ok: true, tenantId: "fictional-club" }),
+  requireActiveTenantId: async () => "fictional-club",
 }));
 vi.mock("@/lib/audit/log-action", () => ({ logAction: fixture.audit }));
+vi.mock("@/lib/auth/get-request-auth-session", () => ({ getRequestAuthSession: async () => ({user:{id:"fictional-actor"}}) }));
+vi.mock("@/lib/permissions/request-effective-permissions", () => ({
+  getRequestEffectivePermissions: async () => ({tenant:fixture.rosterReadKeys,platform:[]}),
+}));
 
 let memory, db;
 const person = "fictional-person";
@@ -120,6 +127,24 @@ test("legacy roster removal checks relation and displayed version, commits only 
     {id:"fictional-wrong-team-player",personId:person,teamSeasonId:"fictional-foreign-roster"},
     {id:"fictional-wrong-person-player",personId:foreignPerson,teamSeasonId:"fictional-local-roster"},
   ]});
+  // Full Prisma + applied additive migration + real live role check, using only
+  // a disposable synthetic membership and request-session inputs.
+  const rawRoster = await getPersonSquadMemberships(person,club);
+  expect(rawRoster.map(row=>row.id).sort()).toEqual([primary.id,local.id].sort());
+  expect((await withPersonRosterPlacements(club,person,season.id,rawRoster)).map(row=>row.rosterPlacement)).toEqual([undefined,undefined]);
+  const keys = workflowRolePrerequisites.rosterRead.keys;
+  fixture.rosterReadKeys = [...keys];
+  for (const key of keys) {
+    await db.permission.create({data:{id:key,key,name:key,module:"PEOPLE",scope:"TENANT"}});
+    await db.rolePermission.create({data:{roleId:"fictional-role",permissionId:key}});
+  }
+  const labelled = await withPersonRosterPlacements(club,person,season.id,rawRoster);
+  expect(Object.fromEntries(labelled.map(row=>[row.id,row.rosterPlacement]))).toEqual({[primary.id]:"primary",[local.id]:"additional"});
+  expect((await withPersonRosterPlacements(other,person,season.id,rawRoster)).every(row=>!row.rosterPlacement)).toBe(true);
+  const revoked = keys[0];
+  await db.rolePermission.deleteMany({where:{roleId:"fictional-role",permissionId:revoked}});
+  expect((await withPersonRosterPlacements(club,person,season.id,rawRoster)).every(row=>!row.rosterPlacement)).toBe(true);
+  fixture.rosterReadKeys = [];
   const trainer=await db.trainerTeamMember.create({data:{id:"fictional-trainer",personId:person,teamSeasonId:"fictional-local-roster"}});
   const remove=(fn,id,entryId,version,kind)=>fn(
     new NextRequest("https://example.invalid/api/test"+(version?"?version="+encodeURIComponent(version):""),{method:"DELETE"}),

@@ -39,11 +39,12 @@ import PersonWorkspaceOverviewTab from "../PersonWorkspaceOverviewTab";
 import type { PersonDocumentItem } from "@/lib/people/queries";
 import type { PersonDomainPermissions } from "@/lib/people/person-domain-auth";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), back: vi.fn(), push: vi.fn() }),
-}));
+import { resetPersonNavigation } from "./person-navigation-mock";
+vi.mock("next/navigation", async () => (await import("./person-navigation-mock")).personNavigation);
+vi.mock("next/link", async () => ({ default: (await import("./person-navigation-mock")).PersonMockLink }));
 
 afterEach(() => {
+  resetPersonNavigation();
   vi.restoreAllMocks();
 });
 

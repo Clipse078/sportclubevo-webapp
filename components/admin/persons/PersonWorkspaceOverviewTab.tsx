@@ -61,6 +61,7 @@ import type { PersonDetail, PersonMembershipRecord } from "@/lib/people/queries"
 import { getPersonFunctionLabel, personAssignmentVersion } from "@/lib/people/functions";
 import { buildPersonOverviewAssignmentProjection, personAssignmentIsCurrent, rosterMembershipIsCurrent } from "@/lib/people/person-overview-assignment-projection";
 import {
+  organisationTeamRosterHref,
   teamSquadOnboardingHref,
   teamTrainerOnboardingHref,
 } from "@/lib/teams/team-roster-navigation";
@@ -72,6 +73,7 @@ import {
 import { EmptyState } from "@/components/ui/page";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
+import Link from "next/link";
 
 type PersonOverviewTabProps = {
   person: PersonDetail & {
@@ -162,6 +164,7 @@ function CapacityAssignmentCard({
   onTabLinkLabel,
   onRemove,
   removeLabel,
+  rosterHref,
 }: {
   icon: React.ReactNode;
   title: string;
@@ -171,6 +174,7 @@ function CapacityAssignmentCard({
   onTabLinkLabel?: string;
   onRemove?: () => void;
   removeLabel?: string;
+  rosterHref?: string;
 }) {
   const normalizedBadge = normalizeOptionalPresentationLabel(badge);
   const visibleMeta = (meta ?? []).filter((m) =>
@@ -205,6 +209,7 @@ function CapacityAssignmentCard({
           {onTabLinkLabel} →
         </button>
       ) : null}
+      {rosterHref ? <Link href={rosterHref} prefetch={false} aria-label={`Kader von ${title} öffnen`} className="shrink-0 self-center rounded-md px-2 py-1 text-xs font-medium text-[var(--sce-primary)] hover:bg-[var(--sce-accent-subtle)]">Kader öffnen</Link> : null}
       {onRemove && removeLabel ? (
         <RemoveButton label={removeLabel} onClick={onRemove} />
       ) : null}
@@ -626,15 +631,17 @@ export default function PersonWorkspaceOverviewTab({
                         key={sm.id}
                         icon={<ProductDomainSceIcon name="people" size={16} />}
                         title={sm.teamSeason.team.name}
+                        badge={sm.rosterPlacement === "primary" ? "Hauptteam" : sm.rosterPlacement === "additional" ? "Zusatzteam" : undefined}
+                        rosterHref={sm.rosterPlacement ? organisationTeamRosterHref(sm.teamSeason.season.id, sm.teamSeason.id) : undefined}
                         meta={[
                           { icon: <Calendar className="h-3 w-3" />, text: sm.teamSeason.season.name },
                           ...(sm.positionLabel ? [{ text: sm.positionLabel }] : []),
                           ...(sm.shirtNumber != null ? [{ text: `#${sm.shirtNumber}` }] : []),
                           ...(sm.isCaptain ? [{ icon: <Star className="h-3 w-3" />, text: "Captain" }] : []),
                         ]}
-                        onTabLink={onNavigateToTab ? () => onNavigateToTab("spieler") : undefined}
+                        onTabLink={!sm.rosterPlacement && onNavigateToTab ? () => onNavigateToTab("spieler") : undefined}
                         onTabLinkLabel="Zum Spieler-Tab"
-                        onRemove={canManage ? () => openRemoval({
+                        onRemove={canManage && sm.rosterPlacement !== "primary" ? () => openRemoval({
                           type: "squad",
                           squadMemberId: sm.id,
                           version: personAssignmentVersion(sm.updatedAt),

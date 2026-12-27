@@ -38,43 +38,12 @@ import PersonWorkspaceOverviewTab from "../PersonWorkspaceOverviewTab";
 import PersonZugangTab from "../PersonZugangTab";
 import { resolvePersonCapacities } from "@/lib/people/capacity";
 
-const navigation = vi.hoisted(() => ({
-  query: "",
-  listeners: new Set<() => void>(),
-  navigate(href: string) {
-    navigation.query = new URL(href, "http://local").search;
-    navigation.listeners.forEach(notify => notify());
-  },
-}));
-
-vi.mock("next/navigation", async () => {
-  const { useSyncExternalStore } = await import("react");
-  return {
-    useRouter: () => ({ refresh: vi.fn(), push: navigation.navigate, replace: navigation.navigate, back: vi.fn() }),
-    usePathname: () => "/dashboard/persons/person-1",
-    useSearchParams: () => new URLSearchParams(useSyncExternalStore(
-      notify => { navigation.listeners.add(notify); return () => { navigation.listeners.delete(notify); }; },
-      () => navigation.query,
-    )),
-  };
-});
-
-// Next Link normally delegates to the App Router; model that transition in jsdom.
-vi.mock("next/link", () => ({
-  default: ({ href, onClick, prefetch, ...props }: React.ComponentPropsWithoutRef<"a"> & { href: string; prefetch?: boolean }) => {
-    void prefetch;
-    return <a {...props} href={href} onClick={event => {
-      onClick?.(event);
-      if (!event.defaultPrevented) {
-        event.preventDefault();
-        navigation.navigate(href);
-      }
-    }} />;
-  },
-}));
+import { resetPersonNavigation } from "./person-navigation-mock";
+vi.mock("next/navigation", async () => (await import("./person-navigation-mock")).personNavigation);
+vi.mock("next/link", async () => ({ default: (await import("./person-navigation-mock")).PersonMockLink }));
 
 afterEach(() => {
-  navigation.query = "";
+  resetPersonNavigation();
   vi.restoreAllMocks();
 });
 

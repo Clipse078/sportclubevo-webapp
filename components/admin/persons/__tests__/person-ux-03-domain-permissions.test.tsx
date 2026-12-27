@@ -37,11 +37,12 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { DOMAIN_PERMISSIONS_DENIED } from "@/lib/people/person-domain-auth";
 import type { PersonDomainPermissions } from "@/lib/people/person-domain-auth";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
-}));
+import { resetPersonNavigation } from "./person-navigation-mock";
+vi.mock("next/navigation", async () => (await import("./person-navigation-mock")).personNavigation);
+vi.mock("next/link", async () => ({ default: (await import("./person-navigation-mock")).PersonMockLink }));
 
 afterEach(() => {
+  resetPersonNavigation();
   vi.restoreAllMocks();
 });
 

@@ -59,6 +59,7 @@ import { getPersonFunctionLabel } from "@/lib/people/functions";
 import { readAccessMatrixOperator } from "@/lib/permissions/access-matrix-operator";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { personDetailForViewer } from "@/lib/people/person-detail-projection";
+import { withPersonRosterPlacements } from "@/lib/people/person-roster-placement";
 import { resolvePersonDomainPermissions } from "@/lib/people/person-domain-auth";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -88,7 +89,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
   const person = await getPersonByIdForTenant(id, tenantId);
   if (!person) notFound();
 
-  const [assignments, orgUnits, teams, activeSeason, squadMemberships, trainerMemberships, personMemberships] =
+  const [assignments, orgUnits, teams, activeSeason, rawSquadMemberships, trainerMemberships, personMemberships] =
     await Promise.all([
       getPersonAssignments(id, tenantId),
       getOrgUnitsForTenant(tenantId),
@@ -99,13 +100,11 @@ export default async function PersonDetailPage({ params }: PageProps) {
       getPersonMemberships(id, tenantId),
     ]);
 
-  // PERSON-UX-03/05: Resolve sensitive domain permissions.
-  // domainPermissions is resolved below — assessment data is fetched only when authorized.
-  const domainPermissions = await resolvePersonDomainPermissions(
-    prisma,
-    currentUserId,
-    tenantId,
-  );
+  // Independent roster and sensitive-domain reads. Each retains its existing server authority.
+  const [squadMemberships, domainPermissions] = await Promise.all([
+    withPersonRosterPlacements(tenantId, id, activeSeason?.id, rawSquadMemberships),
+    resolvePersonDomainPermissions(prisma, currentUserId, tenantId),
+  ]);
 
   // PERSON-UX-05: Fetch assessment data only when viewer is authorized.
   const [personAssessments, tenantCriteria] = domainPermissions.canViewAssessments && tenantId

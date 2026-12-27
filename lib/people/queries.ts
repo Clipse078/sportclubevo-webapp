@@ -683,7 +683,10 @@ type LoadedPersonDetail = NonNullable<Awaited<ReturnType<typeof getPersonById>>>
 export type PersonDetail = Omit<LoadedPersonDetail, "gender" | "nationality"> & { gender?: string | null; nationality?: string | null };
 export type PersonDirectoryItem = Awaited<ReturnType<typeof getPersonsForDirectory>>[number];
 export type PersonAssignment = Awaited<ReturnType<typeof getPersonAssignments>>[number];
-export type PersonSquadMembership = Awaited<ReturnType<typeof getPersonSquadMemberships>>[number];
+export type PersonSquadMembership = Awaited<ReturnType<typeof getPersonSquadMemberships>>[number] & {
+  /** Present only after the canonical roster-read authority and migration checks. */
+  rosterPlacement?: "primary" | "additional";
+};
 export type PersonTrainerMembership = Awaited<ReturnType<typeof getPersonTrainerMemberships>>[number];
 export type PersonMembershipRecord = Awaited<ReturnType<typeof getPersonMemberships>>[number];
 export type PersonAssessmentRecord = Awaited<ReturnType<typeof getPersonAssessments>>[number];

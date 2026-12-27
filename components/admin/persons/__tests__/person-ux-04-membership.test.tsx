@@ -27,11 +27,12 @@ import type { PersonDomainPermissions } from "@/lib/people/person-domain-auth";
 import type { PersonMembershipRecord } from "@/lib/people/queries";
 import { PersonMembershipStatus, PersonMembershipType } from "@prisma/client";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
-}));
+import { resetPersonNavigation } from "./person-navigation-mock";
+vi.mock("next/navigation", async () => (await import("./person-navigation-mock")).personNavigation);
+vi.mock("next/link", async () => ({ default: (await import("./person-navigation-mock")).PersonMockLink }));
 
 afterEach(() => {
+  resetPersonNavigation();
   vi.restoreAllMocks();
 });
 

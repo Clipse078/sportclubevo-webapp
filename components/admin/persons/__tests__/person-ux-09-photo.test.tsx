@@ -27,9 +27,7 @@ import PersonHeaderPhotoAdmin from "../PersonHeaderPhotoAdmin";
 import PersonDetailTabs from "../PersonDetailTabs";
 import type { PersonDomainPermissions } from "@/lib/people/person-domain-auth";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), back: vi.fn(), push: vi.fn() }),
-}));
+import { resetPersonNavigation } from "./person-navigation-mock";
 
 // Mock next/image
 vi.mock("next/image", () => ({
@@ -40,11 +38,14 @@ vi.mock("next/image", () => ({
 }));
 
 const mockRefresh = vi.fn();
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: mockRefresh, back: vi.fn(), push: vi.fn() }),
-}));
+vi.mock("next/navigation", async () => {
+  const { personNavigation } = await import("./person-navigation-mock");
+  return { ...personNavigation, useRouter: () => ({ ...personNavigation.useRouter(), refresh: mockRefresh }) };
+});
+vi.mock("next/link", async () => ({ default: (await import("./person-navigation-mock")).PersonMockLink }));
 
 afterEach(() => {
+  resetPersonNavigation();
   vi.restoreAllMocks();
   mockRefresh.mockReset();
 });
@@ -270,7 +271,7 @@ describe("PersonHeaderPhotoAdmin — remove flow", () => {
 // ── 15. PersonDetailTabs passes canManage to overview tab ────────────────────
 
 describe("PersonDetailTabs — passes canManage to overview", () => {
-  const EMPTY_SEASON = { id: "s", name: "2026/27", key: "2026-27" };
+  const EMPTY_SEASON = { id: "s-1", name: "2026/27", key: "2026-27" };
 
   function makeProps(canManage: boolean) {
     const person = {
@@ -281,6 +282,7 @@ describe("PersonDetailTabs — passes canManage to overview", () => {
         {
           id: "sm-1",
           status: "ACTIVE" as const,
+          updatedAt: new Date("2026-12-20T00:00:00Z"),
           shirtNumber: null,
           positionLabel: null,
           isCaptain: false,

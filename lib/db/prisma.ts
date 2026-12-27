@@ -3,7 +3,7 @@ import { omittedRelations } from "@/lib/db/reader-exclusions";
 import { needsFullReader, workspaceReaderTrial } from "./workspace-reader-trial";
 import { PrismaClient as Reader } from "@/lib/db/reader-factory";
 ﻿import { PrismaPg } from "@/lib/db/driver";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 import { getPool } from "./runtime-pool";
 import {
   recordSceHotfixLogin01FirstPrismaWaitMs,
@@ -78,7 +78,10 @@ function getPrismaClient(read = false): PrismaClient {
   const pool = getPool();
   if (read === previewReader && startupTimingPreview()) performance.mark("sce-client-start");
   const Client = read ? Reader : PrismaClient;
-  let client: PrismaClient = new Client({
+  // The chosen runtime constructor shares the canonical generated client type.
+  // Explicit options avoid expanding the massive inferred delegate type when
+  // assigning to PrismaClient (TS2589 in the full source diagnostics).
+  let client: PrismaClient = new Client<Prisma.PrismaClientOptions>({
     adapter: new PrismaPg(pool),
   });
   if (sceHotfixLogin01TraceEnabled()) {

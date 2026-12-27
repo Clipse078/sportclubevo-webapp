@@ -50,7 +50,7 @@ export function personAssignmentIsCurrent(row: PersonOverviewAssignmentRow, curr
 
 /** With a selected season, past or future roster rows cannot represent today's team. */
 export function rosterMembershipIsCurrent(row: PersonOverviewMembershipTeamRef, currentSeasonId?: string | null) {
-  return currentSeasonId ? row.teamSeason.season?.id === currentSeasonId : row.teamSeason.season?.isActive !== false;
+  return currentSeasonId ? row.teamSeason?.season?.id === currentSeasonId : row.teamSeason?.season?.isActive !== false;
 }
 
 function matchesMembership(assignment: PersonOverviewAssignmentRow, memberships: PersonOverviewMembershipTeamRef[], currentSeasonId?: string | null) {
