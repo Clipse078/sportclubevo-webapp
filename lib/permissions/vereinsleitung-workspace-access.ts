@@ -2,7 +2,7 @@ import { getActiveRenderMembership } from "@/lib/permissions/active-render-membe
 import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { isTenantClubAdmin } from "@/lib/roles/is-tenant-club-admin";
-import { isPlatformSuperAdmin } from "@/lib/security/platform-superadmin";
+import { isUsablePlatformSuperAdmin } from "@/lib/security/platform-superadmin";
 
 /**
  * SCE-CD-01R2 — Vereinsleitung workspace access policy.
@@ -18,8 +18,13 @@ export const userHasVereinsleitungWorkspaceAccess = cache(async function userHas
   userId: string,
   tenantId: string,
 ): Promise<boolean> {
-  if (await isPlatformSuperAdmin(prisma, userId)) {
-    return true;
+  if (!userId || !tenantId) return false;
+  if (await isUsablePlatformSuperAdmin(prisma, userId)) {
+    const activeTenant = await prisma.tenant.findUnique({
+      where: { id: tenantId, status: "ACTIVE" },
+      select: { id: true },
+    });
+    return activeTenant !== null;
   }
 
   const membership = await getActiveRenderMembership(prisma, userId, tenantId);
@@ -34,7 +39,11 @@ export const userHasVereinsleitungWorkspaceAccess = cache(async function userHas
   const vlAssignment = await prisma.userRole.findFirst({
     where: {
       userId,
+      orgUnitId: null,
+      scopeMode: null,
+      user: { isActive: true },
       role: {
+        isTemplate: false,
         isArchived: false,
         canAccessVereinsleitung: true,
       },

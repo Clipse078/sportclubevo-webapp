@@ -2,20 +2,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   tenantMembershipFindFirst: vi.fn(),
+  tenantFindUnique: vi.fn(),
   userRoleFindFirst: vi.fn(),
-  isPlatformSuperAdmin: vi.fn(),
+  isUsablePlatformSuperAdmin: vi.fn(),
   isTenantClubAdmin: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     tenantMembership: { findFirst: mocks.tenantMembershipFindFirst },
+    tenant: { findUnique: mocks.tenantFindUnique },
     userRole: { findFirst: mocks.userRoleFindFirst },
   },
 }));
 
 vi.mock("@/lib/security/platform-superadmin", () => ({
-  isPlatformSuperAdmin: mocks.isPlatformSuperAdmin,
+  isUsablePlatformSuperAdmin: mocks.isUsablePlatformSuperAdmin,
 }));
 
 vi.mock("@/lib/roles/is-tenant-club-admin", () => ({
@@ -27,8 +29,9 @@ import { userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsl
 describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.isPlatformSuperAdmin.mockResolvedValue(false);
+    mocks.isUsablePlatformSuperAdmin.mockResolvedValue(false);
     mocks.isTenantClubAdmin.mockResolvedValue(false);
+    mocks.tenantFindUnique.mockResolvedValue({ id: "tenant-1" });
     mocks.tenantMembershipFindFirst.mockResolvedValue({
       tenant: { key: "fc-demo" },
     });
@@ -36,11 +39,12 @@ describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
   });
 
   it("allows SCE platform superadmin without tenant membership lookup", async () => {
-    mocks.isPlatformSuperAdmin.mockResolvedValue(true);
+    mocks.isUsablePlatformSuperAdmin.mockResolvedValue(true);
     await expect(
       userHasVereinsleitungWorkspaceAccess("super-1", "tenant-1"),
     ).resolves.toBe(true);
     expect(mocks.tenantMembershipFindFirst).not.toHaveBeenCalled();
+    expect(mocks.tenantFindUnique).toHaveBeenCalledWith({ where: { id: "tenant-1", status: "ACTIVE" }, select: { id: true } });
   });
 
   it("denies unprivileged users without VL flag, club admin, or superadmin", async () => {
@@ -57,11 +61,23 @@ describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
     expect(mocks.userRoleFindFirst).not.toHaveBeenCalled();
   });
 
+  it("denies superadmin access to an inactive or missing tenant", async () => {
+    mocks.isUsablePlatformSuperAdmin.mockResolvedValue(true);
+    mocks.tenantFindUnique.mockResolvedValue(null);
+    await expect(userHasVereinsleitungWorkspaceAccess("super-1", "closed-tenant")).resolves.toBe(false);
+  });
+
   it("allows explicitly authorized VL role holders", async () => {
     mocks.userRoleFindFirst.mockResolvedValue({ id: "ur-1" });
     await expect(
       userHasVereinsleitungWorkspaceAccess("vl-1", "tenant-1"),
     ).resolves.toBe(true);
+    expect(mocks.userRoleFindFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        orgUnitId: null, scopeMode: null, user: { isActive: true },
+        role: { isTemplate: false, isArchived: false, canAccessVereinsleitung: true },
+      }),
+    }));
   });
 
   it("denies when tenant membership is missing (non-superadmin)", async () => {

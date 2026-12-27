@@ -52,3 +52,17 @@ export async function isPlatformSuperAdmin(
   });
   return assignment !== null;
 }
+
+/** Live authorization, unlike isPlatformSuperAdmin which also protects inactive
+ * accounts from tenant-side mutations. Never use an inactive account as authority. */
+export async function isUsablePlatformSuperAdmin(
+  prisma: PlatformAuthorityClient,
+  userId: string,
+): Promise<boolean> {
+  if (!userId) return false;
+  const assignment = await prisma.userRole.findFirst({
+    where: { ...usablePlatformSuperAdminWhere, userId },
+    select: { id: true },
+  });
+  return assignment !== null;
+}

@@ -3,20 +3,21 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
-import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
+import { tenantAdminAssignment } from "@/lib/roles/tenant-admin-recovery";
 
 export async function isTenantClubAdmin(
   userId: string,
   tenantId: string,
   tenantKey: string,
 ): Promise<boolean> {
-  const clubAdminRoleKey = getTenantClubAdminRoleKey(tenantKey);
+  if (!userId || !tenantId || !tenantKey.trim()) return false;
   const count = await prisma.userRole.count({
     where: {
       userId,
-      tenantId,
-      role: { key: clubAdminRoleKey },
+      ...tenantAdminAssignment(tenantId, tenantKey),
+      tenant: { key: tenantKey, status: "ACTIVE" },
       user: {
+        isActive: true,
         tenantMemberships: {
           some: { tenantId, isActive: true },
         },
