@@ -16,3 +16,15 @@ it("shows a safe retry after a failed audit read",async()=>{
  render(<ConsentCampaignAuditHistory campaignKey="campaign"/>);fireEvent.click(screen.getByRole("button",{name:"Verlauf aktualisieren"}));await screen.findByRole("alert");expect(screen.queryByText(/private details/)).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole("button",{name:"Verlauf aktualisieren"}));await screen.findByText(/noch keine Freigabe/);
 });
+
+it("forgets previous reviewer details after denial and when switching campaigns",async()=>{
+ const row={id:"event",kind:"APPROVED" as const,createdAt:"2026-12-15T12:00:00Z",validUntil:null,deliveryCount:2,actor:{id:"staff",name:"Synthetic Reviewer",imageUrl:null}};
+ vi.mocked(readConsentCampaignAudit).mockResolvedValueOnce({ok:true,items:[row]}).mockResolvedValueOnce({ok:false}).mockResolvedValueOnce({ok:true,items:[row]});
+ const {rerender}=render(<ConsentCampaignAuditHistory campaignKey="campaign"/>);
+ const refresh=()=>fireEvent.click(screen.getByRole("button",{name:"Verlauf aktualisieren"}));
+ refresh();await screen.findByText("Synthetic Reviewer");
+ refresh();await screen.findByRole("alert");expect(screen.queryByText("Synthetic Reviewer")).not.toBeInTheDocument();
+ refresh();await screen.findByText("Synthetic Reviewer");
+ rerender(<ConsentCampaignAuditHistory campaignKey="different"/>);
+ expect(screen.queryByText("Synthetic Reviewer")).not.toBeInTheDocument();
+});

@@ -7,9 +7,12 @@ import s from "./ConsentForm.module.css";
 type Item=Extract<Awaited<ReturnType<typeof readConsentCampaignAudit>>,{ok:true}>["items"][number];
 const date=(value:string)=>new Intl.DateTimeFormat("de-CH",{dateStyle:"short",timeStyle:"short",timeZone:"UTC",hourCycle:"h23"}).format(new Date(value))+" UTC";
 export function ConsentCampaignAuditHistory({campaignKey}:{campaignKey:string}){
+ return <CampaignAudit key={campaignKey} campaignKey={campaignKey}/>;
+}
+function CampaignAudit({campaignKey}:{campaignKey:string}){
  const [items,setItems]=useState<Item[]|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),flight=useRef(false);
  async function load(){
-  if(flight.current)return;flight.current=true;setBusy(true);setError("");
+  if(flight.current)return;flight.current=true;setBusy(true);setError("");setItems(null);
   try{const result=await readConsentCampaignAudit(campaignKey);if(result.ok)setItems(result.items);else setError("Der Verlauf konnte nicht geladen werden.");}catch{setError("Der Verlauf konnte nicht geladen werden.");}finally{flight.current=false;setBusy(false);}
  }
  return <details className={s.details}><summary>Freigaben und Abbrüche</summary><p>Die letzten 50 Freigaben und Abbrüche dieser Vorbereitung. Eine Versandfreigabe ist keine Medienzustimmung.</p>

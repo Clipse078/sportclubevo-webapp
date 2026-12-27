@@ -2,7 +2,7 @@
 import {afterEach,it,expect,vi} from "vitest";
 import {render,screen,fireEvent,cleanup} from "@testing-library/react";
 import {ConsentCampaignDelivery} from "@/components/consent/ConsentCampaignDelivery";
-import {prepareConsentCampaign,approveConsentCampaign,sendConsentCampaignBatch,cancelConsentCampaign} from "@/app/(admin)/dashboard/persons/consent-campaign-actions";
+import {prepareConsentCampaign,approveConsentCampaign,sendConsentCampaignBatch,cancelConsentCampaign,readConsentCampaignQueue,listConsentCampaigns} from "@/app/(admin)/dashboard/persons/consent-campaign-actions";
 vi.mock("@/app/(admin)/dashboard/persons/consent-campaign-actions",()=>({prepareConsentCampaign:vi.fn(),readConsentCampaignQueue:vi.fn(),approveConsentCampaign:vi.fn(),sendConsentCampaignBatch:vi.fn(),listConsentCampaigns:vi.fn(),cancelConsentCampaign:vi.fn(),previewConsentCampaignReminders:vi.fn(),prepareConsentReminderRound:vi.fn()}));
 const person={id:"child",name:"Sam Beispiel",imageUrl:null},parent={id:"parent",name:"Alex Beispiel",imageUrl:null};
 it("keeps recovery-only campaigns cancellable while hiding approval and reminder controls",async()=>{
@@ -16,7 +16,7 @@ it("reuses the approval request key after an interrupted response",async()=>{
  vi.mocked(prepareConsentCampaign).mockResolvedValue(queue());vi.mocked(approveConsentCampaign).mockRejectedValueOnce(Error("private")).mockResolvedValue(queue(true));
  render(<ConsentCampaignDelivery review={review} selection={["child"]}/>);fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));await screen.findByText("alex@example.invalid");
  const confirm=()=>{fireEvent.click(screen.getByRole("switch",{name:"Ich habe die aufgeführten Empfänger geprüft und möchte diese Einladungen freigeben."}));fireEvent.click(screen.getByRole("button",{name:"Versand freigeben"}));};
- confirm();await screen.findByRole("alert");confirm();await screen.findByText(/Diese Empfängerliste ist für 30 Minuten freigegeben/);
+ confirm();await screen.findByRole("alert");expect(screen.queryByText("alex@example.invalid")).not.toBeInTheDocument();vi.mocked(readConsentCampaignQueue).mockResolvedValue(queue());fireEvent.click(screen.getByRole("button",{name:"Prüfstand erneut laden"}));await screen.findByText("alex@example.invalid");confirm();await screen.findByText(/Diese Empfängerliste ist für 30 Minuten freigegeben/);
  const calls=vi.mocked(approveConsentCampaign).mock.calls;expect(calls[0][0].requestKey).toMatch(/^[a-f0-9-]{36}$/);expect(calls[1][0].requestKey).toBe(calls[0][0].requestKey);
 });
 const review={fingerprint:"a".repeat(64),templateVersionId:"policy",wordingHash:"b".repeat(64),subjectCount:1,ready:1,held:0,rows:[{subject:person,responder:parent,email:"alex@example.invalid",state:"READY" as const,reason:null}]};
@@ -100,5 +100,27 @@ it("generic held rows and answered-only preparations are not approvable",async()
   expect(screen.getByRole("button",{name:"Jetzt bis zu "+(state==="HELD"?1:0)+" Einladungen senden"})).toBeDisabled();
   cleanup();
  }
+ expect(sendConsentCampaignBatch).not.toHaveBeenCalled();
+});
+
+it("removes private recipients and invalidates confirmation after a refused queue refresh",async()=>{
+ vi.mocked(prepareConsentCampaign).mockResolvedValue(queue(true));
+ vi.mocked(readConsentCampaignQueue).mockResolvedValueOnce({ok:false}).mockResolvedValueOnce(queue());
+ render(<ConsentCampaignDelivery review={review} selection={["child"]}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));
+ await screen.findByText("alex@example.invalid");
+ fireEvent.click(screen.getByRole("button",{name:"Prüfstand aktualisieren"}));await screen.findByRole("alert");
+ expect(screen.queryByText("alex@example.invalid")).not.toBeInTheDocument();
+ expect(screen.queryByRole("button",{name:/Einladungen senden/})).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole("button",{name:"Prüfstand erneut laden"}));await screen.findByText("alex@example.invalid");
+ expect(screen.getByRole("button",{name:"Versand freigeben"})).toBeDisabled();
+});
+it("clears stale private records if recent preparation access is refused",async()=>{
+ vi.mocked(prepareConsentCampaign).mockResolvedValue(queue());
+ vi.mocked(listConsentCampaigns).mockResolvedValue({ok:false});
+ render(<ConsentCampaignDelivery review={review} selection={["child"]}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));await screen.findByText("alex@example.invalid");
+ fireEvent.click(screen.getByRole("button",{name:"Letzte Vorbereitungen laden"}));await screen.findByRole("alert");
+ expect(screen.queryByText("alex@example.invalid")).not.toBeInTheDocument();
  expect(sendConsentCampaignBatch).not.toHaveBeenCalled();
 });
