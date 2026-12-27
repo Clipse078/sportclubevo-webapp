@@ -50,6 +50,7 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
     assert.match(log,/vitest run --config scripts\/stage\/vitest\.offline\.mjs scripts\/stage\/structure-shape-refresh\.offline\.test\.mjs --maxWorkers=1/);
     assert.match(log,/vitest run --maxWorkers=2 lib\/finance components\/admin\/finance components\/public\/finance app\/api\/dashboard\/finance app\/\(admin\)\/dashboard\/finance app\/api\/share\/finance/);
     assert.match(log,/vitest run --config scripts\/stage\/vitest\.offline\.mjs scripts\/stage\/finance-connected\.offline\.test\.mjs --maxWorkers=1/);
+    assert.match(log,/vitest run --config scripts\/stage\/vitest\.offline\.mjs scripts\/stage\/finance-operational\.offline\.test\.mjs --maxWorkers=1/);
     assert.match(log,/node --test scripts\/stage\/migration-ledger-audit\.test\.mjs/);
     assert.match(log,/vitest run --maxWorkers=2 lib\/communication lib\/sponsoring components\/admin\/communication/);
     assert.match(log,/vitest run --maxWorkers=2 --exclude lib\/people\/__tests__\/admin-masterdata-ux-01-c1-person-user-link\.test\.ts/);

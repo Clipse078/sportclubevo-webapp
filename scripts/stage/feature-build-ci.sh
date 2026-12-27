@@ -52,6 +52,8 @@ case "$1" in
     # Real Prisma readers over a disposable, schema-only local PGlite fixture.
     # No hosted data or finance write workflow is exercised.
     safe_env node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/finance-connected.offline.test.mjs --maxWorkers=1
+    # Connected invoice/party/household, stored banking evidence and pure credit preview.
+    safe_env node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/finance-operational.offline.test.mjs --maxWorkers=1
     ;;
   communication-regression)
     safe_env node_modules/.bin/vitest run --maxWorkers=2 lib/communication lib/sponsoring \
