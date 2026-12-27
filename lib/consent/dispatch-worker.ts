@@ -4,8 +4,7 @@ import {approveConsentInvitationCampaign} from "./campaign-approval";
 import {initialMailStates} from "./initial-invitation-status";
 import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import {prisma} from "@/lib/db/prisma";
-import {createEffectivePermissionResolver} from "@/lib/permissions/services/effective-permission-resolver";
-import {PERMISSIONS} from "@/lib/permissions/permissions";
+import {loadConsentDispatchOperator,type ConsentDispatchOwner} from "./dispatch-operator-access";
 import {consentCampaignRuntimePolicy} from "./campaign-runtime-policy";
 import {readAuthorityPolicyWording,authorityPolicyHash} from "./authority-policy";
 import {verifyConsentTemplateVersion} from "./template-version";
@@ -33,18 +32,13 @@ async function campaignRuntime(tenantId:string){
  return config;
 }
 
-type Owner={tenantId:string;actor:string;operatorId:string};
+type Owner=ConsentDispatchOwner;
 type Job=Owner&{campaign:string;fingerprint:string;selection?:string[]};
 type Options=Owner&{onboardingSince:Date|null;automaticReminders:boolean;onboarding:boolean;weekly:boolean;days:number[];reminders:boolean;lastReport:Date|null};
-async function operator({tenantId,actor,operatorId}:Owner){
- const person=await prisma.person.findFirst({where:{tenantId,id:actor,isActive:true,user:{isActive:true}},select:{user:{select:{id:true,email:true}}}});
- if(!person?.user||person.user.id!==operatorId)throw Error("Inactive operator");
- const userId=person.user.id;
- const active=await prisma.tenantMembership.findFirst({where:{userId,tenantId,isActive:true,tenant:{status:"ACTIVE"}},select:{id:true}});
- if(!active)throw Error("Inactive membership");
- const {tenant,platform}=await createEffectivePermissionResolver(prisma,{requestScoped:true}).getEffectivePermissions({userId,tenantId});
- if(![PERMISSIONS.CONSENT_LINK_ISSUE,PERMISSIONS.PEOPLE_CONTACT_VIEW,PERMISSIONS.PEOPLE_VIEW].every(k=>tenant.includes(k)||platform.includes(k)))throw Error("Access changed");
- return person.user;
+async function operator(owner:Owner){
+ const user=await loadConsentDispatchOperator(prisma,owner);
+ if(!user)throw Error("Access changed");
+ return user;
 }
 async function dependencies(owner:Owner){
  const user=await operator(owner),config=await campaignRuntime(owner.tenantId);

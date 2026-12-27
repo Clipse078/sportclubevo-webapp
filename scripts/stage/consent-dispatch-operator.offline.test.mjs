@@ -1,0 +1,35 @@
+// Disposable schema-only authorization tests; no worker, invitation, queue or transport.
+import {afterAll,beforeAll,expect,test} from "vitest";
+import {accessDatabase} from "./access-memory.mjs";
+import {loadConsentDispatchOperator} from "../../lib/consent/dispatch-operator-access";
+import {PERMISSIONS as P} from "../../lib/permissions/permissions";
+let fixture,db;
+const keys=[P.CONSENT_LINK_ISSUE,P.PEOPLE_CONTACT_VIEW,P.PEOPLE_VIEW];
+const owner=id=>({tenantId:"a",actor:"person-"+id,operatorId:id});
+beforeAll(async()=>{
+ fixture=await accessDatabase(); db=fixture.db;
+ await db.tenant.createMany({data:["a","b"].map(id=>({id,key:id,name:"Fictional "+id}))});
+ const ids=["valid","scoped","inactive","foreign","denied"];
+ await db.user.createMany({data:ids.map(id=>({id,email:id+"@example.invalid",firstName:"Fictional",lastName:"Operator",passwordHash:"!"}))});
+ await db.person.createMany({data:ids.map(id=>({id:"person-"+id,tenantId:id==="foreign"?"b":"a",userId:id,firstName:"Fictional",lastName:"Operator"}))});
+ await db.tenantMembership.createMany({data:ids.map(userId=>({userId,tenantId:userId==="foreign"?"b":"a",isActive:userId!=="inactive"}))});
+ await db.permission.createMany({data:keys.map(key=>({id:key,key,name:key,module:"PEOPLE",grantableByAdmin:true}))});
+ await db.role.create({data:{id:"role-a",key:"role-a",name:"Fictional grant",scope:"TENANT",tenantId:"a"}});
+ await db.rolePermission.createMany({data:keys.map(permissionId=>({roleId:"role-a",permissionId}))});
+ await db.orgUnit.create({data:{id:"unit",tenantId:"a",key:"unit",name:"Fictional unit"}});
+ await db.userRole.createMany({data:["valid","inactive","denied","scoped"].map(userId=>({userId,roleId:"role-a",tenantId:"a",...(userId==="scoped"?{orgUnitId:"unit",scopeMode:"THIS_ORG_UNIT"}:{})}))});
+ await db.userPermissionOverride.create({data:{tenantId:"a",userId:"denied",permissionId:P.PEOPLE_CONTACT_VIEW,effect:"DENY"}});
+});
+afterAll(async()=>fixture?.close());
+test("only exact active tenantwide operator with all current rights passes",async()=>{
+ expect(await loadConsentDispatchOperator(db,owner("valid"))).toMatchObject({id:"valid"});
+ for(const id of ["scoped","inactive","foreign","denied"])expect(await loadConsentDispatchOperator(db,owner(id))).toBeNull();
+ expect(await loadConsentDispatchOperator(db,{...owner("valid"),operatorId:"denied"})).toBeNull();
+});
+test("revocation and membership deactivation are observed by the next read",async()=>{
+ expect(await loadConsentDispatchOperator(db,owner("valid"))).not.toBeNull();
+ await db.userPermissionOverride.create({data:{tenantId:"a",userId:"valid",permissionId:P.CONSENT_LINK_ISSUE,effect:"DENY"}});
+ expect(await loadConsentDispatchOperator(db,owner("valid"))).toBeNull();
+ await db.tenantMembership.updateMany({where:{tenantId:"a",userId:"valid"},data:{isActive:false}});
+ expect(await loadConsentDispatchOperator(db,owner("valid"))).toBeNull();
+});
