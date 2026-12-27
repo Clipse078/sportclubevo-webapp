@@ -53,11 +53,12 @@ import PersonHeaderPhotoAdmin from "@/components/admin/persons/PersonHeaderPhoto
 import PersonDetailTabs from "@/components/admin/persons/PersonDetailTabs";
 import ContextRelatedTasksPanel from "@/components/admin/aufgaben/contextual/ContextRelatedTasksPanel";
 import PersonDeleteButton from "@/components/admin/persons/PersonDeleteButton";
-import { TENANT_ROLES_ASSIGN, TENANT_ROLES_VIEW } from "@/lib/roles/access";
+import { TENANT_ROLES_ASSIGN, TENANT_ROLES_VIEW, canSeeRoleMemberIdentities } from "@/lib/roles/access";
 import { getTenantRoleAssignmentForUser, getTenantRolesOverview } from "@/lib/roles/tenant-queries";
 import { getPersonFunctionLabel } from "@/lib/people/functions";
 import { readAccessMatrixOperator } from "@/lib/permissions/access-matrix-operator";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
+import { personDetailForViewer } from "@/lib/people/person-detail-projection";
 import { resolvePersonDomainPermissions } from "@/lib/people/person-domain-auth";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -150,6 +151,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
     : { platform: [] as string[], tenant: [] as string[] };
 
   const allPerms = [...platform, ...tenant];
+  const canViewAccount = canSeeRoleMemberIdentities(allPerms);
   const canOpenTeams = [PERMISSIONS.TEAMS_VIEW, PERMISSIONS.TEAMS_MANAGE, PERMISSIONS.TEAMS_DELETE]
     .some(permission => allPerms.includes(permission));
   const canManage = allPerms.includes(PERMISSIONS.PEOPLE_MANAGE);
@@ -221,7 +223,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
     canonicalRoleKey?: string;
   } | null = null;
 
-  if (!person.user) {
+  if (!person.user && canViewAccount) {
     const canAssign = tenantId
       ? TENANT_ROLES_ASSIGN.some((key) => allPerms.includes(key))
       : false;
@@ -232,7 +234,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
       assignedRoleIds: [],
       canAssign,
     };
-  } else if (tenantId) {
+  } else if (person.user && tenantId && canViewAccount) {
     const canView = TENANT_ROLES_VIEW.some((key) => allPerms.includes(key));
     const canAssign = TENANT_ROLES_ASSIGN.some((key) => allPerms.includes(key));
     if (canView) {
@@ -339,7 +341,8 @@ export default async function PersonDetailPage({ params }: PageProps) {
         }
       >
         <PersonDetailTabs
-          person={{ ...person, assignments, squadMemberships, trainerMemberships }}
+          person={{ ...personDetailForViewer(person, { canViewGuardian: domainPermissions.canViewContact, canViewAccount }), assignments, squadMemberships, trainerMemberships }}
+          canViewAccount={canViewAccount}
           canManage={canManage}
           canDelete={canDelete}
           orgUnits={orgUnits.map((ou) => ({ id: ou.id, name: ou.name }))}

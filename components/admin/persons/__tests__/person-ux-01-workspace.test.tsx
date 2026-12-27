@@ -18,7 +18,7 @@
  * 10. Responsive structure: tab bar wraps (no forced desktop-only layout)
  */
 
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import PersonWorkspaceOverviewTab from "../PersonWorkspaceOverviewTab";
 import PersonSportTab from "../PersonSportTab";
@@ -424,6 +424,7 @@ describe("5. Person↔User/account state", () => {
       <PersonWorkspaceOverviewTab
         person={{ ...person, assignments: [], squadMemberships: [], trainerMemberships: [] }}
         activeSeason={null}
+        canViewAccount
       />,
     );
     expect(screen.getByText("Kein Benutzerkonto verknüpft")).toBeTruthy();
@@ -438,10 +439,20 @@ describe("5. Person↔User/account state", () => {
       <PersonWorkspaceOverviewTab
         person={{ ...person, assignments: [], squadMemberships: [], trainerMemberships: [] }}
         activeSeason={null}
+        canViewAccount
       />,
     );
     expect(screen.getByText("Benutzerkonto verknüpft")).toBeTruthy();
     expect(screen.getByText("maria@example.test")).toBeTruthy();
+  });
+
+  it("does not expose account identity without the separate read authority", () => {
+    const person = makePerson({ userId: "fictional-user", user: { id:"fictional-user", email:"fictional@example.invalid", isActive:true } });
+    render(<PersonWorkspaceOverviewTab
+      person={{...person, assignments:[],squadMemberships:[],trainerMemberships:[]}}
+      activeSeason={null} />);
+    expect(screen.queryByText("fictional@example.invalid")).toBeNull();
+    expect(screen.queryByText("Zugang & Konto")).toBeNull();
   });
 
   it("shows 'Konto deaktiviert' warning for inactive user", () => {
@@ -453,6 +464,7 @@ describe("5. Person↔User/account state", () => {
       <PersonWorkspaceOverviewTab
         person={{ ...person, assignments: [], squadMemberships: [], trainerMemberships: [] }}
         activeSeason={null}
+        canViewAccount
       />,
     );
     expect(screen.getByText("Konto deaktiviert")).toBeTruthy();
@@ -653,16 +665,16 @@ describe("10. Responsive tab structure", () => {
     );
 
     // Base tabs always present
-    expect(screen.getByText("Übersicht")).toBeTruthy();
-    expect(screen.getByText("Stammdaten")).toBeTruthy();
-    expect(screen.getByText("Organisation")).toBeTruthy();
-    expect(screen.getByText("Mitgliedschaft")).toBeTruthy();
-    expect(screen.getByText("Finanzen")).toBeTruthy();
-    expect(screen.getByText("Gesundheit")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Übersicht$/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Stammdaten$/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Organisation(?:\s|$)/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Mitgliedschaft$/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Finanzen$/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Gesundheit$/ })).toBeTruthy();
     // PERSON-UX-08: "Dokumente" may appear as both a tab label and an overview
     // section heading (when authorized); use role-based query to target the tab.
     expect(screen.getByRole("tab", { name: /Dokumente/ })).toBeTruthy();
-    expect(screen.getByText("Zugang")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Zugang$/ })).toBeTruthy();
 
     // Sports tabs are hidden — zero DOM presence (no sporting evidence)
     expect(screen.queryByRole("tab", { name: /Spieler/ })).toBeNull();
@@ -707,18 +719,18 @@ describe("10. Responsive tab structure", () => {
     );
 
     // All tabs including dynamic ones
-    expect(screen.getByText("Übersicht")).toBeTruthy();
-    expect(screen.getByText("Stammdaten")).toBeTruthy();
-    expect(screen.getByText("Organisation")).toBeTruthy();
-    expect(screen.getByText("Spieler")).toBeTruthy();
-    expect(screen.getByText("Trainer")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Übersicht$/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Stammdaten$/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Organisation(?:\s|$)/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Spieler(?:\s|$)/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Trainer(?:\s|$)/ })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /Sport & Entwicklung/ })).toBeTruthy();
-    expect(screen.getByText("Mitgliedschaft")).toBeTruthy();
-    expect(screen.getByText("Finanzen")).toBeTruthy();
-    expect(screen.getByText("Gesundheit")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Mitgliedschaft$/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Finanzen$/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Gesundheit$/ })).toBeTruthy();
     // PERSON-UX-08: "Dokumente" may appear as both tab and overview section heading.
     expect(screen.getByRole("tab", { name: /Dokumente/ })).toBeTruthy();
-    expect(screen.getByText("Zugang")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Zugang$/ })).toBeTruthy();
   });
 
   it("renders only non-sensitive tabs when no domain permissions are provided", () => {
@@ -746,18 +758,18 @@ describe("10. Responsive tab structure", () => {
     );
 
     // Non-sensitive tabs present
-    expect(screen.getByText("Übersicht")).toBeTruthy();
-    expect(screen.getByText("Stammdaten")).toBeTruthy();
-    expect(screen.getByText("Organisation")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Übersicht$/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Stammdaten$/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Organisation(?:\s|$)/ })).toBeTruthy();
     // Sport & Entwicklung is visible: person has squad membership (non-sensitive)
     expect(screen.getByRole("tab", { name: /Sport & Entwicklung/ })).toBeTruthy();
-    expect(screen.getByText("Mitgliedschaft")).toBeTruthy();
-    expect(screen.getByText("Zugang")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Mitgliedschaft$/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Zugang$/ })).toBeTruthy();
 
     // Sensitive domain tabs absent — fail-closed
-    expect(screen.queryByText("Finanzen")).toBeNull();
-    expect(screen.queryByText("Gesundheit")).toBeNull();
-    expect(screen.queryByText("Dokumente")).toBeNull();
+    expect(screen.queryByRole("tab", { name: /^Finanzen$/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /^Gesundheit$/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /^Dokumente$/ })).toBeNull();
   });
 
   it("tab nav uses canonical SceContextTabs horizontal tablist", () => {

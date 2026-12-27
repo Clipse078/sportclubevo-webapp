@@ -73,6 +73,7 @@ type PersonDetailTabsProps = {
     isTrainer: boolean;
   };
   canManage: boolean;
+  canViewAccount?: boolean;
   canDelete: boolean;
   orgUnits: Array<{ id: string; name: string }>;
   teams: Array<{ id: string; name: string; shortName?: string | null }>;
@@ -112,6 +113,7 @@ type PersonDetailTabsProps = {
 export default function PersonDetailTabs({
   person,
   canManage,
+  canViewAccount = false,
   canDelete,
   orgUnits,
   teams,
@@ -222,6 +224,7 @@ export default function PersonDetailTabs({
               documentCount={canViewPrivateDocuments ? documents.length : null}
               canManage={canManage}
               canViewContact={canViewContact}
+              canViewAccount={canViewAccount}
               memberships={memberships}
               familyContacts={familyContacts}
               mediaReview={mediaReview}

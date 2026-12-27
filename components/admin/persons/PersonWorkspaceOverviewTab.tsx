@@ -45,15 +45,11 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Building2,
-  Users2,
   Calendar,
   UserCheck,
-  ShieldCheck,
   KeyRound,
   Star,
   ExternalLink,
-  FolderOpen,
   Trash2,
 } from "lucide-react";
 import type {
@@ -98,6 +94,7 @@ type PersonOverviewTabProps = {
    */
   canManage?: boolean;
   canViewContact?: boolean;
+  canViewAccount?: boolean;
   memberships?: PersonMembershipRecord[];
   familyContacts?: React.ReactNode;
   mediaReview?: React.ReactNode;
@@ -399,6 +396,7 @@ export default function PersonWorkspaceOverviewTab({
   documentCount = null,
   canManage = false,
   canViewContact = false,
+  canViewAccount = false,
   memberships = [],
   familyContacts,
   mediaReview,
@@ -849,7 +847,7 @@ export default function PersonWorkspaceOverviewTab({
       ) : null}
 
       {/* ── Zugang & Konto ────────────────────────────────────────── */}
-      <div>
+      {canViewAccount && <div>
         <SectionHeader label="Zugang & Konto" />
         <div className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)] text-[var(--muted)]">
@@ -884,7 +882,7 @@ export default function PersonWorkspaceOverviewTab({
             )}
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* ── Notes ────────────────────────────────────────────────── */}
       {person.notes ? (

@@ -122,6 +122,27 @@ describe("GET /api/people/[id]", () => {
     expect(res.status).toBe(200);
   });
 
+  it("withholds account identity when the separate tenant right is denied", async () => {
+    mocks.requireApiAnyPermission.mockResolvedValueOnce(authorized()).mockResolvedValueOnce(unauthorized());
+    const linked = { ...makePerson(), userId:"fictional-user", user:{id:"fictional-user",email:"fictional@example.invalid"} };
+    mocks.personFindUnique.mockResolvedValue(linked);
+    const response=await GET(makeRequest(),ctx());
+    expect(response.status).toBe(200);
+    expect((await response.json()).person).toMatchObject({userId:null,user:null,accountLinkVisible:false});
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(mocks.personFindUnique.mock.calls[1][0].select).toMatchObject({userId:false,user:false});
+    expect(mocks.requireApiAnyPermission.mock.calls[1][1]).toBe(TENANT_ID);
+  });
+
+  it("returns linked account to a viewer holding the separate authority", async () => {
+    mocks.requireApiAnyPermission.mockResolvedValue(authorized());
+    const linked = { ...makePerson(), userId:"fictional-user", user:{id:"fictional-user",email:"fictional@example.invalid"} };
+    mocks.personFindUnique.mockResolvedValue(linked);
+    const response=await GET(makeRequest(),ctx());
+    expect(response.status).toBe(200);
+    expect((await response.json()).person).toMatchObject({userId:"fictional-user",user:linked.user,accountLinkVisible:true});
+  });
+
   it("returns 404 for unknown person", async () => {
     mocks.requireApiAnyPermission.mockResolvedValue(authorized());
     mocks.personFindUnique.mockResolvedValue(null);

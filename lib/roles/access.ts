@@ -40,7 +40,10 @@ export const TENANT_USER_ROLES_SYNC: PermissionKey[] = [
 ];
 
 /** Role inspection alone grants counts, not account identity/contact details. */
+export const ROLE_MEMBER_IDENTITY_VIEW: PermissionKey[] = [
+  ...TENANT_ROLES_ASSIGN, PERMISSIONS.USERS_VIEW, PERMISSIONS.USERS_MANAGE,
+];
+
 export function canSeeRoleMemberIdentities(keys: readonly string[]): boolean {
-  return TENANT_ROLES_ASSIGN.some(key => keys.includes(key)) ||
-    keys.includes(PERMISSIONS.USERS_VIEW) || keys.includes(PERMISSIONS.USERS_MANAGE);
+  return ROLE_MEMBER_IDENTITY_VIEW.some(key => keys.includes(key));
 }

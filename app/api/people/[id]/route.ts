@@ -7,6 +7,7 @@ import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
 import { validNationality } from "@/lib/people/person-nationality";
 import { normalizePersonGender, validPersonGender } from "@/lib/people/person-gender";
 import { logAction } from "@/lib/audit/log-action";
+import { ROLE_MEMBER_IDENTITY_VIEW } from "@/lib/roles/access";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -56,8 +57,9 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "Person nicht gefunden." }, { status: 404 });
   }
 
+  const accountAccess = await requireApiAnyPermission(ROLE_MEMBER_IDENTITY_VIEW, tenantResult.tenantId);
   const person = await prisma.person.findUnique({
-    where: { id },
+    where: { id, tenantId: tenantResult.tenantId },
     select: {
       id: true,
       firstName: true,
@@ -81,12 +83,20 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
       tenantId: true,
       createdAt: true,
       updatedAt: true,
-      userId: true,
-      user: { select: { id: true, email: true } },
+      userId: accountAccess.ok,
+      user: accountAccess.ok ? { select: { id: true, email: true } } : false,
     },
   });
+  if (!person) return NextResponse.json({ error: "Person nicht gefunden." }, { status: 404 });
 
-  return NextResponse.json({ person });
+  return NextResponse.json({
+    person: {
+      ...person,
+      userId: accountAccess.ok ? person.userId : null,
+      user: accountAccess.ok ? person.user : null,
+      accountLinkVisible: accountAccess.ok,
+    },
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function PUT(request: NextRequest, { params }: RouteContext) {
