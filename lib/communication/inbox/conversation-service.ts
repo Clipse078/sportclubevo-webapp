@@ -281,11 +281,21 @@ export async function assignCommunicationCenterConversation(input: {
 
   if (input.assignedToUserId) {
     const assigneeMembership = await prisma.tenantMembership.findFirst({
-      where: { tenantId: input.tenantId, userId: input.assignedToUserId },
+      where: { tenantId: input.tenantId, userId: input.assignedToUserId, isActive: true,
+        user: { isActive: true }, tenant: { status: "ACTIVE" } },
       select: { id: true },
     });
     if (!assigneeMembership) {
-      throw new CommunicationCenterError("FORBIDDEN", "Zuweisung ausserhalb des Vereins nicht erlaubt.");
+      throw new CommunicationCenterError("FORBIDDEN", "Zuweisung an diese Person nicht erlaubt.");
+    }
+    // Assignment is not a participant grant. Do not assign a private SCE
+    // conversation to someone who cannot already see that record.
+    const targetVisibility = await prisma.communicationCenterConversation.findFirst({
+      where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.assignedToUserId }), id: conversation.id },
+      select: { id: true },
+    });
+    if (!targetVisibility) {
+      throw new CommunicationCenterError("FORBIDDEN", "Zuweisung an diese Person nicht erlaubt.");
     }
   }
 

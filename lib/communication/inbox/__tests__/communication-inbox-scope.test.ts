@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   transaction: vi.fn(),
   audit: vi.fn(),
+  membership: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -37,6 +38,7 @@ vi.mock("@/lib/db/prisma", () => ({
       update: mocks.update,
     },
     communicationCenterConversationReadState: { upsert: mocks.upsert },
+    tenantMembership: { findFirst: mocks.membership },
     $transaction: mocks.transaction,
   },
 }));
@@ -191,6 +193,34 @@ describe("shared communication inbox scope", () => {
     }
     expect(mocks.update).not.toHaveBeenCalled();
     expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it("requires active assignee membership and an already visible record before assignment", async () => {
+    const target = { tenantId: actor.tenantId, actorUserId: actor.userId,
+      conversationId: "private", assignedToUserId: "staff-b" };
+    mocks.findFirst.mockResolvedValueOnce({ id: target.conversationId, mailboxOrganization: "INBOX" });
+    mocks.membership.mockResolvedValueOnce(null);
+    await expect(assignCommunicationCenterConversation(target)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(mocks.membership).toHaveBeenCalledWith({
+      where: { tenantId: actor.tenantId, userId: "staff-b", isActive: true,
+        user: { isActive: true }, tenant: { status: "ACTIVE" } }, select: { id: true },
+    });
+    expect(mocks.update).not.toHaveBeenCalled();
+    mocks.findFirst.mockResolvedValueOnce({ id: target.conversationId, mailboxOrganization: "INBOX" }).mockResolvedValueOnce(null);
+    mocks.membership.mockResolvedValueOnce({ id: "active-member" });
+    await expect(assignCommunicationCenterConversation(target)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(mocks.findFirst).toHaveBeenLastCalledWith({
+      where: { tenantId: actor.tenantId, id: target.conversationId,
+        OR: [{ channel: "EMAIL" }, { channel: "SCE", participants: { some: { tenantId: actor.tenantId, userId: "staff-b" } } }] },
+      select: { id: true },
+    });
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+    mocks.findFirst.mockResolvedValueOnce({ id: target.conversationId, mailboxOrganization: "INBOX" }).mockResolvedValueOnce({ id: target.conversationId });
+    mocks.membership.mockResolvedValueOnce({ id: "active-member" });
+    await assignCommunicationCenterConversation(target);
+    expect(mocks.update).toHaveBeenCalledTimes(1);
+    expect(mocks.audit).toHaveBeenCalledTimes(1);
   });
 
   it("counts and audits only visible records actually archived, not already archived or trashed rows", async () => {
