@@ -29,8 +29,9 @@ export async function searchRequirementAudiencePersons(
   query: string,
   limit = 20,
   offset = 0,
+  includeContactDetails = true,
 ): Promise<RequirementPersonOption[]> {
-  const rows = await searchDiscoverableTenantPersons(tenantId, query, limit, offset);
+  const rows = await searchDiscoverableTenantPersons(tenantId, query, limit, offset, includeContactDetails);
   return rows.map((row) => ({
     personId: row.personId,
     firstName: row.firstName,

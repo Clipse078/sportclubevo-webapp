@@ -3,6 +3,7 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
+import type { Prisma } from "@prisma/client";
 import { classifyCommunicationExternalEmail } from "@/lib/communication/external-contacts/external-contact-email";
 import { normalizePeopleAccessEmail } from "@/lib/admin/people-access/email-normalize";
 
@@ -26,7 +27,7 @@ export type BulkEmailReviewRow = {
 export async function classifyBulkEmailEntries(input: {
   tenantId: string;
   entries: readonly string[];
-}): Promise<BulkEmailReviewRow[]> {
+}, db: Pick<Prisma.TransactionClient, "person" | "communicationExternalContact"> = prisma): Promise<BulkEmailReviewRow[]> {
   const rows: BulkEmailReviewRow[] = [];
 
   for (const raw of input.entries) {
@@ -45,13 +46,13 @@ export async function classifyBulkEmailEntries(input: {
     const normalized = classified.normalized;
     const emailNorm = normalizePeopleAccessEmail(normalized);
 
-    const person = await prisma.person.findFirst({
+    const person = await db.person.findFirst({
       where: {
         tenantId: input.tenantId,
         isActive: true,
         OR: [
           { email: { equals: normalized, mode: "insensitive" } },
-          { user: { email: { equals: normalized, mode: "insensitive" } } },
+          { user: { isActive: true, tenantMemberships: { some: { tenantId: input.tenantId, isActive: true } }, email: { equals: normalized, mode: "insensitive" } } },
         ],
       },
       select: { id: true },
@@ -66,7 +67,7 @@ export async function classifyBulkEmailEntries(input: {
       continue;
     }
 
-    const external = await prisma.communicationExternalContact.findFirst({
+    const external = await db.communicationExternalContact.findFirst({
       where: { tenantId: input.tenantId, emailNormalized: emailNorm, status: "ACTIVE" },
       select: { id: true },
     });

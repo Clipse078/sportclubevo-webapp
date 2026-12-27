@@ -51,19 +51,20 @@ export async function browseDiscoverableTenantPersons(
   tenantId: string,
   limit = 20,
   offset = 0,
+  includeContactDetails = true,
 ): Promise<DiscoverableTenantPerson[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 50);
   const safeOffset = Math.max(offset, 0);
 
   const rows = await prisma.person.findMany({
     where: { tenantId, isActive: true },
-    select: personListSelect,
+    select: { ...personListSelect, email: includeContactDetails },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     skip: safeOffset,
     take: safeLimit + 1,
   });
 
-  return rows.map(mapRow);
+  return rows.map(row => mapRow({...row,email: includeContactDetails ? row.email : null}));
 }
 
 export async function searchDiscoverableTenantPersons(
@@ -71,10 +72,11 @@ export async function searchDiscoverableTenantPersons(
   query: string,
   limit = 20,
   offset = 0,
+  includeContactDetails = true,
 ): Promise<DiscoverableTenantPerson[]> {
   const term = query.trim();
   if (!term) {
-    return browseDiscoverableTenantPersons(tenantId, limit, offset);
+    return browseDiscoverableTenantPersons(tenantId, limit, offset, includeContactDetails);
   }
 
   const safeLimit = Math.min(Math.max(limit, 1), 50);
@@ -84,13 +86,13 @@ export async function searchDiscoverableTenantPersons(
     where: {
       tenantId,
       isActive: true,
-      OR: buildPersonNameSearchOrClauses(term),
+      OR: buildPersonNameSearchOrClauses(term).filter(clause => includeContactDetails || !("email" in clause)),
     },
-    select: personListSelect,
+    select: { ...personListSelect, email: includeContactDetails },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     skip: safeOffset,
     take: safeLimit + 1,
   });
 
-  return rows.map(mapRow);
+  return rows.map(row => mapRow({...row,email: includeContactDetails ? row.email : null}));
 }

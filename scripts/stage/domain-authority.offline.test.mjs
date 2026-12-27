@@ -19,7 +19,7 @@ const sponsor = (overrides = {}) => resolveSponsorAudienceAuthorization({...scop
 const club = (overrides = {}) => resolveClubCommunicationAuthorization({...scope,...overrides});
 const template = (overrides = {}) => resolvePlatformTemplateAuthorization({...scope,...overrides});
 const keys = [P.SPONSORING_VIEW,P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_VIEW,
-  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE, P.COMMUNICATION_INBOX_SETTINGS, P.COMMUNICATION_INBOX_VIEW, P.COMMUNICATION_INBOX_MANAGE, P.COMMUNICATION_INBOX_REPLY, P.COMMUNICATION_TEAM_SEND, P.COMMUNICATION_ZIELGRUPPEN_MANAGE,P.PEOPLE_CONTACT_VIEW];
+  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE, P.COMMUNICATION_INBOX_SETTINGS, P.COMMUNICATION_INBOX_VIEW, P.COMMUNICATION_INBOX_MANAGE, P.COMMUNICATION_INBOX_REPLY, P.COMMUNICATION_TEAM_SEND, P.COMMUNICATION_ZIELGRUPPEN_MANAGE,P.PEOPLE_CONTACT_VIEW,P.PEOPLE_CONTACT_MANAGE];
 
 beforeAll(async () => {
   fixture = await accessDatabase();
@@ -441,4 +441,46 @@ test("actual stored Zielgruppe preview respects scope, live group permission and
     await db.userPermissionOverride.delete({where:{id:group.id}});
     state.user=previous;
   }
+});
+
+test("legacy group actions independently gate contact classification, search and atomic audited import",async()=>{
+  const { searchZielgruppePersonsAction, searchZielgruppeExternalContactsAction, classifyZielgruppeBulkEmailsAction, persistZielgruppeBulkExternalContactsAction } =
+    await import("../../app/(admin)/dashboard/communication/zielgruppen/actions");
+  const previous=state.user;
+  state.user={id:"admin",effectiveUserId:"sender",activeTenantId:"club"};
+  const group=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.COMMUNICATION_ZIELGRUPPEN_MANAGE,effect:"ALLOW"}});
+  const address="bulk-fictional@example.invalid";
+  const input={emails:[address,address.toUpperCase()]};
+  try {
+    expect(await searchZielgruppePersonsAction("Eigenperson")).toMatchObject({ok:true,data:[{personId:"preview-self",email:null}]});
+    expect(await searchZielgruppePersonsAction("fictional-self@example.invalid")).toMatchObject({ok:true,data:[]});
+    expect(await searchZielgruppeExternalContactsAction("fictional")).toMatchObject({ok:false,message:"Keine Berechtigung."});
+    expect(await classifyZielgruppeBulkEmailsAction(address)).toMatchObject({ok:false,message:"Keine Berechtigung."});
+    expect(await persistZielgruppeBulkExternalContactsAction(input)).toMatchObject({ok:false,message:"Keine Berechtigung."});
+    const read=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.PEOPLE_CONTACT_VIEW,effect:"ALLOW"}});
+    try {
+      expect(await searchZielgruppePersonsAction("fictional-self@example.invalid")).toMatchObject({ok:true,data:[{personId:"preview-self",email:"fictional-self@example.invalid"}]});
+      expect(await classifyZielgruppeBulkEmailsAction(address)).toMatchObject({ok:true,data:[{state:"NEW_EXTERNAL"}]});
+      expect(await persistZielgruppeBulkExternalContactsAction(input)).toMatchObject({ok:false,message:"Keine Berechtigung."});
+      const manage=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.PEOPLE_CONTACT_MANAGE,effect:"ALLOW"}});
+      try {
+        expect(await persistZielgruppeBulkExternalContactsAction({emails:["not-an-email",address]})).toMatchObject({ok:false,message:"Bitte ungültige E-Mail-Adressen korrigieren."});
+        expect(await db.communicationExternalContact.count({where:{tenantId:"club",emailNormalized:address}})).toBe(0);
+        const first=await persistZielgruppeBulkExternalContactsAction(input);
+        expect(first).toMatchObject({ok:true,data:{externalContactIds:[expect.any(String)],personIds:[]}});
+        expect(await persistZielgruppeBulkExternalContactsAction(input)).toEqual(first);
+        const id=first.data.externalContactIds[0];
+        const audits=await db.auditLog.findMany({where:{entityId:id,action:"communication.externalContact.created"}});
+        expect(audits).toHaveLength(1);
+        expect(audits[0]).toMatchObject({tenantId:"club",actorUserId:"admin",afterJson:{sourceKey:"ZIELGRUPPEN_BULK"}});
+        expect(JSON.stringify(audits)).not.toContain(address);
+        await db.communicationExternalContact.update({where:{id},data:{status:"ARCHIVED"}});
+        expect(await persistZielgruppeBulkExternalContactsAction({emails:["rollback-fictional@example.invalid",address]})).toMatchObject({ok:false});
+        expect(await db.communicationExternalContact.count({where:{tenantId:"club",emailNormalized:"rollback-fictional@example.invalid"}})).toBe(0);
+        expect(await db.communicationExternalContact.findUnique({where:{id}})).toMatchObject({status:"ARCHIVED"});
+        await db.userPermissionOverride.update({where:{id:manage.id},data:{effect:"DENY"}});
+        expect(await persistZielgruppeBulkExternalContactsAction({emails:["denied-fictional@example.invalid"]})).toMatchObject({ok:false,message:"Keine Berechtigung."});
+      } finally { await db.userPermissionOverride.delete({where:{id:manage.id}}); }
+    } finally { await db.userPermissionOverride.delete({where:{id:read.id}}); }
+  } finally { await db.userPermissionOverride.delete({where:{id:group.id}}); state.user=previous; }
 });
