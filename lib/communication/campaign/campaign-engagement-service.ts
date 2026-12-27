@@ -2,6 +2,7 @@
  * SCE-COMM-12 — campaign engagement (immutable published snapshots).
  */
 
+import { requireCampaignSponsorScope } from "./campaign-sponsor-scope";
 import { prisma } from "@/lib/db/prisma";
 import {
   TeamCommunicationNotFoundError,
@@ -25,6 +26,7 @@ async function loadPublishedCampaign(input: { tenantId: string; campaignId: stri
       tenantId: input.tenantId,
       kind: "CAMPAIGN",
       status: "PUBLISHED",
+      conversation:{tenantId:input.tenantId,contextKind:"ORGANISATION",teamId:null},
     },
     include: {
       conversation: { select: { contextKind: true, teamId: true } },
@@ -41,8 +43,10 @@ async function loadPublishedCampaign(input: { tenantId: string; campaignId: stri
 export async function getCampaignEngagementSummary(input: {
   tenantId: string;
   campaignId: string;
+  viewerUserId: string;
 }): Promise<CampaignEngagementSummary | null> {
   const row = await loadPublishedCampaign(input);
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,row);
 
   const [grouped, kindGrouped] = await Promise.all([
     prisma.platformCommunicationRecipientSnapshot.groupBy({

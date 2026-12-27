@@ -28,8 +28,9 @@ export async function GET(_request: Request, context: RouteContext) {
       tenantId: tenant.id,
       campaignId,
       viewerCanSend: authz.canSend,
+      viewerUserId: session.user.id,
     });
-    return NextResponse.json(preview);
+    return NextResponse.json(preview,{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     if (error instanceof TeamCommunicationForbiddenError) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

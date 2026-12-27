@@ -39,11 +39,12 @@ export async function GET(_request: Request, context: RouteContext) {
       tenantId: tenant.id,
       campaignId,
       viewerCanSend: authz.canSend,
+      viewerUserId: session.user.id,
     });
     if (!item) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
-    return NextResponse.json({ item });
+    return NextResponse.json({ item },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     if (error instanceof TeamCommunicationForbiddenError) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -57,6 +58,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if(session.user.isImpersonating || (session.user.effectiveUserId && session.user.effectiveUserId!==session.user.id))return NextResponse.json({error:"Forbidden"},{status:403});
   const tenant = await getActiveTenant();
   if (!tenant) {
     return NextResponse.json({ error: "Tenant not found" }, { status: 404 });

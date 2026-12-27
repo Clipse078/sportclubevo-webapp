@@ -7,11 +7,13 @@ const db = vi.hoisted(() => ({
   load: vi.fn(), create: vi.fn(), update: vi.fn(), sender: vi.fn(), audit: vi.fn(), dispatch: vi.fn(), tx: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  tenant:{findFirst:async()=>({key:"fictional"})},
   platformCommunication: { findFirst: db.load, create: db.create, updateMany: db.update },
   platformCommunicationConversation: { findFirst: async () => ({ id: "fictional-conversation" }) },
   tenantCommunicationSenderIdentity: { findFirst: db.sender },
   $transaction: db.tx,
 } }));
+vi.mock("@/lib/sponsoring/sponsor-authorization",()=>({resolveSponsorAudienceAuthorization:async()=>({canSelectSponsorAudience:true})}));
 vi.mock("@/lib/teams/team-document-auth", () => ({ resolvePersonIdForUser: async () => "fictional-author" }));
 vi.mock("@/lib/communication/team/platform-communication-audit", () => ({ recordPlatformCommunicationAudit: db.audit }));
 vi.mock("@/lib/communication/platform/recipient-resolution/resolve-recipients", () => ({

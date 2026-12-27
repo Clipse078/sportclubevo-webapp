@@ -326,12 +326,12 @@ export async function createDraftFromPlatformTemplate(input: {
       subject: row.subject,
       bodyText: row.bodyText,
       audienceSpec: audience,
+      orchestration,
     });
     draftId = draft.id;
     await prisma.platformCommunication.update({
       where: { id: draftId },
       data: {
-        orchestrationMetaJson: orchestration as unknown as Prisma.InputJsonValue,
         sourcePlatformTemplateId: row.id,
         sourcePlatformTemplateVersion: row.updatedAt,
       },

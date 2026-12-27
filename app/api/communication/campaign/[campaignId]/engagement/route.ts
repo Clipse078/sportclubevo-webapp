@@ -31,6 +31,7 @@ export async function GET(request: Request, context: RouteContext) {
     const summary = await getCampaignEngagementSummary({
       tenantId: tenant.id,
       campaignId,
+      viewerUserId: session.user.id,
     });
     if (!summary) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -50,7 +51,7 @@ export async function GET(request: Request, context: RouteContext) {
       }
     }
 
-    return NextResponse.json({ summary });
+    return NextResponse.json({ summary },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     if (error instanceof TeamCommunicationForbiddenError) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

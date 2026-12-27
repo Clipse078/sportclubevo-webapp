@@ -2,6 +2,7 @@
  * SCE-COMM-12 — audience preview (COMM-03) and recipient-facing content preview.
  */
 
+import { requireCampaignSponsorScope } from "./campaign-sponsor-scope";
 import { prisma } from "@/lib/db/prisma";
 import { previewClubCommunicationAudience } from "@/lib/communication/club/club-preview-service";
 import { createOrganisationCommunicationContext } from "@/lib/communication/club/club-communication-context";
@@ -46,15 +47,18 @@ export async function previewCampaignContent(input: {
   tenantId: string;
   campaignId: string;
   viewerCanSend: boolean;
+  viewerUserId: string;
 }) {
   const row = await prisma.platformCommunication.findFirst({
     where: {
       id: input.campaignId,
       tenantId: input.tenantId,
       kind: "CAMPAIGN",
+      conversation:{tenantId:input.tenantId,contextKind:"ORGANISATION",teamId:null},
     },
     include: {
       attachmentLinks: {
+        where:{tenantId:input.tenantId,attachment:{tenantId:input.tenantId}},
         select: {
           id: true,
           attachment: { select: { id: true, originalFilename: true, contentType: true } },
@@ -67,6 +71,7 @@ export async function previewCampaignContent(input: {
     throw new TeamCommunicationForbiddenError();
   }
 
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,row);
   const orchestration =
     parseCampaignOrchestrationMeta(row.orchestrationMetaJson) ?? defaultCampaignOrchestrationMeta();
 

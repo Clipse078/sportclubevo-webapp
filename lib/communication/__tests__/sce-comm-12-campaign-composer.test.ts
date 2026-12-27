@@ -18,6 +18,7 @@ import {
   archiveCampaign,
   createCampaignDraft,
   listCampaigns,
+  getCampaignById,
   markCampaignReady,
   publishCampaign,
   updateCampaignDraft,
@@ -28,6 +29,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { isNotificationTypePushEligible } from "@/lib/push/push-eligibility";
 
 const mocks = vi.hoisted(() => ({
+  tenant:{findFirst:vi.fn()},
   platformCommunicationConversation: { findFirst: vi.fn(), create: vi.fn() },
   platformCommunication: {
     create: vi.fn(),
@@ -55,6 +57,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    tenant:mocks.tenant,
     platformCommunicationConversation: mocks.platformCommunicationConversation,
     platformCommunication: mocks.platformCommunication,
     platformCommunicationRecipientSnapshot: mocks.platformCommunicationRecipientSnapshot,
@@ -171,6 +174,7 @@ function mockDispatch(recipientCount: number, communicationId = "camp-1") {
 describe("SCE-COMM-12 campaign composer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.tenant.findFirst.mockResolvedValue({key:"fca"});
     mocks.platformCommunicationConversation.findFirst.mockResolvedValue({
       id: "conv-org",
       contextKind: "ORGANISATION",
@@ -371,7 +375,7 @@ describe("SCE-COMM-12 campaign composer", () => {
       actorUserId: "user-club",
     });
 
-    expect(mocks.platformCommunication.update).toHaveBeenCalledWith(
+    expect(mocks.platformCommunication.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: { status: "ARCHIVED" } }),
     );
   });
@@ -481,5 +485,48 @@ describe("SCE-COMM-12 campaign composer", () => {
         audienceSpec: audienceSpecFromSavedTargetGroupIds(["tg-1", "tg-foreign"]),
       }),
     ).rejects.toThrow(/target group not found/);
+  });
+});
+
+
+describe("separate sponsor campaign scope",()=>{
+  const tenantId="tenant-a",senderUserId="user-club";
+  const orchestration={...defaultCampaignOrchestrationMeta(),purpose:"PARTNER_ADVERTISING" as const};
+  const input={tenantId,senderUserId,internalName:"Fictional campaign",bodyText:"Fictional",audienceSpec:wholeOrganisationAudienceSpec(),orchestration};
+  const row=mockCampaignRow({status:"DRAFT",orchestrationMetaJson:orchestration});
+  beforeEach(()=>{
+    vi.clearAllMocks();
+    mocks.tenant.findFirst.mockResolvedValue({key:"fca"});
+    mocks.platformCommunicationConversation.findFirst.mockResolvedValue({id:"conv-org"});
+    mocks.platformCommunication.findFirst.mockResolvedValue(row);
+    mocks.platformCommunication.create.mockResolvedValue({id:"private",kind:"CAMPAIGN",status:"DRAFT"});
+    mocks.getEffectivePermissions.mockResolvedValue({tenant:[PERMISSIONS.COMMUNICATION_CLUB_SEND],platform:[]});
+    mocks.platformCommunication.updateMany.mockResolvedValue({count:1});
+    mocks.platformCommunicationPublicationSchedule.findFirst.mockResolvedValue(null);
+    mocks.platformCommunicationPublicationSchedule.findMany.mockResolvedValue([]);
+  });
+  it("communication send alone cannot create, read, reclassify or archive commercial drafts",async()=>{
+    await expect(createCampaignDraft(input)).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+    await expect(updateCampaignDraft({tenantId,campaignId:"camp-1",actorUserId:senderUserId,orchestration:defaultCampaignOrchestrationMeta()})).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+    await expect(getCampaignById({tenantId,campaignId:"camp-1",viewerCanSend:true,viewerUserId:senderUserId})).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+    await expect(archiveCampaign({tenantId,campaignId:"camp-1",actorUserId:senderUserId})).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+    expect(mocks.platformCommunication.create).not.toHaveBeenCalled();
+    expect(mocks.platformCommunication.updateMany).not.toHaveBeenCalled();
+  });
+  it("with sponsor scope, commercial drafts may be saved, but cannot be reclassified or published",async()=>{
+    mocks.getEffectivePermissions.mockResolvedValue({tenant:[PERMISSIONS.COMMUNICATION_CLUB_SEND,PERMISSIONS.SPONSORING_VIEW],platform:[]});
+    await expect(createCampaignDraft(input)).resolves.toEqual({id:"private"});
+    await expect(updateCampaignDraft({tenantId,campaignId:"camp-1",actorUserId:senderUserId,orchestration:{...defaultCampaignOrchestrationMeta(),purpose:"CLUB_INFORMATION"}})).rejects.toThrow("separaten Entwurf");
+    await expect(publishCampaign({tenantId,campaignId:"camp-1",senderUserId})).rejects.toThrow("Partnerwerbung");
+    expect(mocks.resolveCommunicationRecipientsForDispatch).not.toHaveBeenCalled();
+    expect(mocks.platformCommunication.updateMany).not.toHaveBeenCalled();
+  });
+  it("rechecks permission after resolving sender and excludes private rows and their schedule metadata",async()=>{
+    mocks.getEffectivePermissions.mockResolvedValueOnce({tenant:[PERMISSIONS.SPONSORING_VIEW],platform:[]});
+    await expect(createCampaignDraft(input)).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+    expect(mocks.platformCommunication.create).not.toHaveBeenCalled();
+    mocks.platformCommunication.findMany.mockResolvedValue([{...row,id:"private"}]);
+    await expect(listCampaigns({tenantId,viewerUserId:senderUserId,viewerCanSend:true})).resolves.toEqual([]);
+    expect(mocks.platformCommunicationPublicationSchedule.findMany).not.toHaveBeenCalled();
   });
 });

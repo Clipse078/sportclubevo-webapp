@@ -45,6 +45,7 @@ import { resolveCommunicationChannelIntent } from "@/lib/communication/platform-
 import { EmailSenderResolutionError } from "@/lib/communication/sender-identity/sender-identity-resolution-service";
 import { prepareEmailSenderForPublish } from "@/lib/communication/sender-identity/prepare-email-sender-for-publish";
 import { enqueuePlatformCommunicationEmailDeliveries } from "@/lib/communication/platform-email/platform-email-dispatch-service";
+import { campaignNeedsSponsorScope, hasCampaignSponsorScope, requireCampaignSponsorScope } from "./campaign-sponsor-scope";
 import { publicationPurposeBlock, readPublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 import { syncPlatformCommunicationAttachments } from "@/lib/communication/attachment-service";
 import {
@@ -110,6 +111,7 @@ async function loadCampaignRow(input: { tenantId: string; campaignId: string }) 
       id: input.campaignId,
       tenantId: input.tenantId,
       kind: CAMPAIGN_KIND,
+      conversation:{tenantId:input.tenantId,contextKind:"ORGANISATION",teamId:null},
     },
     include: {
       conversation: { select: { contextKind: true, teamId: true } },
@@ -190,7 +192,7 @@ export async function listCampaigns(input: {
   });
   if (!conversation) return [];
 
-  const limit = Math.min(Math.max(input.limit ?? 50, 1), 100);
+  const limit = Number.isFinite(input.limit) ? Math.min(Math.max(Math.floor(input.limit!), 1), 100) : 50;
   const statusFilter: PlatformCommunicationStatus | undefined =
     input.status === "DRAFT" ||
     input.status === "READY" ||
@@ -229,7 +231,9 @@ export async function listCampaigns(input: {
     include: LIST_INCLUDE,
   });
 
-  const communicationIds = rows.map((row) => row.id);
+  const visibleRows=rows.some(campaignNeedsSponsorScope) && !await hasCampaignSponsorScope(input.tenantId,input.viewerUserId)
+    ? rows.filter(row=>!campaignNeedsSponsorScope(row)):rows;
+  const communicationIds = visibleRows.map((row) => row.id);
   const activeSchedules =
     communicationIds.length > 0
       ? await prisma.platformCommunicationPublicationSchedule.findMany({
@@ -245,7 +249,9 @@ export async function listCampaigns(input: {
     activeSchedules.map((schedule) => [schedule.communicationId, schedule]),
   );
 
-  let mapped = rows.map((row) => mapListRow(row, scheduleByCommunicationId.get(row.id)));
+  const finalRows=visibleRows.some(campaignNeedsSponsorScope) && !await hasCampaignSponsorScope(input.tenantId,input.viewerUserId)
+    ? visibleRows.filter(row=>!campaignNeedsSponsorScope(row)):visibleRows;
+  let mapped = finalRows.map((row) => mapListRow(row, scheduleByCommunicationId.get(row.id)));
 
   if (input.scheduledOnly) {
     mapped = mapped.filter((item) => item.scheduleStatus != null);
@@ -258,6 +264,7 @@ export async function getCampaignById(input: {
   tenantId: string;
   campaignId: string;
   viewerCanSend: boolean;
+  viewerUserId: string;
 }): Promise<(CampaignListItem & { audienceSpec: CommunicationAudienceSpec; orchestration: CampaignOrchestrationMeta }) | null> {
   const row = await loadCampaignRow({ tenantId: input.tenantId, campaignId: input.campaignId });
   if (!input.viewerCanSend && (row.status === "DRAFT" || row.status === "READY")) {
@@ -265,10 +272,11 @@ export async function getCampaignById(input: {
   }
 
   const full = await prisma.platformCommunication.findFirst({
-    where: { id: row.id },
+    where: { id: row.id, tenantId: input.tenantId, conversationId: row.conversationId, kind: CAMPAIGN_KIND, status: row.status, updatedAt: row.updatedAt },
     include: LIST_INCLUDE,
   });
   if (!full) return null;
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,full);
 
   const schedule = await prisma.platformCommunicationPublicationSchedule.findFirst({
     where: {
@@ -280,6 +288,7 @@ export async function getCampaignById(input: {
     orderBy: { scheduledAt: "asc" },
   });
 
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,full);
   const audience = full.audienceSpecJson as CommunicationAudienceSpec;
   const orchestration =
     parseCampaignOrchestrationMeta(full.orchestrationMetaJson) ?? defaultCampaignOrchestrationMeta();
@@ -314,6 +323,7 @@ export async function createCampaignDraft(input: {
 
   const audienceErr = validateCommunicationAudienceSpec(input.audienceSpec);
   if (audienceErr) throw new TeamCommunicationValidationError(audienceErr);
+  await requireCampaignSponsorScope(input.tenantId,input.senderUserId,{orchestrationMetaJson:orchestration,audienceSpecJson:input.audienceSpec});
   await validateAudienceTenantOwnership(input.tenantId, input.audienceSpec);
 
   const conversation = await getOrCreateOrganisationCommunicationConversation({
@@ -321,6 +331,7 @@ export async function createCampaignDraft(input: {
   });
   const senderPersonId = await resolvePersonIdForUser(input.senderUserId, input.tenantId);
 
+  await requireCampaignSponsorScope(input.tenantId,input.senderUserId,{orchestrationMetaJson:orchestration,audienceSpecJson:input.audienceSpec});
   const created = await prisma.platformCommunication.create({
     data: {
       tenantId: input.tenantId,
@@ -381,6 +392,7 @@ export async function updateCampaignDraft(input: {
     throw new TeamCommunicationForbiddenError("campaign edit denied");
   }
 
+  await requireCampaignSponsorScope(input.tenantId,input.actorUserId,row);
   const data: Prisma.PlatformCommunicationUpdateManyMutationInput = {};
   if (input.internalName !== undefined) data.internalName = sanitizeInternalName(input.internalName);
   if (input.bodyText !== undefined) data.bodyText = sanitizeBodyText(input.bodyText);
@@ -400,6 +412,12 @@ export async function updateCampaignDraft(input: {
     } as Prisma.InputJsonValue;
   }
 
+  const nextScope={orchestrationMetaJson:data.orchestrationMetaJson??row.orchestrationMetaJson,
+    audienceSpecJson:data.audienceSpecJson??row.audienceSpecJson};
+  await requireCampaignSponsorScope(input.tenantId,input.actorUserId,row,nextScope);
+  if(campaignNeedsSponsorScope(row)&&!campaignNeedsSponsorScope(nextScope))
+    throw new TeamCommunicationValidationError("Für Vereinsinformationen bitte einen separaten Entwurf erstellen. Partnerwerbung bleibt gesperrt.");
+  if(campaignNeedsSponsorScope(nextScope))data.status="DRAFT";
   const updated = await prisma.platformCommunication.updateMany({
     where: {
       id: row.id, tenantId: input.tenantId, status: row.status, updatedAt: row.updatedAt,
@@ -478,6 +496,7 @@ export async function publishCampaign(input: {
   const row = await loadCampaignRow({ tenantId: input.tenantId, campaignId: input.campaignId });
 
   if (row.status === "PUBLISHED") {
+    await requireCampaignSponsorScope(input.tenantId,input.senderUserId,row);
     const recipientCount = await prisma.platformCommunicationRecipientSnapshot.count({
       where: { tenantId: input.tenantId, communicationId: row.id },
     });
@@ -671,12 +690,14 @@ export async function archiveCampaign(input: {
   if (!canTransitionCommunicationStatus(row.status, "ARCHIVED")) {
     throw new TeamCommunicationValidationError("invalid status transition");
   }
+  await requireCampaignSponsorScope(input.tenantId,input.actorUserId,row);
   if (row.status === "ARCHIVED") return;
 
-  await prisma.platformCommunication.update({
-    where: { id: row.id },
+  const archived=await prisma.platformCommunication.updateMany({
+    where: { id: row.id, tenantId: input.tenantId, status: row.status, updatedAt: row.updatedAt },
     data: { status: "ARCHIVED" },
   });
+  if(archived.count!==1)throw new TeamCommunicationValidationError("Die Kampagne wurde geändert. Bitte neu laden.");
 
   await recordPlatformCommunicationAudit({
     tenantId: input.tenantId,

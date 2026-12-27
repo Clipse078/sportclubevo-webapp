@@ -15,7 +15,7 @@ export async function assertTenantOwnedSponsorAudienceSelectors(input: {
   if (selectors.sponsorOrganisationIds?.length) {
     const ids = [...new Set(selectors.sponsorOrganisationIds.map((id) => id.trim()).filter(Boolean))];
     const count = await prisma.sponsorOrganisation.count({
-      where: { tenantId, id: { in: ids } },
+      where: { tenantId, id: { in: ids }, status:"ACTIVE" },
     });
     if (count !== ids.length) {
       throw new TeamCommunicationValidationError("sponsor organisation not found for tenant");
@@ -25,7 +25,7 @@ export async function assertTenantOwnedSponsorAudienceSelectors(input: {
   if (selectors.sponsorContactIds?.length) {
     const ids = [...new Set(selectors.sponsorContactIds.map((id) => id.trim()).filter(Boolean))];
     const count = await prisma.sponsorContact.count({
-      where: { tenantId, id: { in: ids } },
+      where: { tenantId, id: { in: ids }, isActive:true, sponsorOrganisation:{tenantId,status:"ACTIVE"} },
     });
     if (count !== ids.length) {
       throw new TeamCommunicationValidationError("sponsor contact not found for tenant");

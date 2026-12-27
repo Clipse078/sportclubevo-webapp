@@ -56,6 +56,7 @@ export default async function CampaignDetailPage({ params }: PageProps) {
       tenantId: tenant.id,
       campaignId: id,
       viewerCanSend: authz.canSend,
+      viewerUserId: session.user.id,
     });
   } catch {
     notFound();
