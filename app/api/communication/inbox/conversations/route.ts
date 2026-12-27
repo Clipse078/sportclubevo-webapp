@@ -1,7 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
 import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/route-access";
 import {
   listCommunicationCenterConversations,
@@ -17,13 +15,9 @@ import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  await requireAnyPermission(INBOX_VIEW_PERMISSIONS);
-  const tenant = await getActiveTenant();
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!tenant || !userId) {
-    return privateInboxJson({ error: "Nicht autorisiert." }, 401);
-  }
+  const access = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  if (!access.ok) return access.response;
+  const { tenant, userId: userId } = access;
 
   const filter = (request.nextUrl.searchParams.get("filter") ?? "ALL") as InboxConversationFilter;
   const search = request.nextUrl.searchParams.get("search") ?? undefined;

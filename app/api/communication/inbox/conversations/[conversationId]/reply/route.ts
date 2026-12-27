@@ -1,7 +1,5 @@
 import type { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
 import { INBOX_REPLY_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 import {
   getCommunicationCenterReplyAttemptStatus,
@@ -15,13 +13,9 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ conversationId: string }> };
 
 export async function POST(request: Request, { params }: Params): Promise<NextResponse> {
-  await requireAnyPermission(INBOX_REPLY_PERMISSIONS);
-  const tenant = await getActiveTenant();
-  const session = await auth();
-  const actorUserId = session?.user?.id;
-  if (!tenant || !actorUserId) {
-    return privateInboxJson({ error: "Nicht autorisiert." }, 401);
-  }
+  const access = await requireInboxTenantRoute(INBOX_REPLY_PERMISSIONS);
+  if (!access.ok) return access.response;
+  const { tenant, userId: actorUserId } = access;
   const { conversationId } = await params;
   const payload: unknown = await request.json().catch(() => null);
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {

@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 import type { NextRequest } from "next/server";
-import { auth } from "@/auth";
-import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
 import {
   INBOX_MANAGE_PERMISSIONS,
   INBOX_VIEW_PERMISSIONS,
@@ -34,20 +33,20 @@ const USER_STATE_ACTIONS = new Set<InboxBulkUserStateAction>([
 ]);
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const tenant = await getActiveTenant();
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!tenant || !userId) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
-  }
+  const access = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  if (!access.ok) return access.response;
+  const { tenant, userId, tenantPermissions } = access;
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Ungültiger JSON-Body." }, { status: 400 });
+    return privateInboxJson({ error: "Ungültiger JSON-Body." }, 400);
   }
 
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return privateInboxJson({ error: "Ungültige Anfrage." }, 400);
+  }
   const { conversationIds, action } = body as {
     conversationIds?: unknown;
     action?: unknown;
@@ -57,40 +56,41 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     !Array.isArray(conversationIds) ||
     conversationIds.some((id) => typeof id !== "string" || !id.trim())
   ) {
-    return NextResponse.json(
+    return privateInboxJson(
       { error: "conversationIds muss ein Array von Konversations-IDs sein." },
-      { status: 400 },
+      400,
     );
   }
 
   if (typeof action !== "string") {
-    return NextResponse.json({ error: "action ist erforderlich." }, { status: 400 });
+    return privateInboxJson({ error: "action ist erforderlich." }, 400);
   }
 
   try {
     if (ORGANIZATION_ACTIONS.has(action as InboxBulkOrganizationAction)) {
-      await requireAnyPermission(INBOX_MANAGE_PERMISSIONS);
+      if (!INBOX_MANAGE_PERMISSIONS.some(key => tenantPermissions.includes(key))) {
+        return privateInboxJson({ error: "Nicht autorisiert." }, 403);
+      }
       const result = await bulkApplyCommunicationCenterOrganizationAction({
         tenantId: tenant.id,
         actorUserId: userId,
         conversationIds,
         action: action as InboxBulkOrganizationAction,
       });
-      return NextResponse.json(result);
+      return privateInboxJson(result);
     }
 
     if (USER_STATE_ACTIONS.has(action as InboxBulkUserStateAction)) {
-      await requireAnyPermission(INBOX_VIEW_PERMISSIONS);
       const result = await bulkApplyCommunicationCenterUserStateAction({
         tenantId: tenant.id,
         userId,
         conversationIds,
         action: action as InboxBulkUserStateAction,
       });
-      return NextResponse.json(result);
+      return privateInboxJson(result);
     }
 
-    return NextResponse.json({ error: "Unbekannte Aktion." }, { status: 400 });
+    return privateInboxJson({ error: "Unbekannte Aktion." }, 400);
   } catch (error) {
     if (error instanceof CommunicationCenterError) {
       const status =
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           : error.code === "BULK_LIMIT" || error.code === "INVALID_INPUT"
             ? 400
             : 404;
-      return NextResponse.json({ error: error.message, code: error.code }, { status });
+      return privateInboxJson({ error: error.message, code: error.code }, status);
     }
     throw error;
   }

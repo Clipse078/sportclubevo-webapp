@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import type { NextResponse } from "next/server";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
+import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
 import { INBOX_MANAGE_PERMISSIONS } from "@/lib/communication/inbox/route-access";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 import {
@@ -17,15 +16,15 @@ type Params = { params: Promise<{ conversationId: string }> };
 type OrganizationAction = "ARCHIVE" | "RESTORE_TO_INBOX" | "TRASH" | "RESTORE_FROM_TRASH";
 
 export async function POST(request: Request, { params }: Params): Promise<NextResponse> {
-  await requireAnyPermission(INBOX_MANAGE_PERMISSIONS);
-  const tenant = await getActiveTenant();
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!tenant || !userId) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
-  }
+  const access = await requireInboxTenantRoute(INBOX_MANAGE_PERMISSIONS);
+  if (!access.ok) return access.response;
+  const { tenant, userId: userId } = access;
 
-  const body = (await request.json()) as { action?: OrganizationAction };
+  const payload: unknown = await request.json().catch(() => null);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return privateInboxJson({ error: "Ungültige Anfrage." }, 400);
+  }
+  const body = payload as { action?: OrganizationAction };
   const { conversationId } = await params;
 
   try {
@@ -59,13 +58,13 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
         });
         break;
       default:
-        return NextResponse.json({ error: "Unbekannte Aktion." }, { status: 400 });
+        return privateInboxJson({ error: "Unbekannte Aktion." }, 400);
     }
-    return NextResponse.json({ ok: true });
+    return privateInboxJson({ ok: true });
   } catch (error) {
     if (error instanceof CommunicationCenterError) {
       const status = error.code === "INVALID_STATE" ? 409 : 404;
-      return NextResponse.json({ error: error.message, code: error.code }, { status });
+      return privateInboxJson({ error: error.message, code: error.code }, status);
     }
     throw error;
   }

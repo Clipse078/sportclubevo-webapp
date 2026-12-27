@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import type { NextResponse } from "next/server";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
+import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
 import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/route-access";
 import { markCommunicationCenterConversationRead } from "@/lib/communication/inbox/conversation-service";
 import { markCommunicationCenterConversationUnread } from "@/lib/communication/inbox/user-conversation-state-service";
@@ -12,13 +11,9 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ conversationId: string }> };
 
 export async function POST(request: Request, { params }: Params): Promise<NextResponse> {
-  await requireAnyPermission(INBOX_VIEW_PERMISSIONS);
-  const tenant = await getActiveTenant();
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!tenant || !userId) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
-  }
+  const access = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  if (!access.ok) return access.response;
+  const { tenant, userId: userId } = access;
   const { conversationId } = await params;
 
   let markAs: "read" | "unread" = "read";
@@ -45,10 +40,10 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
         userId,
       });
     }
-    return NextResponse.json({ ok: true, markAs });
+    return privateInboxJson({ ok: true, markAs });
   } catch (error) {
     if (error instanceof CommunicationCenterError) {
-      return NextResponse.json({ error: error.message, code: error.code }, { status: 404 });
+      return privateInboxJson({ error: error.message, code: error.code }, 404);
     }
     throw error;
   }

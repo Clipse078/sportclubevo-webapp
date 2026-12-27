@@ -7,9 +7,11 @@ import { resolveSponsorAudienceAuthorization } from "../../lib/sponsoring/sponso
 import { resolvePlatformTemplateAuthorization } from "../../lib/communication/templates/platform-template-authorization";
 import { readAccessMatrix } from "../../lib/permissions/access-matrix-actions";
 import { resolveClubCommunicationAuthorization } from "../../lib/communication/club/club-communication-authorization";
-const state = vi.hoisted(() => ({ user: {id:"admin",activeTenantId:"club"} }));
+const state = vi.hoisted(() => ({ user: {id:"admin",activeTenantId:"club"}, inboxScope:{id:"club",key:"club"} }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/auth", () => ({ auth: async () => ({ user:state.user }) }));
+vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: async () => state.inboxScope }));
+vi.mock("@/lib/permissions/require-any-permission", () => ({ requireAnyPermission: async () => ({ user:state.user }) }));
 vi.mock("@/lib/db/prisma", () => ({ get prisma() { return state.db; } }));
 let fixture, db;
 const scope = { tenantId: "club", tenantKey: "club", userId: "admin" };
@@ -17,7 +19,7 @@ const sponsor = (overrides = {}) => resolveSponsorAudienceAuthorization({...scop
 const club = (overrides = {}) => resolveClubCommunicationAuthorization({...scope,...overrides});
 const template = (overrides = {}) => resolvePlatformTemplateAuthorization({...scope,...overrides});
 const keys = [P.SPONSORING_VIEW,P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_VIEW,
-  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE, P.COMMUNICATION_INBOX_SETTINGS];
+  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE, P.COMMUNICATION_INBOX_SETTINGS, P.COMMUNICATION_INBOX_VIEW, P.COMMUNICATION_INBOX_MANAGE, P.COMMUNICATION_INBOX_REPLY];
 
 beforeAll(async () => {
   fixture = await accessDatabase();
@@ -151,4 +153,38 @@ test("mailbox settings are separate from ordinary inbox and template access, and
     expect(await workspace("sender","other","other")).toBeNull();
     expect(await workspace("sender","club","other")).toBeNull();
   } finally { await db.userPermissionOverride.delete({where:{id:grant.id}}); }
+});
+
+test("real fresh membership and role snapshot controls the shared inbox route independently of the mocked generic route gate", async () => {
+  const { requireInboxTenantRoute } = await import("../../lib/communication/inbox/tenant-route-access");
+  const { INBOX_VIEW_PERMISSIONS, INBOX_MANAGE_PERMISSIONS, INBOX_REPLY_PERMISSIONS } = await import("../../lib/communication/inbox/authorization");
+  const check = async keys => {
+    const result = await requireInboxTenantRoute(keys);
+    if (!result.ok) {
+      expect(result.response.status).toBe(403);
+      expect(result.response.headers.get("cache-control")).toBe("private, no-store");
+    }
+    return result.ok;
+  };
+  const previous = state.user;
+  try {
+    state.user={id:"platform",activeTenantId:"club"};
+    expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(false);
+    state.user={id:"sender",activeTenantId:"club"};
+    expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(false);
+    const grant = await db.userPermissionOverride.create({data:{userId:"sender",tenantId:"club",permissionId:P.COMMUNICATION_INBOX_VIEW,effect:"ALLOW"}});
+    try {
+      expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(true);
+      expect(await check(INBOX_MANAGE_PERMISSIONS)).toBe(false);
+      expect(await check(INBOX_REPLY_PERMISSIONS)).toBe(false);
+      state.inboxScope={id:"other",key:"other"};
+      expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(false);
+      state.inboxScope={id:"club",key:"other"};
+      expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(false);
+      state.inboxScope={id:"club",key:"club"};
+      await db.tenantMembership.update({where:{tenantId_userId:{tenantId:"club",userId:"sender"}},data:{isActive:false}});
+      try { expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(false); }
+      finally { await db.tenantMembership.update({where:{tenantId_userId:{tenantId:"club",userId:"sender"}},data:{isActive:true}}); }
+    } finally { await db.userPermissionOverride.delete({where:{id:grant.id}}); }
+  } finally { state.user=previous; state.inboxScope={id:"club",key:"club"}; }
 });

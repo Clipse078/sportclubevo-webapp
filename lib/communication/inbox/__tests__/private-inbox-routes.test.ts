@@ -2,15 +2,32 @@ import { NextRequest } from "next/server";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({
-  auth: vi.fn(), allow: vi.fn(), detail: vi.fn(), list: vi.fn(), status: vi.fn(), reply: vi.fn(), send: vi.fn(), acceptance: false,
+  auth: vi.fn(), allow: vi.fn(), workspace: vi.fn(), detail: vi.fn(), list: vi.fn(), counts: vi.fn(), status: vi.fn(), reply: vi.fn(), send: vi.fn(), acceptance: false,
+  assign: vi.fn(), setStatus: vi.fn(), read: vi.fn(), unread: vi.fn(), star: vi.fn(), archive: vi.fn(), bulkOrg: vi.fn(), bulkUser: vi.fn(), prefsLoad: vi.fn(), prefsSave: vi.fn(), prefsReset: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth: fake.auth }));
 vi.mock("@/lib/env", () => ({ getRuntimeEnvironment: () => ({ isAcceptance: fake.acceptance }) }));
-vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: async () => ({ id: "fixture-tenant" }) }));
+vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: async () => ({ id: "fixture-tenant", key: "fixture-key" }) }));
 vi.mock("@/lib/permissions/require-any-permission", () => ({ requireAnyPermission: fake.allow }));
+vi.mock("@/lib/communication/request-workspace-access", () => ({ getRequestCommunicationWorkspaceAccess: fake.workspace }));
 vi.mock("@/lib/communication/inbox/conversation-service", () => ({
   getCommunicationCenterConversationDetail: fake.detail, listCommunicationCenterConversations: fake.list,
-  listCommunicationCenterMailboxCounts: vi.fn(),
+  listCommunicationCenterMailboxCounts: fake.counts,
+  assignCommunicationCenterConversation: fake.assign, setCommunicationCenterConversationStatus: fake.setStatus,
+  markCommunicationCenterConversationRead: fake.read,
+}));
+vi.mock("@/lib/communication/inbox/user-conversation-state-service", () => ({
+  markCommunicationCenterConversationUnread: fake.unread, setCommunicationCenterConversationStarred: fake.star,
+  bulkApplyCommunicationCenterUserStateAction: fake.bulkUser,
+}));
+vi.mock("@/lib/communication/inbox/mailbox-organization-service", () => ({
+  archiveCommunicationCenterConversation: fake.archive, restoreCommunicationCenterConversationToInbox: vi.fn(),
+  trashCommunicationCenterConversation: vi.fn(), restoreCommunicationCenterConversationFromTrash: vi.fn(),
+  bulkApplyCommunicationCenterOrganizationAction: fake.bulkOrg,
+}));
+vi.mock("@/lib/communication/inbox/inbox-workspace-preference-service", () => ({
+  loadCommunicationInboxWorkspacePreference: fake.prefsLoad, saveCommunicationInboxWorkspacePreference: fake.prefsSave,
+  resetCommunicationInboxWorkspacePreference: fake.prefsReset,
 }));
 vi.mock("@/lib/communication/inbox/conversation-detail-client-dto", () => ({
   serializeCommunicationCenterConversationDetailForApi: (conversation: unknown) => ({ conversation }),
@@ -23,6 +40,14 @@ vi.mock("@/lib/communication/direct/direct-message-service", () => ({ sendDirect
 import { GET as detail } from "@/app/api/communication/inbox/conversations/[conversationId]/route";
 import { GET as list } from "@/app/api/communication/inbox/conversations/route";
 import { POST as reply } from "@/app/api/communication/inbox/conversations/[conversationId]/reply/route";
+import { POST as assign } from "@/app/api/communication/inbox/conversations/[conversationId]/assign/route";
+import { POST as setStatus } from "@/app/api/communication/inbox/conversations/[conversationId]/status/route";
+import { POST as markRead } from "@/app/api/communication/inbox/conversations/[conversationId]/read/route";
+import { POST as star } from "@/app/api/communication/inbox/conversations/[conversationId]/star/route";
+import { POST as organize } from "@/app/api/communication/inbox/conversations/[conversationId]/organization/route";
+import { POST as bulk } from "@/app/api/communication/inbox/conversations/bulk/route";
+import { GET as prefs, PUT as savePrefs, DELETE as resetPrefs } from "@/app/api/communication/inbox/workspace-preferences/route";
+import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { POST as send } from "@/app/api/communication/direct/send/route";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 
@@ -34,6 +59,12 @@ beforeEach(() => {
   vi.resetAllMocks();
   fake.acceptance = false;
   fake.auth.mockResolvedValue({ user: { id: "reader" } });
+  fake.allow.mockResolvedValue({ user: { id: "reader" } });
+  fake.workspace.mockResolvedValue({access:{inbox:true},tenantPermissions:[P.COMMUNICATION_INBOX_VIEW,P.COMMUNICATION_INBOX_REPLY,P.COMMUNICATION_INBOX_MANAGE]});
+  fake.prefsSave.mockResolvedValue({ok:true,preference:{layout:"STANDARD"}});
+  fake.counts.mockResolvedValue({INBOX:0});
+  fake.bulkUser.mockResolvedValue({updated:1});
+  fake.bulkOrg.mockResolvedValue({updated:1});
   fake.detail.mockResolvedValue({ id: "fixture-thread" });
   fake.list.mockResolvedValue({ conversations: [] });
   fake.status.mockResolvedValue({ status: "NOT_RECORDED" });
@@ -99,4 +130,54 @@ it("does not expose or log unexpected private provider text from detail errors",
     expect(await response.json()).toEqual({error:"Die Konversation konnte nicht geladen werden.",code:"INTERNAL"});
     expect(diagnostic).toHaveBeenCalledExactlyOnceWith("[communication/inbox/conversation-detail] unexpected error");
   } finally { diagnostic.mockRestore(); }
+});
+
+const body = (value: unknown) => new NextRequest(url, { method: "POST", body: JSON.stringify(value) });
+const bulkBody = (action: string) => body({action,conversationIds:["fixture-thread"]});
+
+it.each([null, { access: { inbox: false }, tenantPermissions: [] }, { access: { inbox: true }, tenantPermissions: [] }])(
+  "denies disconnected, non-member and platform-only snapshots before all private data access (%j)", async workspace => {
+    fake.workspace.mockResolvedValue(workspace);
+    const responses = await Promise.all([
+      detail(new Request(url), params), list(new NextRequest(url+"?counts=1")),
+      reply(request('{"operation":"STATUS","idempotencyKey":"known-key"}'), params),
+      assign(body({assignedToUserId:"u2"}), params), setStatus(body({status:"RESOLVED"}), params),
+      markRead(body({markAs:"read"}), params), star(body({starred:true}), params),
+      organize(body({action:"ARCHIVE"}), params), bulk(bulkBody("MARK_READ")), bulk(bulkBody("ARCHIVE")),
+      prefs(), savePrefs(body({layout:"STANDARD"})), resetPrefs(),
+    ]);
+    for (const response of responses) {
+      expect(response.status).toBe(403);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    }
+    for (const service of [fake.detail,fake.counts,fake.status,fake.reply,fake.assign,fake.setStatus,
+      fake.read,fake.star,fake.archive,fake.bulkUser,fake.bulkOrg,fake.prefsLoad,fake.prefsSave,fake.prefsReset]) {
+      expect(service).not.toHaveBeenCalled();
+    }
+    expect(fake.workspace).toHaveBeenCalledWith("reader","fixture-tenant","fixture-key");
+});
+
+it("retains reader personal operations but rejects manage and reply direct requests", async () => {
+  fake.workspace.mockResolvedValue({access:{inbox:true},tenantPermissions:[P.COMMUNICATION_INBOX_VIEW]});
+  const permitted = await Promise.all([markRead(body({markAs:"read"}),params),star(body({starred:true}),params),
+    bulk(bulkBody("MARK_READ")),prefs(),savePrefs(body({layout:"STANDARD"})),resetPrefs()]);
+  for (const response of permitted) {
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  }
+  const denied = await Promise.all([assign(body({assignedToUserId:"u2"}),params),setStatus(body({status:"RESOLVED"}),params),
+    organize(body({action:"ARCHIVE"}),params),bulk(bulkBody("ARCHIVE")),reply(request('{"idempotencyKey":"id","bodyText":"Fixture"}'),params)]);
+  expect(denied.map(r=>r.status)).toEqual([403,403,403,403,403]);
+  for (const service of [fake.assign,fake.setStatus,fake.archive,fake.bulkOrg,fake.reply]) expect(service).not.toHaveBeenCalled();
+  expect(fake.read).toHaveBeenCalledWith({tenantId:"fixture-tenant",conversationId:"fixture-thread",userId:"reader"});
+  expect(fake.prefsSave).toHaveBeenCalledWith("fixture-tenant","reader",expect.objectContaining({layout:"STANDARD"}));
+});
+
+it("validates malformed requests and foreign tenant preferences before writes", async () => {
+  for (const input of [assign(body(null),params),assign(body({assignedToUserId:{}}),params),setStatus(body(null),params),
+    organize(body([]),params),bulk(body(null)),savePrefs(body([]))]) {
+    expect((await input).status).toBe(400);
+  }
+  expect((await savePrefs(body({layout:"STANDARD",tenantId:"other"}))).status).toBe(403);
+  for (const service of [fake.assign,fake.setStatus,fake.archive,fake.bulkOrg,fake.prefsSave]) expect(service).not.toHaveBeenCalled();
 });

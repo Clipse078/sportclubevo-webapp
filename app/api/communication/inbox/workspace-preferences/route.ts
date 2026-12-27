@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 import type { NextRequest } from "next/server";
-import { auth } from "@/auth";
-import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
 import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/route-access";
 import {
   loadCommunicationInboxWorkspacePreference,
@@ -12,43 +11,32 @@ import {
 
 export const dynamic = "force-dynamic";
 
-async function actorContext() {
-  await requireAnyPermission(INBOX_VIEW_PERMISSIONS);
-  const tenant = await getActiveTenant();
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!tenant || !userId) {
-    return null;
-  }
-  return { tenantId: tenant.id, userId };
-}
-
 export async function GET(): Promise<NextResponse> {
-  const actor = await actorContext();
-  if (!actor) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
-  }
+  const actor = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  if (!actor.ok) return actor.response;
 
   const preference = await loadCommunicationInboxWorkspacePreference(
-    actor.tenantId,
+    actor.tenant.id,
     actor.userId,
   );
-  return NextResponse.json({ preference });
+  return privateInboxJson({ preference });
 }
 
 export async function PUT(request: NextRequest): Promise<NextResponse> {
-  const actor = await actorContext();
-  if (!actor) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
-  }
+  const actor = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  if (!actor.ok) return actor.response;
 
-  const body = (await request.json()) as Record<string, unknown>;
-  if (body.tenantId && body.tenantId !== actor.tenantId) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const payload: unknown = await request.json().catch(() => null);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return privateInboxJson({ error: "Ungültige Anfrage." }, 400);
+  }
+  const body = payload as Record<string, unknown>;
+  if (body.tenantId && body.tenantId !== actor.tenant.id) {
+    return privateInboxJson({ error: "Forbidden" }, 403);
   }
 
   const result = await saveCommunicationInboxWorkspacePreference(
-    actor.tenantId,
+    actor.tenant.id,
     actor.userId,
     {
       layout: body.layout,
@@ -58,21 +46,19 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
   );
 
   if (!result.ok) {
-    return NextResponse.json({ error: result.code, message: result.message }, { status: 400 });
+    return privateInboxJson({ error: result.code, message: result.message }, 400);
   }
 
-  return NextResponse.json({ preference: result.preference });
+  return privateInboxJson({ preference: result.preference });
 }
 
 export async function DELETE(): Promise<NextResponse> {
-  const actor = await actorContext();
-  if (!actor) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
-  }
+  const actor = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  if (!actor.ok) return actor.response;
 
   const preference = await resetCommunicationInboxWorkspacePreference(
-    actor.tenantId,
+    actor.tenant.id,
     actor.userId,
   );
-  return NextResponse.json({ preference });
+  return privateInboxJson({ preference });
 }

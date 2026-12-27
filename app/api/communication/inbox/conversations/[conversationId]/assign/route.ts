@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import type { NextResponse } from "next/server";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
+import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
 import { INBOX_MANAGE_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 import { assignCommunicationCenterConversation } from "@/lib/communication/inbox/conversation-service";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
@@ -11,19 +10,19 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ conversationId: string }> };
 
 export async function POST(request: Request, { params }: Params): Promise<NextResponse> {
-  await requireAnyPermission(INBOX_MANAGE_PERMISSIONS);
-  const tenant = await getActiveTenant();
-  const session = await auth();
-  const actorUserId = session?.user?.id;
-  if (!tenant || !actorUserId) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
-  }
+  const access = await requireInboxTenantRoute(INBOX_MANAGE_PERMISSIONS);
+  if (!access.ok) return access.response;
+  const { tenant, userId: actorUserId } = access;
   const { conversationId } = await params;
-  const body = (await request.json()) as Record<string, unknown>;
-  const assignedToUserId =
-    body.assignedToUserId === null || body.assignedToUserId === undefined
-      ? null
-      : String(body.assignedToUserId);
+  const payload: unknown = await request.json().catch(() => null);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return privateInboxJson({ error: "Ungültige Anfrage." }, 400);
+  }
+  const body = payload as Record<string, unknown>;
+  if (body.assignedToUserId != null && (typeof body.assignedToUserId !== "string" || !body.assignedToUserId.trim())) {
+    return privateInboxJson({ error: "Ungültige Zuweisung." }, 400);
+  }
+  const assignedToUserId = body.assignedToUserId ?? null;
   try {
     await assignCommunicationCenterConversation({
       tenantId: tenant.id,
@@ -31,11 +30,11 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
       actorUserId,
       assignedToUserId,
     });
-    return NextResponse.json({ ok: true });
+    return privateInboxJson({ ok: true });
   } catch (error) {
     if (error instanceof CommunicationCenterError) {
       const status = error.code === "FORBIDDEN" ? 403 : 404;
-      return NextResponse.json({ error: error.message, code: error.code }, { status });
+      return privateInboxJson({ error: error.message, code: error.code }, status);
     }
     throw error;
   }

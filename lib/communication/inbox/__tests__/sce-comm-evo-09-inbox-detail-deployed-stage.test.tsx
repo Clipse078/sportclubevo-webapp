@@ -3,6 +3,7 @@
  * SCE-COMM-EVO-09 — STAGE inbox detail path (IMAP EMAIL + DTO + route + client).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@testing-library/jest-dom/vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -23,10 +24,13 @@ vi.mock("@/lib/communication/inbox/conversation-service", () => ({
 }));
 
 vi.mock("@/lib/permissions/require-any-permission", () => ({
-  requireAnyPermission: vi.fn(async () => undefined),
+  requireAnyPermission: vi.fn(async () => ({ user: { id: "user-admin" } })),
 }));
 vi.mock("@/lib/tenants/active-tenant", () => ({
   getActiveTenant: vi.fn(async () => ({ id: "tenant-fca", key: "fca" })),
+}));
+vi.mock("@/lib/communication/request-workspace-access", () => ({
+  getRequestCommunicationWorkspaceAccess: async () => ({ access: { inbox: true }, tenantPermissions: ["communication.inbox.view"] }),
 }));
 vi.mock("@/auth", () => ({
   auth: vi.fn(async () => ({ user: { id: "user-admin" } })),
