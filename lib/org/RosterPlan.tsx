@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import {
-  projectRoster, proposalConflict, type PlanningRow, type PlanningTeam, type RosterDraft,
+  placementStatus, projectRoster, proposalConflict, type PlanningRow, type PlanningTeam, type RosterDraft,
   type RosterProposal, type SaveRosterDraftResult,
 } from "./roster-planning";
 
@@ -71,17 +71,21 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
     }
     return conflicts;
   }, [rows, targets, proposals]);
+  const assignmentConflicts = useMemo(() => new Set(rows.filter(row =>
+    placementStatus(row.current, row.currentPrimary).needsReview ||
+    placementStatus(row.upcoming, row.upcomingPrimary).needsReview).map(row => row.id)), [rows]);
+  const allConflictCount = new Set([...assignmentConflicts, ...proposalConflicts.keys()]).size;
   const term = query.trim().toLocaleLowerCase("de-CH");
-  const openCount = rows.filter(row => !row.upcoming.length && !proposals.has(row.id)).length;
+  const openCount = rows.filter(row => row.current.length && !row.upcoming.length && !proposals.has(row.id)).length;
   const matches = index.filter(({ row, text }) => text.includes(term) &&
-    (filter !== "open" || !row.upcoming.length && !proposals.has(row.id)) &&
-    (filter !== "conflicts" || proposalConflicts.has(row.id))).map(({ row }) => row);
+    (filter !== "open" || row.current.length > 0 && !row.upcoming.length && !proposals.has(row.id)) &&
+    (filter !== "conflicts" || (proposalConflicts.has(row.id) || assignmentConflicts.has(row.id)))).map(({ row }) => row);
   const start = offset < matches.length ? offset : 0;
   const visible = matches.slice(start, start + pageSize);
   const choice = targets.get(targetId);
   const batch = rows.filter(row => selected.has(row.id));
   const blocked = choice ? batch.filter(row => proposalConflict(row, choice)) : [];
-  const visibleOptions = visible.filter(row => !row.upcoming.length);
+  const visibleOptions = visible.filter(row => row.current.length && !row.upcoming.length);
   const allVisible = visibleOptions.length > 0 && visibleOptions.every(row => selected.has(row.id));
   const canSave = Boolean(saveDraftAction);
   const dirty = saved.hiddenCount > 0 || proposals.size !== saved.proposals.size ||
@@ -161,10 +165,10 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
         <NativeSwitch checked={filter === "open"} onChange={event => { setFilter(event.target.checked ? "open" : "all"); move(0); }} />
         Noch offen · {openCount}
       </label>}
-      {(conflicts > 0 || filter === "conflicts") && <label className="flex min-h-11 cursor-pointer items-center gap-2">
+      {(allConflictCount > 0 || filter === "conflicts") && <label className="flex min-h-11 cursor-pointer items-center gap-2">
         <NativeSwitch checked={filter === "conflicts"}
           onChange={event => { setFilter(event.target.checked ? "conflicts" : "all"); move(0); }} />
-        Konflikte · {conflicts}
+        Prüfen · {allConflictCount}
       </label>}
       <p role="status" className="ml-auto tabular-nums">{matches.length} {matches.length === 1 ? "Person" : "Personen"}</p>
     </div>
@@ -219,11 +223,10 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
         const proposed = proposals.get(row.id) ?? "";
         const plannedTeam = targets.get(proposed);
         const conflict = proposalConflicts.get(row.id);
-        const assessment = row.upcoming.length
-          ? row.upcoming.map(id => targets.get(id)?.name).filter(Boolean).join(" · ") : "Noch offen";
+
         return <div key={row.id} className="grid grid-cols-2 items-start gap-2 border-t border-[var(--border)] p-3 md:grid-cols-[1.05fr_1fr_1fr] md:gap-3">
           <div className="col-span-2 flex min-w-0 items-center gap-2 md:col-span-1">
-            {upcomingName && !row.upcoming.length && <label className="flex min-h-11 shrink-0 cursor-pointer items-center">
+            {upcomingName && row.current.length > 0 && !row.upcoming.length && <label className="flex min-h-11 shrink-0 cursor-pointer items-center">
               <NativeSwitch aria-label={row.name + " auswählen"} checked={selected.has(row.id)}
                 onChange={event => toggle([row.id], event.target.checked)} />
             </label>}
@@ -232,12 +235,11 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
           </div>
           <div className="space-y-1">
             <p className="text-xs text-[color:var(--text-2)] md:sr-only">{currentName}</p>
-            <p>{row.current.map(id => current.get(id)).filter(Boolean).join(" · ") || "Ohne Eintrag"}</p>
-            {row.current.length > 1 && <p className="text-xs text-amber-900">Mehrere Teams</p>}
+            <Placement ids={row.current} primary={row.currentPrimary} name={id => current.get(id)} />
           </div>
           <div className="min-w-0 space-y-1">
             <p className="text-xs text-[color:var(--text-2)] md:sr-only">{upcomingName ?? "Folgesaison"}</p>
-            {upcomingName && !row.upcoming.length ?
+            {upcomingName && row.current.length > 0 && !row.upcoming.length ?
               <select aria-label={"Zielteam für " + row.name} className={field} value={proposed}
                 onChange={event => changeProposal(row, event.target.value)}>
                 <option value="">Noch offen</option>
@@ -247,12 +249,12 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
                     {team.name}{conflict ? " · " + conflict : ""}
                   </option>;
                 })}
-              </select> : <p>{upcomingName ? assessment : "Keine Folgesaison"}</p>}
+              </select> : upcomingName ? <Placement ids={row.upcoming} primary={row.upcomingPrimary}
+                name={id => targets.get(id)?.name} future /> : <p>Keine Folgesaison</p>}
             {proposed && (conflict ? <div className="text-amber-950">
               <p>{plannedTeam?.name} · {conflict}</p>
               <button type="button" className="min-h-11 underline" onClick={() => changeProposal(row, "")}>Vorschlag entfernen</button>
             </div> : <p className="text-xs text-[color:var(--text-2)]">Vorschlag</p>)}
-            {row.upcoming.length > 1 && <p className="font-semibold text-amber-900">Mehrere Zielteams prüfen</p>}
           </div>
         </div>;
       })}
@@ -272,4 +274,24 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
         onClick={() => { propose(new Map(saved.proposals)); setSaveError(""); }}>Änderungen zurücksetzen</button>}
     </div>
   </section>;
+}
+
+function Placement({ ids, primary, name, future = false }: {
+  ids: string[]; primary: string | null | undefined; name: (id: string) => string | undefined; future?: boolean;
+}) {
+  const status = placementStatus(ids, primary);
+  const names = (values: string[]) => Array.from(new Set(values)).map(name).filter(Boolean).join(" · ");
+  if (status.primary) return <>
+    <p><span className="font-semibold">Hauptteam</span> · {name(status.primary)}</p>
+    {status.additional.length > 0 && <p className="text-xs text-[color:var(--text-2)]">
+      {status.additional.length === 1 ? "Zusatzteam" : "Zusatzteams"} · {names(status.additional)}
+    </p>}
+  </>;
+  return <>
+    <p>{names(ids) || (future ? "Noch offen" : "Ohne Eintrag")}</p>
+    {status.needsReview && <p className="text-xs font-semibold text-amber-900">
+      {status.known ? "Hauptteam prüfen" : future ? "Mehrere Zielteams prüfen" : "Mehrere Teams prüfen"}
+    </p>}
+    {status.known && ids.length === 1 && <p className="text-xs text-[color:var(--text-2)]">Hauptteam nicht festgelegt</p>}
+  </>;
 }

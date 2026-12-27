@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { planningSeasons, projectRoster, proposalConflict, type PlanningRow } from "./roster-planning";
+import { placementStatus, planningSeasons, projectRoster, proposalConflict, type PlanningRow } from "./roster-planning";
 
 const team = { id: "blue", name: "Blau", ageGroup: "E" };
 const green = { id: "green", name: "Grün", ageGroup: "D7" };
@@ -33,4 +33,21 @@ test("counts a private draft only once and does not replace any existing destina
   expect(projectRoster(rows, [team, green], new Map()).get("blue")).toEqual({ current: 1, proposed: 0 });
   draft.set("a", "green");
   expect(projectRoster(rows, [team, green], draft).get("blue")).toEqual({ current: 1, proposed: 0 });
+});
+
+test("multiple legitimate teams with an explicit primary are not conflicts", () => {
+  expect(placementStatus(["a", "b", "b"], "a")).toEqual({
+    primary: "a", additional: ["b"], needsReview: false, known: true,
+  });
+  expect(placementStatus(["a", "b"], undefined)).toEqual({
+    primary: null, additional: [], needsReview: true, known: false,
+  });
+  expect(placementStatus(["a", "b"], "other")).toMatchObject({ primary: null, needsReview: true });
+  expect(placementStatus(["a"], null)).toMatchObject({ primary: null, needsReview: false, known: true });
+});
+
+test("a proposal cannot introduce a person without an outgoing-season membership", () => {
+  expect(proposalConflict({ ...row("a"), current: [] }, team)).toBe("Keine Zuordnung in der Ausgangssaison");
+  expect(projectRoster([{ ...row("a"), current: [] }], [team], new Map([["a", "blue"]])).get("blue"))
+    .toEqual({ current: 0, proposed: 0 });
 });

@@ -29,6 +29,29 @@ export async function loadRosterPlan(tenantId: string, from?: string, to?: strin
   const actor = await rosterActor(tenantId);
   if (!actor) return null;
   const plan = await readRosterPlan(prisma, tenantId, from, to);
+  // Older environments deliberately do not infer a primary team. Resolve
+  // only marks that match this exact tenant's visible seasonal memberships.
+  if (!plan.tooLarge && plan.current && plan.rows.length && await supportsRosterPrimary(prisma)) {
+    const [current, upcoming] = await Promise.all([
+      readRosterPrimaries(prisma, { tenantId, seasonId: plan.current.id }, plan.rows.filter(row => row.current.length).map(row => row.id)),
+      plan.upcoming ? readRosterPrimaries(prisma, { tenantId, seasonId: plan.upcoming.id }, plan.rows.filter(row => row.upcoming.length).map(row => row.id)) : [],
+    ]);
+    const marks = (entries: typeof current) => {
+      const result = new Map<string, string | null>();
+      for (const mark of entries) {
+        result.set(mark.personId, result.has(mark.personId) || !mark.available ? null : mark.teamSeasonId);
+      }
+      return result;
+    };
+    const currentMarks = marks(current);
+    const upcomingMarks = marks(upcoming);
+    for (const row of plan.rows) {
+      const currentMark = currentMarks.get(row.id);
+      const upcomingMark = upcomingMarks.get(row.id);
+      row.currentPrimary = currentMark && row.current.includes(currentMark) ? currentMark : null;
+      row.upcomingPrimary = upcomingMark && row.upcoming.includes(upcomingMark) ? upcomingMark : null;
+    }
+  }
   return (await rosterActor(tenantId)) === actor ? plan : null;
 }
 

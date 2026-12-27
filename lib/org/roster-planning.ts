@@ -4,6 +4,9 @@ export type PlanningRow = PlanningPerson & {
   current: string[];
   upcoming: string[];
   blockedGroups: string[];
+  // undefined = not checked (older schema); null = no valid primary mark.
+  currentPrimary?: string | null;
+  upcomingPrimary?: string | null;
 };
 export type PlanningSeason = { id: string; name: string; start: number; end: number; active: boolean };
 export type RosterProposal = { personId: string; teamSeasonId: string };
@@ -18,7 +21,20 @@ export function planningSeasons(seasons: readonly PlanningSeason[], from?: strin
   return { current, upcoming: choices.find(season => season.id === to) ?? choices[0], choices };
 }
 
+export function placementStatus(ids: readonly string[], primary: string | null | undefined) {
+  const unique = Array.from(new Set(ids));
+  const known = primary !== undefined;
+  const validPrimary = primary && unique.includes(primary) ? primary : null;
+  return {
+    primary: validPrimary,
+    additional: validPrimary ? unique.filter(id => id !== validPrimary) : [],
+    needsReview: unique.length > 1 && !validPrimary,
+    known,
+  };
+}
+
 export function proposalConflict(row: PlanningRow, team: PlanningTeam) {
+  if (!row.current.length) return "Keine Zuordnung in der Ausgangssaison";
   if (row.upcoming.includes(team.id)) return "Bereits im Zielteam";
   if (row.upcoming.length) return "Bereits einem anderen Zielteam zugeordnet";
   if (row.blockedGroups.includes(team.ageGroup ?? "")) return "Jahrgang für dieses Team prüfen";

@@ -118,3 +118,32 @@ test("team archive, season rollover or write revocation while loading never expo
   f.actor.mockResolvedValueOnce("reader").mockResolvedValueOnce("reader").mockResolvedValueOnce("reader").mockResolvedValueOnce(null);
   expect(await loadOrganisationTeamRoster("verein", "s26", "now")).toMatchObject({ canAdd: false, destinations: [] });
 });
+
+test("compares only valid primary marks in each scoped season and omits marker details", async () => {
+  f.supportsPrimary.mockResolvedValue(true);
+  f.teams.mockResolvedValue([
+    { id: "now", seasonId: "s26", displayName: "Rot", team: { ageGroup: "Aktive" } },
+    { id: "now2", seasonId: "s26", displayName: "Weiss", team: { ageGroup: "Aktive" } },
+    { id: "next", seasonId: "s27", displayName: "Blau", team: { ageGroup: "Aktive" } },
+  ]);
+  f.members.mockResolvedValue(["now", "now2", "next"].map(teamSeasonId => ({ teamSeasonId, person })));
+  f.primaries.mockResolvedValueOnce([{ personId: "a", teamSeasonId: "now2", available: true, name: "PRIVATE-MARK" }])
+    .mockResolvedValueOnce([{ personId: "a", teamSeasonId: "foreign", available: true, name: "FOREIGN-MARK" }]);
+  const plan = await loadRosterPlan("verein");
+  expect(plan).toMatchObject({ rows: [{ currentPrimary: "now2", upcomingPrimary: null }] });
+  expect(JSON.stringify(plan)).not.toMatch(/PRIVATE-MARK|FOREIGN-MARK|foreign/);
+  expect(f.primaries).toHaveBeenCalledWith(expect.anything(), { tenantId: "verein", seasonId: "s26" }, ["a"]);
+  expect(f.primaries).toHaveBeenCalledWith(expect.anything(), { tenantId: "verein", seasonId: "s27" }, ["a"]);
+});
+
+test("missing legacy schema does not label an inferred primary; ambiguous or retired marks stay unresolved", async () => {
+  const legacy = await loadRosterPlan("verein");
+  expect(legacy && !legacy.tooLarge && legacy.rows[0]).not.toHaveProperty("currentPrimary");
+  expect(f.primaries).not.toHaveBeenCalled();
+  f.supportsPrimary.mockResolvedValue(true);
+  f.primaries.mockResolvedValueOnce([{ personId: "a", teamSeasonId: "now", available: true }, { personId: "a", teamSeasonId: "now", available: true }])
+    .mockResolvedValueOnce([]);
+  expect(await loadRosterPlan("verein")).toMatchObject({ rows: [{ currentPrimary: null }] });
+  f.primaries.mockResolvedValueOnce([{ personId: "a", teamSeasonId: "now", available: false }]).mockResolvedValueOnce([]);
+  expect(await loadRosterPlan("verein")).toMatchObject({ rows: [{ currentPrimary: null }] });
+});

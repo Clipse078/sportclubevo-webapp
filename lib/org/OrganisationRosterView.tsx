@@ -8,6 +8,7 @@ import { previewRosterAssignment, saveRosterAssignment, searchRosterPeople } fro
 import { InlineRosterAssignment } from "./InlineRosterAssignment";
 import { RosterPlan } from "./RosterPlan";
 import { loadRosterDraft, saveRosterDraft } from "./roster-draft";
+import { rosterActor } from "./roster-access";
 
 const path = "/dashboard/org-units";
 const field = "min-h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
@@ -18,12 +19,16 @@ const range = (season: { start: number; end: number }) => date.format(season.sta
 export async function OrganisationRosterPlanning({ tenantId, from, to }: {
   tenantId: string; from?: string; to?: string;
 }) {
+  const actor = await rosterActor(tenantId);
+  if (!actor) notFound();
   const plan = await loadRosterPlan(tenantId, from, to);
   if (!plan) notFound();
   const { current, upcoming } = plan;
   const draftScope = current && upcoming && !plan.tooLarge
     ? { tenantId, fromSeasonId: current.id, toSeasonId: upcoming.id } : null;
-  const draft = draftScope ? await loadRosterDraft(draftScope) : null;
+  const loadedDraft = draftScope ? await loadRosterDraft(draftScope) : null;
+  const draft = loadedDraft && await rosterActor(tenantId, true) === actor ? loadedDraft : null;
+  if (await rosterActor(tenantId) !== actor) notFound();
   const draftRows = draft && !plan.tooLarge ? new Set(plan.rows.filter(row => row.current.length).map(row => row.id)) : null;
   const draftTargets = draft && !plan.tooLarge ? new Set(plan.upcomingTeams.map(team => team.id)) : null;
   const proposals = draft?.proposals.filter(entry => draftRows?.has(entry.personId) && draftTargets?.has(entry.teamSeasonId));
