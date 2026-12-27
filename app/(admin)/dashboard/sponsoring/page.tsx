@@ -8,7 +8,7 @@ import { DeferredEngagementDesk } from "@/components/admin/sponsoring/DeferredEn
 import { readDeals } from "@/lib/sponsoring/engagements/read";
 import { today } from "@/lib/finance/invoicing/model";
 import { SponsorDirectory } from "@/components/admin/sponsoring/SponsorDirectory";
-import { Building2 } from "lucide-react";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { EmptyState, PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
@@ -72,7 +72,7 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
         {deals!==null && <DeferredEngagementDesk canCampaign={canCampaign} deals={deals} day={today()} manage />}
         {organisations.length === 0 ? (
           <EmptyState
-            icon={<Building2 className="h-10 w-10" aria-hidden />}
+            icon={<ProductDomainSceIcon name="sponsor" size={32} />}
             heading="Noch keine Sponsoren"
             description="Erfasse die erste Sponsor-Organisation, um Kontakte und Stammdaten zentral zu verwalten."
             action={

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, Inbox } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
 
 type CommunicationHubInboxSectionProps = {
@@ -17,7 +18,7 @@ export function CommunicationHubInboxSection({ href }: CommunicationHubInboxSect
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--sce-primary-light)] text-[var(--sce-primary)]"
               aria-hidden
             >
-              <Inbox className="h-6 w-6" />
+              <ProductDomainSceIcon name="communication" size={24} />
             </span>
             <div className="min-w-0">
               <h2

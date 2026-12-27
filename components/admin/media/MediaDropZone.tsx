@@ -130,10 +130,10 @@ export default function MediaDropZone({ folderId, onUploaded, onAllDone }: Media
         </div>
         <button
           type="button"
-          className="fca-button-primary pointer-events-none text-sm"
-          tabIndex={-1}
+          className="fca-button-primary min-h-11 text-sm"
+          onClick={(event) => { event.stopPropagation(); fileInputRef.current?.click(); }}
         >
-          <Upload className="h-4 w-4" />
+          <Upload className="h-4 w-4" aria-hidden="true" />
           Dateien auswählen
         </button>
       </div>
@@ -185,9 +185,10 @@ export default function MediaDropZone({ folderId, onUploaded, onAllDone }: Media
                   <button
                     type="button"
                     onClick={() => dismissItem(item.id)}
-                    className="ml-1 text-[var(--muted)] hover:text-[var(--foreground)]"
+                    aria-label={`Upload-Eintrag ${item.file.name} ausblenden`}
+                    className="ml-1 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
                   >
-                    <X className="h-3 w-3" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
               </div>

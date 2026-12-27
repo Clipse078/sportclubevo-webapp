@@ -79,7 +79,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     page.on("pageerror", e=>failures.push(e.message));
     await page.route("**/*", route=>{failures.push(route.request().url());return route.abort()});
     await page.setContent('<!doctype html><html lang="de"><body data-sce-theme="white"><div id="root"></div></body></html>');
-    await page.addStyleTag({content:css+"\n"+readFileSync("app/warm-layout.css","utf8")+"\n:root{--foreground:#18304a;--text-2:#52606f;--muted:#52606f;--sce-primary:#925024;--surface:#fff;--surface-2:#f5f7fa;--border:#d3d8df;--sce-surface-standard:#fff;--sce-surface-border:#d3d8df}body{padding:12px;color:var(--foreground)}#root{max-width:1200px;margin:auto}"});
+    await page.addStyleTag({content:css+"\n"+readFileSync("app/warm-layout.css","utf8")+"\n"+readFileSync("app/status-colors.css","utf8")+"\n:root{--foreground:#18304a;--text-2:#52606f;--muted:#52606f;--sce-primary:#925024;--surface:#fff;--surface-2:#f5f7fa;--border:#d3d8df;--sce-surface-standard:#fff;--sce-surface-border:#d3d8df}body{padding:12px;color:var(--foreground)}#root{max-width:1200px;margin:auto}"});
     await page.addScriptTag({content:bundle.outputFiles[0]!.text});
     await page.getByRole("heading",{name:"Kommunikation"}).waitFor();
     const header=page.locator(".sce-premium-section-header");
@@ -138,7 +138,10 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       await filters.getByRole("button",{name:"Ausgang"}).press("Enter");
       expect(await page.getByRole("article",{name:"Eingehende Nachricht"}).count()).toBe(0);
       await filters.getByRole("button",{name:"Alle"}).click();
-      expect(await page.getByText("Versand unbestätigt · Bitte nicht erneut senden",{exact:true}).count()).toBe(1);
+      const unconfirmed = page.getByText("Versand unbestätigt · Bitte nicht erneut senden",{exact:true});
+      expect(await unconfirmed.count()).toBe(1);
+      expect(await unconfirmed.getAttribute("data-sce-status-tone")).toBe("waiting");
+      expect(await unconfirmed.evaluate(el=>getComputedStyle(el).color)).toBe("rgb(146, 64, 14)");
       expect(await page.getByText("Sicherheitsprüfung ausstehend",{exact:true}).count()).toBe(1);
       expect(await page.getByText("Datei noch nicht importiert",{exact:true}).count()).toBe(1);
       expect(await page.getByText(/Grösse unbekannt/).count()).toBe(1);

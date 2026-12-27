@@ -17,7 +17,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Plus, Shield, Trash2, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/page/EmptyState";
 
@@ -125,7 +125,7 @@ export default function ScopedRoleManagementControl({
       {/* Existing assignments */}
       {assignments.length === 0 ? (
         <EmptyState
-          icon={<Building2 className="h-7 w-7" />}
+          icon={<ProductDomainSceIcon name="org-unit" size={32} />}
           heading="Keine Bereiche zugewiesen"
           description="Diese Person hat derzeit keine zusätzlichen Zuständigkeiten für einzelne Teams oder organisatorische Bereiche."
           className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] bg-[var(--surface-2)]/40 py-8"

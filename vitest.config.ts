@@ -9,6 +9,7 @@ export default defineConfig({
     globals: true,
     include: [
       "**/__tests__/**/*.test.ts", "**/__tests__/**/*.test.tsx",
+      "lib/design-system/status-tone.test.ts",
       "lib/{club-operations,discipline,org,sponsoring}/*.test.mts",
     ],
     exclude: ["node_modules", ".next"],

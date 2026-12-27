@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, Edit, Workflow } from "lucide-react";
+import { ArrowLeft, Edit } from "lucide-react";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
@@ -142,7 +143,7 @@ export default async function ProcessDetailPage({ params }: PageProps) {
                     {
                       label: "Verantwortlich",
                       value: process.owner,
-                      icon: <Workflow className="h-3.5 w-3.5" />,
+                      icon: <ProductDomainSceIcon name="people" size={16} />,
                       emptyText: "Nicht erfasst",
                     },
                     {

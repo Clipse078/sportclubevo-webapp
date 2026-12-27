@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import type { previewPilotStaffPreset } from "@/lib/roles/pilot-staff-preset";
 
 type Props = {
@@ -15,7 +16,7 @@ export default function PilotStaffPresetCard({ preview, onUsePreset }: Props) {
     <section aria-labelledby="pilot-staff-heading" className="sce-premium-surface min-w-0 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--card)] p-3 sm:p-5">
       <div className="flex min-w-0 items-start gap-3">
         <span className="sce-premium-icon-tile flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-2,var(--background))] text-[var(--foreground)]">
-          <Users aria-hidden className="h-5 w-5" />
+          <ProductDomainSceIcon name="people" size={20} />
         </span>
         <div className="min-w-0">
           <h3 id="pilot-staff-heading" className="text-base font-semibold text-[var(--foreground)]">Club Staff</h3>

@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import type { SceStatusTone } from "@/lib/design-system/status-tone";
 import { formatMessageTimestamp } from "@/lib/communication/inbox/inbox-display";
 import type { InboxConversationMessage } from "@/components/admin/communication/inbox/inbox-workspace-types";
 import { CommunicationAttachmentList } from "@/components/admin/communication/attachments/CommunicationAttachmentList";
@@ -27,6 +28,10 @@ export function CommunicationMessageCard({ message, recordDelivery = false, reco
   const outboundStatus = recordDelivery && message.status === "QUEUED"
     ? "Versand unbestätigt · Bitte nicht erneut senden"
     : ({DRAFT:"Entwurf",QUEUED:"In Warteschlange",SENDING:"Wird gesendet",SENT:"Versendet",DELIVERED:"Zugestellt",FAILED:"Versand fehlgeschlagen"} as Record<string,string>)[message.status];
+  const outboundTone: SceStatusTone | undefined = ({
+    DRAFT: "neutral", QUEUED: "waiting", SENDING: "progress",
+    SENT: "waiting", DELIVERED: "success", FAILED: "danger",
+  } as Record<string, SceStatusTone>)[message.status];
   return (
     <article
       className={cn(
@@ -47,8 +52,8 @@ export function CommunicationMessageCard({ message, recordDelivery = false, reco
       </div>
       {message.toAddresses?.length ? <p className="mt-2 text-xs text-[var(--text-2)]">An: {message.toAddresses.join(", ")}</p> : null}
       {message.subject?.trim() ? <p className="mt-1 font-medium text-[var(--foreground)]">{message.subject.trim()}</p> : null}
-      {recordContext && !outbound && message.status==="RECEIVED" && <span className="mt-1 inline-flex rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-xs font-medium text-[var(--text-2)]">Antwort erhalten</span>}
-      {outbound && outboundStatus ? <p className={cn("mt-1 text-xs font-medium", message.status === "FAILED" ? "text-red-600" : "text-[var(--text-2)]")}>{outboundStatus}{message.status === "SENT" ? " · Keine Zustellbestätigung" : ""}</p> : null}
+      {recordContext && !outbound && message.status==="RECEIVED" && <span data-sce-status-tone="success" className="mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium">Antwort erhalten</span>}
+      {outbound && outboundStatus ? <p className="mt-1 text-xs font-medium"><span data-sce-status-tone={outboundTone} className="inline-block max-w-full rounded-lg px-2 py-0.5">{outboundStatus}{message.status === "SENT" ? " · Keine Zustellbestätigung" : ""}</span></p> : null}
       {message.bodyHtmlSanitized ? (
         <div className="prose prose-sm mt-2 min-w-0 max-w-none text-[var(--foreground)] [overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:max-w-full [&_pre]:overflow-x-auto"
           dangerouslySetInnerHTML={{ __html: message.bodyHtmlSanitized }} />

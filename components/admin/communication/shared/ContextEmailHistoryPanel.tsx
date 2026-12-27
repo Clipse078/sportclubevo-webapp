@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { containsReplyRoute } from "@/lib/communication/record-route-privacy";
 import { RecordTimelineView, type CheckRecordMessages } from "./RecordTimelineView";
 import { RecordAccessBoundary, RecordReplyDraftButton } from "@/components/admin/communication/shared/RecordMessageComposer";
 import type { ReactNode } from "react";
-import { ArrowDownLeft, ArrowUpRight, Mail, Paperclip, LockKeyhole } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Paperclip, LockKeyhole } from "lucide-react";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
 import { CommunicationMessageCard } from "@/components/admin/communication/shared/CommunicationMessageCard";
 import { formatMessageTimestamp, INBOX_CONVERSATION_STATUS_LABEL } from "@/lib/communication/inbox/inbox-display";
@@ -91,7 +92,7 @@ export function ContextEmailHistoryPanel({
     <section id="context-email-history" aria-labelledby="context-email-history-heading" className="scroll-mt-24 min-w-0">
       <CommunicationContentSurface padded={false} className="overflow-hidden rounded-xl">
         <header className="sce-premium-section-header flex min-w-0 flex-wrap items-center gap-3 px-4 py-3">
-          <Mail className="h-5 w-5 shrink-0 text-[var(--sce-primary)]" aria-hidden />
+          <ProductDomainSceIcon name="communication" size={20} />
           <div className="min-w-0 flex-1 basis-40">
             <h2 id="context-email-history-heading" className="font-semibold text-[var(--foreground)]">Kommunikation</h2>
             <p className="text-xs text-[var(--text-2)]">{contextLabel ? "Nachrichten und Antworten auf diesem Sponsorprofil" : recordHistory === undefined ? "Nachrichtenverlauf · E-Mail" : "Externe Nachrichten und Antworten"}</p>

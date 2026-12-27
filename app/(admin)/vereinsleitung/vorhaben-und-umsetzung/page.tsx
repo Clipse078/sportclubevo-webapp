@@ -1,5 +1,5 @@
 import { parseVorhabenUmsetzungView } from "@/lib/club-development/vereinsentwicklung-workspace-routing";
-import { Kanban } from "lucide-react";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import type { InitiativeStatus, TaskStatus } from "@prisma/client";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
@@ -173,7 +173,7 @@ export default async function VorhabenUndUmsetzungPage({ searchParams }: PagePro
         title={pageMeta.title}
         description={pageMeta.description}
         breadcrumbs={pageMeta.breadcrumbs}
-        emptyIcon={<Kanban className="h-10 w-10" />}
+        emptyIcon={<ProductDomainSceIcon name="initiative" size={32} />}
       >
         <VorhabenUndUmsetzungWorkspaceClient
           permissionKeys={actor.permissionKeys}

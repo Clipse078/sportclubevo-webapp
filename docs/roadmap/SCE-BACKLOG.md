@@ -1894,3 +1894,9 @@ Michael prioritises all recent work release reconciliation, a full modern Financ
 ### 27 Dec — consolidated STAGE first, connected Finance after
 
 Michael explicitly prioritises the tested last-days release to isolated STAGE before implementing additional Finance UI. The [connected Finance workspace target](../design/SCE-FINANCE-CONNECTED-WORKSPACE-20261227.md) covers all fourteen requested entry points and the shared workflow/data/rights/quality contract; 9.5/10 is an independently measured acceptance target, not achieved. See [daytime checkpoint](SCE-DAYTIME-HANDOFF-20261227.md) for actual anonymous refresh and completed roster migrations, no replay. Full build and safe release remain P0.
+
+### 27 Dec 12:41 — remaining P1 design and authority acceptance
+
+- Real local isolated PostgreSQL 48/48, six new strategic multi-account boundary cases, plus offline access browser 32/32. Hosted authenticated multi-account acceptance remains mandatory.
+- Sunrise audit of 263 route modules: 58→51 legacy domain, 51→46 unresolved existing masters, 31→28 unknown; 11→9 possible icon-control accessibility findings. Continue contextual review, no blanket utility replacement, no asset geometry change. The old artwork-history tests need a complete Git history and historic icon closure suite still has failed assertions. Do not mark the application-wide icon/status audit or 9.5 target complete. Finance icon and workflow implementation follows consolidated STAGE acceptance, as requested.
+- Canonical ledger 364/364 already reconciled. No replay. Release cost/allowance proof and exact-head green full build, isolated authenticated acceptance, independent actual private scanner remain outstanding. See daytime handoff.

@@ -1,4 +1,4 @@
-import { Building2 } from "lucide-react";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { EmptyState } from "@/components/ui/page/EmptyState";
 
 type Props = {
@@ -9,7 +9,7 @@ export default function PersonBereicheEmptyState({ pendingInvitation = false }: 
   return (
     <div data-testid="person-bereiche-empty-state">
       <EmptyState
-        icon={<Building2 className="h-8 w-8" />}
+        icon={<ProductDomainSceIcon name="org-unit" size={32} />}
         heading="Keine Bereiche zugewiesen"
         description={
           pendingInvitation

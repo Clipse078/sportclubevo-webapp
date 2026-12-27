@@ -16,10 +16,8 @@ import { useState } from "react";
 import {
   FileText,
   Trophy,
-  Users,
   Award,
   Calendar,
-  ClipboardList,
   HelpCircle,
   X,
   CheckCircle2,
@@ -126,8 +124,8 @@ export default function PageTemplatesPicker({ open, pageId, onClose, onApplied }
               <p className="text-[11px] text-[var(--muted)]">Starter-Blöcke werden zur Seite hinzugefügt (bestehende Sektionen bleiben erhalten).</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="sce-icon-button">
-            <X className="h-4 w-4" />
+          <button type="button" onClick={onClose} aria-label="Vorlagenauswahl schliessen" className="sce-icon-button min-h-11 min-w-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 

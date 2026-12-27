@@ -1,4 +1,4 @@
-import { Workflow } from "lucide-react";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { notFound, redirect } from "next/navigation";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
@@ -34,7 +34,7 @@ export default async function ProzessePage() {
         ]}
         headerActions={canManage ? <CreateProcessTrigger /> : undefined}
         isEmpty={processes.length === 0}
-        emptyIcon={<Workflow className="h-10 w-10" />}
+        emptyIcon={<ProductDomainSceIcon name="workflow" size={32} />}
         emptyHeading="Keine Prozesse"
         emptyDescription={canManage
           ? "Erstelle einen Prozess mit Titel, Verantwortlichen und optionaler Freigabe."

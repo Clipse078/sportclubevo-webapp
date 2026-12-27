@@ -7,7 +7,7 @@ import {
   SceOverflowMenu,
   SceOverflowMenuItem,
 } from "@/components/sce/actions/SceOverflowMenu";
-import { Trophy } from "lucide-react";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 type Props = {
   canCreate: boolean;
@@ -51,7 +51,7 @@ export default function TurniereManagementHeaderMenu({
 export function TurniereManagementPageTitle() {
   return (
     <h1 className="flex items-center gap-2 text-[1.625rem] font-semibold leading-tight tracking-tight text-[var(--foreground)]">
-      <Trophy className="h-7 w-7 text-[var(--sce-primary)]" aria-hidden="true" />
+      <ProductDomainSceIcon name="tournament" size={32} />
       Turniere
     </h1>
   );

@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ChevronRight, ClipboardCheck, Kanban } from "lucide-react";
+import { ChevronRight, ClipboardCheck } from "lucide-react";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
+import { Badge } from "@/components/ui/Badge";
 import type { DevelopmentSprintStatus } from "@prisma/client";
 import { CD_SPRINT_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import SceClubDevelopmentEmptyState from "./SceClubDevelopmentEmptyState";
@@ -54,12 +56,12 @@ export default function DevelopmentSprintList({ sprints }: Props) {
                   {sprint.title}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--muted)]">
-                  {STATUS_LABELS[sprint.status]} · {formatDate(sprint.startsAt)} – {formatDate(sprint.endsAt)}
+                  <Badge size="sm">{STATUS_LABELS[sprint.status]}</Badge> · {formatDate(sprint.startsAt)} – {formatDate(sprint.endsAt)}
                   {sprint.owner ? ` · ${sprint.owner}` : ""}
                 </p>
                 {sprint.goal ? <p className="mt-1 text-xs text-[var(--text-2)] line-clamp-1">{sprint.goal}</p> : null}
               </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted)]" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
             </Link>
             <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-2">
               <SprintBoardQuickLink slug={sprint.slug} />
@@ -86,7 +88,7 @@ export function SprintBoardQuickLink({ slug }: { slug: string }) {
       href={`/vereinsleitung/sprints/${slug}/board`}
       className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm font-medium text-[var(--sce-primary)] hover:bg-[var(--surface)]"
     >
-      <Kanban className="h-4 w-4" />
+      <ProductDomainSceIcon name="planning" size={16} />
       {CD_SPRINT_WORKSPACE_COPY.boardQuickLink}
     </Link>
   );
