@@ -6,13 +6,32 @@ import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
 import { isLegacyMembershipClass, parseCategoryInput } from "@/lib/people/membership-category-policy";
 import { listMembershipCategories, mutateMembershipCategory } from "@/lib/people/membership-category-service";
 
+import { suggestMembershipCategory } from "@/lib/people/membership-category-suggestion";
+
 const invalid = () => NextResponse.json({ error: "Eingaben prüfen." }, { status: 400 });
-export async function GET() {
-  const access = await requireApiAnyPermission([PERMISSIONS.PEOPLE_VIEW, PERMISSIONS.PEOPLE_MANAGE, PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
+export async function GET(request: NextRequest) {
+  const personId = request.nextUrl.searchParams.get("suggestFor");
+  const access = personId === null
+    ? await requireApiAnyPermission([PERMISSIONS.PEOPLE_VIEW, PERMISSIONS.PEOPLE_MANAGE, PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE])
+    : await requireApiPermission(PERMISSIONS.PEOPLE_MANAGE);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const tenant = await requireApiActiveTenantId();
   if (!tenant.ok || tenant.tenantId !== access.session.user.activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
-  return NextResponse.json({ categories: await listMembershipCategories(tenant.tenantId) });
+  if (personId === null) {
+    return NextResponse.json({ categories: await listMembershipCategories(tenant.tenantId) });
+  }
+  if (!personId || personId.length > 128 || personId.trim() !== personId) return invalid();
+  if (access.session.user.isImpersonating) {
+    return NextResponse.json({ error: "Vorschläge erfordern eine eigene Sitzung." }, { status: 403 });
+  }
+
+  const [categories, preview] = await Promise.all([
+    listMembershipCategories(tenant.tenantId),
+    suggestMembershipCategory(tenant.tenantId, personId)
+      .then(suggestion => ({ suggestion, suggestionUnavailable: false }))
+      .catch(() => ({ suggestion: null, suggestionUnavailable: true })),
+  ]);
+  return NextResponse.json({ categories, ...preview }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: NextRequest) {

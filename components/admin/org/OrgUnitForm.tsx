@@ -11,6 +11,7 @@ type OrgUnitFormProps = {
   layout?: "page" | "composer";
   orgUnitId?: string;
   parentOptions?: OrgUnitOption[];
+  membershipCategoryOptions?: { id: string; name: string; archived: boolean }[];
   onSuccess?: (
     orgUnitId: string,
     meta?: { createPayload?: { name: string; key?: string; type: string; parentId: string | null; description?: string | null; status?: string } },
@@ -24,6 +25,7 @@ type OrgUnitFormProps = {
     description?: string;
     sortOrder?: number;
     status?: string;
+    defaultMembershipCategoryId?: string | null;
   };
 };
 
@@ -49,6 +51,7 @@ export default function OrgUnitForm({
   layout = "page",
   orgUnitId,
   parentOptions = [],
+  membershipCategoryOptions,
   onSuccess,
   onCancel,
   defaultValues,
@@ -61,6 +64,9 @@ export default function OrgUnitForm({
   const [parentId, setParentId] = useState(defaultValues?.parentId ?? "");
   const [description, setDescription] = useState(defaultValues?.description ?? "");
   const [status, setStatus] = useState(defaultValues?.status ?? "ACTIVE");
+  const originalCategoryId = defaultValues?.defaultMembershipCategoryId ?? null;
+  const [categoryId, setCategoryId] = useState(originalCategoryId ?? "");
+  const categoryChanged = mode === "edit" && membershipCategoryOptions !== undefined && (categoryId || null) !== originalCategoryId;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,6 +95,10 @@ export default function OrgUnitForm({
           parentId: parentId || null,
           description: description || null,
           status,
+          ...(categoryChanged ? {
+            defaultMembershipCategoryId: categoryId || null,
+            expectedDefaultMembershipCategoryId: originalCategoryId,
+          } : {}),
         }),
       });
       if (!res.ok) {
@@ -200,6 +210,29 @@ export default function OrgUnitForm({
               </select>
             </div>
           ) : null}
+          {mode === "edit" && membershipCategoryOptions && (
+            <div className="md:col-span-2">
+              <label className={labelClass} htmlFor={fieldId + "-membership-category"}>Vorgeschlagener Mitgliedschaftstyp</label>
+              <select
+                id={fieldId + "-membership-category"}
+                aria-describedby={fieldId + "-membership-category-hint"}
+                value={categoryId}
+                onChange={(event) => setCategoryId(event.target.value)}
+                className={fieldClass}
+                disabled={status !== "ACTIVE" || loading}
+              >
+                <option value="">Kein Vorschlag</option>
+                {membershipCategoryOptions.map(category => (
+                  <option value={category.id} key={category.id} disabled={category.archived}>
+                    {category.name}{category.archived ? " (archiviert)" : ""}
+                  </option>
+                ))}
+              </select>
+              <p id={fieldId + "-membership-category-hint"} className="mt-1.5 text-xs text-[var(--muted)]">
+                Für Personen, deren Hauptteam in der aktuellen Saison primär dieser Einheit zugeordnet ist.
+              </p>
+            </div>
+          )}
           <div className="md:col-span-2">
             <label className={labelClass} htmlFor={fieldId + "-description"}>Beschreibung</label>
             <textarea id={fieldId + "-description"} value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="Optionale Beschreibung…" className={fieldClass} />

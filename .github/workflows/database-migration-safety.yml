@@ -60,3 +60,11 @@ jobs:
             'app/api/teams/[teamId]/team-seasons/[teamSeasonId]/publication/__tests__/route.test.ts' \
             lib/website/__tests__/public-teams-feed-has-standings.test.ts \
             lib/website/__tests__/public-teams-feed-standings.test.ts
+      - name: Verify organisation membership suggestions and scope
+        run: |
+          node --test scripts/stage/org-unit-membership-default.offline.test.mjs
+          npx --no-install vitest run --maxWorkers=2 \
+            lib/people/__tests__/membership-category-suggestion.test.ts \
+            'app/api/org-units/[id]/__tests__/membership-default.test.ts' \
+            app/api/membership-categories/__tests__/route.test.ts \
+            components/admin/persons/__tests__/MembershipCategoryAssignment.test.tsx

@@ -4085,6 +4085,7 @@ model Meeting {
 model OrgUnit {
   id          String        @id @default(cuid())
   tenantId    String?
+  defaultMembershipCategoryId String?
   parentId    String?
   type        OrgUnitType   @default(DEPARTMENT)
   status      OrgUnitStatus @default(ACTIVE)
@@ -4104,6 +4105,7 @@ model OrgUnit {
   parent             OrgUnit?            @relation("OrgUnitHierarchy", fields: [parentId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   children           OrgUnit[]           @relation("OrgUnitHierarchy")
   memberships        OrgUnitMembership[]
+  defaultMembershipCategory MembershipCategory? @relation(fields: [tenantId, defaultMembershipCategoryId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   // @deprecated teams — legacy via Team.orgUnitId. Use teamSeasonOrgUnits for new logic.
   teams              Team[]
   // TEAM-CORE-02: canonical many-to-many seasonal team assignment
@@ -4129,6 +4131,7 @@ model OrgUnit {
 
   @@unique([tenantId, key])
   @@index([tenantId])
+  @@index([tenantId, defaultMembershipCategoryId], map: "OrgUnit_tenantId_membershipCategory_idx")
   @@index([parentId])
   @@index([type, status])
 }
@@ -4275,6 +4278,7 @@ model MembershipCategory {
 
   tenant      Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   memberships PersonMembership[]
+  defaultForOrgUnits OrgUnit[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, normalizedName])

@@ -5,6 +5,9 @@ import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getOrgUnitById, getOrgUnits } from "@/lib/org/queries";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
+import { prisma } from "@/lib/db/prisma";
+import { orgMutationIdentity } from "@/lib/org/hierarchy-mutations";
+import { listMembershipCategories, MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "@/lib/people/membership-category-service";
 import OrgUnitForm from "@/components/admin/org/OrgUnitForm";
 import OrgUnitRecordTabs from "@/components/admin/org/OrgUnitRecordTabs";
 import { PageShell } from "@/components/ui/page";
@@ -16,19 +19,26 @@ import { FormPagePattern } from "@/components/ui/patterns";
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function EditOrgUnitPage({ params }: PageProps) {
-  await requireAnyPermission([PERMISSIONS.ORG_MANAGE]);
+  const session = await requireAnyPermission([PERMISSIONS.ORG_MANAGE]);
 
   const { id } = await params;
   const tenant = await getActiveTenant();
   if (!tenant) notFound();
 
-  const [unit, parentOptions] = await Promise.all([
+  const [unit, parentOptions, categoryEditor] = await Promise.all([
     getOrgUnitById(id, tenant.id),
     getOrgUnits(tenant.id),
+    orgMutationIdentity(prisma, tenant, session.user, MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS),
   ]);
 
   if (!unit) notFound();
   if (unit.tenantId !== tenant.id) notFound();
+
+  const membershipCategoryOptions = categoryEditor
+    ? (await listMembershipCategories(tenant.id))
+        .filter(category => !category.archivedAt || category.id === unit.defaultMembershipCategoryId)
+        .map(({ id, name, archivedAt }) => ({ id, name, archived: archivedAt !== null }))
+    : undefined;
 
   return (
     <PageShell fullWidth>
@@ -54,6 +64,7 @@ export default async function EditOrgUnitPage({ params }: PageProps) {
         mode="edit"
         orgUnitId={unit.id}
         parentOptions={parentOptions}
+        membershipCategoryOptions={membershipCategoryOptions}
         defaultValues={{
           name: unit.name,
           key: unit.key,
@@ -62,6 +73,7 @@ export default async function EditOrgUnitPage({ params }: PageProps) {
           description: unit.description ?? "",
           sortOrder: unit.sortOrder,
           status: unit.status,
+          defaultMembershipCategoryId: unit.defaultMembershipCategoryId,
         }}
       />
       </FormPagePattern>

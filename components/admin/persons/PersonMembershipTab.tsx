@@ -29,6 +29,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/page";
 import type { PersonMembershipRecord } from "@/lib/people/queries";
+import type { MembershipCategorySuggestion } from "@/lib/people/membership-category-suggestion";
 import { PersonMembershipStatus, PersonMembershipType } from "@prisma/client";
 
 // ── Labels ────────────────────────────────────────────────────────────────────
@@ -176,6 +177,7 @@ function MembershipFormDialog({
   onClose,
   title,
   initialValues,
+  suggestForPersonId,
   editing = false,
   existingCategory,
   onSubmit,
@@ -185,6 +187,7 @@ function MembershipFormDialog({
   onClose: () => void;
   title: string;
   initialValues: MembershipFormValues;
+  suggestForPersonId?: string;
   editing?: boolean;
   existingCategory?: PersonMembershipRecord["category"];
   onSubmit: (values: MembershipFormValues) => void;
@@ -194,20 +197,38 @@ function MembershipFormDialog({
   const [values, setValues] = useState<MembershipFormValues>(initialValues);
 
   const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [suggestion, setSuggestion] = useState<MembershipCategorySuggestion | null>(null);
   const [categoryError, setCategoryError] = useState(false);
+  const [suggestionUnavailable, setSuggestionUnavailable] = useState(false);
   useEffect(() => {
-    let active = true;
-    if (!existingCategory) {
-      fetch("/api/membership-categories").then(async response => {
-        if (!response.ok) throw new Error("Katalog nicht verfügbar");
-        return response.json();
-      }).then(data => {
-        if (active && Array.isArray(data.categories)) setCategories(data.categories.filter((row: CategoryRow) => !row.archivedAt));
-      }).catch(() => { if (active) setCategoryError(true); });
-    }
-    return () => { active = false; };
-  }, [existingCategory]);
+    if (existingCategory) return;
+    const controller = new AbortController();
+    const catalogUrl = "/api/membership-categories";
+    const url = suggestForPersonId ? `${catalogUrl}?suggestFor=${encodeURIComponent(suggestForPersonId)}` : catalogUrl;
+    fetch(url, { signal: controller.signal }).then(async response => {
+      if (!response.ok) throw new Error("Katalog nicht verfügbar");
+      return response.json();
+    }).then(data => {
+      if (controller.signal.aborted) return;
+      setSuggestionUnavailable(data.suggestionUnavailable === true);
+      if (Array.isArray(data.categories)) setCategories(data.categories.filter((row: CategoryRow) => !row.archivedAt));
+      if (suggestForPersonId && typeof data.suggestion?.categoryId === "string" && typeof data.suggestion.orgUnitName === "string") {
+        setSuggestion(data.suggestion);
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setCategoryError(true);
+    });
+    return () => controller.abort();
+  }, [existingCategory, suggestForPersonId]);
+
   const options = categories.filter(row => !editing || row.legacyType === initialValues.membershipType);
+  const suggestedCategory = suggestion && values.startsAt === initialValues.startsAt
+    ? options.find(row => row.id === suggestion.categoryId)
+    : undefined;
+
+  function selectCategory(category: CategoryRow) {
+    setValues(current => ({ ...current, categoryId: category.id, membershipType: category.legacyType }));
+  }
 
 
   const set = (key: keyof MembershipFormValues) => (
@@ -252,7 +273,8 @@ function MembershipFormDialog({
             value={values.categoryId ? "category:" + values.categoryId : values.membershipType}
             onChange={e => {
               const option = options.find(row => "category:" + row.id === e.target.value);
-              setValues(v => option ? { ...v, categoryId: option.id, membershipType: option.legacyType } : { ...v, categoryId: "", membershipType: e.target.value as PersonMembershipType });
+              if (option) selectCategory(option);
+              else setValues(v => ({ ...v, categoryId: "", membershipType: e.target.value as PersonMembershipType }));
             }}
             className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
           >
@@ -263,6 +285,22 @@ function MembershipFormDialog({
               </option>
             ))}
           </select>}
+          {suggestedCategory && suggestion && suggestedCategory.id !== values.categoryId && (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2">
+              <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
+                <span className="font-medium">Vorschlag: {suggestedCategory.name}</span>
+                <span className="block text-xs text-[var(--muted)]">{suggestion.orgUnitName} · aktuelle Saison</span>
+              </p>
+              <Button type="button" variant="secondary" size="sm" className="min-h-11" onClick={() => selectCategory(suggestedCategory)}>
+                Übernehmen
+              </Button>
+            </div>
+          )}
+          {suggestionUnavailable && (
+            <p role="status" className="mt-1 text-xs text-[var(--muted)]">
+              Der Vorschlag ist momentan nicht verfügbar. Sie können den Typ direkt wählen.
+            </p>
+          )}
           {categoryError && <p role="status" className="text-xs text-[var(--muted)]">Individuelle Typen konnten nicht geladen werden.</p>}
         </div>
 
@@ -652,6 +690,7 @@ export default function PersonMembershipTab({
         onClose={() => setCreateOpen(false)}
         title="Mitgliedschaft erfassen"
         initialValues={{...EMPTY_FORM, startsAt: new Date().toISOString().split("T")[0]}}
+        suggestForPersonId={personId}
         onSubmit={handleCreate}
         submitting={submitting}
         submitError={submitError}

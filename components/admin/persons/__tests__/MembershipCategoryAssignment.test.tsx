@@ -19,7 +19,7 @@ it("lists all current memberships, including tenant-selected category colours",(
 });
 it("chooses a custom type and retains entered fields when focus moves",async()=>{
   const fetchMock=vi.fn(async (url:string,init?:RequestInit)=>{
-    if(url==="/api/membership-categories") return {ok:true,json:async()=>({categories:[category,passive,{...category,id:"archived",name:"Alt",archivedAt:"2026-12-01"}]})};
+    if(url==="/api/membership-categories?suggestFor=person-a") return {ok:true,json:async()=>({categories:[category,passive,{...category,id:"archived",name:"Alt",archivedAt:"2026-12-01"}]})};
     expect(JSON.parse(String(init?.body))).toMatchObject({categoryId:"cat-2",membershipType:"PASSIVE_MEMBER",memberNumber:"A42"});
     return {ok:true,json:async()=>({membership:{...legacy,id:"membership-2",membershipType:"PASSIVE_MEMBER",category:passive}})};
   });
@@ -38,5 +38,46 @@ it("chooses a custom type and retains entered fields when focus moves",async()=>
   expect(select).toHaveValue("category:cat-2");
   fireEvent.click(within(dialog).getByRole("button",{name:"Speichern"}));
   await waitFor(()=>expect(screen.getByText("Gönner")).toBeVisible());
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+it("previews the default and requires both explicit selection and ordinary save", async () => {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/membership-categories?suggestFor=person-a") {
+      return {
+        ok: true,
+        json: async () => ({
+          categories: [category, passive],
+          suggestion: { categoryId: passive.id, orgUnitName: "Junioren" },
+        }),
+      };
+    }
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      categoryId: passive.id,
+      membershipType: "PASSIVE_MEMBER",
+    });
+    return {
+      ok: true,
+      json: async () => ({
+        membership: { ...legacy, id: "new-membership", membershipType: "PASSIVE_MEMBER", category: passive },
+      }),
+    };
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  render(<PersonMembershipTab personId="person-a" memberships={[legacy]} canManage />);
+  fireEvent.click(screen.getByRole("button", { name: "Mitgliedschaft erfassen" }));
+
+  const dialog = await screen.findByRole("dialog");
+  const select = within(dialog).getByLabelText("Mitgliedschaftstyp");
+  expect(await within(dialog).findByText("Vorschlag: Gönner")).toBeVisible();
+  expect(select).toHaveValue("ACTIVE_MEMBER");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Übernehmen" }));
+  expect(select).toHaveValue("category:cat-2");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Speichern" }));
+  await waitFor(() => expect(screen.getByText("Gönner")).toBeVisible());
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });

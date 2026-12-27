@@ -97,6 +97,7 @@ export async function getOrgUnitById(id: string, tenantId: string, includeDetail
     select: {
       id: true,
       tenantId: true,
+      defaultMembershipCategoryId: true,
       key: true,
       name: true,
       type: true,

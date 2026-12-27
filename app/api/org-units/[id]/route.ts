@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { levelForParent, maxSubtreeDepth, cascadeLevelUpdate, orgMutationIdentity } from "@/lib/org/hierarchy-mutations";
 import { maxOrgUnitDepth } from "@/lib/org/active-unit-tree";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
+import { MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "@/lib/people/membership-category-service";
 
 // Slice 11.2b: tenant resolved from session-carried tenantId via getTenantFromSession().
 // Slice 11.5: PUT now handles parentId re-parenting with cycle detection,
@@ -19,6 +20,10 @@ type RouteContext = { params: Promise<{ id: string }> };
 /** Unowned legacy rows require explicit reconciliation; never infer ownership. */
 function isCrossTenant(orgUnitTenantId: string | null, resolvedTenantId: string): boolean {
   return orgUnitTenantId !== resolvedTenantId;
+}
+
+function isCategoryReference(value: unknown): value is string | null {
+  return value === null || (typeof value === "string" && value.length > 0 && value.length <= 128 && value.trim() === value);
 }
 
 export async function GET(_req: NextRequest, { params }: RouteContext) {
@@ -59,13 +64,23 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
       ("sortOrder" in body && (!Number.isInteger(body.sortOrder) || Math.abs(body.sortOrder) > 2147483647))) {
     return NextResponse.json({ error: "Eingaben prüfen." }, { status: 400 });
   }
+  const changesDefault = Object.hasOwn(body, "defaultMembershipCategoryId");
+  const expectedDefault = Object.hasOwn(body, "expectedDefaultMembershipCategoryId");
+  const defaultCategoryId = body.defaultMembershipCategoryId;
+  if (changesDefault !== expectedDefault || (changesDefault &&
+      (!isCategoryReference(defaultCategoryId) || !isCategoryReference(body.expectedDefaultMembershipCategoryId)))) {
+    return NextResponse.json({ error: "Mitgliedschaftstyp prüfen." }, { status: 400 });
+  }
+
   try {
     const response = await prisma.$transaction(async tx => {
-      const identity = await orgMutationIdentity(tx, tenant, access.session.user);
+      const identity = changesDefault
+        ? await orgMutationIdentity(tx, tenant, access.session.user, MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS)
+        : await orgMutationIdentity(tx, tenant, access.session.user);
       if (!identity) return NextResponse.json({ error: "Kein Zugriff." }, { status: 403 });
       const existing = await tx.orgUnit.findUnique({
         where: { id, tenantId: tenant.id, OR: [{ parentId: null }, { parent: { tenantId: tenant.id } }] },
-        select: { id: true, level: true, tenantId: true, parentId: true, status: true, archivedAt: true },
+        select: { id: true, level: true, tenantId: true, parentId: true, status: true, archivedAt: true, defaultMembershipCategoryId: true },
       });
       if (!existing) return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
       if (isCrossTenant(existing.tenantId, tenant.id)) {
@@ -79,6 +94,24 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
       const newStatus: OrgUnitStatus | undefined = validStatuses.includes(body?.status)
         ? body.status
         : undefined;
+
+      if (changesDefault) {
+        if (existing.defaultMembershipCategoryId !== body.expectedDefaultMembershipCategoryId) {
+          return NextResponse.json({ error: "Der Mitgliedschaftstyp wurde geändert. Bitte Ansicht neu laden." }, { status: 409 });
+        }
+        if (defaultCategoryId !== null) {
+          if ((newStatus ?? existing.status) !== "ACTIVE") {
+            return NextResponse.json({ error: "Nur aktive Organisationseinheiten können einen Standardtyp erhalten." }, { status: 409 });
+          }
+          const category = await tx.membershipCategory.findFirst({
+            where: { id: defaultCategoryId, tenantId: tenant.id, archivedAt: null },
+            select: { id: true },
+          });
+          if (!category) {
+            return NextResponse.json({ error: "Aktiver Mitgliedschaftstyp nicht gefunden." }, { status: 404 });
+          }
+        }
+      }
 
       // parentId: undefined = body did not include it (no change), null = make root, string = set parent
       const parentIdInBody = body !== null && typeof body === "object" && "parentId" in body;
@@ -120,8 +153,9 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
             sortOrder: body?.sortOrder !== undefined ? Number(body.sortOrder) : undefined,
             ...(newParentId !== undefined ? { parentId: newParentId } : {}),
             ...(newLevel !== undefined ? { level: newLevel } : {}),
+            ...(changesDefault ? { defaultMembershipCategoryId: defaultCategoryId } : {}),
           },
-          select: { id: true, key: true, name: true, type: true, status: true, level: true, parentId: true, archivedAt: true },
+          select: { id: true, key: true, name: true, type: true, status: true, level: true, parentId: true, archivedAt: true, defaultMembershipCategoryId: true },
         });
 
         // The real ancestry may differ even when an older stored level happens to match.
@@ -131,9 +165,19 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
 
         await writeAuditRecord(tx, { ...identity, moduleKey: "org", entityType: "OrgUnit", entityId: id,
           action: parentChanged ? "ORG_UNIT_REPARENTED" : reactivating ? "ORG_UNIT_REACTIVATED" : "ORG_UNIT_UPDATED",
-          beforeJson: { parentId: existing.parentId, level: existing.level, status: existing.status },
-          afterJson: { parentId: updated.parentId, level: updated.level, status: updated.status },
-          metadataJson: { fields: ["name", "description", "type", "status", "sortOrder", "parentId"].filter(field => field in body) } });
+          beforeJson: {
+            parentId: existing.parentId,
+            level: existing.level,
+            status: existing.status,
+            ...(changesDefault ? { defaultMembershipCategoryId: existing.defaultMembershipCategoryId } : {}),
+          },
+          afterJson: {
+            parentId: updated.parentId,
+            level: updated.level,
+            status: updated.status,
+            ...(changesDefault ? { defaultMembershipCategoryId: updated.defaultMembershipCategoryId } : {}),
+          },
+          metadataJson: { fields: ["name", "description", "type", "status", "sortOrder", "parentId", "defaultMembershipCategoryId"].filter(field => field in body) } });
         return NextResponse.json({ orgUnit: updated });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     if (response.ok) {

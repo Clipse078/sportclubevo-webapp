@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { activeRootedOrgUnitWhere, maxOrgUnitDepth } from "./active-unit-tree";
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { PERMISSIONS, type PermissionKey } from "@/lib/permissions/permissions";
 
 /** Compute the prospective level from the real active parent chain, never the
  * denormalised level column. The same rooted predicate authorises audiences
@@ -56,12 +56,16 @@ export async function cascadeLevelUpdate(tx: Prisma.TransactionClient, tenantId:
 export type OrgMutationUser = { id?: string; effectiveUserId?: string | null; actorUserId?: string | null; isImpersonating?: boolean };
 
 export async function orgMutationIdentity(
-  tx: Prisma.TransactionClient, tenant: { id: string; key: string }, user: OrgMutationUser,
+  tx: Prisma.TransactionClient,
+  tenant: { id: string; key: string },
+  user: OrgMutationUser,
+  tenantOnlyPermissions: readonly PermissionKey[] = [],
 ) {
   const effectiveUserId = user.effectiveUserId ?? user.id;
-  if (!effectiveUserId) return null;
+  if (!effectiveUserId || (tenantOnlyPermissions.length > 0 && user.isImpersonating)) return null;
   const rights = await readFreshRecordPermissions(tx, { tenantId: tenant.id, tenantKey: tenant.key, userId: effectiveUserId });
-  if (!rights || ![...rights.tenant, ...rights.platform].includes(PERMISSIONS.ORG_MANAGE)) return null;
+  if (!rights || ![...rights.tenant, ...rights.platform].includes(PERMISSIONS.ORG_MANAGE) ||
+      !tenantOnlyPermissions.every(permission => rights.tenant.includes(permission))) return null;
   return { tenantId: tenant.id, effectiveUserId,
     actorUserId: user.isImpersonating ? user.actorUserId ?? user.id : user.id ?? effectiveUserId };
 }
