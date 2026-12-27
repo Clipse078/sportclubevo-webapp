@@ -43,7 +43,8 @@ describe("communication attachment verified download service", () => {
   it("verifies a legitimately associated immutable attachment before releasing bytes; legacy READY/PENDING policy unchanged", async () => {
     const {storage,stream}=fixture([new Uint8Array([1]),new Uint8Array([2,3])]);
     const result=await downloadCommunicationAttachment({...input,storage});
-    expect(mocks.authorize).toHaveBeenCalledExactlyOnceWith({...input,tenantKey:undefined});
+    expect(mocks.authorize).toHaveBeenCalledTimes(2);
+    expect(mocks.authorize).toHaveBeenLastCalledWith({...input,tenantKey:undefined});
     expect(result).toMatchObject({filename:"file.pdf",contentType:"application/pdf",sizeBytes:3,inline:false});
     expect(result.stream).not.toBe(stream);
     expect(new Uint8Array(await new Response(result.stream).arrayBuffer())).toEqual(content);
@@ -55,7 +56,7 @@ describe("communication attachment verified download service", () => {
     const secret="d".repeat(48);
     const name="reply%252Bsce2-"+secret+"@example.test.pdf";
     const storageKey="communication/tenant-a/attachment-a/"+name;
-    mocks.authorize.mockResolvedValueOnce({...record,sanitizedFilename:name,storageKey,scanStatus:"CLEAN"});
+    mocks.authorize.mockResolvedValue({...record,sanitizedFilename:name,storageKey,scanStatus:"CLEAN"});
     const result=await downloadCommunicationAttachment({...input,storage,disposition});
     expect(storage.download).toHaveBeenCalledWith(expect.objectContaining({storageKey}));
     expect(result.filename).toBe("Anhang.pdf");
@@ -64,6 +65,15 @@ describe("communication attachment verified download service", () => {
     }));
     expect(JSON.stringify(mocks.audit.mock.calls)).not.toContain(secret);
     expect(new Uint8Array(await new Response(result.stream).arrayBuffer())).toEqual(content);
+  });
+  it("withholds verified bytes after a late permission revocation or quarantine",async()=>{
+    for (const result of [{code:"FORBIDDEN"},{...record,scanStatus:"QUARANTINED"}]){
+      mocks.authorize.mockReset().mockResolvedValueOnce(record);
+      if("code" in result) mocks.authorize.mockRejectedValueOnce(result);
+      else mocks.authorize.mockResolvedValueOnce(result);
+      await expect(downloadCommunicationAttachment({...input,storage:fixture().storage})).rejects.toMatchObject({code:"code" in result?"FORBIDDEN":"ATTACHMENT_UNAVAILABLE"});
+      expect(mocks.audit).not.toHaveBeenCalled();
+    }
   });
   it("blocks unauthorized users before Blob",async()=>{
     const {storage}=fixture();
@@ -125,7 +135,7 @@ describe("communication attachment verified download service", () => {
   it("can verify one full size-limited immutable file",async()=>{
     const bytes=new Uint8Array(MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES).fill(42);
     const chunks=Array.from({length:10},(_,i)=>bytes.subarray(i*1024*1024,(i+1)*1024*1024));
-    mocks.authorize.mockResolvedValueOnce({...record,sizeBytes:bytes.length,checksumSha256:hash(bytes)});
+    mocks.authorize.mockResolvedValue({...record,sizeBytes:bytes.length,checksumSha256:hash(bytes)});
     const {storage}=fixture(chunks,bytes.length);
     const result=await downloadCommunicationAttachment({...input,storage});
     expect(result.sizeBytes).toBe(bytes.length);

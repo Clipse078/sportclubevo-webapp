@@ -60,6 +60,15 @@ export async function downloadCommunicationAttachment(input: {
     );
   }
 
+  const fresh=await authorizeCommunicationAttachmentAccess({
+    tenantId:input.tenantId,tenantKey:input.tenantKey,actorUserId:input.actorUserId,attachmentId:input.attachmentId,
+  });
+  if (fresh.id!==attachment.id || !isCanonicalReadyAttachment(fresh,input.tenantId.trim(),attachment.id) ||
+      fresh.storageKey!==attachment.storageKey || fresh.sizeBytes!==attachment.sizeBytes ||
+      fresh.checksumSha256!==attachment.checksumSha256 || fresh.contentType!==attachment.contentType ||
+      fresh.sanitizedFilename!==attachment.sanitizedFilename) {
+    throw new CommunicationAttachmentServiceError("ATTACHMENT_UNAVAILABLE","Der Anhang ist nicht zum Download freigegeben.");
+  }
   const filename = privateRouteSafeFilename(attachment.sanitizedFilename);
   await logAction({
     tenantId: input.tenantId,

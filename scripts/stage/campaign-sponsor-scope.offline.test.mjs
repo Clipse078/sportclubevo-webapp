@@ -254,3 +254,24 @@ test("real exact conversation and sponsor-domain isolation for details, edits, a
   expect((await db.platformCommunication.findUnique({where:{id:"private-club-detail"}})).bodyText).toBe("Synthetic");
   expect(transport.resolve).not.toHaveBeenCalled();
 });
+
+test("platform attachment metadata uses actual exact conversation and sponsor authorization, not general tenant membership",async()=>{
+  const {authorizeCommunicationAttachmentAccess}=await import("../../lib/communication/attachment-authorization");
+  const general=await db.platformCommunicationConversation.findFirst({where:{tenantId,contextKind:"ORGANISATION",conversationKind:"ORG_GENERAL",namedThreadSlug:""}});
+  const privateThread=await db.platformCommunicationConversation.findFirst({where:{tenantId,namedThreadSlug:"fixture-private-detail"}});
+  for(const [id,conversationId,orchestrationMetaJson] of [
+    ["fixture-file-club",general.id,{purpose:"CLUB_INFORMATION"}],
+    ["fixture-file-commercial",general.id,{purpose:"PARTNER_ADVERTISING"}],
+    ["fixture-file-private",privateThread.id,{}],
+  ]){
+    await db.platformCommunication.create({data:{tenantId,id,conversationId,kind:"MESSAGE",status:"PUBLISHED",contextRef:{kind:"ORGANISATION",tenantId},bodyText:"Synthetic only",audienceSpecJson:audienceSpec,orchestrationMetaJson,createdByUserId:senderUserId}});
+    await db.communicationAttachment.create({data:{tenantId,id,originalFilename:"fictional.pdf",sanitizedFilename:"fictional.pdf",storageKey:`communication/${tenantId}/${id}/fictional.pdf`,contentType:"application/pdf",sizeBytes:8,checksumSha256:"a".repeat(64),sourceType:"UPLOAD",lifecycleStatus:"READY",scanStatus:"CLEAN",createdByUserId:senderUserId}});
+    await db.platformCommunicationAttachment.create({data:{tenantId,communicationId:id,attachmentId:id,sortOrder:0}});
+  }
+  const read=(attachmentId,actorUserId)=>authorizeCommunicationAttachmentAccess({tenantId,tenantKey:tenantId,attachmentId,actorUserId});
+  expect((await read("fixture-file-club",ordinary)).id).toBe("fixture-file-club");
+  await expect(read("fixture-file-commercial",ordinary)).rejects.toMatchObject({code:"FORBIDDEN"});
+  expect((await read("fixture-file-commercial",senderUserId)).id).toBe("fixture-file-commercial");
+  await expect(read("fixture-file-private",ordinary)).rejects.toMatchObject({code:"FORBIDDEN"});
+  await expect(read("fixture-file-private",senderUserId)).rejects.toMatchObject({code:"FORBIDDEN"});
+});

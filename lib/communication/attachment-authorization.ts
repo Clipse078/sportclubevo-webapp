@@ -9,10 +9,9 @@ import { readFreshRecordSources } from "@/lib/permissions/services/effective-per
 import { prisma } from "@/lib/db/prisma";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import {
-  isPlatformSuperAdmin,
-  isTenantClubAdmin,
-} from "@/lib/teams/team-document-auth";
+import { resolveClubCommunicationAuthorization } from "@/lib/communication/club/club-communication-authorization";
+import { resolveTeamCommunicationAuthorization } from "@/lib/communication/team/team-communication-authorization";
+import { campaignNeedsSponsorScope,hasCampaignSponsorScope } from "@/lib/communication/campaign/campaign-sponsor-scope";
 import {
   CommunicationAttachmentServiceError,
 } from "@/lib/communication/attachment-service";
@@ -153,48 +152,34 @@ async function canAccessPlatformCommunication(input: {
     },
     select: {
       status: true,
-      createdByUserId: true,
-      conversation: { select: { contextKind: true, teamId: true } },
+      createdByUserId: true,audienceSpecJson:true,orchestrationMetaJson:true,
+      conversation: { select: { contextKind: true, teamId: true,conversationKind:true,namedThreadSlug:true } },
     },
   });
   if (!communication) return false;
 
-  const [isSuperAdmin, isClubAdmin] = await Promise.all([
-    isPlatformSuperAdmin(input.actorUserId),
-    isTenantClubAdmin(input.actorUserId, input.tenantId, input.tenantKey),
-  ]);
-
-  if (communication.conversation.contextKind === "ORGANISATION") {
-    const clubKeys = [
-      PERMISSIONS.COMMUNICATION_CLUB_VIEW,
-      PERMISSIONS.COMMUNICATION_CLUB_SEND,
-      ...TENANT_ADMINISTRATION_PERMISSIONS,
-    ];
-    if (
-      isSuperAdmin ||
-      isClubAdmin ||
-      (await tenantHasAnyPermission(input.tenantId, input.actorUserId, clubKeys))
-    ) {
-      if (communication.status === "PUBLISHED" || communication.createdByUserId === input.actorUserId) {
-        return true;
-      }
+  const {conversation,status,createdByUserId}=communication;
+  const isAuthor=createdByUserId===input.actorUserId;
+  const published=status==="PUBLISHED";
+  const isClub=conversation.contextKind==="ORGANISATION" && conversation.teamId===null &&
+    conversation.conversationKind==="ORG_GENERAL" && conversation.namedThreadSlug==="";
+  const isTeam=conversation.contextKind==="TEAM" && !!conversation.teamId &&
+    ["TEAM_GENERAL","TEAM_NAMED"].includes(conversation.conversationKind);
+  const isDirect=conversation.contextKind==="DIRECT" && conversation.teamId===null &&
+    conversation.conversationKind==="DIRECT_THREAD";
+  // A management role is never a private-thread participant. Only current
+  // exact-domain authority or the actual immutable delivery may grant bytes.
+  if (isClub || isTeam) {
+    const authInput={tenantId:input.tenantId,tenantKey:input.tenantKey,userId:input.actorUserId};
+    const access=isClub ? await resolveClubCommunicationAuthorization(authInput) :
+      await resolveTeamCommunicationAuthorization({...authInput,teamId:conversation.teamId!});
+    if (access?.canView && (published || (isAuthor && access.canSend))) {
+      if (!await campaignNeedsSponsorScope(input.tenantId,communication) ||
+          await hasCampaignSponsorScope(input.tenantId,input.actorUserId)) return true;
     }
   }
-
-  if (communication.conversation.contextKind === "TEAM" && communication.conversation.teamId) {
-    const teamKeys = [
-      PERMISSIONS.COMMUNICATION_TEAM_VIEW,
-      PERMISSIONS.COMMUNICATION_TEAM_SEND,
-      ...TENANT_ADMINISTRATION_PERMISSIONS,
-    ];
-    if (await tenantHasAnyPermission(input.tenantId, input.actorUserId, teamKeys)) {
-      return true;
-    }
-  }
-
-  if (communication.status !== "PUBLISHED") {
-    return communication.createdByUserId === input.actorUserId;
-  }
+  if (isDirect && isAuthor) return true;
+  if (!published) return false;
 
   const snapshot = await prisma.platformCommunicationRecipientSnapshot.findFirst({
     where: {

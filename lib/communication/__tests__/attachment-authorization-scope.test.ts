@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   permissions: vi.fn(),
   freshPermissions: vi.fn(),
   sponsor: vi.fn(),
+  clubAccess:vi.fn(),teamAccess:vi.fn(),sponsorRestricted:vi.fn(),sponsorAccess:vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -33,6 +34,9 @@ vi.mock("@/lib/teams/team-document-auth", () => ({
   isPlatformSuperAdmin: async () => false,
   isTenantClubAdmin: async () => false,
 }));
+vi.mock("@/lib/communication/club/club-communication-authorization",()=>({resolveClubCommunicationAuthorization:mocks.clubAccess}));
+vi.mock("@/lib/communication/team/team-communication-authorization",()=>({resolveTeamCommunicationAuthorization:mocks.teamAccess}));
+vi.mock("@/lib/communication/campaign/campaign-sponsor-scope",()=>({campaignNeedsSponsorScope:mocks.sponsorRestricted,hasCampaignSponsorScope:mocks.sponsorAccess}));
 vi.mock("@/lib/communication/attachment-service", () => ({
   CommunicationAttachmentServiceError: class extends Error {
     constructor(readonly code: string, message: string) {
@@ -63,6 +67,10 @@ const attachment = {
 describe("shared attachment authorization scope", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.clubAccess.mockResolvedValue({canView:false,canSend:false});
+    mocks.teamAccess.mockResolvedValue({canView:false,canSend:false});
+    mocks.sponsorRestricted.mockResolvedValue(false);
+    mocks.sponsorAccess.mockResolvedValue(false);
     mocks.membership.mockResolvedValue({ id: "active-membership" });
     mocks.attachment.mockResolvedValue(attachment);
     mocks.permissions.mockResolvedValue({ tenant: ["communication.inbox.view"] });
@@ -124,7 +132,7 @@ describe("shared attachment authorization scope", () => {
     mocks.platformMessage.mockResolvedValueOnce({
       createdByUserId: "coordinator",
       status: "PUBLISHED",
-      conversation: { contextKind: "ORGANISATION", teamId: null },
+      conversation: { contextKind: "ORGANISATION", teamId: null,conversationKind:"ORG_GENERAL",namedThreadSlug:"" },
     });
     mocks.snapshot.mockResolvedValueOnce({ id: "published-recipient" });
     await expect(authorizeCommunicationAttachmentAccess(actor)).resolves.toMatchObject({ id: "file" });
@@ -134,6 +142,23 @@ describe("shared attachment authorization scope", () => {
     expect(mocks.snapshot).toHaveBeenCalledWith(expect.objectContaining({
       where: { communicationId: "club-post", tenantId: "club-a", deliveryUserId: "reader" },
     }));
+  });
+
+  it("does not grant broad club/team access to private or sponsor-only platform files",async()=>{
+    mocks.attachment.mockResolvedValue({...attachment,communicationCenterMessageLinks:[],platformCommunicationLinks:[{communicationId:"fixture"}]});
+    mocks.clubAccess.mockResolvedValue({canView:true,canSend:true});
+    const published={createdByUserId:"other",status:"PUBLISHED"};
+    mocks.platformMessage.mockResolvedValue({...published,conversation:{contextKind:"ORGANISATION",teamId:null,conversationKind:"DIRECT_THREAD",namedThreadSlug:"private"}});
+    await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({code:"FORBIDDEN"});
+    expect(mocks.clubAccess).not.toHaveBeenCalled();
+    mocks.platformMessage.mockResolvedValue({...published,conversation:{contextKind:"TEAM",teamId:"unrelated",conversationKind:"TEAM_GENERAL",namedThreadSlug:""}});
+    await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({code:"FORBIDDEN"});
+    expect(mocks.teamAccess).toHaveBeenCalledWith(expect.objectContaining({teamId:"unrelated",userId:"reader"}));
+    mocks.platformMessage.mockResolvedValue({...published,conversation:{contextKind:"ORGANISATION",teamId:null,conversationKind:"ORG_GENERAL",namedThreadSlug:""}});
+    mocks.sponsorRestricted.mockResolvedValue(true);
+    await expect(authorizeCommunicationAttachmentAccess(actor)).rejects.toMatchObject({code:"FORBIDDEN"});
+    mocks.sponsorAccess.mockResolvedValue(true);
+    await expect(authorizeCommunicationAttachmentAccess(actor)).resolves.toMatchObject({id:"file"});
   });
 
   it("does not grant registration permissions access to sponsor record attachments", async () => {
