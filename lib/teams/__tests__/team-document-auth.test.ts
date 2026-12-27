@@ -59,6 +59,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import {
+  isPlatformSuperAdmin,
   requireApiTeamDocumentAccess,
   requireTeamDocumentAccess,
   resolvePersonCurrentTeamAllocation,
@@ -404,5 +405,17 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — requireApiTeamDocumentAccess", () => {
     const result = await requireApiTeamDocumentAccess(TEAM_A);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.status).toBe(404);
+  });
+});
+
+describe("usable platform authority", () => {
+  it("checks active user and canonical unscoped live role", async () => {
+    mocks.userRoleCount.mockResolvedValue(0);
+    expect(await isPlatformSuperAdmin("user-1")).toBe(false);
+    expect(mocks.userRoleCount).toHaveBeenCalledWith({ where: {
+      userId: "user-1", tenantId: null, orgUnitId: null, scopeMode: null,
+      user: { isActive: true },
+      role: { key: "super_admin", scope: "PLATFORM", tenantId: null, isArchived: false, isTemplate: false },
+    } });
   });
 });

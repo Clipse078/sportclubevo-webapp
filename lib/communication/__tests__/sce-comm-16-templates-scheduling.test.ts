@@ -11,6 +11,7 @@ import {
   archivePlatformCommunicationTemplate,
   assertTemplateTenantMatch,
   createDraftFromPlatformTemplate,
+  createTemplateFromCommunication,
   createPlatformCommunicationTemplate,
   duplicatePlatformCommunicationTemplate,
   updatePlatformCommunicationTemplate,
@@ -45,8 +46,10 @@ const mocks = vi.hoisted(() => ({
   platformCommunication: {
     findFirst: vi.fn(),
     update: vi.fn(),
+    updateMany: vi.fn(),
   },
   tenant: { findUnique: vi.fn() },
+  tenantMembership: { findFirst: vi.fn() },
   $queryRaw: vi.fn(),
   $transaction: vi.fn(),
   getEffectivePermissions: vi.fn(),
@@ -67,6 +70,7 @@ vi.mock("@/lib/db/prisma", () => ({
     platformCommunicationPublicationSchedule: mocks.platformCommunicationPublicationSchedule,
     platformCommunication: mocks.platformCommunication,
     tenant: mocks.tenant,
+    tenantMembership: mocks.tenantMembership,
     targetGroup: mocks.targetGroup,
     orgUnit: mocks.orgUnit,
     team: mocks.team,
@@ -102,6 +106,7 @@ vi.mock("@/lib/communication/club/club-communication-service", () => ({
 describe("SCE-COMM-16 templates", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.tenantMembership.findFirst.mockResolvedValue({ id: "membership-1" });
     mocks.targetGroup.findMany.mockResolvedValue([{ id: "tg-1", status: "ACTIVE" }]);
     mocks.orgUnit.count.mockResolvedValue(1);
     mocks.team.count.mockResolvedValue(0);
@@ -229,6 +234,62 @@ describe("SCE-COMM-16 templates", () => {
     );
   });
 
+  it("denies inactive or unrelated tenant even with cached template permissions", async () => {
+    mocks.tenantMembership.findFirst.mockResolvedValue(null);
+    mocks.getEffectivePermissions.mockResolvedValue({
+      tenant: [PERMISSIONS.COMMUNICATION_TEMPLATES_MANAGE],
+    });
+    expect(await resolvePlatformTemplateAuthorization({
+      tenantId: "tenant-a", tenantKey: "fc", userId: "user-1",
+    })).toEqual({ canView: false, canManage: false });
+    expect(mocks.getEffectivePermissions).not.toHaveBeenCalled();
+    expect(mocks.tenantMembership.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenantId: "tenant-a", userId: "user-1", isActive: true,
+        tenant: { key: "fc", status: "ACTIVE" }, user: { isActive: true },
+      }, select: { id: true },
+    });
+  });
+
+  it("copies only owned organisation drafts as content, without audience or schedule", async () => {
+    mocks.platformCommunication.findFirst.mockResolvedValue({
+      kind: "CAMPAIGN", internalName: "Internal", subject: "Fictional subject", bodyText: "Fictional text",
+    });
+    mocks.platformCommunicationTemplate.create.mockResolvedValue({ id: "tpl-1" });
+    await createTemplateFromCommunication({
+      tenantId: "tenant-a", actorUserId: "user-1", communicationId: "comm-1", name: "Text",
+    });
+    expect(mocks.platformCommunication.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "comm-1", tenantId: "tenant-a", createdByUserId: "user-1", status: "DRAFT",
+        contextRef: { equals: { kind: "ORGANISATION", tenantId: "tenant-a" } },
+        conversation: { tenantId: "tenant-a", contextKind: "ORGANISATION", conversationKind: "ORG_GENERAL", teamId: null },
+      },
+      select: { kind: true, internalName: true, subject: true, bodyText: true },
+    });
+    expect(mocks.platformCommunicationTemplate.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ audienceSpecJson: undefined, bodyText: "Fictional text" }),
+    }));
+  });
+
+  it("does not create a template when the scoped source does not exist", async () => {
+    mocks.platformCommunication.findFirst.mockResolvedValue(null);
+    await expect(createTemplateFromCommunication({
+      tenantId: "tenant-a", actorUserId: "user-1", communicationId: "foreign", name: "Text",
+    })).rejects.toThrow();
+    expect(mocks.platformCommunicationTemplate.create).not.toHaveBeenCalled();
+  });
+
+  it("never substitutes the whole club for an audience-free template", async () => {
+    mocks.platformCommunicationTemplate.findFirst.mockResolvedValue({
+      id: "tpl-1", tenantId: "tenant-a", status: "ACTIVE", kind: "CAMPAIGN", audienceSpecJson: null,
+    });
+    await expect(createDraftFromPlatformTemplate({
+      tenantId: "tenant-a", actorUserId: "user-1", templateId: "tpl-1",
+    })).rejects.toThrow(TeamCommunicationValidationError);
+    expect(mocks.createCampaignDraft).not.toHaveBeenCalled();
+  });
+
   it("template authorization respects communication.templates.* permissions", async () => {
     mocks.getEffectivePermissions.mockResolvedValue({
       tenant: [PERMISSIONS.COMMUNICATION_TEMPLATES_VIEW],
@@ -286,7 +347,13 @@ describe("SCE-COMM-16 scheduling", () => {
       status: "DRAFT",
       orchestrationMetaJson: {},
     });
-    mocks.platformCommunicationPublicationSchedule.findUnique.mockResolvedValue(null);
+    mocks.platformCommunicationPublicationSchedule.findFirst.mockResolvedValue(null);
+    mocks.$transaction.mockImplementation(async (callback) => callback({
+      platformCommunication: mocks.platformCommunication,
+      platformCommunicationPublicationSchedule: mocks.platformCommunicationPublicationSchedule,
+    }));
+    mocks.platformCommunication.updateMany.mockResolvedValue({ count: 1 });
+    mocks.platformCommunicationPublicationSchedule.updateMany.mockResolvedValue({ count: 1 });
     mocks.platformCommunicationPublicationSchedule.create.mockResolvedValue({
       id: "sched-1",
     });
@@ -335,7 +402,12 @@ describe("SCE-COMM-16 scheduling", () => {
       communicationId: "comm-1",
       actorUserId: "user-1",
     });
-    expect(mocks.platformCommunicationPublicationSchedule.update).toHaveBeenCalled();
+    expect(mocks.platformCommunicationPublicationSchedule.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenantId: "tenant-a", status: "SCHEDULED" }),
+        data: expect.objectContaining({ status: "CANCELLED" }),
+      }),
+    );
   });
 
   it("consumes active schedule before immediate publish", async () => {

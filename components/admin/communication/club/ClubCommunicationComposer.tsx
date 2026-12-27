@@ -208,10 +208,10 @@ export default function ClubCommunicationComposer({
       }
       setSubject(template.subject?.trim() || "");
       setBodyText(template.bodyText);
-      if (template.audienceSpecJson) {
-        updateAudienceSelection(inferCommunicationAudienceSelection(template.audienceSpecJson));
-      }
-      setReviewConfirmed(false);
+      updateAudienceSelection(template.audienceSpecJson
+        ? inferCommunicationAudienceSelection(template.audienceSpecJson)
+        : emptyCommunicationAudienceSelection());
+      invalidateAudienceReview();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Vorlage konnte nicht übernommen werden");
     } finally {

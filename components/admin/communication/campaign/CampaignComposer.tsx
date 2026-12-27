@@ -307,7 +307,15 @@ export default function CampaignComposer({
         setSponsorMode(inferred.sponsorMode);
         setSelectedSponsorOrgIds(inferred.sponsorOrganisationIds);
         setSelectedSponsorContactIds(inferred.sponsorContactIds);
+      } else {
+        setAudienceMode("WHOLE_ORG");
+        setAudienceSelection(emptyCommunicationAudienceSelection());
+        setSponsorMode("SELECTED");
+        setSelectedSponsorOrgIds([]);
+        setSelectedSponsorContactIds([]);
       }
+      setAudiencePreview(null);
+      setLargeAudienceConfirmed(false);
       if (template.orchestrationMetaJson) {
         setInAppEnabled(template.orchestrationMetaJson.channels.inApp);
         setPushEnabled(template.orchestrationMetaJson.channels.push);
@@ -370,7 +378,7 @@ export default function CampaignComposer({
   }
 
   async function saveAsTemplate(communicationId: string) {
-    const name = window.prompt("Name der Vorlage", internalName || subject || "Kampagne");
+    const name = window.prompt("Name der vereinsweit nutzbaren Textvorlage (ohne Zielgruppe und Planung)", internalName || subject || "Kampagne");
     if (!name?.trim()) return;
     const res = await fetch("/api/communication/templates/from-communication", {
       method: "POST",
@@ -888,10 +896,10 @@ export default function CampaignComposer({
           <button
             type="button"
             disabled={busy}
-            onClick={() => void saveAsTemplate(campaignId)}
+            onClick={() => void saveAsTemplate(campaignId).catch((e: unknown) => setError(e instanceof Error ? e.message : "Vorlage konnte nicht gespeichert werden"))}
             className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm"
           >
-            Als Vorlage speichern
+            Als Textvorlage speichern
           </button>
         ) : null}
       </div>

@@ -120,7 +120,8 @@ describe("SCE-COMM-UX-07 Vorlagen", () => {
     render(await CommunicationTemplatesPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getAllByText("Saisonstart").length).toBeGreaterThan(0);
     expect(screen.getByText("2×")).toBeInTheDocument();
-    expect(screen.getByLabelText("Vorlagen")).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Vorlagen" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Vorlagen" })).toBeInTheDocument();
   });
 
   it("filtered empty state mentions reset", async () => {

@@ -227,7 +227,7 @@ export async function updatePlatformCommunicationTemplate(input: {
     data.orchestrationMetaJson = input.orchestration as unknown as Prisma.InputJsonValue;
   }
 
-  await prisma.platformCommunicationTemplate.update({ where: { id: row.id }, data });
+  await prisma.platformCommunicationTemplate.update({ where: { id: row.id, tenantId: input.tenantId }, data });
 
   await recordPlatformTemplateAudit({
     tenantId: input.tenantId,
@@ -281,7 +281,7 @@ export async function archivePlatformCommunicationTemplate(input: {
   if (row.status === "ARCHIVED") return;
 
   await prisma.platformCommunicationTemplate.update({
-    where: { id: row.id },
+    where: { id: row.id, tenantId: input.tenantId },
     data: { status: "ARCHIVED", archivedAt: new Date() },
   });
 
@@ -306,12 +306,12 @@ export async function createDraftFromPlatformTemplate(input: {
     throw new TeamCommunicationValidationError("unsupported template kind");
   }
 
-  const audience =
-    (row.audienceSpecJson as CommunicationAudienceSpec | null) ??
-    ({
-      composition: "UNION",
-      components: [{ structural: { wholeOrganisation: true } }],
-    } satisfies CommunicationAudienceSpec);
+  const audience = row.audienceSpecJson as CommunicationAudienceSpec | null;
+  if (!audience) {
+    throw new TeamCommunicationValidationError(
+      "Bitte die Vorlage im Mitteilungs- oder Kampagneneditor auswählen und dort eine Zielgruppe festlegen.",
+    );
+  }
 
   const orchestration =
     parseCampaignOrchestrationMeta(row.orchestrationMetaJson) ?? defaultCampaignOrchestrationMeta();
@@ -380,7 +380,20 @@ export async function createTemplateFromCommunication(input: {
   name: string;
 }): Promise<{ id: string }> {
   const communication = await prisma.platformCommunication.findFirst({
-    where: { id: input.communicationId, tenantId: input.tenantId },
+    where: {
+      id: input.communicationId,
+      tenantId: input.tenantId,
+      createdByUserId: input.actorUserId,
+      status: "DRAFT",
+      contextRef: { equals: { kind: "ORGANISATION", tenantId: input.tenantId } },
+      conversation: {
+        tenantId: input.tenantId,
+        contextKind: "ORGANISATION",
+        conversationKind: "ORG_GENERAL",
+        teamId: null,
+      },
+    },
+    select: { kind: true, internalName: true, subject: true, bodyText: true },
   });
   if (!communication) throw new TeamCommunicationNotFoundError();
   if (!isPlatformCommunicationTemplateKind(communication.kind)) {
@@ -395,10 +408,10 @@ export async function createTemplateFromCommunication(input: {
     internalName: communication.internalName,
     subject: communication.subject,
     bodyText: communication.bodyText,
-    audienceSpec: communication.audienceSpecJson as CommunicationAudienceSpec,
-    orchestration:
-      parseCampaignOrchestrationMeta(communication.orchestrationMetaJson) ??
-      defaultCampaignOrchestrationMeta(),
+    // A reusable tenant template must not persist private audience selectors,
+    // source references or scheduling details from the copied communication.
+    audienceSpec: null,
+    orchestration: defaultCampaignOrchestrationMeta(),
     status: "ACTIVE",
   });
 }

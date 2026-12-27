@@ -306,6 +306,18 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
     expect(screen.getByText(KAMPAGNE_SAFEGUARDING_NOTICE)).toBeInTheDocument();
   });
 
+  it("text-only template clears previously chosen whole-club audience", async () => {
+    mocks.fetch.mockImplementation(async (url: RequestInfo | URL) =>
+      new Response(JSON.stringify(String(url).includes("/templates/")
+        ? { template: { kind: "CAMPAIGN", subject: "Textvorlage", bodyText: "Fiktiver Inhalt", audienceSpecJson: null } }
+        : {}), { status: 200 }));
+    render(<CampaignComposer targetGroups={[]} templateOptions={[{ id: "text", name: "Text" }]}
+      initialAudienceSpec={{ composition: "UNION", components: [{ structural: { wholeOrganisation: true } }] }} />);
+    fireEvent.change(screen.getByLabelText("Vorlage (optional)"), { target: { value: "text" } });
+    fireEvent.click(screen.getByRole("button", { name: "Vorlage übernehmen" }));
+    await vi.waitFor(() => expect(screen.getAllByText("Keine Empfänger ausgewählt").length).toBeGreaterThan(0));
+  });
+
   it("composer supports audience preview via shared audience preview API", async () => {
     render(
       <CampaignComposer
@@ -393,12 +405,13 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
     render(
       <CommunicationDeliveryAnalyticsPanel
         analytics={{
-          publication: { deliveryAnalyticsApplicable: true, scheduleStatus: null, scheduledAt: null },
+          communicationId: "fixture-communication",
+          publication: { communicationStatus: "PUBLISHED", publishedAt: "2026-12-01T10:00:00Z", deliveryAnalyticsApplicable: true, scheduleStatus: null, scheduledAt: null },
           audience: { targetSubjectCount: 1, recipientSnapshotCount: 1, deliveryIdentityCount: 1 },
           channels: {
             inApp: { applicable: true, available: 1, unread: 0, read: 1, acknowledged: 0, responded: 0 },
             push: { applicable: false, deviceAttempts: 0, recipientIdentities: 0, outcomes: { pending: 0, processing: 0, sent: 0, failed: 0, skipped: 0 } },
-            email: { applicable: false, pending: 0, processing: 0, sent: 0, failed: 0, skipped: 0 },
+            email: { applicable: true, pending: 0, processing: 0, sent: 0, failed: 0, skipped: 2, openOrReadTracking: false, skipReasons: { preferenceDisabled: 1, consentRequired: 1, channelUnavailable: 0, missingOrInvalidEmail: 0, other: 0 } },
           },
           engagement: {
             inApp: { read: 1, unread: 0, acknowledged: 0, responded: 0 },
@@ -410,10 +423,10 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
             emailSkipped: 2,
             pushFailed: 0,
             pushSkipped: 0,
-            skipReasons: { preferenceDisabled: 1, consentRequired: 1, noEligibleDeliveryIdentity: 0 },
+            skipReasons: { preferenceDisabled: 1, consentRequired: 1, channelUnavailable: 0, missingOrInvalidEmail: 0, other: 0 },
           },
-          safeguarding: { guardianExpandedDeliveries: 1, guardianUnavailableExclusions: 0 },
-          truthStatement: "test",
+          safeguarding: { youthSubjectSnapshots: 1, guardianExpandedDeliveries: 1, guardianUnavailableExclusions: 0 },
+          truthStatement: "Delivery analytics report evidence, not assumptions.",
         }}
       />,
     );

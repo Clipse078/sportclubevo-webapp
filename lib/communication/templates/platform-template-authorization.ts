@@ -12,6 +12,17 @@ export async function resolvePlatformTemplateAuthorization(input: {
   tenantKey: string;
   userId: string;
 }): Promise<{ canView: boolean; canManage: boolean }> {
+  const membership = await prisma.tenantMembership.findFirst({
+    where: {
+      tenantId: input.tenantId,
+      userId: input.userId,
+      isActive: true,
+      tenant: { key: input.tenantKey, status: "ACTIVE" },
+      user: { isActive: true },
+    },
+    select: { id: true },
+  });
+  if (!membership) return { canView: false, canManage: false };
   const resolver = createEffectivePermissionResolver(prisma);
   const { tenant: tenantPermissions } = await resolver.getEffectivePermissions({
     userId: input.userId,

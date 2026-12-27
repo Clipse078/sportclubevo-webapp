@@ -24,7 +24,7 @@ import { isTenantClubAdmin } from "@/lib/roles/is-tenant-club-admin";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 
-const SUPER_ADMIN_ROLE_KEY = "super_admin";
+import { usablePlatformSuperAdminWhere } from "@/lib/security/platform-superadmin";
 
 /** Active player statuses — mirrors PlayerSquadStatus semantics in capacity.ts */
 const ACTIVE_PLAYER_STATUSES = ["ACTIVE", "INJURED", "ABSENT"] as const;
@@ -54,8 +54,8 @@ export type TeamDocumentAllocation = {
 export async function isPlatformSuperAdmin(userId: string): Promise<boolean> {
   const count = await prisma.userRole.count({
     where: {
+      ...usablePlatformSuperAdminWhere,
       userId,
-      role: { key: SUPER_ADMIN_ROLE_KEY, scope: "PLATFORM" },
     },
   });
   return count > 0;
