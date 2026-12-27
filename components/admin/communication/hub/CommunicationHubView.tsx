@@ -90,17 +90,17 @@ export function CommunicationHubView({ access }: CommunicationHubViewProps) {
         </section>
       ) : null}
 
-      {access.inbox || access.mitteilungenSend || access.emailSender ? (
+      {access.inbox || access.emailSender ? (
         <section aria-labelledby="communication-hub-settings-heading" className="space-y-3">
           <HubSectionHeading id="communication-hub-settings-heading" title="Einstellungen" />
           <div className="grid gap-4 md:grid-cols-2 lg:max-w-3xl">
-            <CommunicationHubCapabilityLink
+            {access.inbox ? <CommunicationHubCapabilityLink
               href="/dashboard/communication/personal-signature"
               title="Persönliche Signatur"
               description="Eigene Signatur für Nachrichten und Antworten verwalten."
               icon={PenLine}
               linkLabel="Signatur verwalten"
-            />
+            /> : null}
             {access.emailSender ? (
               <CommunicationHubCapabilityLink
                 href="/dashboard/communication/email-sender"

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     throw new Error("NOT_FOUND");
   }),
   getRequestEffectivePermissions: vi.fn(),
+  workspaceOverride: vi.fn(),
   getActiveTenant: vi.fn(),
   listClubCommunications: vi.fn(),
   listCampaigns: vi.fn(),
@@ -34,6 +36,18 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
+vi.mock("@/lib/communication/request-workspace-access", async () => {
+  const { resolveLiveCommunicationHubCapabilityAccess } = await import("@/lib/communication/hub-access");
+  return { getRequestCommunicationWorkspaceAccess: async (...args: unknown[]) => {
+    const explicit = mocks.workspaceOverride(...args);
+    if (explicit !== undefined) return explicit;
+    const { tenant } = await mocks.getRequestEffectivePermissions(...args);
+    return { tenantPermissions: tenant, access: resolveLiveCommunicationHubCapabilityAccess({
+      tenant, denied: new Set(), legacyDomainAdmin: tenant.includes("users.manage_memberships"),
+    }) };
+  } };
+});
+
 vi.mock("@/lib/permissions/request-effective-permissions", () => ({
   getRequestEffectivePermissions: mocks.getRequestEffectivePermissions,
 }));
@@ -100,6 +114,7 @@ function readRelative(relativePath: string): string {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.workspaceOverride.mockReset();
   mocks.requireAnyPermission.mockResolvedValue({
     user: { id: "fc-allschwil-club-admin", activeTenantId: TENANT_ID },
   });
@@ -110,8 +125,8 @@ beforeEach(() => {
   mocks.listVorlagenForManagement.mockResolvedValue([]);
   mocks.listZielgruppenForManagement.mockResolvedValue([]);
   mocks.listPlatformCommunicationTemplates.mockResolvedValue([]);
-  mocks.resolveClubCommunicationAuthorization.mockResolvedValue({ canSend: true });
-  mocks.resolveCampaignAuthorization.mockResolvedValue({ canSend: true });
+  mocks.resolveClubCommunicationAuthorization.mockResolvedValue({ canView: true, canSend: true });
+  mocks.resolveCampaignAuthorization.mockResolvedValue({ canView: true, canSend: true });
   mocks.resolvePlatformTemplateAuthorization.mockResolvedValue({ canManage: true, canView: true });
   mocks.getRequestEffectivePermissions.mockResolvedValue({
     platform: [],
@@ -130,11 +145,10 @@ describe("SCE-COMM-UX-01 route authorization alignment", () => {
 
     expect(mocks.requireAnyPermission).toHaveBeenCalledWith(CLUB_COMMUNICATION_VIEW_ROUTE_PERMISSIONS);
     expect(mocks.redirect).not.toHaveBeenCalled();
-    expect(screen.getByRole("heading", { level: 1, name: "Mitteilungen" })).toBeInTheDocument();
-    expect(screen.getByText("Noch keine Mitteilungen")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Neue Mitteilung" })).toHaveAttribute(
-      "data-sce-create-flow",
-      "modal",
+    expect(screen.getByRole("heading", { level: 1, name: "Versand" })).toBeInTheDocument();
+    expect(screen.getByText("Noch keine Nachrichten")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Neue Nachricht" })).toHaveAttribute(
+      "href", "/dashboard/communication/mitteilungen/new",
     );
   });
 
@@ -162,8 +176,20 @@ describe("SCE-COMM-UX-01 route authorization alignment", () => {
     );
   });
 
+  it("does not read list data when a formerly permitted route is denied by the current domain policy", async () => {
+    mocks.resolveClubCommunicationAuthorization.mockResolvedValue({ canView: false, canSend: false });
+    mocks.resolveCampaignAuthorization.mockResolvedValue({ canView: false, canSend: false });
+    mocks.resolvePlatformTemplateAuthorization.mockResolvedValue({ canView: false, canManage: false });
+    await expect(ClubMitteilungenPage({})).rejects.toThrow("NOT_FOUND");
+    await expect(CampaignListPage({})).rejects.toThrow("NOT_FOUND");
+    await expect(CommunicationTemplatesPage()).rejects.toThrow("NOT_FOUND");
+    expect(mocks.listClubCommunications).not.toHaveBeenCalled();
+    expect(mocks.listCampaigns).not.toHaveBeenCalled();
+    expect(mocks.listVorlagenForManagement).not.toHaveBeenCalled();
+  });
+
   it("hub CTAs point to valid destinations for tenant admins", async () => {
-    render(await CommunicationPage());
+    render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
 
     expect(mocks.requireAnyPermission).toHaveBeenCalledWith(COMMUNICATION_HUB_ROUTE_PERMISSIONS);
     expect(screen.queryByText(/Modul im Aufbau/i)).not.toBeInTheDocument();
@@ -188,7 +214,7 @@ describe("SCE-COMM-UX-01 route authorization alignment", () => {
       tenant: [PERMISSIONS.COMMUNICATION_INBOX_VIEW],
     });
 
-    render(await CommunicationPage());
+    render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
 
     expect(screen.queryByRole("link", { name: /Mitteilungen öffnen/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Kampagnen öffnen/i })).not.toBeInTheDocument();

@@ -13,10 +13,8 @@ import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { EmptyState, PageShell } from "@/components/ui/page";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import {
   PLATFORM_TEMPLATE_VIEW_ROUTE_PERMISSIONS,
-  tenantPermissionsIncludePlatformTemplateView,
 } from "@/lib/communication/templates/route-access";
 import { resolvePlatformTemplateAuthorization } from "@/lib/communication/templates/platform-template-authorization";
 import { listVorlagenForManagement } from "@/lib/communication/templates/template-management-service";
@@ -44,18 +42,12 @@ export default async function CommunicationTemplatesPage(props: PageProps = {}) 
   const kindFilter =
     kindParam === "campaign" ? "CAMPAIGN" : kindParam === "mitteilungen" ? "MITTEILUNGEN" : "ALL";
 
-  const { tenant: tenantPermissions } = await getRequestEffectivePermissions(
-    session.user.id,
-    tenant.id,
-  );
   const authz = await resolvePlatformTemplateAuthorization({
     tenantId: tenant.id,
     tenantKey: tenant.key,
     userId: session.user.id,
   });
-  const canView = tenantPermissionsIncludePlatformTemplateView(tenantPermissions) || authz.canView;
-
-  if (!canView) notFound();
+  if (!authz.canView) notFound();
 
   const rows = await listVorlagenForManagement({
     tenantId: tenant.id,

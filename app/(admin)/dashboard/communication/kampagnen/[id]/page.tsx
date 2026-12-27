@@ -48,6 +48,7 @@ export default async function CampaignDetailPage({ params }: PageProps) {
     tenantKey: tenant.key,
     userId: session.user.id,
   });
+  if (!authz.canView) notFound();
 
   let item;
   try {

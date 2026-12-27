@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -57,6 +58,7 @@ vi.mock("@/lib/db/prisma", () => ({
   },
 }));
 vi.mock("next/navigation", () => ({
+  notFound: () => { throw new Error("NOT_FOUND"); },
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -124,6 +126,7 @@ beforeEach(() => {
     timezone: "Europe/Zurich",
   });
   mocks.resolveCampaignAuthorization.mockResolvedValue({
+    canView: true,
     canSend: true,
     canViewEngagementDetail: true,
   });
@@ -217,6 +220,13 @@ beforeEach(() => {
 });
 
 describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
+  it("does not read campaign details after domain permission is revoked", async () => {
+    mocks.resolveCampaignAuthorization.mockResolvedValue({ canView: false, canSend: false });
+    await expect(CampaignDetailPage({ params: Promise.resolve({ id: "camp-1" }) })).rejects.toThrow("NOT_FOUND");
+    expect(mocks.getCampaignById).not.toHaveBeenCalled();
+    expect(mocks.getCommunicationDeliveryAnalytics).not.toHaveBeenCalled();
+  });
+
   it("overview renders workspace header and description", async () => {
     render(await CampaignListPage({ searchParams: Promise.resolve({}) }));
     expect(mocks.requireAnyPermission).toHaveBeenCalledWith(CLUB_COMMUNICATION_VIEW_ROUTE_PERMISSIONS);
@@ -234,7 +244,7 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
   });
 
   it("hides Neue Kampagne without send permission", async () => {
-    mocks.resolveCampaignAuthorization.mockResolvedValue({ canSend: false });
+    mocks.resolveCampaignAuthorization.mockResolvedValue({ canView: true, canSend: false });
     mocks.listCampaigns.mockResolvedValue([sampleCampaign]);
     render(await CampaignListPage({ searchParams: Promise.resolve({}) }));
     expect(screen.queryByRole("button", { name: "Neue Kampagne" })).not.toBeInTheDocument();
@@ -322,8 +332,10 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
     render(
       <CampaignComposer
         targetGroups={[{ id: "tg-1", name: "Trainer Junioren", status: "ACTIVE" }]}
+        initialAudienceSpec={{ composition: "UNION", components: [{ explicit: { includePersonIds: ["p-review"] } }] }}
       />,
     );
+    fireEvent.change(screen.getByLabelText("Zweck"), { target: { value: "CLUB_INFORMATION" } });
     await vi.waitFor(() => {
       expect(mocks.fetch).toHaveBeenCalledWith(
         "/api/communication/audience/preview",
@@ -359,10 +371,14 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
         }}
       />,
     );
+    fireEvent.change(screen.getByLabelText("Zweck"), { target: { value: "CLUB_INFORMATION" } });
     fireEvent.change(screen.getByLabelText("Nachricht"), { target: { value: "Hallo Verein" } });
     fireEvent.change(screen.getByLabelText("Interner Name"), { target: { value: "Test Kampagne" } });
-    fireEvent.click(screen.getByRole("button", { name: "Jetzt veröffentlichen" }));
+    const publish = screen.getByRole("button", { name: "Jetzt veröffentlichen" });
+    await vi.waitFor(() => expect(publish).toBeEnabled());
+    fireEvent.click(publish);
     expect(await screen.findByRole("alert")).toHaveTextContent(/Zusammenfassung/);
+    expect(mocks.fetch.mock.calls.some(([url]) => String(url).includes("/api/communication/campaign"))).toBe(false);
   });
 
   it("detail page shows overview, historical audience, analytics without email opens", async () => {
@@ -377,6 +393,7 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
 
   it("gates recipient detail on engagement permission", async () => {
     mocks.resolveCampaignAuthorization.mockResolvedValue({
+      canView: true,
       canSend: true,
       canViewEngagementDetail: false,
     });

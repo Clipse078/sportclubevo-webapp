@@ -10,10 +10,9 @@ import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrom
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { PageShell } from "@/components/ui/page";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { CLUB_COMMUNICATION_SEND_ROUTE_PERMISSIONS } from "@/lib/communication/club/route-access";
 import { PLATFORM_TEMPLATE_VIEW_ROUTE_PERMISSIONS } from "@/lib/communication/templates/route-access";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { getRequestCommunicationWorkspaceAccess } from "@/lib/communication/request-workspace-access";
 import { resolvePlatformTemplateAuthorization } from "@/lib/communication/templates/platform-template-authorization";
 import { getVorlageForManagement } from "@/lib/communication/templates/template-management-service";
 import { getTemplateUsageSummary } from "@/lib/communication/templates/template-usage-references";
@@ -45,22 +44,18 @@ export default async function VorlageDetailPage({ params, searchParams }: PagePr
   const sp = (await searchParams) ?? {};
   const forceEdit = sp.edit === "1";
 
-  const template = await getVorlageForManagement({ tenantId: tenant.id, templateId: id });
-  if (!template) notFound();
-
   const authz = await resolvePlatformTemplateAuthorization({
     tenantId: tenant.id,
     tenantKey: tenant.key,
     userId: session.user.id,
   });
+  if (!authz.canView) notFound();
 
-  const { tenant: tenantPermissions } = await getRequestEffectivePermissions(
-    session.user.id,
-    tenant.id,
-  );
-  const canSendClub = CLUB_COMMUNICATION_SEND_ROUTE_PERMISSIONS.some((p) =>
-    tenantPermissions.includes(p),
-  );
+  const template = await getVorlageForManagement({ tenantId: tenant.id, templateId: id });
+  if (!template) notFound();
+
+  const workspace = await getRequestCommunicationWorkspaceAccess(session.user.id, tenant.id, tenant.key);
+  const canSendClub = workspace?.access.mitteilungenSend ?? false;
 
   const targetGroups = await listZielgruppenForManagement({
     tenantId: tenant.id,

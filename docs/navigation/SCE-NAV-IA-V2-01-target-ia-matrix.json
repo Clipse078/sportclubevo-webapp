@@ -496,7 +496,12 @@
         "communication.inbox.manage",
         "communication.inbox.reply",
         "communication.inbox.settings",
-        "users.manage_memberships"
+        "communication.club.view",
+        "communication.club.send",
+        "communication.zielgruppen.view",
+        "communication.zielgruppen.manage",
+        "communication.templates.view",
+        "communication.templates.manage"
       ],
       "classification": "LOCAL_DESTINATION",
       "workspace": "club",
@@ -508,7 +513,7 @@
       "route": "/dashboard/communication/mitteilungen",
       "label": "Mitteilungen",
       "labelV2": "Mitteilungen",
-      "icon": null,
+      "icon": "publish",
       "targetL1": "kommunikation",
       "targetL2": "Nachrichten & Koordination",
       "targetLocalGroup": "communication",
@@ -531,7 +536,7 @@
       "route": "/dashboard/communication/kampagnen",
       "label": "Kampagnen",
       "labelV2": "Kampagnen",
-      "icon": null,
+      "icon": "communication",
       "targetL1": "kommunikation",
       "targetL2": "Nachrichten & Koordination",
       "targetLocalGroup": "communication",
@@ -1024,7 +1029,8 @@
         "mobileEligible": true
       },
       "permissionKeys": [
-        "users.manage_memberships"
+        "sponsoring.view",
+        "sponsoring.manage"
       ],
       "classification": "SECONDARY_DESTINATION",
       "workspace": "club",
@@ -1138,6 +1144,7 @@
         "mobileEligible": true
       },
       "permissionKeys": [
+        "teams.view",
         "teams.manage"
       ],
       "classification": "SECONDARY_DESTINATION",

@@ -1,7 +1,9 @@
 import type { PermissionKey } from "@/lib/permissions/permissions";
-import { COMMUNICATION_HUB_ROUTE_PERMISSIONS } from "@/lib/communication/hub-access";
+import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/route-access";
+import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
 
-/** Self-service signature settings for users with Kommunikation module access. */
+/** Self-service signature settings retain the existing inbox/tenant-admin gate. */
 export const PERSONAL_SIGNATURE_ROUTE_PERMISSIONS: PermissionKey[] = [
-  ...COMMUNICATION_HUB_ROUTE_PERMISSIONS,
+  ...TENANT_ADMINISTRATION_PERMISSIONS,
+  ...INBOX_VIEW_PERMISSIONS,
 ];

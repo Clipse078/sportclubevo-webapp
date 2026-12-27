@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -55,6 +56,7 @@ vi.mock("@/lib/communication/analytics/communication-delivery-analytics-service"
   listCommunicationDeliveryDetail: mocks.listCommunicationDeliveryDetail,
 }));
 vi.mock("next/navigation", () => ({
+  notFound: () => { throw new Error("NOT_FOUND"); },
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -112,6 +114,7 @@ beforeEach(() => {
     timezone: "Europe/Zurich",
   });
   mocks.resolveClubCommunicationAuthorization.mockResolvedValue({
+    canView: true,
     canSend: true,
     canViewEngagementDetail: true,
   });
@@ -201,31 +204,37 @@ beforeEach(() => {
 });
 
 describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
+  it("does not read message details after domain permission is revoked", async () => {
+    mocks.resolveClubCommunicationAuthorization.mockResolvedValue({ canView: false, canSend: false });
+    await expect(MitteilungDetailPage({ params: Promise.resolve({ id: "comm-1" }) })).rejects.toThrow("NOT_FOUND");
+    expect(mocks.getClubCommunicationById).not.toHaveBeenCalled();
+    expect(mocks.getCommunicationDeliveryAnalytics).not.toHaveBeenCalled();
+  });
+
   it("authorized overview renders COMM-UX-01 shell", async () => {
     render(await ClubMitteilungenPage({ searchParams: Promise.resolve({}) }));
 
     expect(mocks.requireAnyPermission).toHaveBeenCalledWith(CLUB_COMMUNICATION_VIEW_ROUTE_PERMISSIONS);
-    expect(screen.getByRole("heading", { level: 1, name: "Mitteilungen" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Versand" })).toBeInTheDocument();
     expect(
-      screen.getByText(/Operative Vereinsinformationen an definierte Zielgruppen/),
+      screen.getByText(/Entwürfe, geplante und gesendete Vereinsinformationen/),
     ).toBeInTheDocument();
   });
 
   it("shows empty state and Neue Mitteilung for senders", async () => {
     render(await ClubMitteilungenPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText("Noch keine Mitteilungen")).toBeInTheDocument();
-    const create = screen.getByRole("button", { name: "Neue Mitteilung" });
-    expect(create).toHaveAttribute("data-sce-create-flow", "modal");
-    fireEvent.click(create);
-    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(screen.getByText("Noch keine Nachrichten")).toBeInTheDocument();
+    const create = screen.getByRole("link", { name: "Neue Nachricht" });
+    expect(create).toHaveAttribute("href", "/dashboard/communication/mitteilungen/new");
+    expect(screen.queryByRole("button", { name: "Neue Nachricht" })).not.toBeInTheDocument();
   });
 
   it("hides Neue Mitteilung without send permission on list toolbar", async () => {
-    mocks.resolveClubCommunicationAuthorization.mockResolvedValue({ canSend: false });
+    mocks.resolveClubCommunicationAuthorization.mockResolvedValue({ canView: true, canSend: false });
     mocks.listClubCommunications.mockResolvedValue([sampleItem]);
     render(await ClubMitteilungenPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.queryByRole("button", { name: "Neue Mitteilung" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Neue Mitteilung" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Neue Nachricht" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Neue Nachricht" })).not.toBeInTheDocument();
   });
 
   it("maps lifecycle status to German product copy including Geplant", () => {
@@ -249,7 +258,7 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
     render(await NewMitteilungPage());
     expect(mocks.requireAnyPermission).toHaveBeenCalledWith(CLUB_COMMUNICATION_SEND_ROUTE_PERMISSIONS);
     expect(mocks.requireClubCommunicationSend).toHaveBeenCalled();
-    expect(screen.getByRole("heading", { level: 1, name: "Neue Mitteilung" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Neue Nachricht" })).toBeInTheDocument();
   });
 
   it("composer exposes content, audience, channels, timing, and review sections", () => {
@@ -290,6 +299,7 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
     render(
       <ClubCommunicationComposer
         targetGroups={[{ id: "tg-1", name: "Aktive Mitglieder", status: "ACTIVE" }]}
+        initialPurpose="CLUB_INFORMATION"
         initialAudienceSpec={{
           composition: "UNION",
           components: [{ explicit: { includePersonIds: ["p-review"] } }],
@@ -297,8 +307,11 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
       />,
     );
     fireEvent.change(screen.getByLabelText("Nachricht"), { target: { value: "Hallo Verein" } });
-    fireEvent.click(screen.getByRole("button", { name: "Mitteilung senden" }));
+    const send = screen.getByRole("button", { name: "Mitteilung senden" });
+    await vi.waitFor(() => expect(send).toBeEnabled());
+    fireEvent.click(send);
     expect(await screen.findByRole("alert")).toHaveTextContent(/Zusammenfassung/);
+    expect(mocks.fetch.mock.calls.some(([url]) => String(url).includes("/api/communication/club"))).toBe(false);
   });
 
   it("detail page shows overview, content, and analytics without email-open fiction", async () => {
@@ -312,6 +325,7 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
 
   it("gates recipient detail table on engagement permission", async () => {
     mocks.resolveClubCommunicationAuthorization.mockResolvedValue({
+      canView: true,
       canSend: true,
       canViewEngagementDetail: false,
     });
@@ -352,12 +366,13 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
     render(
       <CommunicationDeliveryAnalyticsPanel
         analytics={{
-          publication: { deliveryAnalyticsApplicable: true, scheduleStatus: null, scheduledAt: null },
+          communicationId: "comm-test",
+          publication: { communicationStatus: "PUBLISHED", publishedAt: "2026-09-20T10:00:00Z", deliveryAnalyticsApplicable: true, scheduleStatus: null, scheduledAt: null },
           audience: { targetSubjectCount: 1, recipientSnapshotCount: 1, deliveryIdentityCount: 1 },
           channels: {
             inApp: { applicable: true, available: 1, unread: 0, read: 1, acknowledged: 0, responded: 0 },
             push: { applicable: false, deviceAttempts: 0, recipientIdentities: 0, outcomes: { pending: 0, processing: 0, sent: 0, failed: 0, skipped: 0 } },
-            email: { applicable: false, pending: 0, processing: 0, sent: 0, failed: 0, skipped: 0 },
+            email: { applicable: false, pending: 0, processing: 0, sent: 0, failed: 0, skipped: 2, openOrReadTracking: false, skipReasons: { preferenceDisabled: 1, consentRequired: 1, channelUnavailable: 0, missingOrInvalidEmail: 0, other: 0 } },
           },
           engagement: {
             inApp: { read: 1, unread: 0, acknowledged: 0, responded: 0 },
@@ -369,10 +384,10 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
             emailSkipped: 2,
             pushFailed: 0,
             pushSkipped: 0,
-            skipReasons: { preferenceDisabled: 1, consentRequired: 1, noEligibleDeliveryIdentity: 0 },
+            skipReasons: { preferenceDisabled: 1, consentRequired: 1, channelUnavailable: 0, missingOrInvalidEmail: 0, other: 0 },
           },
-          safeguarding: { guardianExpandedDeliveries: 1, guardianUnavailableExclusions: 0 },
-          truthStatement: "test",
+          safeguarding: { youthSubjectSnapshots: 1, guardianExpandedDeliveries: 1, guardianUnavailableExclusions: 0 },
+          truthStatement: "Delivery analytics report evidence, not assumptions.",
         }}
       />,
     );

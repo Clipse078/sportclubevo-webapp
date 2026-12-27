@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
-import { resolveCommunicationHubCapabilityAccess } from "@/lib/communication/hub-access";
+import { getRequestCommunicationWorkspaceAccess } from "@/lib/communication/request-workspace-access";
+import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { tenantPermissionsIncludeDirectMessageSend } from "@/lib/communication/direct/route-access";
 import { communicationLinks } from "./workspace-links";
 import { WorkspaceNav } from "./WorkspaceNav";
@@ -17,14 +17,15 @@ export default async function CommunicationModuleLayout({
 }: CommunicationModuleLayoutProps) {
   const session = await auth();
   const user = session?.user;
-  const permissions = user?.id
-    ? await getRequestEffectivePermissions(user.id, user.activeTenantId ?? undefined)
+  const tenant = user?.id ? await getActiveTenant() : null;
+  const workspace = user?.id && tenant
+    ? await getRequestCommunicationWorkspaceAccess(user.id, tenant.id, tenant.key)
     : null;
-  const access = permissions ? resolveCommunicationHubCapabilityAccess(permissions.tenant) : null;
+  const access = workspace?.access;
   const links = access ? communicationLinks(access) : [];
   return <div className={SCE_DASHBOARD_MODULE_PAGE_SURFACE}>
-    {links.length > 0 && <WorkspaceNav links={links} canCompose={access?.mitteilungenSend}
-      canDirect={tenantPermissionsIncludeDirectMessageSend(permissions?.tenant ?? [])} />}
+    {(links.length > 0 || access?.vorlagen || access?.emailSender) && <WorkspaceNav links={links} canCompose={access?.mitteilungenSend}
+      canDirect={tenantPermissionsIncludeDirectMessageSend(workspace?.tenantPermissions ?? [])} />}
     {children}
   </div>;
 }

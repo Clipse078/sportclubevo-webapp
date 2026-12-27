@@ -395,12 +395,7 @@ export const NAV_SECTIONS: NavSection[] = [
         key: "communication",
         label: "Kommunikation",
         href: "/dashboard/communication",
-        permissionKeys: [
-          ...TENANT_ADMINISTRATION_PERMISSIONS,
-          PERMISSIONS.COMMUNICATION_CLUB_VIEW,
-          PERMISSIONS.COMMUNICATION_CLUB_SEND,
-          PERMISSIONS.COMMUNICATION_INBOX_VIEW,
-        ],
+        permissionKeys: COMMUNICATION_HUB_ROUTE_PERMISSIONS,
         children: [
           {
             key: "communication-overview",

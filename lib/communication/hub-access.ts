@@ -1,3 +1,4 @@
+import { clubDomainCapabilities, templateDomainCapabilities } from "@/lib/permissions/domain-access-policy";
 import type { PermissionKey } from "@/lib/permissions/permissions";
 import {
   CLUB_COMMUNICATION_SEND_ROUTE_PERMISSIONS,
@@ -9,10 +10,13 @@ import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-admi
 import { ZIELGRUPPEN_VIEW_ROUTE_PERMISSIONS } from "@/lib/communication/zielgruppen/route-access";
 
 /** Users who may open the Kommunikation module landing page. */
-export const COMMUNICATION_HUB_ROUTE_PERMISSIONS: PermissionKey[] = [
+export const COMMUNICATION_HUB_ROUTE_PERMISSIONS: PermissionKey[] = [...new Set([
   ...TENANT_ADMINISTRATION_PERMISSIONS,
   ...INBOX_VIEW_PERMISSIONS,
-];
+  ...CLUB_COMMUNICATION_VIEW_ROUTE_PERMISSIONS,
+  ...ZIELGRUPPEN_VIEW_ROUTE_PERMISSIONS,
+  ...PLATFORM_TEMPLATE_VIEW_ROUTE_PERMISSIONS,
+])];
 
 export function tenantPermissionsIncludeAny(
   tenantPermissions: readonly string[],
@@ -62,5 +66,23 @@ export function resolveCommunicationHubCapabilityAccess(
       tenantPermissions,
       TENANT_ADMINISTRATION_PERMISSIONS,
     ),
+  };
+}
+
+/** Intersection with the same live domain policy used by the destination.
+ * Route keys alone are a navigation hint, never authority for these records. */
+export function resolveLiveCommunicationHubCapabilityAccess(
+  snapshot: { tenant: readonly string[]; denied: ReadonlySet<string>; legacyDomainAdmin: boolean },
+): CommunicationHubCapabilityAccess {
+  const routes = resolveCommunicationHubCapabilityAccess(snapshot.tenant);
+  const club = clubDomainCapabilities(snapshot, snapshot.legacyDomainAdmin);
+  const templates = templateDomainCapabilities(snapshot, snapshot.legacyDomainAdmin);
+  return {
+    ...routes,
+    mitteilungen: routes.mitteilungen && club.canView,
+    mitteilungenSend: routes.mitteilungenSend && club.canSend,
+    kampagnen: routes.kampagnen && club.canView,
+    kampagnenSend: routes.kampagnenSend && club.canSend,
+    vorlagen: routes.vorlagen && templates.canView,
   };
 }

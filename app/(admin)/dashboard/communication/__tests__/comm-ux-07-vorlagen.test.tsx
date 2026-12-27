@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   requireAnyPermission: vi.fn(),
   getActiveTenant: vi.fn(),
   getRequestEffectivePermissions: vi.fn(),
+  workspaceOverride: vi.fn(),
   listVorlagenForManagement: vi.fn(),
   getVorlageForManagement: vi.fn(),
   getTemplateUsageSummary: vi.fn(),
@@ -25,6 +27,18 @@ vi.mock("@/lib/permissions/require-any-permission", () => ({
   requireAnyPermission: mocks.requireAnyPermission,
 }));
 vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: mocks.getActiveTenant }));
+vi.mock("@/lib/communication/request-workspace-access", async () => {
+  const { resolveLiveCommunicationHubCapabilityAccess } = await import("@/lib/communication/hub-access");
+  return { getRequestCommunicationWorkspaceAccess: async (...args: unknown[]) => {
+    const explicit = mocks.workspaceOverride(...args);
+    if (explicit !== undefined) return explicit;
+    const { tenant } = await mocks.getRequestEffectivePermissions(...args);
+    return { tenantPermissions: tenant, access: resolveLiveCommunicationHubCapabilityAccess({
+      tenant, denied: new Set(), legacyDomainAdmin: tenant.includes("users.manage_memberships"),
+    }) };
+  } };
+});
+
 vi.mock("@/lib/permissions/request-effective-permissions", () => ({
   getRequestEffectivePermissions: mocks.getRequestEffectivePermissions,
 }));
@@ -56,7 +70,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
   redirect: vi.fn(),
-  notFound: vi.fn(),
+  notFound: vi.fn(() => { throw new Error("NOT_FOUND"); }),
 }));
 
 import CommunicationTemplatesPage from "../vorlagen/page";
@@ -85,6 +99,7 @@ const sampleRow = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.workspaceOverride.mockReset();
   mocks.requireAnyPermission.mockResolvedValue({ user: { id: "user-1" } });
   mocks.getActiveTenant.mockResolvedValue({ id: TENANT_ID, key: "fc-test" });
   mocks.getRequestEffectivePermissions.mockResolvedValue({
@@ -103,6 +118,13 @@ beforeEach(() => {
 });
 
 describe("SCE-COMM-UX-07 Vorlagen", () => {
+  it("denies template detail before fetching any record or usage data", async () => {
+    mocks.resolvePlatformTemplateAuthorization.mockResolvedValue({ canManage: false, canView: false });
+    await expect(VorlageDetailPage({ params: Promise.resolve({ id: "tpl-1" }) })).rejects.toThrow("NOT_FOUND");
+    expect(mocks.getVorlageForManagement).not.toHaveBeenCalled();
+    expect(mocks.getTemplateUsageSummary).not.toHaveBeenCalled();
+  });
+
   it("overview renders with description and Neue Vorlage when authorized", async () => {
     render(await CommunicationTemplatesPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("heading", { level: 1, name: "Vorlagen" })).toBeInTheDocument();

@@ -105,3 +105,30 @@ test("template write fallback is independent of reading and cannot restore expli
     expect(await template({userId,tenantId:"other",tenantKey:"other"})).toEqual({canView:false,canManage:false});
   }
 });
+
+test("the workspace only projects independently reachable live domains and loses access on the next read", async () => {
+  const { getRequestCommunicationWorkspaceAccess } = await import("../../lib/communication/request-workspace-access");
+  const workspace = (userId, tenantId = "club", tenantKey = "club") =>
+    getRequestCommunicationWorkspaceAccess(userId,tenantId,tenantKey);
+  for (const userId of ["admin","sender"]) {
+    const actual = await workspace(userId);
+    expect(actual.access).toMatchObject({
+      mitteilungen: (await club({userId})).canView,
+      mitteilungenSend: (await club({userId})).canSend,
+      vorlagen: (await template({userId})).canView,
+    });
+    await deny(userId,P.COMMUNICATION_CLUB_SEND,async()=>{
+      expect((await workspace(userId)).access.mitteilungenSend).toBe(false);
+    });
+    await deny(userId,P.COMMUNICATION_TEMPLATES_MANAGE,async()=>{
+      expect((await workspace(userId)).access.vorlagen).toBe(userId==="admin");
+    });
+    expect(await workspace(userId,"other","other")).toBeNull();
+    expect(await workspace(userId,"club","other")).toBeNull();
+    await db.tenantMembership.update({where:{tenantId_userId:{tenantId:"club",userId}},data:{isActive:false}});
+    try { expect(await workspace(userId)).toBeNull(); }
+    finally { await db.tenantMembership.update({where:{tenantId_userId:{tenantId:"club",userId}},data:{isActive:true}}); }
+  }
+  // Global role alone is not a tenant page gate.
+  expect((await workspace("platform")).access).toMatchObject({mitteilungen:false,mitteilungenSend:false,vorlagen:false});
+});

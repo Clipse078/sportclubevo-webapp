@@ -4,6 +4,7 @@ import {
   getVisibleNavSections,
 } from "@/lib/nav/nav-config";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { COMMUNICATION_HUB_ROUTE_PERMISSIONS } from "@/lib/communication/hub-access";
 import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -227,12 +228,7 @@ describe("NAV_SECTIONS static structure", () => {
     ]);
     expect(communication?.label).toBe("Kommunikation");
     expect(communication?.href).toBe("/dashboard/communication");
-    expect(communication?.permissionKeys).toEqual([
-      ...TENANT_ADMINISTRATION_PERMISSIONS,
-      PERMISSIONS.COMMUNICATION_CLUB_VIEW,
-      PERMISSIONS.COMMUNICATION_CLUB_SEND,
-      PERMISSIONS.COMMUNICATION_INBOX_VIEW,
-    ]);
+    expect(communication?.permissionKeys).toEqual(COMMUNICATION_HUB_ROUTE_PERMISSIONS);
     expect(communication?.children).toEqual([
       expect.objectContaining({
         key: "communication-overview",
@@ -529,14 +525,23 @@ describe("route deduplication", () => {
 
 describe("communication overview access", () => {
   it.each([PERMISSIONS.COMMUNICATION_CLUB_VIEW, PERMISSIONS.COMMUNICATION_CLUB_SEND])(
-    "keeps lists reachable without linking to the restricted hub for %s",
+    "keeps independently permitted lists and hub reachable for %s",
     (permission) => {
       const items = flatItems(getVisibleNavSections([permission]));
       expect(items.find((item) => item.key === "communication")?.href).toBe(
-        "/dashboard/communication/mitteilungen",
+        "/dashboard/communication",
       );
-      expect(items.some((item) => item.key === "communication-overview")).toBe(false);
+      expect(items.some((item) => item.key === "communication-overview")).toBe(true);
       expect(items.some((item) => item.key === "communication-kampagnen")).toBe(true);
+    },
+  );
+
+  it.each([PERMISSIONS.COMMUNICATION_TEMPLATES_VIEW, PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_VIEW])(
+    "makes the permitted workspace reachable for %s", permission => {
+      const items = flatItems(getVisibleNavSections([permission]));
+      expect(items.find(item => item.key === "communication")?.href).toBe("/dashboard/communication");
+      expect(items.find(item => item.key === "communication-overview")?.href).toBe("/dashboard/communication");
+      expect(items.some(item => item.key === "communication-kampagnen")).toBe(false);
     },
   );
 

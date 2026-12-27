@@ -35,6 +35,7 @@ export default async function ClubMitteilungenPage({ searchParams }: PageProps) 
     tenantKey: tenant.key,
     userId: session.user.id,
   });
+  if (!authz.canView) notFound();
 
   const params = (await searchParams) ?? {};
   const items = await listClubCommunications({

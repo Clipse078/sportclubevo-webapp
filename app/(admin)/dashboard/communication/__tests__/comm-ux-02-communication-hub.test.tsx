@@ -1,23 +1,40 @@
 // @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
   requireAnyPermission: vi.fn(),
   getRequestEffectivePermissions: vi.fn(),
+  workspaceOverride: vi.fn(),
+  getActiveTenant: vi.fn(),
 }));
 
 vi.mock("@/lib/permissions/require-any-permission", () => ({
   requireAnyPermission: mocks.requireAnyPermission,
 }));
+vi.mock("@/lib/communication/request-workspace-access", async () => {
+  const { resolveLiveCommunicationHubCapabilityAccess } = await import("@/lib/communication/hub-access");
+  return { getRequestCommunicationWorkspaceAccess: async (...args: unknown[]) => {
+    const explicit = mocks.workspaceOverride(...args);
+    if (explicit !== undefined) return explicit;
+    const { tenant } = await mocks.getRequestEffectivePermissions(...args);
+    return { tenantPermissions: tenant, access: resolveLiveCommunicationHubCapabilityAccess({
+      tenant, denied: new Set(), legacyDomainAdmin: tenant.includes("users.manage_memberships"),
+    }) };
+  } };
+});
+
 vi.mock("@/lib/permissions/request-effective-permissions", () => ({
   getRequestEffectivePermissions: mocks.getRequestEffectivePermissions,
 }));
 
+vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: mocks.getActiveTenant }));
+
 import CommunicationPage from "../page";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { COMMUNICATION_HUB_ROUTE_PERMISSIONS } from "@/lib/communication/hub-access";
-import { resolveCommunicationHubCapabilityAccess } from "@/lib/communication/hub-access";
+import { resolveLiveCommunicationHubCapabilityAccess, resolveCommunicationHubCapabilityAccess } from "@/lib/communication/hub-access";
 
 const TENANT_ID = "tenant-test";
 
@@ -42,6 +59,8 @@ function mockTenantPermissions(tenant: string[]) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.workspaceOverride.mockReset();
+  mocks.getActiveTenant.mockResolvedValue({ id: "tenant-test", key: "fc-test" });
   mocks.requireAnyPermission.mockResolvedValue({
     user: { id: "user-1", activeTenantId: TENANT_ID },
   });
@@ -71,6 +90,21 @@ describe("SCE-COMM-UX-02 Communication Hub redesign", () => {
       "href",
       "/dashboard/communication/kampagnen/new",
     );
+  });
+
+  it("hides denied destination and send controls for a tenant administrator without changing other tools", async () => {
+    const tenant = [PERMISSIONS.USERS_MANAGE_MEMBERSHIPS];
+    mocks.workspaceOverride.mockReturnValue({
+      tenantPermissions: tenant, access: resolveLiveCommunicationHubCapabilityAccess({
+        tenant, denied: new Set([PERMISSIONS.COMMUNICATION_CLUB_VIEW, PERMISSIONS.COMMUNICATION_TEMPLATES_VIEW]),
+        legacyDomainAdmin: true,
+      }),
+    });
+    render(await CommunicationPage({ searchParams: Promise.resolve({ view: "tools" }) }));
+    expect(screen.getByRole("link", { name: "Zielgruppen öffnen" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Mitteilungen öffnen" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Neue Nachricht" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Vorlagen öffnen" })).not.toBeInTheDocument();
   });
 
   it("removes catalogue noise: Modul im Aufbau, Verfügbar badges, and capability tags", async () => {

@@ -36,6 +36,7 @@ export default async function CampaignListPage({ searchParams }: PageProps) {
     tenantKey: tenant.key,
     userId: session.user.id,
   });
+  if (!authz.canView) notFound();
 
   const params = (await searchParams) ?? {};
   const statusParam = params.status?.trim() ?? "";

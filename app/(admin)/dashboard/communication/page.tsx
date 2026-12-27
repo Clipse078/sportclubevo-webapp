@@ -5,22 +5,21 @@ import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { CommunicationHubView } from "@/components/admin/communication/hub/CommunicationHubView";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { getRequestCommunicationWorkspaceAccess } from "@/lib/communication/request-workspace-access";
+import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import {
   COMMUNICATION_HUB_ROUTE_PERMISSIONS,
-  resolveCommunicationHubCapabilityAccess,
 } from "@/lib/communication/hub-access";
 
 export const dynamic = "force-dynamic";
 
 export default async function CommunicationPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const session = await requireAnyPermission(COMMUNICATION_HUB_ROUTE_PERMISSIONS);
-  const effectiveTenantId = session.user.activeTenantId ?? undefined;
-  const { tenant: tenantPermissions } = await getRequestEffectivePermissions(
-    session.user.id,
-    effectiveTenantId,
-  );
-  const access = resolveCommunicationHubCapabilityAccess(tenantPermissions);
+  const tenant = await getActiveTenant();
+  if (!tenant) redirect("/dashboard");
+  const workspace = await getRequestCommunicationWorkspaceAccess(session.user.id, tenant.id, tenant.key);
+  if (!workspace) redirect("/dashboard");
+  const { access } = workspace;
 
   const start = communicationStart(access);
   if (start && (await searchParams).view !== "tools") redirect(start);
