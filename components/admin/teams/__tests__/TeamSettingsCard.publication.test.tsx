@@ -106,6 +106,7 @@ beforeEach(() => {
                 ? body.showNextTournament
                 : publication.showNextTournament,
             standingsEnabled: typeof body.standingsEnabled === "boolean" ? body.standingsEnabled : true,
+            tournamentOnly: body.tournamentOnly === true,
             squadWebsiteVisible:
               typeof body.squadWebsiteVisible === "boolean"
                 ? body.squadWebsiteVisible
@@ -134,6 +135,25 @@ beforeEach(() => {
 });
 
 describe("TeamSettingsCard seasonal next-event controls", () => {
+  it("saves the tournament profile independently and keeps tournament publication explicit", async () => {
+    renderCard();
+    const mode = screen.getByRole("switch", { name: "Turniere statt Einzelspiele" });
+    const matches = screen.getByRole("switch", { name: "Nächstes Spiel anzeigen" });
+    const tournaments = screen.getByRole("switch", { name: "Nächstes Turnier anzeigen" });
+    expect(mode).toHaveAccessibleDescription(/Blendet Einzelspiele/);
+
+    await userEvent.click(mode);
+    expect(matches).toBeDisabled();
+    expect(matches).toHaveAttribute("aria-checked", "false");
+    expect(tournaments).toBeEnabled();
+    expect(tournaments).toHaveAttribute("aria-checked", "false");
+    expect(publicationPatchCalls()).toHaveLength(0);
+
+    await userEvent.click(saveButtons()[0]);
+    await screen.findByText("Saisoneinstellungen wurden gespeichert.");
+    expect(publicationPatchCalls()).toHaveLength(1);
+    expect(JSON.parse(publicationPatchCalls()[0][1].body)).toEqual({ tournamentOnly: true });
+  });
   it("saves a standings-only opt-out and keeps other publication choices untouched", async () => {
     renderCard();
     const toggle = screen.getByRole("switch", { name: "Rangliste zulassen" });
@@ -315,6 +335,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
       showNextMatch: false,
       showNextTournament: true,
       standingsEnabled: true,
+      tournamentOnly: false,
       squadWebsiteVisible: true,
       trainerTeamWebsiteVisible: true,
       trainingWebsiteVisible: true,

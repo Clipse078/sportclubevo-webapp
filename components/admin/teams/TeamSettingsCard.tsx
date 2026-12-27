@@ -84,6 +84,7 @@ type Props = {
     showNextMatch: boolean;
     showNextTournament: boolean;
     standingsEnabled?: boolean;
+    tournamentOnly?: boolean;
     squadWebsiteVisible: boolean;
     trainerTeamWebsiteVisible: boolean;
     trainingWebsiteVisible: boolean;
@@ -141,6 +142,7 @@ type PublicationValues = {
   showNextMatch: boolean;
   showNextTournament: boolean;
   standingsEnabled: boolean;
+  tournamentOnly: boolean;
   squadWebsiteVisible: boolean;
   trainerTeamWebsiteVisible: boolean;
   trainingWebsiteVisible: boolean;
@@ -159,6 +161,7 @@ function getPublicationValues(
         ? publication.showNextTournament
         : false,
     standingsEnabled: publication?.standingsEnabled !== false,
+    tournamentOnly: publication?.tournamentOnly === true,
     squadWebsiteVisible:
       typeof publication?.squadWebsiteVisible === "boolean"
         ? publication.squadWebsiteVisible
@@ -186,6 +189,7 @@ function parseSavedPublication(
     typeof record.showNextMatch !== "boolean" ||
     typeof record.showNextTournament !== "boolean" ||
     typeof record.standingsEnabled !== "boolean" ||
+    typeof record.tournamentOnly !== "boolean" ||
     typeof record.squadWebsiteVisible !== "boolean" ||
     typeof record.trainerTeamWebsiteVisible !== "boolean" ||
     typeof record.trainingWebsiteVisible !== "boolean"
@@ -197,6 +201,7 @@ function parseSavedPublication(
     showNextMatch: record.showNextMatch,
     showNextTournament: record.showNextTournament,
     standingsEnabled: record.standingsEnabled,
+    tournamentOnly: record.tournamentOnly,
     squadWebsiteVisible: record.squadWebsiteVisible,
     trainerTeamWebsiteVisible: record.trainerTeamWebsiteVisible,
     trainingWebsiteVisible: record.trainingWebsiteVisible,
@@ -243,6 +248,7 @@ export default function TeamSettingsCard({
   const canonicalShowNextMatch = currentSeasonPublication?.showNextMatch;
   const canonicalShowNextTournament = currentSeasonPublication?.showNextTournament;
   const canonicalStandingsEnabled = currentSeasonPublication?.standingsEnabled;
+  const canonicalTournamentOnly = currentSeasonPublication?.tournamentOnly;
   const canonicalSquadWebsiteVisible = currentSeasonPublication?.squadWebsiteVisible;
   const canonicalTrainerTeamWebsiteVisible =
     currentSeasonPublication?.trainerTeamWebsiteVisible;
@@ -260,6 +266,7 @@ export default function TeamSettingsCard({
     canonicalShowNextMatch,
     canonicalShowNextTournament,
     canonicalStandingsEnabled,
+    canonicalTournamentOnly,
     canonicalSquadWebsiteVisible,
     canonicalTrainerTeamWebsiteVisible,
     canonicalTrainingWebsiteVisible,
@@ -475,6 +482,9 @@ export default function TeamSettingsCard({
         ) {
           publicationBody.showNextTournament = publicationDraft.showNextTournament;
         }
+        if (isTournamentModeDirty) {
+          publicationBody.tournamentOnly = publicationDraft.tournamentOnly;
+        }
         if (isStandingsDirty) {
           publicationBody.standingsEnabled = publicationDraft.standingsEnabled;
         }
@@ -517,6 +527,9 @@ export default function TeamSettingsCard({
         }
 
         const confirmedPublication = parseSavedPublication(publicationData?.publication);
+        if (isTournamentModeDirty && confirmedPublication?.tournamentOnly !== publicationDraft.tournamentOnly) {
+          throw new Error("Der Turnierbetrieb wurde nicht bestätigt. Bitte erneut versuchen.");
+        }
         if (isStandingsDirty && confirmedPublication?.standingsEnabled !== publicationDraft.standingsEnabled) {
           throw new Error("Die Ranglisten-Einstellung wurde nicht bestätigt. Bitte erneut versuchen.");
         }
@@ -525,6 +538,7 @@ export default function TeamSettingsCard({
             showNextMatch: publicationDraft.showNextMatch,
             showNextTournament: publicationDraft.showNextTournament,
             standingsEnabled: publicationDraft.standingsEnabled,
+            tournamentOnly: publicationDraft.tournamentOnly,
             squadWebsiteVisible: publicationDraft.squadWebsiteVisible,
             trainerTeamWebsiteVisible: publicationDraft.trainerTeamWebsiteVisible,
             trainingWebsiteVisible: publicationDraft.trainingWebsiteVisible,
@@ -537,7 +551,7 @@ export default function TeamSettingsCard({
       router.refresh();
       setMessage(
         isPublicationDirty && !isTeamDirty
-          ? isStandingsDirty
+          ? isStandingsDirty || isTournamentModeDirty
             ? "Saisoneinstellungen wurden gespeichert."
             : "Website-Veröffentlichung wurde gespeichert."
           : "Team erfolgreich gespeichert.",
@@ -564,11 +578,13 @@ export default function TeamSettingsCard({
     form.sortOrder !== team.sortOrder;
 
   const isStandingsDirty = publicationDraft.standingsEnabled !== publicationBaseline.standingsEnabled;
+  const isTournamentModeDirty = publicationDraft.tournamentOnly !== publicationBaseline.tournamentOnly;
   const isPublicationDirty =
     currentSeasonPublication !== null &&
     (publicationDraft.showNextMatch !== publicationBaseline.showNextMatch ||
       publicationDraft.showNextTournament !== publicationBaseline.showNextTournament ||
       isStandingsDirty ||
+      isTournamentModeDirty ||
       publicationDraft.squadWebsiteVisible !== publicationBaseline.squadWebsiteVisible ||
       publicationDraft.trainerTeamWebsiteVisible !==
         publicationBaseline.trainerTeamWebsiteVisible ||
@@ -924,11 +940,19 @@ export default function TeamSettingsCard({
           <FormSection title="Sportangebot" description={currentSeasonPublication.seasonName}>
             <div className="space-y-2 md:col-span-2">
               <SwitchToggle
+                id="tournament-only"
+                label="Turniere statt Einzelspiele"
+                description="Blendet Einzelspiele, Resultate und Ranglisten im Team-Cockpit und auf der Teamseite aus."
+                checked={publicationDraft.tournamentOnly}
+                onChange={(checked) => updatePublicationField("tournamentOnly", checked)}
+                disabled={!canManage || submitting}
+              />
+              <SwitchToggle
                 id="standings-enabled"
                 label="Rangliste zulassen"
-                checked={publicationDraft.standingsEnabled}
+                checked={publicationDraft.standingsEnabled && !publicationDraft.tournamentOnly}
                 onChange={(checked) => updatePublicationField("standingsEnabled", checked)}
-                disabled={!canManage || submitting}
+                disabled={!canManage || submitting || publicationDraft.tournamentOnly}
               />
               <p className="text-xs text-[var(--muted)]">
                 Gilt für das Team-Cockpit und die Teamseite. Eine Rangliste ist nur mit einem passenden Liga-Datenanbieter verfügbar.
@@ -954,11 +978,11 @@ export default function TeamSettingsCard({
               <SwitchToggle
                 id="show-next-match"
                 label="Nächstes Spiel anzeigen"
-                checked={publicationDraft.showNextMatch}
+                checked={publicationDraft.showNextMatch && !publicationDraft.tournamentOnly}
                 onChange={(checked) =>
                   updatePublicationField("showNextMatch", checked)
                 }
-                disabled={!canManage || !currentSeasonPublication || submitting}
+                disabled={!canManage || !currentSeasonPublication || submitting || publicationDraft.tournamentOnly}
               />
               <SwitchToggle
                 id="show-next-tournament"

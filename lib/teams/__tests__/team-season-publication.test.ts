@@ -50,6 +50,17 @@ beforeEach(() => {
 });
 
 describe("updateTeamSeasonPublication", () => {
+  it("changes the tournament profile without rewriting publication options", async () => {
+    findFirst.mockResolvedValueOnce({ ...teamSeason(), tournamentOnly: false } as never);
+    update.mockResolvedValueOnce({ tournamentOnly: true } as never);
+
+    const result = await updateTeamSeasonPublication({
+      tenantId: "tenant-a", teamId: "team-a", teamSeasonId: "season-a", tournamentOnly: true,
+    });
+
+    expect(result).toMatchObject({ ok: true, before: { tournamentOnly: false }, publication: { tournamentOnly: true } });
+    expect(update.mock.calls[0][0].data).toEqual({ tournamentOnly: true });
+  });
   it("disables standings for one season without changing other settings", async () => {
     findFirst.mockResolvedValueOnce({ ...teamSeason(), standingsEnabled: true } as never);
     update.mockResolvedValueOnce({ standingsEnabled: false } as never);
@@ -90,6 +101,7 @@ describe("updateTeamSeasonPublication", () => {
         showNextMatch: true,
         showNextTournament: true,
         standingsEnabled: true,
+        tournamentOnly: true,
         squadWebsiteVisible: true,
         trainerTeamWebsiteVisible: true,
         trainingWebsiteVisible: true,
@@ -115,6 +127,7 @@ describe("updateTeamSeasonPublication", () => {
       showNextMatch: false,
       showNextTournament: true,
       standingsEnabled: true,
+      tournamentOnly: false,
       squadWebsiteVisible: true,
       trainerTeamWebsiteVisible: true,
       trainingWebsiteVisible: true,
@@ -143,6 +156,7 @@ describe("updateTeamSeasonPublication", () => {
         showNextMatch: true,
         showNextTournament: true,
         standingsEnabled: true,
+        tournamentOnly: true,
         squadWebsiteVisible: true,
         trainerTeamWebsiteVisible: true,
         trainingWebsiteVisible: true,
@@ -153,6 +167,7 @@ describe("updateTeamSeasonPublication", () => {
         showNextMatch: false,
         showNextTournament: true,
         standingsEnabled: true,
+        tournamentOnly: false,
         squadWebsiteVisible: true,
         trainerTeamWebsiteVisible: true,
         trainingWebsiteVisible: true,

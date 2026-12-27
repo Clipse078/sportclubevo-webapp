@@ -366,7 +366,7 @@ describe("getPublicTeamDetail — nextMatches", () => {
     expect(detail?.nextEvent).toBeNull();
   });
 
-  it("exposes the canonical next tournament with canonical club logos", async () => {
+  it.each([false, true])("keeps explicitly published tournaments and canonical logos (tournament only: %s)", async (tournamentOnly) => {
     mocks.teamFindFirst.mockResolvedValueOnce({
       id: TEAM_ID,
       name: "FC Example E1",
@@ -381,8 +381,9 @@ describe("getPublicTeamDetail — nextMatches", () => {
           shortName: "E1",
           squadWebsiteVisible: false,
           trainerTeamWebsiteVisible: false,
-          showNextMatch: false,
+          showNextMatch: tournamentOnly,
           showNextTournament: true,
+          tournamentOnly,
           season: { key: "2026-2027", name: "Saison 2026/27" },
         },
       ],
@@ -457,6 +458,14 @@ describe("getPublicTeamDetail — nextMatches", () => {
         },
       ],
     });
+    expect(detail?.publication).toEqual({ showNextMatch: false, showNextTournament: true });
     expect(detail?.nextEvent?.type).toBe("TOURNAMENT");
+    if (tournamentOnly) {
+      expect(mocks.matchEventFindMany).not.toHaveBeenCalled();
+      expect(mocks.fetchTeamStandingsForMapping).not.toHaveBeenCalled();
+      expect(detail?.nextMatches).toEqual([]);
+      expect(detail?.results).toEqual([]);
+      expect(detail?.standings).toBeNull();
+    }
   });
 });

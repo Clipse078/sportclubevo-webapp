@@ -28,6 +28,7 @@ export default async function TeamCockpitLayout({
   const { team, canManage, canDelete } = await requireTeamCockpitAccess(teamId);
 
   const displayTitle = buildTeamCockpitDisplayTitle(team);
+  const showMatches = team.currentSeasonPublication?.tournamentOnly !== true;
 
   return (
     <PageShell fullWidth>
@@ -35,9 +36,12 @@ export default async function TeamCockpitLayout({
         title={displayTitle}
         description={buildTeamCockpitMetaLine(team)}
         headerBadge={
-          <Badge variant={team.isActive ? "success" : "outline"}>
-            {team.isActive ? "Aktiv" : "Archiviert"}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant={team.isActive ? "success" : "outline"}>
+              {team.isActive ? "Aktiv" : "Archiviert"}
+            </Badge>
+            {!showMatches && <Badge variant="outline">Turnierbetrieb</Badge>}
+          </div>
         }
         breadcrumbs={[
           { label: "Teams", href: "/dashboard/teams" },
@@ -56,6 +60,7 @@ export default async function TeamCockpitLayout({
             teamId={team.id}
             canManage={canManage}
             canDelete={canDelete}
+            showMatches={showMatches}
             showStandings={team.currentSeasonSfvMapping != null && team.currentSeasonPublication?.standingsEnabled !== false}
           />
         }

@@ -17,6 +17,7 @@ const publicationUpdateSchema = z
     showNextMatch: z.boolean().optional(),
     showNextTournament: z.boolean().optional(),
     standingsEnabled: z.boolean().optional(),
+    tournamentOnly: z.boolean().optional(),
     squadWebsiteVisible: z.boolean().optional(),
     trainerTeamWebsiteVisible: z.boolean().optional(),
     trainingWebsiteVisible: z.boolean().optional(),
@@ -27,6 +28,7 @@ const publicationUpdateSchema = z
       value.showNextMatch !== undefined ||
       value.showNextTournament !== undefined ||
       value.standingsEnabled !== undefined ||
+      value.tournamentOnly !== undefined ||
       value.squadWebsiteVisible !== undefined ||
       value.trainerTeamWebsiteVisible !== undefined ||
       value.trainingWebsiteVisible !== undefined,
@@ -78,8 +80,9 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     );
   }
 
-  if (parsed.data.standingsEnabled !== undefined && access.session.user?.isImpersonating) {
-    return NextResponse.json({ error: "Ranglisten-Einstellungen erfordern eine eigene Sitzung." }, { status: 403 });
+  const changesSportMode = parsed.data.standingsEnabled !== undefined || parsed.data.tournamentOnly !== undefined;
+  if (changesSportMode && access.session.user?.isImpersonating) {
+    return NextResponse.json({ error: "Sportangebot-Einstellungen erfordern eine eigene Sitzung." }, { status: 403 });
   }
 
   const { teamId, teamSeasonId } = await params;
@@ -116,9 +119,9 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   revalidatePath(`/dashboard/teams/${teamId}`, "layout");
 
   return NextResponse.json({
-    message: parsed.data.standingsEnabled === undefined
-      ? "Website-Veröffentlichung wurde gespeichert."
-      : "Saisoneinstellungen wurden gespeichert.",
+    message: changesSportMode
+      ? "Saisoneinstellungen wurden gespeichert."
+      : "Website-Veröffentlichung wurde gespeichert.",
     publication: result.publication,
   });
 }

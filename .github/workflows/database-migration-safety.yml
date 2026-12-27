@@ -74,3 +74,9 @@ jobs:
           npx --no-install vitest run --maxWorkers=2 \
             lib/people/__tests__/team-placement-membership-default.test.ts \
             'app/api/teams/[teamId]/team-seasons/[teamSeasonId]/org-units/__tests__/membership-default.test.ts'
+      - name: Verify tournament mode on team programme and public team surfaces
+        run: >-
+          npx --no-install vitest run --maxWorkers=2
+          lib/programme-engine/__tests__/sce-activity-create-01i-programme-engine.test.ts
+          lib/website/__tests__/public-teams-feed-next-matches.test.ts
+          'app/(admin)/dashboard/teams/[teamId]/__tests__/tournament-only.test.tsx'

@@ -7,6 +7,14 @@ import {
 const TEAM_ID = "team-abc";
 
 describe("team cockpit tab config", () => {
+  it("retains programme, roster and attendance for tournament-only team seasons", () => {
+    const config = buildTeamCockpitTabNavigationConfig({
+      teamId: TEAM_ID, showAdministration: true, showMatches: false,
+    });
+    const keys = config.tabs.map(tab => tab.key);
+    expect(keys).toEqual(expect.arrayContaining(["programm", "kader", "anwesenheit", "teilnahmen"]));
+    for (const matchTab of ["spiele", "resultate", "rangliste"]) expect(keys).not.toContain(matchTab);
+  });
   it("hides standings without affecting the adjacent team sections", () => {
     const config = buildTeamCockpitTabNavigationConfig({
       teamId: TEAM_ID,

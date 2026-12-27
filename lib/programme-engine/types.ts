@@ -7,6 +7,8 @@ export type ProgrammeScope =
       kind: "TEAM";
       teamId: string;
       teamSeasonId: string;
+      /** Server-derived team season presentation policy. */
+      showMatches?: boolean;
       /** Team's assigned org unit (exact-unit Club Event relevance). */
       orgUnitId: string | null;
     }

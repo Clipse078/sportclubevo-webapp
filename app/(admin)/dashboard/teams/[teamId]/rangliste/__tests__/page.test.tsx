@@ -19,14 +19,14 @@ beforeEach(() => {
   mocks.sportingData.mockResolvedValue({ standings: null });
 });
 
-function teamSeason(standingsEnabled: boolean, currentSeasonSfvMapping: object | null) {
+function teamSeason(standingsEnabled: boolean, currentSeasonSfvMapping: object | null, tournamentOnly = false) {
   return {
     tenantId: "tenant-a",
     tenant: { name: "Synth Club" },
     team: {
       id: "team-a",
       name: "Team A",
-      teamSeasons: [{ id: "season-a", season: { key: "2026-2027" }, standingsEnabled }],
+      teamSeasons: [{ id: "season-a", season: { key: "2026-2027" }, standingsEnabled, tournamentOnly }],
       currentTeamSeasonId: "season-a",
       currentSeasonSfvMapping,
     },
@@ -41,6 +41,15 @@ it("serves an unavailable state to direct links without querying sporting data w
   expect(result.props).toMatchObject({ standings: null, hasProviderMapping: false });
   expect(mocks.sportingData).not.toHaveBeenCalled();
   expect(mocks.crest).not.toHaveBeenCalled();
+});
+
+it("suppresses a bookmarked league table even when the stored settings and provider would allow one", async () => {
+  mocks.access.mockResolvedValue(teamSeason(true, { externalTeamId: 2 }, true));
+
+  const result = await TeamRanglistePage({ params });
+
+  expect(result.props).toMatchObject({ standings: null, hasProviderMapping: false });
+  expect(mocks.sportingData).not.toHaveBeenCalled();
 });
 
 it("cannot turn missing provider evidence into standings", async () => {

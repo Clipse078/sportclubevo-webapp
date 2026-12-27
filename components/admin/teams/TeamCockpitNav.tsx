@@ -33,17 +33,19 @@ type Props = {
   canManage: boolean;
   canDelete: boolean;
   showStandings?: boolean;
+  showMatches?: boolean;
 };
 
 /**
  * Team Cockpit secondary navigation — Finance-aligned `SceContextTabs` on route segments.
  */
-export default function TeamCockpitNav({ teamId, canManage, canDelete, showStandings }: Props) {
+export default function TeamCockpitNav({ teamId, canManage, canDelete, showStandings, showMatches }: Props) {
   const showAdministration = canManage || canDelete;
   const config = buildTeamCockpitTabNavigationConfig({
     teamId,
     showAdministration,
     showStandings,
+    showMatches,
   });
 
   return (

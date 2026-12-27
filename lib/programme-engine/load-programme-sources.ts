@@ -542,7 +542,7 @@ export async function loadProgrammeSourceItems(
 ): Promise<ProgrammeItem[]> {
   const [training, matches, tournaments, clubEvents] = await Promise.all([
     loadTrainingProgrammeItems(ctx, scope),
-    loadMatchProgrammeItems(ctx, scope),
+    scope.kind === "TEAM" && scope.showMatches === false ? [] : loadMatchProgrammeItems(ctx, scope),
     loadTournamentProgrammeItems(ctx, scope),
     loadClubEventProgrammeItems(ctx, scope),
   ]);

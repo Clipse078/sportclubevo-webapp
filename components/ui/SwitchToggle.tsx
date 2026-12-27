@@ -96,7 +96,10 @@ export function SwitchToggle({
   checked,
   onChange,
   disabled = false,
+  "aria-describedby": ariaDescribedBy,
 }: SwitchToggleProps2) {
+  const descriptionId = description ? `${id}-description` : undefined;
+  const describedBy = [ariaDescribedBy, descriptionId].filter(Boolean).join(" ") || undefined;
   return (
     <label
       htmlFor={id}
@@ -106,7 +109,7 @@ export function SwitchToggle({
       <div className="min-w-0">
         <span className="block text-sm font-medium text-[var(--foreground)]">{label}</span>
         {description ? (
-          <span className="block text-xs text-[var(--muted)]">{description}</span>
+          <span id={descriptionId} className="block text-xs text-[var(--muted)]">{description}</span>
         ) : null}
       </div>
       <SwitchThumb
@@ -115,6 +118,7 @@ export function SwitchToggle({
         onChange={onChange}
         disabled={disabled}
         aria-label={label}
+        aria-describedby={describedBy}
       />
     </label>
   );

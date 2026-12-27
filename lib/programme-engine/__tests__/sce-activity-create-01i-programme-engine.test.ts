@@ -85,6 +85,21 @@ describe("SCE-ACTIVITY-CREATE-01I — Programme Engine", () => {
     mocks.teamFindMany.mockResolvedValue([]);
   });
 
+  it("skips match queries for a tournament-only team while keeping the other sources", async () => {
+    await queryProgramme({
+      tenantId: "tenant-a",
+      timeZone: "Europe/Zurich",
+      userId: "fixture",
+      permissionKeys: [],
+      scope: { kind: "TEAM", teamId: "team-a", teamSeasonId: "season-a", orgUnitId: null, showMatches: false },
+    });
+
+    expect(mocks.listMatchcenterMatches).not.toHaveBeenCalled();
+    expect(mocks.listTournaments).toHaveBeenCalledTimes(1);
+    expect(mocks.listTrainingSessions).toHaveBeenCalledTimes(1);
+    expect(mocks.eventFindMany).toHaveBeenCalledTimes(1);
+  });
+
   it("buildProgrammeItemId is stable and deterministic", () => {
     expect(buildProgrammeItemId("MATCH", "e1")).toBe("MATCH:e1");
     expect(buildProgrammeResourceKey("TRAINING", "s1")).toBe("training-session:s1");

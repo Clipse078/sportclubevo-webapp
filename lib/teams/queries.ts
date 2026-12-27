@@ -280,6 +280,7 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
           showNextMatch: true,
           showNextTournament: true,
           standingsEnabled: true,
+          tournamentOnly: true,
           season: {
             select: {
               id: true,
@@ -475,6 +476,7 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
           showNextMatch: activeSeasonEntry.showNextMatch,
           showNextTournament: activeSeasonEntry.showNextTournament,
           standingsEnabled: activeSeasonEntry.standingsEnabled,
+          tournamentOnly: activeSeasonEntry.tournamentOnly,
           squadWebsiteVisible: activeSeasonEntry.squadWebsiteVisible,
           trainerTeamWebsiteVisible: activeSeasonEntry.trainerTeamWebsiteVisible,
           trainingWebsiteVisible: activeSeasonEntry.trainingWebsiteVisible,

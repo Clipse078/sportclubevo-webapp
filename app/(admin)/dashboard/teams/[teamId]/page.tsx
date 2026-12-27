@@ -59,8 +59,11 @@ export default async function TeamOverviewPage({ params }: Props) {
     ));
   }
 
-  const showStandings = team.currentSeasonSfvMapping != null && activeSeason?.standingsEnabled !== false;
-  const tenantClubCrestUrlPromise = getTenantClubCrestUrlCached(tenantId);
+  const showMatches = activeSeason?.tournamentOnly !== true;
+  const showStandings = showMatches && team.currentSeasonSfvMapping != null && activeSeason?.standingsEnabled !== false;
+  const tenantClubCrestUrlPromise = showMatches && activeSeason
+    ? getTenantClubCrestUrlCached(tenantId)
+    : Promise.resolve(null);
 
   const [availableOrgUnits, availableCompetitions, trainingSchedule, sportingData] =
     await Promise.all([
@@ -69,7 +72,7 @@ export default async function TeamOverviewPage({ params }: Props) {
       team.currentTeamSeasonId
         ? getTeamTrainingSchedule(tenantId, team.currentTeamSeasonId)
         : Promise.resolve([]),
-      team.currentTeamSeasonId && activeSeason
+      showMatches && team.currentTeamSeasonId && activeSeason
         ? tenantClubCrestUrlPromise.then((tenantLogoUrl) =>
             getTeamCockpitSportingData({
             tenantId,
@@ -112,6 +115,7 @@ export default async function TeamOverviewPage({ params }: Props) {
       latestResult={sportingData?.results[0] ?? null}
       standings={sportingData?.standings ?? null}
       showStandings={showStandings}
+      showMatches={showMatches}
       trainingSchedule={trainingSchedule}
       composition={{
         seasonLabel: cockpitMetrics.seasonLabel,

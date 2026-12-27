@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import TeamResultsView from "@/components/admin/teams/results/TeamResultsView";
 import { requireTeamCockpitAccess } from "@/lib/teams/team-cockpit-layout";
 import {
@@ -17,6 +18,9 @@ export default async function TeamResultatePage({ params }: Props) {
 
   const activeSeason =
     team.teamSeasons.find((entry) => entry.id === team.currentTeamSeasonId) ?? null;
+  if (activeSeason?.tournamentOnly) {
+    redirect(`/dashboard/teams/${encodeURIComponent(team.id)}/programm`);
+  }
 
   const [tenantClubCrestUrl, spieldetailsTeamId] = await Promise.all([
     getTenantClubCrestUrlCached(tenantId),

@@ -150,6 +150,7 @@ export async function getPublicTeams(
           displayName: true,
           shortName: true,
           standingsEnabled: true,
+          tournamentOnly: true,
           season: { select: { key: true, name: true } },
           // TEAM-CORE-02: canonical OrgUnit grouping via TeamSeasonOrgUnit
           orgUnits: { select: seasonPlacementSelect },
@@ -197,7 +198,7 @@ export async function getPublicTeams(
       orgUnit,
       _teamSeasonId: activeSeason?.id ?? null,
       _seasonKey: activeSeason?.season.key ?? null,
-      _standingsEnabled: activeSeason.standingsEnabled,
+      _standingsEnabled: activeSeason.tournamentOnly !== true && activeSeason.standingsEnabled !== false,
       // Keep _sortKey for application-level secondary sort; dropped before return
       _orgUnitSortOrder: orgUnit?.sortOrder ?? Number.MAX_SAFE_INTEGER,
       _teamSortOrder: team.sortOrder,
@@ -355,6 +356,7 @@ export async function getPublicTeamDetail(
           showNextMatch: true,
           showNextTournament: true,
           standingsEnabled: true,
+          tournamentOnly: true,
           season: { select: { key: true, name: true } },
         },
       },
@@ -484,7 +486,7 @@ export async function getPublicTeamDetail(
   let standings: PublicTeamStandings | null = null;
   let nextTournament: PublicWebsiteTournamentItem | null = null;
   const publication: PublicTeamPublication = {
-    showNextMatch: teamSeason?.showNextMatch ?? true,
+    showNextMatch: teamSeason?.tournamentOnly !== true && (teamSeason?.showNextMatch ?? true),
     showNextTournament: teamSeason?.showNextTournament ?? false,
   };
 
@@ -505,7 +507,9 @@ export async function getPublicTeamDetail(
           : null;
       }
     }
+  }
 
+  if (teamSeason && !teamSeason.tournamentOnly) {
     const tenant = await prisma.tenant.findUnique({
       where: { id: input.tenantId },
       select: { name: true, logoUrl: true },

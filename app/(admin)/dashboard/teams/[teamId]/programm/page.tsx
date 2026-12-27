@@ -38,11 +38,13 @@ export default async function TeamProgrammePage({ params, searchParams }: Props)
     );
   }
 
+  const showMatches = team.currentSeasonPublication?.tournamentOnly !== true;
   const rawParams = (await searchParams) ?? {};
   const timeZone = tenant.timezone ?? "Europe/Zurich";
   const locale = tenant.locale ?? "de-CH";
   const now = new Date();
   const urlState = parseProgrammeUrlState(rawParams);
+  if (!showMatches) urlState.activityKinds = urlState.activityKinds.filter(kind => kind !== "MATCH");
 
   const monthWindow = resolveMatchcenterMonthWindow({
     now,
@@ -71,6 +73,7 @@ export default async function TeamProgrammePage({ params, searchParams }: Props)
       teamId: team.id,
       teamSeasonId,
       orgUnitId: team.orgUnitId ?? null,
+      showMatches,
     },
     filters: programmeFiltersFromUrlState(urlState),
   });

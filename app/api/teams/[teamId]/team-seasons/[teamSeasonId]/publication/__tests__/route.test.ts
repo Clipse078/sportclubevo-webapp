@@ -85,6 +85,15 @@ describe("PATCH TeamSeason publication", () => {
     });
   });
 
+  it("accepts the explicit tournament mode without changing the next tournament publication preference", async () => {
+    const response = await PATCH(request({ tournamentOnly: true }), context);
+
+    expect(response.status).toBe(200);
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledExactlyOnceWith({
+      tenantId: "tenant-a", teamId: "team-a", teamSeasonId: "season-a", tournamentOnly: true,
+    });
+  });
+
   it("rejects a forged standings value", async () => {
     const response = await PATCH(request({ standingsEnabled: "false" }), context);
 

@@ -3066,6 +3066,8 @@ model TeamSeason {
   showNextTournament        Boolean           @default(false)
   /// A season may suppress league standings even with a valid provider mapping.
   standingsEnabled          Boolean           @default(true)
+  /// Hides standalone matches and standings from this season's team surfaces.
+  tournamentOnly            Boolean           @default(false)
   createdAt                 DateTime          @default(now())
   updatedAt                 DateTime          @updatedAt
 

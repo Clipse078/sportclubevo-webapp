@@ -63,6 +63,7 @@ type Team = {
     showNextMatch: boolean;
     showNextTournament: boolean;
     standingsEnabled?: boolean;
+    tournamentOnly?: boolean;
     squadWebsiteVisible: boolean;
     trainerTeamWebsiteVisible: boolean;
     trainingWebsiteVisible: boolean;
@@ -75,6 +76,7 @@ type Props = {
   latestResult: TeamCockpitResult | null;
   standings: TeamCockpitStandings | null;
   showStandings?: boolean;
+  showMatches?: boolean;
   trainingSchedule: TeamTrainingScheduleEntry[];
   composition?: Pick<React.ComponentProps<typeof TeamCompositionSummary>, 'players' | 'coaches' | 'seasonLabel'>;
   playerCount: number;
@@ -97,6 +99,7 @@ export default function TeamCockpitOverviewContent({
   latestResult,
   standings,
   showStandings,
+  showMatches = true,
   trainingSchedule,
   composition,
   playerCount,
@@ -120,14 +123,16 @@ export default function TeamCockpitOverviewContent({
         />
       </div>
 
-      <TeamSportingSnapshot
-        teamId={team.id}
-        nextMatch={nextMatch}
-        latestResult={latestResult}
-        standings={standings}
-        showStandings={showStandings}
-        formatConfig={formatConfig}
-      />
+      {showMatches && (
+        <TeamSportingSnapshot
+          teamId={team.id}
+          nextMatch={nextMatch}
+          latestResult={latestResult}
+          standings={standings}
+          showStandings={showStandings}
+          formatConfig={formatConfig}
+        />
+      )}
 
       {relatedTasksPanel}
 

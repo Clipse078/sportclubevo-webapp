@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import TeamUpcomingMatchesView from "@/components/admin/teams/upcoming-matches/TeamUpcomingMatchesView";
 import { requireTeamCockpitAccess } from "@/lib/teams/team-cockpit-layout";
 import {
@@ -16,6 +17,9 @@ export default async function TeamSpielePage({ params }: Props) {
 
   const activeSeason =
     team.teamSeasons.find((entry) => entry.id === team.currentTeamSeasonId) ?? null;
+  if (activeSeason?.tournamentOnly) {
+    redirect(`/dashboard/teams/${encodeURIComponent(team.id)}/programm`);
+  }
 
   const tenantClubCrestUrl = await getTenantClubCrestUrlCached(tenantId);
 

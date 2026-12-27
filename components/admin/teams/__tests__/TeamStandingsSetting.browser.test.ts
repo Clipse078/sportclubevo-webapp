@@ -39,9 +39,10 @@ browserTest("season standings setting saves explicitly and reflows on small and 
         const initial = {
           seasonName: "Saison 2026/27", showNextMatch: true, showNextTournament: false,
           squadWebsiteVisible: true, trainerTeamWebsiteVisible: true,
-          trainingWebsiteVisible: true, standingsEnabled: true,
+          trainingWebsiteVisible: true, standingsEnabled: true, tournamentOnly: false,
         };
         window.fixtureCalls = [];
+        let storedPublication = initial;
         window.fetch = async (url, init) => {
           if (url.endsWith("/org-units") && !init.method) {
             window.fixtureCalls.push({ url, method: "GET" });
@@ -53,18 +54,18 @@ browserTest("season standings setting saves explicitly and reflows on small and 
           }
           const changed = JSON.parse(init.body);
           window.fixtureCalls.push({ url, method: init.method, changed });
-          return url.endsWith("/org-units")
-            ? Response.json({ overrideCategoryId: changed.categoryId })
-            : Response.json({ publication: { ...initial, ...changed } });
+          if (url.endsWith("/org-units")) return Response.json({ overrideCategoryId: changed.categoryId });
+          storedPublication = { ...storedPublication, ...changed };
+          return Response.json({ publication: storedPublication });
         };
 
         function Fixture() {
           const [publication, setPublication] = useState(initial);
           return (
             <main>
-              <TeamSportingSnapshot teamId={team.id} nextMatch={null} latestResult={null}
+              {!publication.tournamentOnly && <TeamSportingSnapshot teamId={team.id} nextMatch={null} latestResult={null}
                 standings={null} showStandings={publication.standingsEnabled}
-                formatConfig={{ timezone: "Europe/Zurich", locale: "de-CH" }} />
+                formatConfig={{ timezone: "Europe/Zurich", locale: "de-CH" }} />}
               <TeamSettingsCard team={team} currentTeamSeasonId="season-fixture"
                 currentSeasonPublication={publication} currentParticipationType="COMPETITION"
                 availableOrgUnits={[]} availableCompetitions={[]}
@@ -197,6 +198,19 @@ browserTest("season standings setting saves explicitly and reflows on small and 
       url: "/api/teams/team-fixture/team-seasons/season-fixture/org-units", method: "PATCH",
       changed: { action: "membership-default", orgUnitId: "junioren", categoryId: "guest", expectedCategoryId: null },
     });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const tournamentMode = page.getByRole("switch", { name: "Turniere statt Einzelspiele" });
+    await tournamentMode.focus();
+    await tournamentMode.press("Space");
+    expect(await page.getByRole("switch", { name: "Nächstes Spiel anzeigen" }).isDisabled()).toBe(true);
+    expect(await page.getByRole("switch", { name: "Nächstes Turnier anzeigen" }).isEnabled()).toBe(true);
+    await page.locator('label[for="tournament-only"]').screenshot({ path: "test-results/sce-team-standings/tournament-only-390.png" });
+    await save.click();
+    await page.getByTestId("team-sporting-snapshot").waitFor({ state: "detached" });
+    const modeCalls = await page.evaluate(() => Reflect.get(window, "fixtureCalls"));
+    expect(modeCalls[3]).toMatchObject({ method: "PATCH", changed: { tournamentOnly: true } });
+    expect(modeCalls[3].changed).not.toHaveProperty("showNextTournament");
 
     await mount(true);
     expect(await defaultDisclosure.count()).toBe(0);

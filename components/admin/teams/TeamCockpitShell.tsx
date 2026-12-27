@@ -86,6 +86,7 @@ type Team = {
     showNextMatch: boolean;
     showNextTournament: boolean;
     standingsEnabled?: boolean;
+    tournamentOnly?: boolean;
     squadWebsiteVisible: boolean;
     trainerTeamWebsiteVisible: boolean;
     trainingWebsiteVisible: boolean;
@@ -149,6 +150,7 @@ export default function TeamCockpitShell({
     showNextMatch: boolean;
     showNextTournament: boolean;
     standingsEnabled: boolean;
+    tournamentOnly: boolean;
     squadWebsiteVisible: boolean;
     trainerTeamWebsiteVisible: boolean;
     trainingWebsiteVisible: boolean;
@@ -162,6 +164,7 @@ export default function TeamCockpitShell({
               showNextMatch: publication.showNextMatch,
               showNextTournament: publication.showNextTournament,
               standingsEnabled: publication.standingsEnabled,
+              tournamentOnly: publication.tournamentOnly,
               squadWebsiteVisible: publication.squadWebsiteVisible,
               trainerTeamWebsiteVisible: publication.trainerTeamWebsiteVisible,
               trainingWebsiteVisible: publication.trainingWebsiteVisible,

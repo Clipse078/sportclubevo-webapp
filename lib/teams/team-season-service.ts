@@ -679,6 +679,7 @@ export type UpdateTeamSeasonPublicationInput = {
   showNextMatch?: boolean;
   showNextTournament?: boolean;
   standingsEnabled?: boolean;
+  tournamentOnly?: boolean;
   squadWebsiteVisible?: boolean;
   trainerTeamWebsiteVisible?: boolean;
   trainingWebsiteVisible?: boolean;
@@ -688,6 +689,7 @@ export type TeamSeasonPublicationSettings = {
   showNextMatch: boolean;
   showNextTournament: boolean;
   standingsEnabled: boolean;
+  tournamentOnly: boolean;
   squadWebsiteVisible: boolean;
   trainerTeamWebsiteVisible: boolean;
   trainingWebsiteVisible: boolean;
@@ -713,7 +715,7 @@ export type UpdateTeamSeasonPublicationResult =
  * Updates only explicitly supplied TeamSeason publication controls.
  *
  * The owning Team and its tenant are validated before writing. These flags
- * govern public team presentation and the seasonal standings capability.
+ * govern team views and public presentation for the selected season.
  * Match, tournament, squad and trainer records remain untouched.
  */
 export async function updateTeamSeasonPublication(
@@ -730,6 +732,7 @@ export async function updateTeamSeasonPublication(
       showNextMatch: true,
       showNextTournament: true,
       standingsEnabled: true,
+      tournamentOnly: true,
       squadWebsiteVisible: true,
       trainerTeamWebsiteVisible: true,
       trainingWebsiteVisible: true,
@@ -755,6 +758,9 @@ export async function updateTeamSeasonPublication(
   }
   if (input.standingsEnabled !== undefined) {
     data.standingsEnabled = input.standingsEnabled;
+  }
+  if (input.tournamentOnly !== undefined) {
+    data.tournamentOnly = input.tournamentOnly;
   }
   if (input.squadWebsiteVisible !== undefined) {
     data.squadWebsiteVisible = input.squadWebsiteVisible;
@@ -786,6 +792,7 @@ export async function updateTeamSeasonPublication(
         showNextMatch: true,
         showNextTournament: true,
         standingsEnabled: true,
+        tournamentOnly: true,
         squadWebsiteVisible: true,
         trainerTeamWebsiteVisible: true,
         trainingWebsiteVisible: true,
@@ -798,6 +805,7 @@ export async function updateTeamSeasonPublication(
         showNextMatch: teamSeason.showNextMatch,
         showNextTournament: teamSeason.showNextTournament,
         standingsEnabled: teamSeason.standingsEnabled,
+        tournamentOnly: teamSeason.tournamentOnly,
         squadWebsiteVisible: teamSeason.squadWebsiteVisible,
         trainerTeamWebsiteVisible: teamSeason.trainerTeamWebsiteVisible,
         trainingWebsiteVisible: teamSeason.trainingWebsiteVisible,

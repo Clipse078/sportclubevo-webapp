@@ -55,6 +55,7 @@ export function buildTeamCockpitTabNavigationConfig(input: {
   teamId: string;
   showAdministration: boolean;
   showStandings?: boolean;
+  showMatches?: boolean;
 }): ContextTabNavigationConfig<TeamCockpitTabId> {
   const tabRoutes = buildTeamTabRoutes(input.teamId);
   const teamBase = buildTeamBasePath(input.teamId);
@@ -70,7 +71,11 @@ export function buildTeamCockpitTabNavigationConfig(input: {
     { key: "dokumente", label: "Dokumente", placement: "primary" },
   ];
 
-  const tabs = primaryTabs.filter(tab => tab.key !== "rangliste" || input.showStandings !== false);
+  const tabs = primaryTabs.filter(tab => {
+    if (tab.key === "rangliste") return input.showStandings !== false && input.showMatches !== false;
+    if (tab.key === "resultate") return input.showMatches !== false;
+    return true;
+  });
 
   if (input.showAdministration) {
     tabs.push({
@@ -80,8 +85,10 @@ export function buildTeamCockpitTabNavigationConfig(input: {
     });
   }
 
+  if (input.showMatches !== false) {
+    tabs.push({ key: "spiele", label: "Nächste Spiele", placement: "overflow" });
+  }
   tabs.push(
-    { key: "spiele", label: "Nächste Spiele", placement: "overflow" },
     { key: "anwesenheit", label: "Anwesenheit", placement: "overflow" },
     { key: "teilnahmen", label: "Teilnahmen", placement: "overflow" },
   );
