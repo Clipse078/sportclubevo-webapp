@@ -170,13 +170,19 @@ describe("FIN-03B-R3 regression (R1 slicer + budget semantics)", () => {
     join(process.cwd(), "components/admin/finance/FinanceMeasurementPeriodSlicer.tsx"),
     "utf8",
   );
-  const actualsPage = readFileSync(
+  const actualsRoute = readFileSync(
     join(process.cwd(), "app/(admin)/dashboard/finance/actuals/page.tsx"),
+    "utf8",
+  );
+  const actualsPage = readFileSync(
+    join(process.cwd(), "app/(admin)/dashboard/finance/actuals/WorkspaceView.tsx"),
     "utf8",
   );
 
   it("23–25 Sep–Okt, Q1, and URL persistence unchanged", () => {
-    expect(slicer).toContain("resolveNextMonthRangeSelection");
+    expect(slicer).toContain("<FinancePeriod");
+    expect(slicer).toContain("onRangeChange(a?keys.indexOf(a):0,b?keys.indexOf(b):keys.length-1)");
+    expect(actualsRoute).toContain("<FinanceActualsPage searchParams={props.searchParams}");
     expect(actualsPage).toContain("parseFinanceMeasurementPeriodFromSearchParams");
     expect(actualsPanel).toContain("FinanceQuarterPeriodSlicer");
     expect(actualsPanel).toContain("periodStartIndex");

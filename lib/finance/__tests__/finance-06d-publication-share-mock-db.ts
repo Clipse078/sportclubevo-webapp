@@ -49,7 +49,7 @@ function rowMatchesWhere(row: ShareRow, where: Record<string, unknown>): boolean
 }
 
 export function makePublicationShareMockPrisma(store: PublicationShareMockStore) {
-  const base = makePublicationMockPrisma(store) as Record<string, unknown>;
+  const base = makePublicationMockPrisma(store) as unknown as Record<string, unknown>;
   const db = {
     ...base,
     financePublicationShare: {
@@ -255,7 +255,7 @@ export function makePublicationShareMockPrisma(store: PublicationShareMockStore)
     user: {
       findFirst: async () => null,
     },
-    $transaction: async <T>(fn: (tx: typeof db) => Promise<T>) => fn(db),
+    $transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(db),
   };
 
   return db as unknown as import("@prisma/client").PrismaClient;

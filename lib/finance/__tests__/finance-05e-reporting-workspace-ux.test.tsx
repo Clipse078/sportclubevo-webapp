@@ -209,7 +209,9 @@ describe("FIN-05E reporting workspace UX", () => {
   it("wires investigation workspace on reports route", () => {
     expect(reportsPage).toContain("FinanceReportingInvestigationWorkspace");
     expect(reportsPage).toContain('searchParams: Promise<{ yearId?: string; account?: string; group?: string }>');
-    expect(reportsPage).toContain('t("reporting.investigation.pageDescription")');
+    expect(reportsPage).toContain('title: t("reporting.pnl.pageTitle")');
+    expect(reportsPage).toContain("<FinanceReportingInvestigationWorkspace");
+    expect(reportsPage).toContain("model={serialized}");
   });
 
   it("uses server action for lazy detail load", () => {

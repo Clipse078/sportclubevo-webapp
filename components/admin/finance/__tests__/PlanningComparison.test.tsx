@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { PlanningComparison } from "../PlanningComparison";
 import messages from "@/messages/de.json";
@@ -32,7 +32,8 @@ it("distinguishes missing measures from zero, reverses expense impact and expand
   const view=()=> <NextIntlClientProvider locale="de" messages={messages}>
     <PlanningComparison model={model} locale="de-CH"/></NextIntlClientProvider>;
   const ui=render(view());
-  expect(ui.getAllByText("0.00").length).toBe(4);
+  expect(within(ui.getByRole("table")).getAllByText("0.00")).toHaveLength(4);
+  expect(ui.getAllByText("0.00")).toHaveLength(5); // also the newly visible result strip
   expect(ui.container.querySelector('[data-tone="bad"]')?.textContent).toBe("+15.00");
   fireEvent.click(ui.getByText("Ausgaben"));
   expect(ui.queryByText("Platz")).toBeNull();

@@ -1,3 +1,4 @@
+import type { PrismaClient } from "@prisma/client";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -380,7 +381,8 @@ function makeAdoptionDb(store: AdoptionStore) {
     financeConfiguration: {},
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(db),
   };
-  return db;
+  // The disposable mock provides only the delegates exercised by these tests.
+  return db as unknown as PrismaClient;
 }
 
 function seedAdoptionStore(): AdoptionStore {
@@ -600,7 +602,7 @@ describe("FIN-04B-06R1 forecast workspace version resolution", () => {
       financeBudget: {
         findUnique: async () => null,
       },
-    };
+    } as unknown as PrismaClient;
     await adoptProjectionForYear(db, ctx(), {
       financeYearId: yearId,
       expectedSourceForecastVersionId: "fv-1",
@@ -618,8 +620,13 @@ describe("FIN-04B-06R1 forecast workspace version resolution", () => {
 
 describe("FIN-04B-06 dashboard regression guards", () => {
   it("remounts forecast workspace when canonical forecast version id changes", () => {
-    const source = readFileSync(
+    const route = readFileSync(
       join(process.cwd(), "app/(admin)/dashboard/finance/forecast/page.tsx"),
+      "utf8",
+    );
+    expect(route).toContain("<FinanceForecastPage searchParams={props.searchParams}");
+    const source = readFileSync(
+      join(process.cwd(), "app/(admin)/dashboard/finance/forecast/WorkspaceView.tsx"),
       "utf8",
     );
     expect(source).toContain("key={snapshot?.versionId");

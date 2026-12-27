@@ -17,8 +17,12 @@ const evolutionChart = readFileSync(
   ),
   "utf8",
 );
-const page = readFileSync(
+const pageRoute = readFileSync(
   join(process.cwd(), "app/(admin)/dashboard/finance/forecast/page.tsx"),
+  "utf8",
+);
+const page = readFileSync(
+  join(process.cwd(), "app/(admin)/dashboard/finance/forecast/WorkspaceView.tsx"),
   "utf8",
 );
 const de = readFileSync(join(process.cwd(), "messages/de.json"), "utf8");
@@ -86,6 +90,7 @@ describe("FIN-04C-05 rolling forecast workspace UX", () => {
       "utf8",
     );
     expect(queryService).toContain("getCurrentForecastVsApprovedBudget");
+    expect(pageRoute).toContain("<FinanceForecastPage searchParams={props.searchParams}");
     expect(page).toContain("loadForecastWorkspaceRollingUxData");
     expect(de).toContain("Kein genehmigtes Budget");
   });

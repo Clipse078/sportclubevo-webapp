@@ -66,7 +66,7 @@ export function createPublicationDistributionMockStore(): PublicationDistributio
 }
 
 export function makePublicationDistributionMockPrisma(store: PublicationDistributionMockStore) {
-  const base = makePublicationShareMockPrisma(store) as Record<string, unknown>;
+  const base = makePublicationShareMockPrisma(store) as unknown as Record<string, unknown>;
   const db = {
     ...base,
     tenant: {
@@ -225,7 +225,7 @@ export function makePublicationDistributionMockPrisma(store: PublicationDistribu
         return row;
       },
     },
-    $transaction: async <T>(fn: (tx: typeof db) => Promise<T>) => fn(db),
+    $transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(db),
   };
   return db as unknown as import("@prisma/client").PrismaClient;
 }

@@ -18,8 +18,12 @@ const assumptionDialog = readFileSync(
   join(process.cwd(), "components/admin/finance/scenario/FinanceScenarioAssumptionDialog.tsx"),
   "utf8",
 );
-const forecastPage = readFileSync(
+const forecastPageRoute = readFileSync(
   join(process.cwd(), "app/(admin)/dashboard/finance/forecast/page.tsx"),
+  "utf8",
+);
+const forecastPage = readFileSync(
+  join(process.cwd(), "app/(admin)/dashboard/finance/forecast/WorkspaceView.tsx"),
   "utf8",
 );
 const scenariosPage = readFileSync(
@@ -46,6 +50,7 @@ const de = readFileSync(join(process.cwd(), "messages/de.json"), "utf8");
 describe("FIN-04D-05 scenario workspace UX", () => {
   it("A. navigation — forecast sub-tabs and scenario routes by id", () => {
     expect(subTabConfig).toContain("/dashboard/finance/forecast/scenarios");
+    expect(forecastPageRoute).toContain("<FinanceForecastPage searchParams={props.searchParams}");
     expect(forecastPage).toContain("FinanceForecastSubContextTabs");
     expect(scenariosPage).toContain("loadFinanceScenarioList");
     expect(scenarioDetailPage).toContain("loadFinanceScenarioDetail");

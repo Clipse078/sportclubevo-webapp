@@ -55,13 +55,13 @@ function buildTenantHeaderBlock(input: BuildFinancePublicationDistributionEmailI
       </tr>
       <tr>
         <td>
-          <p style="margin:0;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#334155;">${input.tenantName}</p>
+          <p style="margin:0;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#334155;">${tenantNameEscaped}</p>
         </td>
       </tr>
     </table>`;
   }
 
-  return `<p style="margin:0 0 16px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#334155;">${input.tenantName}</p>`;
+  return `<p style="margin:0 0 16px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#334155;">${tenantNameEscaped}</p>`;
 }
 
 function buildSceFooterBlock(input: BuildFinancePublicationDistributionEmailInput): string {
@@ -74,7 +74,7 @@ function buildSceFooterBlock(input: BuildFinancePublicationDistributionEmailInpu
 
           <tr>
             <td>
-              <p style="margin:0;font-size:12px;color:#94A3B8;line-height:1.5;">${footerText}</p>
+              <p style="margin:0;font-size:12px;color:#94A3B8;line-height:1.5;">${escapeHtmlAttribute(footerText)}</p>
             </td>
           </tr>
         </table>
@@ -110,7 +110,7 @@ export function buildFinancePublicationDistributionEmail(
 
   const optionalBlock =
     input.optionalMessage?.trim() ?
-      `<p style="margin:20px 0 0;padding:14px 16px;font-size:14px;color:#475569;line-height:1.6;background:#F8FAFC;border-radius:8px;border:1px solid #E2E8F0;"><strong style="color:#334155;">${input.labels.optionalMessageHeading}</strong><br/>${plainTextToSafeHtml(input.optionalMessage.trim()).replace(/^<p>|<\/p>$/g, "")}</p>`
+      `<p style="margin:20px 0 0;padding:14px 16px;font-size:14px;color:#475569;line-height:1.6;background:#F8FAFC;border-radius:8px;border:1px solid #E2E8F0;"><strong style="color:#334155;">${escapeHtmlAttribute(input.labels.optionalMessageHeading)}</strong><br/>${plainTextToSafeHtml(input.optionalMessage.trim()).replace(/^<p>|<\/p>$/g, "")}</p>`
     : "";
 
   const tenantHeader = buildTenantHeaderBlock(input);
@@ -124,17 +124,17 @@ export function buildFinancePublicationDistributionEmail(
       <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:12px;border:1px solid #E5E7EB;">
         <tr><td style="padding:28px 32px 8px;">
           <div style="${copperHeader}padding:16px">${tenantHeader}</div>
-          <h1 style="margin:0;font-size:22px;font-weight:700;color:#0F172A;line-height:1.35;">${input.reportTitle}</h1>
-          <p style="margin:10px 0 0;font-size:14px;color:#64748B;line-height:1.5;">${input.financeYearLabel} · Version ${input.versionNumber} · ${input.publishedAtLabel}</p>
+          <h1 style="margin:0;font-size:22px;font-weight:700;color:#0F172A;line-height:1.35;">${escapeHtmlAttribute(input.reportTitle)}</h1>
+          <p style="margin:10px 0 0;font-size:14px;color:#64748B;line-height:1.5;">${escapeHtmlAttribute(input.financeYearLabel)} · Version ${input.versionNumber} · ${escapeHtmlAttribute(input.publishedAtLabel)}</p>
         </td></tr>
         <tr><td style="padding:8px 32px 24px;">
-          <p style="margin:0 0 12px;font-size:15px;color:#334155;line-height:1.6;">${greeting}</p>
-          <p style="margin:0;font-size:15px;color:#334155;line-height:1.6;">${intro}</p>
+          <p style="margin:0 0 12px;font-size:15px;color:#334155;line-height:1.6;">${escapeHtmlAttribute(greeting)}</p>
+          <p style="margin:0;font-size:15px;color:#334155;line-height:1.6;">${escapeHtmlAttribute(intro)}</p>
           ${optionalBlock}
           <table cellpadding="0" cellspacing="0" style="margin:28px 0 12px;"><tr>
-            <td style="background:#1D4ED8;border-radius:8px;"><a href="${viewUrl}" style="display:inline-block;padding:12px 22px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">${input.labels.viewReportCta}</a></td>
+            <td style="background:#9a481b;border-radius:8px;"><a href="${escapeHtmlAttribute(viewUrl)}" style="display:inline-block;padding:12px 22px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">${escapeHtmlAttribute(input.labels.viewReportCta)}</a></td>
           </tr></table>
-          <p style="margin:0;font-size:14px;line-height:1.5;"><a href="${pdfUrl}" style="color:#1D4ED8;font-weight:600;text-decoration:none;">${input.labels.downloadPdfCta}</a></p>
+          <p style="margin:0;font-size:14px;line-height:1.5;"><a href="${escapeHtmlAttribute(pdfUrl)}" style="color:#9a481b;font-weight:600;text-decoration:none;">${escapeHtmlAttribute(input.labels.downloadPdfCta)}</a></p>
         </td></tr>
         <tr><td style="padding:8px 32px 24px;">
           ${sceFooter}

@@ -176,11 +176,15 @@ it(
       CREATE TABLE "Person" ("id" text primary key, "tenantId" text, "isActive" boolean, "firstName" text, "lastName" text, email text, "imageUrl" text, street text, "houseNumber" text, "postalCode" text, city text, country text);
       CREATE TABLE "PersonMembership" ("personId" text, "tenantId" text, status "PersonMembershipStatus", "startsAt" timestamp, "endsAt" timestamp);
       CREATE TABLE "SponsorOrganisation" ("id" text primary key,"tenantId" text,name text,status "SponsorOrganisationStatus");
+      -- Columns from the sponsor labels and finance handoff migrations, in the disposable fixture only.
+      ALTER TABLE "SponsorOrganisation" ADD COLUMN "invoiceAddress" text, ADD COLUMN "invoiceEmail" text,
+        ADD COLUMN "invoiceStreet" text, ADD COLUMN "invoiceHouseNumber" text, ADD COLUMN "invoicePostalCode" text,
+        ADD COLUMN "invoiceCity" text, ADD COLUMN "invoiceCountryCode" text;
       CREATE TABLE "SponsorContact" ("id" text primary key,"tenantId" text,"sponsorOrganisationId" text,"isActive" boolean,"isPrimary" boolean,email text);
       INSERT INTO "Person" VALUES ('m','club',true,'Alex','Beispiel','m@example.invalid',null,'Sportweg','1','4051','Basel','CH'),
         ('x','other',true,'Outside','Club',null,null,null,null,null,null,null);
       INSERT INTO "PersonMembership" VALUES ('m','club','ACTIVE','2020-01-01',null),('m','club','ACTIVE','2021-01-01',null),('x','club','ACTIVE','2020-01-01',null);
-      INSERT INTO "SponsorOrganisation" VALUES ('s','club','Test AG','ACTIVE'),('x','other','Other AG','ACTIVE');
+      INSERT INTO "SponsorOrganisation" ("id","tenantId",name,status) VALUES ('s','club','Test AG','ACTIVE'),('x','other','Other AG','ACTIVE');
       INSERT INTO "SponsorContact" VALUES ('c','club','s',true,true,'accounts@example.invalid');
     `);
       await pg.exec(`
@@ -705,7 +709,7 @@ it("prices on the birthday, rejects missing ages, ambiguous and unmatched teams"
   );
   expect(
     quote({ ...person, teams: [] }, terms, config, [rule], false).error,
-  ).toMatch(/Kein/);
+  ).toBe("Tarif fehlt");
   expect(
     quote(
       person,
@@ -796,7 +800,7 @@ it("charges one membership fee per person across multiple squads and blocks conf
       lines: [{ name: r.name, amountMinor: r.amountMinor, quantity: 1 }],
     });
   expect(price("1b", "2").error).toContain("Mehrere");
-  expect(price("x").error).toContain("Kein");
+  expect(price("x").error).toBe("Tarif fehlt");
 });
 
 it("copies catalogue prices into draft positions and respects the PDF limits", () => {

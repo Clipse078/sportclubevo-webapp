@@ -147,9 +147,12 @@ describe("FIN-01D capability-aware Finance workspace navigation", () => {
 
   it("G: finance pages wire context tabs to resolved budget visibility", () => {
     const overviewPage = readFinancePage("app/(admin)/dashboard/finance/page.tsx");
-    expect(overviewPage).toContain("showBudget={workspace.showBudgetNav}");
-    expect(overviewPage).toContain('budget: t("nav.budget")');
-    const budgetPage = readFinancePage("app/(admin)/dashboard/finance/budget/page.tsx");
+    expect(overviewPage).toContain('id:"budget",label:t("nav.budget"),enabled:workspace.showBudgetNav');
+    expect(overviewPage).toContain(".filter(a=>a.enabled)");
+    expect(overviewPage).toContain("<FinanceBudgetPage inline");
+    const budgetRoute = readFinancePage("app/(admin)/dashboard/finance/budget/page.tsx");
+    expect(budgetRoute).toContain("<FinanceBudgetPage searchParams={props.searchParams}");
+    const budgetPage = readFinancePage("app/(admin)/dashboard/finance/budget/WorkspaceView.tsx");
     expect(budgetPage).not.toContain("FinanceCapabilityNav");
     expect(budgetPage).not.toContain("!workspace.setupConfigured");
   });

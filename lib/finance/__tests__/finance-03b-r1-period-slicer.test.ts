@@ -26,8 +26,12 @@ const slicer = readFileSync(
   join(process.cwd(), "components/admin/finance/FinanceMeasurementPeriodSlicer.tsx"),
   "utf8",
 );
-const actualsPage = readFileSync(
+const actualsPageRoute = readFileSync(
   join(process.cwd(), "app/(admin)/dashboard/finance/actuals/page.tsx"),
+  "utf8",
+);
+const actualsPage = readFileSync(
+  join(process.cwd(), "app/(admin)/dashboard/finance/actuals/WorkspaceView.tsx"),
   "utf8",
 );
 
@@ -330,6 +334,7 @@ describe("FIN-03B-R1 UX contracts", () => {
   });
 
   it("28 page uses canonical URL params without page overflow hacks", () => {
+    expect(actualsPageRoute).toContain("<FinanceActualsPage searchParams={props.searchParams}");
     expect(actualsPage).toContain("parseFinanceMeasurementPeriodFromSearchParams");
     expect(actualsPage).toContain("periodStart");
     expect(slicer).toContain("overflow-x-auto");

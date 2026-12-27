@@ -43,7 +43,6 @@ export function serializedComparativeIntelligenceStub(
       grainExplanationKey: actualGrain === "YTD" ? "YTD_ACTUAL_VS_ANNUAL_PLAN" : null,
     },
     actualVsBudgetVarianceRole: actualGrain === "YTD" ? "UNSUPPORTED" : "SUPPORTED",
-    comparisonAvailability: matrix,
     materialDrivers: { favourable: [], unfavourable: [] },
     attentionInsights: overrides.attentionInsights ?? [
       {

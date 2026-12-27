@@ -21,6 +21,7 @@ import { resolveFinancePublicationShareByRawToken } from "@/lib/finance/services
 import { loadPublicFinancePublicationShareViewModel } from "@/lib/finance/server/load-public-finance-publication-share";
 import { createFinancePublicationDistribution } from "@/lib/finance/services/finance-publication-distribution-service";
 import type { FinancePublicationDistributionEmailPort } from "@/lib/finance/delivery/finance-publication-distribution-email-port";
+import { copperDelivery } from "@/lib/email/copper-delivery";
 import { buildFinancePublicationDistributionEmail } from "@/lib/finance/email/build-finance-publication-distribution-email";
 import { resolveFinancePublicationDistributionSceEmailLogoUrl } from "@/lib/finance/email/resolve-finance-transactional-email-asset-url";
 import { buildPublicActionAbsoluteHref } from "@/lib/server/public-action-base-url";
@@ -305,7 +306,11 @@ describe("FIN-06E-R5 distribution email branding + links", () => {
 
     expect(rendered.html).toContain("FC Allschwil");
     expect(rendered.html).toContain(baseEmailInput.tenantLogoAbsoluteUrl!);
-    expect(rendered.html).toContain(baseEmailInput.sceLogoAbsoluteUrl);
+    const delivered = copperDelivery(rendered as typeof rendered & {attachments?: import("@/lib/email/mailer").MailAttachment[]});
+    expect(delivered.html).toContain('src="cid:sce-v2@sportclubevo.com"');
+    expect(delivered.html).toContain('src="cid:tulip-v2@sportclubevo.com"');
+    expect(delivered.attachments?.map(a=>a.cid)).toEqual(expect.arrayContaining(["sce-v2@sportclubevo.com","tulip-v2@sportclubevo.com"]));
+    expect(delivered.html).not.toContain("vercel.app");
     expect(rendered.html.indexOf("FC Allschwil")).toBeLessThan(
       rendered.html.indexOf("SportClubEvo"),
     );
@@ -321,7 +326,11 @@ describe("FIN-06E-R5 distribution email branding + links", () => {
     });
     expect(rendered.html).toContain("FC Allschwil");
     expect(rendered.html).not.toContain("fca-crest.png");
-    expect(rendered.html).toContain(baseEmailInput.sceLogoAbsoluteUrl);
+    const delivered = copperDelivery(rendered as typeof rendered & {attachments?: import("@/lib/email/mailer").MailAttachment[]});
+    expect(delivered.html).toContain('src="cid:sce-v2@sportclubevo.com"');
+    expect(delivered.html).toContain('src="cid:tulip-v2@sportclubevo.com"');
+    expect(delivered.attachments?.map(a=>a.cid)).toEqual(expect.arrayContaining(["sce-v2@sportclubevo.com","tulip-v2@sportclubevo.com"]));
+    expect(delivered.html).not.toContain("vercel.app");
   });
 
   it("escapes optional sender message and never embeds raw token in audit metadata contract", () => {
@@ -331,6 +340,15 @@ describe("FIN-06E-R5 distribution email branding + links", () => {
     });
     expect(rendered.html).not.toContain("<script>");
     expect(rendered.html).toContain("alert");
+    const untrusted = buildFinancePublicationDistributionEmail({
+      ...baseEmailInput,
+      tenantName: '<img onerror="alert(1)">',
+      reportTitle: "<script>unsafe</script>",
+      senderDisplayName: "<b>Sender</b>",
+    });
+    expect(untrusted.html).not.toContain("<script>");
+    expect(untrusted.html).not.toContain("<img onerror=");
+    expect(untrusted.html).toContain("&lt;script&gt;unsafe&lt;/script&gt;");
 
     const auditSample = {
       action: FINANCE_PUBLICATION_SHARE_AUDIT.actions.accessed,

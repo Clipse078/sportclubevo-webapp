@@ -32,6 +32,7 @@ export function FinanceCommitmentSummarySegments({
   yearId,
   pendingCount,
   activeCount,
+  draftCount,
   canApprove,
   activeAmountLabel,
   activeAmountFormatted,
@@ -44,9 +45,13 @@ export function FinanceCommitmentSummarySegments({
   const pendingHref =
     canApprove && pendingCount > 0 ? "/dashboard/finance/commitments/approvals" + (yearId ? "?yearId=" + encodeURIComponent(yearId) : "") : undefined;
 
-  if (!currencies.length && !pendingHref && !(activeAmountFormatted && activeCount>0)) return null;
   return (
-    <div className={cn(FINANCE_SUMMARY_STRIP_SURFACE_CLASS, style.expenses)}>
+    <div data-finance-commitment-status-summary className={cn(FINANCE_SUMMARY_STRIP_SURFACE_CLASS, style.expenses)}>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 px-4 py-3 text-sm">
+        <span className="text-[var(--muted)]">{t("summaryDrafts")} <b className="ms-1 tabular-nums text-[var(--foreground)]">{draftCount}</b></span>
+        <span className="text-[var(--muted)]">{t("summaryPending")} <b className="ms-1 tabular-nums text-[var(--foreground)]">{pendingCount}</b></span>
+        <span className="text-[var(--muted)]">{t("summaryActive")} <b className="ms-1 tabular-nums text-[var(--foreground)]">{activeCount}</b></span>
+      </div>
       {pendingHref && <Link className="inline-flex min-h-11 items-center px-4 text-sm font-medium" href={pendingHref} data-finance-commitment-approval-inbox-link>
         {t("summaryPendingOpenApprovals")} · {pendingCount} ↗
       </Link>}

@@ -91,6 +91,7 @@ export function makePublicationMockPrisma(store: PublicationMockStore) {
     financePublication: {
       findFirst: async ({
         where,
+        select,
       }: {
         where: { id?: string; tenantId?: string; financeYearId?: string };
         select?: unknown;
@@ -103,7 +104,10 @@ export function makePublicationMockPrisma(store: PublicationMockStore) {
               (!where.financeYearId || p.financeYearId === where.financeYearId),
           ) ?? null;
         if (!row) return null;
-        return { id: row.id, tenantId: row.tenantId };
+        if (select && typeof select === "object") {
+          return Object.fromEntries(Object.entries(row).filter(([key])=>Boolean((select as Record<string, unknown>)[key])));
+        }
+        return row;
       },
       findMany: async ({
         where,
@@ -112,7 +116,7 @@ export function makePublicationMockPrisma(store: PublicationMockStore) {
         where: { tenantId?: string; financeYearId?: string; id?: string };
         include?: { versions?: { orderBy: { versionNumber: "desc" } } };
       }) => {
-        let rows = store.financePublication.filter(
+        const rows = store.financePublication.filter(
           (p) =>
             (!where.tenantId || p.tenantId === where.tenantId) &&
             (!where.financeYearId || p.financeYearId === where.financeYearId) &&
