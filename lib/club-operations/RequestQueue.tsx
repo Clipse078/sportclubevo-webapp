@@ -1,6 +1,7 @@
 "use client";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {useState} from "react";
+import { requestStatusTone, requestDeadlineTone } from "@/lib/design-system/club-workflow-status";
 import type {RequestState} from "./workflows";
 
 const labels:Record<RequestState,string>={
@@ -56,7 +57,7 @@ export function RequestQueue({rows,inbox,initial}:{rows:Summary[];inbox:boolean;
         search("");filter("");onlyMaterial(false);jump(1)
       }}>Filter löschen</button>}
       <strong role="status">{matches.length} {matches.length===1?"Antrag":"Anträge"}</strong>
-      {inbox&&expired>0&&<span className="text-sm font-semibold text-[color:var(--sce-warning)]">
+      {inbox&&expired>0&&<span className="rounded-lg px-2 py-1 text-sm font-semibold" data-sce-status-tone="danger">
         {expired===1?"1 Rückgabefrist verstrichen":expired+" Rückgabefristen verstrichen"}
       </span>}
     </div>
@@ -72,14 +73,13 @@ export function RequestQueue({rows,inbox,initial}:{rows:Summary[];inbox:boolean;
       </div>
       <div className="text-sm text-[color:var(--text-2)]">
         <span>{r.changed}</span>
-        {r.returnBy&&<p className={"mt-1 "+(r.returnBy.expired||r.returnBy.today?"font-semibold text-[color:var(--sce-warning)]":"")}>
+        {r.returnBy&&<p className="mt-1"><span className={r.returnBy.expired||r.returnBy.today?"inline-block rounded-md px-2 py-1 font-semibold":""} data-sce-status-tone={requestDeadlineTone(r.returnBy)}>
           <time dateTime={r.returnBy.iso}>{r.returnBy.today?"Rückgabe heute":"Rückgabe bis "+r.returnBy.label}</time>
           {r.returnBy.expired&&(r.mine?" · Frist verstrichen":" · Neues Datum anfordern")}
-        </p>}
+        </span></p>}
       </div>
-      <span className={"w-fit rounded-full px-3 py-1 text-xs font-semibold "+(r.state==="approved"?"bg-emerald-50 text-emerald-950":
-        r.state==="submitted"?"bg-blue-50 text-blue-900":r.state==="returned"?"bg-amber-50 text-amber-950":"bg-[var(--surface-3)] text-[color:var(--foreground)]")}>
-        {labels[r.state]}</span>
+      <span className="w-fit rounded-full px-3 py-1 text-xs font-semibold" data-sce-status-tone={requestStatusTone(r.state,r.archived)}>
+        {r.archived?"Archiviert":labels[r.state]}</span>
     </a>)}
     {last>1&&<div className="flex flex-wrap items-center justify-between gap-2 border-t p-3">
       <button className="fca-button-secondary min-h-11" disabled={current===1} onClick={()=>jump(current-1)}>Zurück</button>

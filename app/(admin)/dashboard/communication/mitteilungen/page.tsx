@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Mail } from "lucide-react";
+import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
 import { notFound } from "next/navigation";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
@@ -84,7 +84,7 @@ export default async function ClubMitteilungenPage({ searchParams }: PageProps) 
         </Suspense>
         {items.length === 0 ? (
           <EmptyState
-            icon={<Mail className="h-8 w-8" aria-hidden />}
+            icon={<CopperGlyph name="message" size={32} />}
             heading={params.q || params.status || params.kind ? "Keine passenden Nachrichten" : "Noch keine Nachrichten"}
             description={params.q || params.status || params.kind ? "Suchbegriff oder Status ändern." : undefined}
             action={primaryAction}

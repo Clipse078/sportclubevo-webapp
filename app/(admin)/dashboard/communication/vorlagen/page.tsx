@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { FileStack } from "lucide-react";
+import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
 import { notFound } from "next/navigation";
 import VorlagenListToolbar from "@/components/admin/communication/vorlagen/VorlagenListToolbar";
 import VorlageCreateTrigger from "@/components/admin/communication/vorlagen/VorlageCreateTrigger";
@@ -116,7 +116,7 @@ export default async function CommunicationTemplatesPage(props: PageProps = {}) 
             </div>
           ) : (
             <EmptyState
-              icon={<FileStack className="h-8 w-8" aria-hidden />}
+              icon={<CopperGlyph name="documents" size={32} />}
               heading="Noch keine Vorlagen"
               description="Legen Sie wiederverwendbare Inhalte für Mitteilungen und Kampagnen an."
               action={primaryAction}

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, Users, ReceiptText } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
 import { pendingSponsorInvoiceCount } from "@/lib/sponsoring/engagements/read";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import s from "./invoice-choices.module.css";
@@ -22,17 +23,17 @@ export default async function InvoiceChoices({locale,ctx,season}:{locale:string;
   const tenantId=ctx.tenantId;
   const otherFirst=(process.env.SCE_OTHER_INVOICE_FIRST_TENANTS??"").split(",").some(id=>id.trim()===tenantId);
   const cards=[
-    {id:"fees",icon:Users,title:t.fees,body:[season,t.detail].filter(Boolean).join(" · "),action:t.bill},
-    {id:"invoice",icon:ReceiptText,title:t.other,body:t.examples,action:t.create},
+    {id:"fees",icon:"members" as const,title:t.fees,body:[season,t.detail].filter(Boolean).join(" · "),action:t.bill},
+    {id:"invoice",icon:"billing-invoice" as const,title:t.other,body:t.examples,action:t.create},
   ];
   return <section className={s.panel} aria-labelledby="invoice-heading">
     <h2 id="invoice-heading">{t.title}</h2>
     <div className={s.options}>
-      {(otherFirst?cards.reverse():cards).map(({id,icon:Icon,title,body,action})=>
+      {(otherFirst?cards.reverse():cards).map(({id,icon,title,body,action})=>
         <div key={id} className={s.option}>
           <Link className={s.choice} href={"/dashboard/finance?work="+id+"#finance-work"} prefetch={false}>
-            <Icon size={21} aria-hidden/>
-            <span><strong>{title}</strong><small>{body}</small><b>{action} <ArrowRight size={15} aria-hidden/></b></span>
+            <CopperGlyph name={icon} size={24}/>
+            <span><strong>{title}</strong><small>{body}</small><b>{action} <ArrowRight data-icon-tone="inherit" size={15} aria-hidden/></b></span>
           </Link>
           {id==="invoice" && pending!==0 && <Link className={s.pending} href="/dashboard/finance?work=invoices#sponsor-invoice-requests" prefetch={false}>{t.requests}{pending===null?"":" · "+pending} ↗</Link>}
         </div>)}

@@ -101,7 +101,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     }}
   >
     <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
-    {Object.hasOwn(notices,notice)&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-950">{notices[notice as keyof typeof notices]}</p>}
+    {Object.hasOwn(notices,notice)&&<div role="alert" data-sce-status-tone="waiting" className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
     <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
       <div className="min-w-0 space-y-4">
@@ -110,7 +110,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
           <h2 className="text-xl font-bold">{b.title} {b.variant}</h2>
           <div className="flex flex-wrap gap-4">
             <strong>{available(b.stock)} / {b.stock.total} verfügbar</strong><span>{b.stock.repair} in Reparatur</span>
-            {low(b)&&<span className="text-[color:var(--sce-warning)]">Nachbestellen · Minimum {b.minimum}</span>}
+            {low(b)&&<span data-sce-status-tone="waiting" className="inline-block rounded-full px-2 py-1 text-xs font-semibold">Nachbestellen · Minimum {b.minimum}</span>}
           </div>
           <p>Verantwortlich · {who(b.responsible)}</p><p className="whitespace-pre-wrap">{b.note}</p>
           {!b.archived&&<details><summary className="cursor-pointer py-3 font-semibold">Artikel bearbeiten</summary>{editor}</details>}

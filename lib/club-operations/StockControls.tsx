@@ -1,4 +1,5 @@
 "use client";
+import { ChevronRight } from "lucide-react";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { OperationForm, type OperationAction } from "./OperationForm";
 
@@ -108,12 +109,12 @@ export function StockList({items, initialFilter="all", canIssue=false}:{
           onChange={e=>choose(e.target.value as Filter)}>
           {counts.map(({key,count})=><option key={key} value={key}>{filters[key]} · {count}</option>)}
         </select>
-        {filter==="all"&&overdue>0&&<button type="button" className="min-h-11 rounded-xl bg-red-50 px-2 text-sm font-semibold text-red-900"
-          onClick={()=>choose("late")}>Überfällig · {overdue}</button>}
+        {filter==="all"&&overdue>0&&<button type="button" className="min-h-11 rounded-xl px-1 text-sm font-semibold hover:bg-[var(--surface-2)]"
+          onClick={()=>choose("late")}><span className="rounded-lg px-2 py-2" data-sce-status-tone="danger">Überfällig · {overdue}</span></button>}
       </div>
       <div role="group" aria-label="Bestand" className="hidden flex-wrap gap-1 md:flex">
         {counts.map(({key:k,count})=><button key={k} type="button" aria-pressed={filter===k}
-          className={"min-h-11 rounded-xl px-3 "+(filter===k?"bg-orange-50 font-semibold text-amber-950 ring-1 ring-orange-200":"hover:bg-[var(--surface-2)]")}
+          className={"min-h-11 rounded-xl px-3 "+(filter===k?"bg-[var(--sce-color-surface-selected)] font-semibold ring-1 ring-[var(--sce-primary)]":"hover:bg-[var(--surface-2)]")}
           onClick={()=>choose(k)}>{filters[k]} <span className="tabular-nums">{count}</span></button>)}
       </div>
     </div>
@@ -142,19 +143,19 @@ export function StockList({items, initialFilter="all", canIssue=false}:{
         <div className="pr-4 text-xs lg:pr-0 lg:text-sm">{x.location}<p className="text-[color:var(--text-2)]">{x.responsible}</p></div>
         <div className="tabular-nums">
           <strong>{x.free} / {x.total} verfügbar</strong>
-          <div aria-hidden="true" className="my-1.5 h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-slate-200">
-            <div className={x.low?"h-full bg-amber-600":"h-full bg-teal-700"} style={{width:(x.total>0?100*x.free/x.total:0)+"%"}}/>
+          <div aria-hidden="true" className="my-1.5 h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-[var(--surface-3)]">
+            <div className={x.low?"h-full bg-[var(--sce-color-status-warning)]":"h-full bg-[var(--sce-color-status-success)]"} style={{width:(x.total>0?100*x.free/x.total:0)+"%"}}/>
           </div>
           <div className="flex flex-wrap gap-x-3 text-xs text-[color:var(--text-2)]">
             {x.borrowed>0&&<p>{x.borrowed} ausgeliehen</p>}{x.repair>0&&<p>{x.repair} in Reparatur</p>}
           </div>
         </div>
         <div className="space-y-1 pr-6 text-sm tabular-nums">
-          {x.late>0&&<p className="text-[color:var(--sce-danger)]"><strong>Überfällig · {x.late} Stück</strong><br/>Seit <time dateTime={x.firstLate} className="whitespace-nowrap">{x.firstLate.split("-").reverse().join(".")}</time></p>}
-          {x.soon>0&&<p>{x.soon} bald fällig · ab <time dateTime={x.firstSoon} className="whitespace-nowrap">{x.firstSoon.split("-").reverse().join(".")}</time></p>}
+          {x.late>0&&<p><span className="inline-block rounded-md px-2 py-1 font-semibold" data-sce-status-tone="danger">Überfällig · {x.late} Stück</span><br/>Seit <time dateTime={x.firstLate} className="whitespace-nowrap">{x.firstLate.split("-").reverse().join(".")}</time></p>}
+          {x.soon>0&&<p><span className="inline-block rounded-md px-2 py-1" data-sce-status-tone="waiting">{x.soon} bald fällig</span> · ab <time dateTime={x.firstSoon} className="whitespace-nowrap">{x.firstSoon.split("-").reverse().join(".")}</time></p>}
           {x.low&&!x.archive&&<span data-sce-status-tone="waiting" className="inline-block rounded-full px-2 py-1 text-xs font-semibold">Nachbestellen</span>}
         </div>
-        <span aria-hidden="true" className="absolute right-3 top-3 text-xl text-[color:var(--sce-primary)] lg:hidden">›</span>
+        <ChevronRight aria-hidden="true" data-icon-tone="inherit" size={18} className="absolute right-3 top-3 text-[color:var(--text-2)] lg:hidden"/>
         </a>
         {action&&<a className={button+" mx-4 mb-2 w-fit px-3 lg:m-0 lg:justify-self-end"}
           aria-label={action.label+" · "+x.title} href={href+action.anchor}>{action.label}</a>}

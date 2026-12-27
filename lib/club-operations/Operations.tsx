@@ -1,3 +1,4 @@
+import { requestNoticeTone, requestStatusTone } from "@/lib/design-system/club-workflow-status";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {reviewerLabels} from "../reviewer-labels";
 import { requestNotices as notices, operationFailure } from "./operation-feedback";
@@ -230,7 +231,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   const templatePanel=!b&&!inbox?await TemplatePanel({t,user,people,expanded}):null;
   if(!await currentOperationAuthority(prisma,t,user,{material:canIssue,people:canLookup,teams:canIssue}))notFound();
   return <div id="desk" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
-    {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={(notice==="assigned"||notice==="batch")?"rounded-xl bg-emerald-50 p-3 text-emerald-950":"rounded-xl bg-amber-50 p-3 text-amber-950"}>{notices[notice as keyof typeof notices]}</p>}
+    {notice&&Object.hasOwn(notices,notice)&&<div role="status" data-sce-status-tone={requestNoticeTone(notice)} className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
     <nav aria-label="Formulare" className="flex flex-wrap gap-x-5 border-b border-[var(--border)]">
       {([["Anträge",path,current.filter(r=>!r.body.archived).length,!inReview],["Zur Freigabe",path+"?inbox=1",review.length,inReview]] as const)
         .map(([label,href,count,active])=><a key={href} href={href} aria-current={active?"page":undefined}
@@ -241,7 +242,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     </nav>
     {b&&row?<article className={panel}>
       <header className="space-y-1">
-        <p className="text-xs text-[color:var(--text-2)]">{[b.archived?"Archivierter Entwurf":states[b.state],b.category,row.id.slice(-8)].filter(Boolean).join(" · ")}</p>
+        <p className="flex flex-wrap items-center gap-2 text-xs text-[color:var(--text-2)]"><span data-sce-status-tone={requestStatusTone(b.state,b.archived)} className="rounded-full px-2 py-1 font-semibold">{b.archived?"Archivierter Entwurf":states[b.state]}</span>{[b.category,row.id.slice(-8)].filter(Boolean).join(" · ")}</p>
         <h2 className="text-xl font-semibold">{b.title}</h2>
       </header>
       {changed&&<p className="rounded-xl bg-[var(--surface-2)] p-3">
@@ -264,7 +265,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
         <a className={button} href={handoff.href}>Zum Artikel</a>
       </div>}
       {b.reason&&<p className="rounded-xl bg-[var(--surface-2)] p-3"><strong>{b.state==="returned"?"Bitte ergänzen":"Begründung"}</strong> · {b.reason}</p>}
-      {ownerDraft&&!editable&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-950">Für Änderungen am Materialantrag fehlt die Berechtigung für Material und Teams.</p>}
+      {ownerDraft&&!editable&&<div role="status" data-sce-status-tone="waiting" className="rounded-xl p-3">Für Änderungen am Materialantrag fehlt die Berechtigung für Material und Teams.</div>}
       {editable&&editor}
       <OperationForm key={JSON.stringify([t,user,row.id,row.revision])} action={send} className="flex flex-wrap gap-2">
         {b.owner===user&&b.state==="draft"&&(b.archived?

@@ -2,7 +2,6 @@ import { prisma } from "@/lib/db/prisma";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { Target } from "lucide-react";
 import ZielgruppeCreateTrigger from "@/components/admin/communication/zielgruppen/ZielgruppeCreateTrigger";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
@@ -100,7 +99,7 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
             </div>
           ) : (
             <EmptyState
-              icon={<ProductDomainSceIcon name="people" size={48} />}
+              icon={<ProductDomainSceIcon name="target-group" size={48}/>}
               heading="Noch keine Zielgruppen"
               description="Definieren Sie Empfängerregeln einmal und nutzen Sie die Gruppe in Mitteilungen und Kampagnen wieder."
               action={primaryAction}
@@ -198,7 +197,7 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)]">
-                      <Target className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
+                      <ProductDomainSceIcon name="target-group" size={20}/>
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">

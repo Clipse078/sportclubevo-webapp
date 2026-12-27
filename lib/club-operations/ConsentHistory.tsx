@@ -1,5 +1,6 @@
 "use client";
 import {useId,useState,useTransition,useRef,useEffect} from "react";
+import { historicalConsentTone } from "@/lib/design-system/club-workflow-status";
 import type {LogResult} from "./consent-review";
 import {CONSENT_CATEGORIES,CONSENT_CATEGORY_LABELS} from "../consent/categories";
 import {PersonPicker} from "./PersonPicker";
@@ -61,9 +62,9 @@ function ConsentLookup({lookup,review}:Props){
     <div className="mt-3 space-y-2">
       {failed&&<p role="alert">Bitte eine berechtigte Person auswählen oder den Zugriff prüfen.</p>}
       {result&&<>
-        {result.hold&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-950">
+        {result.hold&&<div role="status" data-sce-status-tone="waiting" className="rounded-xl p-3">
           Vertretungsbefugnis offen. Vor der Verwendung den Nachweis prüfen.
-        </p>}
+        </div>}
         <h3 ref={heading} tabIndex={-1} className="scroll-mt-24 font-semibold [overflow-wrap:anywhere]">{result.name} · {result.latest?"Ältere Einträge":result.limited?"Letzte 50 Einträge":result.entries.length+" Einträge"}</h3>
         {result.byPurpose?.length ? <section aria-label="Letzte Entscheidung je Zweck" className="space-y-2">
           <h4 className="font-semibold">Letzte Entscheidung je Zweck</h4>
@@ -77,21 +78,21 @@ function ConsentLookup({lookup,review}:Props){
                 select.form.requestSubmit();
               }}>
               <span className="block">{CONSENT_CATEGORY_LABELS[row.purpose]}</span>
-              <strong className={row.decision==="Erteilt"?"":"text-[color:var(--sce-warning)]"}>{row.decision}</strong>
+              <span data-sce-status-tone={historicalConsentTone(row.decision)} className="inline-block rounded-full px-2 py-1 text-xs font-semibold">{row.decision}</span>
               <span className="text-xs text-[color:var(--text-2)]"> · Nr. {row.sequence} · Verlauf →</span>
             </button>)}
           </div>
           <h4 className="pt-2 font-semibold">Verlauf</h4>
         </section> : null}
         {result.latest&&<div className="rounded-xl border p-3">
-          <strong>Neueste Entscheidung · {result.latest.decision} · Nr. {result.latest.sequence}</strong>
+          <strong>Neueste Entscheidung · <span data-sce-status-tone={historicalConsentTone(result.latest.decision)} className="inline-block rounded-full px-2 py-1 text-xs">{result.latest.decision}</span> · Nr. {result.latest.sequence}</strong>
           <button className="block min-h-11 text-left underline" form={formId} type="submit">Zurück zu den neuesten Einträgen</button>
         </div>}
         {result.limited&&!result.nextBefore&&<p>Für ältere Einträge einen einzelnen Zweck auswählen.</p>}
         {!result.entries.length&&<p>Keine dokumentierte Entscheidung.</p>}
         {result.entries.map((entry,i)=><div key={i} className="grid gap-1 border-t border-[var(--border)] py-3 sm:grid-cols-[2fr_1fr_1fr]">
           <div>{entry.category}<p className="text-xs text-[color:var(--text-2)]">{entry.time} · Nr. {entry.sequence}</p></div>
-          <strong className={entry.decision==="Widerrufen"?"text-[color:var(--sce-warning)]":""}>{entry.decision}</strong><span>{entry.source}</span>
+          <span data-sce-status-tone={historicalConsentTone(entry.decision)} className="w-fit rounded-full px-2 py-1 text-xs font-semibold">{entry.decision}</span><span>{entry.source}</span>
         </div>)}
         {result.nextBefore!==undefined&&<button type="submit" form={formId} name="before" value={result.nextBefore}
           className="fca-button-secondary min-h-11">Ältere Einträge anzeigen</button>}

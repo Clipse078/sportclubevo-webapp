@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Megaphone } from "lucide-react";
+import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
 import { notFound } from "next/navigation";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
@@ -111,7 +111,7 @@ export default async function CampaignListPage({ searchParams }: PageProps) {
             </div>
           ) : (
             <EmptyState
-              icon={<Megaphone className="h-8 w-8" aria-hidden />}
+              icon={<CopperGlyph name="workflow" size={32} />}
               heading="Noch keine Kampagnen"
               description="Kampagnen erreichen breitere Zielgruppen über mehrere Kanäle — geplant oder sofort veröffentlicht."
               action={primaryAction}

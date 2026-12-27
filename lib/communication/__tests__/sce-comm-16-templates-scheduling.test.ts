@@ -269,7 +269,7 @@ describe("SCE-COMM-16 templates", () => {
       where: {
         id: "comm-1", tenantId: "tenant-a", createdByUserId: "user-1", status: "DRAFT",
         contextRef: { equals: { kind: "ORGANISATION", tenantId: "tenant-a" } },
-        conversation: { tenantId: "tenant-a", contextKind: "ORGANISATION", conversationKind: "ORG_GENERAL", teamId: null },
+        conversation: { tenantId: "tenant-a", contextKind: "ORGANISATION", conversationKind: "ORG_GENERAL", teamId: null, namedThreadSlug: "" },
       },
       select: { kind: true, internalName: true, subject: true, bodyText: true, audienceSpecJson: true, orchestrationMetaJson: true },
     });
