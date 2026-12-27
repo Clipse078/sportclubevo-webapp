@@ -129,7 +129,8 @@ browserTest("separates comparison, private draft persistence and effective addit
     expect(await page.evaluate("window.snapshot()")).toBe(baseline);
     expect(await page.evaluate("window.calls")).toEqual([]);
     await page.evaluate("window.privatePlan(true)");
-    await page.getByRole("switch", { name: "Konflikte · 1" }).check();
+    await page.getByRole("switch", { name: "Prüfen · 2", exact: true }).check();
+    await page.getByText("Mehrere Zielteams prüfen", { exact: true }).waitFor();
     await page.getByText("Grün · Bereits einem anderen Zielteam zugeordnet", { exact: true }).waitFor();
     expect(await save.isDisabled()).toBe(true);
     for (const width of [320, 390, 1440, 3440]) {
