@@ -1,3 +1,4 @@
+import {isConsentLiveEnvironment} from "./live-runtime-policy";
 import {issuedConsentDeliveryMailbox} from "./self-recipient-routing";
 import {reviewRecipients} from "./dispatch-review";
 import {approveConsentInvitationCampaign} from "./campaign-approval";
@@ -139,7 +140,7 @@ async function followUp(setting:Options){
  }
 }
 export async function processDispatch(){
- if(process.env.VERCEL_ENV!=="production"||process.env.SCE_CONSENT_DISPATCH!=="enabled")return {enabled:false};
+ if(!isConsentLiveEnvironment(process.env)||process.env.SCE_CONSENT_DISPATCH!=="enabled")return {enabled:false};
  const start=Date.now();let completed=0,held=0;
  await prisma.$executeRaw`UPDATE "ConsentDispatchJob" SET "state"='REVIEW' WHERE "state" IN ('RUNNING','QUEUED') AND "due"<NOW()-interval '30 minutes'`;
  while(Date.now()-start<42000){

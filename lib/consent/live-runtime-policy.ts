@@ -23,8 +23,15 @@ export function parseConsentSigningPublicKey(value:unknown){
  if(key.type!=="public"||key.asymmetricKeyType!=="ed25519"||key.export({type:"spki",format:"der"}).toString("base64")!==pem[1].replace(/\r?\n/g,""))throw Error("Invalid consent public key");
  return key;
 }
+/** Named custom environments are never live consent delivery targets,
+ * even if a platform flag or copied credentials look production-like. */
+export function isConsentLiveEnvironment(env:Record<string,string|undefined>){
+ const target=env.VERCEL_TARGET_ENV?.trim().toLowerCase();
+ return env.VERCEL_ENV==="production"&&env.NODE_ENV==="production"&&
+  (!target||target==="production")&&env.APP_ENV?.trim().toLowerCase()!=="acceptance";
+}
 export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,tenantId:string){
- if(env.SCE_CONSENT_LIVE_ENABLED!=="true"||env.SCE_CONSENT_LIVE_DELIVERY_ENABLED!=="true"||env.VERCEL_ENV!=="production"||env.NODE_ENV!=="production"||!/^[A-Za-z0-9_-]{1,180}$/.test(tenantId)||tenantId.startsWith("sce-consent-test-"))return null;
+ if(env.SCE_CONSENT_LIVE_ENABLED!=="true"||env.SCE_CONSENT_LIVE_DELIVERY_ENABLED!=="true"||!isConsentLiveEnvironment(env)||!/^[A-Za-z0-9_-]{1,180}$/.test(tenantId)||tenantId.startsWith("sce-consent-test-"))return null;
  try{
  const targets=parseConsentRuntimeJson(env.SCE_CONSENT_LIVE_TENANTS??"");
  if(!targets||typeof targets!=="object"||Array.isArray(targets)||!Object.hasOwn(targets,tenantId))return null;

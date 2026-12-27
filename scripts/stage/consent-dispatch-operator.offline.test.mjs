@@ -54,3 +54,29 @@ test("signed-in consent permission is separate from worker criteria and checked 
   expect(await loadConsentSessionActor(tx,"a",user,[P.PEOPLE_VIEW])).toBeNull();
  });
 });
+
+test("real transaction does not reach admin mutation callback once the exact worker account is revoked",async()=>{
+ const {withDispatchAdminAuthority}=await import("../../lib/consent/dispatch-admin-transaction");
+ const {loadConsentSessionActor}=await import("../../lib/consent/session-record-access");
+ const userId="admin-transaction",personId="person-"+userId;
+ await db.user.create({data:{id:userId,email:userId+"@example.invalid",firstName:"Synthetic",lastName:"Operator",passwordHash:"!"}});
+ await db.tenantMembership.create({data:{tenantId:"a",userId}});
+ await db.person.create({data:{id:personId,tenantId:"a",userId,firstName:"Synthetic",lastName:"Operator"}});
+ await db.userRole.create({data:{userId,roleId:"role-a",tenantId:"a"}});
+ const access={tenantId:"a",actorPersonId:personId};
+ const authorize=(_operation,tx)=>loadConsentSessionActor(tx??db,"a",{id:userId},keys);
+ const deps={db,authorize,authorizeInTransaction:authorize};
+ let reached=0;
+ expect(await withDispatchAdminAuthority(deps,access,userId,async(tx,owner)=>{
+  reached++;
+  expect(await loadConsentDispatchOperator(tx,owner)).toMatchObject({id:userId});
+  return "fixture only";
+ })).toBe("fixture only");
+ await expect(withDispatchAdminAuthority({...deps,authorizeInTransaction:async(_operation,tx)=>{
+  // Simulate current-session authorization changing inside the transaction;
+  // the denial is rolled back with the denied operation.
+  await tx.userPermissionOverride.create({data:{tenantId:"a",userId,permissionId:P.CONSENT_LINK_ISSUE,effect:"DENY"}});
+  return access;
+ }},access,userId,async()=>{reached++;})).rejects.toThrow("Dispatch operator changed");
+ expect(reached).toBe(1);
+});

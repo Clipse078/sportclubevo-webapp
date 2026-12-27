@@ -98,3 +98,7 @@ Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scri
 ### Target-group removal preview only
 
 Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/target-group-removal-preview.offline.test.mjs` for synthetic, disposable Prisma/PGlite checks of explicit deletion authority, tenant/global isolation and linked/nested/archived references. The suite only creates fictional fixtures and **previews** the policy; it executes no permanent removal. The ordinary unit tests use mocked deletion and audit transactions. This does not establish multi-session race safety or hosted auth. Never run this fixture against a hosted database.
+
+### Club operation and consent dispatch authority (disposable only)
+
+Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/club-operation-authority.offline.test.mjs scripts/stage/consent-dispatch-operator.offline.test.mjs` without any hosted database or delivery configuration. These fixtures use the existing isolated PGlite/Prisma adapter and fictional accounts only. They check current tenant/role/individual-denial authority inside a transaction. They do not issue stock, create dispatch jobs, send mail, contact providers or validate hosted routing. Never run rehearsal SQL on STAGE or PROD.

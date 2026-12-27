@@ -1,3 +1,4 @@
+import type {Prisma} from "@prisma/client";
 import {readCurrentConsentSelfRoutes} from "@/lib/consent/self-recipient-routing";
 import {prisma} from "@/lib/db/prisma";
 import {verifyConsentTemplateVersion} from "@/lib/consent/template-version";
@@ -6,13 +7,13 @@ import {buildCampaignRecipientReview,validateCampaignSelection} from "@/lib/cons
 import {readCsvRouteInputs,currentCsvBinding} from "./csv-recipient-reader";
 import {csvRouteMatchesPerson,consentAgeDays,CSV_ROUTE_MARKER} from "./csv-recipient-routing";
 
-export async function reviewRecipients(tenantId:string,selection:unknown,loaded?:Awaited<ReturnType<typeof readCsvRouteInputs>>){
+export async function reviewRecipients(tenantId:string,selection:unknown,loaded?:Awaited<ReturnType<typeof readCsvRouteInputs>>,db:Prisma.TransactionClient=prisma){
  const ids=validateCampaignSelection(selection),now=new Date();
  const [csv,versions,links,holds]=await Promise.all([
-  loaded??readCsvRouteInputs(prisma,tenantId,ids,now),
-  prisma.personConsentTemplateVersion.findMany({where:{tenantId,status:"APPROVED"},take:21,orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,wordingHash:true,wordingJson:true}}),
-  prisma.guardianRelationship.findMany({where:{tenantId,childPersonId:{in:ids},childPerson:{tenantId,isActive:true},guardianPerson:{tenantId}},take:2501,orderBy:{id:"asc"},select:{id:true,notes:true,childPersonId:true,guardianPersonId:true,guardianPerson:{select:{id:true,displayName:true,firstName:true,lastName:true,imageUrl:true,email:true,isActive:true,dateOfBirth:true}}}}),
-  readConsentAuthorityReviewHolds(prisma,tenantId,ids)
+  loaded??readCsvRouteInputs(db,tenantId,ids,now),
+  db.personConsentTemplateVersion.findMany({where:{tenantId,status:"APPROVED"},take:21,orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,wordingHash:true,wordingJson:true}}),
+  db.guardianRelationship.findMany({where:{tenantId,childPersonId:{in:ids},childPerson:{tenantId,isActive:true},guardianPerson:{tenantId}},take:2501,orderBy:{id:"asc"},select:{id:true,notes:true,childPersonId:true,guardianPersonId:true,guardianPerson:{select:{id:true,displayName:true,firstName:true,lastName:true,imageUrl:true,email:true,isActive:true,dateOfBirth:true}}}}),
+  readConsentAuthorityReviewHolds(db,tenantId,ids)
  ]);
  const subjects=csv.profiles.filter(p=>ids.includes(p.id));
  if(subjects.length!==ids.length||versions.length>20||links.length>2500)throw Error("Invalid recipient scope");
@@ -20,7 +21,7 @@ export async function reviewRecipients(tenantId:string,selection:unknown,loaded?
  if(policies.length!==1)return null;
  const identity=(p:{id:string;displayName:string|null;firstName:string;lastName:string;imageUrl:string|null})=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl});
  const policy=policies[0];
- const [selfRoutes,knownSelfRoutes]=await Promise.all([readCurrentConsentSelfRoutes(prisma,tenantId,ids,policy.id,policy.wordingHash,now,csv.plans),prisma.consentSelfRecipientRoute.findMany({where:{tenantId,subjectPersonId:{in:ids}},take:26,select:{subjectPersonId:true}})]);
+ const [selfRoutes,knownSelfRoutes]=await Promise.all([readCurrentConsentSelfRoutes(db,tenantId,ids,policy.id,policy.wordingHash,now,csv.plans),db.consentSelfRecipientRoute.findMany({where:{tenantId,subjectPersonId:{in:ids}},take:26,select:{subjectPersonId:true}})]);
  if(knownSelfRoutes.length>25)throw Error("Invalid recipient scope");
  const {today,threshold}=consentAgeDays(now),byId=new Map(subjects.map(p=>[p.id,p]));
  const knownSelfIds=new Set(knownSelfRoutes.map(r=>r.subjectPersonId));
