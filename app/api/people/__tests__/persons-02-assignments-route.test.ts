@@ -35,6 +35,9 @@ const mocks = vi.hoisted(() => ({
   userRoleCreate: vi.fn(),
   tenantMembershipCreate: vi.fn(),
   logAction: vi.fn(),
+  tx: vi.fn(),
+  readPermissionBatchSources: vi.fn(),
+  auditCreate: vi.fn(),
   getPersonAssignments: vi.fn(),
 }));
 
@@ -47,8 +50,8 @@ vi.mock("@/lib/permissions/require-api-any-permission", () => ({
 vi.mock("@/lib/tenants/active-tenant", () => ({
   requireApiActiveTenantId: mocks.requireApiActiveTenantId,
 }));
-vi.mock("@/lib/db/prisma", () => ({
-  prisma: {
+vi.mock("@/lib/db/prisma", () => {
+  const db = {
     person: { findUnique: mocks.personFindUnique },
     orgUnit: { findUnique: mocks.orgUnitFindUnique },
     team: { findUnique: mocks.teamFindUnique },
@@ -65,7 +68,13 @@ vi.mock("@/lib/db/prisma", () => ({
     },
     userRole: { create: mocks.userRoleCreate },
     tenantMembership: { create: mocks.tenantMembershipCreate },
-  },
+    auditLog: { create: mocks.auditCreate },
+  };
+  mocks.tx.mockImplementation(async (operation: (tx: typeof db) => unknown) => operation(db));
+  return { prisma: {...db, $transaction:mocks.tx} };
+});
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  readPermissionBatchSources: mocks.readPermissionBatchSources,
 }));
 vi.mock("@/lib/audit/log-action", () => ({
   logAction: mocks.logAction,
@@ -76,7 +85,7 @@ vi.mock("@/lib/people/queries", async (importOriginal) => {
 });
 
 import { POST, GET } from "@/app/api/people/[id]/assignments/route";
-import { DELETE } from "@/app/api/people/[id]/assignments/[assignmentId]/route";
+import { DELETE, PATCH } from "@/app/api/people/[id]/assignments/[assignmentId]/route";
 import { NextRequest } from "next/server";
 
 const PERSON_ID = "person-123";
@@ -114,15 +123,35 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireApiActiveTenantId.mockResolvedValue({ ok: true, tenantId: TENANT_ID });
   mocks.personFindUnique.mockResolvedValue({ id: PERSON_ID, tenantId: TENANT_ID });
-  mocks.orgUnitFindUnique.mockResolvedValue({ id: ORG_UNIT_ID, tenantId: TENANT_ID, name: "Kinderfussball" });
-  mocks.teamFindUnique.mockResolvedValue({ id: TEAM_ID, tenantId: TENANT_ID });
+  mocks.orgUnitFindUnique.mockResolvedValue({ id: ORG_UNIT_ID, tenantId: TENANT_ID, name: "Kinderfussball", status:"ACTIVE" });
+  mocks.teamFindUnique.mockResolvedValue({ id: TEAM_ID, tenantId: TENANT_ID, isActive:true });
   mocks.personAssignmentFindFirst.mockResolvedValue(null); // no duplicate
   mocks.logAction.mockResolvedValue(undefined);
+  mocks.readPermissionBatchSources.mockResolvedValue(new Map([["actor-1",{active:true, tenant:["people.manage"]}]]));
+  mocks.auditCreate.mockResolvedValue({id:"audit"});
 });
 
 // ── POST (create assignment) ──────────────────────────────────────────────────
 
 describe("POST /api/people/[id]/assignments", () => {
+  it("rechecks authority inside the serializable transaction and fails closed when revoked", async () => {
+    mocks.requireApiPermission.mockResolvedValue(authorized());
+    mocks.readPermissionBatchSources.mockResolvedValue(new Map([["actor-1",{active:true,tenant:[]}]]));
+    const res=await POST(makeReq("POST",{orgUnitId:ORG_UNIT_ID,functionKey:"TRAINER"}),postCtx());
+    expect(res.status).toBe(403);
+    expect(mocks.tx).toHaveBeenCalledWith(expect.any(Function),{isolationLevel:"Serializable"});
+    expect(mocks.personAssignmentCreate).not.toHaveBeenCalled();
+    expect(mocks.auditCreate).not.toHaveBeenCalled();
+  });
+
+  it("maps a serializable conflict to review/reload rather than retrying", async () => {
+    mocks.requireApiPermission.mockResolvedValue(authorized());
+    mocks.tx.mockRejectedValueOnce({code:"P2034"});
+    const res=await POST(makeReq("POST",{orgUnitId:ORG_UNIT_ID,functionKey:"TRAINER"}),postCtx());
+    expect(res.status).toBe(409);
+    expect(mocks.personAssignmentCreate).not.toHaveBeenCalled();
+  });
+
   it("creates OrgUnit-only assignment (teamId = null)", async () => {
     mocks.requireApiPermission.mockResolvedValue(authorized());
     mocks.personAssignmentCreate.mockResolvedValue({
@@ -304,5 +333,25 @@ describe("DELETE /api/people/[id]/assignments/[assignmentId]", () => {
     );
     expect(res.status).toBe(403);
     expect(mocks.personAssignmentDelete).not.toHaveBeenCalled();
+  });
+});
+
+describe("Assignment request boundary",()=>{
+  it("returns private/no-store reads only for the resolved tenant person",async()=>{
+    mocks.requireApiAnyPermission.mockResolvedValue(authorized());
+    mocks.getPersonAssignments.mockResolvedValue([]);
+    const response=await GET(makeReq("GET"),postCtx());
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(mocks.getPersonAssignments).toHaveBeenCalledWith(PERSON_ID,TENANT_ID);
+  });
+  it("rejects null and array request bodies before touching persistence",async()=>{
+    mocks.requireApiPermission.mockResolvedValue(authorized());
+    for(const body of ["null","[]"]){
+      const req=(method:string)=>new NextRequest("http://localhost/api/people/test/assignments",{method,body,headers:{"Content-Type":"application/json"}});
+      expect((await POST(req("POST"),postCtx())).status).toBe(400);
+      expect((await PATCH(req("PATCH"),deleteCtx())).status).toBe(400);
+    }
+    expect(mocks.tx).not.toHaveBeenCalled();
   });
 });

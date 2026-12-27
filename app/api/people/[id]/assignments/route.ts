@@ -23,7 +23,8 @@ import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permi
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
-import { logAction } from "@/lib/audit/log-action";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
+import { PersonAssignmentError, personAssignmentFailure, runPersonAssignmentMutation } from "@/lib/people/person-assignment-mutations";
 import { getPersonAssignments } from "@/lib/people/queries";
 import { personAssignmentTenantWhere } from "@/lib/people/person-assignment-boundary";
 import { PersonAssignmentStatus } from "@prisma/client";
@@ -62,7 +63,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   }
 
   const assignments = await getPersonAssignments(id, tenantResult.tenantId);
-  return NextResponse.json({ assignments });
+  return NextResponse.json({ assignments }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: NextRequest, { params }: RouteContext) {
@@ -78,12 +79,11 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const { tenantId } = tenantResult;
 
   const { id: personId } = await params;
-  const person = await resolveTenantPerson(personId, tenantId);
-  if (!person) {
-    return NextResponse.json({ error: "Person nicht gefunden." }, { status: 404 });
+  const parsed: unknown = await request.json().catch(() => null);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return NextResponse.json({ error: "Ungültige Eingabe." }, { status: 400 });
   }
-
-  const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+  const body = parsed as Record<string, unknown>;
 
   const orgUnitId = String(body.orgUnitId ?? "").trim();
   const teamId = String(body.teamId ?? "").trim() || null;
@@ -105,102 +105,71 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "Bitte eine gültige Funktionsbezeichnung mit maximal 80 Zeichen eingeben." }, { status: 400 });
   }
 
-  // Verify OrgUnit belongs to this tenant (strict)
-  const orgUnit = await prisma.orgUnit.findUnique({
-    where: { id: orgUnitId },
-    select: { id: true, tenantId: true, name: true },
-  });
-  if (!orgUnit || (orgUnit.tenantId !== null && orgUnit.tenantId !== tenantId)) {
-    return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
+  if (notes && notes.length > 1000) {
+    return NextResponse.json({ error: "Notizen dürfen maximal 1000 Zeichen lang sein." }, { status: 400 });
   }
 
-  // Verify Team belongs to this tenant (strict)
-  if (teamId) {
-    const team = await prisma.team.findUnique({
-      where: { id: teamId },
-      select: { id: true, tenantId: true },
-    });
-    if (!team || (team.tenantId !== null && team.tenantId !== tenantId)) {
-      return NextResponse.json({ error: "Team nicht gefunden." }, { status: 404 });
-    }
-  }
-
-  // Verify Season exists
-  if (seasonId) {
-    const season = await prisma.season.findUnique({
-      where: { id: seasonId },
-      select: { id: true },
-    });
-    if (!season) {
-      return NextResponse.json({ error: "Saison nicht gefunden." }, { status: 400 });
-    }
-  }
-
-  // Exact duplicate prevention: same person + orgUnit + team + function + season + ACTIVE
-  const existingDuplicate = await prisma.personAssignment.findFirst({
-    where: {
-      ...personAssignmentTenantWhere(tenantId),
-      personId,
-      orgUnitId,
-      teamId: teamId ?? null,
-      functionKey,
-      seasonId: seasonId ?? null,
-      status: PersonAssignmentStatus.ACTIVE,
-    },
-    select: { id: true },
-  });
-  if (existingDuplicate) {
-    return NextResponse.json(
-      { error: "Diese Zuordnung existiert bereits für diese Person." },
-      { status: 409 },
-    );
-  }
-
+  const user = access.session.user;
+  const identity = {
+    tenantId,
+    actorUserId: user.actorUserId ?? user.id,
+    effectiveUserId: user.effectiveUserId ?? user.id,
+  };
   try {
-    const assignment = await prisma.personAssignment.create({
-      data: {
-        tenantId,
-        personId,
-        orgUnitId,
-        teamId,
-        seasonId,
-        functionKey,
-        status: PersonAssignmentStatus.ACTIVE,
-        notes,
-      },
-      select: {
-        id: true,
-        orgUnitId: true,
-        teamId: true,
-        seasonId: true,
-        functionKey: true,
-        status: true,
-        orgUnit: { select: { id: true, name: true, key: true } },
-        team: { select: { id: true, name: true, shortName: true } },
-        season: { select: { id: true, name: true, key: true } },
-      },
-    });
+    const assignment = await runPersonAssignmentMutation(prisma, identity, async tx => {
+      const person = await tx.person.findUnique({
+        where: { id: personId }, select: { id: true, tenantId: true },
+      });
+      if (!person || person.tenantId !== tenantId) throw new PersonAssignmentError(404,"Person nicht gefunden.");
 
-    await logAction({
-      actorUserId: access.session?.user?.id,
-      moduleKey: "persons",
-      entityType: "PersonAssignment",
-      entityId: assignment.id,
-      action: "assignment_created",
-      afterJson: {
-        personId,
-        orgUnitId,
-        teamId,
-        functionKey,
-        seasonId,
-        // Confirm invariant: no auth side-effect
-        authSideEffect: "none",
-      },
-    });
+      // Preserve the established legacy/global unit and team compatibility.
+      const orgUnit = await tx.orgUnit.findUnique({
+        where: { id: orgUnitId }, select: { id: true, tenantId: true, status: true },
+      });
+      if (!orgUnit || orgUnit.status !== "ACTIVE" || (orgUnit.tenantId !== null && orgUnit.tenantId !== tenantId)) {
+        throw new PersonAssignmentError(404,"Organisationseinheit nicht gefunden.");
+      }
+      if (teamId) {
+        const team = await tx.team.findUnique({
+          where: { id: teamId }, select: { id: true, tenantId: true, isActive: true },
+        });
+        if (!team || !team.isActive || (team.tenantId !== null && team.tenantId !== tenantId)) {
+          throw new PersonAssignmentError(404,"Team nicht gefunden.");
+        }
+      }
+      if (seasonId && !await tx.season.findUnique({ where: { id: seasonId }, select: { id: true } })) {
+        throw new PersonAssignmentError(400,"Saison nicht gefunden.");
+      }
 
+      const duplicate = await tx.personAssignment.findFirst({
+        where: {
+          ...personAssignmentTenantWhere(tenantId),
+          personId, orgUnitId, teamId, functionKey, seasonId,
+          status: PersonAssignmentStatus.ACTIVE,
+        }, select: { id: true },
+      });
+      if (duplicate) throw new PersonAssignmentError(409,"Diese Zuordnung existiert bereits für diese Person.");
+
+      const result = await tx.personAssignment.create({
+        data: { tenantId, personId, orgUnitId, teamId, seasonId, functionKey, status: PersonAssignmentStatus.ACTIVE, notes },
+        select: {
+          id: true, orgUnitId: true, teamId: true, seasonId: true, functionKey: true, status: true, notes:true,
+          tenantId:true,createdAt:true,updatedAt:true,
+          orgUnit: { select: { id: true, name: true, key: true } },
+          team: { select: { id: true, name: true, shortName: true } },
+          season: { select: { id: true, name: true, key: true } },
+        },
+      });
+      await writeAuditRecord(tx, {
+        ...identity, moduleKey: "persons", entityType: "PersonAssignment",
+        entityId: result.id, action: "assignment_created",
+        afterJson: { personId, orgUnitId, teamId, functionKey, seasonId, authSideEffect: "none" },
+      });
+      return result;
+    });
     return NextResponse.json({ assignment }, { status: 201 });
   } catch (error) {
-    console.error("Create assignment failed:", error);
-    return NextResponse.json({ error: "Zuordnung konnte nicht erstellt werden." }, { status: 500 });
+    const failure = personAssignmentFailure(error);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
   }
 }

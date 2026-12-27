@@ -2,15 +2,15 @@
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2, Building2, Users2, Calendar, Pencil } from "lucide-react";
+import { Plus, Trash2, Calendar, Pencil } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/page";
 import type { PersonAssignment } from "@/lib/people/queries";
-import { getPersonFunctionLabel, PERSON_FUNCTION_OPTIONS } from "@/lib/people/functions";
+import { getPersonFunctionLabel, PERSON_FUNCTION_OPTIONS, personAssignmentVersion } from "@/lib/people/functions";
 
 type OrgUnitOption = { id: string; name: string };
 type TeamOption = { id: string; name: string; shortName?: string | null };
@@ -117,6 +117,13 @@ export default function PersonAssignmentsTab({
 }: PersonAssignmentsTabProps) {
   const router = useRouter();
   const [assignments, setAssignments] = useState<PersonAssignment[]>(initialAssignments);
+  const [loadedAssignments, setLoadedAssignments] = useState(initialAssignments);
+  const mutationBusy = useRef(false);
+  // A router refresh must replace local optimistic rows, including after conflicts.
+  if (initialAssignments !== loadedAssignments) {
+    setLoadedAssignments(initialAssignments);
+    setAssignments(initialAssignments);
+  }
 
   // Add assignment sheet
   const [addOpen, setAddOpen] = useState(false);
@@ -140,6 +147,12 @@ export default function PersonAssignmentsTab({
   // Delete confirmation dialog
   const [deleteTarget, setDeleteTarget] = useState<PersonAssignment | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  function openDelete(a: PersonAssignment) {
+    setDeleteError(null);
+    setDeleteTarget(a);
+  }
 
   function openAdd() {
     setAddOrgUnitId("");
@@ -163,6 +176,7 @@ export default function PersonAssignmentsTab({
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
+    if (mutationBusy.current || !canManage) return;
     if (addFunctionKey === "ANDERE" && !addCustomFunction.trim()) {
       setAddError("Bitte eine Funktionsbezeichnung eingeben.");
       return;
@@ -171,6 +185,7 @@ export default function PersonAssignmentsTab({
       setAddError("Organisationseinheit und Funktion sind erforderlich.");
       return;
     }
+    mutationBusy.current = true;
     setAddLoading(true);
     setAddError(null);
     try {
@@ -199,17 +214,20 @@ export default function PersonAssignmentsTab({
     } catch {
       setAddError("Netzwerkfehler.");
     } finally {
+      mutationBusy.current = false;
       setAddLoading(false);
     }
   }
 
   async function handleEdit(e: React.FormEvent) {
     e.preventDefault();
+    if (mutationBusy.current || !canManage) return;
     if (editFunctionKey === "ANDERE" && !editCustomFunction.trim()) {
       setEditError("Bitte eine Funktionsbezeichnung eingeben.");
       return;
     }
     if (!editTarget) return;
+    mutationBusy.current = true;
     setEditLoading(true);
     setEditError(null);
     try {
@@ -222,12 +240,14 @@ export default function PersonAssignmentsTab({
             customFunction: editFunctionKey === "ANDERE" ? editCustomFunction.trim() : undefined,
             functionKey: editFunctionKey || null,
             notes: editNotes.trim() || null,
+            expectedVersion: personAssignmentVersion(editTarget.updatedAt),
           }),
         },
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setEditError(data?.error ?? "Fehler beim Speichern.");
+        if (res.status === 409 || res.status === 403 || res.status === 404) router.refresh();
         return;
       }
       setEditTarget(null);
@@ -239,24 +259,35 @@ export default function PersonAssignmentsTab({
     } catch {
       setEditError("Netzwerkfehler.");
     } finally {
+      mutationBusy.current = false;
       setEditLoading(false);
     }
   }
 
   async function handleDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget || mutationBusy.current || !canManage) return;
+    mutationBusy.current = true;
     setDeleteLoading(true);
+    setDeleteError(null);
+    const version = personAssignmentVersion(deleteTarget.updatedAt);
     try {
       const res = await fetch(
-        `/api/people/${personId}/assignments/${deleteTarget.id}`,
+        `/api/people/${personId}/assignments/${deleteTarget.id}${version ? `?version=${encodeURIComponent(version)}` : ""}`,
         { method: "DELETE" },
       );
       if (res.ok) {
         setDeleteTarget(null);
         router.refresh();
         setAssignments((prev) => prev.filter((a) => a.id !== deleteTarget.id));
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setDeleteError(data?.error ?? "Entfernen nicht möglich.");
+        if (res.status === 409 || res.status === 403 || res.status === 404) router.refresh();
       }
+    } catch {
+      setDeleteError("Netzwerkfehler. Bitte Liste neu laden und die Zuordnung prüfen.");
     } finally {
+      mutationBusy.current = false;
       setDeleteLoading(false);
     }
   }
@@ -326,7 +357,7 @@ export default function PersonAssignmentsTab({
                     key={a.id}
                     assignment={a}
                     canManage={canManage}
-                    onDelete={setDeleteTarget}
+                    onDelete={openDelete}
                     onEdit={openEdit}
                   />
                 ))}
@@ -348,7 +379,7 @@ export default function PersonAssignmentsTab({
                 key={a.id}
                 assignment={a}
                 canManage={canManage}
-                onDelete={setDeleteTarget}
+                onDelete={openDelete}
                 onEdit={openEdit}
               />
             ))}
@@ -359,7 +390,7 @@ export default function PersonAssignmentsTab({
       {/* ── Add Assignment Sheet ─────────────────────────────────────── */}
       <Sheet
         open={addOpen}
-        onClose={() => setAddOpen(false)}
+        onClose={() => { if (!mutationBusy.current) setAddOpen(false); }}
         title="Zuordnung hinzufügen"
         description="Person einer Organisationseinheit oder einem Team zuordnen."
         footer={
@@ -371,6 +402,7 @@ export default function PersonAssignmentsTab({
               type="submit"
               form="add-assignment-form"
               loading={addLoading}
+              disabled={!canManage}
             >
               Zuordnung speichern
             </Button>
@@ -379,14 +411,14 @@ export default function PersonAssignmentsTab({
       >
         <form id="add-assignment-form" onSubmit={handleAdd} className="space-y-4 px-1">
           {addError ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {addError}
             </div>
           ) : null}
 
           <div>
-            <label className="fca-label block">Organisationseinheit *</label>
-            <select
+            <label className="fca-label block" htmlFor="add-org-unit">Organisationseinheit *</label>
+            <select id="add-org-unit"
               value={addOrgUnitId}
               onChange={(e) => { setAddOrgUnitId(e.target.value); setAddTeamId(""); }}
               className="fca-input"
@@ -400,8 +432,8 @@ export default function PersonAssignmentsTab({
           </div>
 
           <div>
-            <label className="fca-label block">Team</label>
-            <select
+            <label className="fca-label block" htmlFor="add-team">Team</label>
+            <select id="add-team"
               value={addTeamId}
               onChange={(e) => setAddTeamId(e.target.value)}
               className="fca-input"
@@ -414,8 +446,8 @@ export default function PersonAssignmentsTab({
           </div>
 
           <div>
-            <label className="fca-label block">Funktion *</label>
-            <select
+            <label className="fca-label block" htmlFor="add-fn">Funktion *</label>
+            <select id="add-fn"
               value={addFunctionKey}
               onChange={(e) => setAddFunctionKey(e.target.value)}
               className="fca-input"
@@ -438,8 +470,8 @@ export default function PersonAssignmentsTab({
 
           {activeSeason ? (
             <div>
-              <label className="fca-label block">Saison</label>
-              <select
+              <label className="fca-label block" htmlFor="add-season">Saison</label>
+              <select id="add-season"
                 value={addSeasonId}
                 onChange={(e) => setAddSeasonId(e.target.value)}
                 className="fca-input"
@@ -451,8 +483,8 @@ export default function PersonAssignmentsTab({
           ) : null}
 
           <div>
-            <label className="fca-label block">Notizen</label>
-            <textarea
+            <label className="fca-label block" htmlFor="add-notes">Notizen</label>
+            <textarea id="add-notes"
               value={addNotes}
               onChange={(e) => setAddNotes(e.target.value)}
               rows={2}
@@ -467,7 +499,7 @@ export default function PersonAssignmentsTab({
       {/* ── Edit Assignment Sheet ─────────────────────────────────────── */}
       <Sheet
         open={!!editTarget}
-        onClose={() => setEditTarget(null)}
+        onClose={() => { if (!mutationBusy.current) setEditTarget(null); }}
         title="Zuordnung bearbeiten"
         footer={
           <div className="flex items-center justify-end gap-3">
@@ -478,6 +510,7 @@ export default function PersonAssignmentsTab({
               type="submit"
               form="edit-assignment-form"
               loading={editLoading}
+              disabled={!canManage}
             >
               Speichern
             </Button>
@@ -486,14 +519,14 @@ export default function PersonAssignmentsTab({
       >
         <form id="edit-assignment-form" onSubmit={handleEdit} className="space-y-4 px-1">
           {editError ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {editError}
             </div>
           ) : null}
 
           <div>
-            <label className="fca-label block">Funktion</label>
-            <select
+            <label className="fca-label block" htmlFor="edit-fn">Funktion</label>
+            <select id="edit-fn"
               value={editFunctionKey}
               onChange={(e) => setEditFunctionKey(e.target.value)}
               className="fca-input"
@@ -514,8 +547,8 @@ export default function PersonAssignmentsTab({
           )}
 
           <div>
-            <label className="fca-label block">Notizen</label>
-            <textarea
+            <label className="fca-label block" htmlFor="edit-notes">Notizen</label>
+            <textarea id="edit-notes"
               value={editNotes}
               onChange={(e) => setEditNotes(e.target.value)}
               rows={3}
@@ -530,7 +563,7 @@ export default function PersonAssignmentsTab({
       {/* ── Delete Confirmation Dialog ────────────────────────────────── */}
       <Dialog
         open={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
+        onClose={() => { if (!mutationBusy.current) setDeleteTarget(null); }}
         title="Zuordnung entfernen"
         description="Diese Zuordnung wird dauerhaft gelöscht. Die Person selbst wird dabei nicht gelöscht."
         footer={
@@ -538,12 +571,14 @@ export default function PersonAssignmentsTab({
             <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleteLoading}>
               Abbrechen
             </Button>
-            <Button variant="danger" onClick={handleDelete} loading={deleteLoading}>
+            <Button variant="danger" onClick={handleDelete} loading={deleteLoading} disabled={!canManage}>
               Zuordnung entfernen
             </Button>
           </div>
         }
-      />
+      >
+        {deleteError ? <p role="alert" className="text-sm text-red-700">{deleteError}</p> : null}
+      </Dialog>
     </div>
   );
 }

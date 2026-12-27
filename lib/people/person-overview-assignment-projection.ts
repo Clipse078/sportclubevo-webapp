@@ -21,6 +21,7 @@ export const SPORTING_TRAINER_ASSIGNMENT_KEYS = new Set<string>([
 export type PersonOverviewAssignmentRow = {
   id: string;
   status: string;
+  updatedAt?: Date | string;
   functionKey: string | null | undefined;
   team: { id: string; name: string } | null;
   orgUnit?: { id: string; name: string } | null;

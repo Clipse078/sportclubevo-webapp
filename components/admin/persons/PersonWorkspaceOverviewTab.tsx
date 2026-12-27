@@ -42,7 +42,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * authorization and are intentionally excluded here.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Calendar,
@@ -58,7 +58,7 @@ import type {
   PersonTrainerMembership,
 } from "@/lib/people/queries";
 import type { PersonDetail, PersonMembershipRecord } from "@/lib/people/queries";
-import { getPersonFunctionLabel } from "@/lib/people/functions";
+import { getPersonFunctionLabel, personAssignmentVersion } from "@/lib/people/functions";
 import { buildPersonOverviewAssignmentProjection } from "@/lib/people/person-overview-assignment-projection";
 import {
   teamSquadOnboardingHref,
@@ -367,7 +367,7 @@ function CapacitiesRow({ person }: { person: PersonOverviewTabProps["person"] })
 type RemovalTarget =
   | { type: "squad"; squadMemberId: string; teamName: string; seasonName: string }
   | { type: "trainer"; trainerMemberId: string; teamName: string; seasonName: string }
-  | { type: "assignment"; assignmentId: string; label: string };
+  | { type: "assignment"; assignmentId: string; version?: string; label: string };
 
 function buildConfirmTitle(target: RemovalTarget): string {
   if (target.type === "squad") {
@@ -406,6 +406,7 @@ export default function PersonWorkspaceOverviewTab({
 
   const [removalTarget, setRemovalTarget] = useState<RemovalTarget | null>(null);
   const [removing, setRemoving] = useState(false);
+  const removalBusy = useRef(false);
   const [removalError, setRemovalError] = useState<string | null>(null);
 
   const activeAssignments = person.assignments.filter((a) => a.status === "ACTIVE");
@@ -466,11 +467,12 @@ export default function PersonWorkspaceOverviewTab({
   }, []);
 
   const closeRemoval = useCallback(() => {
-    if (!removing) setRemovalTarget(null);
-  }, [removing]);
+    if (!removalBusy.current) setRemovalTarget(null);
+  }, []);
 
   const handleConfirmRemoval = useCallback(async () => {
-    if (!removalTarget) return;
+    if (!removalTarget || removalBusy.current || !canManage) return;
+    removalBusy.current = true;
     setRemoving(true);
     setRemovalError(null);
 
@@ -482,6 +484,7 @@ export default function PersonWorkspaceOverviewTab({
         url = `/api/people/${encodeURIComponent(person.id)}/trainer-memberships/${encodeURIComponent(removalTarget.trainerMemberId)}`;
       } else {
         url = `/api/people/${encodeURIComponent(person.id)}/assignments/${encodeURIComponent(removalTarget.assignmentId)}`;
+        if (removalTarget.version) url += `?version=${encodeURIComponent(removalTarget.version)}`;
       }
 
       const res = await fetch(url, { method: "DELETE" });
@@ -489,6 +492,7 @@ export default function PersonWorkspaceOverviewTab({
 
       if (!res.ok) {
         setRemovalError(data?.error ?? "Entfernen nicht möglich.");
+        if (res.status === 409 || res.status === 403 || res.status === 404) router.refresh();
         return;
       }
 
@@ -497,9 +501,10 @@ export default function PersonWorkspaceOverviewTab({
     } catch {
       setRemovalError("Netzwerkfehler. Bitte erneut versuchen.");
     } finally {
+      removalBusy.current = false;
       setRemoving(false);
     }
-  }, [removalTarget, person.id, router]);
+  }, [removalTarget, person.id, router, canManage]);
 
   const personFirstName = person.firstName;
   const latestMembership = memberships.find(m => m.status === "ACTIVE") ?? memberships[0];
@@ -518,7 +523,7 @@ export default function PersonWorkspaceOverviewTab({
           footer={
             <div className="flex flex-col gap-2 w-full">
               {removalError ? (
-                <p className="text-sm text-red-600">{removalError}</p>
+                <p role="alert" className="text-sm text-red-600">{removalError}</p>
               ) : null}
               <div className="flex items-center justify-end gap-3">
                 <Button variant="secondary" onClick={closeRemoval} disabled={removing}>
@@ -651,6 +656,7 @@ export default function PersonWorkspaceOverviewTab({
                         onRemove={canManage ? () => openRemoval({
                           type: "assignment",
                           assignmentId: a.id,
+                          version: personAssignmentVersion(a.updatedAt),
                           label: `${a.team!.name} (${getPersonFunctionLabel(a.functionKey)})`,
                         }) : undefined}
                         removeLabel={canManage ? `Zuordnung zu ${a.team!.name} entfernen` : undefined}
@@ -673,6 +679,7 @@ export default function PersonWorkspaceOverviewTab({
                         onRemove={canManage ? () => openRemoval({
                           type: "assignment",
                           assignmentId: a.id,
+                          version: personAssignmentVersion(a.updatedAt),
                           label: `${a.team!.name} (${getPersonFunctionLabel(a.functionKey)})`,
                         }) : undefined}
                         removeLabel={canManage ? `Zuordnung zu ${a.team!.name} entfernen` : undefined}
@@ -731,6 +738,7 @@ export default function PersonWorkspaceOverviewTab({
                         onRemove={canManage ? () => openRemoval({
                           type: "assignment",
                           assignmentId: a.id,
+                          version: personAssignmentVersion(a.updatedAt),
                           label: `${a.team!.name} (${getPersonFunctionLabel(a.functionKey)})`,
                         }) : undefined}
                         removeLabel={canManage ? `Zuordnung zu ${a.team!.name} entfernen` : undefined}
@@ -753,6 +761,7 @@ export default function PersonWorkspaceOverviewTab({
                         onRemove={canManage ? () => openRemoval({
                           type: "assignment",
                           assignmentId: a.id,
+                          version: personAssignmentVersion(a.updatedAt),
                           label: `${a.team!.name} (${getPersonFunctionLabel(a.functionKey)})`,
                         }) : undefined}
                         removeLabel={canManage ? `Zuordnung zu ${a.team!.name} entfernen` : undefined}
@@ -803,6 +812,7 @@ export default function PersonWorkspaceOverviewTab({
                       onRemove={canManage ? () => openRemoval({
                         type: "assignment",
                         assignmentId: a.id,
+                          version: personAssignmentVersion(a.updatedAt),
                         label: `${a.team?.name ?? a.orgUnit?.name ?? "Zuordnung"} (${getPersonFunctionLabel(a.functionKey)})`,
                       }) : undefined}
                       removeLabel={canManage ? `Zuordnung ${getPersonFunctionLabel(a.functionKey)} entfernen` : undefined}

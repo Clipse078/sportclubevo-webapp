@@ -4,7 +4,8 @@ import { NextRequest } from "next/server";
 import { accessDatabase } from "./access-memory.mjs";
 import { getPersonAssignments, getPersonMemberships, getPersonDirectoryRows, getPersonsForDirectory } from "../../lib/people/queries";
 import { PATCH, DELETE } from "../../app/api/people/[id]/assignments/[assignmentId]/route";
-import { GET } from "../../app/api/people/[id]/assignments/route";
+import { GET, POST } from "../../app/api/people/[id]/assignments/route";
+import { runPersonAssignmentMutation } from "../../lib/people/person-assignment-mutations";
 
 const club = "fictional-club", other = "fictional-other";
 const fixture = vi.hoisted(() => ({ db: null, audit: vi.fn() }));
@@ -28,6 +29,12 @@ beforeAll(async () => {
   memory = await accessDatabase();
   db = fixture.db = memory.db;
   await db.tenant.createMany({data:[club,other].map(id=>({id,key:id,name:"Testverein"}))});
+  await db.user.create({data:{id:"fictional-actor",email:"actor@example.invalid",firstName:"Test",lastName:"Actor",passwordHash:"!",isActive:true}});
+  await db.tenantMembership.create({data:{tenantId:club,userId:"fictional-actor"}});
+  await db.role.create({data:{id:"fictional-role",tenantId:club,key:"fictional-people-manager",name:"Testrolle",scope:"TENANT"}});
+  await db.permission.create({data:{id:"people.manage",key:"people.manage",name:"Test Personen",module:"PEOPLE",scope:"TENANT"}});
+  await db.rolePermission.create({data:{roleId:"fictional-role",permissionId:"people.manage"}});
+  await db.userRole.create({data:{userId:"fictional-actor",tenantId:club,roleId:"fictional-role"}});
   await db.person.createMany({data:[
     {id:person,tenantId:club,firstName:"Test",lastName:"Eigener"},
     {id:foreignPerson,tenantId:other,firstName:"Test",lastName:"Fremder"},
@@ -90,4 +97,43 @@ test("malformed relations cannot be updated or removed by a tenant manager",asyn
   }
   expect(await db.personAssignment.count()).toBe(7);
   expect(fixture.audit).not.toHaveBeenCalled();
+  expect(await db.auditLog.count()).toBe(0);
+});
+
+test("assignment creation requires current manage authority, prevents duplicates and commits the audit", async()=>{
+  const request=()=>new NextRequest("https://example.invalid/api/test",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({orgUnitId:"unit-local",functionKey:"TRAINER",notes:"Fiktive private Notiz"}),
+  });
+  const context={params:Promise.resolve({id:person})};
+  const res=await POST(request(),context);
+  expect(res.status).toBe(201);
+  const {assignment}=await res.json();
+  const audit=await db.auditLog.findFirst({where:{entityId:assignment.id,action:"assignment_created"}});
+  expect(audit).toMatchObject({actorUserId:"fictional-actor",tenantId:club,metadataJson:{outcome:"SUCCESS"}});
+  expect(JSON.stringify(audit)).not.toContain("Fiktive private Notiz");
+  expect((await POST(request(),context)).status).toBe(409);
+
+  // Stale edit and attempted duplicate reclassification both fail atomically.
+  const change=(id, body)=>PATCH(new NextRequest("https://example.invalid/api/test",{
+    method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),
+  }),{params:Promise.resolve({id:person,assignmentId:id})});
+  expect((await change(assignment.id,{functionKey:"PHYSIO",expectedVersion:"2000-01-01T00:00:00.000Z"})).status).toBe(409);
+  expect((await change(assignment.id,{functionKey:"SPIELER",expectedVersion:assignment.updatedAt})).status).toBe(409);
+  expect((await change(assignment.id,{notes:"Fiktive neue Notiz",expectedVersion:assignment.updatedAt})).status).toBe(200);
+  const staleDelete=await DELETE(new NextRequest("https://example.invalid/api/test?version=2000-01-01T00:00:00.000Z",{method:"DELETE"}),{params:Promise.resolve({id:person,assignmentId:assignment.id})});
+  expect(staleDelete.status).toBe(409);
+
+  // Exercise real transactional rollback if any part of the mutation fails.
+  await expect(runPersonAssignmentMutation(db,{
+    tenantId:club,actorUserId:"fictional-actor",effectiveUserId:"fictional-actor",
+  },async tx=>{
+    await tx.personAssignment.create({data:{id:"rolled-back",tenantId:club,personId:person,orgUnitId:"unit-local",functionKey:"PHYSIO"}});
+    throw new Error("synthetic audit failure");
+  })).rejects.toThrow("synthetic audit failure");
+  expect(await db.personAssignment.findUnique({where:{id:"rolled-back"}})).toBeNull();
+
+  await db.tenantMembership.update({where:{tenantId_userId:{tenantId:club,userId:"fictional-actor"}},data:{isActive:false}});
+  expect((await POST(request(),context)).status).toBe(403);
+  expect(await db.personAssignment.count({where:{personId:person,functionKey:"TRAINER"}})).toBe(1);
 });

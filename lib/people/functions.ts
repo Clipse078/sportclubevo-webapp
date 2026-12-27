@@ -99,3 +99,11 @@ export function assignmentFunctionKey(key: string | null, label: unknown): strin
   if (!name || name.length > 80 || /[\p{Cc}\p{Cf}]/u.test(name)) return null;
   return `ANDERE:${name}`;
 }
+
+
+/** Version of the relation displayed to the user; supports RSC/JSON date values. */
+export function personAssignmentVersion(value: Date | string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
+}

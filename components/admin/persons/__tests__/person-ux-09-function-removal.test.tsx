@@ -452,7 +452,7 @@ describe("Removal API calls", () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining("/api/people/person-09/assignments/assign-123"),
+        "/api/people/person-09/assignments/assign-123?version=2024-01-01T00%3A00%3A00.000Z",
         expect.objectContaining({ method: "DELETE" }),
       );
     });
