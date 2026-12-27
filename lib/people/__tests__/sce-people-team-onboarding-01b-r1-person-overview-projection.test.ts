@@ -136,3 +136,38 @@ describe("personAssignmentRepeatsSportingMembership", () => {
     ).toBe(false);
   });
 });
+
+describe("season-specific roster truth",()=>{
+  const current = {id:"fictional-now",name:"2026/27"};
+  const past = {id:"fictional-past",name:"2025/26"};
+  const future = {id:"fictional-future",name:"2027/28"};
+  const membership = (season:{id:string;name:string}, status="ACTIVE") => ({status, teamSeason:{team:teamF2,season}});
+  it("does not let last season's same-team membership suppress current incomplete assignment",()=>{
+    const result = buildPersonOverviewAssignmentProjection({
+      currentSeasonId:current.id,
+      assignments:[
+        {...assignment("now-player",PERSON_FUNCTIONS.PLAYER),season:current},
+        {...assignment("now-trainer",PERSON_FUNCTIONS.HEAD_COACH),season:current},
+        {...assignment("past",PERSON_FUNCTIONS.PLAYER),season:past},
+        {...assignment("future",PERSON_FUNCTIONS.HEAD_COACH),season:future},
+      ],
+      squadMemberships:[membership(past)], trainerMemberships:[membership(past),membership(future)],
+    });
+    expect(result.incompletePlayerAssignments.map(r=>r.id)).toEqual(["now-player"]);
+    expect(result.incompleteTrainerAssignments.map(r=>r.id)).toEqual(["now-trainer"]);
+    expect(result.weitereAssignments).toEqual([]);
+  });
+  it("does not hide a seasonal assignment from a different season even without a selected season",()=>{
+    const result=buildPersonOverviewAssignmentProjection({
+      assignments:[{...assignment("now",PERSON_FUNCTIONS.PLAYER),season:current}],
+      squadMemberships:[membership(past)],trainerMemberships:[],
+    });
+    expect(result.incompletePlayerAssignments.map(r=>r.id)).toEqual(["now"]);
+  });
+  it("matches seasonless legacy functions only against current membership when season selected",()=>{
+    const input={currentSeasonId:current.id,assignments:[assignment("player",PERSON_FUNCTIONS.PLAYER)],trainerMemberships:[]};
+    expect(buildPersonOverviewAssignmentProjection({...input,squadMemberships:[membership(past)]}).incompletePlayerAssignments).toHaveLength(1);
+    expect(buildPersonOverviewAssignmentProjection({...input,squadMemberships:[membership(current,"INJURED")]}).incompletePlayerAssignments).toHaveLength(0);
+    expect(buildPersonOverviewAssignmentProjection({...input,squadMemberships:[membership(current,"ARCHIVED")]}).incompletePlayerAssignments).toHaveLength(1);
+  });
+});

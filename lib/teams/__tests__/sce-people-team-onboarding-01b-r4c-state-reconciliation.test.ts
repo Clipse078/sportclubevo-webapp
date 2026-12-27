@@ -100,6 +100,7 @@ describe("SCE-PEOPLE-TEAM-ONBOARDING-01B-R4C STATE B — assignment + ACTIVE Pla
       status: "ACTIVE",
       teamSeason: {
         team: { id: TEAM_SENIOREN, name: "Synthetic Senioren 40+" },
+        season: { id: "season-2627", isActive: true },
       },
     };
 

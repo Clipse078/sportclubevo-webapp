@@ -153,6 +153,7 @@ function makeSquad(teamOverride = TEAM_F2, seasonOverride = SEASON_ACTIVE) {
   return {
     id: `sq-${teamOverride.id}`,
     status: "ACTIVE" as PlayerSquadStatus,
+    updatedAt: new Date("2026-12-20T00:00:00.000Z"),
     shirtNumber: null,
     positionLabel: null,
     isCaptain: false,
@@ -173,6 +174,7 @@ function makeTrainer(teamOverride = TEAM_E3, seasonOverride = SEASON_ACTIVE, rol
   return {
     id: `tr-${teamOverride.id}`,
     status: "ACTIVE" as TrainerTeamStatus,
+    updatedAt: new Date("2026-12-20T00:00:00.000Z"),
     roleLabel,
     remarks: null,
     teamSeason: {
@@ -885,5 +887,29 @@ describe("23. Overview State A — shows nudge 'Spielerprofil ist vorhanden'", (
     // New wording: "Spielerprofil ist vorhanden" (neutral card, not alarming amber)
     expect(content).toContain("Spielerprofil ist vorhanden");
     expect(content).toContain("keine Kaderzuordnung");
+  });
+});
+
+describe("selected-season current relationship",()=>{
+  const past={...SEASON_ACTIVE,id:"s-previous",name:"2025/26",key:"2025-26",isActive:false,
+    startDate:new Date("2025-08-01"),endDate:new Date("2026-05-31")};
+  it("shows current incomplete player even if the same team had a past roster row",()=>{
+    render(<PersonSpielerTab squadMemberships={[makeSquad(TEAM_F2,past)]}
+      assignments={[{...makePlayerAssignment(TEAM_F2),seasonId:SEASON_ACTIVE.id,season:SEASON_ACTIVE}]}
+      activeSeason={SEASON_ACTIVE}/>);
+    expect(screen.getByTestId("spieler-incomplete-assignment")).toHaveTextContent(TEAM_F2.name);
+    expect(screen.getByText("2025/26")).toBeVisible(); // history age, not current match
+  });
+  it("shows current incomplete trainer when prior season was active then",()=>{
+    render(<PersonTrainerTab trainerMemberships={[makeTrainer(TEAM_F2,past)]}
+      assignments={[makeTrainerAssignment(TEAM_F2,SEASON_ACTIVE.id)]} activeSeason={SEASON_ACTIVE}/>);
+    expect(screen.getByTestId("trainer-incomplete-assignment")).toHaveTextContent(TEAM_F2.name);
+    expect(screen.getByText("2025/26")).toBeVisible();
+  });
+  it("no current assignment if only historical membership exists",()=>{
+    render(<PersonSpielerTab squadMemberships={[makeSquad(TEAM_F2,past)]}
+      assignments={[]} activeSeason={SEASON_ACTIVE}/>);
+    expect(screen.getByTestId("spieler-unassigned-nudge")).toBeVisible();
+    expect(screen.getByText("2025/26")).toBeVisible();
   });
 });

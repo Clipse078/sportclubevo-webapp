@@ -36,6 +36,7 @@
  */
 
 import type { PersonSquadMembership, PersonTrainerMembership } from "./queries";
+import { rosterMembershipIsCurrent } from "./person-overview-assignment-projection";
 
 /** Active player status values — mirrors the PlayerSquadStatus enum. */
 const ACTIVE_PLAYER_STATUSES = new Set(["ACTIVE", "INJURED", "ABSENT"]);
@@ -55,12 +56,12 @@ export type PersonCapacities = {
   hasTrainerEvidence: boolean;
   /**
    * True iff the Person currently holds at least one active player membership
-   * (status ACTIVE, INJURED, or ABSENT).
+   * in the current season (status ACTIVE, INJURED, or ABSENT).
    */
   isCurrentPlayer: boolean;
   /**
    * True iff the Person currently holds at least one active trainer membership
-   * (status ACTIVE).
+   * in the current season (status ACTIVE).
    */
   isCurrentTrainer: boolean;
   /**
@@ -81,14 +82,15 @@ export type PersonCapacities = {
 export function resolvePersonCapacities(
   squadMemberships: PersonSquadMembership[],
   trainerMemberships: PersonTrainerMembership[],
+  currentSeasonId?: string | null,
 ): PersonCapacities {
   const hasPlayerEvidence = squadMemberships.length > 0;
   const hasTrainerEvidence = trainerMemberships.length > 0;
 
   const isCurrentPlayer = squadMemberships.some((m) =>
-    ACTIVE_PLAYER_STATUSES.has(m.status),
+    ACTIVE_PLAYER_STATUSES.has(m.status) && rosterMembershipIsCurrent(m, currentSeasonId),
   );
-  const isCurrentTrainer = trainerMemberships.some((m) => m.status === "ACTIVE");
+  const isCurrentTrainer = trainerMemberships.some((m) => m.status === "ACTIVE" && rosterMembershipIsCurrent(m, currentSeasonId));
 
   return {
     hasPlayerEvidence,

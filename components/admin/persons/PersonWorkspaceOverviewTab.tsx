@@ -59,7 +59,7 @@ import type {
 } from "@/lib/people/queries";
 import type { PersonDetail, PersonMembershipRecord } from "@/lib/people/queries";
 import { getPersonFunctionLabel, personAssignmentVersion } from "@/lib/people/functions";
-import { buildPersonOverviewAssignmentProjection } from "@/lib/people/person-overview-assignment-projection";
+import { buildPersonOverviewAssignmentProjection, personAssignmentIsCurrent, rosterMembershipIsCurrent } from "@/lib/people/person-overview-assignment-projection";
 import {
   teamSquadOnboardingHref,
   teamTrainerOnboardingHref,
@@ -409,11 +409,11 @@ export default function PersonWorkspaceOverviewTab({
   const removalBusy = useRef(false);
   const [removalError, setRemovalError] = useState<string | null>(null);
 
-  const activeAssignments = person.assignments.filter((a) => a.status === "ACTIVE");
+  const activeAssignments = person.assignments.filter((a) => personAssignmentIsCurrent(a, activeSeason?.id));
   const activeSquadMemberships = person.squadMemberships.filter(
-    (m) => m.status === "ACTIVE" || m.status === "INJURED" || m.status === "ABSENT",
+    (m) => rosterMembershipIsCurrent(m, activeSeason?.id) && (m.status === "ACTIVE" || m.status === "INJURED" || m.status === "ABSENT"),
   );
-  const activeTrainerMemberships = person.trainerMemberships.filter((m) => m.status === "ACTIVE");
+  const activeTrainerMemberships = person.trainerMemberships.filter((m) => m.status === "ACTIVE" && rosterMembershipIsCurrent(m, activeSeason?.id));
 
   const isPlayerProfile = person.isPlayer === true;
   const isTrainerProfile = person.isTrainer === true;
@@ -426,6 +426,7 @@ export default function PersonWorkspaceOverviewTab({
     assignments: activeAssignments,
     squadMemberships: person.squadMemberships,
     trainerMemberships: person.trainerMemberships,
+    currentSeasonId: activeSeason?.id,
   });
 
   const activeTeamIds = new Set<string>();

@@ -30,15 +30,15 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * Removing isPlayer capacity does NOT affect assessment permissions.
  */
 
-import { Users2, Trophy, Star, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
+import { Trophy, Star, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import type { PersonSquadMembership, PersonAssessmentRecord, TenantCriterion, PersonAssignment } from "@/lib/people/queries";
-import { getPersonFunctionLabel, PERSON_FUNCTION_GROUPS } from "@/lib/people/functions";
+import { getPersonFunctionLabel } from "@/lib/people/functions";
 import { teamSquadOnboardingHref } from "@/lib/teams/team-roster-navigation";
 import { EmptyState } from "@/components/ui/page";
 import PersonAssessmentSection from "./PersonAssessmentSection";
 
-const PLAYER_FUNCTION_KEYS = new Set<string>(PERSON_FUNCTION_GROUPS.SPIELER);
+import { buildPersonOverviewAssignmentProjection, rosterMembershipIsCurrent } from "@/lib/people/person-overview-assignment-projection";
 
 type PersonSpielerTabProps = {
   squadMemberships: PersonSquadMembership[];
@@ -217,20 +217,12 @@ export default function PersonSpielerTab({
   onNavigateToTab,
 }: PersonSpielerTabProps) {
   const activeSquads = squadMemberships.filter(
-    (m) => m.status === "ACTIVE" || m.status === "INJURED" || m.status === "ABSENT",
+    (m) => rosterMembershipIsCurrent(m, activeSeason?.id) && (m.status === "ACTIVE" || m.status === "INJURED" || m.status === "ABSENT"),
   );
 
-  // State B: active PersonAssignment with player function but no matching squad membership
-  const playerCompleteTeamIds = new Set(activeSquads.map((sq) => sq.teamSeason.team.id));
-  const incompletePlayerAssignments = assignments.filter(
-    (a) =>
-      a.status === "ACTIVE" &&
-      a.functionKey !== null &&
-      a.functionKey !== undefined &&
-      PLAYER_FUNCTION_KEYS.has(a.functionKey) &&
-      a.team != null &&
-      !playerCompleteTeamIds.has(a.team.id),
-  );
+  const { incompletePlayerAssignments } = buildPersonOverviewAssignmentProjection({
+    assignments, squadMemberships, trainerMemberships: [], currentSeasonId: activeSeason?.id,
+  });
 
   const snapshots = buildPlayerSeasonSnapshots(squadMemberships);
 

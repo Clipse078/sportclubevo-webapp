@@ -38,11 +38,43 @@ import PersonWorkspaceOverviewTab from "../PersonWorkspaceOverviewTab";
 import PersonZugangTab from "../PersonZugangTab";
 import { resolvePersonCapacities } from "@/lib/people/capacity";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
+const navigation = vi.hoisted(() => ({
+  query: "",
+  listeners: new Set<() => void>(),
+  navigate(href: string) {
+    navigation.query = new URL(href, "http://local").search;
+    navigation.listeners.forEach(notify => notify());
+  },
+}));
+
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    useRouter: () => ({ refresh: vi.fn(), push: navigation.navigate, replace: navigation.navigate, back: vi.fn() }),
+    usePathname: () => "/dashboard/persons/person-1",
+    useSearchParams: () => new URLSearchParams(useSyncExternalStore(
+      notify => { navigation.listeners.add(notify); return () => { navigation.listeners.delete(notify); }; },
+      () => navigation.query,
+    )),
+  };
+});
+
+// Next Link normally delegates to the App Router; model that transition in jsdom.
+vi.mock("next/link", () => ({
+  default: ({ href, onClick, prefetch, ...props }: React.ComponentPropsWithoutRef<"a"> & { href: string; prefetch?: boolean }) => {
+    void prefetch;
+    return <a {...props} href={href} onClick={event => {
+      onClick?.(event);
+      if (!event.defaultPrevented) {
+        event.preventDefault();
+        navigation.navigate(href);
+      }
+    }} />;
+  },
 }));
 
 afterEach(() => {
+  navigation.query = "";
   vi.restoreAllMocks();
 });
 
@@ -155,6 +187,7 @@ function makeSquad(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     id: "sq-1",
     status: "ACTIVE" as PlayerSquadStatus,
+    updatedAt: new Date("2026-12-20T00:00:00Z"),
     shirtNumber: 7,
     positionLabel: "Stürmer",
     isCaptain: false,
@@ -176,6 +209,7 @@ function makeHistoricalSquad(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     id: "sq-hist",
     status: "INACTIVE" as PlayerSquadStatus,
+    updatedAt: new Date("2026-12-20T00:00:00Z"),
     shirtNumber: 9,
     positionLabel: "Mittelfeld",
     isCaptain: false,
@@ -197,6 +231,7 @@ function makeTrainer(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     id: "tr-1",
     status: "ACTIVE" as TrainerTeamStatus,
+    updatedAt: new Date("2026-12-20T00:00:00Z"),
     roleLabel: "Cheftrainer",
     remarks: null,
     teamSeason: {
@@ -214,6 +249,7 @@ function makeHistoricalTrainer(overrides: Partial<Record<string, unknown>> = {})
   return {
     id: "tr-hist",
     status: "INACTIVE" as TrainerTeamStatus,
+    updatedAt: new Date("2026-12-20T00:00:00Z"),
     roleLabel: "Co-Trainer",
     remarks: null,
     teamSeason: {
@@ -523,7 +559,7 @@ describe("10. multiple simultaneous roles — never collapsed", () => {
   });
 
   it("overview shows all active roles simultaneously without collapsing to one", () => {
-    const person = makePerson();
+    const person = makePerson({ isPlayer: true, isTrainer: true });
     render(
       <PersonWorkspaceOverviewTab
         person={{
@@ -536,7 +572,7 @@ describe("10. multiple simultaneous roles — never collapsed", () => {
       />,
     );
     // All three role badges must coexist
-    expect(screen.getByText("Spieler/in")).toBeTruthy();
+    expect(screen.getAllByText("Spieler/in").length).toBeGreaterThan(0);
     expect(screen.getByText("Cheftrainer")).toBeTruthy();
     expect(screen.getByText("Vizepräsident/in")).toBeTruthy();
   });
@@ -671,6 +707,7 @@ describe("14. Person without User remains valid", () => {
       <PersonWorkspaceOverviewTab
         person={{ ...person, assignments: [], squadMemberships: [], trainerMemberships: [] }}
         activeSeason={null}
+        canViewAccount
       />,
     );
     expect(screen.getByText("Kein Benutzerkonto verknüpft")).toBeTruthy();
@@ -759,8 +796,18 @@ describe("16. historical biography uses persisted season data only", () => {
     });
     fireEvent.click(screen.getByRole("tab", { name: /Sport & Entwicklung/ }));
 
-    expect(screen.getByText(SEASON_ACTIVE.name)).toBeTruthy();
+    expect(screen.getAllByText(SEASON_ACTIVE.name).length).toBeGreaterThan(0);
     expect(screen.queryByText(SEASON_OLDER.name)).toBeNull();
+  });
+
+  it("retains evidence but excludes active-status memberships from prior seasons", () => {
+    const oldPlayer = makeHistoricalSquad({ status: "ACTIVE" });
+    const oldTrainer = makeHistoricalTrainer({ status: "ACTIVE" });
+    const caps = resolvePersonCapacities([oldPlayer], [oldTrainer], SEASON_ACTIVE.id);
+    expect(caps.hasPlayerEvidence).toBe(true);
+    expect(caps.hasTrainerEvidence).toBe(true);
+    expect(caps.isCurrentPlayer).toBe(false);
+    expect(caps.isCurrentTrainer).toBe(false);
   });
 
   it("isCurrentPlayer is false for historical-only player (all statuses inactive)", () => {
@@ -814,7 +861,7 @@ describe("17. existing invite/delete/access functionality unchanged", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("18. permission-ready tab architecture", () => {
-  it("tab nav uses flex-wrap for responsive layout (no overflow-x)", () => {
+  it("tab nav uses the shared constrained single-row layout (no overflow-x)", () => {
     const { container } = render(
       <PersonDetailTabs
         person={{
@@ -831,10 +878,11 @@ describe("18. permission-ready tab architecture", () => {
         accessRolesCard={null}
       />,
     );
-    const nav = container.querySelector("nav");
-    expect(nav).toBeTruthy();
-    expect(nav!.className).toContain("flex-wrap");
-    expect(nav!.className).not.toContain("overflow-x");
+    const tablist = screen.getByRole("tablist");
+    expect(container.contains(tablist)).toBe(true);
+    expect(tablist.className).toContain("flex-nowrap");
+    expect(tablist.className).toContain("min-w-0");
+    expect(tablist.className).not.toContain("overflow-x");
   });
 
   it("resolvePersonCapacities is a pure function — same input same output", () => {

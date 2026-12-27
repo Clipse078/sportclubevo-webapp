@@ -32,6 +32,7 @@ export type PersonOverviewMembershipTeamRef = {
   status: string;
   teamSeason: {
     team: { id: string; name: string };
+    season?: { id: string; isActive?: boolean };
   };
 };
 
@@ -42,8 +43,22 @@ export type PersonOverviewAssignmentProjection = {
   suppressedFromWeitereIds: string[];
 };
 
-function isActiveAssignment(row: PersonOverviewAssignmentRow) {
-  return row.status === "ACTIVE";
+/** A seasonless organisational function persists; an explicitly seasonal one does not. */
+export function personAssignmentIsCurrent(row: PersonOverviewAssignmentRow, currentSeasonId?: string | null) {
+  return row.status === "ACTIVE" && (!currentSeasonId || !row.season || row.season.id === currentSeasonId);
+}
+
+/** With a selected season, past or future roster rows cannot represent today's team. */
+export function rosterMembershipIsCurrent(row: PersonOverviewMembershipTeamRef, currentSeasonId?: string | null) {
+  return currentSeasonId ? row.teamSeason.season?.id === currentSeasonId : row.teamSeason.season?.isActive !== false;
+}
+
+function matchesMembership(assignment: PersonOverviewAssignmentRow, memberships: PersonOverviewMembershipTeamRef[], currentSeasonId?: string | null) {
+  const seasonId = assignment.season?.id ?? currentSeasonId;
+  return memberships.some(member =>
+    member.teamSeason.team.id === assignment.team?.id &&
+    (!seasonId || member.teamSeason.season?.id === seasonId),
+  );
 }
 
 export function personAssignmentRepeatsSportingMembership(
@@ -78,6 +93,7 @@ export function buildPersonOverviewAssignmentProjection(input: {
   trainerMemberships: PersonOverviewMembershipTeamRef[];
   squadMembershipActive?: (membership: { status: string }) => boolean;
   trainerMembershipActive?: (membership: { status: string }) => boolean;
+  currentSeasonId?: string | null;
 }): PersonOverviewAssignmentProjection {
   const squadActive =
     input.squadMembershipActive ??
@@ -86,21 +102,17 @@ export function buildPersonOverviewAssignmentProjection(input: {
   const trainerActive =
     input.trainerMembershipActive ?? ((m: { status: string }) => m.status === "ACTIVE");
 
-  const activeAssignments = input.assignments.filter(isActiveAssignment);
-
-  const playerCompleteTeamIds = new Set(
-    input.squadMemberships.filter(squadActive).map((sm) => sm.teamSeason.team.id),
-  );
-  const trainerCompleteTeamIds = new Set(
-    input.trainerMemberships.filter(trainerActive).map((tm) => tm.teamSeason.team.id),
-  );
+  const { currentSeasonId } = input;
+  const activeAssignments = input.assignments.filter(row => personAssignmentIsCurrent(row, currentSeasonId));
+  const playerMemberships = input.squadMemberships.filter(row => squadActive(row) && rosterMembershipIsCurrent(row, currentSeasonId));
+  const trainerMemberships = input.trainerMemberships.filter(row => trainerActive(row) && rosterMembershipIsCurrent(row, currentSeasonId));
 
   const incompletePlayerAssignments = activeAssignments.filter(
     (a) =>
       a.functionKey != null &&
       PLAYER_FUNCTION_KEYS.has(a.functionKey) &&
       a.team != null &&
-      !playerCompleteTeamIds.has(a.team.id),
+      !matchesMembership(a, playerMemberships, currentSeasonId),
   );
 
   const incompleteTrainerAssignments = activeAssignments.filter(
@@ -108,7 +120,7 @@ export function buildPersonOverviewAssignmentProjection(input: {
       a.functionKey != null &&
       TRAINER_FUNCTION_KEYS.has(a.functionKey) &&
       a.team != null &&
-      !trainerCompleteTeamIds.has(a.team.id),
+      !matchesMembership(a, trainerMemberships, currentSeasonId),
   );
 
   const suppressedFromWeitere = new Set<string>([
@@ -117,13 +129,10 @@ export function buildPersonOverviewAssignmentProjection(input: {
   ]);
 
   for (const assignment of activeAssignments) {
-    if (
-      personAssignmentRepeatsSportingMembership(
-        assignment,
-        playerCompleteTeamIds,
-        trainerCompleteTeamIds,
-      )
-    ) {
+    if (assignment.functionKey && (
+      (PLAYER_FUNCTION_KEYS.has(assignment.functionKey) && matchesMembership(assignment, playerMemberships, currentSeasonId)) ||
+      (SPORTING_TRAINER_ASSIGNMENT_KEYS.has(assignment.functionKey) && matchesMembership(assignment, trainerMemberships, currentSeasonId))
+    )) {
       suppressedFromWeitere.add(assignment.id);
     }
   }

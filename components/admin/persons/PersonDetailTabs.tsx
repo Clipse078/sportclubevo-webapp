@@ -54,6 +54,7 @@ import type { PersonDomainPermissions } from "@/lib/people/person-domain-auth";
 import { resolvePersonCapacities } from "@/lib/people/capacity";
 import PersonWorkspaceOverviewTab from "./PersonWorkspaceOverviewTab";
 import PersonAssignmentsTab from "./PersonAssignmentsTab";
+import { rosterMembershipIsCurrent } from "@/lib/people/person-overview-assignment-projection";
 import PersonContactTab from "./PersonContactTab";
 import PersonSpielerTab from "./PersonSpielerTab";
 import PersonTrainerTab from "./PersonTrainerTab";
@@ -131,6 +132,7 @@ export default function PersonDetailTabs({
   const capacities = resolvePersonCapacities(
     person.squadMemberships,
     person.trainerMemberships,
+    activeSeason?.id,
   );
 
   // Primary capacity flags (PERSON-UX-07)
@@ -160,9 +162,9 @@ export default function PersonDetailTabs({
   // Active squad (ACTIVE | INJURED | ABSENT) + active trainer roles
   const activeSportingRoleCount =
     person.squadMemberships.filter((m: PersonSquadMembership) =>
-      (["ACTIVE", "INJURED", "ABSENT"] as string[]).includes(m.status),
+      rosterMembershipIsCurrent(m, activeSeason?.id) && (["ACTIVE", "INJURED", "ABSENT"] as string[]).includes(m.status),
     ).length +
-    person.trainerMemberships.filter((m: PersonTrainerMembership) => m.status === "ACTIVE").length;
+    person.trainerMemberships.filter((m: PersonTrainerMembership) => m.status === "ACTIVE" && rosterMembershipIsCurrent(m, activeSeason?.id)).length;
 
   const tabConfig = useMemo(
     () =>

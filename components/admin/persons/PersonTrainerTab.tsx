@@ -31,11 +31,11 @@ import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { UserCheck, Trophy, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import type { PersonTrainerMembership, PersonAssignment } from "@/lib/people/queries";
-import { getPersonFunctionLabel, PERSON_FUNCTION_GROUPS } from "@/lib/people/functions";
+import { getPersonFunctionLabel } from "@/lib/people/functions";
 import { teamTrainerOnboardingHref } from "@/lib/teams/team-roster-navigation";
 import { EmptyState } from "@/components/ui/page";
 
-const TRAINER_FUNCTION_KEYS = new Set<string>(PERSON_FUNCTION_GROUPS.TRAINER_STAFF);
+import { buildPersonOverviewAssignmentProjection, rosterMembershipIsCurrent } from "@/lib/people/person-overview-assignment-projection";
 
 type PersonTrainerTabProps = {
   trainerMemberships: PersonTrainerMembership[];
@@ -176,20 +176,12 @@ export default function PersonTrainerTab({
   personFirstName,
   onNavigateToTab,
 }: PersonTrainerTabProps) {
-  const activeTrainers = trainerMemberships.filter((m) => m.status === "ACTIVE");
+  const activeTrainers = trainerMemberships.filter((m) => m.status === "ACTIVE" && rosterMembershipIsCurrent(m, activeSeason?.id));
   const snapshots = buildTrainerSeasonSnapshots(trainerMemberships);
 
-  // State B: active PersonAssignment with trainer function but no matching TrainerTeamMember
-  const trainerCompleteTeamIds = new Set(activeTrainers.map((tm) => tm.teamSeason.team.id));
-  const incompleteTrainerAssignments = assignments.filter(
-    (a) =>
-      a.status === "ACTIVE" &&
-      a.functionKey !== null &&
-      a.functionKey !== undefined &&
-      TRAINER_FUNCTION_KEYS.has(a.functionKey) &&
-      a.team != null &&
-      !trainerCompleteTeamIds.has(a.team.id),
-  );
+  const { incompleteTrainerAssignments } = buildPersonOverviewAssignmentProjection({
+    assignments, trainerMemberships, squadMemberships: [], currentSeasonId: activeSeason?.id,
+  });
 
   const seasonLabel = activeSeason?.name ?? "die aktuelle Saison";
   const name = personFirstName ?? "Diese Person";
