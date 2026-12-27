@@ -1,4 +1,5 @@
 import { clubLabels } from "@/lib/people/directory-labels";
+import { membershipDayForTenant } from "@/lib/people/membership-validation";
 import { familyEdges } from "@/lib/people/family-edges";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
@@ -27,20 +28,20 @@ export default async function PersonsPage() {
 
   const tenantId = await getActiveTenantId();
 
-  const [persons, orgUnits, teams, activeSeason] = await Promise.all([
+  const [persons, orgUnits, teams, activeSeason, tenant] = await Promise.all([
     tenantId ? getPersonDirectoryRows(tenantId) : Promise.resolve([]),
     tenantId ? getOrgUnitsForTenant(tenantId) : Promise.resolve([]),
     tenantId ? getTeamsForTenant(tenantId) : Promise.resolve([]),
     tenantId ? getActiveSeasonForTenant(tenantId) : Promise.resolve(null),
+    getActiveTenant(),
   ]);
 
-  const labels = tenantId ? await clubLabels(tenantId) : undefined;
+  const membershipDay = membershipDayForTenant(new Date(), tenant?.timezone);
+  const labels = tenantId ? await clubLabels(tenantId, membershipDay) : undefined;
   const childNames = new Map<string,string[]>();
   if (tenantId && (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId)).kind==="granted") {
-    const tenant = await getActiveTenant();
     if (tenant?.id===tenantId) {
-      const today = new Intl.DateTimeFormat("sv-SE",{timeZone:tenant.timezone || "UTC"}).format(new Date());
-      for (const edge of await familyEdges(tenantId,today)) {
+      for (const edge of await familyEdges(tenantId,membershipDay)) {
         const names = childNames.get(edge.parentId) ?? [];
         names.push(edge.childName);
         childNames.set(edge.parentId,names);

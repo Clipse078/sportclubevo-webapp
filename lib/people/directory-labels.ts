@@ -15,16 +15,23 @@ const categories: Record<string,string> = {
 };
 
 // Only project display data. Never return membership notes, user IDs or raw sport data.
-export async function clubLabels(tenantId: string, id?: string) {
-  const day = new Date().toISOString().slice(0,10);
+export async function clubLabels(tenantId: string, day: string, id?: string) {
+  const startOfDay = new Date(day + "T00:00:00.000Z");
+  const startOfNextDay = new Date(startOfDay);
+  startOfNextDay.setUTCDate(startOfNextDay.getUTCDate() + 1);
   const people = await prisma.person.findMany({
     where: { tenantId, ...(id ? {id} : {}) },
     select: {
       id:true, isPlayer:true, isFunctionary:true, isReferee:true, customFunctions:true,
       userId:true, footballJson:true,
       personMemberships: {
-        where:{tenantId,status:"ACTIVE"},
-        select:{membershipType:true,startsAt:true,endsAt:true,notes:true,id:true,category:{select:{name:true,colorHex:true}}},
+        where: {
+          tenantId,
+          status: "ACTIVE",
+          startsAt: { lt: startOfNextDay },
+          OR: [{ endsAt: null }, { endsAt: { gte: startOfDay } }],
+        },
+        select:{membershipType:true,notes:true,id:true,category:{select:{name:true,colorHex:true}}},
       },
     },
   });
@@ -35,8 +42,7 @@ export async function clubLabels(tenantId: string, id?: string) {
     const functions = [...p.customFunctions];
     if (p.isReferee && !functions.some(f=>f.includes("Schiedsrichter") || f==="SR-Mini")) functions.push("Schiedsrichter/in");
     if (p.isFunctionary && !functions.length) functions.push("Funktionär/in");
-    const current = p.personMemberships.filter(m=>m.startsAt.toISOString().slice(0,10)<=day &&
-      (!m.endsAt || m.endsAt.toISOString().slice(0,10)>=day));
+    const current = p.personMemberships;
     const memberships = current.map(m=>{
         if (m.category) return m.category.name;
         const label = m.id.startsWith("csv-membership-") && m.notes?.match(/^CSV-Kategorie: ([^\r\n]{1,80})$/u);

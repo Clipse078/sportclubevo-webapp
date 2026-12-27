@@ -6,9 +6,8 @@
  * Replaces the former Mitgliedschaft placeholder with a real component.
  *
  * Sections:
- *   A) CURRENT MEMBERSHIP — shows the most recent ACTIVE/INACTIVE record prominently.
- *   B) HISTORY            — all records, newest first; current vs historical is clear.
- *   C) MANAGEMENT         — authorized managers can create / edit / end memberships.
+ *   - Membership periods are presented as current, upcoming or historical.
+ *   - Authorized managers can create, edit and end period records.
  *
  * Authorization: canManage is pre-resolved server-side (people.manage equivalent).
  * This component performs NO authorization checks — it only uses the passed boolean.
@@ -23,11 +22,12 @@ import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useEffect, useState } from "react";
 import { MembershipCategoryPill, type CategoryRow } from "./MembershipCategoryManager";
 import { useRouter } from "next/navigation";
-import { Plus, Pencil, CheckCircle2, XCircle, CircleDot } from "lucide-react";
+import { Plus, Pencil, CheckCircle2, XCircle, CircleDot, Clock3 } from "lucide-react";
 import { PaymentSceIcon } from "@/components/icons/domain-sce-icon-components";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/page";
+import { membershipPeriodOnDay, type MembershipPeriod } from "@/lib/people/membership-validation";
 import type { PersonMembershipRecord } from "@/lib/people/queries";
 import type { MembershipCategorySuggestion } from "@/lib/people/membership-category-suggestion";
 import { PersonMembershipStatus, PersonMembershipType } from "@prisma/client";
@@ -51,6 +51,7 @@ const MEMBERSHIP_STATUS_LABELS: Record<PersonMembershipStatus, string> = {
 
 function formatDate(date: Date | string): string {
   return new Date(date).toLocaleDateString("de-CH", {
+    timeZone: "UTC",
     day: "2-digit",
     month: "long",
     year: "numeric" });
@@ -58,7 +59,17 @@ function formatDate(date: Date | string): string {
 
 // ── Status badge ──────────────────────────────────────────────────────────────
 
-function MembershipStatusBadge({ status }: { status: PersonMembershipStatus }) {
+function MembershipStatusBadge({ status, period }: { status: PersonMembershipStatus; period: MembershipPeriod }) {
+  if (period === "upcoming" || period === "expired") {
+    const label = period === "upcoming" ? "Geplant" : "Abgelaufen";
+    const Icon = period === "upcoming" ? Clock3 : XCircle;
+    return (
+      <span data-sce-status-tone={sceStatusTone(label)} className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium">
+        <Icon aria-hidden className="size-3" />
+        {label}
+      </span>
+    );
+  }
   if (status === PersonMembershipStatus.ACTIVE) {
     return (
       <span data-sce-status-tone={sceStatusTone(MEMBERSHIP_STATUS_LABELS[status])} className="inline-flex items-center gap-1 rounded-full bg-[var(--sce-accent-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sce-primary)]">
@@ -90,25 +101,22 @@ function MembershipRow({
   canManage,
   onEdit,
   onEnd,
-  isCurrent }: {
+  period }: {
   membership: PersonMembershipRecord;
   canManage: boolean;
   onEdit: (m: PersonMembershipRecord) => void;
   onEnd: (m: PersonMembershipRecord) => void;
-  isCurrent: boolean;
+  period: MembershipPeriod;
 }) {
+  const isCurrent = period === "current";
   return (
     <div
-      className={`group flex items-start gap-3 rounded-xl border px-4 py-3 transition ${
-        isCurrent
-          ? "border-[var(--sce-primary)] bg-[var(--sce-accent)]"
-          : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-2)]"
+      className={`group grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-xl border bg-[var(--surface)] px-3 py-3 sm:flex sm:px-4 ${
+        isCurrent ? "border-[var(--border)] border-l-2 border-l-[var(--sce-primary)]" : "border-[var(--border)]"
       }`}
     >
       <div
-        className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${
-          isCurrent ? "bg-[var(--sce-primary)] text-white" : "bg-[var(--surface-3)] text-[var(--muted)]"
-        }`}
+        className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-3)] text-[var(--muted)]"
       >
         <PaymentSceIcon className="h-4 w-4" />
       </div>
@@ -116,7 +124,7 @@ function MembershipRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           {membership.category ? <MembershipCategoryPill name={membership.category.name} colorHex={membership.category.colorHex} /> : <span className="text-sm font-semibold text-[var(--foreground)]">{MEMBERSHIP_TYPE_LABELS[membership.membershipType]}</span>}
-          <MembershipStatusBadge status={membership.status} />
+          <MembershipStatusBadge status={membership.status} period={period} />
           {membership.memberNumber ? (
             <span className="text-xs text-[var(--muted)]">Nr. {membership.memberNumber}</span>
           ) : null}
@@ -124,7 +132,7 @@ function MembershipRow({
 
         <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--muted)]">
           <span>
-            Mitglied seit: <span className="text-[var(--text-2)]">{formatDate(membership.startsAt)}</span>
+            {period === "upcoming" ? "Beginn:" : "Mitglied seit:"} <span className="text-[var(--text-2)]">{formatDate(membership.startsAt)}</span>
           </span>
           {membership.endsAt ? (
             <span>
@@ -132,13 +140,13 @@ function MembershipRow({
             </span>
           ) : null}
           {membership.notes ? (
-            <span className="max-w-[280px] truncate">{membership.notes}</span>
+            <span className="min-w-0 max-w-full truncate sm:max-w-[280px]">{membership.notes}</span>
           ) : null}
         </div>
       </div>
 
       {canManage && membership.status !== PersonMembershipStatus.ENDED ? (
-        <div className="flex flex-shrink-0 items-center gap-1">
+        <div className="col-start-2 flex shrink-0 items-center justify-self-end gap-1">
           <button
             type="button"
             title="Bearbeiten"
@@ -439,6 +447,7 @@ function EndMembershipDialog({
 type PersonMembershipTabProps = {
   personId: string;
   memberships: PersonMembershipRecord[];
+  membershipDay?: string;
   canManage: boolean;
 };
 
@@ -453,6 +462,7 @@ const EMPTY_FORM: MembershipFormValues = {
 export default function PersonMembershipTab({
   personId,
   memberships: initialMemberships,
+  membershipDay = new Date().toISOString().slice(0, 10),
   canManage }: PersonMembershipTabProps) {
   const router = useRouter();
   const [memberships, setMemberships] = useState<PersonMembershipRecord[]>(initialMemberships);
@@ -465,15 +475,16 @@ export default function PersonMembershipTab({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // ── Current vs historical ─────────────────────────────────────────────────
-  const currentMemberships = memberships.filter(
-    (m) =>
-      m.status === PersonMembershipStatus.ACTIVE ||
-      m.status === PersonMembershipStatus.INACTIVE,
-  );
-  const historicalMemberships = memberships.filter(
-    (m) => m.status === PersonMembershipStatus.ENDED,
-  );
+  const periods = memberships.map(membership => ({
+    membership,
+    period: membershipPeriodOnDay(membership, membershipDay),
+  }));
+  const current = periods.filter(({ period }) => period === "current");
+  const sections = [
+    { title: current.length === 1 ? "Aktuelle Mitgliedschaft" : "Aktuelle Mitgliedschaften", rows: current },
+    { title: "Geplante Mitgliedschaften", rows: periods.filter(({ period }) => period === "upcoming") },
+    { title: "Mitgliedschaftsverlauf", rows: periods.filter(({ period }) => period === "ended" || period === "expired") },
+  ];
 
   // ── Create ────────────────────────────────────────────────────────────────
   async function handleCreate(values: MembershipFormValues) {
@@ -611,15 +622,13 @@ export default function PersonMembershipTab({
   return (
     <div className="space-y-6">
       {/* Header row */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-base font-semibold text-[var(--foreground)]">Mitgliedschaft</h3>
-          <p className="text-sm text-[var(--muted)]">Vereinsmitgliedschaft und -verlauf</p>
-        </div>
-        {canManage ? (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-base font-semibold text-[var(--foreground)]">Mitgliedschaft</h3>
+        {canManage && memberships.length > 0 ? (
           <Button
             variant="primary"
             size="sm"
+            className="min-h-11"
             onClick={() => { setSubmitError(null); setCreateOpen(true); }}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -653,36 +662,25 @@ export default function PersonMembershipTab({
         />
       ) : (
         <div className="space-y-6">
-          {/* A) Current membership */}
-          {currentMemberships.length ? (
-            <section>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-                {currentMemberships.length === 1 ? "Aktuelle Mitgliedschaft" : "Aktuelle Mitgliedschaften"}
-              </p>
-              <div className="space-y-2">{currentMemberships.map(m => <MembershipRow key={m.id} membership={m} canManage={canManage} onEdit={openEdit} onEnd={openEnd} isCurrent />)}</div>
-            </section>
-          ) : null}
-
-          {/* B) History */}
-          {historicalMemberships.length > 0 ? (
-            <section>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-                Mitgliedschaftsverlauf
-              </p>
+          {sections.map(({ title, rows }) => rows.length > 0 && (
+            <section key={title} aria-label={title}>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                {title}
+              </h3>
               <div className="space-y-2">
-                {historicalMemberships.map((m) => (
+                {rows.map(({ membership, period }) => (
                   <MembershipRow
-                    key={m.id}
-                    membership={m}
+                    key={membership.id}
+                    membership={membership}
+                    period={period}
                     canManage={canManage}
                     onEdit={openEdit}
                     onEnd={openEnd}
-                    isCurrent={false}
                   />
                 ))}
               </div>
             </section>
-          ) : null}
+          ))}
         </div>
       )}
 

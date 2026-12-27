@@ -74,6 +74,7 @@ import { EmptyState } from "@/components/ui/page";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
+import { membershipPeriodOnDay } from "@/lib/people/membership-validation";
 
 type PersonOverviewTabProps = {
   person: PersonDetail & {
@@ -98,13 +99,15 @@ type PersonOverviewTabProps = {
   canViewContact?: boolean;
   canViewAccount?: boolean;
   memberships?: PersonMembershipRecord[];
+  membershipDay?: string;
   familyContacts?: React.ReactNode;
   mediaReview?: React.ReactNode;
   internalComments?: React.ReactNode;
 };
 
-function formatDate(date: Date | string): string {
+function formatDate(date: Date | string, timeZone?: string): string {
   return new Date(date).toLocaleDateString("de-CH", {
+    timeZone,
     day: "2-digit",
     month: "long",
     year: "numeric",
@@ -403,6 +406,7 @@ export default function PersonWorkspaceOverviewTab({
   canViewContact = false,
   canViewAccount = false,
   memberships = [],
+  membershipDay = new Date().toISOString().slice(0, 10),
   familyContacts,
   mediaReview,
   internalComments,
@@ -513,7 +517,16 @@ export default function PersonWorkspaceOverviewTab({
   }, [removalTarget, person.id, router, canManage]);
 
   const personFirstName = person.firstName;
-  const latestMembership = memberships.find(m => m.status === "ACTIVE") ?? memberships[0];
+  const membershipPeriods = memberships.map(membership => ({
+    membership,
+    period: membershipPeriodOnDay(membership, membershipDay),
+  }));
+  const overviewMembership = membershipPeriods.find(({ membership, period }) =>
+    period === "current" && membership.status === "ACTIVE") ??
+    membershipPeriods.find(({ period }) => period === "current") ??
+    [...membershipPeriods].reverse().find(({ period }) => period === "upcoming") ??
+    membershipPeriods[0];
+  const latestMembership = overviewMembership?.membership;
   const membershipLabels: Record<string,string> = { ACTIVE_MEMBER: "Aktivmitglied", PASSIVE_MEMBER: "Passivmitglied", HONORARY_MEMBER: "Ehrenmitglied", OTHER: "Sonstige" };
   const membershipStatuses: Record<string,string> = { ACTIVE: "Aktiv", INACTIVE: "Inaktiv", ENDED: "Beendet" };
 
@@ -594,10 +607,14 @@ export default function PersonWorkspaceOverviewTab({
         <SectionHeader label="Mitgliedschaft" />
         <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--border)] sm:grid-cols-2 xl:grid-cols-3 [&>div]:bg-[var(--surface)]">
           <InfoRow label="Mitgliedschaft" value={latestMembership.category?.name ?? membershipLabels[latestMembership.membershipType]} />
-          <InfoRow label="Status" value={membershipStatuses[latestMembership.status]} />
+          <InfoRow label="Status" value={
+            overviewMembership.period === "upcoming" ? "Geplant" :
+            overviewMembership.period === "expired" ? "Abgelaufen" :
+            membershipStatuses[latestMembership.status]
+          } />
           <InfoRow label="Mitgliedsnummer" value={latestMembership.memberNumber} />
-          <InfoRow label="Eintritt" value={latestMembership.startsAt ? formatDate(latestMembership.startsAt) : null} />
-          {latestMembership.endsAt ? <InfoRow label="Austritt" value={formatDate(latestMembership.endsAt)} /> : null}
+          <InfoRow label="Eintritt" value={latestMembership.startsAt ? formatDate(latestMembership.startsAt, "UTC") : null} />
+          {latestMembership.endsAt ? <InfoRow label="Austritt" value={formatDate(latestMembership.endsAt, "UTC")} /> : null}
         </div>
       </section> : null}
 

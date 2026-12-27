@@ -19,9 +19,10 @@
  */
 
 import { render, screen, fireEvent } from "@testing-library/react";
-import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import PersonDetailTabs from "../PersonDetailTabs";
 import PersonMembershipTab from "../PersonMembershipTab";
+import { membershipDayForTenant } from "@/lib/people/membership-validation";
 import { DOMAIN_PERMISSIONS_DENIED } from "@/lib/people/person-domain-auth";
 import type { PersonDomainPermissions } from "@/lib/people/person-domain-auth";
 import type { PersonMembershipRecord } from "@/lib/people/queries";
@@ -157,6 +158,7 @@ const ALL_DOMAIN_PERMS: PersonDomainPermissions = {
 function renderTabs(
   overrides: {
     memberships?: PersonMembershipRecord[];
+    membershipDay?: string;
     canManage?: boolean;
     squadMemberships?: ReturnType<typeof makeSquad>[];
     trainerMemberships?: ReturnType<typeof makeTrainer>[];
@@ -166,6 +168,7 @@ function renderTabs(
 ) {
   const {
     memberships = [],
+    membershipDay,
     canManage = false,
     squadMemberships = [],
     trainerMemberships = [],
@@ -190,6 +193,7 @@ function renderTabs(
       accessRolesCard={null}
       domainPermissions={domainPermissions}
       memberships={memberships}
+      membershipDay={membershipDay}
     />,
   );
 }
@@ -508,5 +512,45 @@ describe("validateDates service function", () => {
     const { validateDates } = await import("@/lib/people/membership-validation");
     const result = validateDates(undefined, new Date("2019-12-31"), new Date("2020-01-01"));
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("effective calendar periods", () => {
+  it("uses the club's local day and tolerates a missing or invalid historical timezone", () => {
+    const moment = new Date("2026-12-26T23:30:00.000Z");
+    expect(membershipDayForTenant(moment, "Europe/Zurich")).toBe("2026-12-27");
+    expect(membershipDayForTenant(moment, "America/New_York")).toBe("2026-12-26");
+    expect(membershipDayForTenant(moment, "old-invalid-config")).toBe("2026-12-26");
+    expect(membershipDayForTenant(moment, null)).toBe("2026-12-26");
+  });
+
+  it("shows the current membership on the person overview when a later period is already scheduled", () => {
+    renderTabs({ membershipDay: "2026-12-27", memberships: [
+      makeMembership({ id: "scheduled", memberNumber: "future", startsAt: new Date("2027-01-01") }),
+      makeMembership({ id: "effective", memberNumber: "current", startsAt: new Date("2026-12-01"), endsAt: new Date("2026-12-27") }),
+    ] });
+    expect(screen.getByRole("region", { name: "Mitgliedschaft", exact: true })).toHaveTextContent("current");
+    expect(screen.getByRole("region", { name: "Mitgliedschaft", exact: true })).not.toHaveTextContent("future");
+  });
+
+  it("shows future and expired records in their own sections and keeps the exit day current", () => {
+    render(
+      <PersonMembershipTab
+        personId="person-1"
+        membershipDay="2026-12-27"
+        memberships={[
+          makeMembership({ id: "future", memberNumber: "future", startsAt: new Date("2026-12-28") }),
+          makeMembership({ id: "current", memberNumber: "current", startsAt: new Date("2026-12-01"), endsAt: new Date("2026-12-27") }),
+          makeMembership({ id: "expired", memberNumber: "expired", startsAt: new Date("2026-11-01"), endsAt: new Date("2026-12-26") }),
+          makeMembership({ id: "ended", memberNumber: "ended", status: PersonMembershipStatus.ENDED }),
+        ]}
+        canManage={false}
+      />,
+    );
+    expect(screen.getByRole("region", { name: "Aktuelle Mitgliedschaft" })).toHaveTextContent("Nr. current");
+    expect(screen.getByRole("region", { name: "Geplante Mitgliedschaften" })).toHaveTextContent("Geplant");
+    expect(screen.getByRole("region", { name: "Geplante Mitgliedschaften" })).toHaveTextContent("Nr. future");
+    expect(screen.getByRole("region", { name: "Mitgliedschaftsverlauf" })).toHaveTextContent("Abgelaufen");
+    expect(screen.getByRole("region", { name: "Mitgliedschaftsverlauf" })).toHaveTextContent("Beendet");
   });
 });

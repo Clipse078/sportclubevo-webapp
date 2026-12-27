@@ -7,6 +7,8 @@
  * membership-service.ts imports and re-uses these helpers.
  */
 
+import { zonedDateKey } from "@/lib/weekplanner/date";
+
 /** Validation result type. */
 export type MembershipValidationResult =
   | { ok: true }
@@ -32,4 +34,30 @@ export function validateDates(
     };
   }
   return { ok: true };
+}
+
+export function membershipDayForTenant(now: Date, timeZone?: string | null): string {
+  try {
+    return zonedDateKey(now, timeZone?.trim() || "UTC");
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return now.toISOString().slice(0, 10);
+  }
+}
+
+export type MembershipPeriod = "current" | "upcoming" | "expired" | "ended";
+
+function membershipDateKey(value: Date | string): string {
+  return (typeof value === "string" ? value : value.toISOString()).slice(0, 10);
+}
+
+/** Evaluate persisted calendar dates against the club's local day. */
+export function membershipPeriodOnDay(
+  membership: { status: string; startsAt: Date | string; endsAt?: Date | string | null },
+  day: string,
+): MembershipPeriod {
+  if (membership.status === "ENDED") return "ended";
+  if (membershipDateKey(membership.startsAt) > day) return "upcoming";
+  if (membership.endsAt && membershipDateKey(membership.endsAt) < day) return "expired";
+  return "current";
 }

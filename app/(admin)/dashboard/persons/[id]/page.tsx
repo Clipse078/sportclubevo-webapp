@@ -1,6 +1,7 @@
 import { MembershipCategoryPill } from "@/components/admin/persons/MembershipCategoryManager";
 import { canUserAccessPersonInternalComments } from "@/lib/communication/person-internal-comment-access";
 import { clubLabels } from "@/lib/people/directory-labels";
+import { membershipDayForTenant, membershipPeriodOnDay } from "@/lib/people/membership-validation";
 import { PersonFamilyContacts } from "@/components/admin/persons/PersonFamilyContacts";
 import { nationalityLabel } from "@/lib/people/person-nationality";
 import { normalizePersonGender } from "@/lib/people/person-gender";
@@ -87,7 +88,10 @@ export default async function PersonDetailPage({ params }: PageProps) {
   const currentUserId = session.user.effectiveUserId ?? session.user.id;
 
   const { id } = await params;
-  const person = await getPersonByIdForTenant(id, tenantId);
+  const [person, activeTenantContext] = await Promise.all([
+    getPersonByIdForTenant(id, tenantId),
+    getActiveTenant(),
+  ]);
   if (!person) notFound();
 
   const [assignments, orgUnits, teams, activeSeason, rawSquadMemberships, trainerMemberships, personMemberships] =
@@ -186,7 +190,8 @@ export default async function PersonDetailPage({ params }: PageProps) {
     positionsByTeam.set(teamSeason.team.id, positions);
   }
   const headerTeams = teams.filter(team => teamIds.has(team.id));
-  const club = (await clubLabels(tenantId,id)).get(id);
+  const membershipDay = membershipDayForTenant(new Date(), activeTenantContext?.timezone);
+  const club = (await clubLabels(tenantId, membershipDay, id)).get(id);
   const headerCapacities = [...new Set([
     ...(club?.functions ?? []),
     ...(club?.external.map(t=>t+" · Extern") ?? []),
@@ -198,11 +203,9 @@ export default async function PersonDetailPage({ params }: PageProps) {
   const missingTeam = person.isActive && !headerTeams.length && !club?.external.length && (club?.player || currentAssignments.some(a =>
     ["SPIELER", "TRAINER", "CO_TRAINER", "TORWARTTRAINER"].includes(a.functionKey ?? "")
   ));
-  const today = new Date().toISOString().slice(0, 10);
   const currentMemberships = personMemberships.filter(m =>
     m.tenantId === tenantId && m.status === "ACTIVE" &&
-    (!m.startsAt || m.startsAt.toISOString().slice(0, 10) <= today) &&
-    (!m.endsAt || m.endsAt.toISOString().slice(0, 10) >= today)
+    membershipPeriodOnDay(m, membershipDay) === "current"
   );
   const categories: Record<string, string> = {
     ACTIVE_MEMBER: "Aktivmitglied", PASSIVE_MEMBER: "Passivmitglied",
@@ -351,6 +354,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
           accessRolesCard={accessRolesCard}
           domainPermissions={domainPermissions}
           memberships={personMemberships}
+          membershipDay={membershipDay}
           assessments={personAssessments}
           criteria={tenantCriteria}
           documents={personDocuments}

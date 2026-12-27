@@ -96,6 +96,7 @@ type PersonDetailTabsProps = {
   domainPermissions?: PersonDomainPermissions;
   /** PERSON-UX-04: Club membership records, newest first. */
   memberships?: PersonMembershipRecord[];
+  membershipDay?: string;
   /** PERSON-UX-05: Development assessments, newest first. Pre-fetched server-side. */
   assessments?: PersonAssessmentRecord[];
   /** PERSON-UX-05: Active criteria for assessment forms. */
@@ -122,6 +123,7 @@ export default function PersonDetailTabs({
   accessRolesCard,
   domainPermissions,
   memberships = [],
+  membershipDay,
   assessments = [],
   criteria = [],
   documents = [], sidebar, familyContacts, mediaReview, internalComments }: PersonDetailTabsProps) {
@@ -228,6 +230,7 @@ export default function PersonDetailTabs({
               canViewContact={canViewContact}
               canViewAccount={canViewAccount}
               memberships={memberships}
+              membershipDay={membershipDay}
               familyContacts={familyContacts}
               mediaReview={mediaReview}
               internalComments={internalComments}
@@ -353,6 +356,7 @@ export default function PersonDetailTabs({
             <PersonMembershipTab
               personId={person.id}
               memberships={memberships}
+              membershipDay={membershipDay}
               canManage={canManage}
             />
           ) : null}
