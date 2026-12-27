@@ -10,7 +10,6 @@
 import { validateCommunicationContextRef } from "@/lib/communication/platform/communication-context";
 import { validateCommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-validation";
 import { intersectAudienceWithSenderScope } from "@/lib/communication/platform/authorization/communication-authorization";
-import type { CommunicationChannel } from "@/lib/communication/platform/channels";
 import { isCommunicationChannel } from "@/lib/communication/platform/channels";
 import {
   DEFAULT_CATEGORY_CHANNEL_ELIGIBILITY,
@@ -18,14 +17,9 @@ import {
 } from "@/lib/communication/platform/preference-categories";
 import { computeAudienceFingerprint } from "@/lib/communication/platform/recipient-resolution/audience-fingerprint";
 import { resolveAudienceCandidates } from "@/lib/communication/platform/recipient-resolution/audience-candidate-resolver";
-import {
-  isPersonEligibleForChannel,
-  loadPersonChannelProfiles,
-} from "@/lib/communication/platform/recipient-resolution/channel-eligibility";
-import { loadGuardianExpansionsForSubjects } from "@/lib/communication/platform/recipient-resolution/guardian-expansion";
+import { isEligibleEmailAddress, normalizeEmailAddress } from "@/lib/communication/platform-email/email-address";
 import { evaluateCommunicationPreferenceForDeliveryUser } from "@/lib/communication/platform/recipient-resolution/preference-seam";
 import { loadExplicitUserPreferenceMap } from "@/lib/communication/preferences/communication-preference-service";
-import { loadSubjectPersonNotificationContexts } from "@/lib/notifications/requirement-recipient-resolution";
 import type { RecipientExclusionReasonCode } from "@/lib/communication/platform/recipient-resolution/reason-codes";
 import { resolveSenderCommunicationScope } from "@/lib/communication/platform/recipient-resolution/sender-communication-scope";
 import { sortPersonIds } from "@/lib/communication/platform/recipient-resolution/set-algebra";
@@ -34,12 +28,11 @@ import type {
   RecipientResolutionInput,
 } from "@/lib/communication/platform/recipient-resolution/types";
 import { prisma } from "@/lib/db/prisma";
-import { runRecipientResolutionPipeline } from "@/lib/communication/platform/recipient-resolution/pipeline";
-import { createAudienceCandidateResolutionPort } from "@/lib/communication/platform/recipient-resolution/audience-candidate-resolver";
-import { createGuardianExpansionPortForTenant } from "@/lib/communication/platform/recipient-resolution/guardian-expansion";
+import type { RecipientSnapshotRow, RecipientResolutionPipelineResult } from "@/lib/communication/platform/recipient-resolution/pipeline";
 import { loadTenantCommunicationSafeguardingPolicy } from "@/lib/communication/platform/safeguarding/tenant-safeguarding-policy";
 import { loadGuardianRecipientsForSubjects } from "@/lib/communication/platform/safeguarding/load-guardian-recipients";
 import { evaluateCommunicationSafeguarding } from "@/lib/communication/platform/safeguarding/evaluate-communication-safeguarding";
+import { isPersonMinorUnderTenantPolicy } from "@/lib/communication/platform/safeguarding/subject-age-policy";
 import { resolveSafeguardingDeliveryTargets } from "@/lib/communication/platform/safeguarding/resolve-safeguarding-delivery-targets";
 
 export class RecipientResolutionValidationError extends Error {
@@ -78,35 +71,19 @@ function mergeExclusion(
   map.set(personId, existing);
 }
 
-async function deliveryUserReachableForChannel(input: {
-  tenantId: string;
-  deliveryUserId: string;
-  channel: CommunicationChannel;
-  category: import("@/lib/communication/platform/preference-categories").CommunicationPreferenceCategory;
-}): Promise<boolean> {
-  const allowedChannels = DEFAULT_CATEGORY_CHANNEL_ELIGIBILITY[input.category];
-  if (!allowedChannels.includes(input.channel)) return false;
-  if (input.channel === "EMAIL") {
-    const user = await prisma.user.findFirst({
-      where: { id: input.deliveryUserId, tenantId: input.tenantId, isActive: true },
-      select: { email: true },
-    });
-    return Boolean(user?.email?.trim());
-  }
-  return true;
-}
+type ResolutionOptions = {
+  /** Internal IN_APP preview only. Counts all eligible guardian routes without sending. */
+  previewRoutes?: (userId: string, viaGuardian: boolean) => void;
+  structuralExclusionSelectors?: import("@/lib/communication/platform/audience/structural-targets").StructuralAudienceSelectors;
+};
 
-/**
- * Authoritative recipient resolution for preview and dispatch modes.
+/** One authoritative pass for preview and dispatch. Only the private dispatch
+ * wrapper receives delivery identities; preview exposes no raw delivery routes.
  */
-export async function resolveCommunicationRecipients(
+async function resolveRecipientRoutes(
   input: RecipientResolutionInput,
-  options?: {
-    /** Internal IN_APP preview only. Counts all eligible guardian routes without sending. */
-    previewRoutes?: (userId: string, viaGuardian: boolean) => void;
-    structuralExclusionSelectors?: import("@/lib/communication/platform/audience/structural-targets").StructuralAudienceSelectors;
-  },
-): Promise<EffectiveRecipientResolutionResult> {
+  options?: ResolutionOptions,
+): Promise<{ core: EffectiveRecipientResolutionResult; deliveryTargets: RecipientSnapshotRow[] }> {
   assertValidInput(input);
   const collect = input.mode === "PREVIEW" && input.channel === "IN_APP" ? options?.previewRoutes : undefined;
   const resolvedAt = new Date().toISOString();
@@ -142,99 +119,95 @@ export async function resolveCommunicationRecipients(
     }
   }
 
-  // An in-app count needs no email addresses or notification display names.
-  // Build the profile and preference lookup from the same active accounts as
-  // safeguarding. A second, older roster can reintroduce a detached account
-  // or miss a newly linked guardian's opt-out.
-  const channelProfiles = collect ? null : await loadPersonChannelProfiles(input.tenantId, scopedIds);
-  const deliveryUserIdsForPrefs = new Set<string>();
-  const loadPreferences = () => loadExplicitUserPreferenceMap({
+  // The current subject/guardian/account graph is shared by preference loading,
+  // channel reachability and the actual delivery snapshots. No secondary roster
+  // or guardian expansion may re-introduce an excluded account after this pass.
+  const needsEmail = input.channel === "EMAIL";
+  const policyConfig = await loadTenantCommunicationSafeguardingPolicy(input.tenantId);
+  const personRows = await prisma.person.findMany({
+    where: { tenantId: input.tenantId, id: { in: scopedIds }, isActive: true },
+    select: { id: true, dateOfBirth: true, userId: true, ...(needsEmail ? { email: true } : {}) },
+  });
+  const personById = new Map(personRows.map((r) => [r.id, r]));
+  const guardianMap = await loadGuardianRecipientsForSubjects({
     tenantId: input.tenantId,
-    userIds: [...deliveryUserIdsForPrefs],
+    subjectPersonIds: personRows.map(row => row.id),
+  });
+  const deliveryUserIds = new Set<string>();
+  for (const row of personRows) {
+    if (row.userId?.trim()) deliveryUserIds.add(row.userId);
+    for (const guardian of guardianMap.get(row.id) ?? []) {
+      const id = guardian.guardianUserId?.trim();
+      if (id) deliveryUserIds.add(id);
+    }
+  }
+  const activeAccounts = deliveryUserIds.size === 0 ? [] : await prisma.user.findMany({
+    where: {
+      id: { in: [...deliveryUserIds] }, isActive: true,
+      tenantMemberships: { some: { tenantId: input.tenantId, isActive: true, tenant: { status: "ACTIVE" } } },
+    },
+    select: { id: true, ...(needsEmail ? { email: true } : {}) },
+  });
+  const accountById = new Map(activeAccounts.map(account => [account.id, account]));
+  const explicitPreferenceMap = await loadExplicitUserPreferenceMap({
+    tenantId: input.tenantId,
+    userIds: [...accountById.keys()],
     categories: [input.category],
     channels: [input.channel],
   });
-  if (!collect) {
-    const notificationContexts = await loadSubjectPersonNotificationContexts(input.tenantId, scopedIds);
-    for (const personId of scopedIds) {
-      const ctx = notificationContexts.get(personId);
-      if (ctx?.selfUserId) deliveryUserIdsForPrefs.add(ctx.selfUserId);
-      for (const guardianUserId of ctx?.guardianUserIds ?? []) {
-        deliveryUserIdsForPrefs.add(guardianUserId);
-      }
-    }
-  }
-  const notificationPreferences = collect ? null : await loadPreferences();
-  const policyConfig = await loadTenantCommunicationSafeguardingPolicy(input.tenantId);
-  const personRows = await prisma.person.findMany({
-    where: { tenantId: input.tenantId, id: { in: scopedIds }, ...(collect ? { isActive: true } : {}) },
-    select: { id: true, dateOfBirth: true, userId: true },
-  });
-  const personById = new Map(personRows.map((r) => [r.id, r]));
-  const profiles = channelProfiles ?? new Map(personRows.map(row => [row.id, {
-    personId: row.id, userId: row.userId, email: null, isActive: true,
-  }] as const));
-  const guardianMap = await loadGuardianRecipientsForSubjects({
-    tenantId: input.tenantId,
-    subjectPersonIds: collect ? personRows.map(row => row.id) : scopedIds,
-  });
-  if (collect) {
-    for (const row of personRows) {
-      if (row.userId?.trim()) deliveryUserIdsForPrefs.add(row.userId);
-      for (const guardian of guardianMap.get(row.id) ?? []) {
-        const id = guardian.guardianUserId?.trim();
-        if (id) deliveryUserIdsForPrefs.add(id);
-      }
-    }
-  }
-  const explicitPreferenceMap = notificationPreferences ?? await loadPreferences();
   const now = new Date();
-
+  const eligibleChannel = DEFAULT_CATEGORY_CHANNEL_ELIGIBILITY[input.category].includes(input.channel);
   const effectiveRecipientPersonIds: string[] = [];
+  const deliveryTargets: RecipientSnapshotRow[] = [];
+  const guardianExpansions: EffectiveRecipientResolutionResult["guardianExpansions"] = [];
+
   for (const personId of scopedIds) {
-    const profile = profiles.get(personId);
-    if (!profile?.isActive) {
+    const person = personById.get(personId);
+    if (!person) {
       mergeExclusion(exclusionMap, personId, "INACTIVE");
       continue;
     }
-
-    const personRow = personById.get(personId);
+    if (!eligibleChannel) {
+      mergeExclusion(exclusionMap, personId, "CHANNEL_UNAVAILABLE");
+      continue;
+    }
+    const commercial = input.category === "SPONSOR_COMMERCIAL";
+    // Commercial eligibility is adult self only, even when tenant operational
+    // safeguarding is disabled. An unknown age is not advertising consent.
+    if (commercial && (!person.dateOfBirth || isPersonMinorUnderTenantPolicy({
+      dateOfBirth: person.dateOfBirth, minorAgeThresholdYears: policyConfig.minorAgeThresholdYears, referenceDate: now,
+    }))) {
+      mergeExclusion(exclusionMap, personId, "SAFEGUARDING_POLICY");
+      continue;
+    }
+    const selfUserId = person.userId && accountById.has(person.userId) ? person.userId : null;
+    const guardians = (guardianMap.get(personId) ?? []).filter(
+      guardian => guardian.guardianUserId && accountById.has(guardian.guardianUserId),
+    );
     const evaluation = evaluateCommunicationSafeguarding({
       policy: policyConfig,
       subject: {
-        subjectPersonId: personId,
-        dateOfBirth: personRow?.dateOfBirth ?? null,
-        selfUserId: personRow?.userId ?? profile.userId,
-        guardianRecipients: guardianMap.get(personId) ?? [],
+        subjectPersonId: personId, dateOfBirth: person.dateOfBirth, selfUserId,
+        guardianRecipients: guardians,
       },
       context: { referenceDate: now },
-    });
-    const deliveryTargets = resolveSafeguardingDeliveryTargets({
-      evaluation,
-      selfUserId: personRow?.userId ?? profile.userId,
     });
     if (!evaluation.deliveryPermitted) {
       mergeExclusion(exclusionMap, personId, "SAFEGUARDING_POLICY");
       continue;
     }
-
-    if (deliveryTargets.length === 0) {
-      if (
-        !isPersonEligibleForChannel({
-          profile,
-          channel: input.channel,
-          category: input.category,
-        })
-      ) {
-        mergeExclusion(exclusionMap, personId, "CHANNEL_UNAVAILABLE");
-        continue;
-      }
-      effectiveRecipientPersonIds.push(personId);
-      continue;
-    }
-
+    const routes = resolveSafeguardingDeliveryTargets({ evaluation, selfUserId });
+    let reachableRoute = false;
     let deliverable = false;
-    for (const target of deliveryTargets) {
+    for (const target of routes) {
+      const account = accountById.get(target.deliveryUserId);
+      if (!account || (commercial && target.viaGuardianSubstitution)) continue;
+      if (needsEmail) {
+        const address = normalizeEmailAddress(account.email) ??
+          (!target.viaGuardianSubstitution && !commercial ? normalizeEmailAddress(person.email) : null);
+        if (!address || !isEligibleEmailAddress(address)) continue;
+      }
+      reachableRoute = true;
       const preference = await evaluateCommunicationPreferenceForDeliveryUser({
         tenantId: input.tenantId,
         deliveryUserId: target.deliveryUserId,
@@ -243,48 +216,26 @@ export async function resolveCommunicationRecipients(
         explicitMap: explicitPreferenceMap,
       });
       if (!preference.allowed) continue;
-      const reachable = await deliveryUserReachableForChannel({
-        tenantId: input.tenantId,
-        deliveryUserId: target.deliveryUserId,
-        channel: input.channel as CommunicationChannel,
-        category: input.category,
-      });
-      if (!reachable) continue;
       deliverable = true;
-      if (!collect) break;
-      collect(target.deliveryUserId, target.viaGuardianSubstitution);
+      collect?.(target.deliveryUserId, target.viaGuardianSubstitution);
+      if (input.mode === "DISPATCH") {
+        deliveryTargets.push({ ...target, channel: input.channel, capturedAt: resolvedAt });
+      }
+      if (target.viaGuardianSubstitution && target.guardianPersonId) {
+        const guardian = guardians.find(g => g.guardianPersonId === target.guardianPersonId);
+        guardianExpansions.push({
+          sourcePersonId: personId, guardianPersonId: target.guardianPersonId,
+          policyReason: guardian?.isPrimary ? "PRIMARY_GUARDIAN" : "GUARDIAN",
+        });
+      }
     }
-
     if (!deliverable) {
-      const selfEligible = isPersonEligibleForChannel({
-        profile,
-        channel: input.channel,
-        category: input.category,
-      });
-      mergeExclusion(
-        exclusionMap,
-        personId,
-        selfEligible ? "PREFERENCE_BLOCKED" : "CHANNEL_UNAVAILABLE",
-      );
+      mergeExclusion(exclusionMap, personId, reachableRoute ? "PREFERENCE_BLOCKED" : "CHANNEL_UNAVAILABLE");
       continue;
     }
-
     effectiveRecipientPersonIds.push(personId);
   }
-
   const sortedEffective = sortPersonIds(effectiveRecipientPersonIds);
-  const guardianExpansions = collect
-    ? sortedEffective.flatMap(sourcePersonId =>
-        (guardianMap.get(sourcePersonId) ?? []).map(guardian => ({
-          sourcePersonId,
-          guardianPersonId: guardian.guardianPersonId,
-          policyReason: guardian.isPrimary ? "PRIMARY_GUARDIAN" : "GUARDIAN",
-        })),
-      )
-    : await loadGuardianExpansionsForSubjects({
-        tenantId: input.tenantId,
-        subjectPersonIds: sortedEffective,
-      });
 
   const effectiveSet = new Set(sortedEffective);
   const excludedRecipientsFixed = [...exclusionMap.entries()]
@@ -295,7 +246,7 @@ export async function resolveCommunicationRecipients(
     }))
     .sort((a, b) => a.personId.localeCompare(b.personId));
 
-  return {
+  const core: EffectiveRecipientResolutionResult = {
     candidatePersonIds,
     effectiveRecipientPersonIds: sortedEffective,
     excludedRecipients: excludedRecipientsFixed,
@@ -319,51 +270,32 @@ export async function resolveCommunicationRecipients(
       sortedEffective.map((id) => [id, [] as RecipientExclusionReasonCode[]]),
     ),
   };
+  return { core, deliveryTargets };
 }
 
-/** Dispatch pipeline wrapper producing delivery snapshot rows via COMM-01 orchestration. */
+/** Authoritative recipient resolution for previews (no raw delivery identities). */
+export async function resolveCommunicationRecipients(
+  input: RecipientResolutionInput,
+  options?: ResolutionOptions,
+): Promise<EffectiveRecipientResolutionResult> {
+  return (await resolveRecipientRoutes(input, options)).core;
+}
+
+/** Dispatch returns only routes that passed the same account, preference and
+ * safeguarding checks as preview, preserving the existing snapshot contract.
+ */
 export async function resolveCommunicationRecipientsForDispatch(
   input: RecipientResolutionInput,
   communicationDispatchRef: string,
-  options?: {
-    structuralExclusionSelectors?: import("@/lib/communication/platform/audience/structural-targets").StructuralAudienceSelectors;
-  },
+  options?: Pick<ResolutionOptions, "structuralExclusionSelectors">,
 ) {
-  const core = await resolveCommunicationRecipients(
-    { ...input, mode: "DISPATCH" },
-    options,
-  );
-  const pipeline = await runRecipientResolutionPipeline(
-    {
-      tenantId: input.tenantId,
-      audience: input.audience,
-      senderScope: (
-        await resolveSenderCommunicationScope({
-          tenantId: input.tenantId,
-          senderUserId: input.senderActor.userId,
-          context: input.context,
-          mode: "DISPATCH",
-        })
-      ).scope,
-      category: input.category,
-      channel: input.channel,
-      eligibilityForSubject: (personId) => {
-        if (!core.effectiveRecipientPersonIds.includes(personId)) return null;
-        return {
-          subjectPersonId: personId,
-          category: input.category,
-          channel: input.channel,
-          channelAllowedByPreference: true,
-          safeguardingAllowsChannel: true,
-        };
-      },
-    },
-    {
-      audience: createAudienceCandidateResolutionPort(),
-      guardians: await createGuardianExpansionPortForTenant(input.tenantId),
-    },
-  );
-
+  const { core, deliveryTargets } = await resolveRecipientRoutes({ ...input, mode: "DISPATCH" }, options);
+  const pipeline: RecipientResolutionPipelineResult = {
+    subjectPersonIds: core.effectiveRecipientPersonIds,
+    skippedSubjects: core.excludedRecipients.map(recipient => ({
+      personId: recipient.personId, reason: recipient.reasonCodes[0] ?? "CHANNEL_UNAVAILABLE",
+    })),
+    deliveryTargets,
+  };
   return { core, pipeline, communicationDispatchRef };
 }
-

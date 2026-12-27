@@ -1,18 +1,18 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { RecipientResolutionInput } from "@/lib/communication/platform/recipient-resolution/types";
 import { audienceCount } from "./audience-count";
-import { resolveCommunicationRecipients } from "@/lib/communication/platform/recipient-resolution/resolve-recipients";
+import { resolveCommunicationRecipients, resolveCommunicationRecipientsForDispatch } from "@/lib/communication/platform/recipient-resolution/resolve-recipients";
 import { resolveStructuralAudiencePersonIds } from "@/lib/communication/platform/recipient-resolution/structural-resolution";
 
 // Exercise the actual recipient loop, safeguarding, delivery identity mapping,
 // preferences and organisation accumulator. No delivery adapter is connected.
 const ports = vi.hoisted(() => ({
   people: vi.fn(), guardians: vi.fn(), contexts: vi.fn(), preferences: vi.fn(),
-  policy: vi.fn(), pipeline: vi.fn(), profiles: vi.fn(), teams: vi.fn(),
+  policy: vi.fn(), pipeline: vi.fn(), profiles: vi.fn(), teams: vi.fn(), accounts: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({prisma: {
   person: {findMany: ports.people}, guardianRelationship: {findMany: ports.guardians},
-  team: {findMany: ports.teams},
+  team: {findMany: ports.teams}, user: {findMany: ports.accounts},
 }}));
 vi.mock("@/lib/communication/platform/recipient-resolution/audience-candidate-resolver", () => ({
   resolveAudienceCandidates: async ({ tenantId, audience }: Pick<RecipientResolutionInput, "tenantId" | "audience">) => ({
@@ -70,6 +70,9 @@ beforeEach(() => {
   ]);
   // A separate notification lookup can predate a new guardian relation.
   ports.contexts.mockResolvedValue(new Map([["adult", {selfUserId: "shared", guardianUserIds: []}]]));
+  ports.accounts.mockImplementation(async ({where}) => where.id.in
+    .filter((id: string) => id !== "expired")
+    .map((id: string) => ({ id, email: id + "@example.test" })));
   ports.preferences.mockImplementation(async ({userIds}) => new Map(
     userIds.filter((id: string) => id === "muted").map((id: string) => [id + ":CLUB_INFORMATION:IN_APP", "DISABLED"]),
   ));
@@ -77,7 +80,7 @@ beforeEach(() => {
 test("uses actual guardian identities for preferences and counts shared accounts once across siblings and roles", async () => {
   const counts = audienceCount();
   const resolution = await resolveCommunicationRecipients(input, {previewRoutes: counts.add});
-  expect(counts.keys().sort()).toEqual(["expired", "second", "shared"]);
+  expect(counts.keys().sort()).toEqual(["second", "shared"]);
   expect(counts.summary(["shared", "second", "muted"])).toEqual({total: 2, viaGuardian: 2});
   expect(resolution.effectiveRecipientPersonIds).toEqual(["adult", "child1", "child2"]);
   expect(ports.contexts).not.toHaveBeenCalled();
@@ -89,6 +92,12 @@ test("uses actual guardian identities for preferences and counts shared accounts
     userIds: expect.arrayContaining(["shared", "second", "muted"]),
   });
   expect(ports.guardians).toHaveBeenCalledTimes(1);
+  expect(ports.accounts).toHaveBeenCalledTimes(1);
+  expect(ports.accounts).toHaveBeenCalledWith({
+    where: { id: { in: expect.arrayContaining(["shared", "expired", "muted"]) }, isActive: true,
+      tenantMemberships: { some: { tenantId: "test", isActive: true, tenant: { status: "ACTIVE" } } } },
+    select: { id: true },
+  });
   const relationship = ports.guardians.mock.calls[0][0].where;
   expect(relationship).toMatchObject({
     tenantId: "test", childPerson: {tenantId: "test"}, guardianPerson: {tenantId: "test", isActive: true},
@@ -161,7 +170,7 @@ test("dispatch cannot invoke the organisation preview collector", async () => {
   const collector = vi.fn();
   await resolveCommunicationRecipients({...input, mode: "DISPATCH"}, {previewRoutes: collector});
   expect(collector).not.toHaveBeenCalled();
-  expect(ports.contexts).toHaveBeenCalledTimes(1);
+  expect(ports.contexts).not.toHaveBeenCalled();
   expect(ports.pipeline).not.toHaveBeenCalled();
 });
 
@@ -183,4 +192,34 @@ test("remains silent if preference reads fail or the channel is not the in-app p
   await resolveCommunicationRecipients({...input, channel: "PUSH"}, {previewRoutes: routes});
   expect(routes).not.toHaveBeenCalled();
   expect(ports.pipeline).not.toHaveBeenCalled();
+});
+
+test("dispatch freezes the same eligible routes, not all guardians of an eligible subject", async () => {
+  const result = await resolveCommunicationRecipientsForDispatch(input, "synthetic-draft");
+  expect(result.pipeline.subjectPersonIds).toEqual(["adult", "child1", "child2"]);
+  expect(result.pipeline.deliveryTargets.map(({subjectPersonId, deliveryUserId, viaGuardianSubstitution}) =>
+    [subjectPersonId, deliveryUserId, viaGuardianSubstitution],
+  )).toEqual(expect.arrayContaining([
+    ["adult", "shared", false], ["child1", "shared", true], ["child1", "second", true],
+    ["child2", "shared", true], ["child2", "second", true],
+  ]));
+  expect(result.pipeline.deliveryTargets).toHaveLength(5);
+  expect(result.pipeline.deliveryTargets.some(r => ["muted", "expired"].includes(r.deliveryUserId))).toBe(false);
+  expect(ports.pipeline).not.toHaveBeenCalled();
+  expect(ports.preferences).toHaveBeenCalledTimes(1);
+  expect(ports.guardians).toHaveBeenCalledTimes(1);
+  expect(ports.accounts).toHaveBeenCalledTimes(1);
+});
+
+test("commercial route rules exclude minors and unknown ages before consent can be treated as delivery permission", async () => {
+  const result = await resolveCommunicationRecipientsForDispatch({
+    ...input, category: "SPONSOR_COMMERCIAL", channel: "EMAIL",
+  }, "synthetic-draft");
+  expect(result.pipeline.deliveryTargets).toEqual([]);
+  expect(result.core.excludedRecipients).toContainEqual({personId: "child1", reasonCodes: ["SAFEGUARDING_POLICY"]});
+  ports.preferences.mockResolvedValueOnce(new Map([["shared:SPONSOR_COMMERCIAL:EMAIL", "ENABLED"]]));
+  const permitted = await resolveCommunicationRecipientsForDispatch({
+    ...input, category: "SPONSOR_COMMERCIAL", channel: "EMAIL",
+  }, "synthetic-draft");
+  expect(permitted.pipeline.deliveryTargets).toEqual([expect.objectContaining({subjectPersonId: "adult", deliveryUserId: "shared", viaGuardianSubstitution: false})]);
 });

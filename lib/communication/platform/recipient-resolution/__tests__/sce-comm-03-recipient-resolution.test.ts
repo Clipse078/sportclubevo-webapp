@@ -86,6 +86,7 @@ describe("SCE-COMM-03 recipient resolution", () => {
     mocks.userCommunicationPreference.findMany.mockResolvedValue([]);
     mocks.orgUnitMembership.findMany.mockResolvedValue([]);
     mocks.tenantMembership.findMany.mockResolvedValue([]);
+    mocks.user.findMany.mockImplementation(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.map(id => ({ id, email: id + "@example.test" })));
     mocks.tenantMembership.findFirst.mockResolvedValue({ id: "active-membership" });
     mocks.userRole.findMany.mockResolvedValue([]);
     mocks.role.findMany.mockResolvedValue([]);

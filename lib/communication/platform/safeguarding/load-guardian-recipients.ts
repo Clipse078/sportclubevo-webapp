@@ -18,7 +18,7 @@ export async function loadGuardianRecipientsForSubjects(input: {
       tenantId: input.tenantId,
       childPersonId: { in: uniqueIds },
       // The two Person foreign keys do not include tenantId.
-      childPerson: { tenantId: input.tenantId },
+      childPerson: { tenantId: input.tenantId, isActive: true },
       guardianPerson: { tenantId: input.tenantId, isActive: true },
     },
     select: {
@@ -30,7 +30,7 @@ export async function loadGuardianRecipientsForSubjects(input: {
         select: { userId: true, isActive: true },
       },
     },
-    orderBy: [{ childPersonId: "asc" }, { isPrimary: "desc" }, { createdAt: "asc" }],
+    orderBy: [{ childPersonId: "asc" }, { isPrimary: "desc" }, { createdAt: "asc" }, { id: "asc" }],
   });
 
   for (const row of rows) {

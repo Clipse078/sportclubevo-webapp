@@ -5,6 +5,8 @@ import {
   cleanupTestFixtures, createTestTenant, createTestUser, createTestMembership,
   createTenantRoleFixture, uniqueSuffix, prisma, ensurePermission,
 } from "@/lib/roles/__tests__/test-helpers";
+import type { RecipientResolutionInput } from "@/lib/communication/platform/recipient-resolution/types";
+import { resolveCommunicationRecipients, resolveCommunicationRecipientsForDispatch } from "@/lib/communication/platform/recipient-resolution/resolve-recipients";
 import { resolveRecipientSnapshotEmailEligibility } from "@/lib/communication/platform-email/recipient-email-eligibility";
 import { EXTERNAL_EMAIL_DELIVERY_CANDIDATE } from "@/lib/communication/platform-email/delivery-capability";
 import { resolveTargetGroup } from "../target-group-resolver";
@@ -250,6 +252,43 @@ describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 targe
     } finally {
       await prisma.teamSeasonOrgUnit.delete({ where: { id: corrupt.id } });
     }
+  });
+  it("canonical preview and dispatch freeze only eligible current guardian routes, not opted-out or stale accounts", async () => {
+    await ensurePermission(PERMISSIONS.COMMUNICATION_CLUB_SEND);
+    const sender = await createTestUser("guardian-sender"); userIds.push(sender.id);
+    await createTestMembership(a, sender.id);
+    const role = await createTenantRoleFixture({ tenantId: a, name: "Synthetic club send", permissionKeys: [PERMISSIONS.COMMUNICATION_CLUB_SEND] });
+    await prisma.userRole.create({ data: { tenantId: a, userId: sender.id, roleId: role.id } });
+    const child = await prisma.person.create({ data: { tenantId: a, firstName: "Synthetic", lastName: "Recipient", dateOfBirth: new Date(Date.now() - 10 * 365 * 86400000) } });
+    const guardians = [];
+    for (const label of ["allowed", "muted", "revoked"]) {
+      const user = await createTestUser("route-" + label); userIds.push(user.id);
+      await createTestMembership(a, user.id, label !== "revoked");
+      const guardian = await prisma.person.create({ data: { tenantId: a, userId: user.id, firstName: "Synthetic", lastName: label } });
+      const relationship = await prisma.guardianRelationship.create({ data: { tenantId: a, childPersonId: child.id, guardianPersonId: guardian.id, isPrimary: label === "allowed" } });
+      guardians.push({ user, guardian, relationship });
+    }
+    const [allowed, muted, revoked] = guardians;
+    await prisma.userCommunicationPreference.create({ data: { tenantId: a, userId: muted.user.id, category: "CLUB_INFORMATION", channel: "IN_APP", explicitState: "DISABLED" } });
+    const input: RecipientResolutionInput = {
+      tenantId: a, senderActor: { userId: sender.id }, context: { kind: "ORGANISATION", tenantId: a },
+      audience: { composition: "UNION", components: [{ explicit: { includePersonIds: [child.id] } }] },
+      category: "CLUB_INFORMATION", channel: "IN_APP", mode: "PREVIEW",
+    };
+    const routes: string[] = [];
+    expect((await resolveCommunicationRecipients(input, { previewRoutes: id => routes.push(id) })).effectiveRecipientPersonIds).toEqual([child.id]);
+    expect(routes).toEqual([allowed.user.id]);
+    const first = await resolveCommunicationRecipientsForDispatch(input, "synthetic-dispatch");
+    expect(first.pipeline.deliveryTargets).toEqual([expect.objectContaining({
+      subjectPersonId: child.id, deliveryUserId: allowed.user.id, guardianPersonId: allowed.guardian.id, viaGuardianSubstitution: true,
+    })]);
+    expect(first.pipeline.deliveryTargets.some(row => [muted.user.id, revoked.user.id].includes(row.deliveryUserId))).toBe(false);
+    await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: allowed.user.id }, data: { isActive: false } });
+    const after = await resolveCommunicationRecipientsForDispatch(input, "synthetic-dispatch");
+    expect(after.pipeline.deliveryTargets).toEqual([]);
+    expect(after.core.effectiveRecipientPersonIds).toEqual([]);
+    // No snapshot, communication or notification persisted by either resolution.
+    await prisma.guardianRelationship.deleteMany({ where: { id: { in: guardians.map(g => g.relationship.id) } } });
   });
   it("queued internal email eligibility uses actual active tenant membership and current person link", async () => {
     const user = await createTestUser("delivery"); userIds.push(user.id);
