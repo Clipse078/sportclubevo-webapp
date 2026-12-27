@@ -41,7 +41,11 @@ it("aborts a stale goal read and recovers a failed refresh without issuing write
   const ui=render(<TargetInitiativeLinksSection targetId="old" targetTitle="Alt" canManage={false}/>);
   ui.rerender(<TargetInitiativeLinksSection targetId="new" targetTitle="Neu" canManage={false}/>);
   expect(request.mock.calls[0][1].signal.aborted).toBe(true);
-  fireEvent.click(await screen.findByRole("button",{name:"Neu laden"}));
+  // A React async transition can render the error before pending becomes false.
+  // Wait until the real control is actionable; a click on a disabled button is ignored.
+  const retry = await screen.findByRole("button",{name:"Neu laden"});
+  await waitFor(()=>expect(retry).toBeEnabled());
+  fireEvent.click(retry);
   await waitFor(()=>expect(request).toHaveBeenCalledTimes(3));
   expect(request.mock.calls[2][0]).toBe("/api/club-development/targets/new/initiative-links");
   expect(request.mock.calls.every(([,init])=>!init.method)).toBe(true);
