@@ -68,7 +68,7 @@ function WorkflowRolePrerequisites({ review }: { review: Review }) {
 function DomainCapabilities({ review }: { review: Review }) {
   const capabilities = review.domainCapabilities;
   if (!capabilities) return null;
-  const { sponsoring, communication, templates, legacyAdministratorRule } = capabilities;
+  const { sponsoring, communication, templates, mailboxSettings, legacyAdministratorRule } = capabilities;
   const rows = [
     ["Sponsoring · Lesen", sponsoring.canViewSponsorData],
     ["Sponsoring · Verwalten", sponsoring.canManageSponsorData],
@@ -77,6 +77,7 @@ function DomainCapabilities({ review }: { review: Review }) {
     ["Empfängerbezogene Auswertung · Separates Zugriffsrecht", communication.canViewEngagementDetail],
     ["Vorlagen · Lesen", templates.canView],
     ["Vorlagen · Verwalten", templates.canManage],
+    ["Postfach-Einstellungen · Separates Zugriffsrecht", mailboxSettings.canView],
   ] as const;
   return <details className={styles.group}>
     <summary>Modulzugriff · {rows.filter(([,allowed]) => allowed).length} von {rows.length} Funktionen</summary>
@@ -86,7 +87,8 @@ function DomainCapabilities({ review }: { review: Review }) {
       Individuelle Sperren bleiben verbindlich.</p>}
     {rows.map(([name, allowed]) => <div key={name}>
       <b>{name}</b><small>{allowed ? "Modulregel erlaubt" : "Modulregel verweigert"}
-        {name.startsWith("Empfängerbezogene") && communication.engagementDetailDenied && " · Explizite Einzelsperre"}
+        {((name.startsWith("Empfängerbezogene") && communication.engagementDetailDenied) ||
+          (name.startsWith("Postfach-Einstellungen") && mailboxSettings.denied)) && " · Explizite Einzelsperre"}
       </small>
     </div>)}
     <small>Veröffentlichung, Zustellung, Datenschutz, Fallfreigabe und Dokumentenscan bleiben eigene Prüfungen.</small>

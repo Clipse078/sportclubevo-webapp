@@ -47,8 +47,9 @@ describe("SCE-COMM-15-UX-01 — Communication Center surface alignment", () => {
     expect(list).toContain("SCE_SURFACE_STANDARD_PANEL");
     expect(detail).toContain("SCE_SURFACE_STANDARD_PANEL");
     expect(settings).toContain("SCE_SURFACE_STANDARD_PANEL");
-    expect(settings).toContain("mailbox-credential-visibility-toggle");
-    expect(settings).toContain('type={showCredential ? "text" : "password"}');
+    expect(settings).not.toContain("mailbox-credential-visibility-toggle");
+    expect(settings).not.toMatch(/<input|<button/);
+    expect(settings).toContain("Bestehende Verbindungen");
     expect(SCE_SURFACE_STANDARD_PANEL).toContain("var(--sce-surface-standard)");
 
     expect(list).not.toContain("--surface-1");

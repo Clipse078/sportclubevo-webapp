@@ -171,13 +171,12 @@ export async function syncCommunicationCenterMailbox(
           : null,
       },
     });
-  } catch (error) {
-    const message = error instanceof Error ? error.message.slice(0, 200) : "SYNC_FAILED";
+  } catch {
     await prisma.communicationCenterMailbox.update({
       where: { id: mailbox.id },
       data: {
         lastSyncErrorCode: "SYNC_FAILED",
-        lastSyncErrorMessage: message,
+        lastSyncErrorMessage: "Der letzte Postfachabruf war nicht erfolgreich.",
       },
     });
   } finally {

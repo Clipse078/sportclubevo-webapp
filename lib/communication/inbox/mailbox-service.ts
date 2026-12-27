@@ -51,7 +51,8 @@ function toPublicMailbox(row: CommunicationCenterMailbox): PublicMailbox {
     lastSyncAttemptAt: row.lastSyncAttemptAt,
     lastSyncSuccessAt: row.lastSyncSuccessAt,
     lastSyncErrorCode: row.lastSyncErrorCode,
-    lastSyncErrorMessage: row.lastSyncErrorMessage,
+    lastSyncErrorMessage: row.lastSyncErrorCode || row.lastSyncErrorMessage
+      ? "Der letzte Postfachabruf war nicht erfolgreich." : null,
   };
 }
 

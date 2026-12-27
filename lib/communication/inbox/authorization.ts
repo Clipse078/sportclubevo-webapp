@@ -28,3 +28,13 @@ export const INBOX_SETTINGS_PERMISSIONS: PermissionKey[] = [
 export function tenantPermissionsIncludeInboxView(tenantPermissions: readonly string[]): boolean {
   return INBOX_VIEW_PERMISSIONS.some((key) => tenantPermissions.includes(key));
 }
+
+/** Settings are sensitive and distinct from ordinary inbox reading. Explicit
+ * individual denial must not be restored by a legacy club admin route key. */
+export function canViewInboxMailboxSettings(snapshot: {
+  tenant: readonly string[];
+  denied: ReadonlySet<string>;
+}): boolean {
+  return !snapshot.denied.has(PERMISSIONS.COMMUNICATION_INBOX_SETTINGS)
+    && INBOX_SETTINGS_PERMISSIONS.some(key => snapshot.tenant.includes(key));
+}

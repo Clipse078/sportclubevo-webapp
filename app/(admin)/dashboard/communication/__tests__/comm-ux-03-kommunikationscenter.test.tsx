@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
   requireAnyPermission: vi.fn(),
@@ -13,8 +14,16 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/permissions/require-any-permission", () => ({
   requireAnyPermission: mocks.requireAnyPermission,
 }));
-vi.mock("@/lib/permissions/request-effective-permissions", () => ({
-  getRequestEffectivePermissions: mocks.getRequestEffectivePermissions,
+vi.mock("@/lib/tenants/active-tenant", () => ({
+  getActiveTenant: async () => ({ id: "tenant-inbox-ux", key: "fixture" }),
+}));
+vi.mock("@/lib/communication/request-workspace-access", () => ({
+  getRequestCommunicationWorkspaceAccess: async () => {
+    const { tenant } = await mocks.getRequestEffectivePermissions();
+    const { canViewInboxMailboxSettings, tenantPermissionsIncludeInboxView } = await import("@/lib/communication/inbox/authorization");
+    return { tenantPermissions: tenant, access: { inbox: tenantPermissionsIncludeInboxView(tenant) },
+      mailboxSettings: canViewInboxMailboxSettings({ tenant, denied: new Set() }) };
+  },
 }));
 
 import CommunicationInboxPage from "../inbox/page";
@@ -172,8 +181,8 @@ describe("SCE-COMM-UX-03 Kommunikationscenter redesign", () => {
     render(await CommunicationInboxPage());
 
     expect(mocks.requireAnyPermission).toHaveBeenCalledWith(INBOX_VIEW_PERMISSIONS);
-    expect(screen.getByRole("heading", { level: 1, name: "Kommunikationscenter" })).toBeInTheDocument();
-    expect(screen.getByText("Nachrichten und Antworten zentral bearbeiten.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Posteingang" })).toBeInTheDocument();
+    expect(screen.getByText("Nachrichten und Antworten bearbeiten.")).toBeInTheDocument();
     expect(screen.getByRole("searchbox")).toBeInTheDocument();
     expect(screen.queryByText(/^Verfügbar$/)).not.toBeInTheDocument();
   });
@@ -430,7 +439,7 @@ describe("SCE-COMM-UX-03 Kommunikationscenter redesign", () => {
 
   it("reply action uses existing canonical inbox reply API path", () => {
     const workspace = readRelative("components/admin/communication/inbox/CommunicationInboxWorkspace.tsx");
-    expect(workspace).toContain("/api/communication/inbox/conversations/${selectedId}/reply");
+    expect(workspace).toContain("/api/communication/inbox/conversations/${checkpoint.conversationId}/reply");
     expect(workspace).toContain("idempotencyKey");
   });
 
@@ -544,6 +553,9 @@ describe("SCE-COMM-UX-03 Kommunikationscenter redesign", () => {
   it("tenant isolation remains in conversation service lookups", () => {
     const service = readRelative("lib/communication/inbox/conversation-service.ts");
     expect(service).toContain("tenantId: input.tenantId");
-    expect(service).toContain("id: input.conversationId, tenantId: input.tenantId");
+    expect(service).toMatch(/id: input.conversationId,\s*\.\.\.inboxConversationVisibility\(input\)/);
+    const scope = readRelative("lib/communication/inbox/conversation-scope.ts");
+    expect(scope).toContain("tenantId: input.tenantId");
+    expect(scope).toContain("participants: { some: { tenantId: input.tenantId, userId: input.userId } }");
   });
 });

@@ -3,6 +3,7 @@
 // permission sources and canonical administrator assignment beforehand. Never
 // accept a client-provided snapshot as authority.
 import { PERMISSIONS as P } from "./permissions";
+import { canViewInboxMailboxSettings } from "@/lib/communication/inbox/authorization";
 
 type Sources = { tenant: readonly string[]; denied: ReadonlySet<string> };
 
@@ -48,6 +49,7 @@ export function domainCapabilityReview(effective: Sources, admin: boolean) {
     sponsoring: sponsorDomainCapabilities(effective, admin),
     communication: clubDomainCapabilities(effective, admin),
     templates: templateDomainCapabilities(effective, admin),
+    mailboxSettings: { canView: canViewInboxMailboxSettings(effective), denied: effective.denied.has(P.COMMUNICATION_INBOX_SETTINGS) },
     legacyAdministratorRule: admin,
   };
 }

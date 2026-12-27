@@ -88,3 +88,15 @@ it("rejects invalid reply bodies, keeps the permission gate, and maps the STAGE 
   expect(response.status).toBe(403);
   expect(response.headers.get("cache-control")).toBe("private, no-store");
 });
+
+it("does not expose or log unexpected private provider text from detail errors", async () => {
+  const diagnostic = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  fake.detail.mockRejectedValueOnce(new Error("synthetic private narrative"));
+  try {
+    const response = await detail(new Request(url), params);
+    expect(response.status).toBe(500);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(await response.json()).toEqual({error:"Die Konversation konnte nicht geladen werden.",code:"INTERNAL"});
+    expect(diagnostic).toHaveBeenCalledExactlyOnceWith("[communication/inbox/conversation-detail] unexpected error");
+  } finally { diagnostic.mockRestore(); }
+});

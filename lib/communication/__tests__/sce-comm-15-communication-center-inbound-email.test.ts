@@ -209,13 +209,15 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
         credentialEncrypted: encryptCommunicationSecret("secret"),
         lastSyncAttemptAt: null,
         lastSyncSuccessAt: null,
-        lastSyncErrorCode: null,
-        lastSyncErrorMessage: null,
+        lastSyncErrorCode: "SYNC_FAILED",
+        lastSyncErrorMessage: "fictitious provider secret",
       },
     ]);
     const mailboxes = await listCommunicationCenterMailboxes("tenant-a");
     expect(mailboxes[0].hasCredential).toBe(true);
     expect(mailboxes[0]).not.toHaveProperty("credentialEncrypted");
+    expect(mailboxes[0].lastSyncErrorMessage).toBe("Der letzte Postfachabruf war nicht erfolgreich.");
+    expect(JSON.stringify(mailboxes)).not.toContain("fictitious provider secret");
   });
 
   it("connection test returns safe auth failure", async () => {

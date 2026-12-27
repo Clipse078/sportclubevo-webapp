@@ -8,12 +8,12 @@ import { PageShell } from "@/components/ui/page";
 import {
   INBOX_MANAGE_PERMISSIONS,
   INBOX_REPLY_PERMISSIONS,
-  INBOX_SETTINGS_PERMISSIONS,
   INBOX_VIEW_PERMISSIONS,
 } from "@/lib/communication/inbox/authorization";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
-import { getActiveTenantId } from "@/lib/tenants/active-tenant";
+import { getActiveTenant } from "@/lib/tenants/active-tenant";
+import { getRequestCommunicationWorkspaceAccess } from "@/lib/communication/request-workspace-access";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -26,15 +26,14 @@ function tenantHasAnyPermission(
 
 export default async function CommunicationInboxPage() {
   const session = await requireAnyPermission(INBOX_VIEW_PERMISSIONS);
-  const tenantId = await getActiveTenantId();
-  const effective = await getRequestEffectivePermissions(
-    session.user.id,
-    tenantId ?? undefined,
-  );
-  const tenantPermissions = effective.tenant ?? [];
-
+  const tenant = await getActiveTenant();
+  if (!tenant) redirect("/dashboard");
+  const tenantId = tenant.id;
+  const workspace = await getRequestCommunicationWorkspaceAccess(session.user.id, tenant.id, tenant.key);
+  if (!workspace?.access.inbox) redirect("/dashboard");
+  const tenantPermissions = workspace.tenantPermissions;
   const stage = getRuntimeEnvironment().isAcceptance;
-  const canSettings = tenantHasAnyPermission(tenantPermissions, INBOX_SETTINGS_PERMISSIONS);
+  const canSettings = workspace.mailboxSettings;
   const canReply = !stage && tenantHasAnyPermission(tenantPermissions, INBOX_REPLY_PERMISSIONS);
   const canManage = tenantHasAnyPermission(tenantPermissions, INBOX_MANAGE_PERMISSIONS);
 

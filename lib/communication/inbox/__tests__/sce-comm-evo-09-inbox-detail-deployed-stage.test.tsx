@@ -92,7 +92,9 @@ describe("SCE-COMM-EVO-09 deployed STAGE inbox detail path", () => {
 
     expect(response.status).toBe(500);
     const body = await response.json();
-    expect(body.code).toBe("DETAIL_SERIALIZATION_FAILED");
+    expect(body.code).toBe("INTERNAL");
+    expect(body.error).not.toContain("BigInt");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(dto.id).toBe("conv-imap-stage-1");
     vi.mocked(JSON.stringify).mockRestore();
   });

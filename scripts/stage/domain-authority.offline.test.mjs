@@ -17,7 +17,7 @@ const sponsor = (overrides = {}) => resolveSponsorAudienceAuthorization({...scop
 const club = (overrides = {}) => resolveClubCommunicationAuthorization({...scope,...overrides});
 const template = (overrides = {}) => resolvePlatformTemplateAuthorization({...scope,...overrides});
 const keys = [P.SPONSORING_VIEW,P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_VIEW,
-  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE];
+  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE, P.COMMUNICATION_INBOX_SETTINGS];
 
 beforeAll(async () => {
   fixture = await accessDatabase();
@@ -131,4 +131,24 @@ test("the workspace only projects independently reachable live domains and loses
   }
   // Global role alone is not a tenant page gate.
   expect((await workspace("platform")).access).toMatchObject({mitteilungen:false,mitteilungenSend:false,vorlagen:false});
+});
+
+test("mailbox settings are separate from ordinary inbox and template access, and effective review matches live settings gate", async () => {
+  const { getRequestCommunicationWorkspaceAccess } = await import("../../lib/communication/request-workspace-access");
+  const workspace = (userId, tenantId="club", tenantKey="club") => getRequestCommunicationWorkspaceAccess(userId,tenantId,tenantKey);
+  async function check(userId, expected, denied = false) {
+    expect((await workspace(userId)).mailboxSettings).toBe(expected);
+    const result = await readAccessMatrix("club", userId);
+    expect(result.review.domainCapabilities.mailboxSettings).toEqual({canView:expected,denied});
+  }
+  await check("sender", false);
+  await check("platform", false);
+  await check("admin", true);
+  await deny("admin", P.COMMUNICATION_INBOX_SETTINGS, async () => await check("admin", false, true));
+  const grant = await db.userPermissionOverride.create({data:{userId:"sender",tenantId:"club",permissionId:P.COMMUNICATION_INBOX_SETTINGS,effect:"ALLOW"}});
+  try {
+    await check("sender", true);
+    expect(await workspace("sender","other","other")).toBeNull();
+    expect(await workspace("sender","club","other")).toBeNull();
+  } finally { await db.userPermissionOverride.delete({where:{id:grant.id}}); }
 });

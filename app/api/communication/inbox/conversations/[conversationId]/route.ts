@@ -36,7 +36,7 @@ export async function GET(_request: Request, { params }: Params): Promise<NextRe
       }
       return privateInboxJson({ error: "Konversation nicht gefunden.", code: "NOT_FOUND" }, 404);
     }
-    console.error("[communication/inbox/conversation-detail] unexpected error", error);
+    console.error("[communication/inbox/conversation-detail] unexpected error");
     return privateInboxJson(
       { error: "Die Konversation konnte nicht geladen werden.", code: "INTERNAL" },
       500,

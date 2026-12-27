@@ -3,6 +3,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { resolveLiveCommunicationHubCapabilityAccess } from "./hub-access";
+import { canViewInboxMailboxSettings } from "./inbox/authorization";
 
 /** Request-local presentation snapshot; destination routes and APIs still
  * authorize their own records. Null means the exact active membership failed. */
@@ -13,6 +14,7 @@ export const getRequestCommunicationWorkspaceAccess = cache(async (
   if (!snapshot) return null;
   return {
     tenantPermissions: snapshot.tenant,
+    mailboxSettings: canViewInboxMailboxSettings(snapshot),
     access: resolveLiveCommunicationHubCapabilityAccess(snapshot),
   };
 });
