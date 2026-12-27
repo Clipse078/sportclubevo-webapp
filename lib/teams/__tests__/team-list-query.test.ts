@@ -64,6 +64,8 @@ function makeTeamRow(overrides: Record<string, unknown> = {}) {
         displayName: "FC Allschwil C1",
         shortName: "C1",
         status: "ACTIVE",
+        websiteVisible: true,
+        infoboardVisible: true,
         competitions: [],
       },
     ],
@@ -574,4 +576,27 @@ it("scopes roster counts to the selected tenant and distinguishes empty from una
   expect(teams.map(team => team.squadCount)).toEqual([0,null]);
   expect(mockFindMany.mock.calls[0][0].select.teamSeasons.select._count.select.playerSquadMembers.where)
     .toEqual({person:{tenantId:"tenant-1"},status:{in:["ACTIVE","INJURED","ABSENT"]}});
+});
+
+it("reports each channel only when the active team and the selected active season both allow it", async () => {
+  const base = makeTeamRow();
+  const season = base.teamSeasons[0];
+  mockFindMany.mockResolvedValueOnce([
+    base,
+    { ...base, id: "season-private", teamSeasons: [{ ...season, websiteVisible: false }] },
+    { ...base, id: "team-private", infoboardVisible: false },
+    { ...base, id: "inactive-team", isActive: false },
+    { ...base, id: "inactive-season", teamSeasons: [{ ...season, status: "INACTIVE" }] },
+    { ...base, id: "no-season", teamSeasons: [] },
+  ]);
+  const teams = await getTeamsListData("tenant-1", "2026/2027");
+
+  expect(teams.map(({ websiteVisible, infoboardVisible }) => [websiteVisible, infoboardVisible])).toEqual([
+    [true, true],
+    [false, true],
+    [true, false],
+    [false, false],
+    [false, false],
+    [false, false],
+  ]);
 });

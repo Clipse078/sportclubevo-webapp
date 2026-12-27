@@ -81,6 +81,8 @@ export async function getTeamsListData(tenantId: string, selectedSeasonKey?: str
           displayName: true,
           shortName: true,
           status: true,
+          websiteVisible: true,
+          infoboardVisible: true,
           // TEAM-SFV-MAPPING-01: surface the competition/league on the teams
           // list so rows that otherwise share a generic display name (e.g.
           // multiple provider-imported "FC Allschwil" rows) remain
@@ -179,8 +181,10 @@ export async function getTeamsListData(tenantId: string, selectedSeasonKey?: str
       ageGroup: team.ageGroup,
       sortOrder: team.sortOrder,
       isActive: team.isActive,
-      websiteVisible: team.websiteVisible,
-      infoboardVisible: team.infoboardVisible,
+      websiteVisible: team.isActive && team.websiteVisible && activeSeasonEntry?.status === "ACTIVE" &&
+        activeSeasonEntry.websiteVisible === true,
+      infoboardVisible: team.isActive && team.infoboardVisible && activeSeasonEntry?.status === "ACTIVE" &&
+        activeSeasonEntry.infoboardVisible === true,
       displayName: resolveLongTeamName(namingInput),
       compactName: resolveCompactTeamName(namingInput),
       squadCount: activeSeasonEntry?._count?.playerSquadMembers ?? null,
@@ -473,6 +477,9 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
     currentSeasonPublication: activeSeasonEntry
       ? {
           seasonName: activeSeasonEntry.season.name,
+          seasonStatus: activeSeasonEntry.status,
+          websiteVisible: activeSeasonEntry.websiteVisible,
+          infoboardVisible: activeSeasonEntry.infoboardVisible,
           showNextMatch: activeSeasonEntry.showNextMatch,
           showNextTournament: activeSeasonEntry.showNextTournament,
           standingsEnabled: activeSeasonEntry.standingsEnabled,

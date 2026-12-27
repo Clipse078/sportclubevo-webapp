@@ -455,6 +455,38 @@ describe("GET /api/teams/[teamId] — tenant isolation", () => {
   });
 });
 
+describe("PATCH /api/teams/[teamId] — team channel permissions", () => {
+  it("updates only the changed channel and scopes the write to the active tenant", async () => {
+    const body: Partial<typeof BASE_BODY> = { ...BASE_BODY };
+    delete body.infoboardVisible;
+    mocks.teamUpdate.mockResolvedValueOnce({ ...EXISTING_TEAM, websiteVisible: false });
+    const response = await PATCH(makeRequest({ ...body, websiteVisible: false }), makeContext());
+
+    expect(response.status).toBe(200);
+    const [{ where, data }] = mocks.teamUpdate.mock.calls[0];
+    expect(where).toEqual({ id: TEAM_ID, tenantId: "tenant-a" });
+    expect(data.websiteVisible).toBe(false);
+    expect(data).not.toHaveProperty("infoboardVisible");
+  });
+
+  it("rejects a visibility value that is not a boolean", async () => {
+    const response = await PATCH(makeRequest({ ...BASE_BODY, websiteVisible: "false" }), makeContext());
+    expect(response.status).toBe(400);
+    expect(mocks.teamUpdate).not.toHaveBeenCalled();
+  });
+
+  it("rejects channel permission changes during impersonation", async () => {
+    const access = makeSessionOk();
+    mocks.requireApiAnyPermission.mockResolvedValueOnce({
+      ...access,
+      session: { user: { ...access.session.user, isImpersonating: true } },
+    });
+    const response = await PATCH(makeRequest({ ...BASE_BODY, websiteVisible: false }), makeContext());
+    expect(response.status).toBe(403);
+    expect(mocks.teamUpdate).not.toHaveBeenCalled();
+  });
+});
+
 describe("PATCH /api/teams/[teamId] — cross-tenant mutation blocked", () => {
   it("11 — 404s instead of updating when the Team belongs to another tenant", async () => {
     mocks.teamFindUnique.mockResolvedValueOnce(null);

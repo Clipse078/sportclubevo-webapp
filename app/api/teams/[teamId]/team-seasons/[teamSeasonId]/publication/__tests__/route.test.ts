@@ -73,6 +73,24 @@ beforeEach(() => {
 });
 
 describe("PATCH TeamSeason publication", () => {
+  it("updates one seasonal channel without accepting a different tenant or an implicit second channel", async () => {
+    expect((await PATCH(request({ tenantId: "another-tenant", websiteVisible: false }), context)).status).toBe(400);
+    expect(mocks.updateTeamSeasonPublication).not.toHaveBeenCalled();
+    expect((await PATCH(request({ infoboardVisible: false }), context)).status).toBe(200);
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledExactlyOnceWith({
+      tenantId: "tenant-a", teamId: "team-a", teamSeasonId: "season-a", infoboardVisible: false,
+    });
+  });
+
+  it("denies visibility changes while impersonating", async () => {
+    mocks.requireApiPermission.mockResolvedValueOnce({
+      ok: true,
+      session: { user: { id: "operator", activeTenantId: "tenant-a", isImpersonating: true } },
+    });
+    expect((await PATCH(request({ websiteVisible: true }), context)).status).toBe(403);
+    expect(mocks.updateTeamSeasonPublication).not.toHaveBeenCalled();
+  });
+
   it("passes an explicit standings opt-out to the tenant-scoped update", async () => {
     const response = await PATCH(request({ standingsEnabled: false }), context);
 

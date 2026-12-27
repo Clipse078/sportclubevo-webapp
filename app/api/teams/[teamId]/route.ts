@@ -117,6 +117,21 @@ export async function PATCH(request: NextRequest, context: Context) {
       return NextResponse.json({ error: "Team nicht gefunden." }, { status: 404 });
     }
 
+    if (
+      (body.websiteVisible !== undefined && typeof body.websiteVisible !== "boolean") ||
+      (body.infoboardVisible !== undefined && typeof body.infoboardVisible !== "boolean")
+    ) {
+      return NextResponse.json({ error: "Ungültige Einstellung für die Team-Sichtbarkeit." }, { status: 400 });
+    }
+    const changesWebsite = typeof body.websiteVisible === "boolean" && body.websiteVisible !== existing.websiteVisible;
+    const changesInfoboard = typeof body.infoboardVisible === "boolean" && body.infoboardVisible !== existing.infoboardVisible;
+    if (
+      (changesWebsite || changesInfoboard) &&
+      (access.session.user?.activeTenantId !== tenant.id || access.session.user.isImpersonating)
+    ) {
+      return NextResponse.json({ error: "Sichtbarkeitseinstellungen erfordern eine eigene Sitzung im aktiven Mandanten." }, { status: 403 });
+    }
+
     const name = String(body.name ?? "").trim();
     const category = String(body.category ?? "").trim();
 
@@ -236,7 +251,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     }
 
     const updated = await prisma.team.update({
-      where: { id: teamId },
+      where: { id: teamId, tenantId: tenant.id },
       data: {
         name,
         category: category as TeamCategory,
@@ -248,8 +263,8 @@ export async function PATCH(request: NextRequest, context: Context) {
         // (POST /api/teams/[teamId]/archive|restore) to prevent a plain
         // settings save from silently un-archiving/archiving a Team.
         isActive: typeof body.isActive === "boolean" ? body.isActive : existing.isActive,
-        websiteVisible: Boolean(body.websiteVisible),
-        infoboardVisible: Boolean(body.infoboardVisible),
+        ...(changesWebsite ? { websiteVisible: body.websiteVisible } : {}),
+        ...(changesInfoboard ? { infoboardVisible: body.infoboardVisible } : {}),
         ...(orgUnitId !== undefined ? { orgUnitId } : {}),
         ...(shortName !== undefined ? { shortName } : {}),
         ...(alternativeName !== undefined ? { alternativeName } : {}),
@@ -310,7 +325,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     });
 
     revalidatePath("/dashboard/teams");
-    revalidatePath("/dashboard/teams/" + updated.id);
+    revalidatePath("/dashboard/teams/" + updated.id, "layout");
 
     return NextResponse.json({
       message: "Team erfolgreich aktualisiert.",

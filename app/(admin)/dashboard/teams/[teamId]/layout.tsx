@@ -50,8 +50,13 @@ export default async function TeamCockpitLayout({
         headerActions={
           <TeamCockpitVisibilityBar
             teamId={team.id}
-            websiteVisible={team.websiteVisible}
-            infoboardVisible={team.infoboardVisible}
+            teamSeasonId={team.currentTeamSeasonId}
+            seasonName={team.currentSeasonPublication?.seasonName}
+            seasonActive={team.isActive && team.currentSeasonPublication?.seasonStatus === "ACTIVE"}
+            websiteEnabledForTeam={team.websiteVisible}
+            infoboardEnabledForTeam={team.infoboardVisible}
+            websiteVisible={team.currentSeasonPublication?.websiteVisible === true}
+            infoboardVisible={team.currentSeasonPublication?.infoboardVisible === true}
             canManage={canManage}
           />
         }

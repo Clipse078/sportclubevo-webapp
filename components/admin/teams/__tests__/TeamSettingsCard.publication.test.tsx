@@ -11,6 +11,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh }),
 }));
 
+import TeamCockpitVisibilityBar from "../TeamCockpitVisibilityBar";
 import TeamSettingsCard from "../TeamSettingsCard";
 
 const fetchMock = vi.fn();
@@ -40,6 +41,8 @@ const team = {
 
 const publication = {
   seasonName: "Saison 2026/27",
+  websiteVisible: false,
+  infoboardVisible: false,
   showNextMatch: true,
   showNextTournament: false,
   squadWebsiteVisible: true,
@@ -55,7 +58,8 @@ function publicationPatchCalls() {
 
 function renderCardElement(
   overrides: {
-    publication?: typeof publication | null;
+    publication?: Omit<typeof publication, "websiteVisible" | "infoboardVisible"> &
+      Partial<Pick<typeof publication, "websiteVisible" | "infoboardVisible">> | null;
   } = {},
 ) {
   return (
@@ -76,7 +80,8 @@ function renderCardElement(
 
 function renderCard(
   overrides: {
-    publication?: typeof publication | null;
+    publication?: Omit<typeof publication, "websiteVisible" | "infoboardVisible"> &
+      Partial<Pick<typeof publication, "websiteVisible" | "infoboardVisible">> | null;
   } = {},
 ) {
   return render(renderCardElement(overrides));
@@ -97,6 +102,8 @@ beforeEach(() => {
         json: async () => ({
           message: "Website-Veröffentlichung wurde gespeichert.",
           publication: {
+            websiteVisible: body.websiteVisible ?? publication.websiteVisible,
+            infoboardVisible: body.infoboardVisible ?? publication.infoboardVisible,
             showNextMatch:
               typeof body.showNextMatch === "boolean"
                 ? body.showNextMatch
@@ -124,11 +131,16 @@ beforeEach(() => {
       };
     }
 
+    const body = typeof init?.body === "string" ? JSON.parse(init.body) : {};
     return {
       ok: true,
       json: async () => ({
         message: "Team erfolgreich gespeichert.",
-        team,
+        team: {
+          ...team,
+          websiteVisible: body.websiteVisible ?? team.websiteVisible,
+          infoboardVisible: body.infoboardVisible ?? team.infoboardVisible,
+        },
       }),
     };
   });
@@ -332,6 +344,8 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
       }),
     ]);
     expect(onPublicationSaved).toHaveBeenCalledWith({
+      websiteVisible: false,
+      infoboardVisible: false,
       showNextMatch: false,
       showNextTournament: true,
       standingsEnabled: true,
@@ -767,5 +781,78 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
         }),
       ),
     );
+  });
+});
+
+describe("Team channel permissions", () => {
+  it("only saves an explicitly changed season channel", async () => {
+    renderCard();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("switch", { name: "Website-Freigabe für diese Saison" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.click(saveButtons()[0]);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [[url, init]] = publicationPatchCalls();
+    expect(url).toBe("/api/teams/team-a/team-seasons/season-a/publication");
+    expect(JSON.parse(init.body)).toEqual({ websiteVisible: true });
+  });
+
+  it("only saves an explicitly changed master channel", async () => {
+    renderCard();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("switch", { name: "Website-Freigabe für das Team" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.click(saveButtons()[0]);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [[url, init]] = fetchMock.mock.calls;
+    expect(url).toBe("/api/teams/team-a");
+    expect(JSON.parse(init.body)).toHaveProperty("websiteVisible", false);
+    expect(JSON.parse(init.body)).not.toHaveProperty("infoboardVisible");
+  });
+
+  async function openHeader() {
+    const user = userEvent.setup();
+    render(
+      <TeamCockpitVisibilityBar
+        teamId="team-a"
+        teamSeasonId="season-a"
+        seasonName="Saison 2026/27"
+        seasonActive
+        websiteEnabledForTeam={false}
+        infoboardEnabledForTeam
+        websiteVisible
+        infoboardVisible={false}
+        canManage
+      />,
+    );
+    await user.click(screen.getByText("Sichtbarkeit"));
+    return user;
+  }
+
+  it("shows effective permissions and saves only the chosen channel from the header", async () => {
+    const user = await openHeader();
+    const website = screen.getByRole("switch", { name: "Website" });
+    expect(website).toBeDisabled();
+    expect(website).not.toBeChecked();
+    await user.click(screen.getByRole("switch", { name: "Infoboard" }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [[url, init]] = publicationPatchCalls();
+    expect(url).toBe("/api/teams/team-a/team-seasons/season-a/publication");
+    expect(JSON.parse(init.body)).toEqual({ infoboardVisible: true });
+    expect(screen.getByRole("switch", { name: "Infoboard" })).toBeChecked();
+  });
+
+  it("restores the prior header state if the response does not confirm the change", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ publication }) });
+    const user = await openHeader();
+    const infoboard = screen.getByRole("switch", { name: "Infoboard" });
+    await user.click(infoboard);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("nicht bestätigt");
+    expect(infoboard).not.toBeChecked();
+    expect(infoboard).toBeEnabled();
   });
 });

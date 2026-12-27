@@ -28,6 +28,8 @@ function teamSeason(
 ) {
   return {
     teamId: overrides.teamId ?? "team-a",
+    websiteVisible: true,
+    infoboardVisible: true,
     showNextMatch: overrides.showNextMatch ?? true,
     showNextTournament: overrides.showNextTournament ?? false,
     squadWebsiteVisible: overrides.squadWebsiteVisible ?? true,
@@ -50,6 +52,22 @@ beforeEach(() => {
 });
 
 describe("updateTeamSeasonPublication", () => {
+  it.each(["websiteVisible", "infoboardVisible"] as const)(
+    "updates only the specified seasonal %s flag",
+    async (field) => {
+      update.mockResolvedValueOnce({ ...teamSeason(), [field]: false } as never);
+      const result = await updateTeamSeasonPublication({
+        tenantId: "tenant-a", teamId: "team-a", teamSeasonId: "season-a", [field]: false,
+      });
+      expect(update.mock.calls[0][0]).toMatchObject({
+        where: { id: "season-a", teamId: "team-a", team: { tenantId: "tenant-a" } },
+        data: { [field]: false },
+      });
+      expect(update.mock.calls[0][0].data).toEqual({ [field]: false });
+      expect(result).toMatchObject({ ok: true, before: { [field]: true }, publication: { [field]: false } });
+    },
+  );
+
   it("changes the tournament profile without rewriting publication options", async () => {
     findFirst.mockResolvedValueOnce({ ...teamSeason(), tournamentOnly: false } as never);
     update.mockResolvedValueOnce({ tournamentOnly: true } as never);
@@ -98,6 +116,8 @@ describe("updateTeamSeasonPublication", () => {
       },
       data: { showNextMatch: false },
       select: {
+        websiteVisible: true,
+        infoboardVisible: true,
         showNextMatch: true,
         showNextTournament: true,
         standingsEnabled: true,
@@ -153,6 +173,8 @@ describe("updateTeamSeasonPublication", () => {
         showNextTournament: true,
       },
       select: {
+        websiteVisible: true,
+        infoboardVisible: true,
         showNextMatch: true,
         showNextTournament: true,
         standingsEnabled: true,

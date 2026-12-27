@@ -1,13 +1,16 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Props = {
   teamId: string;
+  teamSeasonId?: string;
   websiteVisible: boolean;
   infoboardVisible: boolean;
+  websiteBlocked?: boolean;
+  infoboardBlocked?: boolean;
   canManage: boolean;
   onVisibilityChange?: (values: {
     websiteVisible: boolean;
@@ -58,8 +61,11 @@ function VisibilityToggle({
  */
 export default function TeamVisibilityControls({
   teamId,
+  teamSeasonId,
   websiteVisible,
   infoboardVisible,
+  websiteBlocked = false,
+  infoboardBlocked = false,
   canManage,
   onVisibilityChange,
 }: Props) {
@@ -68,33 +74,45 @@ export default function TeamVisibilityControls({
   const [infoboard, setInfoboard] = useState(infoboardVisible);
   const [busyField, setBusyField] = useState<"website" | "infoboard" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const saving = useRef(false);
 
   async function persistVisibility(
     field: "websiteVisible" | "infoboardVisible",
-    nextWebsite: boolean,
-    nextInfoboard: boolean,
+    value: boolean,
   ) {
-    if (!canManage) {
+    if (!canManage || saving.current || (field === "websiteVisible" ? websiteBlocked : infoboardBlocked)) {
       return;
     }
 
+    saving.current = true;
+    const nextWebsite = field === "websiteVisible" ? value : website;
+    const nextInfoboard = field === "infoboardVisible" ? value : infoboard;
+    setWebsite(nextWebsite);
+    setInfoboard(nextInfoboard);
     setBusyField(field === "websiteVisible" ? "website" : "infoboard");
     setError(null);
 
     try {
-      const response = await fetch(`/api/teams/${teamId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          websiteVisible: nextWebsite,
-          infoboardVisible: nextInfoboard,
-        }),
-      });
+      const response = await fetch(
+        teamSeasonId ? `/api/teams/${teamId}/team-seasons/${teamSeasonId}/publication` : `/api/teams/${teamId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            teamSeasonId
+              ? { [field]: value }
+              : { websiteVisible: nextWebsite, infoboardVisible: nextInfoboard },
+          ),
+        },
+      );
 
       const data = await response.json().catch(() => null);
 
       if (!response.ok) {
         throw new Error(data?.error ?? "Sichtbarkeit konnte nicht gespeichert werden.");
+      }
+      if (teamSeasonId && data?.publication?.[field] !== value) {
+        throw new Error("Die Sichtbarkeit wurde nicht bestätigt. Bitte erneut versuchen.");
       }
 
       onVisibilityChange?.({
@@ -103,22 +121,13 @@ export default function TeamVisibilityControls({
       });
       router.refresh();
     } catch (err) {
-      setWebsite(websiteVisible);
-      setInfoboard(infoboardVisible);
+      setWebsite(website);
+      setInfoboard(infoboard);
       setError(err instanceof Error ? err.message : "Ein Fehler ist aufgetreten.");
     } finally {
+      saving.current = false;
       setBusyField(null);
     }
-  }
-
-  async function handleWebsiteChange(nextValue: boolean) {
-    setWebsite(nextValue);
-    await persistVisibility("websiteVisible", nextValue, infoboard);
-  }
-
-  async function handleInfoboardChange(nextValue: boolean) {
-    setInfoboard(nextValue);
-    await persistVisibility("infoboardVisible", website, nextValue);
   }
 
   return (
@@ -128,15 +137,15 @@ export default function TeamVisibilityControls({
           label="Website"
           icon={<ProductDomainSceIcon name="website" size={16} />}
           value={website}
-          disabled={!canManage || busyField !== null}
-          onChange={handleWebsiteChange}
+          disabled={!canManage || websiteBlocked || busyField !== null}
+          onChange={(value) => persistVisibility("websiteVisible", value)}
         />
         <VisibilityToggle
           label="Infoboard"
           icon={<ProductDomainSceIcon name="infoboard" size={16} />}
           value={infoboard}
-          disabled={!canManage || busyField !== null}
-          onChange={handleInfoboardChange}
+          disabled={!canManage || infoboardBlocked || busyField !== null}
+          onChange={(value) => persistVisibility("infoboardVisible", value)}
         />
       </div>
       {error ? <p role="alert" className="text-sm [overflow-wrap:anywhere] font-medium text-[var(--sce-danger)]">{error}</p> : null}

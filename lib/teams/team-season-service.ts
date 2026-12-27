@@ -685,6 +685,8 @@ export type UpdateTeamSeasonPublicationInput = {
   teamId: string;
   /** Seasonal configuration record to update. */
   teamSeasonId: string;
+  websiteVisible?: boolean;
+  infoboardVisible?: boolean;
   showNextMatch?: boolean;
   showNextTournament?: boolean;
   standingsEnabled?: boolean;
@@ -695,6 +697,8 @@ export type UpdateTeamSeasonPublicationInput = {
 };
 
 export type TeamSeasonPublicationSettings = {
+  websiteVisible: boolean;
+  infoboardVisible: boolean;
   showNextMatch: boolean;
   showNextTournament: boolean;
   standingsEnabled: boolean;
@@ -738,6 +742,8 @@ export async function updateTeamSeasonPublication(
     },
     select: {
       teamId: true,
+      websiteVisible: true,
+      infoboardVisible: true,
       showNextMatch: true,
       showNextTournament: true,
       standingsEnabled: true,
@@ -759,6 +765,12 @@ export async function updateTeamSeasonPublication(
 
   const data: Partial<TeamSeasonPublicationSettings> = {};
 
+  if (input.websiteVisible !== undefined) {
+    data.websiteVisible = input.websiteVisible;
+  }
+  if (input.infoboardVisible !== undefined) {
+    data.infoboardVisible = input.infoboardVisible;
+  }
   if (input.showNextMatch !== undefined) {
     data.showNextMatch = input.showNextMatch;
   }
@@ -798,6 +810,8 @@ export async function updateTeamSeasonPublication(
       },
       data,
       select: {
+        websiteVisible: true,
+        infoboardVisible: true,
         showNextMatch: true,
         showNextTournament: true,
         standingsEnabled: true,
@@ -811,6 +825,8 @@ export async function updateTeamSeasonPublication(
     return {
       ok: true,
       before: {
+        websiteVisible: teamSeason.websiteVisible,
+        infoboardVisible: teamSeason.infoboardVisible,
         showNextMatch: teamSeason.showNextMatch,
         showNextTournament: teamSeason.showNextTournament,
         standingsEnabled: teamSeason.standingsEnabled,
@@ -821,14 +837,11 @@ export async function updateTeamSeasonPublication(
       },
       publication,
     };
-  } catch (error) {
+  } catch {
     return {
       ok: false,
       code: "UNKNOWN_ERROR",
-      message:
-        error instanceof Error
-          ? error.message
-          : "Veröffentlichungseinstellungen konnten nicht gespeichert werden.",
+      message: "Veröffentlichungseinstellungen konnten nicht gespeichert werden.",
     };
   }
 }

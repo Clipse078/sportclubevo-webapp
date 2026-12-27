@@ -14,6 +14,8 @@ type Context = { params: Promise<{ teamId: string; teamSeasonId: string }> };
 
 const publicationUpdateSchema = z
   .object({
+    websiteVisible: z.boolean().optional(),
+    infoboardVisible: z.boolean().optional(),
     showNextMatch: z.boolean().optional(),
     showNextTournament: z.boolean().optional(),
     standingsEnabled: z.boolean().optional(),
@@ -25,6 +27,8 @@ const publicationUpdateSchema = z
   .strict()
   .refine(
     (value) =>
+      value.websiteVisible !== undefined ||
+      value.infoboardVisible !== undefined ||
       value.showNextMatch !== undefined ||
       value.showNextTournament !== undefined ||
       value.standingsEnabled !== undefined ||
@@ -81,6 +85,10 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   }
 
   const changesSportMode = parsed.data.standingsEnabled !== undefined || parsed.data.tournamentOnly !== undefined;
+  const changesVisibility = parsed.data.websiteVisible !== undefined || parsed.data.infoboardVisible !== undefined;
+  if (changesVisibility && access.session.user?.isImpersonating) {
+    return NextResponse.json({ error: "Sichtbarkeitseinstellungen erfordern eine eigene Sitzung." }, { status: 403 });
+  }
   if (changesSportMode && access.session.user?.isImpersonating) {
     return NextResponse.json({ error: "Sportangebot-Einstellungen erfordern eine eigene Sitzung." }, { status: 403 });
   }
@@ -119,7 +127,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   revalidatePath(`/dashboard/teams/${teamId}`, "layout");
 
   return NextResponse.json({
-    message: changesSportMode
+    message: changesSportMode || changesVisibility
       ? "Saisoneinstellungen wurden gespeichert."
       : "Website-Veröffentlichung wurde gespeichert.",
     publication: result.publication,

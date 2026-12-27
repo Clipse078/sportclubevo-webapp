@@ -4,6 +4,11 @@ import TeamVisibilityControls from "@/components/admin/teams/TeamVisibilityContr
 
 type Props = {
   teamId: string;
+  teamSeasonId: string | null;
+  seasonName?: string;
+  seasonActive: boolean;
+  websiteEnabledForTeam: boolean;
+  infoboardEnabledForTeam: boolean;
   websiteVisible: boolean;
   infoboardVisible: boolean;
   canManage: boolean;
@@ -15,6 +20,11 @@ type Props = {
  */
 export default function TeamCockpitVisibilityBar({
   teamId,
+  teamSeasonId,
+  seasonName,
+  seasonActive,
+  websiteEnabledForTeam,
+  infoboardEnabledForTeam,
   websiteVisible,
   infoboardVisible,
   canManage,
@@ -26,13 +36,23 @@ export default function TeamCockpitVisibilityBar({
     >
       <summary className="min-h-11 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] px-4 py-3 text-sm font-semibold marker:text-[var(--sce-primary)]">Sichtbarkeit</summary>
       <div className="space-y-2 px-3 pb-3">
-        {canManage && <p className="text-xs text-[var(--text-2)]">Änderungen werden sofort gespeichert.</p>}
+        <p className="text-xs text-[var(--text-2)]">
+          {seasonName ?? "Keine aktuelle Team-Saison"}
+          {canManage && seasonActive ? " · Änderungen werden sofort gespeichert." : ""}
+        </p>
         <TeamVisibilityControls
+          key={JSON.stringify([teamSeasonId, websiteVisible, infoboardVisible, websiteEnabledForTeam, infoboardEnabledForTeam])}
           teamId={teamId}
-          websiteVisible={websiteVisible}
-          infoboardVisible={infoboardVisible}
-          canManage={canManage}
+          teamSeasonId={teamSeasonId ?? undefined}
+          websiteVisible={seasonActive && websiteEnabledForTeam && websiteVisible}
+          infoboardVisible={seasonActive && infoboardEnabledForTeam && infoboardVisible}
+          websiteBlocked={!websiteEnabledForTeam}
+          infoboardBlocked={!infoboardEnabledForTeam}
+          canManage={canManage && seasonActive && Boolean(teamSeasonId)}
         />
+        {canManage && seasonActive && (!websiteEnabledForTeam || !infoboardEnabledForTeam) && (
+          <p className="text-xs text-[var(--text-2)]">Team-Freigaben werden in den Team-Einstellungen verwaltet.</p>
+        )}
       </div>
     </details>
   );

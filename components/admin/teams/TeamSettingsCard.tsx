@@ -81,6 +81,8 @@ type Props = {
   currentSeasonOrgUnit: OrgUnitOption | null;
   currentSeasonPublication: {
     seasonName: string;
+    websiteVisible?: boolean;
+    infoboardVisible?: boolean;
     showNextMatch: boolean;
     showNextTournament: boolean;
     standingsEnabled?: boolean;
@@ -139,6 +141,8 @@ function FormSection({
 }
 
 type PublicationValues = {
+  websiteVisible: boolean;
+  infoboardVisible: boolean;
   showNextMatch: boolean;
   showNextTournament: boolean;
   standingsEnabled: boolean;
@@ -152,6 +156,8 @@ function getPublicationValues(
   publication: Props["currentSeasonPublication"],
 ): PublicationValues {
   return {
+    websiteVisible: publication?.websiteVisible === true,
+    infoboardVisible: publication?.infoboardVisible === true,
     showNextMatch:
       typeof publication?.showNextMatch === "boolean"
         ? publication.showNextMatch
@@ -179,6 +185,7 @@ function getPublicationValues(
 
 function parseSavedPublication(
   value: unknown,
+  previousVisibility: Pick<PublicationValues, "websiteVisible" | "infoboardVisible">,
 ): PublicationValues | null {
   if (!value || typeof value !== "object") {
     return null;
@@ -198,6 +205,8 @@ function parseSavedPublication(
   }
 
   return {
+    websiteVisible: typeof record.websiteVisible === "boolean" ? record.websiteVisible : previousVisibility.websiteVisible,
+    infoboardVisible: typeof record.infoboardVisible === "boolean" ? record.infoboardVisible : previousVisibility.infoboardVisible,
     showNextMatch: record.showNextMatch,
     showNextTournament: record.showNextTournament,
     standingsEnabled: record.standingsEnabled,
@@ -246,6 +255,8 @@ export default function TeamSettingsCard({
   );
 
   const canonicalShowNextMatch = currentSeasonPublication?.showNextMatch;
+  const canonicalWebsiteVisible = currentSeasonPublication?.websiteVisible === true;
+  const canonicalInfoboardVisible = currentSeasonPublication?.infoboardVisible === true;
   const canonicalShowNextTournament = currentSeasonPublication?.showNextTournament;
   const canonicalStandingsEnabled = currentSeasonPublication?.standingsEnabled;
   const canonicalTournamentOnly = currentSeasonPublication?.tournamentOnly;
@@ -263,6 +274,8 @@ export default function TeamSettingsCard({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- sync on value changes only
   }, [
     currentTeamSeasonId,
+    canonicalWebsiteVisible,
+    canonicalInfoboardVisible,
     canonicalShowNextMatch,
     canonicalShowNextTournament,
     canonicalStandingsEnabled,
@@ -448,8 +461,8 @@ export default function TeamSettingsCard({
             ageGroup: form.ageGroup,
             sortOrder: form.sortOrder,
             isActive: form.isActive,
-            websiteVisible: form.websiteVisible,
-            infoboardVisible: form.infoboardVisible,
+            ...(form.websiteVisible !== team.websiteVisible ? { websiteVisible: form.websiteVisible } : {}),
+            ...(form.infoboardVisible !== team.infoboardVisible ? { infoboardVisible: form.infoboardVisible } : {}),
             orgUnitId: form.orgUnitId,
           }),
         });
@@ -473,6 +486,8 @@ export default function TeamSettingsCard({
       if (isPublicationDirty && currentTeamSeasonId && currentSeasonPublication) {
         const publicationBody: Partial<PublicationValues> = {};
 
+        if (isWebsiteVisibilityDirty) publicationBody.websiteVisible = publicationDraft.websiteVisible;
+        if (isInfoboardVisibilityDirty) publicationBody.infoboardVisible = publicationDraft.infoboardVisible;
         if (publicationDraft.showNextMatch !== publicationBaseline.showNextMatch) {
           publicationBody.showNextMatch = publicationDraft.showNextMatch;
         }
@@ -526,7 +541,13 @@ export default function TeamSettingsCard({
           );
         }
 
-        const confirmedPublication = parseSavedPublication(publicationData?.publication);
+        const confirmedPublication = parseSavedPublication(publicationData?.publication, publicationBaseline);
+        if (
+          (isWebsiteVisibilityDirty && publicationData?.publication?.websiteVisible !== publicationDraft.websiteVisible) ||
+          (isInfoboardVisibilityDirty && publicationData?.publication?.infoboardVisible !== publicationDraft.infoboardVisible)
+        ) {
+          throw new Error("Die Sichtbarkeit wurde nicht bestätigt. Bitte erneut versuchen.");
+        }
         if (isTournamentModeDirty && confirmedPublication?.tournamentOnly !== publicationDraft.tournamentOnly) {
           throw new Error("Der Turnierbetrieb wurde nicht bestätigt. Bitte erneut versuchen.");
         }
@@ -535,6 +556,8 @@ export default function TeamSettingsCard({
         }
         const savedPublication: PublicationValues =
           confirmedPublication ?? {
+            websiteVisible: publicationDraft.websiteVisible,
+            infoboardVisible: publicationDraft.infoboardVisible,
             showNextMatch: publicationDraft.showNextMatch,
             showNextTournament: publicationDraft.showNextTournament,
             standingsEnabled: publicationDraft.standingsEnabled,
@@ -551,7 +574,7 @@ export default function TeamSettingsCard({
       router.refresh();
       setMessage(
         isPublicationDirty && !isTeamDirty
-          ? isStandingsDirty || isTournamentModeDirty
+          ? isStandingsDirty || isTournamentModeDirty || isWebsiteVisibilityDirty || isInfoboardVisibilityDirty
             ? "Saisoneinstellungen wurden gespeichert."
             : "Website-Veröffentlichung wurde gespeichert."
           : "Team erfolgreich gespeichert.",
@@ -575,16 +598,22 @@ export default function TeamSettingsCard({
     form.infoboardTournamentDisplayName !== team.infoboardTournamentDisplayName ||
     form.category !== team.category ||
     form.genderGroup !== team.genderGroup ||
+    form.websiteVisible !== team.websiteVisible ||
+    form.infoboardVisible !== team.infoboardVisible ||
     form.sortOrder !== team.sortOrder;
 
   const isStandingsDirty = publicationDraft.standingsEnabled !== publicationBaseline.standingsEnabled;
   const isTournamentModeDirty = publicationDraft.tournamentOnly !== publicationBaseline.tournamentOnly;
+  const isWebsiteVisibilityDirty = publicationDraft.websiteVisible !== publicationBaseline.websiteVisible;
+  const isInfoboardVisibilityDirty = publicationDraft.infoboardVisible !== publicationBaseline.infoboardVisible;
   const isPublicationDirty =
     currentSeasonPublication !== null &&
     (publicationDraft.showNextMatch !== publicationBaseline.showNextMatch ||
       publicationDraft.showNextTournament !== publicationBaseline.showNextTournament ||
       isStandingsDirty ||
       isTournamentModeDirty ||
+      isWebsiteVisibilityDirty ||
+      isInfoboardVisibilityDirty ||
       publicationDraft.squadWebsiteVisible !== publicationBaseline.squadWebsiteVisible ||
       publicationDraft.trainerTeamWebsiteVisible !==
         publicationBaseline.trainerTeamWebsiteVisible ||
@@ -961,8 +990,48 @@ export default function TeamSettingsCard({
           </FormSection>
         )}
 
+        <FormSection title="Sichtbarkeit" description="Freigaben für das Team und für die aktuelle Saison einstellen.">
+          <div className="space-y-2 md:col-span-2">
+            <SwitchToggle
+              id="website-team-release"
+              label="Website-Freigabe für das Team"
+              description="Gilt für alle freigegebenen Team-Saisons."
+              checked={form.websiteVisible}
+              onChange={(checked) => updateField("websiteVisible", checked)}
+              disabled={!canManage || submitting}
+            />
+            <SwitchToggle
+              id="infoboard-team-release"
+              label="Infoboard-Freigabe für das Team"
+              description="Gilt für alle freigegebenen Team-Saisons."
+              checked={form.infoboardVisible}
+              onChange={(checked) => updateField("infoboardVisible", checked)}
+              disabled={!canManage || submitting}
+            />
+            {currentSeasonPublication && currentTeamSeasonId && (
+              <div className="space-y-2 border-t border-[var(--border)] pt-3">
+                <p className="text-sm font-medium">{currentSeasonPublication.seasonName}</p>
+                <SwitchToggle
+                  id="website-season-release"
+                  label="Website-Freigabe für diese Saison"
+                  checked={publicationDraft.websiteVisible}
+                  onChange={(checked) => updatePublicationField("websiteVisible", checked)}
+                  disabled={!canManage || submitting}
+                />
+                <SwitchToggle
+                  id="infoboard-season-release"
+                  label="Infoboard-Freigabe für diese Saison"
+                  checked={publicationDraft.infoboardVisible}
+                  onChange={(checked) => updatePublicationField("infoboardVisible", checked)}
+                  disabled={!canManage || submitting}
+                />
+              </div>
+            )}
+          </div>
+        </FormSection>
+
         <FormSection
-          title="Website-Veröffentlichung"
+          title="Website-Inhalte"
           description={
             currentSeasonPublication
               ? `Einstellungen für ${currentSeasonPublication.seasonName}. Änderungen werden mit «Team speichern» übernommen. Wenn beide Event-Schalter aktiviert sind, wird zuerst das nächste Spiel angezeigt; ist kein kommendes Spiel vorhanden, wird das nächste Turnier angezeigt.`
