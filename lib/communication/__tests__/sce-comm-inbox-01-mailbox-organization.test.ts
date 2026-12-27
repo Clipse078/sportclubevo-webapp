@@ -27,6 +27,9 @@ const auditMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/communication/inbox/inbox-audit", () => auditMocks);
 
+vi.mock("@/lib/communication/inbox/reply-permission", () => ({ readLiveInboxOperations: async () => ({canManage:true,canView:true}) }));
+vi.mock("@/lib/audit/log-action", () => ({ requestAuditIdentity: async () => ({}), writeAuditRecord: vi.fn() }));
+
 import {
   archiveCommunicationCenterConversation,
   bulkApplyCommunicationCenterOrganizationAction,

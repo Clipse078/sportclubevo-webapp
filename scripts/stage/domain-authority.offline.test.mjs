@@ -273,3 +273,64 @@ test("actual current permission sources gate composer attachment purposes indepe
   await deny("admin",P.COMMUNICATION_CLUB_SEND,async()=>await check(true,false));
   expect(await readFreshRecordSources(db,{...scope,tenantKey:"other"})).toBeNull();
 });
+
+test("assignment/status transaction enforces live actor and destination rights, private participation, tenant and durable audit", async () => {
+  const {assignCommunicationCenterConversation, setCommunicationCenterConversationStatus} =
+    await import("../../lib/communication/inbox/conversation-service");
+  const target = {tenantId:"club",actorUserId:"admin",conversationId:"private-case"};
+  const assignment = {...target,assignedToUserId:"sender"};
+  const current=()=>db.communicationCenterConversation.findUnique({where:{id:target.conversationId}});
+  const audits=()=>db.auditLog.findMany({where:{tenantId:"club",entityId:target.conversationId},orderBy:{createdAt:"asc"}});
+  await db.communicationCenterConversation.createMany({data:[
+    {id:target.conversationId,tenantId:"club",channel:"SCE",subject:"Synthetic private"},
+    {id:"shared-case",tenantId:"club",channel:"EMAIL",subject:"Synthetic shared"},
+    {id:"foreign-case",tenantId:"other",channel:"EMAIL",subject:"Synthetic foreign"},
+  ]});
+  await db.communicationCenterConversationParticipant.create({data:{tenantId:"club",conversationId:target.conversationId,userId:"admin"}});
+  // Existing active member has club-send but not inbox read.
+  await expect(assignCommunicationCenterConversation({...assignment,conversationId:"shared-case"})).rejects.toMatchObject({code:"FORBIDDEN"});
+  expect(await audits()).toHaveLength(0);
+  const grant=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.COMMUNICATION_INBOX_VIEW,effect:"ALLOW"}});
+  try {
+    await expect(assignCommunicationCenterConversation(assignment)).rejects.toMatchObject({code:"FORBIDDEN"});
+    expect(await current()).toMatchObject({assignedToUserId:null});
+    expect(await db.communicationCenterConversationParticipant.count({where:{conversationId:target.conversationId}})).toBe(1);
+    await expect(assignCommunicationCenterConversation({...assignment,conversationId:"foreign-case"})).rejects.toMatchObject({code:"NOT_FOUND"});
+    // This fixture explicitly makes the recipient an existing participant;
+    // assignment itself cannot add participation.
+    await db.communicationCenterConversationParticipant.create({data:{tenantId:"club",conversationId:target.conversationId,userId:"sender"}});
+    await deny("admin",P.COMMUNICATION_INBOX_MANAGE,async()=>{
+      await expect(assignCommunicationCenterConversation(assignment)).rejects.toMatchObject({code:"FORBIDDEN"});
+      await expect(setCommunicationCenterConversationStatus({...target,status:"RESOLVED"})).rejects.toMatchObject({code:"FORBIDDEN"});
+    });
+    await assignCommunicationCenterConversation(assignment);
+    await assignCommunicationCenterConversation(assignment);
+    expect(await current()).toMatchObject({assignedToUserId:"sender",assignedByUserId:"admin",status:"OPEN"});
+    expect(await audits()).toMatchObject([{actorUserId:"admin",action:"communication.inbox.conversation.assigned",
+      beforeJson:{assignedToUserId:null},afterJson:{assignedToUserId:"sender"}}]);
+    await setCommunicationCenterConversationStatus({...target,status:"RESOLVED"});
+    expect(await current()).toMatchObject({status:"RESOLVED"});
+    expect(await audits()).toHaveLength(2);
+    await db.userPermissionOverride.update({where:{id:grant.id},data:{effect:"DENY"}});
+    await expect(assignCommunicationCenterConversation(assignment)).rejects.toMatchObject({code:"FORBIDDEN"});
+    // The old assignment is retained; changing historical grants does not rewrite records.
+    expect(await current()).toMatchObject({assignedToUserId:"sender"});
+    await assignCommunicationCenterConversation({...target,assignedToUserId:null});
+    expect(await current()).toMatchObject({assignedToUserId:null,assignedByUserId:null,assignedAt:null});
+    expect(await audits()).toHaveLength(3);
+  } finally { await db.userPermissionOverride.delete({where:{id:grant.id}}); }
+});
+
+test("assignment and status roll back when the disposable audit writer fails", async () => {
+  const {assignCommunicationCenterConversation, setCommunicationCenterConversationStatus} =
+    await import("../../lib/communication/inbox/conversation-service");
+  const input={tenantId:"club",actorUserId:"admin",conversationId:"audit-rejection"};
+  await db.communicationCenterConversation.create({data:{id:input.conversationId,tenantId:"club",channel:"EMAIL"}});
+  // This CHECK exists solely on this throwaway in-memory database. It deliberately
+  // rejects new audit rows for one synthetic record, not any application data.
+  await db.$executeRawUnsafe(`ALTER TABLE "AuditLog" ADD CONSTRAINT synthetic_inbox_audit_rejection CHECK ("entityId" <> 'audit-rejection')`);
+  await expect(assignCommunicationCenterConversation({...input,assignedToUserId:"admin"})).rejects.toThrow();
+  await expect(setCommunicationCenterConversationStatus({...input,status:"RESOLVED"})).rejects.toThrow();
+  expect(await db.communicationCenterConversation.findUnique({where:{id:input.conversationId}})).toMatchObject({assignedToUserId:null,status:"OPEN"});
+  expect(await db.auditLog.count({where:{entityId:input.conversationId}})).toBe(0);
+});

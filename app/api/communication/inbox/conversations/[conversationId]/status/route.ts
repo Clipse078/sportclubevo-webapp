@@ -36,8 +36,8 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
     return privateInboxJson({ ok: true });
   } catch (error) {
     if (error instanceof CommunicationCenterError) {
-      return privateInboxJson({ error: error.message, code: error.code }, 404);
+      return privateInboxJson({ error: error.message, code: error.code }, error.code === "FORBIDDEN" ? 403 : error.code === "CONFLICT" || error.code === "INVALID_STATE" ? 409 : 404);
     }
-    throw error;
+    return privateInboxJson({ error: "Die Änderung konnte nicht gespeichert werden." }, 500);
   }
 }

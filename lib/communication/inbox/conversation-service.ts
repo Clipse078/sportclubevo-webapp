@@ -9,7 +9,8 @@ import type { InboxMailboxView } from "@/lib/communication/inbox/inbox-mailbox-c
 import { assertNotTrashedForSharedOperationalMutation } from "@/lib/communication/inbox/mailbox-organization-service";
 import { prisma } from "@/lib/db/prisma";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
-import { recordCommunicationCenterAudit } from "@/lib/communication/inbox/inbox-audit";
+import { requestAuditIdentity, writeAuditRecord } from "@/lib/audit/log-action";
+import { readLiveInboxOperations } from "@/lib/communication/inbox/reply-permission";
 import {
   formatUserDisplayName,
   resolveInboxParticipantEmail,
@@ -264,89 +265,94 @@ export async function markCommunicationCenterConversationRead(input: {
   });
 }
 
-export async function assignCommunicationCenterConversation(input: {
-  tenantId: string;
-  conversationId: string;
-  actorUserId: string;
+type ManageConversationInput = { tenantId: string; conversationId: string; actorUserId: string };
+
+async function withManagedConversation(
+  input: ManageConversationInput,
+  mutate: (tx: Prisma.TransactionClient, conversation: { id: string; mailboxOrganization: CommunicationCenterMailboxOrganization; assignedToUserId: string | null; status: CommunicationCenterConversationStatus },
+    auditIdentity: Awaited<ReturnType<typeof requestAuditIdentity>>) => Promise<void>,
+) {
+  const auditIdentity = await requestAuditIdentity(input);
+  try {
+    await prisma.$transaction(async tx => {
+      if (!(await readLiveInboxOperations(input.tenantId, input.actorUserId, tx))?.canManage) {
+        throw new CommunicationCenterError("FORBIDDEN", "Bearbeitung nicht erlaubt.");
+      }
+      const conversation = await tx.communicationCenterConversation.findFirst({
+        where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId },
+        select: { id: true, mailboxOrganization: true, assignedToUserId: true, status: true },
+      });
+      if (!conversation) {
+        throw new CommunicationCenterError("NOT_FOUND", "Konversation nicht gefunden.");
+      }
+      assertNotTrashedForSharedOperationalMutation(conversation.mailboxOrganization);
+      await mutate(tx, conversation, auditIdentity);
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error &&
+        (error.code === "P2034" || error.code === "P2025")) {
+      throw new CommunicationCenterError("CONFLICT", "Die Konversation oder Berechtigung wurde geändert. Bitte erneut öffnen.");
+    }
+    throw error;
+  }
+}
+
+export async function assignCommunicationCenterConversation(input: ManageConversationInput & {
   assignedToUserId: string | null;
 }): Promise<void> {
-  const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId },
-    select: { id: true, mailboxOrganization: true },
-  });
-  if (!conversation) {
-    throw new CommunicationCenterError("NOT_FOUND", "Konversation nicht gefunden.");
-  }
-  assertNotTrashedForSharedOperationalMutation(conversation.mailboxOrganization);
-
-  if (input.assignedToUserId) {
-    const assigneeMembership = await prisma.tenantMembership.findFirst({
-      where: { tenantId: input.tenantId, userId: input.assignedToUserId, isActive: true,
-        user: { isActive: true }, tenant: { status: "ACTIVE" } },
-      select: { id: true },
-    });
-    if (!assigneeMembership) {
-      throw new CommunicationCenterError("FORBIDDEN", "Zuweisung an diese Person nicht erlaubt.");
+  await withManagedConversation(input, async (tx, conversation, identity) => {
+    if (input.assignedToUserId) {
+      // A current active membership is necessary, but not sufficient.
+      // The destination must already have effective inbox read and access
+      // to this specific conversation. Assignment never creates participation.
+      const destination = await readLiveInboxOperations(input.tenantId, input.assignedToUserId, tx);
+      if (!destination?.canView) {
+        throw new CommunicationCenterError("FORBIDDEN", "Zuweisung an diese Person nicht erlaubt.");
+      }
+      const targetVisibility = await tx.communicationCenterConversation.findFirst({
+        where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.assignedToUserId }), id: conversation.id },
+        select: { id: true },
+      });
+      if (!targetVisibility) {
+        throw new CommunicationCenterError("FORBIDDEN", "Zuweisung an diese Person nicht erlaubt.");
+      }
     }
-    // Assignment is not a participant grant. Do not assign a private SCE
-    // conversation to someone who cannot already see that record.
-    const targetVisibility = await prisma.communicationCenterConversation.findFirst({
-      where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.assignedToUserId }), id: conversation.id },
-      select: { id: true },
+
+    if (conversation.assignedToUserId === input.assignedToUserId) return;
+    await tx.communicationCenterConversation.update({
+      where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: conversation.id, mailboxOrganization: conversation.mailboxOrganization },
+      data: {
+        assignedToUserId: input.assignedToUserId,
+        assignedByUserId: input.assignedToUserId ? input.actorUserId : null,
+        assignedAt: input.assignedToUserId ? new Date() : null,
+      },
     });
-    if (!targetVisibility) {
-      throw new CommunicationCenterError("FORBIDDEN", "Zuweisung an diese Person nicht erlaubt.");
-    }
-  }
-
-  await prisma.communicationCenterConversation.update({
-    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId, mailboxOrganization: conversation.mailboxOrganization },
-    data: {
-      assignedToUserId: input.assignedToUserId,
-      assignedByUserId: input.assignedToUserId ? input.actorUserId : null,
-      assignedAt: input.assignedToUserId ? new Date() : null,
-    },
-  });
-
-  await recordCommunicationCenterAudit({
-    tenantId: input.tenantId,
-    actorUserId: input.actorUserId,
-    action: "communication.inbox.conversation.assigned",
-    targetType: "CommunicationCenterConversation",
-    targetId: input.conversationId,
-    metadata: { assignedToUserId: input.assignedToUserId },
+    await writeAuditRecord(tx, {
+      ...identity, tenantId: input.tenantId,
+      moduleKey: "communication", entityType: "CommunicationCenterConversation", entityId: conversation.id,
+      action: "communication.inbox.conversation.assigned",
+      beforeJson: { assignedToUserId: conversation.assignedToUserId },
+      afterJson: { assignedToUserId: input.assignedToUserId },
+    });
   });
 }
 
-export async function setCommunicationCenterConversationStatus(input: {
-  tenantId: string;
-  conversationId: string;
-  actorUserId: string;
+export async function setCommunicationCenterConversationStatus(input: ManageConversationInput & {
   status: CommunicationCenterConversationStatus;
 }): Promise<void> {
-  const conversation = await prisma.communicationCenterConversation.findFirst({
-    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId },
-    select: { id: true, mailboxOrganization: true },
-  });
-  if (!conversation) {
-    throw new CommunicationCenterError("NOT_FOUND", "Konversation nicht gefunden.");
-  }
-  assertNotTrashedForSharedOperationalMutation(conversation.mailboxOrganization);
-
-  await prisma.communicationCenterConversation.update({
-    where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: input.conversationId, mailboxOrganization: conversation.mailboxOrganization },
-    data: { status: input.status },
-  });
-
-  await recordCommunicationCenterAudit({
-    tenantId: input.tenantId,
-    actorUserId: input.actorUserId,
-    action:
-      input.status === CommunicationCenterConversationStatus.RESOLVED
-        ? "communication.inbox.conversation.resolved"
-        : "communication.inbox.conversation.reopened",
-    targetType: "CommunicationCenterConversation",
-    targetId: input.conversationId,
-    metadata: { status: input.status },
+  await withManagedConversation(input, async (tx, conversation, identity) => {
+    if (conversation.status === input.status) return;
+    await tx.communicationCenterConversation.update({
+      where: { ...inboxConversationVisibility({ tenantId: input.tenantId, userId: input.actorUserId }), id: conversation.id, mailboxOrganization: conversation.mailboxOrganization },
+      data: { status: input.status },
+    });
+    await writeAuditRecord(tx, {
+      ...identity, tenantId: input.tenantId,
+      moduleKey: "communication", entityType: "CommunicationCenterConversation", entityId: conversation.id,
+      action: input.status === CommunicationCenterConversationStatus.RESOLVED
+        ? "communication.inbox.conversation.resolved" : "communication.inbox.conversation.reopened",
+      beforeJson: { status: conversation.status },
+      afterJson: { status: input.status },
+    });
   });
 }

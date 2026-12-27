@@ -124,6 +124,8 @@ vi.mock("@/lib/communication/inbox/mail-parser", () => ({
 
 vi.mock("@/lib/audit/log-action", () => ({
   logAction: (...args: unknown[]) => transportMocks.logAction(...args),
+  requestAuditIdentity: async (input: {tenantId:string;actorUserId:string}) => ({tenantId:input.tenantId,actorUserId:input.actorUserId}),
+  writeAuditRecord: vi.fn(),
 }));
 
 const {
@@ -578,6 +580,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
   });
 
   it("supports per-user read state and assignment within tenant", async () => {
+    replyRights.mockResolvedValue({platform:[],tenant:[PERMISSIONS.COMMUNICATION_INBOX_MANAGE],denied:new Set()});
     prismaMocks.communicationCenterConversation.findFirst.mockResolvedValue({ id: "conv-1" });
     prismaMocks.tenantMembership.findFirst.mockResolvedValue({ id: "tm-1" });
     await assignCommunicationCenterConversation({

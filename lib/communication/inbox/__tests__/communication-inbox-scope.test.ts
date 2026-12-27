@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   transaction: vi.fn(),
   audit: vi.fn(),
-  membership: vi.fn(),
+  membership: vi.fn(), liveOperations: vi.fn(), durableAudit: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -46,6 +46,11 @@ vi.mock("@/lib/communication/inbox/inbox-audit", () => ({
   recordCommunicationCenterAudit: mocks.audit,
 }));
 
+vi.mock("@/lib/communication/inbox/reply-permission", () => ({ readLiveInboxOperations: mocks.liveOperations }));
+vi.mock("@/lib/audit/log-action", () => ({
+  requestAuditIdentity: async (input: {actorUserId:string;tenantId:string}) => ({actorUserId:input.actorUserId,tenantId:input.tenantId}),
+  writeAuditRecord: mocks.durableAudit,
+}));
 const actor = { tenantId: "club-a", userId: "staff-a" };
 const visible = {
   tenantId: "club-a",
@@ -67,7 +72,8 @@ describe("shared communication inbox scope", () => {
     vi.resetAllMocks();
     mocks.findMany.mockResolvedValue([]);
     mocks.findFirst.mockResolvedValue(null);
-    mocks.transaction.mockImplementation(async (fn) => fn({ communicationCenterConversation: { update: mocks.update } }));
+    mocks.transaction.mockImplementation(async (fn) => fn({ communicationCenterConversation: { update: mocks.update, findFirst: mocks.findFirst } }));
+    mocks.liveOperations.mockResolvedValue({canManage:true,canView:true});
   });
 
   it("continues by activity time and then ID, not ID alone", async () => {
@@ -199,15 +205,12 @@ describe("shared communication inbox scope", () => {
     const target = { tenantId: actor.tenantId, actorUserId: actor.userId,
       conversationId: "private", assignedToUserId: "staff-b" };
     mocks.findFirst.mockResolvedValueOnce({ id: target.conversationId, mailboxOrganization: "INBOX" });
-    mocks.membership.mockResolvedValueOnce(null);
+    mocks.liveOperations.mockResolvedValueOnce({canManage:true,canView:true}).mockResolvedValueOnce(null);
     await expect(assignCommunicationCenterConversation(target)).rejects.toMatchObject({ code: "FORBIDDEN" });
-    expect(mocks.membership).toHaveBeenCalledWith({
-      where: { tenantId: actor.tenantId, userId: "staff-b", isActive: true,
-        user: { isActive: true }, tenant: { status: "ACTIVE" } }, select: { id: true },
-    });
+    expect(mocks.liveOperations).toHaveBeenLastCalledWith(actor.tenantId, "staff-b", expect.anything());
+    expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), {isolationLevel:"Serializable"});
     expect(mocks.update).not.toHaveBeenCalled();
     mocks.findFirst.mockResolvedValueOnce({ id: target.conversationId, mailboxOrganization: "INBOX" }).mockResolvedValueOnce(null);
-    mocks.membership.mockResolvedValueOnce({ id: "active-member" });
     await expect(assignCommunicationCenterConversation(target)).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(mocks.findFirst).toHaveBeenLastCalledWith({
       where: { tenantId: actor.tenantId, id: target.conversationId,
@@ -217,10 +220,29 @@ describe("shared communication inbox scope", () => {
     expect(mocks.update).not.toHaveBeenCalled();
     expect(mocks.audit).not.toHaveBeenCalled();
     mocks.findFirst.mockResolvedValueOnce({ id: target.conversationId, mailboxOrganization: "INBOX" }).mockResolvedValueOnce({ id: target.conversationId });
-    mocks.membership.mockResolvedValueOnce({ id: "active-member" });
     await assignCommunicationCenterConversation(target);
     expect(mocks.update).toHaveBeenCalledTimes(1);
-    expect(mocks.audit).toHaveBeenCalledTimes(1);
+    expect(mocks.durableAudit).toHaveBeenCalledTimes(1);
+    expect(mocks.durableAudit).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      tenantId: actor.tenantId, actorUserId:actor.userId, entityId:target.conversationId,
+      afterJson:{assignedToUserId:"staff-b"},
+    }));
+  });
+
+  it("rejects an effective read-only actor before obtaining conversation details",async()=>{
+    mocks.liveOperations.mockResolvedValueOnce({canView:true,canManage:false});
+    const target={tenantId:actor.tenantId,actorUserId:actor.userId,conversationId:"private",assignedToUserId:"staff-b"};
+    await expect(assignCommunicationCenterConversation(target)).rejects.toMatchObject({code:"FORBIDDEN"});
+    expect(mocks.findFirst).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.durableAudit).not.toHaveBeenCalled();
+  });
+
+  it("maps serializable conflict and does not automatically repeat the mutation",async()=>{
+    mocks.transaction.mockRejectedValueOnce({code:"P2034"});
+    await expect(assignCommunicationCenterConversation({tenantId:actor.tenantId,actorUserId:actor.userId,conversationId:"private",assignedToUserId:null})).rejects.toMatchObject({code:"CONFLICT"});
+    expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    expect(mocks.durableAudit).not.toHaveBeenCalled();
   });
 
   it("counts and audits only visible records actually archived, not already archived or trashed rows", async () => {

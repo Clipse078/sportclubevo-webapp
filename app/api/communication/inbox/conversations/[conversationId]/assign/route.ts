@@ -18,10 +18,11 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
     return privateInboxJson({ error: "Ungültige Anfrage." }, 400);
   }
   const body = payload as Record<string, unknown>;
-  if (body.assignedToUserId != null && (typeof body.assignedToUserId !== "string" || !body.assignedToUserId.trim())) {
+  if (!Object.hasOwn(body, "assignedToUserId") ||
+      (body.assignedToUserId !== null && (typeof body.assignedToUserId !== "string" || !body.assignedToUserId.trim() || body.assignedToUserId !== body.assignedToUserId.trim()))) {
     return privateInboxJson({ error: "Ungültige Zuweisung." }, 400);
   }
-  const assignedToUserId = body.assignedToUserId ?? null;
+  const assignedToUserId = body.assignedToUserId;
   try {
     await assignCommunicationCenterConversation({
       tenantId: tenant.id,
@@ -32,9 +33,9 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
     return privateInboxJson({ ok: true });
   } catch (error) {
     if (error instanceof CommunicationCenterError) {
-      const status = error.code === "FORBIDDEN" ? 403 : 404;
+      const status = error.code === "FORBIDDEN" ? 403 : error.code === "CONFLICT" || error.code === "INVALID_STATE" ? 409 : 404;
       return privateInboxJson({ error: error.message, code: error.code }, status);
     }
-    throw error;
+    return privateInboxJson({ error: "Die Änderung konnte nicht gespeichert werden." }, 500);
   }
 }

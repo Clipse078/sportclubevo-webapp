@@ -181,7 +181,7 @@ it("retains reader personal operations but rejects manage and reply direct reque
 });
 
 it("validates malformed requests and foreign tenant preferences before writes", async () => {
-  for (const input of [assign(body(null),params),assign(body({assignedToUserId:{}}),params),setStatus(body(null),params),
+  for (const input of [assign(body(null),params),assign(body({}),params),assign(body({assignedToUserId:{}}),params),setStatus(body(null),params),
     organize(body([]),params),bulk(body(null)),savePrefs(body([]))]) {
     expect((await input).status).toBe(400);
   }
@@ -224,4 +224,16 @@ it("turns a reply-status service revocation into a private forbidden response", 
   expect(response.status).toBe(403);
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(await response.json()).toEqual({ error:"Nicht autorisiert." });
+});
+
+
+it("requires explicit unassignment and maps transaction conflicts privately", async () => {
+  expect((await assign(body({assignedToUserId:null}),params)).status).toBe(200);
+  expect(fake.assign).toHaveBeenCalledWith(expect.objectContaining({assignedToUserId:null}));
+  fake.assign.mockRejectedValueOnce(new CommunicationCenterError("CONFLICT","Fixture"));
+  const conflict = await assign(body({assignedToUserId:"u2"}),params);
+  expect(conflict.status).toBe(409);
+  expect(conflict.headers.get("cache-control")).toBe("private, no-store");
+  fake.setStatus.mockRejectedValueOnce(new CommunicationCenterError("FORBIDDEN","Fixture"));
+  expect((await setStatus(body({status:"RESOLVED"}),params)).status).toBe(403);
 });
