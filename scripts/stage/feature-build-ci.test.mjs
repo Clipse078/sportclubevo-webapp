@@ -24,28 +24,33 @@ test -z "${'$'}{VERCEL_TOKEN:-}"
 test -z "${'$'}{RESEND_API_KEY:-}"
 test -z "${'$'}{DIRECT_URL:-}"
 test -z "${'$'}{GITHUB_TOKEN:-}"
+test -z "${'$'}{CRON_SECRET:-}"
+test -z "${'$'}{ACCEPTANCE_ENABLED_EXTERNAL_PROVIDERS:-}"
 test "${'$'}{DATABASE_URL}" = 'postgresql://sce_build:disposable_ci_only@127.0.0.1:1/sce_build?connect_timeout=1'
 test "${'$'}{APP_ENV}" = local
 test "${'$'}{SCE_CONSENT_LIVE_ENABLED}" = false
 test "${'$'}{SCE_CLUBCORNER_LIVE_ENABLED}" = false
 printf '%s %s\\n' "\$0" "\$*" >> calls.log
 `;
-    for (const f of ["bin/npm","bin/node","node_modules/.bin/next"]) writeFileSync(join(root,f),stub,{mode:0o755});
+    for (const f of ["bin/npm","bin/node","node_modules/.bin/next","node_modules/.bin/vitest"]) writeFileSync(join(root,f),stub,{mode:0o755});
     const env = {...process.env,PATH:join(root,"bin")+":"+process.env.PATH,
       VERCEL_ENV:"production",VERCEL_TARGET_ENV:"production",VERCEL_TOKEN:"fake",RESEND_API_KEY:"fake",
-      DIRECT_URL:"fake-hosted-url",GITHUB_TOKEN:"fake",DATABASE_URL:"fake-hosted-url"};
+      DIRECT_URL:"fake-hosted-url",GITHUB_TOKEN:"fake",DATABASE_URL:"fake-hosted-url",
+      CRON_SECRET:"fake",ACCEPTANCE_ENABLED_EXTERNAL_PROVIDERS:"cron"};
     const run=arg=>spawnSync("bash",[target,arg],{env,cwd:root,encoding:"utf8"});
-    for (const arg of ["install","typecheck","build"]) {
+    for (const arg of ["install","cron-denial","typecheck","build"]) {
       const result=run(arg);
       assert.equal(result.status,0,result.stderr);
     }
     const log=readFileSync(join(root,"calls.log"),"utf8");
     assert.match(log,/npm ci --no-audit --no-fund/);
+    assert.match(log,/vitest run lib\/server\/__tests__\/acceptance-cron-denial\.test\.ts --maxWorkers=1/);
     assert.match(log,/next typegen/);
     assert.match(log,/tsc -p tsconfig\.build\.json --noEmit --incremental false --extendedDiagnostics/);
     assert.match(log,/npm run build/);
     writeFileSync(join(root,".env.production.local"),"DUMMY=never-loaded");
     assert.equal(run("build").status,2);
+    assert.equal(run("cron-denial").status,2);
     assert.equal(run("invalid").status,2);
     assert.equal(readFileSync(join(root,"calls.log"),"utf8"),log);
   } finally {rmSync(root,{recursive:true,force:true});}

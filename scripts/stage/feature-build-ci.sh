@@ -6,8 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
-  install|typecheck|build) ;;
-  *) echo 'Expected install, typecheck or build' >&2; exit 2 ;;
+  install|typecheck|build|cron-denial) ;;
+  *) echo 'Expected install, typecheck, build or cron-denial' >&2; exit 2 ;;
 esac
 # dotenv/Next must not discover credentials even if this utility is run by
 # hand in a working copy. CI has only the tracked .env.example.
@@ -20,15 +20,30 @@ done
 # No inherited runner tokens, deployment IDs, external API keys or user
 # configuration. The loopback port is deliberately not a real database.
 safe_env() {
-  env -i PATH="$PATH" HOME="$HOME" CI=true     APP_ENV=local NEXT_TELEMETRY_DISABLED=1     DATABASE_URL='postgresql://sce_build:disposable_ci_only@127.0.0.1:1/sce_build?connect_timeout=1'     NEXTAUTH_URL='http://127.0.0.1:3000'     AUTH_SECRET='disposable-build-only-not-a-deployed-secret-000000'     NEXTAUTH_SECRET='disposable-build-only-not-a-deployed-secret-000000'     SCE_CLUBCORNER_LIVE_ENABLED=false     SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false     SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false     "$@"
+  env -i PATH="$PATH" HOME="$HOME" CI=true \
+    APP_ENV=local NEXT_TELEMETRY_DISABLED=1 \
+    DATABASE_URL='postgresql://sce_build:disposable_ci_only@127.0.0.1:1/sce_build?connect_timeout=1' \
+    NEXTAUTH_URL='http://127.0.0.1:3000' \
+    AUTH_SECRET='disposable-build-only-not-a-deployed-secret-000000' \
+    NEXTAUTH_SECRET='disposable-build-only-not-a-deployed-secret-000000' \
+    SCE_CLUBCORNER_LIVE_ENABLED=false \
+    SCE_CONSENT_LIVE_ENABLED=false \
+    SCE_CONSENT_LIVE_DELIVERY_ENABLED=false \
+    SCE_CONSENT_INVITATION_SEND_ENABLED=false \
+    SCE_CONSENT_REMINDER_SEND_ENABLED=false \
+    "$@"
 }
 case "$1" in
   install)
     safe_env npm ci --no-audit --no-fund
     ;;
+  cron-denial)
+    safe_env node_modules/.bin/vitest run lib/server/__tests__/acceptance-cron-denial.test.ts --maxWorkers=1
+    ;;
   typecheck)
     safe_env node_modules/.bin/next typegen
-    safe_env node --max-old-space-size=12288 node_modules/typescript/bin/tsc       -p tsconfig.build.json --noEmit --incremental false --extendedDiagnostics
+    safe_env node --max-old-space-size=12288 node_modules/typescript/bin/tsc \
+      -p tsconfig.build.json --noEmit --incremental false --extendedDiagnostics
     ;;
   build)
     # Preserve the application build, preflight, typecheck and postbuild.
