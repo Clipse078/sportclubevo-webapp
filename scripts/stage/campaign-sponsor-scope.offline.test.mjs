@@ -158,3 +158,34 @@ test("saved audience changes cannot disclose, declassify, ready or publish legac
   expect(transport.resolve).not.toHaveBeenCalled();
   expect((await db.platformCommunication.findUnique({where:{id:campaign.id}})).status).toBe("DRAFT");
 });
+
+test("saved-group picker and usage are tenant- and domain-scoped, without per-group provenance queries",async()=>{
+  const {listZielgruppenForManagement,getZielgruppeForManagement,updateZielgruppe}=await import("../../lib/communication/zielgruppen/management-service");
+  const {getZielgruppeUsageSummary}=await import("../../lib/communication/zielgruppen/usage-references");
+  const {createPlatformCommunicationTemplate}=await import("../../lib/communication/templates/platform-template-service");
+  const {resolveTargetGroup}=await import("../../lib/org/target-group-resolver");
+  await db.targetGroup.createMany({data:[
+    {tenantId,id:"usage-group",key:"usage-group",name:"Synthetic visible group"},
+    {tenantId:foreign,id:"foreign-group",key:"foreign-group",name:"Synthetic foreign group"},
+  ]});
+  const groupAudience={composition:"UNION",components:[{savedTargetGroupIds:["usage-group"]}]};
+  const regular=await createCampaignDraft({...draft,senderUserId:ordinary,internalName:"Synthetic visible usage",audienceSpec:groupAudience,orchestration:{...purpose,purpose:"CLUB_INFORMATION"}});
+  const commercial=await createCampaignDraft({...draft,internalName:"Synthetic restricted usage",audienceSpec:groupAudience});
+  const template=await createPlatformCommunicationTemplate({tenantId,actorUserId:ordinary,name:"Synthetic normal template usage",kind:"CAMPAIGN",audienceSpec:groupAudience,bodyText:"Synthetic only"});
+  const privateConversation=await db.platformCommunicationConversation.create({data:{tenantId,contextKind:"ORGANISATION",conversationKind:"DIRECT_THREAD",namedThreadSlug:"synthetic-usage-private"}});
+  await db.platformCommunication.create({data:{id:"private-usage",tenantId,conversationId:privateConversation.id,kind:"MESSAGE",status:"DRAFT",contextRef:{kind:"ORGANISATION",tenantId},bodyText:"Synthetic",subject:"Synthetic private thread",audienceSpecJson:groupAudience}});
+  const as=userId=>({tenantId,tenantKey:tenantId,userId});
+  const ordinaryUsage=await getZielgruppeUsageSummary(as(ordinary),"usage-group");
+  expect(ordinaryUsage.references.map(r=>r.id).sort()).toEqual([regular.id,template.id].sort());
+  expect((await getZielgruppeUsageSummary(as(senderUserId),"usage-group")).references.map(r=>r.id).sort()).toEqual([regular.id,template.id,commercial.id].sort());
+  const picker=await listZielgruppenForManagement({tenantId});
+  expect(picker.some(r=>r.id==="fixture-leaf"||r.id==="fixture-parent"||r.id==="foreign-group")).toBe(false);
+  expect(picker.find(r=>r.id==="usage-group").usageReferenceCount).toBe(0);
+  const management=await listZielgruppenForManagement({tenantId,usageViewer:{tenantKey:tenantId,userId:ordinary}});
+  expect(management.find(r=>r.id==="usage-group").usageReferenceCount).toBe(2);
+  expect(await getZielgruppeForManagement(tenantId,"fixture-parent")).toBeNull();
+  expect(await getZielgruppeForManagement(tenantId,"foreign-group")).toBeNull();
+  expect(await resolveTargetGroup("fixture-leaf",tenantId)).toBeNull();
+  await expect(updateZielgruppe({tenantId,targetGroupId:"fixture-parent",name:"Synthetic unsafe update"})).rejects.toMatchObject({code:"FORBIDDEN"});
+  expect((await db.targetGroup.findUnique({where:{id:"fixture-parent"}})).name).toBe("Synthetic parent");
+});

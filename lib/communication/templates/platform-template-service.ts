@@ -281,7 +281,7 @@ export async function updatePlatformCommunicationTemplate(input: {
     orchestrationMetaJson: input.orchestration ?? row.orchestrationMetaJson,
   };
   await requireCampaignSponsorScope(input.tenantId, input.actorUserId, row, nextScope);
-  if (await hasRestrictedSavedAudience(input.tenantId, row.audienceSpecJson)) throw new TeamCommunicationValidationError(UNSUPPORTED_SAVED_AUDIENCE);
+  if (await hasRestrictedSavedAudience(input.tenantId, row.audienceSpecJson,{allowInactive:true})) throw new TeamCommunicationValidationError(UNSUPPORTED_SAVED_AUDIENCE);
   if (await campaignNeedsSponsorScope(input.tenantId, row) && !await campaignNeedsSponsorScope(input.tenantId, nextScope)) {
     throw new TeamCommunicationValidationError("Diese Sponsor-Vorlage darf nicht umgewidmet werden. Erstellen Sie eine separate Vorlage.");
   }

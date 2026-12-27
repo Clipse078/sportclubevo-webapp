@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { hasSponsorAudience } from "@/lib/communication/preferences/publication-purpose";
+import { validateCommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-validation";
 import { parseTargetGroupRuleJson } from "./rule-document";
 
 export const MAX_SAVED_TARGET_GROUP_NESTING_DEPTH = 10;
@@ -31,11 +32,20 @@ export function savedRuleContainsRestrictedAudience(ruleJson: unknown): boolean 
   if (!parsed.audience) return false;
   if (!Array.isArray(parsed.audience.components)) return true;
   if (hasSponsorAudience(parsed.audience)) return true;
-  return parsed.audience.components.some(component =>
+  try {
+    const error = validateCommunicationAudienceSpec(parsed.audience);
+    if (error && !(parsed.audience.components.length===1 && error.endsWith("audience component must specify at least one selector"))) return true;
+  } catch { return true; }
+  const invalidList = (list:unknown)=>list!==undefined && (!Array.isArray(list) || list.length>500 || list.some(id=>typeof id!=="string" || !id || id.trim()!==id));
+  const invalidStructural=(selectors:unknown)=>{
+    if (selectors==null) return false;
+    if (typeof selectors!=="object" || Array.isArray(selectors)) return true;
+    const fields=selectors as Record<string,unknown>;
+    return ["orgUnitIds","teamIds","roleIds","roleKeys"].some(key=>invalidList(fields[key]));
+  };
+  return invalidStructural(parsed.structuralExclusion) || parsed.audience.components.some(component =>
     !component || typeof component !== "object" || !!component.domainAudience ||
-    (component.savedTargetGroupIds !== undefined &&
-      (!Array.isArray(component.savedTargetGroupIds) ||
-        component.savedTargetGroupIds.some(id => typeof id !== "string" || id.trim() !== id || !id))),
+    invalidStructural(component.structural) || invalidList(component.savedTargetGroupIds),
   );
 }
 
@@ -45,6 +55,7 @@ export function savedRuleContainsRestrictedAudience(ruleJson: unknown): boolean 
 export async function restrictedSavedAudienceIds(
   tenantId: string,
   rootIds: readonly string[],
+  options: {allowInactive?:boolean} = {},
 ): Promise<Set<string>> {
   const roots = [...new Set(rootIds)];
   if (!roots.length) return new Set();
@@ -60,7 +71,7 @@ export async function restrictedSavedAudienceIds(
     const byId = new Map(rows.map(row => [row.id, row]));
     for (const id of frontier) {
       const row = byId.get(id);
-      graph.set(id, !row || row.status !== "ACTIVE" || savedRuleContainsRestrictedAudience(row.ruleJson)
+      graph.set(id, !row || (!options.allowInactive && row.status !== "ACTIVE") || savedRuleContainsRestrictedAudience(row.ruleJson)
         ? { restricted: true, childIds: [] }
         : { restricted: false, childIds: savedAudienceIds(parseTargetGroupRuleJson(row.ruleJson).audience) });
     }
@@ -79,6 +90,6 @@ export async function restrictedSavedAudienceIds(
   return new Set(roots.filter(id => isRestricted(id, new Set(), { remaining: MAX_GROUPS_PER_CHECK * 2 })));
 }
 
-export async function hasRestrictedSavedAudience(tenantId: string, audience: unknown): Promise<boolean> {
-  return (await restrictedSavedAudienceIds(tenantId, savedAudienceIds(audience))).size > 0;
+export async function hasRestrictedSavedAudience(tenantId: string, audience: unknown, options?:{allowInactive?:boolean}): Promise<boolean> {
+  return (await restrictedSavedAudienceIds(tenantId, savedAudienceIds(audience),options)).size > 0;
 }

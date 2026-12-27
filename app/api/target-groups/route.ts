@@ -36,7 +36,7 @@ export async function GET() {
     tenantId: tenant.id,
     statusFilter: "ACTIVE",
   });
-  return NextResponse.json({ targetGroups });
+  return NextResponse.json({ targetGroups },{headers:{"Cache-Control":"private, no-store"}});
 }
 
 export async function POST(req: NextRequest) {
@@ -78,7 +78,6 @@ export async function POST(req: NextRequest) {
         e.code === "CONFLICT" ? 409 : e.code === "FORBIDDEN" ? 403 : e.code === "NOT_FOUND" ? 404 : 400;
       return NextResponse.json({ error: e.message }, { status: statusCode });
     }
-    console.error(e);
     return NextResponse.json({ error: "Zielgruppe konnte nicht erstellt werden." }, { status: 500 });
   }
 }

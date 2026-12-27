@@ -1,12 +1,19 @@
-/**
- * SCE-COMM-UX-06 — bounded usage visibility for saved Zielgruppen (persisted refs only).
- */
-
+/** Viewer-scoped, bounded Zielgruppe usage. A group read right alone must
+ * never disclose another domain's metadata or hidden usage counts. */
+import "server-only";
 import { prisma } from "@/lib/db/prisma";
-import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
+import { resolveClubCommunicationAuthorization } from "@/lib/communication/club/club-communication-authorization";
+import { resolvePlatformTemplateAuthorization } from "@/lib/communication/templates/platform-template-authorization";
+import { visibleSponsorScopedRows } from "@/lib/communication/campaign/campaign-sponsor-scope";
+import { savedAudienceIds } from "./saved-sponsor-scope";
+import type { PlatformCommunicationStatus } from "@prisma/client";
 
-const MAX_COMMUNICATION_SCAN = 200;
+const MAX_COMMUNICATION_SCAN = 500;
 const MAX_LIST_ITEMS = 8;
+const published: PlatformCommunicationStatus[] = ["PUBLISHED", "ARCHIVED"];
+const all: PlatformCommunicationStatus[] = [...published, "DRAFT", "READY"];
+
+export type ZielgruppeUsageViewer = { tenantId: string; tenantKey: string; userId: string };
 
 export type ZielgruppeUsageReference = {
   kind: "CAMPAIGN" | "CLUB_MESSAGE" | "TEMPLATE" | "REQUIREMENT" | "REGISTRATION";
@@ -21,129 +28,79 @@ export type ZielgruppeUsageSummary = {
   truncated: boolean;
 };
 
-function audienceSpecReferencesTargetGroup(
-  audienceSpec: unknown,
-  targetGroupId: string,
-): boolean {
-  if (!audienceSpec || typeof audienceSpec !== "object") return false;
-  const spec = audienceSpec as CommunicationAudienceSpec;
-  for (const component of spec.components ?? []) {
-    if (component.savedTargetGroupIds?.includes(targetGroupId)) return true;
+async function visibleUsageByGroup(viewer: ZielgruppeUsageViewer, groupIds: readonly string[]) {
+  const index = new Map<string, ZielgruppeUsageReference[]>();
+  if (!groupIds.length) return index;
+  const [commAccess, templateAccess] = await Promise.all([
+    resolveClubCommunicationAuthorization(viewer),
+    resolvePlatformTemplateAuthorization(viewer),
+  ]);
+  const [communications, templates] = await Promise.all([
+    commAccess.canView ? prisma.platformCommunication.findMany({
+      where: {
+        tenantId: viewer.tenantId,
+        conversation: { tenantId: viewer.tenantId, contextKind: "ORGANISATION", conversationKind: "ORG_GENERAL", teamId: null },
+        kind: { in: ["CAMPAIGN", "ANNOUNCEMENT", "MESSAGE", "ALERT"] },
+        status: { in: commAccess.canSend ? all : published },
+      },
+      orderBy: [{updatedAt:"desc"},{id:"asc"}],
+      take: MAX_COMMUNICATION_SCAN,
+      select: { id:true,kind:true,status:true,internalName:true,subject:true,audienceSpecJson:true,orchestrationMetaJson:true },
+    }) : [],
+    templateAccess.canView ? prisma.platformCommunicationTemplate.findMany({
+      where: { tenantId: viewer.tenantId, archivedAt: null },
+      orderBy: [{updatedAt:"desc"},{id:"asc"}],
+      take: MAX_COMMUNICATION_SCAN,
+      select: { id:true,name:true,kind:true,status:true,audienceSpecJson:true,orchestrationMetaJson:true },
+    }) : [],
+  ]);
+  const [latestComm, latestTemplate] = await Promise.all([
+    resolveClubCommunicationAuthorization(viewer),
+    resolvePlatformTemplateAuthorization(viewer),
+  ]);
+  const visibleCommunications = latestComm.canView
+    ? await visibleSponsorScopedRows(viewer.tenantId, viewer.userId, latestComm.canSend ? communications : communications.filter(row=>published.includes(row.status)))
+    : [];
+  const visibleTemplates = latestTemplate.canView
+    ? await visibleSponsorScopedRows(viewer.tenantId, viewer.userId, templates)
+    : [];
+  const groupSet = new Set(groupIds);
+  const add = (audience:unknown,reference:ZielgruppeUsageReference) => {
+    for (const id of savedAudienceIds(audience)) {
+      if (!groupSet.has(id)) continue;
+      const refs = index.get(id) ?? [];
+      refs.push(reference);
+      index.set(id,refs);
+    }
+  };
+  for (const row of visibleCommunications) {
+    add(row.audienceSpecJson,{
+      kind: row.kind === "CAMPAIGN" ? "CAMPAIGN" : "CLUB_MESSAGE",
+      id: row.id,
+      label: row.internalName?.trim() || row.subject?.trim() || (row.kind === "CAMPAIGN" ? "Kampagne" : "Mitteilung"),
+      href: row.kind === "CAMPAIGN" ? `/dashboard/communication/kampagnen/${row.id}` : `/dashboard/communication/mitteilungen/${row.id}`,
+      statusHint: row.status,
+    });
   }
-  return false;
+  for (const row of visibleTemplates) {
+    add(row.audienceSpecJson,{kind:"TEMPLATE",id:row.id,label:row.name,href:`/dashboard/communication/vorlagen/${row.id}`,statusHint:row.status});
+  }
+  // Requirements/registration references are deliberately excluded until those
+  // domains can authorise their own row-level metadata for this viewer.
+  return index;
 }
 
-/** Bounded count for list/overview (same scan limits as summary). */
-export async function countZielgruppeUsageReferences(
-  tenantId: string,
-  targetGroupId: string,
-): Promise<number> {
-  const summary = await getZielgruppeUsageSummary(tenantId, targetGroupId);
-  return summary.references.length;
+/** One bounded pair of domain reads per list, not four queries per group.
+ * Count only visible direct references in the scanned rows. */
+export async function countZielgruppeUsageByIds(viewer: ZielgruppeUsageViewer, groupIds: readonly string[]) {
+  const index = await visibleUsageByGroup(viewer, groupIds);
+  return new Map([...index].map(([id,refs])=>[id,refs.length]));
 }
 
 export async function getZielgruppeUsageSummary(
-  tenantId: string,
+  viewer: ZielgruppeUsageViewer,
   targetGroupId: string,
 ): Promise<ZielgruppeUsageSummary> {
-  const references: ZielgruppeUsageReference[] = [];
-
-  const [requirements, communications, templates, registrationCount] = await Promise.all([
-    prisma.requirementDraftAudienceTargetGroup.findMany({
-      where: { tenantId, targetGroupId },
-      take: MAX_LIST_ITEMS,
-      orderBy: { createdAt: "desc" },
-      select: {
-        requirement: {
-          select: { id: true, title: true, status: true },
-        },
-      },
-    }),
-    prisma.platformCommunication.findMany({
-      where: { tenantId },
-      orderBy: { updatedAt: "desc" },
-      take: MAX_COMMUNICATION_SCAN,
-      select: {
-        id: true,
-        kind: true,
-        status: true,
-        internalName: true,
-        subject: true,
-        audienceSpecJson: true,
-      },
-    }),
-    prisma.platformCommunicationTemplate.findMany({
-      where: { tenantId, archivedAt: null },
-      orderBy: { updatedAt: "desc" },
-      take: MAX_COMMUNICATION_SCAN,
-      select: {
-        id: true,
-        name: true,
-        kind: true,
-        status: true,
-        audienceSpecJson: true,
-      },
-    }),
-    prisma.registration.count({
-      where: { tenantId, targetGroupId },
-    }),
-  ]);
-
-  for (const row of requirements) {
-    const req = row.requirement;
-    references.push({
-      kind: "REQUIREMENT",
-      id: req.id,
-      label: req.title,
-      href: `/dashboard/aufgaben/${req.id}`,
-      statusHint: req.status,
-    });
-  }
-
-  for (const comm of communications) {
-    if (!audienceSpecReferencesTargetGroup(comm.audienceSpecJson, targetGroupId)) continue;
-    if (references.length >= MAX_LIST_ITEMS) break;
-    const title =
-      comm.internalName?.trim() ||
-      comm.subject?.trim() ||
-      (comm.kind === "CAMPAIGN" ? "Kampagne" : "Mitteilung");
-    references.push({
-      kind: comm.kind === "CAMPAIGN" ? "CAMPAIGN" : "CLUB_MESSAGE",
-      id: comm.id,
-      label: title,
-      href:
-        comm.kind === "CAMPAIGN"
-          ? `/dashboard/communication/kampagnen/${comm.id}`
-          : `/dashboard/communication/mitteilungen/${comm.id}`,
-      statusHint: comm.status,
-    });
-  }
-
-  for (const tpl of templates) {
-    if (!audienceSpecReferencesTargetGroup(tpl.audienceSpecJson, targetGroupId)) continue;
-    if (references.length >= MAX_LIST_ITEMS) break;
-    references.push({
-      kind: "TEMPLATE",
-      id: tpl.id,
-      label: tpl.name,
-      href: `/dashboard/communication/vorlagen/${tpl.id}`,
-      statusHint: tpl.status,
-    });
-  }
-
-  if (registrationCount > 0 && references.length < MAX_LIST_ITEMS) {
-    references.push({
-      kind: "REGISTRATION",
-      id: targetGroupId,
-      label: `${registrationCount} Anmeldung${registrationCount === 1 ? "" : "en"}`,
-      href: null,
-      statusHint: null,
-    });
-  }
-
-  const truncated =
-    requirements.length >= MAX_LIST_ITEMS ||
-    references.length >= MAX_LIST_ITEMS;
-
-  return { references: references.slice(0, MAX_LIST_ITEMS), truncated };
+  const references = (await visibleUsageByGroup(viewer,[targetGroupId])).get(targetGroupId) ?? [];
+  return { references:references.slice(0,MAX_LIST_ITEMS), truncated:references.length>MAX_LIST_ITEMS };
 }

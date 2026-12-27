@@ -24,6 +24,7 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
+import { savedRuleContainsRestrictedAudience } from "@/lib/communication/zielgruppen/saved-sponsor-scope";
 import { parseTargetGroupRuleJson } from "@/lib/communication/zielgruppen/rule-document";
 import { validateRuleJson } from "./target-group-types";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
@@ -64,7 +65,7 @@ export async function resolveTargetGroup(
     where: { id: targetGroupId, tenantId, status: "ACTIVE" },
     select: { id: true, tenantId: true, ruleJson: true, status: true },
   });
-  if (!group || group.tenantId !== tenantId || group.status !== "ACTIVE") return null;
+  if (!group || group.tenantId !== tenantId || group.status !== "ACTIVE" || savedRuleContainsRestrictedAudience(group.ruleJson)) return null;
 
   const ctx: ResolutionCtx = { tenantId, now: new Date() };
   const memberMap = new Map<MemberKey, MemberEntry>();

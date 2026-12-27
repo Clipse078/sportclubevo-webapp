@@ -209,3 +209,20 @@ describe("SCE-COMM-02 Zielgruppen management", () => {
     ).rejects.toBeInstanceOf(ZielgruppeManagementError);
   });
 });
+
+it("legacy rule mapping never shares mutable arrays between tenant requests",()=>{
+  const first=ruleJsonToEditorDefinition({type:"personIds",value:["fictional-a"]});
+  const second=ruleJsonToEditorDefinition({type:"teamIds",value:["fictional-b"]});
+  expect(first.includePersonIds).toEqual(["fictional-a"]);
+  expect(second.includePersonIds).toEqual([]);
+  expect(second.teamIds).toEqual(["fictional-b"]);
+  expect(ruleJsonToEditorDefinition(null).teamIds).toEqual([]);
+  expect(ruleJsonToEditorDefinition(null).includePersonIds).toEqual([]);
+});
+
+it("invalid untrusted editor definition is rejected before selector queries",async()=>{
+  const {validateZielgruppeEditorShape}=await import("../validation");
+  for(const invalid of [{},null,{...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION,compositionMode:["UNION"]},{...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION,teamIds:["a","a"]},{...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION,roleIds:[" a"]}]){
+    expect(validateZielgruppeEditorShape(invalid)).toBe("Ungültige Zieldefinition.");
+  }
+});

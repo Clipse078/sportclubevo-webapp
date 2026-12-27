@@ -236,7 +236,7 @@ describe("SCE-COMM-UX-06 Zielgruppen", () => {
       searchParams: Promise.resolve({}),
     });
     render(page);
-    expect(screen.getByText(/Verwendet in/i)).toBeInTheDocument();
+    expect(screen.getByText(/Sichtbare Verwendung/i)).toBeInTheDocument();
     expect(screen.getByText("Frühjahr")).toBeInTheDocument();
     expect(screen.getAllByText(/Rolle ist „Trainer"/).length).toBeGreaterThan(0);
   });

@@ -416,7 +416,7 @@ export async function updateCampaignDraft(input: {
   const nextScope={orchestrationMetaJson:data.orchestrationMetaJson??row.orchestrationMetaJson,
     audienceSpecJson:data.audienceSpecJson??row.audienceSpecJson};
   await requireCampaignSponsorScope(input.tenantId,input.actorUserId,row,nextScope);
-  if (await hasRestrictedSavedAudience(input.tenantId, row.audienceSpecJson)) throw new TeamCommunicationValidationError(UNSUPPORTED_SAVED_AUDIENCE);
+  if (await hasRestrictedSavedAudience(input.tenantId, row.audienceSpecJson,{allowInactive:true})) throw new TeamCommunicationValidationError(UNSUPPORTED_SAVED_AUDIENCE);
   if(await campaignNeedsSponsorScope(input.tenantId,row)&&!await campaignNeedsSponsorScope(input.tenantId,nextScope))
     throw new TeamCommunicationValidationError("Für Vereinsinformationen bitte einen separaten Entwurf erstellen. Partnerwerbung bleibt gesperrt.");
   if(await campaignNeedsSponsorScope(input.tenantId,nextScope))data.status="DRAFT";

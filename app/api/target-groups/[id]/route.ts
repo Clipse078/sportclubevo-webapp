@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { OrgUnitStatus, Prisma } from "@prisma/client";
+import { OrgUnitStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -16,11 +16,11 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 async function requireTargetGroupForTenant(id: string, resolvedTenantId: string) {
   const tg = await prisma.targetGroup.findUnique({
-    where: { id },
+    where: { id, tenantId: resolvedTenantId },
     select: { id: true, tenantId: true },
   });
   if (!tg) return null;
-  if (tg.tenantId !== null && tg.tenantId !== resolvedTenantId) return null;
+  if (tg.tenantId !== resolvedTenantId) return null;
   return tg;
 }
 
@@ -49,7 +49,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   const targetGroup = await getZielgruppeForManagement(tenant.id, id);
   if (!targetGroup) return NextResponse.json({ error: "Zielgruppe nicht gefunden." }, { status: 404 });
 
-  return NextResponse.json({ targetGroup });
+  return NextResponse.json({ targetGroup },{headers:{"Cache-Control":"private, no-store"}});
 }
 
 export async function PATCH(req: NextRequest, { params }: RouteContext) {
@@ -94,7 +94,6 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
         e.code === "CONFLICT" ? 409 : e.code === "FORBIDDEN" ? 403 : e.code === "NOT_FOUND" ? 404 : 400;
       return NextResponse.json({ error: e.message }, { status: statusCode });
     }
-    console.error(e);
     return NextResponse.json({ error: "Zielgruppe konnte nicht aktualisiert werden." }, { status: 500 });
   }
 }

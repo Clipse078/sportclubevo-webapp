@@ -57,15 +57,15 @@ export default async function CommunicationZielgruppeDetailPage({
     tenant.id,
   );
   const resolver = createEffectivePermissionResolver(prisma);
-  const canManage = tenantPermissionsIncludeZielgruppenManage(tenantPermissions);
-  const canDelete = await resolver.hasTenantDeletionAuthority({
+  const canManage = !tg.nestedReadOnly && tenantPermissionsIncludeZielgruppenManage(tenantPermissions);
+  const canDelete = !tg.nestedReadOnly && await resolver.hasTenantDeletionAuthority({
     userId: session.user.id,
     permission: PERMISSIONS.ORG_DELETE,
     tenantId: tenant.id,
   });
 
   const knownLabels = await loadZielgruppeDefinitionLabels(tenant.id, tg.definition);
-  const usage = await getZielgruppeUsageSummary(tenant.id, tg.id);
+  const usage = await getZielgruppeUsageSummary({tenantId:tenant.id,tenantKey:tenant.key,userId:session.user.id}, tg.id);
   const ruleCharacter = resolveZielgruppeRuleCharacter(tg.definition);
 
   const showEditor = forceEdit && canManage;
@@ -131,7 +131,7 @@ export default async function CommunicationZielgruppeDetailPage({
           <div className="space-y-8">
             <section className="sce-detail-section sce-detail-section-body space-y-3">
               <h2 className="text-sm font-semibold text-[var(--foreground)]">Definition</h2>
-              <ZielgruppeHumanRulesPanel definition={tg.definition} labels={knownLabels} />
+              {tg.nestedReadOnly ? <p className="text-sm text-[var(--text-2)]">Diese Gruppe enthält erweiterte Regeln. Sie kann ausgewählt werden, ist aber im aktuellen Editor schreibgeschützt.</p> : <ZielgruppeHumanRulesPanel definition={tg.definition} labels={knownLabels} />}
               {canManage ? (
                 <Link
                   href={`/dashboard/communication/zielgruppen/${tg.id}?edit=1`}
@@ -146,11 +146,11 @@ export default async function CommunicationZielgruppeDetailPage({
               <h2 className="text-sm font-semibold text-[var(--foreground)]">
                 Aktuelle Empfänger (Vorschau)
               </h2>
-              <ZielgruppePreviewPanel definition={tg.definition} disabled={false} live />
+              {tg.nestedReadOnly ? <p className="text-sm text-[var(--muted)]">Vorschau bei Auswahl im Mitteilungseditor.</p> : <ZielgruppePreviewPanel definition={tg.definition} disabled={false} live />}
             </section>
 
             <section className="sce-detail-section sce-detail-section-body space-y-3">
-              <h2 className="text-sm font-semibold text-[var(--foreground)]">Verwendet in</h2>
+              <h2 className="text-sm font-semibold text-[var(--foreground)]">Sichtbare Verwendung</h2>
               <ZielgruppeUsagePanel usage={usage} />
             </section>
 

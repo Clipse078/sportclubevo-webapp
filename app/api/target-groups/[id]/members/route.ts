@@ -1,3 +1,5 @@
+import { parseTargetGroupRuleJson } from "@/lib/communication/zielgruppen/rule-document";
+import { savedRuleContainsRestrictedAudience, hasRestrictedSavedAudience } from "@/lib/communication/zielgruppen/saved-sponsor-scope";
 /**
  * Phase C — TargetGroup Members API
  *
@@ -24,22 +26,25 @@ export async function GET(_req: Request, { params }: RouteContext) {
     PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE,
   ]);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
-  const { tenantId, permissionKeys } = access.context;
-  const canViewContact = permissionKeys.includes(PERMISSIONS.PEOPLE_CONTACT_VIEW) ||
-    permissionKeys.includes(PERMISSIONS.PEOPLE_CONTACT_MANAGE);
+  const { tenantId, actorUserId } = access.context;
 
   const { id } = await params;
 
   // Verify existence and tenant isolation
   const group = await prisma.targetGroup.findFirst({
     where: { id, tenantId, status: "ACTIVE" },
-    select: { id: true, name: true },
+    select: { id: true, name: true, ruleJson:true, updatedAt:true },
   });
-  if (!group) return NextResponse.json({ error: "Zielgruppe nicht gefunden." }, { status: 404 });
+  if (!group || savedRuleContainsRestrictedAudience(group.ruleJson) || await hasRestrictedSavedAudience(tenantId,parseTargetGroupRuleJson(group.ruleJson).audience)) {
+    return NextResponse.json({ error: "Zielgruppe nicht gefunden." }, { status: 404 });
+  }
 
   const result = await resolveTargetGroup(id, tenantId);
   if (!result) return NextResponse.json({ error: "Zielgruppe kann mit diesem Kontext nicht aufgelöst werden." }, { status: 422 });
 
+  const latest = await requireApiTenantPermissionContext([PERMISSIONS.ORG_VIEW,PERMISSIONS.ORG_MANAGE]);
+  if (!latest.ok || latest.context.tenantId!==tenantId || latest.context.actorUserId!==actorUserId) return NextResponse.json({error:"Forbidden"},{status:403});
+  const canViewContact = latest.context.permissionKeys.includes(PERMISSIONS.PEOPLE_CONTACT_VIEW) || latest.context.permissionKeys.includes(PERMISSIONS.PEOPLE_CONTACT_MANAGE);
   return NextResponse.json({
     targetGroupId: result.targetGroupId,
     targetGroupName: group.name,

@@ -18,7 +18,7 @@ export default function ZielgruppeUsagePanel({ usage }: Props) {
   if (usage.references.length === 0) {
     return (
       <p className="text-sm text-[var(--muted)]">
-        Derzeit keine gespeicherten Verweise in Kampagnen, Mitteilungen oder Vorlagen.
+        Keine sichtbaren Verweise in Kampagnen, Mitteilungen oder Vorlagen.
       </p>
     );
   }
@@ -48,7 +48,7 @@ export default function ZielgruppeUsagePanel({ usage }: Props) {
       </ul>
       {usage.truncated ? (
         <p className="text-xs text-[var(--muted)]">
-          Weitere Verweise möglich — Liste ist absichtlich begrenzt.
+          Weitere sichtbare Verweise vorhanden — Liste ist begrenzt.
         </p>
       ) : null}
     </div>

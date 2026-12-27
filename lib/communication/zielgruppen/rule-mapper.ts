@@ -11,7 +11,7 @@ import {
   type ZielgruppeRuleDocumentV2,
 } from "@/lib/communication/zielgruppen/rule-document";
 import {
-  EMPTY_ZIELGRUPPE_EDITOR_DEFINITION,
+  emptyZielgruppeEditorDefinition,
   type ZielgruppeEditorDefinition,
 } from "@/lib/communication/zielgruppen/editor-model";
 
@@ -145,7 +145,7 @@ export function audienceSpecToEditorDefinition(
   audience: CommunicationAudienceSpec,
 ): ZielgruppeEditorDefinition {
   const component = audience.components[0];
-  if (!component) return { ...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION };
+  if (!component) return emptyZielgruppeEditorDefinition();
 
   const structural = component.structural ?? {};
   const def: ZielgruppeEditorDefinition = {
@@ -196,7 +196,7 @@ export function extractRoleKeysFromAudience(audience: CommunicationAudienceSpec)
 
 /** Infer editor state from legacy v1 union clause trees (best-effort). */
 export function legacyClauseToEditorDefinition(clause: TargetGroupClause): ZielgruppeEditorDefinition {
-  const def: ZielgruppeEditorDefinition = { ...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION };
+  const def: ZielgruppeEditorDefinition = emptyZielgruppeEditorDefinition();
 
   function walk(node: TargetGroupClause) {
     if (node.type === "union") {
@@ -247,7 +247,7 @@ export function ruleJsonToEditorDefinition(ruleJson: unknown): ZielgruppeEditorD
   if (parsed.resolverClause) {
     return legacyClauseToEditorDefinition(parsed.resolverClause);
   }
-  return { ...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION };
+  return emptyZielgruppeEditorDefinition();
 }
 
 export function buildRuleJsonFromEditor(input: {

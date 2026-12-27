@@ -49,3 +49,8 @@ test("the graph limit rejects over-budget inputs before any database query",asyn
   expect((await restrictedSavedAudienceIds("fiction",ids)).size).toBe(513);
   expect(db.findMany).not.toHaveBeenCalled();
 });
+
+test("ordinary archived groups stay readable for provenance but blocked for new dispatch",async()=>{
+  expect(await restrictedSavedAudienceIds("fiction",["archived"])).toEqual(new Set(["archived"]));
+  expect(await restrictedSavedAudienceIds("fiction",["archived"],{allowInactive:true})).toEqual(new Set());
+});

@@ -51,3 +51,19 @@ describe("Target group previews: explicit private contact permission", () => {
     });
   }
 });
+
+for (const [name, handler] of [["members", GET], ["resolve", POST]] as const) {
+  it(`${name}: rejects a saved sponsor group before generic member resolution`,async()=>{
+    mocks.group.mockResolvedValue({id:"tg-a",name:"Synthetic",ruleJson:{
+      schemaVersion:2,audience:{composition:"UNION",components:[{sponsor:{allActiveSponsors:true}}]},
+      resolverClause:{type:"personIds",value:["p-a"]},
+    }});
+    expect((await handler(req,context)).status).toBe(404);
+    expect(mocks.resolve).not.toHaveBeenCalled();
+  });
+  it(`${name}: rejects disclosure after the caller's active permission is lost`,async()=>{
+    mocks.access.mockResolvedValueOnce({ok:true,context:{tenantId:"a",actorUserId:"fictional",permissionKeys:["org.view"]}})
+      .mockResolvedValueOnce({ok:false,status:403,error:"Forbidden"});
+    expect((await handler(req,context)).status).toBe(403);
+  });
+}

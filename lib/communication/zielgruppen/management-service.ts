@@ -12,16 +12,47 @@ import {
   ruleJsonToEditorDefinition,
 } from "@/lib/communication/zielgruppen/rule-mapper";
 import { parseTargetGroupRuleJson } from "@/lib/communication/zielgruppen/rule-document";
-import { EMPTY_ZIELGRUPPE_EDITOR_DEFINITION } from "@/lib/communication/zielgruppen/editor-model";
+import { emptyZielgruppeEditorDefinition } from "@/lib/communication/zielgruppen/editor-model";
 import {
   validateZielgruppeDescription,
   validateZielgruppeEditorDefinition,
+  validateZielgruppeEditorShape,
   validateZielgruppeName,
 } from "@/lib/communication/zielgruppen/validation";
 import { summarizeZielgruppeDefinition } from "@/lib/communication/zielgruppen/summary";
 import { resolveZielgruppeRuleCharacter } from "@/lib/communication/zielgruppen/zielgruppen-display";
 import { summarizeZielgruppeEditorDefinition } from "@/lib/communication/audience/human-audience-summary";
-import { countZielgruppeUsageReferences } from "@/lib/communication/zielgruppen/usage-references";
+import { countZielgruppeUsageByIds, type ZielgruppeUsageViewer } from "@/lib/communication/zielgruppen/usage-references";
+
+import { restrictedSavedAudienceIds, savedAudienceIds, savedRuleContainsRestrictedAudience, UNSUPPORTED_SAVED_AUDIENCE } from "./saved-sponsor-scope";
+
+function groupChildren(ruleJson:unknown):string[] {
+  return savedAudienceIds(parseTargetGroupRuleJson(ruleJson).audience);
+}
+
+function groupEditorReadOnly(ruleJson:unknown):boolean {
+  const parsed=parseTargetGroupRuleJson(ruleJson);
+  if (parsed.audience) {
+    const c=parsed.audience.components[0];
+    return groupChildren(ruleJson).length>0 || parsed.audience.components.length>1 ||
+      !!c?.dynamicRule && (c.dynamicRule.type!=="intersection" ||
+        c.dynamicRule.clauses.some(clause=>!["orgUnitIds","teamIds","roleKeys"].includes(clause.type)));
+  }
+  const rule=parsed.resolverClause;
+  if (!rule) return false;
+  const supported = (type:string)=>["orgUnitIds","teamIds","personIds"].includes(type);
+  return rule.type==="union" ? rule.clauses.some(c=>!supported(c.type)) : !supported(rule.type);
+}
+
+/** Unsupported sponsored/invalid nested groups remain persisted but are not
+ * exposed as generic groups. Safe nested groups can still be selected, but
+ * the current visual editor cannot roundtrip them. */
+async function visibleGenericGroups<T extends {ruleJson:unknown}>(tenantId:string,rows: T[]):Promise<T[]> {
+  const direct = rows.filter(row => !savedRuleContainsRestrictedAudience(row.ruleJson));
+  const references = new Map(direct.map(row=>[row,groupChildren(row.ruleJson)]));
+  const restricted = await restrictedSavedAudienceIds(tenantId,[...references.values()].flat());
+  return direct.filter(row=>!references.get(row)!.some(id=>restricted.has(id)));
+}
 
 export class ZielgruppeManagementError extends Error {
   constructor(
@@ -37,6 +68,7 @@ export type ListZielgruppenOptions = {
   tenantId: string;
   search?: string;
   statusFilter?: "ACTIVE" | "ARCHIVED" | "ALL";
+  usageViewer?: Omit<ZielgruppeUsageViewer,"tenantId">;
 };
 
 export type ZielgruppeListRow = {
@@ -52,12 +84,13 @@ export type ZielgruppeListRow = {
   ruleCharacterLabel: string;
   humanSummary: string;
   usageReferenceCount: number;
+  nestedReadOnly?: boolean;
 };
 
 async function resolveRoleKeysForTenant(tenantId: string, roleIds: string[]): Promise<string[]> {
   if (roleIds.length === 0) return [];
   const roles = await prisma.role.findMany({
-    where: { id: { in: roleIds }, tenantId, scope: "TENANT" },
+    where: { id: { in: roleIds }, tenantId, scope: "TENANT", isArchived:false, isTemplate:false },
     select: { id: true, key: true },
   });
   if (roles.length !== roleIds.length) {
@@ -72,7 +105,7 @@ async function assertTenantScopedSelectors(
 ): Promise<void> {
   if (definition.orgUnitIds.length > 0) {
     const rows = await prisma.orgUnit.findMany({
-      where: { id: { in: definition.orgUnitIds } },
+      where: { tenantId, id: { in: definition.orgUnitIds } },
       select: { id: true, tenantId: true },
     });
     if (rows.length !== definition.orgUnitIds.length || rows.some((r) => r.tenantId !== tenantId)) {
@@ -82,7 +115,7 @@ async function assertTenantScopedSelectors(
 
   if (definition.teamIds.length > 0) {
     const rows = await prisma.team.findMany({
-      where: { id: { in: definition.teamIds } },
+      where: { tenantId, id: { in: definition.teamIds } },
       select: { id: true, tenantId: true },
     });
     if (rows.length !== definition.teamIds.length || rows.some((r) => r.tenantId !== tenantId)) {
@@ -92,7 +125,7 @@ async function assertTenantScopedSelectors(
 
   if (definition.excludeOrgUnitIds.length > 0) {
     const rows = await prisma.orgUnit.findMany({
-      where: { id: { in: definition.excludeOrgUnitIds } },
+      where: { tenantId, id: { in: definition.excludeOrgUnitIds } },
       select: { id: true, tenantId: true },
     });
     if (
@@ -105,7 +138,7 @@ async function assertTenantScopedSelectors(
 
   if (definition.excludeTeamIds.length > 0) {
     const rows = await prisma.team.findMany({
-      where: { id: { in: definition.excludeTeamIds } },
+      where: { tenantId, id: { in: definition.excludeTeamIds } },
       select: { id: true, tenantId: true },
     });
     if (rows.length !== definition.excludeTeamIds.length || rows.some((r) => r.tenantId !== tenantId)) {
@@ -115,7 +148,7 @@ async function assertTenantScopedSelectors(
 
   if (definition.excludeRoleIds.length > 0) {
     const rows = await prisma.role.findMany({
-      where: { id: { in: definition.excludeRoleIds }, tenantId, scope: "TENANT" },
+      where: { id: { in: definition.excludeRoleIds }, tenantId, scope: "TENANT", isArchived:false, isTemplate:false },
       select: { id: true },
     });
     if (rows.length !== definition.excludeRoleIds.length) {
@@ -133,7 +166,7 @@ async function assertTenantScopedSelectors(
   ];
   if (externalIds.length > 0) {
     const rows = await prisma.communicationExternalContact.findMany({
-      where: { id: { in: externalIds } },
+      where: { tenantId, id: { in: externalIds } },
       select: { id: true, tenantId: true },
     });
     if (rows.length !== externalIds.length || rows.some((r) => r.tenantId !== tenantId)) {
@@ -143,7 +176,7 @@ async function assertTenantScopedSelectors(
 
   if (personIds.length > 0) {
     const rows = await prisma.person.findMany({
-      where: { id: { in: personIds } },
+      where: { tenantId, id: { in: personIds } },
       select: { id: true, tenantId: true },
     });
     if (rows.length !== personIds.length || rows.some((r) => r.tenantId !== tenantId)) {
@@ -188,12 +221,16 @@ export async function listZielgruppenForManagement(
     },
   });
 
-  const mapped = await Promise.all(
-    rows.map(async (row) => {
+  const visible = await visibleGenericGroups(tenantId, rows);
+  const usageCounts = options.usageViewer
+    ? await countZielgruppeUsageByIds({tenantId,...options.usageViewer},visible.map(row=>row.id))
+    : new Map<string,number>();
+  const mapped = visible.map((row) => {
       const definition = ruleJsonToEditorDefinition(row.ruleJson);
       const summary = summarizeZielgruppeDefinition(definition);
       const ruleCharacter = resolveZielgruppeRuleCharacter(definition);
-      const usageReferenceCount = await countZielgruppeUsageReferences(tenantId, row.id);
+      const usageReferenceCount = usageCounts.get(row.id) ?? 0;
+      const nestedReadOnly = groupEditorReadOnly(row.ruleJson);
       return {
         id: row.id,
         key: row.key,
@@ -202,22 +239,23 @@ export async function listZielgruppenForManagement(
         status: row.status,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
-        summaryHeadline: summary.headline,
+        summaryHeadline: nestedReadOnly ? "Erweiterte Zielgruppe" : summary.headline,
         summaryParts: summary.parts,
-        ruleCharacterLabel: ruleCharacter.label,
-        humanSummary: summarizeZielgruppeEditorDefinition(definition),
+        ruleCharacterLabel: nestedReadOnly ? "Schreibgeschützt" : ruleCharacter.label,
+        humanSummary: nestedReadOnly ? "Erweiterte Regeln · schreibgeschützt" : summarizeZielgruppeEditorDefinition(definition),
+        nestedReadOnly,
         usageReferenceCount,
       };
-    }),
-  );
+    });
   return mapped;
 }
 
 export async function getZielgruppeForManagement(tenantId: string, targetGroupId: string) {
   const row = await prisma.targetGroup.findUnique({
-    where: { id: targetGroupId },
+    where: { id: targetGroupId, tenantId },
   });
-  if (!row || row.tenantId !== tenantId) return null;
+  if (!row || row.tenantId !== tenantId || !(await visibleGenericGroups(tenantId,[row])).length) return null;
+  const nestedReadOnly = groupEditorReadOnly(row.ruleJson);
 
   const parsed = parseTargetGroupRuleJson(row.ruleJson);
   let definition =
@@ -225,7 +263,7 @@ export async function getZielgruppeForManagement(tenantId: string, targetGroupId
       ? audienceSpecToEditorDefinition(parsed.audience)
       : parsed.resolverClause != null
         ? ruleJsonToEditorDefinition(row.ruleJson)
-        : { ...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION };
+        : emptyZielgruppeEditorDefinition();
 
   const roleKeys =
     parsed.audience != null
@@ -250,6 +288,7 @@ export async function getZielgruppeForManagement(tenantId: string, targetGroupId
 
   return {
     ...row,
+    nestedReadOnly,
     definition,
     summary: summarizeZielgruppeDefinition(definition),
   };
@@ -268,6 +307,8 @@ export async function createZielgruppe(input: {
   const descErr = validateZielgruppeDescription(input.description);
   if (descErr) throw new ZielgruppeManagementError(descErr);
 
+  const shapeError=validateZielgruppeEditorShape(input.definition);
+  if (shapeError) throw new ZielgruppeManagementError(shapeError);
   await assertTenantScopedSelectors(input.tenantId, input.definition);
   const roleKeys = await resolveRoleKeysForTenant(input.tenantId, input.definition.roleIds);
   const defErr = validateZielgruppeEditorDefinition(input.definition, roleKeys);
@@ -321,13 +362,16 @@ export async function updateZielgruppe(input: {
   definition?: ZielgruppeEditorDefinition;
 }) {
   const existing = await prisma.targetGroup.findUnique({
-    where: { id: input.targetGroupId },
-    select: { id: true, tenantId: true },
+    where: { id: input.targetGroupId, tenantId: input.tenantId },
+    select: { id: true, tenantId: true, updatedAt: true, ruleJson: true },
   });
   if (!existing || existing.tenantId !== input.tenantId) {
     throw new ZielgruppeManagementError("Zielgruppe nicht gefunden.", "NOT_FOUND");
   }
 
+  if (!(await visibleGenericGroups(input.tenantId,[existing])).length || groupEditorReadOnly(existing.ruleJson)) {
+    throw new ZielgruppeManagementError(UNSUPPORTED_SAVED_AUDIENCE, "FORBIDDEN");
+  }
   const data: Prisma.TargetGroupUpdateInput = {};
 
   if (input.name !== undefined) {
@@ -344,7 +388,9 @@ export async function updateZielgruppe(input: {
     data.status = input.status;
   }
 
-  if (input.definition) {
+  if (input.definition!==undefined) {
+    const shapeError=validateZielgruppeEditorShape(input.definition);
+    if (shapeError) throw new ZielgruppeManagementError(shapeError);
     await assertTenantScopedSelectors(input.tenantId, input.definition);
     const roleKeys = await resolveRoleKeysForTenant(input.tenantId, input.definition.roleIds);
     const defErr = validateZielgruppeEditorDefinition(input.definition, roleKeys);
@@ -360,10 +406,17 @@ export async function updateZielgruppe(input: {
     }) as unknown as Prisma.InputJsonValue;
   }
 
-  return prisma.targetGroup.update({
-    where: { id: input.targetGroupId },
-    data,
-  });
+  try {
+    return await prisma.targetGroup.update({
+      where: { id: input.targetGroupId, tenantId: input.tenantId, updatedAt: existing.updatedAt },
+      data,
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code==="P2025") {
+      throw new ZielgruppeManagementError("Zielgruppe wurde geändert. Bitte neu laden.", "CONFLICT");
+    }
+    throw error;
+  }
 }
 
 export async function archiveZielgruppe(tenantId: string, targetGroupId: string) {
@@ -410,6 +463,7 @@ export async function duplicateZielgruppe(input: {
   if (!source) {
     throw new ZielgruppeManagementError("Zielgruppe nicht gefunden.", "NOT_FOUND");
   }
+  if (source.nestedReadOnly) throw new ZielgruppeManagementError(UNSUPPORTED_SAVED_AUDIENCE, "FORBIDDEN");
   const name = (input.name ?? `Kopie von ${source.name}`).trim();
   const key = await deriveUniqueKey(input.tenantId, name);
   return createZielgruppe({

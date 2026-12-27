@@ -19,7 +19,7 @@ export async function restrictedCampaignRecords<T extends CampaignScopeRecord>(
   tenantId: string, rows: readonly T[],
 ): Promise<Set<T>> {
   const idsByRecord = new Map(rows.map(row => [row, savedAudienceIds(row.audienceSpecJson)]));
-  const restricted = await restrictedSavedAudienceIds(tenantId, [...idsByRecord.values()].flat());
+  const restricted = await restrictedSavedAudienceIds(tenantId, [...idsByRecord.values()].flat(), {allowInactive:true});
   return new Set(rows.filter(row => directSponsorScope(row) || idsByRecord.get(row)!.some(id => restricted.has(id))));
 }
 

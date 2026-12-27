@@ -60,6 +60,7 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
     tenantId: tenant.id,
     search: params.q,
     statusFilter,
+    usageViewer:{tenantKey:tenant.key,userId:session.user.id},
   });
 
   const hasActiveFilters = Boolean(params.q?.trim() || statusParam !== "active");
@@ -127,7 +128,7 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
                       Zusammenfassung
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      Verwendung
+                      Sichtbare Verwendung
                     </th>
                     <th scope="col" className="px-4 py-3">
                       Status
@@ -164,7 +165,7 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
                       </td>
                       <td className="px-4 py-3 text-xs text-[var(--text-2)]">
                         {tg.usageReferenceCount > 0
-                          ? `In ${tg.usageReferenceCount} Kontext${tg.usageReferenceCount === 1 ? "" : "en"} verwendet`
+                          ? `${tg.usageReferenceCount} sichtbare Verweise`
                           : "—"}
                       </td>
                       <td className="px-4 py-3">
@@ -181,7 +182,7 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
                           <ZielgruppenOverviewRowActions
                             targetGroupId={tg.id}
                             name={tg.name}
-                            canManage={canManage}
+                            canManage={canManage && !tg.nestedReadOnly}
                           />
                         </td>
                       ) : null}
@@ -221,8 +222,7 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
                       </p>
                       {tg.usageReferenceCount > 0 ? (
                         <p className="mt-1 text-xs text-[var(--text-2)]">
-                          In {tg.usageReferenceCount} Kontext
-                          {tg.usageReferenceCount === 1 ? "" : "en"} verwendet
+                          {tg.usageReferenceCount} sichtbare Verweise
                         </p>
                       ) : null}
                     </div>

@@ -25,20 +25,24 @@ export type ZielgruppeEditorDefinition = {
   excludeRoleIds: string[];
 };
 
-export const EMPTY_ZIELGRUPPE_EDITOR_DEFINITION: ZielgruppeEditorDefinition = {
-  compositionMode: "UNION",
-  wholeOrganisation: false,
-  orgUnitIds: [],
-  teamIds: [],
-  roleIds: [],
-  includePersonIds: [],
-  includeExternalContactIds: [],
-  excludePersonIds: [],
-  excludeExternalContactIds: [],
-  excludeOrgUnitIds: [],
-  excludeTeamIds: [],
-  excludeRoleIds: [],
-};
+export function emptyZielgruppeEditorDefinition(): ZielgruppeEditorDefinition {
+  return {
+    compositionMode: "UNION",
+    wholeOrganisation: false,
+    orgUnitIds: [],
+    teamIds: [],
+    roleIds: [],
+    includePersonIds: [],
+    includeExternalContactIds: [],
+    excludePersonIds: [],
+    excludeExternalContactIds: [],
+    excludeOrgUnitIds: [],
+    excludeTeamIds: [],
+    excludeRoleIds: [],
+  };
+}
+
+export const EMPTY_ZIELGRUPPE_EDITOR_DEFINITION = emptyZielgruppeEditorDefinition();
 
 export function zielgruppeDefinitionIsEmpty(definition: ZielgruppeEditorDefinition): boolean {
   if (definition.wholeOrganisation) return false;
