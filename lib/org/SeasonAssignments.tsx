@@ -2,6 +2,7 @@ import type {ReactNode} from "react";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
+import { activeRootedOrgUnitWhere } from "./active-unit-tree";
 import { scopedSeasonPlacements, seasonPlacementSelect } from "./season-placement-privacy";
 import { addLink,changeOrder } from "./season-links";
 import { reviewAccess,reviewContext } from "./website-review";
@@ -25,7 +26,7 @@ async function save(tenant:string,actor:string,season:string,_prior:SaveResult,d
         where:{id:teamSeasonId,seasonId:season,status:"ACTIVE",team:{tenantId:tenant,isActive:true,tenant:{status:"ACTIVE"}}},
         select:{id:true,orgUnits:{select:seasonPlacementSelect}}
       });
-      const unit=await tx.orgUnit.findFirst({where:{tenantId:tenant,id:orgUnitId,status:"ACTIVE",archivedAt:null},select:{id:true}});
+      const unit=await tx.orgUnit.findFirst({where:{...activeRootedOrgUnitWhere(tenant),id:orgUnitId},select:{id:true}});
       if(!rawTeam||!unit)throw Error("Zuordnung prüfen");
       const team=scopedSeasonPlacements(tenant,rawTeam.orgUnits);
       if(team.ownershipConflict)throw Error("Zuordnung prüfen");
@@ -42,7 +43,7 @@ async function save(tenant:string,actor:string,season:string,_prior:SaveResult,d
       }
       if(!primary){
         const current=team.orgUnits.find(l=>l.isPrimary);
-        if(!current||!await tx.orgUnit.findFirst({where:{tenantId:tenant,id:current.orgUnitId,status:"ACTIVE",archivedAt:null},select:{id:true}}))
+        if(!current||!await tx.orgUnit.findFirst({where:{...activeRootedOrgUnitWhere(tenant),id:current.orgUnitId},select:{id:true}}))
           throw Error("Haupteinheit prüfen");
       }
       const next=addLink(team.orgUnits,orgUnitId,primary,expected);

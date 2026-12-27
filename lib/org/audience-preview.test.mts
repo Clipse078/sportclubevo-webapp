@@ -15,6 +15,7 @@ vi.mock("@/lib/communication/platform/recipient-resolution/resolve-recipients",(
   resolveCommunicationRecipients:m.recipients
 }));
 import {previewAudience,previewForSeason} from "./audience-preview";
+import { seasonPlacementSelect } from "./season-placement-privacy";
 import { activeAudienceUnitWhere } from "@/lib/requirements/requirement-audience-resolvers";
 const all=[PERMISSIONS.ORG_VIEW,PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_VIEW,
   PERMISSIONS.COMMUNICATION_CLUB_VIEW,PERMISSIONS.COMMUNICATION_CLUB_SEND];
@@ -97,7 +98,7 @@ const rosterPreview=()=>{
   return previewForSeason("tenant","admin","current",null,data);
 };
 const rosterKeys=[...all,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.PEOPLE_VIEW];
-const row={orgUnits:[{tenantId:"tenant",orgUnitId:"u"}],playerSquadMembers:[{personId:"p1"}],
+const row={orgUnits:[{tenantId:"tenant",orgUnitId:"u",isPrimary:true,displayOrder:0,orgUnit:{tenantId:"tenant"}}],playerSquadMembers:[{personId:"p1"}],
   trainerTeamMembers:[{personId:"p1"},{personId:"p2"}]};
 test("seasonal audience uses only scoped primary links and never expands by global team id",async()=>{
   expect(await rosterPreview()).toBeNull();
@@ -114,14 +115,16 @@ test("seasonal audience uses only scoped primary links and never expands by glob
   }}});
   expect(q.select.playerSquadMembers).toEqual({where:{status:{in:["ACTIVE","INJURED","ABSENT"]},person:{tenantId:"tenant",isActive:true}},select:{personId:true}});
   expect(q.select.trainerTeamMembers).toEqual({where:{status:"ACTIVE",person:{tenantId:"tenant",isActive:true}},select:{personId:true}});
-  expect(q.select.orgUnits).toEqual({where:{isPrimary:true},select:{tenantId:true,orgUnitId:true}});
+  expect(q.select.orgUnits).toEqual({select:seasonPlacementSelect});
   expect(m.recipients.mock.calls[0][0].audience.components).toEqual([
     {structural:{orgUnitIds:["u"]}},{explicit:{includePersonIds:["p1","p2"]}}
   ]);
 });
 test("ambiguous assignments, oversize rosters and revoked grants withhold totals",async()=>{
   m.permissions.mockResolvedValue({tenant:rosterKeys});
-  m.teams.mockResolvedValueOnce([{...row,orgUnits:[...row.orgUnits,{tenantId:"other",orgUnitId:"v"}]}]);
+  m.teams.mockResolvedValueOnce([{...row,orgUnits:[...row.orgUnits,{tenantId:"other",orgUnitId:"v",isPrimary:true,displayOrder:0,orgUnit:{tenantId:"other"}}]}]);
+  expect(await rosterPreview()).toBeNull();
+  m.teams.mockResolvedValueOnce([{...row,orgUnits:[...row.orgUnits,{tenantId:"tenant",orgUnitId:"v",isPrimary:false,displayOrder:0,orgUnit:{tenantId:"other"}}]}]);
   expect(await rosterPreview()).toBeNull();
   const many=Array.from({length:9501},(_,i)=>({personId:"p"+i}));
   m.teams.mockResolvedValueOnce([{...row,playerSquadMembers:many}]);

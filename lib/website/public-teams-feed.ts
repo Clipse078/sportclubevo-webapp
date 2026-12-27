@@ -24,6 +24,7 @@
 
 import { prisma } from "@/lib/db/prisma";
 import { scopedSeasonPlacements, seasonPlacementSelect } from "@/lib/org/season-placement-privacy";
+import { rootedOrgUnits, activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
 import { publicLabel } from "@/lib/org/website-projection";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { resolveLongTeamName } from "@/lib/teams/team-naming";
@@ -85,25 +86,7 @@ type DirectoryUnit = {
 };
 
 function eligibleDirectoryUnits(units: DirectoryUnit[]) {
-  const children = new Map<string, DirectoryUnit[]>();
-  const queue: DirectoryUnit[] = [];
-  for (const unit of units) {
-    if (!publicLabel(unit.name) || !publicLabel(unit.key)) continue;
-    if (unit.parentId === null) queue.push(unit);
-    else {
-      const group = children.get(unit.parentId) ?? [];
-      group.push(unit);
-      children.set(unit.parentId, group);
-    }
-  }
-  const eligible = new Map<string, DirectoryUnit>();
-  for (let i = 0; i < queue.length; i++) {
-    const unit = queue[i];
-    if (eligible.has(unit.id)) continue;
-    eligible.set(unit.id, unit);
-    queue.push(...(children.get(unit.id) ?? []));
-  }
-  return eligible;
+  return new Map(rootedOrgUnits(units.filter(unit=>publicLabel(unit.name)&&publicLabel(unit.key))).map(unit=>[unit.id,unit]));
 }
 
 export type GetPublicTeamsInput = {
@@ -186,7 +169,7 @@ export async function getPublicTeams(
   // design fallback. This does not consume or publish private review snapshots.
   const units = placements.some(row => row.primaryId !== null)
     ? await prisma.orgUnit.findMany({
-        where: { tenantId: input.tenantId, status: "ACTIVE", archivedAt: null },
+        where: activeRootedOrgUnitWhere(input.tenantId),
         select: { id: true, parentId: true, name: true, key: true, sortOrder: true },
       })
     : [];

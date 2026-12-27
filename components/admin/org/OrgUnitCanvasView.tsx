@@ -213,10 +213,11 @@ export default function OrgUnitCanvasView({
     orgHistory.registerDismissPreview(contextualPreview.dismiss);
   }, [contextualPreview.dismiss, orgHistory]);
 
+  const {openUnitId:previewOpenUnitId,refreshOpenAnchor}=contextualPreview;
   useEffect(() => {
-    if (!contextualPreview.openUnitId) return;
-    contextualPreview.refreshOpenAnchor();
-  }, [pan, scale, contextualPreview.openUnitId, contextualPreview.refreshOpenAnchor]);
+    if (!previewOpenUnitId) return;
+    refreshOpenAnchor();
+  }, [pan, scale, previewOpenUnitId, refreshOpenAnchor]);
 
   const nodeDataById = useMemo(() => {
     const map = new Map<string, OrgUnitCanvasNodeData>();
@@ -796,7 +797,7 @@ export default function OrgUnitCanvasView({
                       return next;
                     });
                   }}
-                  onAddChild={canManage ? () => onAddChild(node.id) : undefined}
+                  onAddChild={canManage && parentOptions.some(parent=>parent.id===node.id&&parent.level<2) ? () => onAddChild(node.id) : undefined}
                   onMove={canManage ? () => setReparentFormUnitId(node.id) : undefined}
                   onMore={() => onSelectId(node.id)}
                   onReparentDragStart={

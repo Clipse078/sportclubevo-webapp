@@ -2,6 +2,7 @@ import {clubAuditTime} from "../club-audit-time";
 import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
+import { activeRootedOrgUnitWhere } from "./active-unit-tree";
 import { reviewAccess } from "./website-review";
 import { unitLabels } from "./unit-outline";
 import type { Link } from "./season-links";
@@ -44,7 +45,7 @@ export async function assignmentHistory(tenant:string,actor:string,season:string
     await requireActiveTenantId()!==tenant || await reviewAccess(tenant,true)!==actor)return null;
 
   const activeTeam=()=>prisma.teamSeason.findFirst({
-    where:{id:team,seasonId:season,status:"ACTIVE",team:{tenantId:tenant,isActive:true}},
+    where:{id:team,seasonId:season,status:"ACTIVE",team:{tenantId:tenant,isActive:true,tenant:{status:"ACTIVE"}}},
     select:{id:true}
   });
   if(!await activeTeam())return null;
@@ -56,7 +57,7 @@ export async function assignmentHistory(tenant:string,actor:string,season:string
   });
   const [units,stillActive,stillAllowed,club]=await Promise.all([
     entries.length?prisma.orgUnit.findMany({
-      where:{tenantId:tenant,status:"ACTIVE",archivedAt:null},
+      where:activeRootedOrgUnitWhere(tenant),
       select:{id:true,name:true,parentId:true}
     }):[],
     activeTeam(),reviewAccess(tenant,true),

@@ -5,6 +5,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
 import { resolveTargetGroup } from "@/lib/org/target-group-resolver";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
@@ -20,12 +21,7 @@ function activeLogin(tenantId: string): Prisma.UserWhereInput {
 
 /** Current organisation hierarchy supports a root and at most two descendant levels. */
 export function activeAudienceUnitWhere(tenantId: string): Prisma.OrgUnitWhereInput {
-  const active = { tenantId, status: "ACTIVE" as const, archivedAt: null };
-  const root = { ...active, parentId: null };
-  return { ...active, OR: [
-    { parentId: null },
-    { parent: { ...active, OR: [{ parentId: null }, { parent: root }] } },
-  ] };
+  return activeRootedOrgUnitWhere(tenantId);
 }
 
 export async function mapTenantPersonIdsForUsers(

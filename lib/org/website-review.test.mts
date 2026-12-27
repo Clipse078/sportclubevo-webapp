@@ -13,6 +13,7 @@ vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffect
 vi.mock("@/lib/db/prisma",()=>({prisma:{
   tenant:{findUnique:m.club},season:{findMany:m.seasons},user:{findFirst:m.account},orgUnit:{findMany:m.units},teamSeason:{findMany:m.teams,findFirst:m.active},auditLog:{findMany:m.entries},$queryRaw:m.review
 }}));
+import {activeRootedOrgUnitWhere} from "./active-unit-tree";
 import {seasonPlacementSelect} from "./season-placement-privacy";
 import {assignmentHistory} from "./assignment-history";
 import {reviewAccess,reviewContext,source,suggestSeason,reviewTimeline} from "./website-review";
@@ -72,7 +73,7 @@ test("structure uses only active scoped sources, allowlisted fields and latest t
   m.review.mockResolvedValueOnce([review]);
   expect(await source("club","season")).toMatchObject({units:[],teams:[],last:review,fresh:false});
   const [units]=m.units.mock.calls[0];
-  expect(units.where).toEqual({tenantId:"club",status:"ACTIVE",archivedAt:null});
+  expect(units.where).toEqual(activeRootedOrgUnitWhere("club"));
   expect(units.select).toEqual({id:true,name:true,parentId:true,updatedAt:true});
   const [teams]=m.teams.mock.calls[0];
   expect(teams.where).toEqual({seasonId:"season",status:"ACTIVE",team:{tenantId:"club",isActive:true,tenant:{status:"ACTIVE"}}});
@@ -196,7 +197,7 @@ test("team history requires a live editor in the selected season, including afte
   expect(m.active).not.toHaveBeenCalled();
   m.active.mockResolvedValue(null);
   expect(await load()).toBeNull();
-  expect(m.active.mock.calls[0][0].where).toEqual({id:"team",seasonId:"current",status:"ACTIVE",team:{tenantId:"club",isActive:true}});
+  expect(m.active.mock.calls[0][0].where).toEqual({id:"team",seasonId:"current",status:"ACTIVE",team:{tenantId:"club",isActive:true,tenant:{status:"ACTIVE"}}});
   expect(m.entries).not.toHaveBeenCalled();
   m.active.mockResolvedValue({id:"team"});
   m.entries.mockResolvedValue([]);
@@ -234,7 +235,7 @@ test("team history returns only scoped event labels and dates, no raw audit or p
     metadataJson:{path:["seasonId"],equals:"current"},
     action:{in:["org.primary.set","org.secondary.add","org.primary.order"]}
   }});
-  expect(m.units.mock.calls[0][0].where).toEqual({tenantId:"club",status:"ACTIVE",archivedAt:null});
+  expect(m.units.mock.calls[0][0].where).toEqual(activeRootedOrgUnitWhere("club"));
 });
 
 test("comparison is season-bound, uses earlier approvals only, and drops previous private identifiers",async()=>{

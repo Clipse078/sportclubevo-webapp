@@ -1,3 +1,4 @@
+import {rootedOrgUnits} from "./active-unit-tree";
 export type PublicUnitSource = {id:string;name:string;parentId:string|null};
 export type PublicTeamSource = {
   id:string;displayName:string;websiteVisible:boolean;ownershipConflict?:boolean;
@@ -35,13 +36,14 @@ function duplicateLabels(labels:string[]) {
 export function projectStructure(units:PublicUnitSource[],teams:PublicTeamSource[],selected:Selection) {
   const allowed=new Set(selected.units);
   const included=new Set(selected.teams);
-  const nodes=new Map(units.map(u=>[u.id,u]));
+  const eligible=rootedOrgUnits(units);
+  const nodes=new Map(eligible.map(u=>[u.id,u]));
   const branches=new Map<string,PublicBranch>();
   const roots:PublicBranch[]=[];
   const blocked:string[]=[];
   const children=new Map<string,PublicUnitSource[]>();
   const queue:PublicUnitSource[]=[];
-  for(const unit of units){
+  for(const unit of eligible){
     if(!allowed.has(unit.id)||!publicLabel(unit.name))continue;
     if(!unit.parentId)queue.push(unit);
     else{
@@ -99,7 +101,7 @@ export function projectStructure(units:PublicUnitSource[],teams:PublicTeamSource
 }
 export function validSelection(selection:Selection,units:PublicUnitSource[],teams:PublicTeamSource[]){
   const visible=new Set(teams.filter(t=>!t.ownershipConflict&&t.websiteVisible&&publicLabel(t.displayName)).map(t=>t.id));
-  const current=new Set(units.filter(u=>publicLabel(u.name)).map(u=>u.id));
+  const current=new Set(rootedOrgUnits(units).filter(u=>publicLabel(u.name)).map(u=>u.id));
   return new Set(selection.units).size===selection.units.length &&
     new Set(selection.teams).size===selection.teams.length &&
     selection.units.every(id=>current.has(id)) && selection.teams.every(id=>visible.has(id));
@@ -149,7 +151,7 @@ export function sameSelection(a:Selection,b:Selection) {
 // units, secondary placements or extra teams. An incomplete chain gives no
 // suggestion, so the editor cannot accidentally opt in an unrelated branch.
 export function missingParents(units:PublicUnitSource[],teams:PublicTeamSource[],choice:Selection){
-  const byId=new Map(units.map(u=>[u.id,u]));
+  const byId=new Map(rootedOrgUnits(units).map(u=>[u.id,u]));
   const included=new Set(choice.units);
   const wanted=new Set(choice.teams);
   const known=new Set<string>();

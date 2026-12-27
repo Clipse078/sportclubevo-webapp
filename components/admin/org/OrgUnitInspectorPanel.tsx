@@ -275,14 +275,14 @@ export default function OrgUnitInspectorPanel({
                 </button>
                 {staffContext&&unit.status==="ACTIVE"&&<button type="button" className="fca-button-secondary min-h-11"
                   onClick={()=>setEditor("staff")}>Personen & Funktionen</button>}
-                <button
+                {parentOptions.some(parent=>parent.id===unit.id&&parent.level<2)&&<button
                   type="button"
                   className="fca-button-secondary inline-flex items-center justify-center gap-2"
                   onClick={() => onAddChild(unit.id)}
                 >
                   <Plus className="h-4 w-4" aria-hidden />
                   Untereinheit hinzufügen
-                </button>
+                </button>}
                 <button
                   type="button"
                   className="fca-button-secondary inline-flex items-center justify-center gap-2"

@@ -16,6 +16,7 @@
  *   8. Deprecated category field is still present for backward-compat.
  */
 
+import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
 import { NextRequest } from "next/server";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -328,7 +329,7 @@ describe("GET /api/public/[tenant]/website/teams — OrgUnit grouping", () => {
     expect(teams.find((t:{id:string})=>t.id==="valid").orgUnit.name).toBe("Aktive");
     expect(JSON.stringify(teams)).not.toMatch(/foreign-private|private@example.test|missing-or-archived/);
     expect(mocks.orgUnitFindMany).toHaveBeenCalledExactlyOnceWith({
-      where:{tenantId:"tenant-fca",status:"ACTIVE",archivedAt:null},
+      where:activeRootedOrgUnitWhere("tenant-fca"),
       select:{id:true,parentId:true,name:true,key:true,sortOrder:true},
     });
     const links=mocks.teamFindMany.mock.calls[0][0].select.teamSeasons.select.orgUnits;

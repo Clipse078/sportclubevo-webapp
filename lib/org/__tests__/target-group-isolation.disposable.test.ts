@@ -259,6 +259,11 @@ describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 targe
     } finally {
       await prisma.teamSeasonOrgUnit.delete({ where: { id: corrupt.id } });
     }
+    const foreignSecondary=await prisma.teamSeasonOrgUnit.create({data:{tenantId:a,teamSeasonId:season.id,orgUnitId:unitB,isPrimary:false}});
+    try {
+      expect(await seasonAudiencePeople(a,season.seasonId,[unitA])).toBeNull();
+      expect((await assignmentRows(a,season.seasonId)).find(row=>row.id===season.id)?.ownershipConflict).toBe(true);
+    } finally {await prisma.teamSeasonOrgUnit.delete({where:{id:foreignSecondary.id}});}
   });
   it("canonical preview and dispatch freeze only eligible current guardian routes, not opted-out or stale accounts", async () => {
     await ensurePermission(PERMISSIONS.COMMUNICATION_CLUB_SEND);

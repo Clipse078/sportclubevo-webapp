@@ -7,6 +7,7 @@ import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS,type PermissionKey } from "@/lib/permissions/permissions";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
+import { activeRootedOrgUnitWhere } from "./active-unit-tree";
 import { seasonPlacementSelect, scopedSeasonPlacements } from "./season-placement-privacy";
 import { publicLabel, reviewedStructure, selectionCounts, type PublicBranch, type Selection } from "./website-projection";
 
@@ -43,7 +44,7 @@ export async function reviewContext() {
 type Review={revision:number;actor:string;approved:boolean;selection:Selection & {sourceVersion?:string;withdrawn?:boolean};snapshot:PublicBranch[];changed:Date};
 export async function source(tenant:string,seasonId:string) {
   const [unitRows,records,[row]]=await Promise.all([
-    prisma.orgUnit.findMany({where:{tenantId:tenant,status:"ACTIVE",archivedAt:null},
+    prisma.orgUnit.findMany({where:activeRootedOrgUnitWhere(tenant),
       select:{id:true,name:true,parentId:true,updatedAt:true},orderBy:[{sortOrder:"asc"},{name:"asc"},{id:"asc"}]}),
     prisma.teamSeason.findMany({where:{seasonId,status:"ACTIVE",team:{tenantId:tenant,isActive:true,tenant:{status:"ACTIVE"}}},
       select:{id:true,teamId:true,displayName:true,updatedAt:true,websiteVisible:true,team:{select:{websiteVisible:true,updatedAt:true}},orgUnits:{
@@ -86,7 +87,7 @@ export async function source(tenant:string,seasonId:string) {
     for(const id of selection.teams){
       const row=teamDates.get(id);
       const links=row?.orgUnits.filter(link=>link.isPrimary);
-      if(!row?.updatedAt||!row.team.updatedAt||!links||links.length!==1||!links[0].updatedAt||
+      if(!row?.updatedAt||!row.team.updatedAt||!links||links.length!==1||!links[0].updatedAt||!unitDates.has(links[0].orgUnitId)||
          scopedSeasonPlacements(tenant,row.orgUnits).ownershipConflict)return null;
       stamps.push([id,row.teamId,row.updatedAt,row.team.updatedAt,links[0].orgUnitId,links[0].updatedAt]);
     }

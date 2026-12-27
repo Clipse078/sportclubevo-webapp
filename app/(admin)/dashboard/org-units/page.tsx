@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { OrganisationRosterPlanning, OrganisationTeamRoster } from "@/lib/org/OrganisationRosterView";
 import { rosterActor } from "@/lib/org/roster-access";
 import { orgSeasons,loadSeasonCounts,assignmentRows } from "@/lib/org/season-source";
 import { SeasonAssignments } from "@/lib/org/SeasonAssignments";
+import { activeRootedOrgUnits } from "@/lib/org/active-unit-tree";
 import { seasonFor,seasonSummary } from "@/lib/org/season-summary";
 import { AudiencePreview } from "@/lib/org/AudiencePreview";
 import { previewActor,previewForSeason } from "@/lib/org/audience-preview";
@@ -56,7 +58,8 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
     showArchived ? null : rosterActor(tenant.id),
   ]);
 
-  const parentOptions = orgUnits.map((u) => ({
+  const active = activeRootedOrgUnits(orgUnits);
+  const parentOptions = active.map((u) => ({
     id: u.id,
     key: u.key,
     name: u.name,
@@ -66,12 +69,8 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
 
   const orgUnitIds = orgUnits.map((u) => u.id);
   const selected = seasonFor(seasons,season);
-  const active = orgUnits.filter(u=>u.status==="ACTIVE" && !u.archivedAt);
   const activeIds = active.map(u=>u.id);
-  const activeSet=new Set(activeIds);
-  const activeUnits=active.map(u=>({
-    id:u.id,name:u.name,parentId:u.parentId&&activeSet.has(u.parentId)?u.parentId:null,
-  }));
+  const activeUnits=active.map(({id,name,parentId})=>({id,name,parentId}));
   const audienceUnits=audienceActor?activeUnits:[];
   const editorActor = mayReview && selected ? await reviewAccess(tenant.id,true) : false;
   const assignments = (editorActor || rosterViewer) && selected ? assignmentRows(tenant.id,selected.id) : undefined;
@@ -133,14 +132,14 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
               <button className="fca-button-secondary min-h-11">Anzeigen</button>
             </form>:<strong className="[overflow-wrap:anywhere]">{selected.name}</strong>}
             <span>{summary.assigned} {summary.assigned===1?"Team zugeordnet":"Teams zugeordnet"}</span>
-            {summary.conflicts>0&&<span className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+            {summary.conflicts>0&&<span className="rounded-lg bg-[var(--sce-warning-light)] px-3 py-2 text-[var(--sce-warning)]">
               {summary.conflicts} ohne eindeutige Haupteinheit
             </span>}
           </>}
-          {rosterViewer&&<a href="/dashboard/org-units?view=kaderplanung"
-            className="fca-button-secondary min-h-11">Kaderplanung</a>}
-          {mayReview&&<a href={"/dashboard/org-units?view=website"+(selected?"&season="+encodeURIComponent(selected.id):"")}
-            className="fca-button-secondary ml-auto min-h-11">Website & Teams</a>}
+          {rosterViewer&&<Link href="/dashboard/org-units?view=kaderplanung"
+            className="fca-button-secondary min-h-11">Kaderplanung</Link>}
+          {mayReview&&<Link href={"/dashboard/org-units?view=website"+(selected?"&season="+encodeURIComponent(selected.id):"")}
+            className="fca-button-secondary ml-auto min-h-11">Website & Teams</Link>}
         </div>}
         {editorActor&&selected&&teams&&teams.length>0?
           <SeasonAssignments tenant={tenant.id} actor={editorActor} season={selected.id} teams={teams} units={activeUnits}>

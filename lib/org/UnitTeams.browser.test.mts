@@ -22,27 +22,32 @@ browserTest("the season chart opens the exact team without routing, submitting o
       import {createRoot} from "react-dom/client";
       import Workspace from "./components/admin/org/OrgUnitBuilderWorkspace";
       import {TeamEditor} from "./lib/org/TeamEditor";
+      import {activeRootedOrgUnits} from "./lib/org/active-unit-tree";
       const root=createRoot(document.getElementById("root"));
       const units=Array.from({length:70},(_,i)=>({id:"u"+i,name:i?"Bereich "+i:"Verein",
-        parentId:i?"u"+Math.floor((i-1)/4):null,status:"ACTIVE",archivedAt:null,_count:{children:0,memberships:0}}));
+        parentId:i?(i<=20?"u"+Math.floor((i-1)/4):"u"+(1+(i%4))):null,status:"ACTIVE",archivedAt:null,_count:{children:0,memberships:0}}));
+      units.push({id:"orphan",name:"Verwaiste Einheit",parentId:"missing",status:"ACTIVE",archivedAt:null,_count:{children:0,memberships:0}});
       const link=(i,p=true)=>({orgUnitId:"u"+i,isPrimary:p,displayOrder:i});
       const teams=[{id:"other",displayName:"Andere",orgUnits:[link(3)]},
         {id:"conflict",displayName:"Konflikt",orgUnits:[link(2),link(3)]},
         {id:"target",displayName:"Rangliste U19",orgUnits:[link(12),link(19,false)]},
-        {id:"long",displayName:"Team".repeat(25),orgUnits:[link(17)]}];
+        {id:"long",displayName:"Team".repeat(25),orgUnits:[link(17)]},
+        {id:"corrupt",displayName:"Verwaistes Team",orgUnits:[{orgUnitId:"orphan",isPrimary:true,displayOrder:0}]}];
       window.writes=0;
       window.display=(editable,roster=false)=>{
         const chart=<Workspace tenantId="fixture" orgUnits={units} builderEnrichment={{}} showArchived={false}
           club={{displayName:"Sportverein"}} canManage={editable} archivedOrgUnits={[]} parentOptions={[]}
           rosterTeams={roster?teams:undefined} rosterSeason={roster?"season-25":undefined}/>;
-        root.render(editable?<TeamEditor teams={teams} units={units} saveAction={async()=>{window.writes++;return null}}>
+        root.render(editable?<TeamEditor teams={teams} units={activeRootedOrgUnits(units)} saveAction={async()=>{window.writes++;return null}}>
           {chart}</TeamEditor>:chart);
       };
       window.display(true);
     `},plugins:[{name:"isolated-shell",setup(b){
       b.onResolve({filter:/^(?:@\/|next\/)/},a=>{
         if(a.path==="@/lib/org/TeamEditor")return {path:resolve("lib/org/TeamEditor.tsx")};
+        if(a.path==="@/lib/org/active-unit-tree")return {path:resolve("lib/org/active-unit-tree.ts")};
         if(a.path==="@/lib/org/unit-outline")return {path:resolve("lib/org/unit-outline.ts")};
+        if(a.path==="@/components/sce/forms/SceCheckbox")return {path:resolve("components/sce/forms/SceCheckbox.tsx")};
         if(a.path==="@/components/ui/SwitchToggle")return {path:resolve("components/ui/SwitchToggle.tsx")};
         return {path:a.path,namespace:"shell"};
       });
@@ -65,6 +70,7 @@ browserTest("the season chart opens the exact team without routing, submitting o
     const find=page.getByRole("searchbox",{name:"Einheit oder Team suchen"});
     await find.waitFor();
     expect(await page.getByRole("tab",{name:"Hierarchie"}).getAttribute("aria-selected")).toBe("true");
+    await page.getByText("1 Einheit hat keine gültige aktive Hierarchie.",{exact:false}).waitFor();
     expect(await page.getByRole("button",{name:"Verein einklappen"}).getAttribute("aria-expanded")).toBe("true");
     const branch=page.getByRole("button",{name:/^Bereich 1 (auf|ein)klappen$/});
     expect(await branch.getAttribute("aria-expanded")).toBe("false");
@@ -99,6 +105,7 @@ browserTest("the season chart opens the exact team without routing, submitting o
     expect(await showTeams.isChecked()).toBe(true);
     await main.waitFor();
     expect(await page.getByRole("button",{name:/Konflikt · Hauptzuordnung/}).count()).toBe(0);
+    expect(await page.getByRole("button",{name:/Verwaistes Team · Hauptzuordnung/}).count()).toBe(0);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);

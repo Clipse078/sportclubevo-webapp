@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import { activeAudienceUnitWhere } from "@/lib/requirements/requirement-audience-resolvers";
+import { scopedSeasonPlacements, seasonPlacementSelect } from "./season-placement-privacy";
 import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
 
 /** Data selection only. Caller must establish the tenant actor and rights. */
@@ -19,9 +20,9 @@ export async function seasonAudiencePeople(tenantId: string, seasonId: string, o
       } },
     },
     select: {
-      // Count every primary, even corrupt cross-tenant rows. Only identifiers
-      // are loaded, and none of an ambiguous result is returned to the caller.
-      orgUnits: { where: { isPrimary: true }, select: { tenantId: true, orgUnitId: true } },
+      // The chart and review block any corrupt ownership, including a
+      // non-primary link. Audience preview must use that same placement.
+      orgUnits: { select: seasonPlacementSelect },
       playerSquadMembers: {
         where: { status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] }, person }, select: { personId: true },
       },
@@ -30,8 +31,9 @@ export async function seasonAudiencePeople(tenantId: string, seasonId: string, o
   });
   const people = new Set<string>();
   for (const row of rows) {
-    if (row.orgUnits.length !== 1 || row.orgUnits[0].tenantId !== tenantId ||
-      !orgUnitIds.includes(row.orgUnits[0].orgUnitId)) return null;
+    const placements=scopedSeasonPlacements(tenantId,row.orgUnits);
+    const primary=placements.orgUnits.filter(link=>link.isPrimary);
+    if (placements.ownershipConflict || primary.length!==1 || !orgUnitIds.includes(primary[0].orgUnitId)) return null;
     for (const member of row.playerSquadMembers) people.add(member.personId);
     for (const member of row.trainerTeamMembers) people.add(member.personId);
   }

@@ -86,6 +86,32 @@ describe("OrgUnit canvas search viewport loop regression", () => {
     vi.restoreAllMocks();
   });
 
+  it("warns about invalid active paths without giving them child creation or roster shortcuts", () => {
+    const orphan=makeUnit("orphan","Verwaiste Einheit","missing");
+    const inactive={...makeUnit("inactive","Inaktive Einheit",null),status:"INACTIVE"};
+    const inactiveChild=makeUnit("inactive-child","Unter inaktiver Einheit","inactive");
+    const units=[root,juniors,orphan,inactive,inactiveChild];
+    const parentOptions=[root,juniors].map(({id,name,key,type,level})=>({id,name,key,type,level}));
+    render(<OrgUnitBuilderWorkspace tenantId="fixture" orgUnits={units} builderEnrichment={enrichment}
+      archivedOrgUnits={[]} showArchived={false} canManage={true} parentOptions={parentOptions}
+      rosterSeason="synthetic-season" rosterTeams={[
+        {id:"valid",displayName:"Kader Gültig",orgUnits:[{orgUnitId:juniors.id,isPrimary:true,displayOrder:0}]},
+        {id:"invalid",displayName:"Kader Verwaist",orgUnits:[{orgUnitId:orphan.id,isPrimary:true,displayOrder:0}]},
+        {id:"inactive-team",displayName:"Kader Inaktiv",orgUnits:[{orgUnitId:inactiveChild.id,isPrimary:true,displayOrder:0}]},
+      ]}/>);
+    expect(screen.getByText(/2 Einheiten haben keine gültige aktive Hierarchie/)).toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"Untereinheit erstellen unter Verein"})).toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"Untereinheit erstellen unter Verwaiste Einheit"})).not.toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"Untereinheit erstellen unter Inaktive Einheit"})).not.toBeInTheDocument();
+    const search=screen.getByRole("searchbox",{name:"Einheit oder Team suchen"});
+    fireEvent.change(search,{target:{value:"Kader Gültig"}});
+    expect(screen.getByRole("link",{name:"Kader · Kader Gültig"})).toHaveAttribute("href","/dashboard/org-units?view=kader&season=synthetic-season&team=valid");
+    fireEvent.change(search,{target:{value:"Kader Verwaist"}});
+    expect(screen.queryByRole("link",{name:"Kader · Kader Verwaist"})).not.toBeInTheDocument();
+    fireEvent.change(search,{target:{value:"Kader Inaktiv"}});
+    expect(screen.queryByRole("link",{name:"Kader · Kader Inaktiv"})).not.toBeInTheDocument();
+  });
+
   it("moves focus across views without losing the active view before confirmation", () => {
     render(<OrgUnitBuilderWorkspace tenantId="tenant-loop-test" orgUnits={[root, juniors]}
       builderEnrichment={enrichment} archivedOrgUnits={[]} showArchived={false}

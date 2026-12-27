@@ -1,5 +1,6 @@
 "use client";
 
+import {activeRootedOrgUnits} from "@/lib/org/active-unit-tree";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {teamPlacementIndex,useTeamPlacements,type EditorTeam} from "@/lib/org/TeamEditor";
 import { Fragment, useCallback, useId, useMemo, useRef, useState } from "react";
@@ -154,11 +155,12 @@ export default function OrgUnitBuilderWorkspace({
     .map(row=>row.unit.id))),[overview,branchState]);
   const placements=useTeamPlacements();
   const [showTeams,toggleTeams]=useState(false);
+  const activeRootedIds=useMemo(()=>new Set(activeRootedOrgUnits(orgUnits).map(unit=>unit.id)),[orgUnits]);
+  const invalidActiveCount=orgUnits.filter(unit=>unit.status==="ACTIVE"&&!unit.archivedAt&&!activeRootedIds.has(unit.id)).length;
   const rosterByUnit = useMemo(() => {
     if (!rosterTeams || placements) return undefined;
-    const active = new Set(orgUnits.filter(unit => unit.status === "ACTIVE" && !unit.archivedAt).map(unit => unit.id));
-    return teamPlacementIndex(rosterTeams, active);
-  }, [orgUnits, placements, rosterTeams]);
+    return teamPlacementIndex(rosterTeams, activeRootedIds);
+  }, [activeRootedIds, placements, rosterTeams]);
   const byUnit = placements?.byUnit ?? rosterByUnit;
   const matchingTeams=useMemo(()=>{
     const ids=new Set<string>();
@@ -197,6 +199,9 @@ export default function OrgUnitBuilderWorkspace({
     <div className="space-y-4" data-testid="org-unit-builder-workspace">
       {/* Use the live tab when submitting the separate season form, even after a local view switch. */}
       <input form="org-season-picker" type="hidden" name="view" value={showArchived?"archived":view}/>
+      {!showArchived&&invalidActiveCount>0&&<p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[color:var(--sce-warning)]">
+        {invalidActiveCount} {invalidActiveCount===1?"Einheit hat":"Einheiten haben"} keine gültige aktive Hierarchie. Teamzuordnung und Zielgruppen bleiben gesperrt.
+      </p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {club && <div className="flex min-w-0 items-center gap-2 font-semibold">
           <ClubCrest identity={club} density="board" decorative />
@@ -320,6 +325,7 @@ export default function OrgUnitBuilderWorkspace({
                         <span className={cn("min-w-0 [overflow-wrap:anywhere]", depth < 2 && "font-semibold",
                           term && unit.name.toLocaleLowerCase("de").includes(term) && "text-[var(--sce-accent)]")}>
                           {depth > 0 && <span aria-hidden className="mr-2 opacity-40">└</span>}{unit.name}
+                          {unit.status==="ACTIVE"&&!activeRootedIds.has(unit.id)&&<span className="ml-2 text-xs font-medium text-[var(--sce-warning)]">Hierarchie prüfen</span>}
                         </span>
                         <span className="text-xs text-[var(--muted)]">{[
                           teams ? teams + (teams === 1 ? " Team" : " Teams") : "",
@@ -328,7 +334,7 @@ export default function OrgUnitBuilderWorkspace({
                           members ? members + (members === 1 ? " Mitglied" : " Mitglieder") : ""
                         ].filter(Boolean).join(" · ")}</span>
                       </button>
-                      {canManage && <button type="button" className="h-11 w-11 shrink-0 rounded-lg text-xl text-[var(--sce-accent)] hover:bg-[var(--surface-2)]"
+                      {canManage && activeRootedIds.has(unit.id)&&depth<2&& <button type="button" className="h-11 w-11 shrink-0 rounded-lg text-xl text-[var(--sce-accent)] hover:bg-[var(--surface-2)]"
                         title="Untereinheit erstellen" aria-label={"Untereinheit erstellen unter " + unit.name}
                         onClick={() => openCreate(unit.id)}>+</button>}
                     </div>
