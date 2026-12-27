@@ -44,3 +44,11 @@ export function personAssignmentFailure(error: unknown): {status:number; error:s
   // Do not log raw person-assignment payloads, relational data or database errors.
   return {status:500,error:"Zuordnung konnte nicht gespeichert werden."};
 }
+
+/** A displayed revision is optional for legacy callers, but never ignored if supplied. */
+export function assertPersonAssignmentVersion(version: unknown, current: Date) {
+  if (version === undefined || version === null) return;
+  if (typeof version !== "string" || version !== current.toISOString()) {
+    throw new PersonAssignmentError(409, "Zuordnung wurde zwischenzeitlich geändert. Bitte neu laden.");
+  }
+}

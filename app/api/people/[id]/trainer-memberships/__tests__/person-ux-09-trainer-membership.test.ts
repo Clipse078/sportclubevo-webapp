@@ -21,7 +21,11 @@ const mocks = vi.hoisted(() => ({
   trainerTeamMemberFindFirst: vi.fn(),
   trainerTeamMemberDelete: vi.fn(),
   personDelete: vi.fn(),
-  logAction: vi.fn(),
+  auditCreate: vi.fn(),
+  tx: vi.fn(),
+  freshPermissions: vi.fn(),
+  supportsPrimary: vi.fn(),
+  readPrimary: vi.fn(),
 }));
 
 vi.mock("@/lib/permissions/require-api-permission", () => ({
@@ -30,19 +34,15 @@ vi.mock("@/lib/permissions/require-api-permission", () => ({
 vi.mock("@/lib/tenants/active-tenant", () => ({
   requireApiActiveTenantId: mocks.requireApiActiveTenantId,
 }));
-vi.mock("@/lib/db/prisma", () => ({
-  prisma: {
-    person: {
-      findFirst: mocks.personFindFirst,
-      delete: mocks.personDelete,
-    },
-    trainerTeamMember: {
-      findFirst: mocks.trainerTeamMemberFindFirst,
-      delete: mocks.trainerTeamMemberDelete,
-    },
-  },
-}));
-vi.mock("@/lib/audit/log-action", () => ({ logAction: mocks.logAction }));
+vi.mock("@/lib/db/prisma", () => {
+  const db = {
+    person: { findFirst: mocks.personFindFirst, delete: mocks.personDelete },
+    trainerTeamMember: { findFirst: mocks.trainerTeamMemberFindFirst, delete: mocks.trainerTeamMemberDelete },
+    auditLog: { create: mocks.auditCreate },
+  };
+  return { prisma: { ...db, $transaction: (run: (tx: typeof db) => unknown, options: unknown) => mocks.tx(run, options, db) } };
+});
+vi.mock("@/lib/permissions/services/effective-permission-resolver",()=>({readPermissionBatchSources:mocks.freshPermissions}));
 
 import { DELETE } from "@/app/api/people/[id]/trainer-memberships/[trainerMemberId]/route";
 import { NextRequest } from "next/server";
@@ -70,6 +70,7 @@ const TRAINER_MEMBER = {
   personId: "person-09",
   teamSeasonId: "ts-1",
   status: "ACTIVE",
+  updatedAt: new Date("2026-12-20T00:00:00.000Z"),
   roleLabel: "Cheftrainer",
   isWebsiteVisible: false,
   sortOrder: 0,
@@ -83,6 +84,10 @@ const TRAINER_MEMBER = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.tx.mockImplementation(async (run, _options, db) => run(db));
+  mocks.freshPermissions.mockResolvedValue(new Map([["user-admin",{active:true,tenant:["people.manage"]}]]));
+  mocks.supportsPrimary.mockResolvedValue(false);
+  mocks.readPrimary.mockResolvedValue([]);
 });
 
 describe("DELETE /api/people/[id]/trainer-memberships/[trainerMemberId]", () => {
@@ -122,12 +127,16 @@ describe("DELETE /api/people/[id]/trainer-memberships/[trainerMemberId]", () => 
     mocks.personFindFirst.mockResolvedValueOnce(PERSON);
     mocks.trainerTeamMemberFindFirst.mockResolvedValueOnce(TRAINER_MEMBER);
     mocks.trainerTeamMemberDelete.mockResolvedValueOnce({});
-    mocks.logAction.mockResolvedValueOnce(undefined);
+    mocks.auditCreate.mockResolvedValueOnce(undefined);
 
     const req = new NextRequest("http://localhost/api/people/person-09/trainer-memberships/tm-1", { method: "DELETE" });
     const res = await DELETE(req, makeContext("person-09", "tm-1"));
     expect(res.status).toBe(200);
-    expect(mocks.trainerTeamMemberDelete).toHaveBeenCalledWith({ where: { id: "tm-1" } });
+    expect(mocks.trainerTeamMemberDelete).toHaveBeenCalledWith({ where: {
+      id: "tm-1", personId: "person-09", person: {tenantId:"t1"}, teamSeason: {team:{tenantId:"t1"}},
+      updatedAt: TRAINER_MEMBER.updatedAt,
+    } });
+    expect(mocks.tx).toHaveBeenCalledWith(expect.any(Function),{isolationLevel:"Serializable"},expect.any(Object));
   });
 
   it("never deletes Person record", async () => {
@@ -136,7 +145,7 @@ describe("DELETE /api/people/[id]/trainer-memberships/[trainerMemberId]", () => 
     mocks.personFindFirst.mockResolvedValueOnce(PERSON);
     mocks.trainerTeamMemberFindFirst.mockResolvedValueOnce(TRAINER_MEMBER);
     mocks.trainerTeamMemberDelete.mockResolvedValueOnce({});
-    mocks.logAction.mockResolvedValueOnce(undefined);
+    mocks.auditCreate.mockResolvedValueOnce(undefined);
 
     const req = new NextRequest("http://localhost/api/people/person-09/trainer-memberships/tm-1", { method: "DELETE" });
     await DELETE(req, makeContext("person-09", "tm-1"));
@@ -149,18 +158,50 @@ describe("DELETE /api/people/[id]/trainer-memberships/[trainerMemberId]", () => 
     mocks.personFindFirst.mockResolvedValueOnce(PERSON);
     mocks.trainerTeamMemberFindFirst.mockResolvedValueOnce(TRAINER_MEMBER);
     mocks.trainerTeamMemberDelete.mockResolvedValueOnce({});
-    mocks.logAction.mockResolvedValueOnce(undefined);
+    mocks.auditCreate.mockResolvedValueOnce(undefined);
 
     const req = new NextRequest("http://localhost/api/people/person-09/trainer-memberships/tm-1", { method: "DELETE" });
     await DELETE(req, makeContext("person-09", "tm-1"));
 
-    expect(mocks.logAction).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(mocks.auditCreate).toHaveBeenCalledWith(
+      expect.objectContaining({data:expect.objectContaining({
+        tenantId:"t1",actorUserId:"user-admin",
         entityType: "TrainerTeamMember",
         entityId: "tm-1",
         action: "trainer_membership_removed_from_person_workspace",
-        metadataJson: expect.objectContaining({ personId: "person-09" }),
-      }),
+        metadataJson: expect.objectContaining({ personId: "person-09",outcome:"SUCCESS" }),
+      })}),
     );
+  });
+});
+
+describe("Current permission, revision and primary review",()=>{
+  function setup() {
+    mocks.requireApiPermission.mockResolvedValue(makeAuthorizedAccess());
+    mocks.requireApiActiveTenantId.mockResolvedValue({ok:true,tenantId:"t1"});
+    mocks.personFindFirst.mockResolvedValue(PERSON);
+    mocks.trainerTeamMemberFindFirst.mockResolvedValue(TRAINER_MEMBER);
+  }
+  function remove(version?:string) {
+    const req=new NextRequest("http://localhost/api/test"+(version?"?version="+encodeURIComponent(version):""),{method:"DELETE"});
+    return DELETE(req,makeContext("person-09","tm-1"));
+  }
+  it("denies stale permission at transaction time",async()=>{
+    setup();
+    mocks.freshPermissions.mockResolvedValue(new Map([["user-admin",{active:true,tenant:[]}]]));
+    expect((await remove()).status).toBe(403);
+    expect(mocks.trainerTeamMemberDelete).not.toHaveBeenCalled();
+    expect(mocks.auditCreate).not.toHaveBeenCalled();
+  });
+  it("rejects a stale displayed roster revision",async()=>{
+    setup();
+    expect((await remove("2020-01-01T00:00:00.000Z")).status).toBe(409);
+    expect(mocks.trainerTeamMemberDelete).not.toHaveBeenCalled();
+  });
+  it("returns conflict if the exact version changes before removal",async()=>{
+    setup();
+    mocks.trainerTeamMemberDelete.mockRejectedValue({code:"P2025"});
+    expect((await remove(TRAINER_MEMBER.updatedAt.toISOString())).status).toBe(409);
+    expect(mocks.auditCreate).not.toHaveBeenCalled();
   });
 });

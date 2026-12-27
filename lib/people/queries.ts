@@ -464,6 +464,7 @@ export async function getPersonSquadMemberships(personId: string, tenantId: stri
     orderBy: [{ teamSeason: { season: { startDate: "desc" } } }],
     select: {
       id: true,
+      updatedAt: true,
       status: true,
       shirtNumber: true,
       positionLabel: true,
@@ -498,6 +499,7 @@ export async function getPersonTrainerMemberships(personId: string, tenantId: st
     orderBy: [{ teamSeason: { season: { startDate: "desc" } } }],
     select: {
       id: true,
+      updatedAt: true,
       status: true,
       roleLabel: true,
       remarks: true,

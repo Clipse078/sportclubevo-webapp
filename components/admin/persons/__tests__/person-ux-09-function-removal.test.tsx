@@ -30,7 +30,6 @@
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import PersonWorkspaceOverviewTab from "../PersonWorkspaceOverviewTab";
-import type { PersonDomainPermissions } from "@/lib/people/person-domain-auth";
 
 const mockRefresh = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -76,6 +75,7 @@ function makeSquadMembership(id: string, team = TEAM_F2) {
   return {
     id,
     status: "ACTIVE" as const,
+    updatedAt: new Date("2026-12-20T00:00:00.000Z"),
     shirtNumber: null,
     positionLabel: null,
     isCaptain: false,
@@ -96,6 +96,7 @@ function makeTrainerMembership(id: string, team = TEAM_F2) {
   return {
     id,
     status: "ACTIVE" as const,
+    updatedAt: new Date("2026-12-20T00:00:00.000Z"),
     roleLabel: "Trainer/in" as const,
     remarks: null,
     teamSeason: {

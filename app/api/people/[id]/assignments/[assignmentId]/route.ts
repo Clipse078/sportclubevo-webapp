@@ -12,7 +12,7 @@ import { personAssignmentTenantWhere } from "@/lib/people/person-assignment-boun
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { PersonAssignmentStatus, type Prisma } from "@prisma/client";
 import { assignmentFunctionKey, isPersonFunctionKey } from "@/lib/people/functions";
-import { PersonAssignmentError, personAssignmentFailure, runPersonAssignmentMutation } from "@/lib/people/person-assignment-mutations";
+import { assertPersonAssignmentVersion, PersonAssignmentError, personAssignmentFailure, runPersonAssignmentMutation } from "@/lib/people/person-assignment-mutations";
 
 type RouteContext = { params: Promise<{ id: string; assignmentId: string }> };
 
@@ -26,15 +26,6 @@ async function resolveAssignment(tx: Prisma.TransactionClient, personId: string,
   });
   if (!assignment) throw new PersonAssignmentError(404,"Zuordnung nicht gefunden.");
   return assignment;
-}
-
-// New clients bind an edit/remove to the version they displayed. Older callers
-// keep the existing contract and still get a serializable current-row check.
-function assertVersion(version: unknown, current: Date) {
-  if (version === undefined || version === null) return;
-  if (typeof version !== "string" || version !== current.toISOString()) {
-    throw new PersonAssignmentError(409,"Zuordnung wurde zwischenzeitlich geändert. Bitte neu laden.");
-  }
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
@@ -66,7 +57,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
     const updated=await runPersonAssignmentMutation(prisma,identity,async tx=>{
       const old=await resolveAssignment(tx,personId,assignmentId,tenantId);
-      assertVersion(body.expectedVersion,old.updatedAt);
+      assertPersonAssignmentVersion(body.expectedVersion,old.updatedAt);
       const status=(statusRaw || old.status) as PersonAssignmentStatus;
       const nextFunction=functionKey || old.functionKey;
       // Reject duplicates on function changes and reactivation, not merely on create.
@@ -113,7 +104,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   try {
     await runPersonAssignmentMutation(prisma,identity,async tx=>{
       const old=await resolveAssignment(tx,personId,assignmentId,tenantId);
-      assertVersion(request.nextUrl.searchParams.get("version"),old.updatedAt);
+      assertPersonAssignmentVersion(request.nextUrl.searchParams.get("version"),old.updatedAt);
       await tx.personAssignment.delete({
         where:{id:assignmentId,personId,...personAssignmentTenantWhere(tenantId),updatedAt:old.updatedAt},
       });

@@ -9,17 +9,34 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
 // Follow the capacity rehearsal's schema-only diff, with no dotenv or Prisma project config.
-function applicationSchema() {
+function applicationSchema({ primaryMigration = false } = {}) {
   const engines = resolve("node_modules/@prisma/engines");
   const binaries = readdirSync(engines).filter(file => file.startsWith("schema-engine-"));
   if (binaries.length !== 1) throw new Error("Expected one installed Prisma schema engine");
   const cwd = mkdtempSync(join(tmpdir(), "sce-access-"));
   const config = join(cwd, "empty.config.ts");
+  let schemaPath = resolve("prisma/schema.prisma");
+  const rehearsalSchema = join(cwd, "pre-primary.prisma");
   try {
+    if (primaryMigration) {
+      // Simulate exactly the pre-additive-migration schema, only in this temporary
+      // local schema file. Apply the actual migration below to disposable memory.
+      let text = readFileSync(schemaPath, "utf8");
+      for (const line of [
+        '  @@unique([id, seasonId], map: "TeamSeason_id_seasonId_key")',
+        '  rosterPrimarySeasonId String?     @ignore',
+        '  @@unique([personId, rosterPrimarySeasonId], map: "PlayerSquadMember_personId_rosterPrimarySeasonId_key")',
+      ]) {
+        if (text.split(line).length !== 2) throw new Error("Primary rehearsal schema changed");
+        text = text.replace(line, "");
+      }
+      writeFileSync(rehearsalSchema, text);
+      schemaPath = rehearsalSchema;
+    }
     writeFileSync(config, 'export default {datasource:{url:"postgresql://127.0.0.1:1/unused"}};');
     return execFileSync(process.execPath, [
       resolve("node_modules/prisma/build/index.js"), "migrate", "diff", "--config", config,
-      "--from-empty", "--to-schema", resolve("prisma/schema.prisma"), "--script",
+      "--from-empty", "--to-schema", schemaPath, "--script",
     ], {
       cwd, timeout: 30_000, encoding: "utf8", maxBuffer: 8 * 1024 * 1024,
       env: {
@@ -29,7 +46,10 @@ function applicationSchema() {
       },
     });
   } finally {
-    try { unlinkSync(config); } finally { rmdirSync(cwd); }
+    try {
+      if (primaryMigration && readdirSync(cwd).includes("pre-primary.prisma")) unlinkSync(rehearsalSchema);
+      if (readdirSync(cwd).includes("empty.config.ts")) unlinkSync(config);
+    } finally { rmdirSync(cwd); }
   }
 }
 
@@ -53,11 +73,14 @@ function streamFor(memory) {
   });
 }
 
-export async function accessDatabase({ temporaryReads = false } = {}) {
-  const schema = applicationSchema();
+export async function accessDatabase({ temporaryReads = false, primaryMigration = false } = {}) {
+  const schema = applicationSchema({ primaryMigration });
   const memory = await PGlite.create("memory://");
   try {
     await memory.exec(schema);
+    if (primaryMigration) {
+      await memory.exec(readFileSync(new URL("../../prisma/migrations/20261226131500_roster_primary_team/migration.sql", import.meta.url), "utf8"));
+    }
     if (temporaryReads) {
       await memory.exec(readFileSync(new URL("./temporary-access.rehearsal.sql", import.meta.url), "utf8"));
     }

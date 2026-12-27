@@ -21,105 +21,62 @@ import { prisma } from "@/lib/db/prisma";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { logAction } from "@/lib/audit/log-action";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
+import { assertPersonAssignmentVersion, PersonAssignmentError, personAssignmentFailure, runPersonAssignmentMutation } from "@/lib/people/person-assignment-mutations";
+import { readRosterPrimaries, supportsRosterPrimary } from "@/lib/teams/roster-primary";
 
 type Context = { params: Promise<{ id: string; squadMemberId: string }> };
 
-export async function DELETE(_request: NextRequest, { params }: Context) {
+export async function DELETE(request: NextRequest, { params }: Context) {
   const access = await requireApiPermission(PERMISSIONS.PEOPLE_MANAGE);
-  if (!access.ok) {
-    return NextResponse.json({ error: access.error }, { status: access.status });
-  }
-
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const tenantResult = await requireApiActiveTenantId();
-  if (!tenantResult.ok) {
-    return NextResponse.json({ error: tenantResult.error }, { status: tenantResult.status });
-  }
+  if (!tenantResult.ok) return NextResponse.json({ error: tenantResult.error }, { status: tenantResult.status });
   const { tenantId } = tenantResult;
-
   const { id: personId, squadMemberId } = await params;
+  const user = access.session.user;
+  const identity = { tenantId, actorUserId: user.actorUserId ?? user.id, effectiveUserId: user.effectiveUserId ?? user.id };
 
-  // Verify person belongs to tenant
-  const person = await prisma.person.findFirst({
-    where: { id: personId, tenantId },
-    select: { id: true, firstName: true, lastName: true, displayName: true },
-  });
-
-  if (!person) {
-    return NextResponse.json({ error: "Person nicht gefunden." }, { status: 404 });
-  }
-
-  // Verify squad membership belongs to this person
-  const squadMember = await prisma.playerSquadMember.findFirst({
-    where: {
-      id: squadMemberId,
-      personId,
-      teamSeason: { team: { tenantId } },
-    },
-    select: {
-      id: true,
-      personId: true,
-      teamSeasonId: true,
-      status: true,
-      shirtNumber: true,
-      positionLabel: true,
-      isCaptain: true,
-      isViceCaptain: true,
-      teamSeason: {
+  try {
+    const member = await runPersonAssignmentMutation(prisma, identity, async tx => {
+      const person = await tx.person.findFirst({ where: { id: personId, tenantId }, select: { id: true } });
+      if (!person) throw new PersonAssignmentError(404, "Person nicht gefunden.");
+      const where = {
+        id: squadMemberId, personId, person: { tenantId }, teamSeason: { team: { tenantId } },
+      };
+      const row = await tx.playerSquadMember.findFirst({
+        where,
         select: {
-          id: true,
-          team: { select: { id: true, name: true } },
-          season: { select: { id: true, name: true, key: true } },
+          id: true, personId: true, teamSeasonId: true, status: true, updatedAt: true,
+          teamSeason: {
+            select: { team: { select: { id: true, name: true } }, season: { select: { id: true, name: true } } },
+          },
         },
-      },
-    },
-  });
-
-  if (!squadMember) {
-    return NextResponse.json({ error: "Kader-Eintrag nicht gefunden." }, { status: 404 });
+      });
+      if (!row) throw new PersonAssignmentError(404, "Kader-Eintrag nicht gefunden.");
+      assertPersonAssignmentVersion(request.nextUrl.searchParams.get("version"), row.updatedAt);
+      // A legacy person-page removal must not erase a reviewed primary team or
+      // its history. The organisation's reviewed end/transfer workflow handles it.
+      if (await supportsRosterPrimary(tx)) {
+        const [primary] = await readRosterPrimaries(tx, { tenantId, seasonId: row.teamSeason.season.id }, [personId]);
+        if (primary?.teamSeasonId === row.teamSeasonId) {
+          throw new PersonAssignmentError(409, "Hauptteam in der Vereinsorganisation → Struktur → Kader mit Vorschau beenden oder wechseln.");
+        }
+      }
+      await tx.playerSquadMember.delete({ where: { ...where, updatedAt: row.updatedAt } });
+      await writeAuditRecord(tx, {
+        ...identity, moduleKey: "people", entityType: "PlayerSquadMember", entityId: row.id,
+        action: "squad_membership_removed_from_person_workspace",
+        beforeJson: { personId, teamSeasonId: row.teamSeasonId, status: row.status },
+        metadataJson: { personId, teamId: row.teamSeason.team.id, seasonId: row.teamSeason.season.id },
+      });
+      return row;
+    });
+    return NextResponse.json({
+      message: `Spieler-Zuordnung zu ${member.teamSeason.team.name} (${member.teamSeason.season.name}) wurde entfernt.`,
+    });
+  } catch (error) {
+    const failure = personAssignmentFailure(error);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
   }
-
-  const actorUserId =
-    access.session?.user?.effectiveUserId ?? access.session?.user?.id ?? null;
-
-  await prisma.playerSquadMember.delete({
-    where: {
-      id: squadMemberId,
-      personId,
-      teamSeason: { team: { tenantId } },
-    },
-  });
-
-  const personName =
-    person.displayName ?? `${person.firstName} ${person.lastName}`;
-
-  await logAction({
-    actorUserId,
-    moduleKey: "people",
-    entityType: "PlayerSquadMember",
-    entityId: squadMemberId,
-    action: "squad_membership_removed_from_person_workspace",
-    beforeJson: {
-      id: squadMember.id,
-      personId: squadMember.personId,
-      teamSeasonId: squadMember.teamSeasonId,
-      status: squadMember.status,
-      shirtNumber: squadMember.shirtNumber,
-      positionLabel: squadMember.positionLabel,
-      isCaptain: squadMember.isCaptain,
-    },
-    metadataJson: {
-      personId,
-      personName,
-      teamId: squadMember.teamSeason.team.id,
-      teamName: squadMember.teamSeason.team.name,
-      seasonId: squadMember.teamSeason.season.id,
-      seasonKey: squadMember.teamSeason.season.key,
-      seasonName: squadMember.teamSeason.season.name,
-    },
-  });
-
-  return NextResponse.json({
-    message: `Spieler-Zuordnung zu ${squadMember.teamSeason.team.name} (${squadMember.teamSeason.season.name}) wurde entfernt.`,
-  });
 }

@@ -365,8 +365,8 @@ function CapacitiesRow({ person }: { person: PersonOverviewTabProps["person"] })
 // ── Removal confirmation dialog ───────────────────────────────────────────────
 
 type RemovalTarget =
-  | { type: "squad"; squadMemberId: string; teamName: string; seasonName: string }
-  | { type: "trainer"; trainerMemberId: string; teamName: string; seasonName: string }
+  | { type: "squad"; squadMemberId: string; version?: string; teamName: string; seasonName: string }
+  | { type: "trainer"; trainerMemberId: string; version?: string; teamName: string; seasonName: string }
   | { type: "assignment"; assignmentId: string; version?: string; label: string };
 
 function buildConfirmTitle(target: RemovalTarget): string {
@@ -484,8 +484,8 @@ export default function PersonWorkspaceOverviewTab({
         url = `/api/people/${encodeURIComponent(person.id)}/trainer-memberships/${encodeURIComponent(removalTarget.trainerMemberId)}`;
       } else {
         url = `/api/people/${encodeURIComponent(person.id)}/assignments/${encodeURIComponent(removalTarget.assignmentId)}`;
-        if (removalTarget.version) url += `?version=${encodeURIComponent(removalTarget.version)}`;
       }
+      if (removalTarget.version) url += `?version=${encodeURIComponent(removalTarget.version)}`;
 
       const res = await fetch(url, { method: "DELETE" });
       const data = await res.json().catch(() => null);
@@ -636,6 +636,7 @@ export default function PersonWorkspaceOverviewTab({
                         onRemove={canManage ? () => openRemoval({
                           type: "squad",
                           squadMemberId: sm.id,
+                          version: personAssignmentVersion(sm.updatedAt),
                           teamName: sm.teamSeason.team.name,
                           seasonName: sm.teamSeason.season.name,
                         }) : undefined}
@@ -718,6 +719,7 @@ export default function PersonWorkspaceOverviewTab({
                         onRemove={canManage ? () => openRemoval({
                           type: "trainer",
                           trainerMemberId: tm.id,
+                          version: personAssignmentVersion(tm.updatedAt),
                           teamName: tm.teamSeason.team.name,
                           seasonName: tm.teamSeason.season.name,
                         }) : undefined}

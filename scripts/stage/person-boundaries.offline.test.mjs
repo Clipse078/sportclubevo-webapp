@@ -5,6 +5,9 @@ import { accessDatabase } from "./access-memory.mjs";
 import { getPersonAssignments, getPersonMemberships, getPersonDirectoryRows, getPersonsForDirectory } from "../../lib/people/queries";
 import { PATCH, DELETE } from "../../app/api/people/[id]/assignments/[assignmentId]/route";
 import { GET, POST } from "../../app/api/people/[id]/assignments/route";
+import { DELETE as deleteSquad } from "../../app/api/people/[id]/squad-memberships/[squadMemberId]/route";
+import { DELETE as deleteTrainer } from "../../app/api/people/[id]/trainer-memberships/[trainerMemberId]/route";
+import { assignRosterPrimary, readRosterPrimaries } from "../../lib/teams/roster-primary";
 import { runPersonAssignmentMutation } from "../../lib/people/person-assignment-mutations";
 
 const club = "fictional-club", other = "fictional-other";
@@ -26,7 +29,7 @@ let memory, db;
 const person = "fictional-person";
 const foreignPerson = "fictional-foreign-person";
 beforeAll(async () => {
-  memory = await accessDatabase();
+  memory = await accessDatabase({primaryMigration:true});
   db = fixture.db = memory.db;
   await db.tenant.createMany({data:[club,other].map(id=>({id,key:id,name:"Testverein"}))});
   await db.user.create({data:{id:"fictional-actor",email:"actor@example.invalid",firstName:"Test",lastName:"Actor",passwordHash:"!",isActive:true}});
@@ -98,6 +101,54 @@ test("malformed relations cannot be updated or removed by a tenant manager",asyn
   expect(await db.personAssignment.count()).toBe(7);
   expect(fixture.audit).not.toHaveBeenCalled();
   expect(await db.auditLog.count()).toBe(0);
+});
+
+test("legacy roster removal checks relation and displayed version, commits only matching row and audit",async()=>{
+  const season=await db.season.create({data:{id:"fictional-roster-season",key:"fictional-roster-season",name:"Testperiode",startDate:new Date("2026-08-01"),endDate:new Date("2027-06-30"),isActive:true}});
+  await db.teamSeason.createMany({data:[
+    {id:"fictional-local-roster",teamId:"team-local",seasonId:season.id,displayName:"Fiktiver Kader"},
+    {id:"fictional-foreign-roster",teamId:"team-foreign",seasonId:season.id,displayName:"Fremder Kader"},
+  ]});
+  await db.team.create({data:{id:"fictional-secondary-team",tenantId:club,slug:"fictional-secondary-team",name:"Testzweites Team",category:"JUNIOREN"}});
+  await db.teamSeason.create({data:{id:"fictional-secondary-roster",teamId:"fictional-secondary-team",seasonId:season.id,displayName:"Fiktiver Zusatzkader"}});
+  await db.person.update({where:{id:person},data:{isPlayer:true}});
+  const primary=await db.playerSquadMember.create({data:{id:"fictional-primary-player",personId:person,teamSeasonId:"fictional-local-roster"}});
+  const local=await db.playerSquadMember.create({data:{id:"fictional-local-player",personId:person,teamSeasonId:"fictional-secondary-roster"}});
+  await db.$transaction(tx=>assignRosterPrimary(tx,{tenantId:club,seasonId:season.id,teamSeasonId:"fictional-local-roster",personId:person}));
+  const primaryUpdated=await db.playerSquadMember.findUnique({where:{id:primary.id}});
+  await db.playerSquadMember.createMany({data:[
+    {id:"fictional-wrong-team-player",personId:person,teamSeasonId:"fictional-foreign-roster"},
+    {id:"fictional-wrong-person-player",personId:foreignPerson,teamSeasonId:"fictional-local-roster"},
+  ]});
+  const trainer=await db.trainerTeamMember.create({data:{id:"fictional-trainer",personId:person,teamSeasonId:"fictional-local-roster"}});
+  const remove=(fn,id,entryId,version,kind)=>fn(
+    new NextRequest("https://example.invalid/api/test"+(version?"?version="+encodeURIComponent(version):""),{method:"DELETE"}),
+    {params:Promise.resolve({id,[kind]:entryId})},
+  );
+  expect((await remove(deleteSquad,person,"fictional-wrong-team-player",null,"squadMemberId")).status).toBe(404);
+  expect((await remove(deleteSquad,foreignPerson,"fictional-wrong-person-player",null,"squadMemberId")).status).toBe(404);
+  expect((await remove(deleteTrainer,person,trainer.id,"2000-01-01T00:00:00.000Z","trainerMemberId")).status).toBe(409);
+  const primaryResponse=await remove(deleteSquad,person,primary.id,primaryUpdated.updatedAt.toISOString(),"squadMemberId");
+  expect(primaryResponse.status).toBe(409);
+  expect((await primaryResponse.json()).error).toContain("Hauptteam");
+  expect((await remove(deleteSquad,person,local.id,local.updatedAt.toISOString(),"squadMemberId")).status).toBe(200);
+  expect(await db.playerSquadMember.count()).toBe(3);
+  expect(await readRosterPrimaries(db,{tenantId:club,seasonId:season.id},[person])).toMatchObject([{teamSeasonId:"fictional-local-roster",available:true}]);
+  expect(await db.trainerTeamMember.count()).toBe(1);
+  expect(await db.auditLog.findFirst({where:{entityId:local.id}})).toMatchObject({
+    tenantId:club,actorUserId:"fictional-actor",action:"squad_membership_removed_from_person_workspace",
+  });
+  await db.tenantMembership.update({where:{tenantId_userId:{tenantId:club,userId:"fictional-actor"}},data:{isActive:false}});
+  try {
+    expect((await remove(deleteTrainer,person,trainer.id,trainer.updatedAt.toISOString(),"trainerMemberId")).status).toBe(403);
+    expect(await db.trainerTeamMember.count()).toBe(1);
+  } finally {
+    await db.tenantMembership.update({where:{tenantId_userId:{tenantId:club,userId:"fictional-actor"}},data:{isActive:true}});
+  }
+  expect((await remove(deleteTrainer,person,trainer.id,trainer.updatedAt.toISOString(),"trainerMemberId")).status).toBe(200);
+  expect(await db.auditLog.findFirst({where:{entityId:trainer.id}})).toMatchObject({
+    tenantId:club,actorUserId:"fictional-actor",action:"trainer_membership_removed_from_person_workspace",
+  });
 });
 
 test("assignment creation requires current manage authority, prevents duplicates and commits the audit", async()=>{
