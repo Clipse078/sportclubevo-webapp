@@ -1999,6 +1999,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/membership-categories/route.ts",
+    "urlPattern": "/api/membership-categories",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/news/[id]/media/route.ts",
     "urlPattern": "/api/news/[id]/media",
     "audience": "API"
