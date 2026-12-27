@@ -167,7 +167,7 @@ beforeEach(() => {
   mocks.listPlatformCommunicationTemplates.mockResolvedValue([
     { id: "tpl-1", name: "Standard Kampagne", kind: "CAMPAIGN", status: "ACTIVE" },
   ]);
-  mocks.resolveSponsorAudienceAuthorization.mockResolvedValue({ canViewSponsorData: true });
+  mocks.resolveSponsorAudienceAuthorization.mockResolvedValue({ canViewSponsorData: true, canSelectSponsorAudience: true });
   mocks.prismaSponsorFindMany.mockResolvedValue([]);
   global.fetch = mocks.fetch as unknown as typeof fetch;
   mocks.fetch.mockImplementation((url: RequestInfo | URL) => {
@@ -298,6 +298,59 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Neue Kampagne" })).toBeInTheDocument();
   });
 
+
+  it("does not query sponsor contacts or allow partner advertising with only campaign access", async () => {
+    mocks.resolveSponsorAudienceAuthorization.mockResolvedValue({ canViewSponsorData: false, canSelectSponsorAudience: false });
+    render(await NewCampaignPage({ searchParams: Promise.resolve({}) }));
+    expect(mocks.prismaSponsorFindMany).not.toHaveBeenCalled();
+    expect(screen.getByRole("option", { name: "Partnerwerbung" })).toBeDisabled();
+    expect(screen.queryByRole("radio", { name: "Sponsoren / Partner" })).toBeNull();
+  });
+
+  it("rejects a foreign or nonexistent direct sponsor preselection instead of defaulting to the whole club", async () => {
+    await expect(NewCampaignPage({ searchParams: Promise.resolve({ sponsorOrganisationId: "foreign" }) })).rejects.toThrow("NOT_FOUND");
+    expect(mocks.prismaSponsorFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: TENANT_ID, status: "ACTIVE", id: { in: ["foreign"] } },
+      select: expect.objectContaining({ contacts: expect.objectContaining({ where: { tenantId: TENANT_ID, isActive: true } }) }),
+    }));
+  });
+
+  it("rejects a direct contact not belonging to the selected active sponsor", async () => {
+    mocks.prismaSponsorFindMany.mockResolvedValue([{ id: "a", name: "Fiktiv", contacts: [] }]);
+    await expect(NewCampaignPage({ searchParams: Promise.resolve({ sponsorOrganisationId: "a", sponsorContactId: "foreign" }) })).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("opens a contact-only sponsor link without widening it to the entire sponsor organisation", async () => {
+    mocks.prismaSponsorFindMany.mockResolvedValue([{ id: "a", name: "Fiktiv", contacts: [{ id: "c", firstName: "Fiktiver", lastName: "Kontakt", isPrimary: true }] }]);
+    render(await NewCampaignPage({ searchParams: Promise.resolve({ sponsorOrganisationId: "a", sponsorContactId: "c" }) }));
+    expect(screen.getByText("Direkt · Fiktiver Kontakt")).toBeInTheDocument();
+    expect(screen.queryByText(/Organisationen · Fiktiv/)).toBeNull();
+  });
+
+  it("disables draft saving if the selected sponsor's rights were removed", () => {
+    render(<CampaignComposer targetGroups={[]} initialAudienceMode="SPONSORS" canPlanSponsorCampaign={false} />);
+    expect(screen.getByRole("button", {name:"Entwurf speichern"})).toBeDisabled();
+    expect(screen.queryByRole("button", {name:"Jetzt veröffentlichen"})).toBeNull();
+  });
+
+  it("does not overwrite a compound legacy sponsor audience with a simple selection", () => {
+    render(<CampaignComposer targetGroups={[]} canPlanSponsorCampaign campaignId="legacy" initialAudienceSpec={{
+      composition:"UNION",components:[{sponsor:{sponsorOrganisationIds:["a"]}},{structural:{wholeOrganisation:true}}]
+    }} />);
+    expect(screen.getByRole("button",{name:"Entwurf speichern"})).toBeDisabled();
+    expect(screen.queryByRole("button",{name:"Jetzt veröffentlichen"})).toBeNull();
+  });
+
+  it("does not downgrade partner advertising to a publishable draft through template application", async () => {
+    mocks.fetch.mockImplementation(async () => Response.json({template:{kind:"CAMPAIGN",bodyText:"Fiktiv"}}));
+    render(<CampaignComposer targetGroups={[]} canPlanSponsorCampaign campaignId="draft" templateOptions={[{id:"t",name:"Info"}]}
+      initialOrchestration={{schemaVersion:1,channels:{email:true,inApp:true,push:true},scheduling:{mode:"IMMEDIATE",scheduledAt:null},purpose:"PARTNER_ADVERTISING"}}/>);
+    expect(screen.getByLabelText("Zweck")).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Vorlage (optional)"), {target:{value:"t"}});
+    fireEvent.click(screen.getByRole("button",{name:"Vorlage übernehmen"}));
+    expect(await screen.findByRole("alert")).toHaveTextContent("separaten Entwurf");
+    expect(screen.queryByRole("button",{name:"Jetzt veröffentlichen"})).toBeNull();
+  });
   it("composer exposes sequential sections and publish actions", () => {
     render(
       <CampaignComposer
@@ -348,7 +401,7 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
     render(
       <CampaignComposer
         targetGroups={[]}
-        sponsorOrganisations={[
+        canPlanSponsorCampaign sponsorOrganisations={[
           {
             id: "s1",
             name: "Hauptsponsor AG",

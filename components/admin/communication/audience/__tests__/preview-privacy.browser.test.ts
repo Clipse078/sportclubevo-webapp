@@ -97,7 +97,7 @@ browserTest("drops old recipient previews and keeps Acceptance drafts explicit",
       const root=document.getElementById("root");
       createRoot(root).render(root.dataset.mode==="draft"
         ? <Composer draftOnly requireExplicitAudience targetGroups={[]}/>
-        : root.dataset.mode==="campaign" ? <CampaignComposer targetGroups={[]} sponsorOrganisations={[{id:"p",name:"Fiktiver Sponsor",contacts:[]}]} /> : <Fixture/>);
+        : root.dataset.mode==="campaign" ? <CampaignComposer targetGroups={[]} canPlanSponsorCampaign sponsorOrganisations={[{id:"p",name:"Fiktiver Sponsor",contacts:[]}]} /> : <Fixture/>);
     ` },
   });
   const browser = await chromium.launch({ executablePath, headless: true });

@@ -60,3 +60,13 @@ export function inferKampagnenAudienceEditorState(audience: CommunicationAudienc
     sponsorContactIds: [],
   };
 }
+
+/** The sponsor picker edits organisation/contact unions, not compound,
+ * category, domain-source or exclusion rules. Fail closed rather than
+ * round-tripping those richer legacy audiences as a wider simple selection. */
+export function isEditableSponsorAudience(audience: CommunicationAudienceSpec | undefined): boolean {
+  if (!audience || audience.composition !== "UNION" || audience.components.length !== 1) return false;
+  const component = audience.components[0];
+  if (!component?.sponsor || Object.keys(component).some(key => key !== "sponsor")) return false;
+  return !component.sponsor.sponsorCategoryIds?.length && !sponsorSelectorsAreEmpty(component.sponsor);
+}

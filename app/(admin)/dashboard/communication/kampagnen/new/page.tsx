@@ -9,10 +9,9 @@ import { CLUB_COMMUNICATION_SEND_ROUTE_PERMISSIONS } from "@/lib/communication/c
 import { requireCampaignSend } from "@/lib/communication/campaign/campaign-authorization";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { listZielgruppenForManagement } from "@/lib/communication/zielgruppen/management-service";
-import { resolveSponsorAudienceAuthorization } from "@/lib/sponsoring/sponsor-authorization";
+import { loadCampaignSponsorOptions, validSponsorPreselection } from "@/lib/communication/campaign/campaign-sponsor-options";
 import { resolvePlatformTemplateAuthorization } from "@/lib/communication/templates/platform-template-authorization";
 import { listPlatformCommunicationTemplates } from "@/lib/communication/templates/platform-template-service";
-import { prisma } from "@/lib/db/prisma";
 import { resolveTenantEventTimezone } from "@/lib/events/tenant-local-datetime";
 
 export const dynamic = "force-dynamic";
@@ -33,45 +32,26 @@ export default async function NewCampaignPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const source = params.engagementSponsor;
   const fromDesk = source !== undefined;
-  const selected = Array.from(new Set(Array.isArray(source) ? source : source ? [source] : []));
-  if (fromDesk && (!selected.length || selected.length > 50 || selected.some(id => !id.trim() || id.length > 128)
-      || params.sponsorOrganisationId !== undefined || params.sponsorContactId !== undefined)) notFound();
-  const sponsorOrganisationId =
-    typeof params.sponsorOrganisationId === "string" ? params.sponsorOrganisationId : undefined;
-  const sponsorContactIdsRaw = params.sponsorContactId;
-  const sponsorContactIds = Array.isArray(sponsorContactIdsRaw)
-    ? sponsorContactIdsRaw
-    : sponsorContactIdsRaw
-      ? [sponsorContactIdsRaw]
-      : [];
+  const direct = params.sponsorOrganisationId;
+  const contactsRaw = params.sponsorContactId;
+  const hasSponsorPreselect = fromDesk || direct !== undefined || contactsRaw !== undefined;
+  const selected = Array.from(new Set(Array.isArray(source) ? source : source ? [source] : typeof direct === "string" ? [direct] : []));
+  const sponsorContactIds = Array.from(new Set(Array.isArray(contactsRaw) ? contactsRaw : contactsRaw ? [contactsRaw] : []));
+  const invalidId = (id: string) => !id.trim() || id.trim() !== id || id.length > 128;
+  if (hasSponsorPreselect && (!selected.length || selected.length > 50 || sponsorContactIds.length > 50
+      || selected.some(invalidId) || sponsorContactIds.some(invalidId)
+      || Array.isArray(direct) || (fromDesk && (direct !== undefined || contactsRaw !== undefined))
+      || (!fromDesk && typeof direct !== "string"))) notFound();
 
   const targetGroups = await listZielgruppenForManagement({
     tenantId: tenant.id,
     statusFilter: "ACTIVE",
   });
 
-  const sponsorAuth = await resolveSponsorAudienceAuthorization({
-    tenantId: tenant.id,
-    tenantKey: tenant.key,
-    userId: session.user.id,
-  });
-
-  const sponsorOrganisations = sponsorAuth.canViewSponsorData
-    ? await prisma.sponsorOrganisation.findMany({
-        where: { tenantId: tenant.id, status: "ACTIVE", ...(fromDesk ? {id:{in:selected}} : {}) },
-        select: {
-          id: true,
-          name: true,
-          contacts: {
-            where: { tenantId: tenant.id, isActive: true },
-            select: { id: true, firstName: true, lastName: true, isPrimary: true },
-            orderBy: [{ isPrimary: "desc" }, { lastName: "asc" }],
-          },
-        },
-        orderBy: { name: "asc" },
-        take: 200,
-      })
-    : [];
+  const sponsorOptions = await loadCampaignSponsorOptions({
+    tenantId: tenant.id, tenantKey: tenant.key, userId: session.user.id,
+  }, hasSponsorPreselect ? selected : undefined);
+  if (hasSponsorPreselect && !validSponsorPreselection(sponsorOptions, selected, sponsorContactIds)) notFound();
 
   const templateAuthz = await resolvePlatformTemplateAuthorization({
     tenantId: tenant.id,
@@ -84,9 +64,6 @@ export default async function NewCampaignPage({ searchParams }: PageProps) {
         .filter((t) => t.kind === "CAMPAIGN" && (t.status === "ACTIVE" || t.status === "DRAFT"))
         .map((t) => ({ id: t.id, name: t.name }))
     : [];
-
-  if (fromDesk && (!sponsorAuth.canSelectSponsorAudience || sponsorOrganisations.length !== selected.length)) notFound();
-  const hasSponsorPreselect = fromDesk || Boolean(sponsorOrganisationId?.trim());
 
   return (
     <PageShell>
@@ -110,23 +87,14 @@ export default async function NewCampaignPage({ searchParams }: PageProps) {
             name: tg.name,
             status: tg.status,
           }))}
-          sponsorOrganisations={sponsorOrganisations.map((org) => ({
-            id: org.id,
-            name: org.name,
-            contacts: org.contacts.map((c) => ({
-              id: c.id,
-              displayName: `${c.firstName} ${c.lastName}`.trim(),
-              isPrimary: c.isPrimary,
-            })),
-          }))}
+          canPlanSponsorCampaign={sponsorOptions.canPlanSponsorCampaign}
+          sponsorOrganisations={sponsorOptions.organisations}
           templateOptions={templateOptions}
           canManageTemplates={templateAuthz.canManage}
           initialAudienceMode={hasSponsorPreselect ? "SPONSORS" : "WHOLE_ORG"}
           initialSponsorMode={hasSponsorPreselect ? "SELECTED" : "ALL_ACTIVE"}
-          initialSponsorOrganisationIds={
-            fromDesk ? selected : sponsorOrganisationId?.trim() ? [sponsorOrganisationId.trim()] : []
-          }
-          initialSponsorContactIds={sponsorContactIds.map((id) => id.trim()).filter(Boolean)}
+          initialSponsorOrganisationIds={sponsorContactIds.length ? [] : selected}
+          initialSponsorContactIds={sponsorContactIds}
           tenantTimezone={resolveTenantEventTimezone(tenant.timezone)}
         />
         </CommunicationContentSurface>

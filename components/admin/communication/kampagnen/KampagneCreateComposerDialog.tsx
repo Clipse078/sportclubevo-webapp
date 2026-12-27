@@ -6,6 +6,7 @@ import CampaignComposer from "@/components/admin/communication/campaign/Campaign
 export type KampagneComposerBootstrap = {
   tenantId: string;
   draftOnly?: boolean;
+  canPlanSponsorCampaign: boolean;
   tenantTimezone: string;
   targetGroups: { id: string; name: string; status: string }[];
   sponsorOrganisations: {

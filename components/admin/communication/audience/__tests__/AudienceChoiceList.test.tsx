@@ -139,7 +139,7 @@ it("ignores a late campaign preview after clearing the scope and retries a faile
 it("keeps a preselected sponsor campaign draft-only even when the purpose changes", async () => {
   const network = vi.fn(async () => Response.json({}));
   vi.stubGlobal("fetch", network);
-  render(<CampaignComposer targetGroups={[]} sponsorOrganisations={orgs}
+  render(<CampaignComposer targetGroups={[]} canPlanSponsorCampaign sponsorOrganisations={orgs}
     initialAudienceMode="SPONSORS" initialSponsorMode="SELECTED" initialSponsorContactIds={["one"]} />);
   for (const purpose of ["CLUB_INFORMATION", "PARTNER_ADVERTISING"]) {
     fireEvent.change(screen.getByLabelText("Zweck"), { target: { value: purpose } });

@@ -22,8 +22,7 @@ import { listZielgruppenForManagement } from "@/lib/communication/zielgruppen/ma
 import { resolveTenantEventTimezone } from "@/lib/events/tenant-local-datetime";
 import { resolvePlatformTemplateAuthorization } from "@/lib/communication/templates/platform-template-authorization";
 import { listPlatformCommunicationTemplates } from "@/lib/communication/templates/platform-template-service";
-import { resolveSponsorAudienceAuthorization } from "@/lib/sponsoring/sponsor-authorization";
-import { prisma } from "@/lib/db/prisma";
+import { loadCampaignSponsorOptions } from "@/lib/communication/campaign/campaign-sponsor-options";
 import {
   formatKampagnenChannelSummary,
   formatKampagnenCreator,
@@ -85,29 +84,9 @@ export default async function CampaignDetailPage({ params }: PageProps) {
         })
       : [];
 
-  const sponsorAuth = await resolveSponsorAudienceAuthorization({
-    tenantId: tenant.id,
-    tenantKey: tenant.key,
-    userId: session.user.id,
-  });
-
-  const sponsorOrganisations =
-    authz.canSend && sponsorAuth.canViewSponsorData
-      ? await prisma.sponsorOrganisation.findMany({
-          where: { tenantId: tenant.id, status: "ACTIVE" },
-          select: {
-            id: true,
-            name: true,
-            contacts: {
-              where: { tenantId: tenant.id, isActive: true },
-              select: { id: true, firstName: true, lastName: true, isPrimary: true },
-              orderBy: [{ isPrimary: "desc" }, { lastName: "asc" }],
-            },
-          },
-          orderBy: { name: "asc" },
-          take: 200,
-        })
-      : [];
+  const sponsorOptions = authz.canSend && (item.status === "DRAFT" || item.status === "READY")
+    ? await loadCampaignSponsorOptions({ tenantId: tenant.id, tenantKey: tenant.key, userId: session.user.id })
+    : { canPlanSponsorCampaign: false, organisations: [] };
 
   const templateAuthz = await resolvePlatformTemplateAuthorization({
     tenantId: tenant.id,
@@ -211,15 +190,8 @@ export default async function CampaignDetailPage({ params }: PageProps) {
                 name: tg.name,
                 status: tg.status,
               }))}
-              sponsorOrganisations={sponsorOrganisations.map((org) => ({
-                id: org.id,
-                name: org.name,
-                contacts: org.contacts.map((c) => ({
-                  id: c.id,
-                  displayName: `${c.firstName} ${c.lastName}`.trim(),
-                  isPrimary: c.isPrimary,
-                })),
-              }))}
+              canPlanSponsorCampaign={sponsorOptions.canPlanSponsorCampaign}
+              sponsorOrganisations={sponsorOptions.organisations}
               templateOptions={templateOptions}
               canManageTemplates={templateAuthz.canManage}
               campaignId={item.id}

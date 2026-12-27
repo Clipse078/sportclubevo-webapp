@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import CommunicationScheduleFields from "@/components/admin/communication/scheduling/CommunicationScheduleFields";
 import {
   inferKampagnenAudienceEditorState,
+  isEditableSponsorAudience,
   type KampagnenAudienceEditorMode,
 } from "@/lib/communication/campaign/kampagnen-audience-editor";
 import {
@@ -39,7 +40,7 @@ import { PersonalisationFieldInsert } from "@/components/admin/communication/per
 import { PersonalisationComposerPreview } from "@/components/admin/communication/personalisation/PersonalisationComposerPreview";
 import { insertPersonalisationAtSelection } from "@/lib/communication/personalisation/insert-personalisation-at-selection";
 import {
-  isPublicationPurpose, PARTNER_DRAFT_NOTICE, SPONSOR_AUDIENCE_NOTICE, publicationPurposeLabel, type PublicationPurpose,
+  hasSponsorAudience, isPublicationPurpose, PARTNER_DRAFT_NOTICE, SPONSOR_AUDIENCE_NOTICE, publicationPurposeLabel, type PublicationPurpose,
 } from "@/lib/communication/preferences/publication-purpose";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 
@@ -56,6 +57,7 @@ type TemplateOption = { id: string; name: string };
 type Props = {
   targetGroups: TargetGroupOption[];
   sponsorOrganisations?: SponsorOrganisationOption[];
+  canPlanSponsorCampaign?: boolean;
   templateOptions?: TemplateOption[];
   canManageTemplates?: boolean;
   campaignId?: string;
@@ -85,6 +87,7 @@ function sectionHeading(id: string, title: string) {
 
 export default function CampaignComposer({
   sponsorOrganisations = [],
+  canPlanSponsorCampaign = false,
   templateOptions = [],
   canManageTemplates = false,
   campaignId,
@@ -173,8 +176,12 @@ export default function CampaignComposer({
   );
   const advertisingDraft = purpose === "PARTNER_ADVERTISING" || audienceMode === "SPONSORS";
   const blockedDraftNotice = purpose === "PARTNER_ADVERTISING" ? PARTNER_DRAFT_NOTICE : SPONSOR_AUDIENCE_NOTICE;
-  const canDeliver = !draftOnly && !advertisingDraft;
-  const previewDisabled = !purpose || advertisingDraft;
+  const originalPartnerPurpose = Boolean(campaignId && initialOrchestration?.purpose === "PARTNER_ADVERTISING");
+  const originalSponsorAudience = Boolean(campaignId && hasSponsorAudience(initialAudienceSpec));
+  const unsupportedSponsorAudience = originalSponsorAudience && !isEditableSponsorAudience(initialAudienceSpec);
+  const sponsorAccessMissing = !canPlanSponsorCampaign && (advertisingDraft || originalPartnerPurpose || originalSponsorAudience);
+  const canDeliver = !draftOnly && !advertisingDraft && !originalPartnerPurpose && !originalSponsorAudience;
+  const previewDisabled = !purpose || advertisingDraft || originalPartnerPurpose || originalSponsorAudience;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scheduleEnabled, setScheduleEnabled] = useState(false);
@@ -245,8 +252,8 @@ export default function CampaignComposer({
     };
   }
 
-  const choices = useMemo(() => sponsorChoices(sponsorOrganisations, selectedSponsorOrgIds, selectedSponsorContactIds),
-    [sponsorOrganisations, selectedSponsorOrgIds, selectedSponsorContactIds]);
+  const choices = useMemo(() => sponsorChoices(canPlanSponsorCampaign ? sponsorOrganisations : [], selectedSponsorOrgIds, selectedSponsorContactIds),
+    [canPlanSponsorCampaign, sponsorOrganisations, selectedSponsorOrgIds, selectedSponsorContactIds]);
   const audienceSummaryLabel = useMemo(() => {
     if (audienceMode !== "SPONSORS") {
       if (audiencePreview?.audienceSummary) return audiencePreview.audienceSummary;
@@ -256,10 +263,12 @@ export default function CampaignComposer({
       }
       return "Empfängerauswahl";
     }
+    if (!canPlanSponsorCampaign) return "Zugriff nicht verfügbar";
     if (sponsorMode === "ALL_ACTIVE") return "Alle aktiven Sponsoren / Partner";
     return sponsorSummary(selectedSponsorOrgIds, selectedSponsorContactIds, choices);
   }, [
     audienceMode,
+    canPlanSponsorCampaign,
     audiencePreview,
     audienceSelection,
     selectedSponsorOrgIds,
@@ -295,6 +304,18 @@ export default function CampaignComposer({
       if (template.kind !== "CAMPAIGN") {
         throw new Error("Diese Vorlage ist nicht für Kampagnen.");
       }
+      const templateSponsor = hasSponsorAudience(template.audienceSpecJson);
+      const templatePartner = template.orchestrationMetaJson?.purpose === "PARTNER_ADVERTISING";
+      if (templateSponsor && !isEditableSponsorAudience(template.audienceSpecJson)) {
+        throw new Error("Diese Sponsor-Zielgruppe kann im Kampagneneditor nicht sicher bearbeitet werden.");
+      }
+      if ((templateSponsor || templatePartner) && !canPlanSponsorCampaign) {
+        throw new Error("Diese Vorlage erfordert Zugriff auf Sponsoring.");
+      }
+      if ((originalPartnerPurpose && !templatePartner) || (originalSponsorAudience && !templateSponsor)) {
+        throw new Error("Die Sponsor-Zuordnung dieses Entwurfs bleibt erhalten. Erstellen Sie einen separaten Entwurf.");
+      }
+      if (templatePartner) setPurpose("PARTNER_ADVERTISING");
       setInternalName(template.internalName?.trim() || internalName);
       setSubject(template.subject?.trim() || "");
       setBodyText(template.bodyText);
@@ -330,6 +351,10 @@ export default function CampaignComposer({
   }
 
   async function saveDraft(): Promise<string> {
+    if (sponsorAccessMissing || unsupportedSponsorAudience) throw new Error("Sponsor-Zielgruppe kann nicht sicher bearbeitet werden.");
+    if ((originalPartnerPurpose && purpose !== "PARTNER_ADVERTISING") || (originalSponsorAudience && audienceMode !== "SPONSORS")) {
+      throw new Error("Dieser Sponsor-Entwurf kann nicht umgewidmet werden.");
+    }
     if (!purpose) throw new Error("Bitte wählen Sie den Zweck der Kampagne.");
     if (audienceMode !== "SPONSORS" && communicationAudienceSelectionIsEmpty(audienceSelection)) {
       throw new Error("Bitte wählen Sie eine Zielgruppe für den Entwurf.");
@@ -575,9 +600,9 @@ export default function CampaignComposer({
         <label className="block max-w-sm text-sm">
           <span className="mb-1 block font-medium">Zweck</span>
           <select className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
-            value={purpose ?? ""} disabled={busy}
+            value={purpose ?? ""} disabled={busy || originalPartnerPurpose || sponsorAccessMissing}
             onChange={event => {
-              if (!isPublicationPurpose(event.target.value)) return;
+              if (!isPublicationPurpose(event.target.value) || (event.target.value === "PARTNER_ADVERTISING" && !canPlanSponsorCampaign)) return;
               setPurpose(event.target.value);
               setAudiencePreview(null);
               setLargeAudienceConfirmed(false);
@@ -585,10 +610,13 @@ export default function CampaignComposer({
             }}>
             <option value="" disabled>Bitte wählen</option>
             <option value="CLUB_INFORMATION">{publicationPurposeLabel.CLUB_INFORMATION}</option>
-            <option value="PARTNER_ADVERTISING">{publicationPurposeLabel.PARTNER_ADVERTISING}</option>
+            <option value="PARTNER_ADVERTISING" disabled={!canPlanSponsorCampaign}>{publicationPurposeLabel.PARTNER_ADVERTISING}</option>
           </select>
         </label>
         {advertisingDraft && <p role="status" className="text-sm font-medium">{blockedDraftNotice}</p>}
+        {unsupportedSponsorAudience && <p role="alert" className="text-sm">Diese bestehende Sponsor-Zielgruppe kann hier nicht sicher bearbeitet werden.</p>}
+        {!canPlanSponsorCampaign && <p className="text-xs text-[var(--text-2)]">Partnerwerbung und Sponsor-Zielgruppen erfordern Zugriff auf Sponsoring.</p>}
+        {(originalPartnerPurpose || originalSponsorAudience) && <p className="text-xs text-[var(--text-2)]">Für einen anderen Zweck oder eine andere Zielgruppenart erstellen Sie einen separaten Entwurf.</p>}
         <fieldset disabled={busy} className="min-w-0 space-y-3">
           <legend className="sr-only">Zielgruppe wählen</legend>
           <label className="flex items-center gap-2 text-sm">
@@ -596,6 +624,7 @@ export default function CampaignComposer({
               type="radio"
               name="audienceMode"
               checked={audienceMode !== "SPONSORS"}
+              disabled={originalSponsorAudience || sponsorAccessMissing}
               onChange={() => {
                 setAudienceMode("WHOLE_ORG");
                 invalidateReview();
@@ -603,7 +632,7 @@ export default function CampaignComposer({
             />
             Mitglieder / Verein
           </label>
-          {sponsorOrganisations.length > 0 ? (
+          {canPlanSponsorCampaign ? (
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="radio"
@@ -635,7 +664,7 @@ export default function CampaignComposer({
             disabled={busy}
           />
         ) : null}
-        {audienceMode === "SPONSORS" ? (
+        {audienceMode === "SPONSORS" && canPlanSponsorCampaign ? (
           <div className="space-y-3">
             <p className="text-xs text-[var(--text-2)]">{KAMPAGNE_SPONSOR_COMMERCIAL_NOTICE}</p>
             <label className="flex min-h-11 items-center gap-2 text-sm">
@@ -867,7 +896,7 @@ export default function CampaignComposer({
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap [&>button]:min-h-11 [&>button]:whitespace-normal">
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || sponsorAccessMissing || unsupportedSponsorAudience}
           onClick={() => void handleAction("draft")}
           className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium"
         >
@@ -892,7 +921,7 @@ export default function CampaignComposer({
             Jetzt veröffentlichen
           </button>
         ))}
-        {canSaveAsTemplate && campaignId ? (
+        {canSaveAsTemplate && campaignId && !sponsorAccessMissing ? (
           <button
             type="button"
             disabled={busy}

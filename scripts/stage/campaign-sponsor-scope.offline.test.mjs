@@ -72,3 +72,19 @@ test("direct sponsor selections remain exact tenant and active, never publishabl
   await expect(publishCampaign({tenantId,campaignId:id,senderUserId})).rejects.toThrow("Sponsor-Zielgruppen");
   expect(transport.resolve).not.toHaveBeenCalled();
 });
+
+test("sponsor option rows fail closed for unrelated membership and malformed nested contact tenant",async()=>{
+  const {loadCampaignSponsorOptions,validSponsorPreselection}=await import("../../lib/communication/campaign/campaign-sponsor-options");
+  await db.sponsorContact.createMany({data:[
+    {id:"picker-valid",tenantId,sponsorOrganisationId:"fixture-sponsor",firstName:"Fictional",lastName:"Valid",email:"private@example.invalid"},
+    {id:"picker-inactive",tenantId,sponsorOrganisationId:"fixture-sponsor",firstName:"Fictional",lastName:"Inactive",isActive:false},
+    {id:"picker-foreign",tenantId:foreign,sponsorOrganisationId:"fixture-sponsor",firstName:"Fictional",lastName:"Foreign"},
+  ]});
+  const result=await loadCampaignSponsorOptions({tenantId,tenantKey:tenantId,userId:senderUserId});
+  expect(result.canPlanSponsorCampaign).toBe(true);
+  expect(result.organisations.map(row=>row.id)).toEqual(["fixture-sponsor"]);
+  expect(result.organisations[0].contacts).toEqual([{id:"picker-valid",displayName:"Fictional Valid",isPrimary:false}]);
+  expect(validSponsorPreselection(result,["fixture-sponsor"],["picker-foreign"])).toBe(false);
+  expect(validSponsorPreselection(result,["fixture-sponsor"],["picker-valid"])).toBe(true);
+  expect(await loadCampaignSponsorOptions({tenantId,tenantKey:tenantId,userId:ordinary})).toEqual({canPlanSponsorCampaign:false,organisations:[]});
+});
