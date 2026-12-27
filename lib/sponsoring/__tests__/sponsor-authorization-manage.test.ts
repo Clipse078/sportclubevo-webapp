@@ -10,7 +10,7 @@ vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
   readFreshRecordSources: async () => {
     const effective = await mocks.getEffectivePermissions();
-    return effective && { denied: new Set(), ...effective };
+    return effective && { denied: new Set(), legacyDomainAdmin: false, ...effective };
   },
   createEffectivePermissionResolver: () => ({
     getEffectivePermissions: mocks.getEffectivePermissions,
@@ -48,8 +48,7 @@ describe("resolveSponsorAudienceAuthorization manage gate", () => {
   });
 
   it("grants manage for club admin without explicit sponsoring.manage", async () => {
-    mocks.getEffectivePermissions.mockResolvedValue({ tenant: [], platform: [] });
-    mocks.isTenantClubAdmin.mockResolvedValue(true);
+    mocks.getEffectivePermissions.mockResolvedValue({ tenant: [], platform: [], legacyDomainAdmin: true });
 
     const auth = await resolveSponsorAudienceAuthorization({
       tenantId: "t1",

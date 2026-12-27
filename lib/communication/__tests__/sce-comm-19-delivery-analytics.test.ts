@@ -57,7 +57,7 @@ vi.mock("@/lib/db/prisma", () => ({
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
   readFreshRecordSources: async () => {
     const effective = await mocks.getEffectivePermissions();
-    return effective && { denied: new Set(), ...effective };
+    return effective && { denied: new Set(), legacyDomainAdmin: false, ...effective };
   },
   createEffectivePermissionResolver: () => ({
     getEffectivePermissions: mocks.getEffectivePermissions,

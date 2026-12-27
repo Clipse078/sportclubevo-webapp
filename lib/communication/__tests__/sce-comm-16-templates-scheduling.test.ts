@@ -81,6 +81,12 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  readFreshRecordSources: async (_db: unknown, input: {tenantId:string;tenantKey:string;userId:string}) => {
+    if (!await mocks.tenantMembership.findFirst({where:{tenantId:input.tenantId,userId:input.userId,
+      isActive:true,tenant:{key:input.tenantKey,status:"ACTIVE"},user:{isActive:true}},select:{id:true}})) return null;
+    const effective=await mocks.getEffectivePermissions();
+    return effective && {denied:new Set(),legacyDomainAdmin:false,...effective};
+  },
   createEffectivePermissionResolver: () => ({
     getEffectivePermissions: mocks.getEffectivePermissions,
   }),

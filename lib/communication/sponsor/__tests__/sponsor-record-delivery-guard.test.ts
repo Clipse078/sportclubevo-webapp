@@ -104,27 +104,30 @@ describe("fresh transactional sponsor send authority", () => {
     expect(await check()).toBe(false);
   });
   it("keeps admin management path strictly scoped and never treats it as reply authority alone", async () => {
-    db.userRole.findMany.mockResolvedValue([role([PERMISSIONS.COMMUNICATION_INBOX_REPLY])]);
-    db.userRole.count.mockResolvedValueOnce(1);
+    const reply = role([PERMISSIONS.COMMUNICATION_INBOX_REPLY]);
+    const admin = { ...role([]), role:{key:"club_admin__a",isSystem:true,rolePermissions:[]} };
+    db.userRole.findMany.mockResolvedValue([reply,admin]);
     expect(await check()).toBe(true);
-    expect(db.userRole.count).toHaveBeenCalledExactlyOnceWith({where:{
-      userId:scope.actorUserId,orgUnitId:null,scopeMode:null,user:{isActive:true},OR:[
-        {tenantId:null,orgUnitId:null,scopeMode:null,user:{isActive:true},role:{key:"super_admin",scope:"PLATFORM",tenantId:null,isArchived:false,isTemplate:false}},
-        {tenantId:scope.tenantId,orgUnitId:null,scopeMode:null,role:{key:"club_admin__a",scope:"TENANT",tenantId:scope.tenantId,isArchived:false,isTemplate:false,isSystem:true}},
-      ],
-    }});
-    db.userRole.findMany.mockResolvedValueOnce([]);
-    db.userRole.count.mockResolvedValueOnce(1);
+    // The same filtered roles provide the canonical administrator metadata
+    // and effective reply rights; no second count against another snapshot.
+    expect(db.userRole.findMany.mock.calls[0]![0].select.role.select).toMatchObject({key:true,isSystem:true});
+    expect(db.userRole.count).not.toHaveBeenCalled();
+    db.userRole.findMany.mockResolvedValueOnce([admin]);
     expect(await check()).toBe(false);
-    expect(db.userRole.count).toHaveBeenCalledTimes(1);
+    db.userRole.findMany.mockResolvedValueOnce([reply,{...admin,role:{...admin.role,isSystem:false}}]);
+    expect(await check()).toBe(false);
+    db.userRole.findMany.mockResolvedValueOnce([reply,{...admin,tenantId:"club-b"}]);
+    expect(await check()).toBe(false);
+    expect(db.userRole.count).not.toHaveBeenCalled();
   });
   it("never restores an explicitly denied sponsoring capability via the legacy admin fallback", async () => {
-    db.userRole.count.mockResolvedValue(1);
+    const admin = { ...role([]), role:{key:"club_admin__a",isSystem:true,rolePermissions:[]} };
+    db.userRole.findMany.mockResolvedValue([role([PERMISSIONS.COMMUNICATION_INBOX_REPLY]),admin]);
     db.userPermissionOverride.findMany.mockResolvedValue([override(PERMISSIONS.SPONSORING_MANAGE,"DENY")]);
     expect(await check()).toBe(false);
     expect(db.userRole.count).not.toHaveBeenCalled();
     expect(db.sponsorOrganisation.findFirst).not.toHaveBeenCalled();
-    db.userRole.findMany.mockResolvedValueOnce([role([PERMISSIONS.COMMUNICATION_INBOX_VIEW])]);
+    db.userRole.findMany.mockResolvedValueOnce([role([PERMISSIONS.COMMUNICATION_INBOX_VIEW]),admin]);
     db.userPermissionOverride.findMany.mockResolvedValueOnce([override(PERMISSIONS.SPONSORING_VIEW,"DENY")]);
     expect(await hasSponsorRecordViewAuthority(tx, scope)).toBe(false);
     expect(db.userRole.count).not.toHaveBeenCalled();

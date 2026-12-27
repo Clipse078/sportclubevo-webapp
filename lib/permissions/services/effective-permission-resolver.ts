@@ -1,4 +1,6 @@
 import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
+import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
+import { PLATFORM_SUPERADMIN_ROLE_KEY } from "@/lib/security/platform-superadmin";
 /**
  * RPERM-03 — Effective Permission Resolver
  *
@@ -497,6 +499,8 @@ function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in:
       tenantId: true,
       role: {
         select: {
+          key: true,
+          isSystem: true,
           rolePermissions: {
             select: {
               permission: {
@@ -918,14 +922,15 @@ export async function readFreshRecordPermissions(
   return snapshot && { platform: snapshot.platform, tenant: snapshot.tenant };
 }
 
-/** Internal, uncached diagnostic for the authorised access editor. The
- * pre-override baseline must never be used for authorisation or sessions. */
+/** Uncached record snapshot for the authorised access editor and existing
+ * domain guards. The pre-override baseline is diagnostic only; the canonical
+ * admin flag is not a general permission grant. */
 export async function readFreshRecordSources(
   db: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">,
   input: { tenantId: string; tenantKey: string; userId: string },
-): Promise<(EffectivePermissionsResult & { inherited: ReadonlySet<string>; denied: ReadonlySet<string> }) | null> {
+): Promise<(EffectivePermissionsResult & { inherited: ReadonlySet<string>; denied: ReadonlySet<string>; legacyDomainAdmin: boolean }) | null> {
   const { tenantId, tenantKey, userId } = input;
-  if (!tenantId || !tenantKey || !userId) return null;
+  if (!tenantId || !tenantKey.trim() || !userId) return null;
   const member = await db.tenantMembership.findFirst({
     where: { tenantId, userId, isActive: true, user: { isActive: true },
       tenant: { key: tenantKey, status: "ACTIVE" } },
@@ -937,7 +942,14 @@ export async function readFreshRecordSources(
   ]);
   const role = mapRoleRows(roles, tenantId);
   const individual = mapOverrideRows(overrides);
+  const adminKey = getTenantClubAdminRoleKey(tenantKey);
+  // roleRows already filters live unscoped, non-template, exact-owner roles.
+  // Reuse that same snapshot; no extra administrator query or mixed revision.
+  const legacyDomainAdmin = roles.some(row =>
+    (row.tenantId === null && row.role.key === PLATFORM_SUPERADMIN_ROLE_KEY) ||
+    (row.tenantId === tenantId && row.role.key === adminKey && row.role.isSystem));
   return {
+    legacyDomainAdmin,
     inherited: role.tenantRoleBaseline,
     denied: new Set(individual.filter(row => row.effect === "DENY").map(row => row.permissionKey)),
     platform: [...role.platform].sort(),

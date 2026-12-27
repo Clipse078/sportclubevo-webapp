@@ -5,10 +5,6 @@
 import { prisma } from "@/lib/db/prisma";
 import { clubDomainCapabilities } from "@/lib/permissions/domain-access-policy";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
-import {
-  isPlatformSuperAdmin,
-  isTenantClubAdmin,
-} from "@/lib/teams/team-document-auth";
 import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
 
 export type ClubCommunicationAuthorization = {
@@ -32,12 +28,9 @@ export async function resolveClubCommunicationAuthorization(input: {
     ...input, canView: false, canSend: false,
     canViewEngagementDetail: false, engagementDetailDenied: true, canManageDrafts: false,
   };
-  const [isSuperAdmin, isClubAdmin] = await Promise.all([
-    isPlatformSuperAdmin(input.userId),
-    isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
-  ]);
 
-  return { ...input, ...clubDomainCapabilities(effective, isSuperAdmin || isClubAdmin) };
+
+  return { ...input, ...clubDomainCapabilities(effective, effective.legacyDomainAdmin) };
 }
 
 export async function requireClubCommunicationView(input: {

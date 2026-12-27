@@ -34,10 +34,20 @@ export function clubDomainCapabilities(effective: Sources, admin: boolean) {
   return { canView, canSend, canManageDrafts: canSend, canViewEngagementDetail, engagementDetailDenied };
 }
 
+export function templateDomainCapabilities(effective: Sources, admin: boolean) {
+  const has = (key: string) => effective.tenant.includes(key);
+  const adminManage = admin && !effective.denied.has(P.COMMUNICATION_TEMPLATES_MANAGE);
+  const adminView = admin && !effective.denied.has(P.COMMUNICATION_TEMPLATES_VIEW);
+  const directManage = has(P.COMMUNICATION_TEMPLATES_MANAGE);
+  const canView = directManage || has(P.COMMUNICATION_TEMPLATES_VIEW) || adminView;
+  return { canView, canManage: canView && (directManage || adminManage) };
+}
+
 export function domainCapabilityReview(effective: Sources, admin: boolean) {
   return {
     sponsoring: sponsorDomainCapabilities(effective, admin),
     communication: clubDomainCapabilities(effective, admin),
+    templates: templateDomainCapabilities(effective, admin),
     legacyAdministratorRule: admin,
   };
 }

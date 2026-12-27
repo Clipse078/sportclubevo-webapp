@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { accessDatabase } from "./access-memory.mjs";
 import { PERMISSIONS as P } from "../../lib/permissions/permissions";
 import { resolveSponsorAudienceAuthorization } from "../../lib/sponsoring/sponsor-authorization";
+import { resolvePlatformTemplateAuthorization } from "../../lib/communication/templates/platform-template-authorization";
 import { readAccessMatrix } from "../../lib/permissions/access-matrix-actions";
 import { resolveClubCommunicationAuthorization } from "../../lib/communication/club/club-communication-authorization";
 const state = vi.hoisted(() => ({ user: {id:"admin",activeTenantId:"club"} }));
@@ -14,8 +15,9 @@ let fixture, db;
 const scope = { tenantId: "club", tenantKey: "club", userId: "admin" };
 const sponsor = (overrides = {}) => resolveSponsorAudienceAuthorization({...scope,...overrides});
 const club = (overrides = {}) => resolveClubCommunicationAuthorization({...scope,...overrides});
+const template = (overrides = {}) => resolvePlatformTemplateAuthorization({...scope,...overrides});
 const keys = [P.SPONSORING_VIEW,P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_VIEW,
-  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS];
+  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE];
 
 beforeAll(async () => {
   fixture = await accessDatabase();
@@ -29,7 +31,7 @@ beforeAll(async () => {
     {id:"sender",key:"synthetic_sender",name:"Sender",scope:"TENANT",tenantId:"club"},
     {id:"platform",key:"super_admin",name:"Platform",scope:"PLATFORM"},
   ]});
-  await db.rolePermission.createMany({data:[P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_SEND].map(permissionId=>({permissionId,roleId:"sender"}))});
+  await db.rolePermission.createMany({data:[P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_TEMPLATES_MANAGE].map(permissionId=>({permissionId,roleId:"sender"}))});
   await db.rolePermission.createMany({data:[P.USERS_VIEW,P.USERS_MANAGE_MEMBERSHIPS].map(permissionId=>({permissionId,roleId:"admin"}))});
   await db.userRole.createMany({data:[{userId:"admin",roleId:"admin",tenantId:"club"},{userId:"sender",roleId:"sender",tenantId:"club"},{userId:"platform",roleId:"platform"}]});
 });
@@ -80,6 +82,7 @@ test("authorized access review projects exactly the actual domain rules, before 
     const { tenantId, tenantKey, userId: subject, ...communication } = actualClub;
     expect(result.review.domainCapabilities.sponsoring).toEqual(await sponsor({userId}));
     expect(result.review.domainCapabilities.communication).toEqual(communication);
+    expect(result.review.domainCapabilities.templates).toEqual(await template({userId}));
     expect(subject).toBe(userId);
     expect(tenantId).toBe("club");
     expect(tenantKey).toBe("club");
@@ -90,5 +93,15 @@ test("authorized access review projects exactly the actual domain rules, before 
     await deny(userId,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL,async()=>{
       expect((await check(userId)).communication).toMatchObject({canSend:true,engagementDetailDenied:true,canViewEngagementDetail:false});
     });
+  }
+});
+
+test("template write fallback is independent of reading and cannot restore explicit denials", async () => {
+  for (const userId of ["admin","sender","platform"]) {
+    expect(await template({userId})).toEqual({canView:true,canManage:true});
+    await deny(userId,P.COMMUNICATION_TEMPLATES_MANAGE,async()=>{
+      expect(await template({userId})).toEqual({canView:userId!=="sender",canManage:false});
+    });
+    expect(await template({userId,tenantId:"other",tenantKey:"other"})).toEqual({canView:false,canManage:false});
   }
 });

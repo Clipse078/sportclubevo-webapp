@@ -2,8 +2,6 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { tenantAdminAssignment } from "@/lib/roles/tenant-admin-recovery";
-import { usablePlatformSuperAdminWhere } from "@/lib/security/platform-superadmin";
 import { INBOX_REPLY_PERMISSIONS, INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 import { resolveSponsorRecordRecipients } from "@/lib/communication/sponsor/sponsor-record-recipient-evidence";
 
@@ -30,16 +28,7 @@ async function hasSponsorRecordAuthority(
     // never recreate an explicitly revoked sponsoring permission.
     if (effective.denied.has(PERMISSIONS.SPONSORING_MANAGE) ||
       (mode === "VIEW" && effective.denied.has(PERMISSIONS.SPONSORING_VIEW))) return false;
-    const admin = await tx.userRole.count({
-      where: {
-        userId: actorUserId, orgUnitId: null, scopeMode: null, user: { isActive: true },
-        OR: [
-          usablePlatformSuperAdminWhere,
-          tenantAdminAssignment(tenantId, tenantKey),
-        ],
-      },
-    });
-    if (!admin) return false;
+    if (!effective.legacyDomainAdmin) return false;
   }
   return true;
 }

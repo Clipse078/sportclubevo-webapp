@@ -5,10 +5,6 @@
 import { prisma } from "@/lib/db/prisma";
 import { sponsorDomainCapabilities } from "@/lib/permissions/domain-access-policy";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
-import {
-  isPlatformSuperAdmin,
-  isTenantClubAdmin,
-} from "@/lib/teams/team-document-auth";
 import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
 
 export type SponsorAudienceAuthorization = {
@@ -29,13 +25,10 @@ export async function resolveSponsorAudienceAuthorization(input: {
     canViewSponsorData: false, canSelectSponsorAudience: false,
     canManageSponsorData: false, canDeleteSponsorData: false,
   };
-  const [isSuperAdmin, isClubAdmin] = await Promise.all([
-    isPlatformSuperAdmin(input.userId),
-    isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
-  ]);
+
 
   // Current system-role fallback is still subject to explicit DENY.
-  return sponsorDomainCapabilities(effective, isSuperAdmin || isClubAdmin);
+  return sponsorDomainCapabilities(effective, effective.legacyDomainAdmin);
 }
 
 export async function requireSponsorAudienceSelect(input: {

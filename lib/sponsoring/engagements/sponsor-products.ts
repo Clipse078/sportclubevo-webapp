@@ -1,8 +1,6 @@
 "use server";
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { tenantAdminAssignment } from "@/lib/roles/tenant-admin-recovery";
-import { usablePlatformSuperAdminWhere } from "@/lib/security/platform-superadmin";
 import { prisma } from "@/lib/db/prisma";
 import { productList } from "@/lib/finance/invoicing/pricing";
 import { requireFinanceAdmin, requireFinanceView } from "@/lib/finance/finance-authorization";
@@ -41,12 +39,7 @@ export async function loadSponsorPricesAction(expectedTenant: unknown, sponsorId
       if (!permissions.tenant.includes(PERMISSIONS.SPONSORING_MANAGE)) {
         // Revalidate the existing admin fallback with exact unarchived roles.
         if (permissions.denied.has(PERMISSIONS.SPONSORING_MANAGE) ||
-            !authorization.canDeleteSponsorData || !await tx.userRole.count({
-          where:{userId,orgUnitId:null,scopeMode:null,user:{isActive:true},OR:[
-            usablePlatformSuperAdminWhere,
-            tenantAdminAssignment(tenantId,tenantKey),
-          ]},
-        })) return hidden;
+            !authorization.canDeleteSponsorData || !permissions.legacyDomainAdmin) return hidden;
       }
       const sponsor = await tx.sponsorOrganisation.findFirst({
         where:{tenantId,id:sponsorId,status:"ACTIVE"}, select:{id:true},
