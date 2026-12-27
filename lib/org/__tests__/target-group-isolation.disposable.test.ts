@@ -3,9 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Prisma } from "@prisma/client";
 import {
   cleanupTestFixtures, createTestTenant, createTestUser, createTestMembership,
-  createTenantRoleFixture, uniqueSuffix, prisma,
+  createTenantRoleFixture, uniqueSuffix, prisma, ensurePermission,
 } from "@/lib/roles/__tests__/test-helpers";
 import { resolveTargetGroup } from "../target-group-resolver";
+import { resolveSenderCommunicationScope } from "@/lib/communication/platform/recipient-resolution/sender-communication-scope";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { loadTargetGroupIds } from "../queries";
 import { resolveOrgUnitAudiencePersonIds, resolveRoleAudiencePersonIds, resolveTeamAudiencePersonIds } from "@/lib/requirements/requirement-audience-resolvers";
 
@@ -155,6 +157,38 @@ describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 targe
     for (const invalid of [foreign.id, archived.id, template.id]) {
       await expect(resolveRoleAudiencePersonIds(a, [local.id, invalid])).rejects.toThrow("INVALID_ROLE_AUDIENCE");
     }
+  });
+  it("real sender access distinguishes player preview, trainer dispatch, and foreign or revoked membership", async () => {
+    const team = { tenantId: a, senderUserId: ua, context: { kind: "TEAM", teamId: teamA } } as const;
+    expect((await resolveSenderCommunicationScope({ ...team, mode: "PREVIEW" })).scope.allowedSubjectPersonIds).toEqual(new Set([pa]));
+    expect((await resolveSenderCommunicationScope({ ...team, mode: "DISPATCH" })).scope.allowedSubjectPersonIds.size).toBe(0);
+    const season = await prisma.teamSeason.findFirstOrThrow({ where: { teamId: teamA, season: { isActive: true } } });
+    const trainer = await prisma.trainerTeamMember.create({ data: { teamSeasonId: season.id, personId: pa } });
+    try {
+      expect((await resolveSenderCommunicationScope({ ...team, mode: "DISPATCH" })).scope.allowedSubjectPersonIds).toEqual(new Set([pa]));
+      expect((await resolveSenderCommunicationScope({ ...team, senderUserId: ub, mode: "DISPATCH" })).scope.allowedSubjectPersonIds.size).toBe(0);
+      expect((await resolveSenderCommunicationScope({ ...team, context: { kind: "TEAM", teamId: teamB }, mode: "PREVIEW" })).scope.allowedSubjectPersonIds.size).toBe(0);
+      await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: ua }, data: { isActive: false } });
+      expect((await resolveSenderCommunicationScope({ ...team, mode: "DISPATCH" })).scope.allowedSubjectPersonIds.size).toBe(0);
+    } finally {
+      await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: ua }, data: { isActive: true } });
+      await prisma.trainerTeamMember.delete({ where: { id: trainer.id } });
+    }
+  });
+  it("real direct sender scope denies inactive membership and mismatched unit attribution", async () => {
+    const synthetic = await createTestUser("sender"); userIds.push(synthetic.id);
+    await createTestMembership(a, synthetic.id);
+    const self = await prisma.person.create({ data: { tenantId: a, userId: synthetic.id, firstName: "Synthetic", lastName: "Sender" } });
+    await ensurePermission(PERMISSIONS.COMMUNICATION_TEAM_SEND);
+    const role = await createTenantRoleFixture({ tenantId: a, name: "Synthetic send", permissionKeys: [PERMISSIONS.COMMUNICATION_TEAM_SEND] });
+    await prisma.userRole.create({ data: { tenantId: a, userId: synthetic.id, roleId: role.id } });
+    await prisma.orgUnitMembership.create({ data: { tenantId: a, orgUnitId: unitA, userId: synthetic.id, personId: pa } });
+    const input = { tenantId: a, senderUserId: synthetic.id, context: { kind: "DIRECT", tenantId: a }, mode: "DISPATCH" } as const;
+    expect((await resolveSenderCommunicationScope(input)).scope.allowedSubjectPersonIds).toEqual(new Set([self.id]));
+    await prisma.orgUnitMembership.create({ data: { tenantId: a, orgUnitId: unitA, userId: synthetic.id, personId: self.id } });
+    expect((await resolveSenderCommunicationScope(input)).scope.allowedSubjectPersonIds).toEqual(new Set([self.id, pa]));
+    await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: synthetic.id }, data: { isActive: false } });
+    expect((await resolveSenderCommunicationScope(input)).scope.allowedSubjectPersonIds.size).toBe(0);
   });
   it("uses v2 canonical include/exclude rules rather than the compatibility include-only clause", async () => {
     const id = await group({

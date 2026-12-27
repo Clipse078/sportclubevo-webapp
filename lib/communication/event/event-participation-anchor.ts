@@ -127,7 +127,7 @@ export async function resolveTeamIdForEventContextRef(input: {
   if (event?.teamId) return event.teamId;
 
   const training = await prisma.trainingSession.findFirst({
-    where: { id: input.contextEventId, tenantId: input.tenantId },
+    where: { id: input.contextEventId, tenantId: input.tenantId, teamSeason: { team: { tenantId: input.tenantId, isActive: true } } },
     select: { teamSeason: { select: { teamId: true } } },
   });
   return training?.teamSeason.teamId ?? null;

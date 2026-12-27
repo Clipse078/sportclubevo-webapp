@@ -128,6 +128,7 @@ export async function resolveCommunicationRecipients(
     tenantId: input.tenantId,
     senderUserId: input.senderActor.userId,
     context: input.context,
+    mode: input.mode,
   });
 
   const scopedIds = intersectAudienceWithSenderScope(
@@ -341,6 +342,7 @@ export async function resolveCommunicationRecipientsForDispatch(
           tenantId: input.tenantId,
           senderUserId: input.senderActor.userId,
           context: input.context,
+          mode: "DISPATCH",
         })
       ).scope,
       category: input.category,

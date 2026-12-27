@@ -9,10 +9,12 @@ import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-admi
 import type { SenderCommunicationScope } from "@/lib/communication/platform/authorization/communication-authorization";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 import {
+  activeAudienceUnitWhere,
   resolveOrgUnitAudiencePersonIds,
   resolveTeamAudiencePersonIds,
 } from "@/lib/requirements/requirement-audience-resolvers";
-import { sortPersonIds } from "@/lib/communication/platform/recipient-resolution/set-algebra";
+import { getTeamCommunicationAuthorizationScope, resolveTeamCommunicationFromScope } from "@/lib/communication/team/team-communication-authorization-scope";
+import type { RecipientResolutionMode } from "./types";
 import { resolveTeamIdForEventContextRef } from "@/lib/communication/event/event-participation-anchor";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 
@@ -36,8 +38,9 @@ async function loadSenderScopedPersonIdsFromMembership(input: {
         tenantId,
         userId: senderUserId,
         status: "ACTIVE",
-        orgUnit: { tenantId, status: "ACTIVE", archivedAt: null },
+        orgUnit: activeAudienceUnitWhere(tenantId),
         AND: [
+          { OR: [{ personId: null }, { person: { tenantId, isActive: true, userId: senderUserId } }] },
           { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
           { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
         ],
@@ -85,143 +88,79 @@ export async function resolveSenderCommunicationScope(input: {
   tenantId: string;
   senderUserId: string;
   context: CommunicationContextRef;
+  mode?: RecipientResolutionMode;
 }): Promise<SenderScopeResolution> {
-  if ("tenantId" in input.context && input.context.tenantId !== input.tenantId) {
+  const { tenantId, senderUserId, context } = input;
+  function result(ids: Iterable<string> = [], limited = true): SenderScopeResolution {
     return {
-      scope: { tenantId: input.tenantId, senderUserId: input.senderUserId, allowedSubjectPersonIds: new Set<string>() },
-      previewScopeLimited: true,
+      scope: { tenantId, senderUserId, allowedSubjectPersonIds: new Set(ids) },
+      previewScopeLimited: limited,
     };
   }
+
+  if ("tenantId" in context && context.tenantId !== tenantId) return result();
+
+  async function forTeam(teamId: string) {
+    // A team audience is not an authorization to see/send to that team.
+    const scope = await getTeamCommunicationAuthorizationScope(tenantId, senderUserId);
+    const access = resolveTeamCommunicationFromScope(scope, teamId);
+    if (!access?.canView || (input.mode === "DISPATCH" && !access.canSend)) return result();
+    return result(await resolveTeamAudiencePersonIds(tenantId, [teamId]));
+  }
+
+  if (context.kind === "TEAM") return forTeam(context.teamId);
+
+  if (context.kind === "EVENT") {
+    const teamId = await resolveTeamIdForEventContextRef({ tenantId, contextEventId: context.eventId });
+    if (teamId) return forTeam(teamId);
+  }
+
+  // Effective grants alone cannot establish a live actor when a legacy
+  // membership or roster falls back to a narrower scope. Require exact tenant
+  // membership; the team authorization helper separately handles platform admins.
+  if (!await prisma.tenantMembership.findFirst({
+    where: { tenantId, userId: senderUserId, isActive: true, tenant: { status: "ACTIVE" }, user: { isActive: true } },
+    select: { id: true },
+  })) return result();
+
+  if (context.kind === "EVENT") {
+    // Null also means a missing/foreign event, not necessarily a club event.
+    if (!await prisma.event.findFirst({
+      where: { tenantId, id: context.eventId, teamId: null },
+      select: { id: true },
+    })) return result();
+  }
+  if (context.kind === "ORG_UNIT" && !await prisma.orgUnit.findFirst({
+    where: { id: context.orgUnitId, ...activeAudienceUnitWhere(tenantId) },
+    select: { id: true },
+  })) return result();
+  if (context.kind === "SPONSOR" && !await prisma.sponsorOrganisation.findFirst({
+    where: { tenantId, id: context.sponsorId },
+    select: { id: true },
+  })) return result();
 
   const resolver = createEffectivePermissionResolver(prisma);
-  const { tenant } = await resolver.getEffectivePermissions({
-    userId: input.senderUserId,
-    tenantId: input.tenantId,
-  });
-
+  const { tenant } = await resolver.getEffectivePermissions({ userId: senderUserId, tenantId });
   const canManageZielgruppen = tenant.includes(PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE);
   const canSendClub = tenant.includes(PERMISSIONS.COMMUNICATION_CLUB_SEND);
+  const scoped = async () => result(await loadSenderScopedPersonIdsFromMembership({ tenantId, senderUserId }));
+  const all = async () => result(await loadAllActiveTenantPersonIds(tenantId), false);
 
-  const isOrganisationContext =
-    input.context.kind === "ORGANISATION" || input.context.kind === "ORG_UNIT";
-
-  if (input.context.kind === "DIRECT") {
+  if (context.kind === "DIRECT") {
     const canSendTeam = tenant.includes(PERMISSIONS.COMMUNICATION_TEAM_SEND);
     const tenantAdmin = TENANT_ADMINISTRATION_PERMISSIONS.some((key) => tenant.includes(key));
-    if (canSendClub || tenantAdmin) {
-      const all = await loadAllActiveTenantPersonIds(input.tenantId);
-      return {
-        scope: {
-          tenantId: input.tenantId,
-          senderUserId: input.senderUserId,
-          allowedSubjectPersonIds: all,
-        },
-        previewScopeLimited: false,
-      };
-    }
-    if (canSendTeam) {
-      const membershipScoped = await loadSenderScopedPersonIdsFromMembership({
-        tenantId: input.tenantId,
-        senderUserId: input.senderUserId,
-      });
-      return {
-        scope: {
-          tenantId: input.tenantId,
-          senderUserId: input.senderUserId,
-          allowedSubjectPersonIds: membershipScoped,
-        },
-        previewScopeLimited: true,
-      };
-    }
-    return {
-      scope: {
-        tenantId: input.tenantId,
-        senderUserId: input.senderUserId,
-        allowedSubjectPersonIds: new Set<string>(),
-      },
-      previewScopeLimited: true,
-    };
+    if (canSendClub || tenantAdmin) return all();
+    if (canSendTeam) return scoped();
+    return result();
   }
 
-  if (isOrganisationContext) {
-    if (canSendClub) {
-      const all = await loadAllActiveTenantPersonIds(input.tenantId);
-      return {
-        scope: {
-          tenantId: input.tenantId,
-          senderUserId: input.senderUserId,
-          allowedSubjectPersonIds: all,
-        },
-        previewScopeLimited: false,
-      };
-    }
-    const membershipScoped = await loadSenderScopedPersonIdsFromMembership({
-      tenantId: input.tenantId,
-      senderUserId: input.senderUserId,
-    });
-    return {
-      scope: {
-        tenantId: input.tenantId,
-        senderUserId: input.senderUserId,
-        allowedSubjectPersonIds: membershipScoped,
-      },
-      previewScopeLimited: true,
-    };
+  if (context.kind === "ORGANISATION" || context.kind === "ORG_UNIT") {
+    if (canSendClub) return all();
+    return scoped();
   }
 
-  if (canManageZielgruppen) {
-    const all = await loadAllActiveTenantPersonIds(input.tenantId);
-    return {
-      scope: {
-        tenantId: input.tenantId,
-        senderUserId: input.senderUserId,
-        allowedSubjectPersonIds: all,
-      },
-      previewScopeLimited: false,
-    };
-  }
-
-  if (input.context.kind === "TEAM") {
-    const teamPersonIds = await resolveTeamAudiencePersonIds(input.tenantId, [input.context.teamId]);
-    return {
-      scope: {
-        tenantId: input.tenantId,
-        senderUserId: input.senderUserId,
-        allowedSubjectPersonIds: new Set(sortPersonIds(teamPersonIds)),
-      },
-      previewScopeLimited: true,
-    };
-  }
-
-  if (input.context.kind === "EVENT") {
-    const teamId = await resolveTeamIdForEventContextRef({
-      tenantId: input.tenantId,
-      contextEventId: input.context.eventId,
-    });
-    if (teamId) {
-      const teamPersonIds = await resolveTeamAudiencePersonIds(input.tenantId, [teamId]);
-      return {
-        scope: {
-          tenantId: input.tenantId,
-          senderUserId: input.senderUserId,
-          allowedSubjectPersonIds: new Set(sortPersonIds(teamPersonIds)),
-        },
-        previewScopeLimited: true,
-      };
-    }
-  }
-
-  const membershipScoped = await loadSenderScopedPersonIdsFromMembership({
-    tenantId: input.tenantId,
-    senderUserId: input.senderUserId,
-  });
-
-  return {
-    scope: {
-      tenantId: input.tenantId,
-      senderUserId: input.senderUserId,
-      allowedSubjectPersonIds: membershipScoped,
-    },
-    previewScopeLimited: true,
-  };
+  // Preserve legacy organisation-level target-group authority for valid
+  // non-team contexts; sensitive rights reconciliation remains separate.
+  if (canManageZielgruppen) return all();
+  return scoped();
 }

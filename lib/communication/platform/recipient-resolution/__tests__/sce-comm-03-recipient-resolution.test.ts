@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   orgUnitMembership: { findMany: vi.fn() },
   role: { findMany: vi.fn() },
   userRole: { findMany: vi.fn() },
-  tenantMembership: { findMany: vi.fn() },
+  tenantMembership: { findMany: vi.fn(), findFirst: vi.fn() },
   user: { findMany: vi.fn() },
   targetGroup: { findUnique: vi.fn(), findMany: vi.fn() },
   trainerTeamMember: { findMany: vi.fn() },
@@ -86,6 +86,7 @@ describe("SCE-COMM-03 recipient resolution", () => {
     mocks.userCommunicationPreference.findMany.mockResolvedValue([]);
     mocks.orgUnitMembership.findMany.mockResolvedValue([]);
     mocks.tenantMembership.findMany.mockResolvedValue([]);
+    mocks.tenantMembership.findFirst.mockResolvedValue({ id: "active-membership" });
     mocks.userRole.findMany.mockResolvedValue([]);
     mocks.role.findMany.mockResolvedValue([]);
     mocks.team.findMany.mockResolvedValue([{

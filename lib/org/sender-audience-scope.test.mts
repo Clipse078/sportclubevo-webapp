@@ -2,26 +2,35 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const f = vi.hoisted(() => ({
+  member: vi.fn(), event: vi.fn(), eventTeam: vi.fn(), teamScope: vi.fn(), teamAccess: vi.fn(),
   units: vi.fn(), trainers: vi.fn(), self: vi.fn(), grants: vi.fn(), unitAudience: vi.fn(), teamAudience: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  tenantMembership: { findFirst: f.member }, event: { findFirst: f.event },
   orgUnitMembership: { findMany: f.units }, trainerTeamMember: { findMany: f.trainers },
   person: { findFirst: f.self },
 } }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
   createEffectivePermissionResolver: () => ({ getEffectivePermissions: f.grants }),
 }));
-vi.mock("@/lib/requirements/requirement-audience-resolvers", () => ({
+vi.mock("@/lib/requirements/requirement-audience-resolvers", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/requirements/requirement-audience-resolvers")>(),
   resolveOrgUnitAudiencePersonIds: f.unitAudience, resolveTeamAudiencePersonIds: f.teamAudience,
 }));
-vi.mock("@/lib/communication/event/event-participation-anchor", () => ({ resolveTeamIdForEventContextRef: vi.fn() }));
+vi.mock("@/lib/communication/event/event-participation-anchor", () => ({ resolveTeamIdForEventContextRef: f.eventTeam }));
 
+vi.mock("@/lib/communication/team/team-communication-authorization-scope", () => ({
+  getTeamCommunicationAuthorizationScope: f.teamScope, resolveTeamCommunicationFromScope: f.teamAccess,
+}));
+import { activeAudienceUnitWhere } from "@/lib/requirements/requirement-audience-resolvers";
 import { resolveSenderCommunicationScope } from "@/lib/communication/platform/recipient-resolution/sender-communication-scope";
 
 const sender = { tenantId: "club", senderUserId: "trainer", context: { kind: "DIRECT", tenantId: "club" } } as const;
 
 beforeEach(() => {
   vi.resetAllMocks();
+  f.member.mockResolvedValue({ id: "active-member" });
+  f.teamScope.mockResolvedValue({ tenantId: "club", userId: "trainer" });
   f.grants.mockResolvedValue({ tenant: [PERMISSIONS.COMMUNICATION_TEAM_SEND] });
   f.units.mockResolvedValue([]);
   f.trainers.mockResolvedValue([]);
@@ -40,8 +49,9 @@ test("restricts limited sender authority to current trainer assignments and effe
   expect(f.units).toHaveBeenCalledWith({
     where: {
       tenantId: "club", userId: "trainer", status: "ACTIVE",
-      orgUnit: { tenantId: "club", status: "ACTIVE", archivedAt: null },
+      orgUnit: activeAudienceUnitWhere("club"),
       AND: [
+        { OR: [{ personId: null }, { person: { tenantId: "club", isActive: true, userId: "trainer" } }] },
         { OR: [{ startsAt: null }, { startsAt: { lte: expect.any(Date) } }] },
         { OR: [{ endsAt: null }, { endsAt: { gt: expect.any(Date) } }] },
       ],
@@ -119,4 +129,62 @@ test("overlapping memberships expand once each and retain a stable union regardl
     finish(["unit", "shared"]);
   }
   expect([...(await result).scope.allowedSubjectPersonIds]).toEqual(["unit", "shared", "team"]);
+});
+
+test("inactive, deleted or foreign membership cannot use stale grants or roster fallback", async () => {
+  f.member.mockResolvedValueOnce(null);
+  expect((await resolveSenderCommunicationScope(sender)).scope.allowedSubjectPersonIds.size).toBe(0);
+  expect(f.member).toHaveBeenCalledWith({
+    where: { tenantId: "club", userId: "trainer", isActive: true, tenant: { status: "ACTIVE" }, user: { isActive: true } },
+    select: { id: true },
+  });
+  expect(f.grants).not.toHaveBeenCalled();
+  expect(f.units).not.toHaveBeenCalled();
+});
+
+const team = { ...sender, context: { kind: "TEAM", teamId: "team-a" } } as const;
+
+test.each([null, { canView: false, canSend: false }])("team preview denies a team without canonical view authority", async (access) => {
+  f.teamAccess.mockReturnValueOnce(access);
+  expect((await resolveSenderCommunicationScope(team)).scope.allowedSubjectPersonIds.size).toBe(0);
+  expect(f.teamScope).toHaveBeenCalledWith("club", "trainer");
+  expect(f.teamAudience).not.toHaveBeenCalled();
+});
+
+test("read-only team actor can preview but not dispatch", async () => {
+  f.teamAccess.mockReturnValue({ canView: true, canSend: false });
+  f.teamAudience.mockResolvedValue(["p-team"]);
+  expect((await resolveSenderCommunicationScope({ ...team, mode: "PREVIEW" })).scope.allowedSubjectPersonIds)
+    .toEqual(new Set(["p-team"]));
+  expect((await resolveSenderCommunicationScope({ ...team, mode: "DISPATCH" })).scope.allowedSubjectPersonIds.size).toBe(0);
+  expect(f.teamAudience).toHaveBeenCalledTimes(1);
+});
+
+test("authorised team sender, even with a wider target group grant, stays inside the requested team", async () => {
+  f.teamAccess.mockReturnValue({ canView: true, canSend: true });
+  f.teamAudience.mockResolvedValue(["p-team"]);
+  f.grants.mockResolvedValue({ tenant: [PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE] });
+  expect((await resolveSenderCommunicationScope({ ...team, mode: "DISPATCH" })).scope.allowedSubjectPersonIds)
+    .toEqual(new Set(["p-team"]));
+  expect(f.teamAudience).toHaveBeenCalledWith("club", ["team-a"]);
+  expect(f.grants).not.toHaveBeenCalled();
+});
+
+test("team event uses canonical team authorization, not target group management", async () => {
+  const event = { ...sender, context: { kind: "EVENT", eventId: "training-a" } } as const;
+  f.eventTeam.mockResolvedValue("team-a");
+  f.teamAccess.mockReturnValue({ canView: true, canSend: false });
+  expect((await resolveSenderCommunicationScope({ ...event, mode: "DISPATCH" })).scope.allowedSubjectPersonIds.size).toBe(0);
+  expect(f.teamAudience).not.toHaveBeenCalled();
+  expect(f.teamAccess).toHaveBeenCalledWith({ tenantId: "club", userId: "trainer" }, "team-a");
+});
+
+test("unknown or foreign event cannot use whole-club fallback", async () => {
+  f.eventTeam.mockResolvedValue(null);
+  f.event.mockResolvedValue(null);
+  f.grants.mockResolvedValue({ tenant: [PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE] });
+  const event = { ...sender, context: { kind: "EVENT", eventId: "foreign-event" } } as const;
+  expect((await resolveSenderCommunicationScope(event)).scope.allowedSubjectPersonIds.size).toBe(0);
+  expect(f.event).toHaveBeenCalledWith({ where: { tenantId: "club", id: "foreign-event", teamId: null }, select: { id: true } });
+  expect(f.grants).not.toHaveBeenCalled();
 });

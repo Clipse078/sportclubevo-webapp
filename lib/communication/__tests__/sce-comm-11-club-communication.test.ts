@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
     findFirst: vi.fn(),
     findMany: vi.fn(),
     update: vi.fn(),
+    updateMany: vi.fn(),
   },
   platformCommunicationRecipientSnapshot: { createMany: vi.fn(), groupBy: vi.fn() },
   platformCommunicationPublicationSchedule: { findMany: vi.fn(), findFirst: vi.fn() },
@@ -40,6 +41,7 @@ const mocks = vi.hoisted(() => ({
   person: { findFirst: vi.fn(), findMany: vi.fn() },
   communicationExternalContact: { findMany: vi.fn() },
   orgUnitMembership: { findMany: vi.fn() },
+  tenantMembership: { findFirst: vi.fn(async () => ({ id: "active-membership" })) },
   trainerTeamMember: { findMany: vi.fn() },
   $transaction: vi.fn(),
   getEffectivePermissions: vi.fn(),
@@ -65,6 +67,7 @@ vi.mock("@/lib/db/prisma", () => ({
     person: mocks.person,
     communicationExternalContact: mocks.communicationExternalContact,
     orgUnitMembership: mocks.orgUnitMembership,
+    tenantMembership: mocks.tenantMembership,
     trainerTeamMember: mocks.trainerTeamMember,
     $transaction: mocks.$transaction,
     userRole: mocks.userRole,
@@ -128,6 +131,7 @@ vi.mock("@/lib/communication/sender-identity/prepare-email-sender-for-publish", 
 describe("SCE-COMM-11 club communication", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.platformCommunication.updateMany.mockResolvedValue({ count: 1 });
     mocks.platformCommunicationConversation.findFirst.mockResolvedValue({
       id: "conv-org",
       contextKind: "ORGANISATION",
@@ -224,8 +228,8 @@ describe("SCE-COMM-11 club communication", () => {
       createdByUserId: "user-club",
       conversation: { contextKind: "ORGANISATION", teamId: null },
       kind: "MESSAGE",
+      updatedAt: new Date("2026-12-01T10:00:00Z"),
     });
-    mocks.platformCommunication.update.mockResolvedValue({});
 
     await updateClubCommunicationDraft({
       tenantId: "tenant-a",
@@ -234,7 +238,16 @@ describe("SCE-COMM-11 club communication", () => {
       audienceSpec: audienceSpecFromSavedTargetGroupIds(["tg-1"]),
     });
 
-    expect(mocks.platformCommunication.update).toHaveBeenCalled();
+    expect(mocks.platformCommunication.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ tenantId: "tenant-a", id: "comm-club-1", status: "DRAFT", updatedAt: new Date("2026-12-01T10:00:00Z") }),
+    }));
+    expect(mocks.platformCommunication.update).not.toHaveBeenCalled();
+    mocks.platformCommunication.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(updateClubCommunicationDraft({
+      tenantId: "tenant-a", communicationId: "comm-club-1", actorUserId: "user-club",
+      audienceSpec: audienceSpecFromSavedTargetGroupIds(["tg-1"]),
+    })).rejects.toThrow("Bitte neu laden");
+
   });
 
   it("publish resolves COMM-03 dispatch and persists immutable snapshots", async () => {
@@ -243,6 +256,7 @@ describe("SCE-COMM-11 club communication", () => {
       tenantId: "tenant-a",
       status: "DRAFT",
       kind: "ANNOUNCEMENT",
+      updatedAt: new Date("2026-12-01T10:00:00Z"),
       bodyText: "Published",
       subject: "News",
       contextRef: { kind: "ORGANISATION", tenantId: "tenant-a" },
@@ -277,9 +291,21 @@ describe("SCE-COMM-11 club communication", () => {
     });
 
     expect(result.recipientCount).toBe(120);
+    expect(mocks.platformCommunication.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: "tenant-a", id: "comm-club-1", status: "DRAFT", updatedAt: new Date("2026-12-01T10:00:00Z") },
+    }));
     expect(mocks.resolveCommunicationRecipientsForDispatch).toHaveBeenCalledTimes(1);
     expect(mocks.platformCommunicationRecipientSnapshot.createMany).toHaveBeenCalledTimes(1);
     expect(mocks.emitClubCommunicationPublishedNotifications).toHaveBeenCalled();
+    // A concurrent publish cannot create or emit a second snapshot.
+    mocks.platformCommunicationRecipientSnapshot.createMany.mockClear();
+    mocks.emitClubCommunicationPublishedNotifications.mockClear();
+    mocks.platformCommunication.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(publishClubCommunication({
+      tenantId: "tenant-a", communicationId: "comm-club-1", senderUserId: "user-club",
+    })).rejects.toThrow("Bitte neu laden");
+    expect(mocks.platformCommunicationRecipientSnapshot.createMany).not.toHaveBeenCalled();
+    expect(mocks.emitClubCommunicationPublishedNotifications).not.toHaveBeenCalled();
   });
 
   it("formal send creates draft then publishes with acknowledgement defaults", async () => {
@@ -365,6 +391,7 @@ describe("SCE-COMM-11 club communication", () => {
     });
     mocks.person.findMany.mockResolvedValue([{ id: "p-1" }, { id: "p-2" }]);
     mocks.orgUnitMembership.findMany.mockResolvedValue([]);
+    mocks.tenantMembership.findFirst.mockResolvedValue({ id: "active-membership" });
     mocks.trainerTeamMember.findMany.mockResolvedValue([]);
 
     const scoped = await resolveSenderCommunicationScope({

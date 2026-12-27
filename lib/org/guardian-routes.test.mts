@@ -127,7 +127,7 @@ test("a squad change at the current-season source reaches the preview with live 
   expect(before.effectiveRecipientPersonIds).toEqual(["adult", "child2"]);
   expect(first.summary(["shared", "second"])).toEqual({ total: 2, viaGuardian: 2 });
   expect(ports.teams).toHaveBeenCalledWith({
-    where: { id: { in: ["team"] }, tenantId: "test", isActive: true },
+    where: { id: { in: ["team"] }, tenantId: "test", isActive: true, tenant: { status: "ACTIVE" } },
     select: { teamSeasons: {
       where: { status: "ACTIVE", season: { isActive: true } },
       select: {

@@ -39,7 +39,7 @@ const mocks = vi.hoisted(() => ({
   person: { findMany: vi.fn() },
   targetGroup: { findUnique: vi.fn() },
   user: { findMany: vi.fn() },
-  tenantMembership: { findMany: vi.fn() },
+  tenantMembership: { findMany: vi.fn(), findFirst: vi.fn() },
   orgUnit: { findMany: vi.fn() },
   team: { findMany: vi.fn() },
   role: { findMany: vi.fn() },
@@ -145,10 +145,16 @@ const materializationCtx = {
 
 const submittedAtFixture = new Date("2026-01-01T12:00:00.000Z");
 
+type RegistrationFixture = Parameters<typeof materializeProbetrainingRegistrationsToAudienceComponent>[0]["registrations"][number];
 function mockProbetrainingRegistration(
-  overrides: Record<string, unknown> & { id: string; tenantId: string },
-) {
+  overrides: Partial<RegistrationFixture> & Pick<RegistrationFixture, "id" | "tenantId">,
+): RegistrationFixture {
   return {
+    firstName: "Synthetic",
+    lastName: "Applicant",
+    email: "applicant@example.test",
+    personId: null,
+    birthYear: null,
     phone: null,
     message: null,
     source: "WEB",
@@ -183,6 +189,7 @@ describe("SCE-PROBETRAINING-COMM-01", () => {
       }));
     });
     mocks.guardianRelationship.findMany.mockResolvedValue([]);
+    mocks.tenantMembership.findFirst.mockResolvedValue({ id: "active-membership" });
     mocks.getEffectivePermissions.mockResolvedValue({
       platform: [],
       tenant: [PERMISSIONS.REGISTRATIONS_VIEW, PERMISSIONS.COMMUNICATION_CLUB_SEND],
