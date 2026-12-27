@@ -24,6 +24,8 @@ type PersonZugangTabProps = {
     roles: PersonAccessRole[];
     assignedRoleIds: string[];
     canAssign: boolean;
+    canOpenAccessMatrix?: boolean;
+    canonicalRoleKey?: string;
   } | null;
 };
 
@@ -44,7 +46,7 @@ export default function PersonZugangTab({ personId, accessRolesCard }: PersonZug
       {/* ── Account & Rollen ─────────────────────────────────────── */}
       <div>
         <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-widest text-[var(--muted)]">
-          Benutzerkonto & Mandantenrollen
+          Benutzerkonto & Zugriffsrechte
         </h3>
 
         <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4">
@@ -55,6 +57,8 @@ export default function PersonZugangTab({ personId, accessRolesCard }: PersonZug
             roles={accessRolesCard.roles}
             assignedRoleIds={accessRolesCard.assignedRoleIds}
             canAssign={accessRolesCard.canAssign}
+            canOpenAccessMatrix={accessRolesCard.canOpenAccessMatrix}
+            canonicalRoleKey={accessRolesCard.canonicalRoleKey}
           />
         </div>
       </div>
@@ -67,7 +71,7 @@ export default function PersonZugangTab({ personId, accessRolesCard }: PersonZug
           <p>
             Allgemeiner Personenzugriff (people.view) gewährt keinen automatischen Zugang zu
             medizinischen Daten, privaten Dokumenten oder Finanzdaten dieser Person.
-            Diese Domänen erfordern dedizierte Berechtigungen, die in späteren Modulen eingeführt werden.
+            Diese Domänen erfordern separate Berechtigungen und — wo vorgesehen — eine ausdrückliche Freigabe pro Datensatz.
           </p>
         </div>
       </div>

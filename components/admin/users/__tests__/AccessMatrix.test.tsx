@@ -348,3 +348,21 @@ test("explains distinct consent rights without treating contact or evidence acce
   expect(screen.getByText("Einwilligungen · Vorlagen freigeben").parentElement?.textContent).toContain("Modulregel verweigert");
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
+
+test("a validated person link opens the exact user without another read or write", () => {
+  const { rerender } = render(<AccessMatrix users={users} tenantId="club" initialUserId="id-0" initialReview={review}>Verzeichnis</AccessMatrix>);
+  expect(screen.getByRole("heading", { name: "Ada Beispiel" })).toBeTruthy();
+  expect(screen.getByRole("switch", { name: "Trainings · Lesen" })).toBeTruthy();
+  expect(actions.readAccessMatrix).not.toHaveBeenCalled();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+  rerender(<AccessMatrix users={[users[1]]} tenantId="club" initialUserId="id-0" initialReview={review}>Verzeichnis</AccessMatrix>);
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Ada Beispiel" })).toBeNull();
+});
+
+test.each([{ ...review, tenantId: "other" }, { ...review, userId: "id-1" }])("a mismatched initial review never renders privileges", invalid => {
+  render(<AccessMatrix users={users} tenantId="club" initialUserId="id-0" initialReview={invalid}>Verzeichnis</AccessMatrix>);
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.getByRole("alert").textContent).toContain("nicht verfügbar");
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});

@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db/prisma";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { requireApiAnyPermission } from "./require-api-any-permission";
+import { readAccessMatrixOperator } from "./access-matrix-operator";
 import { readFreshRecordSources } from "./services/effective-permission-resolver";
 import { PERMISSIONS as P, type PermissionKey } from "./permissions";
 import { separateKeys } from "./access-catalog";
@@ -42,23 +43,10 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
   const subject = memberships.find(m => m.userId === userId);
   if (!subject || !memberships.some(m => m.userId === actorId)) return null;
   const context = { tenantId, tenantKey: tenant.key };
-  const actor = await readFreshRecordSources(tx, { ...context, userId: actorId });
-  if (!actor || !(actor.platform.includes(P.USERS_MANAGE) ||
-      (actor.tenant.includes(P.USERS_MANAGE_MEMBERSHIPS) && actor.tenant.includes(P.USERS_VIEW)))) return null;
+  const operator = await readAccessMatrixOperator(tx, { ...context, userId: actorId });
+  if (!operator) return null;
+  const { actor, actorRole } = operator;
   const adminKey = getTenantClubAdminRoleKey(tenant.key);
-  const actorRole = await tx.userRole.findFirst({
-    where: { userId: actorId, orgUnitId: null, scopeMode: null, OR: [
-      ...(actor.platform.includes(P.USERS_MANAGE) ? [{
-        tenantId: null, role: { key: "super_admin", scope: "PLATFORM" as const, tenantId: null,
-          isSystem: true, isTemplate: false, isArchived: false },
-      }] : []),
-      ...(actor.tenant.includes(P.USERS_MANAGE_MEMBERSHIPS) && actor.tenant.includes(P.USERS_VIEW) ? [{
-        tenantId, role: { key: adminKey, scope: "TENANT" as const, tenantId,
-          isSystem: true, isTemplate: false, isArchived: false },
-      }] : []),
-    ] }, select: { id: true },
-  });
-  if (!actorRole) return null;
   const target = actorId === userId ? actor : await readFreshRecordSources(tx, { ...context, userId });
   if (!target) return null;
 
@@ -147,6 +135,8 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
     const revision = createHash("sha256").update(JSON.stringify({
       tenantId, actorId, userId, actorRole, memberships, assignments, units, eligible, scopeOptions, current, editable, overrides, catalog,
       effective: [...effective].sort(), installedRows, inherited,
+      denied: [...snapshot.denied].sort(), platformRights: [...snapshot.platform].sort(),
+      inheritedRights: [...snapshot.inherited].sort(), legacyDomainAdmin: snapshot.legacyDomainAdmin,
     })).digest("hex");
     const review: Review = {
       tenantId, userId, revision, current, editable,
@@ -176,9 +166,39 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
     review: await project(target),
     catalog,
     eligible, membershipId: subject.id, tenantKey: tenant.key, held: actor.tenant,
-    async verify() {
+    async verify(next: PermissionKey[], changed: PermissionKey[]) {
       const saved = await readFreshRecordSources(tx, { ...context, userId });
-      return saved && project(saved);
+      if (!saved) return null;
+      const expectedTenant = new Set(target.tenant);
+      const expectedDenied = new Set(target.denied);
+      for (const key of changed) {
+        if (next.includes(key)) {
+          expectedTenant.add(key);
+          expectedDenied.delete(key);
+        } else {
+          expectedTenant.delete(key);
+          expectedDenied.add(key);
+        }
+      }
+      const sameKeys = (left: Iterable<string>, right: Iterable<string>) =>
+        JSON.stringify([...left].sort()) === JSON.stringify([...right].sort());
+      // An ordinary edit may change only the exact reviewed keys. In particular,
+      // event read/manage also changes the event-audience capability. Other
+      // sensitive domain capabilities and every independent source must stay put.
+      if (!sameKeys(saved.tenant, expectedTenant) || !sameKeys(saved.denied, expectedDenied) ||
+          !sameKeys(saved.inherited, target.inherited) || !sameKeys(saved.platform, target.platform) ||
+          saved.legacyDomainAdmin !== target.legacyDomainAdmin) return null;
+      const expected = domainCapabilityReview({
+        ...target, tenant: [...expectedTenant], denied: expectedDenied,
+      }, target.legacyDomainAdmin);
+      const before = domainCapabilityReview(target, target.legacyDomainAdmin);
+      const { clubEventAudience: expectedAudience, ...expectedSensitive } = expected;
+      const { clubEventAudience: beforeAudience, ...beforeSensitive } = before;
+      if (JSON.stringify(expectedSensitive) !== JSON.stringify(beforeSensitive) ||
+          (JSON.stringify(expectedAudience) !== JSON.stringify(beforeAudience) &&
+            !changed.some(key => key === P.EVENTS_VIEW || key === P.EVENTS_MANAGE)) ||
+          JSON.stringify(domainCapabilityReview(saved, saved.legacyDomainAdmin)) !== JSON.stringify(expected)) return null;
+      return project(saved);
     },
   };
 }
@@ -219,10 +239,9 @@ async function run(tenantId: string, userId: string, change?: { revision: string
         beforeJson: { permissions: review.current }, afterJson: { permissions: next },
         metadataJson: { membershipId: state.membershipId },
       });
-      const saved = await state.verify();
+      const saved = await state.verify(next, changed);
       if (!saved || JSON.stringify(saved.current) !== JSON.stringify(next) ||
-          JSON.stringify(saved.separate) !== JSON.stringify(review.separate) ||
-          JSON.stringify(saved.domainCapabilities) !== JSON.stringify(review.domainCapabilities)) {
+          JSON.stringify(saved.separate) !== JSON.stringify(review.separate)) {
         throw new Error("Access verification failed");
       }
       return { review: saved };

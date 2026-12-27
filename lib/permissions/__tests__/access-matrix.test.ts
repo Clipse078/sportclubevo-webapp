@@ -457,3 +457,22 @@ test("changing a role underneath an individual denial invalidates the draft even
   expect(f.write).not.toHaveBeenCalled();
   expect(f.audit).not.toHaveBeenCalled();
 });
+
+test("an ordinary event grant changes only its expected audience capability and persists", async () => {
+  const before = await initial();
+  const next = toggleSelection(before, before.current, P.EVENTS_MANAGE)!;
+  const result = await save(before.revision, next);
+  expect(result).toMatchObject({ review: {
+    current: next, domainCapabilities: {
+      ...before.domainCapabilities, clubEventAudience: { canView: true, canManage: true },
+    },
+  } });
+  expect(f.write).toHaveBeenCalledTimes(2);
+});
+
+test("a newly denied domain permission invalidates a draft even when no effective key disappears", async () => {
+  const before = await initial();
+  effects.set(P.COMMUNICATION_INBOX_SETTINGS, "DENY");
+  expect(await save(before.revision, [...before.current, P.TASKS_VIEW])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+});

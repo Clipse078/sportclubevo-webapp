@@ -17,7 +17,7 @@ import AccessBatchPreview from "./AccessBatchPreview";
 import styles from "./AccessMatrix.module.css";
 
 type Member = { userId: string; name: string; email: string };
-type Props = { tenantId: string; users: Member[]; children: ReactNode };
+type Props = { tenantId: string; users: Member[]; children: ReactNode; initialUserId?: string; initialReview?: Review };
 const icons = ["team", "training", "events", "tasks", "calendar", "goal", "season", "competition", "facility", "planning", "initiative"] as const;
 const views = ["Zugriffsrechte", "Effektiver Zugriff", "Verlauf"] as const;
 const date = new Intl.DateTimeFormat("de-CH", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Zurich" });
@@ -199,13 +199,19 @@ function CopyRights({ users, review, draft, apply }: {
   </details>;
 }
 
-export default function AccessMatrix({ users, tenantId, children }: Props) {
-  const [open, setOpen] = useState(false);
+export default function AccessMatrix({ users, tenantId, children, initialUserId, initialReview }: Props) {
+  const initialMember = users.find(u => u.userId === initialUserId);
+  const initialAccess = initialMember && initialReview?.userId === initialMember.userId &&
+    initialReview.tenantId === tenantId ? initialReview : undefined;
+  const [open, setOpen] = useState(!!initialMember);
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(30);
-  const [member, setMember] = useState<Member>();
-  const [review, setReview] = useState<Review>();
-  const [draft, setDraft] = useState<PermissionKey[]>([]);
+  const [selectedMember, setMember] = useState<Member|undefined>(initialMember);
+  const [selectedReview, setReview] = useState<Review|undefined>(initialAccess);
+  const member = selectedMember ? users.find(u => u.userId === selectedMember.userId) : undefined;
+  const review = member && selectedReview?.userId === member.userId && selectedReview.tenantId === tenantId
+    ? selectedReview : undefined;
+  const [draft, setDraft] = useState<PermissionKey[]>(initialAccess?.current??[]);
   const [view, setView] = useState<typeof views[number]>("Zugriffsrechte");
   const [options, setOptions] = useState<{
     units: { id: string; name: string }[]; roles: { id: string; name: string; keys: PermissionKey[] }[]; catalogue: string;
@@ -222,7 +228,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
   }>();
   const [confirm, setConfirm] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialMember&&!initialAccess?"Zugriff nicht verfügbar. Bitte Berechtigungen und Vereinsauswahl prüfen.":"");
   const [saved, setSaved] = useState(false);
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -238,8 +244,9 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
   }, [rightsSearch]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return users.filter(u => (u.name + " " + u.email).toLowerCase().includes(q));
-  }, [users, search]);
+    return users.filter(u => (u.name + " " + u.email).toLowerCase().includes(q))
+      .sort((a,b)=>Number(b.userId===initialMember?.userId)-Number(a.userId===initialMember?.userId));
+  }, [users, search, initialMember?.userId]);
 
   const diff = review && differences(review, draft);
   const count = diff ? diff.added.length + diff.removed.length : 0;

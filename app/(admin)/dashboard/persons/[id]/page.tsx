@@ -56,6 +56,8 @@ import PersonDeleteButton from "@/components/admin/persons/PersonDeleteButton";
 import { TENANT_ROLES_ASSIGN, TENANT_ROLES_VIEW } from "@/lib/roles/access";
 import { getTenantRoleAssignmentForUser, getTenantRolesOverview } from "@/lib/roles/tenant-queries";
 import { getPersonFunctionLabel } from "@/lib/people/functions";
+import { readAccessMatrixOperator } from "@/lib/permissions/access-matrix-operator";
+import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { resolvePersonDomainPermissions } from "@/lib/people/person-domain-auth";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -212,9 +214,11 @@ export default async function PersonDetailPage({ params }: PageProps) {
   let accessRolesCard: {
     linkedUser: { id: string; email: string } | null;
     isActiveTenantMember: boolean;
-    roles: { id: string; name: string; isSystem: boolean; isArchived: boolean; activeAssigneeCount: number }[];
+    roles: { id: string; key: string; name: string; isSystem: boolean; isArchived: boolean; activeAssigneeCount: number }[];
     assignedRoleIds: string[];
     canAssign: boolean;
+    canOpenAccessMatrix?: boolean;
+    canonicalRoleKey?: string;
   } | null = null;
 
   if (!person.user) {
@@ -236,11 +240,23 @@ export default async function PersonDetailPage({ params }: PageProps) {
         getTenantRolesOverview(tenantId),
         getTenantRoleAssignmentForUser(tenantId, person.user.id),
       ]);
+      // Only expose the direct canonical editor link to the same live, unimpersonated operator
+      // that can open the access matrix. Ordinary role managers retain their existing workflow.
+      const actorId = session.user.actorUserId ?? session.user.id;
+      const potentialMatrix = assignment?.isActiveMember && !session.user.isImpersonating &&
+        actorId === currentUserId && actorId === session.user.id &&
+        (allPerms.includes(PERMISSIONS.USERS_MANAGE) || allPerms.includes(PERMISSIONS.USERS_MANAGE_MEMBERSHIPS));
+      const activeTenant = potentialMatrix ? await getActiveTenant() : null;
+      const canOpenAccessMatrix = !!activeTenant && activeTenant.id===tenantId &&
+        !!await prisma.$transaction(tx=>readAccessMatrixOperator(tx,{
+          tenantId,tenantKey:activeTenant.key,userId:actorId,
+        }),{isolationLevel:"Serializable"}).catch(()=>null);
       accessRolesCard = {
         linkedUser: { id: person.user.id, email: person.user.email },
         isActiveTenantMember: assignment?.isActiveMember ?? false,
         roles: roles.map((r) => ({
           id: r.id,
+          key: r.key,
           name: r.name,
           isSystem: r.isSystem,
           isArchived: r.isArchived,
@@ -248,6 +264,8 @@ export default async function PersonDetailPage({ params }: PageProps) {
         })),
         assignedRoleIds: assignment?.roleIds ?? [],
         canAssign,
+        canOpenAccessMatrix,
+        canonicalRoleKey: canOpenAccessMatrix && activeTenant ? getTenantClubAdminRoleKey(activeTenant.key) : undefined,
       };
     }
   }

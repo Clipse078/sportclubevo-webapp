@@ -144,11 +144,13 @@ test("an edit persists with its audit delta, preserves another club and rejects 
   const before = await auditCount();
   const { review } = await read("edit");
   expect(review.current).toEqual(["teams.view"]);
+  expect(review.domainCapabilities.clubEventAudience).toEqual({ canView: false, canManage: false });
   const save = keys => saveAccessMatrix(tenantId, "edit", review.revision, keys);
   for (const keys of [["teams.manage"], ["teams.view", "teams.manage"], ["teams.delete"]]) expect(await save(keys)).toHaveProperty("error");
   const saved = await save(["events.view"]);
   expect(saved).toMatchObject({ review: {
     current: ["events.view"], inherited: ["teams.view"],
+    domainCapabilities: { ...review.domainCapabilities, clubEventAudience: { canView: true, canManage: false } },
     individual: ["teams.view", "events.view"],
     history: [{ byMe: true, added: ["events.view"], removed: ["teams.view"] }],
   } });

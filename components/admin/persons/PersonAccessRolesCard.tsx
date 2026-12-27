@@ -1,9 +1,12 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useEffect, useMemo, useState } from "react";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
+import { notifyAccessChange } from "@/components/admin/layout/AccessRefresh";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, KeyRound, Link2, Loader2, Lock, Mail, Search, Unlink } from "lucide-react";
+import { AlertTriangle, Check, KeyRound, Link2, Loader2, Lock, Search, Unlink } from "lucide-react";
 import ProtectedRoleBadge from "@/components/admin/roles/ProtectedRoleBadge";
 
 /**
@@ -19,6 +22,7 @@ export const LAST_REQUIRED_ADMIN_MESSAGE =
 export type PersonAccessRole = {
   id: string;
   name: string;
+  key?: string;
   isSystem: boolean;
   isArchived: boolean;
   /** Count of active tenant members currently holding this role (RPERM-05's
@@ -60,6 +64,8 @@ type Props = {
    * authority for linking as for role assignment — no second permission
    * is introduced (ADMIN-MASTERDATA-UX-01-C1). */
   canAssign: boolean;
+  canOpenAccessMatrix?: boolean;
+  canonicalRoleKey?: string;
 };
 
 /**
@@ -83,16 +89,23 @@ type Props = {
  * which only ever writes Person.userId — never a User, TenantMembership,
  * or UserRole row.
  */
-export default function PersonAccessRolesCard({
+export default function PersonAccessRolesCard(props: Props) {
+  return <LinkedAccountAccess key={JSON.stringify([props.personId,props.linkedUser?.id,props.assignedRoleIds,props.isActiveTenantMember])} {...props}/>;
+}
+
+function LinkedAccountAccess({
   personId,
   linkedUser,
   isActiveTenantMember,
   roles,
   assignedRoleIds,
   canAssign,
+  canOpenAccessMatrix = false,
+  canonicalRoleKey,
 }: Props) {
   const router = useRouter();
   const [roleIds, setRoleIds] = useState(assignedRoleIds);
+  const flight=useRef(false);
   const [pendingRoleId, setPendingRoleId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,9 +125,11 @@ export default function PersonAccessRolesCard({
   }
 
   async function toggleRole(roleId: string, currentlyAssigned: boolean) {
-    if (!linkedUser || !canAssign) return;
+    if (!linkedUser || !canAssign || !isActiveTenantMember || flight.current) return;
     const role = roles.find((r) => r.id === roleId);
-    if (role && isLastRequiredAdmin(role, currentlyAssigned)) return;
+    if (!role || role.isArchived || isLastRequiredAdmin(role, currentlyAssigned) ||
+        (canOpenAccessMatrix && !!canonicalRoleKey && role.isSystem && role.key === canonicalRoleKey)) return;
+    flight.current=true;
     setPendingRoleId(roleId);
     setError(null);
 
@@ -139,9 +154,12 @@ export default function PersonAccessRolesCard({
       setRoleIds((prev) =>
         currentlyAssigned ? prev.filter((id) => id !== roleId) : Array.from(new Set([...prev, roleId])),
       );
+      notifyAccessChange();
+      router.refresh();
     } catch {
       setError("Netzwerkfehler. Bitte erneut versuchen.");
     } finally {
+      flight.current=false;
       setPendingRoleId(null);
     }
   }
@@ -195,8 +213,12 @@ export default function PersonAccessRolesCard({
         </div>
       </div>
 
+      {canOpenAccessMatrix&&isActiveTenantMember&&<Link prefetch={false} href={"/dashboard/admin/people-access?user="+encodeURIComponent(linkedUser.id)} className="fca-button-primary inline-flex min-h-11 items-center gap-2">
+        <ProductDomainSceIcon name="roles-access" size={20}/> Zugriffsrechte öffnen
+      </Link>}
+
       {error ? (
-        <div className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5">
+        <div role="alert" data-sce-status-tone="danger" className="flex items-start gap-2.5 rounded-lg border px-3 py-2.5">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
           <p className="text-[0.78rem] font-medium text-rose-700">{error}</p>
         </div>
@@ -221,19 +243,22 @@ export default function PersonAccessRolesCard({
             </p>
           ) : (
             <div className="space-y-1.5">
+              {canOpenAccessMatrix&&<p className="text-sm font-semibold">Bestehende Berechtigungszuweisungen</p>}
               {assignableRoles.map((role) => {
                 const isAssigned = roleIds.includes(role.id);
                 const isPending = pendingRoleId === role.id;
                 const isLocked = isLastRequiredAdmin(role, isAssigned);
+                const isCanonical = canOpenAccessMatrix && !!canonicalRoleKey && role.isSystem && role.key === canonicalRoleKey;
+                const visibleName = isCanonical ? "Tenant Admin" : role.name;
 
-                if (!canAssign) {
+                if (!canAssign || isCanonical) {
                   return (
                     <div
                       key={role.id}
                       className="flex items-center gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
                     >
                       <span className="flex-1 text-[0.82rem] font-medium text-[var(--foreground)]">
-                        {role.name}
+                        {visibleName}
                         {role.isSystem ? <span className="ml-1.5 inline-block"><ProtectedRoleBadge /></span> : null}
                       </span>
                       {isAssigned ? <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" /> : null}
@@ -250,17 +275,15 @@ export default function PersonAccessRolesCard({
                           : "cursor-pointer hover:border-[var(--blue)] hover:bg-[var(--blue-light)]"
                       }`}
                     >
-                      <input
-                        type="checkbox"
+                      <NativeSwitch
                         checked={isAssigned}
-                        disabled={isPending || isLocked}
+                        disabled={!!pendingRoleId || isLocked}
                         onChange={() => toggleRole(role.id, isAssigned)}
-                        className="h-4 w-4 shrink-0 cursor-pointer rounded accent-[var(--blue)] disabled:cursor-not-allowed"
                         aria-label={`Rolle ${role.name} ${isAssigned ? "entziehen" : "zuweisen"}`}
                         title={isLocked ? LAST_REQUIRED_ADMIN_MESSAGE : undefined}
                       />
                       <span className="flex-1 text-[0.82rem] font-medium text-[var(--foreground)]">
-                        {role.name}
+                        {visibleName}
                         {role.isSystem ? <span className="ml-1.5 inline-block"><ProtectedRoleBadge /></span> : null}
                       </span>
                       {isPending ? (
@@ -403,8 +426,10 @@ function PersonUserLinkPicker({
         </button>
       </div>
 
+
+
       {error ? (
-        <div className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5">
+        <div role="alert" data-sce-status-tone="danger" className="flex items-start gap-2.5 rounded-lg border px-3 py-2.5">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
           <p className="text-[0.78rem] font-medium text-rose-700">{error}</p>
         </div>

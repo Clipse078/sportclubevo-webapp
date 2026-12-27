@@ -100,9 +100,9 @@ describe("PersonAccessRolesCard — linked account, roles render", () => {
     // Archived roles are never offered for assignment.
     expect(screen.queryByText("Alt-Rolle")).toBeNull();
 
-    const trainerCheckbox = screen.getByRole("checkbox", { name: /Trainer entziehen/ });
+    const trainerCheckbox = screen.getByRole("switch", { name: /Trainer entziehen/ });
     expect((trainerCheckbox as HTMLInputElement).checked).toBe(true);
-    const adminCheckbox = screen.getByRole("checkbox", { name: /Club Admin zuweisen/ });
+    const adminCheckbox = screen.getByRole("switch", { name: /Club Admin zuweisen/ });
     expect((adminCheckbox as HTMLInputElement).checked).toBe(false);
   });
 
@@ -119,7 +119,7 @@ describe("PersonAccessRolesCard — linked account, roles render", () => {
     );
 
     expect(screen.getByText(LINKED_USER.email)).toBeTruthy();
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.getByText(/kein aktives Mitglied/)).toBeTruthy();
   });
 });
@@ -143,7 +143,7 @@ describe("PersonAccessRolesCard — assign / remove reuse the canonical roles.as
       />,
     );
 
-    fireEvent.click(screen.getByRole("checkbox", { name: /Club Admin zuweisen/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Club Admin zuweisen/ }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(fetchMock).toHaveBeenCalledWith(
@@ -173,7 +173,7 @@ describe("PersonAccessRolesCard — assign / remove reuse the canonical roles.as
       />,
     );
 
-    fireEvent.click(screen.getByRole("checkbox", { name: /Trainer entziehen/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Trainer entziehen/ }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(fetchMock).toHaveBeenCalledWith(
@@ -197,7 +197,7 @@ describe("PersonAccessRolesCard — assign / remove reuse the canonical roles.as
       />,
     );
 
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.getByText("Trainer")).toBeTruthy();
     expect(screen.getByText(/Keine Berechtigung zum Zuweisen von Rollen/)).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -219,7 +219,7 @@ describe("PersonAccessRolesCard — assign / remove reuse the canonical roles.as
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox", { name: /Club Admin entziehen/ });
+    const checkbox = screen.getByRole("switch", { name: /Club Admin entziehen/ });
     expect((checkbox as HTMLInputElement).checked).toBe(true);
     expect((checkbox as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText(LAST_REQUIRED_ADMIN_MESSAGE)).toBeTruthy();
@@ -244,7 +244,7 @@ describe("PersonAccessRolesCard — assign / remove reuse the canonical roles.as
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox", { name: /Club Admin entziehen/ });
+    const checkbox = screen.getByRole("switch", { name: /Club Admin entziehen/ });
     expect((checkbox as HTMLInputElement).disabled).toBe(false);
     expect(screen.queryByText(LAST_REQUIRED_ADMIN_MESSAGE)).toBeNull();
 
@@ -274,7 +274,7 @@ describe("PersonAccessRolesCard — assign / remove reuse the canonical roles.as
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox", { name: /Trainer entziehen/ });
+    const checkbox = screen.getByRole("switch", { name: /Trainer entziehen/ });
     expect((checkbox as HTMLInputElement).disabled).toBe(false);
     expect(screen.queryByText(LAST_REQUIRED_ADMIN_MESSAGE)).toBeNull();
   });
@@ -295,7 +295,7 @@ describe("PersonAccessRolesCard — assign / remove reuse the canonical roles.as
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox", { name: /Club Admin zuweisen/ });
+    const checkbox = screen.getByRole("switch", { name: /Club Admin zuweisen/ });
     expect((checkbox as HTMLInputElement).disabled).toBe(false);
     expect(screen.queryByText(LAST_REQUIRED_ADMIN_MESSAGE)).toBeNull();
   });
@@ -319,7 +319,7 @@ describe("PersonAccessRolesCard — assign / remove reuse the canonical roles.as
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox", { name: /Club Admin entziehen/ });
+    const checkbox = screen.getByRole("switch", { name: /Club Admin entziehen/ });
     fireEvent.click(checkbox);
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -482,5 +482,33 @@ describe("PersonAccessRolesCard — C1: link/unlink reuse the canonical /api/peo
 
     expect(fetchMock).not.toHaveBeenCalled();
     confirmSpy.mockRestore();
+  });
+});
+
+describe("central access workspace", () => {
+  it("routes the canonical role to the reviewed workspace and preserves other assignments", () => {
+    render(<PersonAccessRolesCard personId={PERSON_ID} linkedUser={LINKED_USER}
+      isActiveTenantMember roles={ROLES.map(r => ({ ...r, key: r.id === "role-admin" ? "tenant-admin" : r.id }))}
+      assignedRoleIds={["role-admin"]} canAssign canOpenAccessMatrix canonicalRoleKey="tenant-admin" />);
+    expect(screen.getByRole("link", { name: /Zugriffsrechte öffnen/ }).getAttribute("href"))
+      .toBe("/dashboard/admin/people-access?user=user-1");
+    expect(screen.getByText("Tenant Admin")).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: /Club Admin/ })).toBeNull();
+    expect(screen.getByRole("switch", { name: /Trainer zuweisen/ })).toBeTruthy();
+  });
+
+  it("does not offer a second role write while the first is pending", async () => {
+    let finish!: (value: unknown) => void;
+    const fetchMock = vi.fn().mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<PersonAccessRolesCard personId={PERSON_ID} linkedUser={LINKED_USER}
+      isActiveTenantMember roles={ROLES} assignedRoleIds={[]} canAssign />);
+    fireEvent.click(screen.getByRole("switch", { name: /Trainer zuweisen/ }));
+    const admin = screen.getByRole("switch", { name: /Club Admin zuweisen/ });
+    expect((admin as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(admin);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    finish({ ok: true, json: async () => ({ assigned: true }) });
+    await waitFor(() => expect((admin as HTMLInputElement).disabled).toBe(false));
   });
 });

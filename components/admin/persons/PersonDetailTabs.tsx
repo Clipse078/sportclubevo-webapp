@@ -83,6 +83,8 @@ type PersonDetailTabsProps = {
     roles: PersonAccessRole[];
     assignedRoleIds: string[];
     canAssign: boolean;
+    canOpenAccessMatrix?: boolean;
+    canonicalRoleKey?: string;
   } | null;
   /**
    * Sensitive domain access flags resolved server-side.

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { hasPermission } from "@/lib/permissions/has-permission";
@@ -11,6 +12,8 @@ import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { PILOT_TENANT_KEY } from "@/lib/roles/pilot-fc-allschwil-role-definitions";
 import { getPrivilegedTenantRoleIds } from "@/lib/admin/people-access/privileged";
 import { prisma } from "@/lib/db/prisma";
+import { readAccessMatrixOperator } from "@/lib/permissions/access-matrix-operator";
+import { readAccessMatrix } from "@/lib/permissions/access-matrix-actions";
 import AccessMatrix from "@/components/admin/users/AccessMatrix";
 import TenantUsersSearchableList from "@/components/admin/users/TenantUsersSearchableList";
 import { PageShell } from "@/components/ui/page";
@@ -26,7 +29,7 @@ import { tenantCanAdministerClubEventGovernance } from "@/lib/club-events/govern
 import { loadSceActivityClubGovernancePolicy } from "@/lib/sce/activity-governance/persistence/load-club-governance-policy";
 
 type PageProps = {
-  searchParams?: Promise<{ context?: string | string[] }>;
+  searchParams?: Promise<{ context?: string | string[]; user?: string | string[] }>;
 };
 
 export default async function PeopleAccessPage({ searchParams }: PageProps) {
@@ -152,10 +155,22 @@ export default async function PeopleAccessPage({ searchParams }: PageProps) {
     permissionModuleGroups,
   };
 
-  const actor = users.find(u => u.userId === actorUserId && u.userIsActive && u.membershipIsActive);
-  const matrixEnabled = canManage && !session.user.isImpersonating && actorUserId === currentUserId &&
-    (actor?.platformRoles.some(r => r.key === "super_admin") ||
-      actor?.roles.some(r => r.key === getTenantClubAdminRoleKey(tenant.key)));
+  const matrixEnabled = canManage && !session.user.isImpersonating && actorUserId === currentUserId && actorUserId === session.user.id &&
+    !!await prisma.$transaction(tx => readAccessMatrixOperator(tx, {
+      tenantId, tenantKey: tenant.key, userId: actorUserId,
+    }), { isolationLevel: "Serializable" }).catch(() => null);
+  const matrixUsers = users.filter(u => u.userIsActive && u.membershipIsActive)
+    .map(({ userId, name, email }) => ({ userId, name, email }));
+  const preferredId = resolvedSearchParams?.user;
+  const preferred = matrixEnabled && typeof preferredId === "string" && preferredId.length <= 128
+    ? matrixUsers.find(u => u.userId === preferredId) : undefined;
+  // Only a currently listed member in the active tenant can be preselected.
+  // A direct URL does not grant access: the same server operation rechecks the actor and subject.
+  const initial = preferred ? await readAccessMatrix(tenantId, preferred.userId).catch(() => null) : null;
+  const initialReview = initial && "review" in initial && initial.review.userId === preferred?.userId &&
+    initial.review.tenantId === tenantId ? initial.review : undefined;
+  const directoryRevision = createHash("sha256").update(JSON.stringify(matrixUsers.map(u=>u.userId).sort())).digest("hex");
+  const matrixKey = JSON.stringify([tenantId, actorUserId, preferred?.userId, initialReview?.revision, directoryRevision]);
   const directory = (
     <TenantUsersSearchableList
       initialUsers={users}
@@ -186,9 +201,8 @@ export default async function PeopleAccessPage({ searchParams }: PageProps) {
         ]}
       >
         {matrixEnabled ? (
-          <AccessMatrix key={JSON.stringify([tenantId, actorUserId])} tenantId={tenantId} users={users
-            .filter(u => u.userIsActive && u.membershipIsActive)
-            .map(({ userId, name, email }) => ({ userId, name, email }))}>
+          <AccessMatrix key={matrixKey} tenantId={tenantId} users={matrixUsers}
+            initialUserId={preferred?.userId} initialReview={initialReview}>
             {directory}
           </AccessMatrix>
         ) : directory}
