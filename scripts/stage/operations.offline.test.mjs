@@ -8,6 +8,7 @@ import { TemplatePanel } from "../../lib/club-operations/TemplatePanel";
 import { inventoryNotices, requestNotices } from "../../lib/club-operations/operation-feedback";
 import { saveInventory } from "../../lib/club-operations/inventory-actions";
 import { available } from "../../lib/club-operations/workflows";
+import { prisma } from "../../lib/db/prisma";
 
 const m = vi.hoisted(() => ({
   user: "applicant", club: "one", action: null, beforeWrite: null,
@@ -26,6 +27,20 @@ vi.mock("@/lib/db/prisma", () => ({ prisma: {
     findMany: async () => ["applicant","reviewer","other"].map(id => ({id, firstName: "Test", lastName: id})),
     findFirst: async ({ where }) => ({ id: where.id }),
   },
+  tenant: { findFirst: async ({ where }) => ["one", "two"].includes(where.id) ? { key: where.id } : null },
+  tenantMembership: { findFirst: async ({ where }) =>
+    ["one", "two"].includes(where.tenantId) && ["applicant", "reviewer", "other"].includes(where.userId)
+      ? { id: "fixture-membership" } : null },
+  userRole: {
+    findMany: async ({ where }) => [{
+      userId: where.userId, tenantId: m.club,
+      role: { key: "fixture-manager", isSystem: false, rolePermissions:
+        ["targets.manage", ...(m.teams ? ["teams.view"] : []), ...(m.people ? ["people.view"] : [])]
+          .map(key => ({ permission: { key, scope: "TENANT" } })) },
+    }],
+    findFirst: async () => ({ id: "fixture-role" }),
+  },
+  userPermissionOverride: { findMany: async () => [] },
   team: { findFirst: async () => ({ id: "junior", name: "Junior" }) },
   person: { findFirst: async ({ where }) =>
     where.id === "staff" && where.tenantId === "one" && where.isActive ? { id: "staff" } : null },
@@ -96,8 +111,12 @@ beforeEach(async () => {
   m.read.mockImplementation(bind(db).$queryRaw);
   m.write.mockImplementation(bind(db).$executeRaw);
   m.transaction.mockImplementation(async task => {
-    if (m.beforeWrite) await m.beforeWrite();
-    return db.transaction(tx => task(bind(tx)));
+    const before = m.beforeWrite;
+    m.beforeWrite = null;
+    if (before) await before();
+    // Real ledger SQL plus the same synthetic directory delegates in
+    // the transaction; the separate authority suite uses actual Prisma.
+    return db.transaction(tx => task({ ...prisma, ...bind(tx) }));
   });
   // Separate per-test database schema without truncating any tables.
   const schema = "test_" + crypto.randomUUID().replaceAll("-", "");
@@ -155,6 +174,15 @@ test("foreign tenant, uninvolved user, grant loss and rejection never issue stoc
   m.teams = true;
   await saved(approve(decision("rejected")));
   expect((await records("request")).at(-1).body).toMatchObject({ state: "rejected", reason: "Test" });
+  expect(await records("stock")).toHaveLength(1);
+});
+
+test("permission lost between preview and append leaves request and stock intact", async () => {
+  await saved((await show("applicant"))(form(application)));
+  const approve = await show("reviewer");
+  m.beforeWrite = () => { m.teams = false; };
+  await expect(approve(decision())).rejects.toThrow("404");
+  expect((await records("request")).map(row => row.body.state)).toEqual(["draft","submitted"]);
   expect(await records("stock")).toHaveLength(1);
 });
 

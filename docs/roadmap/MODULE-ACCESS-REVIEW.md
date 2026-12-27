@@ -1050,3 +1050,7 @@ Detailed scenario and commitment approval routes retain dedicated permission and
 ### 27 Dec 07:55 CET — person lookup privacy
 
 - Optional person-creation duplicate checking now clears prior results on identity edits, close/reopen and fresh lookup, aborts superseded requests and accepts only the latest successful response. The pending status is accessible; no server permission change or user data copied. Three synthetic component tests passed (keyboard switch, delayed/denied results, close/reopen), scoped TypeScript and ESLint passed. Initial create-plus-assignment remains a separate non-atomic workflow; surface partial success and make retry safe in a future batch.
+
+### 27 Dec 07:58 CET — final local transaction regression
+
+- Seven disposable suites: six passed (46 tests), five older ledger fixture tests failed because transaction clients lacked the newly required directory delegates. Restored synthetic transaction directory delegates on the real ledger SQL, and consumed the one-shot competing-stock hook before running it (first corrected run was interrupted when its recursive hook stalled). Final ledger suite 6/6 passed including a newly added between-preview-and-append permission-loss assertion. The other six suites were unchanged and already green; changed-file lint and whitespace pass. Real Prisma authority is independently tested by the separate disposable authority suite, not inferred from directory stubs. No hosted test or authority weakened. Full-head aggregate rerun remains next.
