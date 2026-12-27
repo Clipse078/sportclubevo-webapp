@@ -9,11 +9,17 @@ export type FinanceAuthContext = {
   deniedPermissionKeys?: ReadonlySet<string>;
 };
 
+/** DENY is distinct from a missing grant: compatibility fallback remains for
+ * existing users without an override. */
+export function hasFinanceDenial(ctx: FinanceAuthContext, ...keys: readonly PermissionKey[]): boolean {
+  return keys.some(key => ctx.deniedPermissionKeys?.has(key) === true);
+}
+
 export function hasFinancePermission(
   ctx: FinanceAuthContext,
   key: PermissionKey,
 ): boolean {
-  return !ctx.deniedPermissionKeys?.has(key) && ctx.permissionKeys.has(key);
+  return !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_VIEW, key) && ctx.permissionKeys.has(key);
 }
 
 export function requireFinanceView(ctx: FinanceAuthContext): void {
@@ -52,22 +58,27 @@ export function canMutateFinanceStructure(ctx: FinanceAuthContext): boolean {
 
 export function canViewFinanceBudgetMeasures(ctx: FinanceAuthContext): boolean {
   return (
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_VIEW) ||
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_BUDGET_VIEW)
+    !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_BUDGET_VIEW) &&
+    (hasFinancePermission(ctx, PERMISSIONS.FINANCE_VIEW) ||
+    hasFinancePermission(ctx, PERMISSIONS.FINANCE_BUDGET_VIEW))
   );
 }
 
 export function canViewFinanceActualMeasures(ctx: FinanceAuthContext): boolean {
   return (
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_VIEW) ||
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_ACTUAL_VIEW)
+    !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_ACTUAL_VIEW) &&
+    (hasFinancePermission(ctx, PERMISSIONS.FINANCE_VIEW) ||
+    hasFinancePermission(ctx, PERMISSIONS.FINANCE_ACTUAL_VIEW))
   );
 }
 
 export function canViewFinanceForecastMeasures(ctx: FinanceAuthContext): boolean {
   return (
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_VIEW) ||
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_FORECAST_VIEW)
+    // Forecasts contain frozen actuals and approved-budget comparisons.
+    // A specific source denial cannot be bypassed through their derived values.
+    !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_FORECAST_VIEW, PERMISSIONS.FINANCE_BUDGET_VIEW, PERMISSIONS.FINANCE_ACTUAL_VIEW) &&
+    (hasFinancePermission(ctx, PERMISSIONS.FINANCE_VIEW) ||
+    hasFinancePermission(ctx, PERMISSIONS.FINANCE_FORECAST_VIEW))
   );
 }
 
@@ -82,7 +93,7 @@ export function requireFinanceBudgetView(ctx: FinanceAuthContext): void {
 }
 
 export function requireFinanceBudgetManage(ctx: FinanceAuthContext): void {
-  if (!hasFinancePermission(ctx, PERMISSIONS.FINANCE_BUDGET_MANAGE)) {
+  if (!canManageDraftBudget(ctx)) {
     throw new FinanceDomainError(
       "FINANCE_FORBIDDEN",
       "Insufficient permission to manage draft budgets.",
@@ -92,10 +103,7 @@ export function requireFinanceBudgetManage(ctx: FinanceAuthContext): void {
 }
 
 export function requireFinanceBudgetApprove(ctx: FinanceAuthContext): void {
-  if (
-    !hasFinancePermission(ctx, PERMISSIONS.FINANCE_APPROVE) &&
-    !hasFinancePermission(ctx, PERMISSIONS.FINANCE_ADMIN)
-  ) {
+  if (!canApproveBudget(ctx)) {
     throw new FinanceDomainError(
       "FINANCE_FORBIDDEN",
       "Insufficient permission to approve budgets.",
@@ -105,13 +113,14 @@ export function requireFinanceBudgetApprove(ctx: FinanceAuthContext): void {
 }
 
 export function canManageDraftBudget(ctx: FinanceAuthContext): boolean {
-  return hasFinancePermission(ctx, PERMISSIONS.FINANCE_BUDGET_MANAGE);
+  return !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_BUDGET_VIEW) && hasFinancePermission(ctx, PERMISSIONS.FINANCE_BUDGET_MANAGE);
 }
 
 export function canApproveBudget(ctx: FinanceAuthContext): boolean {
   return (
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_APPROVE) ||
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_ADMIN)
+    !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_BUDGET_VIEW, PERMISSIONS.FINANCE_APPROVE) &&
+    (hasFinancePermission(ctx, PERMISSIONS.FINANCE_APPROVE) ||
+    hasFinancePermission(ctx, PERMISSIONS.FINANCE_ADMIN))
   );
 }
 
@@ -137,8 +146,9 @@ export function requireFinanceActualManage(ctx: FinanceAuthContext): void {
 
 export function canManageActuals(ctx: FinanceAuthContext): boolean {
   return (
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_ACTUAL_MANAGE) ||
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_ADMIN)
+    !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_ACTUAL_VIEW, PERMISSIONS.FINANCE_ACTUAL_MANAGE) &&
+    (hasFinancePermission(ctx, PERMISSIONS.FINANCE_ACTUAL_MANAGE) ||
+    hasFinancePermission(ctx, PERMISSIONS.FINANCE_ADMIN))
   );
 }
 
@@ -164,7 +174,8 @@ export function requireFinanceForecastManage(ctx: FinanceAuthContext): void {
 
 export function canManageForecast(ctx: FinanceAuthContext): boolean {
   return (
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_FORECAST_MANAGE) ||
-    hasFinancePermission(ctx, PERMISSIONS.FINANCE_ADMIN)
+    !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_FORECAST_VIEW, PERMISSIONS.FINANCE_BUDGET_VIEW, PERMISSIONS.FINANCE_ACTUAL_VIEW, PERMISSIONS.FINANCE_FORECAST_MANAGE) &&
+    (hasFinancePermission(ctx, PERMISSIONS.FINANCE_FORECAST_MANAGE) ||
+    hasFinancePermission(ctx, PERMISSIONS.FINANCE_ADMIN))
   );
 }

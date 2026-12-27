@@ -9,7 +9,7 @@ import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-c
 import { loadBudgetWorkspaceSnapshot } from "@/lib/finance/services/finance-budget-query-service";
 import { prisma } from "@/lib/db/prisma";
 import { redirect } from "next/navigation";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { canViewFinanceBudgetMeasures } from "@/lib/finance/finance-authorization";
 
 
 
@@ -25,9 +25,7 @@ export async function FinanceBudgetPage({ inline=false, SceWorkspaceChrome:Frame
     redirect("/dashboard/finance");
   }
 
-  const canView =
-    workspace.ctx.permissionKeys.has(PERMISSIONS.FINANCE_VIEW) ||
-    workspace.ctx.permissionKeys.has(PERMISSIONS.FINANCE_BUDGET_VIEW);
+  const canView = canViewFinanceBudgetMeasures(workspace.ctx);
   if (!canView) {
     redirect("/dashboard/finance");
   }

@@ -22,7 +22,7 @@ import {
   buildFinanceQuarterSlicerOptions,
 } from "@/lib/finance/actual/finance-measurement-period-slicer";
 import { resolveBudgetSelectedYearId } from "@/lib/finance/budget/resolve-budget-selected-year";
-import { requireFinanceActualView, type FinanceAuthContext } from "@/lib/finance/finance-authorization";
+import { canViewFinanceBudgetMeasures, requireFinanceActualView, type FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import { resolveApprovedBudgetMeasure } from "@/lib/finance/reporting/approved-budget-measure-provider";
 import { assertSameTenant } from "@/lib/finance/tenant-scope";
 import { listFinancialAccounts } from "@/lib/finance/services/financial-account-service";
@@ -277,14 +277,14 @@ export async function loadActualsWorkspaceSnapshot(
           )
         : periodEntries;
 
-  const budget = await db.financeBudget.findUnique({
+  const budget = canViewFinanceBudgetMeasures(ctx) ? await db.financeBudget.findUnique({
     where: {
       tenantId_financeYearId: { tenantId: ctx.tenantId, financeYearId: selectedYearId },
     },
     include: {
       versions: { include: { lines: true } },
     },
-  });
+  }) : null;
 
   const approvedMeasure = budget
     ? resolveApprovedBudgetMeasure({

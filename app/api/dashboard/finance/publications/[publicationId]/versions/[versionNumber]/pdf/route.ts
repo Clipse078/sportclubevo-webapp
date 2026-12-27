@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/db/prisma";
 import { resolveFinanceIdentity } from "@/lib/finance/server/finance-identity";
+import { canViewFinancePublicationHistory } from "@/lib/finance/publishing/finance-publishing-authorization";
 import { FinanceDomainError } from "@/lib/finance/errors";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
@@ -27,6 +28,7 @@ export async function GET(_request: NextRequest, context: RouteContext): Promise
   let ctx: FinanceAuthContext;
   try {
     ({ ctx } = await resolveFinanceIdentity("action", [PERMISSIONS.FINANCE_VIEW]));
+    if (!canViewFinancePublicationHistory(ctx)) throw new FinanceDomainError("FINANCE_FORBIDDEN", "Download unavailable", 403);
   } catch (error) {
     const status = error instanceof FinanceDomainError ? error.status : 500;
     return NextResponse.json({ error: "Download unavailable" }, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -70,6 +72,14 @@ export async function GET(_request: NextRequest, context: RouteContext): Promise
       { error: pub("pdfDownloadGenerationFailed") },
       { status: 500 },
     );
+  }
+
+  // A permission can change while a PDF is being assembled. Reauthorize the
+  // same actor and tenant before returning any bytes.
+  const latest = await resolveFinanceIdentity("action").catch(() => null);
+  if (!latest || latest.ctx.tenantId !== ctx.tenantId || latest.ctx.userId !== ctx.userId ||
+      !canViewFinancePublicationHistory(latest.ctx)) {
+    return NextResponse.json({ error: pub("pdfDownloadForbidden") }, { status: 403, headers: { "Cache-Control": "private, no-store" } });
   }
 
   return new NextResponse(Buffer.from(result.pdfBytes), {

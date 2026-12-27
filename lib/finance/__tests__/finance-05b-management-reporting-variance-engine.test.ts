@@ -142,6 +142,7 @@ describe("FIN-05B management result", () => {
         id: "acc-i",
         tenantId: tenantA,
         reportingGroupId: "g-root",
+        nodeKind: "POSTING" as const,
         name: "Income",
         sortOrder: 0,
         lifecycle: "ACTIVE" as const,
@@ -154,6 +155,7 @@ describe("FIN-05B management result", () => {
         id: "acc-e",
         tenantId: tenantA,
         reportingGroupId: "g-root",
+        nodeKind: "POSTING" as const,
         name: "Expense",
         sortOrder: 1,
         lifecycle: "ACTIVE" as const,
@@ -527,6 +529,27 @@ describe("FIN-05B management reporting query service", () => {
     );
     expect(model.currentForecast.availability).toBe("NOT_VISIBLE");
     expect(model.currentForecast.summary).toBeNull();
+  });
+
+  it("suppresses explicitly denied budget and dependent forecast before any source query", async () => {
+    db.financeBudget.findUnique.mockClear();
+    db.financeForecast.findUnique.mockClear();
+    db.financeActualEntry.findMany.mockClear();
+    const model = await loadFinanceManagementOverviewReadModel(
+      db as never,
+      { ...ctx(tenantA, [PERMISSIONS.FINANCE_VIEW, PERMISSIONS.FINANCE_ADMIN]),
+        deniedPermissionKeys: new Set([PERMISSIONS.FINANCE_BUDGET_VIEW]) },
+      { financeYearId: "year-1", includeDraftTotals: true },
+    );
+    expect(model.approvedBudget.availability).toBe("NOT_VISIBLE");
+    expect(model.approvedBudget.summary).toBeNull();
+    expect(model.currentForecast.availability).toBe("NOT_VISIBLE");
+    expect(model.currentForecast.summary).toBeNull();
+    expect(model.draftTotals).toBeUndefined();
+    expect(model.actual.summary?.incomeMinor).toBe(90_00);
+    expect(db.financeBudget.findUnique).not.toHaveBeenCalled();
+    expect(db.financeForecast.findUnique).not.toHaveBeenCalled();
+    expect(db.financeActualEntry.findMany).toHaveBeenCalled();
   });
 
   it("does not leak tenant B measures to tenant A", async () => {

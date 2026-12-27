@@ -4,7 +4,7 @@
 
 import { FinanceDomainError } from "@/lib/finance/errors";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
-import { hasFinancePermission, requireFinanceView } from "@/lib/finance/finance-authorization";
+import { hasFinanceDenial, hasFinancePermission, requireFinanceView } from "@/lib/finance/finance-authorization";
 import { FINANCE_COMMITMENT_PERMISSION_KEYS } from "@/lib/finance/commitment/finance-commitment-architecture-contract";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
@@ -29,19 +29,19 @@ export function canViewFinanceCommitments(ctx: FinanceAuthContext): boolean {
 }
 
 export function canManageFinanceCommitments(ctx: FinanceAuthContext): boolean {
-  return hasFinancePermission(ctx, PERMISSIONS.FINANCE_COMMITMENT_MANAGE);
+  return !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_COMMITMENT_VIEW) && hasFinancePermission(ctx, PERMISSIONS.FINANCE_COMMITMENT_MANAGE);
 }
 
 export function canSubmitFinanceCommitments(ctx: FinanceAuthContext): boolean {
-  return hasFinancePermission(ctx, PERMISSIONS.FINANCE_COMMITMENT_SUBMIT);
+  return !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_COMMITMENT_VIEW) && hasFinancePermission(ctx, PERMISSIONS.FINANCE_COMMITMENT_SUBMIT);
 }
 
 export function canApproveFinanceCommitments(ctx: FinanceAuthContext): boolean {
-  return hasFinancePermission(ctx, PERMISSIONS.FINANCE_COMMITMENT_APPROVE);
+  return !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_COMMITMENT_VIEW) && hasFinancePermission(ctx, PERMISSIONS.FINANCE_COMMITMENT_APPROVE);
 }
 
 export function canManageFinanceCommitmentPolicy(ctx: FinanceAuthContext): boolean {
-  return hasFinancePermission(ctx, PERMISSIONS.FINANCE_COMMITMENT_POLICY_MANAGE);
+  return !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_COMMITMENT_VIEW) && hasFinancePermission(ctx, PERMISSIONS.FINANCE_COMMITMENT_POLICY_MANAGE);
 }
 
 export function requireFinanceCommitmentFoundationView(ctx: FinanceAuthContext): void {

@@ -11,7 +11,7 @@ import { buildFinanceForecastTimingVisualModel } from "@/lib/finance/forecast/bu
 import type { FinanceForecastTimingVisualModel } from "@/lib/finance/forecast/finance-forecast-timing-visual-types";
 import { prisma } from "@/lib/db/prisma";
 import { redirect } from "next/navigation";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { canViewFinanceForecastMeasures } from "@/lib/finance/finance-authorization";
 
 export const dynamic = "force-dynamic";
 
@@ -29,9 +29,7 @@ export default async function FinanceForecastTimingPage({ searchParams }: PagePr
     redirect("/dashboard/finance");
   }
 
-  const canView =
-    workspace.ctx.permissionKeys.has(PERMISSIONS.FINANCE_VIEW) ||
-    workspace.ctx.permissionKeys.has(PERMISSIONS.FINANCE_FORECAST_VIEW);
+  const canView = canViewFinanceForecastMeasures(workspace.ctx);
   if (!canView) {
     redirect("/dashboard/finance");
   }

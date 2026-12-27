@@ -68,7 +68,7 @@ function WorkflowRolePrerequisites({ review }: { review: Review }) {
 function DomainCapabilities({ review }: { review: Review }) {
   const capabilities = review.domainCapabilities;
   if (!capabilities) return null;
-  const { sponsoring, sponsorMessages, communication, templates, inboxOperations, mailboxSettings, directMessageScope, clubEventAudience, legacyAdministratorRule } = capabilities;
+  const { sponsoring, sponsorMessages, communication, templates, inboxOperations, mailboxSettings, directMessageScope, clubEventAudience, finance, legacyAdministratorRule } = capabilities;
   const rows = [
     ["Sponsoring · Lesen", sponsoring.canViewSponsorData],
     ["Sponsoring · Verwalten", sponsoring.canManageSponsorData],
@@ -86,6 +86,25 @@ function DomainCapabilities({ review }: { review: Review }) {
     ["Veranstaltungen · Zielgruppen lesen", clubEventAudience.canView],
     ["Veranstaltungen · Zielgruppen verwalten", clubEventAudience.canManage],
     [directMessageScope === "SCOPED" ? "Direktnachrichten · Nur berechtigter Bereich" : "Direktnachrichten · Vereinsweiter Bereich", directMessageScope !== "NONE"],
+    ...(finance ? [
+      ["Finanzen · Übersicht", finance.workspace],
+      ["Budget · Lesen", finance.budget],
+      ["Budget · Bearbeiten", finance.budgetManage],
+      ["Budget · Genehmigen", finance.budgetApprove],
+      ["Ist-Zahlen · Lesen", finance.actual],
+      ["Ist-Zahlen · Bearbeiten", finance.actualManage],
+      ["Prognose · Lesen", finance.forecast],
+      ["Prognose · Bearbeiten", finance.forecastManage],
+      ["Verpflichtungen · Lesen", finance.commitments],
+      ["Verpflichtungen · Bearbeiten", finance.commitmentsManage],
+      ["Verpflichtungen · Genehmigen", finance.commitmentsApprove],
+      ["Rechnungen / Bank · Administration", finance.invoices],
+      ["Kontenstruktur · Bearbeiten", finance.structure],
+      ["Veröffentlichte Berichte · Lesen", finance.publications],
+      ["Berichte · Veröffentlichen", finance.publish],
+      ["Berichte · Freigeben", finance.share],
+      ["Berichte · Zustellen", finance.distribute],
+    ] as const : []),
   ] as const;
   return <details className={styles.group}>
     <summary>Modulzugriff · {rows.filter(([,allowed]) => allowed).length} von {rows.length} Funktionen</summary>
@@ -93,6 +112,8 @@ function DomainCapabilities({ review }: { review: Review }) {
       Empfänger oder Dokumente und keine Versandfreigabe.</p>
     {legacyAdministratorRule && <p>Eine bestehende Administratorregel kann weitere Modulrechte ergeben.
       Individuelle Sperren bleiben verbindlich.</p>}
+    {finance?.sourceLimited && <p>Einzelne Finanzzahlen sind gesperrt. Abgeleitete Prognosen und
+      unveränderliche Berichtsstände können deshalb ebenfalls gesperrt sein. Andere Finanzrechte bleiben erhalten.</p>}
     {rows.map(([name, allowed]) => <div key={name}>
       <b>{name}</b><small>{allowed ? "Modulregel erlaubt" : "Modulregel verweigert"}
         {((name.startsWith("Empfängerbezogene") && communication.engagementDetailDenied) ||

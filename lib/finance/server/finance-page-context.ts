@@ -1,7 +1,7 @@
 import { financeWorkspaceSetup } from "./workspace-setup";
 import { cache } from "react";
 import { loadFinanceReadIdentity, resolveFinanceIdentity } from "./finance-identity";
-import { requireFinanceView } from "@/lib/finance/finance-authorization";
+import { canApproveBudget, canManageActuals, canManageDraftBudget, canManageForecast, canMutateFinanceStructure, canViewFinanceActualMeasures, canViewFinanceForecastMeasures, hasFinancePermission, requireFinanceView } from "@/lib/finance/finance-authorization";
 import { resolveFinanceOverviewState } from "@/lib/finance/setup/finance-setup-state";
 import { resolveFinanceNavigation } from "@/lib/finance/navigation/finance-navigation";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -16,7 +16,6 @@ export async function loadFinanceActionContext() {
 
 async function workspaceContext(identity: Awaited<ReturnType<typeof resolveFinanceIdentity>>) {
   const { session, tenant, ctx } = identity;
-  const permissionKeys = ctx.permissionKeys;
   const { snapshot, enabledCapabilities } = await financeWorkspaceSetup(ctx);
   const overviewState = resolveFinanceOverviewState(snapshot);
   const setupConfigured = snapshot.configuration?.setupStatus === "CONFIGURED";
@@ -50,24 +49,14 @@ async function workspaceContext(identity: Awaited<ReturnType<typeof resolveFinan
     showForecastNav,
     showReportingNav,
     showCommitmentsNav,
-    canAdmin: permissionKeys.has(PERMISSIONS.FINANCE_ADMIN),
-    canStructure: permissionKeys.has(PERMISSIONS.FINANCE_STRUCTURE_MANAGE),
-    canBudgetManage: permissionKeys.has(PERMISSIONS.FINANCE_BUDGET_MANAGE),
-    canBudgetApprove:
-      permissionKeys.has(PERMISSIONS.FINANCE_APPROVE) ||
-      permissionKeys.has(PERMISSIONS.FINANCE_ADMIN),
-    canActualView:
-      permissionKeys.has(PERMISSIONS.FINANCE_VIEW) ||
-      permissionKeys.has(PERMISSIONS.FINANCE_ACTUAL_VIEW),
-    canActualManage:
-      permissionKeys.has(PERMISSIONS.FINANCE_ACTUAL_MANAGE) ||
-      permissionKeys.has(PERMISSIONS.FINANCE_ADMIN),
-    canForecastView:
-      permissionKeys.has(PERMISSIONS.FINANCE_VIEW) ||
-      permissionKeys.has(PERMISSIONS.FINANCE_FORECAST_VIEW),
-    canForecastManage:
-      permissionKeys.has(PERMISSIONS.FINANCE_FORECAST_MANAGE) ||
-      permissionKeys.has(PERMISSIONS.FINANCE_ADMIN),
+    canAdmin: hasFinancePermission(ctx, PERMISSIONS.FINANCE_ADMIN),
+    canStructure: canMutateFinanceStructure(ctx),
+    canBudgetManage: canManageDraftBudget(ctx),
+    canBudgetApprove: canApproveBudget(ctx),
+    canActualView: canViewFinanceActualMeasures(ctx),
+    canActualManage: canManageActuals(ctx),
+    canForecastView: canViewFinanceForecastMeasures(ctx),
+    canForecastManage: canManageForecast(ctx),
   };
 }
 

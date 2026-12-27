@@ -4,7 +4,7 @@
 
 import { FinanceDomainError } from "@/lib/finance/errors";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
-import { hasFinancePermission, requireFinanceView } from "@/lib/finance/finance-authorization";
+import { hasFinanceDenial, hasFinancePermission, requireFinanceView } from "@/lib/finance/finance-authorization";
 import { FINANCE_PUBLISHING_PERMISSION_KEYS } from "@/lib/finance/publishing/finance-publishing-sharing-architecture-contract";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
@@ -22,27 +22,33 @@ const _permissionKeyAlignment: Record<
 };
 void _permissionKeyAlignment;
 
+function publicationSourceDenied(ctx: FinanceAuthContext): boolean {
+  return hasFinanceDenial(ctx, PERMISSIONS.FINANCE_BUDGET_VIEW, PERMISSIONS.FINANCE_ACTUAL_VIEW, PERMISSIONS.FINANCE_FORECAST_VIEW, PERMISSIONS.FINANCE_PUBLICATION_VIEW);
+}
+
 export function canViewFinancePublicationHistory(ctx: FinanceAuthContext): boolean {
   return (
+    !publicationSourceDenied(ctx) &&
     hasFinancePermission(ctx, PERMISSIONS.FINANCE_VIEW) &&
     hasFinancePermission(ctx, PERMISSIONS.FINANCE_PUBLICATION_VIEW)
   );
 }
 
 export function canShareFinancialReports(ctx: FinanceAuthContext): boolean {
-  return hasFinancePermission(ctx, PERMISSIONS.FINANCE_REPORTING_SHARE);
+  return !publicationSourceDenied(ctx) && hasFinancePermission(ctx, PERMISSIONS.FINANCE_REPORTING_SHARE);
 }
 
 export function canPublishFinancialReports(ctx: FinanceAuthContext): boolean {
-  return hasFinancePermission(ctx, PERMISSIONS.FINANCE_REPORTING_PUBLISH);
+  return !publicationSourceDenied(ctx) && hasFinancePermission(ctx, PERMISSIONS.FINANCE_REPORTING_PUBLISH);
 }
 
 export function canManageFinancialShares(ctx: FinanceAuthContext): boolean {
+  // An explicit revoke grant may close an existing link without reading its content.
   return hasFinancePermission(ctx, PERMISSIONS.FINANCE_SHARE_MANAGE);
 }
 
 export function canDistributeFinancialReports(ctx: FinanceAuthContext): boolean {
-  return hasFinancePermission(ctx, PERMISSIONS.FINANCE_REPORTING_DISTRIBUTE);
+  return !publicationSourceDenied(ctx) && hasFinancePermission(ctx, PERMISSIONS.FINANCE_REPORTING_DISTRIBUTE);
 }
 
 export function requireFinancePublicationFoundationView(ctx: FinanceAuthContext): void {
@@ -87,7 +93,8 @@ export function requireFinanceShareManage(ctx: FinanceAuthContext): void {
 }
 
 export function canManagePublicationShares(ctx: FinanceAuthContext): boolean {
-  return canShareFinancialReports(ctx) || canManageFinancialShares(ctx);
+  return !publicationSourceDenied(ctx) && !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_SHARE_MANAGE) &&
+    (canShareFinancialReports(ctx) || canManageFinancialShares(ctx));
 }
 
 export function requireFinancePublicationShareCreate(ctx: FinanceAuthContext): void {

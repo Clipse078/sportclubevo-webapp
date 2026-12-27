@@ -14,7 +14,7 @@ import {
 import { loadProjectionWorkspaceViewModel } from "@/lib/finance/services/finance-projection-workspace-query-service";
 import { prisma } from "@/lib/db/prisma";
 import { redirect } from "next/navigation";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { canViewFinanceForecastMeasures } from "@/lib/finance/finance-authorization";
 
 
 
@@ -32,9 +32,7 @@ export async function FinanceForecastPage({ inline=false, SceWorkspaceChrome:Fra
     redirect("/dashboard/finance");
   }
 
-  const canView =
-    workspace.ctx.permissionKeys.has(PERMISSIONS.FINANCE_VIEW) ||
-    workspace.ctx.permissionKeys.has(PERMISSIONS.FINANCE_FORECAST_VIEW);
+  const canView = canViewFinanceForecastMeasures(workspace.ctx);
   if (!canView) {
     redirect("/dashboard/finance");
   }

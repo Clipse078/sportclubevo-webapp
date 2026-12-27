@@ -5,7 +5,7 @@ import {
   type FinanceNavEntry,
 } from "@/lib/finance/capability-registry";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
-import { hasFinancePermission } from "@/lib/finance/finance-authorization";
+import { canViewFinanceBudgetMeasures, canViewFinanceActualMeasures, canViewFinanceForecastMeasures, hasFinancePermission } from "@/lib/finance/finance-authorization";
 import type { PermissionKey } from "@/lib/permissions/permissions";
 
 export type ResolvedFinanceNavItem = FinanceNavEntry & {
@@ -34,6 +34,9 @@ function resolveFinanceNavigationEntry(
   },
   entry: FinanceNavEntry,
 ): boolean {
+  if (entry.key === "budget" && !canViewFinanceBudgetMeasures(input.ctx)) return false;
+  if (entry.key === "actuals" && !canViewFinanceActualMeasures(input.ctx)) return false;
+  if (entry.key === "forecast" && !canViewFinanceForecastMeasures(input.ctx)) return false;
   if (!entryPermitted(input.ctx, entry.permissionKeys)) return false;
   if (entry.key === "structure") return true;
   return entryCapabilitiesSatisfied(input.enabledCapabilities, entry.requiredCapabilities);

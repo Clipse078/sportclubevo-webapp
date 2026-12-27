@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { resolveBudgetSelectedYearId } from "@/lib/finance/budget/resolve-budget-selected-year";
-import { requireFinanceView, type FinanceAuthContext } from "@/lib/finance/finance-authorization";
+import { requireFinanceBudgetView, requireFinanceView, type FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import {
   buildApprovedBudgetReportingContextKey,
   resolveApprovedBudgetMeasure,
@@ -53,6 +53,7 @@ export async function loadApprovedBudgetReportingReadModel(
   financeYearId: string | null,
 ): Promise<FinancialReportingReadModel> {
   requireFinanceView(ctx);
+  requireFinanceBudgetView(ctx);
 
   const [config, years, groups, accounts] = await Promise.all([
     db.financeConfiguration.findUnique({

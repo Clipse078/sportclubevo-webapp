@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { accessDatabase } from "./access-memory.mjs";
 import { PERMISSIONS as P } from "../../lib/permissions/permissions";
 import { resolveFinanceIdentity } from "../../lib/finance/server/finance-identity";
+import { canViewFinanceBudgetMeasures, canViewFinanceActualMeasures, canViewFinanceForecastMeasures } from "../../lib/finance/finance-authorization";
 import { authorize } from "../../lib/finance/invoicing/service";
 const mock = vi.hoisted(() => ({ db: null, user: null, tenant: { id: "fictional-a", key: "fictional-a" } }));
 vi.mock("@/lib/db/prisma", () => ({ get prisma() { return mock.db; } }));
@@ -20,11 +21,11 @@ beforeAll(async () => {
   fixture = await accessDatabase();
   db = mock.db = fixture.db;
   await db.tenant.createMany({ data: [tenantId, "fictional-b"].map(id => ({ id, key: id, name: id })) });
-  const ids = ["viewer","operator","outdated","blocked","foreign","scoped","template","denied","actor"];
+  const ids = ["viewer","operator","outdated","blocked","foreign","scoped","template","denied","actor","budget-denied"];
   await db.user.createMany({ data: ids.map(id => ({ id, email: id+"@example.invalid", firstName: "Fictional", lastName: id, passwordHash: "!", isActive: id !== "blocked" })) });
   await db.tenantMembership.createMany({ data: ids.map(userId => ({ userId, tenantId: userId === "foreign" ? "fictional-b" : tenantId })) });
   await db.orgUnit.create({ data: { id: "unit", tenantId, key: "unit", name: "Fictional unit" } });
-  await db.permission.createMany({ data: [P.FINANCE_VIEW,P.FINANCE_ADMIN].map(key => ({ id:key,key,name:key,module:"FINANCE",grantableByAdmin:true })) });
+  await db.permission.createMany({ data: [P.FINANCE_VIEW,P.FINANCE_ADMIN,P.FINANCE_BUDGET_VIEW].map(key => ({ id:key,key,name:key,module:"FINANCE",grantableByAdmin:true })) });
   await db.role.createMany({ data: [
     { id:"reader", key:"reader", name:"Reader" }, { id:"admin", key:"admin", name:"Admin" }, { id:"template-role", key:"template", name:"Template", isTemplate:true },
     { id:"foreign-role",key:"foreign",name:"Foreign",tenantId:"fictional-b" },
@@ -35,11 +36,11 @@ beforeAll(async () => {
   ] });
   await db.userRole.createMany({ data: [
     { userId:"viewer",roleId:"reader" }, { userId:"operator",roleId:"admin" }, { userId:"outdated",roleId:"admin" },
-    { userId:"blocked",roleId:"admin" }, { userId:"denied",roleId:"admin" }, {userId:"actor",roleId:"admin"},
+    { userId:"blocked",roleId:"admin" }, { userId:"budget-denied",roleId:"admin" }, { userId:"denied",roleId:"admin" }, {userId:"actor",roleId:"admin"},
     { userId:"scoped",roleId:"admin",orgUnitId:"unit",scopeMode:"THIS_ORG_UNIT" },
     { userId:"template",roleId:"template-role" }, { userId:"foreign",roleId:"foreign-role",tenantId:"fictional-b" },
   ].map(row=>({ tenantId,...row })) });
-  await db.userPermissionOverride.create({ data: { tenantId,userId:"denied",permissionId:P.FINANCE_ADMIN,effect:"DENY" } });
+  await db.userPermissionOverride.createMany({ data: [{ tenantId,userId:"denied",permissionId:P.FINANCE_ADMIN,effect:"DENY" },{tenantId,userId:"budget-denied",permissionId:P.FINANCE_BUDGET_VIEW,effect:"DENY"}] });
 });
 afterAll(async () => fixture?.close());
 test("existing grants preserved, invoice rights require active finance admin, DENY wins", async () => {
@@ -69,4 +70,12 @@ test("impersonated read only uses target rights, not actor; mutations fail",asyn
   expect(read.ctx.userId).toBe("viewer");
   expect([...read.ctx.permissionKeys]).toEqual([P.FINANCE_VIEW]);
   await expect(access("actor","action",{effectiveUserId:"viewer",actorUserId:"actor",isImpersonating:true})).rejects.toMatchObject({status:403});
+});
+
+test("persisted individual budget denial suppresses derived forecasts while allowing actuals",async()=>{
+  const {ctx}=await access("budget-denied");
+  expect(ctx.deniedPermissionKeys.has(P.FINANCE_BUDGET_VIEW)).toBe(true);
+  expect(canViewFinanceBudgetMeasures(ctx)).toBe(false);
+  expect(canViewFinanceForecastMeasures(ctx)).toBe(false);
+  expect(canViewFinanceActualMeasures(ctx)).toBe(true);
 });

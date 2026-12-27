@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
+import { requireFinanceForecastView, type FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import { resolveCurrentGovernanceBaselineVersion } from "@/lib/finance/budget/current-governance-baseline";
 import { computeBudgetPlanningTotals } from "@/lib/finance/budget/budget-planning-totals";
 import { computeForecastBudgetComparisonMetrics } from "@/lib/finance/forecast/forecast-budget-comparison";
@@ -49,6 +49,7 @@ export async function loadCurrentForecastOverviewSummary(
   ctx: FinanceAuthContext,
   financeYearId: string | null,
 ): Promise<ForecastOverviewSummary | null> {
+  requireFinanceForecastView(ctx);
   if (!financeYearId) return null;
 
   const forecast = await db.financeForecast.findUnique({

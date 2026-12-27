@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   enumerateFinanceYearMonths,
   enumerateFinanceYearQuarters,
@@ -22,8 +22,9 @@ const panel = readFileSync(
   join(process.cwd(), "components/admin/finance/FinanceActualsWorkspacePanel.tsx"),
   "utf8",
 );
+const actualsRoute = readFileSync(join(process.cwd(), "app/(admin)/dashboard/finance/actuals/page.tsx"), "utf8");
 const actualsPage = readFileSync(
-  join(process.cwd(), "app/(admin)/dashboard/finance/actuals/page.tsx"),
+  join(process.cwd(), "app/(admin)/dashboard/finance/actuals/WorkspaceView.tsx"),
   "utf8",
 );
 
@@ -133,6 +134,9 @@ describe("FIN-03B periodic read model", () => {
   ];
 
   const approvedMeasure = {
+    measure: "APPROVED_BUDGET" as const,
+    approvedAt: new Date("2026-01-01T00:00:00.000Z"),
+    baseCurrency: "CHF",
     budgetVersionId: "bv-1",
     valuesByAccountId: new Map([
       ["inc", 225_000_00],
@@ -221,13 +225,14 @@ describe("FIN-03B periodic read model", () => {
     const signals = deriveManagementReviewSignals({
       accounts: model.accounts,
     });
-    expect(signals.some((s) => s.kind === "PERIOD_HAS_ACTIVITY")).toBe(false);
+    expect(signals).toEqual([{ kind: "BUDGET_ACCOUNTS_WITHOUT_ACTUAL", accountIds: ["inc"] }]);
     expect(JSON.stringify(signals)).not.toMatch(/over budget|off track|unfavorable/i);
   });
 });
 
 describe("FIN-03B workspace snapshot integration", () => {
   it("J/K/L filters bookings and preserves URL params contract", () => {
+    expect(actualsRoute).toContain("<FinanceActualsPage searchParams={props.searchParams}");
     expect(actualsPage).toContain("parseFinanceMeasurementPeriodFromSearchParams");
     expect(actualsPage).toContain("parseMeasurementModeFromSearchParam");
     expect(panel).toContain("writeFinanceMeasurementPeriodToSearchParams");
@@ -349,6 +354,7 @@ describe("FIN-03B query service smoke", () => {
       financeBudget: [],
     };
 
+    const budgetRead = vi.fn(async () => null);
     const db = {
       financeYear: {
         findMany: async () => store.financeYear,
@@ -360,7 +366,7 @@ describe("FIN-03B query service smoke", () => {
         findMany: async () => store.financeActualEntry,
       },
       financeBudget: {
-        findUnique: async () => null,
+        findUnique: budgetRead,
       },
       financialAccount: {
         findMany: async () => store.financialAccount,
@@ -381,6 +387,16 @@ describe("FIN-03B query service smoke", () => {
     expect(snapshot.entries[0]!.id).toBe("e1");
     expect(snapshot.periodic?.periodSummary.incomeMinor).toBe(1000);
     expect(snapshot.periodic?.ytdSummary.incomeMinor).toBe(1000);
+    expect(budgetRead).toHaveBeenCalledTimes(1);
+    budgetRead.mockClear();
+    const restricted = await loadActualsWorkspaceSnapshot(db as never,
+      {...ctx(), deniedPermissionKeys:new Set([PERMISSIONS.FINANCE_BUDGET_VIEW])},
+      { requestedYearId: "year-1", measurementMode: "MONTH", requestedPeriodIndex: 9,
+        referenceDate: new Date("2026-10-20T00:00:00.000Z") });
+    expect(restricted.snapshot.entries).toHaveLength(1);
+    expect(restricted.snapshot.periodic?.periodSummary.incomeMinor).toBe(1000);
+    expect(budgetRead).not.toHaveBeenCalled();
+
   });
 });
 
