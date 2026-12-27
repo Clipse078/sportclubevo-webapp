@@ -1,12 +1,13 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
+import { readPrimaryTeamMembershipPlacement } from "./team-placement-membership-default";
 import { readRosterPrimaries, supportsRosterPrimary } from "@/lib/teams/roster-primary";
 
 export type MembershipCategorySuggestion = {
   categoryId: string;
   orgUnitName: string;
+  source: "organisation" | "team";
 };
 
 /**
@@ -30,34 +31,23 @@ export async function suggestMembershipCategory(
     const primaries = await readRosterPrimaries(tx, { tenantId, seasonId }, [personId]);
     if (primaries.length !== 1 || !primaries[0].available) return null;
 
-    const teamSeason = await tx.teamSeason.findFirst({
-      where: {
-        id: primaries[0].teamSeasonId,
-        seasonId,
-        status: "ACTIVE",
-        team: { tenantId, isActive: true, tenant: { status: "ACTIVE" } },
-      },
-      select: {
-        orgUnits: {
-          where: { isPrimary: true },
-          select: { tenantId: true, orgUnitId: true },
-          take: 2,
-        },
-      },
+    const context = await readPrimaryTeamMembershipPlacement(tx, {
+      tenantId, teamId: primaries[0].teamId, teamSeasonId: primaries[0].teamSeasonId,
     });
-    const placements = teamSeason?.orgUnits ?? [];
-    if (placements.length !== 1 || placements[0].tenantId !== tenantId) return null;
+    if (!context) return null;
 
-    const unit = await tx.orgUnit.findFirst({
-      where: {
-        id: placements[0].orgUnitId,
-        ...activeRootedOrgUnitWhere(tenantId),
-        defaultMembershipCategory: { is: { tenantId, archivedAt: null } },
-      },
-      select: { name: true, defaultMembershipCategoryId: true },
-    });
-    return unit?.defaultMembershipCategoryId
-      ? { categoryId: unit.defaultMembershipCategoryId, orgUnitName: unit.name }
+    const { placement, unit } = context;
+    if (placement.membershipCategoryOverrideId) {
+      const category = await tx.membershipCategory.findFirst({
+        where: { id: placement.membershipCategoryOverrideId, tenantId, archivedAt: null },
+        select: { id: true },
+      });
+      return category ? { categoryId: category.id, orgUnitName: unit.name, source: "team" } : null;
+    }
+
+    const inherited = unit.defaultMembershipCategory;
+    return inherited && inherited.archivedAt === null
+      ? { categoryId: inherited.id, orgUnitName: unit.name, source: "organisation" }
       : null;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
 }

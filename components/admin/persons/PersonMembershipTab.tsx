@@ -212,7 +212,9 @@ function MembershipFormDialog({
       if (controller.signal.aborted) return;
       setSuggestionUnavailable(data.suggestionUnavailable === true);
       if (Array.isArray(data.categories)) setCategories(data.categories.filter((row: CategoryRow) => !row.archivedAt));
-      if (suggestForPersonId && typeof data.suggestion?.categoryId === "string" && typeof data.suggestion.orgUnitName === "string") {
+      if (suggestForPersonId && typeof data.suggestion?.categoryId === "string" &&
+          typeof data.suggestion.orgUnitName === "string" &&
+          (data.suggestion.source === "team" || data.suggestion.source === "organisation")) {
         setSuggestion(data.suggestion);
       }
     }).catch(() => {
@@ -289,7 +291,7 @@ function MembershipFormDialog({
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2">
               <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
                 <span className="font-medium">Vorschlag: {suggestedCategory.name}</span>
-                <span className="block text-xs text-[var(--muted)]">{suggestion.orgUnitName} · aktuelle Saison</span>
+                <span className="block text-xs text-[var(--muted)]">{suggestion.source === "team" ? "Teamvorgabe" : suggestion.orgUnitName} · aktuelle Saison</span>
               </p>
               <Button type="button" variant="secondary" size="sm" className="min-h-11" onClick={() => selectCategory(suggestedCategory)}>
                 Übernehmen

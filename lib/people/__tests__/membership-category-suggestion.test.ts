@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   seasons: vi.fn(),
   teamSeason: vi.fn(),
   orgUnit: vi.fn(),
+  category: vi.fn(),
   supportsPrimary: vi.fn(),
   readPrimaries: vi.fn(),
 }));
@@ -22,31 +23,38 @@ beforeEach(() => {
     season: { findMany: mocks.seasons },
     teamSeason: { findFirst: mocks.teamSeason },
     orgUnit: { findFirst: mocks.orgUnit },
+    membershipCategory: { findFirst: mocks.category },
   }));
   mocks.seasons.mockResolvedValue([{ id: "season-a" }]);
   mocks.supportsPrimary.mockResolvedValue(true);
-  mocks.readPrimaries.mockResolvedValue([{ teamSeasonId: "team-season-a", available: true }]);
-  mocks.teamSeason.mockResolvedValue({ orgUnits: [{ tenantId: "tenant-a", orgUnitId: "org-a" }] });
-  mocks.orgUnit.mockResolvedValue({ name: "Junioren", defaultMembershipCategoryId: "category-a" });
+  mocks.readPrimaries.mockResolvedValue([{ teamId: "team-a", teamSeasonId: "team-season-a", available: true }]);
+  mocks.teamSeason.mockResolvedValue({
+    orgUnits: [{ id: "placement-a", tenantId: "tenant-a", orgUnitId: "org-a", membershipCategoryOverrideId: null }],
+  });
+  mocks.orgUnit.mockResolvedValue({
+    name: "Junioren", defaultMembershipCategory: { id: "category-a", name: "Junioren", archivedAt: null },
+  });
+  mocks.category.mockResolvedValue({ id: "override-a" });
 });
 
 it("uses the explicit primary roster, active team and same-tenant active category", async () => {
   expect(await suggestMembershipCategory("tenant-a", "person-a")).toEqual({
     categoryId: "category-a",
     orgUnitName: "Junioren",
+    source: "organisation",
   });
   expect(mocks.tx).toHaveBeenCalledExactlyOnceWith(expect.any(Function), { isolationLevel: "RepeatableRead" });
   expect(mocks.readPrimaries).toHaveBeenCalledExactlyOnceWith(expect.any(Object), { tenantId: "tenant-a", seasonId: "season-a" }, ["person-a"]);
   expect(mocks.teamSeason).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     where: {
-      id: "team-season-a", seasonId: "season-a", status: "ACTIVE",
+      id: "team-season-a", teamId: "team-a", status: "ACTIVE",
+      season: { isActive: true },
       team: { tenantId: "tenant-a", isActive: true, tenant: { status: "ACTIVE" } },
     },
   }));
   expect(mocks.orgUnit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     where: expect.objectContaining({
       id: "org-a", tenantId: "tenant-a", status: "ACTIVE", archivedAt: null,
-      defaultMembershipCategory: { is: { tenantId: "tenant-a", archivedAt: null } },
     }),
   }));
 });
@@ -76,5 +84,22 @@ it("does not infer a primary from secondary, duplicate or foreign links", async 
 
 it("ignores an archived category or organisation that no longer matches the active rooted tree", async () => {
   mocks.orgUnit.mockResolvedValueOnce(null);
+  expect(await suggestMembershipCategory("tenant-a", "person-a")).toBeNull();
+});
+
+it("offers the active team override before a unit default and never falls back from an archived override", async () => {
+  mocks.teamSeason.mockResolvedValue({
+    orgUnits: [{ id: "placement-a", tenantId: "tenant-a", orgUnitId: "org-a", membershipCategoryOverrideId: "override-a" }],
+  });
+
+  expect(await suggestMembershipCategory("tenant-a", "person-a")).toMatchObject({
+    categoryId: "override-a", source: "team",
+  });
+  expect(mocks.category).toHaveBeenCalledExactlyOnceWith({
+    where: { id: "override-a", tenantId: "tenant-a", archivedAt: null },
+    select: { id: true },
+  });
+
+  mocks.category.mockResolvedValueOnce(null);
   expect(await suggestMembershipCategory("tenant-a", "person-a")).toBeNull();
 });

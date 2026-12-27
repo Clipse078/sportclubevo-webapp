@@ -3139,6 +3139,7 @@ model TeamSeasonOrgUnit {
   tenantId     String
   teamSeasonId String
   orgUnitId    String
+  membershipCategoryOverrideId String?
   /// When true, this OrgUnit is the primary grouping for display purposes.
   /// At most one row per TeamSeason should have isPrimary = true.
   isPrimary    Boolean  @default(false)
@@ -3153,7 +3154,10 @@ model TeamSeasonOrgUnit {
   /// Archive OrgUnits instead of deleting them to preserve history.
   orgUnit    OrgUnit    @relation(fields: [orgUnitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
+  membershipCategoryOverride MembershipCategory? @relation(fields: [tenantId, membershipCategoryOverrideId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "TeamSeasonOrgUnit_membership_category_fkey")
+
   @@unique([teamSeasonId, orgUnitId])
+  @@index([tenantId, membershipCategoryOverrideId], map: "TeamSeasonOrgUnit_membership_category_idx")
   @@index([tenantId])
   @@index([teamSeasonId])
   @@index([orgUnitId])
@@ -4279,6 +4283,7 @@ model MembershipCategory {
   tenant      Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   memberships PersonMembership[]
   defaultForOrgUnits OrgUnit[]
+  overridesForTeamPlacements TeamSeasonOrgUnit[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, normalizedName])

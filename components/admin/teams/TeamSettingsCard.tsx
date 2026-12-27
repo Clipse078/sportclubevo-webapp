@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SectionCard } from "@/components/ui/page";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
+import TeamPlacementMembershipDefaultControl from "./TeamPlacementMembershipDefaultControl";
 import { resolveInfoboardTeamDisplayName } from "@/lib/publishing/presentation/infoboard-team-display-name";
 
 type OrgUnitOption = {
@@ -910,6 +911,14 @@ export default function TeamSettingsCard({
             )}
           </div>
         </FormSection>
+
+        {canManage && currentTeamSeasonId && seasonOrgUnitId && !seasonOrgUnitSaving && (
+          <TeamPlacementMembershipDefaultControl
+            key={`${currentTeamSeasonId}:${seasonOrgUnitId}`}
+            teamId={form.id}
+            teamSeasonId={currentTeamSeasonId}
+          />
+        )}
 
         {currentSeasonPublication && (
           <FormSection title="Sportangebot" description={currentSeasonPublication.seasonName}>

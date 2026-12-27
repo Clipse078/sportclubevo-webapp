@@ -68,3 +68,9 @@ jobs:
             'app/api/org-units/[id]/__tests__/membership-default.test.ts' \
             app/api/membership-categories/__tests__/route.test.ts \
             components/admin/persons/__tests__/MembershipCategoryAssignment.test.tsx
+      - name: Verify season placement membership overrides and scope
+        run: |
+          node --test scripts/stage/team-placement-membership-override.offline.test.mjs
+          npx --no-install vitest run --maxWorkers=2 \
+            lib/people/__tests__/team-placement-membership-default.test.ts \
+            'app/api/teams/[teamId]/team-seasons/[teamSeasonId]/org-units/__tests__/membership-default.test.ts'

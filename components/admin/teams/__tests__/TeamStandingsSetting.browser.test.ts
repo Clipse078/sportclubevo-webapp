@@ -43,9 +43,19 @@ browserTest("season standings setting saves explicitly and reflows on small and 
         };
         window.fixtureCalls = [];
         window.fetch = async (url, init) => {
+          if (url.endsWith("/org-units") && !init.method) {
+            window.fixtureCalls.push({ url, method: "GET" });
+            return Response.json({ settings: {
+              orgUnitId: "junioren", orgUnitName: "Junioren", overrideCategoryId: null,
+              inheritedCategoryName: "Junioren",
+              categories: [{ id: "guest", name: "Gastmitgliedschaft", archived: false }],
+            } });
+          }
           const changed = JSON.parse(init.body);
           window.fixtureCalls.push({ url, method: init.method, changed });
-          return Response.json({ publication: { ...initial, ...changed } });
+          return url.endsWith("/org-units")
+            ? Response.json({ overrideCategoryId: changed.categoryId })
+            : Response.json({ publication: { ...initial, ...changed } });
         };
 
         function Fixture() {
@@ -57,7 +67,8 @@ browserTest("season standings setting saves explicitly and reflows on small and 
                 formatConfig={{ timezone: "Europe/Zurich", locale: "de-CH" }} />
               <TeamSettingsCard team={team} currentTeamSeasonId="season-fixture"
                 currentSeasonPublication={publication} currentParticipationType="COMPETITION"
-                availableOrgUnits={[]} currentSeasonOrgUnit={null} availableCompetitions={[]}
+                availableOrgUnits={[]} availableCompetitions={[]}
+                currentSeasonOrgUnit={{ id: "junioren", name: "Junioren", key: "junioren", type: "DIVISION" }}
                 canManage={!window.fixtureReadOnly}
                 onPublicationSaved={(next) => setPublication({ ...initial, ...next })} />
             </main>
@@ -162,7 +173,33 @@ browserTest("season standings setting saves explicitly and reflows on small and 
       changed: { standingsEnabled: false },
     }]);
 
+    const defaultDisclosure = page.getByText("Mitgliedschaftsvorschlag", { exact: true });
+    await defaultDisclosure.click();
+    const defaultSelect = page.getByLabel("Mitgliedschaftstyp für Junioren", { exact: true });
+    await defaultSelect.waitFor();
+    expect(await page.evaluate(() => Reflect.get(window, "fixtureCalls"))).toHaveLength(2);
+    const defaultSave = page.getByRole("button", { name: "Vorschlag speichern" });
+    expect(await defaultSave.isDisabled()).toBe(true);
+    await defaultSelect.selectOption("guest");
+    expect(await page.evaluate(() => Reflect.get(window, "fixtureCalls"))).toHaveLength(2);
+    for (const width of [320, 390, 1440, 3440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+      expect((await defaultSelect.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      if (width !== 320) {
+        await defaultDisclosure.locator("..").screenshot({ path: `test-results/sce-team-standings/default-${width}.png` });
+      }
+    }
+    await defaultSave.click();
+    await page.getByText("Mitgliedschaftsvorschlag gespeichert.").waitFor();
+    const fixtureCalls = await page.evaluate(() => Reflect.get(window, "fixtureCalls"));
+    expect(fixtureCalls[2]).toEqual({
+      url: "/api/teams/team-fixture/team-seasons/season-fixture/org-units", method: "PATCH",
+      changed: { action: "membership-default", orgUnitId: "junioren", categoryId: "guest", expectedCategoryId: null },
+    });
+
     await mount(true);
+    expect(await defaultDisclosure.count()).toBe(0);
     expect(await toggle.isDisabled()).toBe(true);
     expect(await save.count()).toBe(0);
     expect(failures).toEqual([]);

@@ -48,7 +48,7 @@ it("previews the default and requires both explicit selection and ordinary save"
         ok: true,
         json: async () => ({
           categories: [category, passive],
-          suggestion: { categoryId: passive.id, orgUnitName: "Junioren" },
+          suggestion: { categoryId: passive.id, orgUnitName: "Junioren", source: "team" },
         }),
       };
     }
@@ -70,6 +70,7 @@ it("previews the default and requires both explicit selection and ordinary save"
   const dialog = await screen.findByRole("dialog");
   const select = within(dialog).getByLabelText("Mitgliedschaftstyp");
   expect(await within(dialog).findByText("Vorschlag: Gönner")).toBeVisible();
+  expect(within(dialog).getByText("Teamvorgabe · aktuelle Saison")).toBeVisible();
   expect(select).toHaveValue("ACTIVE_MEMBER");
   expect(fetchMock).toHaveBeenCalledTimes(1);
 
