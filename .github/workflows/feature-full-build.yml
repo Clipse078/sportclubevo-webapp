@@ -37,6 +37,8 @@ jobs:
         run: bash scripts/stage/feature-build-ci.sh install
       - name: Verify all configured cron routes deny Acceptance worker execution
         run: bash scripts/stage/feature-build-ci.sh cron-denial
+      - name: Rehearse count-only STAGE fixture preparation on disposable PostgreSQL
+        run: bash scripts/stage/feature-build-ci.sh shape-rehearsal
       - name: Full strict TypeScript including generated Next route types
         run: bash scripts/stage/feature-build-ci.sh typecheck
       - name: Full Next.js build using the existing unmodified build command

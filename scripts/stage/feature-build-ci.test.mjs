@@ -38,19 +38,21 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
       DIRECT_URL:"fake-hosted-url",GITHUB_TOKEN:"fake",DATABASE_URL:"fake-hosted-url",
       CRON_SECRET:"fake",ACCEPTANCE_ENABLED_EXTERNAL_PROVIDERS:"cron"};
     const run=arg=>spawnSync("bash",[target,arg],{env,cwd:root,encoding:"utf8"});
-    for (const arg of ["install","cron-denial","typecheck","build"]) {
+    for (const arg of ["install","cron-denial","shape-rehearsal","typecheck","build"]) {
       const result=run(arg);
       assert.equal(result.status,0,result.stderr);
     }
     const log=readFileSync(join(root,"calls.log"),"utf8");
     assert.match(log,/npm ci --no-audit --no-fund/);
     assert.match(log,/vitest run lib\/server\/__tests__\/acceptance-cron-denial\.test\.ts --maxWorkers=1/);
+    assert.match(log,/vitest run --config scripts\/stage\/vitest\.offline\.mjs scripts\/stage\/structure-shape-refresh\.offline\.test\.mjs --maxWorkers=1/);
     assert.match(log,/next typegen/);
     assert.match(log,/tsc -p tsconfig\.build\.json --noEmit --incremental false --extendedDiagnostics/);
     assert.match(log,/npm run build/);
     writeFileSync(join(root,".env.production.local"),"DUMMY=never-loaded");
     assert.equal(run("build").status,2);
     assert.equal(run("cron-denial").status,2);
+    assert.equal(run("shape-rehearsal").status,2);
     assert.equal(run("invalid").status,2);
     assert.equal(readFileSync(join(root,"calls.log"),"utf8"),log);
   } finally {rmSync(root,{recursive:true,force:true});}
