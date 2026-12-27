@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { assignScopedRoleToUser } from "../scoped-mutations";
+import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
 
 const f = vi.hoisted(() => ({
   role: vi.fn(), unit: vi.fn(), member: vi.fn(), existing: vi.fn(), create: vi.fn(), audit: vi.fn(), rights: vi.fn(), transaction: vi.fn(),
@@ -28,7 +29,7 @@ beforeEach(() => {
 it("only assigns non-template roles to active members and active units", async () => {
   await expect(assignScopedRoleToUser(input)).resolves.toEqual({ assigned: true, userRoleId: "new" });
   expect(f.role.mock.calls[0][0].where).toMatchObject({ tenantId: "club", scope: "TENANT", isTemplate: false });
-  expect(f.unit.mock.calls[0][0].where).toEqual({ id: "F2", tenantId: "club", status: "ACTIVE", archivedAt: null });
+  expect(f.unit.mock.calls[0][0].where).toEqual({ id: "F2", ...activeRootedOrgUnitWhere("club") });
   expect(f.member.mock.calls[0][0].where).toEqual({
     tenantId_userId: { tenantId: "club", userId: "person" }, isActive: true,
     user: { isActive: true }, tenant: { status: "ACTIVE" },

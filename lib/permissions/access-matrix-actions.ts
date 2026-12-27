@@ -12,6 +12,7 @@ import { readFreshRecordSources } from "./services/effective-permission-resolver
 import { PERMISSIONS as P, type PermissionKey } from "./permissions";
 import { separateKeys } from "./access-catalog";
 import { editableKeys, ordinaryGrantKeys, validateSelection, type Review } from "./access-matrix";
+import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
 
 const denied = { error: "Zugriff nicht verfügbar. Bitte Berechtigungen und Vereinsauswahl prüfen." } as const;
 const stale = { error: "Die Rechte haben sich geändert. Bitte neu laden und erneut prüfen." } as const;
@@ -86,7 +87,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
     : []);
   const canSeeUnits = actor.tenant.includes(P.ORG_VIEW);
   const units = canSeeUnits && scoped.length ? await tx.orgUnit.findMany({
-    where: { tenantId, id: { in: scoped.map(s => s.id) }, status: "ACTIVE", archivedAt: null },
+    where: { ...activeRootedOrgUnitWhere(tenantId), id: { in: scoped.map(s => s.id) } },
     select: { id: true, name: true }, orderBy: [{ name: "asc" }, { id: "asc" }],
   }) : [];
   // Scope changes are limited to ordinary feature grants. Resolve the actual
@@ -154,6 +155,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
       individual: known.filter(k => individual.has(k)), inherited,
       installed: known.filter(k => installed.has(k)),
       scopedAssignments,
+      unavailableScopedAssignments: canSeeUnits ? scoped.length - (scopedAssignments?.length ?? 0) : undefined,
       history: history.map(item => {
         const before = auditedKeys(item.beforeJson);
         const after = auditedKeys(item.afterJson);
@@ -327,7 +329,7 @@ export async function assignUnitAccess(tenantId: string, userId: string, revisio
       if (state.review.revision !== revision) return stale;
       if (!state.review.canAssignUnit) return denied;
       const units = await tx.orgUnit.findMany({
-        where: { tenantId, status: "ACTIVE", archivedAt: null },
+        where: activeRootedOrgUnitWhere(tenantId),
         select: { id: true, name: true }, orderBy: [{ name: "asc" }, { id: "asc" }],
       });
       const candidates = await tx.role.findMany({

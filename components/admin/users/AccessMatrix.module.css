@@ -89,6 +89,7 @@
 .identity div:nth-child(2) { flex: 1; min-width: 8rem; }
 .identity h2 { font-size: 1.4rem; }
 .tabs { border-bottom: 1px solid var(--line); }
+.detail .scopeWarning { color: var(--sce-color-status-warning); background: var(--sce-warning-light); border-radius: .75rem; padding: .75rem; }
 .detail .scope { font-size: .82rem; margin: .85rem .3rem; }
 .detail h2:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 .layout .tabs button { border-radius: 0; }

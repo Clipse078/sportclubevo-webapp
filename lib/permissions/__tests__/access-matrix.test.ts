@@ -1,3 +1,4 @@
+import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
 import { beforeEach, expect, test, vi } from "vitest";
 import { PERMISSIONS as P, type PermissionKey } from "../permissions";
 import { platformOnly, separateKeys } from "../access-catalog";
@@ -214,9 +215,9 @@ test("scoped assignments are never promoted to tenant or system grants", async (
   expect(f.units).not.toHaveBeenCalled();
   actorKeys = [...admin, P.ORG_VIEW];
   f.units.mockResolvedValueOnce([]);
-  expect((await initial()).scopedAssignments).toEqual([]);
+  expect(await initial()).toMatchObject({ scopedAssignments: [], unavailableScopedAssignments: 1 });
   expect(f.units).toHaveBeenCalledWith(expect.objectContaining({
-    where: { tenantId: "club", status: "ACTIVE", archivedAt: null, id: { in: ["org"] } },
+    where: { ...activeRootedOrgUnitWhere("club"), id: { in: ["org"] } },
     select: { id: true, name: true },
   }));
   f.units.mockResolvedValueOnce([{ id: "org", name: "Testgruppe" }]);
@@ -369,6 +370,7 @@ test("new unit assignments reject protected profiles, stale catalogues and forei
   const result = await assign(review.revision, null);
   if (!("options" in result) || !result.options) throw new Error("Missing options");
   expect(result.options.roles.map(role => role.id)).toEqual(["coach"]);
+  expect(f.units).toHaveBeenCalledWith(expect.objectContaining({ where: activeRootedOrgUnitWhere("club") }));
   const choice = { unitId: "unit", roleId: "coach", descendants: false, catalogue: result.options.catalogue };
   for (const patch of [{ unitId: "foreign" }, { roleId: "restricted" }, { catalogue: "old" }]) {
     expect(await assign(review.revision, { ...choice, ...patch })).toHaveProperty("error");

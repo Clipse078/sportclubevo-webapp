@@ -5,8 +5,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import {
-  cleanupTestFixtures, createTestTenant, createTestUser, createTestMembership, prisma,
+  cleanupTestFixtures, createTestTenant, createTestUser, createTestMembership, createRoleEditorFixture,
+  createTenantRoleFixture, ensurePermission, prisma,
 } from "@/lib/roles/__tests__/test-helpers";
+import { assignScopedRoleToUser, getScopedAssignmentsForUser } from "@/lib/roles/scoped-mutations";
+import { OrgUnitPermissionResolver } from "@/lib/permissions/services/org-unit-permission-resolver";
 import { getOrgUnitById, getOrgUnits, getOrgUnitMembershipHistory, loadOrgUnitIds } from "../queries";
 
 const mocks = vi.hoisted(() => ({ tenantId: "", allowed: true }));
@@ -80,6 +83,7 @@ describe.runIf(disposable)("Organisation: disposable two-tenant isolation", () =
   afterAll(async () => {
     if (!identityVerified) return;
     if (unitIds.length) {
+      await prisma.personAssignment.deleteMany({ where: { orgUnitId: { in: unitIds } } });
       await prisma.orgUnitMembership.deleteMany({ where: { orgUnitId: { in: unitIds } } });
       await prisma.orgUnit.deleteMany({ where: { id: { in: unitIds } } });
     }
@@ -142,6 +146,61 @@ describe.runIf(disposable)("Organisation: disposable two-tenant isolation", () =
     ] });
     expect(await loadOrgUnitIds(uaId, a)).toEqual([root]);
     expect(await loadOrgUnitIds(uaId)).toEqual([]);
+  });
+  it("live visibility uses only rooted active units and the same current tenant identity", async () => {
+    const inactive = await unit(a, "inactive-root");
+    const branch = await unit(a, "branch", inactive, 1);
+    const leaf = await unit(a, "leaf", branch, 2);
+    await prisma.orgUnit.update({ where: { id: inactive }, data: { status: "INACTIVE" } });
+    const mismatch = await unit(a, "identity-mismatch");
+    const linkedUnit = await unit(a, "linked-person-unit");
+    const staffUnit = await unit(a, "staff-unit");
+    const linked = await prisma.person.create({ data: {
+      tenantId: a, userId: uaId, firstName: "Synthetic", lastName: "Linked",
+    } });
+    const notLinked = await prisma.person.create({ data: {
+      tenantId: a, firstName: "Synthetic", lastName: "Unlinked",
+    } });
+    await prisma.orgUnitMembership.createMany({ data: [
+      { tenantId: a, orgUnitId: leaf, userId: uaId },
+      { tenantId: a, orgUnitId: mismatch, userId: uaId, personId: notLinked.id },
+      { tenantId: a, orgUnitId: mismatch, userId: userIds[1], personId: linked.id },
+      { tenantId: a, orgUnitId: linkedUnit, personId: linked.id },
+    ] });
+    await prisma.personAssignment.createMany({ data: [
+      { tenantId: a, orgUnitId: leaf, personId: linked.id, functionKey: "TRAINER" },
+      { tenantId: a, orgUnitId: staffUnit, personId: linked.id, functionKey: "TRAINER" },
+    ] });
+    const expected = [root, linkedUnit, staffUnit].sort();
+    expect((await loadOrgUnitIds(uaId, a)).sort()).toEqual(expected);
+    await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: uaId }, data: { isActive: false } });
+    try {
+      expect(await loadOrgUnitIds(uaId, a)).toEqual([]);
+    } finally {
+      await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: uaId }, data: { isActive: true } });
+    }
+    expect((await loadOrgUnitIds(uaId, a)).sort()).toEqual(expected);
+  });
+  it("invalid unit assignments stay recorded but are not effective or newly assignable", async () => {
+    const parent = await unit(a, "scope-parent");
+    const child = await unit(a, "scope-child", parent, 1);
+    await ensurePermission("teams.view", { module: "TEAMS" });
+    const actor = await createRoleEditorFixture(a, ["teams.view"]);
+    userIds.push(actor);
+    const role = await createTenantRoleFixture({ tenantId: a, name: "Synthetic scope", permissionKeys: ["teams.view"] });
+    const input = { tenantId: a, userId: uaId, actorUserId: actor, roleId: role.id, orgUnitId: child };
+    const assignment = await assignScopedRoleToUser(input);
+    const resolver = new OrgUnitPermissionResolver(prisma);
+    const canRead = () => resolver.hasPermissionInOrgUnit({ userId: uaId, tenantId: a, orgUnitId: child, permission: "teams.view" });
+    expect(await canRead()).toBe(true);
+    expect((await getScopedAssignmentsForUser(a, uaId)).map(r => r.id)).toContain(assignment.userRoleId);
+    await prisma.orgUnit.update({ where: { id: parent }, data: { status: "INACTIVE" } });
+    expect(await canRead()).toBe(false);
+    expect((await getScopedAssignmentsForUser(a, uaId)).map(r => r.id)).not.toContain(assignment.userRoleId);
+    await expect(assignScopedRoleToUser(input)).rejects.toThrow(/Organisationseinheit/);
+    expect(await prisma.userRole.findUnique({ where: { id: assignment.userRoleId } })).not.toBeNull();
+    await prisma.orgUnit.update({ where: { id: parent }, data: { status: "ACTIVE" } });
+    expect(await canRead()).toBe(true);
   });
   it("denies permissionless operations before mutation", async () => {
     mocks.allowed = false;

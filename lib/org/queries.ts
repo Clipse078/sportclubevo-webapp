@@ -18,14 +18,14 @@
  * pointing to archived org units are excluded from ActorContext so archived
  * units never grant visibility or access.
  *
- * TODO: cache orgUnitIds in JWT at login time to avoid a DB query on every
- *   request. Until then, this is called lazily in routes that need it.
+ * Membership and assignment scope must be read live, not persisted in JWTs.
  */
 
 import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
+import { activeRootedOrgUnitWhere } from "./active-unit-tree";
 
 // Organisation records never fall back to a default club or unowned legacy
 // rows. Foreign linked people/users are excluded before selecting identity data.
@@ -219,30 +219,31 @@ export async function loadOrgUnitIds(
 ): Promise<string[]> {
   if (!tenantId) return [];
   const now = new Date();
-  const windowFilter: Prisma.OrgUnitMembershipWhereInput = {
-    AND: [
+  const currentWindow: Prisma.OrgUnitMembershipWhereInput[] = [
       tenantMembershipRows(tenantId),
       { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
       { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
-    ],
-  };
-  const activeOrgUnitFilter = {
-    orgUnit: {
-      tenantId,
-      status: { not: "ARCHIVED" as const },
-      OR: [{ parentId: null }, { parent: { tenantId, status: { not: "ARCHIVED" as const } } }],
-    },
-  };
+  ];
+  const activeOrgUnitFilter = { orgUnit: activeRootedOrgUnitWhere(tenantId) };
+  // These IDs participate in visibility checks outside the organisation module.
+  // Keep the live membership and exact identity inside each query, rather
+  // than trusting a previously hydrated actor or the account's home tenant.
+  const liveAccount = { id: userId, isActive: true,
+    tenantMemberships: { some: { tenantId, isActive: true, tenant: { status: "ACTIVE" as const } } } };
+  const linkedIdentity = { tenantId, userId, isActive: true };
+  const livePerson = { ...linkedIdentity, user: liveAccount };
 
   const linkedPerson = resolveLinkedPersonIdForTenant(userId, tenantId, personId);
   const [userMemberships, personMemberships, staffAssignments] = await Promise.all([
     prisma.orgUnitMembership.findMany({
-      where: { userId, tenantId, status: "ACTIVE", ...windowFilter, ...activeOrgUnitFilter },
+      where: { userId, tenantId, status: "ACTIVE", user: liveAccount, ...activeOrgUnitFilter,
+        AND: [...currentWindow, { OR: [{ personId: null }, { person: linkedIdentity }] }] },
       select: { orgUnitId: true },
     }),
     linkedPerson.then(resolvedPersonId => resolvedPersonId
       ? prisma.orgUnitMembership.findMany({
-          where: { personId: resolvedPersonId, tenantId, status: "ACTIVE", ...windowFilter, ...activeOrgUnitFilter },
+          where: { personId: resolvedPersonId, tenantId, status: "ACTIVE", person: livePerson, ...activeOrgUnitFilter,
+            AND: [...currentWindow, { OR: [{ userId: null }, { userId }] }] },
           select: { orgUnitId: true },
         })
       : []),
@@ -250,7 +251,7 @@ export async function loadOrgUnitIds(
       where: {
         tenantId,
         status: "ACTIVE",
-        person: { tenantId, userId, isActive: true },
+        person: livePerson,
         ...activeOrgUnitFilter,
       },
       select: { orgUnitId: true },

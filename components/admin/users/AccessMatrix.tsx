@@ -409,6 +409,9 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
           </> : view === views[1] ? <div className={styles.summary}>
             <h2>Gespeicherte Vereinsrechte</h2>
             <p>Ohne Entwurf. Teamrechte und vertrauliche Fallzugriffe werden separat geprüft.</p>
+            {!!review.unavailableScopedAssignments && <p role="status" className={styles.scopeWarning}>
+              {review.unavailableScopedAssignments} {review.unavailableScopedAssignments===1?"Bereichszuordnung ist":"Bereichszuordnungen sind"} wegen einer ungültigen oder inaktiven Hierarchie nicht wirksam. Bestehende Zuweisungen bleiben erhalten.
+            </p>}
             {review.scopedAssignments && review.scopedAssignments.length > 0 && <details className={styles.group}>
               <summary>Zuordnungen zu Organisationseinheiten · {review.scopedAssignments.length}</summary>
               <p>Diese Zuordnungen gelten nur im angegebenen Bereich. Sie erteilen keine vereinsweiten Rechte.</p>

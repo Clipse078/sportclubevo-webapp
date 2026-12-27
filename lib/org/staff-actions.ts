@@ -6,15 +6,17 @@ import { prisma } from "@/lib/db/prisma";
 import { assignmentFunctionKey,isPersonFunctionKey } from "@/lib/people/functions";
 import { reviewerLabels } from "../reviewer-labels";
 import { staffAccess } from "./website-review";
+import { activeRootedOrgUnitWhere } from "./active-unit-tree";
+import type { Prisma } from "@prisma/client";
 
 type Scope={tenantId:string;actor:string;unitId:string};
 const id=(value:unknown):value is string=>typeof value==="string" && /^[\w-]{1,110}$/.test(value);
-async function authorised(scope:Scope){
+async function authorised(scope:Scope, tx?:Pick<Prisma.TransactionClient,"user">){
   return Boolean(scope&&id(scope.tenantId)&&id(scope.actor)&&id(scope.unitId)&&
-    await requireActiveTenantId()===scope.tenantId && await staffAccess(scope.tenantId)===scope.actor);
+    await requireActiveTenantId()===scope.tenantId && await staffAccess(scope.tenantId,tx)===scope.actor);
 }
 function activeUnit({tenantId,unitId}:Scope){
-  return {id:unitId,tenantId,status:"ACTIVE" as const,archivedAt:null};
+  return {id:unitId,...activeRootedOrgUnitWhere(tenantId)};
 }
 function unitLevel({tenantId,unitId}:Scope) {
   return {tenantId,orgUnitId:unitId,teamId:null,seasonId:null,status:"ACTIVE" as const};
@@ -29,7 +31,7 @@ export async function unitStaff(scope:Scope,ended=false){
     select:{id:true,personId:true,functionKey:true,updatedAt:true,person:{select:{firstName:true,lastName:true}}},
     orderBy:[{person:{lastName:"asc"}},{id:"asc"}]
   });
-  if(!await authorised(scope))return null;
+  if(!await authorised(scope)||!await prisma.orgUnit.findFirst({where:activeUnit(scope),select:{id:true}}))return null;
   // One person may hold several functions. Label identities, never individual roles.
   const names=new Map(rows.map(r=>[r.personId,r.person.firstName+" "+r.person.lastName]));
   const labels=new Map(reviewerLabels(Array.from(names,([id,name])=>({id,name})),"Person")
@@ -70,7 +72,7 @@ export async function saveStaff(scope:Scope,data:FormData){
   const {tenantId,actor,unitId}=scope;
   try {
     const error=await prisma.$transaction(async tx=>{
-      if(!await tx.orgUnit.findFirst({where:activeUnit(scope),select:{id:true}}))return conflict;
+      if(!await authorised(scope,tx)||!await tx.orgUnit.findFirst({where:activeUnit(scope),select:{id:true}}))return conflict;
       const target=unitLevel(scope);
       const old=existing?await tx.personAssignment.findFirst({
         where:{...target,id:existing},select:{personId:true,functionKey:true,updatedAt:true}
@@ -111,6 +113,7 @@ export async function setStaffStatus(scope:Scope,assignment:string,version:strin
   const restore=intent==="restore";
   try{
     const changed=await prisma.$transaction(async tx=>{
+      if(!await authorised(scope,tx))return false;
       const match={
         ...unitLevel(scope),id:assignment,status:restore?"INACTIVE" as const:"ACTIVE" as const,
         orgUnit:activeUnit(scope),person:{tenantId,isActive:true}

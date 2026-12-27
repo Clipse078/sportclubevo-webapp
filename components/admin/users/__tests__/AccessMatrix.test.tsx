@@ -259,3 +259,14 @@ test("explains denials and overlapping sources without enabling sensitive contro
   expect(screen.queryByRole("switch")).toBeNull();
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
+
+test("effective access explains unresolved unit scopes without offering a grant or automatic repair", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: { ...review, scopedAssignments: [], unavailableScopedAssignments: 2 } });
+  const user = await open();
+  await user.click(await screen.findByText("Effektiver Zugriff"));
+  expect(screen.getByText(/2 Bereichszuordnungen sind wegen einer ungültigen oder inaktiven Hierarchie nicht wirksam/)).toBeTruthy();
+  expect(screen.queryByText("Testgruppe")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Zuweisung entfernen" })).toBeNull();
+  expect(actions.changeUnitScope).not.toHaveBeenCalled();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});

@@ -46,7 +46,10 @@ describe("loadOrgUnitIds — PersonAssignment org scope", () => {
         where: expect.objectContaining({
           tenantId: TENANT,
           status: "ACTIVE",
-          person: { tenantId: TENANT, userId: USER, isActive: true },
+          person: { tenantId: TENANT, userId: USER, isActive: true, user: {
+            id: USER, isActive: true,
+            tenantMemberships: { some: { tenantId: TENANT, isActive: true, tenant: { status: "ACTIVE" } } },
+          } },
         }),
       }),
     );

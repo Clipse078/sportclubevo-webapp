@@ -3,6 +3,7 @@ import "server-only";
 import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
+import type { Prisma } from "@prisma/client";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS,type PermissionKey } from "@/lib/permissions/permissions";
@@ -16,17 +17,17 @@ export async function reviewAccess(tenantId:string,modifyTeams=false) {
   const needed=modifyTeams?[...requiredKeys,PERMISSIONS.TEAMS_MANAGE]:requiredKeys;
   return authorisedActor(tenantId,needed);
 }
-export async function staffAccess(tenantId:string) {
-  return authorisedActor(tenantId,[PERMISSIONS.ORG_MANAGE,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.PEOPLE_MANAGE]);
+export async function staffAccess(tenantId:string,tx?:Pick<Prisma.TransactionClient,"user">) {
+  return authorisedActor(tenantId,[PERMISSIONS.ORG_MANAGE,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.PEOPLE_MANAGE],tx);
 }
-async function authorisedActor(tenantId:string,needed:PermissionKey[]) {
+async function authorisedActor(tenantId:string,needed:PermissionKey[],db:Pick<Prisma.TransactionClient,"user">=prisma) {
   const session=await getRequestAuthSession();
   if(!session || session.user.isImpersonating ||
     (session.user.effectiveUserId && session.user.effectiveUserId!==session.user.id))return false;
   const actor=session.user.id;
   const {tenant}=await getRequestEffectivePermissions(actor,tenantId);
   if(!needed.every(key=>tenant.includes(key)))return false;
-  const account=await prisma.user.findFirst({where:{id:actor,isActive:true,
+  const account=await db.user.findFirst({where:{id:actor,isActive:true,
     tenantMemberships:{some:{tenantId,isActive:true,tenant:{status:"ACTIVE"}}},
     ...noTenantDenial(tenantId,needed),
     AND:needed.map(key=>({userRoles:{some:tenantRoleGrant(tenantId,key)}}))

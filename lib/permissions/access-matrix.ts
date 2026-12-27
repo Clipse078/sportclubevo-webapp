@@ -41,6 +41,8 @@ export type Review = {
   inherited?: PermissionKey[];
   separate: PermissionKey[];
   installed: PermissionKey[];
+  /** Existing assignments with an inactive/invalid target; never disclose its foreign identity. */
+  unavailableScopedAssignments?: number;
   scopedAssignments: { unit: string; includesChildren: boolean;
     edit?: { id: string; roleName: string; keys: PermissionKey[] } }[] | null;
   history: {

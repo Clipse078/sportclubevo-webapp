@@ -33,6 +33,7 @@ import { getTenantClubAdminRoleKey, CLUB_ADMIN_TEMPLATE_KEY } from "@/lib/roles/
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { OrgUnitScopeMode, Prisma } from "@prisma/client";
+import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
 
 const AUDIT_MODULE_KEY = "roles";
 
@@ -97,7 +98,7 @@ async function assertOrgUnitBelongsToTenant(
   orgUnitId: string,
 ): Promise<{ id: string; name: string }> {
   const orgUnit = await tx.orgUnit.findFirst({
-    where: { id: orgUnitId, tenantId, status: "ACTIVE", archivedAt: null },
+    where: { id: orgUnitId, ...activeRootedOrgUnitWhere(tenantId) },
     select: { id: true, name: true },
   });
   if (!orgUnit) {
@@ -155,8 +156,8 @@ function activeUnitAssignments(tenantId: string) {
   return {
     tenantId, scopeMode: { not: null },
     role: { scope: "TENANT" as const, tenantId, isArchived: false, isTemplate: false },
-    orgUnit: { tenantId, status: "ACTIVE" as const, archivedAt: null },
-    user: { isActive: true, tenantMemberships: { some: { tenantId, isActive: true } } },
+    orgUnit: activeRootedOrgUnitWhere(tenantId),
+    user: { isActive: true, tenantMemberships: { some: { tenantId, isActive: true, tenant: { status: "ACTIVE" as const } } } },
   };
 }
 

@@ -16,6 +16,7 @@ vi.mock("@/lib/db/prisma",()=>({prisma:{
 }}));
 import { searchStaff,saveStaff,unitStaff,setStaffStatus } from "./staff-actions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { activeRootedOrgUnitWhere } from "./active-unit-tree";
 const scope={tenantId:"t",actor:"manager",unitId:"u"};
 const permissions=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.PEOPLE_MANAGE];
 const form=(values:Record<string,string>={person:"p",function:"TRAINER"})=>{
@@ -35,7 +36,7 @@ beforeEach(()=>{
   mock.search.mockResolvedValue([]);
   mock.list.mockResolvedValue([]);
   mock.tx.mockImplementation(fn=>fn({
-    person:{findFirst:mock.person},orgUnit:{findFirst:mock.unit},
+    user:{findFirst:mock.account},person:{findFirst:mock.person},orgUnit:{findFirst:mock.unit},
     personAssignment:{findFirst:mock.read,create:mock.insert,updateMany:mock.update},auditLog:{create:mock.audit}
   }));
 });
@@ -128,7 +129,7 @@ test("only the exact active unit and assignment version can be ended, with an at
   expect(await end()).toBe("");
   expect(mock.update.mock.calls[1][0]).toEqual({where:{
     id:"link",tenantId:"t",orgUnitId:"u",status:"ACTIVE",teamId:null,seasonId:null,
-    orgUnit:{id:"u",tenantId:"t",status:"ACTIVE",archivedAt:null},person:{tenantId:"t",isActive:true},
+    orgUnit:{id:"u",...activeRootedOrgUnitWhere("t")},person:{tenantId:"t",isActive:true},
     ...row},data:{status:"INACTIVE"}});
   expect(mock.audit.mock.calls[0][0].data).toEqual({tenantId:"t",actorUserId:"manager",moduleKey:"org",
     entityType:"PersonAssignment",entityId:"link",action:"org.function.end",metadataJson:{orgUnitId:"u"}});
@@ -176,4 +177,17 @@ test("same names and suffixes still identify different people across multiple fu
   const result=await unitStaff(scope);
   expect(result?.map(r=>r.name)).toEqual([options[1]!.name,options[0]!.name,options[1]!.name]);
   expect(result?.[0]).not.toHaveProperty("personId");
+});
+
+test("invalid hierarchy and a grant revoked at transaction entry cannot write or disclose staff",async()=>{
+  mock.unit.mockResolvedValueOnce(null);
+  expect(await unitStaff(scope)).toBeNull();
+  mock.account.mockResolvedValueOnce({id:"manager"}).mockResolvedValueOnce(null);
+  expect(await saveStaff(scope,form())).toBeTruthy();
+  mock.account.mockResolvedValueOnce({id:"manager"}).mockResolvedValueOnce(null);
+  expect(await setStaffStatus(scope,"link",new Date().toISOString(),"end")).toBeTruthy();
+  expect(mock.read).not.toHaveBeenCalled();
+  expect(mock.insert).not.toHaveBeenCalled();
+  expect(mock.update).not.toHaveBeenCalled();
+  expect(mock.audit).not.toHaveBeenCalled();
 });
