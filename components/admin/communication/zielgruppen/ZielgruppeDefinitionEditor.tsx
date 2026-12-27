@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Building2, MinusCircle, Plus, Trash2, User, UserCircle2, Users, Mail } from "lucide-react";
+import { MinusCircle, Plus, Trash2 } from "lucide-react";
 import type { ZielgruppeEditorDefinition } from "@/lib/communication/zielgruppen/editor-model";
 import { EMPTY_ZIELGRUPPE_EDITOR_DEFINITION } from "@/lib/communication/zielgruppen/editor-model";
 import {
@@ -28,6 +28,8 @@ import {
 } from "@/components/admin/communication/audience/CommunicationAudienceSelector";
 import type { CommunicationAudienceDiscoverPick } from "@/components/admin/communication/audience/CommunicationAudienceSelector";
 import ZielgruppeBulkEmailDialog from "@/components/admin/communication/zielgruppen/ZielgruppeBulkEmailDialog";
+import { SceSelectorEntityIcon } from "@/components/sce/list-selector/SceSelectorEntityIcon";
+import type { SceSelectorSourceType } from "@/lib/sce/list-selector/types";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import { SCE_DENSITY_SECTION_STACK_CLASS } from "@/lib/design-system/sce-density-border-micro-ux";
 
@@ -107,15 +109,16 @@ function personInitials(displayName: string): string {
   return `${parts[0]!.charAt(0)}${parts[parts.length - 1]!.charAt(0)}`.toUpperCase();
 }
 
-function RuleKindIcon({ typeLabel }: { typeLabel: string }) {
-  if (typeLabel.includes("Organisation")) return <Building2 className="h-5 w-5" aria-hidden="true" />;
-  if (typeLabel === "Team") return <Users className="h-5 w-5" aria-hidden="true" />;
-  if (typeLabel === "Rolle") return <UserCircle2 className="h-5 w-5" aria-hidden="true" />;
-  if (typeLabel.includes("Extern")) return <Mail className="h-5 w-5" aria-hidden="true" />;
-  return <User className="h-5 w-5" aria-hidden="true" />;
-}
+const INCLUDE_ENTITY: Record<ZielgruppeIncludeRuleKind, SceSelectorSourceType> = {
+  orgUnit: "ORG_UNIT",
+  team: "TEAM",
+  role: "ROLE",
+  person: "PERSON",
+  externalContact: "EXTERNAL_CONTACT",
+};
 
 function VisualRuleRow({
+  entityType,
   typeLabel,
   valueLabel,
   disabled,
@@ -124,6 +127,7 @@ function VisualRuleRow({
   tone = "default",
   avatarInitials,
 }: {
+  entityType?: SceSelectorSourceType;
   typeLabel: string;
   valueLabel: string;
   disabled?: boolean;
@@ -157,7 +161,7 @@ function VisualRuleRow({
           ) : avatarInitials ? (
             avatarInitials
           ) : (
-            <RuleKindIcon typeLabel={typeLabel} />
+            <SceSelectorEntityIcon type={entityType ?? "PERSON"} />
           )}
         </span>
         <div className="min-w-0">
@@ -432,6 +436,7 @@ export default function ZielgruppeDefinitionEditor({
                   ) : null}
                   <VisualRuleRow
                     testId={`zg-include-rule-${rule.id}`}
+                    entityType={INCLUDE_ENTITY[rule.kind]}
                     typeLabel={ZIELGRUPPE_INCLUDE_KIND_LABEL[rule.kind]}
                     valueLabel={labelForId(rule.kind, rule.valueId, labels)}
                     disabled={disabled}
@@ -461,6 +466,7 @@ export default function ZielgruppeDefinitionEditor({
                   <VisualRuleRow
                     key={rule.id}
                     testId={`zg-include-rule-${rule.id}`}
+                    entityType={INCLUDE_ENTITY[rule.kind]}
                     typeLabel={ZIELGRUPPE_INCLUDE_KIND_LABEL[rule.kind]}
                     valueLabel={name}
                     avatarInitials={personInitials(name)}
@@ -512,6 +518,7 @@ export default function ZielgruppeDefinitionEditor({
               <VisualRuleRow
                 key={rule.id}
                 testId={`zg-include-rule-${rule.id}`}
+                entityType={INCLUDE_ENTITY[rule.kind]}
                 typeLabel={ZIELGRUPPE_INCLUDE_KIND_LABEL[rule.kind]}
                 valueLabel={labelForId(rule.kind, rule.valueId, labels)}
                 disabled={disabled}

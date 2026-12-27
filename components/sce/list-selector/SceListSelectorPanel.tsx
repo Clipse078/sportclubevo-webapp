@@ -3,15 +3,8 @@ import { SelectionActions } from "./SelectionActions";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import {
-  Building2,
-  Check,
-  Mail,
-  Search,
-  User,
-  UserCircle2,
-  Users,
-} from "lucide-react";
+import { Check, Search } from "lucide-react";
+import { SceSelectorEntityIcon } from "./SceSelectorEntityIcon";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import {
@@ -31,17 +24,6 @@ import type {
   SceSelectorSourceType,
 } from "@/lib/sce/list-selector/types";
 import { sceSelectorPickKey } from "@/lib/sce/list-selector/types";
-
-function SelectorTypeIcon({ type }: { type: SceSelectorSourceType }) {
-  if (type === "ORG_UNIT") return <Building2 className="h-5 w-5" aria-hidden="true" />;
-  if (type === "TEAM" || type === "TARGET_GROUP") {
-    return <Users className="h-5 w-5" aria-hidden="true" />;
-  }
-  if (type === "ROLE") return <UserCircle2 className="h-5 w-5" aria-hidden="true" />;
-  if (type === "EXTERNAL_CONTACT") return <Mail className="h-5 w-5" aria-hidden="true" />;
-  if (type === "USER") return <UserCircle2 className="h-5 w-5" aria-hidden="true" />;
-  return <User className="h-5 w-5" aria-hidden="true" />;
-}
 
 function DiscoverRowSkeleton() {
   return (
@@ -382,7 +364,7 @@ function SelectorSession({
                           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--sce-primary)]"
                           aria-hidden="true"
                         >
-                          <SelectorTypeIcon type={option.type} />
+                          <SceSelectorEntityIcon type={option.type} />
                         </span>}
                         <span className="min-w-0 flex-1">
                           <span className="block [overflow-wrap:anywhere] font-medium text-[var(--foreground)]">

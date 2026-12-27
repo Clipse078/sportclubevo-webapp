@@ -85,6 +85,10 @@ describe("SceListSelectorPanel", () => {
       expect(screen.getByTestId("sce-list-selector-option-ORG_UNIT-ou1")).toBeInTheDocument(),
     );
     expect(screen.getByTestId("sce-list-selector-option-TEAM-t1")).toBeInTheDocument();
+    expect(screen.getByTestId("sce-list-selector-option-ORG_UNIT-ou1")
+      .querySelector('[data-sce-product-domain-icon="org-unit"]')).not.toBeNull();
+    expect(screen.getByTestId("sce-list-selector-option-TEAM-t1")
+      .querySelector('[data-sce-product-domain-icon="team"]')).not.toBeNull();
     expect(screen.queryByTestId("sce-list-selector-loading")).not.toBeInTheDocument();
     expect(fetchResults).toHaveBeenCalledWith(
       expect.objectContaining({ query: "", category: "all" }),

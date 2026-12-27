@@ -65,6 +65,39 @@ describe("ZielgruppeDefinitionEditor", () => {
     expect(screen.getByText("Michael Duijster")).toBeInTheDocument();
   });
 
+  it("uses distinct semantic artwork for structural and external recipients but retains exclusion state", () => {
+    render(
+      <ZielgruppeDefinitionEditor
+        value={{
+          ...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION,
+          orgUnitIds: ["fictional-unit"],
+          teamIds: ["fictional-team"],
+          roleIds: ["fictional-role"],
+          includeExternalContactIds: ["fictional-external"],
+          excludeOrgUnitIds: ["fictional-excluded"],
+        }}
+        onChange={() => {}}
+        knownLabels={{
+          orgUnits: { "fictional-unit": "Fictional unit", "fictional-excluded": "Fictional excluded" },
+          teams: { "fictional-team": "Fictional team" },
+          roles: { "fictional-role": "Fictional role" },
+          persons: {},
+          externalContacts: { "fictional-external": "Fictional external" },
+        }}
+      />,
+    );
+    for (const [id, icon] of [
+      ["orgUnit:fictional-unit", "org-unit"], ["team:fictional-team", "team"],
+      ["role:fictional-role", "roles-access"], ["externalContact:fictional-external", "contact"],
+    ]) {
+      const row = screen.getByTestId("zg-include-rule-" + id);
+      expect(row.querySelector('[data-sce-product-domain-icon="' + icon + '"]')).not.toBeNull();
+    }
+    expect(screen.getByTestId("zg-exclude-rule-excludeOrgUnit:fictional-excluded")
+      .querySelector("[data-sce-product-domain-icon]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Organisationseinheit Fictional excluded entfernen" })).toBeInTheDocument();
+  });
+
   it("toggles whole organisation via canonical switch", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

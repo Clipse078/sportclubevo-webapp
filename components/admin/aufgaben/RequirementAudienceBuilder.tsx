@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, ChevronDown, Plus, User, UserCircle2, Users, X } from "lucide-react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import type { RequirementPersonOption } from "@/lib/requirements/person-search";
 import { previewRequirementDraftAudienceAction } from "@/app/(admin)/dashboard/aufgaben/requirement-actions";
 import type { RequirementAudienceSelection } from "@/lib/requirements/types";
@@ -16,7 +16,8 @@ import type {
 } from "@/lib/requirements/requirement-audience-composition-model";
 import { SceRecipientSelector } from "@/components/sce/recipient/SceRecipientSelector";
 import { SCE_RECIPIENT_SELECTOR_REQUIREMENT } from "@/lib/sce/recipient/sce-recipient-selector-config";
-import type { SceSelectorPick, SceSelectorSourceType } from "@/lib/sce/list-selector/types";
+import { SceSelectorEntityIcon } from "@/components/sce/list-selector/SceSelectorEntityIcon";
+import type { SceSelectorPick } from "@/lib/sce/list-selector/types";
 import { sceSelectorPickKey } from "@/lib/sce/list-selector/types";
 
 export type { RequirementAudienceSelection };
@@ -28,6 +29,8 @@ type KnownLabels = {
   targetGroups: Record<string, string>;
 };
 
+const EMPTY_KNOWN_PERSONS: RequirementPersonOption[] = [];
+
 type StructuralExpansionMeta = Record<string, { personCount?: number }>;
 
 type Props = {
@@ -37,15 +40,6 @@ type Props = {
   initialKnownPersons?: RequirementPersonOption[];
   disabled?: boolean;
 };
-
-function RecipientTypeIcon({ type }: { type: SceSelectorSourceType }) {
-  if (type === "ORG_UNIT") return <Building2 className="h-3.5 w-3.5" aria-hidden="true" />;
-  if (type === "TEAM" || type === "TARGET_GROUP") {
-    return <Users className="h-3.5 w-3.5" aria-hidden="true" />;
-  }
-  if (type === "ROLE") return <UserCircle2 className="h-3.5 w-3.5" aria-hidden="true" />;
-  return <User className="h-3.5 w-3.5" aria-hidden="true" />;
-}
 
 function termKindLabel(type: RequirementAudienceTermType): string {
   if (type === "ORG_UNIT") return "Organisation";
@@ -72,77 +66,82 @@ export default function RequirementAudienceBuilder({
   value,
   onChange,
   knownLabels,
-  initialKnownPersons = [],
+  initialKnownPersons = EMPTY_KNOWN_PERSONS,
   disabled,
 }: Props) {
-  const [labels, setLabels] = useState<KnownLabels>(
-    knownLabels ?? { teams: {}, orgUnits: {}, roles: {}, targetGroups: {} },
-  );
+  const [pickedLabels, setLabels] = useState<KnownLabels>({ teams: {}, orgUnits: {}, roles: {}, targetGroups: {} });
+  const labels: KnownLabels = {
+    teams: { ...pickedLabels.teams, ...knownLabels?.teams },
+    orgUnits: { ...pickedLabels.orgUnits, ...knownLabels?.orgUnits },
+    roles: { ...pickedLabels.roles, ...knownLabels?.roles },
+    targetGroups: { ...pickedLabels.targetGroups, ...knownLabels?.targetGroups },
+  };
   const [structuralMeta, setStructuralMeta] = useState<StructuralExpansionMeta>({});
   const [includePickerOpen, setIncludePickerOpen] = useState(false);
   const [excludePickerOpen, setExcludePickerOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewAttempt, setPreviewAttempt] = useState(0);
   const [nextConnector, setNextConnector] = useState<RequirementAudienceConnector>("AND");
-  const [knownPersons, setKnownPersons] = useState<Record<string, RequirementPersonOption>>(() => {
-    const map: Record<string, RequirementPersonOption> = {};
-    for (const person of initialKnownPersons) {
-      map[person.personId] = person;
-    }
-    return map;
-  });
+  const [pickedPersons, setKnownPersons] = useState<Record<string, RequirementPersonOption>>({});
+  const knownPersons = { ...pickedPersons };
+  for (const person of initialKnownPersons) {
+    knownPersons[person.personId] = person;
+  }
 
-  const [preview, setPreview] = useState<{
+  const [previewState, setPreviewState] = useState<{
+    audience: RequirementAudienceSelection;
+    includePersonRows: boolean;
+    attempt: number;
     resolvedTotal: number;
     persons: Array<{ personId: string; displayName: string; secondary: string | null }>;
     loading: boolean;
     error: string | null;
-  }>({ resolvedTotal: 0, persons: [], loading: false, error: null });
+  } | null>(null);
 
   const normalized = useMemo(() => normalizeRequirementAudienceSelection(value), [value]);
   const composition = normalized.composition;
 
-  useEffect(() => {
-    if (knownLabels) setLabels(knownLabels);
-  }, [knownLabels]);
-
-  useEffect(() => {
-    const map: Record<string, RequirementPersonOption> = {};
-    for (const person of initialKnownPersons) {
-      map[person.personId] = person;
-    }
-    setKnownPersons((prev) => ({ ...map, ...prev }));
-  }, [initialKnownPersons]);
-
   const hasAudiences = requirementAudienceSelectionHasContent(normalized);
 
+  // The rendered data belongs to this exact audience and display mode. Do not
+  // show a previous private recipient list while a new authority check is pending.
+  const preview = previewState?.audience === normalized && previewState.includePersonRows === previewOpen && previewState.attempt === previewAttempt
+    ? previewState
+    : { resolvedTotal: 0, persons: [], loading: hasAudiences, error: null };
+
   useEffect(() => {
-    if (!hasAudiences) {
-      setPreview({ resolvedTotal: 0, persons: [], loading: false, error: null });
-      return undefined;
-    }
+    if (!hasAudiences) return undefined;
     let cancelled = false;
+    const key = { audience: normalized, includePersonRows: previewOpen, attempt: previewAttempt };
+    const loading = { ...key, resolvedTotal: 0, persons: [], loading: true, error: null };
     const handle = setTimeout(async () => {
-      setPreview((prev) => ({ ...prev, loading: true, error: null }));
-      const result = await previewRequirementDraftAudienceAction(normalized, {
-        includePersonRows: previewOpen,
-      });
-      if (cancelled) return;
-      if (!result.ok) {
-        setPreview({ resolvedTotal: 0, persons: [], loading: false, error: result.message });
-        return;
+      try {
+        const result = await previewRequirementDraftAudienceAction(normalized, {
+          includePersonRows: previewOpen,
+        });
+        if (cancelled) return;
+        if (!result.ok) {
+          setPreviewState({ ...loading, loading: false, error: result.message });
+          return;
+        }
+        setPreviewState({
+          ...key,
+          resolvedTotal: result.preview.resolvedTotal,
+          persons: previewOpen ? result.preview.persons : [],
+          loading: false,
+          error: null,
+        });
+      } catch {
+        if (!cancelled) {
+          setPreviewState({ ...loading, loading: false, error: "Empfänger konnten nicht geprüft werden. Bitte erneut versuchen." });
+        }
       }
-      setPreview({
-        resolvedTotal: result.preview.resolvedTotal,
-        persons: result.preview.persons,
-        loading: false,
-        error: null,
-      });
     }, 300);
     return () => {
       cancelled = true;
       clearTimeout(handle);
     };
-  }, [normalized, hasAudiences, previewOpen]);
+  }, [normalized, hasAudiences, previewOpen, previewAttempt]);
 
   function patchComposition(nextComposition: RequirementAudienceComposition | null) {
     onChange(
@@ -168,8 +167,8 @@ export default function RequirementAudienceBuilder({
       } satisfies RequirementAudienceComposition);
 
     const nextConditions = [...base.conditions];
-    const nextLabels = { ...labels };
-    const nextKnownPersons = { ...knownPersons };
+    const nextLabels = { ...pickedLabels };
+    const nextKnownPersons = { ...pickedPersons };
     const nextStructuralMeta = { ...structuralMeta };
 
     for (const pick of picks) {
@@ -249,7 +248,7 @@ export default function RequirementAudienceBuilder({
         excludePersonIds: [],
       } satisfies RequirementAudienceComposition);
 
-    const nextKnownPersons = { ...knownPersons };
+    const nextKnownPersons = { ...pickedPersons };
     for (const pick of picks) {
       if (pick.type !== "PERSON") continue;
       nextKnownPersons[pick.id] = {
@@ -369,7 +368,7 @@ export default function RequirementAudienceBuilder({
                       data-testid={`requirement-recipient-chip-${sceSelectorPickKey(row.term.type, row.term.id)}`}
                     >
                       <span className="inline-flex min-w-0 items-center gap-2">
-                        <RecipientTypeIcon type={row.term.type} />
+                        <SceSelectorEntityIcon type={row.term.type} size={16} />
                         <span className="min-w-0 truncate font-medium text-[var(--foreground)]">
                           {label}
                         </span>
@@ -378,7 +377,7 @@ export default function RequirementAudienceBuilder({
                         {!disabled ? (
                           <button
                             type="button"
-                            className="ml-auto rounded p-0.5 text-[var(--muted)] hover:bg-[var(--surface-3)]"
+                            className="ml-auto inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface-3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
                             aria-label={`${label} entfernen`}
                             onClick={() => removeCondition(index)}
                           >
@@ -439,12 +438,12 @@ export default function RequirementAudienceBuilder({
                 key={personId}
                 className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/60 py-1 pl-2 pr-1 text-xs"
               >
-                <User className="h-3.5 w-3.5" aria-hidden="true" />
+                <SceSelectorEntityIcon type="PERSON" size={16} />
                 <span>{knownPersons[personId]?.displayName ?? personId}</span>
                 {!disabled ? (
                   <button
                     type="button"
-                    className="rounded p-0.5 text-[var(--muted)] hover:bg-[var(--surface-3)]"
+                    className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface-3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
                     aria-label="Ausschluss entfernen"
                     onClick={() => removeExclude(personId)}
                   >
@@ -477,9 +476,18 @@ export default function RequirementAudienceBuilder({
             Ergebnis
           </p>
           {preview.loading ? (
-            <p className="text-sm text-[var(--text-2)]">Empfänger werden berechnet…</p>
+            <p role="status" className="text-sm text-[var(--text-2)]">Empfänger werden berechnet…</p>
           ) : preview.error ? (
-            <p className="text-sm text-[var(--destructive)]">{preview.error}</p>
+            <div className="space-y-2">
+              <p role="alert" className="text-sm text-[var(--destructive)]">{preview.error}</p>
+              <button
+                type="button"
+                className="inline-flex min-h-10 items-center rounded-md border border-[var(--border)] px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
+                onClick={() => setPreviewAttempt((attempt) => attempt + 1)}
+              >
+                Erneut prüfen
+              </button>
+            </div>
           ) : (
             <>
               <p
@@ -508,23 +516,24 @@ export default function RequirementAudienceBuilder({
                     : `${preview.resolvedTotal} Personen müssen diese Anforderung individuell bestätigen.`}
                 </p>
               )}
-              {preview.resolvedTotal > 0 ? (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-sm font-medium text-[var(--primary)]"
-                  onClick={() => setPreviewOpen((open) => !open)}
-                  data-testid="requirement-audience-preview-toggle"
-                >
-                  Personen anzeigen
-                  <ChevronDown
-                    className={`h-4 w-4 transition-transform ${previewOpen ? "rotate-180" : ""}`}
-                    aria-hidden="true"
-                  />
-                </button>
-              ) : null}
             </>
           )}
-          {previewOpen && preview.persons.length > 0 ? (
+          {previewOpen || preview.loading || preview.resolvedTotal > 0 ? (
+            <button
+              type="button"
+              className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-[var(--primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
+              aria-expanded={previewOpen}
+              onClick={() => { setPreviewOpen((open) => !open); setPreviewAttempt((attempt) => attempt + 1); }}
+              data-testid="requirement-audience-preview-toggle"
+            >
+              {previewOpen ? "Personen ausblenden" : "Personen anzeigen"}
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${previewOpen ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+          ) : null}
+          {previewOpen && !preview.loading && !preview.error && preview.persons.length > 0 ? (
             <ul
               className="max-h-48 space-y-1 overflow-y-auto border-t border-[var(--border)]/60 pt-2 text-sm"
               data-testid="requirement-audience-preview-list"

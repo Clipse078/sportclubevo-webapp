@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Building2, Loader2, Search, X } from "lucide-react";
+import { Loader2, Search, X } from "lucide-react";
+import { SceSelectorEntityIcon } from "./SceSelectorEntityIcon";
 import type { SceSelectorItem } from "@/lib/sce/list-selector/types";
 import { SCE_SELECTOR_MIN_SEARCH_LENGTH } from "@/lib/sce/list-selector/sources/constants";
 import { fetchWithSceSelectorTimeout } from "@/lib/sce/list-selector/fetch-with-timeout";
@@ -363,7 +364,7 @@ export function SceInlineOrgUnitMultiPicker({
                       aria-hidden
                       className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-[var(--sce-primary)]"
                     >
-                      <Building2 className="h-4 w-4" />
+                      <SceSelectorEntityIcon type="ORG_UNIT" size={16} />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-[var(--foreground)]">
