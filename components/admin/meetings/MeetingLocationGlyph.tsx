@@ -1,5 +1,5 @@
 import { MapPin, Video } from "lucide-react";
-import { SportMeetingRoomGlyph } from "@/components/design-system/icons/SportProfileGlyph";
+import { SportMeetingRoomGlyph } from "@/components/design-system/icons/MeetingRoomGlyph";
 import type { MeetingPresenceFields } from "@/lib/meetings/meeting-presence-location";
 
 export function MeetingLocationGlyph({ presence }: { presence: MeetingPresenceFields }) {
