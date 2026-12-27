@@ -1,3 +1,7 @@
+import { auth } from "@/auth";
+import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
+import { listMembershipCategories, MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "@/lib/people/membership-category-service";
+import MembershipCategoryManager from "@/components/admin/persons/MembershipCategoryManager";
 import Link from "next/link";
 import { OrganisationRosterPlanning, OrganisationTeamRoster } from "@/lib/org/OrganisationRosterView";
 import { rosterActor } from "@/lib/org/roster-access";
@@ -38,6 +42,22 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
   }
   const canManage = (await resolveRequestAnyPermission([PERMISSIONS.ORG_MANAGE], tenant.id)).kind === "granted";
   const showArchived = canManage && view === "archived";
+
+  if (view === "mitgliedschaftstypen") {
+    const session = await auth();
+    const userId = session?.user?.effectiveUserId ?? session?.user?.id;
+    const rights = userId && !session?.user?.isImpersonating
+      ? await readFreshRecordPermissions(prisma, { tenantId: tenant.id, tenantKey: tenant.key, userId })
+      : null;
+    const canManageCategories = !!rights && MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS.every(permission => rights.tenant.includes(permission));
+    const categories = await listMembershipCategories(tenant.id);
+    return <PageShell fullWidth><ListPagePattern title="Mitgliedschaftstypen"
+      breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:"Vereinsorganisation",href:"/dashboard/org-units"},{label:"Mitgliedschaftstypen"}]}>
+      <MembershipCategoryManager canManage={canManageCategories} initialCategories={categories.map(row => ({
+        ...row, archivedAt: row.archivedAt?.toISOString() ?? null, updatedAt: row.updatedAt.toISOString()
+      }))}/>
+    </ListPagePattern></PageShell>;
+  }
 
   if(view==="website"){
     return <PageShell fullWidth><ListPagePattern title="Website & Teams" eyebrow="Vereinsorganisation"
@@ -123,7 +143,8 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
           { label: "Organisation" },
         ]}
       >
-        {(selected||mayReview||rosterViewer)&&<div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+        <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+          <Link href="/dashboard/org-units?view=mitgliedschaftstypen" className="fca-button-secondary min-h-11">Mitgliedschaftstypen</Link>
           {selected&&summary&&<>
             {seasons.length>1?<form id="org-season-picker" className="flex max-w-full items-center gap-2" method="get">
               <select name="season" aria-label="Teamsaison" className="min-h-11 min-w-0 rounded-xl border px-3" defaultValue={selected.id}>
@@ -140,7 +161,7 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
             className="fca-button-secondary min-h-11">Kaderplanung</Link>}
           {mayReview&&<Link href={"/dashboard/org-units?view=website"+(selected?"&season="+encodeURIComponent(selected.id):"")}
             className="fca-button-secondary ml-auto min-h-11">Website & Teams</Link>}
-        </div>}
+        </div>
         {editorActor&&selected&&teams&&teams.length>0?
           <SeasonAssignments tenant={tenant.id} actor={editorActor} season={selected.id} teams={teams} units={activeUnits}>
             {workspace}

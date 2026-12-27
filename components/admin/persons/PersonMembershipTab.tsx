@@ -20,7 +20,8 @@
  */
 
 import { sceStatusTone } from "@/lib/design-system/status-tone";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { MembershipCategoryPill, type CategoryRow } from "./MembershipCategoryManager";
 import { useRouter } from "next/navigation";
 import { Plus, Pencil, CheckCircle2, XCircle, CircleDot } from "lucide-react";
 import { PaymentSceIcon } from "@/components/icons/domain-sce-icon-components";
@@ -113,9 +114,7 @@ function MembershipRow({
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-[var(--foreground)]">
-            {MEMBERSHIP_TYPE_LABELS[membership.membershipType]}
-          </span>
+          {membership.category ? <MembershipCategoryPill name={membership.category.name} colorHex={membership.category.colorHex} /> : <span className="text-sm font-semibold text-[var(--foreground)]">{MEMBERSHIP_TYPE_LABELS[membership.membershipType]}</span>}
           <MembershipStatusBadge status={membership.status} />
           {membership.memberNumber ? (
             <span className="text-xs text-[var(--muted)]">Nr. {membership.memberNumber}</span>
@@ -138,12 +137,12 @@ function MembershipRow({
       </div>
 
       {canManage && membership.status !== PersonMembershipStatus.ENDED ? (
-        <div className="flex flex-shrink-0 items-center gap-1 opacity-0 transition group-hover:opacity-100">
+        <div className="flex flex-shrink-0 items-center gap-1">
           <button
             type="button"
             title="Bearbeiten"
             onClick={() => onEdit(membership)}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
+            className="flex h-11 w-11 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -151,7 +150,7 @@ function MembershipRow({
             type="button"
             title="Mitgliedschaft beenden"
             onClick={() => onEnd(membership)}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--sce-danger)]"
+            className="flex h-11 w-11 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--sce-danger)]"
           >
             <XCircle className="h-3.5 w-3.5" />
           </button>
@@ -165,6 +164,7 @@ function MembershipRow({
 
 type MembershipFormValues = {
   membershipType: PersonMembershipType;
+  categoryId: string;
   memberNumber: string;
   startsAt: string;
   endsAt: string;
@@ -176,6 +176,8 @@ function MembershipFormDialog({
   onClose,
   title,
   initialValues,
+  editing = false,
+  existingCategory,
   onSubmit,
   submitting,
   submitError }: {
@@ -183,16 +185,30 @@ function MembershipFormDialog({
   onClose: () => void;
   title: string;
   initialValues: MembershipFormValues;
+  editing?: boolean;
+  existingCategory?: PersonMembershipRecord["category"];
   onSubmit: (values: MembershipFormValues) => void;
   submitting: boolean;
   submitError: string | null;
 }) {
   const [values, setValues] = useState<MembershipFormValues>(initialValues);
 
-  // Reset form when dialog opens
-  const handleOpen = () => {
-    setValues(initialValues);
-  };
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [categoryError, setCategoryError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (!existingCategory) {
+      fetch("/api/membership-categories").then(async response => {
+        if (!response.ok) throw new Error("Katalog nicht verfügbar");
+        return response.json();
+      }).then(data => {
+        if (active && Array.isArray(data.categories)) setCategories(data.categories.filter((row: CategoryRow) => !row.archivedAt));
+      }).catch(() => { if (active) setCategoryError(true); });
+    }
+    return () => { active = false; };
+  }, [existingCategory]);
+  const options = categories.filter(row => !editing || row.legacyType === initialValues.membershipType);
+
 
   const set = (key: keyof MembershipFormValues) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
@@ -220,7 +236,7 @@ function MembershipFormDialog({
         </div>
       }
     >
-      <div className="space-y-4" onFocus={handleOpen}>
+      <div className="space-y-4">
         {submitError ? (
           <p className="rounded-lg bg-[var(--sce-danger-bg,#fee2e2)] px-3 py-2 text-sm text-[var(--sce-danger)]">
             {submitError}
@@ -228,20 +244,26 @@ function MembershipFormDialog({
         ) : null}
 
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[var(--text-2)]">
+          <label htmlFor="membership-category" className="mb-1 block text-xs font-semibold text-[var(--text-2)]">
             Mitgliedschaftstyp
           </label>
-          <select
-            value={values.membershipType}
-            onChange={set("membershipType")}
+          {existingCategory ? <div className="space-y-1"><MembershipCategoryPill name={existingCategory.name} colorHex={existingCategory.colorHex} /><p className="text-xs text-[var(--muted)]">Für einen Typwechsel die bisherige Mitgliedschaft beenden und eine neue erfassen.</p></div> : <select
+            id="membership-category"
+            value={values.categoryId ? "category:" + values.categoryId : values.membershipType}
+            onChange={e => {
+              const option = options.find(row => "category:" + row.id === e.target.value);
+              setValues(v => option ? { ...v, categoryId: option.id, membershipType: option.legacyType } : { ...v, categoryId: "", membershipType: e.target.value as PersonMembershipType });
+            }}
             className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
           >
+            {options.map(row => <option key={row.id} value={"category:" + row.id}>{row.name}</option>)}
             {MEMBERSHIP_TYPE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
             ))}
-          </select>
+          </select>}
+          {categoryError && <p role="status" className="text-xs text-[var(--muted)]">Individuelle Typen konnten nicht geladen werden.</p>}
         </div>
 
         <div>
@@ -350,7 +372,7 @@ function EndMembershipDialog({
 
         {membership ? (
           <p className="text-sm text-[var(--text-2)]">
-            <span className="font-semibold">{MEMBERSHIP_TYPE_LABELS[membership.membershipType]}</span>
+            <span className="font-semibold">{membership.category?.name ?? MEMBERSHIP_TYPE_LABELS[membership.membershipType]}</span>
             {" — Mitglied seit "}
             <span className="font-semibold">{formatDate(membership.startsAt)}</span>
           </p>
@@ -382,6 +404,7 @@ type PersonMembershipTabProps = {
 
 const EMPTY_FORM: MembershipFormValues = {
   membershipType: PersonMembershipType.ACTIVE_MEMBER,
+  categoryId: "",
   memberNumber: "",
   startsAt: new Date().toISOString().split("T")[0],
   endsAt: "",
@@ -403,11 +426,11 @@ export default function PersonMembershipTab({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // ── Current vs historical ─────────────────────────────────────────────────
-  const currentMembership = memberships.find(
+  const currentMemberships = memberships.filter(
     (m) =>
       m.status === PersonMembershipStatus.ACTIVE ||
       m.status === PersonMembershipStatus.INACTIVE,
-  ) ?? null;
+  );
   const historicalMemberships = memberships.filter(
     (m) => m.status === PersonMembershipStatus.ENDED,
   );
@@ -422,6 +445,7 @@ export default function PersonMembershipTab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           membershipType: values.membershipType,
+          ...(values.categoryId ? { categoryId: values.categoryId } : {}),
           memberNumber: values.memberNumber || null,
           startsAt: values.startsAt,
           endsAt: values.endsAt || null,
@@ -459,6 +483,7 @@ export default function PersonMembershipTab({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             membershipType: values.membershipType,
+          ...(values.categoryId ? { categoryId: values.categoryId } : {}),
             memberNumber: values.memberNumber || null,
             startsAt: values.startsAt,
             endsAt: values.endsAt || null,
@@ -534,6 +559,7 @@ export default function PersonMembershipTab({
   const editFormValues: MembershipFormValues = editTarget
     ? {
         membershipType: editTarget.membershipType,
+        categoryId: editTarget.category?.id ?? "",
         memberNumber: editTarget.memberNumber ?? "",
         startsAt: new Date(editTarget.startsAt).toISOString().split("T")[0],
         endsAt: editTarget.endsAt
@@ -588,18 +614,12 @@ export default function PersonMembershipTab({
       ) : (
         <div className="space-y-6">
           {/* A) Current membership */}
-          {currentMembership ? (
+          {currentMemberships.length ? (
             <section>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-                Aktuelle Mitgliedschaft
+                {currentMemberships.length === 1 ? "Aktuelle Mitgliedschaft" : "Aktuelle Mitgliedschaften"}
               </p>
-              <MembershipRow
-                membership={currentMembership}
-                canManage={canManage}
-                onEdit={openEdit}
-                onEnd={openEnd}
-                isCurrent
-              />
+              <div className="space-y-2">{currentMemberships.map(m => <MembershipRow key={m.id} membership={m} canManage={canManage} onEdit={openEdit} onEnd={openEnd} isCurrent />)}</div>
             </section>
           ) : null}
 
@@ -627,26 +647,28 @@ export default function PersonMembershipTab({
       )}
 
       {/* Create dialog */}
-      <MembershipFormDialog
+      {createOpen && <MembershipFormDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Mitgliedschaft erfassen"
-        initialValues={EMPTY_FORM}
+        initialValues={{...EMPTY_FORM, startsAt: new Date().toISOString().split("T")[0]}}
         onSubmit={handleCreate}
         submitting={submitting}
         submitError={submitError}
-      />
+      />}
 
       {/* Edit dialog */}
-      <MembershipFormDialog
+      {editTarget && <MembershipFormDialog
         open={!!editTarget}
+        editing
+        existingCategory={editTarget.category}
         onClose={() => setEditTarget(null)}
         title="Mitgliedschaft bearbeiten"
         initialValues={editFormValues}
         onSubmit={handleUpdate}
         submitting={submitting}
         submitError={submitError}
-      />
+      />}
 
       {/* End dialog */}
       <EndMembershipDialog

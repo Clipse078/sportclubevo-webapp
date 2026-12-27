@@ -534,6 +534,7 @@ export async function getPersonMemberships(personId: string, tenantId: string) {
       tenantId: true,
       personId: true,
       membershipType: true,
+      category: { select: { id: true, name: true, colorHex: true, legacyType: true, archivedAt: true } },
       status: true,
       memberNumber: true,
       startsAt: true,
@@ -688,7 +689,9 @@ export type PersonSquadMembership = Awaited<ReturnType<typeof getPersonSquadMemb
   rosterPlacement?: "primary" | "additional";
 };
 export type PersonTrainerMembership = Awaited<ReturnType<typeof getPersonTrainerMemberships>>[number];
-export type PersonMembershipRecord = Awaited<ReturnType<typeof getPersonMemberships>>[number];
+type MembershipRecordWithCategory = Awaited<ReturnType<typeof getPersonMemberships>>[number];
+/** Optional at legacy fixture/client boundaries; the canonical query always includes it. */
+export type PersonMembershipRecord = Omit<MembershipRecordWithCategory, "category"> & { category?: MembershipRecordWithCategory["category"] };
 export type PersonAssessmentRecord = Awaited<ReturnType<typeof getPersonAssessments>>[number];
 export type PersonDocumentItem = Awaited<ReturnType<typeof getPersonDocuments>>[number];
 export type TenantCriterion = Awaited<ReturnType<typeof getTenantActiveCriteria>>[number];

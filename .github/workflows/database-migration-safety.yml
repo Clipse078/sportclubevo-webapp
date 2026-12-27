@@ -42,3 +42,13 @@ jobs:
           lib/server/__tests__/build-migration-decoupling.test.ts
           lib/server/__tests__/database-migration-policy.test.ts
           lib/server/__tests__/operational-database-guard.test.ts
+      - name: Verify flexible tenant membership catalogue on disposable database
+        run: node --test scripts/stage/membership-categories.offline.test.mjs
+      - name: Verify tenant membership category policy and write boundaries
+        run: >-
+          npx --no-install vitest run --maxWorkers=2
+          lib/people/__tests__/membership-category-policy.test.ts
+          lib/people/__tests__/membership-category-service.test.ts
+          lib/people/__tests__/membership-category-assignment.test.ts
+          app/api/membership-categories/__tests__/route.test.ts
+          'app/api/people/[id]/memberships/__tests__/person-ux-04-membership-route.test.ts'

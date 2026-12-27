@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { createCategorizedMembership, updateCategorizedMembership } from "../membership-service";
+
+const m = vi.hoisted(() => ({ tx:vi.fn(), tenant:vi.fn(), rights:vi.fn(), person:vi.fn(), category:vi.fn(), find:vi.fn(), create:vi.fn(), update:vi.fn(), audit:vi.fn() }));
+vi.mock("@/lib/db/prisma", () => ({ prisma:{ $transaction:m.tx } }));
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({readFreshRecordPermissions:m.rights}));
+vi.mock("@/lib/audit/audit-record", () => ({writeAuditRecord:m.audit}));
+
+const start = new Date("2026-01-01");
+const input = {tenantId:"alpha",personId:"person-a",categoryId:"cat-a",startsAt:start};
+const actor = {id:"admin-a"};
+const existing = {id:"member-a",categoryId:null,membershipType:"PASSIVE_MEMBER",status:"ACTIVE",startsAt:start,endsAt:null};
+const categorized = {...existing,categoryId:"cat-a"};
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.tx.mockImplementation(fn=>fn({tenant:{findFirst:m.tenant},person:{findFirst:m.person},membershipCategory:{findFirst:m.category},personMembership:{findFirst:m.find,create:m.create,update:m.update}}));
+  m.tenant.mockResolvedValue({key:"alpha"});
+  m.rights.mockResolvedValue({tenant:[PERMISSIONS.PEOPLE_MANAGE],platform:[]});
+  m.person.mockResolvedValue({id:"person-a"});
+  m.category.mockResolvedValue({id:"cat-a",legacyType:"PASSIVE_MEMBER"});
+  m.find.mockResolvedValue(existing);
+  m.create.mockResolvedValue(categorized);
+  m.update.mockResolvedValue(categorized);
+});
+describe("explicit membership category assignment",()=>{
+  it("creates with the catalogue's canonical legacy class, scoped person and atomic audit",async()=>{
+    expect(await createCategorizedMembership(input,actor)).toEqual(categorized);
+    expect(m.person).toHaveBeenCalledWith(expect.objectContaining({where:{id:"person-a",tenantId:"alpha"}}));
+    expect(m.category).toHaveBeenCalledWith(expect.objectContaining({where:{tenantId:"alpha",id:"cat-a",archivedAt:null}}));
+    expect(m.create).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({tenantId:"alpha",personId:"person-a",categoryId:"cat-a",membershipType:"PASSIVE_MEMBER"})}));
+    expect(m.tx).toHaveBeenCalledWith(expect.any(Function),{isolationLevel:"Serializable"});
+    expect(m.audit).toHaveBeenCalledWith(expect.any(Object),expect.objectContaining({tenantId:"alpha",entityId:"member-a",action:"membership_created"}));
+  });
+  it("denies missing tenant rights even if platform permission exists",async()=>{
+    m.rights.mockResolvedValue({tenant:[],platform:[PERMISSIONS.PEOPLE_MANAGE]});
+    await expect(createCategorizedMembership(input,actor)).rejects.toMatchObject({status:403});
+    expect(m.create).not.toHaveBeenCalled();
+  });
+  it("denies impersonation",async()=>{
+    await expect(createCategorizedMembership(input,{...actor,isImpersonating:true})).rejects.toMatchObject({status:403});
+    expect(m.create).not.toHaveBeenCalled();
+  });
+  it("rejects foreign person, missing or archived category",async()=>{
+    m.person.mockResolvedValueOnce(null);
+    await expect(createCategorizedMembership(input,actor)).rejects.toMatchObject({status:404});
+    m.category.mockResolvedValueOnce(null);
+    await expect(createCategorizedMembership(input,actor)).rejects.toMatchObject({status:404});
+    expect(m.create).not.toHaveBeenCalled();
+  });
+  it("links an existing matching legacy record without altering its class",async()=>{
+    await updateCategorizedMembership("alpha","person-a","member-a","cat-a",{},actor);
+    expect(m.update).toHaveBeenCalledWith(expect.objectContaining({where:{id:"member-a",tenantId:"alpha",personId:"person-a"},data:{categoryId:"cat-a"}}));
+  });
+  it("refuses incompatible legacy class and category reassignment",async()=>{
+    m.category.mockResolvedValueOnce({id:"other",legacyType:"ACTIVE_MEMBER"});
+    await expect(updateCategorizedMembership("alpha","person-a","member-a","other",{},actor)).rejects.toMatchObject({status:409});
+    m.find.mockResolvedValue(categorized);
+    await expect(updateCategorizedMembership("alpha","person-a","member-a","other",{},actor)).rejects.toMatchObject({status:409});
+    expect(m.update).not.toHaveBeenCalled();
+  });
+  it("preserves existing category even after archival and validates dates",async()=>{
+    m.find.mockResolvedValue(categorized);
+    await expect(updateCategorizedMembership("alpha","person-a","member-a",undefined,{endsAt:new Date("2025-01-01")},actor)).rejects.toMatchObject({status:400});
+    await updateCategorizedMembership("alpha","person-a","member-a",undefined,{status:"ENDED",endsAt:new Date("2026-12-31")},actor);
+    expect(m.category).not.toHaveBeenCalled();
+    expect(m.update).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({categoryId:"cat-a",status:"ENDED"})}));
+  });
+  it("does not mutate ended or foreign records",async()=>{
+    m.find.mockResolvedValueOnce(null);
+    await expect(updateCategorizedMembership("alpha","person-a","member-a","cat-a",{},actor)).rejects.toMatchObject({status:404});
+    m.find.mockResolvedValueOnce({...categorized,status:"ENDED"});
+    await expect(updateCategorizedMembership("alpha","person-a","member-a","cat-a",{},actor)).rejects.toMatchObject({status:409});
+    expect(m.update).not.toHaveBeenCalled();
+  });
+});

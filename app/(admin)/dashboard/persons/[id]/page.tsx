@@ -1,3 +1,4 @@
+import { MembershipCategoryPill } from "@/components/admin/persons/MembershipCategoryManager";
 import { canUserAccessPersonInternalComments } from "@/lib/communication/person-internal-comment-access";
 import { clubLabels } from "@/lib/people/directory-labels";
 import { PersonFamilyContacts } from "@/components/admin/persons/PersonFamilyContacts";
@@ -207,7 +208,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
     ACTIVE_MEMBER: "Aktivmitglied", PASSIVE_MEMBER: "Passivmitglied",
     HONORARY_MEMBER: "Ehrenmitglied", OTHER: "Sonstige Mitgliedschaft",
   };
-  const membershipLabels = club?.memberships ?? [...new Set(currentMemberships.map(m => categories[m.membershipType]).filter(Boolean))];
+  const membershipLabels = club?.memberships ?? [...new Set(currentMemberships.map(m => m.category?.name ?? categories[m.membershipType]).filter(Boolean))];
   const since = currentMemberships.flatMap(m => m.startsAt ? [m.startsAt.getUTCFullYear()] : []);
   const gender = normalizePersonGender(person.gender);
 
@@ -324,7 +325,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
                 ) : <span key={team.id}>{pill}</span>;
               })}
               {sfvNumbers.map(number => <PersonSemanticPill key={`sfv-${number}`} label={`SFV-Nr. ${number}`} tone="neutral" size="sm" className="normal-case" />)}
-              {membershipLabels.map(label => <PersonSemanticPill key={label} label={label} tone="neutral" size="sm" />)}
+              {membershipLabels.map(label => Object.hasOwn(club?.membershipColors ?? {},label) ? <MembershipCategoryPill key={label} name={label} colorHex={club!.membershipColors![label]} /> : <PersonSemanticPill key={label} label={label} tone="neutral" size="sm" />)}
               {since.length > 0 && <PersonSemanticPill label={`Mitglied seit ${Math.min(...since)}`} tone="neutral" size="sm" />}
               {mediaStatus && (
                 <span title={mediaStatus} className={`inline-flex max-w-full rounded-full border px-2.5 py-1 text-xs font-semibold ${

@@ -30,10 +30,12 @@ import { getPersonMemberships } from "@/lib/people/queries";
 import {
   resolveTenantPerson,
   createPersonMembership,
+  createCategorizedMembership,
+  MembershipCategoryAssignmentError,
   validateDates,
   isMembershipType,
 } from "@/lib/people/membership-service";
-import { PersonMembershipType } from "@prisma/client";
+import { PersonMembershipType, Prisma } from "@prisma/client";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -81,6 +83,11 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
 
   const body = await request.json().catch(() => ({})) as Record<string, unknown>;
 
+  if (body.categoryId !== undefined && (typeof body.categoryId !== "string" || !body.categoryId || body.categoryId.length > 128)) {
+    return NextResponse.json({ error: "Mitgliedschaftstyp ist ungültig." }, { status: 400 });
+  }
+  const categoryId = typeof body.categoryId === "string" ? body.categoryId : undefined;
+
   const membershipTypeRaw = String(body.membershipType ?? "").trim();
   const membershipType: PersonMembershipType = isMembershipType(membershipTypeRaw)
     ? membershipTypeRaw
@@ -113,7 +120,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   }
 
   try {
-    const membership = await createPersonMembership({
+    const membershipInput = {
       tenantId,
       personId,
       membershipType,
@@ -121,7 +128,12 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       startsAt,
       endsAt,
       notes,
-    });
+    };
+    if (categoryId) {
+      const membership = await createCategorizedMembership({ ...membershipInput, categoryId }, access.session.user);
+      return NextResponse.json({ membership }, { status: 201 });
+    }
+    const membership = await createPersonMembership(membershipInput);
 
     await logAction({
       actorUserId: access.session?.user?.id,
@@ -143,6 +155,8 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
 
     return NextResponse.json({ membership }, { status: 201 });
   } catch (error) {
+    if (error instanceof MembershipCategoryAssignmentError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "Mitgliedschaft wurde geändert. Bitte neu laden." }, { status: 409 });
     console.error("Create membership failed:", error);
     return NextResponse.json({ error: "Mitgliedschaft konnte nicht erstellt werden." }, { status: 500 });
   }

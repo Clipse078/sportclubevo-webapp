@@ -227,10 +227,8 @@ enum PersonMembershipStatus {
 }
 
 /// PERSON-UX-04: Membership type for club membership.
-/// Generic across sports clubs. FCA-specific or tenant-configurable types
-/// are a future extensibility point — not implemented in this slice.
-/// LIMITATION: If multi-type or tenant-configurable types are required, this
-/// enum must be migrated to a lookup table (MembershipCategory model).
+/// Stable legacy compatibility class. Tenant-owned membership categories
+/// provide flexible names and colours with an explicit legacy mapping.
 enum PersonMembershipType {
   ACTIVE_MEMBER
   PASSIVE_MEMBER
@@ -1486,6 +1484,7 @@ model Tenant {
   personAssignments               PersonAssignment[]               @relation("TenantPersonAssignments")
   // PERSON-UX-04: canonical club membership history
   personMemberships               PersonMembership[]               @relation("TenantPersonMemberships")
+  membershipCategories            MembershipCategory[]
   // PERSON-UX-05: development assessment foundation
   developmentCriteria             DevelopmentCriterion[]           @relation("TenantDevelopmentCriteria")
   developmentAssessments          DevelopmentAssessment[]          @relation("TenantDevelopmentAssessments")
@@ -4238,6 +4237,7 @@ model PersonMembership {
   tenantId       String
   personId       String
   membershipType PersonMembershipType   @default(ACTIVE_MEMBER)
+  categoryId     String?
   status         PersonMembershipStatus @default(ACTIVE)
   memberNumber   String?
   startsAt       DateTime
@@ -4248,6 +4248,7 @@ model PersonMembership {
 
   tenant Tenant @relation("TenantPersonMemberships", fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   person Person @relation(fields: [personId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  category MembershipCategory? @relation(fields: [tenantId, categoryId, membershipType], references: [tenantId, id, legacyType], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([tenantId])
   @@index([personId])
@@ -4255,6 +4256,28 @@ model PersonMembership {
   @@index([personId, status])
   @@index([tenantId, personId])
   @@index([startsAt])
+  @@index([tenantId, categoryId])
+}
+
+/// Tenant-owned taxonomy, not an access role, sporting capacity, or invoice.
+model MembershipCategory {
+  id             String               @id @default(cuid())
+  tenantId       String
+  name           String
+  normalizedName String
+  colorHex       String
+  legacyType     PersonMembershipType
+  archivedAt     DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  tenant      Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  memberships PersonMembership[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, normalizedName])
+  @@unique([tenantId, id, legacyType])
+  @@index([tenantId, archivedAt])
 }
 
 model TargetGroup {

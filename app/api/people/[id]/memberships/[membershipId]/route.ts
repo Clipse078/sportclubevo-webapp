@@ -11,6 +11,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
@@ -19,6 +20,8 @@ import {
   resolveTenantPerson,
   resolveTenantPersonMembership,
   updatePersonMembership,
+  updateCategorizedMembership,
+  MembershipCategoryAssignmentError,
   endPersonMembership,
   validateDates,
   isMembershipType,
@@ -70,7 +73,21 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       return NextResponse.json({ error: dateValidation.message }, { status: dateValidation.status });
     }
 
-    const updated = await endPersonMembership(membershipId, endsAt);
+    if (membership.categoryId) {
+      try {
+        const updated = await updateCategorizedMembership(tenantId, personId, membershipId, undefined, { status: "ENDED", endsAt }, access.session.user);
+        return NextResponse.json({ membership: updated });
+      } catch (error) {
+        if (error instanceof MembershipCategoryAssignmentError) return NextResponse.json({ error: error.message }, { status: error.status });
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "Mitgliedschaft wurde geändert. Bitte neu laden." }, { status: 409 });
+        return NextResponse.json({ error: "Mitgliedschaft konnte nicht beendet werden." }, { status: 500 });
+      }
+    }
+    const updated = await endPersonMembership(membershipId, endsAt, { tenantId, personId }).catch(error => {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") return null;
+      throw error;
+    });
+    if (!updated) return NextResponse.json({ error: "Mitgliedschaft wurde geändert. Bitte neu laden." }, { status: 409 });
 
     await logAction({
       actorUserId: access.session?.user?.id,
@@ -94,6 +111,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   }
 
   // ── Update membership action ─────────────────────────────────────────────
+  if (body.categoryId !== undefined && (typeof body.categoryId !== "string" || !body.categoryId || body.categoryId.length > 128)) {
+    return NextResponse.json({ error: "Mitgliedschaftstyp ist ungültig." }, { status: 400 });
+  }
+  const categoryId = typeof body.categoryId === "string" ? body.categoryId : undefined;
   const membershipTypeRaw = String(body.membershipType ?? "").trim();
   const membershipType = membershipTypeRaw && isMembershipType(membershipTypeRaw)
     ? membershipTypeRaw
@@ -136,14 +157,29 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: dateValidation.message }, { status: dateValidation.status });
   }
 
-  const updated = await updatePersonMembership(membershipId, {
+  const input = {
     membershipType,
     status,
     memberNumber,
     startsAt,
     endsAt,
     notes,
+  };
+  if (membership.categoryId || categoryId) {
+    try {
+      const updated = await updateCategorizedMembership(tenantId, personId, membershipId, categoryId, input, access.session.user);
+      return NextResponse.json({ membership: updated });
+    } catch (error) {
+      if (error instanceof MembershipCategoryAssignmentError) return NextResponse.json({ error: error.message }, { status: error.status });
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "Mitgliedschaft wurde geändert. Bitte neu laden." }, { status: 409 });
+      return NextResponse.json({ error: "Mitgliedschaft konnte nicht gespeichert werden." }, { status: 500 });
+    }
+  }
+  const updated = await updatePersonMembership(membershipId, input, { tenantId, personId }).catch(error => {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") return null;
+    throw error;
   });
+  if (!updated) return NextResponse.json({ error: "Mitgliedschaft wurde geändert. Bitte neu laden." }, { status: 409 });
 
   await logAction({
     actorUserId: access.session?.user?.id,

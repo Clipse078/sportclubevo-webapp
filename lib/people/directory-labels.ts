@@ -5,6 +5,7 @@ export type ClubLabels = {
   external: string[];
   functions: string[];
   memberships: string[];
+  membershipColors?: Record<string, string>;
   account: boolean;
 };
 
@@ -23,7 +24,7 @@ export async function clubLabels(tenantId: string, id?: string) {
       userId:true, footballJson:true,
       personMemberships: {
         where:{tenantId,status:"ACTIVE"},
-        select:{membershipType:true,startsAt:true,endsAt:true,notes:true,id:true},
+        select:{membershipType:true,startsAt:true,endsAt:true,notes:true,id:true,category:{select:{name:true,colorHex:true}}},
       },
     },
   });
@@ -34,14 +35,16 @@ export async function clubLabels(tenantId: string, id?: string) {
     const functions = [...p.customFunctions];
     if (p.isReferee && !functions.some(f=>f.includes("Schiedsrichter") || f==="SR-Mini")) functions.push("Schiedsrichter/in");
     if (p.isFunctionary && !functions.length) functions.push("Funktionär/in");
-    const memberships = p.personMemberships.filter(m=>m.startsAt.toISOString().slice(0,10)<=day &&
-      (!m.endsAt || m.endsAt.toISOString().slice(0,10)>=day)).map(m=>{
+    const current = p.personMemberships.filter(m=>m.startsAt.toISOString().slice(0,10)<=day &&
+      (!m.endsAt || m.endsAt.toISOString().slice(0,10)>=day));
+    const memberships = current.map(m=>{
+        if (m.category) return m.category.name;
         const label = m.id.startsWith("csv-membership-") && m.notes?.match(/^CSV-Kategorie: ([^\r\n]{1,80})$/u);
         return label ? label[1] : categories[m.membershipType];
       });
     result.set(p.id, {player:p.isPlayer, account:!!p.userId, functions,
       external:Array.isArray(teams) ? teams.filter((t):t is string=>typeof t==="string" && !!t.trim()) : [],
-      memberships:[...new Set(memberships)]});
+      memberships:[...new Set(memberships)], membershipColors:Object.fromEntries(current.flatMap(m=>m.category ? [[m.category.name,m.category.colorHex]] : []))});
   }
   return result;
 }

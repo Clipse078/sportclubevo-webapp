@@ -593,7 +593,7 @@ export default function PersonWorkspaceOverviewTab({
       {latestMembership ? <section aria-label="Mitgliedschaft">
         <SectionHeader label="Mitgliedschaft" />
         <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--border)] sm:grid-cols-2 xl:grid-cols-3 [&>div]:bg-[var(--surface)]">
-          <InfoRow label="Mitgliedschaft" value={membershipLabels[latestMembership.membershipType]} />
+          <InfoRow label="Mitgliedschaft" value={latestMembership.category?.name ?? membershipLabels[latestMembership.membershipType]} />
           <InfoRow label="Status" value={membershipStatuses[latestMembership.status]} />
           <InfoRow label="Mitgliedsnummer" value={latestMembership.memberNumber} />
           <InfoRow label="Eintritt" value={latestMembership.startsAt ? formatDate(latestMembership.startsAt) : null} />

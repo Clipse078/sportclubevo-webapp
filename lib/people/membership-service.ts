@@ -16,7 +16,10 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
-import { PersonMembershipStatus, PersonMembershipType } from "@prisma/client";
+import { Prisma, PersonMembershipStatus, PersonMembershipType } from "@prisma/client";
+import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { validateDates } from "@/lib/people/membership-validation";
 
 export { validateDates };
@@ -66,6 +69,7 @@ export async function resolveTenantPersonMembership(
       tenantId: true,
       personId: true,
       membershipType: true,
+      categoryId: true,
       status: true,
       memberNumber: true,
       startsAt: true,
@@ -102,6 +106,7 @@ const MEMBERSHIP_SELECT = {
   tenantId: true,
   personId: true,
   membershipType: true,
+  category: { select: { id: true, name: true, colorHex: true, legacyType: true, archivedAt: true } },
   status: true,
   memberNumber: true,
   startsAt: true,
@@ -138,9 +143,10 @@ export async function createPersonMembership(input: CreateMembershipInput) {
 export async function updatePersonMembership(
   membershipId: string,
   input: UpdateMembershipInput,
+  scope: {tenantId: string; personId: string},
 ) {
   return prisma.personMembership.update({
-    where: { id: membershipId },
+    where: { id: membershipId, ...scope, categoryId: null },
     data: {
       ...(input.membershipType !== undefined ? { membershipType: input.membershipType } : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
@@ -161,13 +167,97 @@ export async function updatePersonMembership(
 export async function endPersonMembership(
   membershipId: string,
   endsAt: Date,
+  scope: {tenantId: string; personId: string},
 ) {
   return prisma.personMembership.update({
-    where: { id: membershipId },
+    where: { id: membershipId, ...scope, categoryId: null },
     data: {
       status: PersonMembershipStatus.ENDED,
       endsAt,
     },
     select: MEMBERSHIP_SELECT,
   });
+}
+
+// ── Explicit tenant-owned category assignment ──────────────────────────────
+// Legacy membership writes remain compatible. Categorised writes recheck
+// authority and membership scope inside the same serializable transaction.
+type MembershipActor = { id?: string; effectiveUserId?: string | null; actorUserId?: string | null; isImpersonating?: boolean };
+
+export class MembershipCategoryAssignmentError extends Error {
+  constructor(readonly status: 400 | 403 | 404 | 409, message: string) { super(message); }
+}
+
+async function categoryWriteAuthority(tx: Prisma.TransactionClient, tenantId: string, actor: MembershipActor) {
+  const userId = actor.effectiveUserId ?? actor.id;
+  const tenant = await tx.tenant.findFirst({ where: { id: tenantId, status: "ACTIVE" }, select: { key: true } });
+  const rights = tenant && userId && !actor.isImpersonating
+    ? await readFreshRecordPermissions(tx, { tenantId, tenantKey: tenant.key, userId }) : null;
+  if (!userId || !rights?.tenant.includes(PERMISSIONS.PEOPLE_MANAGE)) {
+    throw new MembershipCategoryAssignmentError(403, "Kein Zugriff.");
+  }
+  return { tenantId, actorUserId: actor.id ?? userId, effectiveUserId: userId };
+}
+
+async function activeCategory(tx: Prisma.TransactionClient, tenantId: string, id: string) {
+  const category = await tx.membershipCategory.findFirst({ where: { tenantId, id, archivedAt: null }, select: { id: true, legacyType: true } });
+  if (!category) throw new MembershipCategoryAssignmentError(404, "Aktiver Mitgliedschaftstyp nicht gefunden.");
+  return category;
+}
+
+export async function createCategorizedMembership(input: CreateMembershipInput & { categoryId: string }, actor: MembershipActor) {
+  return prisma.$transaction(async tx => {
+    const identity = await categoryWriteAuthority(tx, input.tenantId, actor);
+    const person = await tx.person.findFirst({ where: { id: input.personId, tenantId: input.tenantId }, select: { id: true } });
+    if (!person) throw new MembershipCategoryAssignmentError(404, "Person nicht gefunden.");
+    const category = await activeCategory(tx, input.tenantId, input.categoryId);
+    const dates = validateDates(input.startsAt, input.endsAt);
+    if (!dates.ok) throw new MembershipCategoryAssignmentError(400, dates.message);
+    const membership = await tx.personMembership.create({
+      data: { tenantId: input.tenantId, personId: input.personId, categoryId: category.id, membershipType: category.legacyType,
+        status: PersonMembershipStatus.ACTIVE, memberNumber: input.memberNumber ?? null, startsAt: input.startsAt, endsAt: input.endsAt ?? null, notes: input.notes ?? null },
+      select: MEMBERSHIP_SELECT,
+    });
+    await writeAuditRecord(tx, { ...identity, moduleKey: "persons", entityType: "PersonMembership", entityId: membership.id,
+      action: "membership_created", afterJson: { categoryId: category.id, membershipType: category.legacyType, authSideEffect: "none" } });
+    return membership;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+}
+
+export async function updateCategorizedMembership(tenantId: string, personId: string, membershipId: string, categoryId: string | undefined, input: UpdateMembershipInput, actor: MembershipActor) {
+  return prisma.$transaction(async tx => {
+    const identity = await categoryWriteAuthority(tx, tenantId, actor);
+    const existing = await tx.personMembership.findFirst({ where: { id: membershipId, tenantId, personId, person: { tenantId } },
+      select: { id: true, categoryId: true, membershipType: true, status: true, startsAt: true, endsAt: true } });
+    if (!existing) throw new MembershipCategoryAssignmentError(404, "Mitgliedschaft nicht gefunden.");
+    if (existing.status === PersonMembershipStatus.ENDED) throw new MembershipCategoryAssignmentError(409, "Beendete Mitgliedschaften bleiben unverändert.");
+    if (existing.categoryId && categoryId && existing.categoryId !== categoryId) {
+      throw new MembershipCategoryAssignmentError(409, "Typwechsel: bisherige Mitgliedschaft beenden und neue Mitgliedschaft erfassen.");
+    }
+    let assignedCategory = existing.categoryId;
+    if (categoryId && !existing.categoryId) {
+      const category = await activeCategory(tx, tenantId, categoryId);
+      if (category.legacyType !== existing.membershipType) throw new MembershipCategoryAssignmentError(409, "Der Grundtyp muss übereinstimmen. Bei einem Typwechsel eine neue Mitgliedschaft erfassen.");
+      assignedCategory = category.id;
+    }
+    if (!assignedCategory) throw new MembershipCategoryAssignmentError(400, "Mitgliedschaftstyp fehlt.");
+    if (input.membershipType !== undefined && input.membershipType !== existing.membershipType) {
+      throw new MembershipCategoryAssignmentError(409, "Der Grundtyp einer zugeordneten Mitgliedschaft bleibt unverändert.");
+    }
+    const validated = validateDates(input.startsAt ?? existing.startsAt, input.endsAt === undefined ? existing.endsAt : input.endsAt);
+    if (!validated.ok) throw new MembershipCategoryAssignmentError(400, validated.message);
+    const membership = await tx.personMembership.update({
+      where: { id: membershipId, tenantId, personId },
+      data: { categoryId: assignedCategory, ...(input.status !== undefined ? {status:input.status} : {}),
+        ...(input.memberNumber !== undefined ? {memberNumber:input.memberNumber} : {}),
+        ...(input.startsAt !== undefined ? {startsAt:input.startsAt} : {}),
+        ...(input.endsAt !== undefined ? {endsAt:input.endsAt} : {}),
+        ...(input.notes !== undefined ? {notes:input.notes} : {}) },
+      select: MEMBERSHIP_SELECT,
+    });
+    await writeAuditRecord(tx, { ...identity, moduleKey: "persons", entityType: "PersonMembership", entityId: membership.id,
+      action: input.status === PersonMembershipStatus.ENDED ? "membership_ended" : "membership_updated", beforeJson: {categoryId: existing.categoryId, membershipType: existing.membershipType, status: existing.status},
+      afterJson: {categoryId: assignedCategory, membershipType: membership.membershipType, status: membership.status, authSideEffect: "none"} });
+    return membership;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }

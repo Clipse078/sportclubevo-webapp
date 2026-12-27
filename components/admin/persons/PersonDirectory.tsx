@@ -1,4 +1,5 @@
 "use client";
+import { MembershipCategoryPill } from "./MembershipCategoryManager";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useMemo, useState, useCallback, useEffect, useRef, useId } from "react";
@@ -418,7 +419,7 @@ export default function PersonDirectory({
                     {functions.length ? (
                       <PersonRolePills roles={functions} />
                     ) : null}
-                    {badges(person).map(label => (
+                    {badges(person).map(label => Object.hasOwn(person.club?.membershipColors ?? {}, label) ? <MembershipCategoryPill key={label} name={label} colorHex={person.club!.membershipColors![label]} /> : (
                       <span key={label} className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium text-[var(--foreground)]">{label}</span>
                     ))}
                     {person.linkedChildren?.length ? (
