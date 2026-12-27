@@ -487,6 +487,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/branding/sport-profile/route.ts",
+    "urlPattern": "/api/branding/sport-profile",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/club-development/club-strategies/route.ts",
     "urlPattern": "/api/club-development/club-strategies",
     "audience": "API"

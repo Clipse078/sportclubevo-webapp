@@ -1,5 +1,6 @@
 "use client";
 
+import { SPORT_CATEGORY_OPTIONS } from "@/lib/tenant-runtime/sport-profile";
 import { useRef, useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import type { TenantConfig } from "@/lib/tenants/queries";
@@ -29,17 +30,6 @@ const MONTH_OPTIONS = [
   { value: 10, label: "Oktober" },
   { value: 11, label: "November" },
   { value: 12, label: "Dezember" },
-] as const;
-
-const SPORT_CATEGORY_OPTIONS = [
-  { value: "", label: "— Nicht gewählt —" },
-  { value: "FOOTBALL", label: "Fussball" },
-  { value: "BASKETBALL", label: "Basketball" },
-  { value: "VOLLEYBALL", label: "Volleyball" },
-  { value: "HOCKEY", label: "Hockey" },
-  { value: "HANDBALL", label: "Handball" },
-  { value: "TENNIS", label: "Tennis" },
-  { value: "OTHER", label: "Andere" },
 ] as const;
 
 const LOCALE_OPTIONS = [
@@ -230,6 +220,9 @@ export default function TenantConfigForm({ tenantKey, defaultValues }: Props) {
                   onChange={(e) => setSportCategory(e.target.value)}
                   className="fca-select"
                 >
+                  <option value="">— Nicht gewählt —</option>
+                  {sportCategory && !SPORT_CATEGORY_OPTIONS.some(option => option.value === sportCategory) &&
+                    <option value={sportCategory}>Bisherige Angabe</option>}
                   {SPORT_CATEGORY_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                   ))}

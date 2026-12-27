@@ -8,7 +8,11 @@
 .screen h2 { font-size:5cqw; line-height:1.2; letter-spacing:-.035em; margin:4cqw 0 3cqw; color:inherit; font-weight:700; }
 .row { border-top:1px solid color-mix(in srgb,currentColor 20%,transparent); height:9.4cqw; }
 .row strong { flex:1; }
-.row span:last-child { font-size:2.5cqw; background:color-mix(in srgb,currentColor 10%,transparent); padding:.5cqw 1.4cqw; border-radius:1cqw; }
+.location { display:inline-flex; align-items:center; gap:1cqw; min-width:0; max-width:42%; font-size:2.5cqw; background:color-mix(in srgb,currentColor 10%,transparent); padding:.5cqw 1.4cqw; border-radius:1cqw; }
+.location span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.location svg { width:3cqw; height:3cqw; }
+.screen[data-light=false] .location { --sce-primary:#f2bb92; --sce-pitch-line:#6ed8ae; }
+.screen[data-light=false] .location :global(.sce-icon) { --sce-ink:currentColor; color:var(--sce-primary); }
 .shell figcaption,.panel p { margin:0; color:var(--text-2); font-size:.85rem; line-height:1.55; }
 .shell figcaption { margin-top:12px; }
 .panel { display:grid; gap:14px; min-width:0; overflow-wrap:anywhere; }

@@ -73,7 +73,9 @@ case "$1" in
       components/admin/roles/__tests__/EffectiveAccessViewer.test.tsx \
       components/admin/roles/__tests__/RolesAdminTabs.test.tsx \
       app/api/tenant/effective-access 'app/(admin)/dashboard/administration/roles/effective-access' \
-      'app/api/tenant/roles/[id]/members'
+      'app/api/tenant/roles/[id]/members' \
+      app/api/branding/sport-profile/__tests__/route.test.ts \
+      components/admin/branding/__tests__/SportProfileSettingsForm.test.tsx
     ;;
   club-development-regression)
     # The integration files self-gate where a disposable database is required.

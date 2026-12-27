@@ -3,7 +3,11 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { SportMeetingRoomGlyph, SportVenueGlyph } from "@/components/design-system/icons/SportProfileGlyph";
+import { knownTenantSport } from "@/lib/tenant-runtime/sport-profile";
 import styles from "./FirstBoard.module.css";
+
+type ExampleRow = [time: string, title: string, location: string, icon?: "meeting-room"];
 
 export function FirstBoard({ club, sport, light, logo, color }: {
   logo?: string | null;
@@ -13,14 +17,15 @@ export function FirstBoard({ club, sport, light, logo, color }: {
   light: boolean;
 }) {
   const router = useRouter();
-  const basketball = /basketball/i.test(sport ?? "");
+  const profile = knownTenantSport(sport);
+  const basketball = profile === "BASKETBALL";
   const [preset, setPreset] = useState(0);
   const [logoFailed, setLogoFailed] = useState(false);
   const accent = color && /^#[a-f0-9]{6}$/i.test(color) ? color : undefined;
   const presets = [
     ["Eingang", basketball ? "Halleneingang" : "Eingang", basketball ? "Heute in der Halle" : "Heute im Verein"],
     ["Garderoben", "Garderoben", "Dein Training und Spiel"],
-    ["Treffpunkt", basketball ? "Foyer" : "Clubhaus", "Willkommen bei uns"],
+    ["Treffpunkt", profile === "FOOTBALL" ? "Clubhaus" : "Foyer", "Willkommen bei uns"],
   ];
   const [name, setName] = useState(basketball ? "Halleneingang" : "Eingang");
   const [subtitle, setSubtitle] = useState(basketball ? "Heute in der Halle" : "Heute im Verein");
@@ -28,9 +33,11 @@ export function FirstBoard({ club, sport, light, logo, color }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState("");
-  const rows = basketball
+  const rows: ExampleRow[] = basketball
     ? [["17:00", "U14 Training", "Court 1"], ["18:30", "U18 Training", "Court 2"], ["20:00", "Heimspiel", "Court 1"]]
-    : [["17:00", "Nachwuchs", "Training"], ["18:30", "Junioren", "Training"], ["20:00", "1. Team", "Heimspiel"]];
+    : profile === "FOOTBALL"
+      ? [["17:00", "Nachwuchs-Training", "Fussballplatz 1"], ["18:30", "Junioren-Training", "Fussballplatz 2"], ["20:00", "Heimspiel", "Fussballplatz 1"]]
+      : [["17:00", "Training", "Spielstätte"], ["18:30", "Sitzung", "Sitzungszimmer", "meeting-room"], ["20:00", "Vereinsanlass", "Foyer"]];
 
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,9 +79,13 @@ export function FirstBoard({ club, sport, light, logo, color }: {
           </header>
           <div className={styles.line} style={{ backgroundColor: accent }} />
           <h2>{subtitle.trim() || "Tagesplan"}</h2>
-          {rows.map(([time, team, place]) => (
+          {rows.map(([time, team, place, icon]) => (
             <div className={styles.row} key={time}>
-              <span>{time}</span><strong>{team}</strong><span>{place}</span>
+              <span>{time}</span><strong>{team}</strong>
+              <span className={styles.location}>
+                {icon === "meeting-room" ? <SportMeetingRoomGlyph size={14} /> : <SportVenueGlyph sport={sport} size={14} />}
+                <span>{place}</span>
+              </span>
             </div>
           ))}
         </div>

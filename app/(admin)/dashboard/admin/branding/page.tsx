@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { ownSportProfileActor } from "@/lib/tenant-runtime/sport-profile";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
+import SportProfileSettingsForm from "@/components/admin/branding/SportProfileSettingsForm";
 import BrandingSettingsForm from "@/components/admin/branding/BrandingSettingsForm";
 import { PageShell } from "@/components/ui/page";
 import { FormPagePattern } from "@/components/ui/patterns";
@@ -11,30 +14,38 @@ import { FormPagePattern } from "@/components/ui/patterns";
 // Permission: USERS_MANAGE (club admin level) — no TENANTS_MANAGE needed.
 
 export default async function BrandingPage() {
-  await requireAnyPermission([PERMISSIONS.USERS_MANAGE]);
+  const session = await requireAnyPermission([PERMISSIONS.USERS_MANAGE]);
   const ctx = await getActiveTenant();
   if (!ctx) notFound();
+  const actor = ownSportProfileActor(session.user);
+  const canManageSportProfile = actor?.tenantId === ctx.id &&
+    (await getRequestEffectivePermissions(actor.userId, actor.tenantId)).tenant.includes(PERMISSIONS.USERS_MANAGE);
 
   return (
     <PageShell>
       <FormPagePattern
         eyebrow="Admin"
         title="Darstellung"
-        description="Logo und Vereinsfarben konfigurieren. Änderungen wirken sich sofort auf die Seitenleiste, das Dashboard und alle Branding-Oberflächen aus."
+        description={canManageSportProfile ? "Logo, Vereinsfarben und Sportdarstellung konfigurieren." : "Logo und Vereinsfarben konfigurieren."}
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Admin", href: "/dashboard/admin" },
           { label: "Darstellung" },
         ]}
       >
-      <BrandingSettingsForm
-        tenantName={ctx.name}
-        defaultValues={{
-          logoUrl: ctx.logoUrl,
-          primaryColor: ctx.primaryColor,
-          secondaryColor: ctx.secondaryColor,
-        }}
-      />
+        <div className="space-y-5">
+          <BrandingSettingsForm
+            tenantName={ctx.name}
+            defaultValues={{
+              logoUrl: ctx.logoUrl,
+              primaryColor: ctx.primaryColor,
+              secondaryColor: ctx.secondaryColor,
+            }}
+          />
+          {canManageSportProfile && (
+            <SportProfileSettingsForm key={JSON.stringify([ctx.id, ctx.sportCategory])} initialSport={ctx.sportCategory} />
+          )}
+        </div>
       </FormPagePattern>
     </PageShell>
   );
