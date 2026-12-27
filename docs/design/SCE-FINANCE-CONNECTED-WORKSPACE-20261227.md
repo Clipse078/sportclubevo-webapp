@@ -86,3 +86,16 @@ No new Finance runtime implementation before the consolidated isolated STAGE acc
 - `FinanceSectionNav` omits `canPolicyManage` from settings visibility while the hub, direct reports/structure and the guarded settings page allow the policy-only manager. Include that exact authority in the shared shell, preserve server-side authorization, and cover policy-only, read-only, manage, and foreign-tenant cases. No new grant is implied.
 - `finance-commitment-supplier-bill-evidence-service.ts` explicitly creates a tenant-unique external supplier-bill **reference** linked to an existing economic obligation; it records an audit event with `linkOnly: true`. This is not bill ingestion, settlement, an actuals posting, or a numeric source reconciliation. The existing service and models are the starting point for Phase B, not a second ledger. Review atomic evidence/audit creation, repeated evidence, reversals, and allocation sums before any numeric integration work. Preserve the conservative exact-credit match until more comprehensive accounting tests exist.
 - Local sanitized baseline: 83/83 tests across nine navigation/workspace/permission/commitment/reconciliation suites; another 57/57 across nine invoice, fee, household, party scope, supplier evidence, expected-event and forecast-read suites. No real account, invoice, document, banking, delivery or hosted data was accessed. This verifies selected existing behavior, not an authenticated 14-route acceptance, source-to-report end-to-end correctness, or a 9.5 score.
+
+### 13:14 CET — synthetic management-finance acceptance baseline
+
+A disposable schema-only fixture now exercises actual existing Prisma read services instead of isolated mocks, without connecting to any finance account or creating invoice/settlement events. It provides two currencies, two distinct years per fictional tenant, four accounts, approved and draft budget versions, current and superseded forecast versions, booked facts at cutoff boundaries, negative correction, and genuinely empty months. A known CHF current-year example (integer minor units):
+
+| Source | Income | Expense | Result |
+| --- | ---: | ---: | ---: |
+| Approved budget | 150000 | 90000 | 60000 |
+| Actual measured full year | 97000 | 43000 | 54000 |
+| Actual measured through 30 June | 75000 | 38000 | 37000 |
+| Current forecast | 170000 | 95000 | 75000 |
+
+The setup/year/account lists; approved report and draft editor; actuals/P&L/overview/monthly activity; and current forecast all have independently asserted totals, not merely equality to one another. Foreign-year input yields no result rather than fallback; closed-year data and EUR stay distinct; denying actuals or budget also suppresses derived forecast, and repeated reads do not post or change source counts. Empty months preserve unknown, while a booked negative correction stays negative. The suite is now part of the existing credential-free Finance CI command, without changing build/typecheck gates or any product implementation. This is test/data preparation only: no new Finance runtime before the consolidated release. It does not prove actual 14-route UI, statutory accounting, invoice/payment/supplier evidence-to-management actuals, permissions of authenticated sessions, or hosted acceptance.
