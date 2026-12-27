@@ -20,8 +20,10 @@ export type CommunicationAudienceLabelMaps = {
 export function summarizeCommunicationAudienceSelection(input: {
   selection: CommunicationAudienceSelection;
   labels: CommunicationAudienceLabelMaps;
+  maskUnknown?: boolean;
 }): string {
   const { selection, labels } = input;
+  const fallback = (id: string) => input.maskUnknown ? "Nicht mehr verfügbar" : id;
 
   if (selection.wholeOrganisation) {
     return "Gesamter Verein.";
@@ -30,19 +32,19 @@ export function summarizeCommunicationAudienceSelection(input: {
   const fragments: string[] = [];
 
   for (const id of selection.orgUnitIds) {
-    fragments.push(`Organisationseinheit „${labels.orgUnits[id] ?? id}"`);
+    fragments.push(`Organisationseinheit „${labels.orgUnits[id] ?? fallback(id)}"`);
   }
   for (const id of selection.teamIds) {
-    fragments.push(`Team „${labels.teams[id] ?? id}"`);
+    fragments.push(`Team „${labels.teams[id] ?? fallback(id)}"`);
   }
   for (const id of selection.roleIds) {
-    fragments.push(`Rolle „${labels.roles[id] ?? id}"`);
+    fragments.push(`Rolle „${labels.roles[id] ?? fallback(id)}"`);
   }
   for (const id of selection.targetGroupIds) {
-    fragments.push(`Zielgruppe „${labels.targetGroups[id] ?? id}"`);
+    fragments.push(`Zielgruppe „${labels.targetGroups[id] ?? fallback(id)}"`);
   }
   for (const id of selection.personIds) {
-    fragments.push(`Person „${labels.persons[id] ?? id}"`);
+    fragments.push(`Person „${labels.persons[id] ?? fallback(id)}"`);
   }
 
   if (fragments.length === 0) {

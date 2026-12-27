@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS } from "@/lib/communication/direct/route-access";
+import { resolveLiveDirectMessageScope } from "@/lib/communication/direct/live-direct-scope";
+import type { DirectMessageScope } from "@/lib/communication/direct/route-access";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 import { previewCommunicationAudience } from "@/lib/communication/audience/communication-audience-preview-service";
 import { validateCommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-validation";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
@@ -42,10 +43,10 @@ function resolveCategory(input: {
 
 export async function POST(request: Request): Promise<NextResponse> {
   const session = await auth();
-  const userId = session?.user?.id;
+  const userId = session?.user?.effectiveUserId ?? session?.user?.id;
   const tenant = await getActiveTenant();
   if (!tenant || !userId) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
+    return privateInboxJson({ error: "Nicht autorisiert." }, 401);
   }
 
   const body: {
@@ -55,7 +56,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     includeRecipientDetail?: boolean;
     purpose?: PublicationPurpose;
   } | null = await request.json().catch(() => null);
-  const invalid = () => NextResponse.json({ error: "Zielgruppe oder Nachrichtentyp prüfen." }, { status: 400 });
+  const invalid = () => privateInboxJson({ error: "Zielgruppe oder Nachrichtentyp prüfen." }, 400);
 
   if (!body?.audienceSpec || (body.includeRecipientDetail !== undefined &&
     typeof body.includeRecipientDetail !== "boolean")) return invalid();
@@ -72,26 +73,26 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
   const context = resolvePreviewContext(contextParam, tenant.id);
 
-  try {
+  const actor = {tenantId: tenant.id, tenantKey: tenant.key, userId};
+  let directScope: DirectMessageScope | null = null;
+  const includeRecipientDetail = body.includeRecipientDetail === true;
+  async function authorize() {
     if (context.kind === "DIRECT") {
-      await requireAnyPermission(DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS);
+      const current = await resolveLiveDirectMessageScope(actor);
+      if (current === "NONE" || (directScope === "CLUB" && current !== "CLUB")) throw new TeamCommunicationForbiddenError();
+      directScope = current;
     } else {
-      await requireClubCommunicationSend({
-        tenantId: tenant.id,
-        tenantKey: tenant.key,
-        userId,
-      });
-      if (body.includeRecipientDetail) {
-        await requireClubCommunicationEngagementDetail({
-          tenantId: tenant.id,
-          tenantKey: tenant.key,
-          userId,
-        });
+      await requireClubCommunicationSend(actor);
+      if (includeRecipientDetail) {
+        await requireClubCommunicationEngagementDetail(actor);
       }
     }
+  }
+  try {
+    await authorize();
   } catch (error) {
     if (error instanceof TeamCommunicationForbiddenError) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return privateInboxJson({ error: "Kein Zugriff." }, 403);
     }
     throw error;
   }
@@ -99,7 +100,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const restriction = publicationPurposeBlock(
     body.purpose === undefined ? null : { purpose: body.purpose }, body.audienceSpec,
   );
-  if (restriction) return NextResponse.json({ error: restriction.message }, { status: 422 });
+  if (restriction) return privateInboxJson({ error: restriction.message }, 422);
 
   const preview = await previewCommunicationAudience({
     tenantId: tenant.id,
@@ -110,5 +111,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     includeRecipientDetail: body.includeRecipientDetail,
   });
 
-  return NextResponse.json(preview, { headers: { "Cache-Control": "private, no-store" } });
+  try {
+    await authorize();
+  } catch (error) {
+    if (error instanceof TeamCommunicationForbiddenError) return privateInboxJson({ error: "Kein Zugriff." }, 403);
+    throw error;
+  }
+  return privateInboxJson(preview);
 }

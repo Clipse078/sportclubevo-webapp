@@ -17,6 +17,7 @@ import {
   inferCommunicationAudienceSelection,
 } from "@/lib/communication/audience/communication-audience-selection";
 import { loadCommunicationAudienceLabels } from "@/lib/communication/audience/communication-audience-search-service";
+import { resolveSenderCommunicationScope } from "@/lib/communication/platform/recipient-resolution/sender-communication-scope";
 
 export type CommunicationAudiencePreviewResult = {
   candidates: number;
@@ -50,62 +51,65 @@ export async function previewCommunicationAudience(input: {
     mode: "PREVIEW",
   });
 
+  // Re-resolve live scope before projecting names, exclusions or counts. A
+  // selected/guessed target is not proof that the sender can know its label,
+  // existence, size or exclusion reason.
+  const currentScope = await resolveSenderCommunicationScope({
+    tenantId: input.tenantId, senderUserId: input.senderUserId, context: input.context, mode: "PREVIEW",
+  });
+  const scopeLimited = resolution.metadata.senderScopeLimitedPreview || currentScope.previewScopeLimited;
+  const authorizedIds = currentScope.scope.allowedSubjectPersonIds;
+  const outside = new Set(resolution.excludedRecipients
+    .filter(row => row.reasonCodes.includes("OUTSIDE_SENDER_SCOPE")).map(row => row.personId));
+  const visibleCandidates = resolution.candidatePersonIds.filter(id => authorizedIds.has(id) && !outside.has(id));
+  const visibleCandidateSet = new Set(visibleCandidates);
+  const effectiveIds = resolution.effectiveRecipientPersonIds.filter(id => visibleCandidateSet.has(id));
+
   const page = Math.max(1, input.page ?? 1);
   const pageSize = Math.min(25, Math.max(1, input.pageSize ?? 10));
   const includeDetail = input.includeRecipientDetail === true;
-  const slice = includeDetail
-    ? resolution.effectiveRecipientPersonIds.slice((page - 1) * pageSize, page * pageSize)
+  const slice = includeDetail ? effectiveIds.slice((page - 1) * pageSize, page * pageSize) : [];
+  const personRows = slice.length
+    ? await prisma.person.findMany({
+        where: { tenantId: input.tenantId, id: { in: slice }, isActive: true },
+        select: { id: true, firstName: true, lastName: true, displayName: true },
+      })
     : [];
+  const nameById = new Map(personRows.map(p => [
+    p.id, p.displayName?.trim() || `${p.firstName} ${p.lastName}`.trim(),
+  ]));
 
-  const personRows =
-    slice.length > 0
-      ? await prisma.person.findMany({
-          where: { tenantId: input.tenantId, id: { in: slice } },
-          select: { id: true, firstName: true, lastName: true, displayName: true },
-        })
-      : [];
+  let audienceSummary = "Auswahl innerhalb deiner Berechtigungen.";
+  if (!scopeLimited) {
+    const selection = inferCommunicationAudienceSelection(input.audience);
+    // Only active, authorised person targets are hydrated. Unknown references
+    // use a generic marker instead of echoing an internal identifier.
+    const labels = await loadCommunicationAudienceLabels({
+      tenantId: input.tenantId,
+      orgUnitIds: selection.orgUnitIds,
+      teamIds: selection.teamIds,
+      roleIds: selection.roleIds,
+      targetGroupIds: selection.targetGroupIds,
+      personIds: selection.personIds.filter(id => authorizedIds.has(id)),
+    });
+    audienceSummary = summarizeCommunicationAudienceSelection({ selection, labels, maskUnknown: true });
+  }
 
-  const nameById = new Map(
-    personRows.map((p) => [
-      p.id,
-      p.displayName?.trim() || `${p.firstName} ${p.lastName}`.trim(),
-    ]),
-  );
-
-  const selection = inferCommunicationAudienceSelection(input.audience);
-  const labels = await loadCommunicationAudienceLabels({
-    tenantId: input.tenantId,
-    orgUnitIds: selection.orgUnitIds,
-    teamIds: selection.teamIds,
-    roleIds: selection.roleIds,
-    targetGroupIds: selection.targetGroupIds,
-    personIds: selection.personIds,
-  });
-
-  const guardianDeliveryCount =
-    resolution.guardianExpansions.length > 0 ? resolution.guardianExpansions.length : null;
-
+  const effectiveSet = new Set(effectiveIds);
+  const guardianDeliveryCount = resolution.guardianExpansions.filter(row => effectiveSet.has(row.sourcePersonId)).length;
   return {
-    candidates: resolution.summary.candidateCount,
-    excluded: resolution.summary.excludedCount,
-    effective: resolution.summary.effectiveCount,
-    scopeNotice: resolution.metadata.senderScopeLimitedPreview
-      ? "Empfänger für deinen aktuellen Berechtigungsumfang"
-      : null,
-    audienceSummary: summarizeCommunicationAudienceSelection({ selection, labels }),
-    dynamicAudienceNotice: audienceSpecIsDynamicAtDispatch(input.audience)
-      ? DYNAMIC_AUDIENCE_NOTICE_DE
-      : null,
-    guardianDeliveryCount,
-    recipients: includeDetail
-      ? slice.map((personId) => ({
-          personId,
-          displayName: nameById.get(personId) ?? personId,
-        }))
-      : [],
-    hasMore: includeDetail
-      ? resolution.effectiveRecipientPersonIds.length > page * pageSize
-      : false,
+    candidates: visibleCandidates.length,
+    excluded: visibleCandidates.length - effectiveIds.length,
+    effective: effectiveIds.length,
+    scopeNotice: scopeLimited ? "Empfänger für deinen aktuellen Berechtigungsumfang" : null,
+    audienceSummary,
+    dynamicAudienceNotice: audienceSpecIsDynamicAtDispatch(input.audience) ? DYNAMIC_AUDIENCE_NOTICE_DE : null,
+    guardianDeliveryCount: guardianDeliveryCount || null,
+    recipients: slice.flatMap(personId => {
+      const displayName = nameById.get(personId);
+      return displayName ? [{ personId, displayName }] : [];
+    }),
+    hasMore: includeDetail && effectiveIds.length > page * pageSize,
   };
 }
 

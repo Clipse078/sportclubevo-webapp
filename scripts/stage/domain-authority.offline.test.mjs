@@ -334,3 +334,37 @@ test("assignment and status roll back when the disposable audit writer fails", a
   expect(await db.communicationCenterConversation.findUnique({where:{id:input.conversationId}})).toMatchObject({assignedToUserId:null,status:"OPEN"});
   expect(await db.auditLog.count({where:{entityId:input.conversationId}})).toBe(0);
 });
+
+test("direct shared preview projects only current synthetic scope; actor and out-of-scope counts are not widened", async () => {
+  const { POST } = await import("../../app/api/communication/audience/preview/route");
+  const personRows = [
+    {id:"preview-self",tenantId:"club",userId:"sender",firstName:"Fiktive",lastName:"Eigenperson",dateOfBirth:new Date("1980-01-01")},
+    {id:"preview-other",tenantId:"club",userId:"admin",firstName:"Nicht",lastName:"Im Umfang",dateOfBirth:new Date("1980-01-01")},
+    {id:"preview-foreign",tenantId:"other",firstName:"Nicht",lastName:"Im Verein",dateOfBirth:new Date("1980-01-01")},
+  ];
+  await db.person.createMany({data:personRows});
+  const previous=state.user;
+  state.user={id:"admin",effectiveUserId:"sender",activeTenantId:"club"};
+  const request = ids => new Request("https://example.invalid",{method:"POST",body:JSON.stringify({
+    context:"DIRECT",includeRecipientDetail:true,audienceSpec:{composition:"UNION",components:[{explicit:{includePersonIds:ids}}]},
+  })});
+  try {
+    await deny("sender",P.COMMUNICATION_CLUB_SEND,async()=>{
+      const denied=await POST(request(["preview-self"]));
+      expect(denied.status).toBe(403);
+      const grant=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.COMMUNICATION_TEAM_SEND,effect:"ALLOW"}});
+      try {
+        const visible = await POST(request(["preview-self","preview-other","preview-foreign","nonexistent-id"]));
+        expect(visible.status).toBe(200);
+        expect(visible.headers.get("cache-control")).toBe("private, no-store");
+        const data=await visible.json();
+        expect(data).toMatchObject({candidates:1,effective:1,excluded:0,recipients:[{personId:"preview-self",displayName:"Fiktive Eigenperson"}]});
+        expect(JSON.stringify(data)).not.toContain("preview-other");
+        expect(JSON.stringify(data)).not.toContain("Im Umfang");
+        expect(JSON.stringify(data)).not.toContain("preview-foreign");
+        const outside = await POST(request(["preview-other","preview-foreign","nonexistent-id"]));
+        expect(await outside.json()).toMatchObject({candidates:0,effective:0,excluded:0,recipients:[]});
+      } finally { await db.userPermissionOverride.delete({where:{id:grant.id}}); }
+    });
+  } finally { state.user=previous; }
+});

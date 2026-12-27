@@ -5,7 +5,7 @@ const mocked = vi.hoisted(() => ({
 }));
 vi.mock("@/auth", () => ({ auth: mocked.auth }));
 vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: mocked.tenant }));
-vi.mock("@/lib/permissions/require-any-permission", () => ({ requireAnyPermission: mocked.direct }));
+vi.mock("@/lib/communication/direct/live-direct-scope", () => ({ resolveLiveDirectMessageScope: mocked.direct }));
 vi.mock("@/lib/communication/club/club-communication-authorization", () => ({
   requireClubCommunicationSend: mocked.send, requireClubCommunicationEngagementDetail: mocked.detail,
 }));
@@ -26,6 +26,7 @@ describe("communication audience preview", () => {
     vi.resetAllMocks();
     mocked.auth.mockResolvedValue({ user: { id: "fictional-user" } });
     mocked.tenant.mockResolvedValue({ id: "fictional-club", key: "club" });
+    mocked.direct.mockResolvedValue("SCOPED");
     mocked.preview.mockResolvedValue({ candidates: 2, effective: 1, excluded: 1, recipients: [] });
   });
 
@@ -47,6 +48,32 @@ describe("communication audience preview", () => {
       category: "CLUB_INFORMATION",
     }));
     expect(mocked.detail).not.toHaveBeenCalled();
+  });
+
+  test("checks the effective actor rather than the original session user and denies a stale direct grant", async () => {
+    mocked.auth.mockResolvedValue({user:{id:"platform",effectiveUserId:"limited"}});
+    mocked.direct.mockResolvedValue("NONE");
+    const result = await POST(request({audienceSpec,context:"DIRECT"}));
+    expect(result.status).toBe(403);
+    expect(result.headers.get("cache-control")).toBe("private, no-store");
+    expect(mocked.direct).toHaveBeenCalledWith(expect.objectContaining({tenantId:"fictional-club",userId:"limited"}));
+    expect(mocked.preview).not.toHaveBeenCalled();
+  });
+
+  test("does not return a completed preview when direct club scope becomes narrower", async () => {
+    mocked.direct.mockResolvedValueOnce("CLUB").mockResolvedValueOnce("SCOPED");
+    mocked.preview.mockResolvedValue({recipients:[{personId:"private",displayName:"Private"}]});
+    const result = await POST(request({audienceSpec,context:"DIRECT",includeRecipientDetail:true}));
+    expect(result.status).toBe(403);
+    expect(await result.json()).toEqual({error:"Kein Zugriff."});
+    expect(mocked.preview).toHaveBeenCalledTimes(1);
+  });
+
+  test("does not return a club preview when detail access is revoked while resolving", async () => {
+    mocked.detail.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new TeamCommunicationForbiddenError("DENIED"));
+    const result=await POST(request({audienceSpec,includeRecipientDetail:true}));
+    expect(result.status).toBe(403);
+    expect(await result.json()).toEqual({error:"Kein Zugriff."});
   });
 
   test("requires engagement access before requesting identity detail", async () => {
