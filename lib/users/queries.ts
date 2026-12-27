@@ -206,6 +206,9 @@ export async function getUserDetailData(userId: string) {
       updatedAt: true,
       userRoles: {
         select: {
+          tenantId: true,
+          orgUnitId: true,
+          scopeMode: true,
           role: {
             select: {
               id: true,
@@ -216,6 +219,7 @@ export async function getUserDetailData(userId: string) {
               // tenant roles, which are read-only summaries here — see
               // getPlatformRolesListData() and app/api/users/[userId]/roles.
               scope: true,
+              tenantId: true,
               tenant: { select: { id: true, key: true, name: true } },
             },
           },
@@ -307,7 +311,7 @@ export type TenantUserDetail = NonNullable<Awaited<ReturnType<typeof getTenantUs
 
 export async function getPlatformRolesListData() {
   return prisma.role.findMany({
-    where: { scope: "PLATFORM", isArchived: false, isTemplate: false },
+    where: { scope: "PLATFORM", tenantId: null, isArchived: false, isTemplate: false },
     orderBy: { name: "asc" },
     select: {
       id: true,

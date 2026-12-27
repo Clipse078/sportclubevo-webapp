@@ -23,7 +23,7 @@ vi.mock("@/lib/db/prisma", () => ({
     userRole: {
       count: vi.fn(),
     },
-    $queryRawUnsafe: vi.fn(),
+    $executeRawUnsafe: vi.fn(),
     };
     return {
       ...client,

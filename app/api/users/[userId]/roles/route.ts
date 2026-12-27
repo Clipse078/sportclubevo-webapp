@@ -30,7 +30,9 @@ import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requirePlatformApiPermission } from "@/lib/permissions/require-platform-api-permission";
 import { setPlatformUserRoles } from "@/lib/roles/platform-mutations";
-import { RoleValidationError, toRoleApiErrorResponse } from "@/lib/roles/errors";
+import { parsePlatformRoleIds } from "@/lib/roles/platform-role-input";
+import { platformAssignmentFilter } from "@/lib/roles/platform-mutation-authority";
+import { toRoleApiErrorResponse } from "@/lib/roles/errors";
 import { auditRejectedPrivilegedAction } from "@/lib/audit/security-events";
 
 type RouteContext = {
@@ -56,7 +58,7 @@ export async function GET(_: NextRequest, context: RouteContext) {
       // returned here; the platform user form must never even display
       // them as editable options.
       userRoles: {
-        where: { role: { scope: "PLATFORM" } },
+        where: platformAssignmentFilter,
         select: { roleId: true },
       },
     },
@@ -68,7 +70,7 @@ export async function GET(_: NextRequest, context: RouteContext) {
 
   return NextResponse.json({
     roleIds: user.userRoles.map((userRole) => userRole.roleId),
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function PUT(request: NextRequest, context: RouteContext) {
@@ -82,15 +84,12 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   const body = await request.json().catch(() => null);
 
   try {
-    const roleIds: unknown = body?.roleIds;
-    if (!Array.isArray(roleIds) ||
-        roleIds.some(id => typeof id !== "string" || !id.length || id.trim() !== id) ||
-        new Set(roleIds).size !== roleIds.length) {
-      throw new RoleValidationError("Rollen müssen als eindeutige, gültige ID-Liste angegeben werden.");
-    }
+    const roleIds = parsePlatformRoleIds(body?.roleIds);
+    const expectedRoleIds = parsePlatformRoleIds(body?.expectedRoleIds);
     const result = await setPlatformUserRoles({
       userId,
       roleIds,
+      expectedRoleIds,
       actorUserId: access.actorUserId,
     });
 

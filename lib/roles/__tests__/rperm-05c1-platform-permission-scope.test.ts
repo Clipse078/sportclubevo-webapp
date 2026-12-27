@@ -18,8 +18,8 @@
 
 import "dotenv/config";
 
-import { afterAll, describe, expect, it } from "vitest";
-import { prisma } from "@/lib/roles/__tests__/test-helpers";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { prisma, createPlatformEditorFixture, createTestUser } from "@/lib/roles/__tests__/test-helpers";
 import { getPermissionEditorData } from "@/lib/roles/queries";
 import { setPlatformRolePermissions } from "@/lib/roles/platform-mutations";
 import { InvalidPermissionScopeError, RoleNotFoundError } from "@/lib/roles/errors";
@@ -27,7 +27,11 @@ import { InvalidPermissionScopeError, RoleNotFoundError } from "@/lib/roles/erro
 const roleIds: string[] = [];
 const permissionKeys: string[] = [];
 
+let editor: Awaited<ReturnType<typeof createPlatformEditorFixture>>;
+beforeAll(async () => { editor = await createPlatformEditorFixture(); });
+
 afterAll(async () => {
+  await editor?.cleanup();
   await prisma.rolePermission.deleteMany({ where: { roleId: { in: roleIds } } });
   await prisma.role.deleteMany({ where: { id: { in: roleIds } } });
   await prisma.permission.deleteMany({ where: { key: { in: permissionKeys } } });
@@ -124,7 +128,7 @@ describe("RPERM-05-C1 — setPlatformRolePermissions (mutation)", () => {
     const perm = await ensurePlatformPermission("rperm05c1-platform-allowed-perm");
     const role = await createPlatformRole("rperm05c1-platform-allowed-role");
 
-    const result = await setPlatformRolePermissions({ roleId: role.id, permissionKeys: [perm.key], expectedPermissionKeys: [], actorUserId: null });
+    const result = await setPlatformRolePermissions({ roleId: role.id, permissionKeys: [perm.key], expectedPermissionKeys: [], actorUserId: editor.actorId });
     expect(result.permissionKeys).toEqual([perm.key]);
 
     const persisted = await prisma.rolePermission.findMany({
@@ -143,7 +147,7 @@ describe("RPERM-05-C1 — setPlatformRolePermissions (mutation)", () => {
     await prisma.rolePermission.create({ data: { roleId: role.id, permissionId: platformPerm.id } });
 
     await expect(
-      setPlatformRolePermissions({ roleId: role.id, permissionKeys: [platformPerm.key, tenantPerm.key], expectedPermissionKeys: [platformPerm.key], actorUserId: null }),
+      setPlatformRolePermissions({ roleId: role.id, permissionKeys: [platformPerm.key, tenantPerm.key], expectedPermissionKeys: [platformPerm.key], actorUserId: editor.actorId }),
     ).rejects.toBeInstanceOf(InvalidPermissionScopeError);
 
     // Atomicity: the pre-existing valid PLATFORM permission set is untouched
@@ -161,7 +165,7 @@ describe("RPERM-05-C1 — setPlatformRolePermissions (mutation)", () => {
     const role = await createPlatformRole("rperm05c1-mixed2-scope-role");
 
     await expect(
-      setPlatformRolePermissions({ roleId: role.id, permissionKeys: [platformPerm.key, tenantPerm.key], expectedPermissionKeys: [], actorUserId: null }),
+      setPlatformRolePermissions({ roleId: role.id, permissionKeys: [platformPerm.key, tenantPerm.key], expectedPermissionKeys: [], actorUserId: editor.actorId }),
     ).rejects.toBeInstanceOf(InvalidPermissionScopeError);
 
     const rolePermissionRow = await prisma.rolePermission.findFirst({
@@ -177,7 +181,7 @@ describe("RPERM-05-C1 — setPlatformRolePermissions (mutation)", () => {
     const tenantRole = await createTenantRole("rperm05c1-mutation-scope-tenant-role", tenant.id);
 
     await expect(
-      setPlatformRolePermissions({ roleId: tenantRole.id, permissionKeys: [], expectedPermissionKeys: [], actorUserId: null }),
+      setPlatformRolePermissions({ roleId: tenantRole.id, permissionKeys: [], expectedPermissionKeys: [], actorUserId: editor.actorId }),
     ).rejects.toBeInstanceOf(RoleNotFoundError);
 
     await prisma.role.delete({ where: { id: tenantRole.id } });
@@ -192,7 +196,7 @@ describe("RPERM-05-C1 — setPlatformRolePermissions (mutation)", () => {
       roleId: role.id,
       permissionKeys: ["rperm05c1-does-not-exist"],
       expectedPermissionKeys: [],
-      actorUserId: null,
+      actorUserId: editor.actorId,
     })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
   it("preserves non-platform legacy rows and rejects an outdated review", async () => {
@@ -203,13 +207,30 @@ describe("RPERM-05-C1 — setPlatformRolePermissions (mutation)", () => {
       { roleId: role.id, permissionId: valid.id }, { roleId: role.id, permissionId: legacy.id },
     ] });
     await expect(setPlatformRolePermissions({
-      roleId: role.id, permissionKeys: [], expectedPermissionKeys: [], actorUserId: null,
+      roleId: role.id, permissionKeys: [], expectedPermissionKeys: [], actorUserId: editor.actorId,
     })).rejects.toMatchObject({ code: "STALE_REVIEW" });
     await setPlatformRolePermissions({
-      roleId: role.id, permissionKeys: [], expectedPermissionKeys: [valid.key], actorUserId: null,
+      roleId: role.id, permissionKeys: [], expectedPermissionKeys: [valid.key], actorUserId: editor.actorId,
     });
     const remaining = await prisma.rolePermission.findMany({ where: { roleId: role.id } });
     expect(remaining.map(row => row.permissionId)).toEqual([legacy.id]);
   });
 
+});
+
+it("requires live platform authority and prevents a lower editor adding an unheld right", async () => {
+  const right = await ensurePlatformPermission("rperm05c1-delegation-ceiling-perm");
+  const role = await createPlatformRole("rperm05c1-delegation-ceiling-role");
+  const actor = await createTestUser("matrix-lower-actor");
+  try {
+    const change = { roleId: role.id, permissionKeys: [right.key], expectedPermissionKeys: [], actorUserId: actor.id };
+    await expect(setPlatformRolePermissions(change)).rejects.toMatchObject({ code: "DELEGATION_FORBIDDEN" });
+    await prisma.userRole.create({ data: { userId: actor.id, roleId: editor.delegateRoleId, tenantId: null } });
+    await expect(setPlatformRolePermissions(change)).rejects.toMatchObject({ code: "DELEGATION_FORBIDDEN" });
+    expect(await prisma.rolePermission.count({ where: { roleId: role.id } })).toBe(0);
+    await expect(setPlatformRolePermissions({ ...change, actorUserId: editor.actorId })).resolves.toEqual({ permissionKeys: [right.key] });
+  } finally {
+    await prisma.userRole.deleteMany({ where: { userId: actor.id } });
+    await prisma.user.delete({ where: { id: actor.id } });
+  }
 });

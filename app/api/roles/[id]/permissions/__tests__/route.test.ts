@@ -72,6 +72,10 @@ beforeEach(() => {
       callback({
         $executeRawUnsafe: mocks.queryRaw,
         role: mocks.role,
+        user: { findUnique: vi.fn().mockResolvedValue({ isActive: true }) },
+        userRole: { findMany: vi.fn().mockResolvedValue([{ role: { key: "super_admin", rolePermissions: [
+          { permission: { key: "users.manage", scope: "PLATFORM" } },
+        ] } }]) },
         permission: mocks.permission,
         rolePermission: mocks.rolePermission,
         auditLog: { create: mocks.auditLogCreate },
@@ -159,8 +163,8 @@ describe("PUT /api/roles/[id]/permissions — RPERM-05-C1 scope validation", () 
       key: "super_admin",
     });
     mocks.rolePermission.findMany.mockResolvedValue([
-      { permission: { key: "users.manage" } },
-      { permission: { key: "users.delete" } },
+      { permission: { key: "users.manage", scope: "PLATFORM" } },
+      { permission: { key: "users.delete", scope: "PLATFORM" } },
     ]);
     mocks.permission.findMany.mockResolvedValue([
       { id: "perm-manage", key: "users.manage", scope: "PLATFORM" },
@@ -175,7 +179,7 @@ describe("PUT /api/roles/[id]/permissions — RPERM-05-C1 scope validation", () 
     expect(mocks.rolePermission.deleteMany).not.toHaveBeenCalled();
   });
   it("rejects stale review without deleting permissions", async () => {
-    mocks.rolePermission.findMany.mockResolvedValue([{ permission: { key: "users.manage" } }]);
+    mocks.rolePermission.findMany.mockResolvedValue([{ permission: { key: "users.manage", scope: "PLATFORM" } }]);
     mocks.permission.findMany.mockResolvedValue([{ id: "perm-1", key: "users.view", scope: "PLATFORM" }]);
     const res = await PUT(makeRequest(["users.view"]) as never, { params: Promise.resolve({ id: "role-1" }) });
     expect(res.status).toBe(409);

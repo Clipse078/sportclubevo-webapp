@@ -146,3 +146,36 @@ export async function cleanupTestFixtures(params: { tenantIds: string[]; userIds
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   await prisma.tenant.deleteMany({ where: { id: { in: tenantIds } } });
 }
+
+/** Disposable synthetic actor with the canonical platform role and users.manage.
+ * Never modify a pre-existing canonical role or permission catalogue entry.
+ */
+export async function createPlatformEditorFixture() {
+  const actor = await createTestUser("platform-editor");
+  const existing = await prisma.role.findUnique({ where: { key: "super_admin" } });
+  const canonical = existing ?? await prisma.role.create({
+    data: { key: "super_admin", name: "Synthetic SCE Superadmin", scope: "PLATFORM", isSystem: true },
+  });
+  const delegate = await prisma.role.create({
+    data: { key: `fixture-platform-editor-${uniqueSuffix()}`, name: "Synthetic editor", scope: "PLATFORM" },
+  });
+  const permission = await ensurePermission("users.manage", { scope: "PLATFORM", module: "USERS" });
+  if (permission.scope !== "PLATFORM") throw new Error("Disposable fixture users.manage has unexpected scope");
+  await prisma.rolePermission.create({ data: { roleId: delegate.id, permissionId: permission.id } });
+  await prisma.userRole.createMany({ data: [
+    { userId: actor.id, roleId: canonical.id, tenantId: null },
+    { userId: actor.id, roleId: delegate.id, tenantId: null },
+  ] });
+  return {
+    actorId: actor.id,
+    canonicalRoleId: canonical.id,
+    delegateRoleId: delegate.id,
+    async cleanup() {
+      await prisma.userRole.deleteMany({ where: { userId: actor.id } });
+      await prisma.rolePermission.deleteMany({ where: { roleId: delegate.id } });
+      await prisma.role.delete({ where: { id: delegate.id } });
+      if (!existing) await prisma.role.delete({ where: { id: canonical.id } });
+      await prisma.user.delete({ where: { id: actor.id } });
+    },
+  };
+}

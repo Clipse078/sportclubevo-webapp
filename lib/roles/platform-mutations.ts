@@ -22,10 +22,12 @@
 
 import { prisma } from "@/lib/db/prisma";
 import type { Prisma } from "@prisma/client";
+import { parsePlatformRoleIds } from "@/lib/roles/platform-role-input";
 import { parseRolePermissionKeys } from "@/lib/roles/permission-key-input";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import {
   ArchivedRoleError,
+  InactiveMembershipError,
   InvalidPermissionScopeError,
   LastRequiredAdminError,
   ProtectedRoleError,
@@ -40,11 +42,12 @@ import {
   PLATFORM_SUPERADMIN_ROLE_KEY,
   usablePlatformSuperAdminWhere,
 } from "@/lib/security/platform-superadmin";
+import { assertPlatformRoleDelegation, loadPlatformMutationAuthority, platformAssignmentFilter } from "@/lib/roles/platform-mutation-authority";
 
 async function loadPlatformRole(roleId: string, db: Pick<Prisma.TransactionClient, "role"> = prisma) {
   const role = await db.role.findFirst({
     where: { id: roleId, scope: "PLATFORM", tenantId: null },
-    select: { id: true, key: true, isArchived: true, isTemplate: true },
+    select: { id: true, key: true, isSystem: true, isArchived: true, isTemplate: true },
   });
   if (!role) throw new RoleNotFoundError();
   if (role.isArchived || role.isTemplate) throw new ArchivedRoleError();
@@ -90,7 +93,7 @@ export type SetPlatformRolePermissionsInput = {
   roleId: string;
   permissionKeys: readonly string[];
   expectedPermissionKeys: readonly string[];
-  actorUserId: string | null;
+  actorUserId: string;
 };
 
 export type SetPlatformRolePermissionsResult = {
@@ -114,29 +117,36 @@ export async function setPlatformRolePermissions(
 
   return prisma.$transaction(async (tx) => {
     await acquirePlatformSuperAdminMutationLock(tx);
+    const authority = await loadPlatformMutationAuthority(tx, input.actorUserId);
     const role = await loadPlatformRole(input.roleId, tx);
     const permissions = await resolvePlatformPermissions(input.permissionKeys, tx);
 
     const current = await tx.rolePermission.findMany({
-      where: { roleId: role.id, permission: { scope: "PLATFORM" } },
-      select: { permission: { select: { key: true } } },
+      where: { roleId: role.id },
+      select: { permission: { select: { key: true, scope: true } } },
     });
 
-    const currentKeys = current.map((assignment) => assignment.permission.key);
+    const currentKeys = current.filter(row => row.permission.scope === "PLATFORM").map(row => row.permission.key);
     if (currentKeys.length !== expected.size || currentKeys.some(key => !expected.has(key))) {
       throw new RoleDomainError("STALE_REVIEW", "Die Berechtigungen wurden zwischenzeitlich geändert. Bitte neu laden und erneut prüfen.", 409);
     }
 
+    assertPlatformRoleDelegation(authority, role, [...current.map(row => row.permission.key), ...permissions.map(row => row.key)]);
+
     if (role.key === PLATFORM_SUPERADMIN_ROLE_KEY) {
       const requested = new Set(permissions.map((permission) => permission.key));
-      const removed = current
-        .map((assignment) => assignment.permission.key)
+      const removed = currentKeys
         .filter((key) => !requested.has(key));
       if (removed.length > 0) {
         throw new ProtectedRoleError(
           `Der systemgeschützten Rolle super_admin können keine Berechtigungen entzogen werden: ${removed.join(", ")}.`,
         );
       }
+    }
+
+    const requestedKeys = permissions.map(p => p.key);
+    if (requestedKeys.length === currentKeys.length && requestedKeys.every(key => expected.has(key))) {
+      return { permissionKeys: currentKeys };
     }
 
     // Do not silently remove historically stored non-platform grants. They
@@ -157,12 +167,12 @@ export async function setPlatformRolePermissions(
       entityId: role.id,
       action: "PLATFORM_PERMISSIONS_CHANGE",
       beforeJson: {
-        permissionKeys: current.map((assignment) => assignment.permission.key),
+        permissionKeys: currentKeys,
       },
       afterJson: { permissionKeys: permissions.map((permission) => permission.key) },
     });
     return { permissionKeys: permissions.map((p) => p.key) };
-  }, { isolationLevel: "Serializable" });
+  }, { isolationLevel: "ReadCommitted" });
 }
 
 // ---------------------------------------------------------------------------
@@ -172,6 +182,7 @@ export async function setPlatformRolePermissions(
 export type SetPlatformUserRolesInput = {
   userId: string;
   roleIds: readonly string[];
+  expectedRoleIds: readonly string[];
   actorUserId: string;
 };
 
@@ -204,65 +215,54 @@ export type SetPlatformUserRolesResult = {
 export async function setPlatformUserRoles(
   input: SetPlatformUserRolesInput,
 ): Promise<SetPlatformUserRolesResult> {
-  const uniqueRequestedIds = Array.from(new Set(input.roleIds));
+  const uniqueRequestedIds = parsePlatformRoleIds(input.roleIds);
+  const expected = new Set(parsePlatformRoleIds(input.expectedRoleIds));
 
-  const foundRoles = uniqueRequestedIds.length
-    ? await prisma.role.findMany({
-        where: { id: { in: uniqueRequestedIds } },
-        select: { id: true, key: true, name: true, scope: true, isSystem: true, isArchived: true, isTemplate: true },
-      })
-    : [];
-
-  const notFoundIds = uniqueRequestedIds.filter((id) => !foundRoles.some((r) => r.id === id));
-  if (notFoundIds.length > 0) {
-    throw new RoleNotFoundError();
-  }
-
-  const tenantRoles = foundRoles.filter((r) => r.scope !== "PLATFORM");
-  if (tenantRoles.length > 0) {
-    throw new ScopeMismatchError(
-      `Diese Rolle(n) sind mandanten-spezifisch (TENANT) und können nicht über die Plattform-Benutzerverwaltung zugewiesen werden: ${tenantRoles
-        .map((r) => r.key)
-        .join(", ")}. Verwenden Sie die Mandanten-Rollenverwaltung.`,
-    );
-  }
-
-  const unassignableRoles = foundRoles.filter((r) => r.isArchived || r.isTemplate);
-  if (unassignableRoles.length > 0) {
-    throw new ArchivedRoleError(
-      `Diese Rolle(n) sind archiviert oder Vorlagen und können nicht zugewiesen werden: ${unassignableRoles
-        .map((r) => r.key)
-        .join(", ")}.`,
-    );
-  }
-
-  const requestedRoleIds = new Set(foundRoles.map((r) => r.id));
-
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
+    // READ COMMITTED + the shared lock ensures a waiter observes changes
+    // committed by the previous mutation, rather than a pre-lock snapshot.
     await acquirePlatformSuperAdminMutationLock(tx);
-
+    const authority = await loadPlatformMutationAuthority(tx, input.actorUserId);
     const user = await tx.user.findUnique({
       where: { id: input.userId },
       select: { id: true, isActive: true },
     });
     if (!user) throw new RoleUserNotFoundError();
 
+    const foundRoles = uniqueRequestedIds.length ? await tx.role.findMany({
+      where: { id: { in: uniqueRequestedIds } },
+      select: { id: true, key: true, scope: true, tenantId: true, isSystem: true,
+        isArchived: true, isTemplate: true,
+        rolePermissions: { select: { permission: { select: { key: true } } } },
+      },
+    }) : [];
+    if (foundRoles.length !== uniqueRequestedIds.length) throw new RoleNotFoundError();
+    if (foundRoles.some(role => role.scope !== "PLATFORM" || role.tenantId !== null)) {
+      throw new ScopeMismatchError("Nur Plattform-Rollen ohne Mandantenbezug können hier zugewiesen werden.");
+    }
+    const requestedRoleIds = new Set(foundRoles.map(role => role.id));
+
     // Scope guard: only ever read/touch canonical PLATFORM assignments.
     const currentPlatformUserRoles = await tx.userRole.findMany({
       where: {
         userId: input.userId,
-        tenantId: null,
-        role: { scope: "PLATFORM", tenantId: null },
+        ...platformAssignmentFilter,
       },
       select: {
         id: true,
         roleId: true,
-        role: { select: { key: true, isSystem: true } },
+        role: { select: { key: true, isSystem: true, isArchived: true,
+          rolePermissions: { select: { permission: { select: { key: true } } } },
+        } },
       },
     });
     const currentPlatformRoleIds = new Set(
       currentPlatformUserRoles.map((ur) => ur.roleId),
     );
+    if (currentPlatformUserRoles.length !== expected.size ||
+        [...currentPlatformRoleIds].some(id => !expected.has(id))) {
+      throw new RoleDomainError("STALE_REVIEW", "Die Rollenzuweisungen wurden zwischenzeitlich geändert. Bitte neu laden und erneut prüfen.", 409);
+    }
     const toRemove = currentPlatformUserRoles.filter(
       (ur) => !requestedRoleIds.has(ur.roleId),
     );
@@ -270,11 +270,18 @@ export async function setPlatformUserRoles(
       (role) => !currentPlatformRoleIds.has(role.id),
     );
 
+    if (toAdd.length && !user.isActive) throw new InactiveMembershipError("Inaktiven Benutzern können keine zusätzlichen Plattform-Rollen zugewiesen werden.");
+    if (toAdd.some(role => role.isArchived || role.isTemplate)) throw new ArchivedRoleError();
+    for (const role of toAdd) {
+      assertPlatformRoleDelegation(authority, role, role.rolePermissions.map(rp => rp.permission.key));
+    }
     for (const ur of toRemove) {
-      if (!ur.role.isSystem) continue;
+      assertPlatformRoleDelegation(authority, ur.role, ur.role.rolePermissions.map(rp => rp.permission.key));
+      if ((!ur.role.isSystem && ur.role.key !== PLATFORM_SUPERADMIN_ROLE_KEY) ||
+          ur.role.isArchived || !user.isActive) continue;
 
       const otherHolders =
-        ur.role.key === PLATFORM_SUPERADMIN_ROLE_KEY && user.isActive
+        ur.role.key === PLATFORM_SUPERADMIN_ROLE_KEY
           ? await tx.userRole.count({
               where: {
                 ...usablePlatformSuperAdminWhere,
@@ -285,7 +292,8 @@ export async function setPlatformUserRoles(
           : await tx.userRole.count({
               where: {
                 roleId: ur.roleId,
-                tenantId: null,
+                ...platformAssignmentFilter,
+                user: { isActive: true },
                 userId: { not: input.userId },
               },
             });
@@ -319,11 +327,6 @@ export async function setPlatformUserRoles(
       });
     }
 
-    return {
-      beforeRoleIds: Array.from(currentPlatformRoleIds),
-      changed,
-    };
-  });
-
-  return { roleIds: Array.from(requestedRoleIds) };
+    return { roleIds: Array.from(requestedRoleIds) };
+  }, { isolationLevel: "ReadCommitted" });
 }

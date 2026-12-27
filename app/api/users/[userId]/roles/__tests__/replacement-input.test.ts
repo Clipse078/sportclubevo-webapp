@@ -24,7 +24,13 @@ it.each(["null", "{}", "{", '{"roleIds":null}', '{"roleIds":[null]}', '{"roleIds
     expect(mocks.replace).not.toHaveBeenCalled();
   },
 );
+it.each(['{"roleIds":[]}','{"roleIds":[],"expectedRoleIds":null}','{"roleIds":[],"expectedRoleIds":["a","a"]}'])(
+  "requires a valid reviewed role list: %s", async body => {
+    expect((await PUT(request(body), context)).status).toBe(400);
+    expect(mocks.replace).not.toHaveBeenCalled();
+  },
+);
 it("allows a deliberately requested empty list to reach the existing server protection", async () => {
-  expect((await PUT(request('{"roleIds":[]}'), context)).status).toBe(200);
-  expect(mocks.replace).toHaveBeenCalledWith({ userId: "synthetic-user", roleIds: [], actorUserId: "synthetic-admin" });
+  expect((await PUT(request('{"roleIds":[],"expectedRoleIds":["existing"]}'), context)).status).toBe(200);
+  expect(mocks.replace).toHaveBeenCalledWith({ userId: "synthetic-user", roleIds: [], expectedRoleIds: ["existing"], actorUserId: "synthetic-admin" });
 });

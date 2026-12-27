@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 type RoleItem = {
   id: string;
@@ -14,15 +14,23 @@ type UserRolesFormProps = {
   userId: string;
   initialRoles: RoleItem[];
   initialSelectedRoleIds: string[];
+  targetActive: boolean;
 };
 
 export default function UserRolesForm({
   userId,
   initialRoles,
   initialSelectedRoleIds,
+  targetActive,
 }: UserRolesFormProps) {
   const [roles] = useState<RoleItem[]>(initialRoles);
   const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>(initialSelectedRoleIds);
+  const [reviewedRoleIds, setReviewedRoleIds] = useState(initialSelectedRoleIds);
+  const [stale, setStale] = useState(false);
+  const saving = useRef(false);
+  const changed = selectedRoleIds.length !== reviewedRoleIds.length ||
+    selectedRoleIds.some(id => !reviewedRoleIds.includes(id));
+  const hiddenCount = reviewedRoleIds.filter(id => !roles.some(role => role.id === id)).length;
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +44,8 @@ export default function UserRolesForm({
   }
 
   async function handleSave() {
+    if (saving.current || stale || !changed) return;
+    saving.current = true;
     setSubmitting(true);
     setMessage(null);
     setError(null);
@@ -48,22 +58,30 @@ export default function UserRolesForm({
         },
         body: JSON.stringify({
           roleIds: selectedRoleIds,
+          expectedRoleIds: reviewedRoleIds,
         }),
       });
 
       const data = await response.json().catch(() => null);
 
       if (!response.ok) {
+        if (data?.code === "STALE_REVIEW") setStale(true);
         throw new Error(data?.error ?? "Rollen konnten nicht gespeichert werden.");
       }
 
-      setSelectedRoleIds(Array.isArray(data?.roleIds) ? data.roleIds : selectedRoleIds);
+      if (!Array.isArray(data?.roleIds) || !data.roleIds.every((id: unknown) => typeof id === "string")) {
+        setStale(true);
+        throw new Error("Speicherstatus nicht eindeutig. Bitte neu laden und prüfen.");
+      }
+      setSelectedRoleIds(data.roleIds);
+      setReviewedRoleIds(data.roleIds);
       setMessage("Rollen erfolgreich gespeichert.");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Ein Fehler ist aufgetreten."
       );
     } finally {
+      saving.current = false;
       setSubmitting(false);
     }
   }
@@ -76,13 +94,15 @@ export default function UserRolesForm({
       </p>
 
       {error ? (
-        <div className="fca-status-box fca-status-box-error">{error}</div>
+        <div role="alert" className="fca-status-box fca-status-box-error">{error}</div>
       ) : null}
 
       {message ? (
-        <div className="fca-status-box fca-status-box-success">{message}</div>
+        <div role="status" className="fca-status-box fca-status-box-success">{message}</div>
       ) : null}
 
+      {stale ? <button type="button" className="fca-button-secondary" onClick={() => window.location.reload()}>Neu laden und prüfen</button> : null}
+      {hiddenCount ? <p className="text-sm text-[var(--text-2)]">{hiddenCount} nicht mehr auswählbare bestehende Zuweisung(en) bleiben erhalten.</p> : null}
       {roles.length === 0 ? (
         <div className="fca-status-box fca-status-box-muted">
           Keine Rollen gefunden.
@@ -97,14 +117,12 @@ export default function UserRolesForm({
               <NativeSwitch
                 checked={selectedRoleIds.includes(role.id)}
                 onChange={() => toggleRole(role.id)}
+                disabled={submitting || stale || (!targetActive && !selectedRoleIds.includes(role.id))}
               />
 
               <div>
                 <div className="text-sm font-semibold text-[var(--foreground)]">
-                  {role.name}
-                </div>
-                <div className="text-xs uppercase tracking-[0.16em] text-[var(--muted)]">
-                  {role.key}
+                  {role.key === "super_admin" ? "SCE Superadmin" : role.name}
                 </div>
                 {role.description ? (
                   <p className="mt-1 text-sm text-[var(--text-2)]">
@@ -120,7 +138,7 @@ export default function UserRolesForm({
       <button
         type="button"
         onClick={handleSave}
-        disabled={submitting || roles.length === 0}
+        disabled={submitting || stale || !changed || roles.length === 0}
         className="fca-button-primary"
       >
         {submitting ? "Speichern..." : "Rollen speichern"}

@@ -10,8 +10,9 @@
 
 import "dotenv/config";
 
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  createPlatformEditorFixture,
   createTestMembership,
   createTestTenant,
   createTestUser,
@@ -31,7 +32,11 @@ const tenantIds: string[] = [];
 const userIds: string[] = [];
 const platformRoleIds: string[] = [];
 
+let editor: Awaited<ReturnType<typeof createPlatformEditorFixture>>;
+beforeAll(async () => { editor = await createPlatformEditorFixture(); });
+
 afterAll(async () => {
+  await editor?.cleanup();
   const roleIds = (
     await prisma.role.findMany({ where: { tenantId: { in: tenantIds } }, select: { id: true } })
   ).map((r) => r.id);
@@ -60,7 +65,7 @@ describe("setPlatformUserRoles — platform assignment succeeds", () => {
     userIds.push(user.id);
     const role = await createPlatformRole("rperm05c1-platform-trainer");
 
-    const result = await setPlatformUserRoles({ userId: user.id, roleIds: [role.id], actorUserId: user.id });
+    const result = await setPlatformUserRoles({ userId: user.id, roleIds: [role.id], expectedRoleIds: [], actorUserId: editor.actorId });
     expect(result.roleIds).toEqual([role.id]);
 
     const userRole = await prisma.userRole.findFirst({ where: { userId: user.id, roleId: role.id } });
@@ -73,10 +78,10 @@ describe("setPlatformUserRoles — platform assignment succeeds", () => {
     userIds.push(user.id);
     const role = await createPlatformRole("rperm05c1-platform-idempotent-role");
 
-    await setPlatformUserRoles({ userId: user.id, roleIds: [role.id], actorUserId: user.id });
+    await setPlatformUserRoles({ userId: user.id, roleIds: [role.id], expectedRoleIds: [], actorUserId: editor.actorId });
     const before = await prisma.userRole.findFirst({ where: { userId: user.id, roleId: role.id } });
 
-    const result = await setPlatformUserRoles({ userId: user.id, roleIds: [role.id], actorUserId: user.id });
+    const result = await setPlatformUserRoles({ userId: user.id, roleIds: [role.id], expectedRoleIds: [role.id], actorUserId: editor.actorId });
     const after = await prisma.userRole.findFirst({ where: { userId: user.id, roleId: role.id } });
 
     expect(result.roleIds).toEqual([role.id]);
@@ -113,7 +118,7 @@ describe("setPlatformUserRoles — tenant role id is rejected, tenant data prese
     });
 
     await expect(
-      setPlatformUserRoles({ userId: user.id, roleIds: [tenantClubAdminRole.id], actorUserId: user.id }),
+      setPlatformUserRoles({ userId: user.id, roleIds: [tenantClubAdminRole.id], expectedRoleIds: [], actorUserId: editor.actorId }),
     ).rejects.toBeInstanceOf(ScopeMismatchError);
 
     const membershipAfter = await prisma.tenantMembership.findUnique({
@@ -133,7 +138,7 @@ describe("setPlatformUserRoles — tenant role id is rejected, tenant data prese
     userIds.push(user.id);
 
     await expect(
-      setPlatformUserRoles({ userId: user.id, roleIds: ["role-id-that-does-not-exist"], actorUserId: user.id }),
+      setPlatformUserRoles({ userId: user.id, roleIds: ["role-id-that-does-not-exist"], expectedRoleIds: [], actorUserId: editor.actorId }),
     ).rejects.toBeInstanceOf(RoleNotFoundError);
   });
 
@@ -146,7 +151,7 @@ describe("setPlatformUserRoles — tenant role id is rejected, tenant data prese
     platformRoleIds.push(role.id);
 
     await expect(
-      setPlatformUserRoles({ userId: user.id, roleIds: [role.id], actorUserId: user.id }),
+      setPlatformUserRoles({ userId: user.id, roleIds: [role.id], expectedRoleIds: [], actorUserId: editor.actorId }),
     ).rejects.toBeInstanceOf(ArchivedRoleError);
   });
 });
@@ -157,7 +162,7 @@ describe("setPlatformUserRoles — no membership is ever created", () => {
     userIds.push(user.id);
     const role = await createPlatformRole("rperm05c1-no-membership-role");
 
-    await setPlatformUserRoles({ userId: user.id, roleIds: [role.id], actorUserId: user.id });
+    await setPlatformUserRoles({ userId: user.id, roleIds: [role.id], expectedRoleIds: [], actorUserId: editor.actorId });
 
     const membershipCount = await prisma.tenantMembership.count({ where: { userId: user.id } });
     expect(membershipCount).toBe(0);
@@ -180,7 +185,7 @@ describe("setPlatformUserRoles — multi-tenant assignments preserved", () => {
     await prisma.userRole.create({ data: { userId: user.id, roleId: roleB.id, tenantId: tenantB.id } });
 
     const platformRole = await createPlatformRole("rperm05c1-multi-tenant-platform-role");
-    await setPlatformUserRoles({ userId: user.id, roleIds: [platformRole.id], actorUserId: user.id });
+    await setPlatformUserRoles({ userId: user.id, roleIds: [platformRole.id], expectedRoleIds: [], actorUserId: editor.actorId });
 
     const tenantURoleA = await prisma.userRole.findFirst({ where: { userId: user.id, roleId: roleA.id } });
     const tenantURoleB = await prisma.userRole.findFirst({ where: { userId: user.id, roleId: roleB.id } });
@@ -205,9 +210,9 @@ describe("setPlatformUserRoles — last platform admin safeguard", () => {
     const user = await createTestUser("c1-last-admin");
     userIds.push(user.id);
     const role = await createPlatformRole("rperm05c1-last-admin-role", true);
-    await setPlatformUserRoles({ userId: user.id, roleIds: [role.id], actorUserId: user.id });
+    await setPlatformUserRoles({ userId: user.id, roleIds: [role.id], expectedRoleIds: [], actorUserId: editor.actorId });
 
-    await expect(setPlatformUserRoles({ userId: user.id, roleIds: [], actorUserId: user.id })).rejects.toBeInstanceOf(
+    await expect(setPlatformUserRoles({ userId: user.id, roleIds: [], expectedRoleIds: [role.id], actorUserId: editor.actorId })).rejects.toBeInstanceOf(
       LastRequiredAdminError,
     );
 
@@ -221,12 +226,53 @@ describe("setPlatformUserRoles — last platform admin safeguard", () => {
     userIds.push(user1.id, user2.id);
     const role = await createPlatformRole("rperm05c1-shared-admin-role", true);
 
-    await setPlatformUserRoles({ userId: user1.id, roleIds: [role.id], actorUserId: user1.id });
-    await setPlatformUserRoles({ userId: user2.id, roleIds: [role.id], actorUserId: user2.id });
+    await setPlatformUserRoles({ userId: user1.id, roleIds: [role.id], expectedRoleIds: [], actorUserId: editor.actorId });
+    await setPlatformUserRoles({ userId: user2.id, roleIds: [role.id], expectedRoleIds: [], actorUserId: editor.actorId });
 
-    await expect(setPlatformUserRoles({ userId: user1.id, roleIds: [], actorUserId: user1.id })).resolves.toEqual({ roleIds: [] });
+    await expect(setPlatformUserRoles({ userId: user1.id, roleIds: [], expectedRoleIds: [role.id], actorUserId: editor.actorId })).resolves.toEqual({ roleIds: [] });
 
     const user1Assignment = await prisma.userRole.findFirst({ where: { userId: user1.id, roleId: role.id } });
     expect(user1Assignment).toBeNull();
+  });
+});
+
+describe("reviewed platform assignment and live authority", () => {
+  it("rejects a stale replacement without clearing an intervening grant", async () => {
+    const user = await createTestUser("platform-stale");
+    userIds.push(user.id);
+    const role = await createPlatformRole("rperm05c1-stale-role");
+    await setPlatformUserRoles({ userId: user.id, roleIds: [role.id], expectedRoleIds: [], actorUserId: editor.actorId });
+    await expect(setPlatformUserRoles({ userId: user.id, roleIds: [], expectedRoleIds: [], actorUserId: editor.actorId }))
+      .rejects.toMatchObject({ code: "STALE_REVIEW" });
+    expect(await prisma.userRole.count({ where: { userId: user.id, roleId: role.id } })).toBe(1);
+  });
+
+  it("rejects an inactive target and a revoked or inactive actor", async () => {
+    const target = await createTestUser("platform-inactive-target");
+    const actor = await createTestUser("platform-revoked-actor");
+    userIds.push(target.id, actor.id);
+    const role = await createPlatformRole("rperm05c1-inactive-target-role");
+    await prisma.user.update({ where: { id: target.id }, data: { isActive: false } });
+    const change = { userId: target.id, roleIds: [role.id], expectedRoleIds: [] };
+    await expect(setPlatformUserRoles({ ...change, actorUserId: editor.actorId })).rejects.toMatchObject({ code: "INACTIVE_MEMBERSHIP" });
+    await expect(setPlatformUserRoles({ ...change, actorUserId: actor.id })).rejects.toMatchObject({ code: "DELEGATION_FORBIDDEN" });
+    await prisma.userRole.create({ data: { userId: actor.id, roleId: editor.delegateRoleId, tenantId: null } });
+    await prisma.user.update({ where: { id: actor.id }, data: { isActive: false } });
+    await expect(setPlatformUserRoles({ ...change, actorUserId: actor.id })).rejects.toMatchObject({ code: "DELEGATION_FORBIDDEN" });
+    expect(await prisma.userRole.count({ where: { userId: target.id } })).toBe(0);
+  });
+
+  it("allows a held ordinary role but rejects assigning protected or broader roles", async () => {
+    const actor = await createTestUser("platform-delegate");
+    const target = await createTestUser("platform-delegate-target");
+    userIds.push(actor.id, target.id);
+    await prisma.userRole.create({ data: { userId: actor.id, roleId: editor.delegateRoleId, tenantId: null } });
+    const role = await createPlatformRole("rperm05c1-delegation-ceiling-role");
+    const right = await ensurePermission("rperm05c1.delegation.legacy.delete", { scope: "TENANT", module: "TEAMS" });
+    await prisma.rolePermission.create({ data: { roleId: role.id, permissionId: right.id } });
+    const change = { userId: target.id, expectedRoleIds: [], actorUserId: actor.id };
+    await expect(setPlatformUserRoles({ ...change, roleIds: [editor.canonicalRoleId] })).rejects.toMatchObject({ code: "DELEGATION_FORBIDDEN" });
+    await expect(setPlatformUserRoles({ ...change, roleIds: [role.id] })).rejects.toMatchObject({ code: "DELEGATION_FORBIDDEN" });
+    await expect(setPlatformUserRoles({ ...change, roleIds: [editor.delegateRoleId] })).resolves.toEqual({ roleIds: [editor.delegateRoleId] });
   });
 });

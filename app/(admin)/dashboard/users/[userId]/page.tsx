@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   ArrowLeft,
   Hash,
@@ -14,8 +14,7 @@ import ResetPasswordForm from "@/components/admin/users/ResetPasswordForm";
 import DeleteUserButton from "@/components/admin/users/DeleteUserButton";
 import GlobalUserDeleteButton from "@/components/admin/users/GlobalUserDeleteButton";
 import ImpersonateButton from "@/components/admin/users/ImpersonateButton";
-import { requirePermission } from "@/lib/permissions/require-permission";
-import { hasPermission } from "@/lib/permissions/has-permission";
+import { requirePlatformApiPermission } from "@/lib/permissions/require-platform-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { prisma } from "@/lib/db/prisma";
@@ -40,15 +39,16 @@ function formatDate(date: Date): string {
 export default async function UserDetailPage({
   params,
 }: UserDetailPageProps) {
-  const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
-  const canImpersonate = hasPermission(session, PERMISSIONS.USERS_IMPERSONATE);
+  const access = await requirePlatformApiPermission(PERMISSIONS.USERS_MANAGE);
+  if (!access.ok) redirect(access.status === 401 ? "/login" : "/dashboard");
+  const session = access.session;
 
   // Resolve platform-level global delete authority (SCE Super Admin only)
   const resolver = createEffectivePermissionResolver(prisma);
-  const canGlobalDelete = await resolver.hasPermission({
-    userId: session.user.id,
-    permission: PERMISSIONS.USERS_DELETE,
-  });
+  const [canGlobalDelete, canImpersonate] = await Promise.all([
+    resolver.hasPermission({ userId: access.actorUserId, permission: PERMISSIONS.USERS_DELETE }),
+    resolver.hasPermission({ userId: access.actorUserId, permission: PERMISSIONS.USERS_IMPERSONATE }),
+  ]);
 
   const { userId } = await params;
   const user = await getUserDetailData(userId);
@@ -63,7 +63,8 @@ export default async function UserDetailPage({
   // PLATFORM-scoped roles — tenant roles are rendered as a read-only
   // summary below, linking to the tenant administration module rather
   // than being editable through this global form.
-  const platformUserRoles = user.userRoles.filter((userRole) => userRole.role.scope === "PLATFORM");
+  const platformUserRoles = user.userRoles.filter((userRole) => userRole.role.scope === "PLATFORM" &&
+    userRole.tenantId === null && userRole.orgUnitId === null && userRole.scopeMode === null && userRole.role.tenantId === null);
   const tenantUserRoles = user.userRoles.filter((userRole) => userRole.role.scope === "TENANT");
   const initialRoleIds = platformUserRoles.map((userRole) => userRole.role.id);
   const displayName = `${user.firstName} ${user.lastName}`;
@@ -162,9 +163,11 @@ export default async function UserDetailPage({
             </div>
             <div className="sce-detail-section-body">
               <UserRolesForm
+                key={user.id}
                 userId={user.id}
                 initialRoles={roles}
                 initialSelectedRoleIds={initialRoleIds}
+                targetActive={user.isActive}
               />
             </div>
           </div>

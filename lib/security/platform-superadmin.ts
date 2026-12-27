@@ -11,11 +11,14 @@ type PlatformAuthorityClient = Pick<PrismaClient, "userRole">;
 
 export const platformSuperAdminAssignmentWhere = {
   tenantId: null,
+  orgUnitId: null,
+  scopeMode: null,
   role: {
     key: PLATFORM_SUPERADMIN_ROLE_KEY,
     scope: "PLATFORM",
     tenantId: null,
     isArchived: false,
+    isTemplate: false,
   },
 } satisfies Prisma.UserRoleWhereInput;
 

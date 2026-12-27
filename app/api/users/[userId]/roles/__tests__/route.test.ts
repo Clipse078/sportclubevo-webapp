@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
   roleFindMany: vi.fn(),
   userRoleFindMany: vi.fn(),
+  authorityFindMany: vi.fn(),
   userRoleCount: vi.fn(),
   userRoleDeleteMany: vi.fn(),
   userRoleCreate: vi.fn(),
@@ -58,7 +59,7 @@ vi.mock("@/lib/db/prisma", () => ({
 
 import { GET, PUT } from "../route";
 
-function makePutRequest(userId: string, roleIds: string[]): {
+function makePutRequest(userId: string, roleIds: string[], expectedRoleIds: string[] = []): {
   request: NextRequest;
   context: { params: Promise<{ userId: string }> };
 } {
@@ -66,7 +67,7 @@ function makePutRequest(userId: string, roleIds: string[]): {
     request: new NextRequest(`http://localhost/api/users/${userId}/roles`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ roleIds }),
+      body: JSON.stringify({ roleIds, expectedRoleIds }),
     }),
     context: { params: Promise.resolve({ userId }) },
   };
@@ -82,6 +83,8 @@ function platformRole(overrides: Partial<{ id: string; key: string; isSystem: bo
     key: overrides.key ?? "trainer",
     name: "Trainer",
     scope: "PLATFORM" as const,
+    tenantId: null,
+    rolePermissions: [],
     isSystem: overrides.isSystem ?? false,
     isArchived: false,
     isTemplate: false,
@@ -100,12 +103,16 @@ beforeEach(() => {
   mocks.userFindUnique.mockResolvedValue({ id: "user-1", isActive: true });
   mocks.userRoleFindMany.mockResolvedValue([]);
   mocks.userRoleCount.mockResolvedValue(1);
+  mocks.authorityFindMany.mockResolvedValue([{ role: { key: "super_admin", rolePermissions: [
+    { permission: { key: "users.manage", scope: "PLATFORM" } },
+  ] } }]);
   mocks.transaction.mockImplementation(async (callback: (tx: unknown) => unknown) =>
     callback({
-      $queryRawUnsafe: mocks.queryRaw,
-      user: { findUnique: mocks.userFindUnique },
+      $executeRawUnsafe: mocks.queryRaw,
+      role: { findMany: mocks.roleFindMany },
+      user: { findUnique: ({ where }: { where: { id: string } }) => where.id === "admin-1" ? Promise.resolve({ isActive: true }) : mocks.userFindUnique({ where }) },
       userRole: {
-        findMany: mocks.userRoleFindMany,
+        findMany: (args: { where: { userId: string } }) => args.where.userId === "admin-1" ? mocks.authorityFindMany(args) : mocks.userRoleFindMany(args),
         count: mocks.userRoleCount,
         deleteMany: mocks.userRoleDeleteMany,
         create: mocks.userRoleCreate,
@@ -131,7 +138,7 @@ describe("GET /api/users/[userId]/roles — PLATFORM-scope only", () => {
       expect.objectContaining({
         select: expect.objectContaining({
           userRoles: expect.objectContaining({
-            where: { role: { scope: "PLATFORM" } },
+            where: { tenantId: null, orgUnitId: null, scopeMode: null, role: { scope: "PLATFORM", tenantId: null } },
           }),
         }),
       }),
@@ -175,7 +182,7 @@ describe("PUT /api/users/[userId]/roles — platform assignment succeeds", () =>
     ]);
     mocks.roleFindMany.mockResolvedValue([platformRole({ id: "role-trainer" })]);
 
-    const { request, context } = makePutRequest("user-1", ["role-trainer"]);
+    const { request, context } = makePutRequest("user-1", ["role-trainer"], ["role-trainer"]);
     const response = await PUT(request, context);
 
     expect(response.status).toBe(200);
@@ -190,7 +197,7 @@ describe("PUT /api/users/[userId]/roles — tenant role id is rejected", () => {
   // (see lib/roles/errors.ts) — SCOPE_MISMATCH → 409, VALIDATION_ERROR →
   // 400. Every case below is still a hard, atomic rejection (never a
   // silent filter, never a partial persist).
-  it("rejects a submitted tenant role id — atomic, no transaction attempted", async () => {
+  it("rejects a submitted tenant role id — atomic, no writes", async () => {
     mocks.roleFindMany.mockResolvedValue([
       { id: "role-tenant-1", key: "club_admin__fc-allschwil", name: "Club Admin", scope: "TENANT", isSystem: true, isArchived: false, isTemplate: false },
     ]);
@@ -201,7 +208,8 @@ describe("PUT /api/users/[userId]/roles — tenant role id is rejected", () => {
     expect(response.status).toBe(409);
     const body = await response.json();
     expect(body.code).toBe("SCOPE_MISMATCH");
-    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.userRoleCreate).not.toHaveBeenCalled();
+    expect(mocks.userRoleDeleteMany).not.toHaveBeenCalled();
     expect(mocks.userRoleCreate).not.toHaveBeenCalled();
     expect(mocks.userRoleDeleteMany).not.toHaveBeenCalled();
     expect(mocks.auditRejectedPrivilegedAction).toHaveBeenCalledWith({
@@ -221,7 +229,8 @@ describe("PUT /api/users/[userId]/roles — tenant role id is rejected", () => {
     const response = await PUT(request, context);
 
     expect(response.status).toBe(404);
-    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.userRoleCreate).not.toHaveBeenCalled();
+    expect(mocks.userRoleDeleteMany).not.toHaveBeenCalled();
   });
 
   it("rejects an archived or template role id", async () => {
@@ -233,7 +242,8 @@ describe("PUT /api/users/[userId]/roles — tenant role id is rejected", () => {
     const response = await PUT(request, context);
 
     expect(response.status).toBe(409);
-    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.userRoleCreate).not.toHaveBeenCalled();
+    expect(mocks.userRoleDeleteMany).not.toHaveBeenCalled();
   });
 });
 
@@ -250,6 +260,8 @@ describe("PUT /api/users/[userId]/roles — tenant data is never touched", () =>
         where: {
           userId: "user-1",
           tenantId: null,
+          orgUnitId: null,
+          scopeMode: null,
           role: { scope: "PLATFORM", tenantId: null },
         },
       }),
@@ -269,11 +281,11 @@ describe("PUT /api/users/[userId]/roles — tenant data is never touched", () =>
 
   it("preserves a multi-tenant user's tenant assignments — only removes the requested platform role", async () => {
     mocks.userRoleFindMany.mockResolvedValue([
-      { id: "ur-old-platform", roleId: "role-old-platform", role: { key: "viewer", isSystem: false } },
+      { id: "ur-old-platform", roleId: "role-old-platform", role: { key: "viewer", isSystem: false, rolePermissions: [] } },
     ]);
     mocks.roleFindMany.mockResolvedValue([platformRole({ id: "role-trainer" })]);
 
-    const { request, context } = makePutRequest("user-1", ["role-trainer"]);
+    const { request, context } = makePutRequest("user-1", ["role-trainer"], ["role-old-platform"]);
     const response = await PUT(request, context);
 
     expect(response.status).toBe(200);
@@ -291,12 +303,12 @@ describe("PUT /api/users/[userId]/roles — tenant data is never touched", () =>
 describe("PUT /api/users/[userId]/roles — last platform admin safeguard", () => {
   it("blocks removing the last platform-wide holder of an isSystem PLATFORM role", async () => {
     mocks.userRoleFindMany.mockResolvedValue([
-      { id: "ur-super-admin", roleId: "role-super-admin", role: { key: "super_admin", isSystem: true } },
+      { id: "ur-super-admin", roleId: "role-super-admin", role: { key: "super_admin", isSystem: true, rolePermissions: [] } },
     ]);
     mocks.userRoleCount.mockResolvedValue(0); // no other holder
     mocks.roleFindMany.mockResolvedValue([]); // removing everything
 
-    const { request, context } = makePutRequest("user-1", []);
+    const { request, context } = makePutRequest("user-1", [], ["role-super-admin"]);
     const response = await PUT(request, context);
 
     expect(response.status).toBe(409);
@@ -307,12 +319,12 @@ describe("PUT /api/users/[userId]/roles — last platform admin safeguard", () =
 
   it("allows removal when another holder of the isSystem role exists", async () => {
     mocks.userRoleFindMany.mockResolvedValue([
-      { id: "ur-super-admin", roleId: "role-super-admin", role: { key: "super_admin", isSystem: true } },
+      { id: "ur-super-admin", roleId: "role-super-admin", role: { key: "super_admin", isSystem: true, rolePermissions: [] } },
     ]);
     mocks.userRoleCount.mockResolvedValue(1); // another holder exists
     mocks.roleFindMany.mockResolvedValue([]);
 
-    const { request, context } = makePutRequest("user-1", []);
+    const { request, context } = makePutRequest("user-1", [], ["role-super-admin"]);
     const response = await PUT(request, context);
 
     expect(response.status).toBe(200);
