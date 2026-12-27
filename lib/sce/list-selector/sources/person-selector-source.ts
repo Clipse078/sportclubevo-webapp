@@ -1,3 +1,4 @@
+import { readLiveCommunicationContactDetails } from "@/lib/communication/audience/contact-access";
 import { prisma } from "@/lib/db/prisma";
 import {
   listDirectMessageRecipientsInScope,
@@ -119,10 +120,18 @@ export async function browsePersonSelectorItems(input: {
     );
   }
 
-  if (input.communicationContext === "DIRECT") {
+  if (input.communicationContext === "TARGET_GROUP_MANAGEMENT") {
+    const contactDetails = await readLiveCommunicationContactDetails(input.tenantId,input.actorUserId);
+    const rows = await browseDiscoverableTenantPersons(input.tenantId,limit,offset,contactDetails);
+    if (contactDetails && !await readLiveCommunicationContactDetails(input.tenantId,input.actorUserId)) return {items:[],hasMore:false,nextCursor:null};
+    return sceSelectorPageFromFetched(rows.map(row=>toItem({id:row.personId,label:row.displayName,
+      description:contactDetails ? row.email : null})),limit,offset);
+  }
+  if (input.communicationContext === "DIRECT" || input.communicationContext === "ORGANISATION") {
     const rows = await listDirectMessageRecipientsInScope({
       tenantId: input.tenantId,
       senderUserId: input.actorUserId,
+      contextKind: input.communicationContext,
       limit,
       offset,
     });
@@ -210,13 +219,15 @@ export async function searchPersonSelectorItems(input: {
   }
 
   if (input.communicationContext === "TARGET_GROUP_MANAGEMENT") {
-    const rows = await searchDiscoverableTenantPersons(input.tenantId, term, limit, offset);
+    const contactDetails = await readLiveCommunicationContactDetails(input.tenantId,input.actorUserId);
+    const rows = await searchDiscoverableTenantPersons(input.tenantId, term, limit, offset,contactDetails);
+    if (contactDetails && !await readLiveCommunicationContactDetails(input.tenantId,input.actorUserId)) return {items:[],hasMore:false,nextCursor:null};
     return sceSelectorPageFromFetched(
       rows.map((row) =>
         toItem({
           id: row.personId,
           label: row.displayName,
-          description: row.email,
+          description: contactDetails ? row.email : null,
         }),
       ),
       limit,
@@ -227,6 +238,7 @@ export async function searchPersonSelectorItems(input: {
   const rows = await searchDirectMessageRecipients({
     tenantId: input.tenantId,
     senderUserId: input.actorUserId,
+    contextKind: input.communicationContext,
     query: term,
     limit,
     offset,

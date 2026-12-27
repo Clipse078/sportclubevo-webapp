@@ -35,7 +35,7 @@ describe("resolveCommunicationAudienceCapabilities (R2)", () => {
     expect(caps.roles).toBe(true);
     expect(caps.targetGroups).toBe(false);
     expect(caps.persons).toBe(true);
-    expect(caps.externalContacts).toBe(true);
+    expect(caps.externalContacts).toBe(false);
   });
 
   it("ORGANISATION send — requires club send for visibility (unchanged)", async () => {
@@ -85,8 +85,19 @@ describe("current audience capability authority",()=>{
     mocks.tenant.mockResolvedValue({key:"club"});
     mocks.getEffectivePermissions.mockResolvedValue({tenant:[],platform:[],legacyDomainAdmin:true});
     const caps=await resolveCommunicationAudienceCapabilities({tenantId:"t1",userId:"u1",context:{kind:"ORGANISATION",tenantId:"t1"}});
-    expect(Object.values(caps).every(Boolean)).toBe(true);
+    expect(caps).toMatchObject({wholeOrganisation:true,orgUnits:true,teams:true,targetGroups:true,roles:true,persons:true,externalContacts:false});
     mocks.getEffectivePermissions.mockResolvedValue({tenant:[],platform:[],legacyDomainAdmin:true,denied:new Set([PERMISSIONS.COMMUNICATION_CLUB_SEND])});
     expect(Object.values(await resolveCommunicationAudienceCapabilities({tenantId:"t1",userId:"u1",context:{kind:"ORGANISATION",tenantId:"t1"}})).every(value=>!value)).toBe(true);
   });
+});
+
+
+it("group managers need separate contact authority for external address discovery",async()=>{
+  mocks.tenant.mockResolvedValue({key:"club"});
+  const base={tenant:[PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE,PERMISSIONS.PEOPLE_CONTACT_VIEW],platform:[]};
+  const args={tenantId:"t1",userId:"u1",context:{kind:"ORGANISATION" as const,tenantId:"t1"},discoverContext:"TARGET_GROUP_MANAGEMENT" as const};
+  mocks.getEffectivePermissions.mockResolvedValue(base);
+  expect((await resolveCommunicationAudienceCapabilities(args)).externalContacts).toBe(true);
+  mocks.getEffectivePermissions.mockResolvedValue({...base,denied:new Set([PERMISSIONS.PEOPLE_CONTACT_VIEW])});
+  expect(await resolveCommunicationAudienceCapabilities(args)).toMatchObject({persons:true,externalContacts:false});
 });

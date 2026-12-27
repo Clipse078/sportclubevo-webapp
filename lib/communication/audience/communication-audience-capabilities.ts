@@ -1,3 +1,4 @@
+import { canReadCommunicationContactDetails, readLiveCommunicationContactDetails } from "./contact-access";
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
@@ -30,7 +31,7 @@ export async function resolveCommunicationAudienceCapabilities(input: {
     const allowed = scope !== "NONE";
     return {
       wholeOrganisation: club, orgUnits: allowed, teams: allowed,
-      targetGroups: club, roles: allowed, persons: allowed, externalContacts: club,
+      targetGroups: club, roles: allowed, persons: allowed, externalContacts: club && await readLiveCommunicationContactDetails(input.tenantId,input.userId),
     };
   }
 
@@ -54,7 +55,7 @@ export async function resolveCommunicationAudienceCapabilities(input: {
       targetGroups: false,
       roles: canManage,
       persons: canManage,
-      externalContacts: canManage,
+      externalContacts: canManage && canReadCommunicationContactDetails(effective),
     };
   }
 
@@ -66,7 +67,7 @@ export async function resolveCommunicationAudienceCapabilities(input: {
     targetGroups: canSend,
     roles: canSend,
     persons: canSend,
-    externalContacts: canSend,
+    externalContacts: canSend && canReadCommunicationContactDetails(effective),
   };
 }
 

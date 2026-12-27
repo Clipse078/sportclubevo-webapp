@@ -1,3 +1,4 @@
+import { readLiveCommunicationContactDetails } from "@/lib/communication/audience/contact-access";
 import { prisma } from "@/lib/db/prisma";
 import { resolveSenderCommunicationScope } from "@/lib/communication/platform/recipient-resolution/sender-communication-scope";
 import { activeAudienceUnitWhere } from "@/lib/requirements/requirement-audience-resolvers";
@@ -18,6 +19,7 @@ const SEARCH_LIMIT = 20;
 export async function searchDirectMessageRecipients(input: {
   tenantId: string;
   senderUserId: string;
+  contextKind?: "DIRECT" | "ORGANISATION";
   query: string;
   limit?: number;
   offset?: number;
@@ -27,15 +29,17 @@ export async function searchDirectMessageRecipients(input: {
   const limit = Math.min(Math.max(input.limit ?? SEARCH_LIMIT, 1), 50);
   const offset = Math.max(input.offset ?? 0, 0);
 
-  const { scope } = await resolveSenderCommunicationScope({
+  const scopeInput = {
     tenantId: input.tenantId,
     senderUserId: input.senderUserId,
-    context: { kind: "DIRECT", tenantId: input.tenantId },
-  });
+    context: { kind: input.contextKind ?? "DIRECT", tenantId: input.tenantId },
+  };
+  const { scope } = await resolveSenderCommunicationScope(scopeInput);
 
   const allowedIds = [...scope.allowedSubjectPersonIds];
   if (allowedIds.length === 0) return [];
 
+  const contactDetails = await readLiveCommunicationContactDetails(input.tenantId,input.senderUserId);
   const persons = await prisma.person.findMany({
     where: {
       tenantId: input.tenantId,
@@ -45,7 +49,7 @@ export async function searchDirectMessageRecipients(input: {
         { firstName: { contains: q, mode: "insensitive" } },
         { lastName: { contains: q, mode: "insensitive" } },
         { displayName: { contains: q, mode: "insensitive" } },
-        { email: { contains: q, mode: "insensitive" } },
+        ...(contactDetails ? [{ email: { contains: q, mode: "insensitive" as const } }] : []),
       ],
     },
     skip: offset,
@@ -57,7 +61,7 @@ export async function searchDirectMessageRecipients(input: {
       firstName: true,
       lastName: true,
       displayName: true,
-      email: true,
+      email: contactDetails,
       trainerTeamMembers: {
         where: { status: "ACTIVE", teamSeason: { status: "ACTIVE", team: { tenantId: input.tenantId, isActive:true }, ...currentTeamSeasonWhere() } },
         take: 3,
@@ -72,11 +76,14 @@ export async function searchDirectMessageRecipients(input: {
     },
   });
 
+  const current = await resolveSenderCommunicationScope(scopeInput);
+  if (allowedIds.some(id=>!current.scope.allowedSubjectPersonIds.has(id)) ||
+      (contactDetails && !await readLiveCommunicationContactDetails(input.tenantId,input.senderUserId))) return [];
   return persons.map((person) => ({
     personId: person.id,
     userId: person.userId,
     displayName: formatPersonDisplayName(person),
-    email: person.email,
+    email: contactDetails ? person.email : null,
     teamLabels: person.trainerTeamMembers
       .map((m) => m.teamSeason.team.name)
       .filter(Boolean),
@@ -87,21 +94,24 @@ export async function searchDirectMessageRecipients(input: {
 export async function listDirectMessageRecipientsInScope(input: {
   tenantId: string;
   senderUserId: string;
+  contextKind?: "DIRECT" | "ORGANISATION";
   limit?: number;
   offset?: number;
 }): Promise<DirectMessageRecipientCandidate[]> {
   const limit = Math.min(Math.max(input.limit ?? SEARCH_LIMIT, 1), 50);
   const offset = Math.max(input.offset ?? 0, 0);
 
-  const { scope } = await resolveSenderCommunicationScope({
+  const scopeInput = {
     tenantId: input.tenantId,
     senderUserId: input.senderUserId,
-    context: { kind: "DIRECT", tenantId: input.tenantId },
-  });
+    context: { kind: input.contextKind ?? "DIRECT", tenantId: input.tenantId },
+  };
+  const { scope } = await resolveSenderCommunicationScope(scopeInput);
 
   const allowedIds = [...scope.allowedSubjectPersonIds];
   if (allowedIds.length === 0) return [];
 
+  const contactDetails = await readLiveCommunicationContactDetails(input.tenantId,input.senderUserId);
   const persons = await prisma.person.findMany({
     where: {
       tenantId: input.tenantId,
@@ -117,7 +127,7 @@ export async function listDirectMessageRecipientsInScope(input: {
       firstName: true,
       lastName: true,
       displayName: true,
-      email: true,
+      email: contactDetails,
       trainerTeamMembers: {
         where: { status: "ACTIVE", teamSeason: { status: "ACTIVE", team: { tenantId: input.tenantId, isActive:true }, ...currentTeamSeasonWhere() } },
         take: 3,
@@ -132,11 +142,14 @@ export async function listDirectMessageRecipientsInScope(input: {
     },
   });
 
+  const current = await resolveSenderCommunicationScope(scopeInput);
+  if (allowedIds.some(id=>!current.scope.allowedSubjectPersonIds.has(id)) ||
+      (contactDetails && !await readLiveCommunicationContactDetails(input.tenantId,input.senderUserId))) return [];
   return persons.map((person) => ({
     personId: person.id,
     userId: person.userId,
     displayName: formatPersonDisplayName(person),
-    email: person.email,
+    email: contactDetails ? person.email : null,
     teamLabels: person.trainerTeamMembers
       .map((m) => m.teamSeason.team.name)
       .filter(Boolean),

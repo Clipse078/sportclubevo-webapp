@@ -446,6 +446,9 @@ test("actual stored Zielgruppe preview respects scope, live group permission and
 test("legacy group actions independently gate contact classification, search and atomic audited import",async()=>{
   const { searchZielgruppePersonsAction, searchZielgruppeExternalContactsAction, classifyZielgruppeBulkEmailsAction, persistZielgruppeBulkExternalContactsAction } =
     await import("../../app/(admin)/dashboard/communication/zielgruppen/actions");
+  const {GET:discover}=await import("../../app/api/communication/audience/discover/route");
+  const discoverContacts=()=>discover(new Request("https://example.invalid?context=TARGET_GROUP_MANAGEMENT&sources=EXTERNAL_CONTACT&q=fictional"));
+  const discoverPeople=q=>discover(new Request("https://example.invalid?context=TARGET_GROUP_MANAGEMENT&sources=PERSON&q="+encodeURIComponent(q)));
   const previous=state.user;
   state.user={id:"admin",effectiveUserId:"sender",activeTenantId:"club"};
   const group=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.COMMUNICATION_ZIELGRUPPEN_MANAGE,effect:"ALLOW"}});
@@ -454,12 +457,23 @@ test("legacy group actions independently gate contact classification, search and
   try {
     expect(await searchZielgruppePersonsAction("Eigenperson")).toMatchObject({ok:true,data:[{personId:"preview-self",email:null}]});
     expect(await searchZielgruppePersonsAction("fictional-self@example.invalid")).toMatchObject({ok:true,data:[]});
+    expect((await (await discoverContacts()).json()).groups).toEqual([]);
+    const noEmail=await (await discoverPeople("fictional-self@example.invalid")).json();
+    expect(JSON.stringify(noEmail)).not.toContain("preview-self");
+    const nameOnly=await (await discoverPeople("Eigenperson")).json();
+    expect(JSON.stringify(nameOnly)).toContain("preview-self");
+    expect(JSON.stringify(nameOnly)).not.toContain("example.invalid");
     expect(await searchZielgruppeExternalContactsAction("fictional")).toMatchObject({ok:false,message:"Keine Berechtigung."});
     expect(await classifyZielgruppeBulkEmailsAction(address)).toMatchObject({ok:false,message:"Keine Berechtigung."});
     expect(await persistZielgruppeBulkExternalContactsAction(input)).toMatchObject({ok:false,message:"Keine Berechtigung."});
     const read=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.PEOPLE_CONTACT_VIEW,effect:"ALLOW"}});
     try {
       expect(await searchZielgruppePersonsAction("fictional-self@example.invalid")).toMatchObject({ok:true,data:[{personId:"preview-self",email:"fictional-self@example.invalid"}]});
+      const result=await (await discoverContacts()).json();
+      expect(result.groups).toEqual(expect.arrayContaining([expect.objectContaining({kind:"external",options:expect.arrayContaining([expect.objectContaining({id:"group-preview-external"})])})]));
+      expect(JSON.stringify(result)).not.toContain("group-preview-foreign");
+      const matching=await (await discoverPeople("fictional-self@example.invalid")).json();
+      expect(JSON.stringify(matching)).toContain("preview-self");
       expect(await classifyZielgruppeBulkEmailsAction(address)).toMatchObject({ok:true,data:[{state:"NEW_EXTERNAL"}]});
       expect(await persistZielgruppeBulkExternalContactsAction(input)).toMatchObject({ok:false,message:"Keine Berechtigung."});
       const manage=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.PEOPLE_CONTACT_MANAGE,effect:"ALLOW"}});

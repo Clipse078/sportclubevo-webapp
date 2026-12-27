@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const session = await requireAnyPermission(DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS);
   const tenant = await getActiveTenant();
-  const userId = session?.user?.id;
+  const userId = session?.user?.effectiveUserId ?? session?.user?.id;
   if (!tenant || !userId) {
     return privateInboxJson({ error: "Nicht autorisiert." }, 401);
   }
@@ -30,6 +30,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       senderUserId: userId,
       query: q,
     });
+    const current = await getRequestCommunicationWorkspaceAccess(userId, tenant.id, tenant.key);
+    if (!current || current.directMessageScope === "NONE" ||
+        (workspace.directMessageScope === "CLUB" && current.directMessageScope !== "CLUB") ||
+        (current.directMessageScope !== "CLUB" && current.directMessageScope !== "SCOPED")) {
+      return privateInboxJson({error:"Nicht autorisiert."},403);
+    }
     return privateInboxJson({ recipients });
   } catch (error) {
     if (error instanceof TeamCommunicationForbiddenError) {
