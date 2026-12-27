@@ -1,3 +1,5 @@
+import { hasZielgruppeMutationAuthority, type ZielgruppeActor } from "./mutation-authority";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
 /**
  * SCE-COMM-02 — tenant-scoped Zielgruppen CRUD (organisation-wide communication resource).
  */
@@ -87,9 +89,9 @@ export type ZielgruppeListRow = {
   nestedReadOnly?: boolean;
 };
 
-async function resolveRoleKeysForTenant(tenantId: string, roleIds: string[]): Promise<string[]> {
+async function resolveRoleKeysForTenant(tenantId: string, roleIds: string[], db:Prisma.TransactionClient=prisma): Promise<string[]> {
   if (roleIds.length === 0) return [];
-  const roles = await prisma.role.findMany({
+  const roles = await db.role.findMany({
     where: { id: { in: roleIds }, tenantId, scope: "TENANT", isArchived:false, isTemplate:false },
     select: { id: true, key: true },
   });
@@ -102,9 +104,10 @@ async function resolveRoleKeysForTenant(tenantId: string, roleIds: string[]): Pr
 async function assertTenantScopedSelectors(
   tenantId: string,
   definition: ZielgruppeEditorDefinition,
+  db:Prisma.TransactionClient=prisma,
 ): Promise<void> {
   if (definition.orgUnitIds.length > 0) {
-    const rows = await prisma.orgUnit.findMany({
+    const rows = await db.orgUnit.findMany({
       where: { tenantId, id: { in: definition.orgUnitIds } },
       select: { id: true, tenantId: true },
     });
@@ -114,7 +117,7 @@ async function assertTenantScopedSelectors(
   }
 
   if (definition.teamIds.length > 0) {
-    const rows = await prisma.team.findMany({
+    const rows = await db.team.findMany({
       where: { tenantId, id: { in: definition.teamIds } },
       select: { id: true, tenantId: true },
     });
@@ -124,7 +127,7 @@ async function assertTenantScopedSelectors(
   }
 
   if (definition.excludeOrgUnitIds.length > 0) {
-    const rows = await prisma.orgUnit.findMany({
+    const rows = await db.orgUnit.findMany({
       where: { tenantId, id: { in: definition.excludeOrgUnitIds } },
       select: { id: true, tenantId: true },
     });
@@ -137,7 +140,7 @@ async function assertTenantScopedSelectors(
   }
 
   if (definition.excludeTeamIds.length > 0) {
-    const rows = await prisma.team.findMany({
+    const rows = await db.team.findMany({
       where: { tenantId, id: { in: definition.excludeTeamIds } },
       select: { id: true, tenantId: true },
     });
@@ -147,7 +150,7 @@ async function assertTenantScopedSelectors(
   }
 
   if (definition.excludeRoleIds.length > 0) {
-    const rows = await prisma.role.findMany({
+    const rows = await db.role.findMany({
       where: { id: { in: definition.excludeRoleIds }, tenantId, scope: "TENANT", isArchived:false, isTemplate:false },
       select: { id: true },
     });
@@ -165,7 +168,7 @@ async function assertTenantScopedSelectors(
     ...definition.excludeExternalContactIds,
   ];
   if (externalIds.length > 0) {
-    const rows = await prisma.communicationExternalContact.findMany({
+    const rows = await db.communicationExternalContact.findMany({
       where: { tenantId, id: { in: externalIds } },
       select: { id: true, tenantId: true },
     });
@@ -175,7 +178,7 @@ async function assertTenantScopedSelectors(
   }
 
   if (personIds.length > 0) {
-    const rows = await prisma.person.findMany({
+    const rows = await db.person.findMany({
       where: { tenantId, id: { in: personIds } },
       select: { id: true, tenantId: true },
     });
@@ -294,142 +297,175 @@ export async function getZielgruppeForManagement(tenantId: string, targetGroupId
   };
 }
 
+async function requireMutation(db:Prisma.TransactionClient,tenantId:string,actor:ZielgruppeActor) {
+  if (!await hasZielgruppeMutationAuthority(db,tenantId,actor)) throw new ZielgruppeManagementError("Keine Berechtigung.","FORBIDDEN");
+}
+
+async function groupWrite<T>(tenantId:string,actor:ZielgruppeActor,run:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T> {
+  try {
+    return await prisma.$transaction(async tx=>{
+      await requireMutation(tx,tenantId,actor);
+      const result=await run(tx);
+      await requireMutation(tx,tenantId,actor);
+      return result;
+    },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  } catch(error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002","P2025","P2034"].includes(error.code)) {
+      throw new ZielgruppeManagementError("Zielgruppe wurde geändert. Bitte neu laden.","CONFLICT");
+    }
+    throw error;
+  }
+}
+
 export async function createZielgruppe(input: {
   tenantId: string;
+  actor:ZielgruppeActor;
+  source?:{id:string;updatedAt:Date};
   name: string;
   description?: string | null;
   key?: string;
   status?: OrgUnitStatus;
   definition: ZielgruppeEditorDefinition;
 }) {
-  const nameErr = validateZielgruppeName(input.name);
-  if (nameErr) throw new ZielgruppeManagementError(nameErr);
-  const descErr = validateZielgruppeDescription(input.description);
-  if (descErr) throw new ZielgruppeManagementError(descErr);
+  return groupWrite(input.tenantId,input.actor,async tx=>{
+    if(input.source && !await tx.targetGroup.findFirst({where:{id:input.source.id,tenantId:input.tenantId,updatedAt:input.source.updatedAt},select:{id:true}})) throw new ZielgruppeManagementError("Zielgruppe wurde geändert. Bitte neu laden.","CONFLICT");
+    const nameErr = validateZielgruppeName(input.name);
+    if (nameErr) throw new ZielgruppeManagementError(nameErr);
+    const descErr = validateZielgruppeDescription(input.description);
+    if (descErr) throw new ZielgruppeManagementError(descErr);
 
-  const shapeError=validateZielgruppeEditorShape(input.definition);
-  if (shapeError) throw new ZielgruppeManagementError(shapeError);
-  await assertTenantScopedSelectors(input.tenantId, input.definition);
-  const roleKeys = await resolveRoleKeysForTenant(input.tenantId, input.definition.roleIds);
-  const defErr = validateZielgruppeEditorDefinition(input.definition, roleKeys);
-  if (defErr) throw new ZielgruppeManagementError(defErr);
+    const shapeError=validateZielgruppeEditorShape(input.definition);
+    if (shapeError) throw new ZielgruppeManagementError(shapeError);
+    await assertTenantScopedSelectors(input.tenantId, input.definition,tx);
+    const roleKeys = await resolveRoleKeysForTenant(input.tenantId, input.definition.roleIds,tx);
+    const defErr = validateZielgruppeEditorDefinition(input.definition, roleKeys);
+    if (defErr) throw new ZielgruppeManagementError(defErr);
 
-  const rawKey = (input.key ?? "").trim();
-  const key =
-    rawKey ||
-    input.name
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
+    if (input.key !== undefined && (typeof input.key !== "string" || input.key.length > 200)) throw new ZielgruppeManagementError("Ungültiger Key.");
+    const rawKey = (input.key ?? "").trim();
+    const key =
+      rawKey ||
+      input.name
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "zielgruppe";
 
-  const existing = await prisma.targetGroup.findFirst({
-    where: { tenantId: input.tenantId, key },
-    select: { id: true },
-  });
-  if (existing) {
-    throw new ZielgruppeManagementError(`Key „${key}" ist bereits vergeben.`, "CONFLICT");
-  }
+    const existing = await tx.targetGroup.findFirst({
+      where: { tenantId: input.tenantId, key },
+      select: { id: true },
+    });
+    if (existing) {
+      throw new ZielgruppeManagementError(`Key „${key}" ist bereits vergeben.`, "CONFLICT");
+    }
 
-  const excludeRoleKeys = await resolveRoleKeysForTenant(
-    input.tenantId,
-    input.definition.excludeRoleIds,
-  );
-  const ruleJson = buildRuleJsonFromEditor({
-    definition: input.definition,
-    roleKeys,
-    excludeRoleKeys,
-  });
+    const excludeRoleKeys = await resolveRoleKeysForTenant(
+      input.tenantId,
+      input.definition.excludeRoleIds,tx,
+    );
+    const ruleJson = buildRuleJsonFromEditor({
+      definition: input.definition,
+      roleKeys,
+      excludeRoleKeys,
+    });
 
-  return prisma.targetGroup.create({
-    data: {
-      tenantId: input.tenantId,
-      key,
-      name: input.name.trim(),
-      description: input.description?.trim() || null,
-      status: input.status ?? OrgUnitStatus.ACTIVE,
-      ruleJson: ruleJson as unknown as Prisma.InputJsonValue,
-    },
+    const created=await tx.targetGroup.create({
+      data: {
+        tenantId: input.tenantId,
+        key,
+        name: input.name.trim(),
+        description: input.description?.trim() || null,
+        status: input.status ?? OrgUnitStatus.ACTIVE,
+        ruleJson: ruleJson as unknown as Prisma.InputJsonValue,
+      },
+    });
+    await writeAuditRecord(tx,{tenantId:input.tenantId,actorUserId:input.actor.userId,moduleKey:"communication",entityType:"TargetGroup",entityId:created.id,action:input.source?"TARGET_GROUP_DUPLICATED":"TARGET_GROUP_CREATED",metadataJson:{status:created.status}});
+    return created;
   });
 }
 
 export async function updateZielgruppe(input: {
   tenantId: string;
+  actor:ZielgruppeActor;
   targetGroupId: string;
+  expectedUpdatedAt?: string;
   name?: string;
   description?: string | null;
   status?: OrgUnitStatus;
   definition?: ZielgruppeEditorDefinition;
 }) {
-  const existing = await prisma.targetGroup.findUnique({
-    where: { id: input.targetGroupId, tenantId: input.tenantId },
-    select: { id: true, tenantId: true, updatedAt: true, ruleJson: true },
-  });
-  if (!existing || existing.tenantId !== input.tenantId) {
-    throw new ZielgruppeManagementError("Zielgruppe nicht gefunden.", "NOT_FOUND");
-  }
-
-  if (!(await visibleGenericGroups(input.tenantId,[existing])).length || groupEditorReadOnly(existing.ruleJson)) {
-    throw new ZielgruppeManagementError(UNSUPPORTED_SAVED_AUDIENCE, "FORBIDDEN");
-  }
-  const data: Prisma.TargetGroupUpdateInput = {};
-
-  if (input.name !== undefined) {
-    const nameErr = validateZielgruppeName(input.name);
-    if (nameErr) throw new ZielgruppeManagementError(nameErr);
-    data.name = input.name.trim();
-  }
-  if (input.description !== undefined) {
-    const descErr = validateZielgruppeDescription(input.description);
-    if (descErr) throw new ZielgruppeManagementError(descErr);
-    data.description = input.description?.trim() || null;
-  }
-  if (input.status !== undefined) {
-    data.status = input.status;
-  }
-
-  if (input.definition!==undefined) {
-    const shapeError=validateZielgruppeEditorShape(input.definition);
-    if (shapeError) throw new ZielgruppeManagementError(shapeError);
-    await assertTenantScopedSelectors(input.tenantId, input.definition);
-    const roleKeys = await resolveRoleKeysForTenant(input.tenantId, input.definition.roleIds);
-    const defErr = validateZielgruppeEditorDefinition(input.definition, roleKeys);
-    if (defErr) throw new ZielgruppeManagementError(defErr);
-    const excludeRoleKeys = await resolveRoleKeysForTenant(
-      input.tenantId,
-      input.definition.excludeRoleIds,
-    );
-    data.ruleJson = buildRuleJsonFromEditor({
-      definition: input.definition,
-      roleKeys,
-      excludeRoleKeys,
-    }) as unknown as Prisma.InputJsonValue;
-  }
-
-  try {
-    return await prisma.targetGroup.update({
-      where: { id: input.targetGroupId, tenantId: input.tenantId, updatedAt: existing.updatedAt },
-      data,
+  return groupWrite(input.tenantId,input.actor,async tx=>{
+    const existing = await tx.targetGroup.findUnique({
+      where: { id: input.targetGroupId, tenantId: input.tenantId },
+      select: { id: true, tenantId: true, updatedAt: true, status:true, ruleJson: true },
     });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code==="P2025") {
-      throw new ZielgruppeManagementError("Zielgruppe wurde geändert. Bitte neu laden.", "CONFLICT");
+    if (!existing || existing.tenantId !== input.tenantId) {
+      throw new ZielgruppeManagementError("Zielgruppe nicht gefunden.", "NOT_FOUND");
     }
-    throw error;
-  }
+
+    if (input.expectedUpdatedAt !== undefined &&
+        (typeof input.expectedUpdatedAt !== "string" ||
+          existing.updatedAt.toISOString() !== input.expectedUpdatedAt)) {
+      throw new ZielgruppeManagementError("Zielgruppe wurde geändert. Bitte neu laden.","CONFLICT");
+    }
+    if (savedRuleContainsRestrictedAudience(existing.ruleJson) || groupEditorReadOnly(existing.ruleJson)) {
+      throw new ZielgruppeManagementError(UNSUPPORTED_SAVED_AUDIENCE, "FORBIDDEN");
+    }
+    const data: Prisma.TargetGroupUpdateInput = {};
+
+    if (input.name !== undefined) {
+      const nameErr = validateZielgruppeName(input.name);
+      if (nameErr) throw new ZielgruppeManagementError(nameErr);
+      data.name = input.name.trim();
+    }
+    if (input.description !== undefined) {
+      const descErr = validateZielgruppeDescription(input.description);
+      if (descErr) throw new ZielgruppeManagementError(descErr);
+      data.description = input.description?.trim() || null;
+    }
+    if (input.status !== undefined) {
+      data.status = input.status;
+    }
+
+    if (input.definition!==undefined) {
+      const shapeError=validateZielgruppeEditorShape(input.definition);
+      if (shapeError) throw new ZielgruppeManagementError(shapeError);
+      await assertTenantScopedSelectors(input.tenantId, input.definition,tx);
+      const roleKeys = await resolveRoleKeysForTenant(input.tenantId, input.definition.roleIds,tx);
+      const defErr = validateZielgruppeEditorDefinition(input.definition, roleKeys);
+      if (defErr) throw new ZielgruppeManagementError(defErr);
+      const excludeRoleKeys = await resolveRoleKeysForTenant(
+        input.tenantId,
+        input.definition.excludeRoleIds,tx,
+      );
+      data.ruleJson = buildRuleJsonFromEditor({
+        definition: input.definition,
+        roleKeys,
+        excludeRoleKeys,
+      }) as unknown as Prisma.InputJsonValue;
+    }
+
+    const updated=await tx.targetGroup.update({
+      where:{id:input.targetGroupId,tenantId:input.tenantId,updatedAt:existing.updatedAt},data,
+    });
+    await writeAuditRecord(tx,{tenantId:input.tenantId,actorUserId:input.actor.userId,moduleKey:"communication",entityType:"TargetGroup",entityId:updated.id,
+      action:input.status==="ARCHIVED"?"TARGET_GROUP_ARCHIVED":input.status==="ACTIVE"&&existing.status==="ARCHIVED"?"TARGET_GROUP_RESTORED":"TARGET_GROUP_UPDATED",
+      metadataJson:{statusBefore:existing.status,statusAfter:updated.status,definitionChanged:input.definition!==undefined,nameChanged:input.name!==undefined,descriptionChanged:input.description!==undefined}});
+    return updated;
+  });
 }
 
-export async function archiveZielgruppe(tenantId: string, targetGroupId: string) {
+export async function archiveZielgruppe(tenantId: string, targetGroupId: string, actor:ZielgruppeActor) {
   return updateZielgruppe({
-    tenantId,
+    tenantId,actor,
     targetGroupId,
     status: OrgUnitStatus.ARCHIVED,
   });
 }
 
-export async function restoreZielgruppe(tenantId: string, targetGroupId: string) {
+export async function restoreZielgruppe(tenantId: string, targetGroupId: string, actor:ZielgruppeActor) {
   return updateZielgruppe({
-    tenantId,
+    tenantId,actor,
     targetGroupId,
     status: OrgUnitStatus.ACTIVE,
   });
@@ -443,7 +479,7 @@ async function deriveUniqueKey(tenantId: string, baseName: string): Promise<stri
     .replace(/^-|-$/g, "");
   const candidate = slug || "zielgruppe";
   let suffix = 0;
-  while (true) {
+  while (suffix < 100) {
     const key = suffix === 0 ? candidate : `${candidate}-${suffix}`;
     const existing = await prisma.targetGroup.findFirst({
       where: { tenantId, key },
@@ -452,22 +488,27 @@ async function deriveUniqueKey(tenantId: string, baseName: string): Promise<stri
     if (!existing) return key;
     suffix += 1;
   }
+  throw new ZielgruppeManagementError("Bitte einen anderen Namen wählen.","CONFLICT");
 }
 
 export async function duplicateZielgruppe(input: {
   tenantId: string;
+  actor:ZielgruppeActor;
   sourceTargetGroupId: string;
   name?: string;
 }) {
+  await requireMutation(prisma,input.tenantId,input.actor);
   const source = await getZielgruppeForManagement(input.tenantId, input.sourceTargetGroupId);
   if (!source) {
     throw new ZielgruppeManagementError("Zielgruppe nicht gefunden.", "NOT_FOUND");
   }
   if (source.nestedReadOnly) throw new ZielgruppeManagementError(UNSUPPORTED_SAVED_AUDIENCE, "FORBIDDEN");
+  if (input.name !== undefined && validateZielgruppeName(input.name)) throw new ZielgruppeManagementError("Name prüfen.");
   const name = (input.name ?? `Kopie von ${source.name}`).trim();
   const key = await deriveUniqueKey(input.tenantId, name);
   return createZielgruppe({
     tenantId: input.tenantId,
+    actor:input.actor,source:{id:source.id,updatedAt:source.updatedAt},
     name,
     key,
     description: source.description,

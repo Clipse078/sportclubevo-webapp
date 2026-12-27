@@ -1,3 +1,4 @@
+import { zielgruppeActorFromSession } from "@/lib/communication/zielgruppen/mutation-authority";
 import { NextRequest, NextResponse } from "next/server";
 import { OrgUnitStatus } from "@prisma/client";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
@@ -47,21 +48,24 @@ export async function POST(req: NextRequest) {
   if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
   const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
+  const actor = zielgruppeActorFromSession(access.session.user, tenant.key);
+  if (!actor) return NextResponse.json({ error: "Keine Berechtigung." }, { status: 403 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Eingabe prüfen." }, { status: 400 });
   const definition = body?.definition as ZielgruppeEditorDefinition | undefined;
   if (!definition) {
     return NextResponse.json({ error: "Zieldefinition ist erforderlich." }, { status: 400 });
   }
 
   const validStatuses = Object.values(OrgUnitStatus);
-  const status: OrgUnitStatus = validStatuses.includes(body?.status)
-    ? body.status
-    : OrgUnitStatus.ACTIVE;
+  if ("status" in body && !validStatuses.includes(body.status)) return NextResponse.json({error:"Status prüfen."},{status:400});
+  const status: OrgUnitStatus = body.status ?? OrgUnitStatus.ACTIVE;
 
   try {
     const targetGroup = await createZielgruppe({
       tenantId: tenant.id,
+      actor,
       name: body?.name ?? "",
       description: body?.description,
       key: body?.key,

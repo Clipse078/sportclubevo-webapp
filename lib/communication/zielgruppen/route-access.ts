@@ -10,7 +10,6 @@ export const ZIELGRUPPEN_VIEW_ROUTE_PERMISSIONS: PermissionKey[] = [
 
 export const ZIELGRUPPEN_MANAGE_ROUTE_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE,
-  ...TENANT_ADMINISTRATION_PERMISSIONS,
 ];
 
 export function tenantPermissionsIncludeZielgruppenManage(tenantPermissions: readonly string[]): boolean {

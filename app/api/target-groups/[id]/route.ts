@@ -1,6 +1,6 @@
+import { zielgruppeActorFromSession } from "@/lib/communication/zielgruppen/mutation-authority";
 import { NextRequest, NextResponse } from "next/server";
 import { OrgUnitStatus } from "@prisma/client";
-import { prisma } from "@/lib/db/prisma";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getTenantFromSession } from "@/lib/tenants/queries";
@@ -13,16 +13,6 @@ import {
 import type { ZielgruppeEditorDefinition } from "@/lib/communication/zielgruppen/editor-model";
 
 type RouteContext = { params: Promise<{ id: string }> };
-
-async function requireTargetGroupForTenant(id: string, resolvedTenantId: string) {
-  const tg = await prisma.targetGroup.findUnique({
-    where: { id, tenantId: resolvedTenantId },
-    select: { id: true, tenantId: true },
-  });
-  if (!tg) return null;
-  if (tg.tenantId !== resolvedTenantId) return null;
-  return tg;
-}
 
 async function requireZielgruppenManageApi() {
   return requireApiPermission(PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE);
@@ -60,17 +50,24 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
   if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
   const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
+  const actor = zielgruppeActorFromSession(access.session.user, tenant.key);
+  if (!actor) return NextResponse.json({ error: "Keine Berechtigung." }, { status: 403 });
 
   const { id } = await params;
-  const guard = await requireTargetGroupForTenant(id, tenant.id);
-  if (!guard) return NextResponse.json({ error: "Zielgruppe nicht gefunden." }, { status: 404 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Eingabe prüfen." }, { status: 400 });
+
+  if ("status" in body && !Object.values(OrgUnitStatus).includes(body.status)) return NextResponse.json({error:"Status prüfen."},{status:400});
+  if ("expectedUpdatedAt" in body && typeof body.expectedUpdatedAt !== "string") return NextResponse.json({error:"Version prüfen."},{status:400});
+  if (!["name","description","status","definition"].some(field=>field in body)) return NextResponse.json({error:"Keine Änderung angegeben."},{status:400});
 
   try {
     const updated = await updateZielgruppe({
       tenantId: tenant.id,
+      actor,
       targetGroupId: id,
+      expectedUpdatedAt:body.expectedUpdatedAt,
       name: "name" in body ? body.name : undefined,
       description: "description" in body ? body.description : undefined,
       status:
@@ -107,17 +104,17 @@ export async function DELETE(_req: NextRequest, { params }: RouteContext) {
   if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
   const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
+  const actor = zielgruppeActorFromSession(access.session.user, tenant.key);
+  if (!actor) return NextResponse.json({ error: "Keine Berechtigung." }, { status: 403 });
 
   const { id } = await params;
-  const guard = await requireTargetGroupForTenant(id, tenant.id);
-  if (!guard) return NextResponse.json({ error: "Zielgruppe nicht gefunden." }, { status: 404 });
 
   try {
-    await archiveZielgruppe(tenant.id, id);
+    await archiveZielgruppe(tenant.id, id, actor);
     return NextResponse.json({ message: "Zielgruppe archiviert." });
   } catch (e) {
     if (e instanceof ZielgruppeManagementError) {
-      return NextResponse.json({ error: e.message }, { status: 400 });
+      return NextResponse.json({ error: e.message }, { status: e.code === "NOT_FOUND" ? 404 : e.code === "FORBIDDEN" ? 403 : e.code === "CONFLICT" ? 409 : 400 });
     }
     return NextResponse.json({ error: "Archivierung fehlgeschlagen." }, { status: 500 });
   }

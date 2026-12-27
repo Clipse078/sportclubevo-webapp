@@ -33,21 +33,21 @@ const mocks = vi.hoisted(() => ({
   team: { findMany: vi.fn() },
   person: { findMany: vi.fn() },
   role: { findMany: vi.fn() },
+  auditLog:{create:vi.fn()},
+  authority:vi.fn(),
 }));
 
+vi.mock("../mutation-authority",()=>({hasZielgruppeMutationAuthority:mocks.authority}));
 vi.mock("@/lib/db/prisma", () => ({
-  prisma: {
-    targetGroup: mocks.targetGroup,
-    orgUnit: mocks.orgUnit,
-    team: mocks.team,
-    person: mocks.person,
-    role: mocks.role,
-  },
+  prisma: {...mocks,$transaction:async(fn:(tx:typeof mocks)=>Promise<unknown>)=>fn(mocks)},
 }));
+const actor={tenantKey:"fictional-tenant",userId:"fictional-user"};
 
 describe("SCE-COMM-02 Zielgruppen management", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.authority.mockReset().mockResolvedValue(true);
+    mocks.auditLog.create.mockResolvedValue({});
     mocks.orgUnit.findMany.mockResolvedValue([]);
     mocks.team.findMany.mockResolvedValue([]);
     mocks.person.findMany.mockResolvedValue([]);
@@ -111,6 +111,7 @@ describe("SCE-COMM-02 Zielgruppen management", () => {
     mocks.orgUnit.findMany.mockResolvedValue([{ id: "ou-1", tenantId: "other" }]);
     await expect(
       createZielgruppe({
+        actor,
         tenantId: "tenant-a",
         name: "Test",
         definition: {
@@ -122,7 +123,7 @@ describe("SCE-COMM-02 Zielgruppen management", () => {
   });
 
   it("createZielgruppe persists v2 rule document", async () => {
-    mocks.targetGroup.findFirst.mockResolvedValue(null);
+    mocks.targetGroup.findFirst.mockImplementation(async ({where})=>where.id==="tg-1"?{id:"tg-1"}:null);
     mocks.role.findMany.mockResolvedValue([{ id: "role-1", key: "trainer" }]);
     mocks.targetGroup.create.mockImplementation(async ({ data }) => ({
       id: "tg-new",
@@ -130,6 +131,7 @@ describe("SCE-COMM-02 Zielgruppen management", () => {
     }));
 
     await createZielgruppe({
+        actor,
       tenantId: "tenant-a",
       name: "Alle Trainer",
       definition: {
@@ -140,8 +142,23 @@ describe("SCE-COMM-02 Zielgruppen management", () => {
 
     expect(mocks.role.findMany).toHaveBeenCalled();
     const payload = mocks.targetGroup.create.mock.calls[0][0].data.ruleJson;
+    expect(mocks.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({action:"TARGET_GROUP_CREATED",tenantId:"tenant-a",actorUserId:actor.userId})}));
     expect(payload.schemaVersion).toBe(2);
     expect(validateCommunicationAudienceSpec(payload.audience)).toBeNull();
+  });
+
+  it("denies mutation before reading or writing group records without explicit permission",async()=>{
+    mocks.authority.mockResolvedValue(false);
+    await expect(createZielgruppe({tenantId:"tenant-a",actor,name:"Synthetic",definition:{...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION,wholeOrganisation:true}})).rejects.toMatchObject({code:"FORBIDDEN"});
+    expect(mocks.targetGroup.create).not.toHaveBeenCalled();
+    expect(mocks.auditLog.create).not.toHaveBeenCalled();
+  });
+
+  it("does not report a successful update when strict audit fails",async()=>{
+    mocks.targetGroup.findUnique.mockResolvedValue({id:"tg-1",tenantId:"tenant-a",updatedAt:new Date(),status:"ACTIVE",ruleJson:null});
+    mocks.targetGroup.update.mockResolvedValue({id:"tg-1",status:"ACTIVE"});
+    mocks.auditLog.create.mockRejectedValueOnce(new Error("Synthetic audit failure"));
+    await expect(updateZielgruppe({tenantId:"tenant-a",actor,targetGroupId:"tg-1",name:"Synthetic"})).rejects.toThrow("Synthetic audit failure");
   });
 
   it("listZielgruppenForManagement is tenant-scoped", async () => {
@@ -158,7 +175,7 @@ describe("SCE-COMM-02 Zielgruppen management", () => {
     mocks.targetGroup.findUnique.mockResolvedValue({ id: "tg-1", tenantId: "tenant-a" });
     mocks.targetGroup.update.mockResolvedValue({ id: "tg-1", status: "ARCHIVED" });
 
-    await archiveZielgruppe("tenant-a", "tg-1");
+    await archiveZielgruppe("tenant-a", "tg-1",actor);
     expect(mocks.targetGroup.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: "ARCHIVED" }),
@@ -166,7 +183,7 @@ describe("SCE-COMM-02 Zielgruppen management", () => {
     );
 
     mocks.targetGroup.update.mockResolvedValue({ id: "tg-1", status: "ACTIVE" });
-    await restoreZielgruppe("tenant-a", "tg-1");
+    await restoreZielgruppe("tenant-a", "tg-1",actor);
     expect(mocks.targetGroup.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: "ACTIVE" }),
@@ -205,7 +222,7 @@ describe("SCE-COMM-02 Zielgruppen management", () => {
   it("update rejects wrong tenant", async () => {
     mocks.targetGroup.findUnique.mockResolvedValue({ id: "tg-1", tenantId: "tenant-b" });
     await expect(
-      updateZielgruppe({ tenantId: "tenant-a", targetGroupId: "tg-1", name: "X" }),
+      updateZielgruppe({ actor, tenantId: "tenant-a", targetGroupId: "tg-1", name: "X" }),
     ).rejects.toBeInstanceOf(ZielgruppeManagementError);
   });
 });

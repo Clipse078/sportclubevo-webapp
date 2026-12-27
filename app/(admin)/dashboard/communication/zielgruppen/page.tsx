@@ -1,3 +1,4 @@
+import { prisma } from "@/lib/db/prisma";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -12,14 +13,13 @@ import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrom
 import { EmptyState, PageShell } from "@/components/ui/page";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { hasZielgruppeMutationAuthority,zielgruppeActorFromSession } from "@/lib/communication/zielgruppen/mutation-authority";
 import { listZielgruppenForManagement } from "@/lib/communication/zielgruppen/management-service";
 import {
   formatZielgruppenListTimestamp,
   ZIELGRUPPEN_OVERVIEW_DESCRIPTION,
 } from "@/lib/communication/zielgruppen/zielgruppen-display";
 import {
-  tenantPermissionsIncludeZielgruppenManage,
   ZIELGRUPPEN_VIEW_ROUTE_PERMISSIONS,
 } from "@/lib/communication/zielgruppen/route-access";
 
@@ -50,11 +50,8 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
   const statusFilter =
     statusParam === "archived" ? "ARCHIVED" : statusParam === "all" ? "ALL" : "ACTIVE";
 
-  const { tenant: tenantPermissions } = await getRequestEffectivePermissions(
-    session.user.id,
-    tenant.id,
-  );
-  const canManage = tenantPermissionsIncludeZielgruppenManage(tenantPermissions);
+  const actor = zielgruppeActorFromSession(session.user, tenant.key);
+  const canManage = !!actor && await hasZielgruppeMutationAuthority(prisma,tenant.id,actor);
 
   const rows = await listZielgruppenForManagement({
     tenantId: tenant.id,

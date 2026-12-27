@@ -15,7 +15,7 @@ import { PageShell } from "@/components/ui/page";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { hasZielgruppeMutationAuthority,zielgruppeActorFromSession } from "@/lib/communication/zielgruppen/mutation-authority";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { prisma } from "@/lib/db/prisma";
 import { getZielgruppeForManagement } from "@/lib/communication/zielgruppen/management-service";
@@ -23,7 +23,6 @@ import { loadZielgruppeDefinitionLabels } from "@/lib/communication/zielgruppen/
 import { getZielgruppeUsageSummary } from "@/lib/communication/zielgruppen/usage-references";
 import { resolveZielgruppeRuleCharacter } from "@/lib/communication/zielgruppen/zielgruppen-display";
 import {
-  tenantPermissionsIncludeZielgruppenManage,
   ZIELGRUPPEN_VIEW_ROUTE_PERMISSIONS,
 } from "@/lib/communication/zielgruppen/route-access";
 
@@ -52,12 +51,9 @@ export default async function CommunicationZielgruppeDetailPage({
   const tg = await getZielgruppeForManagement(tenant.id, id);
   if (!tg) notFound();
 
-  const { tenant: tenantPermissions } = await getRequestEffectivePermissions(
-    session.user.id,
-    tenant.id,
-  );
+  const actor = zielgruppeActorFromSession(session.user, tenant.key);
   const resolver = createEffectivePermissionResolver(prisma);
-  const canManage = !tg.nestedReadOnly && tenantPermissionsIncludeZielgruppenManage(tenantPermissions);
+  const canManage = !tg.nestedReadOnly && !!actor && await hasZielgruppeMutationAuthority(prisma,tenant.id,actor);
   const canDelete = !tg.nestedReadOnly && await resolver.hasTenantDeletionAuthority({
     userId: session.user.id,
     permission: PERMISSIONS.ORG_DELETE,
@@ -96,7 +92,7 @@ export default async function CommunicationZielgruppeDetailPage({
       >
       <CommunicationContentSurface>
         <div className="mb-6 flex flex-wrap items-center gap-2">
-          <AdminStatusPill label={STATUS_LABELS[tg.status] ?? tg.status} tone="success" />
+          <AdminStatusPill label={STATUS_LABELS[tg.status] ?? tg.status} tone={tg.status === "ACTIVE" ? "success" : "muted"} />
           <ZielgruppeDuplicateButton
             targetGroupId={tg.id}
             sourceName={tg.name}
@@ -124,6 +120,7 @@ export default async function CommunicationZielgruppeDetailPage({
               key: tg.key,
               description: tg.description ?? "",
               status: tg.status,
+              updatedAt: new Date(tg.updatedAt).toISOString(),
               definition: tg.definition,
             }}
           />

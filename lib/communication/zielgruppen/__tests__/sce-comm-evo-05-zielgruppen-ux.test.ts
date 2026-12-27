@@ -6,7 +6,7 @@ import {
   definitionToVisualRules,
   removeIncludeRule,
 } from "@/lib/communication/zielgruppen/visual-rules";
-import { EMPTY_ZIELGRUPPE_EDITOR_DEFINITION } from "@/lib/communication/zielgruppen/editor-model";
+import { EMPTY_ZIELGRUPPE_EDITOR_DEFINITION, type ZielgruppeEditorDefinition } from "@/lib/communication/zielgruppen/editor-model";
 import { buildRuleJsonFromEditor, ruleJsonToEditorDefinition } from "@/lib/communication/zielgruppen/rule-mapper";
 import { summarizeZielgruppeEditorDefinition } from "@/lib/communication/audience/human-audience-summary";
 import { duplicateZielgruppe } from "@/lib/communication/zielgruppen/management-service";
@@ -23,21 +23,21 @@ const mocks = vi.hoisted(() => ({
   team: { findMany: vi.fn() },
   person: { findMany: vi.fn() },
   role: { findMany: vi.fn() },
+  auditLog:{create:vi.fn()},
+  authority:vi.fn(),
 }));
 
+vi.mock("../mutation-authority",()=>({hasZielgruppeMutationAuthority:mocks.authority}));
 vi.mock("@/lib/db/prisma", () => ({
-  prisma: {
-    targetGroup: mocks.targetGroup,
-    orgUnit: mocks.orgUnit,
-    team: mocks.team,
-    person: mocks.person,
-    role: mocks.role,
-  },
+  prisma: {...mocks,$transaction:async(fn:(tx:typeof mocks)=>Promise<unknown>)=>fn(mocks)},
 }));
+const actor={tenantKey:"fictional-tenant",userId:"fictional-user"};
 
 describe("SCE-COMM-EVO-05 Zielgruppen UX", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.authority.mockReset().mockResolvedValue(true);
+    mocks.auditLog.create.mockResolvedValue({});
     mocks.orgUnit.findMany.mockResolvedValue([{ id: "ou-1", tenantId: "t-1" }]);
     mocks.team.findMany.mockResolvedValue([]);
     mocks.person.findMany.mockResolvedValue([]);
@@ -45,7 +45,7 @@ describe("SCE-COMM-EVO-05 Zielgruppen UX", () => {
   });
 
   it("maps visual include rules to canonical editor definition", () => {
-    let def = { ...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION, compositionMode: "INTERSECTION" as const };
+    let def: ZielgruppeEditorDefinition = { ...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION, compositionMode: "INTERSECTION" as const };
     def = addIncludeRule(def, "orgUnit", "ou-1");
     def = addIncludeRule(def, "role", "r-1");
     const { includeRules } = definitionToVisualRules(def);
@@ -121,13 +121,14 @@ describe("SCE-COMM-EVO-05 Zielgruppen UX", () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     });
-    mocks.targetGroup.findFirst.mockResolvedValue(null);
+    mocks.targetGroup.findFirst.mockImplementation(async ({where})=>where.id==="tg-1"?{id:"tg-1"}:null);
     mocks.targetGroup.create.mockImplementation(async ({ data }) => ({
       id: "tg-2",
       ...data,
     }));
 
     const created = await duplicateZielgruppe({
+      actor,
       tenantId: "t-1",
       sourceTargetGroupId: "tg-1",
     });

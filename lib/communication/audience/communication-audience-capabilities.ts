@@ -47,7 +47,7 @@ export async function resolveCommunicationAudienceCapabilities(input: {
 
   if (input.discoverContext === "TARGET_GROUP_MANAGEMENT") {
     const canManage = !effective.denied.has(PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE) &&
-      tenantPermissionsIncludeZielgruppenManage(effective.tenant);
+      tenantPermissionsIncludeZielgruppenManage([...effective.tenant,...effective.platform]);
     return {
       wholeOrganisation: false,
       orgUnits: canManage,

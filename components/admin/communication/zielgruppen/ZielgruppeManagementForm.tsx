@@ -22,6 +22,7 @@ type Props = {
     key?: string;
     description?: string;
     status?: string;
+    updatedAt?: string;
     definition?: ZielgruppeEditorDefinition;
   };
   knownLabels?: {
@@ -56,6 +57,7 @@ export default function ZielgruppeManagementForm({
   const [name, setName] = useState(defaultValues?.name ?? "");
   const [key] = useState(defaultValues?.key ?? "");
   const [description, setDescription] = useState(defaultValues?.description ?? "");
+  const [expectedUpdatedAt,setExpectedUpdatedAt]=useState(defaultValues?.updatedAt);
   const [status, setStatus] = useState(defaultValues?.status ?? "ACTIVE");
   const [definition, setDefinition] = useState<ZielgruppeEditorDefinition>(
     defaultValues?.definition ?? { ...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION },
@@ -155,7 +157,7 @@ export default function ZielgruppeManagementForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
-          ...(mode === "create" ? { key: createKey || undefined } : {}),
+          ...(mode === "create" ? { key: createKey || undefined } : {expectedUpdatedAt}),
           description: description || null,
           status,
           definition,
@@ -174,6 +176,7 @@ export default function ZielgruppeManagementForm({
           router.push(`/dashboard/communication/zielgruppen/${data.targetGroup.id}`);
         }
       } else {
+        if (typeof data?.targetGroup?.updatedAt === "string") setExpectedUpdatedAt(data.targetGroup.updatedAt);
         setEditing(false);
         router.refresh();
       }

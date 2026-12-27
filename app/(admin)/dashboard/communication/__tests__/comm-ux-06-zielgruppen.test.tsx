@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   requireAnyPermission: vi.fn(),
   getActiveTenant: vi.fn(),
   getRequestEffectivePermissions: vi.fn(),
+  readFreshRecordSources: vi.fn(),
   listZielgruppenForManagement: vi.fn(),
   getZielgruppeForManagement: vi.fn(),
   loadZielgruppeDefinitionLabels: vi.fn(),
@@ -43,6 +44,7 @@ vi.mock("@/lib/communication/zielgruppen/usage-references", () => ({
   getZielgruppeUsageSummary: mocks.getZielgruppeUsageSummary,
 }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  readFreshRecordSources: mocks.readFreshRecordSources,
   createEffectivePermissionResolver: mocks.createEffectivePermissionResolver,
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
@@ -54,6 +56,7 @@ vi.mock("@/app/(admin)/dashboard/communication/zielgruppen/actions", () => ({
   searchZielgruppePersonsAction: mocks.searchZielgruppePersonsAction,
 }));
 vi.mock("next/navigation", () => ({
+  notFound:()=>{throw new Error("NOT_FOUND");},
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -88,11 +91,10 @@ const sampleRow = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.readFreshRecordSources.mockResolvedValue({tenant:[],platform:[],denied:new Set()});
   mocks.requireAnyPermission.mockResolvedValue({ user: { id: "user-1" } });
   mocks.getActiveTenant.mockResolvedValue({ id: TENANT_ID, key: "fc-test" });
-  mocks.getRequestEffectivePermissions.mockResolvedValue({
-    tenant: [PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE],
-  });
+  mocks.readFreshRecordSources.mockResolvedValue({tenant:[PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE],platform:[],denied:new Set()});
   mocks.createEffectivePermissionResolver.mockReturnValue({
     hasTenantDeletionAuthority: vi.fn().mockResolvedValue(false),
   });
@@ -153,12 +155,17 @@ describe("SCE-COMM-UX-06 Zielgruppen", () => {
   });
 
   it("hides Neue Zielgruppe when user cannot manage", async () => {
-    mocks.getRequestEffectivePermissions.mockResolvedValue({
-      tenant: [PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_VIEW],
-    });
+    mocks.readFreshRecordSources.mockResolvedValue({tenant:[PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_VIEW],platform:[],denied:new Set()});
     const page = await CommunicationZielgruppenPage({ searchParams: Promise.resolve({}) });
     render(page);
-    expect(screen.queryByRole("link", { name: /Neue Zielgruppe/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Neue Zielgruppe/i })).not.toBeInTheDocument();
+  });
+
+  it("denied and impersonated sessions cannot open the new editor",async()=>{
+    mocks.readFreshRecordSources.mockResolvedValue({tenant:[],platform:[PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE],denied:new Set([PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE])});
+    await expect(NewZielgruppePage()).rejects.toThrow("NOT_FOUND");
+    mocks.requireAnyPermission.mockResolvedValue({user:{id:"user-1",isImpersonating:true}});
+    await expect(NewZielgruppePage()).rejects.toThrow("NOT_FOUND");
   });
 
   it("create page opens compact editor (UXR1 single-page builder)", async () => {

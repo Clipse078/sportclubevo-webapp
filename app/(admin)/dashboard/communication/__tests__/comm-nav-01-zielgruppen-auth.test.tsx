@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     throw new Error("NOT_FOUND");
   }),
   getRequestEffectivePermissions: vi.fn(),
+  readFreshRecordSources: vi.fn(),
   getActiveTenant: vi.fn(),
   listZielgruppenForManagement: vi.fn(),
   hasPermission: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock("@/lib/communication/zielgruppen/management-service", () => ({
   listZielgruppenForManagement: mocks.listZielgruppenForManagement,
 }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  readFreshRecordSources: mocks.readFreshRecordSources,
   createEffectivePermissionResolver: () => ({
     hasPermission: mocks.hasPermission,
   }),
@@ -42,6 +44,7 @@ const TENANT_ID = "tenant-fc-allschwil";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.readFreshRecordSources.mockResolvedValue({tenant:[],platform:[],denied:new Set()});
   mocks.auth.mockResolvedValue({
     user: { id: "fc-allschwil-club-admin", activeTenantId: TENANT_ID },
   });
