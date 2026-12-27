@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { UserEffectiveAccessView } from "@/lib/roles/effective-access";
 import EffectiveAccessViewer from "../EffectiveAccessViewer";
+import RoleAssignmentPanel from "../RoleAssignmentPanel";
 
 const members = [
   { userId: "synthetic-a", firstName: "Example", lastName: "Alpha", email: "alpha@example.invalid" },
@@ -25,6 +26,15 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => vi.unstubAllGlobals());
+
+it("keeps assignment selected but requests no access details before explicit selection", () => {
+  const member = members[0]!;
+  render(<><RoleAssignmentPanel initialMembers={[{...member, roleIds: []}]} roles={[]} />
+    <EffectiveAccessViewer members={[member]} /></>);
+  expect(screen.getAllByRole("button", {name: /Example Alpha/, pressed: true})).toHaveLength(1);
+  expect(screen.getAllByRole("button", {name: /Example Alpha/, pressed: false})).toHaveLength(1);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
 
 it("never shows a late earlier member result under the new selection", async () => {
   let finishEarlier!: (response: Response) => void;

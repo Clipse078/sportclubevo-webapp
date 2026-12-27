@@ -238,7 +238,9 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
       expect(await comms.getByRole("link").getAttribute("href")).toBe("/api/communication/attachments/example/download");
       const admin = page.getByRole("region",{name:"Verwaltung"});
       expect(await admin.getByRole("button",{name:"Archivieren"}).count()).toBe(0);
-      expect(await admin.getByRole("button",{name:/Sam Beispiel/, pressed:true}).count()).toBe(2);
+      // Assignment retains its selected member; effective access must await an explicit selection.
+      expect(await admin.getByRole("button",{name:/Sam Beispiel/, pressed:true}).count()).toBe(1);
+      expect(await admin.getByRole("button",{name:/Sam Beispiel/, pressed:false}).count()).toBe(1);
       for (const name of ["Vorname *", "Nachname *", "Anzeigename", "Geburtsdatum", "E-Mail", "Telefon",
         "Interne Notizen", "Name *", "Typ", "Übergeordnete Einheit", "Beschreibung"]) {
         expect(await admin.getByLabel(name,{exact:true}).count(), name).toBe(1);

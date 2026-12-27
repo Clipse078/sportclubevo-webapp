@@ -18,6 +18,9 @@ const prismaMocks = vi.hoisted(() => ({
   clubStrategyFindFirst: vi.fn(),
   clubStrategyCreate: vi.fn(),
   clubStrategyUpdate: vi.fn(),
+  clubStrategyFindUniqueOrThrow: vi.fn(),
+  transaction: vi.fn(),
+  auditCreate: vi.fn(),
   meetingFindMany: vi.fn(),
   meetingDecisionFindMany: vi.fn(),
   focusUpsert: vi.fn(),
@@ -27,6 +30,7 @@ const prismaMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    $transaction: prismaMocks.transaction,
     clubStrategy: {
       findUnique: prismaMocks.clubStrategyFindUnique,
       findFirst: prismaMocks.clubStrategyFindFirst,
@@ -97,7 +101,16 @@ describe("PKG-05 club strategy authoring", () => {
       return null;
     });
     prismaMocks.clubStrategyCreate.mockResolvedValue({ id: "strategy-1" });
-    prismaMocks.clubStrategyUpdate.mockResolvedValue({ id: "strategy-1", contentRevision: 2 });
+    prismaMocks.clubStrategyFindUniqueOrThrow.mockResolvedValue({ id: "strategy-1", contentRevision: 1, situationText: "Private old narrative", alignmentText: null });
+    prismaMocks.clubStrategyUpdate.mockResolvedValue({ id: "strategy-1", contentRevision: 2, situationText: "Neue Lage", alignmentText: null });
+    prismaMocks.auditCreate.mockResolvedValue({});
+    prismaMocks.transaction.mockImplementation(async (operation) => operation({
+      clubStrategy: {
+        findUniqueOrThrow: prismaMocks.clubStrategyFindUniqueOrThrow,
+        update: prismaMocks.clubStrategyUpdate,
+      },
+      auditLog: { create: prismaMocks.auditCreate },
+    }));
     prismaMocks.focusCount.mockResolvedValue(0);
     prismaMocks.focusUpsert.mockResolvedValue({});
     prismaMocks.meetingFindMany.mockResolvedValue([{ slug: "m-1" }]);
@@ -117,7 +130,7 @@ describe("PKG-05 club strategy authoring", () => {
     expect(result?.documentReferences).toEqual([]);
   });
 
-  it("isolates tenant on upsert via tenantId in update", async () => {
+  it("isolates tenant on upsert and audits the change without copying private narrative", async () => {
     prismaMocks.clubStrategyFindUnique.mockResolvedValueOnce({ id: "strategy-1" }).mockResolvedValueOnce({
       situationText: null,
       alignmentText: null,
@@ -138,6 +151,26 @@ describe("PKG-05 club strategy authoring", () => {
         where: { id: "strategy-1", tenantId: "tenant-a" },
       }),
     );
+    expect(prismaMocks.clubStrategyFindUniqueOrThrow).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "strategy-1", tenantId: "tenant-a" } }),
+    );
+    expect(prismaMocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+    expect(prismaMocks.auditCreate).toHaveBeenCalledWith({ data: expect.objectContaining({
+      tenantId: "tenant-a", actorUserId: "user-1", entityId: "strategy-1", action: "UPDATE",
+      beforeJson: { id: "strategy-1", contentRevision: 1 },
+      afterJson: { id: "strategy-1", contentRevision: 2, description: "changed" },
+    }) });
+    expect(JSON.stringify(prismaMocks.auditCreate.mock.calls)).not.toContain("Private old narrative");
+    expect(JSON.stringify(prismaMocks.auditCreate.mock.calls)).not.toContain("Neue Lage");
+  });
+
+  it("fails the transaction on audit failure instead of reporting a successful save", async () => {
+    prismaMocks.clubStrategyFindUnique.mockResolvedValueOnce({ id: "strategy-1" });
+    prismaMocks.auditCreate.mockRejectedValueOnce(new Error("audit unavailable"));
+    await expect(upsertClubStrategyAuthoring(actorWith([PERMISSIONS.TARGETS_MANAGE]), "user-1", {
+      situationText: "Neue Lage",
+    })).rejects.toThrow("audit unavailable");
+    expect(prismaMocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
   });
 
   it("denies association replace without targets.manage", async () => {
