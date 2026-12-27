@@ -1,11 +1,11 @@
 import AuditLogsTable from "@/components/admin/logs/AuditLogsTable";
-import { requirePermission } from "@/lib/permissions/require-permission";
+import { requirePlatformPagePermission } from "@/lib/permissions/require-platform-page-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 
 export default async function LogsPage() {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  await requirePlatformPagePermission(PERMISSIONS.USERS_MANAGE);
 
   return (
     <PageShell widthMode="operational">

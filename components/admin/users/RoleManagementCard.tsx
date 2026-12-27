@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import AdminSurfaceCard from "@/components/admin/shared/AdminSurfaceCard";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SCE_FORM_CONTROL_MICRO_UX_MARKERS } from "@/lib/design-system/sce-form-control-micro-ux";
@@ -61,6 +61,8 @@ export default function RoleManagementCard({
   );
   const [search, setSearch] = useState("");
   const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
+  const [staleRoleIds, setStaleRoleIds] = useState<string[]>([]);
+  const savingRef = useRef(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -95,10 +97,11 @@ export default function RoleManagementCard({
   async function handleSave(roleId: string) {
     const role = roles.find((item) => item.id === roleId);
 
-    if (!role) {
+    if (!role || savingRef.current || staleRoleIds.includes(roleId)) {
       return;
     }
 
+    savingRef.current = true;
     setSavingRoleId(roleId);
     setMessage(null);
     setError(null);
@@ -110,6 +113,7 @@ export default function RoleManagementCard({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          expectedUpdatedAt: new Date(role.updatedAt).toISOString(),
           name: role.name,
           description: role.description,
           canAccessVereinsleitung: role.canAccessVereinsleitung,
@@ -120,9 +124,14 @@ export default function RoleManagementCard({
       const data = await response.json().catch(() => null);
 
       if (!response.ok) {
+        if (data?.code === "STALE_REVIEW" || (response.status === 409 && !data?.code)) setStaleRoleIds(current => [...current, roleId]);
         throw new Error(data?.error ?? "Rolle konnte nicht gespeichert werden.");
       }
 
+      if (!data?.role || data.role.id !== roleId || !Number.isFinite(Date.parse(data.role.updatedAt))) {
+        setStaleRoleIds(current => [...current, roleId]);
+        throw new Error("Speicherstatus nicht eindeutig. Bitte neu laden und prüfen.");
+      }
       setRoles((current) =>
         current.map((item) =>
           item.id === roleId
@@ -143,6 +152,7 @@ export default function RoleManagementCard({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ein Fehler ist aufgetreten.");
     } finally {
+      savingRef.current = false;
       setSavingRoleId(null);
     }
   }
@@ -152,12 +162,9 @@ export default function RoleManagementCard({
       <div className="space-y-6">
         <div className="grid gap-4 lg:grid-cols-[1.3fr_0.7fr] lg:items-end">
           <div>
-            <h3 className="fca-subheading">Rollen & Vereinsleitungs-Zugriff</h3>
+            <h3 className="fca-subheading">Bestehende Plattform-Rechteprofile</h3>
             <p className="mt-3 text-sm text-[var(--text-2)]">
-              Admin kann hier Rollennamen, Beschreibungen sowie den Zugriff auf
-              das Vereinsleitungs-Modul und die Teilnahme an Vereinsleitungs-Meetings
-              steuern. Die Workflow-Matrix für Review-, Approve- und Publish-Logik
-              bauen wir als nächsten Schritt darauf auf.
+              Zusatzrechte bestehender Plattform-Profile verwalten. Mandantenrechte werden separat zugewiesen.
             </p>
           </div>
 
@@ -173,11 +180,11 @@ export default function RoleManagementCard({
         </div>
 
         {error ? (
-          <div className="fca-status-box fca-status-box-error">{error}</div>
+          <div role="alert" className="fca-status-box fca-status-box-error">{error}</div>
         ) : null}
 
         {message ? (
-          <div className="fca-status-box fca-status-box-success">{message}</div>
+          <div role="status" className="fca-status-box fca-status-box-success">{message}</div>
         ) : null}
 
         {filteredRoles.length === 0 ? (
@@ -188,6 +195,8 @@ export default function RoleManagementCard({
           <div className="grid gap-4">
             {filteredRoles.map((role) => {
               const isSaving = savingRoleId === role.id;
+              const stale = staleRoleIds.includes(role.id);
+              const disabled = savingRoleId !== null || stale;
 
               return (
                 <div key={role.id} className="fca-section-card p-5">
@@ -198,6 +207,7 @@ export default function RoleManagementCard({
                           <span className="fca-label">Rollenname</span>
                           <input
                             value={role.name}
+                            disabled={disabled}
                             onChange={(event) =>
                               updateRoleField(role.id, "name", event.target.value)
                             }
@@ -219,6 +229,7 @@ export default function RoleManagementCard({
                         <span className="fca-label">Beschreibung / Scope</span>
                         <textarea
                           value={role.description}
+                          disabled={disabled}
                           onChange={(event) =>
                             updateRoleField(
                               role.id,
@@ -248,6 +259,7 @@ export default function RoleManagementCard({
                             <SwitchThumb
                               id={`role-${role.id}-vereinsleitung-access`}
                               checked={role.canAccessVereinsleitung}
+                              disabled={disabled}
                               onChange={(checked) =>
                                 updateRoleField(role.id, "canAccessVereinsleitung", checked)
                               }
@@ -265,6 +277,7 @@ export default function RoleManagementCard({
                             <SwitchThumb
                               id={`role-${role.id}-vereinsleitung-meetings`}
                               checked={role.canAttendVereinsleitungMeetings}
+                              disabled={disabled}
                               onChange={(checked) =>
                                 updateRoleField(
                                   role.id,
@@ -282,10 +295,11 @@ export default function RoleManagementCard({
                         Letzte Änderung: {formatDateTime(role.updatedAt)}
                       </div>
 
+                      {stale ? <button type="button" className="fca-button-secondary w-full" onClick={() => window.location.reload()}>Neu laden und prüfen</button> : null}
                       <button
                         type="button"
                         onClick={() => handleSave(role.id)}
-                        disabled={isSaving}
+                        disabled={disabled}
                         className="fca-button-primary w-full"
                       >
                         {isSaving ? "Speichern..." : "Rolle speichern"}

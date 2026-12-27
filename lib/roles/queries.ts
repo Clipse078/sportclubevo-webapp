@@ -85,7 +85,7 @@ export type PermissionsData = {
 
 export async function getRolesWithCountsData(): Promise<RoleListItem[]> {
   const roles = await prisma.role.findMany({
-    where: { scope: "PLATFORM" },
+    where: { scope: "PLATFORM", tenantId: null },
     orderBy: { name: "asc" },
     select: {
       id: true,
@@ -99,11 +99,12 @@ export async function getRolesWithCountsData(): Promise<RoleListItem[]> {
       updatedAt: true,
       _count: {
         select: {
-          userRoles: true,
+          userRoles: { where: { tenantId: null, orgUnitId: null, scopeMode: null } },
           rolePermissions: true,
         },
       },
       userRoles: {
+        where: { tenantId: null, orgUnitId: null, scopeMode: null },
         select: {
           user: {
             select: {
@@ -144,7 +145,7 @@ export async function getRolesWithCountsData(): Promise<RoleListItem[]> {
 
 export async function getRoleDetailData(roleId: string): Promise<RoleDetailItem | null> {
   const role = await prisma.role.findFirst({
-    where: { id: roleId, scope: "PLATFORM" },
+    where: { id: roleId, scope: "PLATFORM", tenantId: null },
     select: {
       id: true,
       key: true,
@@ -156,6 +157,7 @@ export async function getRoleDetailData(roleId: string): Promise<RoleDetailItem 
       createdAt: true,
       updatedAt: true,
       userRoles: {
+        where: { tenantId: null, orgUnitId: null, scopeMode: null },
         orderBy: { createdAt: "asc" },
         select: {
           id: true,
@@ -255,7 +257,7 @@ export async function getPermissionsWithRoleMappingsData(): Promise<PermissionsD
         // RPERM-05: only PLATFORM roles are shown here — tenant role
         // mappings for the same permission key are visible in the tenant
         // permission matrix (`/dashboard/administration/roles`) instead.
-        where: { role: { scope: "PLATFORM" } },
+        where: { role: { scope: "PLATFORM", tenantId: null } },
         select: {
           role: {
             select: {
@@ -350,11 +352,10 @@ export async function getPermissionEditorData(roleId: string): Promise<Permissio
     // editor would render them as pre-checked, and clicking "Save" without
     // changing anything would resubmit them — which
     // setPlatformRolePermissions() now correctly rejects. Filtering here
-    // means the editor only ever reflects (and re-persists) valid
-    // PLATFORM permissions, self-healing the legacy rows away the next
-    // time an admin saves that role.
+    // means the editor only reflects editable PLATFORM permissions.
+    // Historical TENANT assignments remain stored for explicit reconciliation.
     prisma.role.findFirst({
-      where: { id: roleId, scope: "PLATFORM" },
+      where: { id: roleId, scope: "PLATFORM", tenantId: null },
       select: {
         rolePermissions: {
           where: { permission: { scope: "PLATFORM" } },

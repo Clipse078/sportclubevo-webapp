@@ -1,6 +1,6 @@
 ﻿import { evaluateRuntimeConfiguration } from "@/lib/server/runtime";
 import { getDeploymentMetadata } from "@/lib/server/deployment";
-import { requirePermission } from "@/lib/permissions/require-permission";
+import { requirePlatformPagePermission } from "@/lib/permissions/require-platform-page-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { PageShell, SectionCard } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
@@ -8,7 +8,7 @@ import { ListPagePattern } from "@/components/ui/patterns";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardRuntimePage() {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  await requirePlatformPagePermission(PERMISSIONS.USERS_MANAGE);
 
   const runtime = evaluateRuntimeConfiguration();
   const deployment = getDeploymentMetadata();

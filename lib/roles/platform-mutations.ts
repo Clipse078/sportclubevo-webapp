@@ -47,7 +47,7 @@ import { assertPlatformRoleDelegation, loadPlatformMutationAuthority, platformAs
 async function loadPlatformRole(roleId: string, db: Pick<Prisma.TransactionClient, "role"> = prisma) {
   const role = await db.role.findFirst({
     where: { id: roleId, scope: "PLATFORM", tenantId: null },
-    select: { id: true, key: true, isSystem: true, isArchived: true, isTemplate: true },
+    select: { id: true, key: true, isSystem: true, isArchived: true, isTemplate: true, canAccessVereinsleitung: true, canAttendVereinsleitungMeetings: true },
   });
   if (!role) throw new RoleNotFoundError();
   if (role.isArchived || role.isTemplate) throw new ArchivedRoleError();
@@ -232,7 +232,7 @@ export async function setPlatformUserRoles(
     const foundRoles = uniqueRequestedIds.length ? await tx.role.findMany({
       where: { id: { in: uniqueRequestedIds } },
       select: { id: true, key: true, scope: true, tenantId: true, isSystem: true,
-        isArchived: true, isTemplate: true,
+        isArchived: true, isTemplate: true, canAccessVereinsleitung: true, canAttendVereinsleitungMeetings: true,
         rolePermissions: { select: { permission: { select: { key: true } } } },
       },
     }) : [];
@@ -251,7 +251,7 @@ export async function setPlatformUserRoles(
       select: {
         id: true,
         roleId: true,
-        role: { select: { key: true, isSystem: true, isArchived: true,
+        role: { select: { key: true, isSystem: true, isArchived: true, canAccessVereinsleitung: true, canAttendVereinsleitungMeetings: true,
           rolePermissions: { select: { permission: { select: { key: true } } } },
         } },
       },

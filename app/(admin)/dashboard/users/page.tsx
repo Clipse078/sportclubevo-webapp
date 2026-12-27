@@ -4,12 +4,12 @@ import PlatformUserCreateTrigger from "@/components/admin/users/PlatformUserCrea
 import RoleManagementCard from "@/components/admin/users/RoleManagementCard";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
-import { requirePermission } from "@/lib/permissions/require-permission";
+import { requirePlatformPagePermission } from "@/lib/permissions/require-platform-page-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getPlatformRolesListData, getUsersListData } from "@/lib/users/queries";
 
 export default async function UsersPage() {
-  const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const session = await requirePlatformPagePermission(PERMISSIONS.USERS_MANAGE);
 
   // Club Admins with an active tenant context use the tenant People & Access flow.
   if (session.user?.activeTenantId) {

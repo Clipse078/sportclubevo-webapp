@@ -2,7 +2,9 @@
 import { prisma } from "@/lib/db/prisma";
 import { requirePlatformApiPermission } from "@/lib/permissions/require-platform-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { writeAuditRecord } from "@/lib/audit/audit-record";
+import { createPlatformRole, parseNewPlatformRoleKey, parsePlatformRoleDetails } from "@/lib/roles/platform-role-metadata";
+import { toRoleApiErrorResponse } from "@/lib/roles/errors";
+import { auditRejectedPrivilegedAction } from "@/lib/audit/security-events";
 
 export async function GET() {
   const access = await requirePlatformApiPermission(PERMISSIONS.USERS_MANAGE);
@@ -14,7 +16,7 @@ export async function GET() {
   // RPERM-05: PLATFORM-scope guard — tenant roles are managed exclusively
   // through /api/tenant/roles.
   const roles = await prisma.role.findMany({
-    where: { scope: "PLATFORM" },
+    where: { scope: "PLATFORM", tenantId: null },
     orderBy: { name: "asc" },
     select: {
       id: true,
@@ -26,7 +28,7 @@ export async function GET() {
       updatedAt: true,
       _count: {
         select: {
-          userRoles: true,
+          userRoles: { where: { tenantId: null, orgUnitId: null, scopeMode: null } },
           rolePermissions: true,
         },
       },
@@ -45,7 +47,7 @@ export async function GET() {
       userCount: role._count.userRoles,
       permissionCount: role._count.rolePermissions,
     })),
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: NextRequest) {
@@ -56,76 +58,19 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
-
-    const key = String(body.key ?? "").trim();
-    const name = String(body.name ?? "").trim();
-    const description =
-      body.description === null || body.description === undefined
-        ? null
-        : String(body.description).trim() || null;
-
-    const canAccessVereinsleitung = Boolean(body.canAccessVereinsleitung);
-    const canAttendVereinsleitungMeetings = Boolean(
-      body.canAttendVereinsleitungMeetings,
-    );
-
-    if (!key) {
-      return NextResponse.json({ error: "Key ist erforderlich." }, { status: 400 });
-    }
-
-    if (!name) {
-      return NextResponse.json({ error: "Name ist erforderlich." }, { status: 400 });
-    }
-
-    // RPERM-05: scope is always forced to PLATFORM here — this endpoint
-    // never accepts a scope/tenantId from the request body. Tenant custom
-    // roles are created exclusively through POST /api/tenant/roles.
-    const role = await prisma.$transaction(async (tx) => {
-      const created = await tx.role.create({
-        data: {
-          key,
-          name,
-          description,
-          canAccessVereinsleitung,
-          canAttendVereinsleitungMeetings,
-          scope: "PLATFORM",
-          isSystem: false,
-        },
-        select: {
-          id: true,
-          key: true,
-          name: true,
-          description: true,
-          canAccessVereinsleitung: true,
-          canAttendVereinsleitungMeetings: true,
-          updatedAt: true,
-        },
-      });
-      await writeAuditRecord(tx, {
-        tenantId: null,
-        actorUserId: access.actorUserId,
-        moduleKey: "roles",
-        entityType: "Role",
-        entityId: created.id,
-        action: "PLATFORM_ROLE_CREATE",
-        afterJson: { key: created.key },
-      });
-      return created;
+    const body = await request.json().catch(() => null);
+    const role = await createPlatformRole({
+      actorUserId: access.actorUserId,
+      key: parseNewPlatformRoleKey(body?.key),
+      details: parsePlatformRoleDetails(body, true),
     });
-
     return NextResponse.json({ role }, { status: 201 });
   } catch (error) {
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: "Technischer Fehler: " + error.message },
-        { status: 500 },
-      );
-    }
-
-    return NextResponse.json(
-      { error: "Rolle konnte nicht erstellt werden." },
-      { status: 500 },
-    );
+    const { status, body } = toRoleApiErrorResponse(error);
+    if (status >= 400 && status < 500) await auditRejectedPrivilegedAction({
+      actorUserId: access.actorUserId, tenantId: null, action: "PLATFORM_ROLE_CREATE_REJECTED",
+      entityType: "Role", entityId: "new", reasonCode: "code" in body && typeof body.code === "string" ? body.code : "REJECTED",
+    });
+    return NextResponse.json(body, { status });
   }
 }

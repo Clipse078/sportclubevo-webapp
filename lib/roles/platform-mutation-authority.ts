@@ -24,7 +24,7 @@ export async function loadPlatformMutationAuthority(tx: Prisma.TransactionClient
       userId: actorUserId,
       role: { ...platformAssignmentFilter.role, isArchived: false, isTemplate: false },
     },
-    select: { role: { select: { key: true, rolePermissions: {
+    select: { role: { select: { key: true, canAccessVereinsleitung: true, canAttendVereinsleitungMeetings: true, rolePermissions: {
       select: { permission: { select: { key: true, scope: true } } },
     } } } },
   });
@@ -37,17 +37,23 @@ export async function loadPlatformMutationAuthority(tx: Prisma.TransactionClient
     // Include historical keys here as they can still convey special deletion
     // authority. Do not let an editor delegate more than they hold.
     keys: new Set(permissions.map(p => p.key)),
+    canAccessVereinsleitung: rows.some(row => row.role.canAccessVereinsleitung),
+    canAttendVereinsleitungMeetings: rows.some(row => row.role.canAttendVereinsleitungMeetings),
   };
 }
 
 export function assertPlatformRoleDelegation(
   authority: Awaited<ReturnType<typeof loadPlatformMutationAuthority>>,
-  role: { key: string; isSystem: boolean },
+  role: { key: string; isSystem: boolean; canAccessVereinsleitung?: boolean; canAttendVereinsleitungMeetings?: boolean },
   permissionKeys: readonly string[],
 ) {
   if (authority.superAdmin) return;
   if (role.isSystem || role.key === PLATFORM_SUPERADMIN_ROLE_KEY) {
     throw new DelegationForbiddenError("Systemrollen dürfen nur durch SCE Superadmin geändert werden.");
+  }
+  if ((role.canAccessVereinsleitung && !authority.canAccessVereinsleitung) ||
+      (role.canAttendVereinsleitungMeetings && !authority.canAttendVereinsleitungMeetings)) {
+    throw new DelegationForbiddenError("Zusatzrechte der Vereinsleitung dürfen nur durch berechtigte Administratoren delegiert werden.");
   }
   const missing = [...new Set(permissionKeys)].filter(key => !authority.keys.has(key));
   if (missing.length) throw new DelegationForbiddenError(undefined, missing);

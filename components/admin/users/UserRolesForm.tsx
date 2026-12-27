@@ -65,7 +65,7 @@ export default function UserRolesForm({
       const data = await response.json().catch(() => null);
 
       if (!response.ok) {
-        if (data?.code === "STALE_REVIEW") setStale(true);
+        if (data?.code === "STALE_REVIEW" || (response.status === 409 && !data?.code)) setStale(true);
         throw new Error(data?.error ?? "Rollen konnten nicht gespeichert werden.");
       }
 

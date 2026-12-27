@@ -2,12 +2,12 @@
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import UserForm from "@/components/admin/users/UserForm";
-import { requirePermission } from "@/lib/permissions/require-permission";
+import { requirePlatformPagePermission } from "@/lib/permissions/require-platform-page-permission";
 import { PageShell } from "@/components/ui/page";
 import { FormPagePattern } from "@/components/ui/patterns";
 
 export default async function NewUserPage() {
-  const session = await requirePermission("users.manage");
+  const session = await requirePlatformPagePermission("users.manage");
 
   if (session.user?.activeTenantId) {
     redirect("/dashboard/admin/people-access/new");

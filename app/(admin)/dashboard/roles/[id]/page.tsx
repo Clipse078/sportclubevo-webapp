@@ -7,7 +7,7 @@ import {
   XCircle,
 } from "lucide-react";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
-import { requirePermission } from "@/lib/permissions/require-permission";
+import { requirePlatformPagePermission } from "@/lib/permissions/require-platform-page-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
   getRoleDetailData,
@@ -34,7 +34,7 @@ function formatDate(date: Date) {
 }
 
 export default async function RoleDetailPage({ params }: PageProps) {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  await requirePlatformPagePermission(PERMISSIONS.USERS_MANAGE);
   const { id } = await params;
   const [role, editorData] = await Promise.all([
     getRoleDetailData(id),

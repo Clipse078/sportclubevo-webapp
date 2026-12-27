@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { ArrowRight, KeyRound, Shield } from "lucide-react";
+import { ArrowRight, KeyRound } from "lucide-react";
 import { OrgUnitSceIcon } from "@/components/icons/domain-sce-icon-components";
 import GovernanceWorkspaceTabs from "@/components/admin/roles/GovernanceWorkspaceTabs";
 import { EmptyState, PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 import { KpiCard } from "@/components/admin/dashboard/KpiCard";
-import { requirePermission } from "@/lib/permissions/require-permission";
+import { requirePlatformPagePermission } from "@/lib/permissions/require-platform-page-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getPermissionsWithRoleMappingsData } from "@/lib/roles/queries";
 
@@ -123,7 +123,7 @@ function ModuleGroupCard({
 }
 
 export default async function PermissionsPage() {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  await requirePlatformPagePermission(PERMISSIONS.USERS_MANAGE);
   const data = await getPermissionsWithRoleMappingsData();
 
   const totalPermissions = data.permissions.length;

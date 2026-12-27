@@ -6,12 +6,12 @@ import { EmptyState, PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 import { KpiCard } from "@/components/admin/dashboard/KpiCard";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
-import { requirePermission } from "@/lib/permissions/require-permission";
+import { requirePlatformPagePermission } from "@/lib/permissions/require-platform-page-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getRolesWithCountsData, type RoleListItem } from "@/lib/roles/queries";
 
 export default async function RolesPage() {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  await requirePlatformPagePermission(PERMISSIONS.USERS_MANAGE);
   const roles = await getRolesWithCountsData();
 
   const totalUsers = roles.reduce((sum: number, r: RoleListItem) => sum + r.userCount, 0);
