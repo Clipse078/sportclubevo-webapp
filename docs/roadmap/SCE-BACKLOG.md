@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 27 December 2026 · Teams and organisation change requests
+
+See the [interactive change register](SCE-INTERACTIVE-CR-20261227.md) for CR001–044, exact draft evidence and remaining acceptance. Bulk season rollover now starts new team seasons with Website and Infoboard off. Review the source season, primary organisation assignment and carry-over of sporting options next. Exercise effective channel rules separately before release.
+
 ## Family contributions · Finance draft #1162
 
 Review mixed adult and child discounts independently of grouping. Preview only. Verify separate payer cases, durable seasonal settings, membership dates, cross-tenant denial, QR rendering, duplicate races and responsive performance before release. No grants or migration requested.

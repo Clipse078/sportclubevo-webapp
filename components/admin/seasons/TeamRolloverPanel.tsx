@@ -260,9 +260,7 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
       {!loading && !result && candidates.length > 0 ? (
         <>
           <p className="mt-2 text-xs text-[var(--muted)]">
-            Aktive Teams, die noch nicht für diese Saison registriert sind. Alle Teams sind vorausgewählt —
-            eine Organisationseinheit wird übernommen, sofern eine passende aus einer bisherigen Saison
-            vorliegt.
+            Alle verfügbaren Teams sind vorausgewählt. Passende Organisationseinheiten werden übernommen.
           </p>
           {candidates.length >= 5 && (
             <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2">
@@ -320,7 +318,11 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
               </li>
             ))}
           </ul>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <p id={`rollover-visibility-${seasonId}`} className="mt-3 text-sm text-[var(--text-2)]">
+            Website und Infoboard sind für neue Team-Saisons ausgeschaltet. Die Sichtbarkeit lässt sich
+            anschliessend in den Team-Einstellungen ändern.
+          </p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p role="status" className="text-sm">
               {selectedIds.size} insgesamt ausgewählt
               {hiddenCount > 0 && ` · ${hiddenCount} ausserhalb des Filters`}
@@ -334,8 +336,9 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
             <button
               type="button"
               onClick={handleConfirm}
+              aria-describedby={`rollover-visibility-${seasonId}`}
               disabled={submitting || selectedIds.size === 0}
-              className="fca-button-primary disabled:cursor-not-allowed disabled:opacity-60"
+              className="fca-button-primary min-h-11 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Übernehme…" : `${selectedIds.size} ${selectedIds.size === 1 ? "Team" : "Teams"} übernehmen`}
             </button>
@@ -370,7 +373,7 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
           <button
             type="button"
             onClick={closePanel}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 text-xs font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 text-xs font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)]"
           >
             Schliessen
           </button>

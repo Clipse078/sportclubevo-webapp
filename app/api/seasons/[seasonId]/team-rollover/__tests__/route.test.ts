@@ -1,0 +1,85 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+
+const mocks = vi.hoisted(() => ({
+  requireApiPermission: vi.fn(),
+  getCandidates: vi.fn(),
+  rollover: vi.fn(),
+  revalidatePath: vi.fn(),
+  audit: vi.fn(),
+}));
+
+vi.mock("@/lib/permissions/require-api-permission", () => ({
+  requireApiPermission: mocks.requireApiPermission,
+}));
+vi.mock("@/lib/teams/team-registration-service", () => ({
+  getBulkRolloverCandidateTeams: mocks.getCandidates,
+  bulkRegisterExistingTeamsForSeason: mocks.rollover,
+}));
+vi.mock("@/lib/audit/log-action", () => ({ logAction: mocks.audit }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+
+import { GET, POST } from "../route";
+
+const context = { params: Promise.resolve({ seasonId: "season-target" }) };
+const url = "http://localhost/api/seasons/season-target/team-rollover";
+const session = (activeTenantId: string | null) => ({
+  ok: true,
+  session: { user: { id: "synthetic-manager", activeTenantId } },
+});
+const post = (body: Record<string, unknown>) => new NextRequest(url, {
+  method: "POST",
+  body: JSON.stringify(body),
+});
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.requireApiPermission.mockResolvedValue(session("tenant-active"));
+  mocks.getCandidates.mockResolvedValue([]);
+  mocks.rollover.mockResolvedValue({ outcomes: [], createdCount: 1, alreadyPresentCount: 0, rejectedCount: 0 });
+});
+
+it.each([401, 403])("keeps permission denials (%i) ahead of any read or write", async (status) => {
+  mocks.requireApiPermission.mockResolvedValue({ ok: false, status, error: "Denied" });
+  expect((await GET(new NextRequest(url), context)).status).toBe(status);
+  expect((await POST(post({ teamIds: ["team-a"] }), context)).status).toBe(status);
+  expect(mocks.requireApiPermission).toHaveBeenCalledWith(PERMISSIONS.TEAMS_MANAGE);
+  expect(mocks.getCandidates).not.toHaveBeenCalled();
+  expect(mocks.rollover).not.toHaveBeenCalled();
+  expect(mocks.audit).not.toHaveBeenCalled();
+});
+
+it("requires an active tenant for both reads and writes", async () => {
+  mocks.requireApiPermission.mockResolvedValue(session(null));
+  expect((await GET(new NextRequest(url), context)).status).toBe(403);
+  expect((await POST(post({ teamIds: ["team-a"] }), context)).status).toBe(403);
+  expect(mocks.getCandidates).not.toHaveBeenCalled();
+  expect(mocks.rollover).not.toHaveBeenCalled();
+});
+
+it("reads and writes in the active tenant and ignores requested publication flags", async () => {
+  expect((await GET(new NextRequest(url), context)).status).toBe(200);
+  expect(mocks.getCandidates).toHaveBeenCalledExactlyOnceWith("tenant-active", "season-target");
+  const result = await POST(post({
+    teamIds: ["team-a"],
+    tenantId: "different-tenant",
+    websiteVisible: true,
+    infoboardVisible: true,
+  }), context);
+  expect(result.status).toBe(200);
+  expect(mocks.rollover).toHaveBeenCalledExactlyOnceWith({
+    teamIds: ["team-a"], tenantId: "tenant-active", seasonId: "season-target",
+  });
+  expect(mocks.audit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    afterJson: expect.objectContaining({ tenantId: "tenant-active", createdCount: 1 }),
+  }));
+});
+
+it("reports an unexpected failure without returning provider or database details", async () => {
+  mocks.rollover.mockRejectedValue(new Error("synthetic private error detail"));
+  const response = await POST(post({ teamIds: ["team-a"] }), context);
+  expect(response.status).toBe(500);
+  expect(await response.json()).toEqual({ error: "Teams konnten nicht übernommen werden." });
+  expect(mocks.audit).not.toHaveBeenCalled();
+});

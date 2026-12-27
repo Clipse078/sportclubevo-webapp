@@ -68,6 +68,7 @@ case "$1" in
     safe_env node_modules/.bin/vitest run --maxWorkers=2 --exclude lib/people/__tests__/admin-masterdata-ux-01-c1-person-user-link.test.ts \
       lib/org lib/people lib/teams components/admin/org components/admin/persons app/api/org-units app/api/people \
       app/api/teams/register/__tests__/route.test.ts \
+      'app/api/seasons/[seasonId]/team-rollover/__tests__/route.test.ts' \
       'app/(admin)/dashboard/org-units' 'app/(admin)/dashboard/persons' \
       components/admin/roles/__tests__/EffectiveAccessViewer.test.tsx \
       components/admin/roles/__tests__/RolesAdminTabs.test.tsx \

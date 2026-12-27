@@ -34,6 +34,7 @@ vi.mock("@/lib/db/prisma", () => ({
       create: vi.fn(),
     },
     teamSeason: {
+      findFirst: vi.fn(),
       findUnique: vi.fn(),
       create: vi.fn(),
     },
@@ -49,7 +50,7 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 import { prisma } from "@/lib/db/prisma";
-import { registerTeamSeason } from "../team-registration-service";
+import { bulkRegisterExistingTeamsForSeason, registerTeamSeason } from "../team-registration-service";
 
 // ── Fixtures ───────────────────────────────────────────────────────────────────
 
@@ -71,6 +72,57 @@ const baseInput: RegisterTeamInput = {
   websiteVisible: true,
   infoboardVisible: true,
 };
+
+describe("bulk rollover visibility and scope", () => {
+  it("registers a new private season through the canonical transaction without changing the team identity", async () => {
+    const create = vi.fn().mockResolvedValue({ id: TEAM_SEASON_ID });
+    const createMany = vi.fn();
+    vi.mocked(prisma.team.findUnique).mockResolvedValue({
+      id: TEAM_ID, tenantId: TENANT_A, name: "Junioren", isActive: true,
+    } as never);
+    vi.mocked(prisma.teamSeason.findFirst).mockResolvedValue({ orgUnits: [{ orgUnitId: ORG_UNIT_ID_1 }] } as never);
+    vi.mocked(prisma.$transaction).mockImplementation(async (write) => {
+      if (typeof write !== "function") throw new Error("Expected a registration transaction.");
+      return write({
+        teamSeason: { findUnique: vi.fn().mockResolvedValue(null), create },
+        teamSeasonOrgUnit: { createMany },
+      } as never);
+    });
+
+    const result = await bulkRegisterExistingTeamsForSeason({
+      tenantId: TENANT_A, seasonId: SEASON_ID, teamIds: [TEAM_ID, TEAM_ID],
+    });
+
+    expect(result.createdCount).toBe(1);
+    expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      data: expect.objectContaining({
+        teamId: TEAM_ID, seasonId: SEASON_ID, websiteVisible: false, infoboardVisible: false,
+      }),
+    }));
+    expect(createMany).toHaveBeenCalledExactlyOnceWith({
+      data: [expect.objectContaining({ orgUnitId: ORG_UNIT_ID_1, tenantId: TENANT_A, isPrimary: true })],
+    });
+  });
+
+  it("keeps an out-of-scope team indistinguishable from an absent team", async () => {
+    vi.mocked(prisma.team.findUnique).mockResolvedValue(null as never);
+    const result = await bulkRegisterExistingTeamsForSeason({
+      tenantId: TENANT_A, seasonId: SEASON_ID, teamIds: ["unavailable-team"],
+    });
+
+    expect(prisma.team.findUnique).toHaveBeenCalledExactlyOnceWith({
+      where: { id: "unavailable-team", tenantId: TENANT_A },
+      select: { name: true, isActive: true },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(result.outcomes).toEqual([{
+      teamId: "unavailable-team",
+      teamName: "unavailable-team",
+      status: "REJECTED_NOT_FOUND",
+      message: "Team nicht gefunden.",
+    }]);
+  });
+});
 
 // ── Setup ──────────────────────────────────────────────────────────────────────
 

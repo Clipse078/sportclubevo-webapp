@@ -861,8 +861,8 @@ export async function bulkRegisterExistingTeamsForSeason(
 
   for (const teamId of uniqueTeamIds) {
     const team = await prisma.team.findUnique({
-      where: { id: teamId },
-      select: { id: true, name: true, tenantId: true, isActive: true },
+      where: { id: teamId, tenantId: input.tenantId },
+      select: { name: true, isActive: true },
     });
 
     if (!team) {
@@ -871,16 +871,6 @@ export async function bulkRegisterExistingTeamsForSeason(
         teamName: teamId,
         status: "REJECTED_NOT_FOUND",
         message: "Team nicht gefunden.",
-      });
-      continue;
-    }
-
-    if (team.tenantId !== input.tenantId) {
-      outcomes.push({
-        teamId,
-        teamName: team.name,
-        status: "REJECTED_TENANT_MISMATCH",
-        message: "Team gehört nicht zum aktiven Mandanten.",
       });
       continue;
     }
@@ -908,8 +898,8 @@ export async function bulkRegisterExistingTeamsForSeason(
       existingTeamId: teamId,
       team: { name: team.name },
       participationType: ParticipationType.TRAINING,
-      websiteVisible: true,
-      infoboardVisible: true,
+      websiteVisible: false,
+      infoboardVisible: false,
     });
 
     if (result.ok) {
@@ -936,7 +926,8 @@ export async function bulkRegisterExistingTeamsForSeason(
         teamId,
         teamName: team.name,
         status: "REJECTED_ERROR",
-        message: result.message,
+        message:
+          result.code === "UNKNOWN_ERROR" ? "Team konnte nicht übernommen werden." : result.message,
       });
     }
   }

@@ -23,7 +23,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { getTenantFromSession } from "@/lib/tenants/queries";
 import { logAction } from "@/lib/audit/log-action";
 import {
   bulkRegisterExistingTeamsForSeason,
@@ -40,16 +39,16 @@ export async function GET(_: NextRequest, context: Context) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
-  if (!tenant) {
+  const tenantId = access.session.user.activeTenantId;
+  if (!tenantId) {
     return NextResponse.json(
-      { error: "Mandant nicht gefunden. Bitte melde dich erneut an." },
-      { status: 400 },
+      { error: "Kein aktiver Mandant ausgewählt." },
+      { status: 403 },
     );
   }
 
   const { seasonId } = await context.params;
-  const candidates = await getBulkRolloverCandidateTeams(tenant.id, seasonId);
+  const candidates = await getBulkRolloverCandidateTeams(tenantId, seasonId);
 
   return NextResponse.json({ candidates });
 }
@@ -60,11 +59,11 @@ export async function POST(request: NextRequest, context: Context) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
-  if (!tenant) {
+  const tenantId = access.session.user.activeTenantId;
+  if (!tenantId) {
     return NextResponse.json(
-      { error: "Mandant nicht gefunden. Bitte melde dich erneut an." },
-      { status: 400 },
+      { error: "Kein aktiver Mandant ausgewählt." },
+      { status: 403 },
     );
   }
 
@@ -96,7 +95,7 @@ export async function POST(request: NextRequest, context: Context) {
   let result;
   try {
     result = await bulkRegisterExistingTeamsForSeason({
-      tenantId: tenant.id,
+      tenantId,
       seasonId,
       teamIds,
     });
@@ -105,7 +104,7 @@ export async function POST(request: NextRequest, context: Context) {
       return NextResponse.json({ error: "Saison nicht gefunden." }, { status: 404 });
     }
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Unbekannter Fehler." },
+      { error: "Teams konnten nicht übernommen werden." },
       { status: 500 },
     );
   }
@@ -122,7 +121,7 @@ export async function POST(request: NextRequest, context: Context) {
     action: "UPDATE",
     afterJson: {
       seasonId,
-      tenantId: tenant.id,
+      tenantId,
       requestedTeamIds: teamIds,
       createdCount: result.createdCount,
       alreadyPresentCount: result.alreadyPresentCount,

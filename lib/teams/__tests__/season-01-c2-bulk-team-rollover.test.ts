@@ -32,6 +32,7 @@ import {
   registerTeamSeason,
 } from "@/lib/teams/team-registration-service";
 import { findTeamSeasonsForTenant } from "@/lib/training/queries";
+import { getPublicTeamDetail, getPublicTeams } from "@/lib/website/public-teams-feed";
 import { ParticipationType } from "@prisma/client";
 import {
   assertSafeTestDatabase,
@@ -159,7 +160,10 @@ describe.skipIf(!canRun)(
     expect(outcomeByTeam.get(teamA.id)?.status).toBe("CREATED");
     expect(outcomeByTeam.get(teamB.id)?.status).toBe("CREATED");
     expect(outcomeByTeam.get(archivedTeam.id)?.status).toBe("REJECTED_INACTIVE");
-    expect(outcomeByTeam.get(otherTenantTeam.id)?.status).toBe("REJECTED_TENANT_MISMATCH"); // 8
+    expect(outcomeByTeam.get(otherTenantTeam.id)).toMatchObject({
+      status: "REJECTED_NOT_FOUND",
+      teamName: otherTenantTeam.id,
+    }); // 8
 
     // 2/3: no duplicate Team identity created — canonical Team IDs preserved.
     expect(await prisma.team.count({ where: { id: teamA.id } })).toBe(1);
@@ -175,11 +179,14 @@ describe.skipIf(!canRun)(
     expect(newTeamSeasonA).not.toBeNull();
     expect(newTeamSeasonB).not.toBeNull();
     expect(outcomeByTeam.get(teamA.id)?.teamSeasonId).toBe(newTeamSeasonA?.id);
+    expect(newTeamSeasonA).toMatchObject({ websiteVisible: false, infoboardVisible: false });
+    expect(newTeamSeasonB).toMatchObject({ websiteVisible: false, infoboardVisible: false });
 
     // 6. Historical TeamSeason rows are untouched.
     const historicalStillThereA = await prisma.teamSeason.findUnique({ where: { id: historicalTeamSeasonA.id } });
     expect(historicalStillThereA).not.toBeNull();
     expect(historicalStillThereA?.seasonId).toBe(historicalSeason.id);
+    expect(historicalStillThereA).toMatchObject({ websiteVisible: true, infoboardVisible: true });
     const historicalStillThereB = await prisma.teamSeason.findUnique({ where: { id: historicalTeamSeasonB.id } });
     expect(historicalStillThereB).not.toBeNull();
     expect(historicalStillThereB?.seasonId).toBe(historicalSeason.id);
@@ -218,6 +225,8 @@ describe.skipIf(!canRun)(
     expect(pickerTeamIds).toContain(teamB.id);
     expect(picker.find((p) => p.teamId === teamA.id)?.id).toBe(newTeamSeasonA?.id);
     expect(picker.find((p) => p.teamId === teamB.id)?.id).toBe(newTeamSeasonB?.id);
+    expect(await getPublicTeams({ tenantId: tenant.id })).toEqual([]);
+    expect(await getPublicTeamDetail({ tenantId: tenant.id, slug: teamA.slug })).toBeNull();
   }, 30000);
 
   it("OrgUnit carry-over: only ACTIVE OrgUnits from the Team's own latest historical TeamSeason are copied — archived ones are excluded, multiple legitimate OrgUnits are preserved", async () => {

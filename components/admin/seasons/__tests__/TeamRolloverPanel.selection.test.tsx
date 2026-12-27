@@ -71,6 +71,25 @@ it("clears stale results on reopen and permits a read retry", async () => {
   expect(request).toHaveBeenCalledTimes(3);
 });
 
+it("describes private rollover before confirmation and sends only the selected teams", async () => {
+  const request = vi.fn().mockResolvedValueOnce(response)
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ createdCount: 6, alreadyPresentCount: 0, rejectedCount: 0, outcomes: [] }),
+    });
+  vi.stubGlobal("fetch", request);
+  render(panel());
+  fireEvent.click(button("Teams übernehmen"));
+  const confirm = await screen.findByRole("button", { name: "6 Teams übernehmen" });
+  expect(confirm).toHaveAccessibleDescription(/Website und Infoboard sind für neue Team-Saisons ausgeschaltet/);
+  expect(request).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(confirm);
+  await screen.findByText(/6 übernommen/);
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(request.mock.calls[1]![1].body)).toEqual({ teamIds: teams.map(team => team.id) });
+});
+
 it("discards an earlier season response even if the transport ignores cancellation", async () => {
   let resolve!: (r: typeof response) => void;
   const pending = new Promise<typeof response>(done => { resolve = done; });
