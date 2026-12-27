@@ -83,3 +83,11 @@ it("reports an unexpected failure without returning provider or database details
   expect(await response.json()).toEqual({ error: "Teams konnten nicht übernommen werden." });
   expect(mocks.audit).not.toHaveBeenCalled();
 });
+
+it("reports an absent target season without offering unrelated candidates", async () => {
+  mocks.getCandidates.mockRejectedValue(new Error("SEASON_NOT_FOUND"));
+  const response = await GET(new NextRequest(url), context);
+  expect(response.status).toBe(404);
+  expect(await response.json()).toEqual({ error: "Saison nicht gefunden." });
+  expect(mocks.rollover).not.toHaveBeenCalled();
+});

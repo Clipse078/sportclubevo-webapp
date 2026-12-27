@@ -63,6 +63,8 @@ export type RegisterTeamInput = {
    * First ID becomes the primary OrgUnit.
    */
   orgUnitIds: string[];
+  /** Optional explicit primary for rollover. Null retains an unassigned primary. */
+  primaryOrgUnitId?: string | null;
   /**
    * SEASON-01-C3: when true, permits registering the TeamSeason with zero
    * OrgUnit assignments (no TeamSeasonOrgUnit rows are created). OrgUnit
@@ -231,6 +233,13 @@ export async function registerTeamSeason(
       ok: false,
       code: "ORG_UNIT_REQUIRED",
       message: "Mindestens eine Organisationseinheit ist erforderlich.",
+    };
+  }
+  if (input.primaryOrgUnitId != null && !uniqueOrgUnitIds.includes(input.primaryOrgUnitId)) {
+    return {
+      ok: false,
+      code: "ORG_UNIT_NOT_FOUND",
+      message: "Die Hauptorganisationseinheit muss zur Team-Saison gehören.",
     };
   }
 
@@ -479,6 +488,7 @@ export async function registerTeamSeason(
           seasonId: input.seasonId,
           tenantId: input.tenantId,
           uniqueOrgUnitIds,
+          primaryOrgUnitId: input.primaryOrgUnitId,
           displayName,
           shortName,
           status: TeamSeasonStatus.ACTIVE,
@@ -677,10 +687,8 @@ export async function getExistingTeamsForTenant(
 // called once per selected Team — instead of introducing a parallel
 // TeamSeason write path. No TeamSeason write logic is duplicated here.
 //
-// OrgUnit assignment: the bulk action never asks the admin to re-pick
-// OrgUnits. Each selected Team's OrgUnit assignment is carried over from
-// that Team's own most recent TeamSeason (any season, most recently started
-// first), restricted to currently ACTIVE, same-tenant OrgUnits.
+// Organisation placement comes from each team's most recent active
+// TeamSeason strictly before the target, with active same-tenant units.
 //
 // SEASON-01-C3: Season membership and OrgUnit assignment are NOT tightly
 // coupled. OrgUnit carry-over is best-effort only — a Team with no such
@@ -691,36 +699,25 @@ export async function getExistingTeamsForTenant(
 // OrgUnit history; OrgUnit assignment can be added later via the Team
 // settings page.
 
-/**
- * Resolves the OrgUnit IDs to carry over for an existing Team's bulk Season
- * rollover, sourced from that Team's own most recently started TeamSeason.
- * Only currently ACTIVE OrgUnits belonging to `tenantId` are carried
- * forward (archived OrgUnits are never (re-)assigned to a new TeamSeason —
- * same rule as the wizard — and any OrgUnit only reachable via drifted
- * cross-tenant historical data is likewise excluded, never copied).
- *
- * Returns an empty array when the Team has no prior TeamSeason, or none of
- * its OrgUnits are still active/same-tenant — callers must treat that as
- * "not carry-over eligible" and register the Team with zero OrgUnits
- * (SEASON-01-C3), never fall back to a guessed OrgUnit.
- */
-async function resolveCarryOverOrgUnitIds(
-  teamId: string,
-  tenantId: string,
-): Promise<string[]> {
-  const latestTeamSeason = await prisma.teamSeason.findFirst({
-    where: { teamId },
-    orderBy: [{ season: { startDate: "desc" } }, { createdAt: "desc" }],
+function rolloverSourceSeason(tenantId: string, targetStart: Date) {
+  return {
+    where: { status: "ACTIVE", season: { startDate: { lt: targetStart } } },
+    orderBy: [{ season: { startDate: "desc" } }, { id: "asc" }],
+    take: 1,
     select: {
+      season: { select: { name: true } },
       orgUnits: {
-        where: { orgUnit: { status: "ACTIVE", tenantId } },
-        orderBy: [{ displayOrder: "asc" }],
-        select: { orgUnitId: true },
+        where: { tenantId, orgUnit: { status: "ACTIVE", tenantId } },
+        orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
+        select: { orgUnitId: true, isPrimary: true },
       },
     },
-  });
+  } satisfies Prisma.Team$teamSeasonsArgs;
+}
 
-  return latestTeamSeason?.orgUnits.map((o) => o.orgUnitId) ?? [];
+function rolloverPrimaryUnitId(units: readonly { orgUnitId: string; isPrimary: boolean }[]): string | null {
+  const primary = units.filter(unit => unit.isPrimary);
+  return primary.length === 1 ? primary[0].orgUnitId : null;
 }
 
 export type BulkRolloverCandidateTeam = {
@@ -734,6 +731,8 @@ export type BulkRolloverCandidateTeam = {
    * candidate and is registered with zero OrgUnits when selected.
    */
   hasOrgUnitHistory: boolean;
+  sourceSeasonName: string | null;
+  needsPrimaryReview: boolean;
 };
 
 /**
@@ -756,28 +755,26 @@ export async function getBulkRolloverCandidateTeams(
   tenantId: string,
   seasonId: string,
 ): Promise<BulkRolloverCandidateTeam[]> {
-  const [teams, registeredTeamSeasons] = await Promise.all([
-    prisma.team.findMany({
-      where: { tenantId, isActive: true },
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, slug: true },
-    }),
-    prisma.teamSeason.findMany({
-      where: { seasonId, team: { tenantId } },
-      select: { teamId: true },
-    }),
-  ]);
+  const season = await prisma.season.findUnique({
+    where: { id: seasonId },
+    select: { startDate: true },
+  });
+  if (!season) throw new Error("SEASON_NOT_FOUND");
 
-  const alreadyRegistered = new Set(registeredTeamSeasons.map((ts) => ts.teamId));
-  const candidates = teams.filter((team) => !alreadyRegistered.has(team.id));
+  const teams = await prisma.team.findMany({
+    where: { tenantId, isActive: true, teamSeasons: { none: { seasonId } } },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }],
+    select: { id: true, name: true, slug: true, teamSeasons: rolloverSourceSeason(tenantId, season.startDate) },
+  });
 
-  return Promise.all(
-    candidates.map(async (team) => ({
-      ...team,
-      hasOrgUnitHistory:
-        (await resolveCarryOverOrgUnitIds(team.id, tenantId)).length > 0,
-    })),
-  );
+  return teams.map(({ id, name, slug, teamSeasons: [source] }) => ({
+    id,
+    name,
+    slug,
+    hasOrgUnitHistory: Boolean(source?.orgUnits.length),
+    sourceSeasonName: source?.season.name ?? null,
+    needsPrimaryReview: Boolean(source?.orgUnits.length && rolloverPrimaryUnitId(source.orgUnits) === null),
+  }));
 }
 
 export type BulkRolloverOutcomeStatus =
@@ -795,6 +792,7 @@ export type BulkRolloverOutcome = {
   teamSeasonId?: string;
   /** Whether the created/existing TeamSeason carried over any OrgUnit. */
   hasOrgUnit?: boolean;
+  needsPrimaryReview?: boolean;
   message: string;
 };
 
@@ -831,7 +829,7 @@ export type BulkRegisterExistingTeamsInput = {
  * coupled. A valid active same-tenant Team not yet registered for `seasonId`
  * is ALWAYS registered (CREATED), regardless of whether it has any
  * carry-over-eligible OrgUnit history — OrgUnit carry-over
- * (resolveCarryOverOrgUnitIds) is attempted best-effort and passed to
+ * is attempted best-effort and passed to
  * registerTeamSeason() with `allowEmptyOrgUnits: true`; when no valid
  * historical OrgUnit exists, the TeamSeason is still created with zero
  * TeamSeasonOrgUnit rows. The Team is never skipped for this reason.
@@ -849,7 +847,7 @@ export async function bulkRegisterExistingTeamsForSeason(
 ): Promise<BulkRolloverResult> {
   const season = await prisma.season.findUnique({
     where: { id: input.seasonId },
-    select: { id: true },
+    select: { startDate: true },
   });
 
   if (!season) {
@@ -858,11 +856,12 @@ export async function bulkRegisterExistingTeamsForSeason(
 
   const uniqueTeamIds = [...new Set(input.teamIds.filter(Boolean))];
   const outcomes: BulkRolloverOutcome[] = [];
+  const sourceSeason = rolloverSourceSeason(input.tenantId, season.startDate);
 
   for (const teamId of uniqueTeamIds) {
     const team = await prisma.team.findUnique({
       where: { id: teamId, tenantId: input.tenantId },
-      select: { name: true, isActive: true },
+      select: { name: true, isActive: true, teamSeasons: sourceSeason },
     });
 
     if (!team) {
@@ -888,12 +887,15 @@ export async function bulkRegisterExistingTeamsForSeason(
     // Best-effort OrgUnit carry-over — never blocks Team registration
     // (SEASON-01-C3). An empty result simply means the TeamSeason is
     // created with zero TeamSeasonOrgUnit rows.
-    const orgUnitIds = await resolveCarryOverOrgUnitIds(teamId, input.tenantId);
+    const orgUnits = team.teamSeasons[0]?.orgUnits ?? [];
+    const orgUnitIds = orgUnits.map(unit => unit.orgUnitId);
+    const primaryOrgUnitId = rolloverPrimaryUnitId(orgUnits);
 
     const result = await registerTeamSeason({
       tenantId: input.tenantId,
       seasonId: input.seasonId,
       orgUnitIds,
+      primaryOrgUnitId,
       allowEmptyOrgUnits: true,
       existingTeamId: teamId,
       team: { name: team.name },
@@ -909,6 +911,7 @@ export async function bulkRegisterExistingTeamsForSeason(
         status: "CREATED",
         teamSeasonId: result.teamSeasonId,
         hasOrgUnit: orgUnitIds.length > 0,
+        needsPrimaryReview: orgUnitIds.length > 0 && primaryOrgUnitId === null,
         message:
           orgUnitIds.length > 0
             ? "Team-Saison erstellt."

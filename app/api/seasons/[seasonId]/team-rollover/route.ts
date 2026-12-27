@@ -48,9 +48,15 @@ export async function GET(_: NextRequest, context: Context) {
   }
 
   const { seasonId } = await context.params;
-  const candidates = await getBulkRolloverCandidateTeams(tenantId, seasonId);
-
-  return NextResponse.json({ candidates });
+  try {
+    const candidates = await getBulkRolloverCandidateTeams(tenantId, seasonId);
+    return NextResponse.json({ candidates });
+  } catch (error) {
+    if (error instanceof Error && error.message === "SEASON_NOT_FOUND") {
+      return NextResponse.json({ error: "Saison nicht gefunden." }, { status: 404 });
+    }
+    return NextResponse.json({ error: "Teams konnten nicht geladen werden." }, { status: 500 });
+  }
 }
 
 export async function POST(request: NextRequest, context: Context) {

@@ -229,7 +229,7 @@ describe.skipIf(!canRun)(
     expect(await getPublicTeamDetail({ tenantId: tenant.id, slug: teamA.slug })).toBeNull();
   }, 30000);
 
-  it("OrgUnit carry-over: only ACTIVE OrgUnits from the Team's own latest historical TeamSeason are copied — archived ones are excluded, multiple legitimate OrgUnits are preserved", async () => {
+  it("copies the latest earlier active placement with its explicit primary and never promotes a secondary", async () => {
     const base = randomFutureStartYearBand();
     const suffix = `${base}-orgunit`;
 
@@ -262,14 +262,29 @@ describe.skipIf(!canRun)(
     // Two legitimate active OrgUnits + one archived one on the SAME historical TeamSeason.
     await prisma.teamSeasonOrgUnit.createMany({
       data: [
-        { tenantId: tenant.id, teamSeasonId: historicalTeamSeason.id, orgUnitId: activeOrgUnitOne.id, isPrimary: true, displayOrder: 0 },
-        { tenantId: tenant.id, teamSeasonId: historicalTeamSeason.id, orgUnitId: activeOrgUnitTwo.id, isPrimary: false, displayOrder: 1 },
+        { tenantId: tenant.id, teamSeasonId: historicalTeamSeason.id, orgUnitId: activeOrgUnitOne.id, isPrimary: false, displayOrder: 0 },
+        { tenantId: tenant.id, teamSeasonId: historicalTeamSeason.id, orgUnitId: activeOrgUnitTwo.id, isPrimary: true, displayOrder: 1 },
         { tenantId: tenant.id, teamSeasonId: historicalTeamSeason.id, orgUnitId: archivedOrgUnit.id, isPrimary: false, displayOrder: 2 },
       ],
     });
 
     const targetSeason = await createSeason({ startYear: base });
     seasonIds.push(targetSeason.id);
+    const laterSeason = await createSeason({ startYear: base + 2 });
+    seasonIds.push(laterSeason.id);
+    const laterTeamSeason = await prisma.teamSeason.create({
+      data: { teamId: team.id, seasonId: laterSeason.id, displayName: team.name, status: "ACTIVE" },
+    });
+    await prisma.teamSeasonOrgUnit.create({
+      data: { tenantId: tenant.id, teamSeasonId: laterTeamSeason.id, orgUnitId: activeOrgUnitOne.id, isPrimary: true },
+    });
+
+    const preview = await getBulkRolloverCandidateTeams(tenant.id, targetSeason.id);
+    expect(preview.find(candidate => candidate.id === team.id)).toMatchObject({
+      hasOrgUnitHistory: true,
+      sourceSeasonName: historicalSeason.name,
+      needsPrimaryReview: false,
+    });
 
     const bulkResult = await bulkRegisterExistingTeamsForSeason({
       tenantId: tenant.id,
@@ -282,16 +297,31 @@ describe.skipIf(!canRun)(
 
     const carriedOrgUnits = await prisma.teamSeasonOrgUnit.findMany({
       where: { teamSeasonId: newTeamSeasonId },
-      select: { orgUnitId: true },
+      orderBy: { displayOrder: "asc" },
+      select: { orgUnitId: true, isPrimary: true },
     });
-    const carriedOrgUnitIds = carriedOrgUnits.map((o) => o.orgUnitId);
+    expect(carriedOrgUnits).toEqual([
+      { orgUnitId: activeOrgUnitOne.id, isPrimary: false },
+      { orgUnitId: activeOrgUnitTwo.id, isPrimary: true },
+    ]);
 
-    // Both active OrgUnits carried — multi-OrgUnit assignment preserved.
-    expect(carriedOrgUnitIds).toContain(activeOrgUnitOne.id);
-    expect(carriedOrgUnitIds).toContain(activeOrgUnitTwo.id);
-    // Archived OrgUnit never copied.
-    expect(carriedOrgUnitIds).not.toContain(archivedOrgUnit.id);
-    expect(carriedOrgUnitIds).toHaveLength(2);
+    await prisma.orgUnit.update({ where: { id: activeOrgUnitTwo.id }, data: { status: "ARCHIVED" } });
+    const nextSeason = await createSeason({ startYear: base + 1 });
+    seasonIds.push(nextSeason.id);
+    const nextPreview = await getBulkRolloverCandidateTeams(tenant.id, nextSeason.id);
+    expect(nextPreview.find(candidate => candidate.id === team.id)).toMatchObject({
+      hasOrgUnitHistory: true,
+      sourceSeasonName: targetSeason.name,
+      needsPrimaryReview: true,
+    });
+    const nextRollover = await bulkRegisterExistingTeamsForSeason({
+      tenantId: tenant.id, seasonId: nextSeason.id, teamIds: [team.id],
+    });
+    expect(nextRollover.outcomes[0]).toMatchObject({ status: "CREATED", needsPrimaryReview: true });
+    expect(await prisma.teamSeasonOrgUnit.findMany({
+      where: { teamSeasonId: nextRollover.outcomes[0].teamSeasonId! },
+      select: { orgUnitId: true, isPrimary: true },
+    })).toEqual([{ orgUnitId: activeOrgUnitOne.id, isPrimary: false }]);
   });
 
   it("OrgUnit carry-over: a cross-tenant OrgUnit reachable only via drifted historical data is never copied, but the Team is still registered (SEASON-01-C3 best-effort carry-over)", async () => {

@@ -11,6 +11,8 @@ type CandidateTeam = {
   name: string;
   slug: string;
   hasOrgUnitHistory: boolean;
+  sourceSeasonName?: string | null;
+  needsPrimaryReview?: boolean;
 };
 
 type BulkRolloverOutcome = {
@@ -24,6 +26,7 @@ type BulkRolloverOutcome = {
     | "REJECTED_INACTIVE"
     | "REJECTED_ERROR";
   hasOrgUnit?: boolean;
+  needsPrimaryReview?: boolean;
   message: string;
 };
 
@@ -260,7 +263,8 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
       {!loading && !result && candidates.length > 0 ? (
         <>
           <p className="mt-2 text-xs text-[var(--muted)]">
-            Alle verfügbaren Teams sind vorausgewählt. Passende Organisationseinheiten werden übernommen.
+            Alle verfügbaren Teams sind vorausgewählt. Passende Organisationseinheiten aus der letzten
+            früheren Team-Saison werden übernommen.
           </p>
           {candidates.length >= 5 && (
             <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2">
@@ -309,11 +313,14 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
                     className="h-4 w-4 rounded border-[var(--border-strong)]"
                   />
                   <span className="min-w-0 flex-[1_1_150px] [overflow-wrap:anywhere]">{team.name}</span>
-                  {!team.hasOrgUnitHistory ? (
-                    <span className="min-w-0 text-xs [overflow-wrap:anywhere] text-[var(--muted)]">
-                      Keine Organisationseinheit wird übernommen
-                    </span>
-                  ) : null}
+                  <span className="min-w-0 text-xs [overflow-wrap:anywhere] text-[var(--muted)]">
+                    {!team.hasOrgUnitHistory
+                      ? "Keine Organisationseinheit wird übernommen"
+                      : team.sourceSeasonName}
+                    {team.needsPrimaryReview && (
+                      <span className="block text-[var(--foreground)]">Hauptzuordnung prüfen</span>
+                    )}
+                  </span>
                 </label>
               </li>
             ))}
@@ -363,6 +370,9 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
                       (ohne Organisationseinheit)
                     </span>
                   ) : null}
+                  {outcome.needsPrimaryReview && (
+                    <span className="ml-1.5 text-xs text-[var(--muted)]">(Hauptzuordnung prüfen)</span>
+                  )}
                 </span>
                 <span className={`shrink-0 font-medium ${outcomeTone[outcome.status]}`}>
                   {outcomeLabel[outcome.status]}

@@ -14,6 +14,7 @@ afterEach(() => {
 const teams = Array.from({ length: 6 }, (_, i) => ({
   id: String(i), name: (i < 2 ? "Junioren " : "Aktive ") + i,
   slug: "group-" + i, hasOrgUnitHistory: i !== 5,
+  sourceSeasonName: i === 0 ? "Saison 2026/27" : null, needsPrimaryReview: i === 0,
 }));
 const response = { ok: true, json: async () => ({ candidates: teams }) };
 const button = (name: string) => screen.getByRole("button", { name });
@@ -25,6 +26,8 @@ it("scopes deselection to matches and reveals hidden choices before confirmation
   render(panel());
   fireEvent.click(button("Teams übernehmen"));
   const search = await screen.findByLabelText("Teams suchen");
+  expect(screen.getByText("Saison 2026/27")).toBeVisible();
+  expect(screen.getByText("Hauptzuordnung prüfen")).toBeVisible();
   expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(6);
   fireEvent.change(search, { target: { value: "junioren" } });
   expect(screen.getAllByRole("checkbox")).toHaveLength(2);

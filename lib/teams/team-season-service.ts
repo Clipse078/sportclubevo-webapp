@@ -260,8 +260,10 @@ export type WriteTeamSeasonInTxInput = {
   teamId: string;
   seasonId: string;
   tenantId: string;
-  /** Deduplicated, ordered list of OrgUnit IDs. First is primary. */
+  /** Deduplicated, ordered list of OrgUnit IDs. */
   uniqueOrgUnitIds: string[];
+  /** Undefined uses the first unit. Null leaves the primary unassigned. */
+  primaryOrgUnitId?: string | null;
   displayName: string;
   shortName: string | null;
   status: TeamSeasonStatus;
@@ -284,7 +286,7 @@ export type WriteTeamSeasonInTxInput = {
  * Rules:
  *   - IDs are omitted so Prisma uses @default(cuid()) — prevents ID collisions
  *     from synchronous Date.now() in map() when creating multiple OrgUnit rows.
- *   - First OrgUnit in uniqueOrgUnitIds is isPrimary = true.
+ *   - The first unit is primary unless an explicit primary value is supplied.
  *   - displayOrder follows the array index.
  *
  * Callers are responsible for all validation (OrgUnit existence, tenant match,
@@ -314,11 +316,14 @@ export async function writeTeamSeasonInTx(
     select: { id: true },
   });
 
+  const primaryOrgUnitId = input.primaryOrgUnitId === undefined
+    ? input.uniqueOrgUnitIds[0]
+    : input.primaryOrgUnitId;
   const orgUnitData = input.uniqueOrgUnitIds.map((orgUnitId, index) => ({
     tenantId: input.tenantId,
     teamSeasonId: teamSeason.id,
     orgUnitId,
-    isPrimary: index === 0,
+    isPrimary: orgUnitId === primaryOrgUnitId,
     displayOrder: index,
   }));
 

@@ -30,11 +30,11 @@ vi.mock("@/lib/db/prisma", () => ({
       count: vi.fn(),
     },
     team: {
+      findMany: vi.fn(),
       findUnique: vi.fn(),
       create: vi.fn(),
     },
     teamSeason: {
-      findFirst: vi.fn(),
       findUnique: vi.fn(),
       create: vi.fn(),
     },
@@ -50,7 +50,11 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 import { prisma } from "@/lib/db/prisma";
-import { bulkRegisterExistingTeamsForSeason, registerTeamSeason } from "../team-registration-service";
+import {
+  bulkRegisterExistingTeamsForSeason,
+  getBulkRolloverCandidateTeams,
+  registerTeamSeason,
+} from "../team-registration-service";
 
 // ── Fixtures ───────────────────────────────────────────────────────────────────
 
@@ -74,13 +78,45 @@ const baseInput: RegisterTeamInput = {
 };
 
 describe("bulk rollover visibility and scope", () => {
+  it("fetches candidate teams and their prior source in a single bounded team projection", async () => {
+    const targetStart = new Date("2025-07-01");
+    vi.mocked(prisma.season.findUnique).mockResolvedValue({ startDate: targetStart } as never);
+    vi.mocked(prisma.team.findMany).mockResolvedValue([{
+      id: TEAM_ID,
+      name: "Junioren",
+      slug: "junioren",
+      teamSeasons: [{
+        season: { name: "2024/25" },
+        orgUnits: [{ orgUnitId: ORG_UNIT_ID_1, isPrimary: false }],
+      }],
+    }] as never);
+
+    expect(await getBulkRolloverCandidateTeams(TENANT_A, SEASON_ID)).toEqual([{
+      id: TEAM_ID, name: "Junioren", slug: "junioren",
+      hasOrgUnitHistory: true, sourceSeasonName: "2024/25", needsPrimaryReview: true,
+    }]);
+    expect(prisma.team.findMany).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      where: { tenantId: TENANT_A, isActive: true, teamSeasons: { none: { seasonId: SEASON_ID } } },
+      select: expect.objectContaining({
+        teamSeasons: expect.objectContaining({
+          take: 1,
+          where: { status: "ACTIVE", season: { startDate: { lt: targetStart } } },
+          select: expect.objectContaining({
+            orgUnits: expect.objectContaining({ where: { tenantId: TENANT_A, orgUnit: { status: "ACTIVE", tenantId: TENANT_A } } }),
+          }),
+        }),
+      }),
+    }));
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it("registers a new private season through the canonical transaction without changing the team identity", async () => {
     const create = vi.fn().mockResolvedValue({ id: TEAM_SEASON_ID });
     const createMany = vi.fn();
     vi.mocked(prisma.team.findUnique).mockResolvedValue({
       id: TEAM_ID, tenantId: TENANT_A, name: "Junioren", isActive: true,
+      teamSeasons: [{ orgUnits: [{ orgUnitId: ORG_UNIT_ID_1, isPrimary: true }] }],
     } as never);
-    vi.mocked(prisma.teamSeason.findFirst).mockResolvedValue({ orgUnits: [{ orgUnitId: ORG_UNIT_ID_1 }] } as never);
     vi.mocked(prisma.$transaction).mockImplementation(async (write) => {
       if (typeof write !== "function") throw new Error("Expected a registration transaction.");
       return write({
@@ -110,10 +146,9 @@ describe("bulk rollover visibility and scope", () => {
       tenantId: TENANT_A, seasonId: SEASON_ID, teamIds: ["unavailable-team"],
     });
 
-    expect(prisma.team.findUnique).toHaveBeenCalledExactlyOnceWith({
+    expect(prisma.team.findUnique).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       where: { id: "unavailable-team", tenantId: TENANT_A },
-      select: { name: true, isActive: true },
-    });
+    }));
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(result.outcomes).toEqual([{
       teamId: "unavailable-team",
