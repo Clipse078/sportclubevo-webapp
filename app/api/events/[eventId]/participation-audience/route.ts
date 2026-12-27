@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { auth } from "@/auth";
+import { ClubEventAudienceAccessError, readLiveClubEventAudienceAccess } from "@/lib/events/club-event-participation-audience-access";
+import { Prisma } from "@prisma/client";
 import {
   addClubEventAudienceEntry,
   listClubEventAudienceEntries,
@@ -9,6 +10,10 @@ import { ensureClubEventParticipationResponses } from "@/lib/planning/load-club-
 import { resolveTenantKeyForCollaboration } from "@/lib/collaboration/resolve-tenant-key";
 import { appendClubEventParticipationAudienceCollaboration } from "@/lib/collaboration/club-event/club-event-participation-audience-collaboration";
 import type { EventParticipationAudienceKind } from "@prisma/client";
+
+function json(body: Record<string, unknown>, status = 200) {
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
+}
 
 type RouteContext = { params: Promise<{ eventId: string }> };
 
@@ -20,26 +25,33 @@ function parseKind(value: unknown): EventParticipationAudienceKind | null {
 }
 
 export async function GET(_request: Request, context: RouteContext) {
-  const session = await requireAnyPermission([PERMISSIONS.EVENTS_VIEW, PERMISSIONS.EVENTS_MANAGE]);
-  const tenantId = session.user?.activeTenantId;
-  if (!tenantId) return NextResponse.json({ error: "Tenant required" }, { status: 401 });
+  const session = await auth();
+  const tenantId = session?.user?.activeTenantId;
+  const userId = session?.user?.effectiveUserId ?? session?.user?.id;
+  if (!session?.user) return json({ error: "Nicht angemeldet." }, 401);
+  if (!tenantId || !userId || !(await readLiveClubEventAudienceAccess(tenantId, userId)).canView) {
+    return json({ error: "Kein Zugriff." }, 403);
+  }
 
   const { eventId } = await context.params;
   const entries = await listClubEventAudienceEntries(tenantId, eventId);
-  return NextResponse.json({ entries });
+  return json({ entries });
 }
 
 export async function POST(request: Request, context: RouteContext) {
-  const session = await requireAnyPermission([PERMISSIONS.EVENTS_MANAGE]);
-  const tenantId = session.user?.activeTenantId;
-  const userId = session.user?.id ?? null;
-  if (!tenantId) return NextResponse.json({ error: "Tenant required" }, { status: 401 });
+  const session = await auth();
+  const tenantId = session?.user?.activeTenantId;
+  const userId = session?.user?.effectiveUserId ?? session?.user?.id;
+  if (!session?.user) return json({ error: "Nicht angemeldet." }, 401);
+  if (!tenantId || !userId || !(await readLiveClubEventAudienceAccess(tenantId, userId)).canManage) {
+    return json({ error: "Kein Zugriff." }, 403);
+  }
 
   const { eventId } = await context.params;
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const kind = parseKind(body?.kind);
   if (!kind) {
-    return NextResponse.json({ error: "Invalid audience kind" }, { status: 400 });
+    return json({ error: "Ungültige Zielgruppenart." }, 400);
   }
 
   try {
@@ -67,9 +79,12 @@ export async function POST(request: Request, context: RouteContext) {
           requestBody: body,
         })
       : {};
-    return NextResponse.json({ entries, ...collaborationPayload }, { status: 201 });
+    return json({ entries, ...collaborationPayload }, 201);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
-    return NextResponse.json({ error: message }, { status: 422 });
+    if (err instanceof ClubEventAudienceAccessError) return json({ error: "Kein Zugriff." }, 403);
+    if (err instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(err.code)) {
+      return json({ error: "Die Zielgruppe wurde geändert. Bitte neu laden." }, 409);
+    }
+    return json({ error: "Zielgruppe konnte nicht gespeichert werden." }, 422);
   }
 }

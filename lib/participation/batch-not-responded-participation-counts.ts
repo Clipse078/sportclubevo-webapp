@@ -5,6 +5,8 @@
  * pathological dashboard SSR latency (N+1 participation resolution).
  */
 
+import { tenantStructuralPlayerSquadMemberWhere } from "@/lib/teams/player-squad-structural-filter";
+import { clubEventAudienceEntryWhere } from "@/lib/events/club-event-participation-audience-policy";
 import type { ParticipationResponseStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import type { ParticipationEventRef } from "@/lib/participation/types";
@@ -49,10 +51,7 @@ async function loadTeamSeasonSquadPersonIds(
   teamSeasonId: string,
 ): Promise<string[]> {
   const squad = await prisma.playerSquadMember.findMany({
-    where: {
-      teamSeasonId,
-      teamSeason: { team: { tenantId } },
-    },
+    where: tenantStructuralPlayerSquadMemberWhere(tenantId, teamSeasonId),
     select: { personId: true },
   });
   return sortPersonIds(squad.map((row) => row.personId));
@@ -125,7 +124,7 @@ async function resolveClubEventInviteePersonIdsBatched(
   if (eventIds.length === 0) return byEvent;
 
   const entries = await prisma.eventParticipationAudienceEntry.findMany({
-    where: { tenantId, eventId: { in: eventIds } },
+    where: clubEventAudienceEntryWhere(tenantId, eventIds),
     select: {
       eventId: true,
       kind: true,
@@ -267,6 +266,10 @@ export async function countNotRespondedParticipantsByContextEventId(
 ): Promise<Map<string, number>> {
   const result = new Map<string, number>();
   if (anchors.length === 0) return result;
+
+  if (anchors.some((anchor) => anchor.tenantId !== anchors[0]?.tenantId)) {
+    throw new Error("MIXED_TENANT_PARTICIPATION_ANCHORS");
+  }
 
   const clubAnchors = anchors.filter(
     (anchor) => anchor.participationEvent.eventKind === "CLUB_EVENT",

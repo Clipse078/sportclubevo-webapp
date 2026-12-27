@@ -2,6 +2,7 @@
 // review. The caller must establish current exact-tenant membership, effective
 // permission sources and canonical administrator assignment beforehand. Never
 // accept a client-provided snapshot as authority.
+import { clubEventAudienceCapabilities } from "@/lib/events/club-event-participation-audience-policy";
 import { PERMISSIONS as P } from "./permissions";
 import { canViewInboxMailboxSettings, inboxOperationCapabilities } from "@/lib/communication/inbox/authorization";
 import { directMessageScope } from "@/lib/communication/direct/route-access";
@@ -58,7 +59,7 @@ export function sponsorMessageCapabilities(effective: Sources, admin: boolean) {
   };
 }
 
-export function domainCapabilityReview(effective: Sources, admin: boolean) {
+export function domainCapabilityReview(effective: Sources & { platform?: readonly string[] }, admin: boolean) {
   return {
     sponsoring: sponsorDomainCapabilities(effective, admin),
     sponsorMessages: sponsorMessageCapabilities(effective, admin),
@@ -66,6 +67,7 @@ export function domainCapabilityReview(effective: Sources, admin: boolean) {
     templates: templateDomainCapabilities(effective, admin),
     directMessageScope: directMessageScope(effective),
     inboxOperations: inboxOperationCapabilities(effective),
+    clubEventAudience: clubEventAudienceCapabilities({ ...effective, platform: effective.platform ?? [] }),
     mailboxSettings: { canView: canViewInboxMailboxSettings(effective), denied: effective.denied.has(P.COMMUNICATION_INBOX_SETTINGS) },
     legacyAdministratorRule: admin,
   };

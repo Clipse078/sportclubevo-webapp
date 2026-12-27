@@ -29,3 +29,16 @@ export function structuralPlayerSquadMemberWhere(
 ): Prisma.PlayerSquadMemberWhereInput {
   return currentSeasonRosterPlayerSquadMemberWhere(teamSeasonId);
 }
+
+/** RSVP recipients use the same current roster population in detail and batch
+ * counters, without exposing foreign/inactive historical Person links. */
+export function tenantStructuralPlayerSquadMemberWhere(
+  tenantId: string,
+  teamSeasonId: string,
+): Prisma.PlayerSquadMemberWhereInput {
+  return {
+    ...currentSeasonRosterPlayerSquadMemberWhere(teamSeasonId),
+    teamSeason: { team: { tenantId, isActive: true, tenant: { status: "ACTIVE" } } },
+    person: { tenantId, isActive: true },
+  };
+}

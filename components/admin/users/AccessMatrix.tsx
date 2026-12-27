@@ -68,7 +68,7 @@ function WorkflowRolePrerequisites({ review }: { review: Review }) {
 function DomainCapabilities({ review }: { review: Review }) {
   const capabilities = review.domainCapabilities;
   if (!capabilities) return null;
-  const { sponsoring, sponsorMessages, communication, templates, inboxOperations, mailboxSettings, directMessageScope, legacyAdministratorRule } = capabilities;
+  const { sponsoring, sponsorMessages, communication, templates, inboxOperations, mailboxSettings, directMessageScope, clubEventAudience, legacyAdministratorRule } = capabilities;
   const rows = [
     ["Sponsoring · Lesen", sponsoring.canViewSponsorData],
     ["Sponsoring · Verwalten", sponsoring.canManageSponsorData],
@@ -83,6 +83,8 @@ function DomainCapabilities({ review }: { review: Review }) {
     ["Posteingang · Verwalten", inboxOperations.canManage],
     ["Posteingang · Antworten", inboxOperations.canReply],
     ["Postfach-Einstellungen · Separates Zugriffsrecht", mailboxSettings.canView],
+    ["Veranstaltungen · Zielgruppen lesen", clubEventAudience.canView],
+    ["Veranstaltungen · Zielgruppen verwalten", clubEventAudience.canManage],
     [directMessageScope === "SCOPED" ? "Direktnachrichten · Nur berechtigter Bereich" : "Direktnachrichten · Vereinsweiter Bereich", directMessageScope !== "NONE"],
   ] as const;
   return <details className={styles.group}>

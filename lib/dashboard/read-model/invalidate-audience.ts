@@ -1,3 +1,4 @@
+import { clubEventAudienceEntryWhere, type ClubEventAudienceReference } from "@/lib/events/club-event-participation-audience-policy";
 import { prisma } from "@/lib/db/prisma";
 import { notifyPersonalDashboardDomainMutation } from "./invalidate";
 
@@ -152,9 +153,11 @@ export async function notifyPersonalDashboardForSportingEvent(
 export async function notifyPersonalDashboardForClubEventAudience(
   tenantId: string,
   eventId: string,
+  previousEntries: readonly ClubEventAudienceReference[] = [],
 ): Promise<void> {
-  const entries = await prisma.eventParticipationAudienceEntry.findMany({
-    where: { tenantId, eventId: eventId.trim() },
+  const currentEntries = await prisma.eventParticipationAudienceEntry.findMany({
+    // Archiving an event must also invalidate previous participants.
+    where: clubEventAudienceEntryWhere(tenantId, [eventId.trim()], true),
     select: {
       kind: true,
       personId: true,
@@ -164,6 +167,7 @@ export async function notifyPersonalDashboardForClubEventAudience(
     },
   });
 
+  const entries = [...currentEntries, ...previousEntries];
   if (entries.length === 0) {
     return;
   }
