@@ -2,10 +2,6 @@ import type { NextResponse } from "next/server";
 import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 import type { NextRequest } from "next/server";
 import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
-import {
-  INBOX_MANAGE_PERMISSIONS,
-  INBOX_VIEW_PERMISSIONS,
-} from "@/lib/communication/inbox/route-access";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 import {
   bulkApplyCommunicationCenterOrganizationAction,
@@ -33,9 +29,9 @@ const USER_STATE_ACTIONS = new Set<InboxBulkUserStateAction>([
 ]);
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const access = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  const access = await requireInboxTenantRoute("VIEW");
   if (!access.ok) return access.response;
-  const { tenant, userId, tenantPermissions } = access;
+  const { tenant, userId, inboxOperations } = access;
 
   let body: unknown;
   try {
@@ -68,7 +64,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   try {
     if (ORGANIZATION_ACTIONS.has(action as InboxBulkOrganizationAction)) {
-      if (!INBOX_MANAGE_PERMISSIONS.some(key => tenantPermissions.includes(key))) {
+      if (!inboxOperations.canManage) {
         return privateInboxJson({ error: "Nicht autorisiert." }, 403);
       }
       const result = await bulkApplyCommunicationCenterOrganizationAction({

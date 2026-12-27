@@ -291,15 +291,17 @@ test("effective workflow explanation distinguishes live role prerequisites from 
 test("effective module access explains legacy administrator fallback and explicit sensitive denial without editing", async () => {
   actions.readAccessMatrix.mockResolvedValue({review:{...review,role:"TENANT_ADMIN",editable:[],
     domainCapabilities:domainCapabilityReview({
-      tenant:[],denied:new Set([P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.COMMUNICATION_INBOX_SETTINGS]),
+      tenant:[P.USERS_MANAGE_MEMBERSHIPS],denied:new Set([P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.COMMUNICATION_INBOX_SETTINGS, P.COMMUNICATION_INBOX_REPLY]),
     },true),
   }});
   const user=await open();
   await user.click(await screen.findByText("Effektiver Zugriff"));
-  await user.click(screen.getByText(/Modulzugriff · 6 von 9 Funktionen/));
+  await user.click(screen.getByText(/Modulzugriff · 9 von 12 Funktionen/));
   expect(screen.getByText("Sponsoring · Verwalten").parentElement?.textContent).toContain("Modulregel erlaubt");
   expect(screen.getByText(/Empfängerbezogene Auswertung/).parentElement?.textContent).toContain("Modulregel verweigert · Explizite Einzelsperre");
   expect(screen.getByText(/Postfach-Einstellungen · Separates Zugriffsrecht/).parentElement?.textContent).toContain("Modulregel verweigert · Explizite Einzelsperre");
+  expect(screen.getByText("Posteingang · Antworten").parentElement?.textContent).toContain("Modulregel verweigert · Explizite Einzelsperre");
+  expect(screen.getByText("Posteingang · Verwalten").parentElement?.textContent).toContain("Modulregel erlaubt");
   expect(screen.getByText(/bestehende Administratorregel/)).toBeTruthy();
   expect(screen.queryByRole("switch")).toBeNull();
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();

@@ -157,7 +157,6 @@ test("mailbox settings are separate from ordinary inbox and template access, and
 
 test("real fresh membership and role snapshot controls the shared inbox route independently of the mocked generic route gate", async () => {
   const { requireInboxTenantRoute } = await import("../../lib/communication/inbox/tenant-route-access");
-  const { INBOX_VIEW_PERMISSIONS, INBOX_MANAGE_PERMISSIONS, INBOX_REPLY_PERMISSIONS } = await import("../../lib/communication/inbox/authorization");
   const check = async keys => {
     const result = await requireInboxTenantRoute(keys);
     if (!result.ok) {
@@ -169,21 +168,21 @@ test("real fresh membership and role snapshot controls the shared inbox route in
   const previous = state.user;
   try {
     state.user={id:"platform",activeTenantId:"club"};
-    expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(false);
+    expect(await check("VIEW")).toBe(false);
     state.user={id:"sender",activeTenantId:"club"};
-    expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(false);
+    expect(await check("VIEW")).toBe(false);
     const grant = await db.userPermissionOverride.create({data:{userId:"sender",tenantId:"club",permissionId:P.COMMUNICATION_INBOX_VIEW,effect:"ALLOW"}});
     try {
-      expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(true);
-      expect(await check(INBOX_MANAGE_PERMISSIONS)).toBe(false);
-      expect(await check(INBOX_REPLY_PERMISSIONS)).toBe(false);
+      expect(await check("VIEW")).toBe(true);
+      expect(await check("MANAGE")).toBe(false);
+      expect(await check("REPLY")).toBe(false);
       state.inboxScope={id:"other",key:"other"};
-      expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(false);
+      expect(await check("VIEW")).toBe(false);
       state.inboxScope={id:"club",key:"other"};
-      expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(false);
+      expect(await check("VIEW")).toBe(false);
       state.inboxScope={id:"club",key:"club"};
       await db.tenantMembership.update({where:{tenantId_userId:{tenantId:"club",userId:"sender"}},data:{isActive:false}});
-      try { expect(await check(INBOX_VIEW_PERMISSIONS)).toBe(false); }
+      try { expect(await check("VIEW")).toBe(false); }
       finally { await db.tenantMembership.update({where:{tenantId_userId:{tenantId:"club",userId:"sender"}},data:{isActive:true}}); }
     } finally { await db.userPermissionOverride.delete({where:{id:grant.id}}); }
   } finally { state.user=previous; state.inboxScope={id:"club",key:"club"}; }
@@ -210,4 +209,33 @@ test("direct-message discovery, effective review and actual scope respect an exp
     try { await check("admin","SCOPED"); } finally { await db.userPermissionOverride.delete({where:{id:grant.id}}); }
   });
   expect(await resolveLiveDirectMessageScope({tenantId:"other",userId:"admin"})).toBe("NONE");
+});
+
+
+test("reply and manage denial bind workspace, operation route, actual service and authorized rights review", async () => {
+  const { getRequestCommunicationWorkspaceAccess } = await import("../../lib/communication/request-workspace-access");
+  const { readLiveInboxOperations, assertCurrentInboxReplyPermission } = await import("../../lib/communication/inbox/reply-permission");
+  const { requireInboxTenantRoute } = await import("../../lib/communication/inbox/tenant-route-access");
+  const previous = state.user;
+  try {
+    state.user={id:"admin",activeTenantId:"club"};
+    const check = async (canManage, canReply) => {
+      const expected = {canView:true,canManage,canReply};
+      const workspace = await getRequestCommunicationWorkspaceAccess("admin","club","club");
+      const review=await readAccessMatrix("club","admin");
+      expect(workspace.inboxOperations).toMatchObject(expected);
+      expect(review.review.domainCapabilities.inboxOperations).toEqual(workspace.inboxOperations);
+      expect(await readLiveInboxOperations("club","admin")).toMatchObject(expected);
+      expect((await requireInboxTenantRoute("VIEW")).ok).toBe(true);
+      expect((await requireInboxTenantRoute("MANAGE")).ok).toBe(canManage);
+      expect((await requireInboxTenantRoute("REPLY")).ok).toBe(canReply);
+      if (canReply) await expect(assertCurrentInboxReplyPermission("club","admin")).resolves.toBeUndefined();
+      else await expect(assertCurrentInboxReplyPermission("club","admin")).rejects.toMatchObject({code:"FORBIDDEN"});
+    };
+    await check(true,true);
+    await deny("admin",P.COMMUNICATION_INBOX_REPLY,async()=>await check(true,false));
+    await deny("admin",P.COMMUNICATION_INBOX_MANAGE,async()=>await check(false,true));
+    await expect(assertCurrentInboxReplyPermission("club","platform")).rejects.toMatchObject({code:"FORBIDDEN"});
+    await expect(assertCurrentInboxReplyPermission("other","admin")).rejects.toMatchObject({code:"FORBIDDEN"});
+  } finally { state.user=previous; }
 });

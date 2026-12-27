@@ -68,7 +68,7 @@ function WorkflowRolePrerequisites({ review }: { review: Review }) {
 function DomainCapabilities({ review }: { review: Review }) {
   const capabilities = review.domainCapabilities;
   if (!capabilities) return null;
-  const { sponsoring, communication, templates, mailboxSettings, directMessageScope, legacyAdministratorRule } = capabilities;
+  const { sponsoring, communication, templates, inboxOperations, mailboxSettings, directMessageScope, legacyAdministratorRule } = capabilities;
   const rows = [
     ["Sponsoring · Lesen", sponsoring.canViewSponsorData],
     ["Sponsoring · Verwalten", sponsoring.canManageSponsorData],
@@ -77,6 +77,9 @@ function DomainCapabilities({ review }: { review: Review }) {
     ["Empfängerbezogene Auswertung · Separates Zugriffsrecht", communication.canViewEngagementDetail],
     ["Vorlagen · Lesen", templates.canView],
     ["Vorlagen · Verwalten", templates.canManage],
+    ["Posteingang · Lesen", inboxOperations.canView],
+    ["Posteingang · Verwalten", inboxOperations.canManage],
+    ["Posteingang · Antworten", inboxOperations.canReply],
     ["Postfach-Einstellungen · Separates Zugriffsrecht", mailboxSettings.canView],
     [directMessageScope === "SCOPED" ? "Direktnachrichten · Nur berechtigter Bereich" : "Direktnachrichten · Vereinsweiter Bereich", directMessageScope !== "NONE"],
   ] as const;
@@ -89,7 +92,9 @@ function DomainCapabilities({ review }: { review: Review }) {
     {rows.map(([name, allowed]) => <div key={name}>
       <b>{name}</b><small>{allowed ? "Modulregel erlaubt" : "Modulregel verweigert"}
         {((name.startsWith("Empfängerbezogene") && communication.engagementDetailDenied) ||
-          (name.startsWith("Postfach-Einstellungen") && mailboxSettings.denied)) && " · Explizite Einzelsperre"}
+          (name.startsWith("Postfach-Einstellungen") && mailboxSettings.denied) ||
+          (name === "Posteingang · Antworten" && inboxOperations.replyDenied) ||
+          (name === "Posteingang · Verwalten" && inboxOperations.manageDenied)) && " · Explizite Einzelsperre"}
       </small>
     </div>)}
     <small>Veröffentlichung, Zustellung, Datenschutz, Fallfreigabe und Dokumentenscan bleiben eigene Prüfungen.</small>

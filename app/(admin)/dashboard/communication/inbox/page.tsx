@@ -6,8 +6,6 @@ import { CommunicationContentSurface } from "@/components/admin/communication/sh
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { PageShell } from "@/components/ui/page";
 import {
-  INBOX_MANAGE_PERMISSIONS,
-  INBOX_REPLY_PERMISSIONS,
   INBOX_VIEW_PERMISSIONS,
 } from "@/lib/communication/inbox/authorization";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
@@ -17,13 +15,6 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-function tenantHasAnyPermission(
-  tenantPermissions: readonly string[],
-  required: readonly string[],
-): boolean {
-  return required.some((permission) => tenantPermissions.includes(permission));
-}
-
 export default async function CommunicationInboxPage() {
   const session = await requireAnyPermission(INBOX_VIEW_PERMISSIONS);
   const tenant = await getActiveTenant();
@@ -31,11 +22,10 @@ export default async function CommunicationInboxPage() {
   const tenantId = tenant.id;
   const workspace = await getRequestCommunicationWorkspaceAccess(session.user.id, tenant.id, tenant.key);
   if (!workspace?.access.inbox) redirect("/dashboard");
-  const tenantPermissions = workspace.tenantPermissions;
   const stage = getRuntimeEnvironment().isAcceptance;
   const canSettings = workspace.mailboxSettings;
-  const canReply = !stage && tenantHasAnyPermission(tenantPermissions, INBOX_REPLY_PERMISSIONS);
-  const canManage = tenantHasAnyPermission(tenantPermissions, INBOX_MANAGE_PERMISSIONS);
+  const canReply = !stage && workspace.inboxOperations.canReply;
+  const canManage = workspace.inboxOperations.canManage;
 
   const settingsAction = canSettings ? (
     <Link

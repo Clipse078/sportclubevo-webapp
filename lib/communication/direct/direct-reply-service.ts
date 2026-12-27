@@ -39,6 +39,7 @@ export async function replyToSceDirectConversation(input: {
   if (getRuntimeEnvironment().isAcceptance) {
     throw new CommunicationCenterError("OUTBOUND_DISABLED", "Versand auf STAGE gesperrt.");
   }
+  await assertCurrentInboxReplyPermission(input.tenantId, input.actorUserId);
   const bodyText = input.bodyText.trim();
   if (!bodyText) {
     throw new CommunicationCenterError("INVALID_INPUT", "Nachrichtentext ist erforderlich.");
@@ -153,10 +154,10 @@ export async function replyToSceDirectConversation(input: {
 
   const sentAt = new Date();
   const { tenantId, actorUserId } = input;
-  await assertCurrentInboxReplyPermission(tenantId, actorUserId);
   let message;
   try {
     message = await prisma.$transaction(async tx => {
+      await assertCurrentInboxReplyPermission(tenantId, actorUserId, tx);
       const thread = await tx.communicationCenterConversation.findFirst({
         where: {
           id: conversation.id, tenantId, channel: "SCE", repliesAllowed: true, matchedPersonId,
@@ -214,6 +215,7 @@ export async function replyToSceDirectConversation(input: {
     }, { isolationLevel: "Serializable" });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && ["P2002", "P2034"].includes(String(error.code))) {
+      await assertCurrentInboxReplyPermission(tenantId, actorUserId);
       const competing = await findExisting();
       if (competing) return competing;
       throw changedReplyAudience();

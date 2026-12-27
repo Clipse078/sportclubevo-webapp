@@ -2,7 +2,6 @@ import type { NextResponse } from "next/server";
 import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 import { CommunicationCenterConversationStatus } from "@prisma/client";
 import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
-import { INBOX_MANAGE_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 import { setCommunicationCenterConversationStatus } from "@/lib/communication/inbox/conversation-service";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 
@@ -11,7 +10,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ conversationId: string }> };
 
 export async function POST(request: Request, { params }: Params): Promise<NextResponse> {
-  const access = await requireInboxTenantRoute(INBOX_MANAGE_PERMISSIONS);
+  const access = await requireInboxTenantRoute("MANAGE");
   if (!access.ok) return access.response;
   const { tenant, userId: actorUserId } = access;
   const { conversationId } = await params;

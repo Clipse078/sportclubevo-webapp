@@ -1,6 +1,5 @@
 import type { NextResponse } from "next/server";
 import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
-import { INBOX_REPLY_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 import {
   getCommunicationCenterReplyAttemptStatus,
   replyToCommunicationCenterConversation,
@@ -13,7 +12,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ conversationId: string }> };
 
 export async function POST(request: Request, { params }: Params): Promise<NextResponse> {
-  const access = await requireInboxTenantRoute(INBOX_REPLY_PERMISSIONS);
+  const access = await requireInboxTenantRoute("REPLY");
   if (!access.ok) return access.response;
   const { tenant, userId: actorUserId } = access;
   const { conversationId } = await params;
@@ -27,10 +26,17 @@ export async function POST(request: Request, { params }: Params): Promise<NextRe
     return privateInboxJson({ error: "Antwortschlüssel erforderlich." }, 400);
   }
   if (body.operation === "STATUS") {
-    const result = await getCommunicationCenterReplyAttemptStatus({
-      tenantId: tenant.id, conversationId, actorUserId, idempotencyKey,
-    });
-    return privateInboxJson(result);
+    try {
+      const result = await getCommunicationCenterReplyAttemptStatus({
+        tenantId: tenant.id, conversationId, actorUserId, idempotencyKey,
+      });
+      return privateInboxJson(result);
+    } catch (error) {
+      if (error instanceof CommunicationCenterError && error.code === "FORBIDDEN") {
+        return privateInboxJson({ error: "Nicht autorisiert." }, 403);
+      }
+      throw error;
+    }
   }
   if (body.operation !== undefined) {
     return privateInboxJson({ error: "Ungültige Aktion." }, 400);

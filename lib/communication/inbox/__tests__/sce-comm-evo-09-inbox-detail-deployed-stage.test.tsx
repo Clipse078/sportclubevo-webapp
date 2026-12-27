@@ -30,7 +30,7 @@ vi.mock("@/lib/tenants/active-tenant", () => ({
   getActiveTenant: vi.fn(async () => ({ id: "tenant-fca", key: "fca" })),
 }));
 vi.mock("@/lib/communication/request-workspace-access", () => ({
-  getRequestCommunicationWorkspaceAccess: async () => ({ access: { inbox: true }, tenantPermissions: ["communication.inbox.view"] }),
+  getRequestCommunicationWorkspaceAccess: async () => ({ access: { inbox: true }, tenantPermissions: ["communication.inbox.view"], inboxOperations: {canView:true,canManage:false,canReply:false} }),
 }));
 vi.mock("@/auth", () => ({
   auth: vi.fn(async () => ({ user: { id: "user-admin" } })),

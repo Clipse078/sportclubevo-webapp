@@ -48,10 +48,15 @@ import { POST as star } from "@/app/api/communication/inbox/conversations/[conve
 import { POST as organize } from "@/app/api/communication/inbox/conversations/[conversationId]/organization/route";
 import { POST as bulk } from "@/app/api/communication/inbox/conversations/bulk/route";
 import { GET as prefs, PUT as savePrefs, DELETE as resetPrefs } from "@/app/api/communication/inbox/workspace-preferences/route";
+import { inboxOperationCapabilities } from "@/lib/communication/inbox/authorization";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { POST as send } from "@/app/api/communication/direct/send/route";
 import { GET as recipients } from "@/app/api/communication/direct/recipients/route";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
+
+function inboxSnapshot(tenant: string[], denied = new Set<string>()) {
+  return { access: { inbox: true }, tenantPermissions: tenant, inboxOperations: inboxOperationCapabilities({ tenant, denied }) };
+}
 
 const params = { params: Promise.resolve({ conversationId: "fixture-thread" }) };
 const url = "https://fixture.example.test/api/communication/inbox/conversations";
@@ -62,7 +67,7 @@ beforeEach(() => {
   fake.acceptance = false;
   fake.auth.mockResolvedValue({ user: { id: "reader" } });
   fake.allow.mockResolvedValue({ user: { id: "reader" } });
-  fake.workspace.mockResolvedValue({access:{inbox:true},tenantPermissions:[P.COMMUNICATION_INBOX_VIEW,P.COMMUNICATION_INBOX_REPLY,P.COMMUNICATION_INBOX_MANAGE]});
+  fake.workspace.mockResolvedValue(inboxSnapshot([P.COMMUNICATION_INBOX_VIEW,P.COMMUNICATION_INBOX_REPLY,P.COMMUNICATION_INBOX_MANAGE]));
   fake.prefsSave.mockResolvedValue({ok:true,preference:{layout:"STANDARD"}});
   fake.counts.mockResolvedValue({INBOX:0});
   fake.bulkUser.mockResolvedValue({updated:1});
@@ -160,7 +165,7 @@ it.each([null, { access: { inbox: false }, tenantPermissions: [] }, { access: { 
 });
 
 it("retains reader personal operations but rejects manage and reply direct requests", async () => {
-  fake.workspace.mockResolvedValue({access:{inbox:true},tenantPermissions:[P.COMMUNICATION_INBOX_VIEW]});
+  fake.workspace.mockResolvedValue(inboxSnapshot([P.COMMUNICATION_INBOX_VIEW]));
   const permitted = await Promise.all([markRead(body({markAs:"read"}),params),star(body({starred:true}),params),
     bulk(bulkBody("MARK_READ")),prefs(),savePrefs(body({layout:"STANDARD"})),resetPrefs()]);
   for (const response of permitted) {
@@ -194,4 +199,29 @@ it("explicit direct-message denial blocks old search and dispatch endpoints even
   }
   expect(fake.send).not.toHaveBeenCalled();
   expect(fake.recipientSearch).not.toHaveBeenCalled();
+});
+
+
+it("an explicit reply or manage denial defeats independent legacy route grants", async () => {
+  fake.workspace.mockResolvedValue(inboxSnapshot([P.USERS_MANAGE_MEMBERSHIPS],
+    new Set([P.COMMUNICATION_INBOX_REPLY, P.COMMUNICATION_INBOX_MANAGE])));
+  const blocked = await Promise.all([
+    reply(request('{"idempotencyKey":"key","bodyText":"Fixture"}'), params),
+    reply(request('{"operation":"STATUS","idempotencyKey":"key"}'), params),
+    bulk(bulkBody("ARCHIVE")), assign(body({assignedToUserId:"reader"}), params),
+  ]);
+  expect(blocked.map(response => response.status)).toEqual([403,403,403,403]);
+  expect(fake.status).not.toHaveBeenCalled();
+  expect(fake.reply).not.toHaveBeenCalled();
+  expect(fake.bulkOrg).not.toHaveBeenCalled();
+  expect(fake.assign).not.toHaveBeenCalled();
+  expect((await markRead(body({markAs:"read"}), params)).status).toBe(200);
+});
+
+it("turns a reply-status service revocation into a private forbidden response", async () => {
+  fake.status.mockRejectedValueOnce(new CommunicationCenterError("FORBIDDEN","Private fixture"));
+  const response = await reply(request('{"operation":"STATUS","idempotencyKey":"key"}'), params);
+  expect(response.status).toBe(403);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(await response.json()).toEqual({ error:"Nicht autorisiert." });
 });

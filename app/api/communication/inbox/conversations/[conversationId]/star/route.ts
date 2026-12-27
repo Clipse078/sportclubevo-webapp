@@ -1,7 +1,6 @@
 import type { NextResponse } from "next/server";
 import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
-import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/route-access";
 import { setCommunicationCenterConversationStarred } from "@/lib/communication/inbox/user-conversation-state-service";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 
@@ -10,7 +9,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ conversationId: string }> };
 
 export async function POST(request: Request, { params }: Params): Promise<NextResponse> {
-  const access = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  const access = await requireInboxTenantRoute("VIEW");
   if (!access.ok) return access.response;
   const { tenant, userId: userId } = access;
 

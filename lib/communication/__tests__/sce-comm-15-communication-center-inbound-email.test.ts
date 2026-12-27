@@ -32,6 +32,7 @@ import {
 } from "@/lib/communication/inbox/authorization";
 
 const prismaMocks = vi.hoisted(() => ({
+  tenant: {findFirst: vi.fn()},
   communicationCenterMailbox: {
     findMany: vi.fn(),
     findFirst: vi.fn(),
@@ -73,7 +74,7 @@ const connectorMocks = vi.hoisted(() => ({
 
 const replyRights = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
-  createEffectivePermissionResolver: () => ({ getEffectivePermissions: replyRights }),
+  readFreshRecordSources: replyRights,
 }));
 
 const transportMocks = vi.hoisted(() => ({
@@ -145,7 +146,8 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     vi.clearAllMocks();
     prismaMocks.communicationCenterMessage.findFirst.mockReset();
     prismaMocks.communicationCenterConversation.findFirst.mockReset();
-    replyRights.mockReset().mockResolvedValue({ platform: [], tenant: [] });
+    replyRights.mockReset().mockResolvedValue({ platform: [], tenant: [PERMISSIONS.COMMUNICATION_INBOX_REPLY], denied: new Set() });
+    prismaMocks.tenant.findFirst.mockResolvedValue({key:"tenant-a"});
     process.env.SCE_COMMUNICATION_ENCRYPTION_KEY = COMMUNICATION_SECRET_CRYPTO_TEST_KEY_BASE64;
     prismaMocks.userCommunicationPersonalSignature.findUnique.mockResolvedValue(null);
     prismaMocks.platformCommunication.findFirst.mockResolvedValue(null);
@@ -636,7 +638,7 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
 
   describe("outbound reply status", () => {
     beforeEach(() => {
-      replyRights.mockResolvedValue({ platform: [], tenant: [PERMISSIONS.COMMUNICATION_INBOX_REPLY] });
+      replyRights.mockResolvedValue({ platform: [], tenant: [PERMISSIONS.COMMUNICATION_INBOX_REPLY], denied: new Set() });
       prismaMocks.communicationCenterMessage.create.mockReset();
       prismaMocks.communicationCenterMessage.update.mockReset();
       prismaMocks.communicationCenterConversation.update.mockReset();
@@ -697,11 +699,11 @@ describe("SCE-COMM-15 Communication Center inbound email", () => {
     });
 
     it("checks the current actor again after reservation and blocks a revoked reply", async () => {
-      replyRights.mockResolvedValue({ tenant: [], platform: [] });
+      replyRights.mockResolvedValueOnce({tenant:[PERMISSIONS.COMMUNICATION_INBOX_REPLY],denied:new Set()}).mockResolvedValueOnce({tenant:[PERMISSIONS.COMMUNICATION_INBOX_REPLY],denied:new Set()}).mockResolvedValueOnce({ tenant: [], platform: [], denied:new Set() });
       await expect(replyToCommunicationCenterConversation(input)).resolves.toMatchObject({
         status: "FAILED", deliveryError: "FORBIDDEN",
       });
-      expect(replyRights).toHaveBeenCalledWith({ tenantId: "tenant-a", userId: "user-1" });
+      expect(replyRights).toHaveBeenCalledWith(expect.anything(), { tenantId: "tenant-a", tenantKey:"tenant-a", userId: "user-1" });
       expect(transportMocks.sendOutboundEmail).not.toHaveBeenCalled();
     });
 

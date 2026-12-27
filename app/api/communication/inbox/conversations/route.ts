@@ -1,6 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
-import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/route-access";
 import {
   listCommunicationCenterConversations,
   listCommunicationCenterMailboxCounts,
@@ -15,7 +14,7 @@ import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const access = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  const access = await requireInboxTenantRoute("VIEW");
   if (!access.ok) return access.response;
   const { tenant, userId: userId } = access;
 

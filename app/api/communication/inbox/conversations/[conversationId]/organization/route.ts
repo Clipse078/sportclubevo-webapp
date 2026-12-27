@@ -1,7 +1,6 @@
 import type { NextResponse } from "next/server";
 import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
-import { INBOX_MANAGE_PERMISSIONS } from "@/lib/communication/inbox/route-access";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 import {
   archiveCommunicationCenterConversation,
@@ -16,7 +15,7 @@ type Params = { params: Promise<{ conversationId: string }> };
 type OrganizationAction = "ARCHIVE" | "RESTORE_TO_INBOX" | "TRASH" | "RESTORE_FROM_TRASH";
 
 export async function POST(request: Request, { params }: Params): Promise<NextResponse> {
-  const access = await requireInboxTenantRoute(INBOX_MANAGE_PERMISSIONS);
+  const access = await requireInboxTenantRoute("MANAGE");
   if (!access.ok) return access.response;
   const { tenant, userId: userId } = access;
 

@@ -39,6 +39,7 @@ export async function getCommunicationCenterReplyAttemptStatus(input: {
   actorUserId: string;
   idempotencyKey: string;
 }): Promise<{ status: "NOT_RECORDED" } | Pick<ReplyToConversationResult, "messageId" | "status">> {
+  await assertCurrentInboxReplyPermission(input.tenantId, input.actorUserId);
   const message = await prisma.communicationCenterMessage.findFirst({
     where: {
       tenantId: input.tenantId,
@@ -108,6 +109,7 @@ export async function replyToCommunicationCenterConversation(input: {
   attachmentIds?: readonly string[];
   expectedInboundMessageId?: string;
 }): Promise<ReplyToConversationResult> {
+  await assertCurrentInboxReplyPermission(input.tenantId, input.actorUserId);
   const attachmentIds = [...new Set((input.attachmentIds ?? []).filter(Boolean))];
   let bodyText = input.bodyText.trim();
   if (!bodyText && attachmentIds.length === 0) {
@@ -305,6 +307,7 @@ export async function replyToCommunicationCenterConversation(input: {
     ? conversation.subject
     : `Re: ${conversation.subject ?? "(Kein Betreff)"}`;
 
+  await assertCurrentInboxReplyPermission(input.tenantId, input.actorUserId);
   await reactivateCommunicationCenterConversationToInboxOnReply({
     tenantId: input.tenantId,
     conversationId: conversation.id,

@@ -19,10 +19,10 @@ vi.mock("@/lib/tenants/active-tenant", () => ({
 }));
 vi.mock("@/lib/communication/request-workspace-access", () => ({
   getRequestCommunicationWorkspaceAccess: async () => {
-    const { tenant } = await mocks.getRequestEffectivePermissions();
-    const { canViewInboxMailboxSettings, tenantPermissionsIncludeInboxView } = await import("@/lib/communication/inbox/authorization");
+    const { tenant, denied = new Set<string>() } = await mocks.getRequestEffectivePermissions();
+    const { canViewInboxMailboxSettings, tenantPermissionsIncludeInboxView, inboxOperationCapabilities } = await import("@/lib/communication/inbox/authorization");
     return { tenantPermissions: tenant, access: { inbox: tenantPermissionsIncludeInboxView(tenant) },
-      mailboxSettings: canViewInboxMailboxSettings({ tenant, denied: new Set() }) };
+      mailboxSettings: canViewInboxMailboxSettings({ tenant, denied }), inboxOperations: inboxOperationCapabilities({tenant, denied}) };
   },
 }));
 

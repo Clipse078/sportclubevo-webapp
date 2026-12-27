@@ -2,7 +2,6 @@ import type { NextResponse } from "next/server";
 import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 import type { NextRequest } from "next/server";
 import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
-import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/route-access";
 import {
   loadCommunicationInboxWorkspacePreference,
   resetCommunicationInboxWorkspacePreference,
@@ -12,7 +11,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<NextResponse> {
-  const actor = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  const actor = await requireInboxTenantRoute("VIEW");
   if (!actor.ok) return actor.response;
 
   const preference = await loadCommunicationInboxWorkspacePreference(
@@ -23,7 +22,7 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function PUT(request: NextRequest): Promise<NextResponse> {
-  const actor = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  const actor = await requireInboxTenantRoute("VIEW");
   if (!actor.ok) return actor.response;
 
   const payload: unknown = await request.json().catch(() => null);
@@ -53,7 +52,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
 }
 
 export async function DELETE(): Promise<NextResponse> {
-  const actor = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  const actor = await requireInboxTenantRoute("VIEW");
   if (!actor.ok) return actor.response;
 
   const preference = await resetCommunicationInboxWorkspacePreference(

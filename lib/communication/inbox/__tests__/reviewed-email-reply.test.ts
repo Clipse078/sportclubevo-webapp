@@ -8,12 +8,13 @@ const fake = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  tenant: {findFirst: async () => ({key:"test-club"})},
   communicationCenterConversation: { findFirst: fake.initial, update: fake.refresh },
   communicationCenterMessage: { findFirst: fake.existing, create: fake.reserve, update: fake.persist },
 } }));
 vi.mock("@/lib/env", () => ({ getRuntimeEnvironment: () => ({ isAcceptance: fake.acceptance }) }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
-  createEffectivePermissionResolver: () => ({ getEffectivePermissions: fake.permission }),
+  readFreshRecordSources: fake.permission,
 }));
 vi.mock("@/lib/communication/direct/direct-message-service", () => ({
   assertConversationAllowsReplies: async () => ({ channel: "EMAIL", repliesAllowed: true }),
@@ -67,7 +68,7 @@ beforeEach(() => {
   fake.last.mockResolvedValue({ mailbox, messages: [inbound] });
   fake.signature.mockImplementation(async ({ messageBody }) => ({ bodyText: messageBody, freeze: null }));
   fake.readiness.mockResolvedValue({ ready: true });
-  fake.permission.mockResolvedValue({ tenant: [INBOX_REPLY_PERMISSIONS[0]], platform: [] });
+  fake.permission.mockResolvedValue({ tenant: [INBOX_REPLY_PERMISSIONS[0]], platform: [], denied:new Set() });
   fake.reserve.mockResolvedValue({ id: "outbound-1" });
   fake.transport.mockResolvedValue({ messageId: "mock-provider-id" });
   fake.attachments.mockResolvedValue([]);
@@ -117,10 +118,10 @@ it.each([
 });
 
 it("rechecks the authenticated author's reply permissions before transport", async () => {
-  fake.permission.mockResolvedValueOnce({ tenant: [], platform: [] });
+  fake.permission.mockResolvedValueOnce({ tenant: [INBOX_REPLY_PERMISSIONS[0]], denied:new Set() }).mockResolvedValueOnce({ tenant: [INBOX_REPLY_PERMISSIONS[0]], denied:new Set() }).mockResolvedValueOnce({ tenant: [], platform: [], denied:new Set() });
   const result = await replyToCommunicationCenterConversation(input);
   expect(result).toMatchObject({ status: "FAILED", deliveryError: "FORBIDDEN" });
-  expect(fake.permission).toHaveBeenCalledWith({ userId: input.actorUserId, tenantId: input.tenantId });
+  expect(fake.permission).toHaveBeenCalledWith(expect.anything(), { userId: input.actorUserId, tenantId: input.tenantId, tenantKey: "test-club" });
   expect(fake.transport).not.toHaveBeenCalled();
 });
 
@@ -133,4 +134,16 @@ it("passes only the one reviewed address to a mocked transport inside the same t
   expect(fake.transport).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     to: inbound.fromAddress, from: mailbox.emailAddress, requireExactFrom: true,
   }));
+});
+
+
+it("rejects direct service reads and dispatch before record access after an explicit reply denial", async () => {
+  fake.permission.mockResolvedValue({ tenant: ["communication.inbox.manage","users.manage_memberships"],
+    platform: [], denied: new Set([INBOX_REPLY_PERMISSIONS[0]]) });
+  await expect(replyToCommunicationCenterConversation(input)).rejects.toMatchObject({code:"FORBIDDEN"});
+  await expect(getCommunicationCenterReplyAttemptStatus(input)).rejects.toMatchObject({code:"FORBIDDEN"});
+  expect(fake.initial).not.toHaveBeenCalled();
+  expect(fake.existing).not.toHaveBeenCalled();
+  expect(fake.reserve).not.toHaveBeenCalled();
+  expect(fake.transport).not.toHaveBeenCalled();
 });

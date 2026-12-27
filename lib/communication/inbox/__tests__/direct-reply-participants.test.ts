@@ -64,6 +64,7 @@ it("records a reply for exactly the eligible, existing recipients in one transac
   expect(result).toEqual({ messageId: "thread-reply", status: "SENT" });
   expect(f.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
   expect(f.permission).toHaveBeenCalledWith("club", "coach");
+  expect(f.permission).toHaveBeenCalledWith("club", "coach", tx);
   expect(f.thread).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({
     tenantId: "club", id: "thread", channel: "SCE", matchedPersonId: "child", repliesAllowed: true,
     platformCommunication: { id: "parent", tenantId: "club", repliesAllowed: true, updatedAt: root.updatedAt },
@@ -101,4 +102,13 @@ it("keeps the service blocked on STAGE even without the outer inbox route", asyn
   await expect(replyToSceDirectConversation(input)).rejects.toMatchObject({ code: "OUTBOUND_DISABLED" });
   expect(f.participant).not.toHaveBeenCalled();
   expect(f.transaction).not.toHaveBeenCalled();
+});
+
+
+it("a reply grant revoked after preview prevents transactional publication and snapshots", async () => {
+  f.permission.mockResolvedValueOnce(undefined).mockRejectedValueOnce(Object.assign(new Error("Forbidden"),{code:"FORBIDDEN"}));
+  await expect(replyToSceDirectConversation(input)).rejects.toMatchObject({code:"FORBIDDEN"});
+  expect(f.create).not.toHaveBeenCalled();
+  expect(f.message).not.toHaveBeenCalled();
+  expect(f.snapshots).not.toHaveBeenCalled();
 });

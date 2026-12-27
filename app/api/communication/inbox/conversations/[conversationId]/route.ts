@@ -1,6 +1,5 @@
 import type { NextResponse } from "next/server";
 import { requireInboxTenantRoute } from "@/lib/communication/inbox/tenant-route-access";
-import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/route-access";
 import { getCommunicationCenterConversationDetail } from "@/lib/communication/inbox/conversation-service";
 import { serializeCommunicationCenterConversationDetailForApi } from "@/lib/communication/inbox/conversation-detail-client-dto";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
@@ -11,7 +10,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ conversationId: string }> };
 
 export async function GET(_request: Request, { params }: Params): Promise<NextResponse> {
-  const access = await requireInboxTenantRoute(INBOX_VIEW_PERMISSIONS);
+  const access = await requireInboxTenantRoute("VIEW");
   if (!access.ok) return access.response;
   const { tenant, userId: userId } = access;
   const { conversationId } = await params;

@@ -38,3 +38,20 @@ export function canViewInboxMailboxSettings(snapshot: {
   return !snapshot.denied.has(PERMISSIONS.COMMUNICATION_INBOX_SETTINGS)
     && INBOX_SETTINGS_PERMISSIONS.some(key => snapshot.tenant.includes(key));
 }
+
+/** A separate explicit denial remains binding even for an existing manager
+ * or tenant administrator. Independent reply grants remain independent of
+ * manage; view implications are retained for existing granted operations. */
+export function inboxOperationCapabilities(snapshot: {
+  tenant: readonly string[];
+  denied: ReadonlySet<string>;
+}) {
+  const canView = tenantPermissionsIncludeInboxView(snapshot.tenant);
+  const manageDenied = snapshot.denied.has(PERMISSIONS.COMMUNICATION_INBOX_MANAGE);
+  const replyDenied = snapshot.denied.has(PERMISSIONS.COMMUNICATION_INBOX_REPLY);
+  const canManage = canView && !manageDenied &&
+    INBOX_MANAGE_PERMISSIONS.some(key => snapshot.tenant.includes(key));
+  const canReply = canView && !replyDenied &&
+    INBOX_REPLY_PERMISSIONS.some(key => snapshot.tenant.includes(key));
+  return { canView, canManage, canReply, manageDenied, replyDenied };
+}
