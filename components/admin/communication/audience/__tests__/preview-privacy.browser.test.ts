@@ -67,12 +67,22 @@ browserTest("drops old recipient previews and keeps Acceptance drafts explicit",
           return response({id:"fictional-campaign"});
         }
         if(url==="/api/communication/personalisation/preview"){
+          window.renderCount=(window.renderCount||0)+1;
           return new Promise(resolve=>{
-            window.resolveRender=()=>resolve(response({renderedBodyText:"Fiktiver personalisierter Inhalt"}));
+            window.resolveRender=()=>resolve(response({renderedBodyText:"Fiktiver personalisierter Inhalt",renderedSubject:null,
+              blocksSend:false,contextSummary:null,subjectDiagnostics:[],bodyDiagnostics:[]}));
+            window.denyRender=()=>resolve(new Response(JSON.stringify({error:"fictional private error detail"}),{status:403}));
           });
         }
         if(!url.endsWith("/preview"))return response({});
         const request=JSON.parse(options.body);
+        if (request.includeRecipientDetail && window.delayRecipient) {
+          return new Promise(resolve=>{window.finishRecipient=()=>resolve(response({
+            candidates:1,effective:1,excluded:0,recipients:[{personId:"late",displayName:"Fiktiver verspäteter Name"}]
+          }));});
+        }
+        if (request.includeRecipientDetail && window.invalidRecipient) return response({effective:1});
+        if (request.includeRecipientDetail && window.zeroRecipient) return response({effective:0,recipients:[]});
         const team=request.audienceSpec.components[0].structural?.teamIds?.[0];
         window.requests.push([team,request.kind,request.includeRecipientDetail]);
         if(team==="second")return new Promise(resolve=>{
@@ -123,6 +133,15 @@ browserTest("drops old recipient previews and keeps Acceptance drafts explicit",
     await page.evaluate("window.resolveRender()");
     await page.getByText("Fiktiver personalisierter Inhalt").waitFor();
     await page.getByRole("button", { name: "Vorschau aktualisieren" }).click();
+    await page.waitForFunction("typeof window.denyRender === 'function'");
+    // Wait until the new pending request has replaced the first response hook.
+    await page.waitForFunction("window.renderCount===2");
+    await page.evaluate("window.denyRender()");
+    await page.getByText("Kein Zugriff auf diese Personalisierungsvorschau.").waitFor();
+    expect(await page.getByText("Fiktiver personalisierter Inhalt").count()).toBe(0);
+    expect(await page.getByText("fictional private error detail").count()).toBe(0);
+    expect(await page.getByText("Versand würde blockiert (fehlende/kritische Felder).").count()).toBe(0);
+    await page.getByRole("button", { name: "Vorschau aktualisieren" }).click();
     await page.getByRole("button", { name: "Anderes Team" }).click();
     await preview.getByText("Empfänger werden berechnet…").waitFor();
     expect(await page.getByText("Fiktiver Altname").count()).toBe(0);
@@ -139,6 +158,24 @@ browserTest("drops old recipient previews and keeps Acceptance drafts explicit",
     expect(await page.getByText("Fiktiver personalisierter Inhalt").count()).toBe(0);
     expect(await page.getByRole("button", { name: "Empfänger anzeigen", exact: true }).getAttribute("aria-expanded")).toBe("false");
 
+    // Closing during load aborts private data, even if a mocked transport returns late.
+    await page.evaluate("window.delayRecipient=true");
+    await page.getByRole("button", { name: "Personalisierung prüfen" }).click();
+    await page.getByText("Empfänger für Vorschau werden geladen…").waitFor();
+    await page.waitForFunction("typeof window.finishRecipient === 'function'");
+    await page.getByRole("button", { name: "Vorschau schliessen" }).click();
+    await page.evaluate("window.finishRecipient();window.delayRecipient=false;window.invalidRecipient=true");
+    expect(await page.getByText("Fiktiver verspäteter Name").count()).toBe(0);
+    await page.getByRole("button", { name: "Personalisierung prüfen" }).click();
+    await page.getByText("Empfängervorschau konnte nicht geprüft werden.").waitFor();
+    await page.evaluate("window.invalidRecipient=false;window.zeroRecipient=true");
+    await page.getByRole("button", { name: "Erneut versuchen", exact: true }).click();
+    await page.getByText("Für diese Zielgruppe ist keine Person verfügbar.").waitFor();
+    await page.evaluate("window.zeroRecipient=false");
+    await page.getByRole("button", { name: "Empfänger erneut prüfen" }).click();
+    await recipient.waitFor();
+    await page.getByRole("button", { name: "Vorschau schliessen" }).click();
+    expect(await recipient.count()).toBe(0);
     await page.getByRole("button", { name: "Art ändern" }).click();
     await preview.getByRole("alert").getByText("Vorschau nicht verfügbar").waitFor();
     expect(await page.getByText("Fiktiver Altname").count()).toBe(0);

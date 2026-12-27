@@ -1,4 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
+import { resolveLiveDirectMessageScope } from "@/lib/communication/direct/live-direct-scope";
+import type { DirectMessageScope } from "@/lib/communication/direct/route-access";
 import { auth } from "@/auth";
 import { validateCommunicationContextRef } from "@/lib/communication/platform/communication-context";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
@@ -21,23 +24,25 @@ import { prisma } from "@/lib/db/prisma";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const userId = session?.user?.effectiveUserId ?? session?.user?.id;
+  if (!session?.user || !userId) {
+    return privateInboxJson({ error: "Unauthorized" }, 401);
   }
   const tenant = await getActiveTenant();
   if (!tenant || tenant.id !== session.user.activeTenantId) {
-    return NextResponse.json({ error: "Tenant fehlt." }, { status: 400 });
+    return privateInboxJson({ error: "Tenant fehlt." }, 400);
   }
   const tenantId = tenant.id;
+  const actor = { tenantId, tenantKey: tenant.key, userId };
 
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") {
-    return NextResponse.json({ error: "Vorschau prüfen." }, { status: 400 });
+    return privateInboxJson({ error: "Vorschau prüfen." }, 400);
   }
   const subject = typeof body.subject === "string" ? body.subject : null;
   const bodyText = typeof body.bodyText === "string" ? body.bodyText : "";
   if (!bodyText.trim()) {
-    return NextResponse.json({ error: "Inhalt fehlt." }, { status: 400 });
+    return privateInboxJson({ error: "Inhalt fehlt." }, 400);
   }
 
   const contextRef = body.contextRef as CommunicationContextRef;
@@ -45,52 +50,61 @@ export async function POST(req: NextRequest) {
   try {
     if (!contextRef || validateCommunicationContextRef(tenantId, contextRef) ||
       !audience || validateCommunicationAudienceSpec(audience)) {
-      return NextResponse.json({ error: "Kontext oder Zielgruppe prüfen." }, { status: 400 });
+      return privateInboxJson({ error: "Kontext oder Zielgruppe prüfen." }, 400);
     }
   } catch {
-    return NextResponse.json({ error: "Kontext oder Zielgruppe prüfen." }, { status: 400 });
+    return privateInboxJson({ error: "Kontext oder Zielgruppe prüfen." }, 400);
   }
   const communicationKind = typeof body.communicationKind === "string" ? body.communicationKind : null;
   const purpose: unknown = body.purpose;
   if (purpose !== undefined && (!isPublicationPurpose(purpose) || contextRef.kind !== "ORGANISATION")) {
-    return NextResponse.json({ error: "Bitte den Zweck der Nachricht prüfen." }, { status: 400 });
+    return privateInboxJson({ error: "Bitte den Zweck der Nachricht prüfen." }, 400);
   }
   const category = purpose === "CLUB_INFORMATION" ? "CLUB_INFORMATION" : personalisationPreviewCategory(contextRef, communicationKind);
 
   const subjectPersonId = typeof body.subjectPersonId === "string" ? body.subjectPersonId.trim() : "";
   if (!subjectPersonId) {
-    return NextResponse.json({ error: "subjectPersonId erforderlich." }, { status: 400 });
+    return privateInboxJson({ error: "subjectPersonId erforderlich." }, 400);
   }
 
+  let directScope: DirectMessageScope | null = null;
+  // Bind both the context and the specific recipient to current authority.
+  // Never return an already-rendered personalisation after access is revoked.
+  async function authorizeContext() {
+    await requirePreviewContextAccess(actor, contextRef);
+    if (contextRef.kind === "DIRECT") {
+      const current = await resolveLiveDirectMessageScope(actor);
+      if (current === "NONE" || (directScope === "CLUB" && current !== "CLUB")) {
+        throw new Error("Preview context unavailable");
+      }
+      directScope = current;
+    }
+  }
+  const authorizeRecipient = () => assertPersonalisationPreviewRecipientAuthorized({
+    tenantId, senderUserId: actor.userId, audience, contextRef, category, subjectPersonId,
+  });
   try {
-    await requirePreviewContextAccess({ tenantId, tenantKey: tenant.key, userId: session.user.id }, contextRef);
+    // Preserve the existing permission check before returning purpose details.
+    await authorizeContext();
     const restriction = publicationPurposeBlock(purpose === undefined ? null : { purpose }, audience);
-    if (restriction) return NextResponse.json({ error: restriction.message }, { status: 422 });
-    await assertPersonalisationPreviewRecipientAuthorized({
-      tenantId,
-      senderUserId: session.user.id,
-      audience,
-      contextRef,
-      category,
-      subjectPersonId,
-    });
+    if (restriction) return privateInboxJson({ error: restriction.message }, 422);
+    await authorizeRecipient();
   } catch {
-    return NextResponse.json({ error: "Empfängervorschau nicht verfügbar." }, { status: 403 });
+    return privateInboxJson({ error: "Empfängervorschau nicht verfügbar." }, 403);
   }
 
   const validation = validatePersonalisationTemplate({ subject, bodyText, contextRef });
-
   const preview = await previewPersonalisationForRecipient({
-    tenantId,
-    contextRef,
-    subject,
-    bodyText,
-    subjectPersonId,
-    senderUserId: session.user.id,
-    communicationKind,
+    tenantId, contextRef, subject, bodyText, subjectPersonId, senderUserId: userId, communicationKind,
   });
 
-  return NextResponse.json({ ...preview, validation }, { headers: { "Cache-Control": "private, no-store" } });
+  try {
+    await authorizeContext();
+    await authorizeRecipient();
+  } catch {
+    return privateInboxJson({ error: "Empfängervorschau nicht verfügbar." }, 403);
+  }
+  return privateInboxJson({ ...preview, validation });
 }
 
 async function requirePreviewContextAccess(
@@ -99,7 +113,7 @@ async function requirePreviewContextAccess(
 ) {
   if (context.kind === "SYSTEM") throw new Error("Preview context unavailable");
   if (context.kind === "DIRECT") {
-    await requireAnyPermission(DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS);
+    await requireAnyPermission(DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS, actor.tenantId);
     return;
   }
   if (context.kind === "TEAM") {

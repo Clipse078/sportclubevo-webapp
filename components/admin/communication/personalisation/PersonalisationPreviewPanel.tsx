@@ -41,13 +41,14 @@ export function PersonalisationPreviewPanel({
     subject, bodyText, contextRef, audience, subjectPersonId: selectedId, communicationKind, purpose,
   });
   const [requestState, setRequestState] = useState<{
-    key: string; busy: boolean; result: PreviewResult | null;
-  }>({ key: request, busy: false, result: null });
+    key: string; busy: boolean; result: PreviewResult | null; error: string | null;
+  }>({ key: request, busy: false, result: null, error: null });
   if (requestState.key !== request) {
-    setRequestState({ key: request, busy: false, result: null });
+    setRequestState({ key: request, busy: false, result: null, error: null });
   }
   const result = requestState.key === request ? requestState.result : null;
   const busy = requestState.key === request && requestState.busy;
+  const error = requestState.key === request ? requestState.error : null;
   const activeRequest = useRef<AbortController | null>(null);
   useEffect(() => () => activeRequest.current?.abort(), [request]);
 
@@ -55,8 +56,9 @@ export function PersonalisationPreviewPanel({
     activeRequest.current?.abort();
     const controller = new AbortController();
     activeRequest.current = controller;
-    setRequestState({ key: request, busy: true, result: null });
-    let next: PreviewResult;
+    setRequestState({ key: request, busy: true, result: null, error: null });
+    let next: PreviewResult | null = null;
+    let failure: string | null = null;
     try {
       const res = await fetch("/api/communication/personalisation/preview", {
         method: "POST",
@@ -65,35 +67,40 @@ export function PersonalisationPreviewPanel({
         signal: controller.signal,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Vorschau fehlgeschlagen");
-      const mapDiagnostic = (d: { labelDe: string; messageDe?: string; outcome: string }) =>
-        d.messageDe ? `${d.labelDe}: ${d.messageDe}` : d.labelDe;
-      const warnings = [
-        ...(data.subjectDiagnostics ?? [])
-          .filter((d: { outcome: string }) => d.outcome !== "RESOLVED")
-          .map(mapDiagnostic),
-        ...(data.bodyDiagnostics ?? [])
-          .filter((d: { outcome: string }) => d.outcome !== "RESOLVED")
-          .map(mapDiagnostic),
-      ];
-      next = {
-        renderedSubject: data.renderedSubject,
-        renderedBodyText: data.renderedBodyText,
-        contextSummary: data.contextSummary,
-        blocksSend: data.blocksSend,
-        warnings,
-      };
-    } catch (e) {
-      next = {
-        renderedSubject: subject,
-        renderedBodyText: bodyText,
-        contextSummary: null,
-        blocksSend: true,
-        warnings: [e instanceof Error ? e.message : "Vorschau fehlgeschlagen"],
-      };
+      if (!res.ok) {
+        failure = res.status === 401 || res.status === 403
+          ? "Kein Zugriff auf diese Personalisierungsvorschau."
+          : "Personalisierungsvorschau nicht verfügbar. Bitte erneut versuchen.";
+      } else if (typeof data?.renderedBodyText !== "string" ||
+        typeof data.blocksSend !== "boolean" || data.error ||
+        (data.renderedSubject !== null && typeof data.renderedSubject !== "string") ||
+        (data.contextSummary !== null && typeof data.contextSummary !== "string") ||
+        !Array.isArray(data.subjectDiagnostics) || !Array.isArray(data.bodyDiagnostics)) {
+        failure = "Personalisierungsvorschau konnte nicht geprüft werden.";
+      } else {
+        const mapDiagnostic = (d: { labelDe: string; messageDe?: string; outcome: string }) =>
+          d.messageDe ? `${d.labelDe}: ${d.messageDe}` : d.labelDe;
+        const warnings = [
+          ...(data.subjectDiagnostics ?? [])
+            .filter((d: { outcome: string }) => d.outcome !== "RESOLVED")
+            .map(mapDiagnostic),
+          ...(data.bodyDiagnostics ?? [])
+            .filter((d: { outcome: string }) => d.outcome !== "RESOLVED")
+            .map(mapDiagnostic),
+        ];
+        next = {
+          renderedSubject: data.renderedSubject,
+          renderedBodyText: data.renderedBodyText,
+          contextSummary: data.contextSummary,
+          blocksSend: data.blocksSend,
+          warnings,
+        };
+      }
+    } catch {
+      failure = "Personalisierungsvorschau nicht verfügbar. Bitte erneut versuchen.";
     }
     if (!controller.signal.aborted) {
-      setRequestState({ key: request, busy: false, result: next });
+      setRequestState({ key: request, busy: false, result: next, error: failure });
     }
   }
 
@@ -150,9 +157,11 @@ export function PersonalisationPreviewPanel({
             <p className="text-red-600">Versand würde blockiert (fehlende/kritische Felder).</p>
           ) : null}
         </div>
+      ) : error ? (
+        <p role="alert" className="text-sm text-amber-700">{error}</p>
       ) : (
-        <p className="text-sm text-[var(--muted-foreground)]">
-          Wählen Sie einen Empfänger und aktualisieren Sie die Vorschau.
+        <p role="status" className="text-sm text-[var(--muted-foreground)]">
+          {busy ? "Personalisierungsvorschau wird geladen…" : "Wählen Sie einen Empfänger und aktualisieren Sie die Vorschau."}
         </p>
       )}
     </div>

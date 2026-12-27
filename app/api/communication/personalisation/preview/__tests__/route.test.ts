@@ -7,6 +7,7 @@ const mocked = vi.hoisted(() => ({
   scope: vi.fn(),
   render: vi.fn(),
   direct: vi.fn(),
+  directLive: vi.fn(),
   send: vi.fn(),
   detail: vi.fn(),
   team: vi.fn(),
@@ -18,6 +19,7 @@ const mocked = vi.hoisted(() => ({
 vi.mock("@/auth", () => ({ auth: mocked.auth }));
 vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: mocked.tenant }));
 vi.mock("@/lib/permissions/require-any-permission", () => ({ requireAnyPermission: mocked.direct }));
+vi.mock("@/lib/communication/direct/live-direct-scope", () => ({ resolveLiveDirectMessageScope: mocked.directLive }));
 vi.mock("@/lib/communication/club/club-communication-authorization", () => ({
   requireClubCommunicationSend: mocked.send,
   requireClubCommunicationEngagementDetail: mocked.detail,
@@ -62,6 +64,7 @@ beforeEach(() => {
   mocked.auth.mockResolvedValue({ user: { id: "fictional-sender", activeTenantId: "fictional-club" } });
   mocked.tenant.mockResolvedValue({ id: "fictional-club", key: "club" });
   mocked.render.mockResolvedValue({ renderedBodyText: input.bodyText });
+  mocked.directLive.mockResolvedValue("SCOPED");
 });
 
 it.each([
@@ -138,4 +141,63 @@ it("uses campaign eligibility and keeps previews private", async () => {
     tenantId: "fictional-club", senderUserId: "fictional-sender", subjectPersonId: "fictional-person",
     category: "SPONSOR_COMMERCIAL",
   }));
+});
+
+it("uses the effective delegated identity consistently, never the prior actor", async () => {
+  mocked.auth.mockResolvedValue({ user: { id: "fictional-operator", effectiveUserId: "fictional-effective", activeTenantId: "fictional-club" } });
+  const response = await POST(request());
+  expect(response.status).toBe(200);
+  expect(mocked.send).toHaveBeenCalledTimes(2);
+  expect(mocked.scope).toHaveBeenCalledTimes(2);
+  for (const [actor] of mocked.send.mock.calls) expect(actor.userId).toBe("fictional-effective");
+  for (const [scope] of mocked.scope.mock.calls) expect(scope.senderUserId).toBe("fictional-effective");
+  expect(mocked.render).toHaveBeenCalledWith(expect.objectContaining({ senderUserId: "fictional-effective" }));
+});
+
+it("refuses a direct preview before rendering when the live tenant scope is absent despite the route grant", async () => {
+  mocked.directLive.mockResolvedValue("NONE");
+  const response = await POST(request({ contextRef: {kind:"DIRECT",tenantId:"fictional-club"} }));
+  expect(response.status).toBe(403);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(mocked.scope).not.toHaveBeenCalled();
+  expect(mocked.render).not.toHaveBeenCalled();
+});
+
+it.each(["NONE", "SCOPED"])("suppresses already-rendered private content on direct scope downgrade to %s", async current => {
+  mocked.directLive.mockResolvedValueOnce("CLUB").mockResolvedValueOnce(current);
+  mocked.render.mockResolvedValue({ renderedBodyText: "fictional private content" });
+  const response = await POST(request({ contextRef: {kind:"DIRECT",tenantId:"fictional-club"} }));
+  expect(mocked.render).toHaveBeenCalledOnce();
+  expect(response.status).toBe(403);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(await response.json()).toEqual({error:"Empfängervorschau nicht verfügbar."});
+});
+
+it.each(["send", "detail", "scope"] as const)("rechecks the %s authority after rendering without returning revoked content", async gate => {
+  mocked[gate].mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("revoked"));
+  mocked.render.mockResolvedValue({ renderedBodyText: "fictional private content" });
+  const response = await POST(request());
+  expect(mocked.render).toHaveBeenCalledOnce();
+  expect(response.status).toBe(403);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(await response.json()).toEqual({error:"Empfängervorschau nicht verfügbar."});
+});
+
+it("rechecks a once-allowed team context before returning the preview", async () => {
+  mocked.team.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("revoked"));
+  const response = await POST(request({ contextRef: {kind:"TEAM",teamId:"fictional-team"} }));
+  expect(mocked.team).toHaveBeenCalledTimes(2);
+  expect(mocked.render).toHaveBeenCalledOnce();
+  expect(response.status).toBe(403);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+});
+
+it("keeps validation and unauthenticated responses private too", async () => {
+  const invalid = await POST(request({bodyText:""}));
+  expect(invalid.status).toBe(400);
+  expect(invalid.headers.get("cache-control")).toBe("private, no-store");
+  mocked.auth.mockResolvedValue(null);
+  const unauthenticated = await POST(request());
+  expect(unauthenticated.status).toBe(401);
+  expect(unauthenticated.headers.get("cache-control")).toBe("private, no-store");
 });
