@@ -49,7 +49,7 @@ export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
   const errors = [];
   const button = (page, name) => page.getByRole("button", { name, exact: true });
-  const toggle = (page, right) => page.getByRole("switch", { name: "Teams · " + right, exact: true });
+  const toggle = (page, right) => page.getByRole("switch", { name: "Trainings · " + right, exact: true });
   const fits = async page => assert.equal(await page.evaluate(() =>
     document.documentElement.scrollWidth <= window.innerWidth), true, "Horizontal overflow at " + page.viewportSize().width);
   async function open(width, userId) {
@@ -74,6 +74,7 @@ export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin
     const pc = await open(1440, "player");
     const phone = await open(390, "player");
     for (const page of [phone, pc]) {
+      assert.equal(await page.getByRole("switch", { name: "Teams · Verwalten", exact: true }).isDisabled(), true);
       await toggle(page, "Verwalten").press("Space");
       assert.equal(await toggle(page, "Lesen").getAttribute("aria-checked"), "true");
       await button(page, "Änderungen prüfen").click();
@@ -91,7 +92,7 @@ export async function exerciseAccessEditor({ readRights, saveRights, changeAdmin
 
     const narrow = await open(320, "player");
     await button(narrow, "Verlauf").click();
-    await narrow.getByText("Erlaubt · Teams · Verwalten").waitFor();
+    await narrow.getByText("Erlaubt · Trainings · Verwalten").waitFor();
     await fits(narrow);
     await narrow.getByText("Test foreign", { exact: true }).click();
     await narrow.getByRole("alert").waitFor();

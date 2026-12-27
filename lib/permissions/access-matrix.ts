@@ -20,7 +20,12 @@ export const features = [
   { name: "Vorhaben", read: P.INITIATIVES_VIEW, manage: P.INITIATIVES_MANAGE },
 ] as const;
 
+// Keep the existing key in the projection (including historical grants), but
+// freeze ordinary edits until the legacy communication send dependency has
+// its own reviewed, reconciled authorization contract.
 export const editableKeys: PermissionKey[] = features.flatMap(f => [f.read, f.manage]);
+export const requiresSeparateReview: readonly PermissionKey[] = [P.TEAMS_MANAGE];
+export const ordinaryGrantKeys = editableKeys.filter(key => !requiresSeparateReview.includes(key));
 export type Review = {
   canChangeAdmin?: boolean;
   canAssignUnit?: boolean;
@@ -62,7 +67,7 @@ export function validateSelection(review: Review, input: unknown): PermissionKey
       new Set(input).size !== input.length || input.some(k => !editableKeys.includes(k))) return null;
   const selected = editableKeys.filter(k => input.includes(k));
   const changed = editableKeys.filter(k => selected.includes(k) !== review.current.includes(k));
-  if (changed.some(k => !review.editable.includes(k))) return null;
+  if (changed.some(k => !review.editable.includes(k) || requiresSeparateReview.includes(k))) return null;
   // Keep unrelated legacy manage-only pairs intact until explicitly edited.
   for (const {read, manage} of features) {
     if ((changed.includes(read) || changed.includes(manage)) &&
@@ -105,7 +110,7 @@ export function templateDraft(review: Review, draft: PermissionKey[], keys: read
 export function copyableRights(target: Review, draft: PermissionKey[], source: Review) {
   if (source.tenantId !== target.tenantId || source.userId === target.userId ||
       source.role !== "USER" || target.role !== "USER" || !source.editable.length) return [];
-  const allowed = (key: PermissionKey) => source.current.includes(key) &&
+  const allowed = (key: PermissionKey) => ordinaryGrantKeys.includes(key) && source.current.includes(key) &&
     source.installed.includes(key) && source.editable.includes(key) &&
     target.installed.includes(key) && target.editable.includes(key) &&
     !target.individual.includes(key) && !target.current.includes(key) && !draft.includes(key);

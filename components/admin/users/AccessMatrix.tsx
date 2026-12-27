@@ -9,7 +9,7 @@ import { SwitchThumb, SwitchToggle } from "@/components/ui/SwitchToggle";
 import { assignUnitAccess, changeUnitScope, changeTenantAdmin, readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
 import { separateGroups } from "@/lib/permissions/access-catalog";
 import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
-import { copyableRights, accessTemplates, templateDraft, differences, features, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
+import { copyableRights, accessTemplates, templateDraft, differences, features, requiresSeparateReview, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
 import type { PermissionKey } from "@/lib/permissions/permissions";
 import TemporaryReadEditor from "./TemporaryReadEditor";
 import AccessBatchPreview from "./AccessBatchPreview";
@@ -393,7 +393,9 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
                 apply={keys => { setDraft(keys); setSaved(false); }} />}
             <div className={styles.row}><strong>Bereich</strong><strong>Lesen</strong><strong>Verwalten</strong><strong>Geltungsbereich</strong></div>
             {features.map((feature, i) => <div className={styles.row} key={feature.read}>
-              <span><ProductDomainSceIcon name={icons[i]} /><b>{feature.name}</b></span>
+              <span><ProductDomainSceIcon name={icons[i]} /><span><b>{feature.name}</b>
+                {requiresSeparateReview.includes(feature.manage) && <small>Verwalten: separate Prüfung wegen Mitteilungsversand</small>}
+              </span></span>
               {[feature.read, feature.manage].map(key => {
                 const next = toggleSelection(review, draft, key);
                 return <span key={key}><SwitchThumb id={"access-" + key} aria-label={label(key)}
@@ -437,6 +439,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
             {features.map(f => <div key={f.read}><b>{f.name}</b>
               {[f.read, f.manage].map(k => <small key={k}>
                 {k === f.read ? "Lesen" : "Verwalten"} · {explainAccess(review, k)}
+                {requiresSeparateReview.includes(k) && " · Mitteilungsversand separat prüfen"}
               </small>)}
             </div>)}
             <h2>Separate Rechte</h2>

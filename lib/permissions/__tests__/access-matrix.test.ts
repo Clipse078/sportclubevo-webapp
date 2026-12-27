@@ -76,9 +76,9 @@ async function initial() {
 
 test("manage implies read, removing read clears both, unrelated explicit denies survive reload", async () => {
   const review = await initial();
-  const next = toggleSelection(review, review.current, P.TEAMS_MANAGE)!;
-  expect(differences(review, next).added.map(row => row.permission)).toEqual([P.TEAMS_VIEW, P.TEAMS_MANAGE]);
-  expect(toggleSelection(review, next, P.TEAMS_VIEW)).toEqual(review.current);
+  const next = toggleSelection(review, review.current, P.TASKS_MANAGE)!;
+  expect(differences(review, next).added.map(row => row.permission)).toEqual([P.TASKS_VIEW, P.TASKS_MANAGE]);
+  expect(toggleSelection(review, next, P.TASKS_VIEW)).toEqual(review.current);
   expect(await save(review.revision, next)).toHaveProperty("review");
   const saved = await initial();
   expect(saved.current).toEqual(next);
@@ -94,6 +94,18 @@ test("manage implies read, removing read clears both, unrelated explicit denies 
   }));
   expect(await save(review.revision, [])).toHaveProperty("error");
   expect(f.audit).toHaveBeenCalledTimes(1);
+});
+
+test("teams management cannot be added via an ordinary paired grant or omitted from a stored grant", async () => {
+  const review = await initial();
+  expect(review.editable).not.toContain(P.TEAMS_MANAGE);
+  expect(toggleSelection(review, review.current, P.TEAMS_MANAGE)).toBeNull();
+  expect(await save(review.revision, [...review.current, P.TEAMS_VIEW, P.TEAMS_MANAGE])).toHaveProperty("error");
+  expect(f.write).not.toHaveBeenCalled();
+  const held = { ...review, current: [P.TEAMS_VIEW, P.TEAMS_MANAGE], editable: editableKeys };
+  // Even a forged/stale client projection cannot alter the reviewed key.
+  expect(toggleSelection(held, held.current, P.TEAMS_MANAGE)).toBeNull();
+  expect(toggleSelection(held, held.current, P.TEAMS_VIEW)).toBeNull();
 });
 
 test("denying an inherited right only touches its override", async () => {

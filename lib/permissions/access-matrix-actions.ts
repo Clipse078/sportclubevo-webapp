@@ -11,7 +11,7 @@ import { requireApiAnyPermission } from "./require-api-any-permission";
 import { readFreshRecordSources } from "./services/effective-permission-resolver";
 import { PERMISSIONS as P, type PermissionKey } from "./permissions";
 import { separateKeys } from "./access-catalog";
-import { editableKeys, validateSelection, type Review } from "./access-matrix";
+import { editableKeys, ordinaryGrantKeys, validateSelection, type Review } from "./access-matrix";
 
 const denied = { error: "Zugriff nicht verfügbar. Bitte Berechtigungen und Vereinsauswahl prüfen." } as const;
 const stale = { error: "Die Rechte haben sich geändert. Bitte neu laden und erneut prüfen." } as const;
@@ -103,7 +103,7 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
   }) : [];
   const scopeOptions = eligible.flatMap(row => {
     const grants = row.role.rolePermissions.map(item => item.permission);
-    const keys = editableKeys.filter(key => grants.some(g => g.key === key));
+    const keys = ordinaryGrantKeys.filter(key => grants.some(g => g.key === key));
     if (!grants.length || keys.length !== grants.length || grants.some(g =>
       g.scope !== "TENANT" || !g.grantableByAdmin || !actor.tenant.includes(g.key))) return [];
     return [{ id: row.id, roleName: row.role.name, keys }];
@@ -121,8 +121,8 @@ async function inspect(tx: Prisma.TransactionClient, tenantId: string, actorId: 
   });
   const installed = new Set(installedRows.map(p => p.key));
   const grantable = installedRows.filter(p => p.grantableByAdmin === true);
-  const catalog = grantable.filter(p => editableKeys.some(k => k === p.key));
-  const editable = locked ? [] : editableKeys.filter(key =>
+  const catalog = grantable.filter(p => ordinaryGrantKeys.some(k => k === p.key));
+  const editable = locked ? [] : ordinaryGrantKeys.filter(key =>
     actor.tenant.includes(key) && catalog.some(p => p.key === key));
   const permissionNames = new Map(grantable.map(p => [p.id, p.key]));
 
@@ -339,7 +339,7 @@ export async function assignUnitAccess(tenantId: string, userId: string, revisio
       const roles = candidates.flatMap(role => {
         if (role.key === "club_admin" || role.key === getTenantClubAdminRoleKey(state.tenantKey)) return [];
         const grants = role.rolePermissions.map(item => item.permission);
-        const keys = editableKeys.filter(key => grants.some(g => g.key === key));
+        const keys = ordinaryGrantKeys.filter(key => grants.some(g => g.key === key));
         if (!keys.length || keys.length !== grants.length || grants.some(g =>
           g.scope !== "TENANT" || !g.grantableByAdmin || !state.held.includes(g.key))) return [];
         return [{ id: role.id, name: role.name, keys }];

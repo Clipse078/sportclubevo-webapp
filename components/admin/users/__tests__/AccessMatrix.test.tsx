@@ -34,22 +34,24 @@ async function open() {
 
 test("keyboard changes are reviewed before any save and restricted rights remain separate", async () => {
   actions.saveAccessMatrix.mockResolvedValue({ review: {
-    ...review, current: [P.TEAMS_VIEW, P.TEAMS_MANAGE], revision: "v2",
+    ...review, current: [P.TRAININGS_VIEW, P.TRAININGS_MANAGE], revision: "v2",
   } });
   const user = await open();
   expect(actions.readAccessMatrix).toHaveBeenCalledWith("club", "id-0");
-  const manage = await screen.findByRole("switch", { name: "Teams · Verwalten" });
+  expect((await screen.findByRole("switch", { name: "Teams · Verwalten" })).hasAttribute("disabled")).toBe(true);
+  expect(screen.getByText(/separate Prüfung wegen Mitteilungsversand/)).toBeTruthy();
+  const manage = await screen.findByRole("switch", { name: "Trainings · Verwalten" });
   manage.focus();
   await user.keyboard(" ");
-  expect(screen.getByRole("switch", { name: "Teams · Lesen" }).getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByRole("switch", { name: "Trainings · Lesen" }).getAttribute("aria-checked")).toBe("true");
   expect(screen.getByRole("button", { name: /Test Leitung/ }).hasAttribute("disabled")).toBe(true);
   await user.click(screen.getByText("Änderungen prüfen"));
-  expect(screen.getByText("Erlauben · Teams · Lesen")).toBeTruthy();
-  expect(screen.getByText("Erlauben · Teams · Verwalten")).toBeTruthy();
+  expect(screen.getByText("Erlauben · Trainings · Lesen")).toBeTruthy();
+  expect(screen.getByText("Erlauben · Trainings · Verwalten")).toBeTruthy();
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
   await user.click(screen.getByText("Verbindlich speichern"));
   expect(actions.saveAccessMatrix).toHaveBeenCalledExactlyOnceWith(
-    "club", "id-0", "v1", [P.TEAMS_VIEW, P.TEAMS_MANAGE],
+    "club", "id-0", "v1", [P.TRAININGS_VIEW, P.TRAININGS_MANAGE],
   );
   expect(await screen.findByText("Änderungen gespeichert")).toBeTruthy();
   await user.click(screen.getByText("Effektiver Zugriff"));
@@ -135,7 +137,7 @@ test("copy previews eligible rights only, preserves denied rights and never save
   await user.click(await screen.findByText("Auswahl zum Entwurf hinzufügen"));
   await user.click(screen.getByText("Änderungen prüfen"));
   expect(screen.getAllByText(/^Erlauben/).map(node => node.textContent)).toEqual([
-    "Erlauben · Teams · Lesen", "Erlauben · Teams · Verwalten",
+    "Erlauben · Teams · Lesen",
   ]);
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });

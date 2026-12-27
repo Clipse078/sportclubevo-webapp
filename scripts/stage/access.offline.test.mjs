@@ -25,7 +25,7 @@ beforeAll(async () => {
   database = await accessDatabase();
   const db = fixture.db = database.db;
   await db.tenant.createMany({ data: ["alpha", "beta"].map(id => ({ id, key: id, name: id })) });
-  const ids = ["admin", "player", "foreign", "helper", "blocked", "expired", "scoped", "backup", "edit", "stale", "damaged", "rollback", "revoked"];
+  const ids = ["admin", "player", "foreign", "helper", "blocked", "expired", "scoped", "backup", "edit", "stale", "damaged", "rollback", "revoked", "legacyteam"];
   await db.user.createMany({ data: ids.map(id => ({
     id, email: id + "@example.invalid", passwordHash: "!", firstName: "Test", lastName: id,
     isActive: id !== "blocked",
@@ -46,8 +46,9 @@ beforeAll(async () => {
     { id: "template", key: "template", name: "Template", isTemplate: true },
     { id: "other", key: "other", name: "Other", tenantId: "beta" },
     { id: "sensitive", key: "restricted", name: "Restricted" },
+    { id: "legacy-team", key: "legacy-team", name: "Legacy team management" },
   ].map(role => ({ tenantId, scope: "TENANT", ...role })) });
-  const keys = ["users.view", "users.manage_memberships", "roles.assign", "roles.view", "org.view", "teams.view", "teams.manage", "events.view", "trainings.view"];
+  const keys = ["users.view", "users.manage_memberships", "roles.assign", "roles.view", "org.view", "teams.view", "teams.manage", "events.view", "trainings.view", "trainings.manage"];
   await db.permission.createMany({ data: [...keys, "teams.delete"].map(key => ({
     id: key, key, name: key, module: "USERS", grantableByAdmin: key !== "teams.delete",
   })) });
@@ -55,6 +56,8 @@ beforeAll(async () => {
     ...keys.flatMap(permissionId => ["leader", "custom"].map(roleId => ({ roleId, permissionId }))),
     { roleId: "coaching", permissionId: "teams.view" },
     { roleId: "sensitive", permissionId: "teams.delete" },
+    { roleId: "legacy-team", permissionId: "teams.view" },
+    { roleId: "legacy-team", permissionId: "teams.manage" },
   ] });
   await db.userRole.createMany({ data: [
     ...["admin", "blocked", "expired"].map(userId => ({ userId, roleId: "leader", tenantId })),
@@ -62,6 +65,7 @@ beforeAll(async () => {
     { userId: "helper", roleId: "custom", tenantId },
     { userId: "edit", roleId: "coaching", tenantId },
     { userId: "edit", roleId: "other", tenantId: "beta" },
+    { userId: "legacyteam", roleId: "legacy-team", tenantId },
   ] });
 });
 
@@ -140,7 +144,7 @@ test("an edit persists with its audit delta, preserves another club and rejects 
   const { review } = await read("edit");
   expect(review.current).toEqual(["teams.view"]);
   const save = keys => saveAccessMatrix(tenantId, "edit", review.revision, keys);
-  for (const keys of [["teams.manage"], ["teams.delete"]]) expect(await save(keys)).toHaveProperty("error");
+  for (const keys of [["teams.manage"], ["teams.view", "teams.manage"], ["teams.delete"]]) expect(await save(keys)).toHaveProperty("error");
   const saved = await save(["events.view"]);
   expect(saved).toMatchObject({ review: {
     current: ["events.view"], inherited: ["teams.view"],
@@ -151,6 +155,23 @@ test("an edit persists with its audit delta, preserves another club and rejects 
   expect(await read("edit")).toEqual(saved);
   expect(await db.userRole.count({ where: { userId: "edit", tenantId: "beta" } })).toBe(1);
   expect(await db.userPermissionOverride.count({ where: { tenantId: "beta" } })).toBe(0);
+  expect(await auditCount()).toBe(before + 1);
+});
+
+test("existing teams.manage is retained during an unrelated edit and cannot be delegated through the ordinary matrix", async () => {
+  const userId = "legacyteam";
+  const { review } = await read(userId);
+  expect(review.current).toEqual(["teams.view", "teams.manage"]);
+  expect(review.editable).not.toContain("teams.manage");
+  const before = await auditCount();
+  expect(await saveAccessMatrix(tenantId, userId, review.revision, ["teams.view"])).toHaveProperty("error");
+  expect(await auditCount()).toBe(before);
+  const options = await assignUnitAccess(tenantId, userId, review.revision, null);
+  expect(options.options.roles.map(role => role.id)).not.toContain("legacy-team");
+  const saved = await saveAccessMatrix(tenantId, userId, review.revision,
+    ["teams.view", "teams.manage", "events.view"]);
+  expect(saved).toMatchObject({ review: { current: ["teams.view", "teams.manage", "events.view"] } });
+  expect(await fixture.db.userPermissionOverride.count({ where: { tenantId, userId, permissionId: "teams.manage" } })).toBe(0);
   expect(await auditCount()).toBe(before + 1);
 });
 
