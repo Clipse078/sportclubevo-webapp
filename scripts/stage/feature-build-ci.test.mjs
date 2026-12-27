@@ -42,6 +42,7 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
       const result=run(arg);
       assert.equal(result.status,0,result.stderr);
     }
+    assert.equal(run("rights-postgres").status,2);
     const log=readFileSync(join(root,"calls.log"),"utf8");
     assert.match(log,/npm ci --no-audit --no-fund/);
     assert.match(log,/vitest run lib\/server\/__tests__\/acceptance-cron-denial\.test\.ts --maxWorkers=1/);
@@ -63,6 +64,7 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
     assert.equal(run("communication-regression").status,2);
     assert.equal(run("scanner-protocol").status,2);
     assert.equal(run("scanner-engine").status,2);
+    assert.equal(run("rights-postgres").status,2);
     assert.equal(run("invalid").status,2);
     assert.equal(readFileSync(join(root,"calls.log"),"utf8"),log);
   } finally {rmSync(root,{recursive:true,force:true});}

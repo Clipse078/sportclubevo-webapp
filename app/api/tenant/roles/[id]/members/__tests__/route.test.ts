@@ -11,14 +11,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  requireApiAnyPermission: vi.fn(),
+  requireApiTenantPermissionContext: vi.fn(),
   getTenantRoleDetail: vi.fn(),
   assignTenantRoleToUser: vi.fn(),
   removeTenantRoleAssignment: vi.fn(),
 }));
 
-vi.mock("@/lib/permissions/require-api-any-permission", () => ({
-  requireApiAnyPermission: mocks.requireApiAnyPermission,
+vi.mock("@/lib/permissions/require-api-tenant-context", () => ({
+  requireApiTenantPermissionContext: mocks.requireApiTenantPermissionContext,
 }));
 
 vi.mock("@/lib/roles/tenant-queries", () => ({
@@ -30,20 +30,19 @@ vi.mock("@/lib/roles/mutations", () => ({
   removeTenantRoleAssignment: mocks.removeTenantRoleAssignment,
 }));
 
-import { DELETE, POST } from "@/app/api/tenant/roles/[id]/members/route";
+import { DELETE, GET, POST } from "@/app/api/tenant/roles/[id]/members/route";
 import { InactiveMembershipError, LastRequiredAdminError } from "@/lib/roles/errors";
 import { NextRequest } from "next/server";
+import { TENANT_ROLES_ASSIGN, TENANT_ROLES_VIEW } from "@/lib/roles/access";
 
 const SESSION_TENANT_ID = "tenant-session";
 const ACTOR_USER_ID = "actor-1";
 const ROLE_ID = "role-1";
 
 function mockAuthorized() {
-  mocks.requireApiAnyPermission.mockResolvedValue({
+  mocks.requireApiTenantPermissionContext.mockResolvedValue({
     ok: true,
-    status: 200,
-    error: null,
-    session: { user: { id: ACTOR_USER_ID, activeTenantId: SESSION_TENANT_ID } },
+    context: { tenantId: SESSION_TENANT_ID, actorUserId: ACTOR_USER_ID, tenantPermissionKeys: ["roles.assign"] },
   });
 }
 
@@ -69,6 +68,7 @@ describe("POST /api/tenant/roles/[id]/members", () => {
     const res = await POST(req, ctx());
     const body = await res.json();
 
+    expect(mocks.requireApiTenantPermissionContext).toHaveBeenCalledWith(TENANT_ROLES_ASSIGN);
     expect(mocks.assignTenantRoleToUser).toHaveBeenCalledWith({
       tenantId: SESSION_TENANT_ID,
       roleId: ROLE_ID,
@@ -133,11 +133,48 @@ describe("DELETE /api/tenant/roles/[id]/members", () => {
     );
     await DELETE(req, ctx());
 
+    expect(mocks.requireApiTenantPermissionContext).toHaveBeenCalledWith(TENANT_ROLES_ASSIGN);
     expect(mocks.removeTenantRoleAssignment).toHaveBeenCalledWith({
       tenantId: SESSION_TENANT_ID,
       roleId: ROLE_ID,
       userId: "user-1",
       actorUserId: ACTOR_USER_ID,
     });
+  });
+});
+
+describe("GET /api/tenant/roles/[id]/members identity access", () => {
+  it("role inspection alone cannot load member identities", async () => {
+    mocks.requireApiTenantPermissionContext.mockResolvedValue({
+      ok: true, context: { tenantId: SESSION_TENANT_ID, actorUserId: ACTOR_USER_ID, tenantPermissionKeys: ["roles.view"] },
+    });
+    const response = await GET(new NextRequest("http://localhost/api/tenant/roles/role-1/members"), ctx());
+    expect(response.status).toBe(403);
+    expect(mocks.requireApiTenantPermissionContext).toHaveBeenCalledWith(TENANT_ROLES_VIEW);
+    expect(mocks.getTenantRoleDetail).not.toHaveBeenCalled();
+  });
+
+  it("explicit identity access only reads the verified active tenant and does not cache the response", async () => {
+    mocks.requireApiTenantPermissionContext.mockResolvedValue({
+      ok: true, context: { tenantId: SESSION_TENANT_ID, actorUserId: ACTOR_USER_ID, tenantPermissionKeys: ["roles.view", "users.view"] },
+    });
+    const assignedUsers = [{ userId: "fictional-user" }];
+    mocks.getTenantRoleDetail.mockResolvedValue({ assignedUsers });
+    const response = await GET(new NextRequest("http://localhost/api/tenant/roles/role-1/members?tenantId=foreign"), ctx());
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(mocks.getTenantRoleDetail).toHaveBeenCalledWith(SESSION_TENANT_ID, ROLE_ID, true);
+    expect(await response.json()).toEqual({ users: assignedUsers });
+  });
+
+  it("revoked or denied assignment cannot reach either mutation", async () => {
+    mocks.requireApiTenantPermissionContext.mockResolvedValue({ ok: false, status: 403, error: "Forbidden" });
+    const post = new NextRequest("http://localhost/api/tenant/roles/role-1/members", {
+      method: "POST", body: JSON.stringify({ userId: "fictional-user" }),
+    });
+    expect((await POST(post, ctx())).status).toBe(403);
+    expect((await DELETE(new NextRequest("http://localhost/api/tenant/roles/role-1/members?userId=fictional-user", { method: "DELETE" }), ctx())).status).toBe(403);
+    expect(mocks.assignTenantRoleToUser).not.toHaveBeenCalled();
+    expect(mocks.removeTenantRoleAssignment).not.toHaveBeenCalled();
   });
 });

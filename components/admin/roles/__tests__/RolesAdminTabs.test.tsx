@@ -35,6 +35,19 @@ describe("RolesAdminTabs — SceContextTabs", () => {
     }
   });
 
+  it("hides person-specific diagnostics for role inspection alone", () => {
+    render(<RolesAdminTabs canAssign={false} canSeeMembers={false} />);
+    expect(screen.getByTestId("roles-admin-tabs-roles")).toBeInTheDocument();
+    expect(screen.queryByTestId("roles-admin-tabs-assignments")).toBeNull();
+    expect(screen.queryByTestId("roles-admin-tabs-effective-access")).toBeNull();
+  });
+
+  it("permits identity inspection without exposing assignment actions", () => {
+    render(<RolesAdminTabs canAssign={false} canSeeMembers />);
+    expect(screen.getByTestId("roles-admin-tabs-effective-access")).toBeInTheDocument();
+    expect(screen.queryByTestId("roles-admin-tabs-assignments")).toBeNull();
+  });
+
   it("marks roles tab active on role detail sub-routes", () => {
     vi.mocked(usePathname).mockReturnValue(
       "/dashboard/administration/roles/role-id-1",

@@ -18,7 +18,7 @@ export function resolveRolesAdminTabFromPathname(pathname: string): RolesAdminTa
   return "roles";
 }
 
-export function buildRolesAdminTabNavigationConfig(canAssign = true): ContextTabNavigationConfig<RolesAdminTabId> {
+export function buildRolesAdminTabNavigationConfig(canAssign = true, canSeeMembers = true): ContextTabNavigationConfig<RolesAdminTabId> {
   return {
     contextKind: "ROLES_ADMIN",
     defaultTab: "roles",
@@ -30,7 +30,7 @@ export function buildRolesAdminTabNavigationConfig(canAssign = true): ContextTab
     tabs: [
       { key: "roles", label: "Rollen", placement: "primary" },
       { key: "assignments", label: "Benutzerzuweisungen", placement: "primary", visible: canAssign },
-      { key: "effective-access", label: "Effektiver Zugriff", placement: "primary" },
+      { key: "effective-access", label: "Effektiver Zugriff", placement: "primary", visible: canSeeMembers },
     ],
   };
 }

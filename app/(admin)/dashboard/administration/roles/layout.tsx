@@ -4,7 +4,7 @@ import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
-import { TENANT_ROLES_VIEW, TENANT_ROLES_ASSIGN } from "@/lib/roles/access";
+import { TENANT_ROLES_VIEW, TENANT_ROLES_ASSIGN, canSeeRoleMemberIdentities } from "@/lib/roles/access";
 import { PageShell } from "@/components/ui/page";
 import { SceInformationSurface } from "@/components/sce/information";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
@@ -65,7 +65,7 @@ export default async function TenantRolesLayout({ children }: LayoutProps) {
             </div>
           ),
         }}
-        contextTabs={<RolesAdminTabs canAssign={canAssign} />}
+        contextTabs={<RolesAdminTabs canAssign={canAssign} canSeeMembers={canSeeRoleMemberIdentities(rights.tenant)} />}
       >
         <SceInformationSurface variant="flat" testId="roles-admin-information-surface">
           {children}

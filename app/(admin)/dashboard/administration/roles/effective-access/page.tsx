@@ -1,15 +1,25 @@
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
-import { TENANT_ROLES_VIEW } from "@/lib/roles/access";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { TENANT_ROLES_VIEW, canSeeRoleMemberIdentities } from "@/lib/roles/access";
 import { getEligibleTenantMembers } from "@/lib/roles/tenant-queries";
 import EffectiveAccessViewer from "@/components/admin/roles/EffectiveAccessViewer";
 import { EmptyState } from "@/components/ui/page";
-import { Users } from "lucide-react";
 
 export default async function TenantEffectiveAccessPage() {
   const tenantId = await requireActiveTenantId();
-  await requireAnyPermission(TENANT_ROLES_VIEW, tenantId);
+  const session = await requireAnyPermission(TENANT_ROLES_VIEW, tenantId);
+  const rights = await getRequestEffectivePermissions(session.user.effectiveUserId ?? session.user.id, tenantId);
+  if (!canSeeRoleMemberIdentities(rights.tenant)) {
+    return (
+      <EmptyState
+        icon={<ProductDomainSceIcon name="roles-access" size={48} />}
+        heading="Personendetails nicht freigegeben"
+        description="Für die Prüfung des effektiven Zugriffs einzelner Personen ist eine zusätzliche Berechtigung erforderlich."
+      />
+    );
+  }
 
   const members = await getEligibleTenantMembers(tenantId);
 

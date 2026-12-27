@@ -10,6 +10,12 @@ const mocks = vi.hoisted(() => ({
   notFound: vi.fn(),
 }));
 
+// The async server tab entry resolves platform authority separately; this
+// page-level test does not execute nested RSCs or contact a database.
+vi.mock("@/components/admin/billing/shell/BillingWorkspaceTabs", () => ({
+  default: () => <nav aria-label="Abrechnung" />,
+}));
+
 vi.mock("@/lib/permissions/require-permission", () => ({
   requirePermission: mocks.requirePermission,
 }));
@@ -22,8 +28,12 @@ vi.mock("@/lib/billing/native-billing-repository", () => ({
   findLegalEntityByKey: mocks.findLegalEntityByKey,
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...await importOriginal<typeof import("next/navigation")>(),
   notFound: mocks.notFound,
+  usePathname: () => "/dashboard/admin/commercial/billing/settings/legal-entities/fictional-billing-entity",
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
 vi.mock("@/components/admin/billing/NativeBillingDeleteLegalEntityButton", () => ({
@@ -36,18 +46,18 @@ import NativeBillingLegalEntityDetailPage from "../page";
 
 const sampleEntity = {
   id: "le-1",
-  key: "sportclubevo-by-tulip-digital",
-  displayName: "SportClubEvo by Tulip Digital",
-  legalName: "Tulip Digital - Duijster",
+  key: "fictional-billing-entity",
+  displayName: "Fiktiver SCE-Rechtsträger",
+  legalName: "Fiktive Test AG",
   entityType: "COMPANY" as const,
-  uid: "CHE-228.036.135",
-  vatId: "CHE-228.036.135 MWST",
+  uid: null,
+  vatId: null,
   defaultCurrency: "CHF",
   status: "ACTIVE" as const,
-  addressLine1: "Binningerstrasse 46",
+  addressLine1: "Musterstrasse 1",
   houseNumber: null,
-  postalCode: "4123",
-  city: "Allschwil",
+  postalCode: "0000",
+  city: "Testort",
   countryCode: "CH",
   createdAt: new Date("2026-01-01"),
   updatedAt: new Date("2026-01-01"),

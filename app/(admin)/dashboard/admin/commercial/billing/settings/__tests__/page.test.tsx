@@ -8,6 +8,18 @@ const mocks = vi.hoisted(() => ({
   listBillingBankAccountsForPlatform: vi.fn(),
 }));
 
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...await importOriginal<typeof import("next/navigation")>(),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/dashboard/admin/commercial/billing/settings",
+}));
+
+// The async server tab entry resolves platform authority separately; this
+// page-level test does not execute nested RSCs or contact a database.
+vi.mock("@/components/admin/billing/shell/BillingWorkspaceTabs", () => ({
+  default: () => <nav aria-label="Abrechnung" />,
+}));
+
 vi.mock("@/lib/permissions/require-permission", () => ({
   requirePermission: mocks.requirePermission,
 }));
@@ -37,18 +49,18 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const platformLegalEntity = {
   id: "le-1",
-  key: "sportclubevo-by-tulip-digital",
-  displayName: "SportClubEvo by Tulip Digital",
-  legalName: "Tulip Digital - Duijster",
+  key: "fictional-billing-entity",
+  displayName: "Fiktiver SCE-Rechtsträger",
+  legalName: "Fiktive Test AG",
   entityType: "COMPANY",
-  uid: "CHE-228.036.135",
-  vatId: "CHE-228.036.135 MWST",
+  uid: null,
+  vatId: null,
   defaultCurrency: "CHF",
   status: "ACTIVE",
-  addressLine1: "Binningerstrasse 46",
+  addressLine1: "Musterstrasse 1",
   houseNumber: null,
-  postalCode: "4123",
-  city: "Allschwil",
+  postalCode: "0000",
+  city: "Testort",
   countryCode: "CH",
   createdAt: new Date("2026-01-01"),
   updatedAt: new Date("2026-01-01"),
@@ -78,7 +90,7 @@ describe("Native billing settings page", () => {
 
     expect(mocks.listLegalEntitiesForPlatform).toHaveBeenCalled();
     expect(mocks.listBillingBankAccountsForPlatform).toHaveBeenCalled();
-    expect(html).toContain("SportClubEvo by Tulip Digital");
+    expect(html).toContain("Fiktiver SCE-Rechtsträger");
     expect(html).not.toContain(
       "Noch keine Rechtsträger für native SCE-Rechnungen erfasst.",
     );
@@ -91,13 +103,21 @@ describe("Native billing settings page", () => {
     expect(mocks.listBillingBankAccountsForPlatform).toHaveBeenCalled();
   });
 
+  it("does not offer finance mutation controls to read-only viewers", async () => {
+    mocks.hasPermission.mockReturnValue(false);
+    const html = renderToStaticMarkup(await NativeBillingSettingsPage());
+    expect(html).toContain("Fiktiver SCE-Rechtsträger");
+    expect(html).not.toContain('data-testid="bank-account-dialog-trigger"');
+    expect(html).not.toContain("Rechtsträger hinzufügen");
+  });
+
   it("links legal entity rows to the detail page from settings", async () => {
     const page = await NativeBillingSettingsPage();
     const html = renderToStaticMarkup(page);
 
     expect(html).toContain(
-      'href="/dashboard/admin/commercial/billing/settings/legal-entities/sportclubevo-by-tulip-digital"',
+      'href="/dashboard/admin/commercial/billing/settings/legal-entities/fictional-billing-entity"',
     );
-    expect(html).toContain("SportClubEvo by Tulip Digital verwalten");
+    expect(html).toContain("Fiktiver SCE-Rechtsträger verwalten");
   });
 });

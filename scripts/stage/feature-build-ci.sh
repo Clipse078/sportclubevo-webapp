@@ -6,8 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
-  install|typecheck|build|cron-denial|shape-rehearsal|finance-regression|ledger-audit|communication-regression|scanner-protocol|scanner-engine) ;;
-  *) echo 'Expected install, typecheck, build, cron-denial, shape-rehearsal, finance-regression, ledger-audit, communication-regression, scanner-protocol or scanner-engine' >&2; exit 2 ;;
+  install|typecheck|build|cron-denial|shape-rehearsal|finance-regression|ledger-audit|communication-regression|scanner-protocol|scanner-engine|rights-postgres) ;;
+  *) echo 'Expected install, typecheck, build, cron-denial, shape-rehearsal, finance-regression, ledger-audit, communication-regression, scanner-protocol scanner-engine or rights-postgres' >&2; exit 2 ;;
 esac
 # dotenv/Next must not discover credentials even if this utility is run by
 # hand in a working copy. CI has only the tracked .env.example.
@@ -62,6 +62,47 @@ case "$1" in
     ;;
   scanner-engine)
     safe_env node scripts/private-attachment-scanner/run-real-clamd.mjs
+    ;;
+  rights-postgres)
+    # Unlike the build's deliberately unreachable placeholder, this fixed URL
+    # targets the ephemeral service defined in this exact public-draft job.
+    # Refuse invocation anywhere else and never reuse an existing schema.
+    if [[ "${GITHUB_ACTIONS:-}" != true || "${GITHUB_EVENT_NAME:-}" != pull_request ||
+          "${GITHUB_REPOSITORY:-}" != Clipse078/sportclubevo-webapp ||
+          "${SCE_RIGHTS_CI:-}" != exact-draft-1165 ]]; then
+      echo "Refusing database-backed rights tests outside the exact draft CI job." >&2
+      exit 2
+    fi
+    rights_url='postgresql://sce_test:disposable_ci_only@127.0.0.1:5432/sce_rights_test'
+    rights_env() {
+      safe_env env DATABASE_URL="$rights_url" TEST_DATABASE_URL="$rights_url" "$@"
+    }
+    rights_env node --input-type=module -e '
+      import pg from "pg";
+      const client = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+      await client.connect();
+      try {
+        const result = await client.query("SELECT current_database() AS db, current_user AS role, (SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid WHERE n.nspname = $1) AS relations", ["public"]);
+        const row = result.rows[0];
+        if (row.db !== "sce_rights_test" || row.role !== "sce_test" || row.relations !== 0) throw new Error("Expected empty disposable rights service.");
+        console.log("Verified empty disposable PostgreSQL rights database");
+      } finally { await client.end(); }
+    '
+    rights_env node_modules/.bin/prisma generate
+    rights_env node_modules/.bin/prisma db push
+    rights_env node_modules/.bin/vitest run --maxWorkers=1 --hookTimeout=30000 --testTimeout=30000 \
+      lib/auth/__tests__/canonical-session-db.test.ts \
+      lib/roles/__tests__/admin-masterdata-ux-01-person-role-assignment.test.ts \
+      lib/roles/__tests__/canonical-admin-workspace.test.ts \
+      lib/roles/__tests__/canonical-scope-resolver.test.ts \
+      lib/roles/__tests__/org-access-02-scoped-mutations.test.ts \
+      lib/roles/__tests__/platform-role-metadata.test.ts \
+      lib/roles/__tests__/rperm-05-effective-access.test.ts \
+      lib/roles/__tests__/rperm-05-mutations.test.ts \
+      lib/roles/__tests__/rperm-05-tenant-queries.test.ts \
+      lib/roles/__tests__/rperm-05c1-platform-permission-scope.test.ts \
+      lib/roles/__tests__/rperm-05c1-platform-user-roles.test.ts \
+      lib/roles/__tests__/user-admin-02c-set-tenant-user-roles.test.ts
     ;;
   typecheck)
     safe_env node_modules/.bin/next typegen

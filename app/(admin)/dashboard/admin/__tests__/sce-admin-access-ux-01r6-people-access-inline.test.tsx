@@ -13,11 +13,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 const baseUser: TenantUserItem = {
-  userId: "u-patrick",
-  firstName: "Patrick",
-  lastName: "Scotton",
-  name: "Patrick Scotton",
-  email: "patrick.scotton@fcallschwil.ch",
+  userId: "u-fixture",
+  firstName: "Alex",
+  lastName: "Beispiel",
+  name: "Alex Beispiel",
+  email: "alex@example.invalid",
   userIsActive: true,
   membershipIsActive: true,
   joinedAt: new Date("2024-01-01"),
@@ -27,7 +27,7 @@ const baseUser: TenantUserItem = {
   platformRoles: [],
   isPlatformSystemIdentity: false,
   linkedPersonId: "p1",
-  linkedPersonName: "Patrick Scotton",
+  linkedPersonName: "Alex Beispiel",
   pendingInvitation: false,
 };
 
@@ -69,8 +69,8 @@ describe("SCE-ADMIN-ACCESS-UX-01R6 — inline people-access", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByTestId("people-access-row-u-patrick"));
-    expect(screen.getByTestId("people-access-inline-overview-u-patrick")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("people-access-row-u-fixture"));
+    expect(screen.getByTestId("people-access-inline-overview-u-fixture")).toBeTruthy();
     expect(container.querySelector('[data-state="open"]')).toBeNull();
   });
 });
@@ -87,6 +87,10 @@ it("limits the combined access list after searching all accounts and people", ()
     <TenantUsersSearchableList initialUsers={users} personsWithoutUser={people}
       currentUserId="admin" canInvite={false} />,
   );
+  // The current default shows active accounts only. Explicitly select all
+  // before testing combined person/account pagination.
+  expect(queryByTestId("people-access-person-row-p-0")).toBeNull();
+  fireEvent.change(getByLabelText("Status filtern"), { target: { value: "all" } });
   expect(getByText("50 von 101 angezeigt")).toBeTruthy();
   expect(queryByTestId("people-access-person-row-p-0")).toBeTruthy();
   expect(queryByTestId("people-access-person-row-p-1")).toBeNull();
