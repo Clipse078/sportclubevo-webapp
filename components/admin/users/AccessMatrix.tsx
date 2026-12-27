@@ -68,7 +68,7 @@ function WorkflowRolePrerequisites({ review }: { review: Review }) {
 function DomainCapabilities({ review }: { review: Review }) {
   const capabilities = review.domainCapabilities;
   if (!capabilities) return null;
-  const { sponsoring, sponsorMessages, communication, templates, inboxOperations, mailboxSettings, directMessageScope, clubEventAudience, finance, legacyAdministratorRule } = capabilities;
+  const { sponsoring, sponsorMessages, communication, templates, inboxOperations, mailboxSettings, directMessageScope, clubEventAudience, finance, consent, legacyAdministratorRule } = capabilities;
   const rows = [
     ["Sponsoring · Lesen", sponsoring.canViewSponsorData],
     ["Sponsoring · Verwalten", sponsoring.canManageSponsorData],
@@ -86,6 +86,15 @@ function DomainCapabilities({ review }: { review: Review }) {
     ["Veranstaltungen · Zielgruppen lesen", clubEventAudience.canView],
     ["Veranstaltungen · Zielgruppen verwalten", clubEventAudience.canManage],
     [directMessageScope === "SCOPED" ? "Direktnachrichten · Nur berechtigter Bereich" : "Direktnachrichten · Vereinsweiter Bereich", directMessageScope !== "NONE"],
+    ...(consent ? [
+      ["Einwilligungen · Einladungen vorbereiten / prüfen", consent.campaign],
+      ["Einwilligungen · Vertretungsberechtigung prüfen", consent.reviewAuthority],
+      ["Einwilligungen · Eigene Antwortkontakte prüfen", consent.reviewSelfRoute],
+      ["Einwilligungen · CSV-Kontaktzuordnung", consent.bindCsvRoute],
+      ["Einwilligungen · Versandverlauf lesen", consent.campaignAudit],
+      ["Einwilligungen · Vorlagen freigeben", consent.approveTemplate],
+      ["Einwilligungen · Entscheidungen dokumentieren", consent.recordDecision],
+    ] as const : []),
     ...(finance ? [
       ["Finanzen · Übersicht", finance.workspace],
       ["Budget · Lesen", finance.budget],

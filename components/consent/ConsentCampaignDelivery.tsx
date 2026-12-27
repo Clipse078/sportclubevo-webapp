@@ -50,7 +50,7 @@ export function ConsentCampaignDelivery({review,selection,firstOnly=false}:{firs
  {!data.sendingEnabled&&<p>Der Versand ist noch nicht aktiviert.</p>}
  <Button className={s.action} disabled={busy||!approved||!data.sendingEnabled} onClick={()=>work(()=>sendConsentCampaignBatch({campaignKey:data.campaignKey,expectedFingerprint:data.queue.fingerprint}))}>Jetzt bis zu {Math.min(5,pending.length)} Einladungen senden</Button>
  {cancellable&&<details className={s.details}><summary>Unversendete Einladungen abbrechen</summary><p>Die noch unversendeten Links werden ungültig. Es werden keine E-Mails versendet. Bereits versendete Einladungen bleiben erhalten.</p><SwitchToggle id="consent-campaign-cancel-review" label="Ich möchte die noch unversendeten Einladungen dieser Vorbereitung verwerfen." checked={cancelConfirmed} disabled={busy} onChange={setCancelConfirmed}/><Button variant="secondary" className={s.action} disabled={busy||!cancelConfirmed} onClick={cancel}>Unversendete Einladungen jetzt abbrechen</Button></details>}
- <ConsentCampaignAuditHistory key={data.campaignKey+data.queue.items.map(item=>item.reviewed).join("")} campaignKey={data.campaignKey}/>
+ {data.canReadAudit&&<ConsentCampaignAuditHistory key={data.campaignKey+data.queue.items.map(item=>item.reviewed).join("")} campaignKey={data.campaignKey}/>}
  </div>}
  </section>;
 }

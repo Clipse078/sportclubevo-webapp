@@ -1,17 +1,18 @@
 import {createSessionConsentWriteDependencies} from "./session-write-dependencies";
-import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
+import {consentCampaignReadKeys,consentCsvRoutingKeys} from "./access-policy";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
+import type {PermissionKey} from "@/lib/permissions/permissions";
 
-/** Shared, server-internal review gate. No data access until both checks pass. */
+export function campaignConsentDependencies(tenantId:string,extra:readonly PermissionKey[]=[]){
+ return createSessionConsentWriteDependencies(tenantId,[...consentCampaignReadKeys,...extra]);
+}
+/** Shared, server-internal review gate. No domain data until the composed rights pass. */
 export async function canReviewConsentCampaign(tenantId:string){
- if(!await createSessionConsentWriteDependencies(tenantId).authorize("ISSUE_LINK"))return false;
- return (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId)).kind==="granted";
+ return !!await campaignConsentDependencies(tenantId).authorize("ISSUE_LINK");
 }
 
 /** The same gates as the routing action; preview never writes. */
 export async function canSynchronizeConsentCsvRoutes(tenantId:string){
  if(process.env.VERCEL_ENV!=="production"||process.env.VERCEL_GIT_COMMIT_REF!=="STAGE")return false;
- const deps=createSessionConsentWriteDependencies(tenantId);
- const [actor,authority,editor]=await Promise.all([deps.authorize("ISSUE_LINK"),deps.authorize("VERIFY_AUTHORITY"),resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_MANAGE],tenantId)]);
- return !!actor&&!!authority&&actor.tenantId===tenantId&&authority.tenantId===tenantId&&actor.actorPersonId===authority.actorPersonId&&editor.kind==="granted";
+ return !!await createSessionConsentWriteDependencies(tenantId,consentCsvRoutingKeys.filter(key=>key!==PERMISSIONS.CONSENT_LINK_ISSUE)).authorize("ISSUE_LINK");
 }

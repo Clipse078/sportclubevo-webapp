@@ -6,37 +6,35 @@ import {readAuthorityAnswer} from "@/lib/consent/authority-policy";
 import {prepareConsentRecipients} from "@/lib/consent/recipient-preflight";
 import {verifyConsentTemplateVersion} from "@/lib/consent/template-version";
 import {hasUnresolvedConsentAuthorityReview} from "@/lib/consent/declaration-service";
-import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
+import {consentCampaignReadKeys} from "@/lib/consent/access-policy";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
 import {prisma} from "@/lib/db/prisma";
 const valid=(v:unknown):v is string=>typeof v==="string"&&!!v.trim()&&v.length<=180&&!/[\u0000-\u001f\u007f]/.test(v);
 export async function readPersonConsentReviews(personId:string){
  const tenantId=await getActiveTenantId();if(!tenantId||!valid(personId))return {ok:false as const};
- const deps=createSessionConsentWriteDependencies(tenantId),actor=await deps.authorize("VERIFY_AUTHORITY");
+ const deps=createSessionConsentWriteDependencies(tenantId,[PERMISSIONS.PEOPLE_VIEW]),actor=await deps.authorize("VERIFY_AUTHORITY");
  if(!actor)return {ok:false as const};
  try{
  const rows=await prisma.personConsentAuthorityDeclaration.findMany({where:{tenantId,outcome:"REVIEW_REQUIRED",invitation:{tenantId,subjectPersonId:personId},reviews:{none:{}}},orderBy:[{createdAt:"asc"},{id:"asc"}],take:26,
  select:{id:true,createdAt:true,responseJson:true,reviewReasonsJson:true,invitation:{select:{responderPersonId:true,responder:{select:{firstName:true,lastName:true,displayName:true}}}}}});
- return {ok:true as const,more:rows.length>25,items:rows.slice(0,25).map(row=>({id:row.id,createdAt:row.createdAt.toISOString(),name:row.invitation.responder.displayName?.trim()||[row.invitation.responder.firstName,row.invitation.responder.lastName].join(" "),selfReview:row.invitation.responderPersonId===actor.actorPersonId,
+ const current=await deps.authorize("VERIFY_AUTHORITY");if(current?.tenantId!==tenantId||current.actorPersonId!==actor.actorPersonId)return {ok:false as const};
+ return {ok:true as const,more:rows.length>25,items:rows.slice(0,25).map(row=>({id:row.id,createdAt:row.createdAt.toISOString(),name:row.invitation.responder.displayName?.trim()||[row.invitation.responder.firstName,row.invitation.responder.lastName].join(" "),selfReview:row.invitation.responderPersonId===actor.actorPersonId||personId===actor.actorPersonId,
  reasons:Array.isArray(row.reviewReasonsJson)?row.reviewReasonsJson.filter((v):v is string=>typeof v==="string").slice(0,20):[],answer:readAuthorityAnswer(row.responseJson),expectedSequence:0}))};
  }catch{return {ok:false as const};}
 }
 export async function decidePersonConsentReview(input:{personId:string;declarationId:string;decision:"APPROVED"|"REJECTED";reason:string;requestKey:string;expectedSequence:number;resolution:{authorityConfirmed:boolean;objectionResolved:boolean;subjectRightsSatisfied:boolean}}){
  const tenantId=await getActiveTenantId();if(!tenantId||!valid(input?.personId)||!valid(input?.declarationId))return {ok:false as const};
- const deps=createSessionConsentWriteDependencies(tenantId),actor=await deps.authorize("VERIFY_AUTHORITY");if(!actor)return {ok:false as const};
+ const deps=createSessionConsentWriteDependencies(tenantId,[PERMISSIONS.PEOPLE_VIEW]),actor=await deps.authorize("VERIFY_AUTHORITY");if(!actor)return {ok:false as const};
  try{
- const row=await prisma.personConsentAuthorityDeclaration.findFirst({where:{id:input.declarationId,tenantId,invitation:{tenantId,subjectPersonId:input.personId}},select:{invitation:{select:{responderPersonId:true}}}});
- if(!row||row.invitation.responderPersonId===actor.actorPersonId)return {ok:false as const};
- await reviewConsentAuthorityDeclaration({tenantId,declarationId:input.declarationId,decision:input.decision,reason:input.reason,requestKey:input.requestKey,expectedSequence:input.expectedSequence,resolution:input.resolution},deps);
+ await reviewConsentAuthorityDeclaration({tenantId,subjectPersonId:input.personId,declarationId:input.declarationId,decision:input.decision,reason:input.reason,requestKey:input.requestKey,expectedSequence:input.expectedSequence,resolution:input.resolution},deps);
  return {ok:true as const};
  }catch{return {ok:false as const};}
 }
 
 export async function readPersonConsentRecipientPlan(personId:string){
  const tenantId=await getActiveTenantId();if(!tenantId||!valid(personId))return {ok:false as const};
- const deps=createSessionConsentWriteDependencies(tenantId);
- if(!await deps.authorize("ISSUE_LINK"))return {ok:false as const};
- const contactPermission=await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId);if(contactPermission.kind!=="granted")return {ok:false as const};
+ const deps=createSessionConsentWriteDependencies(tenantId,consentCampaignReadKeys),actor=await deps.authorize("ISSUE_LINK");
+ if(!actor)return {ok:false as const};
  try{
  const subject=await prisma.person.findFirst({where:{tenantId,id:personId},select:{id:true,isActive:true}});
  if(!subject)return {ok:false as const};
@@ -52,6 +50,7 @@ export async function readPersonConsentRecipientPlan(personId:string){
  if(links.length>100)return {ok:false as const};
  const plan=prepareConsentRecipients({tenantId,templateVersionId:policy.id,wordingHash:policy.wordingHash},links.map(link=>({tenantId,subjectPersonId:personId,responderPersonId:link.guardianPersonId,associationId:link.id,email:link.guardianPerson.email,active:subject.isActive&&link.guardianPerson.isActive,hasOpenReview:hold})));
  // No contact addresses or invitation tokens are returned to this summary panel.
+ const current=await deps.authorize("ISSUE_LINK");if(current?.tenantId!==tenantId||current.actorPersonId!==actor.actorPersonId)return {ok:false as const};
  return {ok:true as const,ready:plan.counts.ready,held:plan.counts.held,noResponder:links.length===0,templateVersionId:policy.id};
  }catch{return {ok:false as const};}
 }

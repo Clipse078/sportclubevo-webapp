@@ -1,3 +1,4 @@
+import {PERMISSIONS as P} from "@/lib/permissions/permissions";
 import {beforeEach,expect,it,vi} from "vitest";
 import {createHash} from "node:crypto";
 import {normalizeImportContactSnapshot} from "@/lib/people/import-contacts";
@@ -5,7 +6,7 @@ import {reviewConsentContactBatch,readConsentRetentionInventory} from "@/app/(ad
 const m=vi.hoisted(()=>({tenant:vi.fn(),authorize:vi.fn(),permission:vi.fn(),people:vi.fn(),snapshots:vi.fn(),routes:vi.fn(),policies:vi.fn(),holds:vi.fn(),known:vi.fn(),bind:vi.fn(),count:vi.fn(),transaction:vi.fn()}));
 vi.mock("@/lib/tenants/active-tenant",()=>({getActiveTenantId:m.tenant}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{person:{findMany:m.people},personImportContactSnapshot:{findMany:m.snapshots},consentSelfRecipientRoute:{findMany:m.known},personConsentEmailChallenge:{count:m.count},personConsentRateBucket:{count:m.count},personConsentSyntheticDelivery:{count:m.count},personConsentReceipt:{count:m.count},personConsentDecision:{count:m.count},consentInvitationDelivery:{count:m.count},personConsentAuthorityDeclaration:{count:m.count},personConsentAuthorityReview:{count:m.count},consentCampaignAuditEvent:{count:m.count},$transaction:m.transaction}}));
-vi.mock("@/lib/consent/session-write-dependencies",()=>({createSessionConsentWriteDependencies:()=>({authorize:m.authorize})}));
+vi.mock("@/lib/consent/session-write-dependencies",()=>({createSessionConsentWriteDependencies:(_tenant:string,keys:string[]=[])=>({authorize:async(op:string)=>{const actor=await m.authorize(op);if(!actor)return null;for(const key of keys)if((await m.permission([key])).kind!=="granted")return null;return actor;}})}));
 vi.mock("@/lib/permissions/resolve-request-any-permission",()=>({resolveRequestAnyPermission:m.permission}));
 vi.mock("@/lib/consent/dispatch-review",()=>({reviewRecipients:m.routes}));
 vi.mock("@/lib/consent/csv-recipient-binding",()=>({readCsvRoutingPolicies:m.policies,bindAcceptedCsvRecipientRoutes:m.bind}));
@@ -52,7 +53,7 @@ it("retention inventory is tenant and audit scoped, count-only and never applies
  expect(await readConsentRetentionInventory("fixture")).toEqual({expiredUnverifiedChallenges:0,expiredRateBuckets:0,expiredSyntheticDeliveries:0,receipts:0,decisions:0,deliveryRecords:0,unresolvedDeliveries:0,authorityDeclarations:0,authorityReviews:0,auditEvents:0});
  expect(m.count).toHaveBeenCalledTimes(10);
  for(const call of m.count.mock.calls)expect(call[0].where.tenantId).toBe("fixture");
- m.count.mockClear();m.permission.mockResolvedValueOnce({kind:"granted"}).mockResolvedValueOnce({kind:"granted"}).mockResolvedValueOnce({kind:"denied"});
+ m.count.mockClear();m.permission.mockImplementation(async(keys:string[])=>({kind:keys.includes(P.CONSENT_AUDIT_VIEW)?"denied":"granted"}));
  expect(await readConsentRetentionInventory("fixture")).toBeNull();expect(m.count).not.toHaveBeenCalled();
 });
 

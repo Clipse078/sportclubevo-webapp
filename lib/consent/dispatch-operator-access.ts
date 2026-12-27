@@ -1,10 +1,10 @@
 import type { PrismaClient } from "@prisma/client";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { consentCampaignKeys } from "./access-policy";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 
 export type ConsentDispatchOwner = { tenantId:string; actor:string; operatorId:string };
 type Db = Pick<PrismaClient,"person"|"tenantMembership"|"userRole"|"userPermissionOverride">;
-const required = [PERMISSIONS.CONSENT_LINK_ISSUE,PERMISSIONS.PEOPLE_CONTACT_VIEW,PERMISSIONS.PEOPLE_VIEW] as const;
+const required = consentCampaignKeys;
 
 /** A scheduled job is not authority. Resolve its exact current person, user,
  * tenant membership and tenant-wide permissions every time the worker checks

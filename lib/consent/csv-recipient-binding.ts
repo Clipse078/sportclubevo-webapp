@@ -1,3 +1,4 @@
+import {requireCurrentConsentAccess,type ConsentWriteDependencies} from "./write-service";
 import {createHash,randomUUID} from "node:crypto";
 import {Prisma,type PrismaClient} from "@prisma/client";
 import {readCsvRouteInputs,currentCsvBinding} from "./csv-recipient-reader";
@@ -22,9 +23,11 @@ export async function readCsvRoutingPolicies(db:Prisma.TransactionClient,tenantI
  * evidence, consent, invitation, delivery, or scheduled job. All data is read
  * again from tenant-bound accepted CSV archives under a serializable transaction.
  */
-export async function bindAcceptedCsvRecipientRoutes(db:PrismaClient,scope:{tenantId:string;actorPersonId:string;selection:readonly string[];now:Date}){
+export async function bindAcceptedCsvRecipientRoutes(db:PrismaClient,scope:{tenantId:string;actorPersonId:string;selection:readonly string[];now:Date},access:ConsentWriteDependencies){
  const {tenantId,actorPersonId,now}=scope,ids=validateCampaignSelection(scope.selection).slice().sort();
  return db.$transaction(async tx=>{
+  if(!access.authorizeInTransaction)throw Error("Current CSV routing authority missing");
+  await requireCurrentConsentAccess(access,"ISSUE_LINK",tx,{tenantId,actorPersonId});
   await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "Person" WHERE "tenantId"=${tenantId} AND "id" IN (${Prisma.join(ids)}) ORDER BY "id" FOR UPDATE`);
   const [actor,binding,inputs,holds,known,links]=await Promise.all([
    tx.person.findFirst({where:{id:actorPersonId,tenantId,isActive:true},select:{id:true,userId:true}}),

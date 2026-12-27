@@ -20,7 +20,7 @@ it("reuses the approval request key after an interrupted response",async()=>{
  const calls=vi.mocked(approveConsentCampaign).mock.calls;expect(calls[0][0].requestKey).toMatch(/^[a-f0-9-]{36}$/);expect(calls[1][0].requestKey).toBe(calls[0][0].requestKey);
 });
 const review={fingerprint:"a".repeat(64),templateVersionId:"policy",wordingHash:"b".repeat(64),subjectCount:1,ready:1,held:0,rows:[{subject:person,responder:parent,email:"alex@example.invalid",state:"READY" as const,reason:null}]};
-const queue=(reviewed=false,sendingEnabled=true)=>({ok:true as const,campaignKey:"ad14d8c2-3523-45eb-91fc-8bc44cb113ba",sendingEnabled,queue:{fingerprint:"c".repeat(64),items:[{id:"delivery",providerCheckState:null,providerCheckReason:null,isReminder:false,attempts:0,state:"PREPARED",subject:person,responder:parent,email:"alex@example.invalid",expiresAt:"2026-12-22T12:00:00Z",reviewed}]}});
+const queue=(reviewed=false,sendingEnabled=true)=>({ok:true as const,campaignKey:"ad14d8c2-3523-45eb-91fc-8bc44cb113ba",recoveryOnly:false,canReadAudit:true,sendingEnabled,queue:{fingerprint:"c".repeat(64),items:[{id:"delivery",providerCheckState:null,providerCheckReason:null,isReminder:false,attempts:0,state:"PREPARED",subject:person,responder:parent,email:"alex@example.invalid",expiresAt:"2026-12-22T12:00:00Z",reviewed}]}});
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it("prepares without approving or sending then requires confirmation and a separate send click",async()=>{
  vi.mocked(prepareConsentCampaign).mockResolvedValue(queue());vi.mocked(approveConsentCampaign).mockResolvedValue(queue(true));vi.mocked(sendConsentCampaignBatch).mockResolvedValue({...queue(true),processed:1});

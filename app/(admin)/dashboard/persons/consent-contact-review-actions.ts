@@ -2,7 +2,8 @@
 import {getActiveTenantId} from "@/lib/tenants/active-tenant";
 import {prisma} from "@/lib/db/prisma";
 import {createSessionConsentWriteDependencies} from "@/lib/consent/session-write-dependencies";
-import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
+import {consentCampaignReadKeys,consentCsvRoutingKeys} from "@/lib/consent/access-policy";
+import type {PermissionKey} from "@/lib/permissions/permissions";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
 import {validateCampaignSelection} from "@/lib/consent/campaign-recipient-review";
 import {reviewRecipients} from "@/lib/consent/dispatch-review";
@@ -13,18 +14,17 @@ import {bindAcceptedCsvRecipientRoutes,readCsvRoutingPolicies} from "@/lib/conse
 import {readConsentAuthorityReviewHolds} from "@/lib/consent/authority-review-holds";
 import type {ContactBatchResponse,ContactEligibility,ContactHoldReason} from "@/lib/consent/bulk-contact-review";
 
-async function access(expectedTenantId:string,write=false){
+async function access(expectedTenantId:string,write=false,extra:readonly PermissionKey[]=[]){
  const tenantId=await getActiveTenantId();if(!tenantId||tenantId!==expectedTenantId)return null;
- const deps=createSessionConsentWriteDependencies(tenantId);
- const [actor,view,contact,editor,authority]=await Promise.all([
-  deps.authorize("ISSUE_LINK"),
-  resolveRequestAnyPermission([PERMISSIONS.PEOPLE_VIEW],tenantId),
-  resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId),
-  write?resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_MANAGE],tenantId):null,
-  write?deps.authorize("VERIFY_AUTHORITY"):null
- ]);
- if(!actor||actor.tenantId!==tenantId||view.kind!=="granted"||contact.kind!=="granted"||write&&(editor?.kind!=="granted"||!authority||authority.tenantId!==tenantId||authority.actorPersonId!==actor.actorPersonId))return null;
- return {tenantId,actor};
+ const required=write?consentCsvRoutingKeys:consentCampaignReadKeys;
+ const deps=createSessionConsentWriteDependencies(tenantId,[...required,...extra]);
+ const actor=await deps.authorize("ISSUE_LINK");
+ if(!actor||actor.tenantId!==tenantId)return null;
+ return {tenantId,actor,deps};
+}
+async function sameActor(authorized:NonNullable<Awaited<ReturnType<typeof access>>>){
+ const current=await authorized.deps.authorize("ISSUE_LINK");
+ return current?.tenantId===authorized.tenantId&&current.actorPersonId===authorized.actor.actorPersonId;
 }
 /** Contact checks only. No queue, invitation, membership, guardian or consent writes. */
 export async function reviewConsentContactBatch(expectedTenantId:string,selection:unknown):Promise<ContactBatchResponse>{
@@ -83,6 +83,7 @@ export async function reviewConsentContactBatch(expectedTenantId:string,selectio
    }
    return {id:p.id,...contact,eligibility,...(holdReason?{holdReason}:{})};
   });
+  if(!await sameActor(authorized))return {ok:false,reason:"DENIED"};
   return {ok:true,rows};
  }catch{return {ok:false,reason:"RETRY"};}
 }
@@ -98,7 +99,7 @@ export async function applyConsentCsvRoutingBatch(expectedTenantId:string,select
   if(process.env.VERCEL_ENV!=="production"||process.env.VERCEL_GIT_COMMIT_REF!=="STAGE")return {ok:false,reason:"DENIED"};
   const authorized=await access(expectedTenantId,true);if(!authorized)return {ok:false,reason:"DENIED"};
   // No route setup from an arbitrary browser payload. Every destination is re-derived from stored CSV evidence.
-  await bindAcceptedCsvRecipientRoutes(prisma,{tenantId:authorized.tenantId,actorPersonId:authorized.actor.actorPersonId,selection:ids,now:new Date()});
+  await bindAcceptedCsvRecipientRoutes(prisma,{tenantId:authorized.tenantId,actorPersonId:authorized.actor.actorPersonId,selection:ids,now:new Date()},authorized.deps);
   const result=await reviewConsentContactBatch(expectedTenantId,ids);
   if(!result.ok)return result;
   return {ok:true,rows:result.rows.map(row=>row.eligibility==="CSV_ROUTE_PENDING"?{...row,eligibility:"ROUTE_HELD" as const,holdReason:"ROUTE_NOT_CONFIRMED" as const}:row)};
@@ -110,10 +111,8 @@ export async function applyConsentCsvRoutingBatch(expectedTenantId:string,select
  */
 export async function readConsentRetentionInventory(expectedTenantId:string){
  try{
-  const authorized=await access(expectedTenantId);if(!authorized)return null;
+  const authorized=await access(expectedTenantId,false,[PERMISSIONS.CONSENT_AUDIT_VIEW]);if(!authorized)return null;
   const {tenantId}=authorized;
-  const audit=await resolveRequestAnyPermission([PERMISSIONS.CONSENT_AUDIT_VIEW],tenantId);
-  if(audit.kind!=="granted")return null;
   const now=new Date();
   const [expiredUnverifiedChallenges,expiredRateBuckets,expiredSyntheticDeliveries,receipts,decisions,deliveryRecords,unresolvedDeliveries,authorityDeclarations,authorityReviews,auditEvents]=await prisma.$transaction([
    prisma.personConsentEmailChallenge.count({where:{tenantId,expiresAt:{lte:now},verifiedAt:null,OR:[{sessionExpiresAt:null},{sessionExpiresAt:{lte:now}}]}}),
@@ -127,6 +126,7 @@ export async function readConsentRetentionInventory(expectedTenantId:string){
    prisma.personConsentAuthorityReview.count({where:{tenantId}}),
    prisma.consentCampaignAuditEvent.count({where:{tenantId}})
   ],{isolationLevel:"RepeatableRead"});
+  if(!await sameActor(authorized))return null;
   return {expiredUnverifiedChallenges,expiredRateBuckets,expiredSyntheticDeliveries,receipts,decisions,deliveryRecords,unresolvedDeliveries,authorityDeclarations,authorityReviews,auditEvents};
  }catch{return null;}
 }

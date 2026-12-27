@@ -88,10 +88,10 @@ export async function recordConsentAuthorityDeclaration(command:{tenantId:string
   return {declarationId:declaration.id,outcome:evaluation.outcome,replayed:false};
  });
 }
-export async function reviewConsentAuthorityDeclaration(command:{tenantId:string;declarationId:string;decision:"APPROVED"|"REJECTED";reason:string;requestKey:string;expectedSequence?:number;resolution:{authorityConfirmed:boolean;objectionResolved:boolean;subjectRightsSatisfied:boolean}},deps:ConsentWriteDependencies){
+export async function reviewConsentAuthorityDeclaration(command:{tenantId:string;subjectPersonId?:string;declarationId:string;decision:"APPROVED"|"REJECTED";reason:string;requestKey:string;expectedSequence?:number;resolution:{authorityConfirmed:boolean;objectionResolved:boolean;subjectRightsSatisfied:boolean}},deps:ConsentWriteDependencies){
  const access=await deps.authorize("VERIFY_AUTHORITY");
  if(!access||access.tenantId!==command.tenantId)throw Error("Authority review access denied");
- if(![command.tenantId,command.declarationId,command.requestKey].every(validId)||!["APPROVED","REJECTED"].includes(command.decision)||typeof command.reason!=="string"||!command.reason.trim()||command.reason.length>2000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(command.reason))throw Error("Invalid authority review");
+ if((command.subjectPersonId!==undefined&&!validId(command.subjectPersonId))||![command.tenantId,command.declarationId,command.requestKey].every(validId)||!["APPROVED","REJECTED"].includes(command.decision)||typeof command.reason!=="string"||!command.reason.trim()||command.reason.length>2000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(command.reason))throw Error("Invalid authority review");
  if(command.expectedSequence!==undefined&&(!Number.isSafeInteger(command.expectedSequence)||command.expectedSequence<0))throw Error("Invalid authority review sequence");
  const resolution=command.resolution;
  if(!resolution||Object.keys(resolution).length!==3||typeof resolution.authorityConfirmed!=="boolean"||typeof resolution.objectionResolved!=="boolean"||typeof resolution.subjectRightsSatisfied!=="boolean")throw Error("Invalid authority review resolution");
@@ -99,8 +99,10 @@ export async function reviewConsentAuthorityDeclaration(command:{tenantId:string
   await requireCurrentConsentAccess(deps,"VERIFY_AUTHORITY",tx,access);
   await requireReviewer(tx,access);
   await tx.$queryRaw`SELECT "id" FROM "PersonConsentAuthorityDeclaration" WHERE "tenantId"=${access.tenantId} AND "id"=${command.declarationId} FOR UPDATE`;
-  const declaration=await tx.personConsentAuthorityDeclaration.findFirst({where:{id:command.declarationId,tenantId:access.tenantId},select:{id:true,outcome:true,reviewReasonsJson:true}});
+  const declaration=await tx.personConsentAuthorityDeclaration.findFirst({where:{id:command.declarationId,tenantId:access.tenantId},select:{id:true,invitationId:true,outcome:true,reviewReasonsJson:true}});
   if(!declaration||!["ACCEPTED","REVIEW_REQUIRED"].includes(declaration.outcome))throw Error("Authority review unavailable");
+  const binding=await tx.personConsentInvitationLink.findFirst({where:{tenantId:access.tenantId,id:declaration.invitationId,...(command.subjectPersonId?{subjectPersonId:command.subjectPersonId}:{})},select:{subjectPersonId:true,responderPersonId:true}});
+  if(!binding||binding.responderPersonId===access.actorPersonId||binding.subjectPersonId===access.actorPersonId)throw Error("Independent authority reviewer required");
   if(command.decision==="APPROVED"&&(!resolution.authorityConfirmed||!resolution.objectionResolved||!resolution.subjectRightsSatisfied))throw Error("Authority review needs explicit resolution");
   const resolutionJson={authorityConfirmed:resolution.authorityConfirmed,objectionResolved:resolution.objectionResolved,subjectRightsSatisfied:resolution.subjectRightsSatisfied};
   const prior=await tx.personConsentAuthorityReview.findFirst({where:{tenantId:access.tenantId,declarationId:declaration.id,requestKey:command.requestKey}});

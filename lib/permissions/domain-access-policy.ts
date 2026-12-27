@@ -2,6 +2,7 @@
 // review. The caller must establish current exact-tenant membership, effective
 // permission sources and canonical administrator assignment beforehand. Never
 // accept a client-provided snapshot as authority.
+import { consentEffectiveAccess } from "@/lib/consent/access-policy";
 import { financeEffectiveAccess } from "@/lib/finance/finance-effective-access";
 import { clubEventAudienceCapabilities } from "@/lib/events/club-event-participation-audience-policy";
 import { PERMISSIONS as P } from "./permissions";
@@ -63,6 +64,7 @@ export function sponsorMessageCapabilities(effective: Sources, admin: boolean) {
 export function domainCapabilityReview(effective: Sources & { platform?: readonly string[] }, admin: boolean) {
   return {
     finance: financeEffectiveAccess(effective),
+    consent: consentEffectiveAccess(effective),
     sponsoring: sponsorDomainCapabilities(effective, admin),
     sponsorMessages: sponsorMessageCapabilities(effective, admin),
     communication: clubDomainCapabilities(effective, admin),

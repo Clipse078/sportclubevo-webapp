@@ -330,3 +330,21 @@ test("explains preserved direct Finance grants and independent revoke without an
   expect(screen.getByText("Veröffentlichte Berichte · Lesen").parentElement?.textContent).toContain("Modulregel verweigert");
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
+
+test("explains distinct consent rights without treating contact or evidence access as send or audit access",async()=>{
+  actions.readAccessMatrix.mockResolvedValue({review:{...review,
+    domainCapabilities:domainCapabilityReview({
+      tenant:[P.PEOPLE_VIEW,P.PEOPLE_CONTACT_VIEW,P.CONSENT_LINK_ISSUE,P.CONSENT_EVIDENCE_VERIFY,P.CONSENT_AUDIT_VIEW],
+      denied:new Set([P.CONSENT_AUDIT_VIEW]),
+    },false),
+  }});
+  const user=await open();
+  await user.click(await screen.findByText("Effektiver Zugriff"));
+  await user.click(screen.getByText(/Modulzugriff ·/));
+  expect(screen.getByText("Einwilligungen · Einladungen vorbereiten / prüfen").parentElement?.textContent).toContain("Modulregel erlaubt");
+  expect(screen.getByText("Einwilligungen · Vertretungsberechtigung prüfen").parentElement?.textContent).toContain("Modulregel erlaubt");
+  expect(screen.getByText("Einwilligungen · CSV-Kontaktzuordnung").parentElement?.textContent).toContain("Modulregel verweigert");
+  expect(screen.getByText("Einwilligungen · Versandverlauf lesen").parentElement?.textContent).toContain("Modulregel verweigert");
+  expect(screen.getByText("Einwilligungen · Vorlagen freigeben").parentElement?.textContent).toContain("Modulregel verweigert");
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
