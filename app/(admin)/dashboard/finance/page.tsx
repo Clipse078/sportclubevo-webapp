@@ -41,7 +41,7 @@ function FinanceWorkspaceTabsInline({actions,active,yearId,workspace,t}:{
           <Link href={"/dashboard/finance"+period} aria-current={!active?"page":undefined} prefetch={false}>{t("nav.overview")}</Link>
           {primary.map(a=><Link key={a.id} prefetch={false} aria-current={(active?.id===a.id||(inPlan&&a.id===plans[0]?.id)||(a.id==="invoices"&&["invoice","fees"].includes(active?.id??"")))?"page":undefined} href={financeWorkspaceHref(a.id,new URLSearchParams(yearId?{yearId}:{}),true)}>{a.label}</Link>)}
           {!plans.length&&workspace.showReportingNav&&<Link href={"/dashboard/finance/reports"+period}>{t("nav.reports")}</Link>}
-          {(workspace.canAdmin || workspace.canStructure) && <Link className={styles.gear} href="/dashboard/finance/settings" aria-label={t("nav.structure_settings")} title={t("nav.structure_settings")}><Settings size={19} aria-hidden/></Link>}
+          {(workspace.canAdmin || workspace.canStructure || workspace.canPolicyManage) && <Link className={styles.gear} href="/dashboard/finance/settings" aria-label={t("nav.structure_settings")} title={t("nav.structure_settings")}><Settings size={19} aria-hidden/></Link>}
         </nav>
   );
 }

@@ -946,3 +946,34 @@ Next: model these conditions as workflow prerequisites in effective-access expla
 - Scenario list, detail and forecast timing now use a lightweight tenant-year/account/version reference instead of loading the full annual editor, creation context, budget history and forecast lines. Scenario list computes active and archived rows once and partitions the result; detail skips even the version-pointer lookup. The validated pointer rejects a foreign forecast container. A synthetic query-budget test confirms four bounded reference calls (three for detail/unknown year); this is not a hosted latency benchmark.
 - Settings independently guards commitment approval-policy data with explicit source-deny precedence, also enforced by the policy service before queries and writes. Hide the entire unavailable policy section rather than showing invented defaults. Finance setup/bank/year and eligible policy requests run in parallel; currency-only policy reads no longer fetch setup counts. Access preview now distinguishes policy read/manage. Reporting ignores ambiguous repeated deep-link filters, uses the resolved tenant year, and loads eligible publication/detail requests concurrently.
 - Local 68 focused tests, 32 repeated final focused tests, three real schema-only disposable Prisma/PGlite scenarios including foreign year/pointer and policy denial, scoped TypeScript/lint passed. Broad Finance/component regression **212/212 suites, 1704/1704 tests**. No hosted data, cost, publication or banking. Further visual/performance browser measurements and exact full build remain open.
+
+### 27 Dec 06:49 CET — granular policy workspace and Finance report query reuse
+
+- A user with the explicit commitment-policy manage permission can now open and edit just that policy via Finance settings, including from all related workspaces. This is not a general Finance-admin grant: bank/issuer setup, year/configuration mutation and the administrative panel stay absent, and the server skips those queries. Ordinary viewers and explicit commitment-source denials are refused. Existing admins retain policy read (unless denied); edit still requires the explicit manage grant. The policy model and editor use the same server authority.
+- Direct settings/report/register navigation now exposes independent eligible Planning, Verpflichtungen and Berichte destinations and preserves the selected year. It no longer labels a report-only or commitments-only route as Planning. The planning and commitments links return to the unified hub.
+- The annual reporting screen builds its activity chart from the same authorized entries and tenant/year/structure snapshot as the P&L, avoiding a second set of five database calls. Legacy P&L-only callers still skip chart construction. Real disposable Prisma/PGlite verifies identical P&L and chart values, no foreign tenant data, and no chart when actuals are explicitly denied.
+- Local: 35 focused tests, 19 repeated after final fixture correction, 5 schema-only PGlite tests; final broad **213/213 suites, 1712/1712 tests**. Scoped TypeScript passed after updating a legacy test fixture's required POSTING node kind; lint passed with one pre-existing unused tenant fixture warning.
+- Exact predecessor 14b27618 full build attempted with cleared environment, no reachable database or delivery, bounded 7.5 GiB heap and TypeScript enabled. Prisma generation and deployment preflight passed; Turbopack compilation passed in 65 seconds; TypeScript phase returned "Failed to type check." without a diagnostic (exit 1). Previous attempt had a definite heap-limit failure. No type-check suppression or hosted release. Full green build is still mandatory.
+
+#### Finance 14 core views — local review and remaining acceptance
+
+Route inventory is 14 core views, two additional detail/approval views and one legacy income-statement redirect. Current local assessment is **coverage evidence**, not a 9.5/10 score or hosted UAT.
+
+| Core view | Local focus / evidence retained this cycle |
+| --- | --- |
+| Übersicht | Permission-aware hub, one embedded work surface, actual-source-denial and setup-query regression |
+| Rechnungen | Customer/supplier registers, exact active membership/tenant and sponsor access, local QR/PDF and fixture tests; no issuance/dispatch on hosted systems |
+| Banking | Existing restricted Finance-admin route, local navigation/permission regression; no external connection or import |
+| Planung | Single workspace, selected year and bounded query state, source-permission visibility |
+| Budget | Draft/approval distinctions, source-denial and fixture checks, no automatic budget change |
+| Ist-Werte | Source-denial before reads, period continuity and aggregate tests |
+| Prognose | Exact current version and source dependency, no hidden actual/budget values |
+| Prognose · Szenarien | Lightweight reference, active/archive partition and foreign pointer rejection |
+| Prognose · Timing | Lightweight reference and derived-source permission guard |
+| Verpflichtungen | Draft/review/active counts, separate approver access, sponsor-to-Finance handoff |
+| Berichte | Same authorized annual rows for chart and P&L; exact year, eligible publication/details |
+| Publikationen | Source-denial precedence, explicit revoke path, late private PDF actor recheck; no publication/delivery |
+| Struktur | Existing separate manage rights and account navigation |
+| Einstellungen | Separate policy manager, read-only admin policy unless manage granted, skip ineligible bank/year queries |
+
+Detailed scenario and commitment approval routes retain dedicated permission and deep-link handling; legacy income statement redirects to the reporting workspace. Some regressions cover components and service contracts rather than authenticated end-to-end navigation. Remaining for every view: exact-head complete build, independently measured desktop/mobile/ultrawide layout and workflow, permission matrix with synthetic distinct actors, persistence/concurrent mutation where relevant, request/DB latency and browser performance measurements. UI, UX, workflow, performance and overall 9.5 (minimum 9 only with documented trade-off) remain separately unscored until evidence exists. Current STAGE is older b5b7dd80, live routing 33972264 unchanged; no cost proof, hosted migration or release in this cycle.

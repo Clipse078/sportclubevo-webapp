@@ -1,5 +1,5 @@
 import { normalizeFinanceHubQuery } from "@/lib/finance/navigation/finance-hub-route";
-import { FinanceActivity } from "@/components/admin/finance/FinanceActivity";
+import { PeriodActivity } from "@/components/admin/finance/PeriodActivity";
 import financeStyles from "@/components/admin/finance/overview.module.css";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
@@ -11,7 +11,7 @@ import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-c
 import { serializeFinanceManagementPnlReadModel } from "@/lib/finance/presentation/serialize-management-pnl-read-model";
 import { serializeFinanceManagementReportingDetailReadModel } from "@/lib/finance/presentation/serialize-management-reporting-detail-read-model";
 import {
-  loadFinanceManagementPnlReadModel,
+  loadFinanceManagementPnlWorkspace,
   loadFinanceManagementReportingDetailReadModel,
 } from "@/lib/finance/services/finance-management-reporting-query-service";
 import { prisma } from "@/lib/db/prisma";
@@ -41,7 +41,7 @@ export default async function FinanceReportingPnlPage({ searchParams }: PageProp
     redirect("/dashboard/finance");
   }
 
-  const model = await loadFinanceManagementPnlReadModel(prisma, workspace.ctx, {
+  const {model,activity} = await loadFinanceManagementPnlWorkspace(prisma, workspace.ctx, {
     financeYearId: params.yearId ?? null,
     actualGrain: "ANNUAL_FULL_YEAR",
   });
@@ -98,7 +98,7 @@ export default async function FinanceReportingPnlPage({ searchParams }: PageProp
             showActuals={workspace.showActualsNav}
             showForecast={workspace.showForecastNav}
             showCommitments={workspace.showCommitmentsNav}
-            showSettings={workspace.canAdmin || workspace.canStructure}
+            showSettings={workspace.canAdmin || workspace.canStructure || workspace.canPolicyManage}
             labels={{
               overview: t("nav.overview"),
               structure: t("nav.structure"),
@@ -113,7 +113,7 @@ export default async function FinanceReportingPnlPage({ searchParams }: PageProp
           />
         }
       >
-        <FinanceActivity workspace={workspace} yearId={model.financeYearId}/>
+        {activity && <PeriodActivity key={activity.id} {...activity} locale={workspace.formattingLocale}/>}
         <FinanceReportingInvestigationWorkspace
           model={serialized}
           formattingLocale={workspace.formattingLocale}

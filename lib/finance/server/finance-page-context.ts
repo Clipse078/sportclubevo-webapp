@@ -4,6 +4,7 @@ import { loadFinanceReadIdentity, resolveFinanceIdentity } from "./finance-ident
 import { canApproveBudget, canManageActuals, canManageDraftBudget, canManageForecast, canMutateFinanceStructure, canViewFinanceActualMeasures, canViewFinanceForecastMeasures, hasFinancePermission, requireFinanceView } from "@/lib/finance/finance-authorization";
 import { resolveFinanceOverviewState } from "@/lib/finance/setup/finance-setup-state";
 import { resolveFinanceNavigation } from "@/lib/finance/navigation/finance-navigation";
+import { canManageFinanceCommitmentPolicy } from "@/lib/finance/commitment/finance-commitment-authorization";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { resolveFinanceFormattingLocale } from "@/lib/finance/presentation/resolve-finance-formatting-locale";
 
@@ -51,6 +52,7 @@ async function workspaceContext(identity: Awaited<ReturnType<typeof resolveFinan
     showCommitmentsNav,
     canAdmin: hasFinancePermission(ctx, PERMISSIONS.FINANCE_ADMIN),
     canStructure: canMutateFinanceStructure(ctx),
+    canPolicyManage: canManageFinanceCommitmentPolicy(ctx),
     canBudgetManage: canManageDraftBudget(ctx),
     canBudgetApprove: canApproveBudget(ctx),
     canActualView: canViewFinanceActualMeasures(ctx),

@@ -361,16 +361,17 @@ export async function loadFinanceManagementOverviewReadModel(
   return overview;
 }
 
-export async function loadFinanceManagementPnlReadModel(
+export async function loadFinanceManagementPnlWorkspace(
   db: Db,
   ctx: FinanceAuthContext,
   input: LoadFinanceManagementReportingInput,
-): Promise<FinanceManagementPnlReadModel> {
+  includeActivity = true,
+): Promise<{model:FinanceManagementPnlReadModel; activity:ReturnType<typeof buildPeriodActivityFromEntries>}> {
   requireFinanceReportingAccess(ctx);
 
   const structure = await loadReportingStructureContext(db, ctx, input.financeYearId);
   if (!structure.ok) {
-    return emptyFinanceManagementPnlReadModel({
+    return {activity:null,model:emptyFinanceManagementPnlReadModel({
       tenantId: ctx.tenantId,
       financeYearId: "",
       financeYearName: "",
@@ -379,23 +380,23 @@ export async function loadFinanceManagementPnlReadModel(
         structure.partial.availability === "NO_BASE_CURRENCY"
           ? "NO_BASE_CURRENCY"
           : "NO_FINANCE_YEAR",
-    });
+    })};
   }
 
   const { context } = structure;
   if (!context.hasStructure) {
-    return emptyFinanceManagementPnlReadModel({
+    return {activity:null,model:emptyFinanceManagementPnlReadModel({
       tenantId: ctx.tenantId,
       financeYearId: context.financeYearId,
       financeYearName: context.financeYearName,
       baseCurrency: context.baseCurrency,
       availability: "NO_STRUCTURE",
-    });
+    })};
   }
 
   const measures = await loadCanonicalMeasures(db, ctx, context.financeYearId, input);
 
-  return buildFinanceManagementPnlReadModel({
+  const model = buildFinanceManagementPnlReadModel({
     tenantId: ctx.tenantId,
     financeYearId: context.financeYearId,
     financeYearName: context.financeYearName,
@@ -409,6 +410,20 @@ export async function loadFinanceManagementPnlReadModel(
     forecastMeasure: measures.forecastMeasure,
     sourceVisibility: measures.sourceVisibility,
   });
+  // Reuse the authorized annual entries and exact selected year rather than
+  // issuing a second copy of the structure and actuals queries.
+  const activity = includeActivity && measures.sourceVisibility.actual
+    ? buildPeriodActivityFromEntries(context,measures.actualEntries)
+    : null;
+  return {model,activity};
+}
+
+export async function loadFinanceManagementPnlReadModel(
+  db: Db,
+  ctx: FinanceAuthContext,
+  input: LoadFinanceManagementReportingInput,
+): Promise<FinanceManagementPnlReadModel> {
+  return (await loadFinanceManagementPnlWorkspace(db,ctx,input,false)).model;
 }
 
 export async function loadFinanceVarianceAnalysisReadModel(
@@ -705,11 +720,17 @@ export async function loadPeriodActivity(db:Db,ctx:FinanceAuthContext,yearId:str
   if(!canViewFinanceActualMeasures(ctx)) return null;
   const structure=await loadReportingStructureContext(db,ctx,yearId);
   if(!structure.ok || !structure.context.hasStructure) return null;
-  const {year,financeYearId,financeYearName,baseCurrency,accounts,groups}=structure.context;
   const entries=await db.financeActualEntry.findMany({
-    where:{tenantId:ctx.tenantId,financeYearId},
+    where:{tenantId:ctx.tenantId,financeYearId:structure.context.financeYearId},
     select:{financialAccountId:true,amountMinor:true,effectiveDate:true},
   });
+  return buildPeriodActivityFromEntries(structure.context,entries);
+}
+
+function buildPeriodActivityFromEntries(
+  {year,financeYearId,financeYearName,baseCurrency,accounts,groups}:ReportingStructureContext,
+  entries:Parameters<typeof buildTrends>[0]["entries"],
+) {
   const data=buildTrends({year,accounts,groups,entries,previous:[],budget:null,cutoff:null});
   if(!data.series.length) return null;
   return {id:financeYearId,year:financeYearName,currency:baseCurrency,data};

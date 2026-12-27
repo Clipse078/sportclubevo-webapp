@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
 import financeStyles from "@/components/admin/finance/overview.module.css";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
+import { FinanceCommitmentApprovalPolicySettingsSection } from "@/components/admin/finance/commitment/FinanceCommitmentApprovalPolicySettingsSection";
 import { FinanceSettingsPanel } from "@/components/admin/finance/FinanceSettingsPanel";
 import { FinanceWorkspaceTabs } from "@/components/admin/finance/FinanceWorkspaceTabs";
 import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
@@ -27,7 +28,7 @@ export default async function FinanceSettingsPage() {
   const t = await getTranslations("Finance");
   const workspace = await loadFinanceWorkspaceContext();
 
-  if (!workspace.canAdmin && !workspace.canStructure) {
+  if (!workspace.canAdmin && !workspace.canStructure && !workspace.canPolicyManage) {
     notFound();
   }
 
@@ -37,7 +38,7 @@ export default async function FinanceSettingsPage() {
       invoiceAppearance(workspace.tenant),
     ]) : null,
     workspace.canAdmin ? listFinanceYearsForSettings(prisma,workspace.ctx) : [],
-    workspace.canAdmin && canReadFinanceCommitmentPolicy(workspace.ctx)
+    (workspace.canAdmin || workspace.canPolicyManage) && canReadFinanceCommitmentPolicy(workspace.ctx)
       ? loadFinanceCommitmentApprovalPolicyReadModel(prisma,workspace.ctx) : null,
   ]);
   const existingYears = yearRows.map(year=>({
@@ -47,6 +48,13 @@ export default async function FinanceSettingsPage() {
     periodEditable:year.periodEditable,
   }));
   const config = workspace.snapshot.configuration;
+  const policyProps = approvalPolicy ? {
+    enabled: approvalPolicy.enabled,
+    thresholdAmountMinor: approvalPolicy.thresholdAmountMinor,
+    thresholdCurrency: approvalPolicy.thresholdCurrency ?? approvalPolicy.baseCurrency ?? "",
+    baseCurrency: approvalPolicy.baseCurrency,
+    canManage: approvalPolicy.canManage,
+  } : null;
   const canCompleteSetup =
     workspace.canAdmin &&
     Boolean(config?.baseCurrency) &&
@@ -72,8 +80,8 @@ export default async function FinanceSettingsPage() {
         ]}
         header={{
 
-          title: t("settings.title"),
-          description: t("settings.description"),
+          title: t(workspace.canAdmin || workspace.canStructure ? "settings.title" : "settings.approvalPolicy.title"),
+          description: t(workspace.canAdmin || workspace.canStructure ? "settings.description" : "settings.approvalPolicy.help"),
         }}
         contextTabs={
           <FinanceWorkspaceTabs
@@ -115,18 +123,17 @@ export default async function FinanceSettingsPage() {
             capabilityRows={capabilityRows}
             existingYears={existingYears}
             newYearDraftDefaults={newYearDraftDefaults}
-            commitmentApprovalPolicy={approvalPolicy ? {
-              enabled: approvalPolicy.enabled,
-              thresholdAmountMinor: approvalPolicy.thresholdAmountMinor,
-              thresholdCurrency: approvalPolicy.thresholdCurrency ?? config?.baseCurrency ?? "",
-              baseCurrency: config?.baseCurrency ?? null,
-              canManage: approvalPolicy.canManage,
-            } : null}
+            commitmentApprovalPolicy={policyProps}
           />
         ) : (
-          <p className="text-sm text-[var(--muted)]">
-            {t("settings.structureOnlyHint")}
-          </p>
+          <>
+            {workspace.canStructure && (
+              <p className="text-sm text-[var(--muted)]">
+                {t("settings.structureOnlyHint")}
+              </p>
+            )}
+            {policyProps && <FinanceCommitmentApprovalPolicySettingsSection {...policyProps} />}
+          </>
         )}
       </SceWorkspaceChrome>
     </PageShell>

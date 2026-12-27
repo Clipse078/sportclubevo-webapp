@@ -81,7 +81,7 @@ export default async function FinanceScenarioDetailPage({ params, searchParams }
             showActuals={workspace.showActualsNav}
             showForecast={workspace.showForecastNav}
             showCommitments={workspace.showCommitmentsNav}
-            showSettings={workspace.canAdmin || workspace.canStructure}
+            showSettings={workspace.canAdmin || workspace.canStructure || workspace.canPolicyManage}
             labels={{
               overview: t("nav.overview"),
               structure: t("nav.structure"),

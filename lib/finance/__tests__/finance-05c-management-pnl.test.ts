@@ -16,6 +16,8 @@ import {
 } from "@/lib/finance/reporting/finance-reporting-intelligence-architecture-contract";
 import {
   loadFinanceManagementPnlReadModel,
+  loadFinanceManagementPnlWorkspace,
+  loadPeriodActivity,
   FINANCE_MANAGEMENT_REPORTING_QUERY_SHAPE,
 } from "@/lib/finance/services/finance-management-reporting-query-service";
 
@@ -55,6 +57,7 @@ function baseAccount(
     lifecycle,
     archivedAt: lifecycle === "ARCHIVED" ? new Date("2026-01-01") : null,
     canonicalSemantic: semantic,
+    nodeKind: "POSTING" as const,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -488,6 +491,38 @@ describe("FIN-05C query service", () => {
     expect(model.tenantId).toBe(tenantA);
     expect(model.reconciliation.approvedBudget.reconciles).toBe(true);
     expect(FINANCE_MANAGEMENT_REPORTING_QUERY_SHAPE.perAccountQueryLoopForbidden).toBe(true);
+  });
+
+  it("reuses one exact tenant/year query set for the P&L and the activity chart", async () => {
+    const actor=ctx(tenantA,[PERMISSIONS.FINANCE_VIEW]);
+    const input={financeYearId:"year-1",actualGrain:"ANNUAL_FULL_YEAR" as const};
+    const expectedModel=await loadFinanceManagementPnlReadModel(db as never,actor,input);
+    const expectedActivity=await loadPeriodActivity(db as never,actor,"year-1");
+    vi.clearAllMocks();
+    const result=await loadFinanceManagementPnlWorkspace(db as never,actor,input);
+    expect(result.model).toEqual(expectedModel);
+    expect(result.activity).toEqual(expectedActivity);
+    expect(result.activity?.id).toBe("year-1");
+    expect(db.financeActualEntry.findMany).toHaveBeenCalledExactlyOnceWith({
+      where:{tenantId:tenantA,financeYearId:"year-1"},
+      select:{financialAccountId:true,amountMinor:true,effectiveDate:true},
+    });
+    expect(db.financeConfiguration.findUnique).toHaveBeenCalledTimes(1);
+    expect(db.financeYear.findMany).toHaveBeenCalledTimes(1);
+    expect(db.financialAccount.findMany).toHaveBeenCalledTimes(1);
+    expect(db.financialReportingGroup.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not query or render annual activity when the actual source is denied", async () => {
+    vi.clearAllMocks();
+    const result=await loadFinanceManagementPnlWorkspace(db as never,{
+      ...ctx(tenantA,[PERMISSIONS.FINANCE_VIEW]),
+      deniedPermissionKeys:new Set([PERMISSIONS.FINANCE_ACTUAL_VIEW]),
+    },{financeYearId:"year-1",actualGrain:"ANNUAL_FULL_YEAR"});
+    expect(result.activity).toBeNull();
+    expect(result.model.sourceVisibility.actual).toBe(false);
+    expect(db.financeActualEntry.findMany).not.toHaveBeenCalled();
+    expect(db.financeForecast.findUnique).not.toHaveBeenCalled();
   });
 
   it("rejects users without finance reporting access", async () => {
