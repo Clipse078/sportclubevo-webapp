@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Info } from "lucide-react";
 import type { ZielgruppeEditorDefinition } from "@/lib/communication/zielgruppen/editor-model";
 import { previewZielgruppeRecipientsAction } from "@/app/(admin)/dashboard/communication/zielgruppen/actions";
@@ -45,7 +45,16 @@ export default function ZielgruppePreviewPanel({
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [showRestrictedInfo, setShowRestrictedInfo] = useState(false);
-  const [previewStats, setPreviewStats] = useState<{
+  const requestVersion = useRef(0);
+  const definitionKey = JSON.stringify(definition);
+  const currentKey = useRef(definitionKey);
+  currentKey.current = definitionKey;
+  const currentDefinition = useRef(definition);
+  currentDefinition.current = definition;
+  const statsCallback = useRef(onStatsChange);
+  statsCallback.current = onStatsChange;
+  const [previewKey, setPreviewKey] = useState<string | null>(null);
+  const [storedPreview, setPreviewStats] = useState<{
     candidates: number;
     excluded: number;
     effective: number;
@@ -62,46 +71,64 @@ export default function ZielgruppePreviewPanel({
     hasMore: boolean;
   } | null>(null);
 
-  async function runPreview(forDefinition: ZielgruppeEditorDefinition) {
+  const runPreview = useCallback(async (forDefinition: ZielgruppeEditorDefinition) => {
+    const version = ++requestVersion.current;
+    const key = JSON.stringify(forDefinition);
+    const latest = () => version === requestVersion.current && key === currentKey.current;
     setPreviewLoading(true);
     setPreviewError(null);
-    const result = await previewZielgruppeRecipientsAction({ definition: forDefinition });
-    setPreviewLoading(false);
-    if (!result.ok) {
-      setPreviewError(result.message);
-      setPreviewStats(null);
-      onStatsChange?.(null);
-      return;
+    setPreviewStats(null);
+    setPreviewKey(null);
+    statsCallback.current?.(null);
+    try {
+      const result = await previewZielgruppeRecipientsAction({ definition: forDefinition });
+      if (!latest()) return;
+      if (!result.ok) {
+        setPreviewError(result.message);
+        return;
+      }
+      const {candidates,excluded,effective,externalCount} = result.data;
+      if (![candidates,excluded,effective,externalCount].every(count => Number.isSafeInteger(count) && count >= 0) ||
+          excluded + effective !== candidates) {
+        setPreviewError("Vorschau konnte nicht geprüft werden.");
+        return;
+      }
+      setPreviewStats(result.data);
+      setPreviewKey(key);
+      statsCallback.current?.({
+        totalRecipients: effective + externalCount,
+        personCount: effective,
+        externalCount,
+        excluded,
+      });
+    } catch {
+      if (latest()) setPreviewError("Vorschau fehlgeschlagen. Bitte erneut versuchen.");
+    } finally {
+      if (latest()) setPreviewLoading(false);
     }
-    setPreviewStats({
-      candidates: result.data.candidates,
-      excluded: result.data.excluded,
-      effective: result.data.effective,
-      externalCount: result.data.externalCount,
-      scopeNotice: result.data.scopeNotice,
-      recipients: result.data.recipients,
-      hasMore: result.data.hasMore,
-    });
-    const personCount = Math.max(0, result.data.effective);
-    onStatsChange?.({
-      totalRecipients: result.data.effective + result.data.externalCount,
-      personCount,
-      externalCount: result.data.externalCount,
-      excluded: result.data.excluded,
-    });
-  }
+  }, []);
 
   const definitionHasRules =
     definition.wholeOrganisation || !zielgruppeDefinitionIsEmpty(definition);
 
-  useEffect(() => {
-    if (!live || !definitionHasRules) return undefined;
-    const handle = setTimeout(() => {
-      void runPreview(definition);
-    }, PREVIEW_DEBOUNCE_MS);
-    return () => clearTimeout(handle);
-  }, [live, definition, definitionHasRules]);
+  const invalidatePreview = useCallback(() => { ++requestVersion.current; }, []);
 
+  useEffect(() => {
+    invalidatePreview();
+    setPreviewStats(null);
+    setPreviewKey(null);
+    setPreviewError(null);
+    setPreviewLoading(live && definitionHasRules);
+    statsCallback.current?.(null);
+    if (!live || !definitionHasRules) return invalidatePreview;
+    const handle = setTimeout(() => {
+      void runPreview(currentDefinition.current);
+    }, PREVIEW_DEBOUNCE_MS);
+    return () => { clearTimeout(handle); invalidatePreview(); };
+  }, [live, definitionKey, definitionHasRules, runPreview, invalidatePreview]);
+
+  // Hide stale identities synchronously even before effect cleanup executes.
+  const previewStats = previewKey === definitionKey ? storedPreview : null;
   const totalRecipients = previewStats
     ? previewStats.effective + previewStats.externalCount
     : 0;
@@ -184,7 +211,7 @@ export default function ZielgruppePreviewPanel({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-5">
-        {!live ? (
+        {!live || previewError ? (
           <button
             type="button"
             className="mb-3 min-h-10 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm font-medium hover:bg-[var(--surface-3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
