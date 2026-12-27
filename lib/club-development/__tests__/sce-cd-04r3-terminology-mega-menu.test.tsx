@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import AppShellNavigation from "@/components/admin/layout/AppShellNavigation";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { developmentTreeNavigation } from "../development-tree-navigation";
 import {
   CD_SPRINT_WORKSPACE_COPY,
   CD_TASK_WORKSPACE_COPY,
@@ -92,9 +93,11 @@ describe("SCE-CD-04R3 product copy anchors", () => {
       "Zurück zur Umsetzungsphase",
     );
     expect(CD_SPRINT_WORKSPACE_COPY.tabTaskBoard).toBe("Aufgabenboard");
-    expect(read("lib/nav/nav-config.ts")).toContain('label: "Projektaufgaben"');
-    expect(read("lib/nav/nav-config.ts")).toContain("/vereinsleitung/vorhaben-und-umsetzung?ansicht=aufgaben");
-    expect(read("lib/nav/nav-config.ts")).toContain("Umsetzungsplanung");
+    const links = developmentTreeNavigation(["aufgaben", "umsetzungsphasen"], false);
+    expect(links).toEqual([
+      { label: "Aufgaben", href: "/vereinsleitung/club-entwicklung?ansicht=aufgaben", current: false },
+      { label: "Umsetzungsphasen", href: "/vereinsleitung/club-entwicklung?ansicht=umsetzungsphasen", current: false },
+    ]);
   });
 
   it("task associations section uses Umsetzungsphase labels", () => {

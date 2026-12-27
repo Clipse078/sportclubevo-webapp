@@ -12,7 +12,6 @@ import {
 import {
   resolveDomainPanelRightColumnEntries,
   resolveDomainSecondaryNavItems,
-  resolveSecondaryNavItemModuleLocalChildren,
 } from "@/lib/nav/app-navigation-model";
 import { getVisibleNavSections } from "@/lib/nav/nav-config";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -69,29 +68,19 @@ describe("SCE-CD-04R5 PKG-01 navigation copy", () => {
 });
 
 describe("SCE-CD-04R4 mega-menu destination clarity", () => {
-  it("omits synthetic hub overview when an explicit child shares the same href", () => {
+  it("uses a single direct Vereinsentwicklung destination without legacy L3 duplication", () => {
     const club = clubDomainWithVereinsentwicklung();
     expect(club).toBeTruthy();
     const items = resolveDomainSecondaryNavItems(club!);
-    const vereinsentwicklung = items.find((item) => item.headerGroupId === "vereinsentwicklung");
-    expect(vereinsentwicklung).toBeTruthy();
-
-    const l3 = resolveDomainPanelRightColumnEntries(club!, vereinsentwicklung!);
-    const labels = l3.map((entry) => entry.label);
-    const hrefs = l3.map((entry) => entry.href);
-
-    expect(labels.filter((label) => label === "Übersicht")).toHaveLength(1);
-    expect(labels.some((label) => label === "Vereinsentwicklung Übersicht")).toBe(false);
-    expect(new Set(hrefs).size).toBe(hrefs.length);
-
-    expect(labels).toEqual([
-      "Übersicht",
-      "Strategien",
-      "Ziele",
-      "Projektaufgaben",
-      "Umsetzungsplanung",
-      "Sitzungen",
+    const hub = items.filter((item) => item.headerGroupId === "vereinsentwicklung");
+    expect(hub).toHaveLength(1);
+    expect(hub[0].href).toBe("/vereinsleitung/club-entwicklung");
+    const l3 = resolveDomainPanelRightColumnEntries(club!, hub[0]);
+    expect(l3).toEqual([
+      { key: "club-entwicklung", label: "Vereinsentwicklung", href: "/vereinsleitung/club-entwicklung" },
+      { key: "club-entwicklung-sitzungen", label: "Sitzungen", href: "/vereinsleitung/meetings" },
     ]);
+    expect(new Set(l3.map((entry) => entry.href)).size).toBe(l3.length);
   });
 
   it("keeps a single Organisation destination matching its direct Verein link", () => {
@@ -162,7 +151,7 @@ describe("SCE-CD-04R4 dedicated task page", () => {
 
   it("shows one linked context title without repeating it in the open affordance", () => {
     const workspace = read("components/admin/aufgaben/TaskWorkspace.tsx");
-    expect(workspace).toContain('aria-label={`${context.title ?? context.typeLabel} öffnen`}');
+    expect(workspace).toContain('aria-label={sectionLabel+" · "+(context.title ?? context.typeLabel)+" öffnen"}');
     expect(workspace).not.toMatch(/\{context\.title \?\? context\.typeLabel\} öffnen →/);
   });
 

@@ -6,8 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
-  install|typecheck|build|cron-denial|shape-rehearsal|finance-regression|ledger-audit|communication-regression|scanner-protocol|scanner-engine|rights-postgres|organisation-regression) ;;
-  *) echo 'Expected install, typecheck, build, cron-denial, shape-rehearsal, finance-regression, ledger-audit, communication-regression, scanner-protocol scanner-engine, rights-postgres or organisation-regression' >&2; exit 2 ;;
+  install|typecheck|build|cron-denial|shape-rehearsal|finance-regression|ledger-audit|communication-regression|scanner-protocol|scanner-engine|rights-postgres|organisation-regression|club-development-regression|consent-browser|club-postgres) ;;
+  *) echo 'Expected install, typecheck, build, cron-denial, shape-rehearsal, finance-regression, ledger-audit, communication-regression, scanner-protocol scanner-engine, rights-postgres, organisation-regression, club-development-regression, consent-browser or club-postgres' >&2; exit 2 ;;
 esac
 # dotenv/Next must not discover credentials even if this utility is run by
 # hand in a working copy. CI has only the tracked .env.example.
@@ -68,6 +68,33 @@ case "$1" in
       app/api/tenant/effective-access 'app/(admin)/dashboard/administration/roles/effective-access' \
       'app/api/tenant/roles/[id]/members'
     ;;
+  club-development-regression)
+    # The integration files self-gate where a disposable database is required.
+    # The two consent browser suites run separately with a mandatory browser.
+    safe_env node_modules/.bin/vitest run --maxWorkers=2 \
+      --exclude lib/consent/__tests__/preview-responsive.test.ts \
+      --exclude lib/consent/__tests__/signed-receipt-download.test.ts \
+      --exclude lib/club-development/__tests__/sce-public-reference.integration.test.ts \
+      lib/club-development lib/club-operations lib/discipline lib/consent \
+      components/admin/club-development 'app/(admin)/vereinsleitung' \
+      app/api/club-development
+    ;;
+  consent-browser)
+    # Explicit launch proof prevents the two browser specs' local missing-binary
+    # skip condition from silently passing this CI release gate.
+    safe_env node --input-type=module -e '
+      import { chromium } from "playwright";
+      import { existsSync } from "node:fs";
+      const executablePath = chromium.executablePath();
+      if (!existsSync(executablePath)) throw new Error("Installed Chromium required");
+      const browser = await chromium.launch({ executablePath });
+      try { console.log("Verified installed Chromium:", browser.version()); }
+      finally { await browser.close(); }
+    '
+    safe_env node_modules/.bin/vitest run --maxWorkers=1 \
+      lib/consent/__tests__/preview-responsive.test.ts \
+      lib/consent/__tests__/signed-receipt-download.test.ts
+    ;;
   scanner-protocol)
     safe_env node --test scripts/private-attachment-scanner/scanner-gateway.test.mjs
     ;;
@@ -115,6 +142,38 @@ case "$1" in
       lib/roles/__tests__/rperm-05c1-platform-permission-scope.test.ts \
       lib/roles/__tests__/rperm-05c1-platform-user-roles.test.ts \
       lib/roles/__tests__/user-admin-02c-set-tenant-user-roles.test.ts
+    ;;
+  club-postgres)
+    # Independent empty service: the legacy reference suite deliberately owns
+    # its global sequence. Never run it on the rights service or hosted DB.
+    if [[ "${GITHUB_ACTIONS:-}" != true || "${GITHUB_EVENT_NAME:-}" != pull_request ||
+          "${GITHUB_REPOSITORY:-}" != Clipse078/sportclubevo-webapp ||
+          "${SCE_CLUB_CI:-}" != exact-draft-1165 ]]; then
+      echo "Refusing database-backed club tests outside the exact draft CI job." >&2
+      exit 2
+    fi
+    club_url='postgresql://sce_test:disposable_ci_only@127.0.0.1:5432/sce_club_test'
+    club_env() {
+      safe_env env DATABASE_URL="$club_url" TEST_DATABASE_URL="$club_url" "$@"
+    }
+    club_env node --input-type=module -e '
+      import pg from "pg";
+      const client = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+      await client.connect();
+      try {
+        const result = await client.query("SELECT current_database() AS db, current_user AS role, (SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid WHERE n.nspname = $1) AS relations", ["public"]);
+        const row = result.rows[0];
+        if (row.db !== "sce_club_test" || row.role !== "sce_test" || row.relations !== 0) throw new Error("Expected empty disposable club service.");
+        console.log("Verified empty disposable PostgreSQL club database");
+      } finally { await client.end(); }
+    '
+    club_env node_modules/.bin/prisma generate
+    club_env node_modules/.bin/prisma db push
+    club_env node_modules/.bin/vitest run --maxWorkers=1 --hookTimeout=30000 --testTimeout=30000 \
+      lib/club-development/__tests__/sce-public-reference.integration.test.ts
+    club_env node_modules/.bin/vitest run --maxWorkers=1 --hookTimeout=30000 --testTimeout=30000 \
+      lib/club-development/__tests__/sce-cd-connected-workflow.integration.test.ts \
+      lib/club-development/__tests__/sce-cd-04r2-sprint-close-concurrency.integration.test.ts
     ;;
   typecheck)
     safe_env node_modules/.bin/next typegen

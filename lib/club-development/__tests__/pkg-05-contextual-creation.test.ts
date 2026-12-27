@@ -81,9 +81,13 @@ describe("PKG-05 contextual creation (Ziel ↔ Vorhaben, Strategie ↔ Ziel)", (
   });
 
   it("reuses Ziel composer for Strategie Schwerpunkte without navigation", () => {
-    const strategy = read("components/admin/club-development/StrategyAuthoringPanel.tsx");
+    const strategy = read("components/admin/club-development/DevelopmentTree.tsx");
     const card = read("components/admin/targets/CreateTargetContextualCollapsibleCard.tsx");
     expect(strategy).toContain("CreateTargetContextualCollapsibleCard");
+    expect(strategy).toContain('InlineAdd kind="Ziel" parent={b.id}');
+    expect(strategy).toContain("clubStrategyId={group.id}");
+    expect(strategy).toContain("contextualFocus=");
+    expect(read("components/admin/club-development/DevelopmentRowActions.tsx")).toContain("strategyId:parent");
     expect(card).toContain('collapseToggleTestId="strategy-create-target-and-link"');
     expect(card).toContain("contextualFocus");
     expect(card).toContain("focus-targets");

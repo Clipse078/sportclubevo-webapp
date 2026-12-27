@@ -47,6 +47,12 @@ jobs:
         run: bash scripts/stage/feature-build-ci.sh communication-regression
       - name: Run broad organisation, roster and effective-access regression
         run: bash scripts/stage/feature-build-ci.sh organisation-regression
+      - name: Install ephemeral public-runner Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run consolidated club-development, consent and legacy-route regression
+        run: bash scripts/stage/feature-build-ci.sh club-development-regression
+      - name: Verify synthetic consent preview and signed receipt in real Chromium
+        run: bash scripts/stage/feature-build-ci.sh consent-browser
       - name: Full strict TypeScript including generated Next route types
         run: bash scripts/stage/feature-build-ci.sh typecheck
       - name: Full Next.js build using the existing unmodified build command
@@ -123,3 +129,45 @@ jobs:
         env:
           SCE_RIGHTS_CI: exact-draft-1165
         run: bash scripts/stage/feature-build-ci.sh rights-postgres
+
+  club-postgres:
+    # Separate ephemeral service: never share the legacy public-reference
+    # sequence with the multi-account rights suite or any deployed database.
+    if: >-
+      github.event.pull_request.number == 1165 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'feature/sce-org-hub-20261225'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: sce_test
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: sce_club_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sce_test -d sce_club_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact proposed commit
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - name: Install locked dependencies without hosted credentials
+        run: bash scripts/stage/feature-build-ci.sh install
+      - name: Verify references, connected workflows and sprint concurrency in ephemeral PostgreSQL
+        env:
+          SCE_CLUB_CI: exact-draft-1165
+        run: bash scripts/stage/feature-build-ci.sh club-postgres

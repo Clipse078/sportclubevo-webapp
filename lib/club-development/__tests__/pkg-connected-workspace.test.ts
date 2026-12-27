@@ -9,8 +9,7 @@ import {
   pathnameMatchesVereinsentwicklungNavHref,
   resolveVereinsentwicklungConnectedNavChildKey,
 } from "../vereinsentwicklung-nav-path-aliases";
-import { isModuleLocalChildPrimaryActive } from "@/lib/nav/app-navigation-model";
-import { getVisibleNavSections } from "@/lib/nav/nav-config";
+import { developmentTreeNavigation } from "../development-tree-navigation";
 
 describe("Connected Vereinsentwicklung workspace", () => {
   it("defines five canonical views with aligned labels", () => {
@@ -63,20 +62,10 @@ describe("Connected Vereinsentwicklung workspace", () => {
     ).toBe("club-entwicklung-ziele");
   });
 
-  it("keeps a single active L3 child per ansicht on Strategie & Ziele", () => {
-    const sections = getVisibleNavSections([], "club", { vereinsleitungWorkspace: true });
-    const clubDev = sections.flatMap((s) => s.items).find((i) => i.key === "club-entwicklung");
-    const children = clubDev?.children ?? [];
-    const search = new URLSearchParams("ansicht=ziele");
-    const active = children.filter((child) =>
-      isModuleLocalChildPrimaryActive(
-        "/vereinsleitung/strategie-und-ziele",
-        child,
-        children,
-        null,
-        search,
-      ),
-    );
-    expect(active.map((c) => c.label)).toEqual(["Ziele"]);
+  it("keeps one active local strategy and goal destination, not competing mega-menu children", () => {
+    const links = developmentTreeNavigation(["ziele", "uebersicht", "vorhaben", "aufgaben", "umsetzungsphasen"], true);
+    expect(links.filter((link) => link.current).map((link) => link.label)).toEqual(["Strategie & Ziele"]);
+    expect(links.find((link) => link.current)?.href).toBe("/vereinsleitung/club-entwicklung?ansicht=ziele");
+    expect(developmentTreeNavigation(["aufgaben"], false).some((link) => link.current)).toBe(false);
   });
 });

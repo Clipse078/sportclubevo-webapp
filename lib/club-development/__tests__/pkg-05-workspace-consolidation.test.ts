@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getVisibleNavSections } from "@/lib/nav/nav-config";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { developmentTreeNavigation } from "../development-tree-navigation";
 import {
   buildStrategieUndZieleHref,
   buildVorhabenUndUmsetzungHref,
@@ -20,25 +22,22 @@ function read(rel: string) {
 }
 
 describe("PKG-05 Vereinsentwicklung workspace consolidation", () => {
-  it("exposes five workspace views and the meetings shortcut", () => {
-    const sections = getVisibleNavSections([], "club", { vereinsleitungWorkspace: true });
+  it("exposes one global hub and five permission-filtered local views plus meetings", () => {
+    const sections = getVisibleNavSections(Object.values(PERMISSIONS), "club", { vereinsleitungWorkspace: true });
     const clubDev = sections.flatMap((s) => s.items).find((i) => i.key === "club-entwicklung");
-    expect(clubDev?.children?.map((c) => c.key)).toEqual([
-      "club-entwicklung-uebersicht",
-      "club-entwicklung-strategien",
-      "club-entwicklung-ziele",
-      "club-entwicklung-aufgaben",
-      "club-entwicklung-umsetzungsplanung",
-      "club-entwicklung-sitzungen",
+    expect(clubDev?.href).toBe("/vereinsleitung/club-entwicklung");
+    expect(clubDev?.children ?? []).toHaveLength(0);
+    const links = developmentTreeNavigation(["ziele", "uebersicht", "vorhaben", "aufgaben", "umsetzungsphasen"], true);
+    expect(links.map((link) => link.label)).toEqual([
+      "Strategie & Ziele", "Übersicht", "Prioritäten", "Aufgaben", "Umsetzungsphasen", "Sitzungen",
     ]);
-    expect(clubDev?.children?.map((c) => c.label)).toEqual([
-      "Übersicht",
-      "Strategien",
-      "Ziele",
-      "Projektaufgaben",
-      "Umsetzungsplanung",
-      "Sitzungen",
+    expect(new Set(links.map((link) => link.href)).size).toBe(links.length);
+    expect(developmentTreeNavigation(["ziele", "aufgaben"], false, "synthetic-org")).toEqual([
+      { label: "Strategie & Ziele", href: "/vereinsleitung/club-entwicklung?ansicht=ziele&orgEinheit=synthetic-org", current: true },
+      { label: "Aufgaben", href: "/vereinsleitung/club-entwicklung?ansicht=aufgaben&orgEinheit=synthetic-org", current: false },
     ]);
+    expect(getVisibleNavSections([], "club", { vereinsleitungWorkspace: false })
+      .flatMap((s) => s.items).some((item) => item.key === "club-entwicklung")).toBe(false);
   });
 
   it("omits Prozesse & Richtlinien from main Vereinsentwicklung menu", () => {
@@ -66,7 +65,7 @@ describe("PKG-05 Vereinsentwicklung workspace consolidation", () => {
     expect(read("components/admin/club-development/StrategieUndZieleWorkspaceClient.tsx")).toContain(
       "StrategyAuthoringPanel",
     );
-    expect(read("components/admin/club-development/StrategyAuthoringPanel.tsx")).toContain(
+    expect(read("components/admin/club-development/DevelopmentTree.tsx")).toContain(
       "CreateTargetContextualCollapsibleCard",
     );
     expect(read("components/admin/club-development/ZieleWorkspacePanel.tsx")).toContain(

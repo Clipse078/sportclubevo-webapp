@@ -51,10 +51,17 @@ describe("PKG-05 Strategie presentation", () => {
     expect(panel).toContain("hasPersistedClubStrategy");
     expect(panel).toContain('data-testid="strategy-narrative-read"');
     expect(panel).toContain('data-testid="strategy-unsaved"');
-    expect(panel).toContain("focusTargetOverviews.map");
-    expect(panel).toContain("<CreateTargetContextualCollapsibleCard");
     expect(panel).toContain("StrategySupportingMaterialsCard");
-    expect(panel).toContain('data-testid="strategy-meta-read-line"');
+    // The authoritative hierarchy and summary are now sibling detail sections,
+    // not a second focus list nested inside the narrative editor.
+    expect(panel).not.toContain("focusTargetOverviews.map");
+    const detail = read("app/(admin)/vereinsleitung/club-entwicklung/page.tsx");
+    expect(detail).toContain('<DetailSection title="Ziele">{hierarchy}</DetailSection>');
+    expect(detail).toContain("<DevelopmentTree");
+    expect(detail).toContain('<DetailSection title="Zusammenfassung">');
+    expect(detail).toContain("formatStrategyPeriodSummary(authoring)");
+    expect(detail).toContain("StrategyStatus group={group}");
+    expect(detail).toContain("goalBranches(strategies,targets)");
     expect(panel).not.toContain("StrategyOverviewPanel");
   });
 

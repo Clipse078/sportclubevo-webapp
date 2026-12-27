@@ -11,9 +11,12 @@ function read(rel: string) {
 describe("Vereinsentwicklung visual surfaces — interaction regressions", () => {
   it("Strategie Schwerpunkte hide redundant badge inside Schwerpunkte section", () => {
     const panel = read("components/admin/club-development/StrategyAuthoringPanel.tsx");
-    const focusRows = panel.slice(panel.indexOf("focusTargetOverviews.map"));
-    expect(focusRows).toContain("strategy-focus-row-");
-    expect(focusRows).not.toMatch(/showFocusBadge|<[^>]*Badge[^>]*>\s*Schwerpunkt/);
+    const hierarchy = read("components/admin/club-development/DevelopmentTree.tsx");
+    expect(hierarchy).toContain('level={1}');
+    expect(hierarchy).toContain('title={g.title} href={buildZielDetailHref');
+    expect(hierarchy).toContain('<a href={href}>{title}</a>');
+    expect(hierarchy).not.toMatch(/showFocusBadge|<[^>]*Badge[^>]*>\s*Schwerpunkt/);
+    expect(panel).not.toContain("focusTargetOverviews.map");
     const record = read("components/admin/club-development/VereinsentwicklungWorkspaceRecordRow.tsx");
     expect(record.slice(record.indexOf("function LegacyWorkspaceRecordRow"))).not.toMatch(/Schwerpunkt|FocusBadge/);
     expect(panel).not.toContain("focusHint");

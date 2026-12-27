@@ -38,11 +38,12 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
       DIRECT_URL:"fake-hosted-url",GITHUB_TOKEN:"fake",DATABASE_URL:"fake-hosted-url",
       CRON_SECRET:"fake",ACCEPTANCE_ENABLED_EXTERNAL_PROVIDERS:"cron"};
     const run=arg=>spawnSync("bash",[target,arg],{env,cwd:root,encoding:"utf8"});
-    for (const arg of ["install","cron-denial","shape-rehearsal","finance-regression","ledger-audit","communication-regression","organisation-regression","scanner-protocol","scanner-engine","typecheck","build"]) {
+    for (const arg of ["install","cron-denial","shape-rehearsal","finance-regression","ledger-audit","communication-regression","organisation-regression","club-development-regression","consent-browser","scanner-protocol","scanner-engine","typecheck","build"]) {
       const result=run(arg);
       assert.equal(result.status,0,result.stderr);
     }
     assert.equal(run("rights-postgres").status,2);
+    assert.equal(run("club-postgres").status,2);
     const log=readFileSync(join(root,"calls.log"),"utf8");
     assert.match(log,/npm ci --no-audit --no-fund/);
     assert.match(log,/vitest run lib\/server\/__tests__\/acceptance-cron-denial\.test\.ts --maxWorkers=1/);
@@ -51,6 +52,9 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
     assert.match(log,/node --test scripts\/stage\/migration-ledger-audit\.test\.mjs/);
     assert.match(log,/vitest run --maxWorkers=2 lib\/communication lib\/sponsoring components\/admin\/communication/);
     assert.match(log,/vitest run --maxWorkers=2 --exclude lib\/people\/__tests__\/admin-masterdata-ux-01-c1-person-user-link\.test\.ts/);
+    assert.match(log,/vitest run --maxWorkers=2 --exclude lib\/consent\/__tests__\/preview-responsive\.test\.ts --exclude lib\/consent\/__tests__\/signed-receipt-download\.test\.ts --exclude lib\/club-development\/__tests__\/sce-public-reference\.integration\.test\.ts lib\/club-development/);
+    assert.match(log,/chromium\.launch\(\{ executablePath \}\)/);
+    assert.match(log,/vitest run --maxWorkers=1 lib\/consent\/__tests__\/preview-responsive\.test\.ts lib\/consent\/__tests__\/signed-receipt-download\.test\.ts/);
     assert.match(log,/node --test scripts\/private-attachment-scanner\/scanner-gateway\.test\.mjs/);
     assert.match(log,/node scripts\/private-attachment-scanner\/run-real-clamd\.mjs/);
     assert.match(log,/next typegen/);
@@ -64,9 +68,12 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
     assert.equal(run("ledger-audit").status,2);
     assert.equal(run("communication-regression").status,2);
     assert.equal(run("organisation-regression").status,2);
+    assert.equal(run("club-development-regression").status,2);
+    assert.equal(run("consent-browser").status,2);
     assert.equal(run("scanner-protocol").status,2);
     assert.equal(run("scanner-engine").status,2);
     assert.equal(run("rights-postgres").status,2);
+    assert.equal(run("club-postgres").status,2);
     assert.equal(run("invalid").status,2);
     assert.equal(readFileSync(join(root,"calls.log"),"utf8"),log);
   } finally {rmSync(root,{recursive:true,force:true});}

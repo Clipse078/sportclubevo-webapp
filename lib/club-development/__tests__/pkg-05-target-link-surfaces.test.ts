@@ -44,7 +44,9 @@ describe("PKG-05 single Vorhaben linking surface", () => {
     expect(detail).not.toContain("TargetInitiativeLinksSection");
     expect(detail).not.toContain("TargetLinkEditor");
     expect(detail).toContain("TargetTasksSection");
-    expect(detail).toContain("target-linked-strategie");
+    expect(detail).toContain("<GoalStrategyPicker goalId={id}");
+    expect(detail).toContain("editable={canManageTarget && !session.user.isImpersonating}");
+    expect(detail).toContain("where: { tenantId, ...(!canManageTarget ? { focusTargets: { some: { tenantId, targetId: id } } } : {}) }");
   });
 });
 

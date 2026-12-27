@@ -31,10 +31,16 @@ describe("PKG-05 contextual inline collapsible create (SCE rule)", () => {
   });
 
   it("Strategie Schwerpunkt create uses inline collapsible Ziel anlegen", () => {
-    const strategy = read("components/admin/club-development/StrategyAuthoringPanel.tsx");
+    const strategy = read("components/admin/club-development/DevelopmentTree.tsx");
     expect(strategy).toContain("CreateTargetContextualCollapsibleCard");
     expect(strategy).not.toContain("CreateTargetComposerDialog");
-    expect(strategy).toContain('data-sce-contextual-create-flow="inline-collapsible"');
+    expect(strategy).toContain('InlineAdd kind="Ziel" parent={b.id}');
+    const row = read("components/admin/club-development/DevelopmentRowActions.tsx");
+    expect(row).not.toContain("CreateTargetComposerDialog");
+    expect(row).toContain('data-sce-contextual-create-flow="inline-collapsible"');
+    expect(read("components/admin/targets/CreateTargetContextualCollapsibleCard.tsx")).toContain(
+      "SceClubDevelopmentContextualCreateCollapsibleShell",
+    );
   });
 
   it("shared shell exposes aria-expanded and aria-controls and reserves Dialog for workspace launches", () => {
