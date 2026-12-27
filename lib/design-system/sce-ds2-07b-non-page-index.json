@@ -3265,6 +3265,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/teams/[teamId]/team-seasons/[teamSeasonId]/audience-preview/route.ts",
+    "urlPattern": "/api/teams/[teamId]/team-seasons/[teamSeasonId]/audience-preview",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/teams/[teamId]/team-seasons/[teamSeasonId]/competition/route.ts",
     "urlPattern": "/api/teams/[teamId]/team-seasons/[teamSeasonId]/competition",
     "audience": "API"
