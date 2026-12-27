@@ -23,13 +23,12 @@ export default async function EditOrgUnitPage({ params }: PageProps) {
   if (!tenant) notFound();
 
   const [unit, parentOptions] = await Promise.all([
-    getOrgUnitById(id),
+    getOrgUnitById(id, tenant.id),
     getOrgUnits(tenant.id),
   ]);
 
   if (!unit) notFound();
-  // Tenant guard: null tenantId = pre-migration residue; allow (backwards-compat).
-  if (unit.tenantId !== null && unit.tenantId !== tenant.id) notFound();
+  if (unit.tenantId !== tenant.id) notFound();
 
   return (
     <PageShell fullWidth>

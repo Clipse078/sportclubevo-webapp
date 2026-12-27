@@ -15,7 +15,6 @@ import { revalidatePath } from "next/cache";
 type RouteContext = { params: Promise<{ id: string }> };
 
 function isCrossTenant(orgUnitTenantId: string | null, resolvedTenantId: string): boolean {
-  if (orgUnitTenantId === null) return false;
   return orgUnitTenantId !== resolvedTenantId;
 }
 
@@ -23,12 +22,14 @@ export async function POST(_req: NextRequest, { params }: RouteContext) {
   const access = await requireApiPermission(PERMISSIONS.ORG_MANAGE);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
+  const activeTenantId = access.session.user?.activeTenantId;
+  if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
+  const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
   const { id } = await params;
   const existing = await prisma.orgUnit.findUnique({
-    where: { id },
+    where: { id, tenantId: tenant.id, OR: [{ parentId: null }, { parent: { tenantId: tenant.id } }] },
     select: { id: true, tenantId: true, status: true, name: true },
   });
 
@@ -42,7 +43,7 @@ export async function POST(_req: NextRequest, { params }: RouteContext) {
 
   try {
     const restored = await prisma.orgUnit.update({
-      where: { id },
+      where: { id, tenantId: tenant.id },
       data: { status: "ACTIVE", archivedAt: null },
       select: { id: true, key: true, name: true, type: true, status: true, archivedAt: true },
     });

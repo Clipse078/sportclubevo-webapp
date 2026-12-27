@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { OrgUnitMembershipStatus } from "@prisma/client";
 import { requireApiTenantPermissionContext } from "@/lib/permissions/require-api-tenant-context";
+import { tenantMembershipRows } from "@/lib/org/queries";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 // Tenant is resolved once from the authenticated effective actor. All
@@ -15,7 +16,7 @@ type RouteContext = { params: Promise<{ id: string }> };
  */
 async function requireOrgUnitForTenant(orgUnitId: string, resolvedTenantId: string) {
   return prisma.orgUnit.findFirst({
-    where: { id: orgUnitId, tenantId: resolvedTenantId },
+    where: { id: orgUnitId, tenantId: resolvedTenantId, OR: [{ parentId: null }, { parent: { tenantId: resolvedTenantId } }] },
     select: { id: true, tenantId: true },
   });
 }
@@ -30,7 +31,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   if (!orgUnit) return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
 
   const memberships = await prisma.orgUnitMembership.findMany({
-    where: { orgUnitId: id, tenantId },
+    where: { orgUnitId: id, ...tenantMembershipRows(tenantId) },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
@@ -118,7 +119,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   const rawRoleKey: string | null = body?.roleKey?.trim() || null;
   if (rawRoleKey) {
     const roleExists = await prisma.role.findUnique({
-      where: { key: rawRoleKey },
+      where: { key: rawRoleKey, tenantId, scope: "TENANT", isArchived: false, isTemplate: false },
       select: { id: true },
     });
     if (!roleExists) {

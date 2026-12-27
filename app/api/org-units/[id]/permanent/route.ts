@@ -57,14 +57,10 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
   }
 
-  // Legacy null tenantId rows fall through to the resolver with their actual tenantId.
-  // We need a concrete tenantId for hasTenantDeletionAuthority; resolve from session
-  // if the row has no tenantId (legacy backfill scenario).
-  const orgUnitTenantId =
-    orgUnit.tenantId ?? (session.user as { activeTenantId?: string }).activeTenantId ?? null;
-
+  // Unowned rows require reviewed reconciliation, never a session-based owner.
+  const orgUnitTenantId = orgUnit.tenantId;
   if (!orgUnitTenantId) {
-    return NextResponse.json({ error: "Tenant-Kontext nicht bestimmbar." }, { status: 400 });
+    return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
   }
 
   const resolver = createEffectivePermissionResolver(prisma);

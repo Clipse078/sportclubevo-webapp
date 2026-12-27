@@ -15,17 +15,19 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   const access = await requireApiPermission(PERMISSIONS.ORG_MANAGE);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
+  const activeTenantId = access.session.user?.activeTenantId;
+  if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
+  const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
   const { id } = await params;
 
   const unit = await prisma.orgUnit.findUnique({
-    where: { id },
+    where: { id, tenantId: tenant.id, OR: [{ parentId: null }, { parent: { tenantId: tenant.id } }] },
     select: { id: true, parentId: true, sortOrder: true, tenantId: true },
   });
   if (!unit) return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
-  if (unit.tenantId !== null && unit.tenantId !== tenant.id) {
+  if (unit.tenantId !== tenant.id) {
     return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
   }
 
@@ -70,13 +72,13 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   if (unitNewOrder === targetNewOrder) {
     // Same sortOrder — disambiguate by assigning idx-based values.
     await prisma.$transaction([
-      prisma.orgUnit.update({ where: { id: unit.id }, data: { sortOrder: swapIdx } }),
-      prisma.orgUnit.update({ where: { id: target.id }, data: { sortOrder: idx } }),
+      prisma.orgUnit.update({ where: { id: unit.id, tenantId: tenant.id }, data: { sortOrder: swapIdx } }),
+      prisma.orgUnit.update({ where: { id: target.id, tenantId: tenant.id }, data: { sortOrder: idx } }),
     ]);
   } else {
     await prisma.$transaction([
-      prisma.orgUnit.update({ where: { id: unit.id }, data: { sortOrder: unitNewOrder } }),
-      prisma.orgUnit.update({ where: { id: target.id }, data: { sortOrder: targetNewOrder } }),
+      prisma.orgUnit.update({ where: { id: unit.id, tenantId: tenant.id }, data: { sortOrder: unitNewOrder } }),
+      prisma.orgUnit.update({ where: { id: target.id, tenantId: tenant.id }, data: { sortOrder: targetNewOrder } }),
     ]);
   }
 

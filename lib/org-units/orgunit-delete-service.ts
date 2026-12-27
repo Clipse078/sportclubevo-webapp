@@ -46,7 +46,7 @@ export async function getOrgUnitDeletionImpact(
   orgUnitId: string,
 ): Promise<OrgUnitDeletionImpact | null> {
   const orgUnit = await prisma.orgUnit.findUnique({
-    where: { id: orgUnitId },
+    where: { id: orgUnitId, tenantId },
     select: {
       tenantId: true,
       _count: {
@@ -63,8 +63,7 @@ export async function getOrgUnitDeletionImpact(
   });
 
   if (!orgUnit) return null;
-  // Accept null tenantId rows (legacy backfill) as belonging to the resolved tenant.
-  if (orgUnit.tenantId !== null && orgUnit.tenantId !== tenantId) return null;
+  if (orgUnit.tenantId !== tenantId) return null;
 
   return {
     childOrgUnits: orgUnit._count.children,
@@ -104,7 +103,7 @@ export async function deleteOrgUnitPermanently(
   orgUnitId: string,
 ): Promise<OrgUnitDeletionResult | null> {
   const orgUnit = await prisma.orgUnit.findUnique({
-    where: { id: orgUnitId },
+    where: { id: orgUnitId, tenantId },
     select: {
       tenantId: true,
       name: true,
@@ -123,7 +122,7 @@ export async function deleteOrgUnitPermanently(
   });
 
   if (!orgUnit) return null;
-  if (orgUnit.tenantId !== null && orgUnit.tenantId !== tenantId) return null;
+  if (orgUnit.tenantId !== tenantId) return null;
 
   const impact: OrgUnitDeletionImpact = {
     childOrgUnits: orgUnit._count.children,
@@ -135,7 +134,7 @@ export async function deleteOrgUnitPermanently(
   };
 
   // Single delete — all FK cascades/setNulls run automatically.
-  await prisma.orgUnit.delete({ where: { id: orgUnitId } });
+  await prisma.orgUnit.delete({ where: { id: orgUnitId, tenantId } });
 
   return {
     orgUnitId,

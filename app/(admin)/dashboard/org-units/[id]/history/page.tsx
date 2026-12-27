@@ -21,24 +21,26 @@ export default async function OrgUnitMembershipHistoryPage({ params, searchParam
   const session = await auth();
   if (!session?.user) redirect("/login");
 
+  const tenantId = session.user.activeTenantId;
+  if (!tenantId) notFound();
   const { id } = await params;
   const { seasonId, status } = await searchParams;
 
   // Phase 2: org-unit-aware access — same rule as the detail page.
-  const actor = await getActorContext(session.user, session.user?.activeTenantId ?? undefined);
+  const actor = await getActorContext(session.user, tenantId);
   if (!canAccessOrgUnit(id, actor)) {
     redirect("/dashboard");
   }
 
   const [unit, tenant] = await Promise.all([
-    getOrgUnitById(id),
+    getOrgUnitById(id, tenantId),
     getActiveTenant(),
   ]);
   if (!unit) notFound();
-  if (unit.tenantId !== null && tenant && unit.tenantId !== tenant.id) notFound();
+  if (!tenant || unit.tenantId !== tenant.id || tenant.id !== tenantId) notFound();
 
   const [history, seasons] = await Promise.all([
-    getOrgUnitMembershipHistory(id, { seasonId, status }),
+    getOrgUnitMembershipHistory(id, tenantId, { seasonId, status, includeDetails: canManageOrgUnit(actor) }),
     prisma.season.findMany({
       orderBy: { startDate: "desc" },
       select: { id: true, name: true, key: true, isActive: true },
@@ -50,13 +52,13 @@ export default async function OrgUnitMembershipHistoryPage({ params, searchParam
   const ancestors: Array<{ id: string; name: string }> = [];
   if (unit.parentId) {
     const parent = await prisma.orgUnit.findUnique({
-      where: { id: unit.parentId },
+      where: { id: unit.parentId, tenantId },
       select: { id: true, name: true, parentId: true },
     });
     if (parent) {
       if (unit.level === 2 && parent.parentId) {
         const grandparent = await prisma.orgUnit.findUnique({
-          where: { id: parent.parentId },
+          where: { id: parent.parentId, tenantId },
           select: { id: true, name: true },
         });
         if (grandparent) ancestors.push(grandparent);

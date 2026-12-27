@@ -11,8 +11,7 @@
  *   - archived child → excluded from the children query filter
  *   - restored child → visible again (equivalent to "active child" once
  *     status flips back to ACTIVE)
- *   - tenant isolation is untouched by this change (parent lookup remains
- *     by id only; children filter is orthogonal to tenant scoping)
+ *   - parent and child records are strictly tenant-scoped
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -66,14 +65,14 @@ describe("getOrgUnitById — children archived-status filter", () => {
   it("scopes the children query to status != ARCHIVED", async () => {
     mocks.orgUnitFindUnique.mockResolvedValue(makeOrgUnitRow());
 
-    await getOrgUnitById(PARENT_ID);
+    await getOrgUnitById(PARENT_ID, "tenant-a");
 
     expect(mocks.orgUnitFindUnique).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: PARENT_ID },
+        where: { id: PARENT_ID, tenantId: "tenant-a", OR: [{ parentId: null }, { parent: { tenantId: "tenant-a" } }] },
         select: expect.objectContaining({
           children: expect.objectContaining({
-            where: { status: { not: "ARCHIVED" } },
+            where: { tenantId: "tenant-a", status: { not: "ARCHIVED" } },
           }),
         }),
       }),
@@ -83,7 +82,7 @@ describe("getOrgUnitById — children archived-status filter", () => {
   it("still selects the expected child fields alongside the status filter", async () => {
     mocks.orgUnitFindUnique.mockResolvedValue(makeOrgUnitRow());
 
-    await getOrgUnitById(PARENT_ID);
+    await getOrgUnitById(PARENT_ID, "tenant-a");
 
     const call = mocks.orgUnitFindUnique.mock.calls[0]![0];
     expect(call.select.children.select).toEqual({
@@ -100,7 +99,7 @@ describe("getOrgUnitById — children archived-status filter", () => {
     const activeChild = { id: "child-active", name: "Active Child", key: "active", type: "DEPARTMENT", status: "ACTIVE" };
     mocks.orgUnitFindUnique.mockResolvedValue(makeOrgUnitRow({ children: [activeChild] }));
 
-    const result = await getOrgUnitById(PARENT_ID);
+    const result = await getOrgUnitById(PARENT_ID, "tenant-a");
 
     expect(result?.children).toEqual([activeChild]);
     expect(result?.children.some((c) => c.status === "ARCHIVED")).toBe(false);
@@ -111,7 +110,7 @@ describe("getOrgUnitById — children archived-status filter", () => {
     // an archived child is never included in what findUnique resolves.
     mocks.orgUnitFindUnique.mockResolvedValue(makeOrgUnitRow({ children: [] }));
 
-    const result = await getOrgUnitById(PARENT_ID);
+    const result = await getOrgUnitById(PARENT_ID, "tenant-a");
 
     expect(result?.children).toEqual([]);
   });
@@ -120,7 +119,7 @@ describe("getOrgUnitById — children archived-status filter", () => {
     const restoredChild = { id: "child-restored", name: "Restored Child", key: "restored", type: "DEPARTMENT", status: "ACTIVE" };
     mocks.orgUnitFindUnique.mockResolvedValue(makeOrgUnitRow({ children: [restoredChild] }));
 
-    const result = await getOrgUnitById(PARENT_ID);
+    const result = await getOrgUnitById(PARENT_ID, "tenant-a");
 
     expect(result?.children).toContainEqual(restoredChild);
   });
@@ -128,11 +127,11 @@ describe("getOrgUnitById — children archived-status filter", () => {
   it("does not delete historical data — only excludes archived children from this read, parent lookup is unaffected", async () => {
     mocks.orgUnitFindUnique.mockResolvedValue(makeOrgUnitRow());
 
-    await getOrgUnitById(PARENT_ID);
+    await getOrgUnitById(PARENT_ID, "tenant-a");
 
     const call = mocks.orgUnitFindUnique.mock.calls[0]![0];
     // The top-level org unit lookup itself is never filtered by status —
     // only the nested `children` relation is scoped to active units.
-    expect(call.where).toEqual({ id: PARENT_ID });
+    expect(call.where).toEqual({ id: PARENT_ID, tenantId: "tenant-a", OR: [{ parentId: null }, { parent: { tenantId: "tenant-a" } }] });
   });
 });

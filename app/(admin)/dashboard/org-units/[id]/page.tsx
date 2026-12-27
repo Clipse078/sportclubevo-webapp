@@ -82,10 +82,12 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
+  const tenantId = session.user.activeTenantId;
+  if (!tenantId) notFound();
   const { id } = await params;
 
   // Phase 2: build actor context to check org-unit membership in addition to permissions.
-  const actor = await getActorContext(session.user, session.user?.activeTenantId ?? undefined);
+  const actor = await getActorContext(session.user, tenantId);
 
   // Access check: global ORG_VIEW/ORG_MANAGE permission OR active member of this specific unit.
   // canAccessOrgUnit() is narrow: belonging to unit X never grants access to unit Y.
@@ -93,40 +95,39 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
     redirect("/dashboard");
   }
 
+  const canManage = canManageOrgUnit(actor);
   const [unit, tenant, roles, seasons] = await Promise.all([
-    getOrgUnitById(id),
+    getOrgUnitById(id, tenantId, canManage),
     getActiveTenant(),
-    prisma.role.findMany({
+    canManage ? prisma.role.findMany({
+      where: { tenantId, scope: "TENANT", isArchived: false, isTemplate: false },
       orderBy: { name: "asc" },
-      select: { id: true, key: true, name: true } }),
-    prisma.season.findMany({
+      select: { id: true, key: true, name: true } }) : Promise.resolve([]),
+    canManage ? prisma.season.findMany({
       orderBy: { startDate: "desc" },
-      select: { id: true, name: true, key: true, isActive: true } }),
+      select: { id: true, name: true, key: true, isActive: true } }) : Promise.resolve([]),
   ]);
   if (!unit) notFound();
-  // Tenant guard: null tenantId = pre-migration residue; allow (backwards-compat).
-  if (unit.tenantId !== null && tenant && unit.tenantId !== tenant.id) notFound();
+  if (!tenant || unit.tenantId !== tenant.id || tenant.id !== tenantId) notFound();
 
   // ORG-ACCESS-02: load scoped responsibilities and eligible users in parallel.
-  const [scopedAssignments, eligibleUsers, tenantRolesForResponsibilities] =
-    tenant
-      ? await Promise.all([
-          getScopedAssignmentsForOrgUnit(tenant.id, id),
-          getEligibleTenantMembers(tenant.id),
-          prisma.role.findMany({
-            where: {
-              scope: "TENANT",
-              tenantId: tenant.id,
-              isArchived: false,
-              // Exclude the canonical Club Admin role (must remain tenant-wide only).
-              key: { not: getTenantClubAdminRoleKey(tenant.key) } },
-            orderBy: { name: "asc" },
-            select: { id: true, key: true, name: true, isSystem: true } }),
-        ])
-      : [[], [], []];
+  const canViewResponsibilities = ["org.view", "org.manage", "roles.view", "users.view"]
+    .some((permission) => actor.permissionKeys.includes(permission));
+  const [scopedAssignments, eligibleUsers, tenantRolesForResponsibilities] = await Promise.all([
+    canViewResponsibilities ? getScopedAssignmentsForOrgUnit(tenant.id, id) : Promise.resolve([]),
+    canManage ? getEligibleTenantMembers(tenant.id) : Promise.resolve([]),
+    canManage ? prisma.role.findMany({
+      where: {
+        scope: "TENANT", tenantId: tenant.id, isArchived: false, isTemplate: false,
+        key: { not: getTenantClubAdminRoleKey(tenant.key) },
+      },
+      orderBy: { name: "asc" },
+      select: { id: true, key: true, name: true, isSystem: true },
+    }) : Promise.resolve([]),
+  ]);
 
   // Sibling list for reorder controls (same parentId, same tenant).
-  const siblings = tenant
+  const siblings = canManage
     ? await prisma.orgUnit.findMany({
         where: { tenantId: tenant.id, parentId: unit.parentId },
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -139,11 +140,11 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
   if (unit.parent) {
     if (unit.level === 2) {
       const grandparent = await prisma.orgUnit
-        .findUnique({ where: { id: unit.parent.id }, select: { parentId: true } })
+        .findUnique({ where: { id: unit.parent.id, tenantId }, select: { parentId: true } })
         .then(async (p: { parentId: string | null } | null) => {
           if (!p?.parentId) return null;
           return prisma.orgUnit.findUnique({
-            where: { id: p.parentId },
+            where: { id: p.parentId, tenantId },
             select: { id: true, name: true } });
         });
       if (grandparent) ancestors.push(grandparent);
@@ -156,7 +157,6 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
   const memberCount = unit.memberships.length;
   const childCount = unit.children.length;
   // Write access requires ORG_MANAGE — membership-based access is read-only.
-  const canManage = canManageOrgUnit(actor);
   const canDelete = canDeleteOrgUnit(actor);
   const canArchive = canManage && unit.status !== "ARCHIVED" && childCount === 0;
   const canRestore = canManage && unit.status === "ARCHIVED";
@@ -441,7 +441,7 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
         </SectionCard>
 
         {/* Sibling reorder */}
-        {siblings.length > 1 ? (
+        {canManage && siblings.length > 1 ? (
           <SectionCard title="Reihenfolge">
             <p className="mb-3 text-sm text-[var(--muted)]">
               Position dieser Einheit unter den Geschwistern.
@@ -455,15 +455,21 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
         ) : null}
 
         {/* Membership management */}
-        <OrgMembershipManagementCard
+        {canManage ? <OrgMembershipManagementCard
           orgUnitId={unit.id}
           initialMemberships={unit.memberships}
           roles={roles}
           seasons={seasons}
-        />
+        /> : <SectionCard title="Aktive Mitglieder">
+          {unit.memberships.length ? <ul className="divide-y divide-[var(--border)]">
+            {unit.memberships.map(m => <li key={m.id} className="py-3">
+              {m.person?.displayName || (m.person ? `${m.person.firstName} ${m.person.lastName}` : m.user ? `${m.user.firstName} ${m.user.lastName}` : "Nicht zugewiesen")}
+            </li>)}
+          </ul> : <p className="text-sm text-[var(--muted)]">Keine aktiven Mitglieder.</p>}
+        </SectionCard>}
 
         {/* ORG-ACCESS-02: Scoped role responsibilities */}
-        <ScopedResponsibilitiesCard
+        {canViewResponsibilities && <ScopedResponsibilitiesCard
           orgUnitId={unit.id}
           orgUnitName={unit.name}
           initialAssignments={scopedAssignments}
@@ -471,7 +477,7 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
           eligibleUsers={eligibleUsers}
           showScopeModeSelector={true}
           canManage={canManage}
-        />
+        />}
       </DetailPagePattern>
     </PageShell>
   );

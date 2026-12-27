@@ -23,14 +23,26 @@
  */
 
 import { cache } from "react";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 
-export async function getOrgUnits(tenantId?: string) {
+// Organisation records never fall back to a default club or unowned legacy
+// rows. Foreign linked people/users are excluded before selecting identity data.
+export function tenantMembershipRows(tenantId: string): Prisma.OrgUnitMembershipWhereInput {
+  return { tenantId, AND: [
+    { OR: [{ userId: null }, { user: { tenantMemberships: { some: { tenantId } } } }] },
+    { OR: [{ personId: null }, { person: { tenantId } }] },
+  ] };
+}
+
+export async function getOrgUnits(tenantId?: string | null) {
+  if (!tenantId) return [];
   return prisma.orgUnit.findMany({
     where: {
       status: { not: "ARCHIVED" },
-      ...(tenantId ? { tenantId } : {}),
+      tenantId,
+      OR: [{ parentId: null }, { parent: { tenantId } }],
     },
     orderBy: [{ level: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
     select: {
@@ -44,7 +56,7 @@ export async function getOrgUnits(tenantId?: string) {
       sortOrder: true,
       description: true,
       archivedAt: true,
-      _count: { select: { memberships: true, children: true } },
+      _count: { select: { memberships: { where: tenantMembershipRows(tenantId) }, children: { where: { tenantId } } } },
     },
   });
 }
@@ -53,11 +65,13 @@ export async function getOrgUnits(tenantId?: string) {
  * Returns all ARCHIVED org units for a tenant.
  * Used in the archived view of the Organisation Builder to allow restore.
  */
-export async function getArchivedOrgUnits(tenantId?: string) {
+export async function getArchivedOrgUnits(tenantId?: string | null) {
+  if (!tenantId) return [];
   return prisma.orgUnit.findMany({
     where: {
       status: "ARCHIVED",
-      ...(tenantId ? { tenantId } : {}),
+      tenantId,
+      OR: [{ parentId: null }, { parent: { tenantId } }],
     },
     orderBy: [{ archivedAt: "desc" }, { name: "asc" }],
     select: {
@@ -71,14 +85,15 @@ export async function getArchivedOrgUnits(tenantId?: string) {
       sortOrder: true,
       description: true,
       archivedAt: true,
-      _count: { select: { memberships: true, children: true } },
+      _count: { select: { memberships: { where: tenantMembershipRows(tenantId) }, children: { where: { tenantId } } } },
     },
   });
 }
 
-export async function getOrgUnitById(id: string) {
+export async function getOrgUnitById(id: string, tenantId: string, includeDetails = false) {
+  if (!id || !tenantId) return null;
   return prisma.orgUnit.findUnique({
-    where: { id },
+    where: { id, tenantId, OR: [{ parentId: null }, { parent: { tenantId } }] },
     select: {
       id: true,
       tenantId: true,
@@ -100,13 +115,13 @@ export async function getOrgUnitById(id: string) {
       // archived-status filter already applied to Facility/FacilityResource
       // reads elsewhere (see lib/facilities/queries.ts).
       children: {
-        where: { status: { not: "ARCHIVED" } },
+        where: { tenantId, status: { not: "ARCHIVED" } },
         select: { id: true, name: true, key: true, type: true, status: true },
         orderBy: { sortOrder: "asc" },
       },
       // Slice 11.3: linked teams via Team.orgUnitId bridge.
       teams: {
-        where: { isActive: true },
+        where: { tenantId, isActive: true },
         orderBy: [{ category: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
         select: {
           id: true,
@@ -127,7 +142,7 @@ export async function getOrgUnitById(id: string) {
         },
       },
       memberships: {
-        where: { status: "ACTIVE" },
+        where: { ...tenantMembershipRows(tenantId), status: "ACTIVE" },
         select: {
           id: true,
           userId: true,
@@ -137,7 +152,7 @@ export async function getOrgUnitById(id: string) {
           status: true,
           startsAt: true,
           endsAt: true,
-          notes: true,
+          notes: includeDetails,
           seasonId: true,
           season: { select: { id: true, name: true, key: true } },
           user: {
@@ -145,7 +160,7 @@ export async function getOrgUnitById(id: string) {
               id: true,
               firstName: true,
               lastName: true,
-              email: true,
+              email: includeDetails,
             },
           },
           person: {
@@ -154,7 +169,7 @@ export async function getOrgUnitById(id: string) {
               firstName: true,
               lastName: true,
               displayName: true,
-              email: true,
+              email: includeDetails,
             },
           },
         },
@@ -183,17 +198,15 @@ export async function getOrgUnitById(id: string) {
  *
  * When tenantId is provided, only memberships for that tenant are returned,
  * preventing cross-tenant memberships from entering ActorContext.
- * When tenantId is omitted, all active memberships are returned (safe for
- * single-tenant deployments; the caller documents the backwards-compat reason).
+ * Missing tenant context is denied; there is no cross-club scope fallback.
  */
 const resolveLinkedPersonIdForTenant = cache(async function resolveLinkedPersonIdForTenant(
   userId: string,
   tenantId: string,
   explicitPersonId?: string,
 ): Promise<string | undefined> {
-  if (explicitPersonId) return explicitPersonId;
   const person = await prisma.person.findFirst({
-    where: { tenantId, userId },
+    where: { tenantId, userId, isActive: true, ...(explicitPersonId ? { id: explicitPersonId } : {}) },
     select: { id: true },
   });
   return person?.id;
@@ -204,45 +217,44 @@ export async function loadOrgUnitIds(
   tenantId?: string,
   personId?: string,
 ): Promise<string[]> {
+  if (!tenantId) return [];
   const now = new Date();
-  const tenantFilter = tenantId !== undefined ? { tenantId } : {};
-  const expiryFilter = { OR: [{ endsAt: null }, { endsAt: { gt: now } }] };
-  // Exclude memberships for archived org units — archived units must not grant visibility.
-  const activeOrgUnitFilter = { orgUnit: { status: { not: "ARCHIVED" as const } } };
+  const windowFilter: Prisma.OrgUnitMembershipWhereInput = {
+    AND: [
+      tenantMembershipRows(tenantId),
+      { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+      { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+    ],
+  };
+  const activeOrgUnitFilter = {
+    orgUnit: {
+      tenantId,
+      status: { not: "ARCHIVED" as const },
+      OR: [{ parentId: null }, { parent: { tenantId, status: { not: "ARCHIVED" as const } } }],
+    },
+  };
 
-  const linkedPerson =
-    tenantId !== undefined
-      ? resolveLinkedPersonIdForTenant(userId, tenantId, personId)
-      : Promise.resolve(personId);
-
+  const linkedPerson = resolveLinkedPersonIdForTenant(userId, tenantId, personId);
   const [userMemberships, personMemberships, staffAssignments] = await Promise.all([
     prisma.orgUnitMembership.findMany({
-      where: { userId, status: "ACTIVE", ...tenantFilter, ...expiryFilter, ...activeOrgUnitFilter },
+      where: { userId, tenantId, status: "ACTIVE", ...windowFilter, ...activeOrgUnitFilter },
       select: { orgUnitId: true },
     }),
-    linkedPerson.then((resolvedPersonId) => resolvedPersonId
+    linkedPerson.then(resolvedPersonId => resolvedPersonId
       ? prisma.orgUnitMembership.findMany({
-          where: {
-            personId: resolvedPersonId,
-            status: "ACTIVE",
-            ...tenantFilter,
-            ...expiryFilter,
-            ...activeOrgUnitFilter,
-          },
+          where: { personId: resolvedPersonId, tenantId, status: "ACTIVE", ...windowFilter, ...activeOrgUnitFilter },
           select: { orgUnitId: true },
         })
       : []),
-    tenantId
-      ? prisma.personAssignment.findMany({
-          where: {
-            tenantId,
-            status: "ACTIVE",
-            person: { userId, isActive: true },
-            ...activeOrgUnitFilter,
-          },
-          select: { orgUnitId: true },
-        })
-      : Promise.resolve([]),
+    prisma.personAssignment.findMany({
+      where: {
+        tenantId,
+        status: "ACTIVE",
+        person: { tenantId, userId, isActive: true },
+        ...activeOrgUnitFilter,
+      },
+      select: { orgUnitId: true },
+    }),
   ]);
 
   const ids = new Set<string>();
@@ -262,11 +274,14 @@ export type ArchivedOrgUnitListItem = Awaited<ReturnType<typeof getArchivedOrgUn
  */
 export async function getOrgUnitMembershipHistory(
   orgUnitId: string,
-  opts: { seasonId?: string; status?: string } = {},
+  tenantId: string,
+  opts: { seasonId?: string; status?: string; includeDetails?: boolean } = {},
 ) {
+  if (!orgUnitId || !tenantId) return [];
+  if (opts.status && !["ACTIVE", "INACTIVE", "PENDING"].includes(opts.status)) return [];
   return prisma.orgUnitMembership.findMany({
     where: {
-      orgUnitId,
+      orgUnitId, orgUnit: { tenantId, OR: [{ parentId: null }, { parent: { tenantId } }] }, ...tenantMembershipRows(tenantId),
       ...(opts.status ? { status: opts.status as "ACTIVE" | "INACTIVE" | "PENDING" } : {}),
       ...(opts.seasonId ? { seasonId: opts.seasonId } : {}),
     },
@@ -280,7 +295,7 @@ export async function getOrgUnitMembershipHistory(
       isPrimary: true,
       startsAt: true,
       endsAt: true,
-      notes: true,
+      notes: opts.includeDetails === true,
       seasonId: true,
       season: { select: { id: true, name: true, key: true } },
       createdAt: true,
@@ -290,7 +305,7 @@ export async function getOrgUnitMembershipHistory(
           id: true,
           firstName: true,
           lastName: true,
-          email: true,
+          email: opts.includeDetails === true,
         },
       },
       person: {
@@ -299,7 +314,7 @@ export async function getOrgUnitMembershipHistory(
           firstName: true,
           lastName: true,
           displayName: true,
-          email: true,
+          email: opts.includeDetails === true,
         },
       },
     },

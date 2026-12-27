@@ -24,7 +24,8 @@ describe("SCE-ORG-COPY-01 Vereinsorganisation wording", () => {
     const workspace = readSrc("components/admin/org/OrgUnitBuilderWorkspace.tsx");
     expect(workspace).toContain("Organigramm");
     expect(workspace).toContain("Liste");
-    expect(workspace).toContain("Organisationseinheit erstellen");
+    expect(workspace).toContain('label="Einheit erstellen"');
+    expect(readSrc("components/admin/org/OrgUnitCreateTrigger.tsx")).toContain('label = "Organisationseinheit erstellen"');
     expect(workspace).not.toContain("Organisation Builder");
   });
 

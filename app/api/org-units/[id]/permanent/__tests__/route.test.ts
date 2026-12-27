@@ -125,6 +125,15 @@ describe("DELETE /api/org-units/[id]/permanent", () => {
     expect(body.impact).not.toHaveProperty("teams");
   });
 
+  it("never infers an owner from the session for an unowned unit", async () => {
+    mocks.auth.mockResolvedValue({ user: { id: USER_ID, activeTenantId: TENANT_A } });
+    mocks.orgUnitFindUnique.mockResolvedValue({ id: OU_ID, tenantId: null, name: "Legacy" });
+    const res = await DELETE(makeReq("?confirm=true"), makeParams());
+    expect(res.status).toBe(404);
+    expect(mocks.hasTenantDeletionAuthority).not.toHaveBeenCalled();
+    expect(mocks.deleteOrgUnitPermanently).not.toHaveBeenCalled();
+  });
+
   it("6. hasTenantDeletionAuthority called with correct tenantId from DB", async () => {
     const TENANT_DB = "tenant-from-db";
     mocks.auth.mockResolvedValue({ user: { id: USER_ID, activeTenantId: "tenant-session" } });

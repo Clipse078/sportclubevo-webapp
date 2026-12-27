@@ -14,9 +14,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
+import { requireApiTenantPermissionContext } from "@/lib/permissions/require-api-tenant-context";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { getTenantFromSession } from "@/lib/tenants/queries";
 import { getOrgUnitMembershipHistory } from "@/lib/org/queries";
 import { prisma } from "@/lib/db/prisma";
 
@@ -24,29 +23,28 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 async function requireOrgUnitForTenant(orgUnitId: string, resolvedTenantId: string) {
   const orgUnit = await prisma.orgUnit.findUnique({
-    where: { id: orgUnitId },
+    where: { id: orgUnitId, tenantId: resolvedTenantId, OR: [{ parentId: null }, { parent: { tenantId: resolvedTenantId } }] },
     select: { id: true, tenantId: true },
   });
   if (!orgUnit) return null;
-  if (orgUnit.tenantId !== null && orgUnit.tenantId !== resolvedTenantId) return null;
+  if (orgUnit.tenantId !== resolvedTenantId) return null;
   return orgUnit;
 }
 
 export async function GET(req: NextRequest, { params }: RouteContext) {
-  const access = await requireApiAnyPermission([PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
+  const access = await requireApiTenantPermissionContext([PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
-  if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
+  const { tenantId, tenantPermissionKeys } = access.context;
 
   const { id } = await params;
-  const orgUnit = await requireOrgUnitForTenant(id, tenant.id);
+  const orgUnit = await requireOrgUnitForTenant(id, tenantId);
   if (!orgUnit) return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
 
   const url = new URL(req.url);
   const seasonId = url.searchParams.get("seasonId") ?? undefined;
   const status = url.searchParams.get("status") ?? undefined;
 
-  const memberships = await getOrgUnitMembershipHistory(id, { seasonId, status });
-  return NextResponse.json({ memberships });
+  const memberships = await getOrgUnitMembershipHistory(id, tenantId, { seasonId, status, includeDetails: tenantPermissionKeys.includes(PERMISSIONS.ORG_MANAGE) });
+  return NextResponse.json({ memberships }, { headers: { "Cache-Control": "private, no-store" } });
 }

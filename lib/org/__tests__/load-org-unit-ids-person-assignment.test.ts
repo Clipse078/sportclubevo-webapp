@@ -46,7 +46,7 @@ describe("loadOrgUnitIds — PersonAssignment org scope", () => {
         where: expect.objectContaining({
           tenantId: TENANT,
           status: "ACTIVE",
-          person: { userId: USER, isActive: true },
+          person: { tenantId: TENANT, userId: USER, isActive: true },
         }),
       }),
     );
@@ -69,7 +69,7 @@ describe("loadOrgUnitIds — PersonAssignment org scope", () => {
     expect(ids).toEqual([VL_ORG]);
     expect(prismaMocks.personFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenantId: TENANT, userId: USER },
+        where: { tenantId: TENANT, userId: USER, isActive: true },
       }),
     );
   });

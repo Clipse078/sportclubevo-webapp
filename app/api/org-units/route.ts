@@ -8,7 +8,7 @@ import { getOrgUnits } from "@/lib/org/queries";
 import { getTenantFromSession } from "@/lib/tenants/queries";
 
 // Slice 11.2b: tenant resolved from session-carried tenantId via getTenantFromSession().
-// Falls back to getDefaultTenant() for legacy sessions where tenantId is null.
+// No default-tenant fallback: an authenticated active tenant is required.
 // Phase 1 Core: GET accepts ORG_VIEW in addition to ORG_MANAGE so the
 // AllowlistPanel can fetch org units for any user with read access.
 
@@ -16,7 +16,9 @@ export async function GET() {
   const access = await requireApiAnyPermission([PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
+  const activeTenantId = access.session.user?.activeTenantId;
+  if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
+  const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
   const orgUnits = await getOrgUnits(tenant.id);
@@ -27,7 +29,9 @@ export async function POST(req: NextRequest) {
   const access = await requireApiPermission(PERMISSIONS.ORG_MANAGE);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
+  const activeTenantId = access.session.user?.activeTenantId;
+  if (!activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
+  const tenant = await getTenantFromSession(activeTenantId);
   if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
 
   const body = await req.json().catch(() => ({}));
@@ -51,10 +55,10 @@ export async function POST(req: NextRequest) {
   // Max depth 3 enforcement
   let level = 0;
   if (body?.parentId) {
-    const parent = await prisma.orgUnit.findUnique({ where: { id: body.parentId }, select: { level: true, tenantId: true } });
+    const parent = await prisma.orgUnit.findUnique({ where: { id: body.parentId, tenantId: tenant.id, status: { not: "ARCHIVED" }, OR: [{ parentId: null }, { parent: { tenantId: tenant.id } }] }, select: { level: true, tenantId: true } });
     if (!parent) return NextResponse.json({ error: "Übergeordnete Einheit nicht gefunden." }, { status: 400 });
     // Ensure parent belongs to the same tenant.
-    if (parent.tenantId !== null && parent.tenantId !== tenant.id) {
+    if (parent.tenantId !== tenant.id) {
       return NextResponse.json({ error: "Übergeordnete Einheit nicht gefunden." }, { status: 400 });
     }
     if (parent.level >= 2) return NextResponse.json({ error: "Maximale Verschachtelungstiefe von 3 Ebenen erreicht." }, { status: 400 });

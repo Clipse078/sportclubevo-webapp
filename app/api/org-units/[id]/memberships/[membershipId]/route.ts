@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { OrgUnitMembershipStatus } from "@prisma/client";
-import { requireApiPermission } from "@/lib/permissions/require-api-permission";
+import { requireApiTenantPermissionContext } from "@/lib/permissions/require-api-tenant-context";
+import { tenantMembershipRows } from "@/lib/org/queries";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { getTenantFromSession } from "@/lib/tenants/queries";
 
 // Slice 11.2: tenant is resolved once per request. requireOrgUnitForTenant
 // now receives the resolved tenantId explicitly rather than re-fetching it
@@ -13,34 +13,30 @@ type RouteContext = { params: Promise<{ id: string; membershipId: string }> };
 
 /**
  * Verify the parent OrgUnit belongs to the resolved tenant.
- * Null tenantId = pre-migration residue; treated as default tenant (backwards-compat).
  * Returns the OrgUnit row if accessible; null if not found or cross-tenant.
  */
 async function requireOrgUnitForTenant(orgUnitId: string, resolvedTenantId: string) {
   const orgUnit = await prisma.orgUnit.findUnique({
-    where: { id: orgUnitId },
+    where: { id: orgUnitId, tenantId: resolvedTenantId, OR: [{ parentId: null }, { parent: { tenantId: resolvedTenantId } }] },
     select: { id: true, tenantId: true },
   });
   if (!orgUnit) return null;
-  // null tenantId = pre-migration residue; allow access (backwards-compat fallback).
-  if (orgUnit.tenantId !== null && orgUnit.tenantId !== resolvedTenantId) return null;
+  if (orgUnit.tenantId !== resolvedTenantId) return null;
   return orgUnit;
 }
 
 export async function PATCH(req: NextRequest, { params }: RouteContext) {
-  const access = await requireApiPermission(PERMISSIONS.ORG_MANAGE);
+  const access = await requireApiTenantPermissionContext([PERMISSIONS.ORG_MANAGE]);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
-
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
-  if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
+  const { tenantId } = access.context;
 
   const { id, membershipId } = await params;
 
-  const orgUnit = await requireOrgUnitForTenant(id, tenant.id);
+  const orgUnit = await requireOrgUnitForTenant(id, tenantId);
   if (!orgUnit) return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
 
   const existing = await prisma.orgUnitMembership.findUnique({
-    where: { id: membershipId, orgUnitId: id },
+    where: { id: membershipId, orgUnitId: id, AND: [tenantMembershipRows(tenantId)] },
     select: { id: true },
   });
   if (!existing) return NextResponse.json({ error: "Mitgliedschaft nicht gefunden." }, { status: 404 });
@@ -64,7 +60,7 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
     const newRoleKey = typeof body.roleKey === "string" ? body.roleKey.trim() || null : null;
     if (newRoleKey) {
       const roleExists = await prisma.role.findUnique({
-        where: { key: newRoleKey },
+        where: { key: newRoleKey, tenantId, scope: "TENANT", isArchived: false, isTemplate: false },
         select: { id: true },
       });
       if (!roleExists) {
@@ -115,7 +111,7 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
 
   try {
     const updated = await prisma.orgUnitMembership.update({
-      where: { id: membershipId },
+      where: { id: membershipId, orgUnitId: id, AND: [tenantMembershipRows(tenantId)] },
       data,
       select: {
         id: true,
@@ -136,23 +132,21 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
 }
 
 export async function DELETE(_req: NextRequest, { params }: RouteContext) {
-  const access = await requireApiPermission(PERMISSIONS.ORG_MANAGE);
+  const access = await requireApiTenantPermissionContext([PERMISSIONS.ORG_MANAGE]);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
-
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
-  if (!tenant) return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
+  const { tenantId } = access.context;
 
   const { id, membershipId } = await params;
 
-  const orgUnit = await requireOrgUnitForTenant(id, tenant.id);
+  const orgUnit = await requireOrgUnitForTenant(id, tenantId);
   if (!orgUnit) return NextResponse.json({ error: "Organisationseinheit nicht gefunden." }, { status: 404 });
 
   const existing = await prisma.orgUnitMembership.findUnique({
-    where: { id: membershipId, orgUnitId: id },
+    where: { id: membershipId, orgUnitId: id, AND: [tenantMembershipRows(tenantId)] },
     select: { id: true },
   });
   if (!existing) return NextResponse.json({ error: "Mitgliedschaft nicht gefunden." }, { status: 404 });
 
-  await prisma.orgUnitMembership.delete({ where: { id: membershipId } });
+  await prisma.orgUnitMembership.delete({ where: { id: membershipId, orgUnitId: id, AND: [tenantMembershipRows(tenantId)] } });
   return NextResponse.json({ message: "Mitgliedschaft entfernt." });
 }
