@@ -12,6 +12,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
+import { personAssignmentTenantWhere } from "@/lib/people/person-assignment-boundary";
 import { logAction } from "@/lib/audit/log-action";
 import { PersonAssignmentStatus } from "@prisma/client";
 import { assignmentFunctionKey, isPersonFunctionKey } from "@/lib/people/functions";
@@ -24,7 +25,7 @@ async function resolveAssignment(
   tenantId: string,
 ) {
   const assignment = await prisma.personAssignment.findFirst({
-    where: { id: assignmentId, personId, tenantId },
+    where: { id: assignmentId, personId, ...personAssignmentTenantWhere(tenantId) },
     select: {
       id: true,
       personId: true,
@@ -76,7 +77,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     : assignment.status;
 
   const updated = await prisma.personAssignment.update({
-    where: { id: assignmentId },
+    where: { id: assignmentId, personId, ...personAssignmentTenantWhere(tenantResult.tenantId) },
     data: {
       ...(functionKey ? { functionKey } : {}),
       ...(body.notes !== undefined ? { notes } : {}),
@@ -125,7 +126,7 @@ export async function DELETE(_req: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "Zuordnung nicht gefunden." }, { status: 404 });
   }
 
-  await prisma.personAssignment.delete({ where: { id: assignmentId } });
+  await prisma.personAssignment.delete({ where: { id: assignmentId, personId, ...personAssignmentTenantWhere(tenantResult.tenantId) } });
 
   await logAction({
     actorUserId: access.session?.user?.id,

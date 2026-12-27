@@ -8,6 +8,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { PersonAssignmentStatus } from "@prisma/client";
+import { personAssignmentTenantWhere, personMembershipTenantWhere } from "./person-assignment-boundary";
 
 // ── Shared select shapes ──────────────────────────────────────────────────────
 
@@ -69,7 +70,7 @@ export async function getPersonDirectoryRows(tenantId: string) {
         select: { id: true, role: true, teamSeason },
       },
       personAssignments: {
-        where: { tenantId, status: PersonAssignmentStatus.ACTIVE },
+        where: { ...personAssignmentTenantWhere(tenantId), status: PersonAssignmentStatus.ACTIVE },
         select: {
           id: true, functionKey: true, status: true,
           orgUnit: { select: { id: true, name: true } },
@@ -155,7 +156,7 @@ export async function getPersonsForDirectory(tenantId: string, filter: PersonLis
       isTrainer: true,
       personAssignments: {
         where: {
-          tenantId,
+          ...personAssignmentTenantWhere(tenantId),
           status: PersonAssignmentStatus.ACTIVE,
           ...(orgUnitId ? { orgUnitId } : {}),
           ...(teamId ? { teamId } : {}),
@@ -286,9 +287,9 @@ export async function getPersonByIdForTenant(
 
 // ── Assignments ───────────────────────────────────────────────────────────────
 
-export async function getPersonAssignments(personId: string) {
+export async function getPersonAssignments(personId: string, tenantId: string) {
   return prisma.personAssignment.findMany({
-    where: { personId },
+    where: { personId, ...personAssignmentTenantWhere(tenantId) },
     orderBy: [
       { status: "asc" },
       { orgUnit: { name: "asc" } },
@@ -522,9 +523,9 @@ export async function getPersonTrainerMemberships(personId: string, tenantId: st
  * Historical records are returned permanently — ENDED memberships remain
  * visible. The caller is responsible for distinguishing current vs historical.
  */
-export async function getPersonMemberships(personId: string) {
+export async function getPersonMemberships(personId: string, tenantId: string) {
   return prisma.personMembership.findMany({
-    where: { personId },
+    where: { personId, ...personMembershipTenantWhere(tenantId) },
     orderBy: [{ startsAt: "desc" }, { createdAt: "desc" }],
     select: {
       id: true,

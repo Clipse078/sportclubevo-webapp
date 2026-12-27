@@ -195,7 +195,7 @@ describe("getPersonsForDirectory — strict tenant isolation", () => {
     const rows = await getPersonDirectoryRows("tenant-1");
     const { where, select } = mocks.personFindMany.mock.calls[0][0];
     expect(where).toEqual({ tenantId: "tenant-1" });
-    expect(select.personAssignments.where).toEqual({ tenantId: "tenant-1", status: "ACTIVE" });
+    expect(select.personAssignments.where).toMatchObject({ tenantId: "tenant-1", person: {tenantId:"tenant-1"}, orgUnit: {OR:[{tenantId:"tenant-1"},{tenantId:null}]}, status: "ACTIVE" });
     expect(select).not.toHaveProperty("phone");
     expect(select.personAssignments.select).not.toHaveProperty("notes");
     expect(select.personAssignments.select).not.toHaveProperty("season");
@@ -333,7 +333,7 @@ describe("getPersonAssignments", () => {
 
   it("queries PersonAssignment (not OrgUnitMembership)", async () => {
     mocks.personAssignmentFindMany.mockResolvedValue([]);
-    await getPersonAssignments("person-1");
+    await getPersonAssignments("person-1", "tenant-1");
     expect(mocks.personAssignmentFindMany).toHaveBeenCalledOnce();
     // Confirm OrgUnitMembership was NOT queried
     expect(mocks.orgUnitMembershipFindMany).not.toHaveBeenCalled();
@@ -343,7 +343,7 @@ describe("getPersonAssignments", () => {
     mocks.personAssignmentFindMany.mockResolvedValue([
       makeAssignment({ teamId: null }),
     ]);
-    const result = await getPersonAssignments("person-1");
+    const result = await getPersonAssignments("person-1", "tenant-1");
     expect(result).toHaveLength(1);
     expect(result[0].teamId).toBeNull();
   });
@@ -352,7 +352,7 @@ describe("getPersonAssignments", () => {
     mocks.personAssignmentFindMany.mockResolvedValue([
       makeAssignment({ teamId: "team-1", team: { id: "team-1", name: "F2", shortName: "F2" } }),
     ]);
-    const result = await getPersonAssignments("person-1");
+    const result = await getPersonAssignments("person-1", "tenant-1");
     expect(result[0].teamId).toBe("team-1");
     expect(result[0].team?.shortName).toBe("F2");
   });
@@ -363,7 +363,7 @@ describe("getPersonAssignments", () => {
       makeAssignment({ id: "a2", teamId: "team-2", functionKey: "SPIELER" }),
       makeAssignment({ id: "a3", teamId: null, functionKey: "VIZEPRAESIDENT" }),
     ]);
-    const result = await getPersonAssignments("person-1");
+    const result = await getPersonAssignments("person-1", "tenant-1");
     expect(result).toHaveLength(3);
   });
 
@@ -372,7 +372,7 @@ describe("getPersonAssignments", () => {
       makeAssignment({ id: "a1", functionKey: "TRAINER" }),
       makeAssignment({ id: "a2", functionKey: "CO_TRAINER" }),
     ]);
-    const result = await getPersonAssignments("person-1");
+    const result = await getPersonAssignments("person-1", "tenant-1");
     expect(result.map((a) => a.functionKey)).toContain("TRAINER");
     expect(result.map((a) => a.functionKey)).toContain("CO_TRAINER");
   });

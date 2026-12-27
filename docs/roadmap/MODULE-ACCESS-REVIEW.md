@@ -1064,3 +1064,8 @@ Detailed scenario and commitment approval routes retain dedicated permission and
 
 - Dedicated assignment controls are exposed only for the existing live people.manage permission, not mere person-create authority. The optional custom function now has its required label; fields have accessible labels. Pending submits are serialized in the sheet; after a saved person but uncertain or rejected assignment, the only primary action opens the existing profile to check assignments. An uncertain create response requests a directory check, not a blind retry. Explicit validation/auth rejections permit correction. No authorization grant created or changed; true server-side create idempotency and a combined transaction remain future work.
 - 13 local component/directory tests, exact changed-scope TypeScript and lint passed. No hosted mutation, no end-user data.
+
+### 27 Dec 08:13 CET — person relation tenant boundary
+
+- Assignment directory/filter, API and profile queries now validate both the owning record and linked person / unit / team tenant before returning labels or notes. Membership history similarly requires row and person ownership. PATCH/DELETE deny inconsistent cross-tenant relations and include the same predicate at the write. Existing explicitly legacy/null unit and team compatibility is retained; no data migration or grants changed. This is corruption containment, not a cleanup or full concurrency guarantee.
+- 61 focused query/route tests and three disposable actual Prisma/PGlite tests passed, including intentionally inconsistent relations and denied updates/removal; scoped TypeScript passed. ESLint passed with one pre-existing unused-parameter warning. No hosted data read or changed.

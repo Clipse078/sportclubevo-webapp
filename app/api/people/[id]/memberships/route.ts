@@ -57,7 +57,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "Person nicht gefunden." }, { status: 404 });
   }
 
-  const memberships = await getPersonMemberships(id);
+  const memberships = await getPersonMemberships(id, tenantResult.tenantId);
   return NextResponse.json({ memberships });
 }
 

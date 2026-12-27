@@ -110,3 +110,7 @@ Run `node node_modules/vitest/vitest.mjs run --config scripts/stage/vitest.offli
 ### Delegated session revocation (disposable only)
 
 Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/impersonation.offline.test.mjs` with database environment variables unset. The synthetic Prisma/PGlite fixture exercises trusted JWT refresh with a real current authorization resolver and target eligibility. It checks revoked actor authority, tenant membership loss, and target invitation, platform identity and membership changes; no hosted impersonation or authentication is exercised.
+
+### Person relation boundaries (disposable only)
+
+Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/person-boundaries.offline.test.mjs`. A synthetic two-club fixture inserts intentionally inconsistent foreign assignment/membership references into the disposable application schema. The real list/detail predicates, API read and denied PATCH/DELETE routes must not reveal or change those rows. The pre-existing null/global unit and team compatibility is tested separately. No historical/live rows are accessed or repaired.

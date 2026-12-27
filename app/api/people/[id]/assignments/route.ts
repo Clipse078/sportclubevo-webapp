@@ -25,6 +25,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
 import { logAction } from "@/lib/audit/log-action";
 import { getPersonAssignments } from "@/lib/people/queries";
+import { personAssignmentTenantWhere } from "@/lib/people/person-assignment-boundary";
 import { PersonAssignmentStatus } from "@prisma/client";
 import { assignmentFunctionKey, isPersonFunctionKey } from "@/lib/people/functions";
 
@@ -60,7 +61,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "Person nicht gefunden." }, { status: 404 });
   }
 
-  const assignments = await getPersonAssignments(id);
+  const assignments = await getPersonAssignments(id, tenantResult.tenantId);
   return NextResponse.json({ assignments });
 }
 
@@ -138,6 +139,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   // Exact duplicate prevention: same person + orgUnit + team + function + season + ACTIVE
   const existingDuplicate = await prisma.personAssignment.findFirst({
     where: {
+      ...personAssignmentTenantWhere(tenantId),
       personId,
       orgUnitId,
       teamId: teamId ?? null,

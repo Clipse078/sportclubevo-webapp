@@ -89,13 +89,13 @@ export default async function PersonDetailPage({ params }: PageProps) {
 
   const [assignments, orgUnits, teams, activeSeason, squadMemberships, trainerMemberships, personMemberships] =
     await Promise.all([
-      getPersonAssignments(id),
+      getPersonAssignments(id, tenantId),
       getOrgUnitsForTenant(tenantId),
       getTeamsForTenant(tenantId),
       getActiveSeasonForTenant(tenantId),
       getPersonSquadMemberships(id, tenantId),
       getPersonTrainerMemberships(id, tenantId),
-      getPersonMemberships(id),
+      getPersonMemberships(id, tenantId),
     ]);
 
   // PERSON-UX-03/05: Resolve sensitive domain permissions.
