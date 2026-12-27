@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SectionCard } from "@/components/ui/page";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
+import TeamSeasonAudiencePreview from "./TeamSeasonAudiencePreview";
 import TeamPlacementMembershipDefaultControl from "./TeamPlacementMembershipDefaultControl";
 import { resolveInfoboardTeamDisplayName } from "@/lib/publishing/presentation/infoboard-team-display-name";
 
@@ -904,6 +905,14 @@ export default function TeamSettingsCard({
                   <span className="text-[var(--muted)]">Keine Einheit zugeordnet</span>
                 )}
               </p>
+            )}
+            {canManage && currentTeamSeasonId && seasonOrgUnitId && !seasonOrgUnitSaving && (
+              <TeamSeasonAudiencePreview
+                key={JSON.stringify([form.id, currentTeamSeasonId, seasonOrgUnitId])}
+                teamId={form.id}
+                teamSeasonId={currentTeamSeasonId}
+                primaryOrgUnitId={seasonOrgUnitId}
+              />
             )}
           </div>
         </FormSection>

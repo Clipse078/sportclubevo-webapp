@@ -1908,3 +1908,7 @@ Michael explicitly prioritises the tested last-days release to isolated STAGE be
 ### 27 December 2026 · interactive CR run 17:25–22:00 Zurich
 
 Michael reopened a separate, feature-only change-request run after the earlier consolidated isolated STAGE release. [Interactive CR register and evidence](SCE-INTERACTIVE-CR-20261227.md): Copper Flow, Vereinsentwicklung/meetings, Teams, flexible membership/fees and multisport tenant self-service. Do not deploy automatically; do not merge to live-linked STAGE branch or promote PROD. No 9.5 score before independent acceptance.
+
+### 27 December 2026 · Check the team audience in seasonal organisation settings
+
+A private counts-only preview now scopes to a single active team season and its confirmed primary unit. Future work can offer explicit handoff to a saved target group while preserving independent review and send authority. Actual device and authenticated STAGE evidence remain pending in the interactive change record.
