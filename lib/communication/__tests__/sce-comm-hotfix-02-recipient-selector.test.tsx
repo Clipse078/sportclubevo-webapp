@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import "@testing-library/jest-dom/vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DirectMessageComposer from "@/components/admin/communication/direct/DirectMessageComposer";
@@ -15,13 +16,14 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
-  prisma: {},
+  prisma: {tenant:{findFirst:async()=>({key:"fixture"})}},
 }));
 
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
   createEffectivePermissionResolver: () => ({
     getEffectivePermissions: mocks.getEffectivePermissions,
   }),
+  readFreshRecordSources: async() => ({denied:new Set(),...await mocks.getEffectivePermissions()}),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -465,6 +467,13 @@ describe("SCE-COMM-HOTFIX-02 recipient selector", () => {
     });
     expect(caps.persons).toBe(false);
     expect(caps.teams).toBe(false);
+  });
+
+  it("explicit club-send denial prevents a legacy admin from discovering recipients", async () => {
+    mocks.getEffectivePermissions.mockResolvedValue({ tenant:[PERMISSIONS.USERS_MANAGE_MEMBERSHIPS], platform:[],
+      denied:new Set([PERMISSIONS.COMMUNICATION_CLUB_SEND]) });
+    const caps=await resolveCommunicationAudienceCapabilities({tenantId:"tenant-1",userId:"user-1",context:{kind:"DIRECT",tenantId:"tenant-1"}});
+    expect(Object.values(caps).every(value=>!value)).toBe(true);
   });
 
   it("scope-limited team sender retains structural selector capability", async () => {

@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({
-  auth: vi.fn(), allow: vi.fn(), workspace: vi.fn(), detail: vi.fn(), list: vi.fn(), counts: vi.fn(), status: vi.fn(), reply: vi.fn(), send: vi.fn(), acceptance: false,
+  auth: vi.fn(), allow: vi.fn(), workspace: vi.fn(), detail: vi.fn(), list: vi.fn(), counts: vi.fn(), status: vi.fn(), reply: vi.fn(), send: vi.fn(), recipientSearch: vi.fn(), acceptance: false,
   assign: vi.fn(), setStatus: vi.fn(), read: vi.fn(), unread: vi.fn(), star: vi.fn(), archive: vi.fn(), bulkOrg: vi.fn(), bulkUser: vi.fn(), prefsLoad: vi.fn(), prefsSave: vi.fn(), prefsReset: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth: fake.auth }));
@@ -36,6 +36,7 @@ vi.mock("@/lib/communication/inbox/reply-service", () => ({
   getCommunicationCenterReplyAttemptStatus: fake.status, replyToCommunicationCenterConversation: fake.reply,
 }));
 vi.mock("@/lib/communication/direct/direct-message-service", () => ({ sendDirectMessage: fake.send }));
+vi.mock("@/lib/communication/direct/direct-recipient-search", () => ({ searchDirectMessageRecipients: fake.recipientSearch }));
 
 import { GET as detail } from "@/app/api/communication/inbox/conversations/[conversationId]/route";
 import { GET as list } from "@/app/api/communication/inbox/conversations/route";
@@ -49,6 +50,7 @@ import { POST as bulk } from "@/app/api/communication/inbox/conversations/bulk/r
 import { GET as prefs, PUT as savePrefs, DELETE as resetPrefs } from "@/app/api/communication/inbox/workspace-preferences/route";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { POST as send } from "@/app/api/communication/direct/send/route";
+import { GET as recipients } from "@/app/api/communication/direct/recipients/route";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
 
 const params = { params: Promise.resolve({ conversationId: "fixture-thread" }) };
@@ -180,4 +182,16 @@ it("validates malformed requests and foreign tenant preferences before writes", 
   }
   expect((await savePrefs(body({layout:"STANDARD",tenantId:"other"}))).status).toBe(403);
   for (const service of [fake.assign,fake.setStatus,fake.archive,fake.bulkOrg,fake.prefsSave]) expect(service).not.toHaveBeenCalled();
+});
+
+it("explicit direct-message denial blocks old search and dispatch endpoints even with a route grant", async () => {
+  fake.workspace.mockResolvedValue({directMessageScope:"NONE"});
+  const searchResponse=await recipients(new NextRequest(url+"?q=fixture"));
+  const sendResponse=await send(request('{"bodyText":"Fiktiver Text","recipientPersonIds":["fixture-person"]}'));
+  for (const response of [searchResponse, sendResponse]) {
+    expect(response.status).toBe(403);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  }
+  expect(fake.send).not.toHaveBeenCalled();
+  expect(fake.recipientSearch).not.toHaveBeenCalled();
 });

@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { resolveSenderCommunicationScope } from "@/lib/communication/platform/recipient-resolution/sender-communication-scope";
+import { activeAudienceUnitWhere } from "@/lib/requirements/requirement-audience-resolvers";
+import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { formatPersonDisplayName } from "@/lib/communication/inbox/inbox-display";
 
 export type DirectMessageRecipientCandidate = {
@@ -48,7 +50,7 @@ export async function searchDirectMessageRecipients(input: {
     },
     skip: offset,
     take: limit + 1,
-    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
     select: {
       id: true,
       userId: true,
@@ -57,12 +59,13 @@ export async function searchDirectMessageRecipients(input: {
       displayName: true,
       email: true,
       trainerTeamMembers: {
-        where: { status: "ACTIVE", teamSeason: { status: "ACTIVE" } },
+        where: { status: "ACTIVE", teamSeason: { status: "ACTIVE", team: { tenantId: input.tenantId, isActive:true }, ...currentTeamSeasonWhere() } },
         take: 3,
         select: { teamSeason: { select: { team: { select: { name: true } } } } },
       },
       orgUnitMemberships: {
-        where: { status: "ACTIVE" },
+        where: { tenantId: input.tenantId, status: "ACTIVE", orgUnit: activeAudienceUnitWhere(input.tenantId),
+          AND: [{ OR: [{ startsAt:null },{ startsAt:{lte:new Date()} }] }, { OR: [{ endsAt:null },{ endsAt:{gt:new Date()} }] }] },
         take: 3,
         select: { orgUnit: { select: { name: true } } },
       },
@@ -107,7 +110,7 @@ export async function listDirectMessageRecipientsInScope(input: {
     },
     skip: offset,
     take: limit + 1,
-    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
     select: {
       id: true,
       userId: true,
@@ -116,12 +119,13 @@ export async function listDirectMessageRecipientsInScope(input: {
       displayName: true,
       email: true,
       trainerTeamMembers: {
-        where: { status: "ACTIVE", teamSeason: { status: "ACTIVE" } },
+        where: { status: "ACTIVE", teamSeason: { status: "ACTIVE", team: { tenantId: input.tenantId, isActive:true }, ...currentTeamSeasonWhere() } },
         take: 3,
         select: { teamSeason: { select: { team: { select: { name: true } } } } },
       },
       orgUnitMemberships: {
-        where: { status: "ACTIVE" },
+        where: { tenantId: input.tenantId, status: "ACTIVE", orgUnit: activeAudienceUnitWhere(input.tenantId),
+          AND: [{ OR: [{ startsAt:null },{ startsAt:{lte:new Date()} }] }, { OR: [{ endsAt:null },{ endsAt:{gt:new Date()} }] }] },
         take: 3,
         select: { orgUnit: { select: { name: true } } },
       },

@@ -6,12 +6,18 @@ const f = vi.hoisted(() => ({
   units: vi.fn(), trainers: vi.fn(), self: vi.fn(), grants: vi.fn(), unitAudience: vi.fn(), teamAudience: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  tenant: { findFirst: async () => ({ key: "club" }) },
   tenantMembership: { findFirst: f.member },
   orgUnitMembership: { findMany: f.units }, trainerTeamMember: { findMany: f.trainers },
   person: { findFirst: f.self },
 } }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
   createEffectivePermissionResolver: () => ({ getEffectivePermissions: f.grants }),
+  readFreshRecordSources: async (_db: unknown, { tenantId, userId }: { tenantId:string; userId:string }) => {
+    const membership = await f.member({ where: { tenantId, userId, isActive:true, tenant:{status:"ACTIVE"},user:{isActive:true} }, select:{id:true} });
+    if (!membership) return null;
+    return {denied:new Set(),...await f.grants()};
+  },
 }));
 vi.mock("@/lib/requirements/requirement-audience-resolvers", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/requirements/requirement-audience-resolvers")>(),
@@ -210,4 +216,14 @@ test("teamless tournament has no organisation fallback", async () => {
   const event = { ...sender, context: { kind: "EVENT", eventId: "synthetic-tournament" } } as const;
   expect((await resolveSenderCommunicationScope(event)).scope.allowedSubjectPersonIds.size).toBe(0);
   expect(f.grants).not.toHaveBeenCalled();
+});
+
+test("explicit club-send denial blocks legacy admin scope; independently granted team send stays narrow", async () => {
+  f.grants.mockResolvedValueOnce({ tenant:[PERMISSIONS.USERS_MANAGE_MEMBERSHIPS],denied:new Set([PERMISSIONS.COMMUNICATION_CLUB_SEND]) });
+  expect((await resolveSenderCommunicationScope(sender)).scope.allowedSubjectPersonIds.size).toBe(0);
+  expect(f.units).not.toHaveBeenCalled();
+  f.grants.mockResolvedValueOnce({ tenant:[PERMISSIONS.USERS_MANAGE_MEMBERSHIPS, PERMISSIONS.COMMUNICATION_TEAM_SEND],denied:new Set([PERMISSIONS.COMMUNICATION_CLUB_SEND]) });
+  const scoped=await resolveSenderCommunicationScope(sender);
+  expect(scoped.previewScopeLimited).toBe(true);
+  expect(scoped.scope.allowedSubjectPersonIds).toEqual(new Set(["self"]));
 });

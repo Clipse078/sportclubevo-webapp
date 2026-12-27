@@ -1,6 +1,4 @@
-import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
-import { prisma } from "@/lib/db/prisma";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { resolveLiveDirectMessageScope } from "./live-direct-scope";
 import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
 import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
 import { DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS } from "@/lib/communication/direct/route-access";
@@ -9,14 +7,7 @@ export async function requireDirectMessageSend(input: {
   tenantId: string;
   userId: string;
 }): Promise<void> {
-  const resolver = createEffectivePermissionResolver(prisma);
-  const { tenant } = await resolver.getEffectivePermissions({
-    userId: input.userId,
-    tenantId: input.tenantId,
-  });
-
-  const allowed = DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS.some((key) => tenant.includes(key));
-  if (!allowed) {
+  if (await resolveLiveDirectMessageScope(input) === "NONE") {
     throw new TeamCommunicationForbiddenError("direct message send denied");
   }
 }

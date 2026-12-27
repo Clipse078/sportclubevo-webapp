@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import type { NextResponse } from "next/server";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
+import { getRequestCommunicationWorkspaceAccess } from "@/lib/communication/request-workspace-access";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { getRuntimeEnvironment } from "@/lib/env";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
@@ -22,18 +23,26 @@ function parseMode(value: unknown): DirectMessageMode {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  await requireAnyPermission(DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS);
+  const session = await requireAnyPermission(DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS);
   const tenant = await getActiveTenant();
-  const session = await auth();
   const userId = session?.user?.id;
   if (!tenant || !userId) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
+    return privateInboxJson({ error: "Nicht autorisiert." }, 401);
   }
   if (getRuntimeEnvironment().isAcceptance) {
-    return NextResponse.json({ error: "Versand auf STAGE gesperrt." }, { status: 403 });
+    return privateInboxJson({ error: "Versand auf STAGE gesperrt." }, 403);
   }
 
-  const body = (await request.json()) as Record<string, unknown>;
+  const workspace = await getRequestCommunicationWorkspaceAccess(userId, tenant.id, tenant.key);
+  if (workspace?.directMessageScope !== "CLUB" && workspace?.directMessageScope !== "SCOPED") {
+    return privateInboxJson({ error: "Nicht autorisiert." }, 403);
+  }
+
+  const payload: unknown = await request.json().catch(() => null);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return privateInboxJson({ error: "Ungültige Anfrage." }, 400);
+  }
+  const body = payload as Record<string, unknown>;
   const audienceSpec =
     body.audienceSpec && typeof body.audienceSpec === "object"
       ? (body.audienceSpec as CommunicationAudienceSpec)
@@ -70,13 +79,13 @@ export async function POST(request: Request): Promise<NextResponse> {
       attachmentIds,
       emailSenderIdentityId: emailSenderIdentityId || undefined,
     });
-    return NextResponse.json(result);
+    return privateInboxJson(result);
   } catch (error) {
     if (error instanceof TeamCommunicationForbiddenError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
+      return privateInboxJson({ error: error.message }, 403);
     }
     if (error instanceof TeamCommunicationValidationError) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return privateInboxJson({ error: error.message }, 400);
     }
     throw error;
   }

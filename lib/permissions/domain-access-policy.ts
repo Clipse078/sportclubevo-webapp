@@ -4,6 +4,7 @@
 // accept a client-provided snapshot as authority.
 import { PERMISSIONS as P } from "./permissions";
 import { canViewInboxMailboxSettings } from "@/lib/communication/inbox/authorization";
+import { directMessageScope } from "@/lib/communication/direct/route-access";
 
 type Sources = { tenant: readonly string[]; denied: ReadonlySet<string> };
 
@@ -49,6 +50,7 @@ export function domainCapabilityReview(effective: Sources, admin: boolean) {
     sponsoring: sponsorDomainCapabilities(effective, admin),
     communication: clubDomainCapabilities(effective, admin),
     templates: templateDomainCapabilities(effective, admin),
+    directMessageScope: directMessageScope(effective),
     mailboxSettings: { canView: canViewInboxMailboxSettings(effective), denied: effective.denied.has(P.COMMUNICATION_INBOX_SETTINGS) },
     legacyAdministratorRule: admin,
   };

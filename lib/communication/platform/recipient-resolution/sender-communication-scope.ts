@@ -5,7 +5,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
+import { resolveLiveDirectMessageScope } from "@/lib/communication/direct/live-direct-scope";
 import type { SenderCommunicationScope } from "@/lib/communication/platform/authorization/communication-authorization";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 import {
@@ -122,6 +122,13 @@ export async function resolveSenderCommunicationScope(input: {
     if (origin.kind === "TEAMS") return forTeams(origin.teamIds);
   }
 
+  if (context.kind === "DIRECT") {
+    const authority = await resolveLiveDirectMessageScope({ tenantId, userId: senderUserId });
+    if (authority === "CLUB") return result(await loadAllActiveTenantPersonIds(tenantId), false);
+    if (authority === "SCOPED") return result(await loadSenderScopedPersonIdsFromMembership({tenantId, senderUserId}));
+    return result();
+  }
+
   // Effective grants alone cannot establish a live actor when a legacy
   // membership or roster falls back to a narrower scope. Require exact tenant
   // membership; the team authorization helper separately handles platform admins.
@@ -145,14 +152,6 @@ export async function resolveSenderCommunicationScope(input: {
   const canSendClub = tenant.includes(PERMISSIONS.COMMUNICATION_CLUB_SEND);
   const scoped = async () => result(await loadSenderScopedPersonIdsFromMembership({ tenantId, senderUserId }));
   const all = async () => result(await loadAllActiveTenantPersonIds(tenantId), false);
-
-  if (context.kind === "DIRECT") {
-    const canSendTeam = tenant.includes(PERMISSIONS.COMMUNICATION_TEAM_SEND);
-    const tenantAdmin = TENANT_ADMINISTRATION_PERMISSIONS.some((key) => tenant.includes(key));
-    if (canSendClub || tenantAdmin) return all();
-    if (canSendTeam) return scoped();
-    return result();
-  }
 
   if (context.kind === "ORGANISATION" || context.kind === "ORG_UNIT") {
     if (canSendClub) return all();

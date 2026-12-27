@@ -19,7 +19,7 @@ const sponsor = (overrides = {}) => resolveSponsorAudienceAuthorization({...scop
 const club = (overrides = {}) => resolveClubCommunicationAuthorization({...scope,...overrides});
 const template = (overrides = {}) => resolvePlatformTemplateAuthorization({...scope,...overrides});
 const keys = [P.SPONSORING_VIEW,P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_VIEW,
-  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE, P.COMMUNICATION_INBOX_SETTINGS, P.COMMUNICATION_INBOX_VIEW, P.COMMUNICATION_INBOX_MANAGE, P.COMMUNICATION_INBOX_REPLY];
+  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE, P.COMMUNICATION_INBOX_SETTINGS, P.COMMUNICATION_INBOX_VIEW, P.COMMUNICATION_INBOX_MANAGE, P.COMMUNICATION_INBOX_REPLY, P.COMMUNICATION_TEAM_SEND];
 
 beforeAll(async () => {
   fixture = await accessDatabase();
@@ -187,4 +187,27 @@ test("real fresh membership and role snapshot controls the shared inbox route in
       finally { await db.tenantMembership.update({where:{tenantId_userId:{tenantId:"club",userId:"sender"}},data:{isActive:true}}); }
     } finally { await db.userPermissionOverride.delete({where:{id:grant.id}}); }
   } finally { state.user=previous; state.inboxScope={id:"club",key:"club"}; }
+});
+
+test("direct-message discovery, effective review and actual scope respect an explicit denial of club send", async () => {
+  const { resolveLiveDirectMessageScope } = await import("../../lib/communication/direct/live-direct-scope");
+  const { getRequestCommunicationWorkspaceAccess } = await import("../../lib/communication/request-workspace-access");
+  const { resolveCommunicationAudienceCapabilities } = await import("../../lib/communication/audience/communication-audience-capabilities");
+  const check = async (userId, expected) => {
+    expect(await resolveLiveDirectMessageScope({tenantId:"club",userId})).toBe(expected);
+    expect((await getRequestCommunicationWorkspaceAccess(userId,"club","club")).directMessageScope).toBe(expected);
+    const result=await readAccessMatrix("club",userId);
+    expect(result.review.domainCapabilities.directMessageScope).toBe(expected);
+    const caps=await resolveCommunicationAudienceCapabilities({tenantId:"club",userId,context:{kind:"DIRECT",tenantId:"club"}});
+    expect(caps).toMatchObject({wholeOrganisation:expected==="CLUB",persons:expected!=="NONE",targetGroups:expected==="CLUB"});
+  };
+  await check("admin","CLUB");
+  await check("sender","CLUB");
+  await check("platform","NONE");
+  await deny("admin",P.COMMUNICATION_CLUB_SEND,async()=>{
+    await check("admin","NONE");
+    const grant=await db.userPermissionOverride.create({data:{userId:"admin",tenantId:"club",permissionId:P.COMMUNICATION_TEAM_SEND,effect:"ALLOW"}});
+    try { await check("admin","SCOPED"); } finally { await db.userPermissionOverride.delete({where:{id:grant.id}}); }
+  });
+  expect(await resolveLiveDirectMessageScope({tenantId:"other",userId:"admin"})).toBe("NONE");
 });

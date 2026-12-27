@@ -1,7 +1,6 @@
 import { auth } from "@/auth";
 import { getRequestCommunicationWorkspaceAccess } from "@/lib/communication/request-workspace-access";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { tenantPermissionsIncludeDirectMessageSend } from "@/lib/communication/direct/route-access";
 import { communicationLinks } from "./workspace-links";
 import { WorkspaceNav } from "./WorkspaceNav";
 import type { ReactNode } from "react";
@@ -25,7 +24,7 @@ export default async function CommunicationModuleLayout({
   const links = access ? communicationLinks(access) : [];
   return <div className={SCE_DASHBOARD_MODULE_PAGE_SURFACE}>
     {(links.length > 0 || access?.vorlagen || access?.emailSender) && <WorkspaceNav links={links} canCompose={access?.mitteilungenSend}
-      canDirect={tenantPermissionsIncludeDirectMessageSend(workspace?.tenantPermissions ?? [])} />}
+      canDirect={workspace?.directMessageScope === "CLUB" || workspace?.directMessageScope === "SCOPED"} />}
     {children}
   </div>;
 }

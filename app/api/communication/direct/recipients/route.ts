@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
+import { getRequestCommunicationWorkspaceAccess } from "@/lib/communication/request-workspace-access";
 import type { NextRequest } from "next/server";
-import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS } from "@/lib/communication/direct/route-access";
@@ -10,12 +11,16 @@ import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-c
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  await requireAnyPermission(DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS);
+  const session = await requireAnyPermission(DIRECT_MESSAGE_SEND_ROUTE_PERMISSIONS);
   const tenant = await getActiveTenant();
-  const session = await auth();
   const userId = session?.user?.id;
   if (!tenant || !userId) {
-    return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
+    return privateInboxJson({ error: "Nicht autorisiert." }, 401);
+  }
+
+  const workspace = await getRequestCommunicationWorkspaceAccess(userId, tenant.id, tenant.key);
+  if (workspace?.directMessageScope !== "CLUB" && workspace?.directMessageScope !== "SCOPED") {
+    return privateInboxJson({ error: "Nicht autorisiert." }, 403);
   }
 
   const q = request.nextUrl.searchParams.get("q") ?? "";
@@ -25,10 +30,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       senderUserId: userId,
       query: q,
     });
-    return NextResponse.json({ recipients });
+    return privateInboxJson({ recipients });
   } catch (error) {
     if (error instanceof TeamCommunicationForbiddenError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
+      return privateInboxJson({ error: error.message }, 403);
     }
     throw error;
   }

@@ -3,7 +3,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import type { CommunicationContextRef } from "@/lib/communication/platform/communication-context";
 import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
-import { tenantPermissionsIncludeDirectMessageSend } from "@/lib/communication/direct/route-access";
+import { resolveLiveDirectMessageScope } from "@/lib/communication/direct/live-direct-scope";
 import { tenantPermissionsIncludeZielgruppenManage } from "@/lib/communication/zielgruppen/route-access";
 import type { CommunicationAudienceDiscoverContextParam } from "@/lib/sce/list-selector/selector-authorization-context";
 
@@ -23,6 +23,17 @@ export async function resolveCommunicationAudienceCapabilities(input: {
   context: CommunicationContextRef;
   discoverContext?: CommunicationAudienceDiscoverContextParam;
 }): Promise<CommunicationAudienceCapabilities> {
+  if (input.context.kind === "DIRECT") {
+    const scope = input.context.tenantId === input.tenantId
+      ? await resolveLiveDirectMessageScope(input) : "NONE";
+    const club = scope === "CLUB";
+    const allowed = scope !== "NONE";
+    return {
+      wholeOrganisation: club, orgUnits: allowed, teams: allowed,
+      targetGroups: club, roles: allowed, persons: allowed, externalContacts: club,
+    };
+  }
+
   const resolver = createEffectivePermissionResolver(prisma);
   const { tenant } = await resolver.getEffectivePermissions({
     userId: input.userId,
@@ -30,35 +41,6 @@ export async function resolveCommunicationAudienceCapabilities(input: {
   });
 
   const has = (key: string) => tenant.includes(key);
-
-  if (input.context.kind === "DIRECT") {
-    if (!tenantPermissionsIncludeDirectMessageSend(tenant)) {
-      return {
-        wholeOrganisation: false,
-        orgUnits: false,
-        teams: false,
-        targetGroups: false,
-        roles: false,
-        persons: false,
-        externalContacts: false,
-      };
-    }
-
-    const clubSend = has(PERMISSIONS.COMMUNICATION_CLUB_SEND);
-    const teamSend = has(PERMISSIONS.COMMUNICATION_TEAM_SEND);
-    const tenantAdmin = TENANT_ADMINISTRATION_PERMISSIONS.some((key) => has(key));
-    const structuralSend = clubSend || teamSend || tenantAdmin;
-
-    return {
-      wholeOrganisation: clubSend || tenantAdmin,
-      orgUnits: structuralSend,
-      teams: structuralSend,
-      targetGroups: clubSend || tenantAdmin,
-      roles: structuralSend,
-      persons: structuralSend,
-      externalContacts: clubSend || tenantAdmin,
-    };
-  }
 
   if (input.discoverContext === "TARGET_GROUP_MANAGEMENT") {
     const canManage =
