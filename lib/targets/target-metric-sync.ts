@@ -21,7 +21,7 @@ export async function syncTargetMetricsForTarget(
   for (const metric of metrics) {
     if (metric.id && existingIds.has(metric.id)) {
       await db.targetMetric.update({
-        where: { id: metric.id },
+        where: { id: metric.id, targetId },
         data: {
           label: metric.label,
           type: metric.type,

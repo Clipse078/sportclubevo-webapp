@@ -53,6 +53,7 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
     assert.match(log,/vitest run --maxWorkers=2 lib\/communication lib\/sponsoring components\/admin\/communication/);
     assert.match(log,/vitest run --maxWorkers=2 --exclude lib\/people\/__tests__\/admin-masterdata-ux-01-c1-person-user-link\.test\.ts/);
     assert.match(log,/vitest run --maxWorkers=2 --exclude lib\/consent\/__tests__\/preview-responsive\.test\.ts --exclude lib\/consent\/__tests__\/signed-receipt-download\.test\.ts --exclude lib\/club-development\/__tests__\/sce-public-reference\.integration\.test\.ts lib\/club-development/);
+    assert.match(log,/vitest run --maxWorkers=2 lib\/permissions\/__tests__ lib\/visibility\/__tests__ lib\/calendar\/__tests__ lib\/targets\/__tests__ app\/api\/targets app\/api\/initiatives app\/api\/meetings lib\/email\/templates\/__tests__/);
     assert.match(log,/chromium\.launch\(\{ executablePath \}\)/);
     assert.match(log,/vitest run --maxWorkers=1 lib\/consent\/__tests__\/preview-responsive\.test\.ts lib\/consent\/__tests__\/signed-receipt-download\.test\.ts/);
     assert.match(log,/node --test scripts\/private-attachment-scanner\/scanner-gateway\.test\.mjs/);

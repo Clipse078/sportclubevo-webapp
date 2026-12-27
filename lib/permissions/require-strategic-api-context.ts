@@ -7,7 +7,7 @@ import type { ActorContext } from "@/lib/visibility/actor-context";
 import { prisma } from "@/lib/db/prisma";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
-import { isPlatformSuperAdmin } from "@/lib/security/platform-superadmin";
+import { isUsablePlatformSuperAdmin } from "@/lib/security/platform-superadmin";
 
 export type StrategicApiContext = {
   tenantId: string;
@@ -18,6 +18,33 @@ export type StrategicApiContext = {
 export type StrategicApiContextResult =
   | { ok: true; context: StrategicApiContext }
   | { ok: false; response: NextResponse };
+
+/** A hydrated visibility actor can have been memoized earlier in the request.
+ * Keep only authority present in both that actor and the fresh database gate;
+ * never synthesize an additional grant or carry a foreign actor forward. */
+function reconcileStrategicActor(
+  actor: ActorContext,
+  tenantId: string,
+  actorUserId: string,
+  roleKeys: readonly string[],
+  permissionKeys: readonly string[],
+): ActorContext | null {
+  if (actor.userId !== actorUserId || actor.tenantId !== tenantId) return null;
+  const permissions = new Set(permissionKeys);
+  const roles = new Set(roleKeys);
+  return {
+    ...actor,
+    permissionKeys: actor.permissionKeys.filter(key => permissions.has(key)),
+    roleKeys: actor.roleKeys.filter(key => roles.has(key)),
+  };
+}
+
+async function activeStrategicTenant(tenantId: string): Promise<boolean> {
+  return Boolean(await prisma.tenant.findUnique({
+    where: { id: tenantId, status: "ACTIVE" },
+    select: { id: true },
+  }));
+}
 
 export async function resolveLiveTenantActor(
   tenantId: string,
@@ -34,12 +61,12 @@ export async function resolveLiveTenantActor(
       },
       select: { id: true },
     }),
-    isPlatformSuperAdmin(prisma, actorUserId),
+    isUsablePlatformSuperAdmin(prisma, actorUserId),
     userHasVereinsleitungWorkspaceAccess(actorUserId, tenantId),
   ]);
 
   if (!hasVereinsleitungAccess) return null;
-  if (!membership && !isSuperAdmin) return null;
+  if (!membership && (!isSuperAdmin || !await activeStrategicTenant(tenantId))) return null;
 
   const [effective, assignments] = await Promise.all([
     createEffectivePermissionResolver(prisma).getEffectivePermissions({
@@ -58,14 +85,10 @@ export async function resolveLiveTenantActor(
     }),
   ]);
 
-  return getActorContext(
-    {
-      id: actorUserId,
-      roleKeys: assignments.map((assignment) => assignment.role.key),
-      permissionKeys: [...effective.platform, ...effective.tenant],
-    },
-    tenantId,
-  );
+  const roleKeys = assignments.map((assignment) => assignment.role.key);
+  const permissionKeys = [...effective.platform, ...effective.tenant];
+  const actor = await getActorContext({ id: actorUserId, roleKeys, permissionKeys }, tenantId);
+  return reconcileStrategicActor(actor, tenantId, actorUserId, roleKeys, permissionKeys);
 }
 
 async function resolveStrategicActorForSuperAdmin(
@@ -99,17 +122,13 @@ async function resolveStrategicActorForSuperAdmin(
     }),
   ]);
 
-  return getActorContext(
-    {
-      id: actorUserId,
-      roleKeys: [
-        ...platformAssignments.map((assignment) => assignment.role.key),
-        ...tenantAssignments.map((assignment) => assignment.role.key),
-      ],
-      permissionKeys: [...effective.platform, ...effective.tenant],
-    },
-    tenantId,
-  );
+  const roleKeys = [
+    ...platformAssignments.map((assignment) => assignment.role.key),
+    ...tenantAssignments.map((assignment) => assignment.role.key),
+  ];
+  const permissionKeys = [...effective.platform, ...effective.tenant];
+  const actor = await getActorContext({ id: actorUserId, roleKeys, permissionKeys }, tenantId);
+  return reconcileStrategicActor(actor, tenantId, actorUserId, roleKeys, permissionKeys);
 }
 
 export async function requireStrategicApiContext(
@@ -144,11 +163,16 @@ export async function requireStrategicApiContext(
     };
   }
 
-  const isSuperAdmin = await isPlatformSuperAdmin(prisma, actorUserId);
+  const isSuperAdmin = await isUsablePlatformSuperAdmin(prisma, actorUserId);
 
   if (isSuperAdmin) {
+    // The platform role opens the workspace, not every feature. Its actor must
+    // still match the active tenant, retain a requested effective right, and
+    // remain an active platform administrator at the final authority check.
     const actor = await resolveStrategicActorForSuperAdmin(tenantId, actorUserId);
-    if (!actor) {
+    if (!actor || !permissions.some(key => actor.permissionKeys.includes(key)) ||
+        !await isUsablePlatformSuperAdmin(prisma, actorUserId) ||
+        !await activeStrategicTenant(tenantId)) {
       return {
         ok: false,
         response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
@@ -188,14 +212,14 @@ export async function requireStrategicApiContext(
   }
   const { roleKeys, permissionKeys } = access.context;
 
-  const actor = await getActorContext(
+  const hydrated = await getActorContext(
     { id: actorUserId, roleKeys, permissionKeys },
     tenantId,
   );
-  // Hydration can fail closed or observe a revocation after the first check.
-  // An empty actor must never proceed to organisation-visible records.
-  if (actor.userId !== actorUserId || actor.tenantId !== tenantId ||
-      !permissions.some(key => actor.permissionKeys.includes(key))) {
+  // A cache hit must not reintroduce a role or unrelated manage permission
+  // which the fresh tenant gate has already seen revoked.
+  const actor = reconcileStrategicActor(hydrated, tenantId, actorUserId, roleKeys, permissionKeys);
+  if (!actor || !permissions.some(key => actor.permissionKeys.includes(key))) {
     return { ok: false, response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }
 

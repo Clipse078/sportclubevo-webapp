@@ -133,18 +133,18 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
       },
       select,
     });
+    // The replacement metrics, goal fields, and audit are one business change.
+    // Do not report a failed save after committing only a subset of the edit.
+    if (normalizedMetrics) {
+      await syncTargetMetricsForTarget(tx, id, normalizedMetrics.metrics);
+    }
     const {description:oldText,...before}=previous;
     const {description:newText,...after}=next;
     await writeAuditRecord(tx,{actorUserId:actor.userId,tenantId,moduleKey:"targets",entityType:"Target",entityId:id,
-      action:"UPDATE",beforeJson:before,afterJson:oldText===newText?after:{...after,description:"changed"}});
+      action:"UPDATE",beforeJson:before,afterJson:oldText===newText?after:{...after,description:"changed"},
+      ...(normalizedMetrics ? {metadataJson:{metricsReplaced:true,metricCount:normalizedMetrics.metrics.length}} : {})});
     return {id:next.id,title:next.title};
     },{isolationLevel:"Serializable"});
-
-    if (normalizedMetrics) {
-      await syncTargetMetricsForTarget(prisma, id, normalizedMetrics.metrics);
-    }
-
-
 
     return NextResponse.json({ target: updated });
   } catch (error) {

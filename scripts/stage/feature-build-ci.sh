@@ -78,6 +78,9 @@ case "$1" in
       lib/club-development lib/club-operations lib/discipline lib/consent \
       components/admin/club-development 'app/(admin)/vereinsleitung' \
       app/api/club-development
+    safe_env node_modules/.bin/vitest run --maxWorkers=2 \
+      lib/permissions/__tests__ lib/visibility/__tests__ lib/calendar/__tests__ lib/targets/__tests__ \
+      app/api/targets app/api/initiatives app/api/meetings lib/email/templates/__tests__
     ;;
   consent-browser)
     # Explicit launch proof prevents the two browser specs' local missing-binary
@@ -173,7 +176,8 @@ case "$1" in
       lib/club-development/__tests__/sce-public-reference.integration.test.ts
     club_env node_modules/.bin/vitest run --maxWorkers=1 --hookTimeout=30000 --testTimeout=30000 \
       lib/club-development/__tests__/sce-cd-connected-workflow.integration.test.ts \
-      lib/club-development/__tests__/sce-cd-04r2-sprint-close-concurrency.integration.test.ts
+      lib/club-development/__tests__/sce-cd-04r2-sprint-close-concurrency.integration.test.ts \
+      'app/api/targets/[id]/__tests__/route.put-metrics.integration.test.ts'
     ;;
   typecheck)
     safe_env node_modules/.bin/next typegen

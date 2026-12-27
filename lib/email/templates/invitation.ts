@@ -1,5 +1,4 @@
-import { tenantEmailHeader } from "@/lib/email/templates/tenant-header";
-import { EMAIL_LOGO_HEIGHT } from "./email-frame";
+import { tenantEmailHeader, TENANT_EMAIL_WORDMARK_WIDTH, TENANT_EMAIL_WORDMARK_HEIGHT } from "@/lib/email/templates/tenant-header";
 /**
  * Invitation email template — SportClubEvo × club branding.
  *
@@ -12,8 +11,8 @@ import { EMAIL_LOGO_HEIGHT } from "./email-frame";
 import { escapeHtml } from "@/lib/email/escape-html";
 
 /** Display dimensions for {@link SPORTCLUBEVO_WORDMARK_ON_LIGHT_SURFACE_SRC} in email HTML. */
-export const INVITATION_EMAIL_SCE_LOGO_WIDTH_PX = 147;
-export const INVITATION_EMAIL_SCE_LOGO_HEIGHT_PX = EMAIL_LOGO_HEIGHT;
+export const INVITATION_EMAIL_SCE_LOGO_WIDTH_PX = TENANT_EMAIL_WORDMARK_WIDTH;
+export const INVITATION_EMAIL_SCE_LOGO_HEIGHT_PX = TENANT_EMAIL_WORDMARK_HEIGHT;
 
 export type InvitationEmailVariant = "new_account" | "existing_account";
 
@@ -42,7 +41,6 @@ const BODY = "#334155";
 const MUTED = "#64748B";
 /** Primary email CTA — SCE copper hover token for WCAG AA contrast with white text (≥4.5:1). */
 const CTA_BACKGROUND = "#9A5F28";
-const COPPER = "#B87333";
 const BORDER = "#E2E8F0";
 
 export function buildInvitationEmail(data: InvitationEmailData): {

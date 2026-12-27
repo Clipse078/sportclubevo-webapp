@@ -46,7 +46,7 @@ describe("syncTargetMetricsForTarget", () => {
 
     expect(db.targetMetric.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "metric-a" },
+        where: { id: "metric-a", targetId: "target-1" },
         data: expect.objectContaining({ targetValue: 5, currentValue: 7 }),
       }),
     );

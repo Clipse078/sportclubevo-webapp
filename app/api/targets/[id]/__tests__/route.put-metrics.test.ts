@@ -1,13 +1,16 @@
 /**
  * Regression: PUT /api/targets/[id] must persist Kennzahlen (TargetForm edit flow).
  */
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requireStrategicApiContext: vi.fn(),
   requireTargetAccess: vi.fn(),
   targetUpdate: vi.fn(),
+  targetFind: vi.fn(),
+  auditCreate: vi.fn(),
+  transaction: vi.fn(),
   syncTargetMetricsForTarget: vi.fn(),
   logAuditEvent: vi.fn(),
 }));
@@ -28,12 +31,14 @@ vi.mock("@/lib/audit/audit-log", () => ({
   logAuditEvent: mocks.logAuditEvent,
 }));
 
+// Deliberately expose no global mutation methods. Every goal, metric and audit
+// write must run on the same transaction client, never the top-level Prisma.
+const tx = {
+  target: { findUniqueOrThrow: mocks.targetFind, update: mocks.targetUpdate },
+  auditLog: { create: mocks.auditCreate },
+};
 vi.mock("@/lib/db/prisma", () => ({
-  prisma: {
-    target: {
-      update: mocks.targetUpdate,
-    },
-  },
+  prisma: { $transaction: mocks.transaction },
 }));
 
 import { PUT } from "../route";
@@ -59,7 +64,10 @@ describe("PUT /api/targets/[id] metrics persistence", () => {
       ok: true,
       entity: { id: TARGET_ID, title: "TEST Ziel 1", reviewStage: "DRAFT" },
     });
-    mocks.targetUpdate.mockResolvedValue({ id: TARGET_ID, title: "TEST Ziel 1" });
+    mocks.transaction.mockImplementation(async (operation: (client: typeof tx) => Promise<unknown>) => operation(tx));
+    mocks.targetFind.mockResolvedValue({ id: TARGET_ID, title: "TEST Ziel 1", description: "previous private narrative" });
+    mocks.targetUpdate.mockResolvedValue({ id: TARGET_ID, title: "TEST Ziel 1", description: "new private narrative" });
+    mocks.auditCreate.mockResolvedValue({});
     mocks.syncTargetMetricsForTarget.mockResolvedValue(undefined);
   });
 
@@ -84,7 +92,7 @@ describe("PUT /api/targets/[id] metrics persistence", () => {
 
     expect(res.status).toBe(200);
     expect(mocks.syncTargetMetricsForTarget).toHaveBeenCalledWith(
-      expect.anything(),
+      tx,
       TARGET_ID,
       [
         expect.objectContaining({
@@ -94,6 +102,16 @@ describe("PUT /api/targets/[id] metrics persistence", () => {
         }),
       ],
     );
+    expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+    expect(mocks.targetFind).toHaveBeenCalledWith(expect.objectContaining({ where: { id: TARGET_ID, tenantId: "tenant-1" } }));
+    expect(mocks.targetUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: { id: TARGET_ID, tenantId: "tenant-1" } }));
+    expect(mocks.auditCreate).toHaveBeenCalledWith({ data: expect.objectContaining({
+      tenantId: "tenant-1", actorUserId: "user-1", entityId: TARGET_ID,
+      afterJson: expect.objectContaining({ description: "changed" }),
+      metadataJson: expect.objectContaining({ metricsReplaced: true, metricCount: 1 }),
+    }) });
+    expect(JSON.stringify(mocks.auditCreate.mock.calls)).not.toContain("private narrative");
+    expect(mocks.syncTargetMetricsForTarget.mock.invocationCallOrder[0]).toBeLessThan(mocks.auditCreate.mock.invocationCallOrder[0]);
   });
 
   it("returns validation errors for blank Kennzahl values", async () => {
@@ -116,6 +134,7 @@ describe("PUT /api/targets/[id] metrics persistence", () => {
     expect(json.error).toContain("Zielwert ist erforderlich");
     expect(mocks.syncTargetMetricsForTarget).not.toHaveBeenCalled();
     expect(mocks.targetUpdate).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it("skips metric sync when metrics are omitted", async () => {
@@ -126,5 +145,36 @@ describe("PUT /api/targets/[id] metrics persistence", () => {
 
     expect(res.status).toBe(200);
     expect(mocks.syncTargetMetricsForTarget).not.toHaveBeenCalled();
+    expect(mocks.auditCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("replaces with an empty metric set explicitly", async () => {
+    const res = await PUT(makePutRequest({ metrics: [] }), { params: Promise.resolve({ id: TARGET_ID }) });
+    expect(res.status).toBe(200);
+    expect(mocks.syncTargetMetricsForTarget).toHaveBeenCalledWith(tx, TARGET_ID, []);
+  });
+
+  it("rejects the transaction before audit if metrics fail", async () => {
+    mocks.syncTargetMetricsForTarget.mockRejectedValueOnce(new Error("metric write failed"));
+    const res = await PUT(makePutRequest({ metrics: [] }), { params: Promise.resolve({ id: TARGET_ID }) });
+    expect(res.status).toBe(500);
+    expect(mocks.targetUpdate).toHaveBeenCalledTimes(1);
+    expect(mocks.auditCreate).not.toHaveBeenCalled();
+    await expect(mocks.transaction.mock.results[0]!.value).rejects.toThrow("metric write failed");
+  });
+
+  it("rejects the same transaction if the audit fails after the metric write", async () => {
+    mocks.auditCreate.mockRejectedValueOnce(new Error("audit write failed"));
+    const res = await PUT(makePutRequest({ metrics: [] }), { params: Promise.resolve({ id: TARGET_ID }) });
+    expect(res.status).toBe(500);
+    expect(mocks.syncTargetMetricsForTarget).toHaveBeenCalledWith(tx, TARGET_ID, []);
+    await expect(mocks.transaction.mock.results[0]!.value).rejects.toThrow("audit write failed");
+  });
+
+  it("does not open a transaction for a masked or denied target", async () => {
+    mocks.requireTargetAccess.mockResolvedValueOnce({ ok: false, response: NextResponse.json({}, { status: 404 }) });
+    const res = await PUT(makePutRequest({ metrics: [] }), { params: Promise.resolve({ id: TARGET_ID }) });
+    expect(res.status).toBe(404);
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 });
