@@ -45,6 +45,18 @@ export function membershipDayForTenant(now: Date, timeZone?: string | null): str
   }
 }
 
+/** Match persisted calendar days, including a membership's entire exit date. */
+export function activeMembershipOnDay(day: string) {
+  const start = new Date(day + "T00:00:00.000Z");
+  const next = new Date(start);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return {
+    status: "ACTIVE" as const,
+    startsAt: { lt: next },
+    OR: [{ endsAt: null }, { endsAt: { gte: start } }],
+  };
+}
+
 export type MembershipPeriod = "current" | "upcoming" | "expired" | "ended";
 
 export function membershipDateKey(value: Date | string): string {

@@ -2,12 +2,13 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET, POST, PATCH } from "../route";
-const mocks = vi.hoisted(() => ({ any:vi.fn(), auth:vi.fn(), tenant:vi.fn(), list:vi.fn(), mutate:vi.fn(), suggest:vi.fn() }));
+const mocks = vi.hoisted(() => ({ any:vi.fn(), auth:vi.fn(), tenant:vi.fn(), list:vi.fn(), mutate:vi.fn(), suggest:vi.fn(), review:vi.fn() }));
 vi.mock("@/lib/permissions/require-api-any-permission", () => ({ requireApiAnyPermission:mocks.any }));
 vi.mock("@/lib/permissions/require-api-permission", () => ({ requireApiPermission:mocks.auth }));
 vi.mock("@/lib/tenants/active-tenant", () => ({ requireApiActiveTenantId:mocks.tenant }));
 vi.mock("@/lib/people/membership-category-service", () => ({ listMembershipCategories:mocks.list,mutateMembershipCategory:mocks.mutate }));
 vi.mock("@/lib/people/membership-category-suggestion", () => ({ suggestMembershipCategory: mocks.suggest }));
+vi.mock("@/lib/people/membership-category-review", () => ({ readMembershipCategoryReview: mocks.review }));
 const actor={id:"admin",activeTenantId:"tenant-a"};
 const body={name:"Kinderfussball",colorHex:"#165C36",legacyType:"ACTIVE_MEMBER"};
 const req=(method:string, payload:unknown)=>new NextRequest("http://fixture.local/api/membership-categories",{method,body:JSON.stringify(payload),headers:{"Content-Type":"application/json"}});
@@ -69,4 +70,54 @@ it("allows manual category selection when a suggestion is unavailable", async ()
     suggestion: null,
     suggestionUnavailable: true,
   });
+});
+
+
+const reviewRequest = (query = "review=legacy") =>
+  new NextRequest("http://fixture.local/api/membership-categories?" + query);
+
+it("returns only the own club's aggregate legacy review through a private response", async () => {
+  const review = { day: "2026-12-27", rows: [{ legacyType: "ACTIVE_MEMBER", current: 3, unclassified: 2, archived: 1 }] };
+  mocks.review.mockResolvedValueOnce(review);
+  const response = await GET(reviewRequest());
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(mocks.auth).toHaveBeenCalledExactlyOnceWith("users.manage_memberships");
+  expect(mocks.review).toHaveBeenCalledExactlyOnceWith("tenant-a", "admin");
+  expect(await response.json()).toEqual({ review });
+  expect(mocks.list).not.toHaveBeenCalled();
+  expect(mocks.suggest).not.toHaveBeenCalled();
+});
+
+it.each(["review=other", "review=legacy&tenantId=tenant-b", "review=legacy&suggestFor=p", "review=legacy&review=legacy"])(
+  "rejects out-of-scope legacy review query %s",
+  async query => {
+    expect((await GET(reviewRequest(query))).status).toBe(400);
+    expect(mocks.review).not.toHaveBeenCalled();
+  },
+);
+
+it.each([{ isImpersonating: true }, { effectiveUserId: "other" }, { actorUserId: "other" }])(
+  "declines substituted identities in the legacy review", async claims => {
+    mocks.auth.mockResolvedValueOnce({ ok: true, session: { user: { ...actor, ...claims } } });
+    expect((await GET(reviewRequest())).status).toBe(403);
+    expect(mocks.review).not.toHaveBeenCalled();
+  },
+);
+
+it("checks session tenant mismatch and fresh permission loss before showing counts", async () => {
+  mocks.tenant.mockResolvedValueOnce({ ok: true, tenantId: "tenant-b" });
+  expect((await GET(reviewRequest())).status).toBe(403);
+  expect(mocks.review).not.toHaveBeenCalled();
+  mocks.review.mockResolvedValueOnce(null);
+  const response = await GET(reviewRequest());
+  expect(response.status).toBe(403);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+});
+
+it("does not turn unavailable legacy data into a zero count or expose storage errors", async () => {
+  mocks.review.mockRejectedValueOnce(new Error("protected local fixture"));
+  const response = await GET(reviewRequest());
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({ error: "Der Bestand konnte nicht geprüft werden." });
 });

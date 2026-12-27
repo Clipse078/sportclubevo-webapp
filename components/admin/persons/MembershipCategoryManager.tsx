@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Archive, Pencil, Plus, RotateCcw, X } from "lucide-react";
+import { MembershipCategoryReview } from "./MembershipCategoryReview";
 import { DEFAULT_MEMBERSHIP_COLOR, LEGACY_MEMBERSHIP_CLASSES, membershipCategoryPaint, parseCategoryInput, type LegacyMembershipClass } from "@/lib/people/membership-category-policy";
 
 export type CategoryRow = {
@@ -109,16 +110,19 @@ export default function MembershipCategoryManager({ initialCategories, canManage
     {notice && <p role="status" className="text-sm text-[var(--sce-success)]">{notice}</p>}
     <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
       {rows.length === 0 ? <div className="p-6 text-sm text-[var(--text-2)]">Noch keine eigenen Typen. Bestehende Grundtypen bleiben verfügbar.</div> :
-        rows.map(row => <div key={row.id} className="flex min-w-0 flex-wrap items-center gap-3 px-4 py-2.5 sm:flex-nowrap">
-          <div className="min-w-0 flex-1"><MembershipCategoryPill name={row.name} colorHex={row.colorHex}/></div>
-          <span className="text-xs text-[var(--text-2)]">{LEGACY_MEMBERSHIP_CLASSES.find(item => item.value === row.legacyType)?.label}</span>
-          {row.archivedAt && <span className="rounded-lg bg-[var(--surface-2)] px-2 py-1 text-xs text-[var(--text-2)]">Archiviert</span>}
-          {canManage && <div className="ml-auto flex shrink-0 gap-1">
+        rows.map(row => <div key={row.id} className="flex min-w-0 items-center gap-3 px-4 py-2.5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+            <MembershipCategoryPill name={row.name} colorHex={row.colorHex}/>
+            <span className="text-xs text-[var(--text-2)] sm:ml-auto">{LEGACY_MEMBERSHIP_CLASSES.find(item => item.value === row.legacyType)?.label}</span>
+            {row.archivedAt && <span className="rounded-lg bg-[var(--surface-2)] px-2 py-1 text-xs text-[var(--text-2)]">Archiviert</span>}
+          </div>
+          {canManage && <div className="flex shrink-0 gap-1">
             <button type="button" title="Bearbeiten" aria-label={row.name + " bearbeiten"} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-[var(--surface-2)] focus-visible:outline-2" disabled={busy} onClick={() => open(row)}><Pencil size={16} aria-hidden/></button>
             <button type="button" title={row.archivedAt ? "Wiederherstellen" : "Archivieren – bestehende Mitgliedschaften bleiben erhalten"} aria-label={row.name + (row.archivedAt ? " wiederherstellen" : " archivieren")} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-[var(--surface-2)] focus-visible:outline-2" disabled={busy || editing !== null} onClick={() => void save({ action: row.archivedAt ? "restore" : "archive", id: row.id, version: row.updatedAt }, "PATCH")}>{row.archivedAt ? <RotateCcw size={16} aria-hidden/> : <Archive size={16} aria-hidden/>}</button>
           </div>}
         </div>)}
     </div>
+    {canManage && <MembershipCategoryReview key={categories.map(row => row.updatedAt).join(":")} />}
     <p className="text-xs text-[var(--text-2)]">Archivierte Typen bleiben mit ihren bisherigen Mitgliedschaften verknüpft. Keine Beitragsrechnung wird ausgelöst.</p>
   </section>;
 }

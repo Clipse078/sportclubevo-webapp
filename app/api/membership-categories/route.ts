@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { privateInboxJson } from "@/lib/communication/inbox/private-response";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -7,10 +8,36 @@ import { isLegacyMembershipClass, parseCategoryInput } from "@/lib/people/member
 import { listMembershipCategories, mutateMembershipCategory } from "@/lib/people/membership-category-service";
 
 import { suggestMembershipCategory } from "@/lib/people/membership-category-suggestion";
+import { readMembershipCategoryReview } from "@/lib/people/membership-category-review";
 
 const invalid = () => NextResponse.json({ error: "Eingaben prüfen." }, { status: 400 });
 export async function GET(request: NextRequest) {
-  const personId = request.nextUrl.searchParams.get("suggestFor");
+  const params = request.nextUrl.searchParams;
+  if (params.has("review")) {
+    if (params.size !== 1 || params.get("review") !== "legacy") {
+      return privateInboxJson({ error: "Eingaben prüfen." }, 400);
+    }
+    const access = await requireApiPermission(PERMISSIONS.USERS_MANAGE_MEMBERSHIPS);
+    if (!access.ok) return privateInboxJson({ error: access.error }, access.status);
+    const user = access.session.user;
+    if (!user.id || user.isImpersonating || (user.effectiveUserId && user.effectiveUserId !== user.id) ||
+        (user.actorUserId && user.actorUserId !== user.id)) {
+      return privateInboxJson({ error: "Die Prüfung erfordert eine eigene Vereinssitzung." }, 403);
+    }
+    const tenant = await requireApiActiveTenantId();
+    if (!tenant.ok || tenant.tenantId !== user.activeTenantId) {
+      return privateInboxJson({ error: "Kein Mandanten-Kontext." }, 403);
+    }
+    try {
+      const review = await readMembershipCategoryReview(tenant.tenantId, user.id);
+      return review
+        ? privateInboxJson({ review })
+        : privateInboxJson({ error: "Keine Berechtigung für die Bestandsprüfung." }, 403);
+    } catch {
+      return privateInboxJson({ error: "Der Bestand konnte nicht geprüft werden." }, 503);
+    }
+  }
+  const personId = params.get("suggestFor");
   const access = personId === null
     ? await requireApiAnyPermission([PERMISSIONS.PEOPLE_VIEW, PERMISSIONS.PEOPLE_MANAGE, PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE])
     : await requireApiPermission(PERMISSIONS.PEOPLE_MANAGE);

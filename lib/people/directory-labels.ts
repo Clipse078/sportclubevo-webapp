@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { activeMembershipOnDay } from "./membership-validation";
 
 export type ClubLabels = {
   player: boolean;
@@ -16,21 +17,13 @@ const categories: Record<string,string> = {
 
 // Only project display data. Never return membership notes, user IDs or raw sport data.
 export async function clubLabels(tenantId: string, day: string, id?: string) {
-  const startOfDay = new Date(day + "T00:00:00.000Z");
-  const startOfNextDay = new Date(startOfDay);
-  startOfNextDay.setUTCDate(startOfNextDay.getUTCDate() + 1);
   const people = await prisma.person.findMany({
     where: { tenantId, ...(id ? {id} : {}) },
     select: {
       id:true, isPlayer:true, isFunctionary:true, isReferee:true, customFunctions:true,
       userId:true, footballJson:true,
       personMemberships: {
-        where: {
-          tenantId,
-          status: "ACTIVE",
-          startsAt: { lt: startOfNextDay },
-          OR: [{ endsAt: null }, { endsAt: { gte: startOfDay } }],
-        },
+        where: { tenantId, ...activeMembershipOnDay(day) },
         select:{membershipType:true,notes:true,id:true,category:{select:{name:true,colorHex:true}}},
       },
     },

@@ -1912,3 +1912,7 @@ Michael reopened a separate, feature-only change-request run after the earlier c
 ### 27 December 2026 · Check the team audience in seasonal organisation settings
 
 A private counts-only preview now scopes to a single active team season and its confirmed primary unit. Future work can offer explicit handoff to a saved target group while preserving independent review and send authority. Actual device and authenticated STAGE evidence remain pending in the interactive change record.
+
+### 27 December 2026 · Club sport representation and membership coverage
+
+Club administrators can configure sport representation in Darstellung. Unknown and multisport profiles use neutral examples. Football and Basketball have separate field geometry, and meeting rooms have their own symbol. Membership catalogue managers can preview active legacy periods and archived-type references by counts, with no automatic classification. Next review the tenant setup and per-team sport settings, safe per-person reconciliation and effective-dated tariff mapping. All changes are in the [interactive draft run](SCE-INTERACTIVE-CR-20261227.md). Local component and disposable database evidence is recorded there. Hosted build on the current head, authenticated roles and independent device scores are still required.

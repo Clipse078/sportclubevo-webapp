@@ -75,6 +75,7 @@ case "$1" in
       app/api/tenant/effective-access 'app/(admin)/dashboard/administration/roles/effective-access' \
       'app/api/tenant/roles/[id]/members' \
       app/api/branding/sport-profile/__tests__/route.test.ts \
+      app/api/membership-categories/__tests__/route.test.ts \
       components/admin/branding/__tests__/SportProfileSettingsForm.test.tsx
     ;;
   club-development-regression)
