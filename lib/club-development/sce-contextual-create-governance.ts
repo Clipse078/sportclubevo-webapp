@@ -6,6 +6,7 @@
 /** Entry points migrated to inline collapsible cards (governance-enforced). */
 export const SCE_CONTEXTUAL_CREATE_INLINE_ENTRY_PATHS = [
   "components/admin/targets/TargetInitiativeLinksSection.tsx",
+  "components/admin/targets/GoalDocumentsSection.tsx",
   "components/admin/club-development/StrategienWorkspaceListPanel.tsx",
   "components/admin/club-development/DevelopmentTree.tsx",
   "components/admin/club-development/DevelopmentRowActions.tsx",
@@ -101,6 +102,7 @@ export function collectContextualCreateEntryViolations(
     src.includes("buildVereinsentwicklungZielNeuHref") ||
     src.includes("buildVereinsentwicklungStrategieNeuHref");
   if (
+    !(src.includes(SCE_CONTEXTUAL_CREATE_INLINE_SHELL) && !src.includes("workspaceCreate")) &&
     !src.includes("ContextualCollapsibleCard") &&
     !src.includes("CreateInitiativeWorkspaceCollapsibleCard") &&
     !src.includes("CreateTargetWorkspaceCollapsibleCard") &&

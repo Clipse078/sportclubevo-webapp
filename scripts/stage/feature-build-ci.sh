@@ -93,7 +93,9 @@ case "$1" in
     safe_env node_modules/.bin/vitest run --maxWorkers=2 \
       --exclude lib/email/templates/__tests__/tenant-header.browser.test.ts \
       lib/permissions/__tests__ lib/visibility/__tests__ lib/calendar/__tests__ lib/targets/__tests__ \
-      app/api/targets app/api/initiatives app/api/meetings lib/email/templates/__tests__
+      app/api/targets app/api/initiatives app/api/meetings lib/email/templates/__tests__ \
+      components/admin/targets/__tests__/GoalDocumentsSection.test.tsx \
+      lib/workspace/malware-scan/__tests__/content-delivery-clean-only.test.ts
     ;;
   consent-browser)
     # Explicit launch proof prevents browser specs' local missing-binary
@@ -195,6 +197,7 @@ case "$1" in
       lib/club-development/__tests__/sce-cd-connected-workflow.integration.test.ts \
       lib/club-development/__tests__/sce-cd-04r2-sprint-close-concurrency.integration.test.ts \
       'app/api/targets/[id]/__tests__/route.put-metrics.integration.test.ts' \
+      lib/targets/__tests__/target-document-references.integration.test.ts \
       lib/permissions/__tests__/strategic-api-live-rights.integration.test.ts
     ;;
   typecheck)

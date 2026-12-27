@@ -1916,3 +1916,7 @@ A private counts-only preview now scopes to a single active team season and its 
 ### 27 December 2026 · Club sport representation and membership coverage
 
 Club administrators can configure sport representation in Darstellung. Unknown and multisport profiles use neutral examples. Football and Basketball have separate field geometry, and meeting rooms have their own symbol. Membership catalogue managers can preview active legacy periods and archived-type references by counts, with no automatic classification. Next review the tenant setup and per-team sport settings, safe per-person reconciliation and effective-dated tariff mapping. All changes are in the [interactive draft run](SCE-INTERACTIVE-CR-20261227.md). Local component and disposable database evidence is recorded there. Hosted build on the current head, authenticated roles and independent device scores are still required.
+
+### 27 December 2026 · Private goal documents
+
+The goal detail links eligible exact Workspace versions through existing authorities and a positive clean verdict. The feature uses an additive tenant-bound reference and private on-demand UI. See the [interactive CR evidence](SCE-INTERACTIVE-CR-20261227.md). Pending follow-up includes authenticated mobile and role checks, real workflow latency, and an approved isolated migration/deployment. The private scanner service remains deferred.

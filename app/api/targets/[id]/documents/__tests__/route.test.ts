@@ -1,0 +1,123 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { GET, POST } from "../route";
+
+const mock = vi.hoisted(() => ({
+  auth: vi.fn(), strategic: vi.fn(), goal: vi.fn(), scope: vi.fn(), list: vi.fn(), search: vi.fn(),
+  findVersion: vi.fn(), link: vi.fn(), download: vi.fn(),
+}));
+vi.mock("@/auth", () => ({ auth: mock.auth }));
+vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ requireStrategicApiContext: mock.strategic }));
+vi.mock("@/lib/visibility/visibility-guards", () => ({ requireTargetAccess: mock.goal }));
+vi.mock("@/lib/targets/target-document-references", () => ({
+  createTargetDocumentScope: mock.scope, listTargetDocuments: mock.list,
+  searchTargetDocumentOptions: mock.search, findTargetDownloadVersion: mock.findVersion,
+  linkTargetDocumentVersion: mock.link,
+}));
+vi.mock("@/lib/workspace/document-download-service", () => ({
+  downloadWorkspaceDocument: mock.download,
+  WorkspaceDocumentDownloadServiceError: class extends Error {},
+}));
+import { WorkspaceDocumentDownloadServiceError } from "@/lib/workspace/document-download-service";
+
+const context = {
+  tenantId: "club-a", actorUserId: "operator",
+  actor: { permissionKeys: [PERMISSIONS.TARGETS_MANAGE, PERMISSIONS.WORKSPACE_VIEW] },
+};
+const scope = { tenantId: "club-a", actorUserId: "operator", documentWhere: {} };
+const page = { params: Promise.resolve({ id: "goal-a" }) };
+const request = (suffix = "") => new Request("http://localhost/api/targets/goal-a/documents" + suffix);
+const write = (body: unknown, type = "application/json") => new Request(request(), {
+  method: "POST", headers: { "Content-Type": type }, body: JSON.stringify(body),
+});
+
+describe("private goal document routes", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mock.auth.mockResolvedValue({ user: { id: "operator", activeTenantId: "club-a" } });
+    mock.strategic.mockResolvedValue({ ok: true, context });
+    mock.goal.mockResolvedValue({ ok: true, entity: {} });
+    mock.scope.mockResolvedValue(scope);
+    mock.list.mockResolvedValue({ items: [], more: false });
+  });
+
+  it("loads only the authorised goal's bounded page and returns private cache headers", async () => {
+    const response = await GET(request("?offset=20"), page);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(mock.strategic).toHaveBeenCalledWith([PERMISSIONS.TARGETS_VIEW, PERMISSIONS.TARGETS_MANAGE]);
+    expect(mock.goal).toHaveBeenCalledWith({ actor: context.actor, id: "goal-a", access: "read" });
+    expect(mock.list).toHaveBeenCalledWith(scope, "goal-a", 20);
+  });
+
+  it("does not inspect Workspace when the strategic session, workspace right or goal is denied", async () => {
+    mock.strategic.mockResolvedValueOnce({ ok: false, response: new Response("Unauthenticated", { status: 401 }) });
+    const unauthenticated = await GET(request(), page);
+    expect(unauthenticated.status).toBe(401);
+    expect(unauthenticated.headers.get("cache-control")).toBe("private, no-store");
+    mock.strategic.mockResolvedValueOnce({ ok: true, context: { ...context, actor: { permissionKeys: [] } } });
+    expect((await GET(request(), page)).status).toBe(403);
+    expect(mock.goal).not.toHaveBeenCalled();
+    mock.goal.mockResolvedValueOnce({ ok: false, response: new Response("Unavailable", { status: 404 }) });
+    expect((await GET(request("?reference=ref-a"), page)).status).toBe(404);
+    expect(mock.scope).not.toHaveBeenCalled();
+    expect(mock.download).not.toHaveBeenCalled();
+  });
+
+  it("generates a picker for managers and refuses unauthorised or unrelated parameters", async () => {
+    mock.search.mockResolvedValue({ items: [{ id: "v1", title: "Local example", version: 2 }], more: false });
+    expect((await GET(request("?q=plan"), page)).status).toBe(200);
+    expect(mock.strategic).toHaveBeenCalledWith([PERMISSIONS.TARGETS_MANAGE]);
+    expect(mock.goal).toHaveBeenCalledWith({ actor: context.actor, id: "goal-a", access: "write" });
+    expect(mock.search).toHaveBeenCalledWith(scope, "plan");
+    expect((await GET(request("?q=plan&tenantId=club-b"), page)).status).toBe(400);
+    expect((await GET(request("?offset=-1"), page)).status).toBe(400);
+    expect((await GET(request("?q=p"), page)).status).toBe(400);
+    expect(mock.search).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { isImpersonating: true, id: "operator", activeTenantId: "club-a" },
+    { id: "other", activeTenantId: "club-a", effectiveUserId: "operator" },
+    { id: "operator", activeTenantId: "club-b" },
+    { id: "operator", activeTenantId: "club-a", actorUserId: "other" },
+  ])("denies substituted write authority", async user => {
+    mock.auth.mockResolvedValue({ user });
+    expect((await POST(write({ versionId: "v1" }), page)).status).toBe(403);
+    expect(mock.link).not.toHaveBeenCalled();
+  });
+
+  it("rejects a copied tenant or document identity and requires JSON", async () => {
+    expect((await POST(write({ versionId: "v1", tenantId: "club-b" }), page)).status).toBe(400);
+    expect((await POST(write({ versionId: "v1", documentId: "doc-b" }), page)).status).toBe(400);
+    expect((await POST(write({ versionId: "v1" }, "text/plain"), page)).status).toBe(415);
+    expect(mock.strategic).not.toHaveBeenCalled();
+  });
+
+  it("delegates only the authorised target and exact selected version to the link writer", async () => {
+    mock.link.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect((await POST(write({ versionId: "v1" }), page)).status).toBe(200);
+    expect(mock.link).toHaveBeenLastCalledWith(scope, "goal-a", "v1");
+    expect((await POST(write({ versionId: "unscanned" }), page)).status).toBe(404);
+  });
+
+  it("withholds an unavailable reference before storage and rechecks the exact clean version at download", async () => {
+    mock.findVersion.mockResolvedValueOnce(null).mockResolvedValue({ id: "v1", documentId: "doc-a" });
+    expect((await GET(request("?reference=elsewhere"), page)).status).toBe(404);
+    expect(mock.download).not.toHaveBeenCalled();
+    mock.download.mockRejectedValueOnce(new WorkspaceDocumentDownloadServiceError("CONTENT_DELIVERY_BLOCKED", ""));
+    expect((await GET(request("?reference=ref-a"), page)).status).toBe(404);
+    const stream = new Blob(["sample"]).stream();
+    mock.download.mockResolvedValue({ stream, filename: "sample.pdf" });
+    const response = await GET(request("?reference=ref-a"), page);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("sample");
+    expect(response.headers.get("content-disposition")).toContain("attachment");
+    expect(response.headers.get("content-type")).toBe("application/octet-stream");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(mock.findVersion).toHaveBeenLastCalledWith(scope, "goal-a", "ref-a");
+    expect(mock.download).toHaveBeenLastCalledWith({
+      tenantId: "club-a", actorUserId: "operator", documentId: "doc-a", versionId: "v1", requireCleanScan: true,
+    });
+  });
+});

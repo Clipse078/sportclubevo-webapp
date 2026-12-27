@@ -39,6 +39,7 @@ export type DownloadWorkspaceDocumentInput = {
   actorUserId: string;
   documentId: string;
   versionId?: string | null;
+  requireCleanScan?: true;
   storageProvider?: Pick<WorkspaceStorageProvider, "download">;
 };
 
@@ -126,6 +127,7 @@ export async function downloadWorkspaceDocument(
       documentId: document.documentId,
       operation: "DOWNLOAD",
       actorUserId,
+      ...(input.requireCleanScan ? { requireCleanScan: true } : {}),
     });
   } catch (error) {
     if (error instanceof WorkspaceContentDeliveryBlockedError) {

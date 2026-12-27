@@ -2983,6 +2983,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/targets/[id]/documents/route.ts",
+    "urlPattern": "/api/targets/[id]/documents",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/targets/[id]/links/route.ts",
     "urlPattern": "/api/targets/[id]/links",
     "audience": "API"

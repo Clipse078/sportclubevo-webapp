@@ -22,6 +22,7 @@ import TargetStageActions from "@/components/admin/targets/TargetStageActions";
 import TargetLinksPanel from "@/components/admin/targets/TargetLinksPanel";
 import TargetTasksSection from "@/components/admin/targets/TargetTasksSection";
 import { loadTargetTaskOverview } from "@/lib/club-development/target-connected-tasks";
+import GoalDocumentsSection from "@/components/admin/targets/GoalDocumentsSection";
 import GoalStrategyPicker from "@/components/admin/targets/GoalStrategyPicker";
 import { resolveStrategyTitle } from "@/lib/club-development/club-strategy-service";
 import {
@@ -94,6 +95,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
   const periodDisplay = formatTargetPeriodLabel(target.period, target.periodLabel);
   const orgUnitId = parseOrgEinheitQuery(qp);
   const detailReturnTo = buildZielDetailHref(id, orgUnitId);
+  const canReadGoalDocuments = actor.permissionKeys.some(key => key === PERMISSIONS.WORKSPACE_VIEW || key === PERMISSIONS.WORKSPACE_MANAGE);
   const canReadTargetTasks = actor.permissionKeys.some(key => key === PERMISSIONS.TASKS_VIEW || key === PERMISSIONS.TASKS_MANAGE);
   const canCreateTargetTasks =
     actor.permissionKeys.includes(PERMISSIONS.TARGETS_VIEW) &&
@@ -191,6 +193,9 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             deliveryProgressPercent={targetDeliveryPercent}
             deliveryProgressCount={ {completed:targetDelivery.completedCount,total:targetDelivery.totalCount} }
           />}
+          {canReadGoalDocuments && <Section title="Dokumente">
+            <GoalDocumentsSection key={id} targetId={id} canManage={canManageTarget} />
+          </Section>}
           {tenantId && <Section title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={id}/></Section>}
           <section className={VEREINSLEITUNG_PANEL_CLASS}>
             <div className="mb-5 flex flex-wrap items-center gap-2">

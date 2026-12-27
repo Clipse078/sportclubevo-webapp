@@ -1,0 +1,111 @@
+import "server-only";
+
+import { Prisma } from "@prisma/client";
+
+import { writeAuditRecord } from "@/lib/audit/audit-record";
+import { prisma } from "@/lib/db/prisma";
+import type { StrategicApiContext } from "@/lib/permissions/require-strategic-api-context";
+import { resolveWorkspaceActorFromSessionUser } from "@/lib/workspace/access/actor-context";
+import { buildWorkspaceReadWhere } from "@/lib/workspace/access/query-predicate";
+
+const PAGE_SIZE = 20;
+
+export async function createTargetDocumentScope(context: StrategicApiContext) {
+  const workspaceActor = await resolveWorkspaceActorFromSessionUser({
+    tenantId: context.tenantId,
+    userId: context.actorUserId,
+    permissionKeys: context.actor.permissionKeys,
+  });
+  const { documentWhere } = await buildWorkspaceReadWhere(workspaceActor);
+  return {
+    tenantId: context.tenantId,
+    actorUserId: context.actorUserId,
+    documentWhere,
+    eligibleVersion: {
+      tenantId: context.tenantId,
+      malwareScan: { is: { tenantId: context.tenantId, state: "CLEAN" } },
+      document: { is: documentWhere },
+    } satisfies Prisma.WorkspaceDocumentVersionWhereInput,
+  };
+}
+
+type Scope = Awaited<ReturnType<typeof createTargetDocumentScope>>;
+
+const versionPresentation = {
+  versionNumber: true,
+  document: { select: { name: true } },
+} satisfies Prisma.WorkspaceDocumentVersionSelect;
+
+export async function listTargetDocuments(scope: Scope, targetId: string, offset: number) {
+  const rows = await prisma.targetDocumentReference.findMany({
+    where: { tenantId: scope.tenantId, targetId, workspaceDocumentVersion: scope.eligibleVersion },
+    select: { id: true, workspaceDocumentVersion: { select: versionPresentation } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: offset,
+    take: PAGE_SIZE + 1,
+  });
+  return {
+    items: rows.slice(0, PAGE_SIZE).map(({ id, workspaceDocumentVersion }) => ({
+      id, title: workspaceDocumentVersion.document.name, version: workspaceDocumentVersion.versionNumber,
+    })),
+    more: rows.length > PAGE_SIZE,
+  };
+}
+
+export async function searchTargetDocumentOptions(scope: Scope, query: string) {
+  const rows = await prisma.workspaceDocument.findMany({
+    where: {
+      ...scope.documentWhere,
+      name: { contains: query, mode: "insensitive" },
+      currentVersion: { is: scope.eligibleVersion },
+    },
+    select: {
+      id: true, name: true,
+      currentVersion: { select: { id: true, documentId: true, versionNumber: true } },
+    },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    take: PAGE_SIZE + 1,
+  });
+  return {
+    items: rows.slice(0, PAGE_SIZE).flatMap(({ id, name, currentVersion }) =>
+      currentVersion?.documentId === id
+        ? [{ id: currentVersion.id, title: name, version: currentVersion.versionNumber }]
+        : []),
+    more: rows.length > PAGE_SIZE,
+  };
+}
+
+export async function findTargetDownloadVersion(scope: Scope, targetId: string, referenceId: string) {
+  const reference = await prisma.targetDocumentReference.findFirst({
+    where: { id: referenceId, tenantId: scope.tenantId, targetId, workspaceDocumentVersion: scope.eligibleVersion },
+    select: { workspaceDocumentVersion: { select: { id: true, documentId: true } } },
+  });
+  return reference?.workspaceDocumentVersion ?? null;
+}
+
+export async function linkTargetDocumentVersion(scope: Scope, targetId: string, versionId: string) {
+  return prisma.$transaction(async tx => {
+    const version = await tx.workspaceDocumentVersion.findFirst({
+      where: { ...scope.eligibleVersion, id: versionId },
+      select: { id: true },
+    });
+    if (!version) return false;
+
+    const { count } = await tx.targetDocumentReference.createMany({
+      data: { tenantId: scope.tenantId, targetId, workspaceDocumentVersionId: version.id },
+      skipDuplicates: true,
+    });
+    if (count > 0) {
+      await writeAuditRecord(tx, {
+        tenantId: scope.tenantId,
+        actorUserId: scope.actorUserId,
+        moduleKey: "targets",
+        entityType: "Target",
+        entityId: targetId,
+        action: "TARGET_DOCUMENT_LINKED",
+        workspaceDocumentVersionId: version.id,
+      });
+    }
+    return true;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+}

@@ -6465,10 +6465,12 @@ model Target {
   updatedAt DateTime @updatedAt
 
   metrics TargetMetric[]
+  documentReferences TargetDocumentReference[]
   tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   initiativeTargetLinks InitiativeTargetLink[]
   clubStrategyFocusLinks ClubStrategyFocusTarget[]
 
+  @@unique([tenantId, id])
   @@unique([scePublicNumber])
   @@unique([tenantId, tenantPublicNumber])
   @@index([tenantId])
@@ -6477,6 +6479,21 @@ model Target {
   @@index([period])
   @@index([reviewStage])
   @@index([visibilityScope])
+}
+
+model TargetDocumentReference {
+  id                         String   @id @default(cuid())
+  tenantId                   String
+  targetId                   String
+  workspaceDocumentVersionId String
+  createdAt                  DateTime @default(now())
+
+  target                   Target                   @relation(fields: [tenantId, targetId], references: [tenantId, id], onDelete: Cascade, onUpdate: Cascade)
+  workspaceDocumentVersion WorkspaceDocumentVersion @relation(fields: [tenantId, workspaceDocumentVersionId], references: [tenantId, id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([tenantId, targetId, workspaceDocumentVersionId])
+  @@index([tenantId, targetId, createdAt, id])
+  @@index([tenantId, workspaceDocumentVersionId])
 }
 
 model TargetMetric {
@@ -7642,11 +7659,13 @@ model WorkspaceDocumentVersion {
   communicationAttachmentSnapshots CommunicationAttachment[] @relation("CommunicationAttachmentSourceVersion")
   taskDocumentReferences           TaskDocumentReference[]
   clubStrategyDocumentReferences   ClubStrategyDocumentReference[]
+  targetDocumentReferences         TargetDocumentReference[]
   requirementDocumentVersionReferences RequirementWorkspaceDocumentVersionReference[] @relation("RequirementWorkspaceDocumentVersionReferences")
 
   createdByUser User? @relation("WorkspaceDocumentVersionCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   malwareScan   WorkspaceDocumentVersionScan?
 
+  @@unique([tenantId, id])
   @@unique([documentId, versionNumber])
   @@index([tenantId])
   @@index([tenantId, documentId])
