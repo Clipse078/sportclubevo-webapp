@@ -32,3 +32,10 @@ Keep the [webapp guide](../design/SCE-WEBAPP-STYLE-GUIDE.md), [access inventory]
 - Record the live alias and build before and after a STAGE deployment using authorised metadata. No PROD traffic or writes solely to test STAGE. A successful STAGE release, merge, elapsed deadline or UAT approval never authorises PROD.
 
 Michael is the release owner for SCE. A documentation change grants no deployment permission.
+
+
+## Release cadence and evidence · 27 December 2026
+
+Apply parent §11.1.1. The [release learning](../design/SCE-RELEASE-LEARNING-20261227.md) records the incident, research and operating proposal now incorporated into the manifest. Use existing free GitHub standard runners for strict complete build and wider affected-domain regression; do not treat the local compiler memory limit as a reason to weaken gates. Aim one or two coherent verified isolated STAGE releases per working day, not one per commit. Verify actual alias SHA and authenticated desktop/mobile, synthetic tenant and negative access cases. Separate PROD approval remains mandatory. No automatic hosted grants, messages or releases.
+
+At each cycle verify running jobs / branch head / alias, record source, migration/cost evidence, exact candidate and actual acceptance status; include gaps and excluded dependencies (such as a scanner with no real clean-scan evidence). A rejected operation is not permission to retry indirectly. Use the approved isolated environment and explicit scope only; no newly paid capacity or live routing. Record evidence in the existing handoff and PR; no personal records or credentials.

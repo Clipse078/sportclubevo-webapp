@@ -1,6 +1,6 @@
 # Tulip Digital — Product, Design & Development Manifest
 
-**Version 2.1 · 26 December 2026 · Applies to all Tulip Digital products**
+**Version 2.2 · 27 December 2026 · Applies to all Tulip Digital products**
 
 A change is complete when users can discover it, use it with the right permissions, and rely on consistent results across every affected workflow. Keep implementation, verified STAGE acceptance and authorised PROD release as distinct milestones. This document sets requirements and grants no deployment authority.
 
@@ -611,6 +611,14 @@ Use small reversible changes with clear acceptance criteria, a named reviewer an
 
 Keep development, deployment, activation and acceptance as distinct decisions. Every candidate gets an immutable record of commit, dependency lockfile, build ID, configuration fingerprint without secrets, schema version, feature flags, test evidence and previous known-good version.
 
+### 11.1.1 Continuous delivery cadence and release visibility
+
+- Integrate small, independently reviewable slices at least daily where safe; keep one release owner and one candidate per environment. Continuous integration is not automatic live deployment.
+- Run fast credential-free checks on meaningful commits; use existing free CI capacity for full strict type coverage, the real production-equivalent build and broad affected-domain regression. Never weaken type checks or hide red tests. Track fast-check median under five minutes and p90 under ten minutes; track complete candidate build separately (initial p90 target 15 minutes). These are improvement targets, not grounds to skip checks.
+- Target one or two deliberate, consolidated isolated STAGE release windows per working day when a coherent candidate is green and deployment allowance and all safety checks are proven. Aim for acceptance-ready work on STAGE the same working day; skip the window if no eligible change or a gate fails. No deployment per commit, no idle or repeated cost-incurring release retries.
+- Report Developed, CI verified, Deployed to STAGE, Authenticated accepted, and PROD released separately. Each release receipt includes exact source SHA and build/deployment identity, before/after aliases, configuration fingerprint, migration checksums and classifications, tested links and scenarios, data/rights and outbound safeguards, cost evidence, excluded dependencies, rollback-compatible previous build and owner decision. Never infer hosted success or quality scores from local tests.
+- Track the five DORA production metrics separately from STAGE feedback: deployment frequency, change lead time, failed deployment recovery time, change failure rate, deployment rework rate. Establish baselines before judging trends. Review blocked time, stale candidates and avoidable rework in each retrospective. See [DORA small batches](https://dora.dev/capabilities/working-in-small-batches/), [continuous integration](https://dora.dev/capabilities/continuous-integration/) and [delivery metrics](https://dora.dev/guides/dora-metrics/).
+
 ### 11.2 Environment separation · across products
 
 | Control | STAGE | PROD |
@@ -632,6 +640,7 @@ Keep development, deployment, activation and acceptance as distinct decisions. E
 
 - Support the previous client and current server while users have tabs open. Preserve bookmarks, query parameters, redirects, draft input, filters, focus and scroll where relevant. On version mismatch, offer a safe refresh after protecting work. Avoid silent data loss and double submission. Test a session spanning deployment, including a slow connection and reconnect. [9]
 - Use additive schema and API changes. Expand first, deploy compatible readers and writers, backfill in bounded restartable batches, reconcile counts and invariants, then switch reads. Remove old fields only in a later authorised release after old clients and rollback dependencies have expired. Rehearse against both fresh and upgraded synthetic installations. Check migration history and never replay applied migrations. [10]
+- Before any shared database change, compare the canonical migration files, successful ledger entries, exact schema definitions, permissions and actual isolated database identity. Classify applied/matching, genuinely pending, exact existing without ledger, mismatch and failed. Only apply approved pending additive migrations under lock with bounded timeouts and postflight; exact pre-existing definitions require separate reconciliation approval. Never replay, blanket mark applied, reset or use schema push to repair a shared database. Stop on unknown drift. [DORA database change management](https://dora.dev/capabilities/database-change-management/) and [Prisma deploy limitations](https://www.prisma.io/docs/cli/v7/migrate/deploy).
 - Name a migration owner. Check locks, runtime, capacity, backups and restoration evidence. Stop on drift, failed reconciliation or uncertain target. A code deployment does not grant permission to migrate shared data. If storage is unavailable, disable dependent writes and clearly identify any unsaved preview.
 - Version events and jobs. Use idempotency keys, transactional changes, bounded retries and reconciliation for partial failures. Recheck grants, recipients and consent at execution. Test double clicks and retry after timeout. Never repeat a payment, allocation, email or stock issue because of a deployment.
 - Scope caches by tenant, user permissions and relevant revision. Invalidate stale lists, counts, indexes and service-worker assets. Keep sensitive content out of shared caches.
@@ -935,7 +944,9 @@ Rights review before / after | migration of existing roles | revocation test
 Device | workflow | metric | budget | baseline | result | samples | score | lab or field
 Exception reason / attempts / approver / remediation ticket / expiry
 Build / tests / accessibility / screenshots / unresolved risks
-STAGE identity checks / deployment ID / smoke results / UAT decision
+STAGE exact SHA / identity and routing before+after / deployment ID / smoke results / authenticated UAT decision
+Canonical migration ledger and checked definitions / approved pending scope / postflight receipt
+Cost estimate + verified allowance / exclusions and dependencies / known-good build / next release window
 Compatibility / migration rehearsal / fallback / stop criteria / recovery owner
 PROD approval by the designated product owner / exact revision / scope / time or pending
 PROD identity / deployment ID / observations / next job check or pending
