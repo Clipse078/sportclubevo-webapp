@@ -1021,6 +1021,7 @@ export default function TeamSettingsCard({
                 <SwitchToggle
                   id="infoboard-season-release"
                   label="Infoboard-Freigabe für diese Saison"
+                  description="Für die Trainingsanzeige. Spiele und Turniere haben eigene Freigaben."
                   checked={publicationDraft.infoboardVisible}
                   onChange={(checked) => updatePublicationField("infoboardVisible", checked)}
                   disabled={!canManage || submitting}

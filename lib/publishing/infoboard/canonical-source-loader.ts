@@ -40,15 +40,10 @@
  * carried by WeekplannerItem, because it is publication-policy / display
  * metadata, not planning data:
  *
- *   - TRAINING: no infoboardVisible-equivalent flag exists on TrainingSession
- *     or TrainingSeries. Canonical TrainingSessions are therefore Infoboard-
- *     eligible BY DEFAULT — a legacy Event(type=TRAINING) row is never read
- *     by this loader, and is never required to make a TrainingSession
- *     visible. Only the session's own operational status
- *     (TrainingSession.status) is read, to preserve cancellation behaviour
- *     (CANCELLED sessions are excluded by the existing, unmodified
- *     publication policy's STATUS_NOT_PUBLISHABLE check — see
- *     lib/publishing/policy/publication-policy.ts).
+ *   - TRAINING: Infoboard eligibility requires both the active team and
+ *     its active TeamSeason to allow the channel. The canonical session
+ *     provides its operational status, including cancellation. Legacy
+ *     Event(type=TRAINING) rows are never used.
  *   - MATCH / TOURNAMENT: infoboardVisible / websiteVisible /
  *     trainingsplanVisible / status / homeAway / organizerName /
  *     competitionLabel / meetingTime / resultLabel / intermediateResultLabel
@@ -93,6 +88,7 @@
  *     new limitation introduced here.
  */
 
+import type { Prisma } from "@prisma/client";
 import { WEEKPLANNER_DEFAULT_TIMEZONE, zonedDateKey, parseDayKey } from "@/lib/weekplanner/date";
 import { resolveTrainingDayWindow, resolveTrainingWeekWindow } from "@/lib/training/date-range";
 import { getWeekplannerDay } from "@/lib/weekplanner/queries";
@@ -457,7 +453,16 @@ async function loadTrainingPolicyBySessionId(
   if (sessionIds.length === 0) return new Map();
 
   const rows = await database.trainingSession.findMany({
-    where: { tenantId, id: { in: sessionIds } },
+    where: {
+      tenantId,
+      id: { in: sessionIds },
+      trainingSeries: { tenantId },
+      teamSeason: {
+        status: "ACTIVE",
+        infoboardVisible: true,
+        team: { tenantId, isActive: true, infoboardVisible: true },
+      },
+    } satisfies Prisma.TrainingSessionWhereInput,
     select: CANONICAL_TRAINING_SESSION_POLICY_SELECT,
   });
   return new Map(rows.map((row) => [row.id, row]));
@@ -493,7 +498,7 @@ function toAllocationCandidate(
  * resolved upstream by listTrainingSessions()), so it is treated as an
  * ordinary scheduled activity for publication purposes.
  */
-function mapTrainingSessionStatus(raw: string | undefined): PublishingEventStatus {
+function mapTrainingSessionStatus(raw: string): PublishingEventStatus {
   switch (raw) {
     case "CANCELLED":
       return "CANCELLED";
@@ -662,18 +667,14 @@ function buildMatchIdentity(
 
 function mapTrainingItem(
   item: WeekplannerTrainingItem,
-  policy: CanonicalTrainingSessionPolicyRow | undefined,
+  policy: CanonicalTrainingSessionPolicyRow,
 ): Screen1SourceEvent {
-  const canonicalTeam = policy?.teamSeason.team;
   return {
     tenantId: item.tenantId,
     type: "TRAINING",
-    status: mapTrainingSessionStatus(policy?.status),
-    // Canonical cutover: no legacy Event(type=TRAINING) row is required (or
-    // read) to make a TrainingSession visible on Infoboard — see module doc
-    // comment. websiteVisible/trainingsplanVisible are not evaluated by the
-    // INFOBOARD_SCREEN_1/2 policy channels; true is a neutral, non-blocking
-    // default.
+    status: mapTrainingSessionStatus(policy.status),
+    // Reaching the mapper requires explicit channel eligibility. Website
+    // and Trainingsplan eligibility are evaluated by their own loaders.
     infoboardVisible: true,
     websiteVisible: true,
     trainingsplanVisible: true,
@@ -682,10 +683,8 @@ function mapTrainingItem(
     endAt: item.endAt,
     id: item.id,
     title: item.title,
-    seasonKey: policy?.teamSeason.season.key ?? "",
-    team: canonicalTeam
-      ? mapInfoboardTeamDisplayFields(canonicalTeam)
-      : { name: item.teamNames[0] ?? null },
+    seasonKey: policy.teamSeason.season.key,
+    team: mapInfoboardTeamDisplayFields(policy.teamSeason.team),
     opponent: null,
     opponentFallbackName: null,
     organizerName: null,
@@ -863,10 +862,12 @@ function mapWeekplannerItem(
     trainingPolicyBySessionId: ReadonlyMap<string, CanonicalTrainingSessionPolicyRow>;
     canonicalLogoByProviderClubId: ReadonlyMap<number, string | null>;
   },
-): Screen1SourceEvent {
+): Screen1SourceEvent | null {
   switch (item.type) {
-    case "TRAINING":
-      return mapTrainingItem(item, policy.trainingPolicyBySessionId.get(item.trainingSessionId));
+    case "TRAINING": {
+      const eligibleSession = policy.trainingPolicyBySessionId.get(item.trainingSessionId);
+      return eligibleSession ? mapTrainingItem(item, eligibleSession) : null;
+    }
     case "MATCH":
       return mapMatchItem(
         item,
@@ -921,13 +922,14 @@ export function createCanonicalInfoboardSourceLoader(
       collectProviderClubIdsFromEventPolicies(eventPolicies),
     );
 
-    const mapped = items.map((item) =>
-      mapWeekplannerItem(item, {
+    const mapped = items.flatMap((item) => {
+      const event = mapWeekplannerItem(item, {
         eventPolicyByEventId,
         trainingPolicyBySessionId,
         canonicalLogoByProviderClubId,
-      }),
-    );
+      });
+      return event ? [event] : [];
+    });
 
     if (!input.seasonKey) return mapped;
     return mapped.filter((event) => event.seasonKey === input.seasonKey);

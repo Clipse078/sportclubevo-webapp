@@ -338,6 +338,36 @@ describe("TRAINING cutover", () => {
     expect(database.event.findMany).not.toHaveBeenCalled();
   });
 
+  it("looks up eligible training in one tenant-scoped query and omits unproven sessions", async () => {
+    mocks.getWeekplannerDay.mockResolvedValue(makeDay([
+      trainingItem(),
+      trainingItem({ id: "hidden-training", trainingSessionId: "hidden-session" }),
+    ]));
+    const database = makeDatabase([], [trainingPolicyRow()]);
+    const loader = createCanonicalInfoboardSourceLoader(database);
+
+    const events = await loader({ tenantId: TENANT_A, dateFrom: DATE_FROM, dateTo: DATE_FROM });
+
+    expect(events.map(({ id }) => id)).toEqual([trainingItem().id]);
+    expect(database.trainingSession.findMany).toHaveBeenCalledTimes(1);
+    expect(database.trainingSession.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        tenantId: TENANT_A,
+        id: { in: [trainingItem().trainingSessionId, "hidden-session"] },
+        trainingSeries: { tenantId: TENANT_A },
+        teamSeason: {
+          status: "ACTIVE",
+          infoboardVisible: true,
+          team: { tenantId: TENANT_A, isActive: true, infoboardVisible: true },
+        },
+      },
+    }));
+    for (const channel of ["INFOBOARD_SCREEN_1", "INFOBOARD_SCREEN_2"] as const) {
+      expect(evaluatePublication(events[0], channel, TENANT_A).eligible).toBe(true);
+    }
+    expect(database.event.findMany).not.toHaveBeenCalled();
+  });
+
   it("8. canonical training never produces a duplicate even when a legacy training-shaped Event row exists", async () => {
     mocks.getWeekplannerDay.mockResolvedValue(makeDay([trainingItem()]));
     // A legacy Event(type=TRAINING) row for the "same" real-world training
