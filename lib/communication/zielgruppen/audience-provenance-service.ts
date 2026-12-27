@@ -77,6 +77,7 @@ export async function buildZielgruppePreviewProvenance(input: {
   senderUserId: string;
   effectivePersonIds: readonly string[];
   externalContactIds: readonly string[];
+  includeContactDetails: boolean;
 }): Promise<ZielgruppePreviewRecipientRow[]> {
   const labels = await labelMaps(input.tenantId, input.definition);
   const audience = editorDefinitionToAudienceSpec(input.definition, input.roleKeys);
@@ -180,6 +181,7 @@ export async function buildZielgruppePreviewProvenance(input: {
     tenantId: input.tenantId,
     audience,
     structuralExclusionSelectors: structuralExclusion,
+    senderUserId: input.senderUserId,
   });
   for (const excluded of resolution.excludedRecipients) {
     if (excluded.reasonCodes.includes("EXPLICITLY_EXCLUDED")) {
@@ -190,21 +192,21 @@ export async function buildZielgruppePreviewProvenance(input: {
   const persons =
     input.effectivePersonIds.length > 0
       ? await prisma.person.findMany({
-          where: { tenantId: input.tenantId, id: { in: [...input.effectivePersonIds] } },
+          where: { tenantId: input.tenantId, id: { in: [...input.effectivePersonIds] }, isActive: true },
           select: {
             id: true,
             firstName: true,
             lastName: true,
             displayName: true,
-            email: true,
+            email: input.includeContactDetails,
           },
         })
       : [];
 
   const externals =
-    input.externalContactIds.length > 0
+    input.includeContactDetails && input.externalContactIds.length > 0
       ? await prisma.communicationExternalContact.findMany({
-          where: { tenantId: input.tenantId, id: { in: [...input.externalContactIds] } },
+          where: { tenantId: input.tenantId, id: { in: [...input.externalContactIds] }, status: "ACTIVE" },
           select: {
             id: true,
             emailNormalized: true,
@@ -226,7 +228,7 @@ export async function buildZielgruppePreviewProvenance(input: {
       kind: "PERSON",
       personId: person.id,
       displayName,
-      email: person.email,
+      email: input.includeContactDetails ? person.email : null,
       includedPaths: paths,
       excluded: excludedSet.has(person.id),
     };

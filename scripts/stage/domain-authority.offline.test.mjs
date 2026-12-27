@@ -19,7 +19,7 @@ const sponsor = (overrides = {}) => resolveSponsorAudienceAuthorization({...scop
 const club = (overrides = {}) => resolveClubCommunicationAuthorization({...scope,...overrides});
 const template = (overrides = {}) => resolvePlatformTemplateAuthorization({...scope,...overrides});
 const keys = [P.SPONSORING_VIEW,P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_VIEW,
-  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE, P.COMMUNICATION_INBOX_SETTINGS, P.COMMUNICATION_INBOX_VIEW, P.COMMUNICATION_INBOX_MANAGE, P.COMMUNICATION_INBOX_REPLY, P.COMMUNICATION_TEAM_SEND, P.COMMUNICATION_ZIELGRUPPEN_MANAGE];
+  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL, P.USERS_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEMPLATES_VIEW, P.COMMUNICATION_TEMPLATES_MANAGE, P.COMMUNICATION_INBOX_SETTINGS, P.COMMUNICATION_INBOX_VIEW, P.COMMUNICATION_INBOX_MANAGE, P.COMMUNICATION_INBOX_REPLY, P.COMMUNICATION_TEAM_SEND, P.COMMUNICATION_ZIELGRUPPEN_MANAGE,P.PEOPLE_CONTACT_VIEW];
 
 beforeAll(async () => {
   fixture = await accessDatabase();
@@ -400,4 +400,45 @@ test("actual legacy search, browse and capability endpoints agree on current eff
       expect((await search(request("TARGET_GROUP_MANAGEMENT","team"))).status).toBe(403);
     });
   } finally { state.user=prev; }
+});
+
+test("actual stored Zielgruppe preview respects scope, live group permission and separate contact rights",async()=>{
+  const { previewZielgruppeRecipients }=await import("../../lib/communication/zielgruppen/preview-service");
+  const { EMPTY_ZIELGRUPPE_EDITOR_DEFINITION }=await import("../../lib/communication/zielgruppen/editor-model");
+  const previous=state.user;
+  state.user={id:"admin",effectiveUserId:"sender",activeTenantId:"club"};
+  await db.communicationExternalContact.createMany({data:[
+    {id:"group-preview-external",tenantId:"club",emailNormalized:"fictional-external@example.invalid"},
+    {id:"group-preview-foreign",tenantId:"other",emailNormalized:"fictional-foreign@example.invalid"},
+  ]});
+  await db.person.update({where:{id:"preview-self"},data:{email:"fictional-self@example.invalid"}});
+  const args={definition:{...EMPTY_ZIELGRUPPE_EDITOR_DEFINITION,
+    includePersonIds:["preview-self","preview-other","preview-foreign","nonexistent"],
+    includeExternalContactIds:["group-preview-external","group-preview-foreign","nonexistent"]}};
+  const group=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.COMMUNICATION_ZIELGRUPPEN_MANAGE,effect:"ALLOW"}});
+  try {
+    await deny("sender",P.COMMUNICATION_CLUB_SEND,async()=>{
+      const result=await previewZielgruppeRecipients(args);
+      expect(result).toMatchObject({candidates:1,effective:1,excluded:0,externalCount:0,recipients:[{personId:"preview-self",displayName:"Fiktive Eigenperson"}]});
+      expect(JSON.stringify(result)).not.toMatch(/preview-other|preview-foreign|group-preview-external|example.invalid/);
+    });
+    const withoutContacts=await previewZielgruppeRecipients(args);
+    expect(withoutContacts).toMatchObject({candidates:2,externalCount:0});
+    expect(JSON.stringify(withoutContacts)).not.toContain("example.invalid");
+    const contacts=await db.userPermissionOverride.create({data:{tenantId:"club",userId:"sender",permissionId:P.PEOPLE_CONTACT_VIEW,effect:"ALLOW"}});
+    try {
+      const full=await previewZielgruppeRecipients(args);
+      expect(full.externalCount).toBe(1);
+      expect(full.recipients).toEqual(expect.arrayContaining([
+        expect.objectContaining({personId:"preview-self",email:"fictional-self@example.invalid"}),
+        expect.objectContaining({externalContactId:"group-preview-external",email:"fictional-external@example.invalid"}),
+      ]));
+      expect(JSON.stringify(full)).not.toMatch(/preview-foreign|group-preview-foreign|fictional-foreign/);
+      await db.userPermissionOverride.update({where:{id:group.id},data:{effect:"DENY"}});
+      await expect(previewZielgruppeRecipients(args)).rejects.toThrow("Keine Berechtigung");
+    } finally { await db.userPermissionOverride.delete({where:{id:contacts.id}}); }
+  } finally {
+    await db.userPermissionOverride.delete({where:{id:group.id}});
+    state.user=previous;
+  }
 });
