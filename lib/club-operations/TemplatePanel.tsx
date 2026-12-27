@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { operator, activeAdmin, operationTime } from "./access";
+import {currentOperationAuthority, concurrentOperation} from "./mutation-authority";
 import { TemplateEditor, TemplateHistory } from "./TemplateEditor";
 import {TemplateTargets} from "./TemplateTargets";
 import { assignmentTargets, definition, templateChanges, versionSummary, type Template, type TemplateEvent } from "./templates";
@@ -23,8 +24,17 @@ async function update(tenant:string,actor:string,id:string,version:number,archiv
   catch{return operationFailure(data,requestNotices,"template",path+"?notice=template")}
   if(!archive&&prior&&!templateChanges(prior.definition,def).length)
     return operationFailure(data,requestNotices,"unchanged",path+"?templates=1&notice=unchanged#desk");
-  const ok=await prisma.$executeRaw`INSERT INTO "OperationTemplate"(tenant,id,version,actor,definition)
-    VALUES(${t},${id}::uuid,${version+1},${user},${JSON.stringify(def)}::jsonb) ON CONFLICT DO NOTHING`;
+  let ok:number;
+  try{
+    ok=await prisma.$transaction(async tx=>{
+      if(!await currentOperationAuthority(tx,t,user))notFound();
+      return tx.$executeRaw`INSERT INTO "OperationTemplate"(tenant,id,version,actor,definition)
+        VALUES(${t},${id}::uuid,${version+1},${user},${JSON.stringify(def)}::jsonb) ON CONFLICT DO NOTHING`;
+    },{isolationLevel:"Serializable"});
+  }catch(error){
+    if(concurrentOperation(error))return operationFailure(data,requestNotices,"stale",path+"?notice=stale");
+    throw error;
+  }
   if(!ok)return operationFailure(data,requestNotices,"stale",path+"?notice=stale");
   revalidatePath(path);redirect(path+"?templates=1#templates");
 }
@@ -47,6 +57,10 @@ async function assign(tenant:string,actor:string,id:string,version:number,reques
   const targets=owners.map((owner,index)=>({owner,id:index===0?requestId:randomUUID(),reviewer:owner===user?"":user}));
   try{
     await prisma.$transaction(async tx=>{
+      if(!await currentOperationAuthority(tx,t,user))notFound();
+      const currentTargets=await tx.user.findMany({where:{...activeAdmin(t),id:{in:owners}},select:{id:true}});
+      const eligibleNow=new Set(currentTargets.map(target=>target.id));
+      if(owners.some(owner=>!eligibleNow.has(owner)))notFound();
       const written=await tx.$executeRaw`
         INSERT INTO "ClubOperation"(tenant,id,kind,revision,actor,action,body)
         SELECT ${t},target->>'id','request',1,${user},'Vorlage zugewiesen',
@@ -58,9 +72,9 @@ async function assign(tenant:string,actor:string,id:string,version:number,reques
         WHERE version=${version} AND definition->>'archived'='false'
         ON CONFLICT DO NOTHING`;
       if(written!==targets.length)throw new AssignmentCollision();
-    });
+    },{isolationLevel:"Serializable"});
   }catch(error){
-    if(error instanceof AssignmentCollision)return operationFailure(data,requestNotices,"stale",path+"?notice=stale");
+    if(error instanceof AssignmentCollision||concurrentOperation(error))return operationFailure(data,requestNotices,"stale",path+"?notice=stale");
     throw error;
   }
   revalidatePath(path);
@@ -85,7 +99,8 @@ async function history(tenant:string,actor:string,id:string,latest:number,throug
     select:{id:true,firstName:true,lastName:true}
   });
   const names=new Map(accounts.map(a=>[a.id,[a.firstName,a.lastName].join(" ").trim()]));
-  if(!names.has(user)||rows[0]?.version!==through)notFound();
+  const current=await operator();
+  if(current.t!==t||current.user!==user||!names.has(user)||rows[0]?.version!==through)notFound();
   const clock=operationTime(club?.timezone);
   return rows.slice(0,10).map((row,i)=>({
     version:row.version,when:clock.format(row.changed),iso:row.changed.toISOString(),
@@ -98,6 +113,8 @@ export async function TemplatePanel({t,user,people,expanded}:{t:string;user:stri
   const templates=await prisma.$queryRaw<Template[]>`
     SELECT * FROM (SELECT DISTINCT ON (id) id,version,definition FROM "OperationTemplate"
       WHERE tenant=${t} ORDER BY id,version DESC) current_version ORDER BY definition->>'title'`;
+  const current=await operator();
+  if(current.t!==t||current.user!==user)notFound();
   return <details key={JSON.stringify([t,user])} id="templates" open={expanded} className="min-w-0 grow scroll-mt-24 rounded-xl border border-[var(--border)] open:basis-full open:px-4 open:pb-4 sm:grow-0">
     <summary className="min-h-11 cursor-pointer px-2 py-3 font-semibold sm:px-3"><span className="hidden sm:inline">Formularvorlagen</span><span className="sm:hidden">Vorlagen</span> · {templates.length}</summary>
     <p className="my-3">Für interne Anträge. Bestehende Zuweisungen behalten ihre Version. Keine rechtsgültige E-Signatur.</p>

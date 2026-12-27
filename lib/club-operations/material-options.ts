@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { inventoryContext } from "./access";
+import {currentOperationAuthority} from "./mutation-authority";
 import { articleLabel, type MaterialRequest } from "./requests";
 
 // Internal helper for already authorised requests. Only an approved request
@@ -33,6 +34,6 @@ export async function requestOptions(tenant:string,actor:string){
   }
   if(!await allowed())return null;
   const {offers,teams}=await materialOptions(tenant);
-  if(!await allowed())return null;
+  if(!await allowed()||!await currentOperationAuthority(prisma,tenant,actor,{material:true,teams:true}))return null;
   return {articles:offers,teams:teams.map(({id,name})=>({id,name}))};
 }

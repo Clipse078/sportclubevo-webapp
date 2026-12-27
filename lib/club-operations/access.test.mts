@@ -2,9 +2,10 @@ import {test,vi,expect,beforeEach} from "vitest";
 
 const m=vi.hoisted(()=>({
   club:vi.fn(),teams:vi.fn(),people:vi.fn(),account:vi.fn(),admin:vi.fn(),workspace:vi.fn(),resolve:vi.fn(),
-  role:vi.fn(),read:vi.fn(),write:vi.fn()
+  authority:vi.fn(),role:vi.fn(),read:vi.fn(),write:vi.fn()
 }));
 vi.mock("server-only",()=>({}));
+vi.mock("./mutation-authority",()=>({currentOperationAuthority:m.authority}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")},redirect:()=>{throw Error("redirect")}}));
 vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{
@@ -31,6 +32,7 @@ beforeEach(()=>{
   m.workspace.mockResolvedValue(true);
   m.resolve.mockResolvedValue({kind:"granted"});
   m.role.mockResolvedValue({id:"role"});
+  m.authority.mockResolvedValue(true);
 });
 test("a club's deadlines and movement history agree across midnight, DST and invalid zones",async()=>{
   vi.useFakeTimers();

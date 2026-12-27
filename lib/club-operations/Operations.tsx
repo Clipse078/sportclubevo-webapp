@@ -15,6 +15,7 @@ import { revalidatePath } from "next/cache";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { activeAdmin, inventoryContext, operationTime } from "./access";
+import {currentOperationAuthority, concurrentOperation} from "./mutation-authority";
 import type { RequestState } from "./workflows";
 import { type Inventory } from "./inventory";
 import { inventoryHandoff, changedFields, changeDraftArchive, articleLabel, issuePreview, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
@@ -49,6 +50,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
     WHERE body->>'owner'=${user} OR (body->>'reviewer'=${user} AND body->>'state'<>'draft')`;
   if((old?.revision??0)!==rev)return fail("stale");
   let b:Application=old?.body??{title:"",category:"",note:"",owner:user,reviewer:"",state:"draft",reason:""};
+  const hadMaterial=Boolean(b.material);
   let label="";
   const returned=b.state==="returned";
   let selected:Article|undefined;
@@ -115,6 +117,15 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
   }
   try {
     await prisma.$transaction(async tx=>{
+      const materialRequired=Boolean((hadMaterial||b.material)&&
+        ["edit","submitted","approved"].includes(action));
+      if(!await currentOperationAuthority(tx,t,user,{material:materialRequired,teams:materialRequired}))notFound();
+      // A submitter/reviewer may lose their underlying role while the request
+      // is being prepared. Check the independent account and exact team again.
+      if(action==="submitted"&&!await currentOperationAuthority(tx,t,b.reviewer))notFound();
+      if(action==="approved"&&!await currentOperationAuthority(tx,t,b.owner))notFound();
+      if(materialRequired&&b.material&&!await tx.team.findFirst({where:{
+        tenantId:t,id:b.material.team,name:b.material.teamName,isActive:true},select:{id:true}}))throw new Collision();
       const saved=await tx.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
         VALUES(${t},${id},'request',${rev+1},${JSON.stringify(b)}::jsonb,${user},${label}) ON CONFLICT DO NOTHING`;
       if(!saved)throw new Collision();
@@ -124,9 +135,9 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
           VALUES(${t},${issue.article.id},'stock',${issue.article.revision+1},${JSON.stringify(issue.issued)}::jsonb,${user},${movement}) ON CONFLICT DO NOTHING`;
         if(!booked)throw new Collision();
       }
-    });
+    },{isolationLevel:"Serializable"});
   }catch(error){
-    if(error instanceof Collision)return fail("stale");
+    if(error instanceof Collision||concurrentOperation(error))return fail("stale");
     throw error;
   }
   if(issue)revalidatePath("/vereinsleitung/material");
@@ -216,6 +227,8 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       {reviewers.length>0&&<button name="action" className={primary} value="send">{b?.state==="returned"?"Erneut einreichen":"Einreichen"}</button>}
     </div>
   </OperationForm>;
+  const templatePanel=!b&&!inbox?await TemplatePanel({t,user,people,expanded}):null;
+  if(!await currentOperationAuthority(prisma,t,user,{material:canIssue,people:canLookup,teams:canIssue}))notFound();
   return <div id="desk" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     {notice&&Object.hasOwn(notices,notice)&&<p role="status" className={(notice==="assigned"||notice==="batch")?"rounded-xl bg-emerald-50 p-3 text-emerald-950":"rounded-xl bg-amber-50 p-3 text-amber-950"}>{notices[notice as keyof typeof notices]}</p>}
     <nav aria-label="Formulare" className="flex flex-wrap gap-x-5 border-b border-[var(--border)]">
@@ -291,7 +304,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
           <summary className="fca-button-primary min-h-11 w-full cursor-pointer list-none sm:w-auto">+ Antrag erstellen</summary>
           {editor}
         </details>
-        {await TemplatePanel({t,user,people,expanded})}
+        {templatePanel}
         {audit&&<ConsentHistory lookup={findConsentSubjects.bind(null,t,user)} review={reviewConsent.bind(null,t,user)}/>}
       </div>}
       <RequestQueue key={JSON.stringify([t,user,inbox])} inbox={inbox} initial={q.slice(0,100)} rows={list.map(r=>({

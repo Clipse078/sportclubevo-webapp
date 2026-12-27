@@ -8,7 +8,7 @@ import { requestNotices } from "./operation-feedback";
 // the session synthetic. This suite never needs a connection or credentials.
 const m = vi.hoisted(() => ({
   read: vi.fn(), write: vi.fn(), transaction: vi.fn(), access: vi.fn(),
-  accounts: vi.fn(), active: vi.fn(), team: vi.fn(), refresh: vi.fn(),
+  authority:vi.fn(), accounts: vi.fn(), active: vi.fn(), team: vi.fn(), refresh: vi.fn(),
   action: null as null | ((data: FormData) => Promise<unknown>),
 }));
 vi.mock("next/navigation", () => ({
@@ -24,6 +24,9 @@ vi.mock("@/components/ui/page", () => ({ PageShell: ({ children }: {children:Rea
 vi.mock("./access", () => ({
   inventoryContext: m.access, activeAdmin: (tenant:string) => ({tenant}),
   operationTime: () => new Intl.DateTimeFormat("de-CH", { timeZone: "UTC" }),
+}));
+vi.mock("./mutation-authority",()=>({
+  currentOperationAuthority:m.authority,concurrentOperation:(error:{code?:string})=>error.code==="P2034",
 }));
 vi.mock("./OperationForm", () => ({
   OperationForm({action, children}: {action: NonNullable<typeof m.action>; children:ReactNode}) {
@@ -79,7 +82,8 @@ beforeEach(() => {
   m.access.mockResolvedValue(ctx);
   m.active.mockResolvedValue({id:"a"});
   m.team.mockResolvedValue({id:"junior"});
-  m.transaction.mockImplementation(async run => run({$executeRaw:m.write}));
+  m.authority.mockResolvedValue(true);
+  m.transaction.mockImplementation(async run => run({$executeRaw:m.write,team:{findFirst:m.team}}));
   m.write.mockResolvedValue(1);
 });
 
@@ -174,6 +178,7 @@ test("approval issues exactly once in the request transaction and stale retries 
   m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
   await expect(send(decision())).rejects.toThrow("redirect");
   expect(m.transaction).toHaveBeenCalledTimes(1);
+  expect(m.transaction.mock.calls[0][1]).toEqual({isolationLevel:"Serializable"});
   expect(m.write).toHaveBeenCalledTimes(2);
   const [approval, issue] = m.write.mock.calls;
   expect(approval.slice(1,4)).toEqual(["fixture",item,4]);
@@ -196,4 +201,30 @@ test.each([1,2])("a revision collision at write %i rejects the transaction befor
   expect(m.write).toHaveBeenCalledTimes(at);
   await expect(m.transaction.mock.results[0].value).rejects.toBeInstanceOf(Error);
   expect(m.refresh).not.toHaveBeenCalled();
+});
+
+test("revocation in the transaction or an interrupted decision cannot book stock or approve",async()=>{
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true});
+  await show(pending);
+  m.authority.mockClear();
+  for(const actorRevoked of [true,false]){
+    m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
+    if(actorRevoked)m.authority.mockResolvedValueOnce(false);
+    else m.authority.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await expect(send(decision())).rejects.toThrow("unavailable");
+  }
+  expect(m.authority.mock.calls[0].slice(1)).toEqual(["fixture","b",{material:true,teams:true}]);
+  expect(m.authority.mock.calls[2].slice(1)).toEqual(["fixture","a"]);
+  m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
+  m.transaction.mockRejectedValueOnce({code:"P2034"});
+  expect(await send(decision())).toMatchObject({stale:true});
+  expect(m.write).not.toHaveBeenCalled();
+  expect(m.refresh).not.toHaveBeenCalled();
+});
+
+test("the final current authority gate denies the private display after successful queries",async()=>{
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true});
+  m.authority.mockResolvedValueOnce(false);
+  await expect(show(pending)).rejects.toThrow("unavailable");
+  expect(m.action).toBeNull();
 });

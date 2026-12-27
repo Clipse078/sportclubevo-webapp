@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { prisma } from "@/lib/db/prisma";
 import { inventoryContext } from "@/lib/club-operations/access";
+import {currentOperationAuthority} from "@/lib/club-operations/mutation-authority";
 import { findHolders, saveInventory, stockHistory } from "@/lib/club-operations/inventory-actions";
 import { available } from "@/lib/club-operations/workflows";
 import { StockHistory, StockList, StockMovement, Stocktake } from "@/lib/club-operations/StockControls";
@@ -88,6 +89,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <label className="sm:col-span-2">Notiz<textarea className={input} name="note" maxLength={1600} defaultValue={b?.note}/></label>
     <button className={primary+" justify-self-start"} name="action" value="edit">Speichern</button>
   </OperationForm>;
+  if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
   return <SceWorkspaceChrome
     className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0"
     density="dense"

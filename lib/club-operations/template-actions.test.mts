@@ -7,7 +7,7 @@ import type { Template, TemplateEvent } from "./templates";
 type Submit = (data:FormData) => Promise<unknown>;
 type Load = (through:number) => Promise<TemplateEvent[]>;
 const m = vi.hoisted(()=>({
-  access:vi.fn(), read:vi.fn(), accounts:vi.fn(), write:vi.fn(), tx:vi.fn(), refresh:vi.fn(),
+  authority:vi.fn(),access:vi.fn(), read:vi.fn(), accounts:vi.fn(), write:vi.fn(), tx:vi.fn(), refresh:vi.fn(),
   forms:[] as Submit[], histories:[] as Load[],
 }));
 vi.mock("next/navigation",()=>({
@@ -22,6 +22,9 @@ vi.mock("@/lib/db/prisma",()=>({prisma:{
 vi.mock("./access",()=>({
   operator:m.access,activeAdmin:(tenant:string)=>({tenant}),
   operationTime:(timeZone:string)=>new Intl.DateTimeFormat("de-CH",{timeZone}),
+}));
+vi.mock("./mutation-authority",()=>({
+  currentOperationAuthority:m.authority,concurrentOperation:(error:{code?:string})=>error.code==="P2034",
 }));
 vi.mock("./OperationForm",()=>({
   OperationForm({action}:{action:Submit}){m.forms.push(action);return null;},
@@ -52,7 +55,8 @@ beforeEach(async()=>{
   m.access.mockResolvedValue(account);
   m.read.mockResolvedValueOnce([template]);
   m.accounts.mockResolvedValue(people);
-  m.tx.mockImplementation(async run=>run({$executeRaw:m.write}));
+  m.authority.mockResolvedValue(true);
+  m.tx.mockImplementation(async run=>run({$executeRaw:m.write,user:{findMany:m.accounts}}));
   renderToStaticMarkup(await TemplatePanel({...account,people,expanded:true}));
   expect(m.forms).toHaveLength(2);
   expect(m.histories).toHaveLength(1);
@@ -132,4 +136,16 @@ test("history includes a page boundary comparison, omits previous content and re
   m.accounts.mockResolvedValueOnce([]);
   await expect(load(12)).rejects.toThrow("unavailable");
   await expect(load(8)).rejects.toThrow("unavailable");
+});
+
+test("a revoked assigner or target cannot create any private drafts, including a batch",async()=>{
+  m.authority.mockResolvedValueOnce(false);
+  await expect(m.forms[0](targets("applicant1"))).rejects.toThrow("unavailable");
+  m.accounts.mockResolvedValueOnce(people).mockResolvedValueOnce([people[1]]);
+  await expect(m.forms[0](targets("applicant1","applicant2"))).rejects.toThrow("unavailable");
+  m.read.mockResolvedValueOnce([template]);
+  m.authority.mockResolvedValueOnce(false);
+  await expect(m.forms[1](targets())).rejects.toThrow("unavailable");
+  expect(m.write).not.toHaveBeenCalled();
+  expect(m.refresh).not.toHaveBeenCalled();
 });

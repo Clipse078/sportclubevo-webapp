@@ -4,7 +4,7 @@ import { inventoryNotices } from "./operation-feedback";
 import type { Inventory } from "./inventory";
 
 const db = vi.hoisted(() => ({
-  session: vi.fn(), read: vi.fn(), write: vi.fn(), lookup: vi.fn(), refresh: vi.fn(),
+  session: vi.fn(), authority:vi.fn(),tx:vi.fn(), read: vi.fn(), write: vi.fn(), lookup: vi.fn(), refresh: vi.fn(),
   person: {findFirst: vi.fn(), findMany: vi.fn()}, team: {findFirst: vi.fn(), findMany: vi.fn()},
 }));
 vi.mock("next/navigation", () => ({
@@ -12,10 +12,13 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({revalidatePath: db.refresh}));
 vi.mock("@/lib/db/prisma", () => ({prisma: {
-  $queryRaw: db.read, $executeRaw: db.write, person: db.person, team: db.team,
+  $queryRaw: db.read, $executeRaw: db.write, $transaction:db.tx, person: db.person, team: db.team,
 }}));
 vi.mock("./access", () => ({
   inventoryContext: db.session, operationTime: (timeZone: string) => new Intl.DateTimeFormat("de-CH", {timeZone}),
+}));
+vi.mock("./mutation-authority",()=>({
+  currentOperationAuthority:db.authority,concurrentOperation:(error:{code?:string})=>error.code==="P2034",
 }));
 vi.mock("./lookup-people", () => ({lookupPeople: db.lookup}));
 
@@ -39,6 +42,8 @@ const issue = (holder="team:alpha") => fields("issue", {holder, quantity:"2", du
 beforeEach(() => {
   vi.resetAllMocks();
   db.session.mockResolvedValue(scope);
+  db.authority.mockResolvedValue(true);
+  db.tx.mockImplementation(async run=>run({$executeRaw:db.write,person:db.person,team:db.team}));
   db.read.mockImplementation(async () => [{body:stock(), revision:4}]);
   db.write.mockResolvedValue(1);
   db.team.findFirst.mockResolvedValue({id:"alpha"});
@@ -149,4 +154,22 @@ test("history bounds the page, conceals raw account identifiers and rechecks dir
   expect(db.person.findMany.mock.calls[0][0].where).toEqual({tenantId:"club",id:{in:["test"]}});
   db.read.mockResolvedValueOnce([]);
   expect(await read()).toBeNull();
+});
+
+test("late loss of a material or team right and a transaction conflict do not amend stock",async()=>{
+  db.authority.mockResolvedValueOnce(false);
+  await expect(write(issue())).rejects.toThrow("denied");
+  expect(db.authority.mock.calls[0].slice(1)).toEqual(["club","manager",{material:true,people:false,teams:true}]);
+  db.team.findFirst.mockResolvedValueOnce({id:"alpha"}).mockResolvedValueOnce(null);
+  expect(await write(issue())).toMatchObject({stale:true});
+  db.tx.mockRejectedValueOnce({code:"P2034"});
+  expect(await write(issue())).toMatchObject({stale:true});
+  expect(db.write).not.toHaveBeenCalled();
+  expect(db.refresh).not.toHaveBeenCalled();
+});
+
+test("fresh material workspace denial suppresses a previously read recipient selection",async()=>{
+  db.lookup.mockResolvedValue([{id:"test",name:"Synthetic"}]);
+  db.authority.mockResolvedValueOnce(false);
+  expect(await findHolders("club","manager","test")).toEqual([]);
 });

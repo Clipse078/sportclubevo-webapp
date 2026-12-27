@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { lookupPeople } from "./lookup-people";
 import { inventoryContext, operationTime } from "./access";
+import {currentOperationAuthority, concurrentOperation} from "./mutation-authority";
 import {available} from "./workflows";
 import { reviewerLabels } from "../reviewer-labels";
 import type { MovementPage } from "./inventory";
@@ -18,7 +19,8 @@ export async function findHolders(tenant:string, actor:string, term:string) {
   const rows=await lookupPeople(tenant,term);
   if(!rows.length)return [];
   const current=await inventoryContext();
-  return current.t===tenant && current.user===actor && current.people?rows:[];
+  return current.t===tenant && current.user===actor && current.people&&
+    await currentOperationAuthority(prisma,tenant,actor,{material:true,people:true})?rows:[];
 }
 
 export async function saveInventory(tenant:string,actor:string,id:string,rev:number,data:FormData) {
@@ -52,6 +54,9 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
     return false;
   }
   let label="";
+  let needsPeople=false,needsTeams=false;
+  let activeHolder="";
+
   if(action==="edit") {
     b.title=value("title"); b.category=value("category"); b.variant=value("variant"); b.location=value("location");
     b.minimum=number("minimum"); b.note=value("note");
@@ -61,7 +66,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
     if(ctx.people && data.has("responsible")) {
       const key=value("responsible");
       if(key && (!key.startsWith("person:") || !await allowed(key))) return fail("invalid");
-      b.responsible=key;
+      b.responsible=key;needsPeople=true;activeHolder=key;
     }
     label=old?"Artikel bearbeitet":"Erfasst · "+b.stock.total;
   } else if(action==="count") {
@@ -85,6 +90,10 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
     if((key==="issue" || key==="extend") && !await allowed(holder)) return fail("holder");
     if(onLoan(key) && (!Object.hasOwn(b.stock.loans,holder) ||
       !(holder.startsWith("team:")?ctx.teams:holder.startsWith("person:") && ctx.people))) return fail("holder");
+    if(onLoan(key)||key==="issue"||key==="extend"){
+      needsPeople=holder.startsWith("person:");needsTeams=holder.startsWith("team:");
+      if(key==="issue"||key==="extend")activeHolder=holder;
+    }
     const note=value("movementNote");
     if(requiresReason(key) && !note) return fail("reason");
     const target=value("returnDue");
@@ -92,9 +101,25 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
     label=moves[key]+" · "+qty+(key==="extend"?" · "+(value("previousDue")||"ohne Frist")+" → "+value("due"):
       key==="issue"?" · bis "+value("due"):target==="undated"?" · ohne Frist":target?" · Frist "+target:"");
   }
-  const ok=await prisma.$executeRaw`
-    INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
-    VALUES(${t},${id},'stock',${rev+1},${JSON.stringify(b)}::jsonb,${user},${label}) ON CONFLICT DO NOTHING`;
+  let ok:number;
+  try{
+    ok=await prisma.$transaction(async tx=>{
+      if(!await currentOperationAuthority(tx,t,user,{material:true,people:needsPeople,teams:needsTeams}))notFound();
+      if(activeHolder){
+        const where={tenantId:t,isActive:true};
+        const active=activeHolder.startsWith("person:")?
+          await tx.person.findFirst({where:{...where,id:activeHolder.slice(7)},select:{id:true}}):
+          await tx.team.findFirst({where:{...where,id:activeHolder.slice(5)},select:{id:true}});
+        if(!active)return 0;
+      }
+      return tx.$executeRaw`
+        INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
+        VALUES(${t},${id},'stock',${rev+1},${JSON.stringify(b)}::jsonb,${user},${label}) ON CONFLICT DO NOTHING`;
+    },{isolationLevel:"Serializable"});
+  }catch(error){
+    if(concurrentOperation(error))return fail("stale");
+    throw error;
+  }
   if(!ok) return fail("stale");
   revalidatePath(path);
   redirect(path+"?item="+id+"#inventory");
@@ -131,7 +156,8 @@ export async function stockHistory(tenant:string, actor:string, id:string, revis
     ctx.teams&&teamKeys.length?prisma.team.findMany({where:{tenantId:tenant,id:{in:teamKeys}},select:{id:true,name:true}}):[]
   ]);
   const end=await inventoryContext();
-  if(end.t!==tenant||end.user!==actor||ctx.people!==end.people||ctx.teams!==end.teams)return null;
+  if(end.t!==tenant||end.user!==actor||ctx.people!==end.people||ctx.teams!==end.teams||
+    !await currentOperationAuthority(prisma,tenant,actor,{material:true,people:ctx.people,teams:ctx.teams}))return null;
   const names=new Map<string,string>();
   for(const p of reviewerLabels(people.map(p=>({id:p.id,name:p.firstName+" "+p.lastName})),"Person"))names.set("person:"+p.id,p.name);
   for(const t of reviewerLabels(teams,"Team"))names.set("team:"+t.id,t.name);
