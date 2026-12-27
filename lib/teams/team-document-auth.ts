@@ -68,7 +68,7 @@ export async function resolvePersonIdForUser(
   tenantId: string,
 ): Promise<string | null> {
   const person = await prisma.person.findFirst({
-    where: { userId, tenantId },
+    where: { userId, tenantId, isActive: true },
     select: { id: true },
   });
   return person?.id ?? null;
@@ -81,10 +81,13 @@ export async function resolvePersonIdForUser(
 export async function resolvePersonCurrentTeamAllocation(
   personId: string,
   teamId: string,
+  tenantId: string,
 ): Promise<TeamDocumentAllocation> {
   const currentTeamSeason = await prisma.teamSeason.findFirst({
     where: {
       teamId,
+      team: { tenantId, isActive: true },
+      status: "ACTIVE",
       ...currentTeamSeasonWhere(),
     },
     select: { id: true },
@@ -133,19 +136,24 @@ export async function resolveTeamDocumentAccess(
   input: ResolveTeamDocumentAccessInput,
 ): Promise<TeamDocumentAccess | null> {
   const team = await prisma.team.findFirst({
-    where: { id: input.teamId, tenantId: input.tenantId },
+    where: { id: input.teamId, tenantId: input.tenantId, tenant: { key: input.tenantKey, status: "ACTIVE" } },
     select: { id: true },
   });
   if (!team) return null;
 
-  const [isSuperAdmin, isClubAdmin, personId] = await Promise.all([
-    isPlatformSuperAdmin(input.userId),
+  const isSuperAdmin = await isPlatformSuperAdmin(input.userId);
+  if (!isSuperAdmin && !await prisma.tenantMembership.findFirst({
+    where: { tenantId: input.tenantId, userId: input.userId, isActive: true, tenant: { key: input.tenantKey, status: "ACTIVE" }, user: { isActive: true } },
+    select: { id: true },
+  })) return null;
+
+  const [isClubAdmin, personId] = await Promise.all([
     isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
     resolvePersonIdForUser(input.userId, input.tenantId),
   ]);
 
   const allocation = personId
-    ? await resolvePersonCurrentTeamAllocation(personId, input.teamId)
+    ? await resolvePersonCurrentTeamAllocation(personId, input.teamId, input.tenantId)
     : { isAllocated: false, isPlayer: false, isTrainer: false };
 
   const canViewDocuments =

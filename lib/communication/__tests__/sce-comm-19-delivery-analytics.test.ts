@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
   userRole: { count: vi.fn() },
   team: { findFirst: vi.fn(), findMany: vi.fn() },
   tenant: { findFirst: vi.fn() },
+  tenantMembership: { findFirst: vi.fn() },
   teamSeason: { findMany: vi.fn() },
   resolvePersonIdForUser: vi.fn(),
   summarizePlatformEmailDeliveries: vi.fn(),
@@ -47,6 +48,7 @@ vi.mock("@/lib/db/prisma", () => ({
     notificationPushDeliveryAttempt: mocks.notificationPushDeliveryAttempt,
     team: mocks.team,
     tenant: mocks.tenant,
+    tenantMembership: mocks.tenantMembership,
     teamSeason: mocks.teamSeason,
     userRole: mocks.userRole,
   },
@@ -428,6 +430,7 @@ describe("SCE-COMM-19 delivery & analytics", () => {
 
     it("37 team scope uses team communication permissions", async () => {
       mocks.tenant.findFirst.mockResolvedValueOnce({ key: "club" });
+    mocks.tenantMembership.findFirst.mockResolvedValueOnce({ id: "active" });
       mocks.team.findMany.mockResolvedValueOnce([{ id: "team-1" }]);
       mocks.resolvePersonIdForUser.mockResolvedValue("person-1");
       mocks.teamSeason.findMany.mockResolvedValueOnce([]);

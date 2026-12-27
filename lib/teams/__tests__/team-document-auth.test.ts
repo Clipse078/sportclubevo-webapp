@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   staffGrant: vi.fn(),
+  membership: vi.fn(),
   teamFindFirst: vi.fn(),
   teamSeasonFindFirst: vi.fn(),
   playerSquadMemberFindFirst: vi.fn(),
@@ -28,7 +29,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     teamStaffAssignment: { findFirst: mocks.staffGrant },
-    tenantMembership: { findFirst: vi.fn().mockResolvedValue({ id: "active" }) },
+    tenantMembership: { findFirst: mocks.membership },
     team: { findFirst: (...args: unknown[]) => mocks.teamFindFirst(...args) },
     teamSeason: {
       findFirst: (...args: unknown[]) => mocks.teamSeasonFindFirst(...args),
@@ -123,6 +124,7 @@ function mockNoAllocation() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.membership.mockResolvedValue({ id: "active" });
   mockTeamExists();
   mockNoSpecialRoles();
   mockPersonLinked();
@@ -131,6 +133,18 @@ beforeEach(() => {
 });
 
 describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
+  it("denies a stale allocation after tenant membership or account is deactivated", async () => {
+    mockTrainerAllocation();
+    mocks.membership.mockResolvedValueOnce(null);
+    expect(await resolveTeamDocumentAccess({ userId: USER_ID, tenantId: TENANT_A, tenantKey: TENANT_KEY_A, teamId: TEAM_A })).toBeNull();
+    expect(mocks.membership).toHaveBeenCalledWith({ where: {
+      tenantId: TENANT_A, userId: USER_ID, isActive: true,
+      tenant: { key: TENANT_KEY_A, status: "ACTIVE" }, user: { isActive: true },
+    }, select: { id: true } });
+    expect(mocks.personFindFirst).not.toHaveBeenCalled();
+    expect(mocks.teamSeasonFindFirst).not.toHaveBeenCalled();
+  });
+
   it("1. allocated to Team A => Team A documents ALLOWED", async () => {
     mockPlayerAllocation();
 
@@ -144,6 +158,9 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     expect(access).toMatchObject({
       canViewDocuments: true,
       canManageDocuments: false,
+    });
+    expect(mocks.personFindFirst).toHaveBeenCalledWith({
+      where: { userId: USER_ID, tenantId: TENANT_A, isActive: true }, select: { id: true },
     });
   });
 
@@ -191,8 +208,9 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     });
   });
 
-  it("6. SCE Superadmin => ALLOWED with manage", async () => {
+  it("6. canonical SCE Superadmin retains active-tenant authority without tenant membership", async () => {
     mockSuperAdmin();
+    mocks.membership.mockResolvedValue(null);
 
     const access = await resolveTeamDocumentAccess({
       userId: USER_ID,
@@ -205,6 +223,10 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
       canViewDocuments: true,
       canManageDocuments: true,
     });
+    expect(mocks.membership).not.toHaveBeenCalled();
+    expect(mocks.teamFindFirst).toHaveBeenCalledWith({ where: {
+      id: TEAM_A, tenantId: TENANT_A, tenant: { key: TENANT_KEY_A, status: "ACTIVE" },
+    }, select: { id: true } });
   });
 
   it("explicit Staff read access never implies management", async () => {
@@ -287,7 +309,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolvePersonCurrentTeamAllocation", ()
   it("uses current active season team season only", async () => {
     mockPlayerAllocation();
 
-    const allocation = await resolvePersonCurrentTeamAllocation(PERSON_ID, TEAM_A);
+    const allocation = await resolvePersonCurrentTeamAllocation(PERSON_ID, TEAM_A, TENANT_A);
 
     expect(allocation).toEqual({
       isAllocated: true,
@@ -298,6 +320,8 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolvePersonCurrentTeamAllocation", ()
       expect.objectContaining({
         where: expect.objectContaining({
           teamId: TEAM_A,
+          team: { tenantId: TENANT_A, isActive: true },
+          status: "ACTIVE",
           season: { isActive: true },
         }),
       }),
@@ -307,7 +331,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolvePersonCurrentTeamAllocation", ()
   it("returns unallocated when team has no current season", async () => {
     mocks.teamSeasonFindFirst.mockResolvedValue(null);
 
-    const allocation = await resolvePersonCurrentTeamAllocation(PERSON_ID, TEAM_A);
+    const allocation = await resolvePersonCurrentTeamAllocation(PERSON_ID, TEAM_A, TENANT_A);
 
     expect(allocation).toEqual({
       isAllocated: false,

@@ -15,6 +15,7 @@ import { buildDispatchRecipientSnapshots } from "@/lib/communication/platform/re
 const mocks = vi.hoisted(() => ({
   team: { findFirst: vi.fn(), findMany: vi.fn() },
   tenant: { findFirst: vi.fn() },
+  membership: { findFirst: vi.fn() },
   teamSeason: { findMany: vi.fn() },
   platformCommunicationConversation: { upsert: vi.fn(), findFirst: vi.fn() },
   platformCommunication: {
@@ -39,6 +40,7 @@ vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     team: mocks.team,
     tenant: mocks.tenant,
+    tenantMembership: mocks.membership,
     teamSeason: mocks.teamSeason,
     platformCommunicationConversation: mocks.platformCommunicationConversation,
     platformCommunication: mocks.platformCommunication,
@@ -89,6 +91,7 @@ describe("SCE-COMM-04 team communication foundation", () => {
     mocks.team.findFirst.mockResolvedValue({ id: "team-1" });
     mocks.team.findMany.mockResolvedValue([{ id: "team-1" }]);
     mocks.tenant.findFirst.mockResolvedValue({ key: "fc-test" });
+    mocks.membership.findFirst.mockResolvedValue({ id: "active" });
     mocks.teamSeason.findMany.mockResolvedValue([{ id: "ts-1", teamId: "team-1" }]);
     mocks.platformCommunicationConversation.upsert.mockResolvedValue({
       id: "conv-1",
@@ -258,6 +261,34 @@ describe("SCE-COMM-04 team communication foundation", () => {
     });
     expect(playerAuth?.canSend).toBe(false);
     expect(playerAuth?.canView).toBe(true);
+  });
+
+  it("denies communication after active membership is lost without reading roster or permissions", async () => {
+    mocks.membership.findFirst.mockResolvedValueOnce(null);
+    expect(await resolveTeamCommunicationAuthorization({
+      tenantId: "tenant-a", tenantKey: "fc-test", userId: "inactive-user", teamId: "team-1",
+    })).toBeNull();
+    expect(mocks.membership.findFirst).toHaveBeenCalledWith({ where: {
+      tenantId: "tenant-a", userId: "inactive-user", isActive: true, tenant: { key: "fc-test", status: "ACTIVE" }, user: { isActive: true },
+    }, select: { id: true } });
+    expect(mocks.teamSeason.findMany).not.toHaveBeenCalled();
+    expect(mocks.getEffectivePermissions).not.toHaveBeenCalled();
+  });
+
+  it("preserves a trainer's own send access alongside global read, without expanding other team send access", async () => {
+    const { PERMISSIONS } = await import("@/lib/permissions/permissions");
+    mocks.team.findMany.mockResolvedValueOnce([{ id: "team-1" }, { id: "team-2" }]);
+    mocks.getEffectivePermissions.mockResolvedValueOnce({ platform: [], tenant: [PERMISSIONS.COMMUNICATION_TEAM_VIEW] });
+    mocks.trainerTeamMember.findMany.mockResolvedValueOnce([{ teamSeasonId: "ts-1" }]);
+    mocks.playerSquadMember.findMany.mockResolvedValueOnce([]);
+    const { getTeamCommunicationAuthorizationScope, resolveTeamCommunicationFromScope } =
+      await import("@/lib/communication/team/team-communication-authorization-scope");
+    const scope = await getTeamCommunicationAuthorizationScope("tenant-a", "reader-trainer");
+    expect(resolveTeamCommunicationFromScope(scope, "team-1")).toEqual({ canView: true, canSend: true });
+    expect(resolveTeamCommunicationFromScope(scope, "team-2")).toEqual({ canView: true, canSend: false });
+    expect(mocks.teamSeason.findMany).toHaveBeenCalledWith({ where: {
+      teamId: { in: ["team-1", "team-2"] }, team: { tenantId: "tenant-a", isActive: true }, status: "ACTIVE", season: { isActive: true },
+    }, select: { id: true, teamId: true } });
   });
 
   it("tenant mismatch on publish is rejected", async () => {

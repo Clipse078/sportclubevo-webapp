@@ -80,7 +80,8 @@ async function loadAllocationByTeamId(
   const currentSeasons = await prisma.teamSeason.findMany({
     where: {
       teamId: { in: teamIds },
-      team: { tenantId },
+      team: { tenantId, isActive: true },
+      status: "ACTIVE",
       ...currentTeamSeasonWhere(),
     },
     select: { id: true, teamId: true },
@@ -146,23 +147,29 @@ async function buildTeamCommunicationAuthorizationScope(
     logSceHotfixLogin01Step("authorization-scope");
   }
 
-  const [tenant, teams, effective, isSuperAdmin, personId] = await Promise.all([
+  const [tenant, isSuperAdmin] = await Promise.all([
     prisma.tenant.findFirst({
-      where: { id: tenantId },
+      where: { id: tenantId, status: "ACTIVE" },
       select: { key: true },
     }),
+    isPlatformSuperAdmin(userId),
+  ]);
+  if (!tenant?.key || (!isSuperAdmin && !await prisma.tenantMembership.findFirst({
+    where: { tenantId, userId, isActive: true, tenant: { key: tenant.key, status: "ACTIVE" }, user: { isActive: true } },
+    select: { id: true },
+  }))) {
+    if (trace) logSceHotfixLogin01StepDone("authorization-scope");
+    return { tenantId, userId, tenantKey: "", allTeamIds: [], globalCanView: false,
+      globalCanSend: false, allocationByTeamId: new Map() };
+  }
+  const [teams, effective, personId] = await Promise.all([
     prisma.team.findMany({
       where: { tenantId },
       select: { id: true },
     }),
     getRequestEffectivePermissions(userId, tenantId),
-    isPlatformSuperAdmin(userId),
     resolvePersonIdForUser(userId, tenantId),
   ]);
-
-  if (!tenant?.key) {
-    throw new Error("Tenant not found.");
-  }
 
   const tenantKey = tenant.key;
   const allTeamIds = teams.map((team) => team.id);
@@ -175,7 +182,7 @@ async function buildTeamCommunicationAuthorizationScope(
   const globalCanSend = isSuperAdmin || isClubAdmin || flags.globalCanSend;
 
   let allocationByTeamId: Map<string, TeamDocumentAllocation> = new Map();
-  if (personId && !globalCanView) {
+  if (personId && (!globalCanView || !globalCanSend)) {
     allocationByTeamId = await loadAllocationByTeamId(tenantId, personId, allTeamIds);
   }
 
