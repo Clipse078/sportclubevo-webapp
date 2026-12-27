@@ -97,6 +97,7 @@ function DomainCapabilities({ review }: { review: Review }) {
       ["Prognose · Bearbeiten", finance.forecastManage],
       ["Verpflichtungen · Lesen", finance.commitments],
       ["Verpflichtungen · Bearbeiten", finance.commitmentsManage],
+      ["Verpflichtungen · Einreichen", finance.commitmentsSubmit],
       ["Verpflichtungen · Genehmigen", finance.commitmentsApprove],
       ["Verpflichtungen · Freigaberegel lesen", finance.commitmentPolicyRead],
       ["Verpflichtungen · Freigaberegel bearbeiten", finance.commitmentPolicyManage],
@@ -108,6 +109,7 @@ function DomainCapabilities({ review }: { review: Review }) {
       ["Berichte · Veröffentlichen", finance.publish],
       ["Berichte · Freigeben", finance.share],
       ["Berichte · Zustellen", finance.distribute],
+      ["Berichtsfreigaben · Widerrufen", finance.revokeShare],
     ] as const : []),
   ] as const;
   return <details className={styles.group}>
@@ -116,6 +118,15 @@ function DomainCapabilities({ review }: { review: Review }) {
       Empfänger oder Dokumente und keine Versandfreigabe.</p>
     {legacyAdministratorRule && <p>Eine bestehende Administratorregel kann weitere Modulrechte ergeben.
       Individuelle Sperren bleiben verbindlich.</p>}
+    {finance?.legacyDirectActions?.length ? <p>
+      Bestehende Direktrechte ohne den passenden sichtbaren Arbeitsbereich: {finance.legacyDirectActions.map(key=>({
+        settings:"Finanzkonfiguration bearbeiten",
+        structure:"Kontenstruktur bearbeiten",
+        commitmentsManage:"Verpflichtungen bearbeiten",
+        commitmentsSubmit:"Verpflichtungen einreichen",
+        commitmentsApprove:"Verpflichtungen genehmigen",
+      }[key])).join(", ")}. Bitte Berechtigungen einzeln prüfen. Es wurden keine Rechte automatisch geändert.
+    </p> : null}
     {finance?.sourceLimited && <p>Einzelne Finanzzahlen sind gesperrt. Abgeleitete Prognosen und
       unveränderliche Berichtsstände können deshalb ebenfalls gesperrt sein. Andere Finanzrechte bleiben erhalten.</p>}
     {rows.map(([name, allowed]) => <div key={name}>

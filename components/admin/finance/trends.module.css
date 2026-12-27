@@ -306,8 +306,8 @@
 .readout>div small:nth-child(4){grid-column:2;grid-row:2}
 .toggle button{min-height:44px}
 }
-.readout [data-change="gain"]{color:#106953;font-weight:600}
-.readout [data-change="loss"]{color:#ac382d;font-weight:600}
+.readout [data-change="gain"]{color:var(--sce-color-status-success, #106953);font-weight:600}
+.readout [data-change="loss"]{color:var(--sce-color-status-error, #ac382d);font-weight:600}
 
 
 .period,.controls,.presets,.navigator,.editor:not([hidden]),.editor label,.controls button{display:flex;align-items:center}
@@ -329,12 +329,12 @@
 .editor:not([hidden]){width:100%;background:var(--surface-2);border-radius:12px;padding:12px}
 .editor label{font-size:13px;gap:6px}
 .editor select{border:1px solid var(--border);background:var(--surface);border-radius:9px;padding:0 8px}
-.editor small{color:#ac382d}
+.editor small{color:var(--sce-color-status-error, #ac382d)}
 .net{text-align:right;align-self:flex-start;min-width:135px}
 .net small{font-size:12px;color:var(--text-2)}
-.net strong{display:block;color:#126c58;font-size:20px;letter-spacing:-.025em}
-.net strong[data-change=gain]{color:#106953}
-.net strong[data-change=loss]{color:#ac382d}
+.net strong{display:block;color:var(--foreground);font-size:20px;letter-spacing:-.025em}
+.net strong[data-change=gain]{color:var(--sce-color-status-success, #106953)}
+.net strong[data-change=loss]{color:var(--sce-color-status-error, #ac382d)}
 @container(max-width:900px){
 .controls{flex:1 1 100%}
 .net{width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
@@ -373,8 +373,8 @@
 .activity small{display:block;color:var(--text-2);font-size:12px;font-weight:400}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;border-top:1px solid var(--border);margin:14px 0;padding-top:14px;align-items:center;overflow-wrap:anywhere}
 .kpis strong{font-size:clamp(16px,2vw,21px);letter-spacing:-.025em}
-.kpis [data-change=gain]{color:#106953}
-.kpis [data-change=loss]{color:#ac382d}
+.kpis [data-change=gain]{color:var(--sce-color-status-success, #106953)}
+.kpis [data-change=loss]{color:var(--sce-color-status-error, #ac382d)}
 .kpis summary{display:flex;gap:8px;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:var(--surface-2);font-size:14px;padding:0 14px;cursor:pointer}
 .kpis summary svg{color:var(--sce-primary)}
 .kpis details[open]{grid-column:1/-1}

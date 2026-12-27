@@ -28,8 +28,8 @@ p.panel{padding:24px}
 .matrix a:hover,.matrix button:hover{color:var(--sce-primary);text-decoration:underline}
 .matrix svg{flex:none}
 .matrix td>span{display:block}
-.matrix [data-tone=good]{color:#106953}
-.matrix [data-tone=bad]{color:#af392c}
+.matrix [data-tone=good]{color:var(--sce-color-status-success, #106953)}
+.matrix [data-tone=bad]{color:var(--sce-color-status-error, #af392c)}
 .axis{display:block;height:4px;background:var(--border);position:relative;margin-top:5px;border-radius:3px}
 .axis:after{position:absolute;content:"";top:-2px;bottom:-2px;left:50%;width:1px;background:var(--muted)}
 .axis i{position:absolute;top:0;height:100%;background:currentColor;border-radius:3px}

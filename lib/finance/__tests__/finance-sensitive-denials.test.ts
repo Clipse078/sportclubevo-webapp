@@ -75,6 +75,22 @@ describe("finance sensitive permission prerequisites and effective review", () =
     expect(canApproveFinanceCommitments(ctx(P.FINANCE_COMMITMENT_VIEW))).toBe(false);
     expect(navigation(ctx(P.FINANCE_VIEW))).toEqual([]);
   });
+  it("distinguishes legacy direct mutation rights from navigable views without changing grants",()=>{
+    const legacy=financeEffectiveAccess({tenant:[P.FINANCE_ADMIN,P.FINANCE_STRUCTURE_MANAGE],denied:new Set()});
+    expect(legacy).toMatchObject({workspace:false,invoices:false,structure:false,legacyDirectActions:["settings","structure"]});
+    const commitments=financeEffectiveAccess({tenant:[P.FINANCE_VIEW,P.FINANCE_COMMITMENT_MANAGE,P.FINANCE_COMMITMENT_SUBMIT,P.FINANCE_COMMITMENT_APPROVE],denied:new Set()});
+    expect(commitments).toMatchObject({commitments:false,commitmentsManage:false,commitmentsSubmit:false,commitmentsApprove:false,legacyDirectActions:["commitmentsManage","commitmentsSubmit","commitmentsApprove"]});
+    const denied=financeEffectiveAccess({tenant:[P.FINANCE_VIEW,P.FINANCE_ADMIN,P.FINANCE_STRUCTURE_MANAGE,P.FINANCE_COMMITMENT_MANAGE],denied:new Set([P.FINANCE_VIEW])});
+    expect(denied.legacyDirectActions).toEqual([]);
+    const sourceDenied=financeEffectiveAccess({tenant:[P.FINANCE_VIEW,P.FINANCE_COMMITMENT_MANAGE],denied:new Set([P.FINANCE_COMMITMENT_VIEW])});
+    expect(sourceDenied.legacyDirectActions).toEqual([]);
+  });
+  it("shows the independently granted revoke right without opening source-denied content",()=>{
+    const access=financeEffectiveAccess({tenant:[...standard,P.FINANCE_COMMITMENT_SUBMIT],denied:new Set([P.FINANCE_ACTUAL_VIEW])});
+    expect(access).toMatchObject({publications:false,publish:false,share:false,distribute:false,revokeShare:true,commitmentsSubmit:true});
+    expect(financeEffectiveAccess({tenant:standard,denied:new Set([P.FINANCE_SHARE_MANAGE])}).revokeShare).toBe(false);
+    expect(financeEffectiveAccess({tenant:standard,denied:new Set([P.FINANCE_VIEW])}).revokeShare).toBe(false);
+  });
   it("access matrix and domain checks use the same resolved policy without granting rights", () => {
     const actual = financeEffectiveAccess({ tenant:[P.FINANCE_VIEW,P.FINANCE_ADMIN], platform:standard, denied:new Set([P.FINANCE_BUDGET_VIEW]) });
     expect(actual).toMatchObject({ workspace:true,budget:false,budgetManage:false,budgetApprove:false,actual:true,actualManage:true,forecast:false,forecastManage:false,publications:false,publish:false,share:false,distribute:false,sourceLimited:true });

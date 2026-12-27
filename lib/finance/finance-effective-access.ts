@@ -4,10 +4,10 @@ import {
   canViewFinanceForecastMeasures, hasFinancePermission, type FinanceAuthContext,
 } from "./finance-authorization";
 import {
-  canApproveFinanceCommitments, canManageFinanceCommitments, canViewFinanceCommitments, canReadFinanceCommitmentPolicy, canManageFinanceCommitmentPolicy,
+  canApproveFinanceCommitments, canManageFinanceCommitments, canSubmitFinanceCommitments, canViewFinanceCommitments, canReadFinanceCommitmentPolicy, canManageFinanceCommitmentPolicy,
 } from "./commitment/finance-commitment-authorization";
 import {
-  canDistributeFinancialReports, canPublishFinancialReports,
+  canDistributeFinancialReports, canManageFinancialShares, canPublishFinancialReports,
   canShareFinancialReports, canViewFinancePublicationHistory,
 } from "./publishing/finance-publishing-authorization";
 import { canReviewSponsorInvoiceHandoff, canIssueSponsorInvoiceHandoff } from "./invoicing/sponsor-handoff-access";
@@ -31,8 +31,18 @@ export function financeEffectiveAccess(sources: {
   const forecast = workspace && canViewFinanceForecastMeasures(ctx);
   const commitments = workspace && canViewFinanceCommitments(ctx);
   const publications = workspace && canViewFinancePublicationHistory(ctx);
+  // Retain existing direct action grants for migration/reconciliation, but do
+  // not report them as navigable read access. Explicit DENY still wins.
+  const legacyDirectActions = [
+    ...(!workspace && hasFinancePermission(ctx,P.FINANCE_ADMIN) ? ["settings" as const] : []),
+    ...(!workspace && canMutateFinanceStructure(ctx) ? ["structure" as const] : []),
+    ...(workspace && !commitments && canManageFinanceCommitments(ctx) ? ["commitmentsManage" as const] : []),
+    ...(workspace && !commitments && canSubmitFinanceCommitments(ctx) ? ["commitmentsSubmit" as const] : []),
+    ...(workspace && !commitments && canApproveFinanceCommitments(ctx) ? ["commitmentsApprove" as const] : []),
+  ];
   return {
     workspace,
+    legacyDirectActions,
     budget,
     budgetManage: budget && canManageDraftBudget(ctx),
     budgetApprove: budget && canApproveBudget(ctx),
@@ -43,6 +53,7 @@ export function financeEffectiveAccess(sources: {
     commitments,
     commitmentsManage: commitments && canManageFinanceCommitments(ctx),
     commitmentsApprove: commitments && canApproveFinanceCommitments(ctx),
+    commitmentsSubmit: commitments && canSubmitFinanceCommitments(ctx),
     commitmentPolicyRead: canReadFinanceCommitmentPolicy(ctx),
     commitmentPolicyManage: workspace && canManageFinanceCommitmentPolicy(ctx),
     invoices: workspace && hasFinancePermission(ctx, P.FINANCE_ADMIN),
@@ -53,6 +64,7 @@ export function financeEffectiveAccess(sources: {
     publish: workspace && canPublishFinancialReports(ctx),
     share: publications && canShareFinancialReports(ctx),
     distribute: publications && canDistributeFinancialReports(ctx),
+    revokeShare: workspace && canManageFinancialShares(ctx),
     sourceLimited: [P.FINANCE_BUDGET_VIEW, P.FINANCE_ACTUAL_VIEW, P.FINANCE_FORECAST_VIEW]
       .some(key => sources.denied.has(key)),
   };

@@ -296,7 +296,7 @@ test("effective module access explains legacy administrator fallback and explici
   }});
   const user=await open();
   await user.click(await screen.findByText("Effektiver Zugriff"));
-  await user.click(screen.getByText(/Modulzugriff · \d+ von 33 Funktionen/));
+  await user.click(screen.getByText(/Modulzugriff · \d+ von \d+ Funktionen/));
   expect(screen.getByText("Budget · Lesen").parentElement?.textContent).toContain("Modulregel verweigert");
   expect(screen.getByText("Ist-Zahlen · Lesen").parentElement?.textContent).toContain("Modulregel erlaubt");
   expect(screen.getByText("Prognose · Lesen").parentElement?.textContent).toContain("Modulregel verweigert");
@@ -311,5 +311,22 @@ test("effective module access explains legacy administrator fallback and explici
   expect(screen.getByText("Veranstaltungen · Zielgruppen verwalten").parentElement?.textContent).toContain("Modulregel verweigert");
   expect(screen.getByText(/bestehende Administratorregel/)).toBeTruthy();
   expect(screen.queryByRole("switch")).toBeNull();
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
+
+test("explains preserved direct Finance grants and independent revoke without any save",async()=>{
+  actions.readAccessMatrix.mockResolvedValue({review:{...review,
+    domainCapabilities:domainCapabilityReview({
+      tenant:[P.FINANCE_VIEW,P.FINANCE_COMMITMENT_MANAGE,P.FINANCE_COMMITMENT_SUBMIT,P.FINANCE_SHARE_MANAGE],
+      denied:new Set([P.FINANCE_ACTUAL_VIEW]),
+    },false),
+  }});
+  const user=await open();
+  await user.click(await screen.findByText("Effektiver Zugriff"));
+  await user.click(screen.getByText(/Modulzugriff ·/));
+  expect(screen.getByText(/Bestehende Direktrechte ohne den passenden sichtbaren Arbeitsbereich/)).toHaveTextContent("Verpflichtungen bearbeiten, Verpflichtungen einreichen");
+  expect(screen.getByText("Verpflichtungen · Einreichen").parentElement?.textContent).toContain("Modulregel verweigert");
+  expect(screen.getByText("Berichtsfreigaben · Widerrufen").parentElement?.textContent).toContain("Modulregel erlaubt");
+  expect(screen.getByText("Veröffentlichte Berichte · Lesen").parentElement?.textContent).toContain("Modulregel verweigert");
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
