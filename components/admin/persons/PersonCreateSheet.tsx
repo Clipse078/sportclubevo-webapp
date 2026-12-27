@@ -2,7 +2,7 @@
 
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, UserPlus } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
@@ -56,6 +56,14 @@ export default function PersonCreateSheet({
   const [duplicates, setDuplicates] = useState<DuplicateCandidate[]>([]);
   const [checkingDuplicates, setCheckingDuplicates] = useState(false);
   const [duplicateCheckDone, setDuplicateCheckDone] = useState(false);
+  const duplicateRequest = useRef<AbortController | null>(null);
+  const invalidateDuplicateCheck = useCallback(() => {
+    duplicateRequest.current?.abort();
+    duplicateRequest.current = null;
+    setCheckingDuplicates(false);
+    setDuplicates([]);
+    setDuplicateCheckDone(false);
+  }, []);
 
   // Form state
   const [loading, setLoading] = useState(false);
@@ -63,6 +71,7 @@ export default function PersonCreateSheet({
 
   // Reset on open
   useEffect(() => {
+    invalidateDuplicateCheck();
     if (open) {
       setFirstName("");
       setLastName("");
@@ -75,11 +84,13 @@ export default function PersonCreateSheet({
       setTeamId("");
       setFunctionKey("");
       setSeasonId(activeSeason?.id ?? "");
-      setDuplicates([]);
-      setDuplicateCheckDone(false);
       setError(null);
     }
-  }, [open, activeSeason?.id]);
+    return () => {
+      duplicateRequest.current?.abort();
+      duplicateRequest.current = null;
+    };
+  }, [open, activeSeason?.id, invalidateDuplicateCheck]);
 
   // Filter teams by selected orgUnit
   const filteredTeams = orgUnitId
@@ -93,8 +104,11 @@ export default function PersonCreateSheet({
   const checkDuplicates = useCallback(async () => {
     const fn = firstName.trim();
     const ln = lastName.trim();
-    if (!fn || !ln) return;
+    invalidateDuplicateCheck();
+    if (!open || !fn || !ln) return;
 
+    const request = new AbortController();
+    duplicateRequest.current = request;
     setCheckingDuplicates(true);
     try {
       const res = await fetch("/api/people", {
@@ -106,16 +120,21 @@ export default function PersonCreateSheet({
           lastName: ln,
           email: email.trim() || null,
         }),
+        signal: request.signal,
       });
       const data = await res.json().catch(() => ({}));
-      setDuplicates(data.duplicates ?? []);
+      if (duplicateRequest.current !== request || request.signal.aborted || !res.ok) return;
+      setDuplicates(Array.isArray(data.duplicates) ? data.duplicates : []);
       setDuplicateCheckDone(true);
     } catch {
       // Silent — duplicate check is advisory
     } finally {
-      setCheckingDuplicates(false);
+      if (duplicateRequest.current === request) {
+        duplicateRequest.current = null;
+        setCheckingDuplicates(false);
+      }
     }
-  }, [firstName, lastName, email]);
+  }, [firstName, lastName, email, open, invalidateDuplicateCheck]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -220,7 +239,7 @@ export default function PersonCreateSheet({
               <input
                 type="text"
                 value={firstName}
-                onChange={(e) => { setFirstName(e.target.value); setDuplicateCheckDone(false); }}
+                onChange={(e) => { setFirstName(e.target.value); invalidateDuplicateCheck(); }}
                 onBlur={checkDuplicates}
                 placeholder="Vorname"
                 maxLength={100}
@@ -233,7 +252,7 @@ export default function PersonCreateSheet({
               <input
                 type="text"
                 value={lastName}
-                onChange={(e) => { setLastName(e.target.value); setDuplicateCheckDone(false); }}
+                onChange={(e) => { setLastName(e.target.value); invalidateDuplicateCheck(); }}
                 onBlur={checkDuplicates}
                 placeholder="Nachname"
                 maxLength={100}
@@ -245,6 +264,11 @@ export default function PersonCreateSheet({
         </div>
 
         {/* Duplicate warning */}
+        {checkingDuplicates ? (
+          <p role="status" className="text-sm text-[var(--muted-foreground)]">
+            Ähnliche Personen werden geprüft …
+          </p>
+        ) : null}
         {duplicateCheckDone && duplicates.length > 0 ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
             <div className="flex items-start gap-2">
@@ -291,7 +315,7 @@ export default function PersonCreateSheet({
               <input
                 type="email"
                 value={email}
-                onChange={(e) => { setEmail(e.target.value); setDuplicateCheckDone(false); }}
+                onChange={(e) => { setEmail(e.target.value); invalidateDuplicateCheck(); }}
                 onBlur={checkDuplicates}
                 placeholder="name@example.com"
                 maxLength={200}
