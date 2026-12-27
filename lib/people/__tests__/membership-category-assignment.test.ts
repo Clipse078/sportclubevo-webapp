@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { createCategorizedMembership, updateCategorizedMembership } from "../membership-service";
 
-const m = vi.hoisted(() => ({ tx:vi.fn(), tenant:vi.fn(), rights:vi.fn(), person:vi.fn(), category:vi.fn(), find:vi.fn(), create:vi.fn(), update:vi.fn(), audit:vi.fn() }));
+const m = vi.hoisted(() => ({ tx:vi.fn(), tenant:vi.fn(), rights:vi.fn(), person:vi.fn(), category:vi.fn(), find:vi.fn(), overlap:vi.fn(), create:vi.fn(), update:vi.fn(), audit:vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma:{ $transaction:m.tx } }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({readFreshRecordPermissions:m.rights}));
 vi.mock("@/lib/audit/audit-record", () => ({writeAuditRecord:m.audit}));
@@ -14,12 +14,13 @@ const existing = {id:"member-a",categoryId:null,membershipType:"PASSIVE_MEMBER",
 const categorized = {...existing,categoryId:"cat-a"};
 beforeEach(() => {
   vi.resetAllMocks();
-  m.tx.mockImplementation(fn=>fn({tenant:{findFirst:m.tenant},person:{findFirst:m.person},membershipCategory:{findFirst:m.category},personMembership:{findFirst:m.find,create:m.create,update:m.update}}));
+  m.tx.mockImplementation(fn=>fn({tenant:{findFirst:m.tenant},person:{findFirst:m.person},membershipCategory:{findFirst:m.category},personMembership:{findFirst:(query:{where:{OR?:unknown}})=>query.where.OR ? m.overlap(query) : m.find(query),create:m.create,update:m.update}}));
   m.tenant.mockResolvedValue({key:"alpha"});
   m.rights.mockResolvedValue({tenant:[PERMISSIONS.PEOPLE_MANAGE],platform:[]});
   m.person.mockResolvedValue({id:"person-a"});
   m.category.mockResolvedValue({id:"cat-a",legacyType:"PASSIVE_MEMBER"});
   m.find.mockResolvedValue(existing);
+  m.overlap.mockResolvedValue(null);
   m.create.mockResolvedValue(categorized);
   m.update.mockResolvedValue(categorized);
 });
@@ -66,6 +67,73 @@ describe("explicit membership category assignment",()=>{
     expect(m.category).not.toHaveBeenCalled();
     expect(m.update).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({categoryId:"cat-a",status:"ENDED"})}));
   });
+  it("rejects an overlapping categorised period without writing or auditing", async () => {
+    const endsAt = new Date("2026-09-30");
+    m.overlap.mockResolvedValueOnce({ id: "period-a" });
+    await expect(createCategorizedMembership({ ...input, endsAt }, actor)).rejects.toMatchObject({ status: 409 });
+    expect(m.overlap).toHaveBeenCalledWith({
+      where: {
+        tenantId: "alpha", personId: "person-a", categoryId: "cat-a",
+        startsAt: { lte: endsAt },
+        OR: [{ endsAt: null }, { endsAt: { gte: start } }],
+      },
+      select: { id: true },
+    });
+    expect(m.create).not.toHaveBeenCalled();
+    expect(m.audit).not.toHaveBeenCalled();
+  });
+
+  it("uses the selected category instead of the legacy class when looking for overlap", async () => {
+    m.category.mockResolvedValueOnce({ id: "cat-b", legacyType: "PASSIVE_MEMBER" });
+    await createCategorizedMembership({ ...input, categoryId: "cat-b" }, actor);
+    expect(m.overlap).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        tenantId: "alpha", personId: "person-a", categoryId: "cat-b",
+        OR: [{ endsAt: null }, { endsAt: { gte: start } }],
+      },
+    }));
+  });
+
+  it("checks a classification of a legacy record against other periods and omits the edited record", async () => {
+    m.overlap.mockResolvedValueOnce({ id: "another" });
+    await expect(updateCategorizedMembership("alpha", "person-a", "member-a", "cat-a", {}, actor))
+      .rejects.toMatchObject({ status: 409 });
+    expect(m.overlap).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ id: { not: "member-a" }, categoryId: "cat-a" }),
+    }));
+    expect(m.update).not.toHaveBeenCalled();
+  });
+
+  it("blocks extension into an overlapping period and still permits shortening the existing period", async () => {
+    const originalEnd = new Date("2026-09-30");
+    m.find.mockResolvedValue({ ...categorized, endsAt: originalEnd });
+    m.overlap.mockResolvedValueOnce({ id: "another" });
+    await expect(updateCategorizedMembership("alpha", "person-a", "member-a", undefined, { endsAt: null }, actor))
+      .rejects.toMatchObject({ status: 409 });
+
+    const shorterEnd = new Date("2026-09-29");
+    await updateCategorizedMembership("alpha", "person-a", "member-a", undefined, { endsAt: shorterEnd }, actor);
+    expect(m.overlap).toHaveBeenCalledTimes(1);
+    expect(m.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ endsAt: shorterEnd }),
+    }));
+  });
+
+  it("requires an end date to close a categorised period", async () => {
+    m.find.mockResolvedValue(categorized);
+    await expect(updateCategorizedMembership("alpha", "person-a", "member-a", undefined, { status: "ENDED" }, actor))
+      .rejects.toMatchObject({ status: 400 });
+    expect(m.update).not.toHaveBeenCalled();
+  });
+
+  it("checks an inactive membership for overlap when reactivated", async () => {
+    m.find.mockResolvedValue({ ...categorized, status: "INACTIVE" });
+    m.overlap.mockResolvedValue({ id: "another" });
+    await expect(updateCategorizedMembership("alpha", "person-a", "member-a", undefined, { status: "ACTIVE" }, actor))
+      .rejects.toMatchObject({ status: 409 });
+    expect(m.update).not.toHaveBeenCalled();
+  });
+
   it("does not mutate ended or foreign records",async()=>{
     m.find.mockResolvedValueOnce(null);
     await expect(updateCategorizedMembership("alpha","person-a","member-a","cat-a",{},actor)).rejects.toMatchObject({status:404});

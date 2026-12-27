@@ -205,17 +205,47 @@ async function activeCategory(tx: Prisma.TransactionClient, tenantId: string, id
   return category;
 }
 
+/** An exit date is the last day of membership. Open periods have no upper bound. */
+async function requireAvailableCategoryPeriod(
+  tx: Prisma.TransactionClient,
+  input: { tenantId: string; personId: string; categoryId: string; startsAt: Date; endsAt: Date | null },
+  excludeMembershipId?: string,
+) {
+  const conflict = await tx.personMembership.findFirst({
+    where: {
+      tenantId: input.tenantId,
+      personId: input.personId,
+      categoryId: input.categoryId,
+      ...(excludeMembershipId ? { id: { not: excludeMembershipId } } : {}),
+      ...(input.endsAt ? { startsAt: { lte: input.endsAt } } : {}),
+      OR: [{ endsAt: null }, { endsAt: { gte: input.startsAt } }],
+    },
+    select: { id: true },
+  });
+  if (conflict) {
+    throw new MembershipCategoryAssignmentError(
+      409,
+      "Für diesen Mitgliedschaftstyp besteht bereits eine Mitgliedschaft im gewählten Zeitraum.",
+    );
+  }
+}
+
 export async function createCategorizedMembership(input: CreateMembershipInput & { categoryId: string }, actor: MembershipActor) {
   return prisma.$transaction(async tx => {
     const identity = await categoryWriteAuthority(tx, input.tenantId, actor);
     const person = await tx.person.findFirst({ where: { id: input.personId, tenantId: input.tenantId }, select: { id: true } });
     if (!person) throw new MembershipCategoryAssignmentError(404, "Person nicht gefunden.");
     const category = await activeCategory(tx, input.tenantId, input.categoryId);
-    const dates = validateDates(input.startsAt, input.endsAt);
+    const endsAt = input.endsAt ?? null;
+    const dates = validateDates(input.startsAt, endsAt);
     if (!dates.ok) throw new MembershipCategoryAssignmentError(400, dates.message);
+    await requireAvailableCategoryPeriod(tx, {
+      tenantId: input.tenantId, personId: input.personId, categoryId: category.id,
+      startsAt: input.startsAt, endsAt,
+    });
     const membership = await tx.personMembership.create({
       data: { tenantId: input.tenantId, personId: input.personId, categoryId: category.id, membershipType: category.legacyType,
-        status: PersonMembershipStatus.ACTIVE, memberNumber: input.memberNumber ?? null, startsAt: input.startsAt, endsAt: input.endsAt ?? null, notes: input.notes ?? null },
+        status: PersonMembershipStatus.ACTIVE, memberNumber: input.memberNumber ?? null, startsAt: input.startsAt, endsAt, notes: input.notes ?? null },
       select: MEMBERSHIP_SELECT,
     });
     await writeAuditRecord(tx, { ...identity, moduleKey: "persons", entityType: "PersonMembership", entityId: membership.id,
@@ -244,8 +274,20 @@ export async function updateCategorizedMembership(tenantId: string, personId: st
     if (input.membershipType !== undefined && input.membershipType !== existing.membershipType) {
       throw new MembershipCategoryAssignmentError(409, "Der Grundtyp einer zugeordneten Mitgliedschaft bleibt unverändert.");
     }
-    const validated = validateDates(input.startsAt ?? existing.startsAt, input.endsAt === undefined ? existing.endsAt : input.endsAt);
+    const startsAt = input.startsAt ?? existing.startsAt;
+    const endsAt = input.endsAt === undefined ? existing.endsAt : input.endsAt;
+    const validated = validateDates(startsAt, endsAt);
     if (!validated.ok) throw new MembershipCategoryAssignmentError(400, validated.message);
+    if (input.status === PersonMembershipStatus.ENDED && endsAt === null) {
+      throw new MembershipCategoryAssignmentError(400, "Zum Beenden der Mitgliedschaft ist ein Austrittsdatum erforderlich.");
+    }
+
+    const expandsPeriod = startsAt < existing.startsAt ||
+      (existing.endsAt !== null && (endsAt === null || endsAt > existing.endsAt));
+    const reactivates = input.status === PersonMembershipStatus.ACTIVE && existing.status !== PersonMembershipStatus.ACTIVE;
+    if (!existing.categoryId || expandsPeriod || reactivates) {
+      await requireAvailableCategoryPeriod(tx, { tenantId, personId, categoryId: assignedCategory, startsAt, endsAt }, membershipId);
+    }
     const membership = await tx.personMembership.update({
       where: { id: membershipId, tenantId, personId },
       data: { categoryId: assignedCategory, ...(input.status !== undefined ? {status:input.status} : {}),
