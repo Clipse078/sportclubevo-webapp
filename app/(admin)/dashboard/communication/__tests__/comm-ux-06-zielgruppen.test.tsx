@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   getActiveTenant: vi.fn(),
   getRequestEffectivePermissions: vi.fn(),
   readFreshRecordSources: vi.fn(),
+  readFreshTenantDeletionAuthority: vi.fn(),
   listZielgruppenForManagement: vi.fn(),
   getZielgruppeForManagement: vi.fn(),
   loadZielgruppeDefinitionLabels: vi.fn(),
@@ -45,6 +46,7 @@ vi.mock("@/lib/communication/zielgruppen/usage-references", () => ({
 }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
   readFreshRecordSources: mocks.readFreshRecordSources,
+  readFreshTenantDeletionAuthority: mocks.readFreshTenantDeletionAuthority,
   createEffectivePermissionResolver: mocks.createEffectivePermissionResolver,
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
@@ -95,6 +97,7 @@ beforeEach(() => {
   mocks.requireAnyPermission.mockResolvedValue({ user: { id: "user-1" } });
   mocks.getActiveTenant.mockResolvedValue({ id: TENANT_ID, key: "fc-test" });
   mocks.readFreshRecordSources.mockResolvedValue({tenant:[PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE],platform:[],denied:new Set()});
+  mocks.readFreshTenantDeletionAuthority.mockResolvedValue(false);
   mocks.createEffectivePermissionResolver.mockReturnValue({
     hasTenantDeletionAuthority: vi.fn().mockResolvedValue(false),
   });

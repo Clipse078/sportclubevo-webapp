@@ -262,7 +262,7 @@ async function resolvePlatformPermissions(
  * No `permission.scope` filter — that is the entire point of this helper.
  */
 async function resolvePlatformRolePermissionKeys(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, "userRole">,
   userId: string,
 ): Promise<Set<string>> {
   const userRoles = await prisma.userRole.findMany({
@@ -415,7 +415,7 @@ async function resolveTenantPermissions(
  * Org-unit scoped overrides are intentionally excluded until resolver semantics exist.
  */
 async function loadTenantWidePermissionOverrides(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, "userPermissionOverride">,
   userId: string,
   tenantId: string,
 ): Promise<PermissionOverrideRow[]> {
@@ -549,7 +549,7 @@ function tenantMembershipGrantsAccess(
 }
 
 async function resolveEffectiveTenantPermissionKeys(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">,
   userId: string,
   tenantId: string,
 ): Promise<Set<string>> {
@@ -614,6 +614,36 @@ async function resolveEffectiveTenantPermissionKeys(
 
   if (overrides.length === 0) return roleBaseline;
   return applyPermissionOverrides(roleBaseline, overrides);
+}
+
+/**
+ * Transaction-compatible form of the existing, explicit .delete authority.
+ * Selected record routes must independently verify exact tenant and entity.
+ * A valid tenant-wide DENY must also suppress the platform fallback.
+ */
+export async function readFreshTenantDeletionAuthority(
+  db: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride" | "tenant">,
+  params: HasPermissionParams & { tenantId: string },
+): Promise<boolean> {
+  const { userId, permission, tenantId } = params;
+  if (!userId || !permission || !tenantId) return false;
+  if (!permission.endsWith(".delete")) {
+    throw new Error(
+      `hasTenantDeletionAuthority() is reserved for "<module>.delete"-convention permissions; ` +
+      `received "${permission}". Use hasPermission() for non-deletion permission checks.`,
+    );
+  }
+  const tenantKeys = await resolveEffectiveTenantPermissionKeys(db, userId, tenantId);
+  if (tenantKeys.has(permission)) return true;
+  const overrides = await loadTenantWidePermissionOverrides(db, userId, tenantId);
+  if (overrides.some(row => row.permissionKey === permission && row.effect === "DENY")) return false;
+  const platformRoleKeys = await resolvePlatformRolePermissionKeys(db, userId);
+  if (!platformRoleKeys.has(permission)) return false;
+  const tenant = await db.tenant.findUnique({
+    where: { id: tenantId },
+    select: { status: true },
+  });
+  return tenant?.status === "ACTIVE";
 }
 
 // ---------------------------------------------------------------------------
@@ -723,7 +753,7 @@ export class EffectivePermissionResolver {
    *      be `scope: PLATFORM` would be a data-model contradiction that can
    *      never be satisfied; see prisma/seed.ts, where `teams.delete` is
    *      `scope: TENANT` yet is legitimately attached to the PLATFORM
-   *      `super_admin` role). No `TenantMembership` or tenant role is
+   *      `super_admin` role). An explicit tenant-wide DENY blocks this fallback. No `TenantMembership` or tenant role is
    *      required — resolved against a tenant that is confirmed to exist
    *      and be operationally ACTIVE. This is the correction: an SCE Super
    *      Admin's platform-held deletion permission is no longer required to
@@ -759,39 +789,7 @@ export class EffectivePermissionResolver {
    * via `hasPermission`, exactly as before.
    */
   async hasTenantDeletionAuthority(params: HasPermissionParams & { tenantId: string }): Promise<boolean> {
-    const { userId, permission, tenantId } = params;
-
-    if (!userId || !permission || !tenantId) return false;
-
-    if (!permission.endsWith(".delete")) {
-      throw new Error(
-        `hasTenantDeletionAuthority() is reserved for "<module>.delete"-convention permissions; ` +
-          `received "${permission}". Use hasPermission() for non-deletion permission checks.`,
-      );
-    }
-
-    // Path 1: existing tenant-scoped grant — Club Admin / delegated user.
-    const tenantKeys = await resolveEffectiveTenantPermissionKeys(this.prisma, userId, tenantId);
-    if (tenantKeys.has(permission)) return true;
-
-    // Path 2: platform SCE Super Admin cross-tenant authority. Deliberately
-    // uses resolvePlatformRolePermissionKeys() — NOT resolvePlatformPermissions()
-    // — because teams.delete (and every "<module>.delete" key) is correctly
-    // scope=TENANT in the database; requiring it to also be scope=PLATFORM
-    // (what resolvePlatformPermissions() checks) can never be satisfied and
-    // would silently make this path permanently unreachable. Only ever
-    // considered once a genuine, operationally ACTIVE tenant has been
-    // confirmed to exist for the supplied tenantId — an unresolved or
-    // forged tenant id is denied regardless of platform grants.
-    const platformRoleKeys = await resolvePlatformRolePermissionKeys(this.prisma, userId);
-    if (!platformRoleKeys.has(permission)) return false;
-
-    const tenant = await this.prisma.tenant.findUnique({
-      where: { id: tenantId },
-      select: { status: true },
-    });
-
-    return tenant?.status === "ACTIVE";
+    return readFreshTenantDeletionAuthority(this.prisma, params);
   }
 
   /**

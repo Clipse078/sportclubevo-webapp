@@ -94,3 +94,7 @@ Re-run the temporary-read suite under both TZ=Europe/Zurich and TZ=UTC. Ten disp
 ### Actual primary team SQL (isolated only)
 
 Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/roster-primary.offline.test.mjs scripts/stage/roster.offline.test.mjs` with no database environment. The standalone synthetic PGlite fixture applies the primary migration once to a minimal schema; the real functions use Prisma-bound SQL parameters. Checks cover explicit designation, status transitions, failed designation rollback, local/foreign and corrupt records, active tenant/team/person and unchanged secondary memberships. This does not establish concurrent multi-session safety or hosted schema readiness.
+
+### Target-group removal preview only
+
+Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/target-group-removal-preview.offline.test.mjs` for synthetic, disposable Prisma/PGlite checks of explicit deletion authority, tenant/global isolation and linked/nested/archived references. The suite only creates fictional fixtures and **previews** the policy; it executes no permanent removal. The ordinary unit tests use mocked deletion and audit transactions. This does not establish multi-session race safety or hosted auth. Never run this fixture against a hosted database.

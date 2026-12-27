@@ -13,10 +13,9 @@ import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrom
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { PageShell } from "@/components/ui/page";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { hasZielgruppeMutationAuthority,zielgruppeActorFromSession } from "@/lib/communication/zielgruppen/mutation-authority";
-import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
+import { hasTargetGroupDeletionAuthority } from "@/lib/org/target-group-delete-service";
 import { prisma } from "@/lib/db/prisma";
 import { getZielgruppeForManagement } from "@/lib/communication/zielgruppen/management-service";
 import { loadZielgruppeDefinitionLabels } from "@/lib/communication/zielgruppen/load-definition-labels";
@@ -52,13 +51,8 @@ export default async function CommunicationZielgruppeDetailPage({
   if (!tg) notFound();
 
   const actor = zielgruppeActorFromSession(session.user, tenant.key);
-  const resolver = createEffectivePermissionResolver(prisma);
   const canManage = !tg.nestedReadOnly && !!actor && await hasZielgruppeMutationAuthority(prisma,tenant.id,actor);
-  const canDelete = !tg.nestedReadOnly && await resolver.hasTenantDeletionAuthority({
-    userId: session.user.id,
-    permission: PERMISSIONS.ORG_DELETE,
-    tenantId: tenant.id,
-  });
+  const canDelete = tg.status === "ARCHIVED" && !tg.nestedReadOnly && !!actor && await hasTargetGroupDeletionAuthority(prisma, tenant.id, actor.userId);
 
   const knownLabels = await loadZielgruppeDefinitionLabels(tenant.id, tg.definition);
   const usage = await getZielgruppeUsageSummary({tenantId:tenant.id,tenantKey:tenant.key,userId:session.user.id}, tg.id);

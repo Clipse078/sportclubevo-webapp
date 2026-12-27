@@ -81,12 +81,13 @@ function makeMockPrisma(overrides: {
   userRoleFindMany?: UserRoleFindManyMock;
   tenantMembershipFindUnique?: TenantMembershipFindUniqueMock;
   tenantFindUnique?: TenantFindUniqueMock;
+  overrideFindMany?: ReturnType<typeof vi.fn>;
 } = {}): PrismaClient {
   return {
     userRole: {
       findMany: overrides.userRoleFindMany ?? vi.fn().mockResolvedValue([]),
     },
-    userPermissionOverride: { findMany: vi.fn().mockResolvedValue([]) },
+    userPermissionOverride: { findMany: overrides.overrideFindMany ?? vi.fn().mockResolvedValue([]) },
     tenantMembership: {
       findUnique:
         overrides.tenantMembershipFindUnique ?? vi.fn().mockResolvedValue(null),
@@ -195,6 +196,22 @@ describe("ADMIN-DELETE-01A-C1/C2 — SCE Super Admin cross-tenant deletion autho
 
       expect(result).toBe(true);
     });
+  });
+
+  it("explicit tenant-wide DENY suppresses platform fallback for the same delete key", async () => {
+    userRoleFindMany.mockResolvedValue([makePlatformSuperAdminRow([TEAMS_DELETE])]);
+    tenantFindUnique.mockResolvedValue({ status: "ACTIVE" });
+    const denyResolver = new EffectivePermissionResolver(makeMockPrisma({
+      userRoleFindMany, tenantMembershipFindUnique, tenantFindUnique,
+      overrideFindMany: vi.fn().mockResolvedValue([{
+        userId: SUPER_ADMIN_USER, effect: "DENY",
+        permission: { key: TEAMS_DELETE, scope: "TENANT", grantableByAdmin: true },
+      }]),
+    }));
+    expect(await denyResolver.hasTenantDeletionAuthority({
+      userId: SUPER_ADMIN_USER, permission: TEAMS_DELETE, tenantId: TENANT_A,
+    })).toBe(false);
+    expect(tenantFindUnique).not.toHaveBeenCalled();
   });
 
   // ── SC-04/SC-05: platform grant must actually include the exact key ────

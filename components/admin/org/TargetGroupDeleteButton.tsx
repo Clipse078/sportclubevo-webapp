@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 
 type TargetGroupDeletionImpact = {
-  linkedRegistrations: number;
+  version: string;
 };
 
 type TargetGroupDeleteButtonProps = {
@@ -19,7 +19,7 @@ type TargetGroupDeleteButtonProps = {
 /**
  * TargetGroupDeleteButton — permanent-delete action for a TargetGroup (ADMIN-HARD-DELETE-UI).
  *
- * Impact: linked registrations have their targetGroupId nulled (SetNull — they are preserved).
+ * Linked or restricted groups must remain archived instead of being removed.
  */
 export default function TargetGroupDeleteButton({
   targetGroupId,
@@ -32,8 +32,19 @@ export default function TargetGroupDeleteButton({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [impact, setImpact] = useState<TargetGroupDeletionImpact | null>(null);
+  const previewGeneration = useRef(0);
+  const confirming = useRef(false);
+
+  function closePreview() {
+    if (confirming.current) return;
+    previewGeneration.current++;
+    setOpen(false);
+    setImpact(null);
+    setLoadingImpact(false);
+  }
 
   async function openConfirmation() {
+    const generation = ++previewGeneration.current;
     setOpen(true);
     setError(null);
     setImpact(null);
@@ -46,25 +57,29 @@ export default function TargetGroupDeleteButton({
       );
       const data = await response.json().catch(() => null);
 
+      if (generation !== previewGeneration.current) return;
       if (!response.ok) {
         throw new Error(data?.error ?? "Vorschau nicht verfügbar.");
       }
 
-      setImpact(data?.impact ?? null);
+      if (typeof data?.impact?.version !== "string") throw new Error("Vorschau nicht verfügbar.");
+      setImpact(data.impact);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ein Fehler ist aufgetreten.");
+      if (generation === previewGeneration.current) setError(err instanceof Error ? err.message : "Ein Fehler ist aufgetreten.");
     } finally {
-      setLoadingImpact(false);
+      if (generation === previewGeneration.current) setLoadingImpact(false);
     }
   }
 
   async function handleConfirmDelete() {
+    if (!impact || confirming.current) return;
+    confirming.current = true;
     setDeleting(true);
     setError(null);
 
     try {
       const response = await fetch(
-        `/api/target-groups/${encodeURIComponent(targetGroupId)}/permanent?confirm=true`,
+        `/api/target-groups/${encodeURIComponent(targetGroupId)}/permanent?confirm=true&version=${encodeURIComponent(impact.version)}`,
         { method: "DELETE" },
       );
       const data = await response.json().catch(() => ({}));
@@ -80,6 +95,7 @@ export default function TargetGroupDeleteButton({
     } catch {
       setError("Netzwerkfehler. Bitte erneut versuchen.");
     } finally {
+      confirming.current = false;
       setDeleting(false);
     }
   }
@@ -91,22 +107,22 @@ export default function TargetGroupDeleteButton({
         onClick={openConfirmation}
         className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-transparent px-3.5 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
       >
-        <Trash2 className="h-3.5 w-3.5" />
+        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
         Endgültig löschen
       </button>
 
       <Dialog
         open={open}
-        onClose={() => !deleting && setOpen(false)}
+        onClose={closePreview}
         title="Zielgruppe endgültig löschen"
         description={`„${targetGroupName}" (${targetGroupKey}) dauerhaft und unwiderruflich aus dem System entfernen.`}
         footer={
           <div className="flex flex-col gap-2">
-            {error ? <p className="text-sm text-red-600">{error}</p> : null}
+            {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
             <div className="flex items-center justify-end gap-3">
               <Button
                 variant="secondary"
-                onClick={() => setOpen(false)}
+                onClick={closePreview}
                 disabled={deleting || loadingImpact}
               >
                 Abbrechen
@@ -115,7 +131,7 @@ export default function TargetGroupDeleteButton({
                 variant="danger"
                 onClick={handleConfirmDelete}
                 loading={deleting}
-                disabled={loadingImpact || !!error}
+                disabled={loadingImpact || !impact || !!error}
               >
                 Endgültig löschen
               </Button>
@@ -144,17 +160,7 @@ export default function TargetGroupDeleteButton({
                 </ul>
               </div>
 
-              {impact.linkedRegistrations > 0 ? (
-                <div>
-                  <p className="mb-2 font-medium text-[var(--foreground)]">Bleibt erhalten:</p>
-                  <ul className="ml-4 list-disc space-y-1">
-                    <li>
-                      {impact.linkedRegistrations} verknüpfte Anmeldung
-                      {impact.linkedRegistrations !== 1 ? "en" : ""} — Zielgruppen-Verlinkung wird entfernt, Anmeldungen bleiben bestehen
-                    </li>
-                  </ul>
-                </div>
-              ) : null}
+              <p className="text-[var(--muted)]">Verwendete Zielgruppen werden nicht endgültig gelöscht. Nutzen Sie stattdessen das Archiv.</p>
             </>
           ) : null}
         </div>

@@ -26,25 +26,12 @@ import { resolveZielgruppeRuleCharacter } from "@/lib/communication/zielgruppen/
 import { summarizeZielgruppeEditorDefinition } from "@/lib/communication/audience/human-audience-summary";
 import { countZielgruppeUsageByIds, type ZielgruppeUsageViewer } from "@/lib/communication/zielgruppen/usage-references";
 
-import { restrictedSavedAudienceIds, savedAudienceIds, savedRuleContainsRestrictedAudience, UNSUPPORTED_SAVED_AUDIENCE } from "./saved-sponsor-scope";
+import { groupEditorReadOnly, restrictedSavedAudienceIds, savedAudienceIds, savedRuleContainsRestrictedAudience, UNSUPPORTED_SAVED_AUDIENCE } from "./saved-sponsor-scope";
 
 function groupChildren(ruleJson:unknown):string[] {
   return savedAudienceIds(parseTargetGroupRuleJson(ruleJson).audience);
 }
 
-function groupEditorReadOnly(ruleJson:unknown):boolean {
-  const parsed=parseTargetGroupRuleJson(ruleJson);
-  if (parsed.audience) {
-    const c=parsed.audience.components[0];
-    return groupChildren(ruleJson).length>0 || parsed.audience.components.length>1 ||
-      !!c?.dynamicRule && (c.dynamicRule.type!=="intersection" ||
-        c.dynamicRule.clauses.some(clause=>!["orgUnitIds","teamIds","roleKeys"].includes(clause.type)));
-  }
-  const rule=parsed.resolverClause;
-  if (!rule) return false;
-  const supported = (type:string)=>["orgUnitIds","teamIds","personIds"].includes(type);
-  return rule.type==="union" ? rule.clauses.some(c=>!supported(c.type)) : !supported(rule.type);
-}
 
 /** Unsupported sponsored/invalid nested groups remain persisted but are not
  * exposed as generic groups. Safe nested groups can still be selected, but

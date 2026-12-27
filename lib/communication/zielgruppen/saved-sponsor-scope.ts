@@ -22,6 +22,20 @@ export function savedAudienceIds(audience: unknown): string[] {
   return [...ids];
 }
 
+export function groupEditorReadOnly(ruleJson:unknown):boolean {
+  const parsed=parseTargetGroupRuleJson(ruleJson);
+  if (parsed.audience) {
+    const c=parsed.audience.components[0];
+    return savedAudienceIds(parsed.audience).length>0 || parsed.audience.components.length>1 ||
+      !!c?.dynamicRule && (c.dynamicRule.type!=="intersection" ||
+        c.dynamicRule.clauses.some(clause=>!["orgUnitIds","teamIds","roleKeys"].includes(clause.type)));
+  }
+  const rule=parsed.resolverClause;
+  if (!rule) return false;
+  const supported = (type:string)=>["orgUnitIds","teamIds","personIds"].includes(type);
+  return rule.type==="union" ? rule.clauses.some(c=>!supported(c.type)) : !supported(rule.type);
+}
+
 /** A saved group cannot introduce a separate domain behind the actor's
  * original audience authorisation. Domain materialisation applies only to
  * the top-level specification; nested domain rules are not yet supported. */
