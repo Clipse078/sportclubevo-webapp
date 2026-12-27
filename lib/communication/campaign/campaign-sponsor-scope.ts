@@ -15,12 +15,19 @@ function directSponsorScope(record:CampaignScopeRecord):boolean {
 
 /** Compute the complete scope in one group-graph read for a list, rather
  * than repeating group lookups per displayed campaign or template. */
+export async function restrictedSavedAudienceRecords<T extends {audienceSpecJson:unknown}>(
+  tenantId:string, rows:readonly T[], options?:{allowInactive?:boolean},
+):Promise<Set<T>> {
+  const idsByRecord = new Map(rows.map(row => [row, savedAudienceIds(row.audienceSpecJson)]));
+  const restricted = await restrictedSavedAudienceIds(tenantId, [...idsByRecord.values()].flat(), options);
+  return new Set(rows.filter(row=>idsByRecord.get(row)!.some(id=>restricted.has(id))));
+}
+
 export async function restrictedCampaignRecords<T extends CampaignScopeRecord>(
   tenantId: string, rows: readonly T[],
 ): Promise<Set<T>> {
-  const idsByRecord = new Map(rows.map(row => [row, savedAudienceIds(row.audienceSpecJson)]));
-  const restricted = await restrictedSavedAudienceIds(tenantId, [...idsByRecord.values()].flat(), {allowInactive:true});
-  return new Set(rows.filter(row => directSponsorScope(row) || idsByRecord.get(row)!.some(id => restricted.has(id))));
+  const restricted=await restrictedSavedAudienceRecords(tenantId,rows,{allowInactive:true});
+  return new Set(rows.filter(row => directSponsorScope(row) || restricted.has(row)));
 }
 
 export async function campaignNeedsSponsorScope(tenantId: string, record: CampaignScopeRecord): Promise<boolean> {

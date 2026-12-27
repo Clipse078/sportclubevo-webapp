@@ -86,6 +86,7 @@ export type ClubCommunicationListItem = {
 
 export type ClubCommunicationDetail = ClubCommunicationListItem & {
   audienceSpec: CommunicationAudienceSpec;
+  audienceReviewRequired?:boolean;
   purpose: PublicationPurpose | null;
   draftEmailSenderIdentityId: string | null;
 };
@@ -637,7 +638,7 @@ export async function getClubCommunicationById(input: {
   }
 
   const full = await prisma.platformCommunication.findFirst({
-    where: { id: row.id, tenantId: input.tenantId },
+    where: { id: row.id, tenantId: input.tenantId, conversationId:row.conversationId,status:row.status,updatedAt:row.updatedAt },
     include: LIST_INCLUDE,
   });
   if (!full) return null;
@@ -652,6 +653,8 @@ export async function getClubCommunicationById(input: {
     },
     select: { status: true, scheduledAt: true },
   });
+  const audienceReviewRequired=await campaignNeedsSponsorScope(input.tenantId,full);
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,full);
   return {
     id: full.id,
     kind: full.kind,
@@ -668,6 +671,7 @@ export async function getClubCommunicationById(input: {
     deliverySnapshotCount:
       full.status === "PUBLISHED" ? full._count.recipientSnapshots : null,
     audienceSpec: audience,
+    audienceReviewRequired,
     purpose: readPublicationPurpose(full.orchestrationMetaJson) ?? null,
     draftEmailSenderIdentityId: input.viewerCanSend && full.status === "DRAFT"
       ? parseEmailSenderIdentityIdFromOrchestration(full.orchestrationMetaJson) : null,

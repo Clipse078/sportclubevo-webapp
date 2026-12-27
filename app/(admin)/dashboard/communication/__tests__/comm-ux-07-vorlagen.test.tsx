@@ -240,6 +240,21 @@ describe("SCE-COMM-UX-07 Vorlagen", () => {
     expect(screen.getByText("Alex Admin")).toBeInTheDocument();
   });
 
+  it("restricted saved audience keeps archived-safe detail but no edit, duplicate or draft creation",async()=>{
+    mocks.getVorlageForManagement.mockResolvedValue({
+      id:"tpl-legacy",name:"Fiktive Vorlage",kind:"CAMPAIGN",status:"ACTIVE",bodyText:"Fiktiv",
+      audienceSpec:{composition:"UNION",components:[{savedTargetGroupIds:["fixture"]}]},
+      audienceReviewRequired:true,savedAudienceUnavailable:true,
+      orchestration:{schemaVersion:1,channels:{inApp:true,push:false,email:false},scheduling:{mode:"IMMEDIATE",scheduledAt:null}},
+      createdAt:"2026-01-01T10:00:00.000Z",updatedAt:"2026-01-01T10:00:00.000Z",
+    });
+    render(await VorlageDetailPage({params:Promise.resolve({id:"tpl-legacy"}),searchParams:Promise.resolve({edit:"1"})}));
+    expect(screen.getByText(/Diese Vorlage ist schreibgeschützt/)).toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"Duplizieren"})).not.toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"Entwurf erstellen"})).not.toBeInTheDocument();
+    expect(screen.queryByTestId("vorlage-save")).not.toBeInTheDocument();
+  });
+
   it("background asset unchanged", () => {
     const buf = readFileSync(join(process.cwd(), "public/images/background/SCE_background.png"));
     const hash = createHash("sha256").update(buf).digest("hex");

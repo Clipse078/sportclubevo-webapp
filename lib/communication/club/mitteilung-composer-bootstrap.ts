@@ -25,7 +25,7 @@ export async function bootstrapMitteilungComposer(input: {
     ? (await listPlatformCommunicationTemplates({ tenantId: input.tenantId, viewerUserId: input.userId }))
         .filter(
           (t) =>
-            !t.sponsorRestricted && templateKindAllowedForMitteilungComposer(t.kind) &&
+            !t.savedAudienceUnavailable && !t.sponsorRestricted && templateKindAllowedForMitteilungComposer(t.kind) &&
             (t.status === "ACTIVE" || t.status === "DRAFT"),
         )
         .map((t) => ({ id: t.id, name: t.name, kind: t.kind }))

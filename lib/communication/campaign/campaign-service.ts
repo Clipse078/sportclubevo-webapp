@@ -266,7 +266,7 @@ export async function getCampaignById(input: {
   campaignId: string;
   viewerCanSend: boolean;
   viewerUserId: string;
-}): Promise<(CampaignListItem & { audienceSpec: CommunicationAudienceSpec; orchestration: CampaignOrchestrationMeta }) | null> {
+}): Promise<(CampaignListItem & { audienceSpec: CommunicationAudienceSpec; orchestration: CampaignOrchestrationMeta; audienceReviewRequired:boolean }) | null> {
   const row = await loadCampaignRow({ tenantId: input.tenantId, campaignId: input.campaignId });
   if (!input.viewerCanSend && (row.status === "DRAFT" || row.status === "READY")) {
     throw new TeamCommunicationForbiddenError();
@@ -289,6 +289,7 @@ export async function getCampaignById(input: {
     orderBy: { scheduledAt: "asc" },
   });
 
+  const audienceReviewRequired=await hasRestrictedSavedAudience(input.tenantId,full.audienceSpecJson,{allowInactive:true});
   await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,full);
   const audience = full.audienceSpecJson as CommunicationAudienceSpec;
   const orchestration =
@@ -298,6 +299,7 @@ export async function getCampaignById(input: {
     ...mapListRow(full, schedule),
     audienceSpec: audience,
     orchestration,
+    audienceReviewRequired,
   };
 }
 

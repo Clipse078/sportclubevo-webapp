@@ -149,7 +149,9 @@ test("saved audience changes cannot disclose, declassify, ready or publish legac
   expect((await listPlatformCommunicationTemplates({tenantId,viewerUserId:ordinary})).some(r=>r.id===template.id)).toBe(false);
   await expect(get(campaign.id,ordinary)).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
   await expect(getPlatformCommunicationTemplate({tenantId,templateId:template.id,viewerUserId:ordinary})).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
-  expect((await getPlatformCommunicationTemplate({tenantId,templateId:template.id,viewerUserId:senderUserId})).sponsorRestricted).toBe(true);
+  expect(await getPlatformCommunicationTemplate({tenantId,templateId:template.id,viewerUserId:senderUserId})).toMatchObject({sponsorRestricted:true,audienceReviewRequired:true,savedAudienceUnavailable:true});
+  expect(await get(campaign.id)).toMatchObject({audienceReviewRequired:true});
+  expect((await listPlatformCommunicationTemplates({tenantId,viewerUserId:senderUserId})).find(row=>row.id===template.id)).toMatchObject({savedAudienceUnavailable:true});
   await expect(updateCampaignDraft({tenantId,campaignId:campaign.id,actorUserId:senderUserId,audienceSpec})).rejects.toThrow("Zielgruppe prüfen");
   await expect(updatePlatformCommunicationTemplate({tenantId,templateId:template.id,actorUserId:senderUserId,audienceSpec})).rejects.toThrow("Zielgruppe prüfen");
   await expect(createDraftFromPlatformTemplate({tenantId,templateId:template.id,actorUserId:senderUserId})).rejects.toThrow("Zielgruppe prüfen");

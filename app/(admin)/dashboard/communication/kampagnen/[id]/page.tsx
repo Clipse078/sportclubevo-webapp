@@ -76,15 +76,17 @@ export default async function CampaignDetailPage({ params }: PageProps) {
         })
       : null;
 
+  const editable = authz.canSend && !item.audienceReviewRequired &&
+    (item.status === "DRAFT" || item.status === "READY") && !item.scheduleStatus;
   const targetGroups =
-    authz.canSend && (item.status === "DRAFT" || item.status === "READY")
+    editable
       ? await listZielgruppenForManagement({
           tenantId: tenant.id,
           statusFilter: "ACTIVE",
         })
       : [];
 
-  const sponsorOptions = authz.canSend && (item.status === "DRAFT" || item.status === "READY")
+  const sponsorOptions = editable
     ? await loadCampaignSponsorOptions({ tenantId: tenant.id, tenantKey: tenant.key, userId: session.user.id })
     : { canPlanSponsorCampaign: false, organisations: [] };
 
@@ -94,9 +96,9 @@ export default async function CampaignDetailPage({ params }: PageProps) {
     userId: session.user.id,
   });
 
-  const templateOptions = templateAuthz.canView
+  const templateOptions = editable && templateAuthz.canView
     ? (await listPlatformCommunicationTemplates({ tenantId: tenant.id, viewerUserId: session.user.id }))
-        .filter((t) => t.kind === "CAMPAIGN" && (t.status === "ACTIVE" || t.status === "DRAFT"))
+        .filter((t) => !t.savedAudienceUnavailable && t.kind === "CAMPAIGN" && (t.status === "ACTIVE" || t.status === "DRAFT"))
         .map((t) => ({ id: t.id, name: t.name }))
     : [];
 
@@ -105,10 +107,6 @@ export default async function CampaignDetailPage({ params }: PageProps) {
     scheduleStatus: item.scheduleStatus,
   });
 
-  const editable =
-    authz.canSend &&
-    (item.status === "DRAFT" || item.status === "READY") &&
-    !item.scheduleStatus;
   const canArchive =
     authz.canSend &&
     (item.status === "PUBLISHED" || item.status === "DRAFT" || item.status === "READY");
@@ -179,6 +177,9 @@ export default async function CampaignDetailPage({ params }: PageProps) {
           ) : null}
         </SectionCard>
 
+        {item.audienceReviewRequired && item.status !== "PUBLISHED" && item.status !== "ARCHIVED" ? (
+          <p role="status" className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm">Gespeicherte Zielgruppe prüfen. Dieser Entwurf bleibt schreibgeschützt; er kann archiviert, aber nicht versendet werden.</p>
+        ) : null}
         {editable ? (
           <div id="kampagne-bearbeiten">
           <SectionCard title="Kampagne bearbeiten">
@@ -218,10 +219,7 @@ export default async function CampaignDetailPage({ params }: PageProps) {
             </SectionCard>
             <SectionCard title="Empfänger">
               <p className="text-sm text-[var(--foreground)]">{item.audienceSummary}</p>
-              <p className="mt-2 text-xs text-[var(--text-2)]">
-                Historischer Snapshot — Zielgruppenmitgliedschaft wird nach Veröffentlichung nicht
-                neu berechnet.
-              </p>
+              {item.status === "PUBLISHED" ? <p className="mt-2 text-xs text-[var(--text-2)]">Historischer Snapshot — Zielgruppenmitgliedschaft wird nach Veröffentlichung nicht neu berechnet.</p> : null}
               {item.deliverySnapshotCount != null ? (
                 <p className="mt-2 text-sm text-[var(--text-2)]">
                   {item.deliverySnapshotCount} Zustell-Identitäten im Snapshot

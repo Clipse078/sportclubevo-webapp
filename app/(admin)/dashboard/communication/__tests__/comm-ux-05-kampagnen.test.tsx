@@ -444,6 +444,14 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
     expect(screen.getByText(/keine Öffnungs- oder Lese-Analytics/i)).toBeInTheDocument();
   });
 
+  it("legacy restricted audience is read-only rather than opening a lossy campaign editor",async()=>{
+    mocks.getCampaignById.mockResolvedValue({...sampleCampaign,status:"DRAFT",scheduleStatus:null,audienceReviewRequired:true});
+    render(await CampaignDetailPage({params:Promise.resolve({id:"camp-1"})}));
+    expect(screen.getByText(/Dieser Entwurf bleibt schreibgeschützt/)).toBeInTheDocument();
+    expect(screen.queryByText("Kampagne bearbeiten")).not.toBeInTheDocument();
+    expect(mocks.listZielgruppenForManagement).not.toHaveBeenCalled();
+  });
+
   it("gates recipient detail on engagement permission", async () => {
     mocks.resolveCampaignAuthorization.mockResolvedValue({
       canView: true,

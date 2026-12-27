@@ -31,7 +31,7 @@ import {
 } from "@/lib/communication/templates/platform-template-constants";
 import { readPublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 import { hasRestrictedSavedAudience, UNSUPPORTED_SAVED_AUDIENCE } from "@/lib/communication/zielgruppen/saved-sponsor-scope";
-import { campaignNeedsSponsorScope, restrictedCampaignRecords, requireCampaignSponsorScope, visibleSponsorScopedRows } from "@/lib/communication/campaign/campaign-sponsor-scope";
+import { campaignNeedsSponsorScope, restrictedCampaignRecords, restrictedSavedAudienceRecords, requireCampaignSponsorScope, visibleSponsorScopedRows } from "@/lib/communication/campaign/campaign-sponsor-scope";
 import { recordPlatformTemplateAudit } from "@/lib/communication/templates/platform-template-audit";
 
 export type PlatformTemplateListItem = {
@@ -43,6 +43,7 @@ export type PlatformTemplateListItem = {
   subject: string | null;
   updatedAt: string;
   sponsorRestricted?: boolean;
+  savedAudienceUnavailable?: boolean;
 };
 
 function sanitizeName(name: string): string {
@@ -142,6 +143,7 @@ export async function listPlatformCommunicationTemplates(input: {
   });
   const visible = await visibleSponsorScopedRows(input.tenantId, input.viewerUserId, rows);
   const restricted = await restrictedCampaignRecords(input.tenantId, visible);
+  const unavailable=await restrictedSavedAudienceRecords(input.tenantId,visible);
   return visible.map((row) => ({
     id: row.id,
     name: row.name,
@@ -151,6 +153,7 @@ export async function listPlatformCommunicationTemplates(input: {
     subject: row.subject,
     updatedAt: row.updatedAt.toISOString(),
     sponsorRestricted: restricted.has(row),
+    savedAudienceUnavailable: unavailable.has(row),
   }));
 }
 
@@ -164,6 +167,11 @@ export async function getPlatformCommunicationTemplate(input: {
   const audienceSpec = (row.audienceSpecJson ?? null) as CommunicationAudienceSpec | null;
   const orchestration =
     templateOrchestration(row.orchestrationMetaJson);
+  const savedAudienceUnavailable=await hasRestrictedSavedAudience(input.tenantId,row.audienceSpecJson);
+  const sponsorRestricted=await campaignNeedsSponsorScope(input.tenantId,row);
+  const audienceReviewRequired=(sponsorRestricted && row.kind!=="CAMPAIGN") || await hasRestrictedSavedAudience(input.tenantId,row.audienceSpecJson,{allowInactive:true});
+  // Recheck after all graph reads so a late sponsor grant revocation cannot disclose the result.
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,row);
 
   return {
     id: row.id,
@@ -176,7 +184,9 @@ export async function getPlatformCommunicationTemplate(input: {
     bodyText: row.bodyText,
     audienceSpec,
     orchestration,
-    sponsorRestricted: await campaignNeedsSponsorScope(input.tenantId, row),
+    sponsorRestricted,
+    savedAudienceUnavailable,
+    audienceReviewRequired,
     /** API / composer compatibility aliases */
     audienceSpecJson: audienceSpec,
     orchestrationMetaJson: orchestration,

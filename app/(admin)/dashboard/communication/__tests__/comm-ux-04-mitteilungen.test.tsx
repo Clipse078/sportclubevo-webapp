@@ -211,6 +211,13 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
     expect(mocks.getCommunicationDeliveryAnalytics).not.toHaveBeenCalled();
   });
 
+  it("legacy restricted audience cannot open generic notice editor",async()=>{
+    mocks.getClubCommunicationById.mockResolvedValue({...sampleItem,status:"DRAFT",scheduleStatus:null,audienceReviewRequired:true});
+    render(await MitteilungDetailPage({params:Promise.resolve({id:"comm-1"})}));
+    expect(screen.getByText(/Diese Mitteilung bleibt schreibgeschützt/)).toBeInTheDocument();
+    expect(screen.queryByText("Mitteilung bearbeiten")).not.toBeInTheDocument();
+  });
+
   it("authorized overview renders COMM-UX-01 shell", async () => {
     render(await ClubMitteilungenPage({ searchParams: Promise.resolve({}) }));
 

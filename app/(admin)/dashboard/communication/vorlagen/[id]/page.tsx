@@ -54,19 +54,21 @@ export default async function VorlageDetailPage({ params, searchParams }: PagePr
   if (!template) notFound();
 
   const workspace = await getRequestCommunicationWorkspaceAccess(session.user.id, tenant.id, tenant.key);
-  const canSendClub = workspace?.access.mitteilungenSend ?? false;
+  const canSend = template.kind==="CAMPAIGN" ? workspace?.access.kampagnenSend : workspace?.access.mitteilungenSend;
+  const canEdit=authz.canManage && !template.audienceReviewRequired && template.status!=="ARCHIVED";
+  const canUse=!!canSend && !!template.audienceSpec && !template.savedAudienceUnavailable && !template.audienceReviewRequired;
 
-  const targetGroups = await listZielgruppenForManagement({
+  const targetGroups = canEdit ? await listZielgruppenForManagement({
     tenantId: tenant.id,
     statusFilter: "ALL",
-  });
+  }) : [];
 
-  const sponsorOptions = authz.canManage
+  const sponsorOptions = canEdit
     ? await loadCampaignSponsorOptions({ tenantId: tenant.id, tenantKey: tenant.key, userId: session.user.id })
     : { canPlanSponsorCampaign: false, organisations: [] };
 
   const usage = await getTemplateUsageSummary({tenantId: tenant.id, tenantKey: tenant.key, userId: session.user.id}, id);
-  const showEditor = forceEdit && authz.canManage && template.status !== "ARCHIVED";
+  const showEditor = forceEdit && canEdit;
 
   return (
     <PageShell>
@@ -106,12 +108,13 @@ export default async function VorlageDetailPage({ params, searchParams }: PagePr
         <div className="mb-8">
           <VorlageDetailActions
             templateId={template.id}
-            canManage={authz.canManage}
-            canUse={canSendClub}
+            canManage={authz.canManage && !template.audienceReviewRequired && !template.savedAudienceUnavailable}
+            canUse={canUse}
             status={template.status}
           />
         </div>
 
+        {template.audienceReviewRequired ? <p role="status" className="mb-4 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm">Gespeicherte Zielgruppe prüfen. Diese Vorlage ist schreibgeschützt und kann archiviert werden.</p> : template.savedAudienceUnavailable ? <p role="status" className="mb-4 text-sm text-[var(--text-2)]">Die gespeicherte Zielgruppe ist nicht aktiv. Bitte vor der Verwendung ändern.</p> : !template.audienceSpec && template.status!=="ARCHIVED" ? <p className="mb-4 text-sm text-[var(--text-2)]">Diese Textvorlage im Mitteilungs- oder Kampagneneditor auswählen und dort eine Zielgruppe festlegen.</p> : null}
         {showEditor ? (
           <VorlageManagementForm
             mode="edit"
@@ -140,7 +143,7 @@ export default async function VorlageDetailPage({ params, searchParams }: PagePr
           />
         ) : (
           <div className="space-y-8">
-            {!showEditor && authz.canManage && template.status !== "ARCHIVED" ? (
+            {!showEditor && canEdit ? (
               <VorlageManagementForm
                 mode="edit"
                 templateId={template.id}

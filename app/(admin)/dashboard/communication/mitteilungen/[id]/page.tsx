@@ -70,8 +70,9 @@ export default async function ClubMitteilungDetailPage({ params }: PageProps) {
         })
       : null;
 
+  const editableDraft = authz.canSend && item.status === "DRAFT" && !item.scheduleStatus && !item.audienceReviewRequired;
   const targetGroups =
-    authz.canSend && item.status === "DRAFT"
+    editableDraft
       ? await listZielgruppenForManagement({
           tenantId: tenant.id,
           statusFilter: "ACTIVE",
@@ -83,7 +84,6 @@ export default async function ClubMitteilungDetailPage({ params }: PageProps) {
     scheduleStatus: item.scheduleStatus,
   });
 
-  const editableDraft = authz.canSend && item.status === "DRAFT" && !item.scheduleStatus;
   const canArchive =
     authz.canSend && (item.status === "PUBLISHED" || item.status === "DRAFT");
 
@@ -133,6 +133,7 @@ export default async function ClubMitteilungDetailPage({ params }: PageProps) {
           </dl>
         </SectionCard>
 
+        {item.audienceReviewRequired && item.status === "DRAFT" ? <p role="status" className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm">Gespeicherte Zielgruppe prüfen. Diese Mitteilung bleibt schreibgeschützt und kann archiviert werden.</p> : null}
         {editableDraft ? (
           <SectionCard title="Mitteilung bearbeiten">
             <ClubCommunicationComposer
