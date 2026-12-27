@@ -16,7 +16,7 @@ const pinned = {
 };
 const quote = s => "'" + s.replaceAll("'", "''") + "'";
 const ident = s => '"' + s.replaceAll('"', '""') + '"';
-const guard = condition => `DO $reconcile$ BEGIN IF NOT (${condition}) THEN RAISE EXCEPTION 'Manual module reconciliation blocked'; END IF; END $reconcile$`;
+const guard = condition => `DO $reconcile$ BEGIN IF (${condition}) IS NOT TRUE THEN RAISE EXCEPTION 'Manual module reconciliation blocked'; END IF; END $reconcile$`;
 const identity = `current_database() = 'sce_acceptance' AND current_schema() = 'public'
  AND EXISTS (SELECT 1 FROM public."Tenant" WHERE id='sce-stage-fca' AND key='fc-allschwil-stage' AND status='ACTIVE')
  AND NOT EXISTS (SELECT 1 FROM public."Tenant" WHERE status='ACTIVE' AND (id,key) NOT IN (
