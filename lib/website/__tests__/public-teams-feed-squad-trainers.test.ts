@@ -179,6 +179,17 @@ describe("getPublicTeamDetail — squad and trainer visibility", () => {
     expect(mocks.trainerTeamMemberFindMany).not.toHaveBeenCalled();
   });
 
+  it("returns no detail or roster for a team without a visible selected season", async () => {
+    mocks.teamFindFirst.mockResolvedValue({id:TEAM_ID,teamSeasons:[]});
+    expect(await getPublicTeamDetail({tenantId:TENANT_ID,slug:"e1",seasonKey:"2025-26"})).toBeNull();
+    const query=mocks.teamFindFirst.mock.calls[0][0];
+    expect(query.where.teamSeasons.some).toEqual({season:{key:"2025-26"},status:"ACTIVE",websiteVisible:true});
+    expect(query.select.teamSeasons.where).toEqual(query.where.teamSeasons.some);
+    expect(mocks.playerSquadMemberFindMany).not.toHaveBeenCalled();
+    expect(mocks.trainerTeamMemberFindMany).not.toHaveBeenCalled();
+    expect(mocks.listTeamSeasonMatches).not.toHaveBeenCalled();
+  });
+
   it("loads squad and trainers when both visibility flags are true", async () => {
     mockTeamDetail({
       squadWebsiteVisible: true,
@@ -192,6 +203,17 @@ describe("getPublicTeamDetail — squad and trainer visibility", () => {
 
     expect(mocks.playerSquadMemberFindMany).toHaveBeenCalledOnce();
     expect(mocks.trainerTeamMemberFindMany).toHaveBeenCalledOnce();
+    for (const [query, flag] of [
+      [mocks.playerSquadMemberFindMany.mock.calls[0][0], "squadWebsiteVisible"],
+      [mocks.trainerTeamMemberFindMany.mock.calls[0][0], "trainerTeamWebsiteVisible"],
+    ] as const) {
+      expect(query.where).toMatchObject({
+        person: {tenantId:TENANT_ID,isActive:true},status:"ACTIVE",isWebsiteVisible:true,
+        teamSeason:{status:"ACTIVE",websiteVisible:true,[flag]:true,season:{isActive:true},
+          team:{tenantId:TENANT_ID,isActive:true,websiteVisible:true,tenant:{status:"ACTIVE"}}},
+      });
+      expect(query.select.person).toEqual({select:{firstName:true,lastName:true}});
+    }
     expect(detail?.squad).toEqual([
       {
         firstName: "Max",

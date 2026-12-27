@@ -47,14 +47,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         { total: teams.length, seasonKey: seasonKey ?? null },
       ),
     );
-  } catch (error) {
-    console.error("[public/[tenant]/website/teams] GET failed:", error);
+  } catch {
+    console.error("[public/[tenant]/website/teams] GET failed:");
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? "Technischer Fehler: " + error.message
-            : "Teams Feed konnte nicht geladen werden.",
+        error: "Teams Feed konnte nicht geladen werden.",
       },
       { status: 500 },
     );

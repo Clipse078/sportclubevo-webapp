@@ -163,6 +163,17 @@ describe("GET /api/public/[tenant]/website/teams/[slug] — nextMatches", () => 
     expect(body.tenant.key).toBe("fc-allschwil");
   });
 
+  it("returns a generic failure instead of database details", async () => {
+    const log=vi.spyOn(console,"error").mockImplementation(()=>{});
+    try {
+      mocks.getPublicTeamDetail.mockRejectedValueOnce(Error("synthetic private database details"));
+      const response=await GET(makeRequest(),makeParams());
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({error:"Team Detail konnte nicht geladen werden."});
+      expect(log).toHaveBeenCalledWith("[public/[tenant]/website/teams/[slug]] GET failed:");
+    } finally {log.mockRestore();}
+  });
+
   it("N. keeps unknown team slug behavior unchanged", async () => {
     mocks.getPublicTeamDetail.mockResolvedValue(null);
 

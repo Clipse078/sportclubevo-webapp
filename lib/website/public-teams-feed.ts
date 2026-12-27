@@ -13,8 +13,8 @@
  * - Private/admin-only fields are never returned: personId, email, phone,
  *   dateOfBirth, remarks, isActive, websiteVisible, infoboardVisible,
  *   orgUnitId, sortOrder, tenantId, createdAt, updatedAt.
- * - displayName uses the canonical Team naming contract (Team.name wins over
- *   stale TeamSeason.displayName); falls back to team.name when no season row exists.
+ * - Both Team and current or explicitly selected TeamSeason must be active/visible.
+ * - Missing/invalid primary OrgUnit grouping falls back to the legacy design.
  * - Season is resolved by active season flag when seasonKey is not supplied.
  * - Squad/trainer/training visibility is gated by TeamSeason.squadWebsiteVisible /
  *   TeamSeason.trainerTeamWebsiteVisible / TeamSeason.trainingWebsiteVisible.
@@ -23,6 +23,8 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
+import { scopedSeasonPlacements, seasonPlacementSelect } from "@/lib/org/season-placement-privacy";
+import { publicLabel } from "@/lib/org/website-projection";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { resolveLongTeamName } from "@/lib/teams/team-naming";
 import { listTeamSeasonMatches, type TeamMatchQueryDatabase } from "@/lib/teams/team-match-query-service";
@@ -71,34 +73,38 @@ import type {
 // Local types matching the Prisma select shape
 // ---------------------------------------------------------------------------
 
-type OrgUnitRow = {
-  isPrimary: boolean;
-  displayOrder: number;
-  orgUnit: {
-    id: string;
-    name: string;
-    key: string;
-    sortOrder: number;
-  };
-};
-
-type TeamSeasonRow = {
+// Only relationship ownership crosses the initial query. Public labels are
+// loaded separately for active units in the resolved tenant, never through a
+// relation whose ownership has not been checked.
+type DirectoryUnit = {
   id: string;
-  displayName: string;
-  shortName: string | null;
-  season: { key: string; name: string };
-  orgUnits: OrgUnitRow[];
-};
-
-type TeamRow = {
-  id: string;
+  parentId: string | null;
   name: string;
-  slug: string;
-  category: string;
-  genderGroup: string | null;
-  ageGroup: string | null;
-  teamSeasons: TeamSeasonRow[];
+  key: string;
+  sortOrder: number;
 };
+
+function eligibleDirectoryUnits(units: DirectoryUnit[]) {
+  const children = new Map<string, DirectoryUnit[]>();
+  const queue: DirectoryUnit[] = [];
+  for (const unit of units) {
+    if (!publicLabel(unit.name) || !publicLabel(unit.key)) continue;
+    if (unit.parentId === null) queue.push(unit);
+    else {
+      const group = children.get(unit.parentId) ?? [];
+      group.push(unit);
+      children.set(unit.parentId, group);
+    }
+  }
+  const eligible = new Map<string, DirectoryUnit>();
+  for (let i = 0; i < queue.length; i++) {
+    const unit = queue[i];
+    if (eligible.has(unit.id)) continue;
+    eligible.set(unit.id, unit);
+    queue.push(...(children.get(unit.id) ?? []));
+  }
+  return eligible;
+}
 
 export type GetPublicTeamsInput = {
   /** Required: DB-level tenant isolation via Team.tenantId. */
@@ -130,7 +136,7 @@ export async function getPublicTeams(
   // TEAMCENTER-UX-01C: canonical current-season resolution — see
   // lib/teams/current-season.ts. Keeps the public website consistent with
   // the admin Teams UI/TrainingCenter for the same Team.
-  const seasonWhere = currentTeamSeasonWhere(input.seasonKey);
+  const seasonWhere = { ...currentTeamSeasonWhere(input.seasonKey), status: "ACTIVE", websiteVisible: true } as const;
 
   // Active-season filter: `some: seasonWhere` ensures only teams with a
   // TeamSeason in the canonical active season are included. Teams that exist
@@ -138,6 +144,7 @@ export async function getPublicTeams(
   const teams = await prisma.team.findMany({
     where: {
       tenantId: input.tenantId,
+      tenant: { status: "ACTIVE" },
       isActive: true,
       websiteVisible: true,
       teamSeasons: { some: seasonWhere },
@@ -161,41 +168,35 @@ export async function getPublicTeams(
           shortName: true,
           season: { select: { key: true, name: true } },
           // TEAM-CORE-02: canonical OrgUnit grouping via TeamSeasonOrgUnit
-          orgUnits: {
-            orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }],
-            take: 1,
-            select: {
-              isPrimary: true,
-              displayOrder: true,
-              orgUnit: {
-                select: {
-                  id: true,
-                  name: true,
-                  key: true,
-                  sortOrder: true,
-                },
-              },
-            },
-          },
+          orgUnits: { select: seasonPlacementSelect },
         },
       },
     },
   });
 
-  const mapped = (teams as (TeamRow & { sortOrder: number })[]).map((team) => {
-    const activeSeason = team.teamSeasons[0] ?? null;
-    const primaryOrgUnitLink = activeSeason?.orgUnits[0] ?? null;
+  const placements = teams.flatMap(team => {
+    const season = team.teamSeasons[0];
+    if (!season) return [];
+    const placement = scopedSeasonPlacements(input.tenantId, season.orgUnits);
+    const primary = placement.orgUnits.filter(link => link.isPrimary);
+    return [{ team, season, primaryId: !placement.ownershipConflict && primary.length === 1 ? primary[0].orgUnitId : null }];
+  });
+  // Keep the existing directory grouping contract. A missing, ambiguous,
+  // inaccessible or invalid primary returns null for the legacy category/
+  // design fallback. This does not consume or publish private review snapshots.
+  const units = placements.some(row => row.primaryId !== null)
+    ? await prisma.orgUnit.findMany({
+        where: { tenantId: input.tenantId, status: "ACTIVE", archivedAt: null },
+        select: { id: true, parentId: true, name: true, key: true, sortOrder: true },
+      })
+    : [];
+  const eligible = eligibleDirectoryUnits(units);
 
-    const orgUnit: PublicTeamOrgUnit | null = primaryOrgUnitLink
-      ? {
-          id: primaryOrgUnitLink.orgUnit.id,
-          name: primaryOrgUnitLink.orgUnit.name,
-          key: primaryOrgUnitLink.orgUnit.key,
-          sortOrder: primaryOrgUnitLink.orgUnit.sortOrder,
-          isPrimary: primaryOrgUnitLink.isPrimary,
-        }
+  const mapped = placements.map(({ team, season: activeSeason, primaryId }) => {
+    const unit = primaryId ? eligible.get(primaryId) : undefined;
+    const orgUnit: PublicTeamOrgUnit | null = unit
+      ? { id: unit.id, name: unit.name, key: unit.key, sortOrder: unit.sortOrder, isPrimary: true }
       : null;
-
     return {
       id: team.id,
       name: team.name,
@@ -326,7 +327,7 @@ export async function getPublicTeamDetail(
 ): Promise<PublicTeamDetail | null> {
   // TEAMCENTER-UX-01C: canonical current-season resolution — see
   // lib/teams/current-season.ts.
-  const seasonWhere = currentTeamSeasonWhere(input.seasonKey);
+  const seasonWhere = { ...currentTeamSeasonWhere(input.seasonKey), status: "ACTIVE", websiteVisible: true } as const;
 
   // ── Phase 1: Team + TeamSeason metadata ─────────────────────────────────
   // Member relations (playerSquadMembers / trainerTeamMembers) are intentionally
@@ -337,8 +338,10 @@ export async function getPublicTeamDetail(
     where: {
       slug: input.slug,
       tenantId: input.tenantId,
+      tenant: { status: "ACTIVE" },
       isActive: true,
       websiteVisible: true,
+      teamSeasons: { some: seasonWhere },
     },
     select: {
       id: true,
@@ -348,11 +351,7 @@ export async function getPublicTeamDetail(
       genderGroup: true,
       ageGroup: true,
       teamSeasons: {
-        where: {
-          status: "ACTIVE",
-          websiteVisible: true,
-          ...seasonWhere,
-        },
+        where: seasonWhere,
         orderBy: { createdAt: "desc" },
         take: 1,
         select: {
@@ -372,7 +371,8 @@ export async function getPublicTeamDetail(
 
   if (!team) return null;
 
-  const teamSeason = team.teamSeasons[0] ?? null;
+  const teamSeason = team.teamSeasons[0];
+  if (!teamSeason) return null;
 
   // ── Phase 2a: Squad ──────────────────────────────────────────────────────
   // Query is skipped entirely when squadWebsiteVisible = false.
@@ -383,6 +383,11 @@ export async function getPublicTeamDetail(
         .findMany({
           where: {
             teamSeasonId: teamSeason.id,
+            teamSeason: {
+              ...seasonWhere, squadWebsiteVisible: true,
+              team: { tenantId: input.tenantId, tenant: { status: "ACTIVE" }, isActive: true, websiteVisible: true },
+            },
+            person: { tenantId: input.tenantId, isActive: true },
             status: "ACTIVE",
             isWebsiteVisible: true,
           },
@@ -427,6 +432,11 @@ export async function getPublicTeamDetail(
         .findMany({
           where: {
             teamSeasonId: teamSeason.id,
+            teamSeason: {
+              ...seasonWhere, trainerTeamWebsiteVisible: true,
+              team: { tenantId: input.tenantId, tenant: { status: "ACTIVE" }, isActive: true, websiteVisible: true },
+            },
+            person: { tenantId: input.tenantId, isActive: true },
             status: "ACTIVE",
             isWebsiteVisible: true,
           },

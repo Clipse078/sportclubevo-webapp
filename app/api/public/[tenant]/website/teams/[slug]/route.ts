@@ -70,14 +70,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         { seasonKey: seasonKey ?? null },
       ),
     );
-  } catch (error) {
-    console.error("[public/[tenant]/website/teams/[slug]] GET failed:", error);
+  } catch {
+    console.error("[public/[tenant]/website/teams/[slug]] GET failed:");
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? "Technischer Fehler: " + error.message
-            : "Team Detail konnte nicht geladen werden.",
+        error: "Team Detail konnte nicht geladen werden.",
       },
       { status: 500 },
     );

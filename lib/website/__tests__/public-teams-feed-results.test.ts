@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   tenantFindUnique: vi.fn(),
   teamFindMany: vi.fn(),
   externalTeamFindMany: vi.fn(),
+  externalClubFindMany: vi.fn(),
   teamSeasonFindFirst: vi.fn(),
   matchEventFindMany: vi.fn(),
   teamExternalMappingFindFirst: vi.fn(),
@@ -38,6 +39,7 @@ vi.mock("@/lib/db/prisma", () => ({
     tenant: {
       findUnique: mocks.tenantFindUnique,
     },
+    externalClub: { findMany: mocks.externalClubFindMany },
     externalTeam: {
       findMany: mocks.externalTeamFindMany,
     },
@@ -152,6 +154,7 @@ function createCompletedMatchEvent(overrides: Record<string, unknown> = {}) {
         name: "Opponent FC",
         shortName: "Opp",
         alternativeName: null,
+        logoUrl: null, providerMappings: [], externalClub: {name:"Opponent Club",logoUrl:"https://cdn.example.com/opponent.png"},
       },
     },
     ...overrides,
@@ -191,11 +194,13 @@ describe("getPublicTeamDetail — results", () => {
     mocks.teamFindMany.mockResolvedValue([
       { id: TEAM_ID, shortName: "E1" },
     ]);
-    mocks.externalTeamFindMany.mockResolvedValue([
+    mocks.externalClubFindMany.mockResolvedValue([]);
+    mocks.externalTeamFindMany.mockImplementation(async (query) => query.where.providerMappings ? [] : [
       {
         id: "external-away-1",
         shortName: "Opp",
         logoUrl: null,
+        providerMappings: [],
         externalClub: {
           name: "Opponent Club",
           logoUrl: "https://cdn.example.com/opponent.png",
@@ -259,16 +264,19 @@ describe("getPublicTeamDetail — results", () => {
             name: "Host FC",
             shortName: null,
             alternativeName: null,
+            logoUrl: null, providerMappings: [], externalClub: {name:"Host Club",logoUrl:"https://cdn.example.com/host.png"},
           },
           awayExternalTeam: null,
         },
       }),
     ]);
-    mocks.externalTeamFindMany.mockResolvedValue([
+    mocks.externalClubFindMany.mockResolvedValue([]);
+    mocks.externalTeamFindMany.mockImplementation(async (query) => query.where.providerMappings ? [] : [
       {
         id: "external-home-1",
         shortName: null,
         logoUrl: null,
+        providerMappings: [],
         externalClub: {
           name: "Host Club",
           logoUrl: "https://cdn.example.com/host.png",

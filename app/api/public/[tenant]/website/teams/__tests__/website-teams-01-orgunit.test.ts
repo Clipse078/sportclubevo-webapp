@@ -24,6 +24,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const mocks = vi.hoisted(() => ({
   tenantFindFirst: vi.fn(),
   teamFindMany: vi.fn(),
+  orgUnitFindMany: vi.fn(),
   teamExternalMappingFindMany: vi.fn(),
 }));
 
@@ -31,6 +32,7 @@ vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     tenant: { findFirst: mocks.tenantFindFirst },
     team: { findMany: mocks.teamFindMany },
+    orgUnit: { findMany: mocks.orgUnitFindMany },
     teamExternalMapping: { findMany: mocks.teamExternalMappingFindMany },
   },
 }));
@@ -79,12 +81,7 @@ function makeTeamRow(overrides: Record<string, unknown> = {}) {
           {
             isPrimary: true,
             displayOrder: 0,
-            orgUnit: {
-              id: "org-aktive",
-              name: "Aktive",
-              key: "aktive",
-              sortOrder: 10,
-            },
+            orgUnitId: "org-aktive", tenantId: "tenant-fca", orgUnit: { tenantId: "tenant-fca" },
           },
         ],
       },
@@ -100,6 +97,12 @@ describe("GET /api/public/[tenant]/website/teams — OrgUnit grouping", () => {
     vi.clearAllMocks();
     mocks.tenantFindFirst.mockResolvedValue(ACTIVE_TENANT);
     mocks.teamFindMany.mockResolvedValue([]);
+    mocks.orgUnitFindMany.mockResolvedValue([
+      {id:"org-aktive",parentId:null,name:"Aktive",key:"aktive",sortOrder:10},
+      {id:"org-junioren",parentId:null,name:"Junioren",key:"junioren",sortOrder:20},
+      {id:"org-akt",parentId:null,name:"Aktive",key:"aktive",sortOrder:10},
+      {id:"org-jun",parentId:null,name:"Junioren",key:"junioren",sortOrder:20},
+    ]);
     mocks.teamExternalMappingFindMany.mockResolvedValue([]);
   });
 
@@ -121,7 +124,7 @@ describe("GET /api/public/[tenant]/website/teams — OrgUnit grouping", () => {
     const body = await res.json();
     expect(body.data.teams).toHaveLength(1);
     expect(body.data.teams[0].id).toBe("team-1");
-    expect(body.data.teams[0].displayName).toBe("1. Mannschaft 2025/26");
+    expect(body.data.teams[0].displayName).toBe("1. Mannschaft");
     expect(body.data.teams[0].season).toEqual({ key: "2025-26", name: "Saison 2025/26" });
   });
 
@@ -134,7 +137,9 @@ describe("GET /api/public/[tenant]/website/teams — OrgUnit grouping", () => {
     expect(call.where.websiteVisible).toBe(true);
     // Active-season filter: `some:` constraint on teamSeasons
     expect(call.where.teamSeasons).toBeDefined();
-    expect(call.where.teamSeasons).toHaveProperty("some");
+    expect(call.where.teamSeasons.some).toEqual({ status:"ACTIVE",websiteVisible:true,season:{isActive:true} });
+    expect(call.select.teamSeasons.where).toEqual(call.where.teamSeasons.some);
+    expect(call.where.tenant).toEqual({status:"ACTIVE"});
   });
 
   // 4. OrgUnit data is included in response
@@ -157,7 +162,7 @@ describe("GET /api/public/[tenant]/website/teams — OrgUnit grouping", () => {
       makeTeamRow({
         teamSeasons: [
           {
-            displayName: "U12 2025/26",
+            id: "season-u12", displayName: "U12 2025/26",
             shortName: null,
             season: { key: "2025-26", name: "Saison 2025/26" },
             orgUnits: [],
@@ -187,19 +192,14 @@ describe("GET /api/public/[tenant]/website/teams — OrgUnit grouping", () => {
         category: "JUNIOREN",
         teamSeasons: [
           {
-            displayName: "E4 2025/26",
+            id: "season-e4", displayName: "E4 2025/26",
             shortName: "E4",
             season: { key: "2025-26", name: "Saison 2025/26" },
             orgUnits: [
               {
                 isPrimary: true,
                 displayOrder: 0,
-                orgUnit: {
-                  id: "org-junioren",
-                  name: "Junioren",
-                  key: "junioren",
-                  sortOrder: 20,
-                },
+                orgUnitId: "org-junioren", tenantId: "tenant-fca", orgUnit: { tenantId: "tenant-fca" },
               },
             ],
           },
@@ -244,14 +244,14 @@ describe("GET /api/public/[tenant]/website/teams — OrgUnit grouping", () => {
         sortOrder: 0,
         teamSeasons: [
           {
-            displayName: "E4 2025/26",
+            id: "season-e4", displayName: "E4 2025/26",
             shortName: null,
             season: { key: "2025-26", name: "Saison 2025/26" },
             orgUnits: [
               {
                 isPrimary: true,
                 displayOrder: 0,
-                orgUnit: { id: "org-jun", name: "Junioren", key: "junioren", sortOrder: 20 },
+                orgUnitId: "org-jun", tenantId: "tenant-fca", orgUnit: { tenantId: "tenant-fca" },
               },
             ],
           },
@@ -263,14 +263,14 @@ describe("GET /api/public/[tenant]/website/teams — OrgUnit grouping", () => {
         sortOrder: 0,
         teamSeasons: [
           {
-            displayName: "1. Mannschaft 2025/26",
+            id: "season-active", displayName: "1. Mannschaft 2025/26",
             shortName: null,
             season: { key: "2025-26", name: "Saison 2025/26" },
             orgUnits: [
               {
                 isPrimary: true,
                 displayOrder: 0,
-                orgUnit: { id: "org-akt", name: "Aktive", key: "aktive", sortOrder: 10 },
+                orgUnitId: "org-akt", tenantId: "tenant-fca", orgUnit: { tenantId: "tenant-fca" },
               },
             ],
           },
@@ -282,6 +282,68 @@ describe("GET /api/public/[tenant]/website/teams — OrgUnit grouping", () => {
     // Aktive (sortOrder=10) should come before Junioren (sortOrder=20)
     expect(body.data.teams[0].id).toBe("team-aktive");
     expect(body.data.teams[1].id).toBe("team-junioren");
+  });
+
+
+  it("uses the same explicit season opt-in for list and nested selection", async () => {
+    await getTeams(makeRequest("seasonKey=2025-26"), makeParams());
+    const call = mocks.teamFindMany.mock.calls[0][0];
+    expect(call.where.teamSeasons.some).toEqual({status:"ACTIVE",websiteVisible:true,season:{key:"2025-26"}});
+    expect(call.select.teamSeasons.where).toEqual(call.where.teamSeasons.some);
+  });
+
+  it("keeps a public team with invalid grouping in the legacy design fallback without selecting foreign labels", async () => {
+    const base = makeTeamRow();
+    const primary = base.teamSeasons[0].orgUnits[0];
+    const foreign = {...primary, orgUnitId:"foreign-private",tenantId:"foreign",orgUnit:{tenantId:"foreign"}};
+    const mismatched = {...foreign, isPrimary:false, tenantId:"tenant-fca"};
+    const localSecond = {...primary,orgUnitId:"org-junioren"};
+    const variants = [
+      {id:"secondary-only", links:[{...primary,isPrimary:false}]},
+      {id:"ambiguous", links:[primary,localSecond]},
+      {id:"foreign-primary",links:[primary,foreign]},
+      {id:"foreign-secondary",links:[primary,mismatched]},
+      {id:"unowned",links:[{...primary,orgUnit:{tenantId:null}}]},
+      {id:"missing",links:[{...primary,orgUnitId:"missing-or-archived"}]},
+      {id:"orphan",links:[{...primary,orgUnitId:"orphan"}]},
+      {id:"cycle",links:[{...primary,orgUnitId:"cycle"}]},
+      {id:"private-label",links:[{...primary,orgUnitId:"private-label"}]},
+    ];
+    mocks.teamFindMany.mockResolvedValue([
+      ...variants.map(({id,links})=>makeTeamRow({id,teamSeasons:[{...base.teamSeasons[0],orgUnits:links}]})),
+      makeTeamRow({id:"valid",teamSeasons:[{...base.teamSeasons[0],orgUnits:[primary,{...localSecond,isPrimary:false}]}]}),
+      makeTeamRow({id:"no-visible-season",teamSeasons:[]}),
+    ]);
+    mocks.orgUnitFindMany.mockResolvedValue([
+      {id:"org-aktive",parentId:null,name:"Aktive",key:"aktive",sortOrder:10},
+      {id:"orphan",parentId:"foreign-private",name:"Orphan",key:"orphan",sortOrder:1},
+      {id:"cycle",parentId:"cycle",name:"Cycle",key:"cycle",sortOrder:1},
+      {id:"private-label",parentId:null,name:"private@example.test",key:"private-label",sortOrder:1},
+    ]);
+    const res=await getTeams(makeRequest(),makeParams());
+    expect(res.status).toBe(200);
+    const teams=(await res.json()).data.teams;
+    expect(teams).toHaveLength(variants.length+1);
+    for (const item of variants) expect(teams.find((t:{id:string})=>t.id===item.id).orgUnit).toBeNull();
+    expect(teams.find((t:{id:string})=>t.id==="valid").orgUnit.name).toBe("Aktive");
+    expect(JSON.stringify(teams)).not.toMatch(/foreign-private|private@example.test|missing-or-archived/);
+    expect(mocks.orgUnitFindMany).toHaveBeenCalledExactlyOnceWith({
+      where:{tenantId:"tenant-fca",status:"ACTIVE",archivedAt:null},
+      select:{id:true,parentId:true,name:true,key:true,sortOrder:true},
+    });
+    const links=mocks.teamFindMany.mock.calls[0][0].select.teamSeasons.select.orgUnits;
+    expect(links).toEqual({select:{tenantId:true,orgUnitId:true,isPrimary:true,displayOrder:true,orgUnit:{select:{tenantId:true}}}});
+  });
+
+  it("returns a generic failure instead of database details", async () => {
+    const log=vi.spyOn(console,"error").mockImplementation(()=>{});
+    try {
+      mocks.teamFindMany.mockRejectedValueOnce(Error("synthetic private database details"));
+      const response=await getTeams(makeRequest(),makeParams());
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({error:"Teams Feed konnte nicht geladen werden."});
+      expect(log).toHaveBeenCalledWith("[public/[tenant]/website/teams] GET failed:");
+    } finally {log.mockRestore();}
   });
 
   // 404 on unknown tenant
