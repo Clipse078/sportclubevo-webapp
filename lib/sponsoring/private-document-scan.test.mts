@@ -1,9 +1,9 @@
 import {beforeEach,test,expect,vi} from "vitest";
 import {createHash} from "node:crypto";
 import type {RecordByteScanner} from "../communication/record-attachment-scanner";
-const mocks=vi.hoisted(()=>({read:vi.fn(),write:vi.fn(),access:vi.fn(),session:vi.fn(),account:vi.fn()}));
+const mocks=vi.hoisted(()=>({read:vi.fn(),write:vi.fn(),audit:vi.fn(),transaction:vi.fn(),access:vi.fn(),session:vi.fn(),account:vi.fn()}));
 vi.mock("server-only",()=>({}));
-vi.mock("@/lib/db/prisma",()=>({prisma:{$queryRaw:mocks.read,$executeRaw:mocks.write,user:{findFirst:mocks.account}}}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{$queryRaw:mocks.read,$executeRaw:mocks.write,$transaction:mocks.transaction,user:{findFirst:mocks.account}}}));
 vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:mocks.session}));
 vi.mock("./sponsor-route-access",()=>({requireSponsorRouteAccess:mocks.access}));
 import {scanPendingSponsorDocument} from "./private-document-scan";
@@ -22,6 +22,7 @@ beforeEach(()=>{
   mocks.account.mockResolvedValue({id:"a"});
   mocks.read.mockResolvedValue([{payload,digest}]);
   mocks.write.mockResolvedValue(1);
+  mocks.transaction.mockImplementation(async run=>run({$executeRaw:mocks.write,user:{findFirst:mocks.account},auditLog:{create:mocks.audit}}));
 });
 test("missing scanner or privilege, impersonation and mismatched actor never fetch private bytes",async()=>{
   expect(await check(null)).toBe("unavailable");
@@ -60,8 +61,8 @@ test("only current pending bytes with valid evidence may transition and infectio
 });
 
 test("a role revoked during inspection cannot release the file",async()=>{
-  mocks.account.mockResolvedValueOnce({id:"a"}).mockResolvedValueOnce(null);
+  mocks.account.mockResolvedValueOnce({id:"a"}).mockResolvedValueOnce({id:"a"}).mockResolvedValueOnce(null);
   expect(await check()).toBe("unavailable");
-  expect(mocks.account).toHaveBeenCalledTimes(2);
+  expect(mocks.account).toHaveBeenCalledTimes(3);
   expect(mocks.write).not.toHaveBeenCalled();
 });

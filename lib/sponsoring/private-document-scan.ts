@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { scanBytes,validScannerId,type RecordByteScanner } from "@/lib/communication/record-attachment-scanner";
+import { writePrivateDocumentChange } from "./document-change";
 import { currentDocumentGrant, documentAccess } from "./document-access";
 
 // Trusted server integration only. Never accept a verdict, service destination
@@ -17,7 +18,7 @@ export async function scanPendingSponsorDocument(
     JOIN "SponsorOrganisation" s ON s.id=d.sponsor AND s."tenantId"=d.tenant
     WHERE d.tenant=${tenant} AND d.sponsor=${sponsor} AND d.id=${documentId}
       AND s.status='ACTIVE' AND d.archived IS NULL AND d.scan='PENDING'`;
-  if(!file)return "unavailable";
+  if(!file || !await currentDocumentGrant(tenant,access.userId))return "unavailable";
   let result;
   try {
     result=await scanBytes(scanner,expectedProvider,file.payload,"application/pdf",file.digest);
@@ -29,12 +30,16 @@ export async function scanPendingSponsorDocument(
   // Re-check scope and the exact payload after the asynchronous inspection.
   // A remote check may outlive an administrator's grant. Bypass only
   // the React request memo, never the membership and role query.
-  if(!await currentDocumentGrant(tenant,access.userId))return "unavailable";
-  const count=await prisma.$executeRaw`
-    UPDATE "SponsorPrivateDocument" d SET scan=${state},"scannedDigest"=${file.digest}
-    FROM "SponsorOrganisation" s
-    WHERE d.tenant=${tenant} AND d.sponsor=${sponsor} AND d.id=${documentId}
-      AND s.id=d.sponsor AND s."tenantId"=d.tenant AND s.status='ACTIVE'
-      AND d.archived IS NULL AND d.scan='PENDING' AND d.digest=${file.digest} AND d.payload=${file.payload}`;
-  return count===1?state:"unavailable";
+  try {
+    const changed=await writePrivateDocumentChange(tenant,access.userId,documentId,state==="CLEAN"?"scan_clean":"scan_rejected",tx=>tx.$executeRaw`
+      UPDATE "SponsorPrivateDocument" d SET scan=${state},"scannedDigest"=${file.digest}
+      FROM "SponsorOrganisation" s
+      WHERE d.tenant=${tenant} AND d.sponsor=${sponsor} AND d.id=${documentId}
+        AND s.id=d.sponsor AND s."tenantId"=d.tenant AND s.status='ACTIVE'
+        AND d.archived IS NULL AND d.scan='PENDING' AND d.digest=${file.digest} AND d.payload=${file.payload}`);
+    return changed==="changed"?state:"unavailable";
+  } catch {
+    // Retry with fresh evidence; never return clearance for a failed commit.
+    return "pending";
+  }
 }

@@ -11,7 +11,7 @@ export async function documentIndex(id:string,active:boolean){
   const [schema] = await prisma.$queryRaw<{ready:boolean;zone:string|null}[]>`SELECT
     (SELECT timezone FROM "Tenant" WHERE id=${access.tenant.id}) AS zone,
     to_regclass('public."SponsorPrivateDocument"') IS NOT NULL AS ready`;
-  if (!schema?.ready) return {ready:false as const};
+  if (!schema?.ready) return await currentDocumentGrant(access.tenant.id,access.userId)?{ready:false as const}:null;
   const rows = await prisma.$queryRaw<{id:string;title:string;category:string;bytes:number;created:Date;scan:string;verified:boolean;archived:Date|null}[]>
     `SELECT d.id,d.title,d.category,octet_length(d.payload) AS bytes,d.created,d.scan,d.archived,
       (d.scan='CLEAN' AND d."scannedDigest"=d.digest AND d.archived IS NULL AND s.status='ACTIVE') AS verified
@@ -19,7 +19,7 @@ export async function documentIndex(id:string,active:boolean){
       WHERE d.tenant=${access.tenant.id} AND d.sponsor=${id} ORDER BY d.created DESC,d.id`;
   // A navigation check can be cached for the request. Recheck the underlying
   // tenant grant after reading the document list before returning any titles.
-  if(rows.length && !await currentDocumentGrant(access.tenant.id,access.userId))return null;
+  if(!await currentDocumentGrant(access.tenant.id,access.userId))return null;
   const clock=clubAuditTime(schema.zone,true);
   const entries=rows.map(row=>({
     id:row.id,title:row.title,category:row.category,sizeKb:Math.ceil(row.bytes/1024),

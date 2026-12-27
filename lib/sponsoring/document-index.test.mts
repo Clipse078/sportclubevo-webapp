@@ -51,3 +51,11 @@ test("missing storage never triggers a document query",async()=>{
   expect(await documentIndex("s1",true)).toEqual({ready:false});
   expect(mocks.read).toHaveBeenCalledTimes(1);
 });
+
+test("withdrawn grant also hides an empty or unavailable document collection",async()=>{
+  mocks.grant.mockResolvedValue(false);
+  mocks.read.mockResolvedValueOnce([{ready:true}]).mockResolvedValueOnce([]);
+  expect(await documentIndex("s1",true)).toBeNull();
+  mocks.read.mockResolvedValueOnce([{ready:false}]);
+  expect(await documentIndex("s1",true)).toBeNull();
+});

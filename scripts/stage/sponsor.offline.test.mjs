@@ -8,7 +8,7 @@ import { scanPendingSponsorDocument } from "../../lib/sponsoring/private-documen
 import { documentIndex } from "../../lib/sponsoring/document-index";
 
 const auth = vi.hoisted(() => ({
-  tenant: "one", allowed: true, find: vi.fn(), read: vi.fn(), write: vi.fn(),
+  tenant: "one", allowed: true, find: vi.fn(), read: vi.fn(), write: vi.fn(), audit: vi.fn(), transaction: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/get-request-auth-session", () => ({
@@ -25,12 +25,14 @@ vi.mock("@/lib/db/prisma", () => ({
     user: { findFirst: async () => auth.allowed ? { id: "alpha" } : null },
     $queryRaw: auth.read,
     $executeRaw: auth.write,
+    $transaction: auth.transaction,
   },
 }));
 
 let db;
 beforeAll(async () => {
   db = await disposable(`
+    CREATE TABLE "DocumentAuditFixture" (tenant text, actor text, entity text, action text, metadata jsonb);
     CREATE TABLE "Tenant"(id text PRIMARY KEY, timezone text);
     INSERT INTO "Tenant" VALUES ('one','Europe/Zurich'),('two','UTC');
     CREATE TABLE "SponsorOrganisation"(id text PRIMARY KEY, "tenantId" text, status text);
@@ -44,6 +46,22 @@ beforeEach(async () => {
   auth.allowed = true;
   auth.read.mockReset().mockImplementation(bind(db).$queryRaw);
   auth.write.mockReset().mockImplementation(bind(db).$executeRaw);
+  auth.audit.mockReset().mockImplementation(async ({data})=>{
+    await db.query('INSERT INTO "DocumentAuditFixture" VALUES ($1,$2,$3,$4,$5)',
+      [data.tenantId,data.actorUserId,data.entityId,data.action,JSON.stringify(data.metadataJson)]);
+  });
+  auth.transaction.mockReset().mockImplementation(async (run,options)=>{
+    expect(options).toEqual({isolationLevel:"Serializable"});
+    await db.exec("SAVEPOINT document_change");
+    try {
+      const result=await run({$executeRaw:auth.write,user:{findFirst:async()=>auth.allowed?{id:"alpha"}:null},auditLog:{create:auth.audit}});
+      await db.exec("RELEASE SAVEPOINT document_change");
+      return result;
+    } catch (error) {
+      await db.exec("ROLLBACK TO SAVEPOINT document_change; RELEASE SAVEPOINT document_change");
+      throw error;
+    }
+  });
   auth.find.mockReset().mockImplementation(async ({ where }) => {
     const result = await db.query('SELECT id FROM "SponsorOrganisation" WHERE id=$1 AND "tenantId"=$2 AND status=$3',
       [where.id, where.tenantId, where.status]);
@@ -151,4 +169,26 @@ test("a concurrent archive after reading bytes prevents download", async () => {
     return result;
   });
   expect((await get(id)).status).toBe(404);
+});
+
+
+test("document history is minimal, append-only and a failed audit rolls back changes", async () => {
+  auth.audit.mockRejectedValueOnce(Error("fixture audit unavailable"));
+  expect(await post("add")).toBe(409);
+  expect((await documentIndex("s1",true)).entries).toEqual([]);
+  const id=await upload();
+  auth.audit.mockRejectedValueOnce(Error("fixture audit unavailable"));
+  expect(await scan(id,"CLEAN")).toBe("pending");
+  expect((await get(id)).status).toBe(404);
+  expect(await scan(id,"CLEAN")).toBe("CLEAN");
+  auth.audit.mockRejectedValueOnce(Error("fixture audit unavailable"));
+  expect(await post("archive",id)).toBe(409);
+  expect((await get(id)).status).toBe(200);
+  expect(await post("archive",id)).toBe(204);
+  expect(await post("archive",id)).toBe(409);
+  expect(await post("restore",id)).toBe(204);
+  const {rows}=await db.query('SELECT * FROM "DocumentAuditFixture"');
+  expect(rows).toEqual(["uploaded","scan_clean","archived","restored"].map(action=>({
+    tenant:"one",actor:"alpha",entity:id,action:`sponsor.document.${action}`,metadata:{outcome:"SUCCESS"}
+  })));
 });

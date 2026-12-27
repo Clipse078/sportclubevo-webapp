@@ -1,8 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { createHash } from "node:crypto";
 
-const mocks=vi.hoisted(()=>({grant:vi.fn(),read:vi.fn(),write:vi.fn(),access:vi.fn(),sponsor:vi.fn()}));
-vi.mock("@/lib/db/prisma",()=>({prisma:{$queryRaw:mocks.read,$executeRaw:mocks.write,sponsorOrganisation:{findFirst:mocks.sponsor}}}));
+const mocks=vi.hoisted(()=>({grant:vi.fn(),read:vi.fn(),write:vi.fn(),audit:vi.fn(),transaction:vi.fn(),access:vi.fn(),sponsor:vi.fn()}));
+vi.mock("server-only",()=>({}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{$queryRaw:mocks.read,$executeRaw:mocks.write,sponsorOrganisation:{findFirst:mocks.sponsor},$transaction:mocks.transaction}}));
 vi.mock("@/lib/sponsoring/document-access",()=>({currentDocumentGrant:mocks.grant,documentAccess:mocks.access}));
 import { GET, POST } from "../../app/(admin)/dashboard/sponsoring/[id]/documents/route";
 
@@ -13,6 +14,7 @@ const digest=createHash("sha256").update(payload).digest("hex");
 beforeEach(()=>{
   vi.resetAllMocks();
   mocks.grant.mockResolvedValue(true);
+  mocks.transaction.mockImplementation(async run=>run({$executeRaw:mocks.write,auditLog:{create:mocks.audit}}));
   mocks.access.mockResolvedValue({tenant:{id:"tenant"},userId:"admin"});
   mocks.sponsor.mockResolvedValue({id:"s1"});
 });
@@ -113,7 +115,7 @@ test("a revoked grant after body or payload loading cannot release or mutate a P
     req.headers.set("content-length",String((await req.clone().arrayBuffer()).byteLength));
     expect((await POST(req,context)).status).toBe(404);
   }
-  expect(mocks.grant.mock.calls).toEqual(Array(4).fill(["tenant","admin"]));
+  expect(mocks.grant.mock.calls.map(args=>args.slice(0,2))).toEqual(Array(4).fill(["tenant","admin"]));
   expect(mocks.write).not.toHaveBeenCalled();
 });
 
@@ -129,4 +131,10 @@ test("archival, sponsor deactivation or withdrawal of clearance while loading pr
   expect(query).not.toContain("payload");
   for(const part of ["s.status='ACTIVE'","d.archived IS NULL","d.scan='CLEAN'",'d."scannedDigest"=d.digest','d.digest='])
     expect(query).toContain(part);
+});
+
+test("revocation after final state query denies release",async()=>{
+  mocks.read.mockResolvedValueOnce([{payload,digest}]).mockResolvedValueOnce([{allowed:true}]);
+  mocks.grant.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  expect((await GET(new Request(url),context)).status).toBe(404);
 });
