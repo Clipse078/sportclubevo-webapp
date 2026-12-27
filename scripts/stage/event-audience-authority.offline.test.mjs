@@ -22,7 +22,7 @@ vi.mock("@/lib/db/prisma", () => ({ get prisma() { return m.db; } }));
 vi.mock("@/lib/dashboard/read-model/invalidate-audience", () => ({ notifyPersonalDashboardForClubEventAudience:m.invalidate }));
 vi.mock("@/lib/planning/load-club-event-planning-participants", () => ({ ensureClubEventParticipationResponses:m.reconcile }));
 vi.mock("@/lib/collaboration/resolve-tenant-key", () => ({ resolveTenantKeyForCollaboration: async () => "club" }));
-vi.mock("@/lib/collaboration/club-event/club-event-participation-audience-collaboration", () => ({ appendClubEventParticipationAudienceCollaboration: async (...args) => { m.collaboration(...args); return {}; } }));
+vi.mock("@/lib/collaboration/club-event/club-event-participation-audience-collaboration", () => ({ appendClubEventParticipationAudienceCollaboration: async (...args) => { await m.collaboration(...args); return {}; } }));
 vi.mock("../../lib/events/club-events-service", () => ({ ClubEventNotFoundError: class extends Error {} }));
 let fixture, db;
 const ctx = eventId => ({params:Promise.resolve({eventId})});
@@ -158,7 +158,9 @@ test("route and effective review obey exact membership, explicit denial, and pri
   m.user={id:"reader",activeTenantId:"club"};
   const view = await GET(req(),ctx("a"));
   expect(view.status).toBe(200); expect(view.headers.get("cache-control")).toBe("private, no-store");
-  expect((await view.json()).entries.filter(x=>x.referenceId).map(x=>x.id).sort()).toEqual(["a-team","a-valid"]);
+  const projection = await view.json();
+  expect(projection.canManage).toBe(false);
+  expect(projection.entries.filter(x=>x.referenceId).map(x=>x.id).sort()).toEqual(["a-team","a-valid"]);
   expect((await POST(req("POST",{kind:"PERSON",personId:"p3"}),ctx("a"))).status).toBe(403);
   m.user={id:"manager",activeTenantId:"club"};
   const denial=await db.userPermissionOverride.create({data:{userId:"manager",tenantId:"club",permissionId:P.EVENTS_MANAGE,effect:"DENY"}});
@@ -223,4 +225,23 @@ test("disposable audit writer failure rolls back a new audience entry", async ()
   } finally {
     await db.$executeRawUnsafe('ALTER TABLE "AuditLog" DROP CONSTRAINT "test_event_audience_audit_failure"');
   }
+});
+
+test("a committed audience write cannot return private labels after live read revocation", async () => {
+  m.user={id:"manager",activeTenantId:"club"};
+  const membership = { tenantId_userId: { tenantId:"club", userId:"manager" } };
+  m.collaboration.mockImplementationOnce(async () => {
+    await db.tenantMembership.update({where:membership,data:{isActive:false}});
+  });
+  try {
+    const result = await POST(req("POST",{kind:"PERSON",personId:"p2"}),ctx("b"));
+    expect(result.status).toBe(403);
+    expect(result.headers.get("cache-control")).toBe("private, no-store");
+    expect(await result.json()).toEqual({error:"Kein Zugriff."});
+    expect(await db.eventParticipationAudienceEntry.findFirst({where:{eventId:"b",personId:"p2"}})).not.toBeNull();
+  } finally { await db.tenantMembership.update({where:membership,data:{isActive:true}}); }
+  const repeated = await POST(req("POST",{kind:"PERSON",personId:"p2"}),ctx("b"));
+  expect(repeated.status).toBe(201);
+  expect((await repeated.json()).canManage).toBe(true);
+  expect(await db.eventParticipationAudienceEntry.count({where:{eventId:"b",personId:"p2"}})).toBe(1);
 });

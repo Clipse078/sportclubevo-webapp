@@ -54,12 +54,13 @@ function mockFetchCanonical() {
       return {
         ok: true,
         json: async () => ({
-          entries: [{ id: "e1", kind: "TEAM", label: "Junioren F2", referenceId: "team-f2" }],
+          canManage: true,
+            entries: [{ id: "e1", kind: "TEAM", label: "Junioren F2", referenceId: "team-f2" }],
         }),
       };
     }
     if (url.includes("/participation-audience")) {
-      return { ok: true, json: async () => ({ entries: [] }) };
+      return { ok: true, json: async () => ({ entries: [], canManage: true }) };
     }
     return { ok: true, json: async () => ({}) };
   });
@@ -88,7 +89,7 @@ describe("SCE-COLLAB-01C-R5 audience team options", () => {
     });
 
     const select = await screen.findByTestId("club-event-audience-team-select");
-    expect(select).toHaveTextContent("Junioren F2");
+    await waitFor(() => expect(select).toHaveTextContent("Junioren F2"));
     expect(select).not.toHaveTextContent("Archived Team");
   });
 
@@ -116,6 +117,7 @@ describe("SCE-COLLAB-01C-R5 audience team options", () => {
     );
 
     const select = await screen.findByTestId("club-event-audience-team-select");
+    await waitFor(() => expect(select).not.toBeDisabled());
     fireEvent.change(select, { target: { value: "team-f2" } });
     expect(select).toHaveValue("team-f2");
   });
@@ -132,7 +134,8 @@ describe("SCE-COLLAB-01C-R5 audience team options", () => {
       </IntlWrapper>,
     );
 
-    fireEvent.change(await screen.findByTestId("club-event-audience-team-select"), {
+    await waitFor(() => expect(screen.getByTestId("club-event-audience-team-select")).not.toBeDisabled());
+    fireEvent.change(screen.getByTestId("club-event-audience-team-select"), {
       target: { value: "team-f2" },
     });
     fireEvent.click(screen.getByTestId("contextual-club-event-audience-save"));
@@ -160,7 +163,7 @@ describe("SCE-COLLAB-01C-R5 audience team options", () => {
         return { ok: true, json: async () => [] };
       }
       if (String(input).includes("/participation-audience")) {
-        return { ok: true, json: async () => ({ entries: [] }) };
+        return { ok: true, json: async () => ({ entries: [], canManage: true }) };
       }
       return { ok: true, json: async () => ({}) };
     });

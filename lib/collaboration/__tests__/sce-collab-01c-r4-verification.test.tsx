@@ -129,6 +129,7 @@ describe("SCE-COLLAB-01C-R4 contextual audience UI", () => {
         return {
           ok: true,
           json: async () => ({
+            canManage: true,
             entries: [{ id: "e1", kind: "ROLE", label: "Vorstand", referenceId: "role-1" }],
             collaboration: {
               canCommunicate: true,
@@ -143,7 +144,7 @@ describe("SCE-COLLAB-01C-R4 contextual audience UI", () => {
         };
       }
       if (url.includes("/participation-audience")) {
-        return { ok: true, json: async () => ({ entries: [] }) };
+        return { ok: true, json: async () => ({ entries: [], canManage: true }) };
       }
       if (url.includes("/api/teams")) {
         return { ok: true, json: async () => ({ teams: [{ id: "team-1", name: "Junioren F2" }] }) };
@@ -244,7 +245,7 @@ describe("SCE-COLLAB-01C-R4 contextual audience UI", () => {
 
     renderImpact(impact!);
     fireEvent.click(screen.getByTestId("contextual-activity-change-configure-audience"));
-    await waitFor(() => screen.getByTestId("club-event-audience-team-select"));
+    await waitFor(() => expect(screen.getByTestId("club-event-audience-team-select")).not.toBeDisabled());
     fireEvent.change(screen.getByTestId("club-event-audience-team-select"), {
       target: { value: "team-1" },
     });
@@ -273,7 +274,7 @@ describe("SCE-COLLAB-01C-R4 contextual audience UI", () => {
 
     renderImpact(impact!);
     fireEvent.click(screen.getByTestId("contextual-activity-change-configure-audience"));
-    await waitFor(() => screen.getByTestId("club-event-audience-team-select"));
+    await waitFor(() => expect(screen.getByTestId("club-event-audience-team-select")).not.toBeDisabled());
     fireEvent.change(screen.getByTestId("club-event-audience-team-select"), {
       target: { value: "team-1" },
     });
@@ -288,7 +289,8 @@ describe("SCE-COLLAB-01C-R4 contextual audience UI", () => {
 
   it("R4-10 audience configuration is not part of activity change set", () => {
     const changeSet = buildClubEventActivityChangeSet(clubSnap(), clubSnap({ startTime: "20:30" }));
-    expect(changeSet.entries.some((e) => String(e.field).includes("AUDIENCE"))).toBe(false);
+    expect(changeSet).not.toBeNull();
+    expect(changeSet?.entries.some((e) => String(e.field).includes("AUDIENCE"))).toBe(false);
   });
 
   it("R4-21 opening/closing dialog does not scroll page", async () => {
@@ -360,6 +362,7 @@ describe("SCE-COLLAB-01C-R4 audience refresh lifecycle", () => {
         return {
           ok: true,
           json: async () => ({
+            canManage: true,
             entries: [{ id: "e1", kind: "ROLE", label: "Vorstand", referenceId: "role-1" }],
             collaboration: {
               ...initialImpact,
@@ -378,7 +381,7 @@ describe("SCE-COLLAB-01C-R4 audience refresh lifecycle", () => {
         };
       }
       if (url.includes("/participation-audience")) {
-        return { ok: true, json: async () => ({ entries: [] }) };
+        return { ok: true, json: async () => ({ entries: [], canManage: true }) };
       }
       if (url.includes("/api/teams")) {
         return { ok: true, json: async () => ({ teams: [{ id: "team-1", name: "Junioren F2" }] }) };
@@ -397,7 +400,7 @@ describe("SCE-COLLAB-01C-R4 audience refresh lifecycle", () => {
 
     expect(screen.getByTestId("contextual-activity-change-impact")).toHaveTextContent("20:30");
     fireEvent.click(screen.getByTestId("contextual-activity-change-configure-audience"));
-    await waitFor(() => screen.getByTestId("club-event-audience-team-select"));
+    await waitFor(() => expect(screen.getByTestId("club-event-audience-team-select")).not.toBeDisabled());
     fireEvent.change(screen.getByTestId("club-event-audience-team-select"), {
       target: { value: "team-1" },
     });
@@ -451,7 +454,7 @@ describe("SCE-COLLAB-01C-R4 audience refresh lifecycle", () => {
   it("R4-04 inline editor still available on page", async () => {
     mocks.fetchMock.mockResolvedValue({
       ok: true,
-      json: async () => ({ entries: [] }),
+      json: async () => ({ entries: [], canManage: true }),
     });
     global.fetch = mocks.fetchMock as typeof fetch;
 

@@ -35,7 +35,9 @@ export async function GET(_request: Request, context: RouteContext) {
 
   const { eventId } = await context.params;
   const entries = await listClubEventAudienceEntries(tenantId, eventId);
-  return json({ entries });
+  const access = await readLiveClubEventAudienceAccess(tenantId, userId);
+  if (!access.canView) return json({ error: "Kein Zugriff." }, 403);
+  return json({ entries, canManage: access.canManage });
 }
 
 export async function POST(request: Request, context: RouteContext) {
@@ -80,7 +82,9 @@ export async function POST(request: Request, context: RouteContext) {
           requestBody: body,
         })
       : {};
-    return json({ entries, ...collaborationPayload }, 201);
+    const access = await readLiveClubEventAudienceAccess(tenantId, userId);
+    if (!access.canView) return json({ error: "Kein Zugriff." }, 403);
+    return json({ entries, ...collaborationPayload, canManage: access.canManage }, 201);
   } catch (err) {
     if (err instanceof ClubEventAudienceAccessError) return json({ error: "Kein Zugriff." }, 403);
     if (err instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(err.code)) {

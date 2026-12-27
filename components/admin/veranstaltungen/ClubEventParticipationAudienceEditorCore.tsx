@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useRef,
   useState,
 } from "react";
 import { useTranslations } from "next-intl";
@@ -35,10 +36,14 @@ export type ClubEventParticipationAudienceEditorCoreHandle = {
   hasPendingSelection: () => boolean;
 };
 
-export const ClubEventParticipationAudienceEditorCore = forwardRef<
+function entryLabel(entry: AudienceEntry) {
+  return entry.referenceId.trim() ? formatClubEventParticipationAudienceEntryLabel(entry) : "Nicht mehr verfügbar";
+}
+
+const ClubEventParticipationAudienceEditorSession = forwardRef<
   ClubEventParticipationAudienceEditorCoreHandle,
   ClubEventParticipationAudienceEditorCoreProps
->(function ClubEventParticipationAudienceEditorCore(
+>(function ClubEventParticipationAudienceEditorSession(
   { eventId, disabled, interaction = "inline", onAudienceMutated },
   ref,
 ) {
@@ -53,7 +58,7 @@ export const ClubEventParticipationAudienceEditorCore = forwardRef<
   const size = 20;
   const query = entries.length > size ? filter.trim().toLocaleLowerCase() : "";
   const results = query
-    ? entries.filter(entry => formatClubEventParticipationAudienceEntryLabel(entry).toLocaleLowerCase().includes(query))
+    ? entries.filter(entry => entryLabel(entry).toLocaleLowerCase().includes(query))
     : entries;
   const offset = Math.min(page, Math.max(0, Math.ceil(results.length / size) - 1)) * size;
   const [teams, setTeams] = useState<TeamOption[]>([]);
@@ -61,28 +66,83 @@ export const ClubEventParticipationAudienceEditorCore = forwardRef<
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "denied" | "error">("loading");
+  const [serverCanManage, setServerCanManage] = useState(false);
+  const canManage = loadState === "ready" && serverCanManage && !disabled;
+  const readRequest = useRef<AbortController | null>(null);
+  const mounted = useRef(false);
+  const writing = useRef(false);
+
+  const clearPrivateState = useCallback((state: "loading" | "denied" | "error") => {
+    setEntries([]);
+    setTeams([]);
+    setTeamId("");
+    setFilter("");
+    setPage(0);
+    setServerCanManage(false);
+    setLoadState(state);
+  }, []);
+
   const reload = useCallback(async () => {
-    const res = await fetch(`/api/events/${eventId}/participation-audience`, { cache: "no-store" });
-    const data = (await res.json().catch(() => null)) as { entries?: AudienceEntry[] } | null;
-    if (res.ok && data?.entries) setEntries(data.entries);
-  }, [eventId]);
+    readRequest.current?.abort();
+    const request = new AbortController();
+    readRequest.current = request;
+    clearPrivateState("loading");
+    setError(null);
+    try {
+      const res = await fetch(`/api/events/${eventId}/participation-audience`, {
+        cache: "no-store", signal: request.signal,
+      });
+      const data = (await res.json().catch(() => null)) as { entries?: AudienceEntry[]; canManage?: boolean } | null;
+      if (request.signal.aborted) return;
+      if (res.status === 401 || res.status === 403) {
+        clearPrivateState("denied");
+      } else if (!res.ok || !Array.isArray(data?.entries)) {
+        clearPrivateState("error");
+      } else {
+        setEntries(data.entries);
+        setServerCanManage(data.canManage === true);
+        setLoadState("ready");
+      }
+    } catch {
+      if (!request.signal.aborted) clearPrivateState("error");
+    }
+  }, [eventId, clearPrivateState]);
 
   useEffect(() => {
+    mounted.current = true;
     void reload();
-    void fetch("/api/teams", { cache: "no-store" })
+    return () => { mounted.current = false; readRequest.current?.abort(); };
+  }, [reload]);
+
+  useEffect(() => {
+    if (!canManage) {
+      setTeams([]);
+      setTeamId("");
+      return;
+    }
+    const request = new AbortController();
+    void fetch("/api/teams", { cache: "no-store", signal: request.signal })
       .then(async (r) => {
         const data = await r.json().catch(() => null);
+        if (request.signal.aborted) return;
         if (!r.ok) {
           setTeams([]);
+          if (r.status === 401) clearPrivateState("denied");
+          else setError("Teams konnten nicht geladen werden.");
           return;
         }
         setTeams(parseTeamsListApiResponse(data));
       })
-      .catch(() => setTeams([]));
-  }, [reload]);
+      .catch(() => {
+        if (!request.signal.aborted) setError("Teams konnten nicht geladen werden.");
+      });
+    return () => request.abort();
+  }, [canManage, clearPrivateState]);
 
   async function addTeamAudience(): Promise<boolean> {
-    if (!teamId) return false;
+    if (!teamId || !canManage || writing.current) return false;
+    writing.current = true;
     setPending(true);
     setError(null);
     try {
@@ -96,22 +156,36 @@ export const ClubEventParticipationAudienceEditorCore = forwardRef<
         error?: string;
         entries?: AudienceEntry[];
         collaboration?: unknown;
+        canManage?: boolean;
       } | null;
+      if (!mounted.current) return false;
       if (!res.ok) {
+        if (res.status === 401 || res.status === 403) clearPrivateState("denied");
+        else if (res.status === 409) clearPrivateState("error");
         setError(data?.error ?? "Teilnehmerkreis konnte nicht gespeichert werden.");
         return false;
       }
-      if (data?.entries) setEntries(data.entries);
+      if (Array.isArray(data?.entries)) {
+        setEntries(data.entries);
+        setServerCanManage(data.canManage === true);
+      } else await reload();
+      if (!mounted.current) return false;
       applyMutationCollaboration(data, cycleRequested);
       setTeamId("");
       onAudienceMutated?.();
       return true;
+    } catch {
+      if (mounted.current) { clearPrivateState("error"); setError("Speichern nicht bestätigt. Bitte neu laden und prüfen."); }
+      return false;
     } finally {
-      setPending(false);
+      writing.current = false;
+      if (mounted.current) setPending(false);
     }
   }
 
   async function removeEntry(entryId: string) {
+    if (!canManage || writing.current) return;
+    writing.current = true;
     setPending(true);
     setError(null);
     try {
@@ -125,40 +199,53 @@ export const ClubEventParticipationAudienceEditorCore = forwardRef<
         error?: string;
         entries?: AudienceEntry[];
         collaboration?: unknown;
+        canManage?: boolean;
       } | null;
+      if (!mounted.current) return;
       if (!res.ok) {
+        if (res.status === 401 || res.status === 403) clearPrivateState("denied");
+        else if (res.status === 409) clearPrivateState("error");
         setError(data?.error ?? "Eintrag konnte nicht entfernt werden.");
         return;
       }
-      if (data?.entries) setEntries(data.entries);
-      else await reload();
+      if (Array.isArray(data?.entries)) {
+        setEntries(data.entries);
+        setServerCanManage(data.canManage === true);
+      } else await reload();
+      if (!mounted.current) return;
       applyMutationCollaboration(data, cycleRequested);
       onAudienceMutated?.();
+    } catch {
+      if (mounted.current) { clearPrivateState("error"); setError("Entfernen nicht bestätigt. Bitte neu laden und prüfen."); }
     } finally {
-      setPending(false);
+      writing.current = false;
+      if (mounted.current) setPending(false);
     }
   }
 
   useImperativeHandle(ref, () => ({
     savePendingSelection: () => addTeamAudience(),
-    hasPendingSelection: () => teamId.length > 0,
+    hasPendingSelection: () => canManage && teamId.length > 0,
   }));
 
   const showInlineAdd = interaction === "inline";
 
   return (
     <div className="space-y-3" data-testid="club-event-participation-audience-editor-core">
-      <p className="text-xs text-[var(--text-2)]">
-        Zielgruppe für Teilnahme/RSVP — Team, Org-Einheit, Rolle oder einzelne Person (kanonisches
-        Event-Modell).
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
+      {loadState === "loading" && <p role="status" className="text-sm text-[var(--text-2)]">Zielgruppe wird geladen …</p>}
+      {loadState === "denied" && <p role="status" className="text-sm text-[var(--text-2)]">Kein Zugriff auf die Zielgruppe.</p>}
+      {loadState === "error" && <p role="alert" className="text-sm text-[var(--text-2)]">Zielgruppe konnte nicht geladen werden.</p>}
+      {loadState === "ready" && !canManage && <p className="text-xs text-[var(--text-2)]">Nur lesen</p>}
+      {loadState !== "loading" && (
+        <button type="button" className="fca-button-secondary min-h-10" disabled={pending} onClick={() => void reload()}>Neu laden</button>
+      )}
+      {canManage && <div className="flex flex-wrap items-center gap-2">
         <label className="block min-w-[12rem] flex-1 space-y-1">
           <span className="fca-label text-xs">Team hinzufügen</span>
           <select
             className="fca-select min-h-[2.375rem] py-2 text-sm leading-normal"
             value={teamId}
-            disabled={disabled || pending || teams.length === 0}
+            disabled={pending || teams.length === 0}
             onChange={(e) => setTeamId(e.target.value)}
             data-testid="club-event-audience-team-select"
           >
@@ -176,14 +263,15 @@ export const ClubEventParticipationAudienceEditorCore = forwardRef<
           <button
             type="button"
             className="fca-button-secondary min-h-[2.375rem] self-end sm:self-auto"
-            disabled={disabled || pending || !teamId}
+            disabled={pending || !teamId}
             onClick={() => void addTeamAudience()}
             data-testid="club-event-audience-team-add"
           >
             Hinzufügen
           </button>
         ) : null}
-      </div>
+      </div>}
+      {loadState === "ready" && !entries.length && <p className="text-sm text-[var(--text-2)]">Keine Zielgruppe festgelegt.</p>}
       {entries.length > size && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <input type="search" className="min-w-0 w-full sm:w-auto grow rounded-lg border px-3 py-2"
@@ -208,8 +296,8 @@ export const ClubEventParticipationAudienceEditorCore = forwardRef<
               data-testid="club-event-audience-entry"
               data-audience-kind={entry.kind}
             >
-              <span className="min-w-0 break-words">{formatClubEventParticipationAudienceEntryLabel(entry)}</span>
-              {!disabled ? (
+              <span className="min-w-0 break-words">{entryLabel(entry)}</span>
+              {canManage ? (
                 <button
                   type="button"
                   className="text-xs text-[var(--destructive)] hover:underline"
@@ -231,4 +319,14 @@ export const ClubEventParticipationAudienceEditorCore = forwardRef<
       ) : null}
     </div>
   );
+});
+
+
+// Remount the private editor state when the event changes. A late response from
+// the previous event must not populate labels or invoke the new event callbacks.
+export const ClubEventParticipationAudienceEditorCore = forwardRef<
+  ClubEventParticipationAudienceEditorCoreHandle,
+  ClubEventParticipationAudienceEditorCoreProps
+>(function ClubEventParticipationAudienceEditorCore(props, ref) {
+  return <ClubEventParticipationAudienceEditorSession key={props.eventId} {...props} ref={ref} />;
 });

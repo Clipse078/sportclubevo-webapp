@@ -39,7 +39,9 @@ export async function DELETE(request: Request, context: RouteContext) {
           requestBody: body,
         })
       : {};
-    return json({ ok: true, entries, ...collaborationPayload });
+    const access = await readLiveClubEventAudienceAccess(tenantId, userId);
+    if (!access.canView) return json({ error: "Kein Zugriff." }, 403);
+    return json({ ok: true, entries, ...collaborationPayload, canManage: access.canManage });
   } catch (error) {
     if (error instanceof ClubEventAudienceAccessError) return json({ error: "Kein Zugriff." }, 403);
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {

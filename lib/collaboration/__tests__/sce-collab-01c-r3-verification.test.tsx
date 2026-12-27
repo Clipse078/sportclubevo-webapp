@@ -267,6 +267,7 @@ describe("SCE-COLLAB-01C-R3 audience lifecycle", () => {
         return {
           ok: true,
           json: async () => ({
+            canManage: true,
             entries: [{ id: "e1", kind: "ROLE", label: "Vorstand", referenceId: "role-1" }],
             collaboration: {
               ...initialImpact,
@@ -285,7 +286,7 @@ describe("SCE-COLLAB-01C-R3 audience lifecycle", () => {
         };
       }
       if (url.includes("/participation-audience")) {
-        return { ok: true, json: async () => ({ entries: [] }) };
+        return { ok: true, json: async () => ({ entries: [], canManage: true }) };
       }
       if (url.includes("/api/teams")) {
         return { ok: true, json: async () => ({ teams: [{ id: "team-1", name: "Junioren F2" }] }) };
@@ -302,7 +303,7 @@ describe("SCE-COLLAB-01C-R3 audience lifecycle", () => {
       </IntlWrapper>,
     );
 
-    await waitFor(() => expect(screen.getByTestId("club-event-audience-team-select")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId("club-event-audience-team-select")).not.toBeDisabled());
     fireEvent.change(screen.getByTestId("club-event-audience-team-select"), {
       target: { value: "team-1" },
     });
