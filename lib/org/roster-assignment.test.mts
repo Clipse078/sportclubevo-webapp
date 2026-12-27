@@ -203,3 +203,12 @@ test("confirmation is bound to the actual team context and previewed identities"
   expect((await saveRosterAssignment(scope, "player", ids, preview.revision, true)).ok).toBe(false);
   expect(f.addPlayer).not.toHaveBeenCalled();
 });
+
+test("assignment preview cannot be reused by a different actor or after a team-label change", async () => {
+  const preview = (await previewRosterAssignment(scope, "player", ids))!;
+  f.actor.mockResolvedValueOnce("other-editor");
+  expect((await saveRosterAssignment(scope, "player", ids, preview.revision, true)).ok).toBe(false);
+  f.tx.teamSeason.findFirst.mockResolvedValueOnce({ ...f.team, displayName: "Neuer Name" });
+  expect((await saveRosterAssignment(scope, "player", ids, preview.revision, true)).ok).toBe(false);
+  expect(f.addPlayer).not.toHaveBeenCalled();
+});

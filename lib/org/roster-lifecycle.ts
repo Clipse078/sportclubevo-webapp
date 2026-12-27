@@ -34,6 +34,10 @@ export type RosterChangePreview = {
 
 const validId = (value: unknown): value is string => typeof value === "string" && /^[\w-]{1,120}$/.test(value);
 
+function validScope(scope: Scope) {
+  return scope && validId(scope.tenantId) && validId(scope.seasonId) && validId(scope.teamSeasonId);
+}
+
 function validChange(change: RosterChange): boolean {
   if (!change || !validId(change.personId)) return false;
   if (change.role === "staff") return change.kind === "end" && Object.hasOwn(staffRoles, change.staffRole);
@@ -46,7 +50,7 @@ function teamScope(scope: Scope) {
   return {
     seasonId: scope.seasonId,
     status: "ACTIVE" as const,
-    team: { tenantId: scope.tenantId, isActive: true },
+    team: { tenantId: scope.tenantId, isActive: true, tenant: { status: "ACTIVE" as const } },
     ...currentTeamSeasonWhere(),
   };
 }
@@ -58,7 +62,7 @@ function sourceScope(scope: Scope, change: RosterChange) {
   };
 }
 
-async function inspect(db: Prisma.TransactionClient, scope: Scope, change: RosterChange) {
+async function inspect(db: Prisma.TransactionClient, scope: Scope, change: RosterChange, actor: string) {
   const where = sourceScope(scope, change);
   const effectiveOn = rosterEffectiveDate();
   if (change.role === "staff") {
@@ -73,8 +77,8 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, change: Roste
     const conflict = source.readDocuments || source.recordAttendance
       ? "Diese Staff-Zuweisung hat Zugriffsrechte. Bitte im Trainerteam verwalten." : undefined;
     const revision = createHash("sha256").update(JSON.stringify([
-      scope.tenantId, scope.seasonId, scope.teamSeasonId, change.personId, change.staffRole,
-      source.id, source.revision, source.teamSeason.displayName, conflict, effectiveOn,
+      scope.tenantId, scope.seasonId, scope.teamSeasonId, actor, change.personId, change.staffRole,
+      source.id, source.revision, source.teamSeason.teamId, source.teamSeason.displayName, conflict, effectiveOn,
     ])).digest("hex");
     return { kind: "staff" as const, source, staffRole: change.staffRole, conflict, revision, effectiveOn, otherTeams: [], target: undefined };
   }
@@ -95,6 +99,7 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, change: Roste
   let conflict = change.kind === "primary" && primary?.teamSeasonId === scope.teamSeasonId
     ? "Dieses Team ist bereits als Hauptteam festgelegt." : undefined;
   let otherTeams: string[] = [];
+  let otherRevisions: unknown[] = [];
   if (change.kind === "transfer") {
     if (change.targetId === scope.teamSeasonId || !source.person.isPlayer) return null;
     target = await db.teamSeason.findFirst({
@@ -120,24 +125,28 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, change: Roste
         teamSeason: teamScope(scope), teamSeasonId: { notIn: [scope.teamSeasonId, target.id] },
         status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] },
       },
-      select: { teamSeason: { select: { displayName: true } } },
+      select: { id: true, teamSeasonId: true, updatedAt: true, teamSeason: { select: { displayName: true } } },
     });
+    otherRevisions = other.map(row => [row.id, row.teamSeasonId, row.updatedAt, row.teamSeason.displayName]).sort();
     otherTeams = other.map(row => row.teamSeason.displayName).sort((a, b) => a.localeCompare(b, "de-CH"));
   }
 
   const revision = createHash("sha256").update(JSON.stringify([
-    scope.tenantId, scope.seasonId, scope.teamSeasonId, change.kind, change.role, change.personId,
-    source.id, source.status, source.updatedAt, source.teamSeason.displayName,
-    target?.id, target?.updatedAt, target?.displayName, target?.team.ageGroup, conflict, otherTeams, primary, effectiveOn,
+    scope.tenantId, scope.seasonId, scope.teamSeasonId, actor, change.kind, change.role, change.personId,
+    source.id, source.status, source.updatedAt, source.teamSeason.teamId, source.teamSeason.displayName,
+    source.person.isPlayer, source.person.dateOfBirth,
+    target?.id, target?.teamId, target?.updatedAt, target?.displayName, target?.team.ageGroup,
+    target?.season.startDate, target?.playerSquadMembers.map(row => row.id).sort(),
+    conflict, otherRevisions, primary, effectiveOn,
   ])).digest("hex");
   return { kind: "roster" as const, source, target, conflict, revision, effectiveOn, otherTeams, primary };
 }
 
 export async function previewRosterChange(scope: Scope, change: RosterChange): Promise<RosterChangePreview | null> {
-  if (!validChange(change)) return null;
+  if (!validScope(scope) || !validChange(change)) return null;
   const actor = await rosterActor(scope.tenantId, true);
   if (!actor) return null;
-  const preview = await inspect(prisma, scope, change);
+  const preview = await inspect(prisma, scope, change, actor);
   if (!preview || await rosterActor(scope.tenantId, true) !== actor) return null;
   return {
     sourceName: preview.source.teamSeason.displayName, targetName: preview.target?.displayName,
@@ -150,12 +159,12 @@ export async function previewRosterChange(scope: Scope, change: RosterChange): P
 
 export async function saveRosterChange(scope: Scope, change: RosterChange, revision: string, confirmed: boolean) {
   const failure = { ok: false as const, message: "Änderung nicht gespeichert. Bitte eine neue Vorschau laden." };
-  if (!validChange(change) || confirmed !== true || typeof revision !== "string" || !/^[a-f0-9]{64}$/.test(revision)) return failure;
+  if (!validScope(scope) || !validChange(change) || confirmed !== true || typeof revision !== "string" || !/^[a-f0-9]{64}$/.test(revision)) return failure;
   const actor = await rosterActor(scope.tenantId, true);
   if (!actor) return failure;
   try {
     const teams = await prisma.$transaction(async tx => {
-      const preview = await inspect(tx, scope, change);
+      const preview = await inspect(tx, scope, change, actor);
       if (!preview || preview.conflict || revision !== preview.revision) return null;
       if (await liveRosterActor(tx, scope.tenantId, actor, true) !== actor) return null;
       const { tenantId, teamSeasonId, seasonId } = scope;

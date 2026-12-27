@@ -47,13 +47,13 @@ function mutableTeam(db: Prisma.TransactionClient, scope: Scope) {
       id: scope.teamSeasonId, seasonId: scope.seasonId, status: "ACTIVE",
       team: { tenantId: scope.tenantId, isActive: true, tenant: { status: "ACTIVE" as const } }, ...currentTeamSeasonWhere(),
     },
-    select: { id: true, teamId: true, team: { select: { ageGroup: true } }, season: { select: { startDate: true } } },
+    select: { id: true, teamId: true, displayName: true, updatedAt: true, team: { select: { ageGroup: true } }, season: { select: { startDate: true } } },
   });
 }
 
 type Team = NonNullable<Awaited<ReturnType<typeof mutableTeam>>>;
 function teamRevision(team: Team) {
-  return [team.id, team.teamId, team.team.ageGroup, team.season.startDate.toISOString()];
+  return [team.id, team.teamId, team.displayName, team.updatedAt, team.team.ageGroup, team.season.startDate.toISOString()];
 }
 async function stillCurrent(scope: Scope, team: Team) {
   const current = await mutableTeam(prisma, scope);
@@ -75,7 +75,7 @@ function eligible(team: Team, birthDate: Date | null) {
   }).ok;
 }
 
-async function inspect(db: Prisma.TransactionClient, scope: Scope, team: Team, picked: Selection) {
+async function inspect(db: Prisma.TransactionClient, scope: Scope, team: Team, picked: Selection, actor: string) {
   const { role, ids, placement } = picked;
   if (placement && !await supportsRosterPrimary(db)) return null;
   const people = await db.person.findMany({
@@ -108,7 +108,7 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, team: Team, p
   }).sort((a, b) => a.name.localeCompare(b.name, "de-CH") || a.id.localeCompare(b.id));
   const effectiveOn = rosterEffectiveDate();
   const revision = createHash("sha256").update(JSON.stringify([
-    scope.tenantId, scope.seasonId, teamRevision(team), role, ids, placement, effectiveOn,
+    scope.tenantId, scope.seasonId, actor, teamRevision(team), role, ids, placement, effectiveOn,
     // Bind the previewed identity and eligibility context; only the digest is
     // returned, never the private birth date or contact fields.
     people.map(p => [p.id, p.firstName, p.lastName, p.displayName, p.dateOfBirth?.toISOString() ?? null]).sort(),
@@ -161,7 +161,7 @@ export async function previewRosterAssignment(scope: Scope, role: RosterRole, id
   if (!actor) return null;
   const team = await mutableTeam(prisma, scope);
   if (!team) return null;
-  const preview = await inspect(prisma, scope, team, picked);
+  const preview = await inspect(prisma, scope, team, picked, actor);
   if (!preview || !await stillCurrent(scope, team) || await rosterActor(scope.tenantId, true) !== actor) return null;
   return { ...preview, rows: preview.rows.map(({ primaryTeam, ...row }) => ({
     ...row, ...(primaryTeam ? { primaryTeam: { name: primaryTeam.name } } : {}),
@@ -206,7 +206,7 @@ export async function saveRosterAssignment(
     const result = await prisma.$transaction(async tx => {
       const team = await mutableTeam(tx, scope);
       if (!team) return null;
-      const preview = await inspect(tx, scope, team, picked);
+      const preview = await inspect(tx, scope, team, picked, actor);
       if (!preview || preview.revision !== revision || preview.rows.some(row => row.conflict)) return null;
       if (await liveRosterActor(tx, scope.tenantId, actor, true) !== actor) return null;
 

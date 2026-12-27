@@ -26,11 +26,14 @@ export async function readRosterPrimaries(db: Db, scope: SeasonScope, personIds:
   if (personIds.length === 0) return [];
   return db.$queryRaw<RosterPrimary[]>`
     SELECT member."personId", member."teamSeasonId", season."teamId", season."displayName" AS name,
-      (team."isActive" AND season."status" = 'ACTIVE') AS available
+      (team."isActive" AND season."status" = 'ACTIVE'
+        AND tenant."status" = 'ACTIVE' AND person."isActive" AND person."isPlayer"
+        AND member."status" IN ('ACTIVE', 'ABSENT', 'INJURED')) AS available
     FROM "PlayerSquadMember" member
     JOIN "Person" person ON person.id = member."personId" AND person."tenantId" = ${scope.tenantId}
     JOIN "TeamSeason" season ON season.id = member."teamSeasonId" AND season."seasonId" = ${scope.seasonId}
     JOIN "Team" team ON team.id = season."teamId" AND team."tenantId" = ${scope.tenantId}
+    JOIN "Tenant" tenant ON tenant.id = team."tenantId"
     WHERE member."rosterPrimarySeasonId" = ${scope.seasonId}
       AND member."personId" IN (${Prisma.join(personIds)})`;
 }
@@ -50,12 +53,13 @@ export async function assignRosterPrimary(db: Prisma.TransactionClient, scope: S
   const updated = await db.$executeRaw`
     UPDATE "PlayerSquadMember" member
     SET "rosterPrimarySeasonId" = ${scope.seasonId}, "updatedAt" = clock_timestamp()
-    FROM "Person" person, "TeamSeason" season, "Team" team, "Season" period
+    FROM "Person" person, "TeamSeason" season, "Team" team, "Season" period, "Tenant" tenant
     WHERE person.id = member."personId" AND person."tenantId" = ${scope.tenantId}
       AND person."isActive" AND person."isPlayer"
       AND season.id = member."teamSeasonId" AND season."seasonId" = ${scope.seasonId} AND season."status" = 'ACTIVE'
       AND period.id = season."seasonId" AND period."isActive"
       AND team.id = season."teamId" AND team."tenantId" = ${scope.tenantId} AND team."isActive"
+      AND tenant.id = team."tenantId" AND tenant."status" = 'ACTIVE'
       AND member."personId" = ${scope.personId} AND member."teamSeasonId" = ${scope.teamSeasonId}
       AND member."status" IN ('ACTIVE', 'ABSENT', 'INJURED')`;
   if (updated !== 1) throw new Error("Primary team assignment changed");

@@ -47,7 +47,7 @@ beforeEach(() => {
   f.primaries.mockResolvedValue([]);
   f.tx.teamSeason.findFirst.mockResolvedValue(f.target);
   f.tx.playerSquadMember.findFirst.mockResolvedValue(f.source);
-  f.tx.playerSquadMember.findMany.mockResolvedValue([{ teamSeason: { displayName: "Gelb" } }]);
+  f.tx.playerSquadMember.findMany.mockResolvedValue([{ id: "other-entry", teamSeasonId: "yellow-season", updatedAt: f.source.updatedAt, teamSeason: { displayName: "Gelb" } }]);
   f.tx.trainerTeamMember.findFirst.mockResolvedValue(f.source);
   f.tx.playerSquadMember.updateMany.mockResolvedValue({ count: 1 });
   f.tx.trainerTeamMember.updateMany.mockResolvedValue({ count: 1 });
@@ -66,11 +66,11 @@ test("previews one exact seasonal role, protects other tenants and flags an exis
   expect(f.tx.playerSquadMember.findFirst).toHaveBeenCalledWith(expect.objectContaining({
     where: { teamSeasonId: "red-season", personId: "p1", person: { tenantId: "club", isActive: true },
       status: { in: ["ACTIVE", "INJURED", "ABSENT"] },
-      teamSeason: { seasonId: "s26", status: "ACTIVE", team: { tenantId: "club", isActive: true }, season: { isActive: true } } },
+      teamSeason: { seasonId: "s26", status: "ACTIVE", team: { tenantId: "club", isActive: true, tenant: { status: "ACTIVE" } }, season: { isActive: true } } },
   }));
   expect(f.tx.teamSeason.findFirst).toHaveBeenCalledWith(expect.objectContaining({
     where: { id: "blue-season", teamId: { not: "red" }, seasonId: "s26", status: "ACTIVE",
-      team: { tenantId: "club", isActive: true }, season: { isActive: true } },
+      team: { tenantId: "club", isActive: true, tenant: { status: "ACTIVE" } }, season: { isActive: true } },
   }));
   f.tx.teamSeason.findFirst.mockResolvedValueOnce(null);
   expect(await previewRosterChange(scope, transfer)).toBeNull();
@@ -103,7 +103,7 @@ test("archives only the selected trainer role, preserving players and other seas
   expect(f.tx.trainerTeamMember.updateMany).toHaveBeenCalledWith({
     where: { id: "source-entry", personId: "p1", teamSeasonId: "red-season", status: "ACTIVE", updatedAt: f.source.updatedAt,
       person: { tenantId: "club", isActive: true },
-      teamSeason: { seasonId: "s26", status: "ACTIVE", team: { tenantId: "club", isActive: true }, season: { isActive: true } } },
+      teamSeason: { seasonId: "s26", status: "ACTIVE", team: { tenantId: "club", isActive: true, tenant: { status: "ACTIVE" } }, season: { isActive: true } } },
     data: { status: "ARCHIVED", isWebsiteVisible: false },
   });
   expect(f.tx.playerSquadMember.updateMany).not.toHaveBeenCalled();
@@ -136,7 +136,7 @@ test("ends one unprivileged staff assignment using the canonical operation and a
     where: {
       role: "EQUIPMENT", personId: "p1", teamSeasonId: "red-season",
       person: { tenantId: "club", isActive: true },
-      teamSeason: { seasonId: "s26", status: "ACTIVE", team: { tenantId: "club", isActive: true }, season: { isActive: true } },
+      teamSeason: { seasonId: "s26", status: "ACTIVE", team: { tenantId: "club", isActive: true, tenant: { status: "ACTIVE" } }, season: { isActive: true } },
     },
   }));
   expect(await saveRosterChange(scope, endStaff, preview.revision, false)).toMatchObject({ ok: false });
@@ -191,4 +191,28 @@ test("makes a separate primary transfer explicit before invoking the canonical t
   expect(preview).toMatchObject({ sourceIsPrimary: true, primaryName: "Rot", targetName: "Blau" });
   expect((await saveRosterChange(scope, transfer, preview.revision, true)).ok).toBe(true);
   expect(f.transfer).toHaveBeenCalledWith(expect.anything(), expect.anything(), f.tx, true);
+});
+
+test("rejects a malformed scope before evaluating any private read or write", async () => {
+  const invalid = { ...scope, tenantId: "club/elsewhere" };
+  expect(await previewRosterChange(invalid, transfer)).toBeNull();
+  expect(await saveRosterChange(invalid, transfer, "0".repeat(64), true)).toMatchObject({ ok: false });
+  expect(f.actor).not.toHaveBeenCalled();
+  expect(f.tx.playerSquadMember.findFirst).not.toHaveBeenCalled();
+});
+
+test("transfer confirmations bind the actor, birth/season context and other roster identity, not just names", async () => {
+  const preview = (await previewRosterChange(scope, transfer))!;
+  expect(JSON.stringify(preview)).not.toMatch(/2000-01-01|yellow-season|other-entry/);
+  f.actor.mockResolvedValueOnce("other-editor");
+  expect(await saveRosterChange(scope, transfer, preview.revision, true)).toMatchObject({ ok: false });
+  f.tx.playerSquadMember.findFirst.mockResolvedValueOnce({ ...f.source,
+    person: { ...f.source.person, dateOfBirth: new Date("2001-01-01") } });
+  expect(await saveRosterChange(scope, transfer, preview.revision, true)).toMatchObject({ ok: false });
+  f.tx.teamSeason.findFirst.mockResolvedValueOnce({ ...f.target, season: { startDate: new Date("2026-08-01") } });
+  expect(await saveRosterChange(scope, transfer, preview.revision, true)).toMatchObject({ ok: false });
+  f.tx.playerSquadMember.findMany.mockResolvedValueOnce([{ id: "replaced-entry", teamSeasonId: "yellow-season-2",
+    updatedAt: f.source.updatedAt, teamSeason: { displayName: "Gelb" } }]);
+  expect(await saveRosterChange(scope, transfer, preview.revision, true)).toMatchObject({ ok: false });
+  expect(f.transfer).not.toHaveBeenCalled();
 });
