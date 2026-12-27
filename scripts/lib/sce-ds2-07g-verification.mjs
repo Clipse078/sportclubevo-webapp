@@ -3,6 +3,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import ts from "typescript";
 import { evaluateRepository } from "./sce-ds2-07b-route-governance.mjs";
 import {
   EVIDENCE_CONTRACT_VERSION,
@@ -14,9 +15,9 @@ import {
 const ROOT = process.cwd();
 
 export const MODULE_TEST_PERSONA = {
-  administration: "FCA club admin (it@fcallschwil.ch)",
-  "tenant-admin": "Platform superadmin (hello@tulip-digital.ch)",
-  dashboard: "FCA club admin (it@fcallschwil.ch)",
+  administration: "Synthetic Tenant Admin",
+  "tenant-admin": "Synthetic SCE Superadmin",
+  dashboard: "Synthetic Tenant Admin",
   finance: "Finance workspace editor",
   wochenplaner: "Planning allocations viewer",
   training: "Training workspace editor",
@@ -31,8 +32,8 @@ export const MODULE_TEST_PERSONA = {
   aufgaben: "Tasks workspace editor",
   infoboard: "Infoboard designer",
   vereinsleitung: "Vereinsleitung governance editor",
-  settings: "FCA club admin (it@fcallschwil.ch)",
-  workspace: "FCA club admin (it@fcallschwil.ch)",
+  settings: "Synthetic Tenant Admin",
+  workspace: "Synthetic Tenant Admin",
 };
 
 const PERMISSION_FALLBACK = {
@@ -80,25 +81,46 @@ function readPageBlob(sourceFile) {
   return blob;
 }
 
-export function extractRequiredPermissions(sourceFile) {
+// Resolve static permission constants in both the canonical page and its
+// ancestors. Parsing calls avoids matching commented examples or imports.
+const permissionCatalogue = new Map(
+  [...readFileSync(join(ROOT, "lib/permissions/permissions.ts"), "utf8").matchAll(
+    /^\s*([A-Z][A-Z0-9_]*):\s*"([^"]+)",/gm,
+  )].map(match => [match[1], match[2]]),
+);
+const guards = new Set(["requirePermission", "requireAnyPermission", "requireAllPermission",
+  "requireAllPermissions", "requirePlatformPagePermission"]);
+
+function inspectedGuards(sourceFile) {
   const blob = readPageBlob(sourceFile);
   const found = new Set();
-  for (const match of blob.matchAll(
-    /require(?:Any|All)?Permission\(\s*(?:\[([^\]]+)\]|"([^"]+)"|'([^']+)')/g,
-  )) {
-    const list = match[1];
-    if (list) {
-      for (const item of list.matchAll(/"([^"]+)"|'([^']+)'/g)) {
-        found.add(item[1] ?? item[2]);
-      }
-    } else if (match[2] || match[3]) {
-      found.add(match[2] ?? match[3]);
+  let platform = false;
+  const source = ts.createSourceFile(sourceFile, blob, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  function add(node) {
+    if (!node) return;
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) found.add(node.text);
+    else if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) &&
+        node.expression.text === "PERMISSIONS") {
+      const key = permissionCatalogue.get(node.name.text);
+      if (key) found.add(key);
+    } else if (ts.isArrayLiteralExpression(node)) {
+      for (const item of node.elements) add(item);
     }
   }
-  if (found.size > 0) {
-    return [...found].sort();
+  function visit(node) {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && guards.has(node.expression.text)) {
+      if (node.expression.text === "requirePlatformPagePermission") platform = true;
+      add(node.arguments[0]);
+    }
+    ts.forEachChild(node, visit);
   }
-  return null;
+  visit(source);
+  return { found: [...found].sort(), platform };
+}
+
+export function extractRequiredPermissions(sourceFile) {
+  const { found } = inspectedGuards(sourceFile);
+  return found.length ? found : null;
 }
 
 export function inferPageArchetype(sourceFile, intercept) {
@@ -190,7 +212,10 @@ export function buildVerificationMatrix({ evidenceBySource = {}, authenticatedBr
     const evidence = evidenceBySource[entry.sourceFile] ?? null;
     const permissions = inferPermissions(entry.module, entry.sourceFile);
     const archetype = inferPageArchetype(entry.sourceFile, entry.intercept);
-    const persona = operationPersonas.get(entry.sourceFile) ?? inferTestPersona(entry.module);
+    const persona = operationPersonas.get(entry.sourceFile) ??
+      (inspectedGuards(entry.sourceFile).platform ? "Synthetic SCE Superadmin (global context)" :
+        permissions.some(key => key === "billing.view" || key === "billing.manage") ? "Synthetic SCE Superadmin (platform billing permission)" :
+          inferTestPersona(entry.module));
     const automated = entry.architecture === "CANONICAL" ? "PASSED" : "PENDING";
     const dimensions = evidence ? extractDimensions(evidence) : null;
     const channels = dimensions

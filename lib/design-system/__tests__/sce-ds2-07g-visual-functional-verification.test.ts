@@ -50,6 +50,25 @@ describe("SCE-DS2-07G visual and functional verification", () => {
     },
   );
 
+  it("records the canonical platform-only user creation guard rather than a tenant admin hint", () => {
+    const row = SCE_DS2_07G_VERIFICATION_MATRIX.find(entry => entry.urlPattern === "/dashboard/users/new");
+    expect(row).toMatchObject({
+      requiredPermissions: expect.arrayContaining(["users.manage"]),
+      testPersona: "Synthetic SCE Superadmin (global context)",
+    });
+    expect(row?.requiredPermissions).not.toContain("admin.access");
+    expect(row?.authenticatedVisual).toBe("PENDING");
+  });
+
+  it("does not substitute tenant administration for platform billing and uses synthetic personas", () => {
+    const billing = SCE_DS2_07G_VERIFICATION_MATRIX.find(entry => entry.urlPattern === "/dashboard/admin/commercial/billing");
+    expect(billing).toMatchObject({
+      requiredPermissions: expect.arrayContaining(["billing.view"]),
+      testPersona: "Synthetic SCE Superadmin (platform billing permission)",
+    });
+    expect(SCE_DS2_07G_VERIFICATION_MATRIX.every(row => !row.testPersona.includes("@"))).toBe(true);
+  });
+
   it("uses the batch-9 evidence contract in the matrix summary", () => {
     expect(SCE_DS2_07G_VERIFICATION_SUMMARY.evidenceContractVersion).toBe(
       SCE_DS2_07G_EVIDENCE_CONTRACT_VERSION,

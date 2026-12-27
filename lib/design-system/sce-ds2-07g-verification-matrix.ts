@@ -15,7 +15,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -43,7 +43,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "dashboard.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -71,7 +71,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -154,7 +154,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -180,9 +180,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/branding/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "users.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "form",
     "intercept": false,
     "parallelSlot": null,
@@ -208,9 +208,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -236,9 +236,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/contracts/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -264,9 +264,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/contracts/[contractKey]/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -292,9 +292,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/contracts/new/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "form",
     "intercept": false,
     "parallelSlot": null,
@@ -320,9 +320,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/customers/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -348,9 +348,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/customers/[customerKey]/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -376,9 +376,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/customers/new/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "form",
     "intercept": false,
     "parallelSlot": null,
@@ -404,9 +404,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/invoices/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -432,9 +432,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/invoices/[invoiceKey]/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -460,9 +460,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/invoices/new/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "form",
     "intercept": false,
     "parallelSlot": null,
@@ -488,9 +488,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/operations/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -516,9 +516,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/reconciliation/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -544,9 +544,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/reconciliation/imports/[importKey]/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "billing.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -572,9 +572,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/settings/page.tsx",
     "module": "settings",
     "requiredPermissions": [
-      "settings.view"
+      "billing.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -600,9 +600,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/settings/legal-entities/[entityKey]/page.tsx",
     "module": "settings",
     "requiredPermissions": [
-      "settings.view"
+      "billing.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -628,9 +628,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/settings/legal-entities/new/page.tsx",
     "module": "settings",
     "requiredPermissions": [
-      "settings.view"
+      "billing.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (platform billing permission)",
     "pageArchetype": "form",
     "intercept": false,
     "parallelSlot": null,
@@ -656,9 +656,10 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/facilities/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "facilities.manage",
+      "facilities.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -684,9 +685,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/integrations/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "tenants.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -712,9 +713,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/integrations/sfv/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "tenants.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "form",
     "intercept": false,
     "parallelSlot": null,
@@ -740,7 +741,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/people-access/page.tsx",
     "module": "persons",
     "requiredPermissions": [
-      "people.view"
+      "users.manage",
+      "users.view"
     ],
     "testPersona": "People & access administrator",
     "pageArchetype": "list",
@@ -768,7 +770,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/people-access/new/page.tsx",
     "module": "persons",
     "requiredPermissions": [
-      "people.view"
+      "users.invite",
+      "users.manage"
     ],
     "testPersona": "People & access administrator",
     "pageArchetype": "form",
@@ -796,9 +799,10 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/tenants/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "tenants.manage",
+      "tenants.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -824,9 +828,10 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/tenants/[tenantSlug]/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "tenants.manage",
+      "tenants.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -852,9 +857,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/tenants/new/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "tenants.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "form",
     "intercept": false,
     "parallelSlot": null,
@@ -880,9 +885,10 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/users/[userId]/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "users.manage",
+      "users.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -910,7 +916,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -938,7 +944,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -966,7 +972,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -994,7 +1000,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -1022,7 +1028,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -1216,7 +1222,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/aufgaben/neu/page.tsx",
     "module": "aufgaben",
     "requiredPermissions": [
-      "tasks.view"
+      "tasks.create"
     ],
     "testPersona": "Tasks workspace editor",
     "pageArchetype": "workspace-hub",
@@ -1804,7 +1810,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/competitions/page.tsx",
     "module": "tournaments",
     "requiredPermissions": [
-      "tournaments.view"
+      "competitions.manage",
+      "competitions.view"
     ],
     "testPersona": "Tournaments workspace editor",
     "pageArchetype": "list",
@@ -1834,7 +1841,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "dashboard.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -1862,7 +1869,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "dashboard.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -1883,6 +1890,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/events/page.tsx",
     "module": "events",
     "requiredPermissions": [
+      "events.manage",
       "events.view"
     ],
     "testPersona": "Events workspace editor",
@@ -1911,7 +1919,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/events/import/page.tsx",
     "module": "events",
     "requiredPermissions": [
-      "events.view"
+      "events.import",
+      "events.manage"
     ],
     "testPersona": "Events workspace editor",
     "pageArchetype": "planning-activity",
@@ -1939,7 +1948,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/events/matches/new/page.tsx",
     "module": "events",
     "requiredPermissions": [
-      "events.view"
+      "events.manage"
     ],
     "testPersona": "Events workspace editor",
     "pageArchetype": "planning-activity",
@@ -1967,7 +1976,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/events/other/new/page.tsx",
     "module": "events",
     "requiredPermissions": [
-      "events.view"
+      "events.manage"
     ],
     "testPersona": "Events workspace editor",
     "pageArchetype": "planning-activity",
@@ -1995,7 +2004,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/events/tournaments/new/page.tsx",
     "module": "tournaments",
     "requiredPermissions": [
-      "tournaments.view"
+      "events.manage"
     ],
     "testPersona": "Tournaments workspace editor",
     "pageArchetype": "planning-activity",
@@ -2023,7 +2032,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/events/trainings/new/page.tsx",
     "module": "events",
     "requiredPermissions": [
-      "events.view"
+      "events.manage"
     ],
     "testPersona": "Events workspace editor",
     "pageArchetype": "planning-activity",
@@ -2509,7 +2518,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "dashboard.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "future-module",
     "intercept": false,
     "parallelSlot": null,
@@ -2563,7 +2572,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/infoboard/[id]/page.tsx",
     "module": "infoboard",
     "requiredPermissions": [
-      "infoboard.view"
+      "infoboard.manage"
     ],
     "testPersona": "Infoboard designer",
     "pageArchetype": "detail",
@@ -2647,9 +2656,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/logs/page.tsx",
     "module": "dashboard",
     "requiredPermissions": [
-      "dashboard.view"
+      "users.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (global context)",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -2675,7 +2684,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/matchcenter/page.tsx",
     "module": "matches",
     "requiredPermissions": [
-      "matches.view"
+      "events.manage",
+      "events.view"
     ],
     "testPersona": "Matchcenter operator",
     "pageArchetype": "planning-activity",
@@ -2703,7 +2713,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/matchcenter/[matchId]/page.tsx",
     "module": "matches",
     "requiredPermissions": [
-      "matches.view"
+      "events.manage",
+      "events.view",
+      "matches.delete"
     ],
     "testPersona": "Matchcenter operator",
     "pageArchetype": "planning-activity",
@@ -2731,7 +2743,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/matchcenter/[matchId]/spieldetails/page.tsx",
     "module": "matches",
     "requiredPermissions": [
-      "matches.view"
+      "events.manage",
+      "events.view"
     ],
     "testPersona": "Matchcenter operator",
     "pageArchetype": "planning-activity",
@@ -2754,7 +2767,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/matchcenter/new/page.tsx",
     "module": "matches",
     "requiredPermissions": [
-      "matches.view"
+      "events.manage",
+      "events.view"
     ],
     "testPersona": "Matchcenter operator",
     "pageArchetype": "planning-activity",
@@ -2784,7 +2798,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "dashboard.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -2812,7 +2826,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "dashboard.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -2866,9 +2880,10 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/org-units/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "org.manage",
+      "org.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -2896,7 +2911,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -2922,9 +2937,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/org-units/[id]/edit/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "org.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "form",
     "intercept": false,
     "parallelSlot": null,
@@ -2952,7 +2967,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -2978,9 +2993,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/org-units/new/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "org.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "form",
     "intercept": false,
     "parallelSlot": null,
@@ -3006,9 +3021,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/permissions/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "users.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (global context)",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -3090,7 +3105,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/persons/[id]/edit/page.tsx",
     "module": "persons",
     "requiredPermissions": [
-      "people.view"
+      "people.manage"
     ],
     "testPersona": "People & access administrator",
     "pageArchetype": "form",
@@ -3118,7 +3133,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/persons/new/page.tsx",
     "module": "persons",
     "requiredPermissions": [
-      "people.view"
+      "people.manage"
     ],
     "testPersona": "People & access administrator",
     "pageArchetype": "form",
@@ -3146,7 +3161,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/persons/settings/development-criteria/page.tsx",
     "module": "persons",
     "requiredPermissions": [
-      "people.view"
+      "people.assessments.manage"
     ],
     "testPersona": "People & access administrator",
     "pageArchetype": "list",
@@ -3202,7 +3217,11 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/planner/edit/[eventId]/page.tsx",
     "module": "wochenplaner",
     "requiredPermissions": [
-      "planning.allocations.view"
+      "events.manage",
+      "events.view",
+      "trainings.manage",
+      "trainings.view",
+      "wochenplan.manage"
     ],
     "testPersona": "Planning allocations viewer",
     "pageArchetype": "planning-activity",
@@ -3288,7 +3307,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -3314,9 +3333,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/players/page.tsx",
     "module": "dashboard",
     "requiredPermissions": [
-      "dashboard.view"
+      "people.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -3342,9 +3361,13 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/programm/page.tsx",
     "module": "dashboard",
     "requiredPermissions": [
-      "dashboard.view"
+      "events.manage",
+      "events.view",
+      "trainings.manage",
+      "trainings.view",
+      "wochenplan.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -3370,9 +3393,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/roles/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "users.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (global context)",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -3398,9 +3421,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/roles/[id]/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "users.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (global context)",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -3426,9 +3449,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/runtime/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "users.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (global context)",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -3454,9 +3477,10 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/seasons/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "seasons.manage",
+      "seasons.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -3482,7 +3506,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/seasons/planner/page.tsx",
     "module": "wochenplaner",
     "requiredPermissions": [
-      "planning.allocations.view"
+      "seasons.manage"
     ],
     "testPersona": "Planning allocations viewer",
     "pageArchetype": "workspace-hub",
@@ -3510,9 +3534,11 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/spielbetrieb/anfragen/page.tsx",
     "module": "dashboard",
     "requiredPermissions": [
-      "dashboard.view"
+      "events.manage",
+      "planning.allocations.manage",
+      "trainings.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -3535,7 +3561,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "dashboard.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -3563,7 +3589,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "dashboard.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -3586,7 +3612,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "dashboard.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -3607,6 +3633,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/teams/page.tsx",
     "module": "teams",
     "requiredPermissions": [
+      "teams.manage",
       "teams.view"
     ],
     "testPersona": "Teams workspace editor",
@@ -3971,6 +3998,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/teams/provider-mapping/page.tsx",
     "module": "teams",
     "requiredPermissions": [
+      "teams.manage",
       "teams.view"
     ],
     "testPersona": "Teams workspace editor",
@@ -3999,6 +4027,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/teams/provider-mapping/[teamSeasonId]/page.tsx",
     "module": "teams",
     "requiredPermissions": [
+      "teams.manage",
       "teams.view"
     ],
     "testPersona": "Teams workspace editor",
@@ -4027,6 +4056,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/teams/provider-mapping/mapping/[mappingId]/page.tsx",
     "module": "teams",
     "requiredPermissions": [
+      "teams.manage",
       "teams.view"
     ],
     "testPersona": "Teams workspace editor",
@@ -4055,7 +4085,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/teams/register/page.tsx",
     "module": "teams",
     "requiredPermissions": [
-      "teams.view"
+      "teams.manage"
     ],
     "testPersona": "Teams workspace editor",
     "pageArchetype": "workspace-hub",
@@ -4083,7 +4113,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/tournamentcenter/page.tsx",
     "module": "tournaments",
     "requiredPermissions": [
-      "tournaments.view"
+      "events.manage",
+      "events.view"
     ],
     "testPersona": "Tournaments workspace editor",
     "pageArchetype": "planning-activity",
@@ -4111,7 +4142,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/tournamentcenter/[tournamentId]/edit/page.tsx",
     "module": "tournaments",
     "requiredPermissions": [
-      "tournaments.view"
+      "events.manage",
+      "events.view",
+      "tournaments.delete"
     ],
     "testPersona": "Tournaments workspace editor",
     "pageArchetype": "planning-activity",
@@ -4139,7 +4172,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/tournamentcenter/new/page.tsx",
     "module": "tournaments",
     "requiredPermissions": [
-      "tournaments.view"
+      "events.manage",
+      "events.view"
     ],
     "testPersona": "Tournaments workspace editor",
     "pageArchetype": "planning-activity",
@@ -4169,7 +4203,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "dashboard.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "future-module",
     "intercept": false,
     "parallelSlot": null,
@@ -4195,9 +4229,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/trainers/page.tsx",
     "module": "dashboard",
     "requiredPermissions": [
-      "dashboard.view"
+      "people.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -4223,7 +4257,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/training/page.tsx",
     "module": "training",
     "requiredPermissions": [
-      "training.view"
+      "trainings.delete",
+      "trainings.manage",
+      "trainings.view"
     ],
     "testPersona": "Training workspace editor",
     "pageArchetype": "planning-activity",
@@ -4251,7 +4287,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/training/new/page.tsx",
     "module": "training",
     "requiredPermissions": [
-      "training.view"
+      "trainings.manage",
+      "trainings.view"
     ],
     "testPersona": "Training workspace editor",
     "pageArchetype": "planning-activity",
@@ -4279,7 +4316,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/training/series/[seriesId]/allocations/page.tsx",
     "module": "training",
     "requiredPermissions": [
-      "training.view"
+      "trainings.manage",
+      "trainings.view"
     ],
     "testPersona": "Training workspace editor",
     "pageArchetype": "planning-activity",
@@ -4307,7 +4345,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/training/series/[seriesId]/edit/page.tsx",
     "module": "training",
     "requiredPermissions": [
-      "training.view"
+      "trainings.delete",
+      "trainings.manage"
     ],
     "testPersona": "Training workspace editor",
     "pageArchetype": "planning-activity",
@@ -4335,7 +4374,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/training/sessions/[sessionId]/edit/page.tsx",
     "module": "training",
     "requiredPermissions": [
-      "training.view"
+      "trainings.manage",
+      "trainings.view"
     ],
     "testPersona": "Training workspace editor",
     "pageArchetype": "planning-activity",
@@ -4363,9 +4403,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/users/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "users.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (global context)",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -4393,7 +4433,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "admin.access"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -4421,7 +4461,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "users.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic SCE Superadmin (global context)",
     "pageArchetype": "form",
     "intercept": false,
     "parallelSlot": null,
@@ -4447,6 +4487,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/veranstaltungen/page.tsx",
     "module": "events",
     "requiredPermissions": [
+      "events.manage",
       "events.view"
     ],
     "testPersona": "Events workspace editor",
@@ -4475,6 +4516,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/veranstaltungen/[eventId]/edit/page.tsx",
     "module": "events",
     "requiredPermissions": [
+      "events.manage",
       "events.view"
     ],
     "testPersona": "Events workspace editor",
@@ -4503,7 +4545,10 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/veranstaltungen/freigaben/page.tsx",
     "module": "events",
     "requiredPermissions": [
-      "events.view"
+      "events.manage",
+      "events.view",
+      "trainings.manage",
+      "trainings.view"
     ],
     "testPersona": "Events workspace editor",
     "pageArchetype": "planning-activity",
@@ -4531,7 +4576,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/veranstaltungen/new/page.tsx",
     "module": "events",
     "requiredPermissions": [
-      "events.view"
+      "events.manage"
     ],
     "testPersona": "Events workspace editor",
     "pageArchetype": "planning-activity",
@@ -4559,7 +4604,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/vereine/page.tsx",
     "module": "clubs",
     "requiredPermissions": [
-      "clubs.view"
+      "org.manage",
+      "org.view"
     ],
     "testPersona": "Club directory administrator",
     "pageArchetype": "list",
@@ -4587,7 +4633,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/vereine/[clubId]/page.tsx",
     "module": "clubs",
     "requiredPermissions": [
-      "clubs.view"
+      "org.manage",
+      "org.view"
     ],
     "testPersona": "Club directory administrator",
     "pageArchetype": "detail",
@@ -4615,7 +4662,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/vereine/[clubId]/edit/page.tsx",
     "module": "clubs",
     "requiredPermissions": [
-      "clubs.view"
+      "org.manage"
     ],
     "testPersona": "Club directory administrator",
     "pageArchetype": "form",
@@ -4643,7 +4690,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/vereine/[clubId]/merge/page.tsx",
     "module": "clubs",
     "requiredPermissions": [
-      "clubs.view"
+      "org.manage"
     ],
     "testPersona": "Club directory administrator",
     "pageArchetype": "form",
@@ -4671,7 +4718,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/vereine/[clubId]/teams/new/page.tsx",
     "module": "teams",
     "requiredPermissions": [
-      "teams.view"
+      "org.manage"
     ],
     "testPersona": "Teams workspace editor",
     "pageArchetype": "form",
@@ -4699,7 +4746,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/vereine/new/page.tsx",
     "module": "clubs",
     "requiredPermissions": [
-      "clubs.view"
+      "org.manage"
     ],
     "testPersona": "Club directory administrator",
     "pageArchetype": "workspace-hub",
@@ -4727,7 +4774,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/vereine/teams/[teamId]/edit/page.tsx",
     "module": "teams",
     "requiredPermissions": [
-      "teams.view"
+      "org.manage"
     ],
     "testPersona": "Teams workspace editor",
     "pageArchetype": "form",
@@ -4757,7 +4804,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "requiredPermissions": [
       "dashboard.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -4783,7 +4830,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "news.manage",
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "workspace-hub",
@@ -4811,7 +4859,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/blocks/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "list",
@@ -4839,7 +4887,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/components/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "list",
@@ -4867,7 +4915,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/components/[id]/edit/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "form",
@@ -4895,7 +4943,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/components/new/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "form",
@@ -4923,7 +4971,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/design-system/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "list",
@@ -4951,7 +4999,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/editorial/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "list",
@@ -4979,7 +5027,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/homepage/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "list",
@@ -5007,7 +5055,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/media/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "news.manage",
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "list",
@@ -5035,7 +5084,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/navigation/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "list",
@@ -5091,7 +5140,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/news/[id]/edit/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "news.manage",
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "form",
@@ -5119,7 +5169,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/news/new/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "news.manage",
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "form",
@@ -5147,7 +5198,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/pages/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "list",
@@ -5175,7 +5226,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/pages/[id]/builder/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "detail",
@@ -5203,7 +5254,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/pages/[id]/edit/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "form",
@@ -5231,7 +5282,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/pages/new/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "form",
@@ -5287,7 +5338,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/review/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "list",
@@ -5315,7 +5366,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/website/settings/page.tsx",
     "module": "website-cms",
     "requiredPermissions": [
-      "website.cms.view"
+      "website.manage"
     ],
     "testPersona": "Website CMS editor",
     "pageArchetype": "list",
@@ -5343,7 +5394,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/wochenplan/page.tsx",
     "module": "wochenplaner",
     "requiredPermissions": [
-      "planning.allocations.view"
+      "wochenplan.manage"
     ],
     "testPersona": "Planning allocations viewer",
     "pageArchetype": "planning-activity",
@@ -5371,9 +5422,10 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/workspace/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "workspace.manage",
+      "workspace.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -5399,9 +5451,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/workspace/audit/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "workspace.audit.view"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -5427,9 +5479,10 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/workspace/governance/break-glass/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "admin.access"
+      "workspace.break_glass",
+      "workspace.governance.manage"
     ],
-    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "workspace-hub",
     "intercept": false,
     "parallelSlot": null,
@@ -5455,9 +5508,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/tenant/[tenantSlug]/anliegen/page.tsx",
     "module": "tenant-admin",
     "requiredPermissions": [
-      "platform.admin"
+      "meldungen.submit"
     ],
-    "testPersona": "Platform superadmin (hello@tulip-digital.ch)",
+    "testPersona": "Synthetic SCE Superadmin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -5478,9 +5531,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/tenant/[tenantSlug]/anliegen/[meldungId]/page.tsx",
     "module": "tenant-admin",
     "requiredPermissions": [
-      "platform.admin"
+      "meldungen.submit"
     ],
-    "testPersona": "Platform superadmin (hello@tulip-digital.ch)",
+    "testPersona": "Synthetic SCE Superadmin",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -5501,9 +5554,9 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/tenant/[tenantSlug]/anliegen/melden/page.tsx",
     "module": "tenant-admin",
     "requiredPermissions": [
-      "platform.admin"
+      "meldungen.submit"
     ],
-    "testPersona": "Platform superadmin (hello@tulip-digital.ch)",
+    "testPersona": "Synthetic SCE Superadmin",
     "pageArchetype": "form",
     "intercept": false,
     "parallelSlot": null,
@@ -5524,9 +5577,10 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/tenant/[tenantSlug]/cockpit/meldungen/page.tsx",
     "module": "tenant-admin",
     "requiredPermissions": [
-      "platform.admin"
+      "meldungen.handle",
+      "meldungen.view_all"
     ],
-    "testPersona": "Platform superadmin (hello@tulip-digital.ch)",
+    "testPersona": "Synthetic SCE Superadmin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -5547,9 +5601,10 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/tenant/[tenantSlug]/cockpit/meldungen/[meldungId]/page.tsx",
     "module": "tenant-admin",
     "requiredPermissions": [
-      "platform.admin"
+      "meldungen.handle",
+      "meldungen.view_all"
     ],
-    "testPersona": "Platform superadmin (hello@tulip-digital.ch)",
+    "testPersona": "Synthetic SCE Superadmin",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -5570,9 +5625,11 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/tenant/[tenantSlug]/cockpit/registrations/page.tsx",
     "module": "tenant-admin",
     "requiredPermissions": [
-      "platform.admin"
+      "registrations.delete",
+      "registrations.edit",
+      "registrations.view"
     ],
-    "testPersona": "Platform superadmin (hello@tulip-digital.ch)",
+    "testPersona": "Synthetic SCE Superadmin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -5598,9 +5655,11 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/tenant/[tenantSlug]/cockpit/registrations/[registrationId]/page.tsx",
     "module": "tenant-admin",
     "requiredPermissions": [
-      "platform.admin"
+      "registrations.delete",
+      "registrations.edit",
+      "registrations.view"
     ],
-    "testPersona": "Platform superadmin (hello@tulip-digital.ch)",
+    "testPersona": "Synthetic SCE Superadmin",
     "pageArchetype": "detail",
     "intercept": false,
     "parallelSlot": null,
@@ -5626,9 +5685,11 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/tenant/[tenantSlug]/cockpit/registrations/archiv/page.tsx",
     "module": "tenant-admin",
     "requiredPermissions": [
-      "platform.admin"
+      "registrations.delete",
+      "registrations.edit",
+      "registrations.view"
     ],
-    "testPersona": "Platform superadmin (hello@tulip-digital.ch)",
+    "testPersona": "Synthetic SCE Superadmin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -5654,9 +5715,11 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/tenant/[tenantSlug]/cockpit/registrations/warteliste/page.tsx",
     "module": "tenant-admin",
     "requiredPermissions": [
-      "platform.admin"
+      "registrations.delete",
+      "registrations.edit",
+      "registrations.view"
     ],
-    "testPersona": "Platform superadmin (hello@tulip-digital.ch)",
+    "testPersona": "Synthetic SCE Superadmin",
     "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
@@ -6411,7 +6474,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
 export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
   "matrixVersion": "2026-11-11-batch-11",
   "evidenceContractVersion": "2026-11-11-batch-11",
-  "generatedAt": "2026-12-26T20:13:10.449Z",
+  "generatedAt": "2026-12-27T02:17:05.022Z",
   "totalCanonicalRoutes": 233,
   "verifiedAuthenticatedVisualCount": 0,
   "pendingAuthenticatedVisualCount": 233,
