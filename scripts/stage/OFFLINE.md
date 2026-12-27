@@ -102,3 +102,7 @@ Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scri
 ### Club operation and consent dispatch authority (disposable only)
 
 Run `node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/club-operation-authority.offline.test.mjs scripts/stage/consent-dispatch-operator.offline.test.mjs` without any hosted database or delivery configuration. These fixtures use the existing isolated PGlite/Prisma adapter and fictional accounts only. They check current tenant/role/individual-denial authority inside a transaction. They do not issue stock, create dispatch jobs, send mail, contact providers or validate hosted routing. Never run rehearsal SQL on STAGE or PROD.
+
+### Canonical access gates without a configured database
+
+Run `node node_modules/vitest/vitest.mjs run --config scripts/stage/vitest.offline.mjs scripts/stage/canonical-access.offline.test.mjs`. This keeps the existing PostgreSQL integration suites intact and uses real Prisma over a new in-memory PGlite schema (no DATABASE_URL or TEST_DATABASE_URL needed). Fixtures establish a canonical Tenant Admin, ordinary scoped/legacy users, a SCE Superadmin, malformed/template assignments and a second fictional tenant. Current membership, exact tenant key/status, actor authority, explicit denies, descendant and foreign/corrupt ancestor boundaries are checked through the application resolvers and workspace gate. This is not proof of hosted session refresh, load/concurrency or live reconciliation.
