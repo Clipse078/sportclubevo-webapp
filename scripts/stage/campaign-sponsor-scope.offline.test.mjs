@@ -221,3 +221,36 @@ test("actual saved-group writes require live exact tenant permission and persist
   expect(JSON.stringify(audit)).not.toMatch(/Fictional audit specimen|Synthetic private text|Fictional updated specimen/);
   expect(deny.id).toBeTruthy();
 });
+
+test("real exact conversation and sponsor-domain isolation for details, edits, archive, and analytics",async()=>{
+  const {getClubCommunicationById,updateClubCommunicationDraft,archiveClubCommunication,createClubCommunicationDraft}=await import("../../lib/communication/club/club-communication-service");
+  const {resolveCommunicationAnalyticsAccess}=await import("../../lib/communication/analytics/communication-analytics-authorization");
+  const {getClubCommunicationEngagementSummary}=await import("../../lib/communication/club/club-formal-communication-service");
+  const {getCampaignEngagementSummary}=await import("../../lib/communication/campaign/campaign-engagement-service");
+  const privateConversation=await db.platformCommunicationConversation.create({data:{tenantId,contextKind:"ORGANISATION",conversationKind:"DIRECT_THREAD",namedThreadSlug:"fixture-private-detail"}});
+  const data={tenantId,conversationId:privateConversation.id,contextRef:{kind:"ORGANISATION",tenantId},bodyText:"Synthetic",audienceSpecJson:audienceSpec,createdByUserId:ordinary};
+  await db.platformCommunication.createMany({data:[
+    {...data,id:"private-club-detail",kind:"MESSAGE",status:"DRAFT"},
+    {...data,id:"private-campaign-detail",kind:"CAMPAIGN",status:"DRAFT"},
+    {...data,id:"private-club-published",kind:"MESSAGE",status:"PUBLISHED"},
+    {...data,id:"private-campaign-published",kind:"CAMPAIGN",status:"PUBLISHED"},
+  ]});
+  const access=communicationId=>resolveCommunicationAnalyticsAccess({tenantId,tenantKey:tenantId,userId:ordinary,communicationId});
+  for(const id of ["private-club-detail","private-campaign-detail","private-club-published","private-campaign-published"]) expect(await access(id)).toBeNull();
+  await expect(getClubCommunicationById({tenantId,communicationId:"private-club-detail",viewerCanSend:true,viewerUserId:ordinary})).rejects.toThrow();
+  await expect(updateClubCommunicationDraft({tenantId,communicationId:"private-club-detail",actorUserId:ordinary,bodyText:"Blocked"})).rejects.toThrow();
+  await expect(archiveClubCommunication({tenantId,communicationId:"private-club-detail",actorUserId:ordinary})).rejects.toThrow();
+  await expect(get("private-campaign-detail")).rejects.toThrow();
+  await expect(preview("private-campaign-detail")).rejects.toThrow();
+  await expect(archiveCampaign({tenantId,campaignId:"private-campaign-detail",actorUserId:ordinary})).rejects.toThrow();
+  await expect(getClubCommunicationEngagementSummary({tenantId,communicationId:"private-club-published",viewerUserId:ordinary})).rejects.toThrow();
+  await expect(getCampaignEngagementSummary({tenantId,campaignId:"private-campaign-published",viewerUserId:ordinary})).rejects.toThrow();
+  const club=await createClubCommunicationDraft({tenantId,senderUserId:ordinary,subject:"Fictional ordinary",bodyText:"Synthetic",audienceSpec});
+  expect((await getClubCommunicationById({tenantId,communicationId:club.id,viewerCanSend:true,viewerUserId:ordinary})).audienceReviewRequired).toBe(false);
+  expect((await access(club.id)).canViewSummary).toBe(true);
+  const commercial=await createCampaignDraft({...draft,senderUserId});
+  expect(await access(commercial.id)).toBeNull();
+  await expect(getClubCommunicationById({tenantId,communicationId:commercial.id,viewerCanSend:true,viewerUserId:senderUserId})).rejects.toThrow();
+  expect((await db.platformCommunication.findUnique({where:{id:"private-club-detail"}})).bodyText).toBe("Synthetic");
+  expect(transport.resolve).not.toHaveBeenCalled();
+});

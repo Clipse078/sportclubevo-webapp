@@ -1,3 +1,4 @@
+import { requireCampaignSponsorScope } from "@/lib/communication/campaign/campaign-sponsor-scope";
 import { resolvedPublicationPurposeBlock } from "@/lib/communication/preferences/resolved-publication-purpose";
 /**
  * SCE-COMM-11 — Club MESSAGE / ANNOUNCEMENT / ALERT (formal sends + engagement).
@@ -99,6 +100,8 @@ async function loadPublishedClubCommunication(input: {
       id: input.communicationId,
       tenantId: input.tenantId,
       status: "PUBLISHED",
+      kind:{not:"CAMPAIGN"},
+      conversation:{tenantId:input.tenantId,contextKind:"ORGANISATION",conversationKind:"ORG_GENERAL",namedThreadSlug:"",teamId:null},
     },
     include: {
       conversation: { select: { contextKind: true, teamId: true } },
@@ -263,12 +266,14 @@ export async function markClubCommunicationRead(input: {
 export async function getClubCommunicationEngagementSummary(input: {
   tenantId: string;
   communicationId: string;
+  viewerUserId:string;
 }): Promise<ClubCommunicationEngagementSummary | null> {
   const row = await loadPublishedClubCommunication({
     tenantId: input.tenantId,
     communicationId: input.communicationId,
   });
 
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,row);
   const grouped = await prisma.platformCommunicationRecipientSnapshot.groupBy({
     by: ["engagement"],
     where: { tenantId: input.tenantId, communicationId: row.id },
@@ -290,6 +295,7 @@ export async function getClubCommunicationEngagementSummary(input: {
     }
   }
 
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,row);
   return {
     communicationId: row.id,
     recipientCount,
@@ -303,11 +309,13 @@ export async function getClubCommunicationEngagementSummary(input: {
 export async function listClubCommunicationRecipientEngagement(input: {
   tenantId: string;
   communicationId: string;
+  viewerUserId:string;
 }): Promise<ClubCommunicationRecipientEngagementRow[]> {
-  await loadPublishedClubCommunication({
+  const row=await loadPublishedClubCommunication({
     tenantId: input.tenantId,
     communicationId: input.communicationId,
   });
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,row);
 
   const rows = await prisma.platformCommunicationRecipientSnapshot.findMany({
     where: {
@@ -329,6 +337,7 @@ export async function listClubCommunicationRecipientEngagement(input: {
     },
   });
 
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,row);
   return rows.map((row) => ({
     snapshotId: row.id,
     subjectPersonId: row.subjectPersonId!,
@@ -347,11 +356,12 @@ export async function canInspectClubCommunicationEngagementDetail(input: {
   viewerUserId: string;
   viewerCanViewEngagementDetail: boolean;
 }): Promise<boolean> {
-  if (input.viewerCanViewEngagementDetail) return true;
   const row = await loadPublishedClubCommunication({
     tenantId: input.tenantId,
     communicationId: input.communicationId,
   });
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,row);
+  if (input.viewerCanViewEngagementDetail) return true;
   const senderPersonId = row.senderPersonId;
   if (!senderPersonId) return false;
   const viewerPersonId = await resolvePersonIdForUser(input.viewerUserId, input.tenantId).catch(

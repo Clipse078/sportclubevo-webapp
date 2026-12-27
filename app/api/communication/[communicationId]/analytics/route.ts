@@ -46,5 +46,12 @@ export async function GET(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ analytics });
+  try {
+    await requireCommunicationAnalyticsSummary({tenantId:tenant.id,tenantKey:tenant.key,userId:session.user.id,communicationId});
+  } catch(error) {
+    if(error instanceof TeamCommunicationForbiddenError) return NextResponse.json({error:"Forbidden"},{status:403});
+    if(error instanceof TeamCommunicationNotFoundError) return NextResponse.json({error:"Not found"},{status:404});
+    throw error;
+  }
+  return NextResponse.json({ analytics },{headers:{"Cache-Control":"private, no-store"}});
 }

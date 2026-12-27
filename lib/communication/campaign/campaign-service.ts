@@ -114,7 +114,7 @@ async function loadCampaignRow(input: { tenantId: string; campaignId: string }) 
       id: input.campaignId,
       tenantId: input.tenantId,
       kind: CAMPAIGN_KIND,
-      conversation:{tenantId:input.tenantId,contextKind:"ORGANISATION",teamId:null},
+      conversation:{tenantId:input.tenantId,contextKind:"ORGANISATION",conversationKind:"ORG_GENERAL",namedThreadSlug:"",teamId:null},
     },
     include: {
       conversation: { select: { contextKind: true, teamId: true } },

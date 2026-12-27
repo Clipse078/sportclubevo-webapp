@@ -26,7 +26,7 @@ async function loadPublishedCampaign(input: { tenantId: string; campaignId: stri
       tenantId: input.tenantId,
       kind: "CAMPAIGN",
       status: "PUBLISHED",
-      conversation:{tenantId:input.tenantId,contextKind:"ORGANISATION",teamId:null},
+      conversation:{tenantId:input.tenantId,contextKind:"ORGANISATION",conversationKind:"ORG_GENERAL",namedThreadSlug:"",teamId:null},
     },
     include: {
       conversation: { select: { contextKind: true, teamId: true } },
@@ -87,6 +87,7 @@ export async function getCampaignEngagementSummary(input: {
     }
   }
 
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,row);
   return {
     campaignId: row.id,
     recipientCount,
@@ -104,11 +105,12 @@ export async function canInspectCampaignEngagementDetail(input: {
   viewerUserId: string;
   viewerCanViewEngagementDetail: boolean;
 }): Promise<boolean> {
-  if (input.viewerCanViewEngagementDetail) return true;
   const row = await loadPublishedCampaign({
     tenantId: input.tenantId,
     campaignId: input.campaignId,
   });
+  await requireCampaignSponsorScope(input.tenantId,input.viewerUserId,row);
+  if (input.viewerCanViewEngagementDetail) return true;
   const senderPersonId = row.senderPersonId;
   if (!senderPersonId) return false;
   const viewerPersonId = await resolvePersonIdForUser(input.viewerUserId, input.tenantId).catch(

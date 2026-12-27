@@ -439,7 +439,7 @@ describe("SCE-COMM-12 campaign composer", () => {
 
     expect(mocks.platformCommunication.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ kind: { not: "CAMPAIGN" } }),
+        where: expect.objectContaining({ kind: { in: ["MESSAGE","ANNOUNCEMENT","ALERT"] } }),
       }),
     );
   });

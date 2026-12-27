@@ -10,7 +10,7 @@ import {
   requireClubCommunicationView,
   type ClubCommunicationAuthorization,
 } from "@/lib/communication/club/club-communication-authorization";
-import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
+import { TeamCommunicationForbiddenError,TeamCommunicationNotFoundError } from "@/lib/communication/team/team-communication-errors";
 
 type RouteContext = { params: Promise<{ communicationId: string }> };
 
@@ -39,9 +39,11 @@ export async function GET(request: Request, context: RouteContext) {
     throw error;
   }
 
+  try {
   const summary = await getClubCommunicationEngagementSummary({
     tenantId: tenant.id,
     communicationId,
+    viewerUserId:session.user.id,
   });
   if (!summary) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -62,8 +64,15 @@ export async function GET(request: Request, context: RouteContext) {
     recipients = await listClubCommunicationRecipientEngagement({
       tenantId: tenant.id,
       communicationId,
+      viewerUserId:session.user.id,
     });
   }
-
-  return NextResponse.json({ summary, recipients });
+  const fresh=await requireClubCommunicationView({tenantId:tenant.id,tenantKey:tenant.key,userId:session.user.id});
+  if (includeDetail && (fresh.engagementDetailDenied || !await canInspectClubCommunicationEngagementDetail({tenantId:tenant.id,communicationId,viewerUserId:session.user.id,viewerCanViewEngagementDetail:fresh.canViewEngagementDetail}))) return NextResponse.json({error:"Forbidden"},{status:403});
+  return NextResponse.json({ summary, recipients },{headers:{"Cache-Control":"private, no-store"}});
+  } catch(error) {
+    if(error instanceof TeamCommunicationNotFoundError) return NextResponse.json({error:"Not found"},{status:404});
+    if(error instanceof TeamCommunicationForbiddenError) return NextResponse.json({error:"Forbidden"},{status:403});
+    throw error;
+  }
 }

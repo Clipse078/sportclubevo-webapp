@@ -472,6 +472,7 @@ export async function createTemplateFromCommunication(input: {
         tenantId: input.tenantId,
         contextKind: "ORGANISATION",
         conversationKind: "ORG_GENERAL",
+        namedThreadSlug:"",
         teamId: null,
       },
     },

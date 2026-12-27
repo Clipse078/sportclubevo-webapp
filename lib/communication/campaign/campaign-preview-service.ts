@@ -54,7 +54,7 @@ export async function previewCampaignContent(input: {
       id: input.campaignId,
       tenantId: input.tenantId,
       kind: "CAMPAIGN",
-      conversation:{tenantId:input.tenantId,contextKind:"ORGANISATION",teamId:null},
+      conversation:{tenantId:input.tenantId,contextKind:"ORGANISATION",conversationKind:"ORG_GENERAL",namedThreadSlug:"",teamId:null},
     },
     include: {
       attachmentLinks: {

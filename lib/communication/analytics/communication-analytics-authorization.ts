@@ -1,3 +1,4 @@
+import { requireCampaignSponsorScope } from "@/lib/communication/campaign/campaign-sponsor-scope";
 /**
  * SCE-COMM-19 — analytics authorization (tenant-scoped, fail closed).
  */
@@ -35,14 +36,21 @@ export async function resolveCommunicationAnalyticsAccess(input: {
     where: { id: input.communicationId, tenantId: input.tenantId },
     select: {
       id: true,
-      kind: true,
-      conversation: { select: { contextKind: true, teamId: true } },
+      kind: true,status:true,orchestrationMetaJson:true,audienceSpecJson:true,
+      conversation: { select: { tenantId:true,contextKind: true, teamId: true,conversationKind:true,namedThreadSlug:true } },
     },
   });
-  if (!row) return null;
+  if (!row || row.conversation.tenantId!==input.tenantId) return null;
 
   const teamId = row.conversation.teamId;
-  const isTeam = row.conversation.contextKind === "TEAM" && teamId;
+  const isTeam = row.conversation.contextKind === "TEAM" && teamId && ["TEAM_GENERAL","TEAM_NAMED"].includes(row.conversation.conversationKind);
+  const isOrganisation=row.conversation.contextKind==="ORGANISATION" && teamId===null && row.conversation.conversationKind==="ORG_GENERAL" && row.conversation.namedThreadSlug==="";
+  if (!isTeam && !isOrganisation) return null;
+  // Sponsor scope is independent of club/team navigation and applies to both counts and detail.
+  try { await requireCampaignSponsorScope(input.tenantId,input.userId,row); } catch(error) {
+    if(error instanceof TeamCommunicationForbiddenError) return null;
+    throw error;
+  }
 
   if (isTeam) {
     const teamAuth = await resolveTeamCommunicationAuthorization({
@@ -51,7 +59,7 @@ export async function resolveCommunicationAnalyticsAccess(input: {
       userId: input.userId,
       teamId,
     });
-    if (!teamAuth?.canView) {
+    if (!teamAuth?.canView || ((row.status==="DRAFT" || row.status==="READY") && !teamAuth.canSend)) {
       return {
         communicationId: row.id,
         tenantId: input.tenantId,
@@ -60,7 +68,7 @@ export async function resolveCommunicationAnalyticsAccess(input: {
         canViewRecipientDetail: false,
       };
     }
-    const canViewRecipientDetail = await canInspectTeamCommunicationEngagementDetail({
+    const canViewRecipientDetail = row.status==="PUBLISHED" && await canInspectTeamCommunicationEngagementDetail({
       tenantId: input.tenantId,
       teamId,
       communicationId: row.id,
@@ -82,7 +90,7 @@ export async function resolveCommunicationAnalyticsAccess(input: {
     userId: input.userId,
   });
 
-  if (!clubAuth.canView) {
+  if (!clubAuth.canView || ((row.status==="DRAFT" || row.status==="READY") && !clubAuth.canSend)) {
     return {
       communicationId: row.id,
       tenantId: input.tenantId,
@@ -92,7 +100,7 @@ export async function resolveCommunicationAnalyticsAccess(input: {
     };
   }
 
-  const canViewRecipientDetail = !clubAuth.engagementDetailDenied && (
+  const canViewRecipientDetail = row.status==="PUBLISHED" && !clubAuth.engagementDetailDenied && (
     row.kind === "CAMPAIGN"
       ? await canInspectCampaignEngagementDetail({
           tenantId: input.tenantId,

@@ -119,7 +119,8 @@ function assertClubKind(kind: string): PlatformCommunicationKind {
 
 async function loadClubCommunicationRow(input: { tenantId: string; communicationId: string }) {
   const row = await prisma.platformCommunication.findFirst({
-    where: { id: input.communicationId, tenantId: input.tenantId },
+    where: { id: input.communicationId, tenantId: input.tenantId,kind:{in:[...CLUB_KINDS]},
+      conversation:{tenantId:input.tenantId,contextKind:"ORGANISATION",conversationKind:"ORG_GENERAL",namedThreadSlug:"",teamId:null}},
     include: {
       conversation: { select: { contextKind: true, teamId: true } },
     },
@@ -174,7 +175,7 @@ export async function listClubCommunications(input: {
     where: {
       tenantId: input.tenantId,
       conversationId: conversation.id,
-      kind: input.kind ? assertClubKind(input.kind) : { not: "CAMPAIGN" },
+      kind: input.kind ? assertClubKind(input.kind) : { in:[...CLUB_KINDS] },
       ...filter.where,
       ...(input.senderPersonId ? { senderPersonId: input.senderPersonId } : {}),
       ...(input.search?.trim()

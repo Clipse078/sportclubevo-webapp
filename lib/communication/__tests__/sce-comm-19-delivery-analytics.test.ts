@@ -403,8 +403,8 @@ describe("SCE-COMM-19 delivery & analytics", () => {
     it("35–38 tenant isolation and permissions", async () => {
       mocks.platformCommunication.findFirst.mockResolvedValue({
         id: "comm-1",
-        kind: "MESSAGE",
-        conversation: { contextKind: "ORGANISATION", teamId: null },
+        kind: "MESSAGE",status:"PUBLISHED",
+        conversation: { tenantId:"tenant-a",contextKind: "ORGANISATION", teamId: null,conversationKind:"ORG_GENERAL",namedThreadSlug:"" },
       });
       mocks.getEffectivePermissions.mockResolvedValue({
         platform: [],
@@ -432,11 +432,24 @@ describe("SCE-COMM-19 delivery & analytics", () => {
       expect(detail?.canViewRecipientDetail).toBe(true);
     });
 
+    it("never treats a private/direct or foreign-parent conversation as organisation analytics",async()=>{
+      mocks.getEffectivePermissions.mockResolvedValue({platform:[],tenant:["communication.club.view","communication.club.send","communication.club.engagement_detail"]});
+      for(const conversation of [
+        {tenantId:"tenant-a",contextKind:"ORGANISATION",teamId:null,conversationKind:"DIRECT_THREAD",namedThreadSlug:"private"},
+        {tenantId:"other",contextKind:"ORGANISATION",teamId:null,conversationKind:"ORG_GENERAL",namedThreadSlug:""},
+        {tenantId:"tenant-a",contextKind:"DIRECT",teamId:null,conversationKind:"DIRECT_THREAD",namedThreadSlug:"private"},
+      ]){
+        mocks.platformCommunication.findFirst.mockResolvedValue({id:"fixture",kind:"MESSAGE",status:"PUBLISHED",conversation});
+        expect(await resolveCommunicationAnalyticsAccess({tenantId:"tenant-a",tenantKey:"club",userId:"actor",communicationId:"fixture"})).toBeNull();
+      }
+      expect(mocks.getEffectivePermissions).not.toHaveBeenCalled();
+    });
+
     it("explicit sensitive denial also blocks the original sender's detail fallback", async () => {
       for (const kind of ["MESSAGE", "CAMPAIGN"]) {
         mocks.platformCommunication.findFirst.mockResolvedValue({
           id: "comm-1", kind, senderPersonId: "sender-person", status: "PUBLISHED",
-          conversation: { contextKind: "ORGANISATION", teamId: null },
+          conversation: { tenantId:"tenant-a",contextKind: "ORGANISATION", teamId: null,conversationKind:"ORG_GENERAL",namedThreadSlug:"" },
         });
         mocks.resolvePersonIdForUser.mockResolvedValue("sender-person");
         mocks.getEffectivePermissions.mockResolvedValue({ platform: [],
@@ -460,7 +473,7 @@ describe("SCE-COMM-19 delivery & analytics", () => {
       mocks.platformCommunication.findFirst.mockResolvedValue({
         id: "comm-team",
         kind: "MESSAGE",
-        conversation: { contextKind: "TEAM", teamId: "team-1" },
+        conversation: { tenantId:"tenant-a",contextKind: "TEAM", teamId: "team-1",conversationKind:"TEAM_GENERAL",namedThreadSlug:"" },
       });
       mocks.team.findFirst.mockResolvedValue({ id: "team-1" });
       mocks.getEffectivePermissions.mockResolvedValue({ platform: [], tenant: [] });

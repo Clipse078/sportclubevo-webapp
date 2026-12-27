@@ -46,7 +46,9 @@ export async function GET(request: Request, context: RouteContext) {
       cursor,
       limit: Number.isFinite(limit) ? limit : undefined,
     });
-    return NextResponse.json(page);
+    const fresh=await resolveCommunicationAnalyticsAccess({tenantId:tenant.id,tenantKey:tenant.key,userId:session.user.id,communicationId});
+    if(!fresh?.canViewRecipientDetail) return NextResponse.json({error:"Forbidden"},{status:403});
+    return NextResponse.json(page,{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     if (error instanceof TeamCommunicationNotFoundError) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });

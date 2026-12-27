@@ -6,7 +6,7 @@ import {
   getCampaignEngagementSummary,
 } from "@/lib/communication/campaign/campaign-engagement-service";
 import { requireCampaignView } from "@/lib/communication/campaign/campaign-authorization";
-import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
+import { TeamCommunicationForbiddenError,TeamCommunicationNotFoundError } from "@/lib/communication/team/team-communication-errors";
 
 type RouteContext = { params: Promise<{ campaignId: string }> };
 
@@ -53,6 +53,7 @@ export async function GET(request: Request, context: RouteContext) {
 
     return NextResponse.json({ summary },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
+    if (error instanceof TeamCommunicationNotFoundError) return NextResponse.json({error:"Not found"},{status:404});
     if (error instanceof TeamCommunicationForbiddenError) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
