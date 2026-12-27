@@ -90,13 +90,13 @@ describe("tournament publication surfaces", () => {
     expect(lastWhere().teamPageVisible).toBe(true);
   });
 
-  it("infoboard: uses infoboardVisible OR manual types (not websiteVisible)", async () => {
+  it("infoboard: requires explicit infoboardVisible (not websiteVisible)", async () => {
     await getPublicEvents({
       surface: "infoboard",
       tenantId: TENANT,
       eventTypes: ["TOURNAMENT"],
     });
-    expect(lastWhere().OR).toEqual([{ infoboardVisible: true }, { type: "OTHER" }]);
+    expect(lastWhere()).toMatchObject({ infoboardVisible: true, type: { in: ["TOURNAMENT"] } });
     expect(lastWhere()).not.toHaveProperty("websiteVisible");
   });
 

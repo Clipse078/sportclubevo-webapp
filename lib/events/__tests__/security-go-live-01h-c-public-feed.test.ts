@@ -33,14 +33,14 @@ describe("SECURITY-GO-LIVE-01H-C — public Event tenant isolation", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           tenantId: "tenant-a",
-          AND: [
+          AND: expect.arrayContaining([
             {
               OR: [
                 { teamId: null },
                 { team: { tenantId: "tenant-a" } },
               ],
             },
-          ],
+          ]),
         }),
       }),
     );
@@ -127,7 +127,7 @@ describe("SECURITY-GO-LIVE-01H-C — public Event tenant isolation", () => {
       },
     ]);
 
-    const events = await getPublicEvents({ surface: "infoboard", tenantId: "tenant-a" });
+    const events = await getPublicEvents({ surface: "all", tenantId: "tenant-a" });
     expect(events.find((e) => e.id === "evt-1")?.allDay).toBe(true);
     expect(events.find((e) => e.id === "evt-2")?.allDay).toBe(false);
   });
@@ -138,7 +138,8 @@ describe("SECURITY-GO-LIVE-01H-C — public Event tenant isolation", () => {
     expect(mocks.eventFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          OR: [{ infoboardVisible: true }, { type: "OTHER" }],
+          infoboardVisible: true,
+          type: { in: ["TRAINING", "MATCH", "TOURNAMENT"] },
           status: { in: ["SCHEDULED", "LIVE", "COMPLETED", "POSTPONED"] },
         }),
       }),

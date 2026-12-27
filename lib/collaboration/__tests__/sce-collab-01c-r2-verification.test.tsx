@@ -20,6 +20,7 @@ import {
 import { buildAudienceSpecFromEntries } from "@/lib/collaboration/club-event/resolve-club-event-audience";
 import { resolveClubEventCommunicationScope } from "@/lib/collaboration/club-event/resolve-club-event-audience-preview";
 import { resolveClubEventCollaborationImpactAfterChange } from "@/lib/collaboration/club-event/club-event-collaboration-impact-service";
+import { emptyClubEventOrganisationalAudienceDto } from "@/lib/events/club-event-organisational-audience-types";
 import VeranstaltungEditForm from "@/components/admin/veranstaltungen/VeranstaltungEditForm";
 import { VeranstaltungEditSubmitProvider } from "@/components/admin/veranstaltungen/VeranstaltungEditSubmitContext";
 import VeranstaltungEditTopSaveButton from "@/components/admin/veranstaltungen/VeranstaltungEditTopSaveButton";
@@ -402,6 +403,7 @@ describe("SCE-COLLAB-01C-R2 save UX", () => {
     trainingsplanVisible: false,
     teamPageVisible: false,
     season: { id: "season-1", key: "2026-27", name: "2026/27" },
+    organisationalAudience: emptyClubEventOrganisationalAudienceDto(),
   };
 
   it("R2-19/R3 bottom Save and Cancel absent; R2-20 top save submits form", async () => {

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import { batchGetEventAllocationDisplayForTenant } from "@/lib/facilities/display-helpers";
+import { evaluatePublication, INFOBOARD_SUPPORTED_ACTIVITY_TYPES } from "@/lib/publishing/policy/publication-policy";
 import { toLocalDateKey } from "@/lib/publishing/time/temporal-grouping";
 
 // ---------------------------------------------------------------------------
@@ -212,10 +213,8 @@ function buildSurfaceWhere(surface: PublicEventSurface): Record<string, unknown>
     case "team-page":
       return { websiteVisible: true, teamPageVisible: true };
     case "infoboard":
-      // Veranstaltungen (OTHER) reach Infoboard via operational rules, not manual toggle.
-      return {
-        OR: [{ infoboardVisible: true }, { type: "OTHER" }],
-      };
+      // Align legacy public consumers with both canonical Infoboard screens.
+      return { infoboardVisible: true };
     case "all":
     default:
       return { websiteVisible: true };
@@ -262,7 +261,8 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
 
   // Public publication is always tenant-bound. A missing tenant context must
   // fail closed instead of silently widening the query to every tenant.
-  if (!input.tenantId) {
+  const tenantId = input.tenantId;
+  if (!tenantId) {
     return [];
   }
 
@@ -293,7 +293,22 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
     },
   };
 
-  if (input.eventTypes && input.eventTypes.length > 0) {
+  if (input.surface === "infoboard") {
+    const types = INFOBOARD_SUPPORTED_ACTIVITY_TYPES.filter(
+      (type) => !input.eventTypes?.length || input.eventTypes.includes(type),
+    );
+    // A caller-supplied type filter may narrow, never widen, this channel.
+    if (types.length === 0) return [];
+    where.type = { in: types };
+    // Pre-filter candidate home matches before applying the exact normalized
+    // canonical policy below. Contains also admits legacy padded HOME values.
+    (where.AND as Record<string, unknown>[]).push({
+      OR: [
+        { type: { not: "MATCH" } },
+        { type: "MATCH", homeAway: { contains: "HOME", mode: "insensitive" } },
+      ],
+    });
+  } else if (input.eventTypes && input.eventTypes.length > 0) {
     where.type = { in: input.eventTypes };
   }
 
@@ -334,6 +349,7 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
     take: limit,
     select: {
       id: true,
+      tenantId: true,
       title: true,
       description: true,
       location: true,
@@ -382,7 +398,10 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
     },
   });
 
-  return events.map((event) => toPublicEventItem(event));
+  const eligibleEvents = input.surface === "infoboard"
+    ? events.filter((event) => evaluatePublication(event, "INFOBOARD_SCREEN_1", tenantId).eligible)
+    : events;
+  return eligibleEvents.map((event) => toPublicEventItem(event));
 }
 
 /**

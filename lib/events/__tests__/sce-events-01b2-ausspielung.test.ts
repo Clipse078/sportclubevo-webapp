@@ -58,7 +58,7 @@ describe("SCE-EVENTS-01B2 — Ausspielung / Infoboard semantics", () => {
     expect(evaluatePublication(hidden, "INFOBOARD_SCREEN_1", TENANT).reason).toBe("INFOBOARD_HIDDEN");
   });
 
-  it("Veranstaltung (OTHER) is infoboard-eligible without infoboardVisible flag", () => {
+  it("Veranstaltung (OTHER) is excluded on both Infoboard screens", () => {
     const clubEvent = {
       tenantId: TENANT,
       type: "OTHER",
@@ -68,31 +68,53 @@ describe("SCE-EVENTS-01B2 — Ausspielung / Infoboard semantics", () => {
       trainingsplanVisible: false,
       homeAway: null,
     };
-    expect(evaluatePublication(clubEvent, "INFOBOARD_SCREEN_1", TENANT)).toEqual({
-      eligible: true,
-      reason: "ELIGIBLE",
-    });
+    for (const channel of ["INFOBOARD_SCREEN_1", "INFOBOARD_SCREEN_2"] as const) {
+      expect(evaluatePublication(clubEvent, channel, TENANT)).toEqual({
+        eligible: false,
+        reason: "TYPE_MISMATCH",
+      });
+    }
   });
 
-  it("infoboard public feed includes OTHER without infoboardVisible", async () => {
+  it("legacy Infoboard feed never widens opt-in and home-match rules", async () => {
+    const base = {
+      tenantId: TENANT,
+      title: "Synthetic",
+      infoboardVisible: true,
+      websiteVisible: false,
+      status: "SCHEDULED",
+      homeAway: null,
+    };
     vi.mocked(prisma.event.findMany).mockResolvedValue([
-      {
-        id: "evt-club",
-        title: "GV",
-        type: "OTHER",
-        infoboardVisible: false,
-        websiteVisible: false,
-        status: "SCHEDULED",
-      },
+      { ...base, id: "training", type: "TRAINING" },
+      { ...base, id: "tournament", type: "TOURNAMENT" },
+      { ...base, id: "home", type: "MATCH", homeAway: " home " },
+      { ...base, id: "away", type: "MATCH", homeAway: "AWAY" },
+      { ...base, id: "unknown", type: "MATCH", homeAway: "HOMEWOOD" },
+      { ...base, id: "hidden", type: "TRAINING", infoboardVisible: false },
+      { ...base, id: "foreign", type: "TRAINING", tenantId: "tenant-b" },
+      { ...base, id: "draft", type: "TRAINING", status: "DRAFT" },
+      { ...base, id: "other", type: "OTHER", infoboardVisible: true },
     ] as never);
+    const result = await getPublicEvents({ surface: "infoboard", tenantId: TENANT });
+    expect(result.map((event) => event.id)).toEqual(["training", "tournament", "home"]);
+    const where = vi.mocked(prisma.event.findMany).mock.calls[0]![0]!.where;
+    expect(where).toMatchObject({
+      tenantId: TENANT,
+      infoboardVisible: true,
+      type: { in: ["TRAINING", "MATCH", "TOURNAMENT"] },
+      reviewStage: { in: ["APPROVED", "PUBLISHED"] },
+    });
+    expect(where).not.toHaveProperty("websiteVisible");
+  });
 
-    await getPublicEvents({ surface: "infoboard", tenantId: TENANT });
-
-    const where = vi.mocked(prisma.event.findMany).mock.calls[0]![0]!.where as Record<
-      string,
-      unknown
-    >;
-    expect(where.OR).toEqual([{ infoboardVisible: true }, { type: "OTHER" }]);
+  it("a mixed requester type filter cannot widen the channel", async () => {
+    vi.mocked(prisma.event.findMany).mockResolvedValue([]);
+    await getPublicEvents({ surface: "infoboard", tenantId: TENANT, eventTypes: ["OTHER", "TRAINING"] });
+    expect(vi.mocked(prisma.event.findMany).mock.calls[0]![0]!.where).toMatchObject({
+      type: { in: ["TRAINING"] },
+      infoboardVisible: true,
+    });
   });
 
   it("wochenplan surface still requires websiteVisible and wochenplanVisible", async () => {

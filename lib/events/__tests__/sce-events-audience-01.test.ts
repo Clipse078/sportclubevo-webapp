@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   _clearDomainAudienceRegistryForTests,
   getDomainAudienceSourceRegistry,
@@ -35,6 +35,7 @@ import { SPIELBETRIEB_TEILNAHME_REGISTRY_KEY } from "@/lib/spielbetrieb/domain-a
 
 const mocks = vi.hoisted(() => ({
   event: { findFirst: vi.fn(), findMany: vi.fn() },
+  eventParticipationAudienceEntry: { findMany: vi.fn() },
   teamSeason: { findFirst: vi.fn() },
   participationResponse: { findMany: vi.fn() },
   resolveClubEventInviteePersonIds: vi.fn(),
@@ -52,6 +53,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     event: mocks.event,
+    eventParticipationAudienceEntry: mocks.eventParticipationAudienceEntry,
     teamSeason: mocks.teamSeason,
     participationResponse: mocks.participationResponse,
     tenant: mocks.tenant,
@@ -139,12 +141,18 @@ function defaultAnchor() {
 describe("SCE-EVENTS-AUDIENCE-01", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({toFake:["Date"]});
+    vi.setSystemTime(new Date("2026-10-01T12:00:00.000Z"));
     _clearDomainAudienceRegistryForTests();
     ensureEventsDomainAudienceRegistered();
     ensureTrainingDomainAudienceRegistered();
     ensureSpielbetriebDomainAudienceRegistered();
     mocks.tenant.findFirst.mockResolvedValue({ key: "demo" });
     mocks.resolveClubEventInviteePersonIds.mockResolvedValue(["p1", "p2", "p3"]);
+    mocks.eventParticipationAudienceEntry.findMany.mockImplementation(async () =>
+      (await mocks.resolveClubEventInviteePersonIds()).map((personId: string) => ({
+        eventId:EVENT,kind:"PERSON",personId,teamId:null,orgUnitId:null,roleId:null,
+      })));
     mocks.getEffectivePermissions.mockResolvedValue({
       platform: [],
       tenant: [
@@ -166,6 +174,8 @@ describe("SCE-EVENTS-AUDIENCE-01", () => {
     mocks.communicationReminderExecution.findUnique.mockResolvedValue(null);
     mocks.communicationReminderExecution.create.mockResolvedValue({ id: "exec-1" });
   });
+
+  afterEach(() => vi.useRealTimers());
 
   it("registers events teilnahme provider", () => {
     expect(getDomainAudienceSourceRegistry().get(EVENTS_TEILNAHME_REGISTRY_KEY)?.domainKey).toBe(
@@ -207,8 +217,8 @@ describe("SCE-EVENTS-AUDIENCE-01", () => {
 
   it("uses club invitee population not squad for CLUB_EVENT anchor", async () => {
     mocks.participationResponse.findMany.mockResolvedValue([
-      { personId: "p1", status: "YES" },
-      { personId: "p2", status: "OPEN" },
+      { eventId: EVENT, personId: "p1", status: "YES" },
+      { eventId: EVENT, personId: "p2", status: "OPEN" },
     ]);
     const anchor = defaultAnchor();
     expect(await listEventParticipationSubjectPersonIds({ anchor, preset: "NOT_RESPONDED" })).toEqual([
@@ -260,7 +270,7 @@ describe("SCE-EVENTS-AUDIENCE-01", () => {
 
   it("attention exists when outstanding > 0 and disappears at 0", async () => {
     mocks.event.findMany.mockResolvedValue([defaultEventRow()]);
-    mocks.participationResponse.findMany.mockResolvedValue([{ personId: "p1", status: "YES" }]);
+    mocks.participationResponse.findMany.mockResolvedValue([{ eventId: EVENT, personId: "p1", status: "YES" }]);
     const ctx = {
       tenantId: TENANT,
       userId: "user-1",
@@ -272,9 +282,9 @@ describe("SCE-EVENTS-AUDIENCE-01", () => {
     expect(withOutstanding[0]?.count).toBe(2);
 
     mocks.participationResponse.findMany.mockResolvedValue([
-      { personId: "p1", status: "YES" },
-      { personId: "p2", status: "YES" },
-      { personId: "p3", status: "YES" },
+      { eventId: EVENT, personId: "p1", status: "YES" },
+      { eventId: EVENT, personId: "p2", status: "YES" },
+      { eventId: EVENT, personId: "p3", status: "YES" },
     ]);
     expect(await evaluateClubEventParticipationOperationalAttention(ctx)).toHaveLength(0);
   });
@@ -291,7 +301,7 @@ describe("SCE-EVENTS-AUDIENCE-01", () => {
     const items = await clubEventParticipationOutstandingAttentionSource.evaluateAttention(ctx);
     expect(items[0]?.count).toBe(3);
 
-    mocks.participationResponse.findMany.mockResolvedValue([{ personId: "p1", status: "YES" }]);
+    mocks.participationResponse.findMany.mockResolvedValue([{ eventId: EVENT, personId: "p1", status: "YES" }]);
     await executeClubEventOutstandingParticipationReminder({
       tenantId: TENANT,
       userId: "user-1",
@@ -317,9 +327,9 @@ describe("SCE-EVENTS-AUDIENCE-01", () => {
 
   it("TOCTOU zero — all respond before action", async () => {
     mocks.participationResponse.findMany.mockResolvedValue([
-      { personId: "p1", status: "YES" },
-      { personId: "p2", status: "YES" },
-      { personId: "p3", status: "YES" },
+      { eventId: EVENT, personId: "p1", status: "YES" },
+      { eventId: EVENT, personId: "p2", status: "YES" },
+      { eventId: EVENT, personId: "p3", status: "YES" },
     ]);
     const result = await executeClubEventOutstandingParticipationReminder({
       tenantId: TENANT,
@@ -497,8 +507,8 @@ describe("SCE-EVENTS-AUDIENCE-01", () => {
     expect((await evaluateClubEventParticipationOperationalAttention(ctx))[0]?.count).toBe(6);
 
     mocks.participationResponse.findMany.mockResolvedValue([
-      { personId: "p1", status: "YES" },
-      { personId: "p2", status: "YES" },
+      { eventId: EVENT, personId: "p1", status: "YES" },
+      { eventId: EVENT, personId: "p2", status: "YES" },
     ]);
     mocks.resolveClubEventInviteePersonIds.mockResolvedValue(["p1", "p2", "p3", "p4"]);
 

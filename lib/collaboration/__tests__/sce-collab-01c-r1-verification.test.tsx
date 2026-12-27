@@ -21,6 +21,7 @@ import type { ClubEventActivitySnapshot } from "@/lib/collaboration/club-event/c
 import { buildClubEventMutationCollaborationImpact } from "@/lib/collaboration/club-event/club-event-mutation-collaboration";
 import { buildCollaborationMutationResponse } from "@/lib/collaboration/activity-change/collaboration-mutation-result";
 import { resolveClubEventCollaborationImpactAfterChange } from "@/lib/collaboration/club-event/club-event-collaboration-impact-service";
+import { emptyClubEventOrganisationalAudienceDto } from "@/lib/events/club-event-organisational-audience-types";
 import VeranstaltungEditForm from "@/components/admin/veranstaltungen/VeranstaltungEditForm";
 import { VeranstaltungEditSubmitProvider } from "@/components/admin/veranstaltungen/VeranstaltungEditSubmitContext";
 import VeranstaltungEditTopSaveButton from "@/components/admin/veranstaltungen/VeranstaltungEditTopSaveButton";
@@ -204,7 +205,6 @@ describe("SCE-COLLAB-01C-R1 server collaboration payload", () => {
       eventId: "evt-gv",
       beforeSnapshot: baseline,
       cycleBaseline: {
-        domain: "CLUB_EVENT",
         eventId: "evt-gv",
         dateKey: baseline.dateKey,
         startTime: "20:00",
@@ -385,6 +385,7 @@ describe("SCE-COLLAB-01C-R1 save UX", () => {
     trainingsplanVisible: false,
     teamPageVisible: false,
     season: { id: "season-1", key: "2026-27", name: "2026/27" },
+    organisationalAudience: emptyClubEventOrganisationalAudienceDto(),
   };
 
   it("R1-17/R1-18/R1-19 top save submits canonical form with shared loading", async () => {

@@ -154,12 +154,9 @@ describe("SCE-EVENTS-01B3 — Veranstaltung homepage contract", () => {
     expect(where.homepageVisible).toBeUndefined();
   });
 
-  it("infoboard surface unchanged for OTHER", async () => {
-    await getPublicEvents({ surface: "infoboard", tenantId: TENANT, eventTypes: ["OTHER"] });
-
-    const where = lastWhere();
-    expect(where.OR).toEqual([{ infoboardVisible: true }, { type: "OTHER" }]);
-    expect(where.websiteVisible).toBeUndefined();
+  it("infoboard surface rejects unsupported OTHER even with explicit filter", async () => {
+    await expect(getPublicEvents({ surface: "infoboard", tenantId: TENANT, eventTypes: ["OTHER"] })).resolves.toEqual([]);
+    expect(mockFindMany).not.toHaveBeenCalled();
   });
 
   it("tenant scoping unchanged on homepage", async () => {

@@ -19,6 +19,7 @@ import {
 import ClubEventParticipationAudienceEditor from "@/components/admin/veranstaltungen/ClubEventParticipationAudienceEditor";
 import VeranstaltungEditTopSaveButton from "@/components/admin/veranstaltungen/VeranstaltungEditTopSaveButton";
 import VeranstaltungEditTopCancelButton from "@/components/admin/veranstaltungen/VeranstaltungEditTopCancelButton";
+import { emptyClubEventOrganisationalAudienceDto } from "@/lib/events/club-event-organisational-audience-types";
 import VeranstaltungEditForm from "@/components/admin/veranstaltungen/VeranstaltungEditForm";
 import { VeranstaltungEditSubmitProvider } from "@/components/admin/veranstaltungen/VeranstaltungEditSubmitContext";
 import type { ActivityChangeImpact } from "@/lib/collaboration/activity-change/types";
@@ -190,6 +191,7 @@ describe("SCE-COLLAB-01C-R3 audience lifecycle", () => {
 
   it("R3-08 audience configuration is not part of activity change set", () => {
     const changeSet = buildClubEventActivityChangeSet(clubSnap(), clubSnap({ startTime: "20:30" }));
+    if (!changeSet) throw new Error("Expected start-time change set");
     const fields = changeSet.entries.map((e) => e.field);
     expect(fields).toContain("START_TIME");
     expect(fields.some((f) => String(f).includes("AUDIENCE"))).toBe(false);
@@ -389,6 +391,7 @@ describe("SCE-COLLAB-01C-R3 header actions", () => {
     trainingsplanVisible: false,
     teamPageVisible: false,
     season: { id: "season-1", key: "2026-27", name: "2026/27" },
+    organisationalAudience: emptyClubEventOrganisationalAudienceDto(),
   };
 
   it("R3-25/R3-26/R3-27/R3-28/R3-29 header save/cancel; no bottom actions", () => {

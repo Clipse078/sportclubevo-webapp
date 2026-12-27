@@ -99,17 +99,10 @@ const cumulativeChangeSet = buildTournamentActivityChangeSet(
 describe("SCE-COLLAB-01B-R7 structural operational audience fixtures", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    serviceMocks.teamFindMany.mockResolvedValue([{ id: "team-1", tenantId: "tenant-a" }]);
-    serviceMocks.teamSeasonFindMany.mockResolvedValue([
-      {
-        playerSquadMembers: [
-          { person: { id: "p-player", isActive: true, tenantId: "tenant-a" } },
-        ],
-        trainerTeamMembers: [
-          { person: { id: "p-trainer", isActive: true, tenantId: "tenant-a" } },
-        ],
-      },
-    ]);
+    serviceMocks.teamFindMany.mockResolvedValue([{ teamSeasons: [{
+      playerSquadMembers: [{ personId: "p-player" }],
+      trainerTeamMembers: [{ personId: "p-trainer" }],
+    }] }]);
     serviceMocks.trainerTeamMemberFindMany.mockResolvedValue([]);
   });
 
@@ -123,6 +116,16 @@ describe("SCE-COLLAB-01B-R7 structural operational audience fixtures", () => {
     const audience = buildOperationalAudienceForTeamIds(["team-1"]);
     const result = await resolveAudienceCandidates({ tenantId: "tenant-a", audience });
     expect(result.candidatePersonIds).toContain("p-player");
+    expect(serviceMocks.teamFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where:{id:{in:["team-1"]},tenantId:"tenant-a",isActive:true,tenant:{status:"ACTIVE"}},
+      select:{teamSeasons:expect.objectContaining({
+        where:expect.objectContaining({status:"ACTIVE"}),
+        select:{
+          playerSquadMembers:expect.objectContaining({where:expect.objectContaining({person:{tenantId:"tenant-a",isActive:true}})}),
+          trainerTeamMembers:expect.objectContaining({where:expect.objectContaining({status:"ACTIVE",person:{tenantId:"tenant-a",isActive:true}})}),
+        },
+      })},
+    }));
   });
 
   it("R7-04 F2+F3 union spec is single multi-team structural component", () => {
