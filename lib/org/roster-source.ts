@@ -3,7 +3,6 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { evaluatePlayerBirthYearEligibility } from "@/lib/teams/player-birth-year-eligibility";
 import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
-import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { staffRoles } from "@/lib/teams/staff";
 import { reviewerLabels } from "../reviewer-labels";
 import { rosterActor } from "./roster-access";
@@ -20,7 +19,7 @@ function personName(person: Name) {
 }
 
 function liveTeam(tenantId: string) {
-  return { status: "ACTIVE" as const, team: { tenantId, isActive: true } };
+  return { status: "ACTIVE" as const, team: { tenantId, isActive: true, tenant: { status: "ACTIVE" as const } } };
 }
 
 const teamLimit = 150;
@@ -112,7 +111,7 @@ export async function loadOrganisationTeamRoster(tenantId: string, seasonId: str
     where: { ...liveTeam(tenantId), id: teamSeasonId, seasonId },
     select: {
       id: true, teamId: true, displayName: true,
-      season: { select: { name: true, startDate: true, endDate: true } },
+      season: { select: { name: true, startDate: true, endDate: true, isActive: true } },
       playerSquadMembers: {
         where: { status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] }, person },
         select: { person: { select: personFields } },
@@ -130,20 +129,26 @@ export async function loadOrganisationTeamRoster(tenantId: string, seasonId: str
   if (!row) return null;
 
   const [editor, primaryAvailable] = await Promise.all([rosterActor(tenantId, true), supportsRosterPrimary(prisma)]);
-  const canAdd = editor === actor && Boolean(await prisma.teamSeason.findFirst({
-      where: { ...liveTeam(tenantId), id: row.id, seasonId, ...currentTeamSeasonWhere() },
-      select: { id: true },
-    }));
+  const mayEdit = editor === actor && row.season.isActive;
   const players = row.playerSquadMembers.map(member => member.person.id);
   const [destinations, primaries] = await Promise.all([
-    canAdd && players.length ? prisma.teamSeason.findMany({
-      where: { ...liveTeam(tenantId), seasonId, id: { not: row.id }, ...currentTeamSeasonWhere() },
+    mayEdit && players.length ? prisma.teamSeason.findMany({
+      where: { ...liveTeam(tenantId), seasonId, id: { not: row.id }, season: { isActive: true } },
       select: { id: true, displayName: true },
       orderBy: [{ displayName: "asc" }, { id: "asc" }],
     }) : [],
     primaryAvailable ? readRosterPrimaries(prisma, { tenantId, seasonId }, players) : [],
   ]);
-  if (await rosterActor(tenantId) !== actor) return null;
+  // The active team or season can change while destination and primary
+  // information is being resolved. Recheck the row and editor authority before
+  // returning any mutation affordances; historic roster reads remain read-only.
+  const [live, reader, writer] = await Promise.all([
+    prisma.teamSeason.findFirst({ where: { ...liveTeam(tenantId), id: row.id, seasonId },
+      select: { id: true, season: { select: { isActive: true } } } }),
+    rosterActor(tenantId), mayEdit ? rosterActor(tenantId, true) : null,
+  ]);
+  if (!live || reader !== actor) return null;
+  const canAdd = mayEdit && writer === actor && live.season.isActive;
   const people = new Map<string, TeamRosterPerson>();
   function add(person: Name & { imageUrl: string | null }, role: string) {
     const entry = people.get(person.id) ?? {
@@ -162,7 +167,7 @@ export async function loadOrganisationTeamRoster(tenantId: string, seasonId: str
   return { id: row.id, teamId: row.teamId, name: row.displayName, seasonName: row.season.name,
     start: Number(row.season.startDate), end: Number(row.season.endDate),
     people: Array.from(people.values()).sort((a, b) => a.name.localeCompare(b.name, "de-CH")),
-    destinations, players, primaryAvailable,
+    destinations: canAdd ? destinations : [], players, primaryAvailable,
     trainers: row.trainerTeamMembers.map(member => member.person.id),
     editableStaff: canAdd ? row.staffAssignments
       .filter(record => !record.readDocuments && !record.recordAttendance)

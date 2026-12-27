@@ -29,6 +29,7 @@ type SaveResult = { ok: true; count: number } | { ok: false; message: string };
 const maxBatch = 12;
 const genericError = "Zuweisung nicht gespeichert. Kader und Berechtigungen neu prüfen.";
 const id = (value: unknown): value is string => typeof value === "string" && /^[\w-]{1,120}$/.test(value);
+const validScope = (scope: Scope) => Boolean(scope && id(scope.tenantId) && id(scope.seasonId) && id(scope.teamSeasonId));
 const validRole = (role: unknown): role is RosterRole =>
   role === "player" || role === "trainer" || typeof role === "string" && Object.hasOwn(staffRoles, role);
 
@@ -44,13 +45,20 @@ function mutableTeam(db: Prisma.TransactionClient, scope: Scope) {
   return db.teamSeason.findFirst({
     where: {
       id: scope.teamSeasonId, seasonId: scope.seasonId, status: "ACTIVE",
-      team: { tenantId: scope.tenantId, isActive: true }, ...currentTeamSeasonWhere(),
+      team: { tenantId: scope.tenantId, isActive: true, tenant: { status: "ACTIVE" as const } }, ...currentTeamSeasonWhere(),
     },
     select: { id: true, teamId: true, team: { select: { ageGroup: true } }, season: { select: { startDate: true } } },
   });
 }
 
 type Team = NonNullable<Awaited<ReturnType<typeof mutableTeam>>>;
+function teamRevision(team: Team) {
+  return [team.id, team.teamId, team.team.ageGroup, team.season.startDate.toISOString()];
+}
+async function stillCurrent(scope: Scope, team: Team) {
+  const current = await mutableTeam(prisma, scope);
+  return Boolean(current && JSON.stringify(teamRevision(current)) === JSON.stringify(teamRevision(team)));
+}
 const fields = { id: true, firstName: true, lastName: true, displayName: true, imageUrl: true, dateOfBirth: true } as const;
 
 function project(person: { id: string; firstName: string; lastName: string; displayName: string | null; imageUrl: string | null }) {
@@ -75,7 +83,7 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, team: Team, p
   });
   if (people.length !== ids.length) return null;
 
-  const teamSeason = { seasonId: scope.seasonId, status: "ACTIVE" as const, team: { tenantId: scope.tenantId, isActive: true } };
+  const teamSeason = { seasonId: scope.seasonId, status: "ACTIVE" as const, team: { tenantId: scope.tenantId, isActive: true, tenant: { status: "ACTIVE" as const } } };
   const match = { personId: { in: ids }, teamSeason, person: peopleScope(scope.tenantId, role) };
   const shape = { id: true, personId: true, teamSeasonId: true, updatedAt: true, teamSeason: { select: { displayName: true } } } as const;
   const memberships = role === "player"
@@ -100,15 +108,18 @@ async function inspect(db: Prisma.TransactionClient, scope: Scope, team: Team, p
   }).sort((a, b) => a.name.localeCompare(b.name, "de-CH") || a.id.localeCompare(b.id));
   const effectiveOn = rosterEffectiveDate();
   const revision = createHash("sha256").update(JSON.stringify([
-    scope.tenantId, scope.seasonId, team.id, role, ids, placement, effectiveOn,
-    memberships.map(row => [row.id, row.updatedAt.toISOString()]).sort(),
+    scope.tenantId, scope.seasonId, teamRevision(team), role, ids, placement, effectiveOn,
+    // Bind the previewed identity and eligibility context; only the digest is
+    // returned, never the private birth date or contact fields.
+    people.map(p => [p.id, p.firstName, p.lastName, p.displayName, p.dateOfBirth?.toISOString() ?? null]).sort(),
+    memberships.map(row => [row.id, row.teamSeasonId, row.teamSeason.displayName, row.updatedAt.toISOString()]).sort(),
     primaries.map(row => [row.personId, row.teamSeasonId, row.name, row.available]).sort(),
   ])).digest("hex");
   return { revision, effectiveOn, rows };
 }
 
 export async function searchRosterPeople(scope: Scope, role: RosterRole, query: string) {
-  if (!validRole(role) || typeof query !== "string" || query.trim().length < 2 || query.length > 80) return [];
+  if (!validScope(scope) || !validRole(role) || typeof query !== "string" || query.trim().length < 2 || query.length > 80 || /[%_\\\u0000-\u001f]/.test(query)) return [];
   const actor = await rosterActor(scope.tenantId, true);
   if (!actor) return [];
   const team = await mutableTeam(prisma, scope);
@@ -139,19 +150,19 @@ export async function searchRosterPeople(scope: Scope, role: RosterRole, query: 
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
     take: 12,
   });
-  if (await rosterActor(scope.tenantId, true) !== actor) return [];
+  if (!await stillCurrent(scope, team) || await rosterActor(scope.tenantId, true) !== actor) return [];
   return people.filter(person => role !== "player" || eligible(team, person.dateOfBirth)).map(project);
 }
 
 export async function previewRosterAssignment(scope: Scope, role: RosterRole, ids: string[], placement?: RosterPlacement): Promise<RosterPreview | null> {
   const picked = selection(role, ids, placement);
-  if (!picked) return null;
+  if (!validScope(scope) || !picked) return null;
   const actor = await rosterActor(scope.tenantId, true);
   if (!actor) return null;
   const team = await mutableTeam(prisma, scope);
   if (!team) return null;
   const preview = await inspect(prisma, scope, team, picked);
-  if (!preview || await rosterActor(scope.tenantId, true) !== actor) return null;
+  if (!preview || !await stillCurrent(scope, team) || await rosterActor(scope.tenantId, true) !== actor) return null;
   return { ...preview, rows: preview.rows.map(({ primaryTeam, ...row }) => ({
     ...row, ...(primaryTeam ? { primaryTeam: { name: primaryTeam.name } } : {}),
   })) };
@@ -186,7 +197,7 @@ export async function saveRosterAssignment(
   scope: Scope, role: RosterRole, ids: string[], revision: string, confirmed: boolean, placement?: RosterPlacement,
 ): Promise<SaveResult> {
   const picked = selection(role, ids, placement);
-  if (!picked || confirmed !== true || typeof revision !== "string" || !/^[a-f0-9]{64}$/.test(revision)) {
+  if (!validScope(scope) || !picked || confirmed !== true || typeof revision !== "string" || !/^[a-f0-9]{64}$/.test(revision)) {
     return { ok: false, message: genericError };
   }
   const actor = await rosterActor(scope.tenantId, true);

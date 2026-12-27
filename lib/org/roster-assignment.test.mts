@@ -62,7 +62,7 @@ test("search and preview disclose only scoped identities and do not book a roste
   const preview = await previewRosterAssignment(scope, "player", ids);
   expect(preview?.rows[0]).toEqual({ id: "p1", name: "Alex Test", imageUrl: null, otherTeams: ["Testverein Blau"], conflict: undefined });
   expect(f.tx.playerSquadMember.findMany).toHaveBeenCalledWith(expect.objectContaining({
-    where: expect.objectContaining({ teamSeason: { seasonId: "s26", status: "ACTIVE", team: { tenantId: "verein", isActive: true } } }),
+    where: expect.objectContaining({ teamSeason: { seasonId: "s26", status: "ACTIVE", team: { tenantId: "verein", isActive: true, tenant: { status: "ACTIVE" } } } }),
   }));
   expect(f.transaction).not.toHaveBeenCalled();
   expect(f.addPlayer).not.toHaveBeenCalled();
@@ -183,4 +183,23 @@ test("adds an additional team while preserving the active primary designation", 
     tenantId: "verein", teamId: "team", teamSeasonId: "team-season", personId: "p1", isWebsiteVisible: false,
   }, f.tx);
   expect(f.assignPrimary).not.toHaveBeenCalled();
+});
+
+test("rejects wildcard searches, invalid scope and a season that changes during preview", async () => {
+  expect(await searchRosterPeople(scope, "player", "%%")).toEqual([]);
+  expect(await searchRosterPeople({ ...scope, tenantId: "" }, "player", "Test")).toEqual([]);
+  expect(f.tx.person.findMany).not.toHaveBeenCalled();
+  f.tx.teamSeason.findFirst.mockResolvedValueOnce(f.team).mockResolvedValueOnce(null);
+  expect(await searchRosterPeople(scope, "player", "Test")).toEqual([]);
+  f.tx.teamSeason.findFirst.mockResolvedValueOnce(f.team).mockResolvedValueOnce(null);
+  expect(await previewRosterAssignment(scope, "player", ids)).toBeNull();
+  expect(f.addPlayer).not.toHaveBeenCalled();
+});
+test("confirmation is bound to the actual team context and previewed identities", async () => {
+  const preview = (await previewRosterAssignment(scope, "player", ids))!;
+  f.tx.teamSeason.findFirst.mockResolvedValueOnce({ ...f.team, season: { startDate: new Date("2026-06-01") } });
+  expect((await saveRosterAssignment(scope, "player", ids, preview.revision, true)).ok).toBe(false);
+  f.tx.person.findMany.mockResolvedValueOnce([{ ...f.people[0], firstName: "Changed" }, f.people[1]]);
+  expect((await saveRosterAssignment(scope, "player", ids, preview.revision, true)).ok).toBe(false);
+  expect(f.addPlayer).not.toHaveBeenCalled();
 });

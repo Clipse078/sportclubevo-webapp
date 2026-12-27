@@ -11,6 +11,7 @@ import { resolveRecipientSnapshotEmailEligibility } from "@/lib/communication/pl
 import { EXTERNAL_EMAIL_DELIVERY_CANDIDATE } from "@/lib/communication/platform-email/delivery-capability";
 import { resolveTargetGroup } from "../target-group-resolver";
 import { assignmentRows, loadSeasonCounts } from "../season-source";
+import { readRosterPlan } from "../roster-source";
 import { seasonAudiencePeople } from "../season-audience-people";
 import { resolveEventSenderOrigin } from "@/lib/communication/event/event-sender-scope";
 import { resolveSenderCommunicationScope } from "@/lib/communication/platform/recipient-resolution/sender-communication-scope";
@@ -118,6 +119,21 @@ describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 targe
     const local = await resolveTargetGroup(await group({ type: "teamIds", value: [teamA, teamB] }), a);
     expect(local?.personIds).toEqual([pa]);
     expect(local?.members[0].viaTeamIds).toEqual([teamA]);
+  });
+  it("roster comparison shares exact active tenant/season ownership and does not return foreign people", async () => {
+    const plan = await readRosterPlan(prisma, a, seasonIds[0]);
+    expect(plan.tooLarge).toBe(false);
+    if (plan.tooLarge) throw new Error("Unexpected synthetic roster size");
+    expect(plan.current?.id).toBe(seasonIds[0]);
+    expect(plan.rows.map(row => row.id)).toEqual([pa]);
+    expect(plan.currentTeams.map(team => team.teamId)).toEqual([teamA]);
+    expect(await readRosterPlan(prisma, a, seasonIds[0], undefined, [pb])).toMatchObject({ rows: [] });
+    await prisma.tenant.update({ where: { id: a }, data: { status: "INACTIVE" } });
+    try {
+      expect(await readRosterPlan(prisma, a, seasonIds[0])).toMatchObject({ current: undefined, rows: [] });
+    } finally {
+      await prisma.tenant.update({ where: { id: a }, data: { status: "ACTIVE" } });
+    }
   });
   it("requires all explicit predicates for restricted visibility, rather than any mention", async () => {
     const matching = await group({ type: "intersection", clauses: [{ type: "userIds", value: [ua] }, { type: "personIds", value: [pa] }] });

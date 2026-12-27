@@ -40,11 +40,11 @@ test("only reads canonical current and upcoming seasonal roster records and retu
   }] });
   expect(JSON.stringify(plan)).not.toContain("2015");
   expect(f.seasons).toHaveBeenCalledWith(expect.objectContaining({
-    where: { teamSeasons: { some: { status: "ACTIVE", team: { tenantId: "verein", isActive: true } } } },
+    where: { teamSeasons: { some: { status: "ACTIVE", team: { tenantId: "verein", isActive: true, tenant: { status: "ACTIVE" } } } } },
   }));
   expect(f.members).toHaveBeenCalledWith(expect.objectContaining({
     where: { teamSeasonId: { in: ["now", "next"] },
-      teamSeason: { seasonId: { in: ["s26", "s27"] }, status: "ACTIVE", team: { tenantId: "verein", isActive: true } },
+      teamSeason: { seasonId: { in: ["s26", "s27"] }, status: "ACTIVE", team: { tenantId: "verein", isActive: true, tenant: { status: "ACTIVE" } } },
       status: { in: ["ACTIVE", "INJURED", "ABSENT"] }, person: { tenantId: "verein", isActive: true } },
   }));
 });
@@ -72,9 +72,9 @@ test("team view restricts the exact scope and keeps coaching and staff roles sep
     people: [{ name: "Alex Test", roles: ["Spieler/in", "Trainerteam · Assistenz", "Staff · Betreuung"] }],
   });
   expect(f.team).toHaveBeenCalledWith(expect.objectContaining({
-    where: { status: "ACTIVE", team: { tenantId: "verein", isActive: true }, id: "now", seasonId: "s26" },
+    where: { status: "ACTIVE", team: { tenantId: "verein", isActive: true, tenant: { status: "ACTIVE" } }, id: "now", seasonId: "s26" },
   }));
-  expect(f.team).toHaveBeenCalledTimes(1);
+  expect(f.team).toHaveBeenCalledTimes(2);
 });
 
 test("only offers staff rows without grants in the inline management view", async () => {
@@ -86,7 +86,7 @@ test("only offers staff rows without grants in the inline management view", asyn
       { person, role: "EQUIPMENT", readDocuments: true, recordAttendance: false },
       { person, role: "ASSISTANT", readDocuments: false, recordAttendance: true },
     ],
-  }).mockResolvedValueOnce({ id: "now" });
+  }).mockResolvedValueOnce({ id: "now", season: { isActive: true } });
   const roster = await loadOrganisationTeamRoster("verein", "s26", "now");
   expect(roster).toMatchObject({ canAdd: true, editableStaff: [{ personId: "a", role: "CARE" }] });
 });
@@ -105,4 +105,16 @@ test("shows a scoped primary or additional marker without disclosing another tea
   expect(f.primaries).toHaveBeenCalledWith(expect.anything(), { tenantId: "verein", seasonId: "s26" }, ["a"]);
   f.primaries.mockResolvedValueOnce([{ personId: "a", teamSeasonId: "now", teamId: "root", name: "Rot", available: true }]);
   expect(await loadOrganisationTeamRoster("verein", "s26", "now")).toMatchObject({ people: [{ placement: "primary" }] });
+});
+
+test("team archive, season rollover or write revocation while loading never exposes edit destinations", async () => {
+  const row = { id: "now", teamId: "root", displayName: "Rot", season: current,
+    playerSquadMembers: [{ person }], trainerTeamMembers: [], staffAssignments: [] };
+  f.team.mockResolvedValueOnce(row).mockResolvedValueOnce(null);
+  expect(await loadOrganisationTeamRoster("verein", "s26", "now")).toBeNull();
+  f.team.mockResolvedValueOnce(row).mockResolvedValueOnce({ id: "now", season: { isActive: false } });
+  expect(await loadOrganisationTeamRoster("verein", "s26", "now")).toMatchObject({ canAdd: false, destinations: [] });
+  f.team.mockResolvedValueOnce(row).mockResolvedValueOnce({ id: "now", season: { isActive: true } });
+  f.actor.mockResolvedValueOnce("reader").mockResolvedValueOnce("reader").mockResolvedValueOnce("reader").mockResolvedValueOnce(null);
+  expect(await loadOrganisationTeamRoster("verein", "s26", "now")).toMatchObject({ canAdd: false, destinations: [] });
 });
