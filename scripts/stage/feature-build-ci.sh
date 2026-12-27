@@ -104,6 +104,8 @@ case "$1" in
       lib/consent/__tests__/preview-responsive.test.ts \
       lib/consent/__tests__/signed-receipt-download.test.ts \
       lib/email/templates/__tests__/tenant-header.browser.test.ts
+    # Actual register component + synthetic read-only Prisma data, same browser.
+    safe_env node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/finance-register-render.offline.test.mjs --maxWorkers=1
     ;;
   scanner-protocol)
     safe_env node --test scripts/private-attachment-scanner/scanner-gateway.test.mjs

@@ -58,6 +58,7 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
     assert.match(log,/vitest run --maxWorkers=2 --exclude lib\/email\/templates\/__tests__\/tenant-header\.browser\.test\.ts lib\/permissions\/__tests__ lib\/visibility\/__tests__ lib\/calendar\/__tests__ lib\/targets\/__tests__ app\/api\/targets app\/api\/initiatives app\/api\/meetings lib\/email\/templates\/__tests__/);
     assert.match(log,/chromium\.launch\(\{ executablePath \}\)/);
     assert.match(log,/vitest run --maxWorkers=1 lib\/consent\/__tests__\/preview-responsive\.test\.ts lib\/consent\/__tests__\/signed-receipt-download\.test\.ts lib\/email\/templates\/__tests__\/tenant-header\.browser\.test\.ts/);
+    assert.match(log,/vitest run --config scripts\/stage\/vitest\.offline\.mjs scripts\/stage\/finance-register-render\.offline\.test\.mjs --maxWorkers=1/);
     assert.match(log,/node --test scripts\/private-attachment-scanner\/scanner-gateway\.test\.mjs/);
     assert.match(log,/node scripts\/private-attachment-scanner\/run-real-clamd\.mjs/);
     assert.match(log,/next typegen/);
