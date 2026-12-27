@@ -160,7 +160,11 @@ it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance")("docum
       await restore.press("Enter");
       expect(await page.getByRole("button", { name: "Wird wiederhergestellt… · Gelöschtes Beispiel" }).isDisabled()).toBe(true);
       await page.evaluate("window.fail()");
-      expect(await page.getByRole("alert").isVisible()).toBe(true);
+      // Wait for React to commit the rejected request state rather than
+      // sampling immediately after the browser resolves window.fail().
+      const alert = page.getByRole("alert");
+      await alert.waitFor({ state: "visible" });
+      expect(await alert.innerText()).toContain("Bitte aktualisiere die Liste");
       expect(await restore.isEnabled()).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     } finally {

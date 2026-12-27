@@ -55,6 +55,10 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  readFreshRecordSources: async () => {
+    const effective = await mocks.getEffectivePermissions();
+    return effective && { denied: new Set(), ...effective };
+  },
   createEffectivePermissionResolver: () => ({
     getEffectivePermissions: mocks.getEffectivePermissions,
     hasPermission: vi.fn(),
@@ -426,6 +430,25 @@ describe("SCE-COMM-19 delivery & analytics", () => {
         communicationId: "comm-1",
       });
       expect(detail?.canViewRecipientDetail).toBe(true);
+    });
+
+    it("explicit sensitive denial also blocks the original sender's detail fallback", async () => {
+      for (const kind of ["MESSAGE", "CAMPAIGN"]) {
+        mocks.platformCommunication.findFirst.mockResolvedValue({
+          id: "comm-1", kind, senderPersonId: "sender-person", status: "PUBLISHED",
+          conversation: { contextKind: "ORGANISATION", teamId: null },
+        });
+        mocks.resolvePersonIdForUser.mockResolvedValue("sender-person");
+        mocks.getEffectivePermissions.mockResolvedValue({ platform: [],
+          tenant: ["communication.club.view", "communication.club.send"],
+          denied: new Set(["communication.club.engagement_detail"]),
+        });
+        const access = await resolveCommunicationAnalyticsAccess({
+          tenantId: "tenant-a", tenantKey: "club", userId: "sender", communicationId: "comm-1",
+        });
+        expect(access).toMatchObject({canViewSummary: true, canViewRecipientDetail: false});
+      }
+      expect(mocks.resolvePersonIdForUser).not.toHaveBeenCalled();
     });
 
     it("37 team scope uses team communication permissions", async () => {

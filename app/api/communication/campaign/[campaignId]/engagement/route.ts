@@ -39,7 +39,7 @@ export async function GET(request: Request, context: RouteContext) {
     const url = new URL(request.url);
     const detail = url.searchParams.get("detail") === "1";
     if (detail) {
-      const allowed = await canInspectCampaignEngagementDetail({
+      const allowed = !authz.engagementDetailDenied && await canInspectCampaignEngagementDetail({
         tenantId: tenant.id,
         campaignId,
         viewerUserId: session.user.id,

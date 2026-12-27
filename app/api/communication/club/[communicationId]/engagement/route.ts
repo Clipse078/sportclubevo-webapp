@@ -8,7 +8,7 @@ import {
 } from "@/lib/communication/club/club-formal-communication-service";
 import {
   requireClubCommunicationView,
-  resolveClubCommunicationAuthorization,
+  type ClubCommunicationAuthorization,
 } from "@/lib/communication/club/club-communication-authorization";
 import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
 
@@ -25,8 +25,9 @@ export async function GET(request: Request, context: RouteContext) {
   }
   const { communicationId } = await context.params;
 
+  let authz: ClubCommunicationAuthorization;
   try {
-    await requireClubCommunicationView({
+    authz = await requireClubCommunicationView({
       tenantId: tenant.id,
       tenantKey: tenant.key,
       userId: session.user.id,
@@ -37,12 +38,6 @@ export async function GET(request: Request, context: RouteContext) {
     }
     throw error;
   }
-
-  const authz = await resolveClubCommunicationAuthorization({
-    tenantId: tenant.id,
-    tenantKey: tenant.key,
-    userId: session.user.id,
-  });
 
   const summary = await getClubCommunicationEngagementSummary({
     tenantId: tenant.id,
@@ -55,7 +50,7 @@ export async function GET(request: Request, context: RouteContext) {
   let recipients: Awaited<ReturnType<typeof listClubCommunicationRecipientEngagement>> | undefined;
 
   if (includeDetail) {
-    const allowed = await canInspectClubCommunicationEngagementDetail({
+    const allowed = !authz.engagementDetailDenied && await canInspectClubCommunicationEngagementDetail({
       tenantId: tenant.id,
       communicationId,
       viewerUserId: session.user.id,

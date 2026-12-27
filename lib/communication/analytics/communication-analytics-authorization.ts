@@ -92,7 +92,7 @@ export async function resolveCommunicationAnalyticsAccess(input: {
     };
   }
 
-  const canViewRecipientDetail =
+  const canViewRecipientDetail = !clubAuth.engagementDetailDenied && (
     row.kind === "CAMPAIGN"
       ? await canInspectCampaignEngagementDetail({
           tenantId: input.tenantId,
@@ -105,7 +105,7 @@ export async function resolveCommunicationAnalyticsAccess(input: {
           communicationId: row.id,
           viewerUserId: input.userId,
           viewerCanViewEngagementDetail: clubAuth.canViewEngagementDetail,
-        });
+        }));
 
   return {
     communicationId: row.id,

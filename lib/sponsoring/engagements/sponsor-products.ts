@@ -1,12 +1,13 @@
 "use server";
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
+import { tenantAdminAssignment } from "@/lib/roles/tenant-admin-recovery";
+import { usablePlatformSuperAdminWhere } from "@/lib/security/platform-superadmin";
 import { prisma } from "@/lib/db/prisma";
 import { productList } from "@/lib/finance/invoicing/pricing";
 import { requireFinanceAdmin, requireFinanceView } from "@/lib/finance/finance-authorization";
 import { requireSponsorApiManage } from "@/lib/sponsoring/sponsor-api-access";
-import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
+import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 
 export type SponsorPrice = { name: string; amountMinor: number };
 export type SponsorPrices = { kind: "ready"; products: SponsorPrice[] } | { kind: "hidden" | "unavailable" };
@@ -29,7 +30,7 @@ export async function loadSponsorPricesAction(expectedTenant: unknown, sponsorId
         expectedTenant !== tenantId || user.activeTenantId !== tenantId) return hidden;
     const userId = user.id;
     return await prisma.$transaction(async tx => {
-      const permissions = await readFreshRecordPermissions(tx, {tenantId,tenantKey,userId});
+      const permissions = await readFreshRecordSources(tx, {tenantId,tenantKey,userId});
       if (!permissions) return hidden;
       const ctx = {tenantId,userId,permissionKeys:new Set([...permissions.tenant,...permissions.platform])};
       // Match the invoice service's two existing gates, even for read-only prices.
@@ -39,10 +40,11 @@ export async function loadSponsorPricesAction(expectedTenant: unknown, sponsorId
       } catch { return hidden; }
       if (!permissions.tenant.includes(PERMISSIONS.SPONSORING_MANAGE)) {
         // Revalidate the existing admin fallback with exact unarchived roles.
-        if (!authorization.canDeleteSponsorData || !await tx.userRole.count({
-          where:{userId,orgUnitId:null,scopeMode:null,OR:[
-            {tenantId:null,role:{key:"super_admin",scope:"PLATFORM",tenantId:null,isArchived:false}},
-            {tenantId,role:{key:getTenantClubAdminRoleKey(tenantKey),scope:"TENANT",tenantId,isArchived:false}},
+        if (permissions.denied.has(PERMISSIONS.SPONSORING_MANAGE) ||
+            !authorization.canDeleteSponsorData || !await tx.userRole.count({
+          where:{userId,orgUnitId:null,scopeMode:null,user:{isActive:true},OR:[
+            usablePlatformSuperAdminWhere,
+            tenantAdminAssignment(tenantId,tenantKey),
           ]},
         })) return hidden;
       }

@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  readFreshRecordSources: async () => {
+    const effective = await mocks.getEffectivePermissions();
+    return effective && { denied: new Set(), ...effective };
+  },
   createEffectivePermissionResolver: () => ({
     getEffectivePermissions: mocks.getEffectivePermissions,
   }),

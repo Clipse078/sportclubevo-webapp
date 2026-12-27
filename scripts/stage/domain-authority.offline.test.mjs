@@ -1,0 +1,71 @@
+// Real Prisma live permission snapshots and existing role fallbacks. Synthetic
+// actors exclusively; no route side effects, real messages or external requests.
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { accessDatabase } from "./access-memory.mjs";
+import { PERMISSIONS as P } from "../../lib/permissions/permissions";
+import { resolveSponsorAudienceAuthorization } from "../../lib/sponsoring/sponsor-authorization";
+import { resolveClubCommunicationAuthorization } from "../../lib/communication/club/club-communication-authorization";
+const state = vi.hoisted(() => ({}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/auth", () => ({ auth: async () => null }));
+vi.mock("@/lib/db/prisma", () => ({ get prisma() { return state.db; } }));
+let fixture, db;
+const scope = { tenantId: "club", tenantKey: "club", userId: "admin" };
+const sponsor = (overrides = {}) => resolveSponsorAudienceAuthorization({...scope,...overrides});
+const club = (overrides = {}) => resolveClubCommunicationAuthorization({...scope,...overrides});
+const keys = [P.SPONSORING_VIEW,P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_VIEW,
+  P.COMMUNICATION_CLUB_SEND,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL];
+
+beforeAll(async () => {
+  fixture = await accessDatabase();
+  db = state.db = fixture.db;
+  await db.tenant.createMany({data:["club","other"].map(id=>({id,key:id,name:id}))});
+  await db.user.createMany({data:["admin","sender","platform"].map(id=>({id,email:id+"@example.invalid",passwordHash:"!",firstName:"Synthetic",lastName:id}))});
+  await db.tenantMembership.createMany({data:["admin","sender","platform"].map(userId=>({userId,tenantId:"club"}))});
+  await db.permission.createMany({data:keys.map(key=>({id:key,key,name:key,module:"USERS",grantableByAdmin:true}))});
+  await db.role.createMany({data:[
+    {id:"admin",key:"club_admin__club",name:"Legacy",scope:"TENANT",tenantId:"club",isSystem:true},
+    {id:"sender",key:"synthetic_sender",name:"Sender",scope:"TENANT",tenantId:"club"},
+    {id:"platform",key:"super_admin",name:"Platform",scope:"PLATFORM"},
+  ]});
+  await db.rolePermission.createMany({data:[P.SPONSORING_MANAGE,P.COMMUNICATION_CLUB_SEND].map(permissionId=>({permissionId,roleId:"sender"}))});
+  await db.userRole.createMany({data:[{userId:"admin",roleId:"admin",tenantId:"club"},{userId:"sender",roleId:"sender",tenantId:"club"},{userId:"platform",roleId:"platform"}]});
+});
+afterAll(async () => fixture?.close());
+
+async function deny(userId, permissionId, run) {
+  const row = await db.userPermissionOverride.create({data:{userId,tenantId:"club",permissionId,effect:"DENY"}});
+  try { await run(); } finally { await db.userPermissionOverride.delete({where:{id:row.id}}); }
+}
+test("preserves canonical admin fallback and ordinary direct permissions without granting deletion", async () => {
+  expect(await sponsor()).toMatchObject({canViewSponsorData:true,canManageSponsorData:true,canDeleteSponsorData:true});
+  expect(await club()).toMatchObject({canView:true,canSend:true,canViewEngagementDetail:true});
+  expect(await sponsor({userId:"sender"})).toMatchObject({canViewSponsorData:true,canManageSponsorData:true,canDeleteSponsorData:false});
+  expect(await club({userId:"sender"})).toMatchObject({canView:true,canSend:true,canViewEngagementDetail:true});
+  expect(await sponsor({userId:"platform"})).toMatchObject({canManageSponsorData:true});
+});
+test("explicit sponsoring manage and club send denials prevent implicit administrator authority", async () => {
+  for (const userId of ["admin","sender","platform"]) {
+    await deny(userId,P.SPONSORING_MANAGE,async()=>expect(await sponsor({userId})).toMatchObject({canManageSponsorData:false,canDeleteSponsorData:false}));
+    await deny(userId,P.COMMUNICATION_CLUB_SEND,async()=>expect(await club({userId})).toMatchObject({canSend:false,canManageDrafts:false}));
+  }
+  await deny("admin",P.COMMUNICATION_CLUB_SEND,async()=>expect(await club()).toMatchObject({canView:true,canSend:false}));
+});
+test("sensitive recipient detail can be explicitly denied while draft/send authority remains separate", async () => {
+  for (const userId of ["admin","sender","platform"]) {
+    await deny(userId,P.COMMUNICATION_CLUB_ENGAGEMENT_DETAIL,async()=>expect(await club({userId})).toMatchObject({canView:true,canSend:true,canViewEngagementDetail:false,engagementDetailDenied:true}));
+  }
+});
+test("exact active membership and tenant key bind all grants including global admin fallback", async () => {
+  for (const userId of ["admin","sender","platform"]) {
+    for (const bad of [{tenantId:"other",tenantKey:"other"},{tenantKey:"other"}]) {
+      expect(await sponsor({...bad,userId})).toMatchObject({canViewSponsorData:false,canManageSponsorData:false});
+      expect(await club({...bad,userId})).toMatchObject({canView:false,canSend:false,canViewEngagementDetail:false});
+    }
+    await db.tenantMembership.update({where:{tenantId_userId:{tenantId:"club",userId}},data:{isActive:false}});
+    try {
+      expect(await sponsor({userId})).toMatchObject({canViewSponsorData:false});
+      expect(await club({userId})).toMatchObject({canView:false});
+    } finally { await db.tenantMembership.update({where:{tenantId_userId:{tenantId:"club",userId}},data:{isActive:true}}); }
+  }
+});
