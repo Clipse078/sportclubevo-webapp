@@ -25,6 +25,7 @@ import { getTeamDetailData } from "../queries";
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     team: { findFirst: vi.fn() },
+    teamExternalMapping: { findFirst: vi.fn() },
   },
 }));
 
@@ -32,6 +33,7 @@ import { prisma } from "@/lib/db/prisma";
 
 const mockPrisma = prisma as unknown as {
   team: { findFirst: ReturnType<typeof vi.fn> };
+  teamExternalMapping: { findFirst: ReturnType<typeof vi.fn> };
 };
 
 const TENANT_A = "tenant-a";
@@ -110,6 +112,7 @@ function makeTeamRow(teamSeasons: ReturnType<typeof makeTeamSeasonRow>[]) {
 describe("TEAMCENTER-UX-01C — getTeamDetailData current-season resolution", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockPrisma.teamExternalMapping.findFirst.mockResolvedValue(null);
   });
 
   it("resolves the Season.isActive-flagged TeamSeason as current when present", async () => {
@@ -123,6 +126,9 @@ describe("TEAMCENTER-UX-01C — getTeamDetailData current-season resolution", ()
     const result = await getTeamDetailData(TENANT_A, TEAM_ID);
 
     expect(result?.currentTeamSeasonId).toBe("ts-current");
+    expect(mockPrisma.teamExternalMapping.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: TENANT_A, teamSeasonId: "ts-current", provider: "SFV", providerIsActive: true },
+    }));
   });
 
   it("root-cause regression: a Team whose ONLY TeamSeason is a prior (non-active) season resolves to NO current season — it must NOT fall back to that stale entry", async () => {
@@ -140,6 +146,7 @@ describe("TEAMCENTER-UX-01C — getTeamDetailData current-season resolution", ()
     // the cross-surface inconsistency this slice fixes.
     expect(result?.currentTeamSeasonId).toBeNull();
     expect(result?.competition).toBeNull();
+    expect(mockPrisma.teamExternalMapping.findFirst).not.toHaveBeenCalled();
   });
 
   it("a Team with no TeamSeason rows at all resolves to no current season (unchanged baseline)", async () => {
@@ -171,5 +178,8 @@ describe("TEAMCENTER-UX-01C — getTeamDetailData current-season resolution", ()
     const result = await getTeamDetailData(TENANT_A, TEAM_ID);
 
     expect(result?.currentTeamSeasonId).toBe("ts-current");
+    expect(mockPrisma.teamExternalMapping.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: TENANT_A, teamSeasonId: "ts-current", provider: "SFV", providerIsActive: true },
+    }));
   });
 });

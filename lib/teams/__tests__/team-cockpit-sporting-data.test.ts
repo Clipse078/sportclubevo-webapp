@@ -197,9 +197,10 @@ describe("TEAM-COCKPIT-PREMIUM-01C — getTeamCockpitSportingData", () => {
       clubName: "Opponent FC",
       logoUrl: "https://blob.vercel-storage.com/opponent.png",
     });
-    expect(JSON.stringify(data.nextMatches[0])).not.toMatch(
-      /providerTeamId|providerTeamName|sfv/i,
-    );
+    // The canonical fixture exposes a public provider/match reference for
+    // navigation, not provider-side raw team names or team identifiers.
+    expect(data.nextMatches[0]).toMatchObject({ sfvProvider: "SFV", externalMatchId: 1 });
+    expect(JSON.stringify(data.nextMatches[0])).not.toMatch(/providerTeamId|providerTeamName/i);
   });
 
   it("uses the tenant crest when the internal team is AWAY", async () => {

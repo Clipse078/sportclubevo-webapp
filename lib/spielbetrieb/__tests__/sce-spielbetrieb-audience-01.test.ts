@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   _clearDomainAudienceRegistryForTests,
   getDomainAudienceSourceRegistry,
@@ -45,6 +45,7 @@ const mocks = vi.hoisted(() => ({
   resolveClubEventInviteePersonIds: vi.fn(),
   getEffectivePermissions: vi.fn(),
   loadGuardianExpansionsForSubjects: vi.fn(),
+  logAction: vi.fn(),
   guardianRelationship: { findMany: vi.fn() },
   person: { findMany: vi.fn() },
 }));
@@ -63,6 +64,8 @@ vi.mock("@/lib/db/prisma", () => ({
     person: mocks.person,
   },
 }));
+
+vi.mock("@/lib/audit/log-action", () => ({ logAction: mocks.logAction }));
 
 vi.mock("@/lib/events/club-event-participation-audience-service", () => ({
   resolveClubEventInviteePersonIds: (...args: unknown[]) =>
@@ -186,6 +189,10 @@ function setupEventAndSquad() {
 
 describe("SCE-SPIELBETRIEB-AUDIENCE-01", () => {
   beforeEach(() => {
+    // Fix calendar time before the synthetic future match/deadline; do not
+    // disable the real actionability or elapsed-deadline checks.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-01T12:00:00.000Z"));
     vi.clearAllMocks();
     _clearDomainAudienceRegistryForTests();
     ensureSpielbetriebDomainAudienceRegistered();
@@ -205,6 +212,7 @@ describe("SCE-SPIELBETRIEB-AUDIENCE-01", () => {
     mocks.communicationReminderExecution.create.mockResolvedValue({ id: "exec-1" });
     setupEventAndSquad();
   });
+  afterEach(() => vi.useRealTimers());
 
   it("registers spielbetrieb teilnahme provider", () => {
     expect(getDomainAudienceSourceRegistry().get(SPIELBETRIEB_TEILNAHME_REGISTRY_KEY)?.domainKey).toBe(
@@ -427,6 +435,7 @@ describe("SCE-SPIELBETRIEB-AUDIENCE-01", () => {
     expect(result.recipientCount).toBe(0);
     expect(result.communicationId).toBeNull();
     expect(mocks.createTeamCommunicationDraft).not.toHaveBeenCalled();
+    expect(mocks.logAction).not.toHaveBeenCalled();
   });
 
   it("cross-tenant event fails closed on materialization", async () => {
@@ -552,5 +561,8 @@ describe("SCE-SPIELBETRIEB-AUDIENCE-01", () => {
       viewerCanSend: true,
     });
     expect(mocks.createTeamCommunicationDraft).toHaveBeenCalled();
+    expect(mocks.logAction).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: TENANT, actorUserId: "user-1", action: "SMART_REMINDER_SENT",
+    }));
   });
 });

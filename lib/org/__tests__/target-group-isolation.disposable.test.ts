@@ -6,6 +6,7 @@ import {
   createTenantRoleFixture, uniqueSuffix, prisma, ensurePermission,
 } from "@/lib/roles/__tests__/test-helpers";
 import { resolveTargetGroup } from "../target-group-resolver";
+import { seasonAudiencePeople } from "../season-audience-people";
 import { resolveEventSenderOrigin } from "@/lib/communication/event/event-sender-scope";
 import { resolveSenderCommunicationScope } from "@/lib/communication/platform/recipient-resolution/sender-communication-scope";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -222,6 +223,31 @@ describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 targe
     expect(await resolveEventSenderOrigin({ tenantId: a, eventId: event.id })).toEqual({ kind: "TEAMS", teamIds: [teamA] });
     await prisma.eventParticipationAudienceEntry.create({ data: { tenantId: a, eventId: event.id, kind: "TEAM", teamId: teamB } });
     expect(await resolveEventSenderOrigin({ tenantId: a, eventId: event.id })).toBeNull();
+  });
+  it("season organisation audience uses active primary roster, injured/absent players, and detects cross-tenant duplicate primary", async () => {
+    const season = await prisma.teamSeason.findFirstOrThrow({ where: { teamId: teamA, season: { isActive: true } } });
+    const injured = await prisma.person.create({ data: { tenantId: a, firstName: "Synthetic", lastName: "Injured" } });
+    const absent = await prisma.person.create({ data: { tenantId: a, firstName: "Synthetic", lastName: "Absent" } });
+    const inactive = await prisma.person.create({ data: { tenantId: a, firstName: "Synthetic", lastName: "Inactive player" } });
+    const archivedPerson = await prisma.person.create({ data: { tenantId: a, firstName: "Synthetic", lastName: "Inactive person", isActive: false } });
+    await prisma.playerSquadMember.createMany({ data: [
+      { teamSeasonId: season.id, personId: injured.id, status: "INJURED" },
+      { teamSeasonId: season.id, personId: absent.id, status: "ABSENT" },
+      { teamSeasonId: season.id, personId: inactive.id, status: "INACTIVE" },
+      { teamSeasonId: season.id, personId: archivedPerson.id, status: "ACTIVE" },
+    ] });
+    await prisma.teamSeasonOrgUnit.create({ data: { tenantId: a, teamSeasonId: season.id, orgUnitId: unitA, isPrimary: true } });
+    const secondary = await prisma.orgUnit.create({ data: { tenantId: a, key: "secondary", name: "Synthetic secondary" } }); unitIds.push(secondary.id);
+    await prisma.teamSeasonOrgUnit.create({ data: { tenantId: a, teamSeasonId: season.id, orgUnitId: secondary.id, isPrimary: false } });
+    expect(await seasonAudiencePeople(a, season.seasonId, [secondary.id])).toEqual({ ids: [], count: 0 });
+    expect(await seasonAudiencePeople(a, season.seasonId, [unitA])).toEqual({ ids: [pa, injured.id, absent.id].sort(), count: 1 });
+    expect(await seasonAudiencePeople(b, season.seasonId, [unitA])).toEqual({ ids: [], count: 0 });
+    const corrupt = await prisma.teamSeasonOrgUnit.create({ data: { tenantId: b, teamSeasonId: season.id, orgUnitId: unitB, isPrimary: true } });
+    try {
+      expect(await seasonAudiencePeople(a, season.seasonId, [unitA])).toBeNull();
+    } finally {
+      await prisma.teamSeasonOrgUnit.delete({ where: { id: corrupt.id } });
+    }
   });
   it("uses v2 canonical include/exclude rules rather than the compatibility include-only clause", async () => {
     const id = await group({

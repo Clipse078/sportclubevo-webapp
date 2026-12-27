@@ -132,6 +132,7 @@ function mockCampaignRow(overrides: Record<string, unknown> = {}) {
     bodyText: "Campaign body",
     subject: "Public title",
     internalName: "Internal campaign",
+    updatedAt: new Date("2026-12-01T10:00:00Z"),
     contextRef: { kind: "ORGANISATION", tenantId: "tenant-a" },
     audienceSpecJson: wholeOrganisationAudienceSpec(),
     conversation: { contextKind: "ORGANISATION", teamId: null },
@@ -275,7 +276,15 @@ describe("SCE-COMM-12 campaign composer", () => {
       audienceSpec: audienceSpecFromSavedTargetGroupIds(["tg-1", "tg-2"]),
     });
 
-    expect(mocks.platformCommunication.update).toHaveBeenCalled();
+    expect(mocks.platformCommunication.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ id: "camp-1", tenantId: "tenant-a", status: "DRAFT", updatedAt: new Date("2026-12-01T10:00:00Z") }),
+    }));
+    expect(mocks.platformCommunication.update).not.toHaveBeenCalled();
+    mocks.platformCommunication.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(updateCampaignDraft({
+      tenantId: "tenant-a", campaignId: "camp-1", actorUserId: "user-club",
+      audienceSpec: audienceSpecFromSavedTargetGroupIds(["tg-1", "tg-2"]),
+    })).rejects.toThrow("Bitte neu laden");
   });
 
   it("marks campaign ready without dispatch", async () => {

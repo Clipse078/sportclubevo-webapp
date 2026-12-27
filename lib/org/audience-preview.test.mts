@@ -15,6 +15,7 @@ vi.mock("@/lib/communication/platform/recipient-resolution/resolve-recipients",(
   resolveCommunicationRecipients:m.recipients
 }));
 import {previewAudience,previewForSeason} from "./audience-preview";
+import { activeAudienceUnitWhere } from "@/lib/requirements/requirement-audience-resolvers";
 const all=[PERMISSIONS.ORG_VIEW,PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_VIEW,
   PERMISSIONS.COMMUNICATION_CLUB_VIEW,PERMISSIONS.COMMUNICATION_CLUB_SEND];
 const preview=(units=["u"],actor="admin")=>{
@@ -74,7 +75,7 @@ test("uses canonical app preview with deduplicated selectors and exposes only ac
   });
   m.memberships.mockResolvedValue([{userId:"guardian"},{userId:"member"}]);
   expect(await preview(["u","u"])).toEqual({total:2,viaGuardian:1,units:1});
-  expect(m.count.mock.calls[0][0].where).toEqual({tenantId:"tenant",status:"ACTIVE",archivedAt:null,id:{in:["u"]}});
+  expect(m.count.mock.calls[0][0].where).toEqual({id:{in:["u"]},...activeAudienceUnitWhere("tenant")});
   expect(m.recipients).toHaveBeenCalledTimes(1);
   expect(m.recipients.mock.calls[0][0]).toEqual({
     tenantId:"tenant",senderActor:{userId:"admin"},context:{kind:"ORGANISATION",tenantId:"tenant"},
@@ -96,7 +97,7 @@ const rosterPreview=()=>{
   return previewForSeason("tenant","admin","current",null,data);
 };
 const rosterKeys=[...all,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.PEOPLE_VIEW];
-const row={orgUnits:[{orgUnitId:"u"}],playerSquadMembers:[{personId:"p1"}],
+const row={orgUnits:[{tenantId:"tenant",orgUnitId:"u"}],playerSquadMembers:[{personId:"p1"}],
   trainerTeamMembers:[{personId:"p1"},{personId:"p2"}]};
 test("seasonal audience uses only scoped primary links and never expands by global team id",async()=>{
   expect(await rosterPreview()).toBeNull();
@@ -108,18 +109,19 @@ test("seasonal audience uses only scoped primary links and never expands by glob
   expect(await rosterPreview()).toEqual({units:1,teams:2,total:1,viaGuardian:1});
   expect(m.account.mock.calls[0][0].where.AND).toHaveLength(6);
   const q=m.teams.mock.calls[0][0];
-  expect(q.where).toEqual({seasonId:"current",status:"ACTIVE",team:{tenantId:"tenant",isActive:true},orgUnits:{some:{
-    tenantId:"tenant",isPrimary:true,orgUnitId:{in:["u"]},orgUnit:{tenantId:"tenant",status:"ACTIVE",archivedAt:null}
+  expect(q.where).toEqual({seasonId:"current",status:"ACTIVE",team:{tenantId:"tenant",isActive:true,tenant:{status:"ACTIVE"}},orgUnits:{some:{
+    tenantId:"tenant",isPrimary:true,orgUnitId:{in:["u"]},orgUnit:activeAudienceUnitWhere("tenant")
   }}});
-  expect(q.select.playerSquadMembers).toEqual({where:{status:"ACTIVE",person:{tenantId:"tenant",isActive:true}},select:{personId:true}});
-  expect(q.select.trainerTeamMembers).toEqual(q.select.playerSquadMembers);
+  expect(q.select.playerSquadMembers).toEqual({where:{status:{in:["ACTIVE","INJURED","ABSENT"]},person:{tenantId:"tenant",isActive:true}},select:{personId:true}});
+  expect(q.select.trainerTeamMembers).toEqual({where:{status:"ACTIVE",person:{tenantId:"tenant",isActive:true}},select:{personId:true}});
+  expect(q.select.orgUnits).toEqual({where:{isPrimary:true},select:{tenantId:true,orgUnitId:true}});
   expect(m.recipients.mock.calls[0][0].audience.components).toEqual([
     {structural:{orgUnitIds:["u"]}},{explicit:{includePersonIds:["p1","p2"]}}
   ]);
 });
 test("ambiguous assignments, oversize rosters and revoked grants withhold totals",async()=>{
   m.permissions.mockResolvedValue({tenant:rosterKeys});
-  m.teams.mockResolvedValueOnce([{...row,orgUnits:[...row.orgUnits,{orgUnitId:"v"}]}]);
+  m.teams.mockResolvedValueOnce([{...row,orgUnits:[...row.orgUnits,{tenantId:"other",orgUnitId:"v"}]}]);
   expect(await rosterPreview()).toBeNull();
   const many=Array.from({length:9501},(_,i)=>({personId:"p"+i}));
   m.teams.mockResolvedValueOnce([{...row,playerSquadMembers:many}]);
@@ -138,7 +140,7 @@ test("expired or foreign seasons with no active club team cannot imply a valid e
   m.season.mockResolvedValue(null);
   expect(await rosterPreview()).toBeNull();
   expect(m.season).toHaveBeenCalledWith({where:{id:"current",teamSeasons:{some:{
-    status:"ACTIVE",team:{tenantId:"tenant",isActive:true}
+    status:"ACTIVE",team:{tenantId:"tenant",isActive:true,tenant:{status:"ACTIVE"}}
   }}},select:{id:true}});
   expect(m.teams).not.toHaveBeenCalled();
   expect(m.recipients).not.toHaveBeenCalled();
