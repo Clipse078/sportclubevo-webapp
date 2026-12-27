@@ -38,7 +38,7 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
       DIRECT_URL:"fake-hosted-url",GITHUB_TOKEN:"fake",DATABASE_URL:"fake-hosted-url",
       CRON_SECRET:"fake",ACCEPTANCE_ENABLED_EXTERNAL_PROVIDERS:"cron"};
     const run=arg=>spawnSync("bash",[target,arg],{env,cwd:root,encoding:"utf8"});
-    for (const arg of ["install","cron-denial","shape-rehearsal","finance-regression","typecheck","build"]) {
+    for (const arg of ["install","cron-denial","shape-rehearsal","finance-regression","ledger-audit","communication-regression","scanner-protocol","scanner-engine","typecheck","build"]) {
       const result=run(arg);
       assert.equal(result.status,0,result.stderr);
     }
@@ -47,6 +47,10 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
     assert.match(log,/vitest run lib\/server\/__tests__\/acceptance-cron-denial\.test\.ts --maxWorkers=1/);
     assert.match(log,/vitest run --config scripts\/stage\/vitest\.offline\.mjs scripts\/stage\/structure-shape-refresh\.offline\.test\.mjs --maxWorkers=1/);
     assert.match(log,/vitest run --maxWorkers=2 lib\/finance components\/admin\/finance components\/public\/finance app\/api\/dashboard\/finance app\/\(admin\)\/dashboard\/finance app\/api\/share\/finance/);
+    assert.match(log,/node --test scripts\/stage\/migration-ledger-audit\.test\.mjs/);
+    assert.match(log,/vitest run --maxWorkers=2 lib\/communication lib\/sponsoring components\/admin\/communication/);
+    assert.match(log,/node --test scripts\/private-attachment-scanner\/scanner-gateway\.test\.mjs/);
+    assert.match(log,/node scripts\/private-attachment-scanner\/run-real-clamd\.mjs/);
     assert.match(log,/next typegen/);
     assert.match(log,/tsc -p tsconfig\.build\.json --noEmit --incremental false --extendedDiagnostics/);
     assert.match(log,/npm run build/);
@@ -55,6 +59,10 @@ printf '%s %s\\n' "\$0" "\$*" >> calls.log
     assert.equal(run("cron-denial").status,2);
     assert.equal(run("shape-rehearsal").status,2);
     assert.equal(run("finance-regression").status,2);
+    assert.equal(run("ledger-audit").status,2);
+    assert.equal(run("communication-regression").status,2);
+    assert.equal(run("scanner-protocol").status,2);
+    assert.equal(run("scanner-engine").status,2);
     assert.equal(run("invalid").status,2);
     assert.equal(readFileSync(join(root,"calls.log"),"utf8"),log);
   } finally {rmSync(root,{recursive:true,force:true});}

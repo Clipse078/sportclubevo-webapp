@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
   getActiveTenant: vi.fn(),
   loadModel: vi.fn(),
+  findModuleSenders: vi.fn(),
 }));
 
 vi.mock("@/lib/permissions/require-any-permission", () => ({
@@ -14,11 +15,19 @@ vi.mock("@/lib/permissions/require-any-permission", () => ({
 vi.mock("@/lib/tenants/active-tenant", () => ({
   getActiveTenant: mocks.getActiveTenant,
 }));
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: { tenantModuleSender: { findMany: mocks.findModuleSenders } },
+}));
 vi.mock("@/lib/communication/email-sender-workspace", () => ({
   loadEmailSenderWorkspaceViewModel: mocks.loadModel,
 }));
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: { success: vi.fn(), danger: vi.fn() } }),
+}));
+
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...await importOriginal<typeof import("next/navigation")>(),
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 
 import EmailSenderPage from "../page";
@@ -48,6 +57,7 @@ const readiness = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requirePermission.mockResolvedValue(undefined);
+  mocks.findModuleSenders.mockResolvedValue([]);
   mocks.getActiveTenant.mockResolvedValue({ id: "tenant-a" });
   mocks.loadModel.mockResolvedValue({
     settings,
@@ -84,9 +94,11 @@ describe("canonical Kommunikation email sender page", () => {
       PERMISSIONS.USERS_MANAGE_MEMBERSHIPS,
     ]);
     expect(mocks.loadModel).toHaveBeenCalledWith("tenant-a");
-    expect(screen.getByTestId("email-sender-form")).toBeInTheDocument();
-    expect(screen.getByLabelText("Absendername")).toHaveValue("FC Allschwil");
-    expect(screen.getByLabelText("Absender-E-Mail-Adresse")).toHaveValue("info@fcallschwil.ch");
+    expect(mocks.findModuleSenders).toHaveBeenCalledWith({ where: { tenantId: "tenant-a" } });
+    const legacyForm = screen.getByTestId("email-sender-form");
+    expect(legacyForm).toBeInTheDocument();
+    expect(within(legacyForm).getByLabelText("Absendername")).toHaveValue("FC Allschwil");
+    expect(within(legacyForm).getByLabelText("Absender-E-Mail-Adresse")).toHaveValue("info@fcallschwil.ch");
     expect(screen.getByText("Standardabsender · Kompatibilität").closest("details")).not.toHaveAttribute("open");
     fireEvent.click(screen.getByText("Standardabsender · Kompatibilität"));
     expect(screen.getByRole("button", { name: "Absender speichern" })).toBeEnabled();
@@ -98,5 +110,6 @@ describe("canonical Kommunikation email sender page", () => {
     await expect(EmailSenderPage()).rejects.toThrow("Forbidden");
     expect(mocks.getActiveTenant).not.toHaveBeenCalled();
     expect(mocks.loadModel).not.toHaveBeenCalled();
+    expect(mocks.findModuleSenders).not.toHaveBeenCalled();
   });
 });

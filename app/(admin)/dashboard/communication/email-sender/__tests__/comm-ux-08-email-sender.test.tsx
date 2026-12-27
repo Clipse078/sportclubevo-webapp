@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
   getActiveTenant: vi.fn(),
   loadModel: vi.fn(),
+  findModuleSenders: vi.fn(),
 }));
 
 const toastSuccess = vi.fn();
@@ -19,6 +20,9 @@ vi.mock("@/lib/permissions/require-any-permission", () => ({
 vi.mock("@/lib/tenants/active-tenant", () => ({
   getActiveTenant: mocks.getActiveTenant,
 }));
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: { tenantModuleSender: { findMany: mocks.findModuleSenders } },
+}));
 vi.mock("@/lib/communication/email-sender-workspace", () => ({
   loadEmailSenderWorkspaceViewModel: mocks.loadModel,
 }));
@@ -26,6 +30,11 @@ vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({
     toast: { success: toastSuccess, danger: toastDanger },
   }),
+}));
+
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...await importOriginal<typeof import("next/navigation")>(),
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 
 import EmailSenderPage from "../page";
@@ -116,6 +125,7 @@ function legacySenderForm() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requirePermission.mockResolvedValue(undefined);
+  mocks.findModuleSenders.mockResolvedValue([]);
   mocks.getActiveTenant.mockResolvedValue({ id: "tenant-a" });
   mocks.loadModel.mockResolvedValue(buildModel());
   stubEmailSenderFetch(() => new Response("{}", { status: 404 }));
@@ -128,6 +138,8 @@ describe("SCE-COMM-UX-08 email sender page", () => {
     expect(mocks.requirePermission).toHaveBeenCalledWith([
       PERMISSIONS.USERS_MANAGE_MEMBERSHIPS,
     ]);
+    expect(mocks.findModuleSenders).toHaveBeenCalledWith({ where: { tenantId: "tenant-a" } });
+    expect(screen.getByRole("heading", { level: 2, name: "Absender je Modul" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "E-Mail-Absender" })).toBeInTheDocument();
     expect(screen.getByText(EMAIL_SENDER_WORKSPACE_DESCRIPTION)).toBeInTheDocument();
     expect(screen.getByTestId("email-sender-readiness")).toBeInTheDocument();
@@ -153,6 +165,7 @@ describe("SCE-COMM-UX-08 email sender page", () => {
     mocks.requirePermission.mockRejectedValue(new Error("Forbidden"));
     await expect(EmailSenderPage()).rejects.toThrow("Forbidden");
     expect(mocks.loadModel).not.toHaveBeenCalled();
+    expect(mocks.findModuleSenders).not.toHaveBeenCalled();
   });
 });
 

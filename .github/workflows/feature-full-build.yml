@@ -39,9 +39,43 @@ jobs:
         run: bash scripts/stage/feature-build-ci.sh cron-denial
       - name: Rehearse count-only STAGE fixture preparation on disposable PostgreSQL
         run: bash scripts/stage/feature-build-ci.sh shape-rehearsal
+      - name: Audit canonical migration-file and minimal ledger receipt comparator
+        run: bash scripts/stage/feature-build-ci.sh ledger-audit
       - name: Run broad Finance regression without hosted data or delivery
         run: bash scripts/stage/feature-build-ci.sh finance-regression
+      - name: Run broad communication and sponsoring regression without hosted data or delivery
+        run: bash scripts/stage/feature-build-ci.sh communication-regression
       - name: Full strict TypeScript including generated Next route types
         run: bash scripts/stage/feature-build-ci.sh typecheck
       - name: Full Next.js build using the existing unmodified build command
         run: bash scripts/stage/feature-build-ci.sh build
+
+  scanner-synthetic:
+    # Actual engine on the same public runner family, isolated synthetic
+    # signatures. This is NOT operational private-service acceptance.
+    if: >-
+      github.event.pull_request.number == 1165 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'feature/sce-org-hub-20261225'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact proposed commit
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - name: Unix-socket protocol and freshness fixtures
+        run: bash scripts/stage/feature-build-ci.sh scanner-protocol
+      - name: Install distribution ClamAV into ephemeral runner
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends clamav-daemon
+      - name: Actual ClamAV engine with isolated synthetic signature database
+        run: bash scripts/stage/feature-build-ci.sh scanner-engine

@@ -6,6 +6,9 @@ import type {} from "@testing-library/jest-dom/vitest";
 const mocks = vi.hoisted(() => ({
   requireSponsorRouteAccess: vi.fn(),
   listSponsorOrganisationsForTenant: vi.fn(),
+  listSponsorLabelColorsForTenant: vi.fn(),
+  resolveCampaignAuthorization: vi.fn(),
+  readDeals: vi.fn(),
 }));
 
 vi.mock("@/lib/sponsoring/sponsor-route-access", () => ({
@@ -13,12 +16,23 @@ vi.mock("@/lib/sponsoring/sponsor-route-access", () => ({
 }));
 vi.mock("@/lib/sponsoring/sponsor-organisation-service", () => ({
   listSponsorOrganisationsForTenant: mocks.listSponsorOrganisationsForTenant,
+  listSponsorLabelColorsForTenant: mocks.listSponsorLabelColorsForTenant,
+}));
+
+vi.mock("@/lib/communication/campaign/campaign-authorization", () => ({
+  resolveCampaignAuthorization: mocks.resolveCampaignAuthorization,
+}));
+vi.mock("@/lib/sponsoring/engagements/read", () => ({
+  readDeals: mocks.readDeals,
 }));
 
 import SponsoringPage from "../page";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.listSponsorLabelColorsForTenant.mockResolvedValue({});
+  mocks.resolveCampaignAuthorization.mockResolvedValue({ canSend: false });
+  mocks.readDeals.mockResolvedValue([]);
   mocks.requireSponsorRouteAccess.mockResolvedValue({
     userId: "user-1",
     tenant: { id: "tenant-1", key: "fc-allschwil", name: "FC Allschwil" },
@@ -32,6 +46,9 @@ describe("Sponsoring organisations list page", () => {
     render(await SponsoringPage());
 
     expect(screen.getByRole("heading", { level: 1, name: "Sponsoring" })).toBeInTheDocument();
+    expect(mocks.listSponsorLabelColorsForTenant).toHaveBeenCalledWith("tenant-1");
+    expect(mocks.readDeals).toHaveBeenCalledWith("tenant-1");
+    expect(mocks.resolveCampaignAuthorization).toHaveBeenCalledWith({ tenantId: "tenant-1", tenantKey: "fc-allschwil", userId: "user-1" });
     expect(screen.getByText("Noch keine Sponsoren")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ersten Sponsor anlegen" })).toHaveAttribute(
       "href",
@@ -72,7 +89,11 @@ it("only offers the direct new-contact action to managers", async () => {
   mocks.requireSponsorRouteAccess.mockResolvedValueOnce({
     tenant:{id:"tenant-1"}, authorization:{canViewSponsorData:true, canManageSponsorData:false}
   });
+  mocks.readDeals.mockClear();
+  mocks.resolveCampaignAuthorization.mockClear();
   ui.rerender(await SponsoringPage());
+  expect(mocks.readDeals).not.toHaveBeenCalled();
+  expect(mocks.resolveCampaignAuthorization).not.toHaveBeenCalled();
   expect(screen.queryByRole("link", { name:/Kontakt hinzufügen/ })).toBeNull();
   expect(screen.getByText("Kein aktiver Kontakt")).toBeTruthy();
 });
@@ -91,10 +112,16 @@ it("combines category, status and search and clears all three filters", async ()
   mocks.requireSponsorRouteAccess.mockResolvedValueOnce({
     tenant:{id:"tenant-1"}, authorization:{canViewSponsorData:true, canManageSponsorData:false}
   });
+  mocks.readDeals.mockClear();
+  mocks.resolveCampaignAuthorization.mockClear();
   ui.rerender(await SponsoringPage());
+  expect(mocks.readDeals).not.toHaveBeenCalled();
+  expect(mocks.resolveCampaignAuthorization).not.toHaveBeenCalled();
   expect(screen.queryByRole("link", {name:/Logo hinzufügen/})).toBeNull();
   fireEvent.change(screen.getByRole("searchbox"), { target:{value:"xyz"} });
   fireEvent.click(screen.getByText("Filter zurücksetzen"));
+  expect(within(screen.getByLabelText("Sponsorenverzeichnis")).getAllByRole("listitem")).toHaveLength(2);
+  fireEvent.change(screen.getByLabelText("Sponsoren filtern"), { target: { value:"all" } });
   expect(within(screen.getByLabelText("Sponsorenverzeichnis")).getAllByRole("listitem")).toHaveLength(3);
 });
 
@@ -107,9 +134,11 @@ it("defers distant logos and immediately loads a filtered match", async () => {
   );
   const { container } = render(await SponsoringPage());
   const logos = container.querySelectorAll("li a img");
-  expect(logos).toHaveLength(40);
+  expect(logos).toHaveLength(24);
   expect(logos[0]).not.toHaveAttribute("loading", "lazy");
-  expect(logos[39]).toHaveAttribute("loading", "lazy");
+  expect(logos[23]).toHaveAttribute("loading", "lazy");
+  fireEvent.click(screen.getByRole("button", { name: "Weitere Sponsoren anzeigen" }));
+  expect(container.querySelectorAll("li a img")).toHaveLength(40);
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "PARTNER 39" } });
   const result = screen.getByRole("link", { name: /Partner 39/ });
   expect(result.querySelector("img")).not.toHaveAttribute("loading", "lazy");

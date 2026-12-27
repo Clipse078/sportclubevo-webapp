@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
   getActiveTenant: vi.fn(),
   loadModel: vi.fn(),
+  findModuleSenders: vi.fn(),
 }));
 
 vi.mock("@/lib/permissions/require-any-permission", () => ({
@@ -11,6 +12,9 @@ vi.mock("@/lib/permissions/require-any-permission", () => ({
 }));
 vi.mock("@/lib/tenants/active-tenant", () => ({
   getActiveTenant: mocks.getActiveTenant,
+}));
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: { tenantModuleSender: { findMany: mocks.findModuleSenders } },
 }));
 vi.mock("@/lib/communication/email-sender-workspace", () => ({
   loadEmailSenderWorkspaceViewModel: mocks.loadModel,
@@ -21,6 +25,7 @@ import EmailSenderPage from "../../../communication/email-sender/page";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requirePermission.mockResolvedValue(undefined);
+  mocks.findModuleSenders.mockResolvedValue([]);
   mocks.getActiveTenant.mockResolvedValue({ id: "tenant-a" });
   mocks.loadModel.mockResolvedValue({
     settings: {
@@ -39,6 +44,7 @@ describe("COMM-03B canonical email sender page authorization", () => {
     await EmailSenderPage();
     expect(mocks.requirePermission).toHaveBeenCalledWith(["users.manage_memberships"]);
     expect(mocks.loadModel).toHaveBeenCalledWith("tenant-a");
+    expect(mocks.findModuleSenders).toHaveBeenCalledWith({ where: { tenantId: "tenant-a" } });
   });
 
   it("does not load or expose settings when authorization fails", async () => {
@@ -46,5 +52,6 @@ describe("COMM-03B canonical email sender page authorization", () => {
     await expect(EmailSenderPage()).rejects.toThrow("Forbidden");
     expect(mocks.getActiveTenant).not.toHaveBeenCalled();
     expect(mocks.loadModel).not.toHaveBeenCalled();
+    expect(mocks.findModuleSenders).not.toHaveBeenCalled();
   });
 });

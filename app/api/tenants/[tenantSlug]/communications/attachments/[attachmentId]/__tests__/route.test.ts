@@ -68,6 +68,7 @@ describe("GET communication attachment", () => {
     );
     expect(mocks.download).toHaveBeenCalledWith({
       tenantId: "tenant-a",
+      tenantKey: "fc-a",
       actorUserId: "user-a",
       attachmentId: "attachment-a",
     });
