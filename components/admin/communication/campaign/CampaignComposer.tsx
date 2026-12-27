@@ -188,7 +188,7 @@ export default function CampaignComposer({
     removeAttachment,
     readyAttachmentIds,
     hasUnreadyAttachments,
-  } = useCommunicationAttachmentUpload();
+  } = useCommunicationAttachmentUpload("CAMPAIGN");
 
   useEffect(() => {
     if (!emailChannelEnabled || advertisingDraft) return;

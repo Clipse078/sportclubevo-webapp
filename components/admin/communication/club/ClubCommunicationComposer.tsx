@@ -140,7 +140,7 @@ export default function ClubCommunicationComposer({
     removeAttachment,
     readyAttachmentIds,
     hasUnreadyAttachments,
-  } = useCommunicationAttachmentUpload();
+  } = useCommunicationAttachmentUpload("CLUB_MESSAGE");
 
   useEffect(() => {
     async function loadSignaturePreference() {

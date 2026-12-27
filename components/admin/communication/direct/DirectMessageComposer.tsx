@@ -77,7 +77,7 @@ export default function DirectMessageComposer({ tenantId, previewOnly = false }:
     removeAttachment,
     readyAttachmentIds,
     hasUnreadyAttachments,
-  } = useCommunicationAttachmentUpload();
+  } = useCommunicationAttachmentUpload("DIRECT_MESSAGE");
 
   useEffect(() => {
     async function loadSignature() {

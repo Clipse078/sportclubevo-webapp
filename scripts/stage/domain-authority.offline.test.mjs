@@ -259,3 +259,17 @@ test("sponsor inbox capabilities use the same exact snapshot for review, history
   expect(await resolveSponsorRecordCommunicationAccess(db,{...record,tenantKey:"other"})).toBeNull();
   expect(await hasSponsorRecordSendAuthority(db,{...record,actorUserId:"platform"})).toBe(false);
 });
+
+test("actual current permission sources gate composer attachment purposes independently", async () => {
+  const {readFreshRecordSources}=await import("../../lib/permissions/services/effective-permission-resolver");
+  const {canStageComposerAttachment}=await import("../../lib/communication/attachment-upload-permissions");
+  const check=async (inbox,club) => {
+    const snapshot=await readFreshRecordSources(db,scope);
+    expect(canStageComposerAttachment(snapshot,"INBOX_REPLY")).toBe(inbox);
+    expect(canStageComposerAttachment(snapshot,"CAMPAIGN")).toBe(club);
+  };
+  await check(true,true);
+  await deny("admin",P.COMMUNICATION_INBOX_REPLY,async()=>await check(false,true));
+  await deny("admin",P.COMMUNICATION_CLUB_SEND,async()=>await check(true,false));
+  expect(await readFreshRecordSources(db,{...scope,tenantKey:"other"})).toBeNull();
+});

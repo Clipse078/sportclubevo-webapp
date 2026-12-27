@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import { COMMUNICATION_ATTACHMENT_DOWNLOAD_PERMISSIONS } from "@/lib/communication/attachment-upload-permissions";
 import { downloadCommunicationAttachment } from "@/lib/communication/attachment-download-service";
 import { CommunicationAttachmentServiceError } from "@/lib/communication/attachment-service";
@@ -35,7 +34,7 @@ function errorResponse(error: unknown) {
       { status, headers: { "Cache-Control": "private, no-store" } },
     );
   }
-  console.error("Communication attachment download failed:", error);
+  console.error("Communication attachment download failed.");
   return NextResponse.json(
     { error: "Der Anhang konnte nicht geladen werden." },
     { status: 500, headers: { "Cache-Control": "private, no-store" } },
@@ -43,22 +42,18 @@ function errorResponse(error: unknown) {
 }
 
 export async function GET(request: NextRequest, context: Context) {
-  await requireAnyPermission(COMMUNICATION_ATTACHMENT_DOWNLOAD_PERMISSIONS);
-  const tenant = await getActiveTenant();
-  const session = await auth();
-  const actorUserId =
-    session?.user?.effectiveUserId ?? session?.user?.id ?? null;
-  if (!tenant || !actorUserId) {
-    return NextResponse.json(
-      { error: "Nicht authentifiziert." },
-      { status: 401, headers: { "Cache-Control": "private, no-store" } },
-    );
-  }
-
-  const { attachmentId } = await context.params;
-  const inline = request.nextUrl.searchParams.get("disposition") === "inline";
-
   try {
+    const tenant = await getActiveTenant();
+    if (!tenant) return NextResponse.json({ error: "Nicht authentifiziert." },
+      { status: 401, headers: { "Cache-Control": "private, no-store" } });
+    const access = await resolveRequestAnyPermission(COMMUNICATION_ATTACHMENT_DOWNLOAD_PERMISSIONS, tenant.id);
+    if (access.kind !== "granted") return NextResponse.json({ error: "Nicht autorisiert." },
+      { status: access.kind === "unauthenticated" ? 401 : 403, headers: { "Cache-Control": "private, no-store" } });
+    const actorUserId = access.session.user.effectiveUserId ?? access.session.user.id;
+    if (!actorUserId) return NextResponse.json({ error: "Nicht autorisiert." },
+      { status: 403, headers: { "Cache-Control": "private, no-store" } });
+    const { attachmentId } = await context.params;
+    const inline = request.nextUrl.searchParams.get("disposition") === "inline";
     const result = await downloadCommunicationAttachment({
       tenantId: tenant.id,
       tenantKey: tenant.key,

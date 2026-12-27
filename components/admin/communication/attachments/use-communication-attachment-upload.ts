@@ -6,6 +6,7 @@ import {
   MAX_COMMUNICATION_ATTACHMENT_TOTAL_BYTES,
   MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE,
 } from "@/lib/communication/attachment-constants";
+import type { ComposerAttachmentPurpose } from "@/lib/communication/attachment-upload-permissions";
 import type { ComposerAttachment } from "@/components/admin/communications/EmailAttachmentComposer";
 
 type UploadResponse = {
@@ -22,7 +23,7 @@ function newLocalId(): string {
   return `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function useCommunicationAttachmentUpload() {
+export function useCommunicationAttachmentUpload(purpose?: ComposerAttachmentPurpose) {
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,6 +31,7 @@ export function useCommunicationAttachmentUpload() {
     try {
       const formData = new FormData();
       formData.append("file", file);
+      if (purpose) formData.append("purpose", purpose);
       const response = await fetch("/api/communication/attachments", {
         method: "POST",
         body: formData,
@@ -68,7 +70,7 @@ export function useCommunicationAttachmentUpload() {
         ),
       );
     }
-  }, []);
+  }, [purpose]);
 
   const addFiles = useCallback(
     (files: File[]) => {

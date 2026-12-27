@@ -99,7 +99,7 @@ export default function CommunicationInboxWorkspace({
     readyAttachmentIds: replyAttachmentIds,
     hasUnreadyAttachments: replyAttachmentsPending,
     setAttachments: setReplyAttachments,
-  } = useCommunicationAttachmentUpload();
+  } = useCommunicationAttachmentUpload("INBOX_REPLY");
   const [mobilePane, setMobilePane] = useState<"list" | "detail">("list");
   const {
     preference: workspacePreference,

@@ -3,9 +3,9 @@ import {
   type Prisma,
 } from "@prisma/client";
 import { inboxConversationVisibility } from "@/lib/communication/inbox/conversation-scope";
-import { INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
-import { resolveSponsorAudienceAuthorization } from "@/lib/sponsoring/sponsor-authorization";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { inboxOperationCapabilities } from "@/lib/communication/inbox/authorization";
+import { resolveSponsorRecordCommunicationAccess } from "@/lib/communication/sponsor/sponsor-record-delivery-guard";
+import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { prisma } from "@/lib/db/prisma";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -89,17 +89,14 @@ async function canAccessSponsorRecordMessage(input: {
   actorUserId: string;
   messageId: string;
 }): Promise<boolean> {
-  const effective = await getRequestEffectivePermissions(input.actorUserId, input.tenantId);
-  if (!INBOX_VIEW_PERMISSIONS.some(permission =>
-    effective.tenant.includes(permission) || effective.platform.includes(permission))) return false;
   const tenantKey = input.tenantKey ?? (await prisma.tenant.findFirst({
-    where: { id: input.tenantId }, select: { key: true },
+    where: { id: input.tenantId, status: "ACTIVE" }, select: { key: true },
   }))?.key;
   if (!tenantKey) return false;
-  const auth = await resolveSponsorAudienceAuthorization({
-    tenantId: input.tenantId, tenantKey, userId: input.actorUserId,
+  const auth = await resolveSponsorRecordCommunicationAccess(prisma, {
+    tenantId: input.tenantId, tenantKey, actorUserId: input.actorUserId,
   });
-  if (!auth.canViewSponsorData) return false;
+  if (!auth?.canView) return false;
   const message = await prisma.communicationMessage.findFirst({
     where: {
       id: input.messageId, tenantId: input.tenantId,
@@ -118,19 +115,18 @@ async function canAccessSponsorRecordMessage(input: {
 
 async function canAccessCommunicationCenterMessage(input: {
   tenantId: string;
+  tenantKey?: string;
   actorUserId: string;
   messageId: string;
 }): Promise<boolean> {
-  const inboxKeys = [
-    PERMISSIONS.COMMUNICATION_INBOX_VIEW,
-    PERMISSIONS.COMMUNICATION_INBOX_MANAGE,
-    PERMISSIONS.COMMUNICATION_INBOX_REPLY,
-    PERMISSIONS.COMMUNICATION_INBOX_SETTINGS,
-    ...TENANT_ADMINISTRATION_PERMISSIONS,
-  ];
-  if (!(await tenantHasAnyPermission(input.tenantId, input.actorUserId, inboxKeys))) {
-    return false;
-  }
+  const tenantKey = input.tenantKey ?? (await prisma.tenant.findFirst({
+    where: { id: input.tenantId, status: "ACTIVE" }, select: { key: true },
+  }))?.key;
+  if (!tenantKey) return false;
+  const effective = await readFreshRecordSources(prisma, {
+    tenantId: input.tenantId, tenantKey, userId: input.actorUserId,
+  });
+  if (!effective || !inboxOperationCapabilities(effective).canView) return false;
 
   const message = await prisma.communicationCenterMessage.findFirst({
     where: {
@@ -290,7 +286,7 @@ export async function authorizeCommunicationAttachmentAccess(input: {
     for (const link of attachment.communicationCenterMessageLinks) {
       if (
         await canAccessCommunicationCenterMessage({
-          tenantId,
+          tenantId, tenantKey: input.tenantKey,
           actorUserId,
           messageId: link.messageId,
         })
