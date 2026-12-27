@@ -3,12 +3,12 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { workflowRolePrerequisites } from "@/lib/permissions/workflow-role-prerequisites";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 
-const viewKeys = [PERMISSIONS.ORG_VIEW, PERMISSIONS.TEAMS_VIEW, PERMISSIONS.PEOPLE_VIEW];
-const writeKeys = [...viewKeys, PERMISSIONS.TEAMS_MANAGE];
+const viewKeys = workflowRolePrerequisites.rosterRead.keys;
+const writeKeys = workflowRolePrerequisites.rosterManage.keys;
 
 export async function rosterActor(tenantId: string, write = false) {
   if (await requireActiveTenantId() !== tenantId) return null;

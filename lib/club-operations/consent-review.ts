@@ -2,7 +2,7 @@ import {clubAuditTime} from "../club-audit-time";
 import "server-only";
 import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 import { prisma } from "@/lib/db/prisma";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { consentAuditKeys } from "@/lib/permissions/workflow-role-prerequisites";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { CONSENT_CATEGORIES, CONSENT_CATEGORY_LABELS, isConsentCategory } from "@/lib/consent/categories";
 import { readConsentAuthorityReviewHolds } from "@/lib/consent/authority-review-holds";
@@ -10,10 +10,7 @@ import { lookupPeople } from "./lookup-people";
 import { operator } from "./access";
 import { historicalSource, decisionLabel } from "./consent-log";
 
-const required=[
-  PERMISSIONS.PEOPLE_VIEW, PERMISSIONS.PEOPLE_AUDIT_VIEW,
-  PERMISSIONS.CONSENT_AUDIT_VIEW, PERMISSIONS.CONSENT_MEDIA_VIEW,
-];
+const required=consentAuditKeys;
 // Require live tenant-wide roles in addition to the route's admin and session gates.
 export async function canAudit(t:string,user:string){
   const permissions=await getRequestEffectivePermissions(user,t);

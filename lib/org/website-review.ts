@@ -6,21 +6,21 @@ import { prisma } from "@/lib/db/prisma";
 import type { Prisma } from "@prisma/client";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
-import { PERMISSIONS,type PermissionKey } from "@/lib/permissions/permissions";
+import type { PermissionKey } from "@/lib/permissions/permissions";
+import { workflowRolePrerequisites } from "@/lib/permissions/workflow-role-prerequisites";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { activeRootedOrgUnitWhere } from "./active-unit-tree";
 import { seasonPlacementSelect, scopedSeasonPlacements } from "./season-placement-privacy";
 import { publicLabel, reviewedStructure, selectionCounts, type PublicBranch, type Selection } from "./website-projection";
 
-const requiredKeys=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.WEBSITE_MANAGE];
 export async function reviewAccess(tenantId:string,modifyTeams=false) {
-  const needed=modifyTeams?[...requiredKeys,PERMISSIONS.TEAMS_MANAGE]:requiredKeys;
+  const needed=modifyTeams?workflowRolePrerequisites.websiteModifyTeams.keys:workflowRolePrerequisites.websiteReview.keys;
   return authorisedActor(tenantId,needed);
 }
 export async function staffAccess(tenantId:string,tx?:Pick<Prisma.TransactionClient,"user">) {
-  return authorisedActor(tenantId,[PERMISSIONS.ORG_MANAGE,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.PEOPLE_MANAGE],tx);
+  return authorisedActor(tenantId,workflowRolePrerequisites.staff.keys,tx);
 }
-async function authorisedActor(tenantId:string,needed:PermissionKey[],db:Pick<Prisma.TransactionClient,"user">=prisma) {
+async function authorisedActor(tenantId:string,needed:readonly PermissionKey[],db:Pick<Prisma.TransactionClient,"user">=prisma) {
   const session=await getRequestAuthSession();
   if(!session || session.user.isImpersonating ||
     (session.user.effectiveUserId && session.user.effectiveUserId!==session.user.id))return false;

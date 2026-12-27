@@ -3,7 +3,7 @@ import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { workflowRolePrerequisites, rosterAudienceExtraKeys } from "@/lib/permissions/workflow-role-prerequisites";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { audienceSpecFromStructuralSelectors, assertTenantOwnedStructuralSelectors } from "@/lib/communication/club/club-audience-spec";
 import { createOrganisationCommunicationContext } from "@/lib/communication/club/club-communication-context";
@@ -13,16 +13,15 @@ import { audienceCount } from "./audience-count";
 import { activeAudienceUnitWhere } from "@/lib/requirements/requirement-audience-resolvers";
 import { seasonAudiencePeople } from "./season-audience-people";
 
-const keys=[PERMISSIONS.ORG_VIEW,PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_VIEW,
-  PERMISSIONS.COMMUNICATION_CLUB_VIEW,PERMISSIONS.COMMUNICATION_CLUB_SEND];
-const rosterKeys=[PERMISSIONS.TEAMS_VIEW,PERMISSIONS.PEOPLE_VIEW];
+const keys=workflowRolePrerequisites.audience.keys;
+const rosterKeys=rosterAudienceExtraKeys;
 export async function previewActor(tenantId:string,roster=false) {
   const session=await getRequestAuthSession();
   if(!session||session.user.isImpersonating||
      (session.user.effectiveUserId && session.user.effectiveUserId!==session.user.id))return null;
   const userId=session.user.id;
   const permissions=await getRequestEffectivePermissions(userId,tenantId);
-  const required=roster?[...keys,...rosterKeys]:keys;
+  const required=roster?workflowRolePrerequisites.rosterAudience.keys:keys;
   if(!required.every(k=>permissions.tenant.includes(k)))return null;
   const user=await prisma.user.findFirst({
     where:{id:userId,isActive:true,tenantMemberships:{some:{tenantId,isActive:true,tenant:{status:"ACTIVE"}}},

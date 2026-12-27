@@ -8,6 +8,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { SwitchThumb, SwitchToggle } from "@/components/ui/SwitchToggle";
 import { assignUnitAccess, changeUnitScope, changeTenantAdmin, readAccessMatrix, saveAccessMatrix } from "@/lib/permissions/access-matrix-actions";
 import { separateGroups } from "@/lib/permissions/access-catalog";
+import { workflowRolePrerequisites, prerequisiteStateLabel, rolePrerequisiteState } from "@/lib/permissions/workflow-role-prerequisites";
 import { permissionDisplayLabel } from "@/lib/roles/permission-metadata";
 import { copyableRights, accessTemplates, templateDraft, differences, features, requiresSeparateReview, systemLabels, toggleSelection, type Review } from "@/lib/permissions/access-matrix";
 import type { PermissionKey } from "@/lib/permissions/permissions";
@@ -40,6 +41,28 @@ function explainAccess(review: Review, key: PermissionKey) {
 function label(key: PermissionKey) {
   const feature = features.find(f => f.read === key || f.manage === key);
   return feature ? feature.name + " · " + (feature.read === key ? "Lesen" : "Verwalten") : key;
+}
+
+function WorkflowRolePrerequisites({ review }: { review: Review }) {
+  const checks = Object.entries(workflowRolePrerequisites).map(([id, workflow]) => ({
+    id, ...workflow, unmet: workflow.keys.filter(key => rolePrerequisiteState(review, key) !== "met"),
+  }));
+  const complete = checks.filter(check => check.unmet.length === 0).length;
+  return <details className={styles.group}>
+    <summary>Zusätzliche Workflow-Voraussetzungen · {complete} von {checks.length} Rollenprüfungen erfüllt</summary>
+    <p>Einzelrechte können aktiv sein, ohne eine notwendige vereinsweite Rolle zu ersetzen.
+      Diese Übersicht prüft nur die gespeicherten Rollenrechte, nicht den Zugriff auf einzelne Datensätze.</p>
+    {checks.map(check => <div key={check.id}>
+      <b>{check.label}</b>
+      <small>{check.unmet.length ? "Rollenprüfung nicht erfüllt" : "Rollenprüfung erfüllt"}</small>
+      {check.unmet.length > 0 && <ul className={styles.prerequisites}>
+        {check.unmet.map(key => <li key={key}>
+          {permissionDisplayLabel(key, "", "")} · {prerequisiteStateLabel[rolePrerequisiteState(review, key)]}
+        </li>)}
+      </ul>}
+      <small>{check.note}</small>
+    </div>)}
+  </details>;
 }
 
 function initials(name: string) {
@@ -409,6 +432,7 @@ export default function AccessMatrix({ users, tenantId, children }: Props) {
           </> : view === views[1] ? <div className={styles.summary}>
             <h2>Gespeicherte Vereinsrechte</h2>
             <p>Ohne Entwurf. Teamrechte und vertrauliche Fallzugriffe werden separat geprüft.</p>
+            <WorkflowRolePrerequisites review={review} />
             {!!review.unavailableScopedAssignments && <p role="status" className={styles.scopeWarning}>
               {review.unavailableScopedAssignments} {review.unavailableScopedAssignments===1?"Bereichszuordnung ist":"Bereichszuordnungen sind"} wegen einer ungültigen oder inaktiven Hierarchie nicht wirksam. Bestehende Zuweisungen bleiben erhalten.
             </p>}

@@ -57,8 +57,8 @@ beforeEach(async () => {
     id: "linkID", teamId: "teamID", displayName: "Junioren", websiteVisible: true, updatedAt: new Date(0),
     team: { websiteVisible: true, updatedAt: new Date(0) },
     orgUnits: [
-      { orgUnitId: "unit0", isPrimary: false, displayOrder: 0, updatedAt: new Date(0) },
-      { orgUnitId: "unit1", isPrimary: true, displayOrder: 1, updatedAt: new Date(0) },
+      { tenantId: "club", orgUnit: { tenantId: "club" }, orgUnitId: "unit0", isPrimary: false, displayOrder: 0, updatedAt: new Date(0) },
+      { tenantId: "club", orgUnit: { tenantId: "club" }, orgUnitId: "unit1", isPrimary: true, displayOrder: 1, updatedAt: new Date(0) },
     ],
   };
   m.read.mockImplementation(bind(db).$queryRaw);
@@ -137,5 +137,15 @@ test("ambiguous primary assignment, role loss and a foreign tenant cannot save t
   m.member = true;
   m.tenant = "other";
   await expect(draft.save(select())).rejects.toThrow("404");
+  expect(await timeline()).toEqual([]);
+});
+
+test("foreign secondary ownership blocks draft without disclosing its identity", async () => {
+  const draft = await show("editor");
+  m.record.orgUnits[0].orgUnit = { tenantId: "other" };
+  await expect(draft.save(select())).rejects.toThrow("stale");
+  const current = await inspect();
+  expect(current.teams[0].ownershipConflict).toBe(true);
+  expect(current.teams[0].orgUnits).not.toContainEqual(expect.objectContaining({ orgUnitId: "unit0" }));
   expect(await timeline()).toEqual([]);
 });

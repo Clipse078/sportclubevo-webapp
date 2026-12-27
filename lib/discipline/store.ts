@@ -1,5 +1,6 @@
 import "server-only";
 import { noTenantDenial, tenantRoleGrant } from "../live-tenant-grant";
+import { operatorRoleKey } from "@/lib/permissions/workflow-role-prerequisites";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
@@ -9,7 +10,7 @@ import { reviewerLabels } from "../reviewer-labels";
 import { standardCategories, canRead, type Report, type Ticket, type Summary } from "./workflow";
 
 function reviewerScope(tenant:string) {
-  const key = "users.manage_memberships";
+  const key = operatorRoleKey;
   return {
     isActive: true,
     tenantMemberships: { some: { tenantId: tenant, isActive: true, tenant: { status: "ACTIVE" } } },

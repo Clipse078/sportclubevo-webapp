@@ -11,6 +11,7 @@ import { assignTenantRoleToUser, removeTenantRoleAssignment, setTenantUserRoles,
 import { assignScopedRoleToUser, getScopedAssignmentsForOrgUnit, getScopedAssignmentsForUser, removeScopedRoleAssignment } from "../../lib/roles/scoped-mutations";
 
 const fixture = vi.hoisted(() => ({ user: { id: "admin", activeTenantId: "alpha" } }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/auth", () => ({ auth: async () => ({ user: fixture.user }) }));
 vi.mock("@/lib/db/prisma", () => ({ get prisma() { return fixture.db; } }));
 
@@ -543,4 +544,45 @@ test("legacy role matrix rejects stale review and revoked authority, and audits 
   } finally {
     await db.rolePermission.delete({ where: { id: editorGrant.id } });
   }
+});
+
+test("workflow diagnostics and live roster gate agree on individual, scoped, retired and current role grants", async () => {
+  const { liveRosterActor } = await import("../../lib/org/roster-access");
+  const { rolePrerequisiteState, workflowRolePrerequisites } = await import("../../lib/permissions/workflow-role-prerequisites");
+  const db = fixture.db;
+  const userId = "roster-review-test";
+  const keys = workflowRolePrerequisites.rosterRead.keys;
+  await db.user.create({ data: { id: userId, email: userId + "@example.invalid", passwordHash: "!", firstName: "Synthetic", lastName: "Roster" } });
+  await db.tenantMembership.create({ data: { tenantId, userId } });
+  await db.permission.createMany({ data: keys.filter(key => key === "people.view").map(key => ({ id: key, key, name: key, module: "PEOPLE", grantableByAdmin: true })), skipDuplicates: true });
+  const role = await db.role.create({ data: { id: userId, key: userId, name: "Synthetic roster role", scope: "TENANT", tenantId } });
+  await db.rolePermission.createMany({ data: keys.map(permissionId => ({ roleId: role.id, permissionId })) });
+  const evaluate = async expected => {
+    const result = await read(userId);
+    expect(result).toHaveProperty("review");
+    expect(keys.every(key => rolePrerequisiteState(result.review, key) === "met")).toBe(expected);
+    expect(await liveRosterActor(db, tenantId, userId, false)).toBe(expected ? userId : null);
+    expect(await liveRosterActor(db, tenantId, userId, true)).toBeNull();
+    expect(await liveRosterActor(db, "beta", userId, false)).toBeNull();
+    return result.review;
+  };
+  await db.userPermissionOverride.createMany({ data: keys.map(permissionId => ({ tenantId, userId, permissionId, effect: "ALLOW" })) });
+  const override = await evaluate(false);
+  expect(keys.map(key => rolePrerequisiteState(override, key))).toEqual(keys.map(() => "roleRequired"));
+  const assignment = await db.userRole.create({ data: { tenantId, userId, roleId: role.id, orgUnitId: "youth", scopeMode: "THIS_ORG_UNIT" } });
+  await evaluate(false);
+  await db.userRole.update({ where: { id: assignment.id }, data: { orgUnitId: null, scopeMode: null } });
+  await evaluate(true);
+  await db.role.update({ where: { id: role.id }, data: { isTemplate: true } });
+  await evaluate(false);
+  await db.role.update({ where: { id: role.id }, data: { isTemplate: false, isArchived: true } });
+  await evaluate(false);
+  await db.role.update({ where: { id: role.id }, data: { isArchived: false } });
+  await db.userPermissionOverride.updateMany({ where: { tenantId, userId, permissionId: "teams.view" }, data: { effect: "DENY" } });
+  expect(rolePrerequisiteState(await evaluate(false), "teams.view")).toBe("denied");
+  await db.userPermissionOverride.updateMany({ where: { tenantId, userId, permissionId: "teams.view" }, data: { effect: "ALLOW" } });
+  await evaluate(true);
+  await db.tenantMembership.updateMany({ where: { tenantId, userId }, data: { isActive: false } });
+  expect(await read(userId)).toHaveProperty("error");
+  expect(await liveRosterActor(db, tenantId, userId, false)).toBeNull();
 });

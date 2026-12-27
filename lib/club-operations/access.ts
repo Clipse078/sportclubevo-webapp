@@ -9,13 +9,14 @@ import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-a
 import { userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
 import { VEREINSLEITUNG_DEMO_PERMISSIONS } from "@/lib/nav/vereinsleitung-access";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { operatorRoleKey } from "@/lib/permissions/workflow-role-prerequisites";
 
 export function activeAdmin(tenantId: string) {
   return {
     isActive: true,
     tenantMemberships: { some: { tenantId, isActive: true, tenant: { status: "ACTIVE" as const } } },
-    ...noTenantDenial(tenantId,[PERMISSIONS.USERS_MANAGE_MEMBERSHIPS]),
-    userRoles:{some:tenantRoleGrant(tenantId,PERMISSIONS.USERS_MANAGE_MEMBERSHIPS)}
+    ...noTenantDenial(tenantId,[operatorRoleKey]),
+    userRoles:{some:tenantRoleGrant(tenantId,operatorRoleKey)}
   };
 }
 export async function operator() {

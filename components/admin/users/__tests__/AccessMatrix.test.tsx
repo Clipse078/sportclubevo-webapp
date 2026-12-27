@@ -270,3 +270,19 @@ test("effective access explains unresolved unit scopes without offering a grant 
   expect(actions.changeUnitScope).not.toHaveBeenCalled();
   expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
 });
+
+test("effective workflow explanation distinguishes live role prerequisites from individual grants", async () => {
+  actions.readAccessMatrix.mockResolvedValue({ review: {
+    ...review, installed: [...editableKeys, P.ORG_VIEW, P.PEOPLE_VIEW],
+    current: [P.TEAMS_VIEW], separate: [P.ORG_VIEW, P.PEOPLE_VIEW],
+    inherited: [P.ORG_VIEW, P.PEOPLE_VIEW], individual: [P.TEAMS_VIEW],
+  } });
+  const user = await open();
+  await user.click(await screen.findByText("Effektiver Zugriff"));
+  await user.click(screen.getByText(/Zusätzliche Workflow-Voraussetzungen/));
+  const row = screen.getByText("Kaderplanung · Lesen").parentElement!;
+  expect(row.textContent).toContain("Rollenprüfung nicht erfüllt");
+  expect(row.textContent).toContain("Vereinsweite Rolle fehlt (Einzelrecht reicht nicht)");
+  expect(screen.getByText("Vorfälle & Disziplin").parentElement!.textContent).toContain("Vereinsrolle allein reicht nie aus");
+  expect(actions.saveAccessMatrix).not.toHaveBeenCalled();
+});
