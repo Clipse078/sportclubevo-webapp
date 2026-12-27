@@ -243,6 +243,7 @@ describe("AggregatedActivityInspectionDialog", () => {
       />,
     );
 
+    expect(screen.getByTestId("aggregate-inspection-conflicts-only")).toHaveAttribute("role", "switch");
     await user.click(screen.getByTestId("aggregate-inspection-conflicts-only"));
     expect(screen.getByTestId("aggregate-inspection-row-bad")).toHaveAttribute("data-selected", "true");
     expect(screen.queryByTestId("aggregate-inspection-row-ok")).not.toBeInTheDocument();

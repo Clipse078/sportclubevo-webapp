@@ -1,4 +1,4 @@
-import {consentLiveRuntimePolicy} from "./live-runtime-policy";
+import {consentLiveRuntimePolicy,isConsentLiveEnvironment} from "./live-runtime-policy";
 import {consentInvitationRuntimePolicy} from "./invitation-runtime-policy";
 import {readLiveConsentVerificationRegistry} from "./live-verification-keys";
 import {readConsentReminderLimits} from "./reminder-eligibility";
@@ -8,7 +8,7 @@ const flags=["SCE_CONSENT_LIVE_ENABLED","SCE_CONSENT_LIVE_DELIVERY_ENABLED","SCE
 /** Offline configuration inspection only. No DB, provider, send, activation or environment writes. */
 export function inspectConsentReleaseConfiguration(env:Record<string,string|undefined>,tenantId:string){
  if(!/^[A-Za-z0-9_-]{1,180}$/.test(tenantId)||tenantId.startsWith("sce-consent-test-"))throw Error("Expected a live tenant identifier");
- const deploymentSupported=env.NODE_ENV==="production"&&env.VERCEL_ENV==="production";
+ const deploymentSupported=isConsentLiveEnvironment(env);
  // Evaluate dormant settings in memory. Never return or use this candidate as a live runtime.
  const candidate={...env,SCE_CONSENT_LIVE_ENABLED:"true",SCE_CONSENT_LIVE_DELIVERY_ENABLED:"true"};
  const live=consentLiveRuntimePolicy(candidate,tenantId),invitation=consentInvitationRuntimePolicy(candidate,tenantId),registry=readLiveConsentVerificationRegistry(env,tenantId);

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
+
+import { useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { PopoverContent } from "@/components/ui/Popover";
 import { cn } from "@/lib/cn";
 import {
@@ -26,7 +28,6 @@ import {
   formatManipulationSiteGroupSummaryLine,
   manipulationAvailabilityInventoryHeading,
   manipulationAvailabilityPresentationUsesAdaptiveControls,
-  manipulationAvailabilitySiteGroupsDefaultCollapsed,
   pickBestManipulationAlternatives,
   summarizeManipulationPhysicalGroups,
   type ManipulationResourceAvailabilityPresentationMode,
@@ -99,18 +100,12 @@ function ConflictDetailPopover({
 
 function OccupiedAvailabilityCell({
   entry,
-  item,
-  facilityLabel,
-  segmentLabel,
   timezone,
   stateClasses,
   lines,
   accessibleName,
 }: {
   entry: ManipulationResourceAvailability;
-  item: WeekplannerItem;
-  facilityLabel: string;
-  segmentLabel: string;
   timezone: string;
   stateClasses: string;
   lines: string[];
@@ -218,9 +213,6 @@ function AvailabilityBoardCell({
     return (
       <OccupiedAvailabilityCell
         entry={entry}
-        item={item}
-        facilityLabel={facilityLabel}
-        segmentLabel={segmentLabel}
         timezone={timezone}
         stateClasses={stateClasses}
         lines={lines}
@@ -483,8 +475,7 @@ function InventoryControls({
         data-testid="planning-hub-manipulation-board-search"
       />
       <label className="flex items-center gap-1.5 text-xs text-[var(--text-2)]">
-        <input
-          type="checkbox"
+        <NativeSwitch
           checked={freeOnly}
           onChange={(event) => onFreeOnlyChange(event.target.checked)}
           data-testid="planning-hub-manipulation-board-free-only"
@@ -572,6 +563,51 @@ function CollapsibleSiteInventorySection({
   );
 }
 
+function OccupiedDressingAvailabilityRow({ entry, timezone, rowBody, accessibleName }: {
+  entry: ManipulationResourceAvailability;
+  timezone: string;
+  rowBody: ReactNode;
+  accessibleName: string;
+}) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const popoverId = useId();
+  const conflictHint =
+    entry.conflicts.length > 1
+      ? `${entry.conflicts.length} Konflikte`
+      : (manipulationResourceAvailabilitySecondaryLine(entry) ?? "Belegt");
+
+  return (
+    <li key={entry.resourceId}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={cn(
+          "flex w-full flex-wrap items-baseline justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-2)]/50 px-2 py-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--sce-primary)]",
+          entry.isCurrent && "border-[var(--sce-primary)] bg-[var(--sce-primary-light)]/35",
+        )}
+        aria-expanded={open}
+        aria-controls={popoverId}
+        aria-label={`${accessibleName}. Belegungsdetails anzeigen`}
+        data-testid={`planning-hub-manipulation-board-cell-${entry.resourceId}`}
+        data-occupancy-detail="true"
+        onClick={() => setOpen((v) => !v)}
+      >
+        {rowBody}
+        <span className="text-[10px] font-medium">{conflictHint}</span>
+      </button>
+      <ConflictDetailPopover
+        entry={entry}
+        timezone={timezone}
+        open={open}
+        onOpenChange={setOpen}
+        popoverId={popoverId}
+        anchorRef={triggerRef}
+      />
+    </li>
+  );
+}
+
 function DressingAvailabilityRow({
   entry,
   item,
@@ -606,43 +642,8 @@ function DressingAvailabilityRow({
   );
 
   if (!selectable && entry.conflicts.length > 0) {
-    const triggerRef = useRef<HTMLButtonElement>(null);
-    const [open, setOpen] = useState(false);
-    const popoverId = useId();
-    const conflictHint =
-      entry.conflicts.length > 1
-        ? `${entry.conflicts.length} Konflikte`
-        : (manipulationResourceAvailabilitySecondaryLine(entry) ?? "Belegt");
-
-    return (
-      <li key={entry.resourceId}>
-        <button
-          ref={triggerRef}
-          type="button"
-          className={cn(
-            "flex w-full flex-wrap items-baseline justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-2)]/50 px-2 py-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--sce-primary)]",
-            entry.isCurrent && "border-[var(--sce-primary)] bg-[var(--sce-primary-light)]/35",
-          )}
-          aria-expanded={open}
-          aria-controls={popoverId}
-          aria-label={`${accessibleName}. Belegungsdetails anzeigen`}
-          data-testid={`planning-hub-manipulation-board-cell-${entry.resourceId}`}
-          data-occupancy-detail="true"
-          onClick={() => setOpen((v) => !v)}
-        >
-          {rowBody}
-          <span className="text-[10px] font-medium">{conflictHint}</span>
-        </button>
-        <ConflictDetailPopover
-          entry={entry}
-          timezone={timezone}
-          open={open}
-          onOpenChange={setOpen}
-          popoverId={popoverId}
-          anchorRef={triggerRef}
-        />
-      </li>
-    );
+    return <OccupiedDressingAvailabilityRow entry={entry} timezone={timezone}
+      rowBody={rowBody} accessibleName={accessibleName} />;
   }
 
   if (selectable) {
@@ -914,7 +915,12 @@ export default function PlanningHubManipulationResourceAvailabilityBoard({
   const [searchQuery, setSearchQuery] = useState("");
   const [freeOnly, setFreeOnly] = useState(false);
   const [siteFilter, setSiteFilter] = useState("");
-  const [expandedSiteKeys, setExpandedSiteKeys] = useState<Set<string>>(() => new Set());
+  const inventoryKey = `${presentationMode}:${groups.length}`;
+  const [expansion, setExpansion] = useState(() => ({ key: inventoryKey, keys: new Set<string>() }));
+  // Reset the expansion when the inventory presentation changes, without a
+  // cascading effect render or stale branches from a prior resource inventory.
+  if (expansion.key !== inventoryKey) setExpansion({ key: inventoryKey, keys: new Set() });
+  const expandedSiteKeys = expansion.key === inventoryKey ? expansion.keys : new Set<string>();
 
   const siteGroups = useMemo(() => buildManipulationAvailabilitySiteGroups(groups), [groups]);
 
@@ -955,11 +961,6 @@ export default function PlanningHubManipulationResourceAvailabilityBoard({
   const usesAdaptiveControls = manipulationAvailabilityPresentationUsesAdaptiveControls(presentationMode);
   const filtersActive = usesAdaptiveControls && (searchQuery.trim().length > 0 || freeOnly || siteFilter);
 
-  useEffect(() => {
-    if (!manipulationAvailabilitySiteGroupsDefaultCollapsed(presentationMode)) return;
-    setExpandedSiteKeys(new Set());
-  }, [presentationMode, groups.length]);
-
   const headerTitle =
     resourceKind === "PITCH_HALL" ? "Spielfeld-Verfügbarkeit" : "Garderoben-Verfügbarkeit";
   const inventoryHeading = manipulationAvailabilityInventoryHeading(
@@ -969,11 +970,11 @@ export default function PlanningHubManipulationResourceAvailabilityBoard({
   );
 
   const toggleSite = (siteKey: string) => {
-    setExpandedSiteKeys((prev) => {
-      const next = new Set(prev);
+    setExpansion((prev) => {
+      const next = new Set(prev.key === inventoryKey ? prev.keys : []);
       if (next.has(siteKey)) next.delete(siteKey);
       else next.add(siteKey);
-      return next;
+      return { key: inventoryKey, keys: next };
     });
   };
 

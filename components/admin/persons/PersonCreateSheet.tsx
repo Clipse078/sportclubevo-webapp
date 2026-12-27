@@ -1,5 +1,7 @@
 "use client";
 
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
+
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, UserPlus } from "lucide-react";
@@ -343,11 +345,9 @@ export default function PersonCreateSheet({
                 Person direkt einer Organisationseinheit oder einem Team zuordnen.
               </p>
             </div>
-            <input
-              type="checkbox"
+            <NativeSwitch
               checked={addAssignment}
               onChange={(e) => setAddAssignment(e.target.checked)}
-              className="h-4 w-4 rounded border-[var(--border)] accent-[var(--sce-primary)]"
             />
           </label>
 

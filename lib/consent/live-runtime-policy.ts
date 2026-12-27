@@ -27,8 +27,11 @@ export function parseConsentSigningPublicKey(value:unknown){
  * even if a platform flag or copied credentials look production-like. */
 export function isConsentLiveEnvironment(env:Record<string,string|undefined>){
  const target=env.VERCEL_TARGET_ENV?.trim().toLowerCase();
+ const app=env.APP_ENV?.trim().toLowerCase();
+ const data=env.SCE_DATA_ENVIRONMENT?.trim().toUpperCase();
  return env.VERCEL_ENV==="production"&&env.NODE_ENV==="production"&&
-  (!target||target==="production")&&env.APP_ENV?.trim().toLowerCase()!=="acceptance";
+  (!target||target==="production")&&(!app||["stage","prod","production"].includes(app))&&
+  (!data||["STAGE","PRODUCTION"].includes(data));
 }
 export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,tenantId:string){
  if(env.SCE_CONSENT_LIVE_ENABLED!=="true"||env.SCE_CONSENT_LIVE_DELIVERY_ENABLED!=="true"||!isConsentLiveEnvironment(env)||!/^[A-Za-z0-9_-]{1,180}$/.test(tenantId)||tenantId.startsWith("sce-consent-test-"))return null;

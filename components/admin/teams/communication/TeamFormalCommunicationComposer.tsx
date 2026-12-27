@@ -1,5 +1,7 @@
 "use client";
 
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
+
 import { useId, useState, useTransition } from "react";
 import { Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui";
@@ -120,8 +122,7 @@ export function TeamFormalCommunicationComposer({
         </label>
 
         <label className="flex items-center gap-2 text-sm text-[var(--foreground)]">
-          <input
-            type="checkbox"
+          <NativeSwitch
             checked={acknowledgementRequired}
             onChange={(e) => setAcknowledgementRequired(e.target.checked)}
             data-testid="team-formal-ack-toggle"

@@ -1,5 +1,7 @@
 "use client";
 
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
+
 import { useRouter, useSearchParams } from "next/navigation";
 import KampagneCreateTrigger from "@/components/admin/communication/kampagnen/KampagneCreateTrigger";
 import type { KampagneComposerBootstrap } from "@/components/admin/communication/kampagnen/KampagneCreateComposerDialog";
@@ -71,9 +73,7 @@ export function KampagnenListToolbar({ canSend, composerBootstrap }: Props) {
         </select>
         {canSend ? (
           <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-sm font-medium hover:bg-[var(--surface-2)]">
-            <input
-              type="checkbox"
-              className="size-4 accent-[var(--sce-primary)]"
+            <NativeSwitch
               checked={mine}
               onChange={(e) => updateParams({ mine: e.target.checked ? "1" : "" })}
             />

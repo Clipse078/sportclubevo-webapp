@@ -1,4 +1,6 @@
 "use client";
+
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { OrgUnitSceIcon } from "@/components/icons/domain-sce-icon-components";
 
@@ -1058,14 +1060,12 @@ export function AnlageplanDesignerClient({
                       </p>
 
                       <label className="flex items-center gap-2 mt-3 cursor-pointer">
-                        <input
-                          type="checkbox"
+                        <NativeSwitch
                           checked={selectedElement.showNextActivity}
                           onChange={(e) =>
                             updateElement(selectedElement.id, {
                               showNextActivity: e.target.checked } as Partial<ResourceZoneElement>)
                           }
-                          className="h-3.5 w-3.5"
                         />
                         <span className="text-[0.72rem] text-[var(--muted)]">
                           Nächste Aktivität anzeigen

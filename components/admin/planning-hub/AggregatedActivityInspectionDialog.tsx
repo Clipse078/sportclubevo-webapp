@@ -1,5 +1,7 @@
 "use client";
 
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
+
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useSceModalDialog } from "@/lib/ui/use-sce-modal-dialog";
 import { AlertTriangle, MoreHorizontal, X } from "lucide-react";
@@ -292,9 +294,7 @@ function ActivityComparison({
                       : "border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-2)]",
                   )}
                 >
-                  <input
-                    type="checkbox"
-                    className="rounded border-[var(--border)]"
+                  <NativeSwitch
                     checked={conflictsOnly}
                     disabled={conflictsOnlyDisabled}
                     onChange={(e) => setConflictsOnly(e.target.checked)}

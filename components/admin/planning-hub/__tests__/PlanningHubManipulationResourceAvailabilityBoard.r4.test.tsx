@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import PlanningHubManipulationResourceAvailabilityBoard from "../PlanningHubManipulationResourceAvailabilityBoard";
@@ -12,14 +12,15 @@ import {
 } from "@/lib/planning-hub/manipulation-resource-availability";
 import {
   buildManipulationAvailabilityLargeCatalog,
+  buildManipulationAvailabilityLargeDressingCatalog,
   buildManipulationAvailabilityMediumCatalog,
   buildManipulationAvailabilitySmallFcaCatalog,
 } from "@/lib/planning-hub/manipulation-availability-scale-fixtures";
 import { buildPlanningResourceGroupsFromFacilityGroups } from "@/lib/planning-hub/resource-timeline/planning-resource-groups";
 import type { WeekplannerMatchItem, WeekplannerResourceRef } from "@/lib/weekplanner/types";
 
-function refsFromCatalog(catalog: ReturnType<typeof buildManipulationAvailabilityMediumCatalog>): WeekplannerResourceRef[] {
-  const pitchGroups = buildPlanningResourceGroupsFromFacilityGroups(catalog, "pitch");
+function refsFromCatalog(catalog: ReturnType<typeof buildManipulationAvailabilityMediumCatalog>, category: "pitch" | "dressing" = "pitch"): WeekplannerResourceRef[] {
+  const pitchGroups = buildPlanningResourceGroupsFromFacilityGroups(catalog, category);
   return pitchGroups.flatMap((g) =>
     g.segments.map((s) => ({
       facilityResourceId: s.resourceId,
@@ -34,7 +35,7 @@ function refsFromCatalog(catalog: ReturnType<typeof buildManipulationAvailabilit
   );
 }
 
-function matchEditing(current: WeekplannerResourceRef, allRefs: WeekplannerResourceRef[]): WeekplannerMatchItem {
+function matchEditing(current: WeekplannerResourceRef): WeekplannerMatchItem {
   const startAt = new Date("2026-09-20T15:00:00.000Z");
   const endAt = new Date("2026-09-20T16:30:00.000Z");
   return {
@@ -51,6 +52,10 @@ function matchEditing(current: WeekplannerResourceRef, allRefs: WeekplannerResou
     opponentName: "B",
     homeAway: "HOME",
     eventId: "ev",
+    teamSeasonId: "test-team-season",
+    eventSource: "MANUAL",
+    homeSide: { displayName: "A", logoUrl: null, isOwnTeam: true },
+    awaySide: { displayName: "B", logoUrl: null, isOwnTeam: false },
     pitchAllocations: [current],
     dressingRoomAllocations: [],
     awayDressingRoomAllocations: [],
@@ -64,13 +69,13 @@ function matchEditing(current: WeekplannerResourceRef, allRefs: WeekplannerResou
     dressingRoomOccupancyAfterMinutes: null,
     dressingRoomResolvedBeforeMinutes: 60,
     dressingRoomResolvedAfterMinutes: 45,
-  } as WeekplannerMatchItem;
+  };
 }
 
 function renderBoard(catalog: ReturnType<typeof buildManipulationAvailabilityMediumCatalog>, currentIndex = 0) {
   const refs = refsFromCatalog(catalog);
   const current = refs[currentIndex]!;
-  const editing = matchEditing(current, refs);
+  const editing = matchEditing(current);
   const entries = sortManipulationResourceAvailabilityForPicker(
     buildManipulationResourceAvailabilityList({
       allItems: [editing],
@@ -139,7 +144,7 @@ describe("PlanningHubManipulationResourceAvailabilityBoard — SCE-PLANNER-UX-08
     const catalog = buildManipulationAvailabilityLargeCatalog();
     const refs = refsFromCatalog(catalog);
     const current = refs[0]!;
-    const editing = matchEditing(current, refs);
+    const editing = matchEditing(current);
     const entries = sortManipulationResourceAvailabilityForPicker(
       buildManipulationResourceAvailabilityList({
         allItems: [editing],
@@ -185,6 +190,7 @@ describe("PlanningHubManipulationResourceAvailabilityBoard — SCE-PLANNER-UX-08
     const user = userEvent.setup();
     const catalog = buildManipulationAvailabilityMediumCatalog();
     renderBoard(catalog);
+    expect(screen.getByTestId("planning-hub-manipulation-board-free-only")).toHaveAttribute("role", "switch");
     await user.click(screen.getByTestId("planning-hub-manipulation-board-free-only"));
     expect(screen.getByTestId("planning-hub-manipulation-board-current-resource")).toBeTruthy();
   });
@@ -193,9 +199,9 @@ describe("PlanningHubManipulationResourceAvailabilityBoard — SCE-PLANNER-UX-08
     const catalog = buildManipulationAvailabilityMediumCatalog();
     const refs = refsFromCatalog(catalog);
     const current = refs[0]!;
-    const editing = matchEditing(current, refs);
+    const editing = matchEditing(current);
     const others = refs.slice(1).map((ref, index) => {
-      const item = matchEditing(ref, refs);
+      const item = matchEditing(ref);
       return { ...item, id: `match:${index}`, eventId: `ev:${index}` };
     });
     const entries = sortManipulationResourceAvailabilityForPicker(
@@ -239,4 +245,34 @@ describe("PlanningHubManipulationResourceAvailabilityBoard — SCE-PLANNER-UX-08
       "Kunstrasen 7",
     );
   });
+});
+
+it("can update a dressing room from occupied to free and back without changing hook order",async()=>{
+ const user=userEvent.setup();
+ const catalog=buildManipulationAvailabilityLargeDressingCatalog(4);
+ const refs=refsFromCatalog(catalog,"dressing");
+ const [current,alternative]=refs;
+ const editing={...matchEditing(current),pitchAllocations:[],canonicalPitchAllocations:[],
+  dressingRoomAllocations:[current],canonicalDressingRoomAllocations:[current]};
+ const other={...editing,id:"match:other",eventId:"other",
+  dressingRoomAllocations:[alternative],canonicalDressingRoomAllocations:[alternative]};
+ const onSelect=vi.fn();
+ const props={item:editing,resourceKind:"DRESSING_ROOM" as const,facilityGroups:catalog,
+  selectedResourceId:current.facilityResourceId,onSelectResourceId:onSelect,
+  reservationStartAt:editing.startAt,reservationEndAt:editing.endAt,timezone:"Europe/Zurich"};
+ const entries=(occupied:boolean)=>sortManipulationResourceAvailabilityForPicker(
+  buildManipulationResourceAvailabilityList({ allItems:occupied?[editing,other]:[editing],
+   editingItem:editing,currentResourceId:current.facilityResourceId,resourceOptions:refs,
+   reservationStartAt:editing.startAt,reservationEndAt:editing.endAt,resourceKind:"DRESSING_ROOM"}));
+ const key="planning-hub-manipulation-board-cell-"+alternative.facilityResourceId;
+ const view=render(<PlanningHubManipulationResourceAvailabilityBoard {...props} availabilityEntries={entries(true)}/>);
+ expect(screen.getByTestId(key)).toHaveAttribute("data-occupancy-detail","true");
+ await user.click(screen.getByTestId(key));
+ expect(screen.getByTestId(key)).toHaveAttribute("aria-expanded","true");
+ view.rerender(<PlanningHubManipulationResourceAvailabilityBoard {...props} availabilityEntries={entries(false)}/>);
+ expect(screen.getByTestId(key)).not.toHaveAttribute("data-occupancy-detail");
+ await user.click(screen.getByTestId(key));
+ expect(onSelect).toHaveBeenCalledWith(alternative.facilityResourceId);
+ view.rerender(<PlanningHubManipulationResourceAvailabilityBoard {...props} availabilityEntries={entries(true)}/>);
+ expect(screen.getByTestId(key)).toHaveAttribute("aria-expanded","false");
 });
