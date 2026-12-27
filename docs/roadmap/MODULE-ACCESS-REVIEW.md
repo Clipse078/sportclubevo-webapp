@@ -1158,3 +1158,9 @@ Local tests exercised these boundaries on a real disposable Prisma schema, inclu
 Strategy titles use the existing club-strategy route and fresh targets.manage context, with a same-tenant own-account check and an exact stored-title comparison in the audited canonical transaction. A foreign or absent strategy cannot be created through title editing. Goal titles retain the existing single-field API and row visibility guard. Task headers reuse the existing task title action, now own-account only, and the Task service requires visible record and existing edit authority before an atomic title comparison. Passive access and browsing the detail route confer no editing right. No new permission, destination, grant or notification path.
 
 Disposable Prisma verified changed titles, preserved other record fields and single audit receipts. Foreign row and denied actor tests returned no writes. A synthetic second task writer was placed between the application lookup and mutation, and the exact title guard preserved the second writer's value. Hosted authenticated access, devices and acceptance remain open.
+
+### 27 December 21:42 CET — task detail goal completion projection
+
+The task detail loader resolves visible task and goal access before attempting the count. It requires the existing Vereinsleitung workspace authority and limits the projection to the active tenant's goal links and already authorized task rows. A visible task linked to a restricted goal yields no goal count. The response contains two aggregate numbers and omits progress for unrelated contexts. No added route, roles, grants, writes or publication.
+
+A disposable real-schema check verified missing target access and lost Vereinsleitung access cause zero progress queries, while private leaves, foreign rows and mismatched initiative links cannot contribute. Normal status changes are reflected in the next read.

@@ -4,6 +4,10 @@ import { PATCH as patchStrategy } from "@/app/api/club-development/club-strategy
 import { PATCH as patchGoal } from "@/app/api/targets/[id]/route";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { updateTask } from "@/lib/tasks/task-service";
+import { loadTaskWorkspace } from "@/lib/tasks/workspace-service";
+import * as taskServiceContext from "@/lib/tasks/server-context";
+import { computeTargetDeliveryProgress } from "../vereinsentwicklung-workspace-progress";
+import type { ActorContext } from "@/lib/visibility/actor-context";
 import { accessDatabase } from "../../../scripts/stage/access-memory.mjs";
 
 const session = vi.hoisted(() => ({
@@ -83,6 +87,28 @@ beforeAll(async () => {
     { id: "racing-task", tenantId, title: "Original" },
     { id: "foreign-task", tenantId: foreignTenant, title: "Original" },
   ] });
+  await db.initiative.createMany({ data: [
+    { id: "progress-initiative", tenantId, slug: "local-progress", title: "Synthetic initiative" },
+    { id: "foreign-initiative", tenantId: foreignTenant, slug: "foreign-progress", title: "Synthetic foreign initiative" },
+  ] });
+  await db.initiativeTargetLink.createMany({ data: [
+    { tenantId, initiativeId: "progress-initiative", targetId: goalId },
+    { tenantId, initiativeId: "foreign-initiative", targetId: goalId },
+  ] });
+  await db.task.createMany({ data: [
+    { id: "progress-done", contextId: goalId, status: "DONE", primaryInitiativeId: "progress-initiative" },
+    { id: "progress-parent", contextId: goalId },
+    { id: "progress-cancelled", contextId: goalId, status: "CANCELLED" },
+    { id: "progress-hidden", contextId: goalId, status: "DONE", visibilityScope: "ASSIGNEES_ONLY" },
+    { id: "progress-foreign", contextId: goalId, tenantId: foreignTenant, status: "DONE" },
+    { id: "progress-initiative-task", contextId: "progress-initiative", contextType: "INITIATIVE", primaryInitiativeId: "progress-initiative" },
+    { id: "bad-link-task", contextId: "foreign-initiative", contextType: "INITIATIVE" },
+    { id: "task-on-private-goal", contextId: "private-goal" },
+  ].map(row => ({ title: row.id, tenantId, contextType: "TARGET", ...row })) });
+  await db.task.create({ data: {
+    id: "progress-child", title: "Synthetic child task", tenantId, contextType: "TARGET", contextId: goalId,
+    parentTaskId: "progress-parent", status: "DONE",
+  } });
 }, 45_000);
 
 afterAll(async () => fixture?.close());
@@ -173,4 +199,44 @@ it("rejects a competing task title written between the application's read and wr
   }
   expect(await db.task.findUnique({ where: { id: "racing-task" } })).toMatchObject({ title: "Concurrent title" });
   expect(await db.auditLog.count({ where: { entityId: "racing-task" } })).toBe(0);
+});
+
+
+it("shows the same distinct visible goal task progress in Task detail and refreshes it after a status change", async () => {
+  const ctx = { ...taskContext, permissionKeys: [...taskContext.permissionKeys, PERMISSIONS.TARGETS_VIEW] };
+  const load = () => loadTaskWorkspace(ctx, taskId, "de-CH", "Europe/Zurich");
+  const first = await load();
+  expect(first.context).toMatchObject({ href: "/vereinsleitung/targets/" + goalId });
+  expect(first.goalTaskCount).toEqual({ completed: 2, total: 4 });
+  const scopedActor = { tenantId, userId: actorId, permissionKeys: ctx.permissionKeys,
+    roleKeys: [], teamIds: [], orgUnitIds: [], personId: null } as ActorContext;
+  const contextSpy = vi.spyOn(taskServiceContext, "buildTaskServiceContextForActor").mockResolvedValue(ctx);
+  try {
+    const goal = await computeTargetDeliveryProgress(scopedActor, goalId);
+    expect(first.goalTaskCount).toEqual({ completed: goal.completedCount, total: goal.totalCount });
+  } finally {
+    contextSpy.mockRestore();
+  }
+
+  await fixture.db.task.update({ where: { id: "progress-initiative-task" }, data: { status: "DONE" } });
+  try {
+    expect((await load()).goalTaskCount).toEqual({ completed: 3, total: 4 });
+  } finally {
+    await fixture.db.task.update({ where: { id: "progress-initiative-task" }, data: { status: "OPEN" } });
+  }
+});
+
+it("withholds progress without both goal visibility and Vereinsleitung access", async () => {
+  const ctx = { ...taskContext, permissionKeys: [...taskContext.permissionKeys, PERMISSIONS.TARGETS_VIEW] };
+  const read = (actor: typeof ctx, id = taskId) => loadTaskWorkspace(actor, id, "de-CH", "Europe/Zurich");
+  const linkReads = vi.spyOn(fixture.db.initiativeTargetLink, "findMany");
+  try {
+    expect((await read(taskContext)).goalTaskCount).toBeUndefined();
+    expect((await read(ctx, "task-on-private-goal")).goalTaskCount).toBeUndefined();
+    session.allowed = false;
+    expect((await read(ctx)).goalTaskCount).toBeUndefined();
+    expect(linkReads).not.toHaveBeenCalled();
+  } finally {
+    linkReads.mockRestore();
+  }
 });

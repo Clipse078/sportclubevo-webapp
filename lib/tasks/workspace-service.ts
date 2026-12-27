@@ -4,6 +4,8 @@
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { readTaskWorkspaceGoalCount } from "@/lib/club-development/vereinsentwicklung-workspace-progress";
+import { userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
 import { enrichTaskDtosWithResponsibleDisplayNames } from "./task-assignee-display";
 import {
   formatTaskCreatorDisplayName,
@@ -104,6 +106,7 @@ export type TaskWorkspaceBundle = {
   seriesTitle: string | null;
   canOpenSeriesWorkspace: boolean;
   context: TaskContextPresentation | null;
+  goalTaskCount?: { completed: number; total: number };
   provenance: TaskProvenance | null;
   creator: TaskWorkspaceCreator;
   capabilities: TaskWorkspaceCapabilities;
@@ -132,7 +135,7 @@ export async function loadTaskWorkspace(
     parentTask,
     seriesRow,
     creatorUser,
-    context,
+    { context, goalTaskCount },
     provenance,
     follow,
     documentReferences,
@@ -158,7 +161,15 @@ export async function loadTaskWorkspace(
       task.contextId,
       locale,
       timeZone,
-    ),
+    ).then(async context => {
+      const targetId = task.contextType === "TARGET" && task.contextId;
+      const goalTaskCount = targetId && context?.href && !context.unavailable
+        ? await userHasVereinsleitungWorkspaceAccess(ctx.userId, ctx.tenantId)
+          .then(allowed => allowed ? readTaskWorkspaceGoalCount(ctx, targetId) : undefined)
+          .catch(() => undefined)
+        : undefined;
+      return { context, goalTaskCount };
+    }),
     resolveTaskProvenance(ctx, task.contextType, task.contextId, {
       seriesOccurrenceKey: visibleTask.seriesOccurrenceKey,
     }),
@@ -231,6 +242,7 @@ export async function loadTaskWorkspace(
     seriesTitle: seriesRow?.title ?? null,
     canOpenSeriesWorkspace: Boolean(seriesRow),
     context,
+    ...(goalTaskCount && { goalTaskCount }),
     provenance,
     creator: creatorUser
       ? {

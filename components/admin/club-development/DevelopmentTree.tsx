@@ -1,4 +1,5 @@
 "use client";
+import CompletionCount from "./CompletionCount";
 import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
 import ExistingGoalPicker, { type GoalOption } from "@/components/admin/targets/ExistingGoalPicker";
 import GoalStrategyPicker from "@/components/admin/targets/GoalStrategyPicker";
@@ -25,13 +26,7 @@ import s from "./DevelopmentTree.module.css";
 type Group={priority?:Goal["priority"];publicReference?:string|null;state:string|null;id:string;title:string;owner:string|null;image?:string|null;progress:string;taskProgress?:{completed:number;total:number};goals:Goal[]};
 type Item={id:string;title:string};
 const home="/vereinsleitung/club-entwicklung";
-export function CompletionCount({ count, unit = "Aufgaben" }: {count?: {completed:number;total:number};unit?:string}) {
-  if (!count) return null;
-  return <span className={s.count} title={count.completed+" von "+count.total+" "+unit+" abgeschlossen"}>
-    <span className={s.countTrack} aria-hidden><span style={{width:(count.total ? Math.round(100*count.completed/count.total) : 0)+"%"}}/></span>
-    <span>{count.completed}/{count.total} {unit}</span>
-  </span>;
-}
+export { CompletionCount };
 
 function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;edit:boolean;render:(row:T,handle:ReactNode)=>ReactNode}){
  const router=useRouter();

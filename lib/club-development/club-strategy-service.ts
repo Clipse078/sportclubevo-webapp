@@ -287,7 +287,7 @@ export async function listClubStrategies(
       select: { id: true, name: true },
     }) : [],
     ids.length ? prisma.initiativeTargetLink.findMany({
-      where: { tenantId: actor.tenantId, targetId: { in: ids } },
+      where: { tenantId: actor.tenantId, targetId: { in: ids }, initiative: { tenantId: actor.tenantId } },
       select: { initiativeId: true, targetId: true },
     }) : [],
     people.length ? prisma.person.findMany({

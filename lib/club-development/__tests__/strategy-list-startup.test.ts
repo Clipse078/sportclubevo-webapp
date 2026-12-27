@@ -79,7 +79,7 @@ it("reads task links only for distinct visible targets on the strategy tab", asy
   db.initiativeTargetLink.findMany.mockResolvedValue([]);
   await listClubStrategies(actor);
   expect(db.initiativeTargetLink.findMany).toHaveBeenCalledExactlyOnceWith({
-    where: { tenantId: "club", targetId: { in: ["visible"] } },
+    where: { tenantId: "club", targetId: { in: ["visible"] }, initiative: { tenantId: "club" } },
     select: { initiativeId: true, targetId: true },
   });
   expect(db.orgUnit.findMany).not.toHaveBeenCalled();

@@ -17,6 +17,7 @@ import { dedupeTasksById } from "./initiative-associated-tasks";
 import { InitiativeMilestoneTenantError } from "./initiative-milestone-service";
 import { buildTaskReadWhere } from "@/lib/tasks/visibility";
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
+import type { TaskServiceContext } from "@/lib/tasks/types";
 
 export type VereinsentwicklungProgressSnapshot = {
   completedCount: number;
@@ -43,14 +44,25 @@ function snapshotFromUnits(units: { id: string; status: TaskStatus }[]): Vereins
 
 /** One security context and a shared task read across visible goals. */
 export async function readGoalWork(actor: ActorContext, ids: string[], links: Map<string, Set<string>>, db: Prisma.TransactionClient = prisma) {
-  const tenantId = actor.tenantId;
+  const ctx = actor.tenantId && ids.length
+    ? await buildTaskServiceContextForActor(actor.userId, actor.tenantId, { includeReferenceCode: false })
+    : null;
+  return readGoalWorkWithTaskScope(ctx, ids, links, db);
+}
+
+async function readGoalWorkWithTaskScope(
+  ctx: TaskServiceContext | null,
+  ids: string[],
+  links: Map<string, Set<string>>,
+  db: Prisma.TransactionClient,
+) {
+  const tenantId = ctx?.tenantId;
   const groups = new Map(ids.map(id => [id, new Set<string>()]));
   const owners = new Map<string, Set<string>>();
   for (const id of ids) for (const initiative of links.get(id) ?? []) {
     if (!owners.has(initiative)) owners.set(initiative, new Set());
     owners.get(initiative)!.add(id);
   }
-  const ctx = tenantId && ids.length ? await buildTaskServiceContextForActor(actor.userId, tenantId, { includeReferenceCode: false }) : null;
   const initiatives = [...owners.keys()];
   // Without links only direct target tasks can contribute. Keep the same read scope.
   type ProgressRow = Prisma.TaskGetPayload<{ select: typeof TASK_PROGRESS_SELECT }> & {
@@ -86,6 +98,19 @@ export async function readGoalWork(actor: ActorContext, ids: string[], links: Ma
   return (targets: readonly string[]) => snapshotFromUnits(dedupeTasksById(targets.flatMap(id => units.get(id) ?? [])));
 }
 
+/** Reuse the current task scope for a single goal already checked by the detail loader. */
+export async function readTaskWorkspaceGoalCount(ctx: TaskServiceContext, targetId: string) {
+  const links = await prisma.initiativeTargetLink.findMany({
+    where: { tenantId: ctx.tenantId, targetId, initiative: { tenantId: ctx.tenantId } },
+    select: { initiativeId: true },
+  });
+  const targets = [targetId];
+  const groups = new Map([[targetId, new Set(links.map(({ initiativeId }) => initiativeId))]]);
+  const progress = await readGoalWorkWithTaskScope(ctx, targets, groups, prisma);
+  const { completedCount, totalCount } = progress(targets);
+  return { completed: completedCount, total: totalCount };
+}
+
 /** Resolve links once for the entire set of goals already visible to this actor. */
 export async function readTargetDelivery(actor: ActorContext, targetIds: readonly string[], db: Prisma.TransactionClient = prisma) {
   const tenantId = actor.tenantId;
@@ -95,7 +120,7 @@ export async function readTargetDelivery(actor: ActorContext, targetIds: readonl
   const [targets, links] = await Promise.all([
     db.target.findMany({ where, select: { id: true } }),
     db.initiativeTargetLink.findMany({
-      where: { tenantId, targetId: { in: ids } },
+      where: { tenantId, targetId: { in: ids }, initiative: { tenantId } },
       select: { targetId: true, initiativeId: true },
     }),
   ]);

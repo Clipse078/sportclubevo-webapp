@@ -70,6 +70,7 @@ import { CD_TASK_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
 import { PageShell } from "@/components/ui/page";
 import { DetailPagePattern } from "@/components/ui/patterns";
+import CompletionCount from "@/components/admin/club-development/CompletionCount";
 import { EditableRecordHeading } from "@/components/sce/workspace/EditableRecordHeading";
 import { TaskDeleteControl } from "./TaskDeleteControl";
 import SceClubDevelopmentSectionShell from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
@@ -99,11 +100,13 @@ function TaskContextSection({
   taskId,
   context,
   contextType,
+  goalTaskCount,
   canEdit,
 }: {
   taskId: string;
   context: TaskContextPresentation | null;
   contextType: TaskContextType | null;
+  goalTaskCount?: TaskWorkspaceViewProps["bundle"]["goalTaskCount"];
   canEdit: boolean;
 }) {
   const sectionLabel = taskWorkspaceContextSectionLabel(contextType ?? undefined);
@@ -190,16 +193,16 @@ function TaskContextSection({
 
   return (
     <section className="min-w-0 py-1">
-      <div className="flex min-w-0 items-center gap-2 text-sm">
+      <div className={cn("flex min-w-0 items-center gap-2 text-sm", goalTaskCount && "flex-wrap sm:flex-nowrap")}>
         <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold">
           {contextType === "TARGET" ? <Target size={16} className="text-[var(--sce-primary)]"/> : <Link2 size={16}/>}
           <span className="hidden sm:inline">{contextType === "TARGET" ? "Ziel" : sectionLabel}</span>
         </span>
-        {context.publicReference && <span className="shrink-0 rounded-md bg-[var(--surface-2)] px-1.5">
+        {context.publicReference && <span className="shrink-0 rounded-md bg-[var(--surface-2)] px-1.5 [&_button]:min-h-11">
           <DevelopmentTicket reference={context.publicReference}/>
         </span>}
         {context.href ? (
-          <Link href={context.href} className="min-w-0 flex-1 truncate py-2 font-medium text-[var(--sce-primary)] hover:underline focus:whitespace-normal"
+          <Link href={context.href} className="min-h-11 min-w-0 flex-1 truncate py-3 font-medium text-[var(--sce-primary)] hover:underline focus:whitespace-normal"
             title={context.title ?? context.typeLabel} aria-label={sectionLabel+" · "+(context.title ?? context.typeLabel)+" öffnen"}>
             {context.title ?? context.typeLabel}
           </Link>
@@ -209,8 +212,13 @@ function TaskContextSection({
           </span>
         )}
         {context.subtitle && <span className="hidden max-w-[25%] truncate text-xs text-[var(--muted)] xl:block" title={context.subtitle}>{context.subtitle}</span>}
+        {goalTaskCount && (
+          <span className="order-last basis-full sm:order-none sm:basis-auto">
+            <CompletionCount count={goalTaskCount} />
+          </span>
+        )}
         {canEdit && (
-          <button type="button" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-[var(--surface-2)]"
+          <button type="button" className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-[var(--surface-2)]"
             aria-label="Verknüpfung bearbeiten" title="Verknüpfung bearbeiten" onClick={() => setEditing(true)}>
             <Pencil size={16}/>
           </button>
@@ -733,6 +741,7 @@ export function TaskWorkspacePanel({
         taskId={task.id}
         context={context}
         contextType={task.contextType}
+        goalTaskCount={bundle.goalTaskCount}
         canEdit={capabilities.canEditContext}
       />
 

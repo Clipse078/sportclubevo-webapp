@@ -47,7 +47,7 @@ it("shares one authorized task read across 100 goals and retains subtasks and la
   expect(progress(["g99"]).contributingTaskIds).toEqual(["child"]);
   expect(query).toHaveBeenCalledTimes(1);
   expect(query.mock.calls[0][0].take).toBeUndefined();
-  expect(links.mock.calls[0][0].where).toEqual({tenantId:"club",targetId:{in:ids}});
+  expect(links.mock.calls[0][0].where).toEqual({tenantId:"club",targetId:{in:ids},initiative:{tenantId:"club"}});
   expect(targets.mock.calls[0][0].where).toEqual({tenantId:"club",id:{in:ids}});
 });
 
