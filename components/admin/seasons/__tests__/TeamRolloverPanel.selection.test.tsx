@@ -15,6 +15,7 @@ const teams = Array.from({ length: 6 }, (_, i) => ({
   id: String(i), name: (i < 2 ? "Junioren " : "Aktive ") + i,
   slug: "group-" + i, hasOrgUnitHistory: i !== 5,
   sourceSeasonName: i === 0 ? "Saison 2026/27" : null, needsPrimaryReview: i === 0,
+  sportOffer: i === 0 ? { tournamentOnly: true, standingsEnabled: false } : null,
 }));
 const response = { ok: true, json: async () => ({ candidates: teams }) };
 const button = (name: string) => screen.getByRole("button", { name });
@@ -91,6 +92,29 @@ it("describes private rollover before confirmation and sends only the selected t
   await screen.findByText(/6 übernommen/);
   expect(request).toHaveBeenCalledTimes(2);
   expect(JSON.parse(request.mock.calls[1]![1].body)).toEqual({ teamIds: teams.map(team => team.id) });
+});
+
+it("previews selected teams' sport offer only after opt-in and shows the confirmed result", async () => {
+  const request = vi.fn().mockResolvedValueOnce(response).mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      createdCount: 6, alreadyPresentCount: 0, rejectedCount: 0, sportOfferCarriedCount: 1, outcomes: [],
+    }),
+  });
+  vi.stubGlobal("fetch", request);
+  render(panel());
+  fireEvent.click(button("Teams übernehmen"));
+  const toggle = await screen.findByRole("switch", { name: "Sportangebot übernehmen" });
+  expect(toggle).toHaveAttribute("aria-checked", "false");
+  expect(screen.queryByText("Turniere statt Einzelspiele")).not.toBeInTheDocument();
+  fireEvent.click(toggle);
+  expect(screen.getByText("Turniere statt Einzelspiele")).toBeVisible();
+  expect(request).toHaveBeenCalledTimes(1);
+  fireEvent.click(button("6 Teams übernehmen"));
+  await screen.findByText(/1 Team mit übernommenem Sportangebot/);
+  expect(JSON.parse(request.mock.calls[1]![1].body)).toEqual({
+    teamIds: teams.map(team => team.id), carrySportOffer: true,
+  });
 });
 
 it("discards an earlier season response even if the transport ignores cancellation", async () => {

@@ -257,7 +257,10 @@ describe.skipIf(!canRun)(
     teamIds.push(team.id);
 
     const historicalTeamSeason = await prisma.teamSeason.create({
-      data: { teamId: team.id, seasonId: historicalSeason.id, displayName: team.name, status: "ACTIVE" },
+      data: {
+        teamId: team.id, seasonId: historicalSeason.id, displayName: team.name, status: "ACTIVE",
+        tournamentOnly: true, standingsEnabled: false,
+      },
     });
     // Two legitimate active OrgUnits + one archived one on the SAME historical TeamSeason.
     await prisma.teamSeasonOrgUnit.createMany({
@@ -284,16 +287,22 @@ describe.skipIf(!canRun)(
       hasOrgUnitHistory: true,
       sourceSeasonName: historicalSeason.name,
       needsPrimaryReview: false,
+      sportOffer: { tournamentOnly: true, standingsEnabled: false },
     });
 
     const bulkResult = await bulkRegisterExistingTeamsForSeason({
       tenantId: tenant.id,
       seasonId: targetSeason.id,
       teamIds: [team.id],
+      carrySportOffer: true,
     });
 
     expect(bulkResult.outcomes[0].status).toBe("CREATED");
+    expect(bulkResult.sportOfferCarriedCount).toBe(1);
     const newTeamSeasonId = bulkResult.outcomes[0].teamSeasonId!;
+    expect(await prisma.teamSeason.findUnique({ where: { id: newTeamSeasonId } })).toMatchObject({
+      tournamentOnly: true, standingsEnabled: false, websiteVisible: false, infoboardVisible: false,
+    });
 
     const carriedOrgUnits = await prisma.teamSeasonOrgUnit.findMany({
       where: { teamSeasonId: newTeamSeasonId },
@@ -318,6 +327,10 @@ describe.skipIf(!canRun)(
       tenantId: tenant.id, seasonId: nextSeason.id, teamIds: [team.id],
     });
     expect(nextRollover.outcomes[0]).toMatchObject({ status: "CREATED", needsPrimaryReview: true });
+    expect(nextRollover.sportOfferCarriedCount).toBe(0);
+    expect(await prisma.teamSeason.findUnique({
+      where: { id: nextRollover.outcomes[0].teamSeasonId! },
+    })).toMatchObject({ tournamentOnly: false, standingsEnabled: true, websiteVisible: false, infoboardVisible: false });
     expect(await prisma.teamSeasonOrgUnit.findMany({
       where: { teamSeasonId: nextRollover.outcomes[0].teamSeasonId! },
       select: { orgUnitId: true, isPrimary: true },

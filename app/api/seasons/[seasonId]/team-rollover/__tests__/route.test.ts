@@ -24,9 +24,9 @@ import { GET, POST } from "../route";
 
 const context = { params: Promise.resolve({ seasonId: "season-target" }) };
 const url = "http://localhost/api/seasons/season-target/team-rollover";
-const session = (activeTenantId: string | null) => ({
+const session = (activeTenantId: string | null, isImpersonating = false) => ({
   ok: true,
-  session: { user: { id: "synthetic-manager", activeTenantId } },
+  session: { user: { id: "synthetic-manager", activeTenantId, isImpersonating } },
 });
 const post = (body: Record<string, unknown>) => new NextRequest(url, {
   method: "POST",
@@ -37,7 +37,9 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.requireApiPermission.mockResolvedValue(session("tenant-active"));
   mocks.getCandidates.mockResolvedValue([]);
-  mocks.rollover.mockResolvedValue({ outcomes: [], createdCount: 1, alreadyPresentCount: 0, rejectedCount: 0 });
+  mocks.rollover.mockResolvedValue({
+    outcomes: [], createdCount: 1, alreadyPresentCount: 0, rejectedCount: 0, sportOfferCarriedCount: 0,
+  });
 });
 
 it.each([401, 403])("keeps permission denials (%i) ahead of any read or write", async (status) => {
@@ -90,4 +92,26 @@ it("reports an absent target season without offering unrelated candidates", asyn
   expect(response.status).toBe(404);
   expect(await response.json()).toEqual({ error: "Saison nicht gefunden." });
   expect(mocks.rollover).not.toHaveBeenCalled();
+});
+
+it("accepts a boolean sport offer choice from the active manager and records the result", async () => {
+  mocks.rollover.mockResolvedValue({
+    outcomes: [], createdCount: 1, alreadyPresentCount: 0, rejectedCount: 0, sportOfferCarriedCount: 1,
+  });
+  const result = await POST(post({ teamIds: ["team-a"], carrySportOffer: true }), context);
+  expect(result.status).toBe(200);
+  expect(mocks.rollover).toHaveBeenCalledExactlyOnceWith({
+    teamIds: ["team-a"], tenantId: "tenant-active", seasonId: "season-target", carrySportOffer: true,
+  });
+  expect(mocks.audit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    afterJson: expect.objectContaining({ carrySportOffer: true, sportOfferCarriedCount: 1 }),
+  }));
+});
+
+it("rejects malformed sport settings and denies sport changes in an impersonated session", async () => {
+  expect((await POST(post({ teamIds: ["team-a"], carrySportOffer: "true" }), context)).status).toBe(400);
+  mocks.requireApiPermission.mockResolvedValue(session("tenant-active", true));
+  expect((await POST(post({ teamIds: ["team-a"], carrySportOffer: true }), context)).status).toBe(403);
+  expect(mocks.rollover).not.toHaveBeenCalled();
+  expect(mocks.audit).not.toHaveBeenCalled();
 });

@@ -82,10 +82,18 @@ export async function POST(request: NextRequest, context: Context) {
     return NextResponse.json({ error: "Ungültiger Anfragekörper." }, { status: 400 });
   }
 
-  const rawTeamIds =
-    body && typeof body === "object" && Array.isArray((body as Record<string, unknown>).teamIds)
-      ? ((body as Record<string, unknown>).teamIds as unknown[])
-      : [];
+  const fields = body && typeof body === "object" ? body as Record<string, unknown> : {};
+  const rawTeamIds: unknown[] = Array.isArray(fields.teamIds) ? fields.teamIds : [];
+  const { carrySportOffer } = fields;
+  if (carrySportOffer !== undefined && typeof carrySportOffer !== "boolean") {
+    return NextResponse.json({ error: "Ungültige Einstellung für das Sportangebot." }, { status: 400 });
+  }
+  if (carrySportOffer && access.session.user.isImpersonating) {
+    return NextResponse.json(
+      { error: "Sportangebot-Einstellungen erfordern eine eigene Sitzung." },
+      { status: 403 },
+    );
+  }
 
   const teamIds = rawTeamIds
     .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
@@ -104,6 +112,7 @@ export async function POST(request: NextRequest, context: Context) {
       tenantId,
       seasonId,
       teamIds,
+      ...(carrySportOffer && { carrySportOffer }),
     });
   } catch (error) {
     if (error instanceof Error && error.message === "SEASON_NOT_FOUND") {
@@ -129,6 +138,8 @@ export async function POST(request: NextRequest, context: Context) {
       seasonId,
       tenantId,
       requestedTeamIds: teamIds,
+      carrySportOffer: carrySportOffer === true,
+      sportOfferCarriedCount: result.sportOfferCarriedCount,
       createdCount: result.createdCount,
       alreadyPresentCount: result.alreadyPresentCount,
       rejectedCount: result.rejectedCount,

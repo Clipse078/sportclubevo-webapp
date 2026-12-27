@@ -705,6 +705,8 @@ function rolloverSourceSeason(tenantId: string, targetStart: Date) {
     orderBy: [{ season: { startDate: "desc" } }, { id: "asc" }],
     take: 1,
     select: {
+      tournamentOnly: true,
+      standingsEnabled: true,
       season: { select: { name: true } },
       orgUnits: {
         where: { tenantId, orgUnit: { status: "ACTIVE", tenantId } },
@@ -733,6 +735,7 @@ export type BulkRolloverCandidateTeam = {
   hasOrgUnitHistory: boolean;
   sourceSeasonName: string | null;
   needsPrimaryReview: boolean;
+  sportOffer: { tournamentOnly: boolean; standingsEnabled: boolean } | null;
 };
 
 /**
@@ -774,6 +777,7 @@ export async function getBulkRolloverCandidateTeams(
     hasOrgUnitHistory: Boolean(source?.orgUnits.length),
     sourceSeasonName: source?.season.name ?? null,
     needsPrimaryReview: Boolean(source?.orgUnits.length && rolloverPrimaryUnitId(source.orgUnits) === null),
+    sportOffer: source ? { tournamentOnly: source.tournamentOnly, standingsEnabled: source.standingsEnabled } : null,
   }));
 }
 
@@ -793,6 +797,7 @@ export type BulkRolloverOutcome = {
   /** Whether the created/existing TeamSeason carried over any OrgUnit. */
   hasOrgUnit?: boolean;
   needsPrimaryReview?: boolean;
+  sportOfferCarried?: boolean;
   message: string;
 };
 
@@ -802,6 +807,7 @@ export type BulkRolloverResult = {
   createdCount: number;
   alreadyPresentCount: number;
   rejectedCount: number;
+  sportOfferCarriedCount: number;
 };
 
 export type BulkRegisterExistingTeamsInput = {
@@ -811,6 +817,8 @@ export type BulkRegisterExistingTeamsInput = {
   seasonId: string;
   /** Existing Team IDs selected by the Club Admin. */
   teamIds: string[];
+  /** Copy the sport offer from each eligible previous team season when explicitly requested. */
+  carrySportOffer?: boolean;
 };
 
 /**
@@ -887,9 +895,14 @@ export async function bulkRegisterExistingTeamsForSeason(
     // Best-effort OrgUnit carry-over — never blocks Team registration
     // (SEASON-01-C3). An empty result simply means the TeamSeason is
     // created with zero TeamSeasonOrgUnit rows.
-    const orgUnits = team.teamSeasons[0]?.orgUnits ?? [];
+    const source = team.teamSeasons[0];
+    const orgUnits = source?.orgUnits ?? [];
     const orgUnitIds = orgUnits.map(unit => unit.orgUnitId);
     const primaryOrgUnitId = rolloverPrimaryUnitId(orgUnits);
+    const sportOffer = input.carrySportOffer === true && source ? {
+      tournamentOnly: source.tournamentOnly,
+      standingsEnabled: source.standingsEnabled,
+    } : undefined;
 
     const result = await registerTeamSeason({
       tenantId: input.tenantId,
@@ -900,6 +913,7 @@ export async function bulkRegisterExistingTeamsForSeason(
       existingTeamId: teamId,
       team: { name: team.name },
       participationType: ParticipationType.TRAINING,
+      ...sportOffer,
       websiteVisible: false,
       infoboardVisible: false,
     });
@@ -912,6 +926,7 @@ export async function bulkRegisterExistingTeamsForSeason(
         teamSeasonId: result.teamSeasonId,
         hasOrgUnit: orgUnitIds.length > 0,
         needsPrimaryReview: orgUnitIds.length > 0 && primaryOrgUnitId === null,
+        sportOfferCarried: Boolean(sportOffer),
         message:
           orgUnitIds.length > 0
             ? "Team-Saison erstellt."
@@ -941,6 +956,7 @@ export async function bulkRegisterExistingTeamsForSeason(
     createdCount: outcomes.filter((o) => o.status === "CREATED").length,
     alreadyPresentCount: outcomes.filter((o) => o.status === "ALREADY_PRESENT").length,
     rejectedCount: outcomes.filter((o) => o.status.startsWith("REJECTED")).length,
+    sportOfferCarriedCount: outcomes.filter((o) => o.sportOfferCarried).length,
   };
 }
 

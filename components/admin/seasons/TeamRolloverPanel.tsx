@@ -1,6 +1,7 @@
 "use client";
 import { SelectionActions } from "@/components/sce/list-selector/SelectionActions";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
+import { SwitchToggle } from "@/components/ui/SwitchToggle";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -13,7 +14,14 @@ type CandidateTeam = {
   hasOrgUnitHistory: boolean;
   sourceSeasonName?: string | null;
   needsPrimaryReview?: boolean;
+  sportOffer?: { tournamentOnly: boolean; standingsEnabled: boolean } | null;
 };
+
+function sportOfferHint(offer: CandidateTeam["sportOffer"]) {
+  if (!offer) return null;
+  if (offer.tournamentOnly) return "Turniere statt Einzelspiele";
+  return offer.standingsEnabled ? null : "Rangliste ausgeblendet";
+}
 
 type BulkRolloverOutcome = {
   teamId: string;
@@ -35,6 +43,7 @@ type BulkRolloverResult = {
   createdCount: number;
   alreadyPresentCount: number;
   rejectedCount: number;
+  sportOfferCarriedCount?: number;
 };
 
 type TeamRolloverPanelProps = {
@@ -86,6 +95,7 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
   const [candidates, setCandidates] = useState<CandidateTeam[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<BulkRolloverResult | null>(null);
+  const [carrySportOffer, setCarrySportOffer] = useState(false);
 
   const [query, setQuery] = useState("");
   const [view, setView] = useState("all");
@@ -105,6 +115,8 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
   const displayed = matches.slice(start, start + pageSize);
   const selectedMatches = matches.filter(team => selectedIds.has(team.id)).length;
   const hiddenCount = selectedIds.size - selectedMatches;
+  const selectedWithSportOffer = candidates.filter(team => selectedIds.has(team.id) && sportOfferHint(team.sportOffer)).length;
+  const applySportOffer = carrySportOffer && selectedWithSportOffer > 0;
 
   function changeMatches(add: boolean) {
     setSelectedIds(previous => {
@@ -123,6 +135,7 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
     read.current = controller;
     setCandidates([]);
     setSelectedIds(new Set());
+    setCarrySportOffer(false);
     setPage(0);
     setQuery("");
     setView("all");
@@ -188,7 +201,7 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
       const response = await fetch(`/api/seasons/${seasonId}/team-rollover`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamIds: [...selectedIds] }),
+        body: JSON.stringify({ teamIds: [...selectedIds], ...(applySportOffer && { carrySportOffer: true }) }),
       });
 
       const data = await response.json().catch(() => null);
@@ -320,11 +333,26 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
                     {team.needsPrimaryReview && (
                       <span className="block text-[var(--foreground)]">Hauptzuordnung prüfen</span>
                     )}
+                    {applySportOffer && selectedIds.has(team.id) && (
+                      <span className="block">{sportOfferHint(team.sportOffer)}</span>
+                    )}
                   </span>
                 </label>
               </li>
             ))}
           </ul>
+          {selectedWithSportOffer > 0 && (
+            <div className="mt-3">
+              <SwitchToggle
+                id={`rollover-sport-offer-${seasonId}`}
+                label="Sportangebot übernehmen"
+                description="Turniermodus und Ranglisten-Einstellung aus der vorherigen Team-Saison."
+                checked={applySportOffer}
+                disabled={submitting}
+                onChange={setCarrySportOffer}
+              />
+            </div>
+          )}
           <p id={`rollover-visibility-${seasonId}`} className="mt-3 text-sm text-[var(--text-2)]">
             Website und Infoboard sind für neue Team-Saisons ausgeschaltet. Die Sichtbarkeit lässt sich
             anschliessend in den Team-Einstellungen ändern.
@@ -359,6 +387,9 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
           <p role="status" className="text-xs font-medium text-[var(--foreground)]">
             {result.createdCount} übernommen · {result.alreadyPresentCount} bereits registriert ·{" "}
             {result.rejectedCount} abgelehnt
+            {!!result.sportOfferCarriedCount && (
+              <> · {result.sportOfferCarriedCount} {result.sportOfferCarriedCount === 1 ? "Team" : "Teams"} mit übernommenem Sportangebot</>
+            )}
           </p>
           <ul className="max-h-56 space-y-1 overflow-y-auto text-xs">
             {result.outcomes.map((outcome) => (

@@ -88,12 +88,15 @@ describe("bulk rollover visibility and scope", () => {
       teamSeasons: [{
         season: { name: "2024/25" },
         orgUnits: [{ orgUnitId: ORG_UNIT_ID_1, isPrimary: false }],
+        tournamentOnly: true,
+        standingsEnabled: false,
       }],
     }] as never);
 
     expect(await getBulkRolloverCandidateTeams(TENANT_A, SEASON_ID)).toEqual([{
       id: TEAM_ID, name: "Junioren", slug: "junioren",
       hasOrgUnitHistory: true, sourceSeasonName: "2024/25", needsPrimaryReview: true,
+      sportOffer: { tournamentOnly: true, standingsEnabled: false },
     }]);
     expect(prisma.team.findMany).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       where: { tenantId: TENANT_A, isActive: true, teamSeasons: { none: { seasonId: SEASON_ID } } },
