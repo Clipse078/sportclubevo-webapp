@@ -6,6 +6,7 @@ import {
   createTenantRoleFixture, uniqueSuffix, prisma, ensurePermission,
 } from "@/lib/roles/__tests__/test-helpers";
 import { resolveTargetGroup } from "../target-group-resolver";
+import { resolveEventSenderOrigin } from "@/lib/communication/event/event-sender-scope";
 import { resolveSenderCommunicationScope } from "@/lib/communication/platform/recipient-resolution/sender-communication-scope";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { loadTargetGroupIds } from "../queries";
@@ -14,7 +15,7 @@ import { resolveOrgUnitAudiencePersonIds, resolveRoleAudiencePersonIds, resolveT
 describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 target groups: disposable tenant privacy", () => {
   let safe = false;
   const tenantIds: string[] = [], userIds: string[] = [], unitIds: string[] = [],
-    groupIds: string[] = [], teamIds: string[] = [], seasonIds: string[] = [];
+    groupIds: string[] = [], eventIds: string[] = [], teamIds: string[] = [], seasonIds: string[] = [];
   let a = "", b = "", ua = "", ub = "", pa = "", pb = "", historical = "", unitA = "", unitB = "",
     roleA = "", roleB = "", teamA = "", teamB = "";
   async function group(ruleJson: Prisma.InputJsonValue, tenantId: string | null = a, status: "ACTIVE" | "INACTIVE" = "ACTIVE") {
@@ -72,6 +73,7 @@ describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 targe
   afterAll(async () => {
     if (!safe) return;
     if (groupIds.length) await prisma.targetGroup.deleteMany({ where: { id: { in: groupIds } } });
+    if (eventIds.length) await prisma.event.deleteMany({ where: { id: { in: eventIds } } });
     if (teamIds.length) await prisma.team.deleteMany({ where: { id: { in: teamIds } } });
     if (seasonIds.length) await prisma.season.deleteMany({ where: { id: { in: seasonIds } } });
     if (unitIds.length) await prisma.orgUnit.deleteMany({ where: { id: { in: unitIds } } });
@@ -189,6 +191,37 @@ describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 targe
     expect((await resolveSenderCommunicationScope(input)).scope.allowedSubjectPersonIds).toEqual(new Set([self.id, pa]));
     await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: synthetic.id }, data: { isActive: false } });
     expect((await resolveSenderCommunicationScope(input)).scope.allowedSubjectPersonIds.size).toBe(0);
+  });
+  it("event origin uses the canonical seasonal owner and all owned tournament teams without foreign fallback", async () => {
+    const secondary = await prisma.team.create({ data: { tenantId: a, name: "Synthetic second", slug: "second", category: "JUNIOREN" } });
+    teamIds.push(secondary.id);
+    const season = await prisma.teamSeason.findFirstOrThrow({ where: { teamId: teamA, season: { isActive: true } } });
+    const event = await prisma.event.create({ data: {
+      tenantId: a, title: "Synthetic tournament", type: "TOURNAMENT", source: "MANUAL",
+      startAt: new Date("2099-01-01"), teamSeasonId: season.id, teamId: teamB,
+    } });
+    eventIds.push(event.id);
+    await prisma.tournamentParticipant.createMany({ data: [
+      { tenantId: a, eventId: event.id, teamId: teamA },
+      { tenantId: a, eventId: event.id, teamId: secondary.id },
+      { tenantId: b, eventId: event.id, teamId: teamB },
+    ] });
+    expect(await resolveEventSenderOrigin({ tenantId: a, eventId: event.id })).toEqual({ kind: "TEAMS", teamIds: expect.arrayContaining([teamA, secondary.id]) });
+    expect(await resolveEventSenderOrigin({ tenantId: b, eventId: event.id })).toBeNull();
+    await prisma.tournamentParticipant.create({ data: { tenantId: a, eventId: event.id, teamId: teamB } });
+    expect(await resolveEventSenderOrigin({ tenantId: a, eventId: event.id })).toBeNull();
+  });
+  it("teamless tournament is not club-wide; team-only club event uses explicit owned invitations", async () => {
+    const tournament = await prisma.event.create({ data: { tenantId: a, title: "Synthetic empty turnier", type: "TOURNAMENT", source: "MANUAL", startAt: new Date("2099-01-01") } });
+    eventIds.push(tournament.id);
+    expect(await resolveEventSenderOrigin({ tenantId: a, eventId: tournament.id })).toEqual({ kind: "TEAMS", teamIds: [] });
+    const event = await prisma.event.create({ data: { tenantId: a, title: "Synthetic club event", type: "OTHER", source: "MANUAL", startAt: new Date("2099-01-01") } });
+    eventIds.push(event.id);
+    expect(await resolveEventSenderOrigin({ tenantId: a, eventId: event.id })).toEqual({ kind: "CLUB" });
+    await prisma.eventParticipationAudienceEntry.create({ data: { tenantId: a, eventId: event.id, kind: "TEAM", teamId: teamA } });
+    expect(await resolveEventSenderOrigin({ tenantId: a, eventId: event.id })).toEqual({ kind: "TEAMS", teamIds: [teamA] });
+    await prisma.eventParticipationAudienceEntry.create({ data: { tenantId: a, eventId: event.id, kind: "TEAM", teamId: teamB } });
+    expect(await resolveEventSenderOrigin({ tenantId: a, eventId: event.id })).toBeNull();
   });
   it("uses v2 canonical include/exclude rules rather than the compatibility include-only clause", async () => {
     const id = await group({

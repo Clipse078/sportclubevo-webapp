@@ -2,11 +2,11 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const f = vi.hoisted(() => ({
-  member: vi.fn(), event: vi.fn(), eventTeam: vi.fn(), teamScope: vi.fn(), teamAccess: vi.fn(),
+  member: vi.fn(), eventOrigin: vi.fn(), teamScope: vi.fn(), teamAccess: vi.fn(),
   units: vi.fn(), trainers: vi.fn(), self: vi.fn(), grants: vi.fn(), unitAudience: vi.fn(), teamAudience: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
-  tenantMembership: { findFirst: f.member }, event: { findFirst: f.event },
+  tenantMembership: { findFirst: f.member },
   orgUnitMembership: { findMany: f.units }, trainerTeamMember: { findMany: f.trainers },
   person: { findFirst: f.self },
 } }));
@@ -17,7 +17,7 @@ vi.mock("@/lib/requirements/requirement-audience-resolvers", async (importOrigin
   ...await importOriginal<typeof import("@/lib/requirements/requirement-audience-resolvers")>(),
   resolveOrgUnitAudiencePersonIds: f.unitAudience, resolveTeamAudiencePersonIds: f.teamAudience,
 }));
-vi.mock("@/lib/communication/event/event-participation-anchor", () => ({ resolveTeamIdForEventContextRef: f.eventTeam }));
+vi.mock("@/lib/communication/event/event-sender-scope", () => ({ resolveEventSenderOrigin: f.eventOrigin }));
 
 vi.mock("@/lib/communication/team/team-communication-authorization-scope", () => ({
   getTeamCommunicationAuthorizationScope: f.teamScope, resolveTeamCommunicationFromScope: f.teamAccess,
@@ -172,7 +172,7 @@ test("authorised team sender, even with a wider target group grant, stays inside
 
 test("team event uses canonical team authorization, not target group management", async () => {
   const event = { ...sender, context: { kind: "EVENT", eventId: "training-a" } } as const;
-  f.eventTeam.mockResolvedValue("team-a");
+  f.eventOrigin.mockResolvedValue({ kind: "TEAMS", teamIds: ["team-a"] });
   f.teamAccess.mockReturnValue({ canView: true, canSend: false });
   expect((await resolveSenderCommunicationScope({ ...event, mode: "DISPATCH" })).scope.allowedSubjectPersonIds.size).toBe(0);
   expect(f.teamAudience).not.toHaveBeenCalled();
@@ -180,11 +180,34 @@ test("team event uses canonical team authorization, not target group management"
 });
 
 test("unknown or foreign event cannot use whole-club fallback", async () => {
-  f.eventTeam.mockResolvedValue(null);
-  f.event.mockResolvedValue(null);
+  f.eventOrigin.mockResolvedValue(null);
   f.grants.mockResolvedValue({ tenant: [PERMISSIONS.COMMUNICATION_ZIELGRUPPEN_MANAGE] });
   const event = { ...sender, context: { kind: "EVENT", eventId: "foreign-event" } } as const;
   expect((await resolveSenderCommunicationScope(event)).scope.allowedSubjectPersonIds.size).toBe(0);
-  expect(f.event).toHaveBeenCalledWith({ where: { tenantId: "club", id: "foreign-event", teamId: null }, select: { id: true } });
+  expect(f.eventOrigin).toHaveBeenCalledWith({ tenantId: "club", eventId: "foreign-event" });
+  expect(f.grants).not.toHaveBeenCalled();
+});
+
+test("multi-team event previews only authorised teams and rejects partial dispatch", async () => {
+  const event = { ...sender, context: { kind: "EVENT", eventId: "synthetic-tournament" } } as const;
+  f.eventOrigin.mockResolvedValue({ kind: "TEAMS", teamIds: ["team-a", "team-b"] });
+  f.teamAccess.mockImplementation((_scope, id) => ({ canView: id === "team-a", canSend: id === "team-a" }));
+  f.teamAudience.mockResolvedValue(["p-team-a"]);
+  expect((await resolveSenderCommunicationScope({ ...event, mode: "PREVIEW" })).scope.allowedSubjectPersonIds)
+    .toEqual(new Set(["p-team-a"]));
+  expect((await resolveSenderCommunicationScope({ ...event, mode: "DISPATCH" })).scope.allowedSubjectPersonIds.size).toBe(0);
+  expect(f.teamAudience).toHaveBeenCalledTimes(1);
+  expect(f.teamAudience).toHaveBeenCalledWith("club", ["team-a"]);
+  f.teamAccess.mockReturnValue({ canView: true, canSend: true });
+  f.teamAudience.mockResolvedValue(["p-team-a", "p-team-b"]);
+  expect((await resolveSenderCommunicationScope({ ...event, mode: "DISPATCH" })).scope.allowedSubjectPersonIds)
+    .toEqual(new Set(["p-team-a", "p-team-b"]));
+  expect(f.teamAudience).toHaveBeenLastCalledWith("club", ["team-a", "team-b"]);
+});
+
+test("teamless tournament has no organisation fallback", async () => {
+  f.eventOrigin.mockResolvedValue({ kind: "TEAMS", teamIds: [] });
+  const event = { ...sender, context: { kind: "EVENT", eventId: "synthetic-tournament" } } as const;
+  expect((await resolveSenderCommunicationScope(event)).scope.allowedSubjectPersonIds.size).toBe(0);
   expect(f.grants).not.toHaveBeenCalled();
 });

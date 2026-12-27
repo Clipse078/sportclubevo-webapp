@@ -15,7 +15,7 @@ import {
 } from "@/lib/requirements/requirement-audience-resolvers";
 import { getTeamCommunicationAuthorizationScope, resolveTeamCommunicationFromScope } from "@/lib/communication/team/team-communication-authorization-scope";
 import type { RecipientResolutionMode } from "./types";
-import { resolveTeamIdForEventContextRef } from "@/lib/communication/event/event-participation-anchor";
+import { resolveEventSenderOrigin } from "@/lib/communication/event/event-sender-scope";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 
 async function loadAllActiveTenantPersonIds(tenantId: string): Promise<Set<string>> {
@@ -100,19 +100,26 @@ export async function resolveSenderCommunicationScope(input: {
 
   if ("tenantId" in context && context.tenantId !== tenantId) return result();
 
-  async function forTeam(teamId: string) {
+  async function forTeams(teamIds: string[]) {
+    if (!teamIds.length) return result();
     // A team audience is not an authorization to see/send to that team.
     const scope = await getTeamCommunicationAuthorizationScope(tenantId, senderUserId);
-    const access = resolveTeamCommunicationFromScope(scope, teamId);
-    if (!access?.canView || (input.mode === "DISPATCH" && !access.canSend)) return result();
-    return result(await resolveTeamAudiencePersonIds(tenantId, [teamId]));
+    const allowed = teamIds.filter(teamId => {
+      const access = resolveTeamCommunicationFromScope(scope, teamId);
+      return access?.canView && (input.mode !== "DISPATCH" || access.canSend);
+    });
+    // Do not silently execute only part of a multi-team send. Preview may
+    // show the authorised subset, but dispatch requires all originating teams.
+    if (!allowed.length || (input.mode === "DISPATCH" && allowed.length !== teamIds.length)) return result();
+    return result(await resolveTeamAudiencePersonIds(tenantId, allowed));
   }
 
-  if (context.kind === "TEAM") return forTeam(context.teamId);
+  if (context.kind === "TEAM") return forTeams([context.teamId]);
 
   if (context.kind === "EVENT") {
-    const teamId = await resolveTeamIdForEventContextRef({ tenantId, contextEventId: context.eventId });
-    if (teamId) return forTeam(teamId);
+    const origin = await resolveEventSenderOrigin({ tenantId, eventId: context.eventId });
+    if (!origin) return result();
+    if (origin.kind === "TEAMS") return forTeams(origin.teamIds);
   }
 
   // Effective grants alone cannot establish a live actor when a legacy
@@ -123,13 +130,6 @@ export async function resolveSenderCommunicationScope(input: {
     select: { id: true },
   })) return result();
 
-  if (context.kind === "EVENT") {
-    // Null also means a missing/foreign event, not necessarily a club event.
-    if (!await prisma.event.findFirst({
-      where: { tenantId, id: context.eventId, teamId: null },
-      select: { id: true },
-    })) return result();
-  }
   if (context.kind === "ORG_UNIT" && !await prisma.orgUnit.findFirst({
     where: { id: context.orgUnitId, ...activeAudienceUnitWhere(tenantId) },
     select: { id: true },

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
+  archiveTeamCommunication,
   createTeamCommunicationDraft,
   listTeamCommunications,
   publishTeamCommunication,
@@ -23,6 +24,7 @@ const mocks = vi.hoisted(() => ({
     findFirst: vi.fn(),
     findMany: vi.fn(),
     update: vi.fn(),
+    updateMany: vi.fn(),
   },
   platformCommunicationRecipientSnapshot: { createMany: vi.fn(), findMany: vi.fn() },
   person: { findFirst: vi.fn(), findMany: vi.fn() },
@@ -34,6 +36,7 @@ const mocks = vi.hoisted(() => ({
   logAction: vi.fn(),
   resolveCommunicationRecipientsForDispatch: vi.fn(),
   createNotificationIdempotent: vi.fn(),
+  emitNotifications: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -82,12 +85,13 @@ vi.mock("@/lib/communication/platform/recipient-resolution/resolve-recipients", 
 vi.mock("@/lib/audit/log-action", () => ({ logAction: mocks.logAction }));
 
 vi.mock("@/lib/communication/team/team-communication-notification-producer", () => ({
-  emitTeamCommunicationPublishedNotifications: vi.fn(),
+  emitTeamCommunicationPublishedNotifications: mocks.emitNotifications,
 }));
 
 describe("SCE-COMM-04 team communication foundation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.platformCommunication.updateMany.mockResolvedValue({ count: 1 });
     mocks.team.findFirst.mockResolvedValue({ id: "team-1" });
     mocks.team.findMany.mockResolvedValue([{ id: "team-1" }]);
     mocks.tenant.findFirst.mockResolvedValue({ key: "fc-test" });
@@ -177,6 +181,7 @@ describe("SCE-COMM-04 team communication foundation", () => {
       tenantId: "tenant-a",
       status: "DRAFT",
       kind: "MESSAGE",
+      updatedAt: new Date("2026-12-01T10:00:00Z"),
       bodyText: "Published body",
       subject: null,
       contextRef: { kind: "TEAM", teamId: "team-1" },
@@ -234,6 +239,38 @@ describe("SCE-COMM-04 team communication foundation", () => {
     expect(published.recipientCount).toBe(1);
     expect(mocks.resolveCommunicationRecipientsForDispatch).toHaveBeenCalled();
     expect(mocks.platformCommunicationRecipientSnapshot.createMany).toHaveBeenCalled();
+    expect(mocks.platformCommunication.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "comm-1", tenantId: "tenant-a", status: "DRAFT", updatedAt: new Date("2026-12-01T10:00:00Z"),
+        conversation: { tenantId: "tenant-a", teamId: "team-1" } },
+    }));
+    expect(mocks.emitNotifications).toHaveBeenCalledOnce();
+    mocks.platformCommunicationRecipientSnapshot.createMany.mockClear();
+    mocks.emitNotifications.mockClear();
+    mocks.platformCommunication.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(publishTeamCommunication({
+      tenantId: "tenant-a", teamId: "team-1", communicationId: "comm-1", senderUserId: "user-trainer",
+    })).rejects.toThrow("Bitte neu laden");
+    expect(mocks.platformCommunicationRecipientSnapshot.createMany).not.toHaveBeenCalled();
+    expect(mocks.emitNotifications).not.toHaveBeenCalled();
+  });
+
+  it("archive requires exact current tenant, revision and status, with no audit on a stale update", async () => {
+    const updatedAt = new Date("2026-12-01T10:00:00Z");
+    mocks.platformCommunication.findFirst.mockResolvedValue({
+      id: "comm-archive", tenantId: "tenant-a", status: "PUBLISHED", updatedAt,
+      kind: "MESSAGE", conversation: { teamId: "team-1" },
+    });
+    const input = { tenantId: "tenant-a", communicationId: "comm-archive", actorUserId: "user-trainer" };
+    mocks.platformCommunication.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(archiveTeamCommunication(input)).rejects.toThrow("Bitte neu laden");
+    expect(mocks.logAction).not.toHaveBeenCalled();
+    await archiveTeamCommunication(input);
+    expect(mocks.platformCommunication.updateMany).toHaveBeenCalledWith({
+      where: { id: "comm-archive", tenantId: "tenant-a", status: "PUBLISHED", updatedAt,
+        conversation: { tenantId: "tenant-a" } },
+      data: { status: "ARCHIVED" },
+    });
+    expect(mocks.logAction).toHaveBeenCalledOnce();
   });
 
   it("authorization: trainer can send, unrelated user without allocation cannot", async () => {

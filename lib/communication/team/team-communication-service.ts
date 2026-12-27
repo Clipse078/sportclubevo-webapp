@@ -280,8 +280,9 @@ export async function publishTeamCommunication(input: {
   const publishedAt = new Date();
 
   await prisma.$transaction(async (tx) => {
-    await tx.platformCommunication.update({
-      where: { id: row.id },
+    const updated = await tx.platformCommunication.updateMany({
+      where: { id: row.id, tenantId: input.tenantId, status: row.status, updatedAt: row.updatedAt,
+        conversation: { tenantId: input.tenantId, teamId: input.teamId } },
       data: {
         status: "PUBLISHED",
         publishedAt,
@@ -289,6 +290,7 @@ export async function publishTeamCommunication(input: {
         audienceFingerprint: fingerprint,
       },
     });
+    if (updated.count !== 1) throw new TeamCommunicationValidationError("Die Nachricht wurde geändert. Bitte neu laden.");
 
     await tx.platformCommunicationRecipientSnapshot.createMany({
       data: snapshotRows.map((snap) => ({
@@ -346,10 +348,12 @@ export async function archiveTeamCommunication(input: {
     throw new TeamCommunicationValidationError("invalid status transition");
   }
 
-  await prisma.platformCommunication.update({
-    where: { id: row.id },
+  const updated = await prisma.platformCommunication.updateMany({
+    where: { id: row.id, tenantId: input.tenantId, status: row.status, updatedAt: row.updatedAt,
+      conversation: { tenantId: input.tenantId } },
     data: { status: "ARCHIVED" },
   });
+  if (updated.count !== 1) throw new TeamCommunicationValidationError("Die Nachricht wurde geändert. Bitte neu laden.");
 
   await recordPlatformCommunicationAudit({
     tenantId: input.tenantId,
