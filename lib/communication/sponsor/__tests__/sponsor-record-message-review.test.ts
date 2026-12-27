@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reviewSponsorRecordMessage } from "@/lib/communication/sponsor/sponsor-record-message-review";
+import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { INBOX_REPLY_PERMISSIONS, INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 
 const db = vi.hoisted(() => ({
-  member: vi.fn(), sponsor: vi.fn(), permissions: vi.fn(), authorize: vi.fn(), attachments: vi.fn(),
+  member: vi.fn(), sponsor: vi.fn(), roles: vi.fn(), overrides: vi.fn(), attachments: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
   tenantMembership: { findFirst: db.member },
+  userRole:{findMany:db.roles}, userPermissionOverride:{findMany:db.overrides},
   sponsorOrganisation: { findFirst: db.sponsor },
 } }));
-vi.mock("@/lib/permissions/request-effective-permissions", () => ({ getRequestEffectivePermissions: db.permissions }));
-vi.mock("@/lib/sponsoring/sponsor-authorization", () => ({ requireSponsorAudienceSelect: db.authorize }));
 vi.mock("@/lib/communication/attachment-service", () => ({ validateOutboundAttachmentSelection: db.attachments }));
 
 const input = {
@@ -26,12 +26,14 @@ const sponsor = (contacts=[contact()]) => ({
   id:"sponsor-a", companyEmail:"COMPANY@example.test", invoiceEmail:"billing@example.test", contacts,
 });
 
+const role = (keys:string[]) => ({userId:input.actorUserId,tenantId:input.tenantId,role:{rolePermissions:keys.map(key=>({permission:{key,scope:"TENANT"}}))}});
+
 describe("sponsor record-message server review", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     db.member.mockResolvedValue({id:"member-a"});
-    db.authorize.mockResolvedValue({canManageSponsorData:true});
-    db.permissions.mockResolvedValue({tenant:[INBOX_REPLY_PERMISSIONS[0]],platform:[]});
+    db.roles.mockResolvedValue([role([P.SPONSORING_MANAGE, INBOX_REPLY_PERMISSIONS[0]])]);
+    db.overrides.mockResolvedValue([]);
     db.sponsor.mockResolvedValue(sponsor());
     db.attachments.mockResolvedValue(["file-a"]);
   });
@@ -53,14 +55,22 @@ describe("sponsor record-message server review", () => {
     db.member.mockResolvedValueOnce(null);
     await expect(reviewSponsorRecordMessage(input)).rejects.toMatchObject({code:"TENANT_FORBIDDEN"});
     expect(db.member.mock.calls[0]![0].where).toMatchObject({tenantId:"club-a",userId:"manager-a",isActive:true,tenant:{key:"a",status:"ACTIVE"},user:{isActive:true}});
-    expect(db.authorize).not.toHaveBeenCalled();
+    expect(db.roles).not.toHaveBeenCalled();
     expect(db.sponsor).not.toHaveBeenCalled();
   });
 
   it("requires sponsor manage and inbox reply; read-only access is never sufficient", async () => {
-    db.authorize.mockResolvedValueOnce({canManageSponsorData:false});
+    db.roles.mockResolvedValueOnce([role([P.SPONSORING_VIEW, INBOX_REPLY_PERMISSIONS[0]])]);
     await expect(reviewSponsorRecordMessage(input)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
-    db.permissions.mockResolvedValueOnce({tenant:[INBOX_VIEW_PERMISSIONS[0]],platform:[]});
+    db.roles.mockResolvedValueOnce([role([P.SPONSORING_MANAGE, INBOX_VIEW_PERMISSIONS[0]])]);
+    await expect(reviewSponsorRecordMessage(input)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
+    expect(db.sponsor).not.toHaveBeenCalled();
+    expect(db.attachments).not.toHaveBeenCalled();
+  });
+
+  it("explicit reply denial defeats legacy tenant administration before recipient or file access", async () => {
+    db.roles.mockResolvedValue([role([P.SPONSORING_MANAGE,P.USERS_MANAGE_MEMBERSHIPS])]);
+    db.overrides.mockResolvedValue([{userId:input.actorUserId,effect:"DENY",permission:{key:P.COMMUNICATION_INBOX_REPLY,scope:"TENANT",grantableByAdmin:true}}]);
     await expect(reviewSponsorRecordMessage(input)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
     expect(db.sponsor).not.toHaveBeenCalled();
     expect(db.attachments).not.toHaveBeenCalled();
@@ -87,7 +97,7 @@ describe("sponsor record-message server review", () => {
     expect(await reviewSponsorRecordMessage(input,options)).toMatchObject({kind:"REVIEWED",attachmentIds:["file-a"]});
     expect(db.attachments).not.toHaveBeenCalled();
     await expect(reviewSponsorRecordMessage({...input,attachmentIds:["file-a","file-a"]},options)).rejects.toMatchObject({code:"INVALID_INPUT"});
-    db.authorize.mockResolvedValueOnce({canManageSponsorData:false});
+    db.roles.mockResolvedValueOnce([role([P.SPONSORING_VIEW, INBOX_REPLY_PERMISSIONS[0]])]);
     await expect(reviewSponsorRecordMessage(input,options)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});
   });
   it("does not review archived, absent or foreign-tenant sponsors", async () => {

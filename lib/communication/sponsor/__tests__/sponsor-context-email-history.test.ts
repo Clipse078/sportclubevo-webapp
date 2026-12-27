@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { INBOX_VIEW_PERMISSIONS, INBOX_REPLY_PERMISSIONS } from "@/lib/communication/inbox/authorization";
 import { getSponsorContextEmailThread, listSponsorContextEmailHistory, loadSponsorCommunicationWorkspace } from "@/lib/communication/sponsor/sponsor-context-email-history";
 
 const mocks = vi.hoisted(() => ({
-  authorize: vi.fn(), permissions: vi.fn(), sponsor: vi.fn(),
+  permissions: vi.fn(), sponsor: vi.fn(),
   findFirst: vi.fn(), findMany: vi.fn(), messageFirst: vi.fn(), messageMany: vi.fn(), nativeFirst: vi.fn(), nativeMany: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({
@@ -14,12 +15,10 @@ vi.mock("@/lib/db/prisma", () => ({
     communicationMessage: { findFirst: mocks.nativeFirst, findMany: mocks.nativeMany },
   },
 }));
-vi.mock("@/lib/sponsoring/sponsor-authorization", () => ({
-  requireSponsorAudienceSelect: mocks.authorize,
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  readFreshRecordSources: mocks.permissions,
 }));
-vi.mock("@/lib/permissions/request-effective-permissions", () => ({
-  getRequestEffectivePermissions: mocks.permissions,
-}));
+const snapshot = (tenant: string[], denied = new Set<string>()) => ({tenant,denied,platform:[],legacyDomainAdmin:false});
 const actor = { tenantId: "club-a", tenantKey: "a", userId: "staff-a", sponsorOrganisationId: "sponsor-a" };
 const scope = {
   tenantId: "club-a", channel: "EMAIL", mailboxId: { not: null },
@@ -36,8 +35,7 @@ const scope = {
 describe("shared contextual history: sponsor access adapter", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    mocks.authorize.mockResolvedValue({ canSelectSponsorAudience: true, canManageSponsorData: false });
-    mocks.permissions.mockResolvedValue({ tenant: [INBOX_VIEW_PERMISSIONS[0]], platform: [] });
+    mocks.permissions.mockResolvedValue(snapshot([P.SPONSORING_VIEW,INBOX_VIEW_PERMISSIONS[0]]));
     mocks.sponsor.mockResolvedValue({ id: "sponsor-a", status:"ACTIVE" });
     mocks.findFirst.mockResolvedValue(null);
     mocks.findMany.mockResolvedValue([]);
@@ -47,15 +45,15 @@ describe("shared contextual history: sponsor access adapter", () => {
     mocks.nativeMany.mockResolvedValue([]);
   });
 
-  it("requires sponsor access before any history/permission lookup", async () => {
-    mocks.authorize.mockRejectedValueOnce(new Error("SPONSOR_AUDIENCE_SELECT_DENIED"));
+  it("requires sponsor access in the fresh snapshot before any history query", async () => {
+    mocks.permissions.mockResolvedValueOnce(snapshot([INBOX_VIEW_PERMISSIONS[0]]));
     await expect(listSponsorContextEmailHistory(actor)).rejects.toThrow("SPONSOR_AUDIENCE_SELECT_DENIED");
-    expect(mocks.permissions).not.toHaveBeenCalled();
+    expect(mocks.permissions).toHaveBeenCalledExactlyOnceWith(expect.anything(),{tenantId:actor.tenantId,tenantKey:actor.tenantKey,userId:actor.userId});
     expect(mocks.sponsor).not.toHaveBeenCalled();
     expect(mocks.findMany).not.toHaveBeenCalled();
   });
   it("does not grant shared inbox access through sponsor rights alone", async () => {
-    mocks.permissions.mockResolvedValueOnce({ tenant: [], platform: [] });
+    mocks.permissions.mockResolvedValueOnce(snapshot([P.SPONSORING_VIEW]));
     await expect(listSponsorContextEmailHistory(actor)).rejects.toMatchObject({ code: "TENANT_FORBIDDEN" });
     expect(mocks.sponsor).not.toHaveBeenCalled();
     expect(mocks.findMany).not.toHaveBeenCalled();
@@ -142,8 +140,7 @@ describe("shared contextual history: sponsor access adapter", () => {
 describe("record-native sponsor workspace", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    mocks.authorize.mockResolvedValue({ canSelectSponsorAudience: true, canManageSponsorData: false });
-    mocks.permissions.mockResolvedValue({ tenant: [INBOX_VIEW_PERMISSIONS[0]], platform: [] });
+    mocks.permissions.mockResolvedValue(snapshot([P.SPONSORING_VIEW,INBOX_VIEW_PERMISSIONS[0]]));
     mocks.sponsor.mockResolvedValue({ id: "sponsor-a", status:"ACTIVE" });
     mocks.findMany.mockResolvedValue([]);
     mocks.nativeMany.mockResolvedValue([]);
@@ -154,7 +151,6 @@ describe("record-native sponsor workspace", () => {
       canReviewMessage:false, record: { messages: [], beforeMessageId: null, invalidCursor: false, revision: expect.stringMatching(/^t-[a-f0-9]{64}$/) },
       legacy: { thread: null, history: { items: [], nextCursor: null } },
     });
-    expect(mocks.authorize).toHaveBeenCalledTimes(1);
     expect(mocks.permissions).toHaveBeenCalledTimes(1);
     expect(mocks.sponsor).toHaveBeenCalledTimes(1);
     expect(mocks.nativeMany.mock.calls[0]![0].where.thread).toEqual({ tenantId: "club-a", targetType: "SPONSOR_ORGANISATION", targetId: "sponsor-a" });
@@ -162,18 +158,19 @@ describe("record-native sponsor workspace", () => {
   });
 
   it("offers draft review only to an active sponsor manager with reply authority", async () => {
-    mocks.authorize.mockResolvedValue({canSelectSponsorAudience:true,canManageSponsorData:true});
-    mocks.permissions.mockResolvedValue({tenant:[INBOX_REPLY_PERMISSIONS[0]],platform:[]});
+    mocks.permissions.mockResolvedValue(snapshot([P.SPONSORING_MANAGE,INBOX_REPLY_PERMISSIONS[0]]));
     expect(await loadSponsorCommunicationWorkspace(actor)).toMatchObject({canReviewMessage:true});
     mocks.sponsor.mockResolvedValueOnce({id:"sponsor-a",status:"INACTIVE"});
     expect(await loadSponsorCommunicationWorkspace(actor)).toMatchObject({canReviewMessage:false});
-    mocks.permissions.mockResolvedValueOnce({tenant:[INBOX_VIEW_PERMISSIONS[0]],platform:[]});
+    mocks.permissions.mockResolvedValueOnce(snapshot([P.SPONSORING_MANAGE,INBOX_VIEW_PERMISSIONS[0]]));
+    expect(await loadSponsorCommunicationWorkspace(actor)).toMatchObject({canReviewMessage:false});
+    mocks.permissions.mockResolvedValueOnce(snapshot([P.SPONSORING_MANAGE,P.USERS_MANAGE_MEMBERSHIPS],new Set([P.COMMUNICATION_INBOX_REPLY])));
     expect(await loadSponsorCommunicationWorkspace(actor)).toMatchObject({canReviewMessage:false});
   });
   it("never loads either history for sponsor-only or inbox-only access", async () => {
-    mocks.permissions.mockResolvedValueOnce({tenant: [], platform: []});
+    mocks.permissions.mockResolvedValueOnce(snapshot([P.SPONSORING_VIEW]));
     await expect(loadSponsorCommunicationWorkspace(actor)).rejects.toMatchObject({code: "TENANT_FORBIDDEN"});
-    mocks.authorize.mockRejectedValueOnce(new Error("SPONSOR_AUDIENCE_SELECT_DENIED"));
+    mocks.permissions.mockResolvedValueOnce(snapshot([INBOX_VIEW_PERMISSIONS[0]]));
     await expect(loadSponsorCommunicationWorkspace(actor)).rejects.toThrow("SPONSOR_AUDIENCE_SELECT_DENIED");
     expect(mocks.nativeMany).not.toHaveBeenCalled();
     expect(mocks.findMany).not.toHaveBeenCalled();

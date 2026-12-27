@@ -68,10 +68,12 @@ function WorkflowRolePrerequisites({ review }: { review: Review }) {
 function DomainCapabilities({ review }: { review: Review }) {
   const capabilities = review.domainCapabilities;
   if (!capabilities) return null;
-  const { sponsoring, communication, templates, inboxOperations, mailboxSettings, directMessageScope, legacyAdministratorRule } = capabilities;
+  const { sponsoring, sponsorMessages, communication, templates, inboxOperations, mailboxSettings, directMessageScope, legacyAdministratorRule } = capabilities;
   const rows = [
     ["Sponsoring · Lesen", sponsoring.canViewSponsorData],
     ["Sponsoring · Verwalten", sponsoring.canManageSponsorData],
+    ["Sponsor-Nachrichten · Lesen", sponsorMessages.canView],
+    ["Sponsor-Nachrichten · Entwerfen & Antworten", sponsorMessages.canSend],
     ["Kommunikation · Lesen", communication.canView],
     ["Mitteilungen & Kampagnen · Entwürfe verwalten", communication.canManageDrafts],
     ["Empfängerbezogene Auswertung · Separates Zugriffsrecht", communication.canViewEngagementDetail],
@@ -93,6 +95,7 @@ function DomainCapabilities({ review }: { review: Review }) {
       <b>{name}</b><small>{allowed ? "Modulregel erlaubt" : "Modulregel verweigert"}
         {((name.startsWith("Empfängerbezogene") && communication.engagementDetailDenied) ||
           (name.startsWith("Postfach-Einstellungen") && mailboxSettings.denied) ||
+          (name === "Sponsor-Nachrichten · Entwerfen & Antworten" && sponsorMessages.replyDenied) ||
           (name === "Posteingang · Antworten" && inboxOperations.replyDenied) ||
           (name === "Posteingang · Verwalten" && inboxOperations.manageDenied)) && " · Explizite Einzelsperre"}
       </small>

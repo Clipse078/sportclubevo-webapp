@@ -239,3 +239,23 @@ test("reply and manage denial bind workspace, operation route, actual service an
     await expect(assertCurrentInboxReplyPermission("other","admin")).rejects.toMatchObject({code:"FORBIDDEN"});
   } finally { state.user=previous; }
 });
+
+
+test("sponsor inbox capabilities use the same exact snapshot for review, history and transactional authority", async () => {
+  const {resolveSponsorRecordCommunicationAccess,hasSponsorRecordSendAuthority,hasSponsorRecordViewAuthority}=
+    await import("../../lib/communication/sponsor/sponsor-record-delivery-guard");
+  const record = {tenantId:"club",tenantKey:"club",actorUserId:"admin",targetId:"synthetic-sponsor"};
+  const check=async (canView,canSend) => {
+    const access=await resolveSponsorRecordCommunicationAccess(db,record);
+    expect(access).toMatchObject({canView,canSend});
+    const review=await readAccessMatrix("club","admin");
+    expect(review.review.domainCapabilities.sponsorMessages).toEqual(access);
+    expect(await hasSponsorRecordViewAuthority(db,record)).toBe(canView);
+    expect(await hasSponsorRecordSendAuthority(db,record)).toBe(canSend);
+  };
+  await check(true,true);
+  await deny("admin",P.COMMUNICATION_INBOX_REPLY,async()=>await check(true,false));
+  await deny("admin",P.SPONSORING_MANAGE,async()=>await check(false,false));
+  expect(await resolveSponsorRecordCommunicationAccess(db,{...record,tenantKey:"other"})).toBeNull();
+  expect(await hasSponsorRecordSendAuthority(db,{...record,actorUserId:"platform"})).toBe(false);
+});

@@ -132,6 +132,14 @@ describe("fresh transactional sponsor send authority", () => {
     expect(await hasSponsorRecordViewAuthority(tx, scope)).toBe(false);
     expect(db.userRole.count).not.toHaveBeenCalled();
   });
+  it("honours an explicit reply denial even with independent tenant administration and sponsor grants", async () => {
+    db.userRole.findMany.mockResolvedValue([role([PERMISSIONS.SPONSORING_MANAGE,PERMISSIONS.USERS_MANAGE_MEMBERSHIPS])]);
+    expect(await check()).toBe(true);
+    db.userPermissionOverride.findMany.mockResolvedValue([override(PERMISSIONS.COMMUNICATION_INBOX_REPLY,"DENY")]);
+    expect(await check()).toBe(false);
+    expect(await hasSponsorRecordViewAuthority(tx,scope)).toBe(true);
+    expect(db.sponsorOrganisation.findFirst).toHaveBeenCalledTimes(1);
+  });
   it("denies changed, missing or foreign sponsor and changed unrecognized address", async () => {
     db.sponsorOrganisation.findFirst.mockResolvedValueOnce(null);
     expect(await check()).toBe(false);

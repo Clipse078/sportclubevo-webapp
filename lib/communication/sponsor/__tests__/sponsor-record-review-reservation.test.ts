@@ -16,7 +16,7 @@ import { previewSponsorRecordDelivery, reserveSponsorRecordDelivery } from "@/li
 const db = vi.hoisted(() => ({
   auth: vi.fn(), sender: vi.fn(), transaction: vi.fn(),
   member: vi.fn(), sponsor: vi.fn(), freshSponsor: vi.fn(),
-  roles: vi.fn(), overrides: vi.fn(), freshMember: vi.fn(),
+  roles: vi.fn(), overrides: vi.fn(), freshOverrides: vi.fn(), freshMember: vi.fn(),
   inbound: vi.fn(), defaults: vi.fn(), thread: vi.fn(), existing: vi.fn(), create: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth: db.auth }));
@@ -24,16 +24,11 @@ vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: async () => ({i
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
   $transaction: db.transaction,
   tenantMembership: { findFirst: db.member },
+  userRole:{findMany:db.roles}, userPermissionOverride:{findMany:db.overrides},
   sponsorOrganisation: { findFirst: db.sponsor },
 } }));
 vi.mock("@/lib/permissions/active-render-membership", () => ({
   getActiveRenderMembership: () => { throw new Error("No render cache for deliveries"); },
-}));
-vi.mock("@/lib/permissions/request-effective-permissions", () => ({
-  getRequestEffectivePermissions: async () => ({ tenant: grants, platform: [] }),
-}));
-vi.mock("@/lib/sponsoring/sponsor-authorization", () => ({
-  requireSponsorAudienceSelect: async () => ({ canManageSponsorData: true }),
 }));
 vi.mock("@/lib/communication/attachment-service", () => ({
   validateOutboundAttachmentSelection: async ({ attachmentIds }: {attachmentIds: string[]}) => {
@@ -61,7 +56,7 @@ const request = {
 const tx = {
   tenantMembership:{findFirst:db.freshMember},
   userRole:{findMany:db.roles, count:async () => 0},
-  userPermissionOverride:{findMany:db.overrides},
+  userPermissionOverride:{findMany:db.freshOverrides},
   sponsorOrganisation:{findFirst:db.freshSponsor},
   tenantCommunicationSenderIdentity:{findMany:db.defaults},
   communicationThread:{upsert:db.thread},
@@ -84,6 +79,7 @@ describe("sponsor profile recipient selection through draft reservation", () => 
       role:{rolePermissions:grants.map(key => ({permission:{key, scope:"TENANT"}}))},
     }]);
     db.overrides.mockResolvedValue([]);
+    db.freshOverrides.mockImplementation(() => db.overrides());
     db.sponsor.mockResolvedValue(sponsor);
     db.freshSponsor.mockResolvedValue(sponsor);
     db.sender.mockResolvedValue({
@@ -457,7 +453,7 @@ describe("sponsor profile recipient selection through draft reservation", () => 
 
   it.each([
     ["membership revoked", () => db.freshMember.mockResolvedValue(null)],
-    ["reply permission denied", () => db.overrides.mockResolvedValue([{
+    ["reply permission denied", () => db.freshOverrides.mockResolvedValue([{
       userId:user.id, effect:"DENY",
       permission:{key:PERMISSIONS.COMMUNICATION_INBOX_REPLY, scope:"TENANT", grantableByAdmin:true},
     }])],

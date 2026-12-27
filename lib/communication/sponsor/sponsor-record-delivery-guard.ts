@@ -1,8 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { INBOX_REPLY_PERMISSIONS, INBOX_VIEW_PERMISSIONS } from "@/lib/communication/inbox/authorization";
+import { sponsorMessageCapabilities } from "@/lib/permissions/domain-access-policy";
 import { resolveSponsorRecordRecipients } from "@/lib/communication/sponsor/sponsor-record-recipient-evidence";
 
 /**
@@ -12,25 +11,22 @@ import { resolveSponsorRecordRecipients } from "@/lib/communication/sponsor/spon
  * legacy admin fallback must also be an unarchived, correctly scoped role.
  * Fresh complete recipient evidence must cover the identical immutable batch.
  */
+export async function resolveSponsorRecordCommunicationAccess(
+  db: Pick<Prisma.TransactionClient, "tenantMembership" | "userRole" | "userPermissionOverride">,
+  scope: { tenantId: string; tenantKey: string; actorUserId: string },
+) {
+  const { tenantId, tenantKey, actorUserId } = scope;
+  const effective = await readFreshRecordSources(db, { tenantId, tenantKey, userId: actorUserId });
+  return effective ? sponsorMessageCapabilities(effective, effective.legacyDomainAdmin) : null;
+}
+
 async function hasSponsorRecordAuthority(
   tx: Prisma.TransactionClient,
   scope: { tenantId: string; tenantKey: string; actorUserId: string; targetId: string },
   mode: "VIEW" | "SEND",
 ): Promise<boolean> {
-  const { tenantId, tenantKey, actorUserId } = scope;
-  const effective = await readFreshRecordSources(tx, { tenantId, tenantKey, userId: actorUserId });
-  const permissions = mode === "SEND" ? INBOX_REPLY_PERMISSIONS : INBOX_VIEW_PERMISSIONS;
-  if (!effective || !permissions.some(permission =>
-      effective.tenant.includes(permission) || effective.platform.includes(permission))) return false;
-  if (!effective.tenant.includes(PERMISSIONS.SPONSORING_MANAGE) &&
-      !(mode === "VIEW" && effective.tenant.includes(PERMISSIONS.SPONSORING_VIEW))) {
-    // A legacy system-role fallback supports existing holders only. It must
-    // never recreate an explicitly revoked sponsoring permission.
-    if (effective.denied.has(PERMISSIONS.SPONSORING_MANAGE) ||
-      (mode === "VIEW" && effective.denied.has(PERMISSIONS.SPONSORING_VIEW))) return false;
-    if (!effective.legacyDomainAdmin) return false;
-  }
-  return true;
+  const access = await resolveSponsorRecordCommunicationAccess(tx, scope);
+  return mode === "SEND" ? access?.canSend === true : access?.canView === true;
 }
 
 type RecordScope = Parameters<typeof hasSponsorRecordAuthority>[1];

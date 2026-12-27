@@ -3,9 +3,7 @@ import { requireRecordAttachmentIds } from "@/lib/communication/record-delivery-
 import { prisma } from "@/lib/db/prisma";
 import { assertTenantId, CommunicationServiceError } from "@/lib/communication/errors";
 import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communication/constants";
-import { INBOX_REPLY_PERMISSIONS } from "@/lib/communication/inbox/authorization";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
-import { requireSponsorAudienceSelect } from "@/lib/sponsoring/sponsor-authorization";
+import { resolveSponsorRecordCommunicationAccess } from "./sponsor-record-delivery-guard";
 import { validateOutboundAttachmentSelection } from "@/lib/communication/attachment-service";
 import { SPONSOR_CONTEXT_MAX_EXPLICIT_RECIPIENTS } from "@/lib/communication/sponsor/sponsor-context-recipient-selection";
 
@@ -60,18 +58,11 @@ export async function reviewSponsorRecordMessage(
     throw new CommunicationServiceError("SEND_FORBIDDEN", "Kein gültiger Vereinskontext.");
   }
 
-  const member = await prisma.tenantMembership.findFirst({
-    where: { tenantId, userId: actorUserId, isActive: true,
-      tenant: { key: input.tenantKey, status: "ACTIVE" }, user: { isActive: true } },
-    select: { id: true },
+  const access = await resolveSponsorRecordCommunicationAccess(prisma, {
+    tenantId, tenantKey: input.tenantKey, actorUserId,
   });
-  if (!member) throw new CommunicationServiceError("TENANT_FORBIDDEN", "Kein aktiver Vereinszugang.");
-  const [sponsorAccess, effective] = await Promise.all([
-    requireSponsorAudienceSelect({ tenantId, tenantKey: input.tenantKey, userId: actorUserId }),
-    getRequestEffectivePermissions(actorUserId, tenantId),
-  ]);
-  if (!sponsorAccess.canManageSponsorData || !INBOX_REPLY_PERMISSIONS.some(permission =>
-      effective.tenant.includes(permission) || effective.platform.includes(permission))) {
+  if (!access) throw new CommunicationServiceError("TENANT_FORBIDDEN", "Kein aktiver Vereinszugang.");
+  if (!access.canSend) {
     throw new CommunicationServiceError("SEND_FORBIDDEN", "Kein Zugriff auf den Nachrichtenversand.");
   }
   const content = normalizeMessageContent(input);

@@ -45,9 +45,23 @@ export function templateDomainCapabilities(effective: Sources, admin: boolean) {
   return { canView, canManage: canView && (directManage || adminManage) };
 }
 
+/** A sponsor record and the shared inbox are independent domains. Reading
+ * sponsor data is not authority to send a private message. */
+export function sponsorMessageCapabilities(effective: Sources, admin: boolean) {
+  const sponsor = sponsorDomainCapabilities(effective, admin);
+  const inbox = inboxOperationCapabilities(effective);
+  return {
+    canView: sponsor.canViewSponsorData && inbox.canView,
+    canSend: sponsor.canManageSponsorData && inbox.canReply,
+    canViewSponsor: sponsor.canViewSponsorData,
+    replyDenied: inbox.replyDenied,
+  };
+}
+
 export function domainCapabilityReview(effective: Sources, admin: boolean) {
   return {
     sponsoring: sponsorDomainCapabilities(effective, admin),
+    sponsorMessages: sponsorMessageCapabilities(effective, admin),
     communication: clubDomainCapabilities(effective, admin),
     templates: templateDomainCapabilities(effective, admin),
     directMessageScope: directMessageScope(effective),
