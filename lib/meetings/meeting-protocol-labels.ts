@@ -13,6 +13,14 @@ export const MEETING_PARTICIPANT_STATUS_LABEL: Record<MeetingParticipantStatus, 
   INVITED: "Eingeladen",
 };
 
+/** Physical attendance is distinct from the participant's RSVP. */
+export const MEETING_ATTENDANCE_TONE = {
+  PRESENT: "success",
+  ABSENT: "danger",
+  EXCUSED: "waiting",
+  INVITED: "open",
+} as const satisfies Record<MeetingParticipantStatus, import("@/lib/design-system/status-tone").SceStatusTone>;
+
 export const MEETING_PARTICIPANT_ATTENDANCE_GROUPS: Array<{
   status: MeetingParticipantStatus;
   heading: string;

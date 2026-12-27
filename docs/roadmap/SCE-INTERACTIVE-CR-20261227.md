@@ -1,0 +1,38 @@
+# Interactive change-request run · 27 December 2026
+
+Owner: Michael. Draft PR #1165, feature/sce-org-hub-20261225. New interactive run began at 17:25 CET, hard cutoff 22:00 CET. The earlier 16:00 run concluded; no automatic release of this new batch. STAGE last confirmed at 51cfc6aa (all seven hosted workflows green on that SHA only); live last confirmed 33972264. Keep the two persistent environments separate. No PROD merge, migration, publication, real delivery, credentials/grants, payments, new resources, or hosted SQL. Deploy STAGE only after Michael separately requests it and exact-head gates pass.
+
+## Batch A: local implementation checkpoint
+
+| CR | Scope | Evidence / remaining work |
+|---|---|---|
+| 001 | Copper Flow default gradient | Shared paint definitions updated; contextual semantic status paint preserved. Full icon geometry and sport-specific variants remain open. |
+| 002, 007 | Strategy → Goal → Task workflow | Quick task creation from target details; initial server-loaded task rows; task route uses actual task ID, not target ID; recoverable loading errors. |
+| 003 | Documents at each level | Existing versioned private references on strategy and task; exact access checks on strategy references. Goal-specific attachment support still requires an additive model/rights review. No scanner bypass or upload to hosted services. |
+| 004 | Simpler interface | Strategy supporting links collapsed; redundant goal approval/link panels removed from detail; underlying review controls and audit history retained. |
+| 005 | Hierarchy cues | Shared labelled strategy/goal/task visual hierarchy. |
+| 006 | Inline editing | Goal description/status and strategy/task editing improvements. Additional fields/title review remains. |
+| 008 | Completion counts | Authoritative goal task and strategy goal counts; task-level broader parent-progress and mobile acceptance pending. |
+| 009 | Single-line rows | Container-responsive compact strategy/goal/task rows; wrapped mobile layout. |
+| 010 | Semantic priorities/status | Priority vectors and goal inline status mutation; wider status parity review pending. |
+| 011–013 | Meeting workspace | Neutral disabled carry-forward buttons, attendance colours with text, redesigned timer/agenda focus mode. |
+
+### Local evidence
+
+- Focused regression: 109 assertions in 18 suites, plus one actual Chromium meeting workspace test (320/390/768/1440/3440 CSS px).
+- Strict affected-domain TypeScript passes; unchanged full hosted build gate must run on new SHA.
+- Wider affected-domain Vitest run: 907 passed, 44 skipped, 1 test failed; 209 suites passed, 5 skipped, 2 failed. Failures: the deliberate disposable-DB guard refused missing local TEST_DATABASE_URL, and a Git-SHA evidence test cannot run in the metadata-free scratch copy. Neither indicates a reproduced product assertion failure. Preserve both gates; hosted and true disposable PostgreSQL tests still required. Do not pretend a mocked run is database acceptance.
+- Scanner #1160 excluded by explicit owner decision at 14:50; fail-closed private-file paths must remain intact; no scanner-dependent new file release or weakened authorization. Existing legacy shared-email READY/PENDING residual risk remains separate.
+
+## Following batches (scope accepted, not complete)
+
+- CR014–021: compact Teams directory, persistent unified workspace, programme/competition views, Kader & Staff, simplified communication/documents, central settings, tenant-controlled capabilities, effective website/Infoboard/internal visibility.
+- CR022–030: sports-aware profiles, one-page create, organisation units, computed target groups, person/staff/guardian relationships, profile defaults, safe visibility, registration/waitlist/roster, seasonal rollover. New team publication defaults off; existing visibility unchanged. No implicit grant.
+- CR031–035: membership/fees linkage, multisport profile, self-service setup, analytics, preserve Kaderplanung (draft isolation, primary/secondary roster and explicit publish).
+- CR036–044: tenant-managed flexible membership categories, team/org defaults, colour-coded person tags, authoritative financial tariff association, family and multi-membership rules, effective dates, tenant onboarding, legacy reconciliation, editable tenant colours with accessible contrast. Categories are not permissions, roles, or team labels. Passive/supporting/honorary and custom sport types work independently of roster. Archive used categories; never silently delete historic obligations. One obligation per eligible membership/product/period, not per team. No invoice issuance, banking or messages in this run.
+
+G–E tournament-only and D no standings are Michael's FC Allschwil policy examples, not global defaults. Configured visibility and provider availability must both be respected. Tenant sport-neutral defaults, opt-in sport-specific vectors (including green soccer pitch for football and meeting-room vector). Keep semantic status colours separate from tenant-chosen taxonomy colours.
+
+## Acceptance
+
+Independent UI, UX, workflow, performance and overall 9.5/10 remain goals, not scores achieved. Test desktop/mobile, keyboard/focus, real data paths, tenant/season isolation, integrity and permission boundaries, then exact-head full CI. New changes stay in draft. The consolidated STAGE release remains distinct from the new feature head.

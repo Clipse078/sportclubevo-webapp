@@ -1,5 +1,4 @@
-import { saveGoalTaskOrder, orderedVisibleTasks, taskRanks } from "@/lib/club-development/goal-task-order";
-import { prisma } from "@/lib/db/prisma";
+import { saveGoalTaskOrder } from "@/lib/club-development/goal-task-order";
 import { loadTargetConnectedTasks } from "@/lib/club-development/target-connected-tasks";
 import { NextRequest, NextResponse } from "next/server";
 import { TaskContextType } from "@prisma/client";
@@ -8,6 +7,7 @@ import { requireStrategicApiContext } from "@/lib/permissions/require-strategic-
 import { requireTargetAccess } from "@/lib/visibility/visibility-guards";
 import { createTaskWithContextDefaults } from "@/lib/tasks/contextual-task-create";
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
+import { buildZielDetailHref } from "@/lib/club-development/vereinsentwicklung-target-task-create-routing";
 import { TaskValidationError } from "@/lib/tasks/errors";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -71,12 +71,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   if (!guard.ok || !actor.permissionKeys.some(k => k === PERMISSIONS.TASKS_VIEW || k === PERMISSIONS.TASKS_MANAGE)) {
     return NextResponse.json({ error: "Keine Berechtigung." }, { status: 403 });
   }
-  const tasks = await loadTargetConnectedTasks(actor, id, "/vereinsleitung/strategie-und-ziele?ansicht=ziele");
-  if (tasks.length > 1) {
-    const ids = orderedVisibleTasks(tasks.map(t=>t.id),await taskRanks(prisma,access.context.tenantId,id));
-    const positions = new Map(ids.map((key,i)=>[key,i]));
-    tasks.sort((a,b)=>positions.get(a.id)!-positions.get(b.id)!);
-  }
+  const tasks = await loadTargetConnectedTasks(actor, id, buildZielDetailHref(id));
   return NextResponse.json({ tasks }, { headers: { "Cache-Control": "private, no-store" } });
 }
 

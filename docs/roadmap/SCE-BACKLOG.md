@@ -1900,3 +1900,7 @@ Michael explicitly prioritises the tested last-days release to isolated STAGE be
 - Real local isolated PostgreSQL 48/48, six new strategic multi-account boundary cases, plus offline access browser 32/32. Hosted authenticated multi-account acceptance remains mandatory.
 - Sunrise audit of 263 route modules: 58→51 legacy domain, 51→46 unresolved existing masters, 31→28 unknown; 11→9 possible icon-control accessibility findings. Continue contextual review, no blanket utility replacement, no asset geometry change. The old artwork-history tests need a complete Git history and historic icon closure suite still has failed assertions. Do not mark the application-wide icon/status audit or 9.5 target complete. Finance icon and workflow implementation follows consolidated STAGE acceptance, as requested.
 - Canonical ledger 364/364 already reconciled. No replay. Release cost/allowance proof and exact-head green full build, isolated authenticated acceptance, independent actual private scanner remain outstanding. See daytime handoff.
+
+### 27 December 2026 · interactive CR run 17:25–22:00 Zurich
+
+Michael reopened a separate, feature-only change-request run after the earlier consolidated isolated STAGE release. [Interactive CR register and evidence](SCE-INTERACTIVE-CR-20261227.md): Copper Flow, Vereinsentwicklung/meetings, Teams, flexible membership/fees and multisport tenant self-service. Do not deploy automatically; do not merge to live-linked STAGE branch or promote PROD. No 9.5 score before independent acceptance.

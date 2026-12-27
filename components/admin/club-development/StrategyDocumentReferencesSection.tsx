@@ -10,6 +10,7 @@ import type { WorkspaceDocumentPickerOption } from "@/lib/workspace/document-acc
 
 type Props = {
   references: ClubStrategyDocumentReferenceDto[];
+  clubStrategyId: string | null;
   canManage: boolean;
   editing?: boolean;
   compact?: boolean;
@@ -57,6 +58,7 @@ async function listVersions(documentId: string) {
 
 export default function StrategyDocumentReferencesSection({
   references,
+  clubStrategyId,
   canManage,
   editing = false,
   compact = false,
@@ -68,7 +70,7 @@ export default function StrategyDocumentReferencesSection({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const manageLinks = canManage && editing;
+  const manageLinks = canManage && editing && Boolean(clubStrategyId);
 
   useEffect(() => {
     setRows(references);
@@ -79,42 +81,57 @@ export default function StrategyDocumentReferencesSection({
   }, [onReferencesChanged, rows]);
 
   async function refreshReferencesFromServer() {
-    const res = await fetch("/api/club-development/club-strategy");
+    if (!clubStrategyId) return;
+    const res = await fetch("/api/club-development/club-strategy?clubStrategyId=" + encodeURIComponent(clubStrategyId));
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.authoring) return;
+    if (!res.ok || data.authoring?.id !== clubStrategyId) {
+      setError("Dokumentliste konnte nicht aktualisiert werden. Bitte neu laden.");
+      return;
+    }
     setRows(data.authoring.documentReferences ?? []);
   }
 
   function linkDocument(input: { documentId: string; workspaceDocumentVersionId: string }) {
+    if (!clubStrategyId || !manageLinks) return;
     startTransition(async () => {
-      const res = await fetch("/api/club-development/club-strategy/document-references", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...input, kind }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(typeof data.error === "string" ? data.error : "Verknüpfung fehlgeschlagen.");
-        return;
+      try {
+        const res = await fetch("/api/club-development/club-strategy/document-references", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...input, kind, clubStrategyId }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(typeof data.error === "string" ? data.error : "Verknüpfung fehlgeschlagen.");
+          return;
+        }
+        setPickerOpen(false);
+        setError(null);
+        await refreshReferencesFromServer();
+      } catch {
+        setError("Dokument konnte nicht verknüpft oder aktualisiert werden. Bitte erneut laden.");
       }
-      setPickerOpen(false);
-      setError(null);
-      await refreshReferencesFromServer();
     });
   }
 
   function unlinkReference(referenceId: string) {
+    if (!clubStrategyId || !manageLinks) return;
     startTransition(async () => {
-      const res = await fetch(
-        `/api/club-development/club-strategy/document-references?referenceId=${encodeURIComponent(referenceId)}`,
-        { method: "DELETE" },
-      );
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(typeof data.error === "string" ? data.error : "Entfernen fehlgeschlagen.");
-        return;
+      try {
+        const res = await fetch(
+          `/api/club-development/club-strategy/document-references?referenceId=${encodeURIComponent(referenceId)}&clubStrategyId=${encodeURIComponent(clubStrategyId)}`,
+          { method: "DELETE" },
+        );
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setError(typeof data.error === "string" ? data.error : "Entfernen fehlgeschlagen.");
+          return;
+        }
+        setRows((prev) => prev.filter((row) => row.referenceId !== referenceId));
+        setError(null);
+      } catch {
+        setError("Dokument konnte nicht entfernt werden. Bitte erneut laden.");
       }
-      setRows((prev) => prev.filter((row) => row.referenceId !== referenceId));
     });
   }
 
@@ -124,13 +141,14 @@ export default function StrategyDocumentReferencesSection({
   return (
     <Tag className={wrapperClass} data-testid="strategy-document-references">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-xs font-semibold text-[var(--foreground)]">
+        <h4 className="text-sm font-semibold text-[var(--foreground)]">
           {CD_STRATEGY_AUTHORING_COPY.documentsHeading}
         </h4>
         {manageLinks ? (
           <button
             type="button"
-            className="inline-flex items-center gap-1 text-xs text-[var(--sce-primary)] hover:underline"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[var(--sce-primary)] hover:underline"
+            disabled={pending}
             onClick={() => setPickerOpen((v) => !v)}
             data-testid="strategy-document-link-open"
           >

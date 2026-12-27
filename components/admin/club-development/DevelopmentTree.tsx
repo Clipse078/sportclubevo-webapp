@@ -16,12 +16,22 @@ import type {TargetConnectedTaskRow as Task} from "@/lib/club-development/target
 import {buildZielDetailHref} from "@/lib/club-development/vereinsentwicklung-target-task-create-routing";
 import {arrange} from "@/lib/club-development/development-order";
 import DevelopmentTicket from "./DevelopmentTicket";
+import { GoalStatus } from "./DevelopmentGoalFields";
+import VereinsentwicklungTaskStatusControl from "./VereinsentwicklungTaskStatusControl";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
+import { taskWorkspaceHref } from "@/lib/tasks/task-navigation";
 import s from "./DevelopmentTree.module.css";
 
-type Group={priority?:Goal["priority"];publicReference?:string|null;state:string|null;id:string;title:string;owner:string|null;image?:string|null;progress:string;goals:Goal[]};
+type Group={priority?:Goal["priority"];publicReference?:string|null;state:string|null;id:string;title:string;owner:string|null;image?:string|null;progress:string;taskProgress?:{completed:number;total:number};goals:Goal[]};
 type Item={id:string;title:string};
 const home="/vereinsleitung/club-entwicklung";
-const labels:Record<string,string>={DRAFT:"Entwurf",ACTIVE:"Aktiv",PAUSED:"Pausiert",COMPLETED:"Erreicht",CANCELLED:"Abgebrochen"};
+export function CompletionCount({ count, unit = "Aufgaben" }: {count?: {completed:number;total:number};unit?:string}) {
+  if (!count) return null;
+  return <span className={s.count} title={count.completed+" von "+count.total+" "+unit+" abgeschlossen"}>
+    <span className={s.countTrack} aria-hidden><span style={{width:(count.total ? Math.round(100*count.completed/count.total) : 0)+"%"}}/></span>
+    <span>{count.completed}/{count.total} {unit}</span>
+  </span>;
+}
 
 function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;edit:boolean;render:(row:T,handle:ReactNode)=>ReactNode}){
  const router=useRouter();
@@ -72,22 +82,23 @@ function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;ed
  </div>;
 }
 
-function Line({priority,reference,remove,level,handle,title,href,owner,image,status,date,open,toggle,done}:{priority?:ReactNode;reference?:string|null;remove?:ReactNode;level:number;handle:ReactNode;title:string;href:string;owner?:string|null;image?:string|null;status?:ReactNode;date?:string|null;open?:boolean;toggle?:()=>void;done?:boolean}){
+function Line({priority,reference,remove,level,handle,title,href,owner,image,status,date,open,toggle,done,progress}:{priority?:ReactNode;reference?:string|null;remove?:ReactNode;level:number;handle:ReactNode;title:string;href:string;owner?:string|null;image?:string|null;status?:ReactNode;date?:string|null;open?:boolean;toggle?:()=>void;done?:boolean;progress?:ReactNode}){
  const Icon=[Flag,Target,done?CheckSquare:Square][level];
  return <div className={s.line} data-level={level}>
  <div className={s.title}>{handle??<span className={s.space}/>}
  {toggle&&<button aria-expanded={open} onClick={toggle} aria-label={title+(open?" einklappen":" ausklappen")}><ChevronRight size={16} style={{transform:open?"rotate(90deg)":""}}/></button>}
- <Icon size={16}/><a href={href}>{title}</a></div>
- <span><DevelopmentTicket reference={reference}/></span>{priority}
- <span>{owner&&<PersonAvatar name={owner} imageUrl={image} size={20}/>}{owner||"Nicht zugewiesen"}</span>
- <span>{status}</span><span>{date&&new Date(date).toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"})}</span>{remove}</div>;
+ <Icon size={17} className={s.hierarchyIcon} data-icon-tone="inherit" aria-hidden/><a href={href}>{title}</a></div>
+ <span className={s.progressCell}>{progress}</span><span className={s.ticketCell}><DevelopmentTicket reference={reference}/></span><span className={s.priorityCell}>{priority}</span>
+ <span className={s.ownerCell}>{owner&&<PersonAvatar name={owner} imageUrl={image} size={20}/>}{owner||"Nicht zugewiesen"}</span>
+ <span className={s.statusCell}>{status}</span><span className={s.dateCell}>{date&&new Date(date).toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"})}</span><span className={s.actionCell}>{remove}</span></div>;
 }
 
 export function StrategyStatus({group,manage}:{group:Group;manage:boolean}){
  const router=useRouter();
  const [state,set]=useState(group.state),[busy,wait]=useState(false),[error,fail]=useState(false);
- if(!manage)return <>{state??"—"}</>;
- return <div><select aria-label={"Status · "+group.title} disabled={busy} value={state??""} onChange={async e=>{
+ useEffect(()=>set(group.state),[group.state]);
+ if(!manage)return <span className={s.status} data-sce-status-tone={sceStatusTone(state)}>{state??"—"}</span>;
+ return <div className={s.statusField}><select className={s.status} data-sce-status-tone={sceStatusTone(state)} aria-label={"Status · "+group.title} disabled={busy} value={state??""} onChange={async e=>{
  const next=e.target.value;wait(true);fail(false);
  try{
  const res=await fetch("/api/club-development/strategy-overview",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:group.id,before:state,next})});
@@ -96,7 +107,7 @@ export function StrategyStatus({group,manage}:{group:Group;manage:boolean}){
  }}>
  <option value="" disabled>Status festlegen</option>
  {["Geplant","Aktiv","Pausiert","Abgeschlossen"].map(x=><option key={x}>{x}</option>)}
- </select>{error&&<p role="alert">Nicht gespeichert. Bitte neu laden.</p>}</div>;
+ </select>{error&&<span className={s.inlineError} role="alert">Nicht gespeichert. Bitte neu laden.</span>}</div>;
 }
 
 function GoalCreator({group}:{group:Group}){
@@ -107,20 +118,31 @@ function GoalCreator({group}:{group:Group}){
  contextualFocus={{onFinished:r=>{if(!r.linkOk)report(r.targetId);router.refresh();}}}/>}</div>
 }
 
-export function TaskList({id,edit,prioritize=edit,initial,create=false,canDelete=false}:{prioritize?:boolean;canDelete?:boolean;id:string;edit:boolean;initial?:Task[];create?:boolean}){
-
- const [rows,set]=useState(initial),[error,fail]=useState(false),[version,retry]=useState(0);
+export function TaskList({id,edit,prioritize=edit,initial,create=false,canDelete=false,returnTo}:{prioritize?:boolean;canDelete?:boolean;id:string;edit:boolean;initial?:Task[];create?:boolean;returnTo?:string}){
+ const router=useRouter();
+ const [rows,set]=useState(initial),[error,fail]=useState(""),[version,retry]=useState(0);
+ const [statusError,setStatusError]=useState("");
+ const refreshRef=useRef(false);
+ // The server-rendered list is authoritative; never replace it with a loading
+ // error from a redundant mount request. Explicit refreshes retain last data.
+ useEffect(()=>{set(initial);fail("");refreshRef.current=false;},[id,initial]);
  useEffect(()=>{
+ if(initial!==undefined && !refreshRef.current)return;
  const controller=new AbortController();
  fetch("/api/club-development/targets/"+encodeURIComponent(id)+"/tasks",{signal:controller.signal,cache:"no-store"})
- .then(async r=>{if(!r.ok)throw Error();const data=await r.json();if(!controller.signal.aborted)set(data.tasks);})
- .catch(()=>{if(!controller.signal.aborted)fail(true);});
+ .then(async r=>{if(!r.ok)throw Error("Aufgaben konnten nicht geladen werden.");const data=await r.json();if(!Array.isArray(data.tasks))throw Error("Ungültige Aufgabenliste.");if(!controller.signal.aborted){set(data.tasks);fail("");}})
+ .catch(()=>{if(!controller.signal.aborted)fail("Aufgaben konnten nicht geladen werden.");});
  return ()=>controller.abort();
- },[id,version]);
+ },[id,initial,version]);
+ function reload(){refreshRef.current=true;retry(v=>v+1);}
+ function changed(){if(initial!==undefined)router.refresh();else {reload();router.refresh();}}
  return <div className={s.nest}>
- {error?<button onClick={()=>{fail(false);retry(v=>v+1);}}>Aufgaben erneut laden</button>:!rows?"Aufgaben laden …":!rows.length?<p>Noch keine Aufgaben</p>:
- <List rows={rows} scope={"tasks:"+id} edit={edit} render={(t,h)=><Line priority={<DevelopmentPriority compact kind="Task" label={t.title} value={t.priority} id={t.id} editable={prioritize}/>} level={2} reference={t.publicReference} remove={canDelete&&<DeleteRow kind="Aufgabe" id={t.id} title={t.title} refresh={()=>retry(v=>v+1)}/>} handle={h} title={t.title} href={t.href} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl} status={t.statusLabel} date={t.dueAt} done={t.status==="DONE"||t.statusLabel==="Erledigt"}/>}/>}
- {create&&edit&&rows&&!error&&<InlineAdd kind="Aufgabe" parent={id} refresh={()=>retry(v=>v+1)}/>}
+ {error&&<div role="alert" className={s.inlineError}>{error} <button onClick={reload}>Erneut laden</button></div>}
+ {!rows?(error?null:"Aufgaben laden …"):!rows.length?<p>Noch keine Aufgaben</p>:
+ <List rows={rows} scope={"tasks:"+id} edit={edit&&!error} render={(t,h)=><Line priority={<DevelopmentPriority compact kind="Task" label={t.title} value={t.priority} id={t.id} editable={prioritize&&!error}/>} level={2} reference={t.publicReference} remove={canDelete&&<DeleteRow kind="Aufgabe" id={t.id} title={t.title} refresh={changed}/>} handle={h} title={t.title} href={returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl}
+ status={<VereinsentwicklungTaskStatusControl taskId={t.id} status={t.status} canEdit={edit&&!error} fieldLabel={"Status · "+t.title} onUpdated={next=>{setStatusError("");set(prev=>prev?.map(row=>row.id===t.id?{...row,status:next}:row));changed();}} onError={setStatusError}/>} date={t.dueAt} done={t.status==="DONE"}/>}/>}
+ {statusError&&<div role="alert" className={s.inlineError}>{statusError}</div>}
+ {create&&edit&&<InlineAdd kind="Aufgabe" parent={id} refresh={changed}/>}
  </div>;
 }
 
@@ -141,10 +163,10 @@ export default function DevelopmentTree({availableGoals,canAssign=false,deleteTa
  return <List rows={rows} scope={scope} edit={edit} render={(g,h)=>{
  const id=scope+":"+g.id,open=!!(q&&g.taskReferences?.some(ref=>ref.toLowerCase().includes(q)))||expanded.includes(id)||focus===g.id&&!expanded.includes("hide:"+id);
  return <><Line priority={<DevelopmentPriority compact kind="Target" label={g.title} value={g.priority} id={g.id} editable={manage&&canAssign}/>} level={1} reference={g.publicReference} remove={deleteGoals&&<DeleteRow kind="Ziel" id={g.id} title={g.title}/>} handle={h} title={g.title} href={buildZielDetailHref(g.id,org??null)} owner={g.responsibleLabel} image={g.ownerImage}
- status={labels[g.status]??g.status} date={g.endsAt} open={open} toggle={readTasks?()=>toggle(focus===g.id?"hide:"+id:id):undefined}/>
+ progress={readTasks&&<CompletionCount count={g.deliveryProgressCount}/>} status={<GoalStatus id={g.id} title={g.title} status={g.status} editable={manage&&canAssign}/>} date={g.endsAt} open={open} toggle={readTasks?()=>toggle(focus===g.id?"hide:"+id:id):undefined}/>
  {scope==="independent"&&canAssign&&manage&&!org&&groups.length>0&&
    <div className="ml-4 max-w-md sm:ml-24"><GoalStrategyPicker compact goalId={g.id} choices={groups} editable/></div>}
- {open&&readTasks&&<TaskList prioritize={editTasks&&canAssign} canDelete={deleteTasks} id={g.id} edit={editTasks&&!filtered} create/>}</>;
+ {open&&readTasks&&<TaskList prioritize={editTasks&&canAssign} canDelete={deleteTasks} id={g.id} edit={editTasks&&!filtered&&canAssign} create returnTo={buildZielDetailHref(g.id,org??null)}/>}</>;
  }}/>;
  }
  const visible=groups.map(b=>matches(b.title+" "+(b.publicReference??""),b.owner)?b:{...b,goals:b.goals.filter(g=>matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt))}).filter(b=>b.goals.length||matches(b.title+" "+(b.publicReference??""),b.owner));
@@ -154,10 +176,10 @@ export default function DevelopmentTree({availableGoals,canAssign=false,deleteTa
  <select aria-label="Filter" value={filter} onChange={e=>choose(e.target.value)}><option value="">Alle anzeigen</option><option value="none">Ohne Verantwortung</option><option value="late">Überfällige Ziele</option><option value="PAUSED">Pausierte Ziele</option><option value="COMPLETED">Erreichte Ziele</option></select>
  {manage&&<button className={s.primary} onClick={()=>show(true)}>Strategie mit Details</button>}</div>}
  {!detail&&manage&&<Create canCreate hideToolbarTrigger expanded={creating} onExpandedChange={show} orgUnitOptions={options} timeZone={zone}/>}
- {(!detail||visible.some(group=>group.goals.length>0))&&<div className={s.head}><span>{detail?"Ziele":"Titel"}</span><span>Ticket-Nr.</span><span>Prio</span><span>Verantwortlich</span><span>Stand</span><span>Termin</span></div>}
+ {(!detail||visible.some(group=>group.goals.length>0))&&<div className={s.head}><span>{detail?"Ziele":"Titel"}</span><span>Fortschritt</span><span>Ticket-Nr.</span><span>Prio</span><span>Verantwortlich</span><span>Stand</span><span>Termin</span></div>}
  <List rows={visible} scope="root" edit={edit&&!detail} render={(b,h)=>{
  const open=detail||filtered||expanded.includes(b.id)||focus===b.id||b.goals.some(g=>g.id===focus);
- return <>{!detail&&<Line priority={<DevelopmentPriority compact kind="ClubStrategy" label={b.title} value={b.priority} id={b.id} editable={manage&&canAssign}/>} level={0} reference={b.publicReference} remove={deleteGoals&&manage&&<DeleteRow kind="Strategie" id={b.id} title={b.title}/>} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} status={<div><StrategyStatus group={b} manage={manage}/><small>{b.progress||b.goals.length+" Ziele"}</small></div>} open={open} toggle={()=>toggle(b.id)}/>}
+ return <>{!detail&&<Line priority={<DevelopmentPriority compact kind="ClubStrategy" label={b.title} value={b.priority} id={b.id} editable={manage&&canAssign}/>} level={0} reference={b.publicReference} remove={deleteGoals&&manage&&<DeleteRow kind="Strategie" id={b.id} title={b.title}/>} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} progress={<div className={s.countStack}><span className={s.count}>{b.progress||"0/0 Ziele"}</span>{readTasks&&<CompletionCount count={b.taskProgress}/>}</div>} status={<StrategyStatus group={b} manage={manage&&canAssign}/>} open={open} toggle={()=>toggle(b.id)}/>}
  {open&&(b.goals.length?goals(b.goals,"strategy:"+b.id):<p>Noch keine Ziele</p>)}{open&&manage&&!filtered&&<InlineAdd kind="Ziel" parent={b.id} existing={detail&&canAssign&&availableGoals ? <ExistingGoalPicker strategyId={b.id} goals={availableGoals}/> : undefined} details={<GoalCreator group={b}/>}/>}</>;
  }}/>
  {!detail&&manage&&!filtered&&<InlineAdd kind="Strategie" org={org}/>}

@@ -6,7 +6,7 @@ import {
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireStrategicApiContext } from "@/lib/permissions/require-strategic-api-context";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const access = await requireStrategicApiContext([
     PERMISSIONS.TARGETS_VIEW,
     PERMISSIONS.TARGETS_MANAGE,
@@ -15,7 +15,11 @@ export async function GET() {
   ]);
   if (!access.ok) return access.response;
 
-  const authoring = await loadClubStrategyAuthoring(access.context.actor, access.context.actorUserId);
+  const selected = request.nextUrl.searchParams.get("clubStrategyId")?.trim() || null;
+  const authoring = await loadClubStrategyAuthoring(access.context.actor, access.context.actorUserId, selected);
+  if (selected && authoring?.id !== selected) {
+    return NextResponse.json({ error: "Strategie nicht gefunden." }, { status: 404 });
+  }
   return NextResponse.json({ authoring });
 }
 

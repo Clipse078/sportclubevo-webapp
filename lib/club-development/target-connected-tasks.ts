@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db/prisma";
 import { taskWorkspaceHref } from "@/lib/tasks/task-navigation";
 import type { ActorContext } from "@/lib/visibility/actor-context";
 import { TASK_STATUS_LABELS } from "@/lib/tasks/management-labels";
+import { orderedVisibleTasks, taskRanks } from "./goal-task-order";
 import { computeTargetDeliveryProgress } from "./vereinsentwicklung-workspace-progress";
 
 export type TargetConnectedTaskRow = {
@@ -28,6 +29,11 @@ export async function loadTargetConnectedTasks(actor: ActorContext, targetId: st
 export async function loadTargetTaskOverview(actor: ActorContext, targetId: string, returnTo: string) {
   const targetDelivery = await computeTargetDeliveryProgress(actor, targetId);
   const connectedTasks = await loadRows(actor, targetDelivery.contributingTaskIds, returnTo);
+  if (actor.tenantId && connectedTasks.length > 1) {
+    const orderedIds = orderedVisibleTasks(connectedTasks.map(t => t.id), await taskRanks(prisma, actor.tenantId, targetId));
+    const positions = new Map(orderedIds.map((id, index) => [id, index]));
+    connectedTasks.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
+  }
   return { connectedTasks, targetDelivery };
 }
 

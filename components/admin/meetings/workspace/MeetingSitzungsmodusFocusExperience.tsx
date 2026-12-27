@@ -4,8 +4,10 @@ import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNo
 import TenantLogo from "@/components/admin/branding/TenantLogo";
 import {
   AlertTriangle,
+  Clock3,
+  CheckCircle2,
+  ArrowRight,
   ArrowLeft,
-  Check,
   ChevronDown,
   Pause,
   Play,
@@ -136,6 +138,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
 
   const { state, presentation, remainingSec, lifecycle, orderedItems } = timer;
   const topicCount = orderedItems.length;
+  const discussedCount = orderedItems.filter(item => agendaById.get(item.id)?.status === "DISCUSSED").length;
   const activeIndex = activeItem ? timer.orderedItemIds.indexOf(activeItem.id) : -1;
   const isFinalTopic = activeIndex >= 0 && activeIndex >= timer.orderedItemIds.length - 1;
 
@@ -218,11 +221,11 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
 
   return (
     <div
-      className="mx-auto w-full max-w-[1200px] px-3 pb-10 pt-2 sm:px-4 lg:px-6"
+      className="mx-auto w-full max-w-[1320px] px-3 pb-10 pt-3 sm:px-5 lg:px-7"
       data-testid="meeting-sitzungsmodus-focus-root"
     >
       <header
-        className="mb-3 flex flex-col gap-2 border-b border-[var(--border)]/70 pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+        className="mb-5 flex flex-col gap-3 border-b border-[var(--border)]/70 pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
         data-testid="meeting-sitzungsmodus-focus-header"
       >
         <div
@@ -309,7 +312,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
       </header>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
-        <aside className="hidden w-full min-w-[260px] max-w-[280px] shrink-0 rounded-lg border border-[var(--border)]/50 bg-[var(--surface-2)]/95 p-2.5 lg:sticky lg:top-4 lg:block lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+        <aside className="hidden w-full min-w-[260px] max-w-[280px] shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-3.5 lg:sticky lg:top-4 lg:block lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
           <AgendaSidebar
             orderedItems={orderedItems}
             agendaById={agendaById}
@@ -357,7 +360,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
         </MotionSafe>
 
         <main className="min-w-0 flex-1">
-          <div ref={timer.focusCardRef} className="space-y-4" data-testid={FOCUS_TEST_ID}>
+          <div ref={timer.focusCardRef} className="space-y-5" data-testid={FOCUS_TEST_ID}>
 
             {topicCount === 0 ? (
               <p className="text-sm text-[var(--text-2)]" data-testid="meeting-sitzungsmodus-empty-agenda">
@@ -372,7 +375,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                 data-testid="meeting-sitzungsmodus-topic-heading"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-2)]">
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface-1)] px-2 py-0.5">
+                  <span data-sce-status-tone={lifecycle === "expired" ? "danger" : lifecycle === "running" ? "progress" : lifecycle === "paused" ? "waiting" : activeItem.status === "DISCUSSED" ? "success" : "neutral"} className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium">
                     {lifecycle === "expired"
                       ? "Zeit abgelaufen"
                       : lifecycle === "running"
@@ -383,7 +386,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                             ? "Bereit"
                             : MEETING_AGENDA_ITEM_STATUS_LABEL[activeItem.status]}
                   </span>
-                  <span data-testid="meeting-sitzungsmodus-context-line">{focusPositionLabel}</span>
+                  <span className="tabular-nums" data-testid="meeting-sitzungsmodus-context-line">{focusPositionLabel} · {discussedCount}/{topicCount} besprochen</span>
                 </div>
                 <h2 className="text-xl font-semibold leading-tight text-[var(--foreground)] [overflow-wrap:anywhere] sm:text-2xl">{activeItem.title}</h2>
                 {activeItem.owner ? (
@@ -394,14 +397,14 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
 
             {topicCount > 0 && activeItem ? (
             <div
-              className="border-y border-[var(--border)] py-3"
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-5 sm:px-6 sm:py-6"
               data-testid="meeting-sitzungsmodus-timer-surface"
             >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   {timerCaption ? (
-                    <p className="text-sm text-[var(--text-2)]" data-testid="meeting-sitzungsmodus-timer-caption">
-                      {timerCaption}
+                    <p className="flex items-center gap-2 text-sm text-[var(--text-2)]" data-testid="meeting-sitzungsmodus-timer-caption">
+                      <Clock3 size={16} aria-hidden data-icon-tone="inherit"/>{timerCaption}
                     </p>
                   ) : null}
                   <div className="mt-1 flex items-center gap-2">
@@ -409,7 +412,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                       <AlertTriangle className="h-5 w-5 shrink-0 text-amber-700" aria-hidden />
                     ) : null}
                     <p
-                      className={`font-mono text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl ${countdownToneClass}`}
+                      className={`font-sans text-5xl font-semibold tabular-nums tracking-tight sm:text-6xl ${countdownToneClass}`}
                       aria-hidden="true"
                       data-testid="meeting-sitzungsmodus-countdown"
                     >
@@ -418,7 +421,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                   </div>
                   {hasDuration && lifecycle !== "none" ? (
                     <div
-                      className="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-[#d5e0ea]"
+                      className="mt-4 h-2 w-full min-w-36 max-w-md overflow-hidden rounded-full bg-[var(--border)]"
                       role="progressbar"
                       aria-valuenow={Math.round(progressRatio * 100)}
                       aria-valuemin={0}
@@ -426,7 +429,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                       data-testid="meeting-sitzungsmodus-timer-progress"
                     >
                       <div
-                        className="h-full rounded-full bg-[var(--sce-primary)] motion-safe:transition-[width] duration-300"
+                        className={`h-full rounded-full motion-safe:transition-[width] duration-300 ${presentation.kind === "warning" ? "bg-amber-700" : ["final","expired","overtime"].includes(presentation.kind) ? "bg-red-700" : "bg-[var(--sce-primary)]"}`}
                         style={{ width: `${Math.round(progressRatio * 100)}%` }}
                       />
                     </div>
@@ -553,7 +556,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                 />
 
                 <MotionSafe
-                  className="border-t border-[var(--border)]/60 pt-4 space-y-2"
+                  className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4 space-y-2"
                   data-testid="meeting-sitzungsmodus-topic-continue"
                 >
                   {notesBlocked ? <p role="status" className="text-xs text-[var(--text-2)]">Notizen speichern, bevor das Traktandum gewechselt oder abgeschlossen wird.</p> : null}
@@ -592,7 +595,8 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                       }}
                       data-testid="meeting-sitzungsmodus-mark-discussed-continue"
                     >
-                      {discussedPending ? "Wird gespeichert…" : isFinalTopic ? "Besprochen & zur Übersicht" : "Besprochen & weiter →"}
+                      {discussedPending ? "Wird gespeichert…" : isFinalTopic ? "Besprochen & zur Übersicht" : "Besprochen & weiter"}
+                      {!discussedPending && <ArrowRight size={16} aria-hidden/>}
                     </button>
                   </div>
                   
@@ -655,10 +659,16 @@ function AgendaSidebar({
 
 }: AgendaSidebarProps) {
   return (
-    <nav aria-label="Traktanden" className="space-y-2" data-testid="meeting-sitzungsmodus-agenda-sidebar">
-      <p className="text-xs font-semibold text-[var(--text-2)]">
-        Traktanden · {topicCount}
-      </p>
+    <nav aria-label="Traktanden" className="space-y-3" data-testid="meeting-sitzungsmodus-agenda-sidebar">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--text-2)]">
+          <span>Traktanden · {topicCount}</span>
+          <span className="tabular-nums">{orderedItems.filter(row=>agendaById.get(row.id)?.status === "DISCUSSED").length}/{topicCount}</span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]" aria-hidden>
+          <div className="h-full rounded-full bg-[var(--sce-primary)]" style={{width:(topicCount ? 100*orderedItems.filter(row=>agendaById.get(row.id)?.status === "DISCUSSED").length/topicCount : 0)+"%"}}/>
+        </div>
+      </div>
       <ul className="space-y-0.5">
         {orderedItems.map((row) => {
           const item = agendaById.get(row.id);
@@ -669,10 +679,10 @@ function AgendaSidebar({
             <li key={row.id}>
               <button
                 type="button"
-                className={`relative w-full rounded-md border py-2 pl-2.5 pr-2 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#99501F] ${
+                className={`relative w-full min-h-14 rounded-xl border py-2.5 pl-3 pr-2 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] ${
                   isActive
-                    ? "border-[color-mix(in_srgb,#99501F_28%,var(--border))] bg-white"
-                    : "border-transparent bg-transparent hover:bg-white/70"
+                    ? "border-[var(--sce-primary)]/30 bg-[var(--surface)]"
+                    : "border-transparent bg-transparent hover:bg-[var(--surface)]"
                 }`}
                 disabled={navigationDisabled}
                 onClick={() => onSelectTopic(row.id)}
@@ -680,12 +690,12 @@ function AgendaSidebar({
                 aria-current={isActive ? "step" : undefined}
               >
                 <span
-                  className={`absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-full ${isActive ? "bg-[#99501F]" : "bg-transparent"}`}
+                  className={`absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-full ${isActive ? "bg-[var(--sce-primary)]" : "bg-transparent"}`}
                   aria-hidden
                 />
                 <div className="flex items-start gap-2">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-[11px] font-semibold tabular-nums text-[var(--muted)]">
-                    {discussed ? <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden /> : String(row.position).padStart(2, "0")}
+                    {discussed ? <CheckCircle2 className="h-4 w-4 text-emerald-700" data-icon-tone="inherit" aria-hidden /> : String(row.position).padStart(2, "0")}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium leading-snug text-[var(--foreground)] [overflow-wrap:anywhere]">

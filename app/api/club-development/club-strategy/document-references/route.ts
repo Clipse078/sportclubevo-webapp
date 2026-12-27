@@ -56,20 +56,25 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const documentId = typeof body?.documentId === "string" ? body.documentId.trim() : "";
   const kind = body?.kind as ClubStrategyDocumentKind;
-  if (!documentId || !VALID_KINDS.has(kind)) {
-    return NextResponse.json({ error: "documentId und kind sind erforderlich." }, { status: 400 });
+  const clubStrategyId = typeof body?.clubStrategyId === "string" ? body.clubStrategyId.trim() : "";
+  const workspaceDocumentVersionId = typeof body?.workspaceDocumentVersionId === "string" ? body.workspaceDocumentVersionId.trim() : "";
+  if (!clubStrategyId || !documentId || !workspaceDocumentVersionId || !VALID_KINDS.has(kind)) {
+    return NextResponse.json({ error: "Strategie, Dokument, Version und Kategorie sind erforderlich." }, { status: 400 });
   }
 
   try {
     await linkClubStrategyDocument(access.context.actor, access.context.actorUserId, {
-      kind,
+      clubStrategyId, kind,
       documentId,
-      workspaceDocumentVersionId: body?.workspaceDocumentVersionId,
+      workspaceDocumentVersionId,
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (error instanceof Error && error.message === "STRATEGY_NOT_FOUND") {
+      return NextResponse.json({ error: "Strategie nicht gefunden." }, { status: 404 });
     }
     if (error instanceof Error && error.message === "DOCUMENT_FORBIDDEN") {
       return NextResponse.json({ error: "Dokument nicht verfügbar." }, { status: 403 });
@@ -83,12 +88,13 @@ export async function DELETE(request: NextRequest) {
   if (!access.ok) return access.response;
 
   const referenceId = request.nextUrl.searchParams.get("referenceId")?.trim() ?? "";
-  if (!referenceId) {
-    return NextResponse.json({ error: "referenceId ist erforderlich." }, { status: 400 });
+  const clubStrategyId = request.nextUrl.searchParams.get("clubStrategyId")?.trim() ?? "";
+  if (!referenceId || !clubStrategyId) {
+    return NextResponse.json({ error: "Strategie und Verknüpfung sind erforderlich." }, { status: 400 });
   }
 
   try {
-    await unlinkClubStrategyDocument(access.context.actor, access.context.actorUserId, referenceId);
+    await unlinkClubStrategyDocument(access.context.actor, access.context.actorUserId, referenceId, clubStrategyId);
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {

@@ -1,3 +1,4 @@
+import {auth} from "@/auth";
 import {writeAuditRecord} from "@/lib/audit/audit-record";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
@@ -150,6 +151,56 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   } catch (error) {
     console.error("Update target failed:", error);
     return NextResponse.json({ error: "Ziel konnte nicht aktualisiert werden." }, { status: 500 });
+  }
+}
+
+/** A single-field edit must not clear unrelated fields from the full PUT form. */
+export async function PATCH(request: NextRequest, { params }: RouteContext) {
+  const session = await auth();
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (session.user.isImpersonating) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const access = await requireStrategicApiContext([PERMISSIONS.TARGETS_MANAGE]);
+  if (!access.ok) return access.response;
+  const { id } = await params;
+  const { actor, tenantId } = access.context;
+  const guard = await requireTargetAccess({ actor, id, access: "write" });
+  if (!guard.ok) return guard.response;
+  const body = await request.json().catch(() => null);
+  const field = body?.field;
+  const before = body?.before;
+  const value = body?.value;
+  if (!["title", "description", "status"].includes(field) ||
+      !(typeof before === "string" || (field === "description" && before === null)) ||
+      !(typeof value === "string" || (field === "description" && value === null)) ||
+      (field === "title" && (!value?.trim() || value.length > 180)) ||
+      (field === "description" && typeof value === "string" && value.length > 20000) ||
+      (field === "status" && !Object.values(TargetStatus).includes(value))) {
+    return NextResponse.json({ error: "Ungültige Änderung." }, { status: 400 });
+  }
+  const next = field === "status" ? value : value?.trim() || null;
+  const select = { id: true, title: true, description: true, status: true } as const;
+  try {
+    const target = await prisma.$transaction(async tx => {
+      const current = await tx.target.findFirst({ where: { id, tenantId }, select });
+      if (!current || current[field as "title" | "description" | "status"] !== before) return null;
+      const data = field === "title" ? { title: next as string } :
+        field === "description" ? { description: next } : { status: next as TargetStatus };
+      const updated = await tx.target.update({ where: { id, tenantId }, data, select });
+      await writeAuditRecord(tx, {
+        actorUserId: actor.userId, tenantId, moduleKey: "targets", entityType: "Target", entityId: id,
+        action: "UPDATE",
+        beforeJson: { [field]: field === "description" ? "previous" : before },
+        afterJson: { [field]: field === "description" ? "changed" : next },
+      });
+      return updated;
+    }, { isolationLevel: "Serializable" });
+    if (!target) return NextResponse.json({ error: "Das Ziel wurde inzwischen geändert. Bitte neu laden." }, { status: 409 });
+    return NextResponse.json({ target });
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2034") {
+      return NextResponse.json({ error: "Das Ziel wurde inzwischen geändert. Bitte neu laden." }, { status: 409 });
+    }
+    return NextResponse.json({ error: "Änderung konnte nicht gespeichert werden. Bitte erneut versuchen." }, { status: 500 });
   }
 }
 

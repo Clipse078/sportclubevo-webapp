@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { StrategyTargetOverview } from "@/lib/club-development/strategy-overview";
-import DevelopmentTree from "../DevelopmentTree";
+import DevelopmentTree, { TaskList } from "../DevelopmentTree";
 
 const { refresh, request } = vi.hoisted(() => ({ refresh: vi.fn(), request: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -15,7 +15,7 @@ function goal(id: string, title: string, status: string): StrategyTargetOverview
   return {
     id, title, status, createdAt: "2026-12-01T00:00:00Z", publicReference: null,
     responsibleLabel: null, orgUnitLabel: null, outcomeProgressPercent: null,
-    linkedInitiativeCount: 0, deliveryProgressPercent: null, deliveryProgressCaption: "",
+    linkedInitiativeCount: 0, deliveryProgressPercent: null, deliveryProgressCaption: "", deliveryProgressCount: {completed:0,total:3},
     linkedClubStrategyId: "synthetic-strategy", linkedClubStrategyTitle: "Synthetic strategy",
     outcomeProgressUnknownReason: null, deliveryProgressUnknownReason: null, metrics: [],
   };
@@ -25,9 +25,9 @@ const groups = [{
   progress: "1/2 Ziele",
   goals: [goal("goal-a", "Synthetic goal A", "ACTIVE"), goal("goal-b", "Synthetic goal B", "COMPLETED")],
 }];
-function tree(manage: boolean) {
+function tree(manage: boolean, readTasks = false) {
   return <DevelopmentTree groups={groups} independent={[]} detail manage={manage} canAssign={manage}
-    readTasks={false} editTasks={false} options={[]} zone="Europe/Zurich"
+    readTasks={readTasks} editTasks={false} options={[]} zone="Europe/Zurich"
     storageKey="synthetic-tenant:synthetic-user" />;
 }
 
@@ -44,7 +44,7 @@ describe("Consolidated strategy detail hierarchy", () => {
     expect(screen.getAllByText("Synthetic goal B")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Synthetic goal A" }).getAttribute("href")).toContain("/vereinsleitung/targets/goal-a");
     expect(screen.getByText("Aktiv")).toBeInTheDocument();
-    expect(screen.getByText("Erreicht")).toBeInTheDocument();
+    expect(screen.getByText("Abgeschlossen")).toBeInTheDocument();
     expect(screen.queryByText("Synthetic strategy")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Ziel hinzufügen|Reihenfolge ändern|löschen/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -65,5 +65,41 @@ describe("Consolidated strategy detail hierarchy", () => {
     expect(request).toHaveBeenCalledWith("/api/targets", expect.objectContaining({
       method: "POST", body: JSON.stringify({ title: "Synthetic new goal", strategyId: "synthetic-strategy" }),
     }));
+  });
+});
+
+describe("Compact rows and direct status", () => {
+  it("exposes authoritatively supplied task counts only for task readers", () => {
+    const view = render(tree(false, true));
+    expect(screen.getAllByText("0/3 Aufgaben")).toHaveLength(2);
+    view.rerender(tree(false));
+    expect(screen.queryByText("0/3 Aufgaben")).not.toBeInTheDocument();
+  });
+
+  it("updates a goal through a focused, conflict-aware PATCH", async () => {
+    request.mockResolvedValue({ ok: true, json: async () => ({target:{status:"PAUSED"}}) });
+    render(tree(true));
+    const control = screen.getByRole("combobox", {name:"Status · Synthetic goal A"});
+    fireEvent.change(control, {target:{value:"PAUSED"}});
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(request).toHaveBeenCalledWith("/api/targets/goal-a", expect.objectContaining({
+      method:"PATCH", body:JSON.stringify({field:"status",before:"ACTIVE",value:"PAUSED"})
+    }));
+    expect(control).toHaveValue("PAUSED");
+  });
+
+  it("keeps the last authorised server list without a redundant mount fetch and has real task navigation", () => {
+    render(<TaskList id="goal-a" edit initial={[{id:"task-a",title:"Sample task",status:"OPEN",statusLabel:"Offen",responsibleLabel:null,href:"/dashboard/aufgaben/task-a"}]}
+      create returnTo="/vereinsleitung/targets/goal-a"/>);
+    expect(screen.getByRole("link",{name:"Sample task"})).toHaveAttribute("href","/dashboard/aufgaben/task-a?returnTo=%2Fvereinsleitung%2Ftargets%2Fgoal-a");
+    expect(screen.getByRole("button",{name:"Aufgabe hinzufügen"})).toBeVisible();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("keeps quick create available if an expanded goal task fetch fails", async () => {
+    request.mockResolvedValue({ok:false});
+    render(<TaskList id="goal-a" edit create/>);
+    await waitFor(()=>expect(screen.getByRole("alert")).toHaveTextContent("Aufgaben konnten nicht geladen werden"));
+    expect(screen.getByRole("button",{name:"Aufgabe hinzufügen"})).toBeVisible();
   });
 });

@@ -42,7 +42,7 @@ export function TaskPriorityIconLabel({
   const Icon = visual.Icon;
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)} data-priority={priority}>
-      <Icon strokeWidth={2.7} className={cn("h-3.5 w-3.5 shrink-0", visual.className, iconClassName)} aria-hidden />
+      <Icon data-icon-tone="inherit" strokeWidth={2.7} className={cn("h-3.5 w-3.5 shrink-0", visual.className, iconClassName)} aria-hidden />
       {showLabel ? <span className={cn("text-sm", visual.className)}>{visual.label}</span> : null}
     </span>
   );

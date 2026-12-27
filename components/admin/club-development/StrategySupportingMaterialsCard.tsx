@@ -12,14 +12,12 @@ import {
 type Props = {
   meetingCount: number;
   decisionCount: number;
-  documentCount: number;
   children: ReactNode;
 };
 
 export default function StrategySupportingMaterialsCard({
   meetingCount,
   decisionCount,
-  documentCount,
   children,
 }: Props) {
   const [expanded, setExpanded] = useState(false);
@@ -27,7 +25,7 @@ export default function StrategySupportingMaterialsCard({
   const summary = CD_STRATEGY_AUTHORING_COPY.supportingCollapsedSummary(
     meetingCount,
     decisionCount,
-    documentCount,
+    0,
   );
 
   return (
@@ -47,7 +45,7 @@ export default function StrategySupportingMaterialsCard({
           />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-[var(--foreground)]">
-              {CD_STRATEGY_AUTHORING_COPY.supportingHeading}
+              {CD_STRATEGY_AUTHORING_COPY.meetingLinksHeading}
             </p>
             <p className="mt-0.5 text-xs text-[var(--muted)]" data-testid="strategy-supporting-summary">
               {summary}

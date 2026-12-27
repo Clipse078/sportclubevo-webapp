@@ -12,8 +12,14 @@ describe("guided meeting capture UX", () => {
   it("uses copper primary for Sitzungsmodus summary action", () => {
     const header = read("components/admin/meetings/workspace/MeetingWorkspaceHeader.tsx");
     expect(header).toContain("MEETING_SITZUNGSMODUS_PRIMARY_ACTION_CLASS");
-    expect(read("lib/meetings/meeting-sitzungsmodus-primary-action-styles.ts")).toContain("#99501F");
+    expect(read("lib/meetings/meeting-sitzungsmodus-primary-action-styles.ts")).toContain("var(--sce-color-accent-primary)");
     expect(header).toContain("Play");
+  });
+
+  it("uses tenant-aware primary actions for carry-over and semantic attendance", () => {
+    expect(read("components/admin/meetings/workspace/meetingWorkspaceFieldClasses.ts")).toContain("var(--sce-color-accent-primary)");
+    expect(read("components/admin/meetings/workspace/meetingWorkspaceFieldClasses.ts")).not.toContain("#0b4aa2");
+    expect(read("components/admin/meetings/workspace/MeetingWorkspaceSections.tsx")).toContain("MEETING_ATTENDANCE_TONE[p.status]");
   });
 
   it("uses copper primary for Sitzungsmodus Protokollnotizen save", () => {

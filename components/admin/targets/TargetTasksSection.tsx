@@ -2,7 +2,7 @@
 
 
 
-import { TaskList } from "@/components/admin/club-development/DevelopmentTree";
+import { CompletionCount, TaskList } from "@/components/admin/club-development/DevelopmentTree";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { TargetConnectedTaskRow } from "@/lib/club-development/target-connected-tasks";
@@ -22,6 +22,7 @@ type Props = {
   showCreatedBanner?: boolean;
   deliveryProgressCaption?: string | null;
   deliveryProgressPercent?: number | null;
+  deliveryProgressCount?: {completed:number;total:number};
 };
 
 export default function TargetTasksSection({
@@ -30,6 +31,8 @@ export default function TargetTasksSection({
   tasks,
   canCreate,
   showCreatedBanner = false,
+  returnTo,
+  deliveryProgressCount,
   deliveryProgressCaption = null,
   deliveryProgressPercent = null,
 }: Props) {
@@ -43,7 +46,8 @@ export default function TargetTasksSection({
           className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
           data-testid="target-aufgabenfortschritt-header"
         >
-          {deliveryProgressCaption ? (
+          {deliveryProgressCount && <CompletionCount count={deliveryProgressCount}/>}
+          {deliveryProgressCaption && !deliveryProgressCount ? (
             <div className="min-w-0 sm:max-w-md sm:flex-1" data-testid="target-aufgabenfortschritt">
               <StrategyProgressIndicator
                 variant="compact"
@@ -100,7 +104,7 @@ export default function TargetTasksSection({
         </div>
       ) : null}
 
-      <TaskList id={targetId} initial={tasks} edit={canCreate} create={!createOpen}/>
+      <TaskList id={targetId} initial={tasks} edit={canCreate} create={!createOpen} returnTo={returnTo}/>
     </Section>
   );
 }

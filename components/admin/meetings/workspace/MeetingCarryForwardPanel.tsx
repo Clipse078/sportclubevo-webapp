@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, ArrowDownToLine, RefreshCw } from "lucide-react";
 import { SceExpandablePanel } from "@/components/sce/page/SceExpandablePanel";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { CarryForwardEligibleItem, CarryForwardSourceType } from "@/lib/meetings/meeting-carry-forward";
@@ -96,6 +96,7 @@ export function MeetingCarryForwardPanel({ meetingId, canManage, onApplied }: Pr
   }
 
   if (!canManage) return null;
+  const selectableCount = items.filter(item => item.sourceType !== "ACTION_OPEN").length;
 
   return (
     <SceExpandablePanel
@@ -103,6 +104,7 @@ export function MeetingCarryForwardPanel({ meetingId, canManage, onApplied }: Pr
       summary={
         <span className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
           Offene Themen übernehmen
+          {!loading && selectableCount > 0 && <span className="rounded-full bg-[var(--surface-2)] px-2 py-1 text-xs font-medium text-[var(--text-2)]">{selectableCount}</span>}
         </span>
       }
     >
@@ -152,26 +154,23 @@ export function MeetingCarryForwardPanel({ meetingId, canManage, onApplied }: Pr
             ))}
           </ul>
         )}
-        <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
           <button
             type="button"
             className={workspacePrimaryButtonClass}
             disabled={pending || selected.size === 0}
             onClick={applySelected}
           >
-            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            <span className="ml-1">Übernehmen</span>
+            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowDownToLine size={16} aria-hidden/>}
+            <span>{selected.size ? selected.size + " übernehmen" : "Übernehmen"}</span>
           </button>
           <button type="button" className={workspaceGhostButtonClass} disabled={loading || pending} onClick={() => void load()}>
-            Aktualisieren
+            <RefreshCw size={15} aria-hidden data-icon-tone="inherit" className="mr-1"/> Aktualisieren
           </button>
         </div>
-        <p className="text-[11px] text-[var(--muted)]">
-          Wählen Sie explizit die Quellpunkte aus sichtbaren Vorsitzungen. Beschlüsse werden nicht automatisch
-          zurückgestellt. Offene Traktanden werden verknüpft kopiert; offene Aufgaben werden diesem Sitzungskontext
-          zugeordnet (ohne Duplikat). Offene Massnahmen früherer Sitzungen erscheinen hier nur zur Orientierung und
-          werden nicht automatisch übernommen.
-        </p>
+        {items.length > 0 && <p className="text-xs leading-relaxed text-[var(--text-2)]">
+          Wählen Sie die offenen Traktanden oder Aufgaben aus. Aufgaben werden verknüpft, nicht dupliziert; Beschlüsse und Massnahmen werden nicht automatisch übernommen.
+        </p>}
       </div>
     </SceExpandablePanel>
   );

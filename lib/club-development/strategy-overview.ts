@@ -62,6 +62,7 @@ export type StrategyTargetOverview = {
   linkedInitiativeCount: number;
   deliveryProgressPercent: number | null;
   deliveryProgressCaption: string;
+  deliveryProgressCount?: { completed: number; total: number };
   linkedClubStrategyId: string | null;
   linkedClubStrategyTitle: string | null;
   outcomeProgressUnknownReason: string | null;
@@ -275,6 +276,8 @@ export async function loadStrategyOverview(
       linkedInitiativeCount: initiativeIds.size,
       deliveryProgressPercent,
       deliveryProgressCaption,
+      deliveryProgressCount: actor.permissionKeys.some(key => key === "tasks.view" || key === "tasks.manage")
+        ? { completed: delivery.completedCount, total: delivery.totalCount } : undefined,
       linkedClubStrategyId: focusMeta?.linkedClubStrategyId ?? null,
       linkedClubStrategyTitle: focusMeta?.linkedClubStrategyTitle ?? null,
       outcomeProgressUnknownReason: describeOutcomeProgressUnknown(target.metrics),

@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  auth: vi.fn(),
   requireStrategicApiContext: vi.fn(),
   requireTargetAccess: vi.fn(),
   targetUpdate: vi.fn(),
@@ -14,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   syncTargetMetricsForTarget: vi.fn(),
   logAuditEvent: vi.fn(),
 }));
+
+vi.mock("@/auth", () => ({ auth: mocks.auth }));
 
 vi.mock("@/lib/permissions/require-strategic-api-context", () => ({
   requireStrategicApiContext: mocks.requireStrategicApiContext,
@@ -34,14 +37,14 @@ vi.mock("@/lib/audit/audit-log", () => ({
 // Deliberately expose no global mutation methods. Every goal, metric and audit
 // write must run on the same transaction client, never the top-level Prisma.
 const tx = {
-  target: { findUniqueOrThrow: mocks.targetFind, update: mocks.targetUpdate },
+  target: { findUniqueOrThrow: mocks.targetFind, findFirst: mocks.targetFind, update: mocks.targetUpdate },
   auditLog: { create: mocks.auditCreate },
 };
 vi.mock("@/lib/db/prisma", () => ({
   prisma: { $transaction: mocks.transaction },
 }));
 
-import { PUT } from "../route";
+import { PUT, PATCH } from "../route";
 
 const TARGET_ID = "target-test-ziel-1";
 
@@ -176,5 +179,49 @@ describe("PUT /api/targets/[id] metrics persistence", () => {
     const res = await PUT(makePutRequest({ metrics: [] }), { params: Promise.resolve({ id: TARGET_ID }) });
     expect(res.status).toBe(404);
     expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+});
+describe("PATCH /api/targets/[id] inline field edits", () => {
+  const patch = (body: unknown) => PATCH(new NextRequest("http://localhost/api/targets/" + TARGET_ID, {
+    method: "PATCH", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body),
+  }), {params: Promise.resolve({id:TARGET_ID})});
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.auth.mockResolvedValue({user:{id:"user-1",isImpersonating:false}});
+    mocks.requireStrategicApiContext.mockResolvedValue({ok:true,context:{actor:{userId:"user-1"},tenantId:"tenant-1"}});
+    mocks.requireTargetAccess.mockResolvedValue({ok:true,entity:{id:TARGET_ID}});
+    mocks.transaction.mockImplementation(async operation=>operation(tx));
+    mocks.targetFind.mockResolvedValue({id:TARGET_ID,title:"Ziel",status:"ACTIVE",description:"old private text"});
+    mocks.targetUpdate.mockImplementation(async ({data})=>({...data,id:TARGET_ID}));
+    mocks.auditCreate.mockResolvedValue({});
+  });
+
+  it("changes just the authorized field in its tenant, with redacted audit", async () => {
+    const response = await patch({field:"description",before:"old private text",value:"new private text"});
+    expect(response.status).toBe(200);
+    expect(mocks.targetUpdate).toHaveBeenCalledWith(expect.objectContaining({where:{id:TARGET_ID,tenantId:"tenant-1"},data:{description:"new private text"}}));
+    expect(mocks.syncTargetMetricsForTarget).not.toHaveBeenCalled();
+    expect(JSON.stringify(mocks.auditCreate.mock.calls)).not.toContain("private text");
+    expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function),{isolationLevel:"Serializable"});
+  });
+  it("rejects stale data without writes", async () => {
+    expect((await patch({field:"description",before:"stale",value:"new"})).status).toBe(409);
+    expect(mocks.targetUpdate).not.toHaveBeenCalled();
+  });
+  it("rejects unrelated field edits before transaction", async () => {
+    expect((await patch({field:"tenantId",before:"tenant-1",value:"tenant-2"})).status).toBe(400);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+  it("blocks impersonating and denied actors", async () => {
+    mocks.auth.mockResolvedValueOnce({user:{id:"user-1",isImpersonating:true}});
+    expect((await patch({field:"title",before:"Ziel",value:"Neu"})).status).toBe(403);
+    mocks.requireTargetAccess.mockResolvedValueOnce({ok:false,response:NextResponse.json({error:"Forbidden"},{status:403})});
+    expect((await patch({field:"title",before:"Ziel",value:"Neu"})).status).toBe(403);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+  it("does not signal success on an audit failure", async () => {
+    mocks.auditCreate.mockRejectedValueOnce(new Error("audit failed"));
+    expect((await patch({field:"title",before:"Ziel",value:"Neu"})).status).toBe(500);
   });
 });

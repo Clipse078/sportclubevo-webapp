@@ -380,10 +380,17 @@ export default function StrategyAuthoringPanel({
           </div>
         )}
       </section>
+      <StrategyDocumentReferencesSection
+        key={strategyId ?? "new-strategy"}
+        references={documentReferences}
+        clubStrategyId={strategyId}
+        canManage={canManage}
+        editing={canManage}
+        onReferencesChanged={handleDocumentReferencesChanged}
+      />
       <StrategySupportingMaterialsCard
         meetingCount={supportingCounts.meetings}
         decisionCount={supportingCounts.decisions}
-        documentCount={supportingCounts.documents}
       >
         <StrategyAssociationLinkEditor
           initialMeetingRefs={entityRefsFromAuthoring(initial.meetingRefs)}
@@ -395,13 +402,6 @@ export default function StrategyAuthoringPanel({
           editing={editing && canManage}
           compact
           onAssociationsSaved={handleAssociationsSaved}
-        />
-        <StrategyDocumentReferencesSection
-          references={documentReferences}
-          canManage={canManage}
-          editing={editing && canManage}
-          compact
-          onReferencesChanged={handleDocumentReferencesChanged}
         />
       </StrategySupportingMaterialsCard>
     </div>

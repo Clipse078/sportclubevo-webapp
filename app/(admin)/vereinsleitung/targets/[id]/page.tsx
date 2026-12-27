@@ -1,6 +1,6 @@
 import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
 import DevelopmentHistory from "@/components/admin/club-development/DevelopmentHistory";
-import { sceStatusTone } from "@/lib/design-system/status-tone";
+import { GoalStatus, GoalTextField } from "@/components/admin/club-development/DevelopmentGoalFields";
 import Link from "next/link";
 import {
   VEREINSLEITUNG_INNER_ROW_CLASS,
@@ -36,9 +36,7 @@ import TargetMetricsEmptyState from "@/components/admin/targets/TargetMetricsEmp
 import { CD_TARGET_COPY } from "@/lib/club-development/product-copy";
 import {
   TARGET_CATEGORY_LABELS,
-  TARGET_STATUS_BADGE_CLASSES,
   formatTargetPeriodLabel,
-  formatTargetStatusLabel,
 } from "@/lib/targets/target-presentation";
 import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
 import Section from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
@@ -89,20 +87,17 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
       permission: PERMISSIONS.TARGETS_DELETE,
       tenantId,
     });
-    canManageTarget = actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE);
+    canManageTarget = actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE) && !session.user.isImpersonating;
   }
 
-  const statusLabel = formatTargetStatusLabel(target.status);
-  const statusClasses =
-    TARGET_STATUS_BADGE_CLASSES[target.status as keyof typeof TARGET_STATUS_BADGE_CLASSES] ??
-    TARGET_STATUS_BADGE_CLASSES.DRAFT;
   const categoryLabel = TARGET_CATEGORY_LABELS[target.category] ?? target.category;
   const periodDisplay = formatTargetPeriodLabel(target.period, target.periodLabel);
   const orgUnitId = parseOrgEinheitQuery(qp);
   const detailReturnTo = buildZielDetailHref(id, orgUnitId);
+  const canReadTargetTasks = actor.permissionKeys.some(key => key === PERMISSIONS.TASKS_VIEW || key === PERMISSIONS.TASKS_MANAGE);
   const canCreateTargetTasks =
     actor.permissionKeys.includes(PERMISSIONS.TARGETS_VIEW) &&
-    actor.permissionKeys.includes(PERMISSIONS.TASKS_MANAGE);
+    actor.permissionKeys.includes(PERMISSIONS.TASKS_MANAGE) && !session.user.isImpersonating;
   const [{connectedTasks, targetDelivery}, creatorDisplayName, strategies, tenantRow] =
     await Promise.all([
     loadTargetTaskOverview(actor, id, detailReturnTo),
@@ -182,9 +177,9 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
       <div className="grid min-w-0 gap-6 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
         <div className="min-w-0 space-y-4">
           <Section title="Beschreibung">
-            <p className="whitespace-pre-wrap text-sm">{target.description || "Noch keine Beschreibung"}</p>
+            <GoalTextField id={id} field="description" value={target.description} editable={canManageTarget}/>
           </Section>
-          <TargetTasksSection
+          {canReadTargetTasks && <TargetTasksSection
             targetId={id}
             targetTitle={target.title}
             tasks={connectedTasks}
@@ -194,7 +189,8 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             showCreatedBanner={showCreatedBanner}
             deliveryProgressCaption={targetDeliveryCaption}
             deliveryProgressPercent={targetDeliveryPercent}
-          />
+            deliveryProgressCount={ {completed:targetDelivery.completedCount,total:targetDelivery.totalCount} }
+          />}
           {tenantId && <Section title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={id}/></Section>}
           <section className={VEREINSLEITUNG_PANEL_CLASS}>
             <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -283,11 +279,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
               <div>
                 <dt className="text-xs text-slate-400 mb-1">{CD_TARGET_COPY.targetStatusLabel}</dt>
                 <dd>
-                  <span data-sce-status-tone={sceStatusTone(statusLabel)}
-                    className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusClasses}`}
-                  >
-                    {statusLabel}
-                  </span>
+                  <GoalStatus id={id} title={target.title} status={target.status} editable={canManageTarget}/>
                 </dd>
               </div>
 
@@ -348,13 +340,13 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             {canDelete && <div className="mt-5 border-t border-[var(--border)] pt-4"><TargetDeleteButton targetId={id} targetTitle={target.title} /></div>}
           </Section>
 
-          <section className={VEREINSLEITUNG_PANEL_CLASS}>
-            <div className="mb-4 flex items-center gap-2">
+          <details open={target.requiresFourEyeReview || target.reviewStage !== "DRAFT" ? true : undefined} className={VEREINSLEITUNG_PANEL_CLASS}>
+            <summary className="mb-4 flex cursor-pointer items-center gap-2">
               <ProductDomainSceIcon name="roles-access" size={16} className="h-4 w-4 text-slate-400" />
               <h3 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--text-2)]">
                 {CD_TARGET_COPY.governanceSection}
               </h3>
-            </div>
+            </summary>
 
             <div className="space-y-3">
               <div>
@@ -379,7 +371,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                 />
               </div>
             </div>
-          </section>
+          </details>
 
           {target.metrics.length > 0 ? (
             <section className={VEREINSLEITUNG_PANEL_CLASS}>
@@ -402,7 +394,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             </section>
           ) : null}
 
-          <TargetLinksPanel targetId={id} linkedMeetingRefsRaw={target.linkedMeetingRefs} />
+          <details className="rounded-xl border border-[var(--border)] p-3"><summary className="cursor-pointer text-sm font-medium">Sitzungsverknüpfungen</summary><div className="mt-3"><TargetLinksPanel targetId={id} linkedMeetingRefsRaw={target.linkedMeetingRefs} /></div></details>
         </aside>
       </div>
       </DetailPagePattern>

@@ -171,6 +171,7 @@ export type ClubStrategyListItemDto = {
   goalAchievementCaption: string;
   deliveryProgressPercent: number;
   deliveryProgressCaption: string;
+  deliveryProgressCount?: { completed: number; total: number };
 };
 
 export type ListClubStrategiesOptions = {
@@ -350,6 +351,8 @@ export async function listClubStrategies(
       goalAchievementCaption: formatGoalAchievementCountLabel(goalAchievement),
       deliveryProgressPercent: delivery.percent,
       deliveryProgressCaption: formatProgressCountLabel(delivery),
+      deliveryProgressCount: !options.skipDelivery && actor.permissionKeys.some(key => key === "tasks.view" || key === "tasks.manage")
+        ? { completed: delivery.completedCount, total: delivery.totalCount } : undefined,
     });
   }
   return items;
@@ -1055,11 +1058,13 @@ export async function unlinkClubStrategyDocument(
   actor: ActorContext,
   actorUserId: string,
   referenceId: string,
+  clubStrategyId: string,
 ): Promise<void> {
   if (!canManageClubStrategy(actor) || !actor.tenantId) throw new Error("FORBIDDEN");
-  await prisma.clubStrategyDocumentReference.deleteMany({
-    where: { id: referenceId, tenantId: actor.tenantId },
+  const removed = await prisma.clubStrategyDocumentReference.deleteMany({
+    where: { id: referenceId, tenantId: actor.tenantId, clubStrategyId },
   });
+  if (!removed.count) return;
   void logAuditEvent({
     actorUserId,
     module: "targets",

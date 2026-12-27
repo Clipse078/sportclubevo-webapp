@@ -1,4 +1,5 @@
 "use client";
+import { MEETING_ATTENDANCE_TONE } from "@/lib/meetings/meeting-protocol-labels";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
@@ -869,7 +870,7 @@ export function MeetingParticipantsSection({
             {showReplies && <span className="col-span-full font-semibold text-[var(--foreground)]">Anwesenheit vor Ort</span>}
             {attendance.map(([status, label]) => {
               const count = items.filter(p => p.status === status).length;
-              return count ? <span key={status}><strong className="text-[var(--foreground)]">{count}</strong> {label}</span> : null;
+              return count ? <span key={status} data-sce-status-tone={MEETING_ATTENDANCE_TONE[status as Participant["status"]]} className="inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-1 font-medium"><strong>{count}</strong> {label}</span> : null;
             })}
           </p> : null}
           {active !== "ALL" && <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
@@ -900,6 +901,7 @@ export function MeetingParticipantsSection({
                     {showReplies && <span>Anwesenheit</span>}
                   <select
                     aria-label={`Anwesenheit von ${p.name}`}
+                    data-sce-status-tone={MEETING_ATTENDANCE_TONE[p.status]}
                     className="min-h-11 max-w-full shrink-0 @max-[23rem]:w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
                     value={p.status}
                     disabled={pending}
@@ -909,7 +911,7 @@ export function MeetingParticipantsSection({
                   </select>
                   </label>
                 ) : (
-                  <span data-sce-status-tone={sceStatusTone(MEETING_PARTICIPANT_STATUS_LABEL[p.status])} className="shrink-0 text-sm text-[var(--text-2)]">{MEETING_PARTICIPANT_STATUS_LABEL[p.status]}</span>
+                  <span data-sce-status-tone={MEETING_ATTENDANCE_TONE[p.status]} className="shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold">{MEETING_PARTICIPANT_STATUS_LABEL[p.status]}</span>
                 )}
                     {showReplies && !accepted && active === "PROPOSE" && matches(p,"PROPOSE") && (
                       review === p.id ? <div className="w-full space-y-2 rounded-xl bg-[var(--sce-sand)] p-3 text-sm">

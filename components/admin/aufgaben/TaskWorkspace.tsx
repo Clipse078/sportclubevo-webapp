@@ -799,14 +799,16 @@ export function TaskWorkspacePanel({
 
       <TaskWorkspaceAssociationsSection associations={associations} />
 
-      <TaskDocumentReferencesSection
-        taskId={task.id}
-        references={documentReferences}
-        canLink={capabilities.canLinkDocuments}
-      />
-
       </div>
       </SceClubDevelopmentSectionShell>
+
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <TaskDocumentReferencesSection
+          taskId={task.id}
+          references={documentReferences}
+          canLink={capabilities.canLinkDocuments}
+        />
+      </div>
 
       <div>
         <TaskActivitySection
