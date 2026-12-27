@@ -76,6 +76,8 @@ case "$1" in
       'app/api/tenant/roles/[id]/members' \
       app/api/branding/sport-profile/__tests__/route.test.ts \
       app/api/membership-categories/__tests__/route.test.ts \
+      components/admin/facilities/__tests__/FacilitySportIcons.test.tsx \
+      components/admin/meetings/__tests__/MeetingLocationGlyph.test.tsx \
       components/admin/branding/__tests__/SportProfileSettingsForm.test.tsx
     ;;
   club-development-regression)

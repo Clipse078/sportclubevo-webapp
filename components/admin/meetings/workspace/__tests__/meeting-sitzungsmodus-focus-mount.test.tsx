@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
   MeetingAgendaTimerProvider,
   useMeetingAgendaTimer,
@@ -108,6 +108,7 @@ describe("Sitzungsmodus focus mount regression (layout composition)", () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.unstubAllGlobals();
     document.documentElement.removeAttribute("data-meeting-sitzungsmodus-focus");
   });

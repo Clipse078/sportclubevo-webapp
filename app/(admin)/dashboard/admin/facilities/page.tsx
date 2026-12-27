@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { hasPermission } from "@/lib/permissions/has-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { getActiveTenant } from "@/lib/tenants/active-tenant";
+import { knownTenantSport } from "@/lib/tenant-runtime/sport-profile";
 import { getFacilitiesForTenant } from "@/lib/facilities/queries";
 import { diagnoseTenantFacilityIntegrity } from "@/lib/facilities/facility-integrity-diagnosis";
 import FacilitiesAdminPanel from "@/components/admin/facilities/FacilitiesAdminPanel";
@@ -25,17 +27,13 @@ export default async function FacilitiesPage() {
   const canManage = hasPermission(session, PERMISSIONS.FACILITIES_MANAGE);
   const canDelete = hasPermission(session, PERMISSIONS.FACILITIES_DELETE);
 
-  let facilities: Awaited<ReturnType<typeof getFacilitiesForTenant>> = [];
-  try {
-    facilities = await getFacilitiesForTenant(tenantId);
-  } catch {
-    facilities = [];
-  }
-
-  const [dressingRoomPresets, operationalDurationPolicy] = await Promise.all([
+  const [facilities, dressingRoomPresets, operationalDurationPolicy, tenant] = await Promise.all([
+    getFacilitiesForTenant(tenantId).catch(() => []),
     getTenantDressingRoomOccupancyPresets(tenantId),
     getTenantOperationalDurationPolicy(tenantId),
+    getActiveTenant(),
   ]);
+  const sportProfile = knownTenantSport(tenant?.id === tenantId ? tenant.sportCategory : null);
 
   const integrityFindings = diagnoseTenantFacilityIntegrity(
     facilities.map((f) => ({
@@ -77,6 +75,7 @@ export default async function FacilitiesPage() {
               canManage={canManage}
               canDelete={canDelete}
               tenantId={tenantId}
+              sportProfile={sportProfile}
             />
             <details className="rounded-xl border border-[var(--border)] p-4">
               <summary className="cursor-pointer font-semibold">Zeiten und Garderobenvorgaben</summary>

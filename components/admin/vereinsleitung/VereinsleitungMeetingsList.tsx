@@ -10,13 +10,14 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "@/components/sce/navigation/IntentLink";
 import { useLinkStatus } from "next/link";
-import { ChevronRight, Clock3, Edit, MapPin } from "lucide-react";
+import { ChevronRight, Clock3, Edit } from "lucide-react";
+import { MeetingLocationGlyph } from "@/components/admin/meetings/MeetingLocationGlyph";
 import ReviewStageBadge from "@/components/admin/shared/ReviewStageBadge";
 import VisibilityScopeBadge from "@/components/admin/shared/VisibilityScopeBadge";
 import { Badge } from "@/components/ui";
 import { SCE_CD_RECORD_ROW_CLASS } from "@/components/admin/club-development/sce-club-development-surface-styles";
 import type { MeetingListItem } from "@/lib/meetings/queries";
-import { formatMeetingLocationDisplay } from "@/lib/meetings/meeting-presence-location";
+import { formatMeetingPresenceLabel, parseMeetingLocation } from "@/lib/meetings/meeting-presence-location";
 import { formatDateShort, formatTime, type TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 
 const STATUS_LABELS: Record<MeetingListItem["status"], string> = {
@@ -81,6 +82,7 @@ export default function VereinsleitungMeetingsList({
         const dateLabel = formatDateShort(meeting.meetingDate, fmtCfg);
         const timeLabel = formatTime(meeting.meetingDate, fmtCfg);
         const meetingLabel = `${meeting.title} · ${dateLabel}, ${timeLabel} Uhr`;
+        const presence = parseMeetingLocation(meeting.location);
         const durationLabel = formatPlannedDuration(meeting.plannedDurationMin);
 
         return (
@@ -132,8 +134,8 @@ export default function VereinsleitungMeetingsList({
 
                     {meeting.location ? (
                       <span className="inline-flex max-w-full items-center gap-1 text-[var(--muted)]">
-                        <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                        <span className="min-w-0 [overflow-wrap:anywhere]">{formatMeetingLocationDisplay(meeting.location)}</span>
+                        <MeetingLocationGlyph presence={presence} />
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{formatMeetingPresenceLabel(presence)}</span>
                       </span>
                     ) : null}
                   </div>

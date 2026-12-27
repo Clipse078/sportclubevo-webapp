@@ -4,7 +4,7 @@ import { knownTenantSport } from "@/lib/tenant-runtime/sport-profile";
 
 export function SportVenueGlyph({ sport, size = 22 }: { sport: string | null; size?: number }) {
   const category = knownTenantSport(sport);
-  if (category === "FOOTBALL") return <PitchGlyph size={size} className="shrink-0 [--sce-ink:var(--sce-pitch-line,#0a6a57)]" />;
+  if (category === "FOOTBALL") return <PitchGlyph size={size} className="shrink-0 text-[var(--sce-pitch-line,#0a6a57)] [--sce-ink:var(--sce-pitch-line,#0a6a57)]" />;
   if (category === "BASKETBALL") {
     return (
       <svg data-sce-sport-icon="basketball-court" width={size} height={size} viewBox="0 0 24 24" fill="none"

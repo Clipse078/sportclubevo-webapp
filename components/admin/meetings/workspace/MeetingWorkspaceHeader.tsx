@@ -4,7 +4,8 @@ import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
-import { Loader2, MapPin, Play } from "lucide-react";
+import { Loader2, Play } from "lucide-react";
+import { MeetingLocationGlyph } from "../MeetingLocationGlyph";
 import { MEETING_SITZUNGSMODUS_PRIMARY_ACTION_CLASS } from "@/lib/meetings/meeting-sitzungsmodus-primary-action-styles";
 import { SceDateTile } from "@/components/design-system/date";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
@@ -21,7 +22,7 @@ import {
 import { shouldOfferGuidedSitzungsmodusSummary } from "@/lib/meetings/sitzungsmodus/meeting-guided-summary-action";
 import { protocolReviewStageStatusLabel } from "@/lib/meetings/meeting-approval-presentation";
 import {
-  formatMeetingLocationDisplay,
+  formatMeetingPresenceLabel,
   parseMeetingLocation,
 } from "@/lib/meetings/meeting-presence-location";
 
@@ -71,7 +72,7 @@ export default function MeetingWorkspaceHeader({
   const [lifecycleLoading, setLifecycleLoading] = useState(false);
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const presence = parseMeetingLocation(meeting.location);
-  const presenceLabel = formatMeetingLocationDisplay(meeting.location);
+  const presenceLabel = formatMeetingPresenceLabel(presence);
 
   const lifecycle = getMeetingLifecyclePresentation({
     status: meeting.status ?? "PLANNED",
@@ -207,7 +208,7 @@ export default function MeetingWorkspaceHeader({
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-2)]">
             <li className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden />
+                <MeetingLocationGlyph presence={presence} />
                 {presenceLabel}
               </span>
               {presence.onlineUrl ? (

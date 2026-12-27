@@ -2,6 +2,8 @@
 import { ReviewBar } from "@/components/admin/shared/AdminReview";
 import { matchesText } from "@/lib/admin/review";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
+import { SportVenueGlyph } from "@/components/design-system/icons/SportProfileGlyph";
+import type { TenantSportCategory } from "@/lib/tenant-runtime/sport-profile";
 
 import { useId, useRef, useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -52,6 +54,7 @@ type Props = {
   canManage: boolean;
   canDelete: boolean;
   tenantId: string;
+  sportProfile?: TenantSportCategory | null;
 };
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -260,7 +263,7 @@ function FacilityActionsMenu({
         ref={anchorRef}
         type="button"
         aria-label={`Aktionen für ${label}`}
-        className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+        className="inline-grid size-11 shrink-0 place-items-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
         onClick={() => setOpen((v) => !v)}
       >
         <MoreHorizontal className="h-4 w-4" />
@@ -332,6 +335,7 @@ type ResourceImpact = {
 function ResourceItem({
   facilityId,
   resource,
+  sportProfile,
   canManage,
   canDelete,
   onUpdate,
@@ -340,6 +344,7 @@ function ResourceItem({
 }: {
   facilityId: string;
   resource: ResourceRow;
+  sportProfile: TenantSportCategory | null;
   canManage: boolean;
   canDelete: boolean;
   onUpdate: (updated: ResourceRow) => void;
@@ -355,6 +360,7 @@ function ResourceItem({
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const isArchived = resource.status === "ARCHIVED";
+  const isField = resource.type === "FULL_PITCH" || resource.type === "HALF_PITCH";
 
   async function openDeleteDialog() {
     setShowDeleteDialog(true);
@@ -423,7 +429,7 @@ function ResourceItem({
       data-testid="facility-resource-row"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <ProductDomainSceIcon name="facility" size={12} className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
+        <SportVenueGlyph sport={isField ? sportProfile : null} size={16} />
         <div className="min-w-0">
           {editingName ? (
             <InlineEditForm
@@ -543,6 +549,7 @@ function facilityMatches(facility: FacilityRow, query: string) {
 function FacilityCard({
   query,
   facility,
+  sportProfile,
   canManage,
   canDelete,
   onUpdate,
@@ -551,6 +558,7 @@ function FacilityCard({
 }: {
   query: string;
   facility: FacilityRow;
+  sportProfile: TenantSportCategory | null;
   canManage: boolean;
   canDelete: boolean;
   onUpdate: (updated: FacilityRow) => void;
@@ -570,6 +578,7 @@ function FacilityCard({
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const isArchived = facility.status === "ARCHIVED";
+  const resourceCount = facility.resources.filter(resource => resource.status !== "ARCHIVED").length;
 
   async function openDeleteDialog() {
     setShowDeleteDialog(true);
@@ -634,7 +643,7 @@ function FacilityCard({
         <button
           type="button" aria-label={facility.name + " · Ressourcen"} aria-expanded={expanded}
           onClick={() => query ? setClosedSearch(expanded ? query : "") : setOpen(!open)}
-          className="grid h-10 w-10 shrink-0 place-items-center text-[var(--text-2)]"
+          className="grid size-11 shrink-0 place-items-center text-[var(--text-2)]"
         >
           {expanded ? (
             <ChevronDown className="h-4 w-4" />
@@ -643,7 +652,7 @@ function FacilityCard({
           )}
         </button>
 
-        <ProductDomainSceIcon name="org-unit" size={16} className="h-4 w-4 shrink-0 text-[var(--blue)]" />
+        <SportVenueGlyph sport={facility.type === "PITCH" ? sportProfile : null} size={18} />
 
         <div className="min-w-0 flex-1">
           {editingName ? (
@@ -664,7 +673,7 @@ function FacilityCard({
                 {facility.name}
               </span>
               <span className="text-[11px] text-[var(--muted)]">
-                {FACILITY_TYPE_LABELS[facility.type]} · {facility.resources.filter((r) => r.status !== "ARCHIVED").length} Ressourcen
+                {FACILITY_TYPE_LABELS[facility.type]} · {resourceCount} {resourceCount === 1 ? "Ressource" : "Ressourcen"}
               </span>
               {isArchived ? (
                 <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
@@ -703,6 +712,7 @@ function FacilityCard({
                 <ResourceItem
                   facilityId={facility.id}
                   resource={resource}
+                  sportProfile={sportProfile}
                   canManage={canManage}
                   canDelete={canDelete}
                   onUpdate={updateResource}
@@ -811,6 +821,7 @@ function FacilityCard({
 
 export default function FacilitiesAdminPanel({
   initialFacilities,
+  sportProfile = null,
   canManage,
   canDelete,
 }: Props) {
@@ -866,7 +877,7 @@ export default function FacilitiesAdminPanel({
         onRefresh={handleRefresh}
       />
 
-      {facilities.length > 0 && <ReviewBar label="Anlage, Ressource oder Code suchen"
+      {facilities.length > 0 && <ReviewBar label="Anlage, Ressource, Code"
         query={query} setQuery={setQuery} filter={filter} defaultFilter="active" setFilter={setFilter} count={visible.size}
         options={[
           ["all", "Alle Anlagen", facilities.length], ["active", "Aktiv", active.length],
@@ -891,6 +902,7 @@ export default function FacilitiesAdminPanel({
             <div key={facility.id} hidden={!visible.has(facility.id)}>
             <FacilityCard query={query.trim()}
               facility={facility}
+              sportProfile={sportProfile}
               canManage={canManage}
               canDelete={canDelete}
               onUpdate={updateFacility}
