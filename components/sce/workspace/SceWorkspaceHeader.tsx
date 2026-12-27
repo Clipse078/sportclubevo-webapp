@@ -7,6 +7,8 @@ import { SCE_WORKSPACE_HEADER_ACTIONS_CLASS } from "@/lib/design-system/sce-resp
 export type SceWorkspaceHeaderProps = {
   eyebrow?: ReactNode;
   title: string;
+  /** Replaces the default h1 with an interactive heading that owns its semantics. */
+  heading?: ReactNode;
   leading?: ReactNode;
   identityDetails?: ReactNode;
   description?: string;
@@ -25,6 +27,7 @@ export type SceWorkspaceHeaderProps = {
 export function SceWorkspaceHeader({
   eyebrow,
   title,
+  heading,
   leading,
   identityDetails,
   description,
@@ -48,12 +51,13 @@ export function SceWorkspaceHeader({
         {leading||identityDetails?<div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-5 lg:basis-72">
           {leading}
           <div className="min-w-0 flex-1">
-            <PageHeader eyebrow={eyebrow} title={title} description={description} badge={badge} className="mb-0" descriptionTestId={descriptionTestId}/>
+            <PageHeader eyebrow={eyebrow} title={title} heading={heading} description={description} badge={badge} className="mb-0" descriptionTestId={descriptionTestId}/>
             {identityDetails?<div className="mt-2 min-w-0">{identityDetails}</div>:null}
           </div>
         </div>:<PageHeader
           eyebrow={eyebrow}
           title={title}
+          heading={heading}
           description={description}
           badge={badge}
           className={cn("mb-0", hasActions && "flex-1 lg:basis-72")}

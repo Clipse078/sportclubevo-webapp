@@ -941,7 +941,12 @@ export async function updateTask(
   }
 
   const data: Prisma.TaskUpdateInput = {};
-  if (input.title !== undefined) data.title = normalizeTitle(input.title);
+  const expectedTitle = input.title !== undefined ? input.expectedTitle : undefined;
+  const titleConflict = "Der Aufgabentitel wurde inzwischen geändert. Bitte neu laden.";
+  if (input.title !== undefined) {
+    if (expectedTitle !== undefined && existing.title !== expectedTitle) throw new TaskValidationError(titleConflict);
+    data.title = normalizeTitle(input.title);
+  }
   if (input.description !== undefined) {
     data.description = normalizeTaskDescriptionInput(input.description);
   }
@@ -1026,14 +1031,16 @@ export async function updateTask(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
-    // Recheck at write time so a concurrent board move cannot be overwritten.
+    // Compare edited fields at write time to preserve concurrent changes.
     const row = await tx.task.update({
-      where: { id: existing.id, tenantId: ctx.tenantId, status: expectedStatus },
+      where: { id: existing.id, tenantId: ctx.tenantId, status: expectedStatus, title: expectedTitle },
       data,
       include: TASK_INCLUDE,
     }).catch((error: unknown) => {
-      if (expectedStatus !== undefined && error && typeof error === "object" &&
-          "code" in error && error.code === "P2025") throw new TaskStatusConflictError();
+      if (error && typeof error === "object" && "code" in error && error.code === "P2025") {
+        if (expectedTitle !== undefined) throw new TaskValidationError(titleConflict);
+        if (expectedStatus !== undefined) throw new TaskStatusConflictError();
+      }
       throw error;
     });
 

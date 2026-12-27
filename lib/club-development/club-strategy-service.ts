@@ -752,6 +752,7 @@ export async function loadClubStrategyAuthoring(
 }
 
 export type UpsertClubStrategyInput = {
+  expectedTitle?: string | null;
   clubStrategyId?: string | null;
   title?: string | null;
   situationText?: string | null;
@@ -780,6 +781,9 @@ export async function upsertClubStrategyAuthoring(
   }
   const tenantId = actor.tenantId;
 
+  if (input.expectedTitle !== undefined && !input.clubStrategyId?.trim()) {
+    throw new Error("STRATEGY_NOT_FOUND");
+  }
   const strategyId = await resolveManagedClubStrategyId(actor, actorUserId, input.clubStrategyId);
 
   const before = await prisma.clubStrategy.findUnique({
@@ -849,6 +853,9 @@ export async function upsertClubStrategyAuthoring(
   const updated=await prisma.$transaction(async tx=>{
     const select={id:true,title:true,situationText:true,alignmentText:true,periodLabel:true,periodStartsAt:true,periodEndsAt:true,nextReviewAt:true,responsiblePersonId:true,contentRevision:true} as const;
     const previous=await tx.clubStrategy.findUniqueOrThrow({where:{id:strategyId,tenantId},select});
+    if (input.expectedTitle !== undefined && previous.title !== input.expectedTitle) {
+      throw new Error("STRATEGY_TITLE_CONFLICT");
+    }
     const next=await tx.clubStrategy.update({where:{id:strategyId,tenantId},data,select});
     const {situationText,alignmentText,...oldFields}=previous;
     const {situationText:newSituation,alignmentText:newAlignment,...newFields}=next;

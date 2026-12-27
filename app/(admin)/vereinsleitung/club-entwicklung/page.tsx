@@ -1,4 +1,5 @@
 import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
+import { StrategyHeading } from "@/components/admin/club-development/DevelopmentGoalFields";
 import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
 import DetailSection from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
 import { DetailPagePattern } from "@/components/ui/patterns";
@@ -193,10 +194,12 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
           options={orgUnitOptions} zone={common.timeZone} storageKey={tenantId+":"+userId} focus={targetId??query.fokus}/>);
       const group = groups[0];
       if (strategyId && authoring && group) {
+        const canEditStrategy = common.canManageTargets && !session.user.isImpersonating;
         return <PageShell fullWidth>
           <DetailPagePattern
             eyebrow={<DevelopmentTicket kind="Strategie" reference={group.publicReference}/>}
             title={group.title}
+            heading={canEditStrategy ? <StrategyHeading key={strategyId} id={strategyId} title={group.title} storedTitle={authoring.title} /> : undefined}
             breadcrumbs={[{label:"Vereinsleitung",href:"/vereinsleitung"},{label:"Vereinsentwicklung",href:"/vereinsleitung/club-entwicklung"},{label:"Strategie"}]}
             headerActions={<a className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]" href="/vereinsleitung/club-entwicklung">← Zurück zur Übersicht</a>}
           >
@@ -204,7 +207,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
               <div className="min-w-0 space-y-4">
                 <DetailSection title="Beschreibung">
                   <StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
-          authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions} orgUnitOptions={orgUnitOptions}/>
+          canManageTargets={canEditStrategy} titleInHeading={canEditStrategy} authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions} orgUnitOptions={orgUnitOptions}/>
                 </DetailSection>
                 <DetailSection title="Ziele">{hierarchy}</DetailSection>
                 <DetailSection title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={strategyId} strategy/></DetailSection>

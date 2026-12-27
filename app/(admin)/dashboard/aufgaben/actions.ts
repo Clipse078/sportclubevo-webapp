@@ -688,17 +688,19 @@ export async function updateAufgabeContextAction(
 export async function updateAufgabeTitleAction(
   formData: FormData,
 ): Promise<AufgabenActionResult> {
-  const ctx = await getTaskServiceContext();
+  const ctx = await getTaskServiceContext("own-account");
   if (!ctx) return { ok: false, message: "Nicht angemeldet." };
 
   try {
     const taskId = formData.get("taskId");
     const title = formData.get("title");
+    const before = formData.get("before");
     if (typeof taskId !== "string" || !taskId.trim()) {
       return { ok: false, message: "Aufgabe fehlt." };
     }
     await updateTask(ctx, taskId.trim(), {
       title: typeof title === "string" ? title : "",
+      ...(typeof before === "string" && { expectedTitle: before }),
     });
     revalidateTaskPaths(taskId.trim());
     return { ok: true };

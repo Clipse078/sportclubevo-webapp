@@ -29,7 +29,7 @@ export async function buildTaskServiceContextForActor(
   };
 }
 
-export async function getTaskServiceContext(): Promise<TaskServiceContext | null> {
+export async function getTaskServiceContext(mode?: "own-account"): Promise<TaskServiceContext | null> {
   const session = await auth();
   const tenantId = session?.user?.activeTenantId;
   const userId = session?.user?.id;
@@ -37,6 +37,12 @@ export async function getTaskServiceContext(): Promise<TaskServiceContext | null
   if (!session?.user || !tenantId || !userId) {
     return null;
   }
+
+  if (mode === "own-account" && (
+    session.user.isImpersonating ||
+    (session.user.effectiveUserId && session.user.effectiveUserId !== userId) ||
+    (session.user.actorUserId && session.user.actorUserId !== userId)
+  )) return null;
 
   return buildTaskServiceContextForActor(userId, tenantId);
 }

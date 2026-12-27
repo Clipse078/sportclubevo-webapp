@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { auth } from "@/auth";
 import {
   loadClubStrategyAuthoring,
   upsertClubStrategyAuthoring,
@@ -47,5 +49,48 @@ export async function PUT(request: NextRequest) {
     }
     console.error("club-strategy PUT failed", error);
     return NextResponse.json({ error: "Speichern fehlgeschlagen." }, { status: 500 });
+  }
+}
+
+const titleEditInput = z.strictObject({
+  clubStrategyId: z.string().trim().min(1).max(128),
+  before: z.string().max(20_000).nullable(),
+  title: z.string().trim().min(1).max(180),
+});
+
+export async function PATCH(request: NextRequest) {
+  const session = await auth();
+  const user = session?.user;
+  if (!user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (user.isImpersonating || (user.effectiveUserId && user.effectiveUserId !== user.id) ||
+      (user.actorUserId && user.actorUserId !== user.id)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const access = await requireStrategicApiContext([PERMISSIONS.TARGETS_MANAGE]);
+  if (!access.ok) return access.response;
+  if (access.context.actorUserId !== user.id || access.context.tenantId !== user.activeTenantId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const parsed = titleEditInput.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Ungültiger Strategietitel." }, { status: 400 });
+
+  const { clubStrategyId, before, title } = parsed.data;
+  try {
+    await upsertClubStrategyAuthoring(access.context.actor, access.context.actorUserId, {
+      clubStrategyId, title, expectedTitle: before,
+    });
+    return NextResponse.json({ title });
+  } catch (error) {
+    if (error instanceof Error && error.message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (error instanceof Error && error.message === "STRATEGY_NOT_FOUND") {
+      return NextResponse.json({ error: "Strategie nicht gefunden." }, { status: 404 });
+    }
+    if ((error instanceof Error && error.message === "STRATEGY_TITLE_CONFLICT") ||
+        (error && typeof error === "object" && "code" in error && error.code === "P2034")) {
+      return NextResponse.json({ error: "Der Strategietitel wurde inzwischen geändert. Bitte neu laden." }, { status: 409 });
+    }
+    return NextResponse.json({ error: "Der Titel konnte nicht gespeichert werden." }, { status: 500 });
   }
 }

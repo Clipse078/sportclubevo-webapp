@@ -18,6 +18,7 @@ import type { TaskOrgUnitPickerOption } from "@/lib/tasks/task-org-options";
 
 type Props = {
   goalGroups?: GoalStrategy[];
+  titleInHeading?: boolean;
   embedded?: "strategie" | "ziele";
   permissionKeys: string[];
   hasPlanningAccess: boolean;
@@ -41,6 +42,7 @@ const ZieleWorkspacePanel = dynamic(() => import("./ZieleWorkspacePanel"));
 
 export default function StrategieUndZieleWorkspaceClient({
   embedded,
+  titleInHeading,
   goalGroups,
   permissionKeys,
   hasPlanningAccess,
@@ -84,6 +86,7 @@ export default function StrategieUndZieleWorkspaceClient({
           authoring ? (
             <StrategyAuthoringPanel
               initial={authoring}
+              titleInHeading={titleInHeading}
               strategyProgress={
                 strategies.find((row) => row.id === selectedStrategyId) ?? null
               }

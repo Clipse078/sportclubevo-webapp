@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
+import { EditableRecordHeading } from "@/components/sce/workspace/EditableRecordHeading";
 import type { TargetStatus } from "@prisma/client";
 import { formatTargetStatusLabel, TARGET_STATUS_LABELS } from "@/lib/targets/target-presentation";
+import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import s from "./DevelopmentTree.module.css";
 
@@ -23,6 +25,35 @@ async function saveField(id: string, field: Field, before: string | null, value:
     throw new Error("Speicherbestätigung fehlt. Bitte neu laden.");
   }
   return saved as string | null;
+}
+
+export function GoalHeading({ id, title }: { id: string; title: string }) {
+  return (
+    <EditableRecordHeading title={title} label="Zieltitel" maxLength={180} onSave={async (before, next) => {
+      const saved = await saveField(id, "title", before, next);
+      if (saved === null) throw new Error("Speicherbestätigung fehlt. Bitte neu laden.");
+      return saved;
+    }} />
+  );
+}
+
+export function StrategyHeading({ id, title, storedTitle }: {
+  id: string; title: string; storedTitle: string | null;
+}) {
+  return (
+    <EditableRecordHeading title={title} storedTitle={storedTitle} label="Strategietitel" maxLength={180}
+      onSave={async (before, next) => {
+        const result = await clubDevelopmentFetchJson<{ title: string }>("/api/club-development/club-strategy", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ clubStrategyId: id, before, title: next }),
+        });
+        if (!result.ok) throw new Error(result.message);
+        if (typeof result.data?.title !== "string") throw new Error("Speicherbestätigung fehlt. Bitte neu laden.");
+        return result.data.title;
+      }}
+    />
+  );
 }
 
 export function GoalStatus({ id, title, status, editable }: {

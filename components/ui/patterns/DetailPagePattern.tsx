@@ -11,6 +11,8 @@ export type DetailPagePatternProps = {
   eyebrow?: ReactNode;
   /** Primary page title (record name, document title, etc.). */
   title: string;
+  /** Replaces the default h1 with an interactive heading that owns its semantics. */
+  heading?: ReactNode;
   /** Optional supporting description. */
   description?: string;
   /** Optional badge rendered inline after the title (e.g. status pill). */
@@ -86,6 +88,7 @@ export type DetailPagePatternProps = {
 export function DetailPagePattern({
   eyebrow,
   title,
+  heading,
   description,
   headerBadge,
   headerLeading,
@@ -108,6 +111,7 @@ export function DetailPagePattern({
       header={{
         eyebrow,
         title,
+        heading,
         description,
         badge: headerBadge,
         leading: headerLeading,

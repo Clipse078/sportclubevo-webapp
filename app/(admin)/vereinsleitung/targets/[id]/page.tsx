@@ -1,6 +1,6 @@
 import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
 import DevelopmentHistory from "@/components/admin/club-development/DevelopmentHistory";
-import { GoalStatus, GoalTextField } from "@/components/admin/club-development/DevelopmentGoalFields";
+import { GoalHeading, GoalStatus, GoalTextField } from "@/components/admin/club-development/DevelopmentGoalFields";
 import Link from "next/link";
 import {
   VEREINSLEITUNG_INNER_ROW_CLASS,
@@ -145,6 +145,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
       <DetailPagePattern
         eyebrow={<DevelopmentTicket kind="Ziel" reference={targetPublicReference} testId="target-detail-public-reference"/>}
         title={target.title}
+        heading={canManageTarget ? <GoalHeading key={id} id={id} title={target.title} /> : undefined}
         breadcrumbs={[
           { label: "Vereinsleitung", href: "/vereinsleitung" },
           { label: "Vereinsentwicklung", href: "/vereinsleitung/club-entwicklung" },
@@ -162,10 +163,10 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             </Link>
             {canManageTarget && <Link
               href={`/vereinsleitung/targets/${id}/edit`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--sce-color-accent-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--sce-color-accent-hover)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-medium hover:bg-[var(--surface-2)]"
             >
               <Edit className="h-4 w-4" />
-              Bearbeiten
+              Weitere Einstellungen
             </Link>}
           </div>
         }

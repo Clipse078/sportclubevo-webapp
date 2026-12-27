@@ -11,7 +11,6 @@ import {
   useRef,
   useState,
   useTransition,
-  type KeyboardEvent,
 } from "react";
 import type { TaskContextType, TaskStatus } from "@prisma/client";
 import {
@@ -71,88 +70,28 @@ import { CD_TASK_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
 import { PageShell } from "@/components/ui/page";
 import { DetailPagePattern } from "@/components/ui/patterns";
+import { EditableRecordHeading } from "@/components/sce/workspace/EditableRecordHeading";
 import { TaskDeleteControl } from "./TaskDeleteControl";
 import SceClubDevelopmentSectionShell from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
 import VereinsentwicklungTaskStatusControl from "@/components/admin/club-development/VereinsentwicklungTaskStatusControl";
 
-function InlineTitle({
-  task,
-  canEdit,
-}: {
-  task: TaskDto;
-  canEdit: boolean;
-}) {
-  const router = useRouter();
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(task.title);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+const drawerTitleClass = "text-lg font-semibold leading-snug [overflow-wrap:anywhere] text-[var(--foreground)]";
 
-  function save() {
-    if (!canEdit || pending) return;
-    setError(null);
-    startTransition(async () => {
-      const fd = new FormData();
-      fd.set("taskId", task.id);
-      fd.set("title", value);
-      const result = await updateAufgabeTitleAction(fd);
-      if (result.ok) {
-        setEditing(false);
-        router.refresh();
-      } else {
-        setError(result.message);
-      }
-    });
-  }
-
-  if (!canEdit) {
-    return (
-      <h1 className="text-lg font-semibold leading-snug text-[var(--foreground)]">
-        {task.title}
-      </h1>
-    );
-  }
-
-  if (!editing) {
-    return (
-      <button
-        type="button"
-        className="text-left text-lg font-semibold leading-snug [overflow-wrap:anywhere] text-[var(--foreground)] hover:text-[var(--sce-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
-        onClick={() => {
-          setValue(task.title);
-          setEditing(true);
-        }}
-        data-testid="task-workspace-title"
-      >
-        {task.title}
-      </button>
-    );
-  }
-
+function InlineTitle({ task, canEdit, page = false }: { task: TaskDto; canEdit: boolean; page?: boolean }) {
+  if (!canEdit) return <h1 className={drawerTitleClass}>{task.title}</h1>;
   return (
-    <div className="space-y-1">
-      <input
-        className="fca-input w-full text-lg font-semibold"
-        value={value}
-        autoFocus
-        disabled={pending}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            save();
-          }
-          if (e.key === "Escape") {
-            e.preventDefault();
-            setValue(task.title);
-            setEditing(false);
-          }
-        }}
-        onBlur={save}
-        data-testid="task-workspace-title-input"
-      />
-      {error ? <p className="text-xs text-red-300">{error}</p> : null}
-    </div>
+    <EditableRecordHeading title={task.title} label="Aufgabentitel" maxLength={500}
+      className={page ? undefined : drawerTitleClass} testId="task-workspace-title"
+      onSave={async (before, title) => {
+        const data = new FormData();
+        data.set("taskId", task.id);
+        data.set("title", title);
+        data.set("before", before ?? task.title);
+        const result = await updateAufgabeTitleAction(data);
+        if (!result.ok) throw new Error(result.message);
+        return title;
+      }}
+    />
   );
 }
 
@@ -1024,6 +963,7 @@ export function TaskWorkspacePanel({
         <DetailPagePattern
           eyebrow={<DevelopmentTicket kind="Aufgabe" reference={task.publicReference} testId="task-workspace-public-reference"/>}
           title={task.title}
+          heading={capabilities.canEditTitle ? <InlineTitle key={task.id} task={task} canEdit page /> : undefined}
           summary={parentTask ? (
                 <p className="text-sm text-[var(--muted)]">
                   Übergeordnete Aufgabe:{" "}
@@ -1128,7 +1068,7 @@ export function TaskWorkspacePanel({
                 </button>
               </p>
             ) : null}
-            <InlineTitle task={task} canEdit={capabilities.canEditTitle} />
+            <InlineTitle key={task.id} task={task} canEdit={capabilities.canEditTitle} />
           </div>
           <div className="min-w-0 justify-self-start">{headerStatus}</div>
         </div>

@@ -6,6 +6,8 @@ type PageHeaderProps = {
   eyebrow?: ReactNode;
   /** Primary page title — required. */
   title: string;
+  /** Replaces the default h1 with an interactive heading that owns its semantics. */
+  heading?: ReactNode;
   /** Optional supporting description shown below the title. */
   description?: string;
   /**
@@ -36,6 +38,7 @@ type PageHeaderProps = {
 export function PageHeader({
   eyebrow,
   title,
+  heading,
   description,
   badge,
   className,
@@ -50,9 +53,9 @@ export function PageHeader({
       )}
 
       <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-        <h1 className="sce-type-page-title min-w-0 break-words [overflow-wrap:anywhere]">
-          {title}
-        </h1>
+        {heading ?? (
+          <h1 className="sce-type-page-title min-w-0 break-words [overflow-wrap:anywhere]">{title}</h1>
+        )}
         {badge}
       </div>
 

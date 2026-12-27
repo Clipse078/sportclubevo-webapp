@@ -40,6 +40,7 @@ import {
 
 type Props = {
   initial: ClubStrategyAuthoringDto;
+  titleInHeading?: boolean;
   strategyProgress: Pick<
     ClubStrategyListItemDto,
     | "publicReference"
@@ -84,6 +85,7 @@ function narrativeSnapshot(dto: ClubStrategyAuthoringDto) {
 
 export default function StrategyAuthoringPanel({
   initial,
+  titleInHeading = false,
   canManage,
   availableMeetings,
   availableDecisions,
@@ -209,7 +211,7 @@ export default function StrategyAuthoringPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...strategyPayloadId,
-          title: strategyTitle,
+          ...(!titleInHeading && { title: strategyTitle }),
           situationText,
           alignmentText,
           responsiblePersonId: responsiblePerson?.id ?? null,
@@ -295,9 +297,11 @@ export default function StrategyAuthoringPanel({
             />
             )}
             <details className="text-sm">
-              <summary className="min-h-10 cursor-pointer py-2 text-[var(--sce-primary)]">Titel, Verantwortung und Zeitraum</summary>
+              <summary className="min-h-10 cursor-pointer py-2 text-[var(--sce-primary)]">
+                {titleInHeading ? "Verantwortung und Zeitraum" : "Titel, Verantwortung und Zeitraum"}
+              </summary>
               <div className="space-y-3">
-            <label className="block text-sm">
+            {!titleInHeading && <label className="block text-sm">
               <span className="mb-1 block text-xs text-[var(--muted)]">Titel</span>
               <input
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-sm"
@@ -305,7 +309,7 @@ export default function StrategyAuthoringPanel({
                 onChange={(e) => setStrategyTitle(e.target.value)}
                 data-testid="strategy-title-input"
               />
-            </label>
+            </label>}
             <ClubStrategyOrgUnitScopePicker
               options={orgUnitOptions}
               selectedScope={orgScope}
@@ -375,7 +379,7 @@ export default function StrategyAuthoringPanel({
             {canManage && <button type="button" data-testid="strategy-edit-toggle"
               className="inline-flex min-h-10 items-center gap-2 text-[var(--sce-primary)] hover:underline"
               onClick={() => { setSaveSuccess(false); setSaveError(null); setEditing(true); }}>
-              <Pencil size={15} aria-hidden/>{empty && !initial.alignmentText ? "Beschreibung hinzufügen" : "Bearbeiten"}
+              <Pencil size={15} aria-hidden/>{empty && !initial.alignmentText ? "Beschreibung hinzufügen" : "Beschreibung bearbeiten"}
             </button>}
           </div>
         )}

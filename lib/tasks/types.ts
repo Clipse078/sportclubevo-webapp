@@ -108,6 +108,7 @@ export type CreateSubtaskInput = {
 
 export type UpdateTaskInput = {
   title?: string;
+  expectedTitle?: string;
   description?: string | null;
   priority?: TaskPriority;
   dueAt?: Date | null;

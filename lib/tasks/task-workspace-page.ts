@@ -90,7 +90,10 @@ export async function loadTaskWorkspacePageData(taskId: string, searchParams: Re
 
     return {
       kind: "ok" as const,
-      bundle,
+      bundle: session?.user && !session.user.isImpersonating &&
+        (!session.user.effectiveUserId || session.user.effectiveUserId === currentUserId) &&
+        (!session.user.actorUserId || session.user.actorUserId === currentUserId)
+        ? bundle : { ...bundle, capabilities: { ...bundle.capabilities, canEditTitle: false } },
       assigneeOptions,
       orgUnitOptions,
       orgUnitDisplayLabel,
