@@ -33,3 +33,24 @@ test("revocation and membership deactivation are observed by the next read",asyn
  await db.tenantMembership.updateMany({where:{tenantId:"a",userId:"valid"},data:{isActive:false}});
  expect(await loadConsentDispatchOperator(db,owner("valid"))).toBeNull();
 });
+
+test("signed-in consent permission is separate from worker criteria and checked in mutation snapshot",async()=>{
+ const {loadConsentSessionActor}=await import("../../lib/consent/session-record-access");
+ const user={id:"valid"};
+ // Set the exact inactive/denied fixture independent of earlier test order.
+ await db.tenantMembership.updateMany({where:{tenantId:"a",userId:"valid"},data:{isActive:false}});
+ const denial=await db.userPermissionOverride.findFirst({where:{tenantId:"a",userId:"valid",permissionId:P.CONSENT_LINK_ISSUE}});
+ if(!denial)await db.userPermissionOverride.create({data:{tenantId:"a",userId:"valid",permissionId:P.CONSENT_LINK_ISSUE,effect:"DENY"}});
+ expect(await loadConsentSessionActor(db,"a",user,[P.PEOPLE_VIEW])).toBeNull();
+ await db.tenantMembership.updateMany({where:{tenantId:"a",userId:"valid"},data:{isActive:true}});
+ expect(await loadConsentSessionActor(db,"a",user,[P.PEOPLE_VIEW])).toEqual({tenantId:"a",actorPersonId:"person-valid"});
+ expect(await loadConsentSessionActor(db,"a",user,[P.CONSENT_LINK_ISSUE])).toBeNull();
+ expect(await loadConsentSessionActor(db,"a",{id:"scoped"},[P.PEOPLE_VIEW])).toBeNull();
+ expect(await loadConsentSessionActor(db,"b",user,[P.PEOPLE_VIEW])).toBeNull();
+ expect(await loadConsentSessionActor(db,"a",{...user,isImpersonating:true},[P.PEOPLE_VIEW])).toBeNull();
+ await db.$transaction(async tx=>{
+  expect(await loadConsentSessionActor(tx,"a",user,[P.PEOPLE_VIEW])).not.toBeNull();
+  await tx.userPermissionOverride.create({data:{tenantId:"a",userId:"valid",permissionId:P.PEOPLE_VIEW,effect:"DENY"}});
+  expect(await loadConsentSessionActor(tx,"a",user,[P.PEOPLE_VIEW])).toBeNull();
+ });
+});

@@ -1,3 +1,4 @@
+import {requireCurrentConsentAccess} from "./write-service";
 import {consentCampaignQueueFingerprint,validateConsentCampaignKey} from "./campaign-queue-review";
 import type {PrismaClient} from "@prisma/client";
 import {randomUUID} from "node:crypto";
@@ -7,6 +8,7 @@ export async function cancelConsentInvitationCampaign(command:{tenantId:string;c
  if(!/^[a-f0-9]{64}$/.test(command.expectedFingerprint))throw Error("Invalid campaign fingerprint");
  const access=await deps.authorize("ISSUE_LINK");if(!access||access.tenantId!==command.tenantId)throw Error("Campaign cancellation denied");
  return deps.db.$transaction(async tx=>{
+  await requireCurrentConsentAccess(deps,"ISSUE_LINK",tx,access);
   await tx.$queryRaw`SELECT "id" FROM "ConsentInvitationDelivery" WHERE "tenantId"=${command.tenantId} AND "campaignKey"=${command.campaignKey} ORDER BY "id" FOR UPDATE`;
   const rows=await tx.consentInvitationDelivery.findMany({where:{tenantId:command.tenantId,campaignKey:command.campaignKey},orderBy:{id:"asc"},take:26,select:{id:true,invitationId:true,dedupeKey:true,expiresAt:true,state:true,attempts:true}});
   if(consentCampaignQueueFingerprint(command.tenantId,command.campaignKey,rows)!==command.expectedFingerprint)throw Error("Campaign changed");

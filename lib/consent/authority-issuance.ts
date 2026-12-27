@@ -1,3 +1,4 @@
+import {requireCurrentConsentAccess} from "./write-service";
 import {isConsentSerializationFailure} from "./transaction-retry";
 import {createHash} from "node:crypto";
 import type {ConsentWriteDependencies} from "./write-service";
@@ -28,7 +29,7 @@ export async function issueVerifiedConsentAuthority(command:{tenantId:string;inv
  const access=await deps.authorize("VERIFY_AUTHORITY");
  if(!access||access.tenantId!==command.tenantId||!validId(access.actorPersonId))throw Error("Consent verification access denied");
  if(!validId(command.tenantId)||!validId(command.invitationId))throw Error("Invalid consent verification scope");
- const invitation=await deps.db.$transaction(tx=>tx.personConsentInvitationLink.findFirst({where:{id:command.invitationId,tenantId:command.tenantId,revokedAt:null,expiresAt:{gt:current(deps)}},select:{id:true,tenantId:true,subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true}}));
+ const invitation=await deps.db.$transaction(async tx=>{await requireCurrentConsentAccess(deps,"VERIFY_AUTHORITY",tx,access);return tx.personConsentInvitationLink.findFirst({where:{id:command.invitationId,tenantId:command.tenantId,revokedAt:null,expiresAt:{gt:current(deps)}},select:{id:true,tenantId:true,subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true}});});
  if(!invitation)throw Error("Consent verification invitation unavailable");
  const binding:ConsentAuthorityReviewBinding={invitationId:invitation.id,tenantId:invitation.tenantId,subjectPersonId:invitation.subjectPersonId,actorPersonId:invitation.responderPersonId,templateVersionId:invitation.templateVersionId,wordingHash:invitation.wordingHash};
  const review=await deps.verifyAuthority(binding),checkedAt=current(deps);
@@ -36,7 +37,8 @@ export async function issueVerifiedConsentAuthority(command:{tenantId:string;inv
  const id="consent-proof-"+createHash("sha256").update(JSON.stringify([binding.tenantId,binding.subjectPersonId,binding.actorPersonId,binding.templateVersionId,binding.wordingHash,access.actorPersonId,review.authorityPolicyId,review.verificationMethod,review.verificationReferenceHash])).digest("hex");
  for(let attempt=0;;attempt++){
   try{return await deps.db.$transaction(async tx=>{
-   const now=current(deps);if(review.validUntil<=now)throw Error("Consent authority verification expired");
+   await requireCurrentConsentAccess(deps,"VERIFY_AUTHORITY",tx,access);
+  const now=current(deps);if(review.validUntil<=now)throw Error("Consent authority verification expired");
    const reviewer=await tx.person.findFirst({where:{id:access.actorPersonId,tenantId:binding.tenantId,isActive:true},select:{id:true}});
    if(!reviewer)throw Error("Consent verification reviewer unavailable");
    await tx.$queryRaw`SELECT "id" FROM "PersonConsentInvitationLink" WHERE "tenantId"=${binding.tenantId} AND "id"=${binding.invitationId} FOR UPDATE`;

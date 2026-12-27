@@ -12,7 +12,10 @@ export type ConsentWriteDependencies={
  db:Pick<PrismaClient,"$transaction">;
  /** Trusted server adapter: fresh session, active tenant and operation-specific permission.
   * Never implement this with values supplied by a public request. */
- authorize:(operation:ConsentWriteOperation)=>Promise<ConsentWriteAccess|null>;
+ authorize:(operation:ConsentWriteOperation,tx?:Prisma.TransactionClient)=>Promise<ConsentWriteAccess|null>;
+ /** Signed-in and scheduled privileged adapters provide a live snapshot.
+  * Public capability flows validate their own transaction-local binding. */
+ authorizeInTransaction?:(operation:ConsentWriteOperation,tx:Prisma.TransactionClient)=>Promise<ConsentWriteAccess|null>;
  /** Trusted transaction-local gate, checked before and after every submission/replay. */
  storeReceipt?:(tx:Prisma.TransactionClient,command:ConsentSubmissionCommand,actor:ConsentWriteAccess,replayed:boolean)=>Promise<{receiptId:string}>;
  validateSubmissionAccess?:(tx:Prisma.TransactionClient,command:ConsentSubmissionCommand,actor:ConsentWriteAccess)=>Promise<void>;
@@ -29,6 +32,14 @@ async function access(operation:ConsentWriteOperation,tenantId:string,deps:Conse
  const auth=await deps.authorize(operation);
  if(!auth||auth.tenantId!==tenantId)throw Error("Consent access denied");
  id(auth.actorPersonId);return auth;
+}
+/** Repeat the trusted capability check in the mutation snapshot, including
+ * replays and serialization retries. The public invitation adapter still
+ * validates its separate mailbox and authority binding via validateSubmissionAccess. */
+export async function requireCurrentConsentAccess(deps:ConsentWriteDependencies,operation:ConsentWriteOperation,tx:Prisma.TransactionClient,expected:ConsentWriteAccess){
+ if(!deps.authorizeInTransaction)return;
+ const current=await deps.authorizeInTransaction(operation,tx);
+ if(!current||current.tenantId!==expected.tenantId||current.actorPersonId!==expected.actorPersonId)throw Error("Consent access changed");
 }
 function retryable(error:unknown):boolean{
  // The adapter may expose a safe PostgreSQL abort without a top-level Prisma code.
@@ -61,6 +72,7 @@ export async function approveConsentTemplate(command:{tenantId:string;templateVe
  const auth=await access("APPROVE_TEMPLATE",command.tenantId,deps);
  id(command.tenantId);id(command.templateVersionId);hash(command.wordingHash);
  return serializable(deps,async tx=>{
+  await requireCurrentConsentAccess(deps,"APPROVE_TEMPLATE",tx,auth);
   await requireActor(tx,auth);
   await tx.$queryRaw`SELECT "id" FROM "PersonConsentTemplateVersion" WHERE "tenantId"=${auth.tenantId} AND "id"=${command.templateVersionId} FOR UPDATE`;
   const current=await template(tx,auth.tenantId,command.templateVersionId,command.wordingHash);
@@ -89,6 +101,7 @@ export async function recordConsentSubmission(command:ConsentSubmissionCommand,d
  }
  const selections=CONSENT_CATEGORIES.filter(category=>requested.has(category)).map(category=>({category,decision:requested.get(category)!}));
  return serializable(deps,async tx=>{
+  await requireCurrentConsentAccess(deps,"RECORD_DECISION",tx,auth);
   await requireActor(tx,auth);
   await deps.validateSubmissionAccess?.(tx,command,auth);
   await tx.$queryRaw`SELECT "id" FROM "Person" WHERE "tenantId"=${auth.tenantId} AND "id"=${command.personId} FOR UPDATE`;

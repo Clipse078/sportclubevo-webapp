@@ -1,3 +1,4 @@
+import {requireCurrentConsentAccess} from "./write-service";
 import {isConsentSerializationFailure} from "./transaction-retry";
 import {createHash,randomUUID} from "node:crypto";
 import type {Prisma} from "@prisma/client";
@@ -35,6 +36,7 @@ export async function approveConsentAuthorityPolicy(command:{tenantId:string;pol
  if(!access||access.tenantId!==command.tenantId)throw Error("Authority policy access denied");
  if(!validId(command.tenantId)||!validId(command.policyVersionId)||!/^[a-f0-9]{64}$/.test(command.wordingHash))throw Error("Invalid authority policy");
  return transact(deps.db,async tx=>{
+  await requireCurrentConsentAccess(deps,"APPROVE_AUTHORITY_POLICY",tx,access);
   await requireReviewer(tx,access);
   await tx.$queryRaw`SELECT "id" FROM "PersonConsentAuthorityPolicyVersion" WHERE "tenantId"=${access.tenantId} AND "id"=${command.policyVersionId} FOR UPDATE`;
   const {policy}=await approvedPolicy(tx,access.tenantId,command.policyVersionId,command.wordingHash,true);
@@ -94,6 +96,7 @@ export async function reviewConsentAuthorityDeclaration(command:{tenantId:string
  const resolution=command.resolution;
  if(!resolution||Object.keys(resolution).length!==3||typeof resolution.authorityConfirmed!=="boolean"||typeof resolution.objectionResolved!=="boolean"||typeof resolution.subjectRightsSatisfied!=="boolean")throw Error("Invalid authority review resolution");
  return transact(deps.db,async tx=>{
+  await requireCurrentConsentAccess(deps,"VERIFY_AUTHORITY",tx,access);
   await requireReviewer(tx,access);
   await tx.$queryRaw`SELECT "id" FROM "PersonConsentAuthorityDeclaration" WHERE "tenantId"=${access.tenantId} AND "id"=${command.declarationId} FOR UPDATE`;
   const declaration=await tx.personConsentAuthorityDeclaration.findFirst({where:{id:command.declarationId,tenantId:access.tenantId},select:{id:true,outcome:true,reviewReasonsJson:true}});

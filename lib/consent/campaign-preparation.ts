@@ -1,3 +1,4 @@
+import {requireCurrentConsentAccess} from "./write-service";
 import {initialMailStates} from "./initial-invitation-status";
 import type {Prisma} from "@prisma/client";
 import {setTimeout as delay} from "node:timers/promises";
@@ -27,6 +28,7 @@ export async function prepareConsentInvitationCampaign(commands:readonly Command
  const keys=normalized.map(command=>consentInvitationDeliveryFingerprint(command,command.expectedEmail));
  const fingerprint=consentCampaignPreparationFingerprint(first.tenantId,campaignKey,keys);
  const work=async(tx:Prisma.TransactionClient)=>{
+  await requireCurrentConsentAccess(deps,"ISSUE_LINK",tx,access);
   // Serialize construction of this tenant/key, including the initially empty queue.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(["sce-consent-preparation",first.tenantId,campaignKey])},0))`;
   const existing=await tx.consentInvitationDelivery.findMany({where:{tenantId:first.tenantId,campaignKey},take:26,select:{id:true,dedupeKey:true,createdByPersonId:true,preparationFingerprint:true,preparationSize:true}});
@@ -39,8 +41,8 @@ export async function prepareConsentInvitationCampaign(commands:readonly Command
    if([...states.values()].some(value=>value!=="NEW"))throw Error("Invitation history changed");
   }
   // Recheck authorization for every issue; a changed actor rolls back the entire batch.
-  const authorize:ConsentOutboxDependencies["authorize"]=async operation=>{
-   const current=await deps.authorize(operation);
+  const authorize:ConsentOutboxDependencies["authorize"]=async (operation,transaction)=>{
+   const current=await deps.authorize(operation,transaction??tx);
    if(!current||current.tenantId!==access.tenantId||current.actorPersonId!==access.actorPersonId)throw Error("Campaign access changed");
    return current;
   };

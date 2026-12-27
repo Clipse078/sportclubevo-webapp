@@ -1,3 +1,4 @@
+import {requireCurrentConsentAccess} from "./write-service";
 import {randomUUID} from "node:crypto";
 import type {PrismaClient} from "@prisma/client";
 import type {ConsentWriteDependencies} from "./write-service";
@@ -10,6 +11,7 @@ export async function approveConsentInvitationCampaign(command:{tenantId:string;
  const actor=await deps.authorize("ISSUE_LINK");
  if(!actor||actor.tenantId!==command.tenantId)throw Error("Campaign approval denied");
  return deps.db.$transaction(async tx=>{
+  await requireCurrentConsentAccess(deps,"ISSUE_LINK",tx,actor);
   await tx.$queryRaw`SELECT "id" FROM "ConsentInvitationDelivery" WHERE "tenantId"=${command.tenantId} AND "campaignKey"=${command.campaignKey} ORDER BY "id" FOR UPDATE`;
   const now=deps.now();
   if(!(now instanceof Date)||!Number.isFinite(now.getTime()))throw Error("Approval clock unavailable");

@@ -1,3 +1,4 @@
+import {requireCurrentConsentAccess} from "./write-service";
 import {createHash,randomBytes,randomUUID} from "node:crypto";
 import type {Prisma,PrismaClient} from "@prisma/client";
 import type {ConsentWriteDependencies} from "./write-service";
@@ -16,13 +17,14 @@ function clock(now:()=>Date):Date{const date=now();if(!(date instanceof Date)||!
 type LinkIssueCommand={tenantId:string;subjectPersonId:string;responderPersonId:string;templateVersionId:string;wordingHash:string;lifetimeSeconds:number};
 /** Internal issuer. It neither verifies the responder nor sends or publishes the token. */
 export async function issueConsentInvitation(command:LinkIssueCommand,deps:ConsentWriteDependencies & {now:()=>Date;transaction?:Prisma.TransactionClient;afterIssue?:(tx:Prisma.TransactionClient,issued:{invitationId:string;token:string;expiresAt:Date;actorPersonId:string})=>Promise<void>}){
- const auth=await deps.authorize("ISSUE_LINK");
+ const auth=await deps.authorize("ISSUE_LINK",deps.transaction);
  if(!auth||auth.tenantId!==command.tenantId)throw Error("Consent invitation access denied");
  for(const value of [command.tenantId,command.subjectPersonId,command.responderPersonId,command.templateVersionId,auth.actorPersonId])identifier(value);
  if(!/^[a-f0-9]{64}$/.test(command.wordingHash)||!Number.isInteger(command.lifetimeSeconds)||command.lifetimeSeconds<60||command.lifetimeSeconds>MAX_CONSENT_LINK_SECONDS)throw Error("Invalid consent link expiry or wording");
  const createdAt=clock(deps.now),expiresAt=new Date(createdAt.getTime()+command.lifetimeSeconds*1000);
  const token=randomBytes(32).toString("base64url"),tokenHash=consentLinkTokenHash(token)!;
  const work=async(tx:Prisma.TransactionClient)=>{
+  await requireCurrentConsentAccess(deps,"ISSUE_LINK",tx,auth);
   const ids=[...new Set([auth.actorPersonId,command.subjectPersonId,command.responderPersonId])];
   const people=await tx.person.findMany({where:{tenantId:auth.tenantId,id:{in:ids},isActive:true},select:{id:true}});
   if(people.length!==ids.length)throw Error("Consent invitation person unavailable");

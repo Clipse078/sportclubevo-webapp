@@ -1,3 +1,4 @@
+import {requireCurrentConsentAccess} from "./write-service";
 import {dispatchMail,audienceIntro,swissExpiry} from "./dispatch-mail";
 import {isConsentSerializationFailure} from "./transaction-retry";
 import {CLUB_IMAGE_CATEGORIES} from "./club-images";
@@ -31,7 +32,7 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
  const db=preparation?.tx??deps.db;
  if(![command.tenantId,command.campaignKey,command.subjectPersonId,command.responderPersonId,command.templateVersionId].every(id)||!/^[a-f0-9]{64}$/.test(command.wordingHash))throw Error("Invalid campaign scope");
  if(command.reminderOfInvitationId&&!id(command.reminderOfInvitationId))throw Error("Invalid reminder original");
- const auth=await deps.authorize("ISSUE_LINK");if(!auth||auth.tenantId!==command.tenantId)throw Error("Campaign access denied");
+ const auth=await deps.authorize("ISSUE_LINK",preparation?.tx);if(!auth||auth.tenantId!==command.tenantId)throw Error("Campaign access denied");
  const origin=canonicalOrigin(command.origin),secret=deps.encryptionKey(deps.encryptionKeyId);if(!secret)throw Error("Delivery encryption unavailable");
  const responder=await db.person.findFirst({where:{tenantId:command.tenantId,id:command.responderPersonId,isActive:true},select:{email:true}});
  const checked=await currentConsentDeliveryRoute(db,command.tenantId,command,responder?.email,clock(deps));
@@ -92,6 +93,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
  if(!id(tenantId)||!id(deliveryId)||deps.deliveryEnabled!==true)throw Error("Invitation delivery disabled");
  const auth=await deps.authorize("ISSUE_LINK");if(!auth||auth.tenantId!==tenantId)throw Error("Delivery access denied");
  const claim=await deps.db.$transaction(async tx=>{
+  await requireCurrentConsentAccess(deps,"ISSUE_LINK",tx,auth);
   await tx.$queryRaw`SELECT "id" FROM "ConsentInvitationDelivery" WHERE "tenantId"=${tenantId} AND "id"=${deliveryId} FOR UPDATE`;
   const row=await tx.consentInvitationDelivery.findFirst({where:{id:deliveryId,tenantId}});if(!row)throw Error("Delivery unavailable");
   const now=clock(deps);

@@ -1,20 +1,19 @@
 import {prisma} from "@/lib/db/prisma";
 import {getActiveTenantId} from "@/lib/tenants/active-tenant";
-import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
-import {authorizeConsentSessionWrite} from "./session-access";
+import {getRequestAuthSession} from "@/lib/auth/get-request-auth-session";
+import {consentOperationPermission} from "./session-access";
+import {loadConsentSessionActor} from "./session-record-access";
+import type {PermissionKey} from "@/lib/permissions/permissions";
 import type {ConsentWriteDependencies} from "./write-service";
-/** Server-internal factory, not a server action. No role grants or public proof issuance. */
-export function createSessionConsentWriteDependencies(expectedTenantId:string):ConsentWriteDependencies{
- return {db:prisma,authorize:operation=>authorizeConsentSessionWrite(operation,expectedTenantId,{
-  activeTenantId:getActiveTenantId,
-  resolvePermission:resolveRequestAnyPermission,
-  loadActor:async(userId,tenantId)=>{
-   const membership=await prisma.tenantMembership.findFirst({
-    where:{userId,tenantId,isActive:true,user:{isActive:true},tenant:{status:"ACTIVE"}},select:{id:true},
-   });
-   if(!membership)return null;
-   const person=await prisma.person.findFirst({where:{tenantId,userId,isActive:true},select:{id:true}});
-   return person?.id??null;
-  },
- })};
+
+/** Server-internal factory, not a server action. No role grants or public proof issuance.
+ * Transaction-local calls bypass request-cached permissions and use the same database snapshot. */
+export function createSessionConsentWriteDependencies(expectedTenantId:string,additional:readonly PermissionKey[]=[]):ConsentWriteDependencies{
+ const authorize:ConsentWriteDependencies["authorize"]=async(operation,tx)=>{
+  const key=consentOperationPermission(operation);
+  if(!key || !expectedTenantId || await getActiveTenantId()!==expectedTenantId)return null;
+  const session=await getRequestAuthSession();
+  return loadConsentSessionActor(tx??prisma,expectedTenantId,session?.user,[key,...additional]);
+ };
+ return {db:prisma,authorize,authorizeInTransaction:authorize};
 }

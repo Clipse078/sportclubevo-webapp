@@ -44,7 +44,8 @@ async function dependencies(owner:Owner){
  const user=await operator(owner),config=await campaignRuntime(owner.tenantId);
  if(config.mode!=="LIVE"||!config.deliveryEnabled)throw Error("Disabled");
  const brand=await prisma.tenant.findUniqueOrThrow({where:{id:owner.tenantId},select:{name:true,logoUrl:true}});
- const deps:ConsentOutboxDependencies={brand,db:prisma,now:()=>new Date(),authorize:async op=>op==="ISSUE_LINK"&&(await operator(owner)).id===user.id?{tenantId:owner.tenantId,actorPersonId:owner.actor}:null,
+ const authorize:ConsentOutboxDependencies["authorize"]=async(op,tx)=>op==="ISSUE_LINK"&&(await loadConsentDispatchOperator(tx??prisma,owner))?.id===user.id?{tenantId:owner.tenantId,actorPersonId:owner.actor}:null;
+ const deps:ConsentOutboxDependencies={brand,db:prisma,now:()=>new Date(),authorize,authorizeInTransaction:authorize,
  encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:true,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,
  checkReminderDelivery:checkLiveConsentReminderDelivery,deliver:deliverConsentInvitationWithSceMailer};
  return {deps,config,user};
