@@ -62,6 +62,8 @@ export function SponsorLogoUpload({ organisationId, name, logoUrl, canManage }: 
   return (
     <div className="min-w-0 space-y-2">
       <div
+        role="group"
+        aria-label="Sponsorlogo hochladen"
         onDrop={drop}
         onDragOver={(event) => { event.preventDefault(); setDragging(!busy.current); }}
         onDragLeave={() => setDragging(false)}

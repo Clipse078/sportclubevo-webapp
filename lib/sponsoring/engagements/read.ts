@@ -1,16 +1,32 @@
 import "server-only";
 import {prisma} from "@/lib/db/prisma";
 import {isMissingSponsorVisibilityColumn} from "../sponsor-channel-schema";
-import {today} from "@/lib/finance/invoicing/model";
 import {serializeBillingContract} from "./recurrence";
 import type {Deal} from "./periods";
+import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
+import { canReviewSponsorInvoiceHandoff } from "@/lib/finance/invoicing/sponsor-handoff-access";
+
+export async function readDeals(tenantId:string,sponsorId?:string):Promise<Deal[]|null>{
+  return loadDeals(tenantId,sponsorId,false);
+}
+export async function readFinanceDeals(ctx:FinanceAuthContext):Promise<Deal[]|null>{
+  if(!canReviewSponsorInvoiceHandoff(ctx)) return [];
+  return loadDeals(ctx.tenantId,undefined,true);
+}
+export async function pendingSponsorInvoiceCount(ctx:FinanceAuthContext):Promise<number|null>{
+  if(!canReviewSponsorInvoiceHandoff(ctx)) return 0;
+  return prisma.clubInvoiceRequest.count({
+    where:{tenantId:ctx.tenantId,state:"REQUESTED",invoiceId:null,
+      engagement:{tenantId:ctx.tenantId,sponsor:{tenantId:ctx.tenantId}}},
+  }).catch(()=>null);
+}
 
 export async function available(){
  const [r]=await prisma.$queryRaw<{ok:boolean}[]>`SELECT to_regclass('public."SponsorEngagement"') IS NOT NULL AND to_regclass('public."ClubInvoiceRequest"') IS NOT NULL AS ok`;
  return r.ok;
 }
 export const publicEvents={reviewStage:"PUBLISHED" as const,websiteVisible:true,type:{in:["TOURNAMENT" as const,"OTHER" as const]},status:{in:["SCHEDULED" as const,"LIVE" as const,"COMPLETED" as const]}};
-export async function readDeals(tenantId:string,sponsorId?:string,finance=false):Promise<Deal[]|null>{
+async function loadDeals(tenantId:string,sponsorId:string|undefined,finance:boolean):Promise<Deal[]|null>{
  if(!await available()) return null;
  const rows=await prisma.sponsorEngagement.findMany({
    where:{tenantId,sponsorId,sponsor:{tenantId},...(finance?{requests:{some:{tenantId}}}:{})},

@@ -1,5 +1,5 @@
 import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
-import { readDeals } from "@/lib/sponsoring/engagements/read";
+import { readFinanceDeals } from "@/lib/sponsoring/engagements/read";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { PartyRegister } from "./PartyRegister";
 import { registerData } from "@/lib/finance/invoicing/register";
@@ -9,6 +9,7 @@ import { catalog, productList } from "@/lib/finance/invoicing/pricing";
 import { FinanceSectionNav } from "@/components/admin/finance/FinanceSectionNav";
 import { PageShell } from "@/components/ui/page";
 import { prisma } from "@/lib/db/prisma";
+import { canReviewSponsorInvoiceHandoff } from "@/lib/finance/invoicing/sponsor-handoff-access";
 import { invoiceContext } from "@/lib/finance/invoicing/access";
 import { contacts, ledger } from "@/lib/finance/invoicing/service";
 import { storedIssuerSchema, today } from "@/lib/finance/invoicing/model";
@@ -39,16 +40,17 @@ export async function ClubInvoicesPage({inline=false, header, memberSeason, SceW
       </PageShell>
     );
   }
+  const showHandoff=compose !== "invoice" && canReviewSponsorInvoiceHandoff(ctx);
   const [profile, people, rows, appearance, runs, deals] = await Promise.all([
     prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId } }),
     contacts(prisma, ctx, undefined, Boolean(memberSeason)),
     ledger(prisma, ctx),
     invoiceAppearance(tenant),
     listRuns(prisma, ctx),
-    compose === "invoice" ? null : readDeals(ctx.tenantId,undefined,true),
+    showHandoff ? readFinanceDeals(ctx) : null,
   ]);
   const content = <>
-      {compose !== "invoice" && (deals!==null ? !!deals.length && <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
+      {showHandoff && (deals!==null ? !!deals.length && <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
         <section id="sponsor-invoice-requests" className="mb-5 rounded-2xl border border-[var(--border)] p-4"><h2 className="font-semibold">Rechnungsanforderungen</h2><p role="alert" className="text-sm">Sponsoring-Abrechnung derzeit nicht verfügbar.</p></section>)}
       <InvoiceWorkspace
         unified={inline}

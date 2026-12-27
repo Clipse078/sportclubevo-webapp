@@ -15,6 +15,25 @@ it("reviews, issues, delivers through a fake transport and reconciles a syntheti
  let db:PrismaClient|undefined;
  try{
   await pg.exec(`
+   CREATE TYPE "TenantStatus" AS ENUM ('ACTIVE','INACTIVE');
+   CREATE TYPE "RoleScope" AS ENUM ('PLATFORM','TENANT');
+   CREATE TYPE "PermissionScope" AS ENUM ('PLATFORM','TENANT');
+   CREATE TYPE "PermissionOverrideEffect" AS ENUM ('ALLOW','DENY');
+   CREATE TABLE "Tenant" (id text PRIMARY KEY,key text,status "TenantStatus");
+   CREATE TABLE "User" (id text PRIMARY KEY,"isActive" boolean);
+   CREATE TABLE "TenantMembership" (id text PRIMARY KEY,"tenantId" text,"userId" text,"isActive" boolean);
+   CREATE TABLE "Role" (id text PRIMARY KEY,key text,scope "RoleScope","tenantId" text,"isSystem" boolean,"isArchived" boolean,"isTemplate" boolean);
+   CREATE TABLE "Permission" (id text PRIMARY KEY,key text,scope "PermissionScope","grantableByAdmin" boolean);
+   CREATE TABLE "UserRole" (id text PRIMARY KEY,"userId" text,"roleId" text,"tenantId" text,"orgUnitId" text,"scopeMode" text);
+   CREATE TABLE "RolePermission" (id text PRIMARY KEY,"roleId" text,"permissionId" text);
+   CREATE TABLE "UserPermissionOverride" (id text PRIMARY KEY,"tenantId" text,"userId" text,"permissionId" text,effect "PermissionOverrideEffect");
+   INSERT INTO "Tenant" VALUES ('a','a','ACTIVE'),('b','b','ACTIVE');
+   INSERT INTO "User" VALUES ('finance-fixture',true);
+   INSERT INTO "TenantMembership" VALUES ('m','a','finance-fixture',true);
+   INSERT INTO "Role" VALUES ('role','fixture-finance','TENANT','a',false,false,false);
+   INSERT INTO "Permission" VALUES ('view','finance.view','TENANT',true),('admin','finance.admin','TENANT',true),('sponsor-view','sponsoring.view','TENANT',true);
+   INSERT INTO "UserRole" VALUES ('ur','finance-fixture','role','a',null,null);
+   INSERT INTO "RolePermission" VALUES ('rp1','role','view'),('rp2','role','admin'),('rp3','role','sponsor-view');
    CREATE TYPE "SponsorOrganisationStatus" AS ENUM ('ACTIVE','INACTIVE');
    CREATE TABLE "SponsorOrganisation" (id text PRIMARY KEY,"tenantId" text,name text,status "SponsorOrganisationStatus","invoiceAddress" text,"invoiceEmail" text,"invoiceStreet" text,"invoiceHouseNumber" text,"invoicePostalCode" text,"invoiceCity" text,"invoiceCountryCode" text);
    CREATE TABLE "SponsorContact" (id text PRIMARY KEY,"tenantId" text,"sponsorOrganisationId" text,"isActive" boolean,"isPrimary" boolean,email text);
@@ -45,9 +64,14 @@ it("reviews, issues, delivers through a fake transport and reconciles a syntheti
   expect(Buffer.from(preview.pdf).subarray(0,4).toString()).toBe("%PDF");
   expect(await db.clubInvoice.count()).toBe(0);
   const input={issuer,terms,debtors:[debtor]};
-  await expect(issue(db,ctx,input,undefined,undefined,"r",1)).rejects.toThrow();
+  await expect(issue(db,ctx,input,undefined,undefined,{id:"r",version:1,tenantKey:"a"})).rejects.toThrow();
   expect(await db.clubInvoice.count()).toBe(0);
-  const [number]=await issue(db,ctx,input,undefined,undefined,"r",2);
+  // A stale positive session snapshot cannot issue after an explicit source denial.
+  await pg.exec(`INSERT INTO "UserPermissionOverride" VALUES ('deny','a','finance-fixture','sponsor-view','DENY')`);
+  await expect(issue(db,ctx,input,undefined,undefined,{id:"r",version:2,tenantKey:"a"})).rejects.toMatchObject({status:403});
+  expect(await db.clubInvoice.count()).toBe(0);
+  await pg.exec(`UPDATE "UserPermissionOverride" SET effect='ALLOW' WHERE id='deny'`);
+  const [number]=await issue(db,ctx,input,undefined,undefined,{id:"r",version:2,tenantKey:"a"});
   expect(number).toBe(today().slice(0,4)+"-000001");
   const request=await db.clubInvoiceRequest.findUniqueOrThrow({where:{id:"r"}});
   expect(request).toMatchObject({state:"ISSUED",workflowVersion:3});
@@ -56,7 +80,7 @@ it("reviews, issues, delivers through a fake transport and reconciles a syntheti
   expect(row).toMatchObject({amountMinor:30000,status:"OPEN",sentAt:null});
   expect((row.snapshot as unknown as Snapshot).debtor.email).toBe("billing@example.invalid");
   expect(Buffer.from(row.pdf).subarray(0,4).toString()).toBe("%PDF");
-  await expect(issue(db,ctx,input,undefined,undefined,"r",2)).rejects.toThrow();
+  await expect(issue(db,ctx,input,undefined,undefined,{id:"r",version:2,tenantKey:"a"})).rejects.toThrow();
   expect(await db.clubInvoice.count()).toBe(1);
   const send=vi.fn<Parameters<typeof operate>[4]>(async()=>({messageId:"fixture-only"} as Awaited<ReturnType<Parameters<typeof operate>[4]>>));
   await expect(operate(db,{...ctx,tenantId:"b"},row.id,"send",send)).rejects.toThrow();

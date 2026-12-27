@@ -1,3 +1,5 @@
+import { canIssueSponsorInvoiceHandoff } from "./sponsor-handoff-access";
+import { requireFreshSponsorInvoiceAccess } from "./sponsor-handoff-authority";
 import { productList } from "./pricing";
 import { SPONSOR_BILLING_ADDRESS_SELECT } from "@/lib/sponsoring/sponsor-billing-details";
 import { sponsorInvoiceRecipient } from "@/lib/sponsoring/engagements/recipient";
@@ -319,14 +321,18 @@ export async function issue(
   },
   appearance?: Appearance,
   checkpoint?: { id: string; version: number; end: number; total: number },
-  sponsorRequestId?: string,
-  sponsorRequestVersion?: number,
+  sponsorRequest?: { id: string; version: number; tenantKey: string },
 ) {
   authorize(ctx);
+  if (sponsorRequest) {
+    assert(sponsorRequest.tenantKey && sponsorRequest.id && Number.isSafeInteger(sponsorRequest.version) && sponsorRequest.version >= 0 &&
+      canIssueSponsorInvoiceHandoff(ctx), "Kein Zugriff auf Sponsoring-Rechnungsanforderungen.");
+  }
   const { tenantId, userId: actorId } = ctx;
   const issuedOn = today();
   const terms = termsSchema.parse(input.terms);
   const debtors = debtorSchema.array().min(1).max(10).parse(input.debtors);
+  if (sponsorRequest) assert(debtors.length === 1 && debtors[0].key.startsWith("sponsor:"), "Sponsoring-Anfrage benötigt genau einen Sponsor.");
   const issuer = issuerSchema.parse(input.issuer);
   assert(terms.dueOn >= issuedOn, "Fälligkeit liegt in der Vergangenheit.");
   assert(terms.rate === "none" || issuer.vatId, "MWST-Nummer fehlt.");
@@ -345,6 +351,9 @@ export async function issue(
   const year = issuedOn.slice(0, 4);
   return db.$transaction(
     async (tx) => {
+      if (sponsorRequest) {
+        await requireFreshSponsorInvoiceAccess(tx,ctx,sponsorRequest.tenantKey,"issue");
+      }
       if (checkpoint) {
         const claimed = await tx.clubInvoiceRun.updateMany({
           where: {
@@ -445,7 +454,7 @@ export async function issue(
           ...(result ? { lines: result.lines } : {}),
         };
         if (previous) {
-          assert(!sponsorRequestId, "Anfrage bereits fakturiert. Bitte neu laden.");
+          assert(!sponsorRequest, "Anfrage bereits fakturiert. Bitte neu laden.");
           const prior = previous.snapshot as Snapshot;
           assert(
             JSON.stringify(debtorSchema.parse(prior.debtor)) ===
@@ -500,10 +509,10 @@ export async function issue(
           },
           select: { id: true },
         });
-        if (sponsorRequestId) {
+        if (sponsorRequest) {
           const linked = await tx.clubInvoiceRequest.updateMany({
-            where: { tenantId, id: sponsorRequestId, state: "REQUESTED", invoiceId: null,
-              ...(sponsorRequestVersion===undefined?{}:{workflowVersion:sponsorRequestVersion}),
+            where: { tenantId, id: sponsorRequest.id, state: "REQUESTED", invoiceId: null,
+              workflowVersion:sponsorRequest.version,
               engagement: { tenantId, sponsorId: debtor.key.slice(8), amountMinor: calculated.amountMinor, sponsor: { tenantId, status:"ACTIVE" } } },
             data: { invoiceId: id, state: "ISSUED", workflowVersion:{increment:1} },
           });

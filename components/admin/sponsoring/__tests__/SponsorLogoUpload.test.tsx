@@ -14,8 +14,7 @@ describe("SponsorLogoUpload", () => {
     const send = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal("fetch", send);
     render(<SponsorLogoUpload {...props} canManage />);
-    const zone = screen.getByText(/Logo hier ablegen/).parentElement?.parentElement;
-    if (!zone) throw new Error("Logo drop zone missing");
+    const zone = screen.getByRole("group", { name: "Sponsorlogo hochladen" });
     const file = new File(["test"], "logo.png", { type: "image/png" });
     fireEvent.drop(zone, { dataTransfer: { files: [file] } });
     await waitFor(() => expect(refresh).toHaveBeenCalledOnce());

@@ -1,21 +1,22 @@
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { readPermissionBatch, type EffectivePermissionsResult } from "@/lib/permissions/services/effective-permission-resolver";
+import { readPermissionBatchSources, type EffectivePermissionsResult } from "@/lib/permissions/services/effective-permission-resolver";
+import { canReviewSponsorInvoiceHandoff } from "@/lib/finance/invoicing/sponsor-handoff-access";
 import { loadEffectivePreferencesForUsers } from "@/lib/notifications/preference-service";
 
 type WorkflowEvent = { id: string; workflowVersion: number; requestedBy?: string; sponsorId?: string };
 type Kind = "request" | "question";
 export function eligibleInvoiceNotificationRecipients(
-  activeUserIds: readonly string[], permissions: ReadonlyMap<string, EffectivePermissionsResult>,
+  activeUserIds: readonly string[], permissions: ReadonlyMap<string, EffectivePermissionsResult & {active:boolean; denied:ReadonlySet<string>}>,
   kind: Kind, requestedBy?: string,
 ) {
   const candidates = activeUserIds.filter(id => {
     const p = permissions.get(id);
-    if (!p) return false;
-    const all = new Set([...p.tenant, ...p.platform]);
-    return kind === "request" ? all.has(PERMISSIONS.FINANCE_VIEW) && all.has(PERMISSIONS.FINANCE_ADMIN)
-      : p.tenant.includes(PERMISSIONS.SPONSORING_MANAGE);
+    if (!p?.active) return false;
+    const all = new Set([...p.tenant, ...p.platform].filter(key=>!p.denied.has(key)));
+    return kind === "request" ? canReviewSponsorInvoiceHandoff({tenantId:"",userId:id,permissionKeys:all,deniedPermissionKeys:p.denied})
+      : p.tenant.includes(PERMISSIONS.SPONSORING_MANAGE) && !p.denied.has(PERMISSIONS.SPONSORING_VIEW) && !p.denied.has(PERMISSIONS.SPONSORING_MANAGE);
   });
   return kind === "question" && requestedBy && candidates.includes(requestedBy) ? [requestedBy] : candidates;
 }
@@ -32,7 +33,7 @@ export async function notifyInvoiceWorkflow(tx: Prisma.TransactionClient, tenant
   });
   const ids = active.map(member=>member.userId);
   if (!ids.length) return;
-  const permissions = await readPermissionBatch(tx,tenantId,ids);
+  const permissions = await readPermissionBatchSources(tx,tenantId,ids);
   const recipients = eligibleInvoiceNotificationRecipients(ids,permissions,kind,events[0].requestedBy);
   if (!recipients.length) return;
   const preferences = await loadEffectivePreferencesForUsers(tx,tenantId,recipients,"SPONSOR_INVOICE_WORKFLOW");

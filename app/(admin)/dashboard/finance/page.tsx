@@ -117,7 +117,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
       >
         <FinanceWorkspaceTabsInline actions={available} active={active} yearId={yearId} workspace={workspace} t={t} />
         {!active && <h1 className={styles.displayTitle}>{t("nav.overview")}</h1>}
-        {workspace.canAdmin && !active && <InvoiceChoices locale={workspace.formattingLocale} tenantId={workspace.ctx.tenantId} season={season}/>}
+        {workspace.canAdmin && !active && <InvoiceChoices locale={workspace.formattingLocale} ctx={workspace.ctx} season={season}/>}
         {active && <section data-view={active.id} key={active.id} className={styles.inlineWork}>
           <header><h1 className={styles.displayTitle}>{register?t(register==="customers"?"financeHub.customers":"financeHub.suppliers"):active.label}</h1>{workspace.canStructure&&["planning","budget","actuals","forecast"].includes(active.id)&&<Link className="ms-auto me-4" href="/dashboard/finance/structure" prefetch={false}>{t("financeHub.accounts")}</Link>}{workspace.canStructure&&active.id==="planning"&&<a className={styles.addLine} href="#new-plan-line">{workspace.formattingLocale.startsWith("de")?"+ Unterposition":"+ Add line"}</a>}</header>
           {planningIds.includes(active.id)&&<div className={styles.switches}>

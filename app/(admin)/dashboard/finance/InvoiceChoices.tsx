@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Users, ReceiptText } from "lucide-react";
-import { prisma } from "@/lib/db/prisma";
+import { pendingSponsorInvoiceCount } from "@/lib/sponsoring/engagements/read";
+import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import s from "./invoice-choices.module.css";
 
 const languages = {
@@ -15,11 +16,10 @@ export function invoiceLabels(locale:string){
   return {title,fees,detail,bill,other,examples,create,requests};
 }
 
-export default async function InvoiceChoices({locale,tenantId,season}:{locale:string;tenantId:string;season:string}){
+export default async function InvoiceChoices({locale,ctx,season}:{locale:string;ctx:FinanceAuthContext;season:string}){
   const t=invoiceLabels(locale);
-  const pending=await prisma.clubInvoiceRequest.count({
-    where:{tenantId,state:{notIn:["QUESTION","REJECTED"]},invoice:null},
-  }).catch(()=>null);
+  const pending=await pendingSponsorInvoiceCount(ctx);
+  const tenantId=ctx.tenantId;
   const otherFirst=(process.env.SCE_OTHER_INVOICE_FIRST_TENANTS??"").split(",").some(id=>id.trim()===tenantId);
   const cards=[
     {id:"fees",icon:Users,title:t.fees,body:[season,t.detail].filter(Boolean).join(" · "),action:t.bill},

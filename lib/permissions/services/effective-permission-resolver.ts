@@ -879,9 +879,9 @@ export function createEffectivePermissionResolver(
   return new EffectivePermissionResolver(prisma, options?.requestScoped);
 }
 
-// Same grant predicates and override rules as getEffectivePermissions.
-// Only used by isolated Preview request reads, never by mutation transactions.
-export async function readPermissionBatch(db: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">, tenantId: string, ids: string[]) {
+// Same predicates as the canonical resolver. Include explicit DENY and active
+// membership for record-scoped notification eligibility without N+1 lookups.
+export async function readPermissionBatchSources(db: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">, tenantId: string, ids: string[]) {
   const users = { in: ids };
   const [members, roles, overrides] = await Promise.all([
     db.tenantMembership.findMany({
@@ -892,16 +892,24 @@ export async function readPermissionBatch(db: Pick<PrismaClient, "tenantMembersh
     overrideRows(db, users, tenantId),
   ]);
   const active = new Set(members.map(m => m.userId));
-  const result = new Map<string, EffectivePermissionsResult>();
+  const result = new Map<string, EffectivePermissionsResult & { active: boolean; denied: ReadonlySet<string> }>();
   for (const id of ids) {
     const role = mapRoleRows(roles.filter(row => row.userId === id), tenantId);
     const individual = mapOverrideRows(overrides.filter(row => row.userId === id));
     result.set(id, {
+      active: active.has(id),
+      denied: new Set(individual.filter(row => row.effect === "DENY").map(row => row.permissionKey)),
       platform: [...role.platform].sort(),
       tenant: active.has(id) ? [...applyPermissionOverrides(role.tenantRoleBaseline, individual)].sort() : [],
     });
   }
   return result;
+}
+
+// Preserve the legacy request-preview shape and behavior.
+export async function readPermissionBatch(db: Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">, tenantId: string, ids: string[]) {
+  const sources = await readPermissionBatchSources(db, tenantId, ids);
+  return new Map<string, EffectivePermissionsResult>([...sources].map(([id, { platform, tenant }]) => [id, { platform, tenant }]));
 }
 
 

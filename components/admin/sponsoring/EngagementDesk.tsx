@@ -292,7 +292,7 @@ function Review({simulate,entry,debtor,day,submit}:{simulate?:boolean;entry:Entr
    e.preventDefault();if(pending)return;
    const values=Object.fromEntries(new FormData(e.currentTarget));
    if(action==="issue"){if(debtor)prepare(values);}
-   else submit({...values,id:entry.request?.id,action:"review",state:action});
+   else submit({...values,id:entry.request?.id,workflowVersion:entry.request?.workflowVersion,action:"review",state:action});
  }}>
  <fieldset disabled={pending} className="min-w-0 space-y-3">
  <label>Entscheid<Select value={action} onChange={e=>{set(e.target.value);reset();}}>

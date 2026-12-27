@@ -16,6 +16,8 @@ import {publicEvents} from "./read";
 import {notifyInvoiceWorkflow} from "./notifications";
 import {renderClubInvoice} from "@/lib/finance/invoicing/pdf";
 import {makeInvoicePreviewToken, verifyInvoicePreviewToken, type PreviewBinding} from "./preview-token";
+import { canReviewSponsorInvoiceHandoff, canIssueSponsorInvoiceHandoff } from "@/lib/finance/invoicing/sponsor-handoff-access";
+import { requireFreshSponsorInvoiceAccess } from "@/lib/finance/invoicing/sponsor-handoff-authority";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 
 const id=z.string().min(1).max(128);
@@ -35,7 +37,7 @@ const input=z.discriminatedUnion("action",[
    id,period:z.string().date(),sponsorId:id,amountMinor:z.number().int(),
    contractId:id.nullable(),eventId:id.nullable(),questionId:id.nullable(),questionVersion:z.number().int().nullable(),
  })).min(1).max(100),note:z.string().trim().max(300)}),
- z.object({action:z.literal("review"),id,state:z.enum(["QUESTION","REJECTED"]),note:text.max(300)}),
+ z.object({action:z.literal("review"),id,workflowVersion:z.number().int().nonnegative(),state:z.enum(["QUESTION","REJECTED"]),note:text.max(300)}),
  reviewFields.extend({action:z.literal("issue"),previewToken:z.string().min(1).max(90)})
 ]);
 export async function changeDeal(raw:unknown){
@@ -123,7 +125,7 @@ export async function changeDeal(raw:unknown){
          if(existing?.state!=="QUESTION"&&(!periods(deal).includes(item.period)||!canRequestRecurringPeriod({...deal,contract:serializeBillingContract(deal.contract)},item.period))) throw Error();
          const row=existing?await tx.clubInvoiceRequest.update({where:{id:existing.id,tenantId,state:"QUESTION",invoiceId:null,workflowVersion:existing.workflowVersion},data:{state:"REQUESTED",note:d.note,requestedBy:actorUserId,workflowVersion:{increment:1}}}):
            await tx.clubInvoiceRequest.create({data:{id:randomUUID(),...key,requestedBy:actorUserId,note:d.note}});
-         await writeAuditRecord(tx,{...audit,entityType:"ClubInvoiceRequest",entityId:row.id,action:"invoice.requested",metadataJson:{note:d.note}});
+         await writeAuditRecord(tx,{...audit,entityType:"ClubInvoiceRequest",entityId:row.id,action:"invoice.requested",metadataJson:{workflowVersion:row.workflowVersion}});
          events.push({id:row.id,workflowVersion:row.workflowVersion});
        }
        await notifyInvoiceWorkflow(tx,tenantId,"request",events);
@@ -133,16 +135,18 @@ export async function changeDeal(raw:unknown){
    const {ctx,tenant}=await invoiceContext();
    const tenantId=ctx.tenantId;
    if(tenantId!==session.user.activeTenantId||actorUserId!==ctx.userId) return {error:"Verein prüfen."};
+   if(!(d.action==="review"?canReviewSponsorInvoiceHandoff:canIssueSponsorInvoiceHandoff)(ctx))return {error:"Keine Berechtigung."};
    if(d.action==="review"){
      await prisma.$transaction(async tx=>{
-       const row=await tx.clubInvoiceRequest.update({where:{id:d.id,tenantId,state:"REQUESTED",invoiceId:null,engagement:{tenantId,sponsor:{tenantId}}},data:{state:d.state,note:d.note,workflowVersion:{increment:1}},include:{engagement:{select:{sponsorId:true}}}});
+       await requireFreshSponsorInvoiceAccess(tx,ctx,tenant.key,"review");
+       const row=await tx.clubInvoiceRequest.update({where:{id:d.id,tenantId,state:"REQUESTED",invoiceId:null,workflowVersion:d.workflowVersion,engagement:{tenantId,sponsor:{tenantId}}},data:{state:d.state,note:d.note,workflowVersion:{increment:1}},include:{engagement:{select:{sponsorId:true}}}});
        if(d.state==="QUESTION")await notifyInvoiceWorkflow(tx,tenantId,"question",[{id:row.id,workflowVersion:row.workflowVersion,requestedBy:row.requestedBy,sponsorId:row.engagement.sponsorId}]);
-       await writeAuditRecord(tx,{actorUserId,tenantId,moduleKey:"finance",entityType:"ClubInvoiceRequest",entityId:d.id,action:"invoice."+d.state,metadataJson:{note:d.note}});
+       await writeAuditRecord(tx,{actorUserId,tenantId,moduleKey:"finance",entityType:"ClubInvoiceRequest",entityId:d.id,action:"invoice."+d.state,metadataJson:{workflowVersion:row.workflowVersion}});
      });
    }else{
      const prepared=await prepareInvoice(ctx,tenant,d);
      if(!verifyInvoicePreviewToken(prepared.binding,d.previewToken,previewSecret())) return {error:"Vorschau abgelaufen oder Angaben geändert. Bitte erneut prüfen."};
-     await issue(prisma,ctx,{issuer:prepared.snapshot.issuer,terms:prepared.snapshot.terms,debtors:[prepared.snapshot.debtor]},prepared.appearance,undefined,d.id,prepared.binding.workflowVersion);
+     await issue(prisma,ctx,{issuer:prepared.snapshot.issuer,terms:prepared.snapshot.terms,debtors:[prepared.snapshot.debtor]},prepared.appearance,undefined,{id:d.id,version:prepared.binding.workflowVersion,tenantKey:tenant.key});
    }
  }
  return {error:""};
@@ -153,6 +157,7 @@ export async function changeDeal(raw:unknown){
 
 function previewSecret(){return process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? "";}
 async function prepareInvoice(ctx:FinanceAuthContext,tenant:Parameters<typeof invoiceAppearance>[0],d:z.infer<typeof reviewFields>){
+ if(!canIssueSponsorInvoiceHandoff(ctx))throw new Error("Kein Zugriff.");
  const {tenantId,userId}=ctx;
  const row=await prisma.clubInvoiceRequest.findFirstOrThrow({where:{tenantId,id:d.id,state:"REQUESTED",invoiceId:null,engagement:{tenantId,sponsor:{tenantId,status:"ACTIVE"}}},include:{engagement:true}});
  const key="sponsor:"+row.engagement.sponsorId;
@@ -183,6 +188,8 @@ export async function previewDealInvoice(raw:unknown):Promise<{error:string;toke
    if(ctx.tenantId!==session.user.activeTenantId||ctx.userId!==session.user.id)return {error:"Verein prüfen."};
    const prepared=await prepareInvoice(ctx,tenant,parsed.data);
    const pdf=await renderClubInvoice(prepared.snapshot,ctx.tenantId,randomUUID(),prepared.binding.day.slice(0,4)+"-000000",prepared.binding.day,prepared.appearance,{preview:true});
+   const latest=await invoiceContext();
+   if(latest.ctx.tenantId!==ctx.tenantId||latest.tenant.key!==tenant.key||latest.ctx.userId!==ctx.userId||!canIssueSponsorInvoiceHandoff(latest.ctx))return {error:"Keine Berechtigung."};
    return {error:"",token:makeInvoicePreviewToken(prepared.binding,previewSecret()),pdfBase64:Buffer.from(pdf.pdf).toString("base64"),amountMinor:prepared.snapshot.terms.amountMinor,name:prepared.snapshot.debtor.name};
  }catch{
    return {error:"Vorschau nicht möglich. Bitte Rechnungsprofil, Rechte, Empfängeradresse und QR-Daten prüfen."};

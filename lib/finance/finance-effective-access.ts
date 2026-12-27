@@ -10,6 +10,7 @@ import {
   canDistributeFinancialReports, canPublishFinancialReports,
   canShareFinancialReports, canViewFinancePublicationHistory,
 } from "./publishing/finance-publishing-authorization";
+import { canReviewSponsorInvoiceHandoff, canIssueSponsorInvoiceHandoff } from "./invoicing/sponsor-handoff-access";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 
 /** Mirrors the authenticated route and domain gates, not simply stored keys.
@@ -43,6 +44,8 @@ export function financeEffectiveAccess(sources: {
     commitmentsManage: commitments && canManageFinanceCommitments(ctx),
     commitmentsApprove: commitments && canApproveFinanceCommitments(ctx),
     invoices: workspace && hasFinancePermission(ctx, P.FINANCE_ADMIN),
+    sponsorInvoiceReview: canReviewSponsorInvoiceHandoff(ctx),
+    sponsorInvoiceIssue: canIssueSponsorInvoiceHandoff(ctx),
     structure: workspace && canMutateFinanceStructure(ctx),
     publications,
     publish: workspace && canPublishFinancialReports(ctx),
