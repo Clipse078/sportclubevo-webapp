@@ -7,6 +7,7 @@ import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS,type PermissionKey } from "@/lib/permissions/permissions";
 import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
+import { seasonPlacementSelect, scopedSeasonPlacements } from "./season-placement-privacy";
 import { publicLabel, reviewedStructure, selectionCounts, type PublicBranch, type Selection } from "./website-projection";
 
 const requiredKeys=[PERMISSIONS.ORG_MANAGE,PERMISSIONS.TEAMS_VIEW,PERMISSIONS.WEBSITE_MANAGE];
@@ -44,10 +45,9 @@ export async function source(tenant:string,seasonId:string) {
   const [unitRows,records,[row]]=await Promise.all([
     prisma.orgUnit.findMany({where:{tenantId:tenant,status:"ACTIVE",archivedAt:null},
       select:{id:true,name:true,parentId:true,updatedAt:true},orderBy:[{sortOrder:"asc"},{name:"asc"},{id:"asc"}]}),
-    prisma.teamSeason.findMany({where:{seasonId,status:"ACTIVE",team:{tenantId:tenant,isActive:true}},
+    prisma.teamSeason.findMany({where:{seasonId,status:"ACTIVE",team:{tenantId:tenant,isActive:true,tenant:{status:"ACTIVE"}}},
       select:{id:true,teamId:true,displayName:true,updatedAt:true,websiteVisible:true,team:{select:{websiteVisible:true,updatedAt:true}},orgUnits:{
-        where:{tenantId:tenant,orgUnit:{tenantId:tenant}},
-        select:{orgUnitId:true,isPrimary:true,displayOrder:true,updatedAt:true}
+        select:{...seasonPlacementSelect,updatedAt:true}
       }},orderBy:[{displayName:"asc"},{id:"asc"}]}),
     prisma.$queryRaw<(Review & {previous:(Selection & {revision:number;structureChanged:boolean})|null})[]>`SELECT current_review.*,
       (SELECT jsonb_build_object('revision',p.revision,'units',p.selection->'units','teams',p.selection->'teams',
@@ -69,7 +69,7 @@ export async function source(tenant:string,seasonId:string) {
   const units=unitRows.map(({id,name,parentId})=>({id,name,parentId}));
   const teams=records.map(({id,displayName,team,websiteVisible,orgUnits})=>({
     id,displayName,websiteVisible:websiteVisible===true && team.websiteVisible===true,
-    orgUnits:orgUnits.map(({orgUnitId,isPrimary,displayOrder})=>({orgUnitId,isPrimary,displayOrder}))
+    ...scopedSeasonPlacements(tenant,orgUnits)
   }));
 
   // Bind the review to the selected records, including visibility changes
@@ -86,7 +86,8 @@ export async function source(tenant:string,seasonId:string) {
     for(const id of selection.teams){
       const row=teamDates.get(id);
       const links=row?.orgUnits.filter(link=>link.isPrimary);
-      if(!row?.updatedAt||!row.team.updatedAt||!links||links.length!==1||!links[0].updatedAt)return null;
+      if(!row?.updatedAt||!row.team.updatedAt||!links||links.length!==1||!links[0].updatedAt||
+         scopedSeasonPlacements(tenant,row.orgUnits).ownershipConflict)return null;
       stamps.push([id,row.teamId,row.updatedAt,row.team.updatedAt,links[0].orgUnitId,links[0].updatedAt]);
     }
     return JSON.stringify(stamps);
@@ -127,7 +128,7 @@ export async function suggestSeason(tenant:string,actor:string,from:string,to:st
     if(!wanted.has(team.id))continue;
     const identity=old.identities.get(team.id);
     const main=team.orgUnits.filter(link=>link.isPrimary);
-    if(!identity||byIdentity.has(identity)||main.length!==1)return null;
+    if(!identity||byIdentity.has(identity)||main.length!==1||team.ownershipConflict)return null;
     byIdentity.set(identity,{name:team.displayName,unit:main[0].orgUnitId});
   }
   const seen=new Set<string>();
@@ -139,7 +140,7 @@ export async function suggestSeason(tenant:string,actor:string,from:string,to:st
     seen.add(identity);
     const original=byIdentity.get(identity)!;
     const primary=team.orgUnits.filter(link=>link.isPrimary);
-    if(team.websiteVisible && publicLabel(team.displayName) && team.displayName===original.name &&
+    if(!team.ownershipConflict && team.websiteVisible && publicLabel(team.displayName) && team.displayName===original.name &&
        primary.length===1 && primary[0].orgUnitId===original.unit) teams.push(team.id);
   }
   return {units:choice.units,teams,skipped:choice.teams.length-teams.length};

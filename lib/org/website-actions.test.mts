@@ -155,7 +155,7 @@ test("withdrawal is explicit, preserves scope and restores the existing website 
 });
 
 test("no valid primary or withdrawn visibility removes the old opt-in from the next draft",async()=>{
-  for(const changed of [{...team,orgUnits:[]},{...team,websiteVisible:false}]){
+  for(const changed of [{...team,orgUnits:[]},{...team,websiteVisible:false},{...team,ownershipConflict:true}]){
     m.source.mockResolvedValueOnce({...current,teams:[changed],fresh:false});
     const preview=await open();
     expect(preview.needsReview).toBe(true);

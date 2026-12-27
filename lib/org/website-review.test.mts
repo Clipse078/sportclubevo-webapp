@@ -13,6 +13,7 @@ vi.mock("@/lib/permissions/request-effective-permissions",()=>({getRequestEffect
 vi.mock("@/lib/db/prisma",()=>({prisma:{
   tenant:{findUnique:m.club},season:{findMany:m.seasons},user:{findFirst:m.account},orgUnit:{findMany:m.units},teamSeason:{findMany:m.teams,findFirst:m.active},auditLog:{findMany:m.entries},$queryRaw:m.review
 }}));
+import {seasonPlacementSelect} from "./season-placement-privacy";
 import {assignmentHistory} from "./assignment-history";
 import {reviewAccess,reviewContext,source,suggestSeason,reviewTimeline} from "./website-review";
 
@@ -74,10 +75,9 @@ test("structure uses only active scoped sources, allowlisted fields and latest t
   expect(units.where).toEqual({tenantId:"club",status:"ACTIVE",archivedAt:null});
   expect(units.select).toEqual({id:true,name:true,parentId:true,updatedAt:true});
   const [teams]=m.teams.mock.calls[0];
-  expect(teams.where).toEqual({seasonId:"season",status:"ACTIVE",team:{tenantId:"club",isActive:true}});
+  expect(teams.where).toEqual({seasonId:"season",status:"ACTIVE",team:{tenantId:"club",isActive:true,tenant:{status:"ACTIVE"}}});
   expect(teams.select).toEqual({id:true,teamId:true,displayName:true,updatedAt:true,websiteVisible:true,team:{select:{websiteVisible:true,updatedAt:true}},orgUnits:{
-    where:{tenantId:"club",orgUnit:{tenantId:"club"}},
-    select:{orgUnitId:true,isPrimary:true,displayOrder:true,updatedAt:true}
+    select:{...seasonPlacementSelect,updatedAt:true}
   }});
   const [sql,...bindings]=m.review.mock.calls[0];
   expect(bindings).toEqual(["club","season"]);
@@ -101,7 +101,7 @@ test("a restored opt-in or moved-and-restored primary cannot revive approval",as
   const other={...unit,id:"other"};
   const team={id:"team",teamId:"original",displayName:"Test",updatedAt:stamp,websiteVisible:true,
     team:{updatedAt:stamp,websiteVisible:true},
-    orgUnits:[{orgUnitId:"unit",isPrimary:true,displayOrder:0,updatedAt:stamp}]};
+    orgUnits:[{orgUnitId:"unit",isPrimary:true,displayOrder:0,updatedAt:stamp,tenantId:"club",orgUnit:{tenantId:"club"}}]};
   m.units.mockResolvedValue([unit,other]);
   m.teams.mockResolvedValue([team]);
   const load=()=>source("club","season");
@@ -132,7 +132,7 @@ test("next season suggestion needs prior approval, matching primary and active o
   const unit={id:"u",parentId:null,name:"Gruppe",updatedAt:when};
   const team={id:"old",teamId:"underlying",displayName:"Junioren",updatedAt:when,websiteVisible:true,
     team:{updatedAt:when,websiteVisible:true},
-    orgUnits:[{orgUnitId:"u",isPrimary:true,displayOrder:1,updatedAt:when}]};
+    orgUnits:[{orgUnitId:"u",isPrimary:true,displayOrder:1,updatedAt:when,tenantId:"club",orgUnit:{tenantId:"club"}}]};
   const copy={...team,id:"new"};
   m.units.mockResolvedValue([unit]);
   m.teams.mockResolvedValue([team]);
@@ -151,7 +151,7 @@ test("next season suggestion needs prior approval, matching primary and active o
   const result=await propose();
   expect(result).toEqual({units:["u"],teams:["new"],skipped:0});
   for(const patch of [{teamId:"another"},{displayName:"Neu"},{websiteVisible:false},
-    {orgUnits:[]},{orgUnits:[{isPrimary:true,orgUnitId:"other"}]}]){
+    {orgUnits:[]},{orgUnits:[{isPrimary:true,orgUnitId:"other",tenantId:"club",orgUnit:{tenantId:"club"},displayOrder:1}]}]){
     setTeams([{...copy,...patch}]);
     expect(await propose()).toEqual({units:["u"],teams:[],skipped:1});
   }
@@ -259,4 +259,24 @@ test("the same opted-in IDs can have a different approved tree",async()=>{
       units:{added:0,removed:0},teams:{added:0,removed:0}});
     expect(JSON.stringify(page)).not.toContain("hidden");
   }
+});
+
+test("website approval refuses an otherwise valid primary with a foreign seasonal link without exposing that foreign identity",async()=>{
+  const stamp=new Date(1000);
+  const unit={id:"unit",name:"Club",parentId:null,updatedAt:stamp};
+  const local={orgUnitId:"unit",isPrimary:true,displayOrder:0,updatedAt:stamp,tenantId:"club",orgUnit:{tenantId:"club"}};
+  const team={id:"team",teamId:"underlying",displayName:"Test",updatedAt:stamp,websiteVisible:true,
+    team:{updatedAt:stamp,websiteVisible:true},orgUnits:[local]};
+  const selection={units:["unit"],teams:["team"]};
+  m.units.mockResolvedValue([unit]);
+  m.teams.mockResolvedValue([team]);
+  const version=(await source("club","season")).version(selection);
+  expect(version).toBeTruthy();
+  m.review.mockResolvedValue([{selection:{...selection,sourceVersion:version},approved:true}]);
+  m.teams.mockResolvedValue([{...team,orgUnits:[local,{...local,orgUnitId:"private-other-unit",tenantId:"other",orgUnit:{tenantId:"other"}}]}]);
+  const result=await source("club","season");
+  expect(result.fresh).toBe(false);
+  expect(result.version(selection)).toBeNull();
+  expect(result.teams[0].ownershipConflict).toBe(true);
+  expect(JSON.stringify(result.teams)).not.toContain("private-other-unit");
 });

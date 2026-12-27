@@ -6,7 +6,7 @@ import {unitLabels} from "./unit-outline";
 import {reviewerLabels} from "../reviewer-labels";
 import {linkVersion,type Link} from "./season-links";
 
-export type EditorTeam={id:string;displayName:string;orgUnits:Link[]};
+export type EditorTeam={id:string;displayName:string;ownershipConflict?:boolean;orgUnits:Link[]};
 export type EditorUnit={id:string;name:string;parentId?:string|null};
 export type SaveResult={ok:boolean}|null;
 type TeamPlacement={id:string;name:string;primary:boolean;order:number};
@@ -16,7 +16,7 @@ export function teamPlacementIndex(teams: EditorTeam[], activeUnits: ReadonlySet
   const groups = new Map<string, TeamPlacement[]>();
   for (const team of teams) {
     const main = team.orgUnits.filter(link => link.isPrimary);
-    if (main.length !== 1 || !activeUnits.has(main[0].orgUnitId)) continue;
+    if (team.ownershipConflict || main.length !== 1 || !activeUnits.has(main[0].orgUnitId)) continue;
     for (const link of team.orgUnits) {
       if (!activeUnits.has(link.orgUnitId)) continue;
       const group = groups.get(link.orgUnitId) ?? [];
@@ -95,9 +95,9 @@ export function TeamEditor({units,teams,saveAction,historyAction,children}:Props
     const displayName=teamNames.get(team.id)!;
     const links=team.orgUnits;
     const main=links.filter(l=>l.isPrimary);
-    const primary=main.length===1&&names.has(main[0].orgUnitId)?main[0]:undefined;
+    const primary=!team.ownershipConflict&&main.length===1&&names.has(main[0].orgUnitId)?main[0]:undefined;
     const extra=links.filter(l=>!l.isPrimary);
-    const reason=main.length>1?"Mehrere Haupteinheiten":main.length?"Haupteinheit inaktiv":"Haupteinheit fehlt";
+    const reason=team.ownershipConflict?"Ungültige Teamzuordnung":main.length>1?"Mehrere Haupteinheiten":main.length?"Haupteinheit inaktiv":"Haupteinheit fehlt";
     const label=primary?names.get(primary.orgUnitId):reason;
     return {team:{...team,displayName},primary,label,extra,main,search:[displayName,...links.map(l=>names.get(l.orgUnitId))].join(" ").toLowerCase()};
   }).sort((a,b)=>Number(!!a.primary)-Number(!!b.primary)),[teams,names,teamNames]);
@@ -161,7 +161,7 @@ export function TeamEditor({units,teams,saveAction,historyAction,children}:Props
         <p className={row.primary?"":"text-[color:var(--sce-warning)]"}>{row.primary?"Haupteinheit · "+row.label:row.label}
           {row.main.length>1&&" · "+row.main.map(l=>names.get(l.orgUnitId)??"Inaktiv").join(", ")}</p>
         {row.extra.length>0&&<p>Zusätzlich · {row.extra.map(l=>names.get(l.orgUnitId)??"Inaktiv").join(", ")}</p>}
-        <form action={send} onSubmit={track} className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        {row.team.ownershipConflict?<p role="alert" className="text-[color:var(--sce-warning)]">Zuordnung gesperrt. Die Vereinsverwaltung muss die Verknüpfung prüfen.</p>:<><form action={send} onSubmit={track} className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           {hidden}
           <label className="min-w-0">Einheit
             <select name="unit" required className={field} value={target}
@@ -201,7 +201,7 @@ export function TeamEditor({units,teams,saveAction,historyAction,children}:Props
           </form>
           <p className="pt-2">Kleinere Zahlen zuerst, bei Gleichstand alphabetisch.</p>
         </details>}
-        {historyAction&&<TeamHistory team={row.team.id} load={historyAction}/>}
+        </>}{historyAction&&<TeamHistory team={row.team.id} load={historyAction}/>}
       </div>}
     </fieldset>
   </details>

@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { addLink, changeOrder, linkVersion, type Link } from "./season-links";
 import { seasonFor, seasonSummary } from "./season-summary";
 import { assignmentRows, loadSeasonCounts, orgSeasons } from "./season-source";
+import { scopedSeasonPlacements, seasonPlacementSelect } from "./season-placement-privacy";
 import { projectStructure } from "./website-projection";
 
 const db=vi.hoisted(()=>({seasons:vi.fn(),teams:vi.fn()}));
@@ -23,22 +24,22 @@ const row=(orgUnits:Link[])=>({id:"squad",displayName:"Team A",websiteVisible:tr
 test("season choices, editor and counts use the same active tenant boundary",async()=>{
   const choices=[{id:"current"},{id:"later"}];
   db.seasons.mockResolvedValue(choices);
-  db.teams.mockResolvedValue([row([link("sport",true),link("youth",false)])]);
+  db.teams.mockResolvedValue([{...row([]),orgUnits:[link("sport",true),link("youth",false)].map(l=>({...l,tenantId:"club",orgUnit:{tenantId:"club"}}))}]);
   const seasons=await orgSeasons("club");
   expect(seasonFor(seasons,"foreign")).toEqual(choices[0]);
   expect(seasonFor(seasons,"later")).toEqual(choices[1]);
   expect(seasonFor([],"current")).toBeUndefined();
   expect(db.seasons.mock.calls[0][0].where).toEqual({teamSeasons:{some:{
-    status:"ACTIVE",team:{tenantId:"club",isActive:true},
+    status:"ACTIVE",team:{tenantId:"club",isActive:true,tenant:{status:"ACTIVE"}},
   }}});
   const rows=await assignmentRows("club","later");
   expect(await loadSeasonCounts("club","later",active)).toEqual(seasonSummary(active,rows));
   for(const [query] of db.teams.mock.calls){
-    expect(query.where).toEqual({seasonId:"later",status:"ACTIVE",team:{tenantId:"club",isActive:true}});
-    expect(query.select.orgUnits.where).toEqual({tenantId:"club",orgUnit:{tenantId:"club"}});
+    expect(query.where).toEqual({seasonId:"later",status:"ACTIVE",team:{tenantId:"club",isActive:true,tenant:{status:"ACTIVE"}}});
+    expect(query.select.orgUnits).toEqual({select:seasonPlacementSelect});
   }
   expect(db.teams.mock.calls[1][0].select).toEqual({
-    orgUnits:{where:{tenantId:"club",orgUnit:{tenantId:"club"}},select:{orgUnitId:true,isPrimary:true}},
+    orgUnits:{select:seasonPlacementSelect},
   });
 });
 
@@ -94,4 +95,23 @@ test("changing primary and order retains the prior season and blocks stale choic
     expect(website.assignments.get("squad")?.primary).toBe(owner);
     expect(website.roots[0].children.flatMap(branch=>branch.teams)).toEqual(["Team A"]);
   }
+});
+
+test("corrupt ownership is visible as a conflict without disclosing a foreign unit or hiding an ambiguous primary", async () => {
+  const local = {...link("sport",true),tenantId:"club",orgUnit:{tenantId:"club"}};
+  const foreign = {...link("private-foreign-unit",true),tenantId:"foreign",orgUnit:{tenantId:"foreign"}};
+  const mismatch = {...link("private-mismatched-unit",false),tenantId:"club",orgUnit:{tenantId:"foreign"}};
+  const unowned = {...link("legacy-unowned-unit",false),tenantId:"club",orgUnit:{tenantId:null}};
+  const placement = scopedSeasonPlacements("club",[local,foreign,mismatch,unowned]);
+  expect(placement).toEqual({ownershipConflict:true,orgUnits:[link("sport",true)]});
+  const team = {...row(placement.orgUnits),...placement};
+  expect(JSON.stringify(team)).not.toMatch(/foreign|mismatched|unowned/);
+  expect(seasonSummary(active,[team])).toMatchObject({assigned:0,conflicts:1});
+  const plan = projectStructure(units,[team],{units:active,teams:["squad"]});
+  expect(plan.assignments.size).toBe(0);
+  expect(plan.conflicts).toEqual([{team:"Team A",reason:"Ungültige Teamzuordnung"}]);
+  expect(plan.blocked).toContain("Team A");
+  db.teams.mockResolvedValue([{id:"squad",displayName:"Team A",orgUnits:[local,foreign,mismatch,unowned]}]);
+  expect(await assignmentRows("club","later")).toEqual([{id:"squad",displayName:"Team A",...placement}]);
+  expect(await loadSeasonCounts("club","later",active)).toMatchObject({conflicts:1,assigned:0});
 });

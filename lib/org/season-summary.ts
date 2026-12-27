@@ -1,6 +1,6 @@
 // Only one primary assignment contributes to team totals. A secondary
 // assignment remains visible, but cannot inflate the club-wide total.
-type Row = {orgUnits: {orgUnitId:string;isPrimary:boolean}[]};
+type Row = {ownershipConflict?:boolean;orgUnits: {orgUnitId:string;isPrimary:boolean}[]};
 export type TeamCounts = {primary:number;secondary:number};
 export function seasonSummary(activeUnits: string[], rows: Row[]) {
   const byUnit = new Map<string,TeamCounts>();
@@ -8,7 +8,7 @@ export function seasonSummary(activeUnits: string[], rows: Row[]) {
   let conflicts = 0;
   for(const row of rows) {
     const main = row.orgUnits.filter(link=>link.isPrimary);
-    const owner = main.length === 1 ? byUnit.get(main[0].orgUnitId) : undefined;
+    const owner = !row.ownershipConflict && main.length === 1 ? byUnit.get(main[0].orgUnitId) : undefined;
     if(!owner) {
       conflicts++;
       continue;

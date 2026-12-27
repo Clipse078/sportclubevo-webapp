@@ -1,5 +1,5 @@
 /** Synthetic two-club audience tests; opt-in and disposable loopback only. */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "@prisma/client";
 import {
   cleanupTestFixtures, createTestTenant, createTestUser, createTestMembership,
@@ -10,12 +10,15 @@ import { resolveCommunicationRecipients, resolveCommunicationRecipientsForDispat
 import { resolveRecipientSnapshotEmailEligibility } from "@/lib/communication/platform-email/recipient-email-eligibility";
 import { EXTERNAL_EMAIL_DELIVERY_CANDIDATE } from "@/lib/communication/platform-email/delivery-capability";
 import { resolveTargetGroup } from "../target-group-resolver";
+import { assignmentRows, loadSeasonCounts } from "../season-source";
 import { seasonAudiencePeople } from "../season-audience-people";
 import { resolveEventSenderOrigin } from "@/lib/communication/event/event-sender-scope";
 import { resolveSenderCommunicationScope } from "@/lib/communication/platform/recipient-resolution/sender-communication-scope";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { loadTargetGroupIds } from "../queries";
 import { resolveOrgUnitAudiencePersonIds, resolveRoleAudiencePersonIds, resolveTeamAudiencePersonIds } from "@/lib/requirements/requirement-audience-resolvers";
+
+vi.mock("server-only", () => ({}));
 
 describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 target groups: disposable tenant privacy", () => {
   let safe = false;
@@ -249,6 +252,10 @@ describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 targe
     const corrupt = await prisma.teamSeasonOrgUnit.create({ data: { tenantId: b, teamSeasonId: season.id, orgUnitId: unitB, isPrimary: true } });
     try {
       expect(await seasonAudiencePeople(a, season.seasonId, [unitA])).toBeNull();
+      const placements = (await assignmentRows(a, season.seasonId)).find(row => row.id === season.id);
+      expect(placements).toMatchObject({ ownershipConflict: true, orgUnits: expect.arrayContaining([{ orgUnitId: unitA, isPrimary: true, displayOrder: expect.any(Number) }]) });
+      expect(JSON.stringify(placements)).not.toContain(unitB);
+      expect((await loadSeasonCounts(a, season.seasonId, [unitA, secondary.id])).byUnit.get(unitA)?.primary).toBe(0);
     } finally {
       await prisma.teamSeasonOrgUnit.delete({ where: { id: corrupt.id } });
     }

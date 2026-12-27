@@ -2,6 +2,7 @@ import type {ReactNode} from "react";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
+import { scopedSeasonPlacements, seasonPlacementSelect } from "./season-placement-privacy";
 import { addLink,changeOrder } from "./season-links";
 import { reviewAccess,reviewContext } from "./website-review";
 import { assignmentHistory } from "./assignment-history";
@@ -20,13 +21,14 @@ async function save(tenant:string,actor:string,season:string,_prior:SaveResult,d
   const primary=mode==="primary";
   try {
     await prisma.$transaction(async tx=>{
-      const team=await tx.teamSeason.findFirst({
-        where:{id:teamSeasonId,seasonId:season,status:"ACTIVE",team:{tenantId:tenant,isActive:true}},
-        select:{id:true,orgUnits:{where:{tenantId:tenant,orgUnit:{tenantId:tenant}},
-          select:{orgUnitId:true,isPrimary:true,displayOrder:true}}}
+      const rawTeam=await tx.teamSeason.findFirst({
+        where:{id:teamSeasonId,seasonId:season,status:"ACTIVE",team:{tenantId:tenant,isActive:true,tenant:{status:"ACTIVE"}}},
+        select:{id:true,orgUnits:{select:seasonPlacementSelect}}
       });
       const unit=await tx.orgUnit.findFirst({where:{tenantId:tenant,id:orgUnitId,status:"ACTIVE",archivedAt:null},select:{id:true}});
-      if(!team||!unit)throw Error("Zuordnung prüfen");
+      if(!rawTeam||!unit)throw Error("Zuordnung prüfen");
+      const team=scopedSeasonPlacements(tenant,rawTeam.orgUnits);
+      if(team.ownershipConflict)throw Error("Zuordnung prüfen");
       if(mode==="order"){
         const next=changeOrder(team.orgUnits,orgUnitId,data.get("order"),expected);
         const displayOrder=Number(data.get("order"));

@@ -1,6 +1,6 @@
 export type PublicUnitSource = {id:string;name:string;parentId:string|null};
 export type PublicTeamSource = {
-  id:string;displayName:string;websiteVisible:boolean;
+  id:string;displayName:string;websiteVisible:boolean;ownershipConflict?:boolean;
   orgUnits:{orgUnitId:string;isPrimary:boolean;displayOrder:number}[];
 };
 export type Selection = {units:string[];teams:string[]};
@@ -71,8 +71,8 @@ export function projectStructure(units:PublicUnitSource[],teams:PublicTeamSource
   const assignments=new Map<string,{primary:string;secondary:string[];order:number}>();
   for(const team of teams){
     const primary=team.orgUnits.filter(link=>link.isPrimary);
-    if(primary.length!==1 || !nodes.has(primary[0].orgUnitId)){
-      conflicts.push({team:team.displayName,reason:primary.length>1?"Mehrere Haupteinheiten":"Aktive Haupteinheit fehlt"});
+    if(team.ownershipConflict || primary.length!==1 || !nodes.has(primary[0].orgUnitId)){
+      conflicts.push({team:team.displayName,reason:team.ownershipConflict?"Ungültige Teamzuordnung":primary.length>1?"Mehrere Haupteinheiten":"Aktive Haupteinheit fehlt"});
       continue;
     }
     assignments.set(team.id,{primary:primary[0].orgUnitId,order:primary[0].displayOrder,
@@ -98,7 +98,7 @@ export function projectStructure(units:PublicUnitSource[],teams:PublicTeamSource
   return {roots,blocked:blocked.concat(duplicates),unavailable:blocked,conflicts,assignments,duplicates};
 }
 export function validSelection(selection:Selection,units:PublicUnitSource[],teams:PublicTeamSource[]){
-  const visible=new Set(teams.filter(t=>t.websiteVisible&&publicLabel(t.displayName)).map(t=>t.id));
+  const visible=new Set(teams.filter(t=>!t.ownershipConflict&&t.websiteVisible&&publicLabel(t.displayName)).map(t=>t.id));
   const current=new Set(units.filter(u=>publicLabel(u.name)).map(u=>u.id));
   return new Set(selection.units).size===selection.units.length &&
     new Set(selection.teams).size===selection.teams.length &&
@@ -158,7 +158,7 @@ export function missingParents(units:PublicUnitSource[],teams:PublicTeamSource[]
   for(const team of teams){
     if(!wanted.delete(team.id))continue;
     const main=team.orgUnits.filter(link=>link.isPrimary);
-    if(!team.websiteVisible||!publicLabel(team.displayName)||main.length!==1)return [];
+    if(team.ownershipConflict||!team.websiteVisible||!publicLabel(team.displayName)||main.length!==1)return [];
     starts.push(main[0].orgUnitId);
   }
   if(wanted.size)return [];
