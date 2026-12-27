@@ -90,19 +90,21 @@ export function buildInvitationEmail(data: InvitationEmailData): {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <title>${escapeHtml(subject)}</title>
+  <style>@media only screen and (max-width:480px){.sce-pad{padding:20px!important}.sce-outer{padding:12px 8px!important}}</style>
 </head>
 <body style="margin:0;padding:0;background:#ffffff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:${BODY};">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;padding:32px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;table-layout:fixed;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border:1px solid ${BORDER};border-radius:12px;overflow:hidden;">
+      <td class="sce-outer" align="center" style="padding:32px 16px;">
+        <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;table-layout:fixed;background:#ffffff;border:1px solid ${BORDER};border-radius:12px;overflow-wrap:anywhere;word-wrap:break-word;">
           <tr>
-            <td style="padding:24px 32px;border-bottom:1px solid ${BORDER};">
+            <td class="sce-pad" style="padding:24px 32px;border-bottom:1px solid ${BORDER};">
               ${tenantEmailHeader({ name: tenantName, crest: data.tenantCrest, wordmark: logoUrl })}
             </td>
           </tr>
           <tr>
-            <td style="padding:32px;">
+            <td class="sce-pad" style="padding:32px;">
               <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:${NAVY};line-height:1.35;">
                 Einladung zu ${safeTenant}
               </h1>
@@ -143,13 +145,14 @@ export function buildInvitationEmail(data: InvitationEmailData): {
             </td>
           </tr>
           <tr>
-            <td style="padding:20px 32px;border-top:1px solid ${BORDER};background:#FAFAFA;">
+            <td class="sce-pad" style="padding:20px 32px;border-top:1px solid ${BORDER};background:#FAFAFA;">
               <p style="margin:0;font-size:12px;color:${MUTED};text-align:center;line-height:1.5;">
                 SportClubEvo · Vereinsverwaltung für ${safeTenant}
               </p>
             </td>
           </tr>
         </table>
+        <!--[if mso]></td></tr></table><![endif]-->
       </td>
     </tr>
   </table>
