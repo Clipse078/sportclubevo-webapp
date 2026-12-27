@@ -14,7 +14,7 @@ export async function documentIndex(id:string,active:boolean){
   if (!schema?.ready) return await currentDocumentGrant(access.tenant.id,access.userId)?{ready:false as const}:null;
   const rows = await prisma.$queryRaw<{id:string;title:string;category:string;bytes:number;created:Date;scan:string;verified:boolean;archived:Date|null}[]>
     `SELECT d.id,d.title,d.category,octet_length(d.payload) AS bytes,d.created,d.scan,d.archived,
-      (d.scan='CLEAN' AND d."scannedDigest"=d.digest AND d.archived IS NULL AND s.status='ACTIVE') AS verified
+      (d.scan='CLEAN' AND d."scannedDigest"=d.digest AND d.archived IS NULL AND s.status='ACTIVE' AND octet_length(d.payload) BETWEEN 8 AND 3145728) AS verified
       FROM "SponsorPrivateDocument" d JOIN "SponsorOrganisation" s ON s.id=d.sponsor AND s."tenantId"=d.tenant
       WHERE d.tenant=${access.tenant.id} AND d.sponsor=${id} ORDER BY d.created DESC,d.id`;
   // A navigation check can be cached for the request. Recheck the underlying
@@ -25,7 +25,7 @@ export async function documentIndex(id:string,active:boolean){
     id:row.id,title:row.title,category:row.category,sizeKb:Math.ceil(row.bytes/1024),
     date:clock.format(row.created),
     state:row.archived?"archived" as const:active&&row.scan==="CLEAN"&&row.verified===true?"ready" as const:
-      active&&row.scan==="PENDING"?"pending" as const:"blocked" as const
+      active&&row.scan==="PENDING"&&row.bytes>=8&&row.bytes<=3145728?"pending" as const:"blocked" as const
   }));
   return {ready:true as const,entries};
 }

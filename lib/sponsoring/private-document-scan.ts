@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { scanBytes,validScannerId,type RecordByteScanner } from "@/lib/communication/record-attachment-scanner";
 import { writePrivateDocumentChange } from "./document-change";
+import { MAX_SPONSOR_PDF_BYTES } from "./private-document-form";
 import { currentDocumentGrant, documentAccess } from "./document-access";
 
 // Trusted server integration only. Never accept a verdict, service destination
@@ -17,8 +18,8 @@ export async function scanPendingSponsorDocument(
     SELECT d.payload,d.digest FROM "SponsorPrivateDocument" d
     JOIN "SponsorOrganisation" s ON s.id=d.sponsor AND s."tenantId"=d.tenant
     WHERE d.tenant=${tenant} AND d.sponsor=${sponsor} AND d.id=${documentId}
-      AND s.status='ACTIVE' AND d.archived IS NULL AND d.scan='PENDING'`;
-  if(!file || !await currentDocumentGrant(tenant,access.userId))return "unavailable";
+      AND s.status='ACTIVE' AND d.archived IS NULL AND d.scan='PENDING' AND octet_length(d.payload) BETWEEN 8 AND 3145728`;
+  if(!file || file.payload.byteLength<8 || file.payload.byteLength>MAX_SPONSOR_PDF_BYTES || !await currentDocumentGrant(tenant,access.userId))return "unavailable";
   let result;
   try {
     result=await scanBytes(scanner,expectedProvider,file.payload,"application/pdf",file.digest);

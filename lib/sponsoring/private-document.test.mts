@@ -138,3 +138,38 @@ test("revocation after final state query denies release",async()=>{
   mocks.grant.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   expect((await GET(new Request(url),context)).status).toBe(404);
 });
+
+test("declared Content-Length cannot hide a larger upload or trigger storage",async()=>{
+  const body=new FormData();
+  body.set("action","add");body.set("category","Offerte");body.set("title","Synthetic");
+  body.set("pdf",new File(["%PDF-1.4\n%%EOF"],"test.pdf",{type:"application/pdf"}));
+  const req=new Request(url,{method:"POST",body,headers:{origin:"https://example.invalid","content-length":"5"}});
+  expect((await POST(req,context)).status).toBe(413);
+  expect(mocks.write).not.toHaveBeenCalled();
+});
+
+test("truncated and invalid multipart streams fail with no mutation",async()=>{
+  const body=new FormData();body.set("action","archive");body.set("file","f1");
+  const req=new Request(url,{method:"POST",body,headers:{origin:"https://example.invalid"}});
+  const actual=(await req.clone().arrayBuffer()).byteLength;
+  req.headers.set("content-length",String(actual+1));
+  expect((await POST(req,context)).status).toBe(400);
+  const wrong=new Request(url,{method:"POST",body:"hello",headers:{origin:"https://example.invalid","content-length":"5","content-type":"text/plain"}});
+  expect((await POST(wrong,context)).status).toBe(400);
+  expect(mocks.write).not.toHaveBeenCalled();
+});
+
+test("oversized persisted payload is never offered for download even if its digest matches",async()=>{
+  const bytes=Buffer.alloc(3*1024*1024+1);
+  mocks.read.mockResolvedValue([{payload:bytes,digest:createHash("sha256").update(bytes).digest("hex")}]);
+  expect((await GET(new Request(url),context)).status).toBe(404);
+  expect(mocks.read).toHaveBeenCalledTimes(1);
+});
+
+test("storage errors produce a generic private response rather than a document release",async()=>{
+  mocks.read.mockRejectedValueOnce(new Error("synthetic storage failure"));
+  const response=await GET(new Request(url),context);
+  expect(response.status).toBe(404);
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  expect(await response.text()).toBe("Nicht verfügbar");
+});

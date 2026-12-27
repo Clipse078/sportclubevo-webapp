@@ -66,3 +66,14 @@ test("a role revoked during inspection cannot release the file",async()=>{
   expect(mocks.account).toHaveBeenCalledTimes(3);
   expect(mocks.write).not.toHaveBeenCalled();
 });
+
+test("out-of-bounds stored data is never passed to the scanner",async()=>{
+  const scan=vi.fn(scanner.scan);
+  for(const size of [7,3*1024*1024+1]){
+    const bytes=Buffer.alloc(size);
+    mocks.read.mockResolvedValueOnce([{payload:bytes,digest:createHash("sha256").update(bytes).digest("hex")}]);
+    expect(await check({...scanner,scan})).toBe("unavailable");
+  }
+  expect(scan).not.toHaveBeenCalled();
+  expect(mocks.write).not.toHaveBeenCalled();
+});
