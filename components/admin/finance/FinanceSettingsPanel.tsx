@@ -46,7 +46,7 @@ type FinanceSettingsPanelProps = {
   capabilityRows: { capability: FinanceCapabilityKey; enabled: boolean; configurable: boolean }[];
   existingYears: FinanceYearSettingsRow[];
   newYearDraftDefaults: { startDate: string; endDate: string };
-  commitmentApprovalPolicy: FinanceCommitmentApprovalPolicySettingsProps;
+  commitmentApprovalPolicy: FinanceCommitmentApprovalPolicySettingsProps | null;
 };
 
 type FinanceYearFormValues = {
@@ -442,7 +442,7 @@ export function FinanceSettingsPanel({
         </div>
       </section>
 
-      <FinanceCommitmentApprovalPolicySettingsSection {...commitmentApprovalPolicy} />
+      {commitmentApprovalPolicy && <FinanceCommitmentApprovalPolicySettingsSection {...commitmentApprovalPolicy} />}
 
       <details
         className={FINANCE_SETTINGS_SECTION_CLASS}

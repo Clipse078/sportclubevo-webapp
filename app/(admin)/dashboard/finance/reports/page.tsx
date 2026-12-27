@@ -1,3 +1,4 @@
+import { normalizeFinanceHubQuery } from "@/lib/finance/navigation/finance-hub-route";
 import { FinanceActivity } from "@/components/admin/finance/FinanceActivity";
 import financeStyles from "@/components/admin/finance/overview.module.css";
 import { getTranslations } from "next-intl/server";
@@ -33,7 +34,7 @@ type PageProps = {
 export default async function FinanceReportingPnlPage({ searchParams }: PageProps) {
   const t = await getTranslations("Finance");
   const workspace = await loadFinanceWorkspaceContext();
-  const params = await searchParams;
+  const params = normalizeFinanceHubQuery(await searchParams);
 
   const reportingEnabled = workspace.enabledCapabilities.has("REPORTING");
   if (!reportingEnabled) {
@@ -60,27 +61,20 @@ export default async function FinanceReportingPnlPage({ searchParams }: PageProp
   const canRevokePublicationShares = canManageFinancialShares(workspace.ctx);
   const canDistributePublication =
     canDistributeFinancialReports(workspace.ctx) && canViewPublications;
-  const publicationSummary = canViewPublications
-    ? serializeFinancePublicationSummaryReadModel(
-        await loadFinancePublicationSummaryForYear(
-          prisma,
-          workspace.ctx,
-          params.yearId ?? model.financeYearId,
-        ),
-      )
-    : null;
-
-  const initialDetail = hasDeepLinkTarget
-    ? serializeFinanceManagementReportingDetailReadModel(
-        await loadFinanceManagementReportingDetailReadModel(prisma, workspace.ctx, {
-          financeYearId: params.yearId ?? model.financeYearId,
-          accountId: initialAccountId,
-          groupId: initialGroupId,
-          actualGrain: model.actualGrain ?? "ANNUAL_FULL_YEAR",
-          timingNavEnabled: workspace.showForecastNav,
-        }),
-      )
-    : null;
+  const [publicationSummary, initialDetail] = await Promise.all([
+    canViewPublications && model.financeYearId
+      ? loadFinancePublicationSummaryForYear(prisma,workspace.ctx,model.financeYearId)
+        .then(serializeFinancePublicationSummaryReadModel)
+      : null,
+    hasDeepLinkTarget && model.financeYearId
+      ? loadFinanceManagementReportingDetailReadModel(prisma,workspace.ctx,{
+        financeYearId:model.financeYearId,
+        accountId:initialAccountId,groupId:initialGroupId,
+        actualGrain:model.actualGrain ?? "ANNUAL_FULL_YEAR",
+        timingNavEnabled:workspace.showForecastNav,
+      }).then(serializeFinanceManagementReportingDetailReadModel)
+      : null,
+  ]);
 
   return (
     <PageShell>

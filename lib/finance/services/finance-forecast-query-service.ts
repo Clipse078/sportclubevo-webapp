@@ -106,6 +106,35 @@ export async function loadCurrentForecastOverviewSummary(
   };
 }
 
+/** Lightweight, tenant-bound route reference for subviews that do not render
+ * the full annual forecast editor. Do not load budget creation, all lines,
+ * reporting groups or projected totals solely to identify a year/version. */
+export async function loadForecastWorkspaceReference(
+  db: Pick<PrismaClient, "financeYear" | "financeConfiguration" | "financialAccount" | "financeForecast">,
+  ctx: FinanceAuthContext,
+  financeYearId: string | null,
+  includeForecast = true,
+) {
+  requireFinanceForecastView(ctx);
+  const [years, config, account] = await Promise.all([
+    db.financeYear.findMany({
+      where: {tenantId:ctx.tenantId},orderBy:{startDate:"desc"},
+      select:{id:true,name:true,startDate:true,endDate:true,status:true},
+    }),
+    db.financeConfiguration.findUnique({where:{tenantId:ctx.tenantId},select:{baseCurrency:true,currentFinanceYearId:true}}),
+    db.financialAccount.findFirst({where:{tenantId:ctx.tenantId,canonicalSemantic:{in:["INCOME","EXPENSE"]}},select:{id:true}}),
+  ]);
+  const selectedYearId=resolveBudgetSelectedYearId({requestedYearId:financeYearId,years,currentFinanceYearId:config?.currentFinanceYearId??null});
+  const forecast=includeForecast && selectedYearId && account ? await db.financeForecast.findUnique({
+    where:{tenantId_financeYearId:{tenantId:ctx.tenantId,financeYearId:selectedYearId}},
+    select:{id:true,currentVersionId:true,currentVersion:{select:{id:true,forecastId:true}}},
+  }):null;
+  const currentVersionId=forecast?.currentVersion && forecast.currentVersion.id===forecast.currentVersionId &&
+    forecast.currentVersion.forecastId===forecast.id ? forecast.currentVersion.id : null;
+  return {years,selectedYearId,baseCurrency:config?.baseCurrency??null,hasAccounts:Boolean(account),
+    forecastId:forecast?.id??null,currentVersionId};
+}
+
 export async function loadForecastWorkspaceSnapshot(
   db: Db,
   ctx: FinanceAuthContext,

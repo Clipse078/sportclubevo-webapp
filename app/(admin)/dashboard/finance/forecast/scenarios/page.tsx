@@ -4,7 +4,7 @@ import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrom
 import { FinanceWorkspaceTabs } from "@/components/admin/finance/FinanceWorkspaceTabs";
 import { FinanceScenarioOverviewPanel } from "@/components/admin/finance/scenario/FinanceScenarioOverviewPanel";
 import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
-import { loadForecastWorkspaceSnapshot } from "@/lib/finance/services/finance-forecast-query-service";
+import { loadForecastWorkspaceReference } from "@/lib/finance/services/finance-forecast-query-service";
 import {
   loadFinanceScenarioList,
 } from "@/lib/finance/services/finance-scenario-query-service";
@@ -33,23 +33,15 @@ export default async function FinanceScenarioOverviewPage({ searchParams }: Page
     redirect("/dashboard/finance");
   }
 
-  const { years, snapshot, hasAccounts, selectedYearId, baseCurrency } =
-    await loadForecastWorkspaceSnapshot(prisma, workspace.ctx, params.yearId ?? null);
+  const { years, currentVersionId, hasAccounts, selectedYearId, baseCurrency } =
+    await loadForecastWorkspaceReference(prisma, workspace.ctx, params.yearId ?? null);
 
-  const [list, archivedList] =
-    selectedYearId && hasAccounts
-      ? await Promise.all([
-          loadFinanceScenarioList(prisma, workspace.ctx, selectedYearId, {
-            includeArchived: false,
-          }),
-          loadFinanceScenarioList(prisma, workspace.ctx, selectedYearId, {
-            includeArchived: true,
-          }).then((full) => ({
-            financeYearId: full.financeYearId,
-            items: full.items.filter((item) => item.isArchived),
-          })),
-        ])
-      : [null, null];
+  // One calculation per scenario, not active scenarios once for each tab.
+  const full = selectedYearId && hasAccounts
+    ? await loadFinanceScenarioList(prisma, workspace.ctx, selectedYearId, { includeArchived: true })
+    : null;
+  const list=full ? {...full,items:full.items.filter(item=>!item.isArchived)} : null;
+  const archivedList=full ? {...full,items:full.items.filter(item=>item.isArchived)} : null;
 
   return (
     <PageShell>
@@ -98,7 +90,7 @@ export default async function FinanceScenarioOverviewPage({ searchParams }: Page
           formattingLocale={workspace.formattingLocale}
           canMutate={workspace.canForecastManage}
           hasAccounts={hasAccounts}
-          expectedCurrentForecastVersionId={snapshot?.versionId ?? null}
+          expectedCurrentForecastVersionId={currentVersionId}
         />
       </SceWorkspaceChrome>
     </PageShell>

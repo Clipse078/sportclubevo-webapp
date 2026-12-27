@@ -44,6 +44,17 @@ export function canManageFinanceCommitmentPolicy(ctx: FinanceAuthContext): boole
   return !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_COMMITMENT_VIEW) && hasFinancePermission(ctx, PERMISSIONS.FINANCE_COMMITMENT_POLICY_MANAGE);
 }
 
+/** Finance administrators and existing commitment workflow actors may read
+ * the policy. An explicit commitment-source denial blocks even admin access. */
+export function canReadFinanceCommitmentPolicy(ctx: FinanceAuthContext): boolean {
+  return hasFinancePermission(ctx, PERMISSIONS.FINANCE_VIEW) &&
+    !hasFinanceDenial(ctx, PERMISSIONS.FINANCE_COMMITMENT_VIEW) &&
+    (hasFinancePermission(ctx, PERMISSIONS.FINANCE_ADMIN) ||
+      canViewFinanceCommitments(ctx) || canManageFinanceCommitments(ctx) ||
+      canSubmitFinanceCommitments(ctx) || canApproveFinanceCommitments(ctx) ||
+      canManageFinanceCommitmentPolicy(ctx));
+}
+
 export function requireFinanceCommitmentFoundationView(ctx: FinanceAuthContext): void {
   requireFinanceView(ctx);
   if (!canViewFinanceCommitments(ctx)) {

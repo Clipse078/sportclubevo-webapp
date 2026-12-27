@@ -5,7 +5,7 @@ export const FINANCE_HUB_WORK = [
 export type FinanceHubWork = typeof FINANCE_HUB_WORK[number];
 type Query = Record<string, string | string[] | undefined>;
 const FIELDS = ["work", "yearId", "mode", "periodIndex", "periodStart", "periodEnd",
-  "page", "lifecycle", "approval", "q", "register", "recipient", "compose"] as const;
+  "page", "lifecycle", "approval", "q", "register", "recipient", "compose", "account", "group"] as const;
 export type FinanceHubQuery = Partial<Record<typeof FIELDS[number], string>>;
 
 export function normalizeFinanceHubQuery(raw: Query): FinanceHubQuery {

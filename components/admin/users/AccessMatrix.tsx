@@ -98,6 +98,8 @@ function DomainCapabilities({ review }: { review: Review }) {
       ["Verpflichtungen · Lesen", finance.commitments],
       ["Verpflichtungen · Bearbeiten", finance.commitmentsManage],
       ["Verpflichtungen · Genehmigen", finance.commitmentsApprove],
+      ["Verpflichtungen · Freigaberegel lesen", finance.commitmentPolicyRead],
+      ["Verpflichtungen · Freigaberegel bearbeiten", finance.commitmentPolicyManage],
       ["Rechnungen / Bank · Administration", finance.invoices],
       ["Sponsoring-Abrechnung · Anfragen prüfen", finance.sponsorInvoiceReview],
       ["Sponsoring-Abrechnung · Rechnungen erstellen", finance.sponsorInvoiceIssue],

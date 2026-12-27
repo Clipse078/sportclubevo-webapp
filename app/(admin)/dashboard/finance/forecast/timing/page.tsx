@@ -4,7 +4,7 @@ import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrom
 import { FinanceForecastTimingWorkspacePanel } from "@/components/admin/finance/timing/FinanceForecastTimingWorkspacePanel";
 import { FinanceWorkspaceTabs } from "@/components/admin/finance/FinanceWorkspaceTabs";
 import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
-import { loadForecastWorkspaceSnapshot } from "@/lib/finance/services/finance-forecast-query-service";
+import { loadForecastWorkspaceReference } from "@/lib/finance/services/finance-forecast-query-service";
 import { loadFinanceForecastTimingBundle } from "@/lib/finance/services/finance-forecast-timing-query-service";
 import { formatFinanceCalendarDateIso } from "@/lib/finance/dates/finance-calendar-date";
 import { buildFinanceForecastTimingVisualModel } from "@/lib/finance/forecast/build-forecast-timing-visual-model";
@@ -34,8 +34,8 @@ export default async function FinanceForecastTimingPage({ searchParams }: PagePr
     redirect("/dashboard/finance");
   }
 
-  const { years, snapshot, hasAccounts, selectedYearId, baseCurrency } =
-    await loadForecastWorkspaceSnapshot(prisma, workspace.ctx, params.yearId ?? null);
+  const { years, forecastId, currentVersionId, hasAccounts, selectedYearId, baseCurrency } =
+    await loadForecastWorkspaceReference(prisma, workspace.ctx, params.yearId ?? null);
 
   const selectedYear = years.find((y) => y.id === selectedYearId) ?? null;
   const financeYearStartDateIso = selectedYear?.startDate
@@ -50,7 +50,7 @@ export default async function FinanceForecastTimingPage({ searchParams }: PagePr
   let events: Awaited<ReturnType<typeof loadFinanceForecastTimingBundle>>["events"] = [];
   let loadError: string | null = null;
 
-  if (selectedYearId && hasAccounts && snapshot?.forecastId) {
+  if (selectedYearId && hasAccounts && forecastId) {
     try {
       ({ overview, events } = await loadFinanceForecastTimingBundle(prisma, workspace.ctx, {
         financeYearId: selectedYearId,
@@ -65,8 +65,8 @@ export default async function FinanceForecastTimingPage({ searchParams }: PagePr
         financeYearStartDateIso,
         financeYearEndDateIso,
       });
-    } catch (error) {
-      loadError = error instanceof Error ? error.message : "Unbekannter Fehler";
+    } catch {
+      loadError = "unavailable";
     }
   }
 
@@ -121,7 +121,7 @@ export default async function FinanceForecastTimingPage({ searchParams }: PagePr
           years={years.map((y) => ({ id: y.id, name: y.name }))}
           selectedYearId={selectedYearId}
           hasAccounts={hasAccounts}
-          hasCurrentForecast={Boolean(snapshot?.forecastId && snapshot.versionId)}
+          hasCurrentForecast={Boolean(forecastId && currentVersionId)}
           overview={overview}
           timingVisual={timingVisual}
           events={events}

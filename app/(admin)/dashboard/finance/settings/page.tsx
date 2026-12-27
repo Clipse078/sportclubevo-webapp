@@ -18,6 +18,7 @@ import {
 } from "@/lib/finance/services/finance-year-service";
 import { formatFinanceYearDateInputValue, nextFinanceYearDates } from "@/lib/finance/setup/finance-year-date-input";
 import { prisma } from "@/lib/db/prisma";
+import { canReadFinanceCommitmentPolicy } from "@/lib/finance/commitment/finance-commitment-authorization";
 import { loadFinanceCommitmentApprovalPolicyReadModel } from "@/lib/finance/services/finance-commitment-approval-policy-service";
 
 export const dynamic = "force-dynamic";
@@ -30,26 +31,21 @@ export default async function FinanceSettingsPage() {
     notFound();
   }
 
-  const bank = workspace.canAdmin
-    ? await Promise.all([
-        prisma.clubInvoiceProfile.findUnique({
-          where: { tenantId: workspace.ctx.tenantId },
-          select: { issuer: true },
-        }),
-        invoiceAppearance(workspace.tenant),
-      ])
-    : null;
-  const existingYears = workspace.canAdmin
-    ? (await listFinanceYearsForSettings(prisma, workspace.ctx)).map(
-        (year) => ({
-          id: year.id,
-          name: year.name,
-          startDate: formatFinanceYearDateInputValue(year.startDate),
-          endDate: formatFinanceYearDateInputValue(year.endDate),
-          periodEditable: year.periodEditable,
-        }),
-      )
-    : [];
+  const [bank, yearRows, approvalPolicy] = await Promise.all([
+    workspace.canAdmin ? Promise.all([
+      prisma.clubInvoiceProfile.findUnique({where:{tenantId:workspace.ctx.tenantId},select:{issuer:true}}),
+      invoiceAppearance(workspace.tenant),
+    ]) : null,
+    workspace.canAdmin ? listFinanceYearsForSettings(prisma,workspace.ctx) : [],
+    workspace.canAdmin && canReadFinanceCommitmentPolicy(workspace.ctx)
+      ? loadFinanceCommitmentApprovalPolicyReadModel(prisma,workspace.ctx) : null,
+  ]);
+  const existingYears = yearRows.map(year=>({
+    id:year.id,name:year.name,
+    startDate:formatFinanceYearDateInputValue(year.startDate),
+    endDate:formatFinanceYearDateInputValue(year.endDate),
+    periodEditable:year.periodEditable,
+  }));
   const config = workspace.snapshot.configuration;
   const canCompleteSetup =
     workspace.canAdmin &&
@@ -65,10 +61,6 @@ export default async function FinanceSettingsPage() {
   }));
 
   const newYearDraftDefaults = nextFinanceYearDates(existingYears);
-
-  const approvalPolicy = workspace.canAdmin
-    ? await loadFinanceCommitmentApprovalPolicyReadModel(prisma, workspace.ctx)
-    : null;
 
   return (
     <PageShell>
@@ -123,14 +115,13 @@ export default async function FinanceSettingsPage() {
             capabilityRows={capabilityRows}
             existingYears={existingYears}
             newYearDraftDefaults={newYearDraftDefaults}
-            commitmentApprovalPolicy={{
-              enabled: approvalPolicy?.enabled ?? true,
-              thresholdAmountMinor: approvalPolicy?.thresholdAmountMinor ?? 0,
-              thresholdCurrency:
-                approvalPolicy?.thresholdCurrency ?? config?.baseCurrency ?? "",
+            commitmentApprovalPolicy={approvalPolicy ? {
+              enabled: approvalPolicy.enabled,
+              thresholdAmountMinor: approvalPolicy.thresholdAmountMinor,
+              thresholdCurrency: approvalPolicy.thresholdCurrency ?? config?.baseCurrency ?? "",
               baseCurrency: config?.baseCurrency ?? null,
-              canManage: approvalPolicy?.canManage ?? false,
-            }}
+              canManage: approvalPolicy.canManage,
+            } : null}
           />
         ) : (
           <p className="text-sm text-[var(--muted)]">

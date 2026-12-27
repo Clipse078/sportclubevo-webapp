@@ -4,7 +4,7 @@ import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrom
 import { FinanceWorkspaceTabs } from "@/components/admin/finance/FinanceWorkspaceTabs";
 import { FinanceScenarioDetailPanel } from "@/components/admin/finance/scenario/FinanceScenarioDetailPanel";
 import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
-import { loadForecastWorkspaceSnapshot } from "@/lib/finance/services/finance-forecast-query-service";
+import { loadForecastWorkspaceReference } from "@/lib/finance/services/finance-forecast-query-service";
 import { loadFinanceScenarioDetail } from "@/lib/finance/services/finance-scenario-query-service";
 import { prisma } from "@/lib/db/prisma";
 import { notFound, redirect } from "next/navigation";
@@ -33,10 +33,11 @@ export default async function FinanceScenarioDetailPage({ params, searchParams }
     redirect("/dashboard/finance");
   }
 
-  const { selectedYearId, baseCurrency, hasAccounts } = await loadForecastWorkspaceSnapshot(
+  const { selectedYearId, baseCurrency, hasAccounts } = await loadForecastWorkspaceReference(
     prisma,
     workspace.ctx,
     query.yearId ?? null,
+    false,
   );
 
   if (!selectedYearId || !hasAccounts) {
@@ -62,7 +63,7 @@ export default async function FinanceScenarioDetailPage({ params, searchParams }
           { label: t("breadcrumbs.forecast"), href: "/dashboard/finance/forecast" },
           {
             label: t("forecast.subNav.scenarios"),
-            href: `/dashboard/finance/forecast/scenarios?yearId=${selectedYearId}`,
+            href: `/dashboard/finance/forecast/scenarios?yearId=${encodeURIComponent(selectedYearId)}`,
           },
           { label: detail.name },
         ]}

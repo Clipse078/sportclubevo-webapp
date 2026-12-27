@@ -2,14 +2,13 @@ import type { PrismaClient } from "@prisma/client";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import { FinanceDomainError } from "@/lib/finance/errors";
 import { assertSameTenant, isIso4217Currency } from "@/lib/finance/tenant-scope";
-import { canManageFinanceCommitmentPolicy } from "@/lib/finance/commitment/finance-commitment-authorization";
+import { canManageFinanceCommitmentPolicy, canReadFinanceCommitmentPolicy } from "@/lib/finance/commitment/finance-commitment-authorization";
 import {
   assertValidApprovalPolicyThreshold,
   normalizeFinanceCommitmentApprovalPolicySnapshot,
 } from "@/lib/finance/commitment/finance-commitment-approval-policy-evaluation";
 import type { FinanceCommitmentApprovalPolicySnapshot } from "@/lib/finance/commitment/finance-commitment-approval-policy-contract";
 import { auditFinanceCommitmentApprovalPolicyUpdated } from "@/lib/finance/audit/finance-commitment-approval-policy-audit";
-import { loadFinanceSetupSnapshot } from "@/lib/finance/services/finance-configuration-service";
 
 type Db = Pick<
   PrismaClient,
@@ -24,14 +23,17 @@ export type FinanceCommitmentApprovalPolicyReadModel = FinanceCommitmentApproval
 };
 
 async function getBaseCurrency(db: Db, ctx: FinanceAuthContext): Promise<string | null> {
-  const setup = await loadFinanceSetupSnapshot(db as never, ctx);
-  return setup.configuration?.baseCurrency ?? null;
+  const configuration = await db.financeConfiguration.findUnique({
+    where:{tenantId:ctx.tenantId},select:{baseCurrency:true},
+  });
+  return configuration?.baseCurrency ?? null;
 }
 
 export async function loadFinanceCommitmentApprovalPolicyReadModel(
   db: Db,
   ctx: FinanceAuthContext,
 ): Promise<FinanceCommitmentApprovalPolicyReadModel> {
+  if (!canReadFinanceCommitmentPolicy(ctx)) throw new FinanceDomainError("FINANCE_FORBIDDEN","Insufficient permission.",403);
   const [row, baseCurrency] = await Promise.all([
     db.financeCommitmentApprovalPolicy.findUnique({
       where: { tenantId: ctx.tenantId },
@@ -93,7 +95,7 @@ export async function saveFinanceCommitmentApprovalPolicy(
   ctx: FinanceAuthContext,
   input: SaveFinanceCommitmentApprovalPolicyInput,
 ): Promise<FinanceCommitmentApprovalPolicyReadModel> {
-  if (!canManageFinanceCommitmentPolicy(ctx)) {
+  if (!canReadFinanceCommitmentPolicy(ctx) || !canManageFinanceCommitmentPolicy(ctx)) {
     throw new FinanceDomainError("FINANCE_FORBIDDEN", "Insufficient permission.", 403);
   }
 

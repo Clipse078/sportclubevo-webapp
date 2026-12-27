@@ -4,7 +4,7 @@ import {
   canViewFinanceForecastMeasures, hasFinancePermission, type FinanceAuthContext,
 } from "./finance-authorization";
 import {
-  canApproveFinanceCommitments, canManageFinanceCommitments, canViewFinanceCommitments,
+  canApproveFinanceCommitments, canManageFinanceCommitments, canViewFinanceCommitments, canReadFinanceCommitmentPolicy, canManageFinanceCommitmentPolicy,
 } from "./commitment/finance-commitment-authorization";
 import {
   canDistributeFinancialReports, canPublishFinancialReports,
@@ -43,6 +43,8 @@ export function financeEffectiveAccess(sources: {
     commitments,
     commitmentsManage: commitments && canManageFinanceCommitments(ctx),
     commitmentsApprove: commitments && canApproveFinanceCommitments(ctx),
+    commitmentPolicyRead: canReadFinanceCommitmentPolicy(ctx),
+    commitmentPolicyManage: workspace && canManageFinanceCommitmentPolicy(ctx),
     invoices: workspace && hasFinancePermission(ctx, P.FINANCE_ADMIN),
     sponsorInvoiceReview: canReviewSponsorInvoiceHandoff(ctx),
     sponsorInvoiceIssue: canIssueSponsorInvoiceHandoff(ctx),
