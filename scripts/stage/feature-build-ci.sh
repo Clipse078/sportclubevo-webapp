@@ -6,8 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
-  install|typecheck|build|cron-denial|shape-rehearsal) ;;
-  *) echo 'Expected install, typecheck, build, cron-denial or shape-rehearsal' >&2; exit 2 ;;
+  install|typecheck|build|cron-denial|shape-rehearsal|finance-regression) ;;
+  *) echo 'Expected install, typecheck, build, cron-denial, shape-rehearsal or finance-regression' >&2; exit 2 ;;
 esac
 # dotenv/Next must not discover credentials even if this utility is run by
 # hand in a working copy. CI has only the tracked .env.example.
@@ -42,6 +42,10 @@ case "$1" in
     ;;
   shape-rehearsal)
     safe_env node_modules/.bin/vitest run --config scripts/stage/vitest.offline.mjs scripts/stage/structure-shape-refresh.offline.test.mjs --maxWorkers=1
+    ;;
+  finance-regression)
+    safe_env node_modules/.bin/vitest run --maxWorkers=2 lib/finance components/admin/finance \
+      components/public/finance app/api/dashboard/finance 'app/(admin)/dashboard/finance' app/api/share/finance
     ;;
   typecheck)
     safe_env node_modules/.bin/next typegen

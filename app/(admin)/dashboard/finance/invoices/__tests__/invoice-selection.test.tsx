@@ -22,9 +22,9 @@ it("counts all eligible matches across pages and clears pending confirmation on 
   fireEvent.click(ui.getByText("Für Versand wählen (796)"));
   expect(ui.getByText(/796 ausgewählt/)).toBeTruthy();
   fireEvent.click(ui.getByText("Versenden"));
-  expect(ui.getByText("Jetzt bestätigen")).toBeTruthy();
+  expect(ui.getByRole("button", { name: "Jetzt bestätigen (796)" })).toBeEnabled();
   fireEvent.change(ui.getByLabelText("Rechnungen suchen"), { target: { value: " rf00 0007 99 " } });
-  expect(ui.queryByText("Jetzt bestätigen")).toBeNull();
+  expect(ui.queryByRole("button", { name: /^Jetzt bestätigen/ })).toBeNull();
   expect(ui.getByLabelText("T-799 auswählen")).toBeTruthy();
   expect(ui.getByText("1 von 1 angezeigt")).toBeTruthy();
   fireEvent.click(ui.getByText("Suche und Status zurücksetzen"));
@@ -67,13 +67,13 @@ it("keeps 800 recipients in sync across edits, team removal and undo", () => {
   fireEvent.change(ui.getByLabelText("Menge"), { target: { value: "2" } });
   expect(total()).toContain(money(800 * 2500));
   fireEvent.change(ui.getByLabelText("Team"), { target: { value: "3" } });
-  fireEvent.click(ui.getByText("200 abwählen"));
+  fireEvent.click(ui.getByRole("button", { name: "200 Treffer abwählen" }));
   expect(total()).toContain(money(600 * 2500));
   expect(ui.getByText(/600 ausserhalb des Filters/)).toBeTruthy();
   fireEvent.click(ui.getByText("Rückgängig"));
   expect(total()).toContain(money(800 * 2500));
   expect(ui.getByText("200 von 200 Treffern ausgewählt")).toBeTruthy();
-  fireEvent.change(ui.getByPlaceholderText("Name oder E-Mail"), { target: { value: "Mitglied 799" } });
+  fireEvent.change(ui.getByRole("searchbox", { name: "Empfänger suchen" }), { target: { value: "Mitglied 799" } });
   expect(ui.getByText("1 von 1 Treffern ausgewählt")).toBeTruthy();
 
   // The two invalid contacts are beyond page one, one outside the search.
