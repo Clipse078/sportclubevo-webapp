@@ -28,11 +28,13 @@ export async function ClubInvoicesPage({inline=false, header, memberSeason, SceW
       ledger(prisma, ctx),
       registerData(prisma, ctx),
     ]);
+    const registerContent = <PartyRegister key={ctx.tenantId+mode} initial={initial} role={mode}
+      tenantId={ctx.tenantId} day={today()} rows={rows} people={people} configured={!!profile} />;
+    if (inline) return registerContent;
     return (
       <PageShell>
         <FrameSceWorkspaceChrome header={header} contextTabs={<FinanceSectionNav />}>
-          <PartyRegister key={ctx.tenantId+mode} initial={initial} role={mode}
-            tenantId={ctx.tenantId} day={today()} rows={rows} people={people} configured={!!profile} />
+          {registerContent}
         </FrameSceWorkspaceChrome>
       </PageShell>
     );

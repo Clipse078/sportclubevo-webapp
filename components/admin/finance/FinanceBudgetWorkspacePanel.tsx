@@ -1,4 +1,5 @@
 "use client";
+import { financeWorkspaceHref } from "@/lib/finance/navigation/finance-hub-route";
 import { usePlanningLineSaves } from "./usePlanningLineSaves";
 import { DepartmentPlan } from "./DepartmentPlan";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
@@ -75,6 +76,7 @@ import {
 type FinanceYearOption = { id: string; name: string };
 
 type FinanceBudgetWorkspacePanelProps = {
+  inline?: boolean;
   years: FinanceYearOption[];
   snapshot: BudgetWorkspaceSnapshot | null;
   baseCurrency: string | null;
@@ -87,6 +89,7 @@ type FinanceBudgetWorkspacePanelProps = {
 };
 
 export function FinanceBudgetWorkspacePanel({
+  inline=false,
   years,
   snapshot,
   baseCurrency,
@@ -128,7 +131,7 @@ export function FinanceBudgetWorkspacePanel({
   function onYearChange(yearId: string) {
     if (!yearId) return;
     setCreateSuccess(null);
-    router.push(`/dashboard/finance/budget?yearId=${encodeURIComponent(yearId)}`);
+    router.push(financeWorkspaceHref("budget",new URLSearchParams({yearId}),inline));
   }
 
   const copySources = annualCreation?.eligibleCopySources ?? [];

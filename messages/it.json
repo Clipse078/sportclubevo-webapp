@@ -441,6 +441,9 @@
   },
   "Finance": {
     "financeHub": {
+      "customers": "Debitori",
+      "suppliers": "Creditori",
+      "feesNeedCurrentYear": "Imposta prima un esercizio attivo come esercizio corrente.",
       "paymentMonths": "Pagamenti previsti per mese",
       "undated": "Senza data",
       "invoices": "Fatture",

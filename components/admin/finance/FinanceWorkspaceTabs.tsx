@@ -83,7 +83,7 @@ export function FinanceWorkspaceTabs({
         <nav className={bar.oneBar} aria-label={ariaLabel} data-testid="finance-workspace-tabs">
           <Link className={bar.brand} href="/dashboard"><b>S</b> SportClubEvo <span>/ {labels.overview==="Übersicht"?"Finanzen":"Finance"}</span></Link>
           <Link href={"/dashboard/finance"+period}>{labels.overview}</Link>
-          {showInvoices && <><Link href="/dashboard/finance?work=invoices#finance-work" aria-current={register?"true":undefined}>{t("invoices")}</Link>
+          {showInvoices && <><Link href="/dashboard/finance?work=invoices#finance-work" aria-current={register?"page":undefined}>{t("invoices")}</Link>
           <Link href="/dashboard/finance?work=banking#finance-work">{t("banking")}</Link></>}
           {(showBudget||showActuals||showForecast||showCommitments||showReporting)&&<Link aria-current={section==="reporting"?"true":undefined} href={showReporting&&!showBudget&&!showActuals&&!showForecast?"/dashboard/finance/reports"+period:"/dashboard/finance?work="+(showReporting?"planning":showBudget?"budget":showActuals?"actuals":showForecast?"forecast":"commitments")+period.replace("?","&")+"#finance-work"}>{t("planning")}</Link>}
           {(showSettings||showStructure)&&<Link className={bar.gear} aria-label={labels.settings} title={labels.settings} aria-current={section==="settings"?"page":undefined} href="/dashboard/finance/settings"><Settings size={19} aria-hidden/></Link>}
@@ -101,9 +101,9 @@ export function FinanceWorkspaceTabs({
       {showInvoices && (section==="invoices" || section==="commitments") && (
         <nav className={bar.switches} aria-label="Nebenbücher">
           {section==="commitments" && <Link href={"/dashboard/finance/commitments"+period} aria-current="page">{labels.commitments}</Link>}
-          {section==="invoices" && <Link href="/dashboard/finance?work=invoices#finance-work" aria-current={!register?"page":undefined}>Rechnungen</Link>}
-          <Link href="/dashboard/finance/invoices?register=customers" aria-current={register==="customers"?"page":undefined}>Debitoren</Link>
-          <Link href="/dashboard/finance/invoices?register=suppliers" aria-current={register==="suppliers"?"page":undefined}>Kreditoren</Link>
+          {section==="invoices" && <Link href="/dashboard/finance?work=invoices#finance-work" aria-current={!register?"page":undefined}>{t("invoices")}</Link>}
+          <Link href="/dashboard/finance/invoices?register=customers" aria-current={register==="customers"?"page":undefined}>{t("customers")}</Link>
+          <Link href="/dashboard/finance/invoices?register=suppliers" aria-current={register==="suppliers"?"page":undefined}>{t("suppliers")}</Link>
         </nav>
       )}
       {secondary.length > 1 && (

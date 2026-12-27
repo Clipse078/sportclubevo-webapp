@@ -36,6 +36,7 @@ export async function FinanceBudgetPage({ inline=false, SceWorkspaceChrome:Frame
   const content = <>
         <FinanceActivity workspace={workspace} yearId={selectedYearId}/>
         <FinanceBudgetWorkspacePanel
+          inline={inline}
           years={years.map((y) => ({ id: y.id, name: y.name }))}
           snapshot={snapshot}
           baseCurrency={baseCurrency}

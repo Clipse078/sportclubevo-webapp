@@ -20,12 +20,13 @@ import { serializeFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/fin
 import { loadFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/services/finance-overview-decision-intelligence-query-service";
 import FinanceDesk from "@/components/admin/finance/FinanceDesk";
 import { prisma } from "@/lib/db/prisma";
+import { financeWorkspaceHref, normalizeFinanceHubQuery, resolveFinanceHubWork, type FinanceHubWork } from "@/lib/finance/navigation/finance-hub-route";
 
-const planningIds = ["planning","budget","actuals","forecast","commitments"];
+const planningIds: FinanceHubWork[] = ["planning","budget","actuals","forecast","commitments"];
 function FinanceWorkspaceTabsInline({actions,active,yearId,workspace,t}:{
   yearId?:string;
-  actions:Array<{id:string;label:string}>;
-  active?:{id:string};
+  actions:Array<{id:FinanceHubWork;label:string}>;
+  active?:{id:FinanceHubWork};
   workspace:Awaited<ReturnType<typeof loadFinanceWorkspaceContext>>;
   t:(key:"nav.overview"|"financeHub.planning"|"contextTabsAria"|"nav.reports"|"nav.structure_settings")=>string;
 }) {
@@ -38,7 +39,7 @@ function FinanceWorkspaceTabsInline({actions,active,yearId,workspace,t}:{
         <nav id="finance-work" className={styles.oneBar} aria-label={t("contextTabsAria")}>
           <Link className={styles.brand} href="/dashboard"><b>S</b> SportClubEvo <span>/ {t("nav.overview") === "Übersicht" ? "Finanzen" : "Finance"}</span></Link>
           <Link href={"/dashboard/finance"+period} aria-current={!active?"page":undefined} prefetch={false}>{t("nav.overview")}</Link>
-          {primary.map(a=><Link key={a.id} prefetch={false} aria-current={(active?.id===a.id||(inPlan&&a.id===plans[0]?.id)||(a.id==="invoices"&&["invoice","fees"].includes(active?.id??"")))?"true":undefined} href={"/dashboard/finance?work="+a.id+(yearId?"&yearId="+encodeURIComponent(yearId):"")+"#finance-work"}>{a.label}</Link>)}
+          {primary.map(a=><Link key={a.id} prefetch={false} aria-current={(active?.id===a.id||(inPlan&&a.id===plans[0]?.id)||(a.id==="invoices"&&["invoice","fees"].includes(active?.id??"")))?"page":undefined} href={financeWorkspaceHref(a.id,new URLSearchParams(yearId?{yearId}:{}),true)}>{a.label}</Link>)}
           {!plans.length&&workspace.showReportingNav&&<Link href={"/dashboard/finance/reports"+period}>{t("nav.reports")}</Link>}
           {(workspace.canAdmin || workspace.canStructure) && <Link className={styles.gear} href="/dashboard/finance/settings" aria-label={t("nav.structure_settings")} title={t("nav.structure_settings")}><Settings size={19} aria-hidden/></Link>}
         </nav>
@@ -47,71 +48,90 @@ function FinanceWorkspaceTabsInline({actions,active,yearId,workspace,t}:{
 
 export const dynamic = "force-dynamic";
 
-export default async function FinanceOverviewPage({searchParams}:{searchParams:Promise<{work?:string;yearId?:string}>}) {
-  const {work,yearId}=await searchParams;
+export default async function FinanceOverviewPage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
+  const query=normalizeFinanceHubQuery(await searchParams);
+  const {work,yearId}=query;
   const [t, workspace] = await Promise.all([getTranslations("Finance"), loadFinanceWorkspaceContext()]);
 
   const labels = invoiceLabels(workspace.formattingLocale);
   const copy = labels.create;
-  const feeYear = work==="fees" && workspace.canAdmin
-    ? await prisma.financeConfiguration.findUnique({
-      where:{tenantId:workspace.ctx.tenantId},select:{currentFinanceYearId:true}
-    }).then(c=>c?.currentFinanceYearId ? prisma.financeYear.findFirst({
-      where:{tenantId:workspace.ctx.tenantId,id:c.currentFinanceYearId,archivedAt:null,status:"ACTIVE"},select:{name:true}
-    }):null) : null;
-  const decisionModel = feeYear || (work&&["budget","actuals","forecast","planning","commitments","invoices","invoice","banking"].includes(work)) ? null : await loadFinanceOverviewDecisionIntelligenceReadModel(
-    prisma,
-    workspace.ctx,
-    {
-      financeYearId: null,
+  const actions: Array<{id:FinanceHubWork;label:string;enabled:boolean}> = [
+    {id:"fees",label:labels.fees,enabled:workspace.canAdmin},
+    {id:"invoice",label:copy,enabled:workspace.canAdmin},
+    {id:"invoices",label:t("overview.decision.invoicesLink"),enabled:workspace.canAdmin},
+    {id:"banking",label:t("financeHub.banking"),enabled:workspace.canAdmin},
+    {id:"budget",label:t("nav.budget"),enabled:workspace.showBudgetNav},
+    {id:"actuals",label:t("nav.actuals"),enabled:workspace.showActualsNav},
+    {id:"forecast",label:t("nav.forecast"),enabled:workspace.showForecastNav},
+    {id:"commitments",label:t("nav.commitments"),enabled:workspace.showCommitmentsNav},
+    {id:"planning",label:t("financeHub.planning"),enabled:workspace.showReportingNav&&(workspace.showBudgetNav||workspace.showActualsNav||workspace.showForecastNav)},
+  ];
+  const available=actions.filter(a=>a.enabled);
+  const activeId=resolveFinanceHubWork(work,available.map(a=>a.id));
+  const active=available.find(a=>a.id===activeId);
+  const register=activeId==="invoices"&&(query.register==="customers"||query.register==="suppliers")?query.register:undefined;
+
+  // Resolve an eligible view before any domain-specific read. A denied or unknown
+  // bookmark renders the ordinary overview, not a blank page or a forbidden view.
+  const currentYearId=workspace.snapshot.configuration?.currentFinanceYearId;
+  const [feeYear, decisionModel] = await Promise.all([
+    workspace.canAdmin && (!active || activeId==="fees") && currentYearId
+      ? prisma.financeYear.findFirst({
+        where:{tenantId:workspace.ctx.tenantId,id:currentYearId,archivedAt:null,status:"ACTIVE"},
+        select:{name:true},
+      }) : null,
+    !active ? loadFinanceOverviewDecisionIntelligenceReadModel(prisma,workspace.ctx,{
+      financeYearId:yearId??null,
       includeTrends:true,
-      includeDraftTotals: workspace.showBudgetNav,
-      trendDay: localDay(new Date(), workspace.tenant.timezone),
-      forecastingCapabilityEnabled: workspace.enabledCapabilities.has("FORECASTING"),
-      reportingCapabilityEnabled: workspace.enabledCapabilities.has("REPORTING"),
-      canBudgetManage: workspace.canBudgetManage,
-      canStructure: workspace.canStructure,
-    },
-  );
-
+      includeDraftTotals:workspace.showBudgetNav,
+      trendDay:localDay(new Date(),workspace.tenant.timezone),
+      forecastingCapabilityEnabled:workspace.enabledCapabilities.has("FORECASTING"),
+      reportingCapabilityEnabled:workspace.enabledCapabilities.has("REPORTING"),
+      canBudgetManage:workspace.canBudgetManage,
+      canStructure:workspace.canStructure,
+    }) : null,
+  ]);
   const serialized = decisionModel && serializeFinanceOverviewDecisionIntelligenceReadModel(decisionModel);
-
-  const params = Promise.resolve({yearId});
-  const season = feeYear?.name ?? serialized?.management.financeYearName ?? "";
-  const actions = [
-    {id:"fees",label:labels.fees,enabled:workspace.canAdmin,view:<ClubInvoicesPage inline memberSeason={season} searchParams={Promise.resolve({compose:"invoice"})}/>},
-    {id:"invoice",label:copy,enabled:workspace.canAdmin,view:<ClubInvoicesPage inline searchParams={Promise.resolve({compose:"invoice"})}/>},
-    {id:"invoices",label:t("overview.decision.invoicesLink"),enabled:workspace.canAdmin,view:<ClubInvoicesPage inline searchParams={Promise.resolve({})}/>},
-    {id:"banking",label:t("financeHub.banking"),enabled:workspace.canAdmin,view:<BankingPage inline/>},
-    {id:"budget",label:t("nav.budget"),enabled:workspace.showBudgetNav,view:<FinanceBudgetPage inline searchParams={params}/>},
-    {id:"actuals",label:t("nav.actuals"),enabled:workspace.showActualsNav,view:<FinanceActualsPage inline searchParams={params}/>},
-    {id:"forecast",label:t("nav.forecast"),enabled:workspace.showForecastNav,view:<FinanceForecastPage inline searchParams={params}/>},
-    {id:"commitments",label:t("nav.commitments"),enabled:workspace.showCommitmentsNav,view:<FinanceCommitmentsPage inline searchParams={params}/>},
-    {id:"planning",label:t("financeHub.planning"),enabled:workspace.showReportingNav&&(workspace.showBudgetNav||workspace.showActualsNav||workspace.showForecastNav),view:<PlanningPage inline searchParams={params}/>},
-  ].filter(a=>a.enabled);
-  const active=actions.find(a=>a.id===work);
+  const params = Promise.resolve(query);
+  const season = feeYear?.name ?? "";
+  const views: Record<FinanceHubWork,React.ReactNode> = {
+    fees: feeYear ? <ClubInvoicesPage inline memberSeason={season} searchParams={Promise.resolve({compose:"invoice",recipient:query.recipient})}/> :
+      <section className="rounded-2xl border border-[var(--border)] p-5">
+        <h2 className="font-semibold">{t("overview.reportingNoFinanceYearTitle")}</h2>
+        <p className="mt-1 text-sm text-[var(--muted)]">{t("financeHub.feesNeedCurrentYear")}</p>
+        <Link prefetch={false} className="mt-3 inline-flex min-h-11 items-center font-semibold text-[var(--sce-accent)]" href="/dashboard/finance/settings">{t("nav.structure_settings")}</Link>
+      </section>,
+    invoice:<ClubInvoicesPage inline searchParams={Promise.resolve({compose:"invoice",recipient:query.recipient})}/>,
+    invoices:<ClubInvoicesPage inline searchParams={Promise.resolve({register,recipient:query.recipient,compose:query.compose})}/>,
+    banking:<BankingPage inline/>,
+    budget:<FinanceBudgetPage inline searchParams={params}/>,
+    actuals:<FinanceActualsPage inline searchParams={params}/>,
+    forecast:<FinanceForecastPage inline searchParams={params}/>,
+    commitments:<FinanceCommitmentsPage inline searchParams={params}/>,
+    planning:<PlanningPage inline searchParams={params}/>,
+  };
   return (
     <PageShell>
       <SceWorkspaceChrome
         className={styles.overview}
       >
-        <FinanceWorkspaceTabsInline actions={actions} active={active} yearId={yearId} workspace={workspace} t={t} />
+        <FinanceWorkspaceTabsInline actions={available} active={active} yearId={yearId} workspace={workspace} t={t} />
         {!active && <h1 className={styles.displayTitle}>{t("nav.overview")}</h1>}
         {workspace.canAdmin && !active && <InvoiceChoices locale={workspace.formattingLocale} tenantId={workspace.ctx.tenantId} season={season}/>}
         {active && <section data-view={active.id} key={active.id} className={styles.inlineWork}>
-          <header><h1 className={styles.displayTitle}>{active.label}</h1>{workspace.canStructure&&["planning","budget","actuals","forecast"].includes(active.id)&&<Link className="ms-auto me-4" href="/dashboard/finance/structure" prefetch={false}>{t("financeHub.accounts")}</Link>}{workspace.canStructure&&active.id==="planning"&&<a className={styles.addLine} href="#new-plan-line">{workspace.formattingLocale.startsWith("de")?"+ Unterposition":"+ Add line"}</a>}</header>
+          <header><h1 className={styles.displayTitle}>{register?t(register==="customers"?"financeHub.customers":"financeHub.suppliers"):active.label}</h1>{workspace.canStructure&&["planning","budget","actuals","forecast"].includes(active.id)&&<Link className="ms-auto me-4" href="/dashboard/finance/structure" prefetch={false}>{t("financeHub.accounts")}</Link>}{workspace.canStructure&&active.id==="planning"&&<a className={styles.addLine} href="#new-plan-line">{workspace.formattingLocale.startsWith("de")?"+ Unterposition":"+ Add line"}</a>}</header>
           {planningIds.includes(active.id)&&<div className={styles.switches}>
-            {planningIds.map(id=>actions.find(a=>a.id===id)).map(item=>item&&<Link key={item.id} prefetch={false} aria-current={active.id===item.id?"page":undefined}
+            {planningIds.map(id=>available.find(a=>a.id===id)).map(item=>item&&<Link key={item.id} prefetch={false} aria-current={active.id===item.id?"page":undefined}
               href={"/dashboard/finance?work="+item.id+(yearId?"&yearId="+encodeURIComponent(yearId):"")+"#finance-work"}>
               {item.id==="planning"?(({de:"Vergleich",en:"Compare",fr:"Comparatif",it:"Confronto"} as Record<string,string>)[workspace.formattingLocale.slice(0,2)]??"Compare"):item.label}</Link>)}
             {workspace.showReportingNav&&<Link prefetch={false} href={"/dashboard/finance/reports"+(yearId?"?yearId="+encodeURIComponent(yearId):"")}>{t("nav.reports")}</Link>}
           </div>}
           {workspace.canAdmin&&["fees","invoice","invoices"].includes(active.id)&&<nav className={styles.switches} aria-label={labels.title}>
-            {["invoices","fees","invoice"].map(id=>actions.find(a=>a.id===id)).map(a=>a&&<Link key={a.id} prefetch={false} aria-current={active.id===a.id?"page":undefined} href={"/dashboard/finance?work="+a.id+"#finance-work"}>{a.id==="invoice"?labels.other:a.label}</Link>)}
-            <Link prefetch={false} href="/dashboard/finance/invoices?register=customers">Debitoren</Link>
-            <Link prefetch={false} href="/dashboard/finance/invoices?register=suppliers">Kreditoren</Link>
+            {["invoices","fees","invoice"].map(id=>available.find(a=>a.id===id)).map(a=>a&&<Link key={a.id} prefetch={false} aria-current={active.id===a.id&&!register?"page":undefined} href={financeWorkspaceHref(a.id,new URLSearchParams(),true)}>{a.id==="invoice"?labels.other:a.label}</Link>)}
+            <Link prefetch={false} aria-current={register==="customers"?"page":undefined} href={financeWorkspaceHref("invoices",new URLSearchParams({register:"customers"}),true)}>{t("financeHub.customers")}</Link>
+            <Link prefetch={false} aria-current={register==="suppliers"?"page":undefined} href={financeWorkspaceHref("invoices",new URLSearchParams({register:"suppliers"}),true)}>{t("financeHub.suppliers")}</Link>
           </nav>}
-          {active.view}
+          {views[active.id]}
         </section>}
         {!active && serialized && <FinanceOverviewPanel
           state={workspace.overviewState}

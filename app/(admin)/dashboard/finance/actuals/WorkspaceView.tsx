@@ -48,6 +48,7 @@ export async function FinanceActualsPage({ inline=false, SceWorkspaceChrome:Fram
 
   const content = <>
         <FinanceActualsWorkspacePanel
+          inline={inline}
           years={years}
           snapshot={snapshot}
           canMutate={workspace.canActualManage}

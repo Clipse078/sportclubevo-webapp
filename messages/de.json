@@ -918,6 +918,9 @@
 
   "Finance": {
     "financeHub": {
+      "customers": "Debitoren",
+      "suppliers": "Kreditoren",
+      "feesNeedCurrentYear": "Bitte zuerst ein aktives Geschäftsjahr als aktuelles Jahr festlegen.",
       "paymentMonths": "Erwartete Zahlungen nach Monat",
       "undated": "Ohne Datum",
       "invoices": "Rechnungen",

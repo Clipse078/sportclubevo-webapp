@@ -455,6 +455,9 @@
   },
   "Finance": {
     "financeHub": {
+      "customers": "Customers",
+      "suppliers": "Suppliers",
+      "feesNeedCurrentYear": "First set an active financial year as the current year.",
       "paymentMonths": "Expected payments by month",
       "undated": "Undated",
       "invoices": "Invoices",

@@ -1,5 +1,6 @@
 "use client";
 
+import { financeWorkspaceHref } from "@/lib/finance/navigation/finance-hub-route";
 import { useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -55,6 +56,7 @@ import { formatFinanceCalendarDateLabel } from "@/lib/finance/setup/finance-year
 type AccountOption = { id: string; name: string };
 
 type FinanceCommitmentWorkspacePanelProps = {
+  inline?: boolean;
   snapshot: FinanceCommitmentWorkspaceSnapshot;
   accounts: AccountOption[];
   formattingLocale: string;
@@ -127,6 +129,7 @@ function CommitmentFormFeedback({ message }: { message: string | null }) {
 }
 
 export function FinanceCommitmentWorkspacePanel({
+  inline=false,
   snapshot,
   accounts,
   formattingLocale,
@@ -194,7 +197,7 @@ export function FinanceCommitmentWorkspacePanel({
       else params.set(key, value);
     }
     if (next.page === undefined) params.delete("page");
-    router.push(`/dashboard/finance/commitments?${params.toString()}`);
+    router.push(financeWorkspaceHref("commitments",params,inline));
   }
 
   function clearFormFeedback() {

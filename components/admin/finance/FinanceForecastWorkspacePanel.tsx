@@ -1,4 +1,5 @@
 "use client";
+import { financeWorkspaceHref } from "@/lib/finance/navigation/finance-hub-route";
 import forecastStyles from "./forecastAccounts.module.css";
 import { usePlanningLineSaves } from "./usePlanningLineSaves";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
@@ -87,6 +88,7 @@ import {
 type FinanceYearOption = { id: string; name: string };
 
 type FinanceForecastWorkspacePanelProps = {
+  inline?: boolean;
   years: FinanceYearOption[];
   snapshot: ForecastWorkspaceSnapshot | null;
   rollingUx: ForecastWorkspaceRollingUxData | null;
@@ -101,6 +103,7 @@ type FinanceForecastWorkspacePanelProps = {
 };
 
 export function FinanceForecastWorkspacePanel({
+  inline=false,
   years,
   snapshot,
   rollingUx: comparisonSnapshot,
@@ -144,7 +147,7 @@ export function FinanceForecastWorkspacePanel({
 
   function onYearChange(yearId: string) {
     if (!yearId) return;
-    router.push(`/dashboard/finance/forecast?yearId=${encodeURIComponent(yearId)}`);
+    router.push(financeWorkspaceHref("forecast",new URLSearchParams({yearId}),inline));
   }
 
   function runCreateForecast() {

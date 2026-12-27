@@ -441,6 +441,9 @@
   },
   "Finance": {
     "financeHub": {
+      "customers": "Débiteurs",
+      "suppliers": "Créanciers",
+      "feesNeedCurrentYear": "Définissez d’abord un exercice actif comme exercice courant.",
       "paymentMonths": "Paiements prévus par mois",
       "undated": "Sans date",
       "invoices": "Factures",

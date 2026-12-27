@@ -1,4 +1,5 @@
 "use client";
+import { financeWorkspaceHref } from "@/lib/finance/navigation/finance-hub-route";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
 
 import { useMemo, useState, useTransition } from "react";
@@ -87,6 +88,7 @@ type VarianceAccountRow = ActualsWorkspaceSnapshot["variance"]["accounts"][numbe
 type PeriodicAccountRow = AccountPeriodicMetrics;
 
 type FinanceActualsWorkspacePanelProps = {
+  inline?: boolean;
   years: FinanceYearOption[];
   snapshot: ActualsWorkspaceSnapshot;
   canMutate: boolean;
@@ -102,6 +104,7 @@ function formatYtdCutoffLabel(date: Date, locale: string): string {
 }
 
 export function FinanceActualsWorkspacePanel({
+  inline=false,
   years,
   snapshot,
   canMutate,
@@ -185,7 +188,7 @@ export function FinanceActualsWorkspacePanel({
       });
     }
 
-    router.push(`/dashboard/finance/actuals?${params.toString()}`);
+    router.push(financeWorkspaceHref("actuals",params,inline));
   }
 
   function resetForm() {

@@ -58,6 +58,7 @@ export async function FinanceCommitmentsPage({ inline=false, SceWorkspaceChrome:
 
   const content = <>
         <FinanceCommitmentWorkspacePanel
+          inline={inline}
           snapshot={snapshot}
           accounts={accounts}
           formattingLocale={workspace.formattingLocale}
