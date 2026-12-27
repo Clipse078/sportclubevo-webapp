@@ -12,6 +12,7 @@ import {
   CLUB_TARGET_L2_GROUPS,
   CLUB_VEREIN_L2_LABEL_ORDER,
 } from "@/lib/nav/nav-ia-v2/target-ia-matrix";
+import { developmentTreeNavigation } from "@/lib/club-development/development-tree-navigation";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const CLUB_ADMIN_KEYS = Object.values(PERMISSIONS);
@@ -39,17 +40,13 @@ describe("Club Verein L2 navigation order", () => {
     expect(groups.map((group) => group.label)).toEqual([...CLUB_VEREIN_L2_LABEL_ORDER]);
   });
 
-  it("preserves Vereinsentwicklung L3 order in nav-config", () => {
+  it("uses the consolidated local workspace order, not duplicate mega-menu children", () => {
     const model = buildAppNavigationModelForUser(CLUB_ADMIN_KEYS, "club", VL_CAPABILITIES);
-    const club = model.domains.find((d) => d.id === "club")!;
-    const hub = club.destinations.find((d) => d.key === "club-entwicklung");
-    expect(hub?.children?.map((c) => c.label)).toEqual([
-      "Übersicht",
-      "Strategien",
-      "Ziele",
-      "Projektaufgaben",
-      "Umsetzungsplanung",
-      "Sitzungen",
+    const hub = model.domains.find(d => d.id === "club")?.destinations.find(d => d.key === "club-entwicklung");
+    expect(hub?.href).toBe("/vereinsleitung/club-entwicklung");
+    expect(hub?.children ?? []).toHaveLength(0);
+    expect(developmentTreeNavigation(["ziele","uebersicht","vorhaben","aufgaben","umsetzungsphasen"], true).map(link => link.label)).toEqual([
+      "Strategie & Ziele", "Übersicht", "Prioritäten", "Aufgaben", "Umsetzungsphasen", "Sitzungen",
     ]);
   });
 });

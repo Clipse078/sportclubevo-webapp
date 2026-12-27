@@ -467,9 +467,16 @@
       },
       "permissionKeys": [
         "users.manage_memberships",
+        "communication.inbox.view",
+        "communication.inbox.manage",
+        "communication.inbox.reply",
+        "communication.inbox.settings",
         "communication.club.view",
         "communication.club.send",
-        "communication.inbox.view"
+        "communication.zielgruppen.view",
+        "communication.zielgruppen.manage",
+        "communication.templates.view",
+        "communication.templates.manage"
       ],
       "classification": "SECONDARY_DESTINATION",
       "workspace": "club",

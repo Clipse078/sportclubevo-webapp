@@ -29,7 +29,7 @@ describe("SCE-CD-01R1 Vereinsleitung nav visibility", () => {
     });
     const clubDev = findClubEntwicklung(sections);
     expect(clubDev?.href).toBe("/vereinsleitung/club-entwicklung");
-    expect(clubDev?.children?.length).toBeGreaterThan(0);
+    expect(clubDev?.children ?? []).toHaveLength(0);
   });
 
   it("shows Vereinsentwicklung for club admins without strategic permission keys (CD-01R2)", () => {
@@ -37,22 +37,17 @@ describe("SCE-CD-01R1 Vereinsleitung nav visibility", () => {
       vereinsleitungWorkspace: true,
     });
     const clubDev = findClubEntwicklung(sections);
-    expect(clubDev?.children?.map((c) => c.key)).toEqual([
-      "club-entwicklung-uebersicht",
-      "club-entwicklung-strategien",
-      "club-entwicklung-ziele",
-      "club-entwicklung-aufgaben",
-      "club-entwicklung-umsetzungsplanung",
-      "club-entwicklung-sitzungen",
-    ]);
+    expect(clubDev?.href).toBe("/vereinsleitung/club-entwicklung");
+    expect(clubDev?.children ?? []).toHaveLength(0);
   });
 
-  it("lists Sitzungen for VL workspace members (route still enforces meetings entitlements)", () => {
+  it("keeps one consolidated entry for VL members rather than duplicate navigation", () => {
     const sections = getVisibleNavSections([PERMISSIONS.TARGETS_VIEW], "club", {
       vereinsleitungWorkspace: true,
     });
     const clubDev = findClubEntwicklung(sections);
-    expect(clubDev?.children?.map((c) => c.key)).toContain("club-entwicklung-sitzungen");
+    expect(clubDev?.href).toBe("/vereinsleitung/club-entwicklung");
+    expect(clubDev?.children ?? []).toHaveLength(0);
   });
 
   it("does not expose Vereinsentwicklung to tenant admin membership permission alone", () => {

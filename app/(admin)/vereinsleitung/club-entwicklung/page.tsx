@@ -12,6 +12,7 @@ import { arrange } from "@/lib/club-development/development-order";
 import { goalListPayload } from "@/lib/club-development/goal-list-payload";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
@@ -25,6 +26,8 @@ import { listClubStrategies, listGoalStrategies, loadClubStrategyAuthoring } fro
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { loadStrategyOverview } from "@/lib/club-development/strategy-overview";
 import { TaskStatus, InitiativeStatus } from "@prisma/client";
+import DevelopmentTreeNavigation from "@/components/admin/club-development/DevelopmentTreeNavigation";
+import { shouldRenderDevelopmentTree } from "@/lib/club-development/development-tree-navigation";
 import DevelopmentDesk, { type Section, type Area } from "@/components/admin/club-development/DevelopmentDesk";
 import StrategieUndZieleWorkspaceClient from "@/components/admin/club-development/StrategieUndZieleWorkspaceClient";
 import VereinsentwicklungWorkspaceToolbar from "@/components/admin/club-development/VereinsentwicklungWorkspaceToolbar";
@@ -67,7 +70,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   const initial = available.find(id => id === requested) ?? available[0];
   const retained = new Set(query.bereiche?.split(","));
   const opened = new Set(available.filter(id => id === initial || retained.has(id)));
-  const tree=goals && !query.initiativeId && !["umsetzungsphasen","vorhaben","aufgaben"].includes(query.ansicht);
+  const tree = shouldRenderDevelopmentTree(goals, initial, query.initiativeId);
   if(tree){opened.clear();opened.add("strategie");opened.add("ziele");}
   const loadStrategyList = opened.has("ziele") || opened.has("strategie");
   const needsTargets = opened.has("ziele") || (opened.has("strategie") && !!strategyId);
@@ -223,6 +226,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
         </PageShell>;
       }
       return <PageShell fullWidth><ListPagePattern title="Vereinsentwicklung">
+        <DevelopmentTreeNavigation available={available} canSeeMeetings={canSeeMeetings} orgUnitId={org?.id} />
         {hierarchy}
       </ListPagePattern></PageShell>;
     }
@@ -260,7 +264,8 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   return (
     <PageShell fullWidth>
       <ListPagePattern title="Vereinsentwicklung">
-        <VereinsentwicklungWorkspaceToolbar orgEinheitFilterLabel={org?.label} />
+        <VereinsentwicklungWorkspaceToolbar orgEinheitFilterLabel={org?.label}
+          primaryAction={canSeeMeetings ? <Link href="/vereinsleitung/meetings" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3 text-sm font-medium hover:bg-[var(--surface-2)] focus-visible:outline-2">Sitzungen</Link> : undefined} />
         <DevelopmentDesk sections={sections} initial={initial} focusKey={query.strategyId ?? query.fokus ?? query.targetId} />
       </ListPagePattern>
     </PageShell>

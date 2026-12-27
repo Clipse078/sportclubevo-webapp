@@ -18,6 +18,7 @@ const CANONICAL_FULL_ORDER = [
   "teams",
   "personen",
   "mitglieder",
+  "datenschutz",
   "anmeldungen",
   "aufgaben",
   "helfereinsaetze",
@@ -140,12 +141,13 @@ describe("PLATFORM-UX-01 — final sidebar order", () => {
       "helfereinsaetze",
       "communication",
       "trainer-staff",
-      "sponsoring",
       "formulare-freigaben",
       "vorfaelle-disziplin",
       "communication-email-sender",
       "administration",
     ]);
+    // Generic membership management alone must not imply sponsoring access.
+    expect(getTopLevelNavModuleKeys([PERMISSIONS.SPONSORING_VIEW])).toContain("sponsoring");
   });
 
   it("uses sr-only section labels without Betrieb/Führung/SYSTEM uppercase headings", () => {
