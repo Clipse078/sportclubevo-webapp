@@ -1,4 +1,5 @@
 import "server-only";
+import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import { dispatchNewRecordBatch, summarizeRecordBatch } from "../record-delivery-batch";
 import type { RecordDeliveryTransport, RecordDocumentDelivery } from "../record-delivery-dispatch";
 import { dispatchReservedSponsorRecordAttempt } from "./sponsor-record-delivery-dispatch";
@@ -23,6 +24,7 @@ export async function deliverSponsorRecordBatch(
   request: SponsorDeliveryRequest,
   delivery: { intent: "SEND"; confirmation: string; reviewKey: Uint8Array; transport: RecordDeliveryTransport; documents?: RecordDocumentDelivery },
 ) {
+  if(communicationIsDraftOnly())return {kind:"REJECTED" as const};
   const input = snapshot(request);
   const { intent, transport, documents, confirmation, reviewKey } = delivery;
   if (intent !== "SEND" || typeof confirmation !== "string" || !confirmation ||

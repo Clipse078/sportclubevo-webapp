@@ -2,6 +2,7 @@
  * SCE-COMM-10 — Event-context communication and smart reminders.
  */
 
+import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import type { PlatformCommunicationKind } from "@prisma/client";
 import { resolveCommunicationRecipients } from "@/lib/communication/platform/recipient-resolution/resolve-recipients";
 import { eventCommunicationContext } from "@/lib/communication/platform/seams/event-communication-seam";
@@ -119,6 +120,7 @@ export async function sendEventContextCommunication(input: {
   subject?: string | null;
   audiencePreset?: string;
 }): Promise<{ communicationId: string; recipientCount: number }> {
+  assertCommunicationPublicationAllowed();
   if (!input.viewerCanSend) throw new TeamCommunicationForbiddenError();
   const kind = assertEventKind(input.kind);
   const preset = resolvePreset(input.audiencePreset);
@@ -179,6 +181,7 @@ export async function sendEventNoResponseSmartReminder(input: {
   kind?: string;
   executionIdentity?: string | null;
 }): Promise<{ communicationId: string; recipientCount: number; duplicate?: boolean }> {
+  assertCommunicationPublicationAllowed();
   if (!input.viewerCanSend) throw new TeamCommunicationForbiddenError();
   const kind = assertEventKind(input.kind ?? "MESSAGE");
   const anchor = await resolveEventParticipationAnchor({

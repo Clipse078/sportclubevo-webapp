@@ -1,4 +1,5 @@
 import "server-only";
+import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import { createHash } from "node:crypto";
 import { sponsorLogos } from "./sponsor/sponsor-logos";
 import { sponsorEmailHtml } from "./sponsor/sponsor-email-html";
@@ -24,6 +25,7 @@ export async function recoverRecordDeliveryFromResend(input: {
   rawPayload: string; headers: Headers; webhookSecret: string;
   retrieveSentEvidence: (emailId:string)=>Promise<{email:unknown;attachments:unknown}>;
 }): Promise<RecoveryResult> {
+  if(communicationIsDraftOnly())return {kind:"IGNORED"};
   if (Buffer.byteLength(input.rawPayload,"utf8") > 100_000) return {kind:"IGNORED"};
   let verified: unknown;
   try {

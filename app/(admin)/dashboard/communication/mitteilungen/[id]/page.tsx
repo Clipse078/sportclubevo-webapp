@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getRuntimeEnvironment } from "@/lib/env";
+import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import { publicationPurposeLabel } from "@/lib/communication/preferences/publication-purpose";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import ClubCommunicationComposer from "@/components/admin/communication/club/ClubCommunicationComposer";
@@ -150,7 +150,7 @@ export default async function ClubMitteilungDetailPage({ params }: PageProps) {
               initialPurpose={item.purpose}
               initialEmailSenderIdentityId={item.draftEmailSenderIdentityId}
               requireExplicitAudience
-              draftOnly={getRuntimeEnvironment().isAcceptance}
+              draftOnly={communicationIsDraftOnly()}
             />
           </SectionCard>
         ) : (

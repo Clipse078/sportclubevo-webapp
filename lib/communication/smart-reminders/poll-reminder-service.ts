@@ -2,6 +2,7 @@
  * SCE-COMM-10 — Poll non-responder smart reminders (COMM-07 seam).
  */
 
+import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import { prisma } from "@/lib/db/prisma";
 import { eventCommunicationContext } from "@/lib/communication/platform/seams/event-communication-seam";
 import { listPollNonRespondedSnapshotIds } from "@/lib/communication/team/team-poll-communication-service";
@@ -76,6 +77,7 @@ export async function sendPollNonResponderSmartReminder(input: {
   bodyText?: string | null;
   executionIdentity?: string | null;
 }): Promise<{ communicationId: string; recipientCount: number; duplicate?: boolean }> {
+  assertCommunicationPublicationAllowed();
   if (!input.viewerCanSend) throw new TeamCommunicationForbiddenError();
   const row = await loadPublishedPollRow(input);
   const poll = row.poll;

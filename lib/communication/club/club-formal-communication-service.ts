@@ -2,6 +2,7 @@
  * SCE-COMM-11 — Club MESSAGE / ANNOUNCEMENT / ALERT (formal sends + engagement).
  */
 
+import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import { PlatformCommunicationRecipientEngagement } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { publicationPurposeBlock, type PublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
@@ -123,6 +124,7 @@ export async function sendClubFormalCommunication(input: {
   emailSenderIdentityId?: string | null;
   purpose?: PublicationPurpose;
 }): Promise<{ id: string; recipientCount: number }> {
+  assertCommunicationPublicationAllowed();
   const restriction = publicationPurposeBlock(
     input.purpose === undefined ? null : { purpose: input.purpose }, input.audienceSpec,
   );

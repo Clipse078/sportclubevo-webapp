@@ -2,6 +2,7 @@
  * SCE-COMM-12 — Campaign composer service (PlatformCommunication kind CAMPAIGN).
  */
 
+import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import type { PlatformCommunicationStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { validateCommunicationContextRef } from "@/lib/communication/platform/communication-context";
@@ -456,6 +457,7 @@ export async function markCampaignReady(input: {
   campaignId: string;
   actorUserId: string;
 }): Promise<{ id: string; status: PlatformCommunicationStatus }> {
+  assertCommunicationPublicationAllowed();
   const row = await loadCampaignRow({ tenantId: input.tenantId, campaignId: input.campaignId });
   const restriction = publicationPurposeBlock(row.orchestrationMetaJson, row.audienceSpecJson);
   if (restriction) throw new TeamCommunicationValidationError(restriction.message);
@@ -493,6 +495,7 @@ export async function publishCampaign(input: {
   campaignId: string;
   senderUserId: string;
 }): Promise<PublishCampaignResult> {
+  assertCommunicationPublicationAllowed();
   const row = await loadCampaignRow({ tenantId: input.tenantId, campaignId: input.campaignId });
 
   if (row.status === "PUBLISHED") {

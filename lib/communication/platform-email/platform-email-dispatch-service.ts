@@ -2,6 +2,7 @@
  * SCE-COMM-14 — enqueue outbound email delivery attempts after publish (non-blocking).
  */
 
+import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import { PlatformCommunicationEmailDeliveryStatus, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { recordPlatformCommunicationAudit } from "@/lib/communication/team/platform-communication-audit";
@@ -29,6 +30,7 @@ export async function enqueuePlatformCommunicationEmailDeliveries(input: {
   actorUserId?: string | null;
   communicationKind?: string;
 }): Promise<EnqueuePlatformEmailDeliveriesResult> {
+  if(communicationIsDraftOnly())return {examined:0,queued:0,skipped:0};
   const summary: EnqueuePlatformEmailDeliveriesResult = {
     examined: 0,
     queued: 0,

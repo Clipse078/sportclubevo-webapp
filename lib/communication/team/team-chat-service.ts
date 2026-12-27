@@ -2,6 +2,7 @@
  * SCE-COMM-05 — Team chat application service (PlatformCommunication-owned).
  */
 
+import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import type { Prisma } from "@prisma/client";
 import {
   NotificationEntityType,
@@ -469,6 +470,7 @@ export async function sendTeamChatMessage(input: {
   mentionedPersonIds?: readonly string[];
   attachmentIds?: readonly string[];
 }): Promise<{ id: string; recipientCount: number }> {
+  assertCommunicationPublicationAllowed();
   const attachmentIds = [...new Set((input.attachmentIds ?? []).filter(Boolean))];
   const bodyText = sanitizeChatBody(input.bodyText, attachmentIds);
   const mentionedPersonIds = [...new Set((input.mentionedPersonIds ?? []).filter(Boolean))];

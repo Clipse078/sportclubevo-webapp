@@ -1,4 +1,4 @@
-import { getRuntimeEnvironment } from "@/lib/env";
+import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import { notFound } from "next/navigation";
 import CampaignComposer from "@/components/admin/communication/campaign/CampaignComposer";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
@@ -103,7 +103,7 @@ export default async function NewCampaignPage({ searchParams }: PageProps) {
       >
         <CommunicationContentSurface>
         <CampaignComposer
-          draftOnly={getRuntimeEnvironment().isAcceptance}
+          draftOnly={communicationIsDraftOnly()}
           tenantId={tenant.id}
           targetGroups={targetGroups.map((tg) => ({
             id: tg.id,

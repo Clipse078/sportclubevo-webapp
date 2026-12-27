@@ -1,4 +1,4 @@
-import { getRuntimeEnvironment } from "@/lib/env";
+import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
@@ -204,7 +204,7 @@ export default async function CampaignDetailPage({ params }: PageProps) {
           <div id="kampagne-bearbeiten">
           <SectionCard title="Kampagne bearbeiten">
             <CampaignComposer
-              draftOnly={getRuntimeEnvironment().isAcceptance}
+              draftOnly={communicationIsDraftOnly()}
               tenantId={tenant.id}
               targetGroups={targetGroups.map((tg) => ({
                 id: tg.id,

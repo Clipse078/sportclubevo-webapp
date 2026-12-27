@@ -2,6 +2,7 @@
  * SCE-COMM-10 — execute due scheduled smart reminders (dynamic recipient resolution at execution time).
  */
 
+import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import { prisma } from "@/lib/db/prisma";
 import type { ReminderScheduleSourceReference } from "@/lib/communication/smart-reminders/reminder-schedule-service";
 import { sendEventNoResponseSmartReminder } from "@/lib/communication/event/event-communication-service";
@@ -40,6 +41,7 @@ export async function processDueCommunicationReminderSchedules(input?: {
   now?: Date;
   tenantKey?: string;
 }): Promise<ProcessCommunicationReminderSchedulesResult> {
+  if(communicationIsDraftOnly())return {executed:0,duplicates:0,skipped:0};
   const now = input?.now ?? new Date();
   const due = await prisma.communicationReminderSchedule.findMany({
     where: {

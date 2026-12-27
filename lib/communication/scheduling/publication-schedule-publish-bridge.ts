@@ -2,6 +2,7 @@
  * SCE-COMM-16 — routes scheduled execution through canonical publish services (COMM-11/12).
  */
 
+import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import { publishCampaign } from "@/lib/communication/campaign/campaign-service";
 import { publishClubCommunication } from "@/lib/communication/club/club-communication-service";
 import { TeamCommunicationValidationError } from "@/lib/communication/team/team-communication-errors";
@@ -15,6 +16,7 @@ export async function publishScheduledPlatformCommunication(input: {
   kind: PlatformCommunicationKind;
   senderUserId: string;
 }): Promise<{ recipientCount: number; alreadyPublished: boolean }> {
+  assertCommunicationPublicationAllowed();
   if (input.kind === "CAMPAIGN") {
     const result = await publishCampaign({
       tenantId: input.tenantId,

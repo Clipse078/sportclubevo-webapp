@@ -1,4 +1,5 @@
 import "server-only";
+import { communicationIsDraftOnly, ACCEPTANCE_DRAFT_ONLY_NOTICE } from "@/lib/communication/acceptance-draft-policy";
 import { matchesRecordParent, recordParentWhere, requireRecordReplySource } from "./record-reply-source";
 import type { CommunicationAttachmentStorage } from "@/lib/communication/attachment-storage";
 import { readVerifiedCommunicationAttachment } from "@/lib/communication/attachment-integrity";
@@ -76,6 +77,7 @@ export async function dispatchReviewedRecordDeliveryAttempt(input: {
   transport: RecordDeliveryTransport;
   documents?: RecordDocumentDelivery;
 }): Promise<DispatchResult> {
+  if(communicationIsDraftOnly())throw new CommunicationServiceError("SEND_FORBIDDEN",ACCEPTANCE_DRAFT_ONLY_NOTICE);
   // Keep the envelope bound to the same reviewed actor and recipients across
   // all awaits, even if a caller reuses an object while storage is pending.
   const {attemptId, replyToMessageId, validateTarget, transport} = input;

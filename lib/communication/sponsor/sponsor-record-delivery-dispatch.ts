@@ -1,4 +1,5 @@
 import "server-only";
+import { communicationIsDraftOnly, ACCEPTANCE_DRAFT_ONLY_NOTICE } from "@/lib/communication/acceptance-draft-policy";
 import { CommunicationServiceError } from "@/lib/communication/errors";
 import { isCurrentRecordSender, resolveVerifiedRecordSender } from "@/lib/communication/record-send-identity";
 import { canClaimSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-guard";
@@ -17,6 +18,7 @@ export async function dispatchReservedSponsorRecordAttempt(
   transport: RecordDeliveryTransport,
   documents?: RecordDocumentDelivery,
 ) {
+  if(communicationIsDraftOnly())throw new CommunicationServiceError("SEND_FORBIDDEN",ACCEPTANCE_DRAFT_ONLY_NOTICE);
   const ids = requireRecordAttachmentIds(input.attachmentIds);
   input = {...input, attachmentIds: ids, selectedEmails: [...input.selectedEmails]};
   const review = ids.length && documents

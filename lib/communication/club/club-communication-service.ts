@@ -4,6 +4,7 @@
  * Dynamic audiences resolve at publish time; draft save stores audience intent only.
  */
 
+import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import { mitteilungListFilter } from "./mitteilung-list-filter";
 import type { PlatformCommunicationKind, Prisma } from "@prisma/client";
 import { resolvePublicationCommunicationPreferenceCategory } from "@/lib/communication/preferences/publication-category";
@@ -384,6 +385,7 @@ export async function publishClubCommunication(input: {
   includePersonalSignature?: boolean;
   emailSenderIdentityId?: string | null;
 }): Promise<{ id: string; recipientCount: number }> {
+  assertCommunicationPublicationAllowed();
   const row = await loadClubCommunicationRow({
     tenantId: input.tenantId,
     communicationId: input.communicationId,

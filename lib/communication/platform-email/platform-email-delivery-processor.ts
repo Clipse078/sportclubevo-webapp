@@ -1,3 +1,4 @@
+import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import { loadEmailBrand } from "@/lib/email/load-email-brand";
 import { PlatformCommunicationEmailDeliveryStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
@@ -66,6 +67,7 @@ type AttemptRow = Prisma.PlatformCommunicationEmailDeliveryAttemptGetPayload<{
 export async function processPendingPlatformCommunicationEmailDeliveries(
   batchSize = PLATFORM_EMAIL_DELIVERY_BATCH_SIZE,
 ): Promise<ProcessPlatformEmailDeliveriesResult> {
+  if(communicationIsDraftOnly())return {examined:0,sent:0,failed:0,skipped:0,claimed:0};
   await recoverStalePlatformEmailProcessingAttempts();
 
   const summary: ProcessPlatformEmailDeliveriesResult = {
@@ -346,6 +348,7 @@ async function claimPlatformEmailAttempt(attempt: AttemptRow): Promise<boolean> 
 export async function recoverStalePlatformEmailProcessingAttempts(
   now: Date = new Date(),
 ): Promise<number> {
+  if(communicationIsDraftOnly())return 0;
   const cutoff = new Date(now.getTime() - PLATFORM_EMAIL_PROCESSING_LEASE_MS);
   const result = await prisma.platformCommunicationEmailDeliveryAttempt.updateMany({
     where: {

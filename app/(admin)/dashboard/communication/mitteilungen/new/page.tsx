@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getRuntimeEnvironment } from "@/lib/env";
+import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import ClubCommunicationComposer from "@/components/admin/communication/club/ClubCommunicationComposer";
 import { CommunicationContentSurface } from "@/components/admin/communication/shared/CommunicationContentSurface";
 import { FormPagePattern } from "@/components/ui/patterns";
@@ -50,7 +50,7 @@ export default async function NewClubMitteilungPage() {
             templateOptions={composer.templateOptions}
             tenantId={composer.tenantId}
             requireExplicitAudience
-            draftOnly={getRuntimeEnvironment().isAcceptance}
+            draftOnly={communicationIsDraftOnly()}
           />
         </CommunicationContentSurface>
       </FormPagePattern>

@@ -1,4 +1,5 @@
 import "server-only";
+import { communicationIsDraftOnly, ACCEPTANCE_DRAFT_ONLY_NOTICE } from "@/lib/communication/acceptance-draft-policy";
 import { previewRecordDelivery, requireRecordConfirmation, requireRecordStatusReceipt } from "../record-delivery-confirmation";
 import { verifyBatchEvidence } from "../record-batch-evidence";
 import { requireRecordReplySource, type RecordReplySource } from "@/lib/communication/record-reply-source";
@@ -215,6 +216,7 @@ async function resolveSponsorBatch(
 /** A DRAFT alone cannot initiate batch delivery. The batch entry point
  * always supplies the separate proof from the reviewed record. */
 export async function reserveSponsorRecordDelivery(input: SponsorDeliveryRequest, proof?: Confirmation) {
+  if(communicationIsDraftOnly())throw new CommunicationServiceError("SEND_FORBIDDEN",ACCEPTANCE_DRAFT_ONLY_NOTICE);
   const batch = await resolveSponsorBatch(input, "RESERVE", proof);
   if (batch.kind === "NOT_RESERVED") {
     throw new CommunicationServiceError("INVALID_INPUT", "Nachricht wurde nicht reserviert.");

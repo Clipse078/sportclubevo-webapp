@@ -1,4 +1,4 @@
-import { getRuntimeEnvironment } from "@/lib/env";
+import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import { listZielgruppenForManagement } from "@/lib/communication/zielgruppen/management-service";
 import { resolveSponsorAudienceAuthorization } from "@/lib/sponsoring/sponsor-authorization";
 import { resolvePlatformTemplateAuthorization } from "@/lib/communication/templates/platform-template-authorization";
@@ -53,7 +53,7 @@ export async function bootstrapCampaignComposer(input: {
     : [];
 
   return {
-    draftOnly: getRuntimeEnvironment().isAcceptance,
+    draftOnly: communicationIsDraftOnly(),
     tenantId: input.tenantId,
     tenantTimezone: resolveTenantEventTimezone(input.tenantTimezone),
     targetGroups: targetGroups.map((tg) => ({

@@ -4,6 +4,7 @@
  * Audience resolution occurs at execution time via canonical publish services (COMM-03).
  */
 
+import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import { prisma } from "@/lib/db/prisma";
 import { claimDuePlatformCommunicationPublicationSchedules } from "@/lib/communication/scheduling/publication-schedule-claim";
 import { publishScheduledPlatformCommunication } from "@/lib/communication/scheduling/publication-schedule-publish-bridge";
@@ -30,6 +31,7 @@ function sanitizeFailureReason(error: unknown): string {
 export async function processDuePlatformCommunicationPublicationSchedules(input?: {
   now?: Date;
 }): Promise<PublicationScheduleProcessorSummary> {
+  if(communicationIsDraftOnly())return {claimed:0,published:0,failed:0,skipped:0};
   const now = input?.now ?? new Date();
   const claimed = await claimDuePlatformCommunicationPublicationSchedules(prisma, { now });
 

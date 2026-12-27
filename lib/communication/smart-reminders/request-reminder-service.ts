@@ -2,6 +2,7 @@
  * SCE-COMM-10 — Request / Helfereinsatz smart reminders (COMM-08 seams).
  */
 
+import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import { prisma } from "@/lib/db/prisma";
 import {
   listRequestNonRespondedSnapshotIds,
@@ -126,6 +127,7 @@ export async function sendRequestNonResponderSmartReminder(input: {
   bodyText?: string | null;
   executionIdentity?: string | null;
 }): Promise<{ communicationId: string; recipientCount: number; duplicate?: boolean }> {
+  assertCommunicationPublicationAllowed();
   if (!input.viewerCanSend) throw new TeamCommunicationForbiddenError();
   const row = await loadPublishedRequestRow(input);
   const request = row.request;
@@ -176,6 +178,7 @@ export async function sendRequestOpenCapacitySmartReminder(input: {
   bodyText?: string | null;
   executionIdentity?: string | null;
 }): Promise<{ communicationId: string; recipientCount: number; duplicate?: boolean }> {
+  assertCommunicationPublicationAllowed();
   if (!input.viewerCanSend) throw new TeamCommunicationForbiddenError();
   const row = await loadPublishedRequestRow(input);
   const request = row.request;

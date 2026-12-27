@@ -1,3 +1,4 @@
+import { communicationIsDraftOnly, ACCEPTANCE_DRAFT_ONLY_NOTICE } from "@/lib/communication/acceptance-draft-policy";
 import { loadEmailBrand } from "@/lib/email/load-email-brand";
 import { z } from "zod";
 import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
@@ -26,6 +27,7 @@ export async function sendPlatformEmailTestDelivery(input: {
   actorUserId: string;
   testRecipientEmail: unknown;
 }): Promise<{ providerMessageId: string }> {
+  if(communicationIsDraftOnly())throw new PlatformEmailTestDeliveryError("NOT_READY",ACCEPTANCE_DRAFT_ONLY_NOTICE);
   void input.actorUserId;
   const readiness = await evaluatePlatformEmailReadiness(input.tenantId);
   if (!readiness.ready) {

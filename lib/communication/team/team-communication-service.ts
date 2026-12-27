@@ -2,6 +2,7 @@
  * SCE-COMM-04 — Team communication application service (presentation-independent).
  */
 
+import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import type { PlatformCommunicationKind, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { isCommunicationKind } from "@/lib/communication/platform/communication-kinds";
@@ -220,6 +221,7 @@ export async function publishTeamCommunication(input: {
   /** SCE-COMM-10 — keep prepared explicit/event audiences on publish. */
   preservePreparedAudience?: boolean;
 }): Promise<{ id: string; recipientCount: number }> {
+  assertCommunicationPublicationAllowed();
   const row = await prisma.platformCommunication.findFirst({
     where: { id: input.communicationId, tenantId: input.tenantId },
     include: {

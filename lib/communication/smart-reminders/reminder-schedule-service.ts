@@ -2,6 +2,7 @@
  * SCE-COMM-10 — minimal scheduled smart reminder contract (UTC executeAt).
  */
 
+import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import type { PlatformCommunicationReminderOrigin } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import type { ParticipationEventRef } from "@/lib/participation/types";
@@ -35,6 +36,7 @@ export async function createCommunicationReminderSchedule(input: {
   executeAt: Date;
   timezone: string;
 }): Promise<{ scheduleId: string; executionIdentity: string }> {
+  assertCommunicationPublicationAllowed();
   if (input.executeAt.getTime() <= Date.now()) {
     throw new TeamCommunicationValidationError("executeAt must be in the future");
   }

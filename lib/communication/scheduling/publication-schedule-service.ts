@@ -2,6 +2,7 @@
  * SCE-COMM-16 — schedule CRUD + validation (publication remains canonical publish services).
  */
 
+import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import type { PlatformCommunicationPublicationScheduleStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
@@ -114,6 +115,7 @@ export async function createPlatformCommunicationPublicationSchedule(input: {
   timezone?: string;
   now?: Date;
 }): Promise<{ scheduleId: string; scheduledAt: string; timezone: string }> {
+  assertCommunicationPublicationAllowed();
   const communication = await loadCommunicationForSchedule(input);
   const restriction = publicationPurposeBlock(communication.orchestrationMetaJson, communication.audienceSpecJson);
   if (restriction) throw new TeamCommunicationValidationError(restriction.message);
@@ -189,6 +191,7 @@ export async function reschedulePlatformCommunicationPublication(input: {
   timezone?: string;
   now?: Date;
 }): Promise<{ scheduledAt: string; timezone: string }> {
+  assertCommunicationPublicationAllowed();
   const schedule = await prisma.platformCommunicationPublicationSchedule.findFirst({
     where: { tenantId: input.tenantId, communicationId: input.communicationId },
   });
