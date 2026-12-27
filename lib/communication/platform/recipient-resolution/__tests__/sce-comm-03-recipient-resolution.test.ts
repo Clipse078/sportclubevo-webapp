@@ -265,6 +265,17 @@ describe("SCE-COMM-03 recipient resolution", () => {
     ).toBe(true);
   });
 
+  it("rejects a saved sponsor group before its sponsor or domain recipients can be resolved", async () => {
+    mocks.targetGroup.findUnique.mockImplementation(async ({where}: {where:{id:string}}) => ({
+      id:where.id,tenantId:"tenant-a",status:"ACTIVE",
+      ruleJson:{schemaVersion:2, audience:{composition:"UNION",components:where.id==="outer"
+        ? [{savedTargetGroupIds:["inner"]}] : [{sponsor:{allActiveSponsors:true}}]},resolverClause:null},
+    }));
+    await expect(resolveAudienceCandidates({tenantId:"tenant-a",audience:{
+      composition:"UNION",components:[{savedTargetGroupIds:["outer"]}],
+    }})).rejects.toMatchObject({code:"SOURCE_UNAUTHORIZED"});
+  });
+
   it("honours saved v2 structural exclusions during nested resolution", async () => {
     mocks.orgUnitMembership.findMany.mockResolvedValue([{ personId: "p-ou", userId: null }]);
     mocks.targetGroup.findUnique.mockResolvedValue({

@@ -1,3 +1,4 @@
+import { resolvedPublicationPurposeBlock } from "@/lib/communication/preferences/resolved-publication-purpose";
 /**
  * SCE-COMM-16 — schedule CRUD + validation (publication remains canonical publish services).
  */
@@ -5,7 +6,7 @@
 import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import type { PlatformCommunicationPublicationScheduleStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
+
 import {
   parseTenantLocalDateTimeInputOrThrow,
   resolveTenantEventTimezone,
@@ -117,7 +118,7 @@ export async function createPlatformCommunicationPublicationSchedule(input: {
 }): Promise<{ scheduleId: string; scheduledAt: string; timezone: string }> {
   assertCommunicationPublicationAllowed();
   const communication = await loadCommunicationForSchedule(input);
-  const restriction = publicationPurposeBlock(communication.orchestrationMetaJson, communication.audienceSpecJson);
+  const restriction = await resolvedPublicationPurposeBlock(input.tenantId, communication.orchestrationMetaJson, communication.audienceSpecJson);
   if (restriction) throw new TeamCommunicationValidationError(restriction.message);
   const timezone =
     input.timezone?.trim() || (await resolveTenantTimezoneForScheduling(input.tenantId));
@@ -200,7 +201,7 @@ export async function reschedulePlatformCommunicationPublication(input: {
   }
 
   const communication = await loadCommunicationForSchedule(input);
-  const restriction = publicationPurposeBlock(communication.orchestrationMetaJson, communication.audienceSpecJson);
+  const restriction = await resolvedPublicationPurposeBlock(input.tenantId, communication.orchestrationMetaJson, communication.audienceSpecJson);
   if (restriction) throw new TeamCommunicationValidationError(restriction.message);
   const timezone =
     input.timezone?.trim() || schedule.timezone || (await resolveTenantTimezoneForScheduling(input.tenantId));

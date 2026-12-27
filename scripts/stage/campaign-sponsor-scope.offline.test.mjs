@@ -127,3 +127,34 @@ test("template access and provenance never declassify partner advertisements or 
   expect((await getPlatformCommunicationTemplate({...read(senderUserId),templateId:id})).status).toBe("ARCHIVED");
   expect(transport.resolve).not.toHaveBeenCalled();
 });
+
+test("saved audience changes cannot disclose, declassify, ready or publish legacy nested sponsor intent",async()=>{
+  const {markCampaignReady}=await import("../../lib/communication/campaign/campaign-service");
+  const {createPlatformCommunicationTemplate,listPlatformCommunicationTemplates,getPlatformCommunicationTemplate,createDraftFromPlatformTemplate,updatePlatformCommunicationTemplate}=await import("../../lib/communication/templates/platform-template-service");
+  const document=audience=>({schemaVersion:2,audience,resolverClause:null});
+  const groupSpec=id=>({composition:"UNION",components:[{savedTargetGroupIds:[id]}]});
+  await db.targetGroup.createMany({data:[
+    {tenantId,id:"fixture-leaf",key:"fixture-leaf",name:"Synthetic leaf",ruleJson:document(audienceSpec)},
+    {tenantId,id:"fixture-parent",key:"fixture-parent",name:"Synthetic parent",ruleJson:document(groupSpec("fixture-leaf"))},
+  ]});
+  const scopedAudience=groupSpec("fixture-parent");
+  const ordinaryPurpose={...purpose,purpose:"CLUB_INFORMATION"};
+  const campaign=await createCampaignDraft({...draft,senderUserId,internalName:"Synthetic nested",audienceSpec:scopedAudience,orchestration:ordinaryPurpose});
+  const template=await createPlatformCommunicationTemplate({tenantId,actorUserId:ordinary,name:"Synthetic nested template",kind:"CAMPAIGN",bodyText:"Synthetic only",audienceSpec:scopedAudience,orchestration:ordinaryPurpose});
+  expect((await list(ordinary)).some(r=>r.id===campaign.id)).toBe(true);
+  expect((await listPlatformCommunicationTemplates({tenantId,viewerUserId:ordinary})).some(r=>r.id===template.id)).toBe(true);
+  // Simulate a historical unsupported saved audience edit with direct fixtures.
+  await db.targetGroup.update({where:{id:"fixture-leaf"},data:{ruleJson:document({composition:"UNION",components:[{sponsor:{allActiveSponsors:true}}]})}});
+  expect((await list(ordinary)).some(r=>r.id===campaign.id)).toBe(false);
+  expect((await listPlatformCommunicationTemplates({tenantId,viewerUserId:ordinary})).some(r=>r.id===template.id)).toBe(false);
+  await expect(get(campaign.id,ordinary)).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+  await expect(getPlatformCommunicationTemplate({tenantId,templateId:template.id,viewerUserId:ordinary})).rejects.toThrow("SPONSOR_CAMPAIGN_ACCESS_DENIED");
+  expect((await getPlatformCommunicationTemplate({tenantId,templateId:template.id,viewerUserId:senderUserId})).sponsorRestricted).toBe(true);
+  await expect(updateCampaignDraft({tenantId,campaignId:campaign.id,actorUserId:senderUserId,audienceSpec})).rejects.toThrow("Zielgruppe prüfen");
+  await expect(updatePlatformCommunicationTemplate({tenantId,templateId:template.id,actorUserId:senderUserId,audienceSpec})).rejects.toThrow("Zielgruppe prüfen");
+  await expect(createDraftFromPlatformTemplate({tenantId,templateId:template.id,actorUserId:senderUserId})).rejects.toThrow("Zielgruppe prüfen");
+  await expect(markCampaignReady({tenantId,campaignId:campaign.id,actorUserId:ordinary})).rejects.toThrow("Zielgruppe prüfen");
+  await expect(publishCampaign({tenantId,campaignId:campaign.id,senderUserId})).rejects.toThrow("Zielgruppe prüfen");
+  expect(transport.resolve).not.toHaveBeenCalled();
+  expect((await db.platformCommunication.findUnique({where:{id:campaign.id}})).status).toBe("DRAFT");
+});

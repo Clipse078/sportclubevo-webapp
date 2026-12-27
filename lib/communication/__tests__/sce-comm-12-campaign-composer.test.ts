@@ -484,7 +484,8 @@ describe("SCE-COMM-12 campaign composer", () => {
         bodyText: "Body",
         audienceSpec: audienceSpecFromSavedTargetGroupIds(["tg-1", "tg-foreign"]),
       }),
-    ).rejects.toThrow(/target group not found/);
+    ).rejects.toThrow(/SPONSOR_CAMPAIGN_ACCESS_DENIED/);
+    expect(mocks.platformCommunication.create).not.toHaveBeenCalled();
   });
 });
 

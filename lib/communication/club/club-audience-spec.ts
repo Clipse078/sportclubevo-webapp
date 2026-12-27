@@ -3,6 +3,7 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
+import { restrictedSavedAudienceIds, UNSUPPORTED_SAVED_AUDIENCE } from "@/lib/communication/zielgruppen/saved-sponsor-scope";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
 import type { StructuralAudienceSelectors } from "@/lib/communication/platform/audience/structural-targets";
 import { TeamCommunicationValidationError } from "@/lib/communication/team/team-communication-errors";
@@ -41,16 +42,8 @@ export async function assertTenantOwnedTargetGroupIds(input: {
   const ids = [...new Set(input.targetGroupIds.map((id) => id.trim()).filter(Boolean))];
   if (ids.length === 0) return;
 
-  const rows = await prisma.targetGroup.findMany({
-    where: { id: { in: ids }, tenantId: input.tenantId },
-    select: { id: true, status: true },
-  });
-  if (rows.length !== ids.length) {
-    throw new TeamCommunicationValidationError("target group not found for tenant");
-  }
-  const archived = rows.filter((r) => r.status === "ARCHIVED");
-  if (archived.length > 0) {
-    throw new TeamCommunicationValidationError("archived target group cannot be used for dispatch");
+  if ((await restrictedSavedAudienceIds(input.tenantId, ids)).size) {
+    throw new TeamCommunicationValidationError(UNSUPPORTED_SAVED_AUDIENCE);
   }
 }
 

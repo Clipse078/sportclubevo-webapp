@@ -1,3 +1,5 @@
+import { hasRestrictedSavedAudience, UNSUPPORTED_SAVED_AUDIENCE } from "@/lib/communication/zielgruppen/saved-sponsor-scope";
+import { resolvedPublicationPurposeBlock } from "@/lib/communication/preferences/resolved-publication-purpose";
 /**
  * SCE-COMM-12 — Campaign composer service (PlatformCommunication kind CAMPAIGN).
  */
@@ -46,8 +48,8 @@ import { resolveCommunicationChannelIntent } from "@/lib/communication/platform-
 import { EmailSenderResolutionError } from "@/lib/communication/sender-identity/sender-identity-resolution-service";
 import { prepareEmailSenderForPublish } from "@/lib/communication/sender-identity/prepare-email-sender-for-publish";
 import { enqueuePlatformCommunicationEmailDeliveries } from "@/lib/communication/platform-email/platform-email-dispatch-service";
-import { campaignNeedsSponsorScope, hasCampaignSponsorScope, requireCampaignSponsorScope } from "./campaign-sponsor-scope";
-import { publicationPurposeBlock, readPublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
+import { campaignNeedsSponsorScope, visibleSponsorScopedRows, requireCampaignSponsorScope } from "./campaign-sponsor-scope";
+import { readPublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 import { syncPlatformCommunicationAttachments } from "@/lib/communication/attachment-service";
 import {
   renderPersonalisationForDeliveryTargets,
@@ -232,8 +234,7 @@ export async function listCampaigns(input: {
     include: LIST_INCLUDE,
   });
 
-  const visibleRows=rows.some(campaignNeedsSponsorScope) && !await hasCampaignSponsorScope(input.tenantId,input.viewerUserId)
-    ? rows.filter(row=>!campaignNeedsSponsorScope(row)):rows;
+  const visibleRows=await visibleSponsorScopedRows(input.tenantId,input.viewerUserId,rows);
   const communicationIds = visibleRows.map((row) => row.id);
   const activeSchedules =
     communicationIds.length > 0
@@ -250,8 +251,7 @@ export async function listCampaigns(input: {
     activeSchedules.map((schedule) => [schedule.communicationId, schedule]),
   );
 
-  const finalRows=visibleRows.some(campaignNeedsSponsorScope) && !await hasCampaignSponsorScope(input.tenantId,input.viewerUserId)
-    ? visibleRows.filter(row=>!campaignNeedsSponsorScope(row)):visibleRows;
+  const finalRows=await visibleSponsorScopedRows(input.tenantId,input.viewerUserId,visibleRows);
   let mapped = finalRows.map((row) => mapListRow(row, scheduleByCommunicationId.get(row.id)));
 
   if (input.scheduledOnly) {
@@ -416,9 +416,10 @@ export async function updateCampaignDraft(input: {
   const nextScope={orchestrationMetaJson:data.orchestrationMetaJson??row.orchestrationMetaJson,
     audienceSpecJson:data.audienceSpecJson??row.audienceSpecJson};
   await requireCampaignSponsorScope(input.tenantId,input.actorUserId,row,nextScope);
-  if(campaignNeedsSponsorScope(row)&&!campaignNeedsSponsorScope(nextScope))
+  if (await hasRestrictedSavedAudience(input.tenantId, row.audienceSpecJson)) throw new TeamCommunicationValidationError(UNSUPPORTED_SAVED_AUDIENCE);
+  if(await campaignNeedsSponsorScope(input.tenantId,row)&&!await campaignNeedsSponsorScope(input.tenantId,nextScope))
     throw new TeamCommunicationValidationError("Für Vereinsinformationen bitte einen separaten Entwurf erstellen. Partnerwerbung bleibt gesperrt.");
-  if(campaignNeedsSponsorScope(nextScope))data.status="DRAFT";
+  if(await campaignNeedsSponsorScope(input.tenantId,nextScope))data.status="DRAFT";
   const updated = await prisma.platformCommunication.updateMany({
     where: {
       id: row.id, tenantId: input.tenantId, status: row.status, updatedAt: row.updatedAt,
@@ -459,7 +460,7 @@ export async function markCampaignReady(input: {
 }): Promise<{ id: string; status: PlatformCommunicationStatus }> {
   assertCommunicationPublicationAllowed();
   const row = await loadCampaignRow({ tenantId: input.tenantId, campaignId: input.campaignId });
-  const restriction = publicationPurposeBlock(row.orchestrationMetaJson, row.audienceSpecJson);
+  const restriction = await resolvedPublicationPurposeBlock(input.tenantId, row.orchestrationMetaJson, row.audienceSpecJson);
   if (restriction) throw new TeamCommunicationValidationError(restriction.message);
   if (!canTransitionCommunicationStatus(row.status, "READY")) {
     throw new TeamCommunicationValidationError("invalid status transition");
@@ -511,7 +512,7 @@ export async function publishCampaign(input: {
   }
 
   const audience = row.audienceSpecJson as CommunicationAudienceSpec;
-  const restriction = publicationPurposeBlock(row.orchestrationMetaJson, audience);
+  const restriction = await resolvedPublicationPurposeBlock(input.tenantId, row.orchestrationMetaJson, audience);
   if (restriction) throw new TeamCommunicationValidationError(restriction.message);
   if (communicationAudienceMutable(row.status)) {
     const audienceErr = validateCommunicationAudienceSpec(audience);

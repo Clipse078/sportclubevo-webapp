@@ -299,6 +299,7 @@ export default function CampaignComposer({
         subject?: string | null;
         bodyText: string;
         audienceSpecJson?: CommunicationAudienceSpec;
+        sponsorRestricted?: boolean;
         orchestrationMetaJson?: CampaignOrchestrationMeta;
       };
       if (template.kind !== "CAMPAIGN") {
@@ -306,7 +307,7 @@ export default function CampaignComposer({
       }
       const templateSponsor = hasSponsorAudience(template.audienceSpecJson);
       const templatePartner = template.orchestrationMetaJson?.purpose === "PARTNER_ADVERTISING";
-      if (templateSponsor && !isEditableSponsorAudience(template.audienceSpecJson)) {
+      if ((template.sponsorRestricted && (template.audienceSpecJson?.components.some(c => !!c.savedTargetGroupIds?.length) || (!templateSponsor && !templatePartner))) || (templateSponsor && !isEditableSponsorAudience(template.audienceSpecJson))) {
         throw new Error("Diese Sponsor-Zielgruppe kann im Kampagneneditor nicht sicher bearbeitet werden.");
       }
       if ((templateSponsor || templatePartner) && !canPlanSponsorCampaign) {

@@ -2,7 +2,7 @@
  * SCE-COMM-UX-07 — Vorlagen list/detail helpers (COMM-16 canonical model).
  */
 
-import { campaignNeedsSponsorScope, requireCampaignSponsorScope, visibleSponsorScopedRows } from "@/lib/communication/campaign/campaign-sponsor-scope";
+import { restrictedCampaignRecords, requireCampaignSponsorScope, visibleSponsorScopedRows } from "@/lib/communication/campaign/campaign-sponsor-scope";
 import { prisma } from "@/lib/db/prisma";
 import type { PlatformCommunicationTemplateStatus } from "@prisma/client";
 import {
@@ -89,6 +89,7 @@ export async function listVorlagenForManagement(input: {
   );
 
   const finalRows = await visibleSponsorScopedRows(input.tenantId, input.viewerUserId, filtered);
+  const restricted = await restrictedCampaignRecords(input.tenantId, finalRows);
   return finalRows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -97,7 +98,7 @@ export async function listVorlagenForManagement(input: {
     status: row.status,
     subject: row.subject,
     updatedAt: row.updatedAt.toISOString(),
-    sponsorRestricted: campaignNeedsSponsorScope(row),
+    sponsorRestricted: restricted.has(row),
     applicabilityLabel: vorlageApplicabilityLabel(row.kind),
     contentPreview: buildVorlageContentPreview(row.bodyText, row.subject),
     usageCount: usageCounts[row.id] ?? 0,

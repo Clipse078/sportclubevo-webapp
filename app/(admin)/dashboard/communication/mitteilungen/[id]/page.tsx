@@ -48,6 +48,7 @@ export default async function ClubMitteilungDetailPage({ params }: PageProps) {
     item = await getClubCommunicationById({
       tenantId: tenant.id,
       communicationId: id,
+      viewerUserId: session.user.id,
       viewerCanSend: authz.canSend,
     });
   } catch {

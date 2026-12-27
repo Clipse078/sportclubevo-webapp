@@ -1,3 +1,4 @@
+import { resolvedPublicationPurposeBlock } from "@/lib/communication/preferences/resolved-publication-purpose";
 import {
   CommunicationCenterMessageDirection,
   CommunicationCenterMessageStatus,
@@ -8,7 +9,7 @@ import { getRuntimeEnvironment } from "@/lib/env";
 import { assertReplyIdempotencyOwner } from "@/lib/communication/inbox/reply-idempotency";
 import { assertCurrentInboxReplyPermission } from "@/lib/communication/inbox/reply-permission";
 import { CommunicationCenterError } from "@/lib/communication/inbox/errors";
-import { publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
+
 import { assertConversationAllowsReplies } from "@/lib/communication/direct/direct-message-service";
 import { recordCommunicationCenterAudit } from "@/lib/communication/inbox/inbox-audit";
 import { plainTextToSafeHtml } from "@/lib/communication/outbound-email-service";
@@ -105,7 +106,7 @@ export async function replyToSceDirectConversation(input: {
   }
   const existing = await findExisting();
   if (existing) return existing;
-  const blockedPurpose = publicationPurposeBlock(root.orchestrationMetaJson, root.audienceSpecJson);
+  const blockedPurpose = await resolvedPublicationPurposeBlock(input.tenantId, root.orchestrationMetaJson, root.audienceSpecJson);
   if (blockedPurpose) throw new CommunicationCenterError("REPLIES_DISABLED", blockedPurpose.message);
 
   const matchedPersonId = conversation.matchedPersonId;

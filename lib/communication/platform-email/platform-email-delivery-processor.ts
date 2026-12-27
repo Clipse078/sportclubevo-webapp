@@ -1,3 +1,4 @@
+import { resolvedPublicationPurposeBlock } from "@/lib/communication/preferences/resolved-publication-purpose";
 import { communicationIsDraftOnly } from "@/lib/communication/acceptance-draft-policy";
 import { loadEmailBrand } from "@/lib/email/load-email-brand";
 import { PlatformCommunicationEmailDeliveryStatus, Prisma } from "@prisma/client";
@@ -15,7 +16,7 @@ import { renderPlatformCommunicationEmail } from "@/lib/communication/platform-e
 import { resolveRecipientSnapshotEmailEligibility } from "@/lib/communication/platform-email/recipient-email-eligibility";
 import { resolveCommunicationChannelIntent } from "@/lib/communication/platform-email/communication-channel-intent";
 import { resolvePublicationCommunicationPreferenceCategory } from "@/lib/communication/preferences/publication-category";
-import { publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
+
 import { loadPlatformCommunicationAttachmentsForDelivery } from "@/lib/communication/attachment-service";
 import { parsePersonalSignatureFreezeJson } from "@/lib/communication/personal-signature/personal-signature-freeze";
 import { loadSignatureCidMailAttachments } from "@/lib/communication/personal-signature/signature-email-delivery";
@@ -116,7 +117,7 @@ export async function processPendingPlatformCommunicationEmailDeliveries(
     if (!claimed) continue;
     summary.claimed += 1;
 
-    const restriction = publicationPurposeBlock(
+    const restriction = await resolvedPublicationPurposeBlock(attempt.tenantId,
       attempt.communication.orchestrationMetaJson, attempt.communication.audienceSpecJson,
     );
     if (restriction) {

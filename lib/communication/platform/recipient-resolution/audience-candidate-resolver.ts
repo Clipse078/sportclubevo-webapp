@@ -41,7 +41,8 @@ import {
 } from "@/lib/communication/platform/audience/domain-audience-expansion";
 import { DomainAudienceError } from "@/lib/communication/platform/audience/domain-audience-errors";
 
-export const MAX_SAVED_TARGET_GROUP_NESTING_DEPTH = 10;
+import { MAX_SAVED_TARGET_GROUP_NESTING_DEPTH, savedRuleContainsRestrictedAudience, UNSUPPORTED_SAVED_AUDIENCE } from "@/lib/communication/zielgruppen/saved-sponsor-scope";
+export { MAX_SAVED_TARGET_GROUP_NESTING_DEPTH };
 
 type AudienceResolutionTrace = {
   excludedRecipients: { personId: string; reasonCodes: RecipientExclusionReasonCode[] }[];
@@ -154,6 +155,9 @@ async function resolveSavedTargetGroupPersonIds(
     depth: ctx.depth + 1,
   };
 
+  if (savedRuleContainsRestrictedAudience(group.ruleJson)) {
+    throw new DomainAudienceError("SOURCE_UNAUTHORIZED", UNSUPPORTED_SAVED_AUDIENCE);
+  }
   const parsed = parseTargetGroupRuleJson(group.ruleJson);
   if (parsed.audience) {
     const candidates = await resolveAudienceSpecPersonIds(parsed.audience, nextCtx);

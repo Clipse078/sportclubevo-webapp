@@ -1,3 +1,4 @@
+import { resolvedPublicationPurposeBlock } from "@/lib/communication/preferences/resolved-publication-purpose";
 /**
  * SCE-COMM-UX-04A — canonical direct message send (PlatformCommunication + Communication Center).
  *
@@ -31,7 +32,7 @@ import {
   TeamCommunicationForbiddenError,
   TeamCommunicationValidationError,
 } from "@/lib/communication/team/team-communication-errors";
-import { publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
+
 import { recordPlatformCommunicationAudit } from "@/lib/communication/team/platform-communication-audit";
 import { singleRecipientAudienceSpec } from "@/lib/communication/direct/direct-audience-spec";
 import { assertRecipientPersonIdsInSenderScope } from "@/lib/communication/direct/direct-message-authorization";
@@ -470,7 +471,7 @@ export async function sendDirectMessage(input: SendDirectMessageInput): Promise<
   if (getRuntimeEnvironment().isAcceptance) {
     throw new TeamCommunicationForbiddenError("Versand auf STAGE gesperrt.");
   }
-  const blockedAudience = publicationPurposeBlock(undefined, input.audienceSpec);
+  const blockedAudience = await resolvedPublicationPurposeBlock(input.tenantId, undefined, input.audienceSpec);
   if (blockedAudience) throw new TeamCommunicationForbiddenError(blockedAudience.message);
   let recipientIds: string[];
 

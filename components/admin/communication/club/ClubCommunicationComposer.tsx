@@ -202,9 +202,10 @@ export default function ClubCommunicationComposer({
         subject?: string | null;
         bodyText: string;
         audienceSpecJson?: CommunicationAudienceSpec;
+        sponsorRestricted?: boolean;
         orchestrationMetaJson?: unknown;
       };
-      if (hasSponsorAudience(template.audienceSpecJson) || readPublicationPurpose(template.orchestrationMetaJson) === "PARTNER_ADVERTISING") {
+      if (template.sponsorRestricted || hasSponsorAudience(template.audienceSpecJson) || readPublicationPurpose(template.orchestrationMetaJson) === "PARTNER_ADVERTISING") {
         throw new Error("Sponsor-Vorlagen dürfen nur für Kampagnenentwürfe verwendet werden.");
       }
       if (template.kind !== kind) {

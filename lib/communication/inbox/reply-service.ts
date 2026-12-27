@@ -1,3 +1,4 @@
+import { resolvedPublicationPurposeBlock } from "@/lib/communication/preferences/resolved-publication-purpose";
 import {
   CommunicationCenterMessageDirection,
   CommunicationCenterMessageStatus,
@@ -5,7 +6,7 @@ import {
 import { prisma } from "@/lib/db/prisma";
 import { getRuntimeEnvironment } from "@/lib/env";
 import { assertCurrentInboxReplyPermission } from "@/lib/communication/inbox/reply-permission";
-import { publicationPurposeBlock } from "@/lib/communication/preferences/publication-purpose";
+
 import { inboxConversationVisibility } from "@/lib/communication/inbox/conversation-scope";
 import { assertReplyIdempotencyOwner } from "@/lib/communication/inbox/reply-idempotency";
 import { normalizeCommunicationRecipientEmail } from "@/lib/communication/known-email-candidates";
@@ -241,7 +242,7 @@ export async function replyToCommunicationCenterConversation(input: {
     : null;
 
   if (conversation.platformCommunicationId && !linkedCommunication) throw changedReplyTarget();
-  const blockedPurpose = publicationPurposeBlock(linkedCommunication?.orchestrationMetaJson, linkedCommunication?.audienceSpecJson);
+  const blockedPurpose = await resolvedPublicationPurposeBlock(input.tenantId, linkedCommunication?.orchestrationMetaJson, linkedCommunication?.audienceSpecJson);
   if (blockedPurpose) throw new CommunicationCenterError("REPLIES_DISABLED", blockedPurpose.message);
 
   const explicitSenderId =

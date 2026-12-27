@@ -35,6 +35,7 @@ export async function GET(_request: Request, context: RouteContext) {
     const item = await getClubCommunicationById({
       tenantId: tenant.id,
       communicationId,
+      viewerUserId: session.user.id,
       viewerCanSend: authz.canSend,
     });
     if (!item) return NextResponse.json({ error: "Not found" }, { status: 404 });

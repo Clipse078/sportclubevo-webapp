@@ -30,7 +30,8 @@ import {
   type PlatformCommunicationTemplateKind,
 } from "@/lib/communication/templates/platform-template-constants";
 import { readPublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
-import { campaignNeedsSponsorScope, requireCampaignSponsorScope, visibleSponsorScopedRows } from "@/lib/communication/campaign/campaign-sponsor-scope";
+import { hasRestrictedSavedAudience, UNSUPPORTED_SAVED_AUDIENCE } from "@/lib/communication/zielgruppen/saved-sponsor-scope";
+import { campaignNeedsSponsorScope, restrictedCampaignRecords, requireCampaignSponsorScope, visibleSponsorScopedRows } from "@/lib/communication/campaign/campaign-sponsor-scope";
 import { recordPlatformTemplateAudit } from "@/lib/communication/templates/platform-template-audit";
 
 export type PlatformTemplateListItem = {
@@ -140,6 +141,7 @@ export async function listPlatformCommunicationTemplates(input: {
     take: 100,
   });
   const visible = await visibleSponsorScopedRows(input.tenantId, input.viewerUserId, rows);
+  const restricted = await restrictedCampaignRecords(input.tenantId, visible);
   return visible.map((row) => ({
     id: row.id,
     name: row.name,
@@ -148,7 +150,7 @@ export async function listPlatformCommunicationTemplates(input: {
     status: row.status,
     subject: row.subject,
     updatedAt: row.updatedAt.toISOString(),
-    sponsorRestricted: campaignNeedsSponsorScope(row),
+    sponsorRestricted: restricted.has(row),
   }));
 }
 
@@ -174,6 +176,7 @@ export async function getPlatformCommunicationTemplate(input: {
     bodyText: row.bodyText,
     audienceSpec,
     orchestration,
+    sponsorRestricted: await campaignNeedsSponsorScope(input.tenantId, row),
     /** API / composer compatibility aliases */
     audienceSpecJson: audienceSpec,
     orchestrationMetaJson: orchestration,
@@ -200,7 +203,7 @@ export async function createPlatformCommunicationTemplate(input: {
   }
   const scope = { audienceSpecJson: input.audienceSpec, orchestrationMetaJson: input.orchestration };
   await requireCampaignSponsorScope(input.tenantId, input.actorUserId, scope);
-  if (campaignNeedsSponsorScope(scope) && input.kind !== "CAMPAIGN") {
+  if (await campaignNeedsSponsorScope(input.tenantId, scope) && input.kind !== "CAMPAIGN") {
     throw new TeamCommunicationValidationError("Sponsor-Vorlagen sind nur für Kampagnen verfügbar.");
   }
   await validateOptionalAudience(input.tenantId, input.audienceSpec ?? null);
@@ -278,10 +281,11 @@ export async function updatePlatformCommunicationTemplate(input: {
     orchestrationMetaJson: input.orchestration ?? row.orchestrationMetaJson,
   };
   await requireCampaignSponsorScope(input.tenantId, input.actorUserId, row, nextScope);
-  if (campaignNeedsSponsorScope(row) && !campaignNeedsSponsorScope(nextScope)) {
+  if (await hasRestrictedSavedAudience(input.tenantId, row.audienceSpecJson)) throw new TeamCommunicationValidationError(UNSUPPORTED_SAVED_AUDIENCE);
+  if (await campaignNeedsSponsorScope(input.tenantId, row) && !await campaignNeedsSponsorScope(input.tenantId, nextScope)) {
     throw new TeamCommunicationValidationError("Diese Sponsor-Vorlage darf nicht umgewidmet werden. Erstellen Sie eine separate Vorlage.");
   }
-  if (campaignNeedsSponsorScope(nextScope) && row.kind !== "CAMPAIGN") {
+  if (await campaignNeedsSponsorScope(input.tenantId, nextScope) && row.kind !== "CAMPAIGN") {
     throw new TeamCommunicationValidationError("Sponsor-Vorlagen sind nur für Kampagnen verfügbar.");
   }
   const changed = await prisma.platformCommunicationTemplate.updateMany({
@@ -364,7 +368,7 @@ export async function createDraftFromPlatformTemplate(input: {
 }): Promise<{ id: string; kind: PlatformCommunicationTemplateKind; redirectPath: string }> {
   const row = await loadTemplateRow({ tenantId: input.tenantId, templateId: input.templateId });
   await requireCampaignSponsorScope(input.tenantId, input.actorUserId, row);
-  if (campaignNeedsSponsorScope(row) && row.kind !== "CAMPAIGN") {
+  if (await campaignNeedsSponsorScope(input.tenantId, row) && row.kind !== "CAMPAIGN") {
     throw new TeamCommunicationValidationError("Sponsor-Vorlagen sind nur für Kampagnen verfügbar.");
   }
   if (row.status !== "ACTIVE" && row.status !== "DRAFT") {
@@ -465,7 +469,7 @@ export async function createTemplateFromCommunication(input: {
   });
   if (!communication) throw new TeamCommunicationNotFoundError();
   await requireCampaignSponsorScope(input.tenantId, input.actorUserId, communication);
-  if (campaignNeedsSponsorScope(communication)) {
+  if (await campaignNeedsSponsorScope(input.tenantId, communication)) {
     throw new TeamCommunicationValidationError("Sponsor-Entwürfe können nicht in allgemeine Textvorlagen kopiert werden.");
   }
   if (!isPlatformCommunicationTemplateKind(communication.kind)) {

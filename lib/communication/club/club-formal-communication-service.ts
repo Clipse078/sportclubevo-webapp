@@ -1,3 +1,4 @@
+import { resolvedPublicationPurposeBlock } from "@/lib/communication/preferences/resolved-publication-purpose";
 /**
  * SCE-COMM-11 — Club MESSAGE / ANNOUNCEMENT / ALERT (formal sends + engagement).
  */
@@ -5,7 +6,7 @@
 import { assertCommunicationPublicationAllowed } from "@/lib/communication/acceptance-draft-policy";
 import { PlatformCommunicationRecipientEngagement } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { publicationPurposeBlock, type PublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
+import { type PublicationPurpose } from "@/lib/communication/preferences/publication-purpose";
 import { attachSelectionToPlatformCommunication } from "@/lib/communication/attachment-service";
 import {
   COMMUNICATION_KIND_SEMANTICS,
@@ -125,7 +126,7 @@ export async function sendClubFormalCommunication(input: {
   purpose?: PublicationPurpose;
 }): Promise<{ id: string; recipientCount: number }> {
   assertCommunicationPublicationAllowed();
-  const restriction = publicationPurposeBlock(
+  const restriction = await resolvedPublicationPurposeBlock(input.tenantId,
     input.purpose === undefined ? null : { purpose: input.purpose }, input.audienceSpec,
   );
   if (restriction) throw new TeamCommunicationValidationError(restriction.message);

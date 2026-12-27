@@ -1,3 +1,6 @@
+import { requireCampaignSponsorScope, visibleSponsorScopedRows, campaignNeedsSponsorScope } from "@/lib/communication/campaign/campaign-sponsor-scope";
+import { hasRestrictedSavedAudience, UNSUPPORTED_SAVED_AUDIENCE } from "@/lib/communication/zielgruppen/saved-sponsor-scope";
+import { resolvedPublicationPurposeBlock } from "@/lib/communication/preferences/resolved-publication-purpose";
 /**
  * SCE-COMM-11 — Club communication application service (presentation-independent).
  *
@@ -9,7 +12,7 @@ import { mitteilungListFilter } from "./mitteilung-list-filter";
 import type { PlatformCommunicationKind, Prisma } from "@prisma/client";
 import { resolvePublicationCommunicationPreferenceCategory } from "@/lib/communication/preferences/publication-category";
 import {
-  publicationPurposeBlock, readPublicationPurpose, withPublicationPurpose, type PublicationPurpose,
+  readPublicationPurpose, withPublicationPurpose, type PublicationPurpose,
 } from "@/lib/communication/preferences/publication-purpose";
 import { prisma } from "@/lib/db/prisma";
 import { isCommunicationKind } from "@/lib/communication/platform/communication-kinds";
@@ -187,7 +190,8 @@ export async function listClubCommunications(input: {
     include: LIST_INCLUDE,
   });
 
-  const communicationIds = rows.map((row) => row.id);
+  const visibleRows = await visibleSponsorScopedRows(input.tenantId, input.viewerUserId, rows);
+  const communicationIds = visibleRows.map((row) => row.id);
   const activeSchedules =
     communicationIds.length > 0
       ? await prisma.platformCommunicationPublicationSchedule.findMany({
@@ -203,7 +207,8 @@ export async function listClubCommunications(input: {
     activeSchedules.map((schedule) => [schedule.communicationId, schedule]),
   );
 
-  return rows.map((row) => {
+  const finalRows = await visibleSponsorScopedRows(input.tenantId, input.viewerUserId, visibleRows);
+  return finalRows.map((row) => {
     const audience = row.audienceSpecJson as CommunicationAudienceSpec;
     const schedule = scheduleByCommunicationId.get(row.id);
     return {
@@ -268,6 +273,7 @@ export async function createClubCommunicationDraft(input: {
   if (audienceErr) throw new TeamCommunicationValidationError(audienceErr);
   await validateAudienceTenantOwnership(input.tenantId, input.audienceSpec);
   const orchestrationMetaJson = await draftOrchestration(input, input.orchestrationMetaJson);
+  await requireCampaignSponsorScope(input.tenantId, input.senderUserId, { orchestrationMetaJson, audienceSpecJson: input.audienceSpec });
 
   const conversation = await getOrCreateOrganisationCommunicationConversation({
     tenantId: input.tenantId,
@@ -344,6 +350,12 @@ export async function updateClubCommunicationDraft(input: {
     data.audienceSpecJson = input.audienceSpec as unknown as Prisma.InputJsonValue;
   }
 
+  const nextScope = { orchestrationMetaJson: data.orchestrationMetaJson ?? row.orchestrationMetaJson, audienceSpecJson: data.audienceSpecJson ?? row.audienceSpecJson };
+  await requireCampaignSponsorScope(input.tenantId, input.actorUserId, row, nextScope);
+  if (await hasRestrictedSavedAudience(input.tenantId, row.audienceSpecJson) ||
+      (await campaignNeedsSponsorScope(input.tenantId, row) && !await campaignNeedsSponsorScope(input.tenantId, nextScope))) {
+    throw new TeamCommunicationValidationError(UNSUPPORTED_SAVED_AUDIENCE);
+  }
   const result = await prisma.platformCommunication.updateMany({
     where: {
       tenantId: input.tenantId, id: row.id, status: "DRAFT", updatedAt: row.updatedAt,
@@ -400,7 +412,7 @@ export async function publishClubCommunication(input: {
     throw new TeamCommunicationValidationError("invalid status transition");
   }
   const audience = row.audienceSpecJson as CommunicationAudienceSpec;
-  const restriction = publicationPurposeBlock(row.orchestrationMetaJson, audience);
+  const restriction = await resolvedPublicationPurposeBlock(input.tenantId, row.orchestrationMetaJson, audience);
   if (restriction) throw new TeamCommunicationValidationError(restriction.message);
 
   let personalSignatureFreeze = parsePersonalSignatureFreezeJson(row.personalSignatureFreezeJson);
@@ -589,14 +601,16 @@ export async function archiveClubCommunication(input: {
     tenantId: input.tenantId,
     communicationId: input.communicationId,
   });
+  await requireCampaignSponsorScope(input.tenantId, input.actorUserId, row);
   if (!canTransitionCommunicationStatus(row.status, "ARCHIVED")) {
     throw new TeamCommunicationValidationError("invalid status transition");
   }
 
-  await prisma.platformCommunication.update({
-    where: { id: row.id },
+  const changed = await prisma.platformCommunication.updateMany({
+    where: { id: row.id, tenantId: input.tenantId, status: row.status, updatedAt: row.updatedAt },
     data: { status: "ARCHIVED" },
   });
+  if (changed.count !== 1) throw new TeamCommunicationValidationError("Die Nachricht wurde geändert. Bitte neu laden.");
 
   await recordPlatformCommunicationAudit({
     tenantId: input.tenantId,
@@ -612,6 +626,7 @@ export async function getClubCommunicationById(input: {
   tenantId: string;
   communicationId: string;
   viewerCanSend: boolean;
+  viewerUserId: string;
 }): Promise<ClubCommunicationDetail | null> {
   const row = await loadClubCommunicationRow({
     tenantId: input.tenantId,
@@ -622,10 +637,11 @@ export async function getClubCommunicationById(input: {
   }
 
   const full = await prisma.platformCommunication.findFirst({
-    where: { id: row.id },
+    where: { id: row.id, tenantId: input.tenantId },
     include: LIST_INCLUDE,
   });
   if (!full) return null;
+  await requireCampaignSponsorScope(input.tenantId, input.viewerUserId, full);
 
   const audience = full.audienceSpecJson as CommunicationAudienceSpec;
   const schedule = await prisma.platformCommunicationPublicationSchedule.findFirst({
