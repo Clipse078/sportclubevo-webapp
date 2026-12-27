@@ -6,8 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
-  install|typecheck|build|cron-denial|shape-rehearsal|finance-regression|ledger-audit|communication-regression|scanner-protocol|scanner-engine|rights-postgres) ;;
-  *) echo 'Expected install, typecheck, build, cron-denial, shape-rehearsal, finance-regression, ledger-audit, communication-regression, scanner-protocol scanner-engine or rights-postgres' >&2; exit 2 ;;
+  install|typecheck|build|cron-denial|shape-rehearsal|finance-regression|ledger-audit|communication-regression|scanner-protocol|scanner-engine|rights-postgres|organisation-regression) ;;
+  *) echo 'Expected install, typecheck, build, cron-denial, shape-rehearsal, finance-regression, ledger-audit, communication-regression, scanner-protocol scanner-engine, rights-postgres or organisation-regression' >&2; exit 2 ;;
 esac
 # dotenv/Next must not discover credentials even if this utility is run by
 # hand in a working copy. CI has only the tracked .env.example.
@@ -57,6 +57,17 @@ case "$1" in
       'app/api/tenants/[tenantSlug]/communications' 'app/(admin)/dashboard/communication' \
       'app/(admin)/dashboard/admin/communications' 'app/(admin)/dashboard/sponsoring'
     ;;
+  organisation-regression)
+    # The Person/User linking integration suite requires the guarded service
+    # below; do not turn a denied local DB connection into a false pass.
+    safe_env node_modules/.bin/vitest run --maxWorkers=2 --exclude lib/people/__tests__/admin-masterdata-ux-01-c1-person-user-link.test.ts \
+      lib/org lib/people lib/teams components/admin/org components/admin/persons app/api/org-units app/api/people \
+      'app/(admin)/dashboard/org-units' 'app/(admin)/dashboard/persons' \
+      components/admin/roles/__tests__/EffectiveAccessViewer.test.tsx \
+      components/admin/roles/__tests__/RolesAdminTabs.test.tsx \
+      app/api/tenant/effective-access 'app/(admin)/dashboard/administration/roles/effective-access' \
+      'app/api/tenant/roles/[id]/members'
+    ;;
   scanner-protocol)
     safe_env node --test scripts/private-attachment-scanner/scanner-gateway.test.mjs
     ;;
@@ -92,6 +103,7 @@ case "$1" in
     rights_env node_modules/.bin/prisma db push
     rights_env node_modules/.bin/vitest run --maxWorkers=1 --hookTimeout=30000 --testTimeout=30000 \
       lib/auth/__tests__/canonical-session-db.test.ts \
+      lib/people/__tests__/admin-masterdata-ux-01-c1-person-user-link.test.ts \
       lib/roles/__tests__/admin-masterdata-ux-01-person-role-assignment.test.ts \
       lib/roles/__tests__/canonical-admin-workspace.test.ts \
       lib/roles/__tests__/canonical-scope-resolver.test.ts \

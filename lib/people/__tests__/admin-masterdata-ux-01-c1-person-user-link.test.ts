@@ -33,6 +33,7 @@ import { assignTenantRoleToUser } from "@/lib/roles/mutations";
 import { getPersonById } from "@/lib/people/queries";
 import {
   createTenantRoleFixture,
+  createRoleEditorFixture,
   createTestMembership,
   createTestTenant,
   createTestUser,
@@ -44,6 +45,7 @@ import {
 describe("ADMIN-MASTERDATA-UX-01-C1 — Person <-> User linking (live DB)", () => {
   let tenantA: { id: string };
   let tenantB: { id: string };
+  let editorId: string;
   const createdTenantIds: string[] = [];
   const createdUserIds: string[] = [];
   const createdPersonIds: string[] = [];
@@ -52,6 +54,8 @@ describe("ADMIN-MASTERDATA-UX-01-C1 — Person <-> User linking (live DB)", () =
     tenantA = await createTestTenant("c1-link-a");
     tenantB = await createTestTenant("c1-link-b");
     createdTenantIds.push(tenantA.id, tenantB.id);
+    editorId = await createRoleEditorFixture(tenantA.id);
+    createdUserIds.push(editorId);
   });
 
   afterAll(async () => {
@@ -92,7 +96,7 @@ describe("ADMIN-MASTERDATA-UX-01-C1 — Person <-> User linking (live DB)", () =
     await createTestMembership(tenantA.id, user.id, true);
     const person = await createUnlinkedPerson("expose-roles");
     const role = await createTenantRoleFixture({ tenantId: tenantA.id, name: `C1 Expose Role ${Date.now()}` });
-    await assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: "actor-1" });
+    await assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: editorId });
 
     await linkPersonToUser({ personId: person.id, userId: user.id, tenantId: tenantA.id });
 
@@ -190,7 +194,7 @@ describe("ADMIN-MASTERDATA-UX-01-C1 — Person <-> User linking (live DB)", () =
     await createTestMembership(tenantA.id, user.id, true);
     const person = await createUnlinkedPerson("unlink-preserve");
     const role = await createTenantRoleFixture({ tenantId: tenantA.id, name: `C1 Unlink Role ${Date.now()}` });
-    await assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: "actor-1" });
+    await assignTenantRoleToUser({ tenantId: tenantA.id, roleId: role.id, userId: user.id, actorUserId: editorId });
 
     await linkPersonToUser({ personId: person.id, userId: user.id, tenantId: tenantA.id });
 

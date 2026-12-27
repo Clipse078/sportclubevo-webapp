@@ -1,8 +1,8 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useMemo, useState } from "react";
-import { AlertTriangle, Check, Loader2, Search, ShieldCheck, User, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, Check, Loader2, Search, User, X } from "lucide-react";
 import ProtectedRoleBadge from "@/components/admin/roles/ProtectedRoleBadge";
 import type { UserEffectiveAccessView } from "@/lib/roles/effective-access";
 
@@ -26,10 +26,16 @@ type Props = {
  */
 export default function EffectiveAccessViewer({ members }: Props) {
   const [search, setSearch] = useState("");
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(members[0]?.userId ?? null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [view, setView] = useState<UserEffectiveAccessView | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const activeRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    activeRequest.current?.abort();
+    activeRequest.current = null;
+  }, []);
+  const selectedMemberPresent = members.some(member => member.userId === selectedUserId);
 
   const filteredMembers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -42,22 +48,34 @@ export default function EffectiveAccessViewer({ members }: Props) {
   }, [members, search]);
 
   async function loadView(userId: string) {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const isCurrent = () => activeRequest.current === controller && !controller.signal.aborted;
     setSelectedUserId(userId);
     setLoading(true);
     setError(null);
     setView(null);
     try {
-      const res = await fetch(`/api/tenant/effective-access?userId=${encodeURIComponent(userId)}`);
+      const res = await fetch(`/api/tenant/effective-access?userId=${encodeURIComponent(userId)}`, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
       const data = await res.json().catch(() => ({}));
+      if (!isCurrent()) return;
       if (!res.ok) {
         setError(data?.error ?? "Effektiver Zugriff konnte nicht geladen werden.");
         return;
       }
+      if (data.view?.user?.id !== userId) {
+        setError("Effektiver Zugriff konnte nicht geprüft werden.");
+        return;
+      }
       setView(data.view);
     } catch {
-      setError("Netzwerkfehler. Bitte erneut versuchen.");
+      if (isCurrent()) setError("Netzwerkfehler. Bitte erneut versuchen.");
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }
 
@@ -107,21 +125,21 @@ export default function EffectiveAccessViewer({ members }: Props) {
       </div>
 
       <div className="space-y-4">
-        {loading && (
-          <div className="flex items-center justify-center gap-2 py-16 text-[var(--muted)]">
+        {selectedMemberPresent && loading && (
+          <div role="status" className="flex items-center justify-center gap-2 py-16 text-[var(--muted)]">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span className="text-sm">Wird geladen…</span>
           </div>
         )}
 
-        {error && (
-          <div className="flex items-start gap-3 rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3">
+        {selectedMemberPresent && error && (
+          <div role="alert" className="flex items-start gap-3 rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
             <p className="text-[12px] font-medium text-rose-700">{error}</p>
           </div>
         )}
 
-        {!loading && !error && view && (
+        {selectedMemberPresent && !loading && !error && view?.user.id === selectedUserId && (
           <>
             <div className="sce-detail-section">
               <div className="sce-detail-section-header flex-wrap [overflow-wrap:anywhere]">

@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   requireContext: vi.fn(),
   teamSeasonFindFirst: vi.fn(),
   personFindMany: vi.fn(),
-  getAllowedBirthYearsForSeason: vi.fn(),
 }));
 
 vi.mock("@/lib/permissions/require-api-tenant-context", () => ({
@@ -17,10 +16,6 @@ vi.mock("@/lib/db/prisma", () => ({
     person: { findMany: mocks.personFindMany },
   },
 }));
-vi.mock("@/lib/teams/jahrgang-rules", () => ({
-  getAllowedBirthYearsForSeason: mocks.getAllowedBirthYearsForSeason,
-}));
-
 import { GET } from "@/app/api/people/search/route";
 
 const tenantAPerson = {
@@ -49,7 +44,6 @@ beforeEach(() => {
   mocks.personFindMany.mockImplementation(async (args: { where: { tenantId?: string } }) =>
     args.where.tenantId === "tenant-a" ? [tenantAPerson] : [],
   );
-  mocks.getAllowedBirthYearsForSeason.mockReturnValue([2012]);
 });
 
 describe("SECURITY-GO-LIVE-01H-B GET /api/people/search", () => {
@@ -84,7 +78,7 @@ describe("SECURITY-GO-LIVE-01H-B GET /api/people/search", () => {
   it("4. preserves player search fields, birth-year filtering, and roster exclusion", async () => {
     mocks.teamSeasonFindFirst.mockResolvedValue({
       season: { startDate: new Date("2025-07-01T00:00:00.000Z") },
-      team: { ageGroup: "U14" },
+      team: { ageGroup: "D9" },
       playerSquadMembers: [{ personId: "already-rostered" }],
     });
     mocks.personFindMany.mockResolvedValue([
@@ -96,6 +90,7 @@ describe("SECURITY-GO-LIVE-01H-B GET /api/people/search", () => {
     const response = await GET(request("q=Alice&mode=player&teamSeasonId=team-season-a"));
     const body = await response.json();
 
+    expect(response.status).toBe(200);
     expect(body).toHaveLength(1);
     expect(body[0]).toMatchObject({
       id: "person-a",

@@ -45,6 +45,8 @@ jobs:
         run: bash scripts/stage/feature-build-ci.sh finance-regression
       - name: Run broad communication and sponsoring regression without hosted data or delivery
         run: bash scripts/stage/feature-build-ci.sh communication-regression
+      - name: Run broad organisation, roster and effective-access regression
+        run: bash scripts/stage/feature-build-ci.sh organisation-regression
       - name: Full strict TypeScript including generated Next route types
         run: bash scripts/stage/feature-build-ci.sh typecheck
       - name: Full Next.js build using the existing unmodified build command
