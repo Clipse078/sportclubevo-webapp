@@ -166,8 +166,8 @@ export const INITIAL_FORM_DATA: WizardFormData = {
   federationProviderLeagueName: null,
   participationType: "TRAINING",
   competitionId: null,
-  websiteVisible: true,
-  infoboardVisible: true,
+  websiteVisible: false,
+  infoboardVisible: false,
 };
 
 // ---------------------------------------------------------------------------

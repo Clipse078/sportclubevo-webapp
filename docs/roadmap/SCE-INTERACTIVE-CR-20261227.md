@@ -36,3 +36,9 @@ G–E tournament-only and D no standings are Michael's FC Allschwil policy examp
 ## Acceptance
 
 Independent UI, UX, workflow, performance and overall 9.5/10 remain goals, not scores achieved. Test desktop/mobile, keyboard/focus, real data paths, tenant/season isolation, integrity and permission boundaries, then exact-head full CI. New changes stay in draft. The consolidated STAGE release remains distinct from the new feature head.
+
+## Batch B · Teams directory / creation privacy
+
+- CR014: desktop rows reflow into a single compact identity/context/status/channel line; grouped categories replace duplicated category labels when no gender context. Search, filters, titles, actual roster counts, canonical cockpit links and publication/provider indicators retained. Mobile wraps deliberately.
+- CR020/021/023 foundation: new registrations default both website and Infoboard off in the wizard and route. Only explicit boolean true opts in. New legacy Team identity and first season default private; canonical new identity mirrors the requested seasonal visibility. Existing visibility, team-season organisation relations, rollover and existing roster assignment remain unchanged. Remaining capability/profile and central setting work is not implemented here.
+- Local focused regression 117 passed / 5 skipped (including actual Chromium directory across 320–5120 CSS px, desktop row height ≤66px, vertical alignment ≤2px, no horizontal overflow); additional legacy creation 10/10; strict affected-domain TypeScript passed. Final browser rerun with real SCE white theme and Copper Flow CSS: 1/1. Actual inspected synthetic desktop and 320px screenshots; authenticated STAGE quality/performance scores remain open.

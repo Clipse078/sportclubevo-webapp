@@ -135,6 +135,16 @@ beforeEach(() => {
 });
 
 describe("POST /api/teams — TEAM-IDENTITY-01 naming fields", () => {
+  it("creates a new legacy team and first season with both public channels disabled", async () => {
+    const res = await POST(makeRequest(VALID_BODY));
+    expect(res.status).toBe(201);
+    for (const create of [mocks.teamCreate, mocks.teamSeasonCreate]) {
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ websiteVisible: false, infoboardVisible: false }),
+      }));
+    }
+  });
+
   it("1 — persists shortName and alternativeName on team.create when provided", async () => {
     await POST(makeRequest({ ...VALID_BODY, shortName: "B2", alternativeName: "Junioren B2" }));
 

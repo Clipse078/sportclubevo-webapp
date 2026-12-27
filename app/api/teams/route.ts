@@ -448,8 +448,8 @@ export async function POST(request: NextRequest) {
         ageGroup,
         sortOrder,
         isActive: true,
-        websiteVisible: true,
-        infoboardVisible: true,
+        websiteVisible: false,
+        infoboardVisible: false,
         orgUnitId,
       },
     });
@@ -461,8 +461,8 @@ export async function POST(request: NextRequest) {
         displayName: buildTeamSeasonDisplayName(name),
         shortName: buildTeamSeasonShortName(name),
         status: "ACTIVE",
-        websiteVisible: true,
-        infoboardVisible: true,
+        websiteVisible: false,
+        infoboardVisible: false,
       },
     });
 

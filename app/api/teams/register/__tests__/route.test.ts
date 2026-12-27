@@ -440,7 +440,15 @@ describe("POST /api/teams/register — success", () => {
     expect(result.createdTeamIdentity).toBe(false);
   });
 
-  it("defaults websiteVisible and infoboardVisible to true when absent", async () => {
+  it.each([["true", 1], [null, {}], [false, false]])("does not publish from non-boolean opt-ins (%s, %s)", async (websiteVisible, infoboardVisible) => {
+    const res = await POST(makeRequest({ ...VALID_BODY, websiteVisible, infoboardVisible }));
+    expect(res.status).toBe(201);
+    expect(mocks.registerTeamSeason).toHaveBeenCalledWith(expect.objectContaining({
+      websiteVisible: false, infoboardVisible: false,
+    }));
+  });
+
+  it("defaults websiteVisible and infoboardVisible to false when absent", async () => {
     const body = {
       seasonId: VALID_BODY.seasonId,
       orgUnitIds: VALID_BODY.orgUnitIds,
@@ -453,8 +461,8 @@ describe("POST /api/teams/register — success", () => {
 
     expect(mocks.registerTeamSeason).toHaveBeenCalledWith(
       expect.objectContaining({
-        websiteVisible: true,
-        infoboardVisible: true,
+        websiteVisible: false,
+        infoboardVisible: false,
       }),
     );
   });

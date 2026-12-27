@@ -115,8 +115,10 @@ export async function POST(request: NextRequest) {
   const existingTeamId =
     typeof b.existingTeamId === "string" ? b.existingTeamId.trim() || null : null;
 
-  const websiteVisible = b.websiteVisible !== false;
-  const infoboardVisible = b.infoboardVisible !== false;
+  // Public channels require an explicit boolean opt-in. Missing or malformed
+  // values must never make a new season public.
+  const websiteVisible = b.websiteVisible === true;
+  const infoboardVisible = b.infoboardVisible === true;
 
   // ── Participation type (TEAM-CREATE-02) ───────────────────────────────────
 

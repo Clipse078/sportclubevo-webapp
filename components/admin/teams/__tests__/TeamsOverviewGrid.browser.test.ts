@@ -6,8 +6,9 @@ import { chromium } from "playwright";
 import { compile } from "tailwindcss";
 import { expect, it } from "vitest";
 
+const executablePath = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(
-  process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(chromium.executablePath()),
+  process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(executablePath),
 );
 const folder = resolve("components/admin/teams");
 
@@ -20,6 +21,7 @@ browserTest("teams directory scopes removable filters and reflows with dense dat
       resolveDir: folder, loader: "tsx", contents: `
         import { createRoot } from "react-dom/client";
         import TeamsOverviewGrid from "./TeamsOverviewGrid";
+        import { IconPaint } from "@/components/design-system/icons/IconPaint";
         const teams = Array.from({ length: 48 }, (_, index) => ({
           id: String(index), name: (index === 0 ? "Étoile Zürich " + "LangerTeamname".repeat(9) : "Juniors " + index),
           compactName: index === 0 ? "E17" : null, slug: "team-" + index,
@@ -31,8 +33,8 @@ browserTest("teams directory scopes removable filters and reflows with dense dat
           providerMapping: null,
         }));
         createRoot(document.getElementById("root")).render(
-          <TeamsOverviewGrid teams={teams} selectedSeasonKey="fixture" selectedSeasonName="Saison 2026/27"
-            seasons={[{key:"fixture",name:"Saison 2026/27",isActive:true}]}/>
+          <><IconPaint/><TeamsOverviewGrid teams={teams} selectedSeasonKey="fixture" selectedSeasonName="Saison 2026/27"
+            seasons={[{key:"fixture",name:"Saison 2026/27",isActive:true}]}/></>
         );
       `,
     },
@@ -56,16 +58,17 @@ browserTest("teams directory scopes removable filters and reflows with dense dat
     .map((path) => readFileSync(resolve(path), "utf8")).join(" ");
   const css = compiler.build(source.split(/[\s"'<>\x60]+/));
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
   try {
     const page = await browser.newPage({ locale: "de-CH", reducedMotion: "reduce", hasTouch: true });
     const failures: string[] = [];
     page.on("pageerror", (error) => failures.push(error.message));
     await page.route("**/*", (route) => { failures.push(route.request().url()); return route.abort(); });
     await page.setContent('<!doctype html><html lang="de"><body data-sce-theme="white"><div id="root"></div></body></html>');
+    const globals = readFileSync("app/globals.css", "utf8").replace(/^@import.*;/gm, "").replace(/^@source.*;/gm, "");
     await page.addStyleTag({
-      content: css + "\n" + readFileSync("app/warm-layout.css", "utf8") +
-        "\n:root{--foreground:#18304a;--text-2:#52606f;--sce-primary:#925024;--surface:#fff;--surface-2:#f5f7fa;--border:#d3d8df}body{padding:12px}",
+      content: css + "\n" + globals + "\n" + ["app/warm-layout.css", "app/status-colors.css", "app/icon-paint.css", "app/utility-icons.css"].map(path => readFileSync(path, "utf8")).join("\n") +
+        "\nbody{background:#fff!important;background-image:none!important;padding:12px;color:var(--foreground)}",
     });
     await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
     const rows = page.getByTestId(/^team-directory-row-/);
@@ -85,6 +88,17 @@ browserTest("teams directory scopes removable filters and reflows with dense dat
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
       expect((await resetCategory.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect((await rows.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if (width >= 1180) {
+        const layout = await rows.first().evaluate((row) => {
+          const sections = Array.from(row.querySelectorAll<HTMLElement>(":scope > [data-testid]"));
+          return {
+            height: row.getBoundingClientRect().height,
+            centers: sections.map(section => section.getBoundingClientRect().top + section.getBoundingClientRect().height / 2),
+          };
+        });
+        expect(layout.height).toBeLessThanOrEqual(66);
+        expect(Math.max(...layout.centers) - Math.min(...layout.centers)).toBeLessThanOrEqual(2);
+      }
       if (width === 320 || width === 1180) {
         mkdirSync("test-results/sce-list-selection", { recursive: true });
         await page.screenshot({ path: `test-results/sce-list-selection/teams-filtered-${width}.png` });
@@ -98,6 +112,9 @@ browserTest("teams directory scopes removable filters and reflows with dense dat
     await page.getByText("Keine passenden Teams gefunden.").waitFor();
     await page.getByRole("button", { name: "Filter zurücksetzen" }).click();
     expect(await rows.count()).toBe(48);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    mkdirSync("test-results/sce-list-selection", { recursive: true });
+    await page.screenshot({ path: "test-results/sce-list-selection/teams-directory-1440.png" });
     expect(failures).toEqual([]);
   } finally {
     await browser.close();

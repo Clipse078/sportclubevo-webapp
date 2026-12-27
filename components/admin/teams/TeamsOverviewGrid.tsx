@@ -210,7 +210,7 @@ function TeamPublicationMeta({
 }) {
   return (
     <div
-      className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
+      className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 lg:flex-nowrap"
       data-testid="team-publication-meta"
     >
       <ProviderMappingBadge providerMapping={providerMapping} />
@@ -345,7 +345,7 @@ export default function TeamsOverviewGrid({
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[75rem] space-y-5" data-testid="teams-overview-grid">
-      <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm sm:p-5">
+      <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4">
         <div className="flex flex-wrap items-center gap-3">
           {club && <div className="flex min-w-0 items-center gap-2 font-semibold">
             <ClubCrest identity={club} density="board" decorative />
@@ -426,9 +426,7 @@ export default function TeamsOverviewGrid({
               const displayName = team.displayName ?? team.name;
               const compactName =
                 team.compactName ?? team.shortName ?? null;
-              const contextLine = [config.label, team.genderGroup]
-                .filter(Boolean)
-                .join(" · ");
+              const contextLine = team.genderGroup ? [config.label, team.genderGroup].join(" · ") : "";
 
               return (
                 <Link
@@ -436,11 +434,11 @@ export default function TeamsOverviewGrid({
                   href={`/dashboard/teams/${team.id}`}
                   prefetch={false}
                   data-testid={`team-directory-row-${team.id}`}
-                  className={`group grid grid-cols-1 gap-3 px-4 py-3.5 transition hover:bg-[var(--surface-2)]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-primary)] md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-4 sm:px-5 sm:py-3.5 ${
+                  className={`group grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2 transition hover:bg-[var(--surface-2)]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-primary)] sm:px-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)_auto_auto] lg:gap-4 ${
                     !isLast ? "border-b border-[var(--border)]" : ""
                   }`}
                 >
-                  <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5" data-testid="team-row-identity">
                     {compactName && compactName !== displayName && compactName.length <= 5 ? (
                       <span title="Kurzname" className="sce-gradient-panel inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] text-xs font-bold text-[var(--sce-ink-on-sand)]">
                         {compactName}
@@ -449,9 +447,9 @@ export default function TeamsOverviewGrid({
                       <AdminAvatar name={displayName || team.name} size="sm" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap">
                         <SceTeamName
-                          className="text-[0.9375rem] text-[var(--foreground)] [overflow-wrap:anywhere]"
+                          className="min-w-0 text-[0.9375rem] text-[var(--foreground)] [overflow-wrap:anywhere] lg:block lg:truncate"
                           density="STANDARD"
                           lineClamp={2}
                         >
@@ -459,32 +457,32 @@ export default function TeamsOverviewGrid({
                         </SceTeamName>
                         {compactName && compactName.length > 5 && compactName !== displayName ? (
                           <span
-                            className="rounded-md border border-[var(--border)] bg-[var(--surface-2)]/80 px-1.5 py-0.5 text-[0.6875rem] font-medium text-[var(--text-2)]"
+                            className="max-w-[8rem] truncate rounded-md border border-[var(--border)] bg-[var(--surface-2)]/80 px-1.5 py-0.5 text-[0.6875rem] font-medium text-[var(--text-2)]"
                             title="Kurzname"
                           >
                             {compactName}
                           </span>
                         ) : null}
-                        <TeamRowStatus isActive={team.isActive} />
                       </div>
-                      {!team.activeSeason && selectedSeasonName && (
-                        <p className="mt-1 text-xs font-medium text-[var(--sce-primary)]">Ohne Saisonzuordnung</p>
-                      )}
-                      {contextLine ? (
-                        <p className="mt-1 text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">
-                          {contextLine}
-                        </p>
-                      ) : null}
-                      <p className="mt-1 [overflow-wrap:anywhere] text-sm font-medium text-[var(--text-2)]">
-                        {team.competition
-                          ? team.competition.name
-                          : "Kein Wettbewerb"}
-                        {team.squadCount != null && <span className="font-semibold"> · Kader {team.squadCount}</span>}
-                      </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 sm:justify-end">
+                  <div className="col-start-2 row-start-1 justify-self-end lg:col-start-3" data-testid="team-row-state">
+                    <TeamRowStatus isActive={team.isActive} />
+                  </div>
+
+                  <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-2)] lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:flex-nowrap" data-testid="team-row-context">
+                    {!team.activeSeason && selectedSeasonName && (
+                      <span className="font-medium text-[var(--sce-primary)]">Ohne Saisonzuordnung</span>
+                    )}
+                    {contextLine && <span className="min-w-0 lg:truncate" title={contextLine}>{contextLine}</span>}
+                    <span className="min-w-0 [overflow-wrap:anywhere] lg:truncate" title={team.competition?.name ?? "Kein Wettbewerb"}>
+                      {team.competition?.name ?? "Kein Wettbewerb"}
+                    </span>
+                    {team.squadCount != null && <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">Kader {team.squadCount}</span>}
+                  </div>
+
+                  <div className="col-span-2 flex min-w-0 items-center justify-between gap-2 lg:col-span-1 lg:col-start-4 lg:row-start-1 lg:justify-end" data-testid="team-row-channels">
                     <TeamPublicationMeta
                       websiteVisible={team.websiteVisible}
                       infoboardVisible={team.infoboardVisible}

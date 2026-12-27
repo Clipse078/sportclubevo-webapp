@@ -447,8 +447,8 @@ export async function registerTeamSeason(
               ageGroup: input.team.ageGroup?.trim() || null,
               sortOrder: input.team.sortOrder ?? 0,
               isActive: true,
-              websiteVisible: true,
-              infoboardVisible: true,
+              websiteVisible: input.websiteVisible === true,
+              infoboardVisible: input.infoboardVisible === true,
             },
             select: { id: true },
           });

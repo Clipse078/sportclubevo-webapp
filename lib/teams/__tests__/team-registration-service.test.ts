@@ -223,6 +223,14 @@ describe("registerTeamSeason — TEAM-IDENTITY-01 canonical naming on new Team",
     return teamCreateSpy;
   }
 
+  it("new Team identity mirrors explicit private season visibility without modifying another team", async () => {
+    const teamCreateSpy = captureTeamCreateData();
+    await registerTeamSeason({ ...baseInput, websiteVisible: false, infoboardVisible: false });
+    expect(teamCreateSpy).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ websiteVisible: false, infoboardVisible: false }),
+    }));
+  });
+
   it("shortName optional: persists Team.shortName when provided", async () => {
     const teamCreateSpy = captureTeamCreateData();
 
