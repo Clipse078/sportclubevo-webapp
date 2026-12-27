@@ -5,13 +5,15 @@ export type FinanceAuthContext = {
   tenantId: string;
   userId: string;
   permissionKeys: ReadonlySet<string>;
+  /** Canonical tenant-wide overrides; optional for legacy service callers. */
+  deniedPermissionKeys?: ReadonlySet<string>;
 };
 
 export function hasFinancePermission(
   ctx: FinanceAuthContext,
   key: PermissionKey,
 ): boolean {
-  return ctx.permissionKeys.has(key);
+  return !ctx.deniedPermissionKeys?.has(key) && ctx.permissionKeys.has(key);
 }
 
 export function requireFinanceView(ctx: FinanceAuthContext): void {

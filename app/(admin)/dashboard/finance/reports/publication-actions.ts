@@ -9,7 +9,7 @@ import {
   FINANCE_PUBLICATION_INSPECTION_READ_FAILED,
 } from "@/lib/finance/publishing/finance-publication-action-errors";
 import { revalidatePath } from "next/cache";
-import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
+import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 import { canPublishFinancialReports } from "@/lib/finance/publishing/finance-publishing-authorization";
 import {
   loadFinancePublicationSummaryForYear,
@@ -35,8 +35,8 @@ export async function publishFinanceManagementPnlAction(input: {
   financeYearId: string;
 }): Promise<FinancePublishManagementPnlActionResult> {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
-    if (!canPublishFinancialReports(workspace.ctx)) {
+    const ctx = await loadFinanceActionContext();
+    if (!canPublishFinancialReports(ctx)) {
       return {
         ok: false,
         error: resolveFinancePublicationActionUserMessage(
@@ -49,7 +49,7 @@ export async function publishFinanceManagementPnlAction(input: {
       };
     }
 
-    const result = await publishFinanceManagementPnlSnapshot(prisma, workspace.ctx, {
+    const result = await publishFinanceManagementPnlSnapshot(prisma, ctx, {
       financeYearId: input.financeYearId,
     });
 
@@ -93,8 +93,8 @@ export async function loadFinancePublicationVersionHistoryAction(input: {
   cursorVersionNumber?: number | null;
 }): Promise<FinancePublicationVersionHistoryActionResult> {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
-    const page = await loadFinancePublicationVersionHistoryPage(prisma, workspace.ctx, {
+    const ctx = await loadFinanceActionContext();
+    const page = await loadFinancePublicationVersionHistoryPage(prisma, ctx, {
       publicationId: input.publicationId,
       cursorVersionNumber: input.cursorVersionNumber ?? null,
     });
@@ -118,10 +118,10 @@ export async function loadFinancePublicationInspectionAction(input: {
   versionNumber?: number;
 }): Promise<FinancePublicationInspectionResult> {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
+    const ctx = await loadFinanceActionContext();
     const t = await getTranslations("Finance.reporting.publication");
     const summary = serializeFinancePublicationSummaryReadModel(
-      await loadFinancePublicationSummaryForYear(prisma, workspace.ctx, input.financeYearId),
+      await loadFinancePublicationSummaryForYear(prisma, ctx, input.financeYearId),
     );
 
     if (summary.availability === "RESTRICTED") {
@@ -130,7 +130,7 @@ export async function loadFinancePublicationInspectionAction(input: {
 
     let presentation: FinancePublishedManagementPnlInspectionReadModel | null = null;
     if (input.publicationId && input.versionNumber) {
-      const version = await loadFinancePublicationVersionForTenant(prisma, workspace.ctx, {
+      const version = await loadFinancePublicationVersionForTenant(prisma, ctx, {
         publicationId: input.publicationId,
         versionNumber: input.versionNumber,
       });

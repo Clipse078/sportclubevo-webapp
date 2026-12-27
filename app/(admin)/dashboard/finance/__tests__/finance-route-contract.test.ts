@@ -8,6 +8,14 @@ function read(rel: string): string {
   return readFileSync(join(root, rel), "utf8");
 }
 
+function workspaceView(route: string, component: string): string {
+  const wrapper = read(`app/(admin)/dashboard/finance/${route}/page.tsx`);
+  expect(wrapper).toContain(`import { ${component} } from "./WorkspaceView"`);
+  expect(wrapper).toContain(`<${component} searchParams={props.searchParams}`);
+  expect(wrapper).toContain("FinanceWorkspaceTabs={FinanceWorkspaceTabs}");
+  return read(`app/(admin)/dashboard/finance/${route}/WorkspaceView.tsx`);
+}
+
 describe("FIN-01B finance routes", () => {
   it("declares canonical /dashboard/finance workspace", () => {
     expect(read("app/(admin)/dashboard/finance/page.tsx")).toContain("FINANCE_WORKSPACE_ROUTE_V1");
@@ -20,7 +28,7 @@ describe("FIN-01B finance routes", () => {
   });
 
   it("declares FIN-07B commitments workspace route", () => {
-    expect(read("app/(admin)/dashboard/finance/commitments/page.tsx")).toContain(
+    expect(workspaceView("commitments", "FinanceCommitmentsPage")).toContain(
       "FinanceCommitmentWorkspacePanel",
     );
     const panel = read("components/admin/finance/commitment/FinanceCommitmentWorkspacePanel.tsx");
@@ -37,7 +45,7 @@ describe("FIN-01B finance routes", () => {
   });
 
   it("declares FIN-03A actuals workspace route", () => {
-    expect(read("app/(admin)/dashboard/finance/actuals/page.tsx")).toContain(
+    expect(workspaceView("actuals", "FinanceActualsPage")).toContain(
       "FinanceActualsWorkspacePanel",
     );
     expect(read("lib/finance/capability-registry.ts")).toContain("/dashboard/finance/actuals");
@@ -55,13 +63,13 @@ describe("FIN-01B finance routes", () => {
   });
 
   it("declares FIN-01D budget workspace route", () => {
-    expect(read("app/(admin)/dashboard/finance/budget/page.tsx")).toContain(
+    expect(workspaceView("budget", "FinanceBudgetPage")).toContain(
       "FinanceBudgetWorkspacePanel",
     );
-    expect(read("app/(admin)/dashboard/finance/budget/page.tsx")).toContain(
+    expect(workspaceView("budget", "FinanceBudgetPage")).toContain(
       "showBudget={workspace.showBudgetNav}",
     );
-    expect(read("app/(admin)/dashboard/finance/budget/page.tsx")).not.toContain(
+    expect(workspaceView("budget", "FinanceBudgetPage")).not.toContain(
       "FinanceCapabilityNav",
     );
     const panel = read("components/admin/finance/FinanceBudgetWorkspacePanel.tsx");
@@ -93,7 +101,7 @@ describe("FIN-01B finance routes", () => {
     expect(overviewPage).toContain("formattingLocale");
     expect(overviewPage).not.toContain("getLocale");
 
-    const budgetPage = read("app/(admin)/dashboard/finance/budget/page.tsx");
+    const budgetPage = workspaceView("budget", "FinanceBudgetPage");
     expect(budgetPage).toContain("formattingLocale={workspace.formattingLocale}");
 
     const panel = read("components/admin/finance/FinanceBudgetWorkspacePanel.tsx");

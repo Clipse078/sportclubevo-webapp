@@ -5,7 +5,9 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const { ctx } = await invoiceContext();
+  const access = await invoiceContext().catch(() => null);
+  if (!access) return new Response(null, { status: 403, headers: { "Cache-Control": "private, no-store" } });
+  const { ctx } = access;
   const { id } = await params;
   const row = await prisma.clubInvoice.findFirst({
     where: { tenantId: ctx.tenantId, id },

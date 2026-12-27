@@ -6,9 +6,7 @@ import { getDefaultFinancePublicationShareStatusAction } from "@/app/(admin)/das
 import { FINANCE_PUBLICATION_ACTION_PERSISTENCE_UNAVAILABLE } from "@/lib/finance/publishing/finance-publication-action-errors";
 
 vi.mock("@/lib/finance/server/finance-page-context", () => ({
-  loadFinanceWorkspaceContext: vi.fn(async () => ({
-    ctx: { tenantId: "tenant-a", userId: "user-1", permissionKeys: new Set() },
-  })),
+  loadFinanceActionContext: vi.fn(async () => ({ tenantId: "tenant-a", userId: "user-1", permissionKeys: new Set() })),
 }));
 
 vi.mock("@/lib/finance/services/finance-publication-share-service", () => ({

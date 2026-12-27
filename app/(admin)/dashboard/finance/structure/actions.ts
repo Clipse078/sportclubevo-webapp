@@ -5,10 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/db/prisma";
 import { FinanceDomainError } from "@/lib/finance/errors";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import { resolveFinanceIdentity } from "@/lib/finance/server/finance-identity";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { requireTenantContext } from "@/lib/tenants/active-tenant";
 import type { CanonicalAccountSemantic } from "@prisma/client";
 import { isFinanceStructureAccountSemantic } from "@/lib/finance/structure/structure-presentation";
 import {
@@ -35,22 +33,7 @@ import {
 } from "@/lib/finance/services/finance-structure-template-service";
 
 async function structureActionContext(): Promise<FinanceAuthContext> {
-  const session = await requireAnyPermission([
-    PERMISSIONS.FINANCE_VIEW,
-    PERMISSIONS.FINANCE_STRUCTURE_MANAGE,
-    PERMISSIONS.FINANCE_ADMIN,
-  ]);
-  const tenant = await requireTenantContext();
-  const userId = session.user!.id;
-  const { platform, tenant: tenantPerms } = await getRequestEffectivePermissions(
-    userId,
-    tenant.id,
-  );
-  return {
-    tenantId: tenant.id,
-    userId,
-    permissionKeys: new Set<string>([...platform, ...tenantPerms]),
-  };
+  return (await resolveFinanceIdentity("action", [PERMISSIONS.FINANCE_VIEW, PERMISSIONS.FINANCE_STRUCTURE_MANAGE, PERMISSIONS.FINANCE_ADMIN])).ctx;
 }
 
 export type FinanceStructureActionResult =

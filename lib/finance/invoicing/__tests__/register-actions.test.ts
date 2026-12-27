@@ -15,16 +15,16 @@ const session=vi.hoisted(()=>({
   id:"entry", tenant:"example", admin:true, approve:true, db:null as PrismaClient|null,
 }));
 vi.mock("@/lib/db/prisma",()=>({get prisma(){return session.db}}));
-vi.mock("@/lib/permissions/require-any-permission",()=>({
-  requireAnyPermission:async()=>({user:{id:session.id}}),
+vi.mock("@/lib/auth/get-request-auth-session",()=>({
+  getRequestAuthSession:async()=>({user:{id:session.id,activeTenantId:session.tenant}}),
 }));
 vi.mock("@/lib/tenants/active-tenant",()=>({
-  requireTenantContext:async()=>({id:session.tenant}),
+  getActiveTenant:async()=>({id:session.tenant,key:session.tenant}),
 }));
-vi.mock("@/lib/permissions/request-effective-permissions",()=>({
-  getRequestEffectivePermissions:async(id:string,tenant:string)=>{
-    expect([id,tenant]).toEqual([session.id,session.tenant]);
-    return {platform:[],tenant:["finance.view",...(session.admin?["finance.admin"]:[]),
+vi.mock("@/lib/permissions/services/effective-permission-resolver",()=>({
+  readFreshRecordSources:async(_db:unknown,input:{userId:string;tenantId:string;tenantKey:string})=>{
+    expect([input.userId,input.tenantId,input.tenantKey]).toEqual([session.id,session.tenant,session.tenant]);
+    return {platform:[],denied:new Set(),tenant:["finance.view",...(session.admin?["finance.admin"]:[]),
       ...(session.approve?["finance.commitment.approve"]:[])]};
   },
 }));

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 import { FinanceDomainError } from "@/lib/finance/errors";
 import { financeErrorMessage } from "@/lib/finance/errors";
 import type { ExpectedFinancialEventTimingPrecisionPersisted } from "@/lib/finance/forecast/expected-financial-event-persistence-validation";
-import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
+import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 import {
   createFinanceExpectedFinancialEvent,
   deleteFinanceExpectedFinancialEvent,
@@ -18,8 +18,7 @@ export type FinanceExpectedEventActionResult =
   | { ok: false; errorCode?: string; error: string };
 
 async function timingCtx() {
-  const workspace = await loadFinanceWorkspaceContext();
-  return workspace.ctx;
+  return loadFinanceActionContext();
 }
 
 function revalidateForecastTimingRoutes(financeYearId?: string) {

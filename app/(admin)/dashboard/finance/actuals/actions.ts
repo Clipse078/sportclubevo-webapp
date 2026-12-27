@@ -8,13 +8,12 @@ import {
   deleteFinanceActualEntry,
   updateFinanceActualEntry,
 } from "@/lib/finance/services/finance-actual-service";
-import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
+import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 
 export type FinanceActualActionResult = { ok: true } | { ok: false; error: string };
 
 async function actualCtx() {
-  const workspace = await loadFinanceWorkspaceContext();
-  return workspace.ctx;
+  return loadFinanceActionContext();
 }
 
 function mapResult(fn: () => Promise<unknown>): Promise<FinanceActualActionResult> {

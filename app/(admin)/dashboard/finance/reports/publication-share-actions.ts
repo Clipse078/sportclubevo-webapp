@@ -12,7 +12,7 @@ import {
   revokeFinancePublicationShare,
   type FinancePublicationShareListItem,
 } from "@/lib/finance/services/finance-publication-share-service";
-import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
+import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 import { revalidatePath } from "next/cache";
 
 export type FinancePublicationShareActionErrorCode =
@@ -57,8 +57,8 @@ export async function ensureDefaultFinancePublicationShareAction(input: {
   versionNumber: number;
 }): Promise<CreateFinancePublicationShareActionResult> {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
-    const result = await ensureDefaultFinancePublicationShare(prisma, workspace.ctx, input);
+    const ctx = await loadFinanceActionContext();
+    const result = await ensureDefaultFinancePublicationShare(prisma, ctx, input);
     revalidatePath("/dashboard/finance/reports");
     return {
       ok: true,
@@ -86,8 +86,8 @@ export async function getDefaultFinancePublicationShareStatusAction(input: {
   | { ok: false; errorCode: FinancePublicationShareActionErrorCode; error: string }
 > {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
-    const link = await getActiveDefaultFinancePublicationShareLink(prisma, workspace.ctx, input);
+    const ctx = await loadFinanceActionContext();
+    const link = await getActiveDefaultFinancePublicationShareLink(prisma, ctx, input);
     return {
       ok: true,
       hasActiveDefault: Boolean(link),
@@ -111,7 +111,7 @@ export async function createFinancePublicationShareAction(input: {
   expiresAtIso?: string | null;
 }): Promise<CreateFinancePublicationShareActionResult> {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
+    const ctx = await loadFinanceActionContext();
     let expiresAt: Date | null = null;
     if (input.expiryMode === "DATE") {
       if (!input.expiresAtIso?.trim()) {
@@ -131,7 +131,7 @@ export async function createFinancePublicationShareAction(input: {
       }
     }
 
-    const result = await createFinancePublicationShare(prisma, workspace.ctx, {
+    const result = await createFinancePublicationShare(prisma, ctx, {
       publicationId: input.publicationId,
       versionNumber: input.versionNumber,
       expiresAt,
@@ -167,8 +167,8 @@ export async function listFinancePublicationSharesAction(input: {
   versionNumber: number;
 }): Promise<ListFinancePublicationSharesActionResult> {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
-    const shares = await listFinancePublicationSharesForVersion(prisma, workspace.ctx, input);
+    const ctx = await loadFinanceActionContext();
+    const shares = await listFinancePublicationSharesForVersion(prisma, ctx, input);
     return { ok: true, shares };
   } catch (error: unknown) {
     logShareActionFailure("list", error);
@@ -188,8 +188,8 @@ export async function revokeFinancePublicationShareAction(input: {
   shareId: string;
 }): Promise<RevokeFinancePublicationShareActionResult> {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
-    await revokeFinancePublicationShare(prisma, workspace.ctx, { shareId: input.shareId });
+    const ctx = await loadFinanceActionContext();
+    await revokeFinancePublicationShare(prisma, ctx, { shareId: input.shareId });
     revalidatePath("/dashboard/finance/reports");
     return { ok: true };
   } catch (error: unknown) {

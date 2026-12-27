@@ -31,8 +31,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/finance/server/finance-page-context", () => ({
-  loadFinanceWorkspaceContext: vi.fn(async () => ({
-    ctx: {
+  loadFinanceActionContext: vi.fn(async () => ({
       tenantId: "tenant-a",
       userId: "user-club-admin",
       permissionKeys: new Set([
@@ -40,8 +39,6 @@ vi.mock("@/lib/finance/server/finance-page-context", () => ({
         PERMISSIONS.FINANCE_PUBLICATION_VIEW,
         PERMISSIONS.FINANCE_REPORTING_PUBLISH,
       ]),
-    },
-    showForecastNav: true,
   })),
 }));
 
@@ -78,6 +75,7 @@ vi.mock("@/lib/finance/services/finance-management-reporting-query-service", () 
           sortOrder: 0,
           lifecycle: "ACTIVE",
           archivedAt: null,
+          nodeKind: "POSTING",
           canonicalSemantic: "INCOME",
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -90,6 +88,7 @@ vi.mock("@/lib/finance/services/finance-management-reporting-query-service", () 
           sortOrder: 1,
           lifecycle: "ACTIVE",
           archivedAt: null,
+          nodeKind: "POSTING",
           canonicalSemantic: "EXPENSE",
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -160,6 +159,8 @@ const labels = {
 const inspectionLabels = {
   sheetTitle: "Veröffentlichte Erfolgsrechnung",
   frozenNotice: "Frozen",
+  shareableHint: "Freigabe",
+  loading: "Laden",
   versionHeading: "Version",
   versionLabel: "Version {version}",
   publishedAtLabel: "Veröffentlicht",
@@ -173,6 +174,11 @@ const inspectionLabels = {
 const historyLabels = {
   historyAction: "Veröffentlichungen",
   historyTitle: "Veröffentlichungen",
+  close: "Schliessen",
+  loading: "Laden",
+  loadingMore: "Weitere laden",
+  loadOlder: "Ältere laden",
+  empty: "Keine Veröffentlichungen",
   openVersion: "Ansehen",
   versionLabel: "Version {version}",
   publishedAtLabel: "Veröffentlicht",

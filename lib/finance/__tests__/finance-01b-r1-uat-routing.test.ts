@@ -19,8 +19,11 @@ function read(rel: string): string {
 describe("FIN-01B-R1 UAT routing and navigation", () => {
   it("AUTHORIZED_ROUTE_REGRESSION: finance workspace gates on finance.view only", () => {
     const ctxSource = read("lib/finance/server/finance-page-context.ts");
-    expect(ctxSource).toContain("requireAnyPermission([PERMISSIONS.FINANCE_VIEW])");
-    expect(ctxSource).not.toContain('redirect("/dashboard")');
+    expect(ctxSource).toContain("workspaceContext(await loadFinanceReadIdentity())");
+    const identity = read("lib/finance/server/finance-identity.ts");
+    expect(identity).toContain("required: readonly PermissionKey[] = [PERMISSIONS.FINANCE_VIEW]");
+    expect(identity).toContain('resolveFinanceIdentity("read")');
+    expect(identity).toContain("required.some(key => hasFinancePermission(ctx, key))");
   });
 
   it("NOT_CONFIGURED_ROUTE_REGRESSION: overview resolves setup UI states without fake balances", () => {

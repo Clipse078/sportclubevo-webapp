@@ -1,13 +1,10 @@
 import {cache} from "react";
-import {requireTenantContext} from "@/lib/tenants/active-tenant";
-import {requireAnyPermission} from "@/lib/permissions/require-any-permission";
-import {PERMISSIONS} from "@/lib/permissions/permissions";
+import {loadFinanceReadIdentity} from "./finance-identity";
 import {prisma} from "@/lib/db/prisma";
 import {financeSeason,localDay} from "../finance-season";
 
 export const currentFinanceSeason=cache(async()=>{
-  await requireAnyPermission([PERMISSIONS.FINANCE_VIEW]);
-  const tenant=await requireTenantContext();
+  const {tenant}=await loadFinanceReadIdentity();
   const day=localDay(new Date(),tenant.timezone);
   const date=new Date(day+"T00:00:00Z");
   const linked=await prisma.financeYear.findFirst({

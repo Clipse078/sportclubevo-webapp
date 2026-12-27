@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { FinanceDomainError } from "@/lib/finance/errors";
 import { financeErrorMessage } from "@/lib/finance/errors";
-import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
+import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 import type { ScenarioAssumptionKindV1 } from "@/lib/finance/forecast/scenario-architecture-contract";
 import {
   archiveFinanceScenario,
@@ -32,8 +32,7 @@ export type FinanceScenarioActionResult =
   | { ok: false; errorCode?: string; error: string };
 
 async function scenarioCtx() {
-  const workspace = await loadFinanceWorkspaceContext();
-  return workspace.ctx;
+  return loadFinanceActionContext();
 }
 
 function revalidateFinanceScenarioRoutes(financeYearId?: string, scenarioId?: string) {

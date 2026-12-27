@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/db/prisma";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { resolveFinanceIdentity } from "@/lib/finance/server/finance-identity";
+import { FinanceDomainError } from "@/lib/finance/errors";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import { generateFinancePublicationPdfArtifactForTenant } from "@/lib/finance/services/finance-publication-artifact-service";
 import { financePublicationPdfContentDisposition } from "@/lib/finance/artifacts/finance-publication-pdf/sanitize-finance-publication-pdf-filename";
@@ -17,34 +17,20 @@ type RouteContext = {
 };
 
 function parseVersionNumber(raw: string): number | null {
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed < 1) return null;
+  if (!/^[1-9]\d*$/.test(raw)) return null;
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed) || parsed > 2147483647) return null;
   return parsed;
 }
 
 export async function GET(_request: NextRequest, context: RouteContext): Promise<NextResponse> {
-  const access = await requireApiAnyPermission([
-    PERMISSIONS.FINANCE_VIEW,
-    PERMISSIONS.FINANCE_PUBLICATION_VIEW,
-  ]);
-  if (!access.ok) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: access.status });
+  let ctx: FinanceAuthContext;
+  try {
+    ({ ctx } = await resolveFinanceIdentity("action", [PERMISSIONS.FINANCE_VIEW]));
+  } catch (error) {
+    const status = error instanceof FinanceDomainError ? error.status : 500;
+    return NextResponse.json({ error: "Download unavailable" }, { status, headers: { "Cache-Control": "private, no-store" } });
   }
-
-  const tenantId = access.session!.user!.activeTenantId;
-  if (!tenantId) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const userId = access.session!.user!.effectiveUserId ?? access.session!.user!.id;
-  const { platform, tenant: tenantPerms } = await getRequestEffectivePermissions(userId, tenantId);
-  const permissionKeys = new Set<string>([...platform, ...tenantPerms]);
-
-  const ctx: FinanceAuthContext = {
-    tenantId,
-    userId,
-    permissionKeys,
-  };
 
   const { publicationId, versionNumber: versionRaw } = await context.params;
   const versionNumber = parseVersionNumber(versionRaw);

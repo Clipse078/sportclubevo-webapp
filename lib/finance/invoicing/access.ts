@@ -1,19 +1,11 @@
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
-import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { requireTenantContext } from "@/lib/tenants/active-tenant";
+import { loadFinanceReadIdentity, resolveFinanceIdentity } from "@/lib/finance/server/finance-identity";
 import { authorize } from "./service";
 
-export async function invoiceContext() {
-  const session = await requireAnyPermission([PERMISSIONS.FINANCE_VIEW]);
-  const tenant = await requireTenantContext();
-  const userId = session.user!.id;
-  const permissions = await getRequestEffectivePermissions(userId, tenant.id);
-  const ctx = {
-    tenantId: tenant.id,
-    userId,
-    permissionKeys: new Set([...permissions.platform, ...permissions.tenant]),
-  };
+// Default to fresh, non-impersonated authorization for existing action callers.
+export async function invoiceContext(mode: "read" | "action" = "action") {
+  const { ctx, tenant } = mode === "read"
+    ? await loadFinanceReadIdentity()
+    : await resolveFinanceIdentity("action");
   authorize(ctx);
   return { ctx, tenant };
 }

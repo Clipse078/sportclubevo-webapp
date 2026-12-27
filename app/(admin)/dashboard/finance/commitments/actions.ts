@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { FinanceDomainError } from "@/lib/finance/errors";
 import { resolveFinanceCommitmentActionMessageKey } from "@/lib/finance/commitment/finance-commitment-action-errors";
-import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
+import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 import {
   approveFinanceCommitment,
   cancelFinanceCommitment,
@@ -43,8 +43,7 @@ function mapError(error: unknown): FinanceCommitmentActionResult {
 }
 
 async function commitmentCtx() {
-  const workspace = await loadFinanceWorkspaceContext();
-  return workspace.ctx;
+  return loadFinanceActionContext();
 }
 
 export async function createFinanceCommitmentAction(input: {

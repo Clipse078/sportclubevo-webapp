@@ -19,7 +19,7 @@ import {
   type FinancePublicationDistributionPersonCandidate,
   type FinancePublicationDistributionSummary,
 } from "@/lib/finance/services/finance-publication-distribution-service";
-import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
+import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 import { getTranslations } from "next-intl/server";
 
 export type FinancePublicationDistributionActionErrorCode =
@@ -66,10 +66,10 @@ export async function searchFinancePublicationDistributionPersonCandidatesAction
   | { ok: false; errorCode: FinancePublicationDistributionActionErrorCode; error: string }
 > {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
+    const ctx = await loadFinanceActionContext();
     const candidates = await searchFinancePublicationDistributionPersonCandidates(
       prisma,
-      workspace.ctx,
+      ctx,
       { query: input.query },
     );
     return { ok: true, candidates };
@@ -103,9 +103,9 @@ export async function sendFinancePublicationDistributionAction(input: {
   | { ok: false; errorCode: FinancePublicationDistributionActionErrorCode; error: string }
 > {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
+    const ctx = await loadFinanceActionContext();
     const locale = await getLocale();
-    const result = await createFinancePublicationDistribution(prisma, workspace.ctx, {
+    const result = await createFinancePublicationDistribution(prisma, ctx, {
       publicationId: input.publicationId,
       versionNumber: input.versionNumber,
       idempotencyKey: input.idempotencyKey,
@@ -140,10 +140,10 @@ export async function loadFinancePublicationDistributionHistoryAction(input: {
   | { ok: false; errorCode: FinancePublicationDistributionActionErrorCode; error: string }
 > {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
+    const ctx = await loadFinanceActionContext();
     const result = await listFinancePublicationDistributionSummariesForVersion(
       prisma,
-      workspace.ctx,
+      ctx,
       input,
     );
     return { ok: true, ...result };
@@ -164,8 +164,8 @@ export async function loadFinancePublicationDistributionDetailAction(input: {
   | { ok: false; errorCode: FinancePublicationDistributionActionErrorCode; error: string }
 > {
   try {
-    const workspace = await loadFinanceWorkspaceContext();
-    const detail = await getFinancePublicationDistributionDetail(prisma, workspace.ctx, input);
+    const ctx = await loadFinanceActionContext();
+    const detail = await getFinancePublicationDistributionDetail(prisma, ctx, input);
     return { ok: true, detail };
   } catch (error: unknown) {
     logDistributionActionFailure("detail", error);

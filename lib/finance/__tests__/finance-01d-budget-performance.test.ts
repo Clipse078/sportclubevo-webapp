@@ -15,8 +15,8 @@ describe("FIN-01D budget editing performance contract", () => {
   it("keeps keystrokes local-first without router refresh per line save", () => {
     expect(panel).toContain("onLocalDraftChange");
     expect(panel).toContain("onPersist");
-    expect(panel).not.toMatch(/onChange=\{[^}]*saveBudgetLineAction/s);
-    expect(panel).not.toMatch(/onChange=\{[^}]*router\.refresh/s);
+    expect(panel).not.toMatch(/onChange=\{[^}]*saveBudgetLineAction/);
+    expect(panel).not.toMatch(/onChange=\{[^}]*router\.refresh/);
     const saveCalls = panel.match(/saveBudgetLineAction/g) ?? [];
     expect(saveCalls.length).toBeGreaterThanOrEqual(1);
     expect(panel).toContain("flushPendingLineSaves");
@@ -32,8 +32,10 @@ describe("FIN-01D budget editing performance contract", () => {
   it("uses financial year placeholder instead of implicit first year", () => {
     expect(panel).toContain("yearPlaceholder");
     expect(panel).toContain('value={selectedYearId ?? ""}');
+    const route = readFileSync(join(process.cwd(), "app/(admin)/dashboard/finance/budget/page.tsx"), "utf8");
+    expect(route).toContain('<FinanceBudgetPage searchParams={props.searchParams}');
     const budgetPage = readFileSync(
-      join(process.cwd(), "app/(admin)/dashboard/finance/budget/page.tsx"),
+      join(process.cwd(), "app/(admin)/dashboard/finance/budget/WorkspaceView.tsx"),
       "utf8",
     );
     expect(budgetPage).toContain("selectedYearId={selectedYearId}");

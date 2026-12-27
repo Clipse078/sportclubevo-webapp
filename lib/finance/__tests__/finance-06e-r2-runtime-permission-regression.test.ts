@@ -96,10 +96,11 @@ describe("FIN-06E-R2 runtime permission regression", () => {
 
   it("documents that finance SSR uses live request effective permissions (not JWT-only gating)", () => {
     const source = readFileSync(
-      resolve(process.cwd(), "lib/finance/server/finance-page-context.ts"),
+      resolve(process.cwd(), "lib/finance/server/finance-identity.ts"),
       "utf8",
     );
-    expect(source).toContain("getRequestEffectivePermissions");
+    expect(source).toContain("readFreshRecordSources");
+    expect(source).not.toContain("getRequestEffectivePermissions");
     expect(source).not.toContain("session.user!.permissionKeys");
   });
 });

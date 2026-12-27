@@ -33,7 +33,7 @@ import {
   getCurrentForecastVsPrevious,
   loadFinanceForecastHistory,
 } from "@/lib/finance/services/finance-forecast-history-query-service";
-import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
+import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 
 export type FinanceForecastActionResult =
   | { ok: true; targetForecastVersionId?: string; targetVersionNumber?: number }
@@ -44,8 +44,7 @@ export type FormalReforecastActionResult =
   | { ok: false; outcome: Exclude<FormalReforecastOutcome, "SUCCESS">; error: string };
 
 async function forecastCtx() {
-  const workspace = await loadFinanceWorkspaceContext();
-  return workspace.ctx;
+  return loadFinanceActionContext();
 }
 
 function revalidateFinanceForecastRoutes() {

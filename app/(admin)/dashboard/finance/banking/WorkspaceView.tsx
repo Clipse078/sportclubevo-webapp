@@ -13,7 +13,7 @@ import { getTranslations } from "next-intl/server";
 
 
 export async function BankingPage({inline=false, header, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome}: {inline?:boolean;header?:{title:string};SceWorkspaceChrome?:typeof SceWorkspaceChrome}) {
-  const access = await invoiceContext();
+  const access = await invoiceContext("read");
   const { ctx } = access;
   const [, pilot, overview] = await Promise.all([
     getTranslations("Finance.financeHub"),

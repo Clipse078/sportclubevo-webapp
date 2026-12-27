@@ -224,8 +224,8 @@ export function makePublicationMockPrisma(store: PublicationMockStore) {
         return row;
       },
     },
-    $transaction: async <T>(fn: (tx: typeof db) => Promise<T>) => {
-      const run = transactionChain.then(() => fn(db));
+    $transaction: async <T>(fn: (tx: import("@prisma/client").Prisma.TransactionClient) => Promise<T>) => {
+      const run = transactionChain.then(() => fn(db as unknown as import("@prisma/client").Prisma.TransactionClient));
       transactionChain = run.then(
         () => undefined,
         () => undefined,

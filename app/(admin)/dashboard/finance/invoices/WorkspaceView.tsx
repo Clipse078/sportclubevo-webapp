@@ -17,7 +17,7 @@ import { InvoiceWorkspace } from "./InvoiceWorkspace";
 
 
 export async function ClubInvoicesPage({inline=false, header, memberSeason, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome, searchParams}:{inline?:boolean;header?:{title:string};memberSeason?:string;SceWorkspaceChrome?:typeof SceWorkspaceChrome;searchParams:Promise<{register?:string;recipient?:string;compose?:string}>}) {
-  const { ctx, tenant } = await invoiceContext();
+  const { ctx, tenant } = await invoiceContext("read");
   const {register,recipient,compose}=await searchParams;
   const mode=register==="customers"||register==="suppliers" ? register : null;
 
