@@ -7,6 +7,7 @@ import {
 } from "@/lib/roles/__tests__/test-helpers";
 import { resolveTargetGroup } from "../target-group-resolver";
 import { loadTargetGroupIds } from "../queries";
+import { resolveOrgUnitAudiencePersonIds, resolveRoleAudiencePersonIds, resolveTeamAudiencePersonIds } from "@/lib/requirements/requirement-audience-resolvers";
 
 describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 target groups: disposable tenant privacy", () => {
   let safe = false;
@@ -113,6 +114,47 @@ describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST === "1")("Legacy and v2 targe
     expect(groups).toContain(matching);
     expect(groups).not.toContain(unmatched);
     expect(await loadTargetGroupIds(ua)).toEqual([]);
+  });
+  it("canonical team selectors include only active owned current roster; foreign team rejects the whole selector", async () => {
+    expect(await resolveTeamAudiencePersonIds(a, [teamA, teamA])).toEqual([pa]);
+    await expect(resolveTeamAudiencePersonIds(a, [teamA, teamB])).rejects.toThrow("INVALID_TEAM_AUDIENCE");
+    await expect(resolveTeamAudiencePersonIds(b, [teamA])).rejects.toThrow("INVALID_TEAM_AUDIENCE");
+  });
+  it("canonical unit selectors exclude foreign, inactive and inconsistent identities, and corrupt ancestry", async () => {
+    const inactive = await prisma.person.create({ data: { tenantId: a, firstName: "Synthetic", lastName: "Inactive", isActive: false } });
+    const wrong = await prisma.person.create({ data: { tenantId: a, firstName: "Synthetic", lastName: "Wrong" } });
+    await prisma.orgUnitMembership.createMany({ data: [
+      { tenantId: a, orgUnitId: unitA, personId: inactive.id },
+      { tenantId: a, orgUnitId: unitA, personId: wrong.id, userId: ua },
+      { tenantId: a, orgUnitId: unitA, personId: historical, endsAt: new Date("2000-01-01") },
+      { tenantId: a, orgUnitId: unitA, userId: ua },
+    ] });
+    const corrupt = await prisma.orgUnit.create({ data: { tenantId: a, parentId: unitB, key: "corrupt", name: "Synthetic corrupt" } });
+    unitIds.push(corrupt.id);
+    expect(await resolveOrgUnitAudiencePersonIds(a, [unitA, unitA])).toEqual([pa]);
+    await expect(resolveOrgUnitAudiencePersonIds(a, [unitA, unitB])).rejects.toThrow("INVALID_ORG_UNIT_AUDIENCE");
+    await expect(resolveOrgUnitAudiencePersonIds(a, [corrupt.id])).rejects.toThrow("INVALID_ORG_UNIT_AUDIENCE");
+  });
+  it("canonical role selectors ignore scoped, revoked, archived and template sources; no legitimate club grant removed", async () => {
+    const local = await prisma.role.findUniqueOrThrow({ where: { key: roleA } });
+    const foreign = await prisma.role.findUniqueOrThrow({ where: { key: roleB } });
+    const scopedUser = await createTestUser("scoped"); userIds.push(scopedUser.id);
+    await createTestMembership(a, scopedUser.id);
+    await prisma.person.create({ data: { tenantId: a, userId: scopedUser.id, firstName: "Synthetic", lastName: "Scoped" } });
+    await prisma.userRole.create({ data: { tenantId: a, userId: scopedUser.id, roleId: local.id, orgUnitId: unitA, scopeMode: "THIS_ORG_UNIT" } });
+    const revoked = await createTestUser("revoked"); userIds.push(revoked.id);
+    await createTestMembership(a, revoked.id);
+    await prisma.person.create({ data: { tenantId: a, userId: revoked.id, firstName: "Synthetic", lastName: "Revoked" } });
+    await prisma.userRole.create({ data: { tenantId: a, userId: revoked.id, roleId: local.id } });
+    await prisma.tenantMembership.updateMany({ where: { tenantId: a, userId: revoked.id }, data: { isActive: false } });
+    const archived = await createTenantRoleFixture({ tenantId: a, name: "Synthetic archived" });
+    await prisma.role.update({ where: { id: archived.id }, data: { isArchived: true } });
+    const template = await createTenantRoleFixture({ tenantId: a, name: "Synthetic template" });
+    await prisma.role.update({ where: { id: template.id }, data: { isTemplate: true } });
+    expect(await resolveRoleAudiencePersonIds(a, [local.id])).toEqual([pa]);
+    for (const invalid of [foreign.id, archived.id, template.id]) {
+      await expect(resolveRoleAudiencePersonIds(a, [local.id, invalid])).rejects.toThrow("INVALID_ROLE_AUDIENCE");
+    }
   });
   it("uses v2 canonical include/exclude rules rather than the compatibility include-only clause", async () => {
     const id = await group({

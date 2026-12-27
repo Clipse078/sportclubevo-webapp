@@ -3,6 +3,7 @@
  * Server-only; tenant-scoped and fail-closed on foreign references.
  */
 
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { resolveTargetGroup } from "@/lib/org/target-group-resolver";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
@@ -10,6 +11,21 @@ import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structu
 
 function dedupePersonIds(personIds: readonly string[]): string[] {
   return [...new Set(personIds.map((id) => id.trim()).filter(Boolean))];
+}
+
+/** A login-backed audience must still have a live membership in this club. */
+function activeLogin(tenantId: string): Prisma.UserWhereInput {
+  return { isActive: true, tenantMemberships: { some: { tenantId, isActive: true, tenant: { status: "ACTIVE" } } } };
+}
+
+/** Current organisation hierarchy supports a root and at most two descendant levels. */
+export function activeAudienceUnitWhere(tenantId: string): Prisma.OrgUnitWhereInput {
+  const active = { tenantId, status: "ACTIVE" as const, archivedAt: null };
+  const root = { ...active, parentId: null };
+  return { ...active, OR: [
+    { parentId: null },
+    { parent: { ...active, OR: [{ parentId: null }, { parent: root }] } },
+  ] };
 }
 
 export async function mapTenantPersonIdsForUsers(
@@ -22,6 +38,7 @@ export async function mapTenantPersonIdsForUsers(
       tenantId,
       userId: { in: [...userIds] },
       isActive: true,
+      user: activeLogin(tenantId),
     },
     select: { id: true },
   });
@@ -37,7 +54,7 @@ export async function resolveTeamAudiencePersonIds(
 
   const person = { tenantId, isActive: true };
   const teams = await prisma.team.findMany({
-    where: { id: { in: uniqueTeamIds }, tenantId, isActive: true },
+    where: { id: { in: uniqueTeamIds }, tenantId, isActive: true, tenant: { status: "ACTIVE" } },
     select: {
       teamSeasons: {
         where: { status: "ACTIVE", ...currentTeamSeasonWhere() },
@@ -71,8 +88,9 @@ export async function resolveOrgUnitAudiencePersonIds(
   const uniqueOrgUnitIds = dedupePersonIds(orgUnitIds);
   if (uniqueOrgUnitIds.length === 0) return [];
 
+  const unit = activeAudienceUnitWhere(tenantId);
   const orgUnits = await prisma.orgUnit.findMany({
-    where: { tenantId, id: { in: uniqueOrgUnitIds } },
+    where: { ...unit, id: { in: uniqueOrgUnitIds } },
     select: { id: true, tenantId: true, archivedAt: true, status: true },
   });
   if (orgUnits.length !== uniqueOrgUnitIds.length) {
@@ -89,19 +107,26 @@ export async function resolveOrgUnitAudiencePersonIds(
       orgUnitId: { in: uniqueOrgUnitIds },
       tenantId,
       status: "ACTIVE",
+      orgUnit: unit,
       // ACTIVE can also describe an appointment scheduled for next season.
       AND: [
         { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
         { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+        { OR: [{ personId: null }, { person: { tenantId, isActive: true, tenant: { status: "ACTIVE" } } }] },
+        { OR: [{ userId: null }, { user: activeLogin(tenantId) }] },
       ],
     },
-    select: { personId: true, userId: true },
+    select: { personId: true, userId: true, person: { select: { userId: true } } },
   });
 
-  const directPersonIds = memberships
+  // A combined appointment must represent the same person and login.
+  // Never expand both halves of an inconsistent historical link.
+  const consistent = memberships.filter(m => !m.personId || !m.userId || m.person?.userId === m.userId);
+  const directPersonIds = consistent
     .map((m) => m.personId)
     .filter((id): id is string => Boolean(id));
-  const userIds = memberships
+  const userIds = consistent
+    .filter(m => !m.personId)
     .map((m) => m.userId)
     .filter((id): id is string => Boolean(id));
 
@@ -116,39 +141,28 @@ export async function resolveRoleAudiencePersonIds(
   const uniqueRoleIds = dedupePersonIds(roleIds);
   if (uniqueRoleIds.length === 0) return [];
 
+  const role = { tenantId, scope: "TENANT" as const, isArchived: false, isTemplate: false, tenant: { status: "ACTIVE" as const } };
   const roles = await prisma.role.findMany({
-    where: { id: { in: uniqueRoleIds } },
-    select: { id: true, tenantId: true, scope: true },
+    where: { ...role, id: { in: uniqueRoleIds } },
+    select: { id: true, tenantId: true, scope: true, isArchived: true, isTemplate: true },
   });
-  if (roles.length !== uniqueRoleIds.length) {
-    throw new Error("INVALID_ROLE_AUDIENCE");
-  }
-  for (const role of roles) {
-    if (role.scope !== "TENANT" || role.tenantId !== tenantId) {
-      throw new Error("INVALID_ROLE_AUDIENCE");
-    }
-  }
+  if (roles.length !== uniqueRoleIds.length || roles.some(r =>
+    r.scope !== "TENANT" || r.tenantId !== tenantId || r.isArchived || r.isTemplate
+  )) throw new Error("INVALID_ROLE_AUDIENCE");
 
   const userRoles = await prisma.userRole.findMany({
     where: {
       roleId: { in: uniqueRoleIds },
       tenantId,
+      orgUnitId: null,
+      scopeMode: null,
+      role,
+      user: activeLogin(tenantId),
     },
-    select: { userId: true, user: { select: { isActive: true } } },
-  });
-
-  const activeUserIds = userRoles
-    .filter((ur) => ur.user.isActive)
-    .map((ur) => ur.userId);
-
-  const memberships = await prisma.tenantMembership.findMany({
-    where: { tenantId, userId: { in: activeUserIds }, isActive: true },
     select: { userId: true },
   });
-  const allowedUserIds = new Set(memberships.map((m) => m.userId));
-  const tenantUserIds = activeUserIds.filter((id) => allowedUserIds.has(id));
 
-  return mapTenantPersonIdsForUsers(tenantId, tenantUserIds);
+  return mapTenantPersonIdsForUsers(tenantId, dedupePersonIds(userRoles.map(row => row.userId)));
 }
 
 export async function resolveTargetGroupAudiencePersonIds(
@@ -159,14 +173,14 @@ export async function resolveTargetGroupAudiencePersonIds(
   if (uniqueTargetGroupIds.length === 0) return [];
 
   const groups = await prisma.targetGroup.findMany({
-    where: { id: { in: uniqueTargetGroupIds } },
+    where: { id: { in: uniqueTargetGroupIds }, tenantId, status: "ACTIVE" },
     select: { id: true, tenantId: true, status: true },
   });
   if (groups.length !== uniqueTargetGroupIds.length) {
     throw new Error("INVALID_TARGET_GROUP_AUDIENCE");
   }
   for (const group of groups) {
-    if (group.tenantId !== tenantId || group.status === "ARCHIVED") {
+    if (group.tenantId !== tenantId || group.status !== "ACTIVE") {
       throw new Error("INVALID_TARGET_GROUP_AUDIENCE");
     }
   }

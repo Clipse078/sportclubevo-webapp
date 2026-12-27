@@ -1,5 +1,5 @@
 import {beforeEach, expect, test, vi} from "vitest";
-import {resolveOrgUnitAudiencePersonIds} from "@/lib/requirements/requirement-audience-resolvers";
+import {activeAudienceUnitWhere, resolveOrgUnitAudiencePersonIds} from "@/lib/requirements/requirement-audience-resolvers";
 
 const db = vi.hoisted(() => ({
   units: vi.fn(), memberships: vi.fn(), people: vi.fn(),
@@ -20,17 +20,19 @@ beforeEach(() => {
 });
 
 test("unit audience requires start <= instant < end, including open-ended appointments", async () => {
-  db.memberships.mockResolvedValue([{personId: "p"}, {userId: "login"}]);
+  db.memberships.mockResolvedValue([{personId: "p", userId: null}, {userId: "login", personId: null}]);
   expect(await resolveOrgUnitAudiencePersonIds("a", ["u", "u"], now)).toEqual(["p"]);
-  expect(db.units.mock.calls[0][0].where).toEqual({tenantId: "a", id: {in: ["u"]}});
+  expect(db.units.mock.calls[0][0].where).toEqual({...activeAudienceUnitWhere("a"), id: {in: ["u"]}});
   expect(db.memberships.mock.calls[0][0].where).toEqual({
-    orgUnitId: {in: ["u"]}, tenantId: "a", status: "ACTIVE",
+    orgUnitId: {in: ["u"]}, tenantId: "a", status: "ACTIVE", orgUnit: activeAudienceUnitWhere("a"),
     AND: [
       {OR: [{startsAt: null}, {startsAt: {lte: now}}]},
       {OR: [{endsAt: null}, {endsAt: {gt: now}}]},
+      {OR: [{personId: null}, {person: {tenantId: "a", isActive: true, tenant: {status: "ACTIVE"}}}]},
+      {OR: [{userId: null}, {user: {isActive: true, tenantMemberships: {some: {tenantId: "a", isActive: true, tenant: {status: "ACTIVE"}}}}}]},
     ],
   });
-  expect(db.people.mock.calls[0][0].where).toEqual({tenantId: "a", isActive: true, userId: {in: ["login"]}});
+  expect(db.people.mock.calls[0][0].where).toEqual({tenantId: "a", isActive: true, userId: {in: ["login"]}, user: {isActive: true, tenantMemberships: {some: {tenantId: "a", isActive: true, tenant: {status: "ACTIVE"}}}}});
 });
 
 test("foreign, missing, archived and inactive selectors stop before any membership lookup", async () => {
@@ -39,5 +41,11 @@ test("foreign, missing, archived and inactive selectors stop before any membersh
     await expect(resolveOrgUnitAudiencePersonIds("a", ["u"], now)).rejects.toThrow("INVALID_ORG_UNIT_AUDIENCE");
   }
   expect(db.memberships).not.toHaveBeenCalled();
+  expect(db.people).not.toHaveBeenCalled();
+});
+
+test("a mismatched combined person/login row contributes neither identity", async () => {
+  db.memberships.mockResolvedValue([{personId: "wrong", userId: "login", person: {userId: "different"}}, {personId: "same", userId: "login", person: {userId: "login"}}]);
+  expect(await resolveOrgUnitAudiencePersonIds("a", ["u"], now)).toEqual(["same"]);
   expect(db.people).not.toHaveBeenCalled();
 });

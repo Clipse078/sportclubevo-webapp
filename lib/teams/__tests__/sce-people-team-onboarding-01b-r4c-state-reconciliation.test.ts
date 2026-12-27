@@ -13,26 +13,24 @@ import { PERSON_FUNCTIONS } from "@/lib/people/functions";
 
 const mocks = vi.hoisted(() => ({
   teamFindMany: vi.fn(),
-  teamSeasonFindMany: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     team: { findMany: mocks.teamFindMany },
-    teamSeason: { findMany: mocks.teamSeasonFindMany },
   },
 }));
 
-const TENANT = "tenant-fca";
-const TEAM_SENIOREN = "cmrkh1j0v000004juw4tsumks";
-const PERSON_MICHAEL = "cmsnqz0qz000004l8g2efoyhw";
-const TEAM_SEASON = "cmsod03tv000h04juo7wyen7w";
+const TENANT = "tenant-synthetic";
+const TEAM_SENIOREN = "synthetic-team";
+const PERSON_PLAYER = "synthetic-player";
+const TEAM_SEASON = "synthetic-team-season";
 
 const playerAssignment = {
   id: "pa-senioren-spieler",
   status: "ACTIVE",
   functionKey: "SPIELER",
-  team: { id: TEAM_SENIOREN, name: "FC Allschwil Senioren 40+" },
+  team: { id: TEAM_SENIOREN, name: "Synthetic Senioren 40+" },
   season: { id: "season-2627", name: "Season 2026/2027", key: "2026/2027" },
 };
 
@@ -41,7 +39,7 @@ function teamDetailWithSquad(
 ): TeamDetailData {
   return {
     id: TEAM_SENIOREN,
-    name: "FC Allschwil Senioren 40+",
+    name: "Synthetic Senioren 40+",
     currentTeamSeasonId: TEAM_SEASON,
     teamSeasons: [
       {
@@ -67,7 +65,7 @@ function teamDetailWithSquad(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.teamFindMany.mockResolvedValue([{ id: TEAM_SENIOREN, tenantId: TENANT }]);
+  mocks.teamFindMany.mockResolvedValue([{ teamSeasons: [] }]);
 });
 
 describe("SCE-PEOPLE-TEAM-ONBOARDING-01B-R4C STATE A — assignment only", () => {
@@ -88,9 +86,9 @@ describe("SCE-PEOPLE-TEAM-ONBOARDING-01B-R4C STATE A — assignment only", () =>
     });
     expect(metrics.playerCount).toBe(0);
 
-    mocks.teamSeasonFindMany.mockResolvedValue([
+    mocks.teamFindMany.mockResolvedValue([{ teamSeasons: [
       { playerSquadMembers: [], trainerTeamMembers: [] },
-    ]);
+    ] }]);
     const structural = await resolveTeamAudiencePersonIds(TENANT, [TEAM_SENIOREN]);
     expect(structural).toEqual([]);
   });
@@ -101,7 +99,7 @@ describe("SCE-PEOPLE-TEAM-ONBOARDING-01B-R4C STATE B — assignment + ACTIVE Pla
     const squadRow = {
       status: "ACTIVE",
       teamSeason: {
-        team: { id: TEAM_SENIOREN, name: "FC Allschwil Senioren 40+" },
+        team: { id: TEAM_SENIOREN, name: "Synthetic Senioren 40+" },
       },
     };
 
@@ -115,26 +113,18 @@ describe("SCE-PEOPLE-TEAM-ONBOARDING-01B-R4C STATE B — assignment + ACTIVE Pla
 
     const metrics = buildTeamCockpitMetrics({
       team: teamDetailWithSquad([
-        { id: "psm-michael", status: "ACTIVE", personId: PERSON_MICHAEL },
+        { id: "psm-synthetic", status: "ACTIVE", personId: PERSON_PLAYER },
       ]),
       categoryLabels: { SENIOREN: "Senioren" },
       participationTypeLabels: { COMPETITION: "Wettkampfteam" },
     });
     expect(metrics.playerCount).toBe(1);
 
-    mocks.teamSeasonFindMany.mockResolvedValue([
-      {
-        playerSquadMembers: [
-          {
-            status: "ACTIVE",
-            person: { id: PERSON_MICHAEL, isActive: true, tenantId: TENANT },
-          },
-        ],
-        trainerTeamMembers: [],
-      },
-    ]);
+    mocks.teamFindMany.mockResolvedValue([{ teamSeasons: [
+      { playerSquadMembers: [{ personId: PERSON_PLAYER }], trainerTeamMembers: [] },
+    ] }]);
     const structural = await resolveTeamAudiencePersonIds(TENANT, [TEAM_SENIOREN]);
-    expect(structural).toEqual([PERSON_MICHAEL]);
+    expect(structural).toEqual([PERSON_PLAYER]);
   });
 });
 
@@ -146,7 +136,7 @@ describe("SCE-PEOPLE-TEAM-ONBOARDING-01B-R4C STATE C — membership inactive/rem
         {
           status: "INACTIVE",
           teamSeason: {
-            team: { id: TEAM_SENIOREN, name: "FC Allschwil Senioren 40+" },
+            team: { id: TEAM_SENIOREN, name: "Synthetic Senioren 40+" },
           },
         },
       ],
@@ -157,16 +147,16 @@ describe("SCE-PEOPLE-TEAM-ONBOARDING-01B-R4C STATE C — membership inactive/rem
 
     const metrics = buildTeamCockpitMetrics({
       team: teamDetailWithSquad([
-        { id: "psm-inactive", status: "INACTIVE", personId: PERSON_MICHAEL },
+        { id: "psm-inactive", status: "INACTIVE", personId: PERSON_PLAYER },
       ]),
       categoryLabels: { SENIOREN: "Senioren" },
       participationTypeLabels: { COMPETITION: "Wettkampfteam" },
     });
     expect(metrics.playerCount).toBe(0);
 
-    mocks.teamSeasonFindMany.mockResolvedValue([
+    mocks.teamFindMany.mockResolvedValue([{ teamSeasons: [
       { playerSquadMembers: [], trainerTeamMembers: [] },
-    ]);
+    ] }]);
     const structural = await resolveTeamAudiencePersonIds(TENANT, [TEAM_SENIOREN]);
     expect(structural).toEqual([]);
   });
