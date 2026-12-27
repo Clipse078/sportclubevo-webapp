@@ -59,6 +59,7 @@ export default async function PersonsPage() {
   }));
 
   const canCreate = Boolean(tenantId && (await resolveRequestAnyPermission(PERSON_CREATE_PERMISSIONS,tenantId)).kind === "granted");
+  const canAssign = Boolean(tenantId && (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_MANAGE],tenantId)).kind === "granted");
   let canDelete = false;
   if (tenantId) {
     const resolver = createEffectivePermissionResolver(prisma);
@@ -87,6 +88,7 @@ export default async function PersonsPage() {
             teams={teamOptions}
             activeSeason={activeSeason}
             canCreate={canCreate}
+            canAssign={canAssign}
             ctaOnly
           /></>
         }
@@ -98,6 +100,7 @@ export default async function PersonsPage() {
           activeSeason={activeSeason}
           canDelete={canDelete}
           canCreate={canCreate}
+          canAssign={canAssign}
         />
         <ConsentCampaignPanel persons={persons.filter(p=>p.isActive).map(p=>({id:p.id,name:p.name,imageUrl:p.imageUrl}))}/>
       </ListPagePattern>

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, UserPlus } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
-import { PERSON_FUNCTION_OPTIONS } from "@/lib/people/functions";
+import { PERSON_FUNCTION_OPTIONS, PERSON_FUNCTIONS } from "@/lib/people/functions";
 
 type OrgUnitOption = { id: string; name: string };
 type TeamOption = {
@@ -26,7 +26,10 @@ type PersonCreateSheetProps = {
   orgUnits: OrgUnitOption[];
   teams: TeamOption[];
   activeSeason: SeasonOption | null;
+  canAssign?: boolean;
 };
+
+type Recovery = { kind: "assignment"; personId: string } | { kind: "create" };
 
 export default function PersonCreateSheet({
   open,
@@ -34,6 +37,7 @@ export default function PersonCreateSheet({
   orgUnits,
   teams,
   activeSeason,
+  canAssign = false,
 }: PersonCreateSheetProps) {
   const router = useRouter();
 
@@ -50,6 +54,7 @@ export default function PersonCreateSheet({
   const [orgUnitId, setOrgUnitId] = useState("");
   const [teamId, setTeamId] = useState("");
   const [functionKey, setFunctionKey] = useState("");
+  const [customFunction, setCustomFunction] = useState("");
   const [seasonId, setSeasonId] = useState(activeSeason?.id ?? "");
 
   // Duplicate awareness
@@ -68,11 +73,15 @@ export default function PersonCreateSheet({
   // Form state
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [recovery, setRecovery] = useState<Recovery | null>(null);
+  const submitting = useRef(false);
+  const wasOpen = useRef(false);
+  const submitHasAssignment = canAssign && addAssignment;
 
   // Reset on open
   useEffect(() => {
     invalidateDuplicateCheck();
-    if (open) {
+    if (open && !wasOpen.current) {
       setFirstName("");
       setLastName("");
       setEmail("");
@@ -83,9 +92,12 @@ export default function PersonCreateSheet({
       setOrgUnitId("");
       setTeamId("");
       setFunctionKey("");
+      setCustomFunction("");
       setSeasonId(activeSeason?.id ?? "");
       setError(null);
+      setRecovery(null);
     }
+    wasOpen.current = open;
     return () => {
       duplicateRequest.current?.abort();
       duplicateRequest.current = null;
@@ -105,7 +117,7 @@ export default function PersonCreateSheet({
     const fn = firstName.trim();
     const ln = lastName.trim();
     invalidateDuplicateCheck();
-    if (!open || !fn || !ln) return;
+    if (!open || !fn || !ln || submitting.current || recovery) return;
 
     const request = new AbortController();
     duplicateRequest.current = request;
@@ -134,22 +146,46 @@ export default function PersonCreateSheet({
         setCheckingDuplicates(false);
       }
     }
-  }, [firstName, lastName, email, open, invalidateDuplicateCheck]);
+  }, [firstName, lastName, email, open, recovery, invalidateDuplicateCheck]);
+
+  function openProfile(personId: string) {
+    router.push(`/dashboard/persons/${encodeURIComponent(personId)}`);
+    router.refresh();
+    onClose();
+  }
+
+  function reviewDirectory() {
+    router.refresh();
+    onClose();
+  }
+
+  function handleClose() {
+    // A pending mutation cannot be cancelled by closing the sheet.
+    if (submitting.current) return;
+    if (recovery) reviewDirectory();
+    else onClose();
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting.current || recovery) return;
     setError(null);
 
     const fn = firstName.trim();
     const ln = lastName.trim();
     if (!fn) { setError("Vorname ist erforderlich."); return; }
     if (!ln) { setError("Nachname ist erforderlich."); return; }
-    if (addAssignment && !orgUnitId) { setError("Organisationseinheit ist erforderlich."); return; }
-    if (addAssignment && !functionKey) { setError("Funktion ist erforderlich."); return; }
+    if (submitHasAssignment && !orgUnitId) { setError("Organisationseinheit ist erforderlich."); return; }
+    if (submitHasAssignment && !functionKey) { setError("Funktion ist erforderlich."); return; }
+    if (submitHasAssignment && functionKey === PERSON_FUNCTIONS.OTHER && !customFunction.trim()) {
+      setError("Funktionsbezeichnung ist erforderlich."); return;
+    }
 
+    submitting.current = true;
+    invalidateDuplicateCheck();
     setLoading(true);
+    let personId: string | null = null;
     try {
-      // 1. Create person
       const createRes = await fetch("/api/people", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -164,36 +200,46 @@ export default function PersonCreateSheet({
       });
       const createData = await createRes.json().catch(() => ({}));
       if (!createRes.ok) {
-        setError(createData?.error ?? "Person konnte nicht erstellt werden.");
+        // Only known validation/auth rejections allow editing and submission again.
+        // Other responses might have arrived after the server persisted the person.
+        if ([400, 401, 403, 422].includes(createRes.status)) {
+          setError(typeof createData?.error === "string" ? createData.error : "Person konnte nicht erstellt werden.");
+        } else {
+          setRecovery({ kind: "create" });
+        }
         return;
       }
 
-      const personId: string = createData.person.id;
+      if (typeof createData?.person?.id !== "string" || !createData.person.id) {
+        setRecovery({ kind: "create" });
+        return;
+      }
+      const createdId: string = createData.person.id;
+      personId = createdId;
 
-      // 2. Create initial assignment if requested
-      if (addAssignment && orgUnitId && functionKey) {
-        const assignRes = await fetch(`/api/people/${personId}/assignments`, {
+      if (submitHasAssignment) {
+        const assignRes = await fetch(`/api/people/${encodeURIComponent(createdId)}/assignments`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             orgUnitId,
             teamId: teamId || null,
             functionKey,
+            customFunction: functionKey === PERSON_FUNCTIONS.OTHER ? customFunction.trim() : undefined,
             seasonId: seasonId || null,
           }),
         });
         if (!assignRes.ok) {
-          // Person was created; navigate anyway but warn
-          console.warn("Initial assignment failed");
+          setRecovery({ kind: "assignment", personId: createdId });
+          return;
         }
       }
-
-      router.push(`/dashboard/persons/${personId}`);
-      router.refresh();
-      onClose();
+      openProfile(createdId);
     } catch {
-      setError("Netzwerkfehler. Bitte erneut versuchen.");
+      // Never create a second person or repeat an uncertain assignment automatically.
+      setRecovery(personId ? { kind: "assignment", personId } : { kind: "create" });
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
@@ -201,29 +247,41 @@ export default function PersonCreateSheet({
   return (
     <Sheet
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title="Person hinzufügen"
-      description="Neuen Personendatensatz im Verein anlegen."
+      description={recovery ? undefined : "Neuen Personendatensatz im Verein anlegen."}
       footer={
         <div className="flex items-center justify-end gap-3">
-          <Button variant="secondary" type="button" onClick={onClose} disabled={loading}>
-            Abbrechen
-          </Button>
-          <Button
-            type="submit"
-            form="person-create-form"
-            loading={loading}
-          >
-            <UserPlus className="h-4 w-4" />
-            Person erstellen
-          </Button>
+          {recovery ? (
+            <Button type="button" onClick={recovery.kind === "assignment"
+              ? () => openProfile(recovery.personId)
+              : reviewDirectory}>
+              {recovery.kind === "assignment" ? "Person öffnen" : "Personenliste prüfen"}
+            </Button>
+          ) : <>
+            <Button variant="secondary" type="button" onClick={handleClose} disabled={loading}>
+              Abbrechen
+            </Button>
+            <Button type="submit" form="person-create-form" loading={loading}>
+              <UserPlus className="h-4 w-4" />
+              Person erstellen
+            </Button>
+          </>}
         </div>
       }
     >
-      <form id="person-create-form" onSubmit={handleSubmit} className="space-y-6 px-1">
+      {recovery ? (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-semibold">{recovery.kind === "assignment" ? "Person erstellt – Zuordnung prüfen" : "Speicherstatus unklar"}</p>
+          <p className="mt-1">{recovery.kind === "assignment"
+            ? "Die Person wurde gespeichert. Die Zuordnung konnte nicht bestätigt werden. Öffne das Profil und prüfe die Zuordnungen, bevor du eine weitere anlegst."
+            : "Die Speicherung konnte nicht bestätigt werden. Prüfe die Personenliste, bevor du die Person erneut erfasst."}</p>
+        </div>
+      ) : <form id="person-create-form" onSubmit={handleSubmit} className="px-1">
+        <fieldset disabled={loading} className="min-w-0 space-y-6">
         {/* Error */}
         {error ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
           </div>
         ) : null}
@@ -235,9 +293,10 @@ export default function PersonCreateSheet({
           </h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="fca-label block">Vorname *</label>
+              <label className="fca-label block" htmlFor="person-create-first">Vorname *</label>
               <input
                 type="text"
+                id="person-create-first"
                 value={firstName}
                 onChange={(e) => { setFirstName(e.target.value); invalidateDuplicateCheck(); }}
                 onBlur={checkDuplicates}
@@ -248,9 +307,10 @@ export default function PersonCreateSheet({
               />
             </div>
             <div>
-              <label className="fca-label block">Nachname *</label>
+              <label className="fca-label block" htmlFor="person-create-last">Nachname *</label>
               <input
                 type="text"
+                id="person-create-last"
                 value={lastName}
                 onChange={(e) => { setLastName(e.target.value); invalidateDuplicateCheck(); }}
                 onBlur={checkDuplicates}
@@ -311,9 +371,10 @@ export default function PersonCreateSheet({
           </h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="fca-label block">E-Mail</label>
+              <label className="fca-label block" htmlFor="person-create-email">E-Mail</label>
               <input
                 type="email"
+                id="person-create-email"
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); invalidateDuplicateCheck(); }}
                 onBlur={checkDuplicates}
@@ -323,9 +384,10 @@ export default function PersonCreateSheet({
               />
             </div>
             <div>
-              <label className="fca-label block">Telefon</label>
+              <label className="fca-label block" htmlFor="person-create-phone">Telefon</label>
               <input
                 type="tel"
+                id="person-create-phone"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+41 79 000 00 00"
@@ -334,9 +396,10 @@ export default function PersonCreateSheet({
               />
             </div>
             <div>
-              <label className="fca-label block">Geburtsdatum</label>
+              <label className="fca-label block" htmlFor="person-create-dob">Geburtsdatum</label>
               <input
                 type="date"
+                id="person-create-dob"
                 value={dateOfBirth}
                 onChange={(e) => setDateOfBirth(e.target.value)}
                 className="fca-input"
@@ -347,8 +410,9 @@ export default function PersonCreateSheet({
 
         {/* Notes */}
         <div>
-          <label className="fca-label block">Notizen</label>
+          <label className="fca-label block" htmlFor="person-create-notes">Notizen</label>
           <textarea
+            id="person-create-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
@@ -359,7 +423,7 @@ export default function PersonCreateSheet({
         </div>
 
         {/* Assignment toggle */}
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+        {canAssign && <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
           <label className="flex cursor-pointer items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-[var(--foreground)]">
@@ -375,11 +439,12 @@ export default function PersonCreateSheet({
             />
           </label>
 
-          {addAssignment ? (
+          {submitHasAssignment ? (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="fca-label block">Organisationseinheit *</label>
+                <label className="fca-label block" htmlFor="person-create-unit">Organisationseinheit *</label>
                 <select
+                  id="person-create-unit"
                   value={orgUnitId}
                   onChange={(e) => { setOrgUnitId(e.target.value); setTeamId(""); }}
                   className="fca-input"
@@ -392,8 +457,9 @@ export default function PersonCreateSheet({
                 </select>
               </div>
               <div>
-                <label className="fca-label block">Team</label>
+                <label className="fca-label block" htmlFor="person-create-team">Team</label>
                 <select
+                  id="person-create-team"
                   value={teamId}
                   onChange={(e) => setTeamId(e.target.value)}
                   className="fca-input"
@@ -408,10 +474,11 @@ export default function PersonCreateSheet({
                 </select>
               </div>
               <div>
-                <label className="fca-label block">Funktion *</label>
+                <label className="fca-label block" htmlFor="person-create-role">Funktion *</label>
                 <select
+                  id="person-create-role"
                   value={functionKey}
-                  onChange={(e) => setFunctionKey(e.target.value)}
+                  onChange={(e) => { setFunctionKey(e.target.value); setCustomFunction(""); }}
                   className="fca-input"
                   required
                 >
@@ -421,10 +488,19 @@ export default function PersonCreateSheet({
                   ))}
                 </select>
               </div>
+              {functionKey === PERSON_FUNCTIONS.OTHER && (
+                <div className="sm:col-span-2">
+                  <label className="fca-label block" htmlFor="person-create-function">Funktionsbezeichnung *</label>
+                  <input id="person-create-function" type="text" value={customFunction}
+                    onChange={(e) => setCustomFunction(e.target.value)} maxLength={80}
+                    required className="fca-input" />
+                </div>
+              )}
               {activeSeason ? (
                 <div className="sm:col-span-2">
-                  <label className="fca-label block">Saison</label>
+                  <label className="fca-label block" htmlFor="person-create-season">Saison</label>
                   <select
+                    id="person-create-season"
                     value={seasonId}
                     onChange={(e) => setSeasonId(e.target.value)}
                     className="fca-input"
@@ -436,8 +512,9 @@ export default function PersonCreateSheet({
               ) : null}
             </div>
           ) : null}
-        </div>
-      </form>
+        </div>}
+        </fieldset>
+      </form>}
     </Sheet>
   );
 }

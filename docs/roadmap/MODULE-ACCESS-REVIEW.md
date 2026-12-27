@@ -1059,3 +1059,8 @@ Detailed scenario and commitment approval routes retain dedicated permission and
 
 - Fixed a stale impersonation boundary: trusted start and refresh reauthorize the real actor and target in the pinned tenant, fail closed for revoked rights and ineligible targets, and require sign-in recovery for invalid ongoing delegation. Ordinary sessions and stored grants are unchanged. 64 focused unit/route tests and 2 real synthetic Prisma/PGlite tests passed; no hosted session exercised. The 08:00 starting head also passed 131/131 aggregate offline checks.
 - Hosted metadata at start: acceptance alias READY on b5b7dd80; live alias READY on 33972264. No SQL or deployment; cost and actual DB identity not proven.
+
+### 27 Dec 08:10 CET — person creation and assignment recovery
+
+- Dedicated assignment controls are exposed only for the existing live people.manage permission, not mere person-create authority. The optional custom function now has its required label; fields have accessible labels. Pending submits are serialized in the sheet; after a saved person but uncertain or rejected assignment, the only primary action opens the existing profile to check assignments. An uncertain create response requests a directory check, not a blind retry. Explicit validation/auth rejections permit correction. No authorization grant created or changed; true server-side create idempotency and a combined transaction remain future work.
+- 13 local component/directory tests, exact changed-scope TypeScript and lint passed. No hosted mutation, no end-user data.

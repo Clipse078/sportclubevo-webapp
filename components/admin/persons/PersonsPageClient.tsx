@@ -22,6 +22,7 @@ type PersonsPageClientProps = {
   activeSeason: SeasonOption | null;
   canDelete?: boolean;
   canCreate?: boolean;
+  canAssign?: boolean;
   /** When true, only render the CTA button (for headerActions slot). */
   ctaOnly?: boolean;
 };
@@ -33,6 +34,7 @@ export default function PersonsPageClient({
   activeSeason,
   canDelete = false,
   canCreate = false,
+  canAssign = false,
   ctaOnly = false,
 }: PersonsPageClientProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -55,6 +57,7 @@ export default function PersonsPageClient({
           orgUnits={orgUnits}
           teams={teams}
           activeSeason={activeSeason}
+          canAssign={canAssign}
         />
       </>
     );
@@ -75,6 +78,7 @@ export default function PersonsPageClient({
         orgUnits={orgUnits}
         teams={teams}
         activeSeason={activeSeason}
+        canAssign={canAssign}
       />}
     </>
   );
