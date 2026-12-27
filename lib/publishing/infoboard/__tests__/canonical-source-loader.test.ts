@@ -489,6 +489,60 @@ describe("MATCH / TOURNAMENT publication-policy metadata pass-through", () => {
     expect(decision).toEqual({ eligible: true, reason: "ELIGIBLE" });
   });
 
+  it("requires both permissions for team events while retaining separately authorised club events", async () => {
+    const match = (eventId: string, teamSeasonId: string | null) =>
+      matchItem({ id: "match:" + eventId, eventId, teamSeasonId });
+    const tournament = (eventId: string) => tournamentItem({ id: "tournament:" + eventId, eventId });
+    mocks.getWeekplannerDay.mockResolvedValue(makeDay([
+      match("ok", "season-a"),
+      match("private", "season-b"),
+      match("tournament-only", "season-c"),
+      match("unknown-owner-season", null),
+      tournament("legitimate-tournament"),
+      tournament("mismatched-canonical"),
+      tournament("club-wide"),
+    ]));
+    const policies = [
+      eventPolicyRow({ id: "ok", teamId: "team-a", seasonId: "scope-season" }),
+      eventPolicyRow({ id: "private", teamId: "team-b", seasonId: "scope-season" }),
+      eventPolicyRow({ id: "tournament-only", teamId: "team-c", seasonId: "scope-season" }),
+      eventPolicyRow({ id: "unknown-owner-season", teamId: "team-a" }),
+      eventPolicyRow({ id: "legitimate-tournament", teamSeasonId: "season-c", teamId: "compat-pointer", seasonId: "scope-season" }),
+      eventPolicyRow({ id: "mismatched-canonical", teamSeasonId: "season-a", seasonId: "other-season" }),
+      eventPolicyRow({ id: "club-wide" }),
+    ];
+    const lookup = vi.fn(async () => [
+      { id: "season-a", teamId: "team-a", seasonId: "scope-season", tournamentOnly: false },
+      { id: "season-c", teamId: "team-c", seasonId: "scope-season", tournamentOnly: true },
+    ]);
+    const load = createCanonicalInfoboardSourceLoader(makeDatabase(policies), lookup);
+
+    const events = await load({ tenantId: TENANT_A, dateFrom: DATE_FROM, dateTo: DATE_FROM });
+
+    expect(events.map(event => event.id)).toEqual([
+      "match:ok", "tournament:legitimate-tournament", "tournament:club-wide",
+    ]);
+    expect(lookup).toHaveBeenCalledExactlyOnceWith(TENANT_A, expect.arrayContaining([
+      { teamSeasonId: "season-b", teamId: "team-b", seasonId: "scope-season" },
+      { teamSeasonId: "season-c", teamId: null, seasonId: "scope-season" },
+    ]));
+  });
+
+  it("does not query team settings for an explicitly hidden event or for a club-wide event", async () => {
+    mocks.getWeekplannerDay.mockResolvedValue(makeDay([
+      matchItem({ teamSeasonId: "season-a" }), tournamentItem(),
+    ]));
+    const lookup = vi.fn();
+    const load = createCanonicalInfoboardSourceLoader(makeDatabase([
+      eventPolicyRow({ infoboardVisible: false }),
+      eventPolicyRow({ id: "event-2" }),
+    ]), lookup);
+    const events = await load({ tenantId: TENANT_A, dateFrom: DATE_FROM, dateTo: DATE_FROM });
+
+    expect(lookup).not.toHaveBeenCalled();
+    expect(events.map(event => event.infoboardVisible)).toEqual([false, true]);
+  });
+
   it("11b. VERANSTALTUNG weekplanner items are omitted from the canonical Infoboard loader feed", async () => {
     mocks.getWeekplannerDay.mockResolvedValue(makeDay([veranstaltungItem()], "2026-08-10"));
     const database = makeDatabase([

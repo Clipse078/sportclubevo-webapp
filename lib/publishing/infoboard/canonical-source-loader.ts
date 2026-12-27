@@ -44,7 +44,10 @@
  *     its active TeamSeason to allow the channel. The canonical session
  *     provides its operational status, including cancellation. Legacy
  *     Event(type=TRAINING) rows are never used.
- *   - MATCH / TOURNAMENT: infoboardVisible / websiteVisible /
+ *   - MATCH / TOURNAMENT: team-owned events also require the active team and
+ *     exact season's Infoboard permission. Tournament-only seasons suppress
+ *     team-owned matches. Club-wide events use their per-event authority.
+ *     infoboardVisible / websiteVisible /
  *     trainingsplanVisible / status / homeAway / organizerName /
  *     competitionLabel / meetingTime / resultLabel / intermediateResultLabel
  *     already live on the underlying Event row that Weekplanner itself
@@ -88,6 +91,7 @@
  *     new limitation introduced here.
  */
 
+import { filterInfoboardTeamEvents, readInfoboardEventTeamSeasons } from "./team-event-visibility";
 import type { Prisma } from "@prisma/client";
 import { WEEKPLANNER_DEFAULT_TIMEZONE, zonedDateKey, parseDayKey } from "@/lib/weekplanner/date";
 import { resolveTrainingDayWindow, resolveTrainingWeekWindow } from "@/lib/training/date-range";
@@ -119,6 +123,9 @@ import { resolveCanonicalPitchPresentationLabel } from "@/lib/publishing/present
 /** Publication-policy / display metadata for a canonical MATCH or TOURNAMENT (Event-backed). */
 export type CanonicalEventPolicyRow = {
   readonly id: string;
+  readonly teamId?: string | null;
+  readonly teamSeasonId?: string | null;
+  readonly seasonId?: string | null;
   readonly endAt: Date | null;
   readonly operationalEndAtOverride: Date | null;
   readonly status: string;
@@ -433,7 +440,7 @@ async function loadEventPolicyByEventId(
 
   const rows = await database.event.findMany({
     where: { tenantId, id: { in: eventIds } },
-    select: CANONICAL_EVENT_POLICY_SELECT,
+    select: { ...CANONICAL_EVENT_POLICY_SELECT, teamId: true, teamSeasonId: true, seasonId: true },
   });
   return new Map(rows.map((row) => [row.id, row]));
 }
@@ -898,6 +905,7 @@ function mapWeekplannerItem(
  */
 export function createCanonicalInfoboardSourceLoader(
   database: CanonicalInfoboardPolicyDatabase,
+  readEventTeamSeasons = readInfoboardEventTeamSeasons,
 ): PublicationEventLoader<Screen1SourceEvent> {
   return async function loadCanonicalInfoboardEvents(
     input: PublicationEventLoadInput,
@@ -916,13 +924,20 @@ export function createCanonicalInfoboardSourceLoader(
       loadTrainingPolicyBySessionId(database, input.tenantId, items),
     ]);
 
-    const eventPolicies = [...eventPolicyByEventId.values()];
+    const channelItems = await filterInfoboardTeamEvents(
+      input.tenantId, items, eventPolicyByEventId, readEventTeamSeasons,
+    );
+    const eventPolicies = channelItems.flatMap((item) => {
+      if (item.type !== "MATCH" && item.type !== "TOURNAMENT") return [];
+      const policy = eventPolicyByEventId.get(item.eventId);
+      return policy ? [policy] : [];
+    });
     const canonicalLogoByProviderClubId = await loadCanonicalClubLogoIndex(
       input.tenantId,
       collectProviderClubIdsFromEventPolicies(eventPolicies),
     );
 
-    const mapped = items.flatMap((item) => {
+    const mapped = channelItems.flatMap((item) => {
       const event = mapWeekplannerItem(item, {
         eventPolicyByEventId,
         trainingPolicyBySessionId,
