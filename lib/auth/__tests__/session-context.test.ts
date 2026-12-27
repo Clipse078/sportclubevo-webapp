@@ -109,7 +109,7 @@ describe("resolveTenantMembershipContext", () => {
     // The resolver relies on the DB ORDER BY joinedAt asc — verify it is requested.
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "user-1", isActive: true, tenant: { status: "ACTIVE" } },
+        where: { userId: "user-1", isActive: true, user: { isActive: true }, tenant: { status: "ACTIVE" } },
         orderBy: { joinedAt: "asc" },
       }),
     );
@@ -128,7 +128,7 @@ describe("resolveTenantMembershipContext", () => {
 
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "user-1", isActive: true, tenant: { status: "ACTIVE" } },
+        where: { userId: "user-1", isActive: true, user: { isActive: true }, tenant: { status: "ACTIVE" } },
       }),
     );
   });

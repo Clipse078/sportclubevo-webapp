@@ -27,7 +27,7 @@
  * the exact same rules).
  */
 
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 
 export type SessionTenantContext = {
@@ -48,7 +48,8 @@ export type SessionTenantContext = {
  * before any selection logic runs — an archived tenant simply does not
  * exist from this function's point of view.
  *
- * Selection rule for `activeTenantId`: the membership with the earliest
+ * Preserve a server-selected tenant only while its membership is active.
+ * Default selection rule for `activeTenantId`: the membership with the earliest
  * `joinedAt` is chosen as the default active tenant. This is a deterministic,
  * stable placeholder for true tenant-switching (not yet built — see
  * `availableTenants`, which already lists every tenant the user could switch
@@ -59,13 +60,14 @@ export type SessionTenantContext = {
 export async function resolveTenantMembershipContext(
   prisma: PrismaClient,
   userId: string,
+  preferredTenantId?: string | null,
 ): Promise<SessionTenantContext> {
   if (!userId) {
     return { activeTenantId: null, activeMembershipId: null, availableTenants: [] };
   }
 
   const memberships = await prisma.tenantMembership.findMany({
-    where: { userId, isActive: true, tenant: { status: "ACTIVE" } },
+    where: { userId, isActive: true, user: { isActive: true }, tenant: { status: "ACTIVE" } },
     orderBy: { joinedAt: "asc" },
     select: {
       id: true,
@@ -79,7 +81,7 @@ export async function resolveTenantMembershipContext(
     return { activeTenantId: null, activeMembershipId: null, availableTenants: [] };
   }
 
-  const active = memberships[0];
+  const active = memberships.find(m => m.tenant.id === preferredTenantId) ?? memberships[0];
 
   return {
     activeTenantId: active.tenant.id,
@@ -102,8 +104,8 @@ export async function resolveTenantMembershipContext(
  * visibility, module gating). It is NOT the authorization boundary — actual
  * access control goes through the resolver at request time via
  * requirePermission()/requireApiPermission() (see lib/permissions/require-*).
- * Like any JWT-cached value, it only refreshes at next sign-in or explicit
- * session update.
+ * JWT presentation is refreshed on sign-in, server-issued updates and a
+ * bounded authorization-context age; live resource guards remain authoritative.
  */
 export async function resolveSessionPermissionKeys(
   prisma: PrismaClient,
@@ -119,6 +121,39 @@ export async function resolveSessionPermissionKeys(
   });
 
   return Array.from(new Set([...platform, ...tenant])).sort();
+}
+
+/** Role names are presentation/role-key visibility only. Never flatten roles
+ * from another tenant, scoped assignments, or unassignable templates. */
+export function canonicalSessionRoleWhere(activeTenantId: string | null): Prisma.UserRoleWhereInput {
+  return {
+    orgUnitId: null,
+    scopeMode: null,
+    user: { isActive: true },
+    role: { isArchived: false, isTemplate: false },
+    OR: [
+      { tenantId: null, role: { scope: "PLATFORM", tenantId: null } },
+      ...(activeTenantId ? [{
+        tenantId: activeTenantId,
+        tenant: { status: "ACTIVE" as const },
+        user: { tenantMemberships: { some: { tenantId: activeTenantId, isActive: true } } },
+        role: { scope: "TENANT" as const, tenantId: activeTenantId },
+      }] : []),
+    ],
+  };
+}
+
+export async function resolveSessionRoleKeys(
+  prisma: PrismaClient,
+  userId: string,
+  activeTenantId: string | null,
+): Promise<string[]> {
+  if (!userId) return [];
+  const roles = await prisma.userRole.findMany({
+    where: { userId, ...canonicalSessionRoleWhere(activeTenantId) },
+    select: { role: { select: { key: true } } },
+  });
+  return Array.from(new Set(roles.map(row => row.role.key))).sort();
 }
 
 export type ResolvedSessionUserProfile = {
@@ -162,6 +197,7 @@ export async function resolveSessionUserForTenant(
       firstName: true,
       lastName: true,
       userRoles: {
+        where: canonicalSessionRoleWhere(tenantId),
         select: { role: { select: { key: true } } },
       },
       tenantMemberships: {
@@ -185,7 +221,7 @@ export async function resolveSessionUserForTenant(
     email: user.email,
     firstName: user.firstName,
     lastName: user.lastName,
-    roleKeys: Array.from(new Set(user.userRoles.map((userRole) => userRole.role.key))),
+    roleKeys: Array.from(new Set(user.userRoles.map((userRole) => userRole.role.key))).sort(),
     permissionKeys,
     activeTenantId: tenantId,
     activeMembershipId: user.tenantMemberships[0].id,

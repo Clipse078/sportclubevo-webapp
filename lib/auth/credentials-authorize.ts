@@ -14,6 +14,7 @@ import {
 } from "@/lib/security/security-events";
 import {
   resolveSessionPermissionKeys,
+  resolveSessionRoleKeys,
   resolveTenantMembershipContext,
 } from "@/lib/auth/session-context";
 import type { SessionUserShape } from "@/lib/auth/trusted-session-state";
@@ -92,17 +93,10 @@ export async function authorizeCredentialsUser(
 
   try {
     tenantContext = await resolveTenantMembershipContext(prisma, user.id);
-    permissionKeys = await resolveSessionPermissionKeys(
-      prisma,
-      user.id,
-      tenantContext.activeTenantId,
-    );
-
-    const userRoles = await prisma.userRole.findMany({
-      where: { userId: user.id },
-      select: { role: { select: { key: true } } },
-    });
-    roleKeys = Array.from(new Set(userRoles.map((ur) => ur.role.key)));
+    [permissionKeys, roleKeys] = await Promise.all([
+      resolveSessionPermissionKeys(prisma, user.id, tenantContext.activeTenantId),
+      resolveSessionRoleKeys(prisma, user.id, tenantContext.activeTenantId),
+    ]);
   } catch (sessionErr) {
     console.error(
       "[auth] authorize: session-context build failed — tenant/permission/role query threw",

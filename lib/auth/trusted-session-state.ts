@@ -3,6 +3,7 @@ import type { PrismaClient } from "@prisma/client";
 import type { JWT } from "next-auth/jwt";
 import {
   resolveSessionPermissionKeys,
+  resolveSessionRoleKeys,
   resolveSessionUserForTenant,
   resolveTenantMembershipContext,
 } from "@/lib/auth/session-context";
@@ -36,7 +37,10 @@ type PendingIntent = {
 
 const TRUSTED_UPDATE_FIELD = "__sceTrustedSessionUpdate";
 const INTENT_TTL_MS = 30_000;
-const AUTHORIZATION_CONTEXT_VERSION = 1;
+export const AUTHORIZATION_CONTEXT_VERSION = 2;
+// Cached JWT fields guide presentation, not authorization. Existing live server
+// checks still apply immediately, even during this bounded age.
+export const AUTHORIZATION_CONTEXT_MAX_AGE_MS = 60_000;
 const pendingIntents = new Map<string, PendingIntent>();
 
 type ActorSecurityState = {
@@ -166,6 +170,7 @@ function trustedCapabilityFromSession(session: unknown): unknown {
 export async function loadLiveSessionUser(
   prisma: PrismaClient,
   userId: string,
+  preferredTenantId?: string | null,
 ): Promise<SessionUserShape | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -175,27 +180,23 @@ export async function loadLiveSessionUser(
       firstName: true,
       lastName: true,
       isActive: true,
-      userRoles: {
-        select: { role: { select: { key: true } } },
-      },
     },
   });
 
   if (!user?.isActive) return null;
 
-  const tenantContext = await resolveTenantMembershipContext(prisma, user.id);
-  const permissionKeys = await resolveSessionPermissionKeys(
-    prisma,
-    user.id,
-    tenantContext.activeTenantId,
-  );
+  const tenantContext = await resolveTenantMembershipContext(prisma, user.id, preferredTenantId);
+  const [permissionKeys, roleKeys] = await Promise.all([
+    resolveSessionPermissionKeys(prisma, user.id, tenantContext.activeTenantId),
+    resolveSessionRoleKeys(prisma, user.id, tenantContext.activeTenantId),
+  ]);
 
   return {
     id: user.id,
     email: user.email,
     firstName: user.firstName,
     lastName: user.lastName,
-    roleKeys: Array.from(new Set(user.userRoles.map((userRole) => userRole.role.key))),
+    roleKeys,
     permissionKeys,
     isImpersonating: false,
     effectiveUserId: user.id,
@@ -271,6 +272,7 @@ export async function applyTrustedJwtState(
       `${loginUser.firstName} ${loginUser.lastName}`.trim() || loginUser.email;
     applyEffectiveUserState(token, loginUser, false);
     token.authorizationContextVersion = AUTHORIZATION_CONTEXT_VERSION;
+    token.authorizationContextRefreshedAt = Date.now();
     return token;
   }
 
@@ -306,22 +308,18 @@ export async function applyTrustedJwtState(
   if (
     token.authorizationContextVersion !== AUTHORIZATION_CONTEXT_VERSION
   ) {
-    const actor = await loadLiveSessionUser(prisma, canonicalActorUserId);
-    if (!actor) {
-      token.id = "";
-      token.effectiveUserId = "";
-      token.roleKeys = [];
-      token.permissionKeys = [];
-      token.isImpersonating = false;
-      token.activeTenantId = null;
-      token.activeMembershipId = null;
-      token.availableTenants = [];
-      return token;
-    }
+    // Version 1 established the trusted update boundary. Preserve its normal
+    // selected tenant only if it is still a live membership; older untrusted
+    // context and previous impersonation are rebuilt from the actor alone.
+    const preferred = token.authorizationContextVersion === 1 && !token.isImpersonating
+      ? token.activeTenantId : undefined;
+    const actor = await loadLiveSessionUser(prisma, canonicalActorUserId, preferred);
+    if (!actor) return null;
     token.actorEmail = actor.email;
     token.actorName = `${actor.firstName} ${actor.lastName}`.trim() || actor.email;
     applyEffectiveUserState(token, actor, false);
     token.authorizationContextVersion = AUTHORIZATION_CONTEXT_VERSION;
+    token.authorizationContextRefreshedAt = Date.now();
   }
 
   if (trigger === "update" && canonicalActorUserId) {
@@ -365,11 +363,12 @@ export async function applyTrustedJwtState(
       if (intent.kind === "stop-impersonation") {
         if (!token.isImpersonating) return token;
         const actor = await loadLiveSessionUser(prisma, canonicalActorUserId);
-        if (!actor) return token;
+        if (!actor) return null;
         token.actorEmail = actor.email;
         token.actorName =
           `${actor.firstName} ${actor.lastName}`.trim() || actor.email;
         applyEffectiveUserState(token, actor, false);
+        token.authorizationContextRefreshedAt = Date.now();
         return token;
       }
 
@@ -391,7 +390,7 @@ export async function applyTrustedJwtState(
                 pinnedTenantId,
               )
             : null;
-        if (!liveEffective) return token;
+        if (!liveEffective) return null;
         token.id = liveEffective.id;
         token.email = liveEffective.email;
         token.firstName = liveEffective.firstName;
@@ -404,14 +403,15 @@ export async function applyTrustedJwtState(
         return token;
       }
 
-      const effectiveUser = await loadLiveSessionUser(prisma, effectiveUserId);
-      if (!effectiveUser) return token;
+      const effectiveUser = await loadLiveSessionUser(prisma, canonicalActorUserId, token.activeTenantId);
+      if (!effectiveUser) return null;
 
       token.actorEmail = effectiveUser.email;
       token.actorName =
         `${effectiveUser.firstName} ${effectiveUser.lastName}`.trim() ||
         effectiveUser.email;
       applyEffectiveUserState(token, effectiveUser, false);
+      token.authorizationContextRefreshedAt = Date.now();
       return token;
     }
   }
@@ -441,6 +441,18 @@ export async function applyTrustedJwtState(
     token.effectiveUserId = liveEffective.id;
     token.activeTenantId = pinnedTenantId;
     token.activeMembershipId = liveEffective.activeMembershipId;
+  } else {
+    const now = Date.now();
+    const refreshedAt = token.authorizationContextRefreshedAt;
+    if (typeof refreshedAt !== "number" || !Number.isFinite(refreshedAt) ||
+        refreshedAt > now || now - refreshedAt >= AUTHORIZATION_CONTEXT_MAX_AGE_MS) {
+      const actor = await loadLiveSessionUser(prisma, canonicalActorUserId, token.activeTenantId);
+      if (!actor) return null;
+      token.actorEmail = actor.email;
+      token.actorName = `${actor.firstName} ${actor.lastName}`.trim() || actor.email;
+      applyEffectiveUserState(token, actor, false);
+      token.authorizationContextRefreshedAt = now;
+    }
   }
 
   return token;

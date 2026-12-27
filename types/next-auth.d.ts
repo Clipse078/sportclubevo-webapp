@@ -67,6 +67,8 @@ declare module "next-auth/jwt" {
     actorName?: string;
     effectiveUserId?: string;
     authorizationContextVersion?: number;
+    /** Server-only timestamp for the presentation snapshot, not login time. */
+    authorizationContextRefreshedAt?: number;
     /**
      * Original credential authentication time in epoch milliseconds.
      * Server-issued and intentionally omitted from the browser Session.

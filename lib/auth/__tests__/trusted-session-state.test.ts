@@ -5,6 +5,7 @@ import type { JWT } from "next-auth/jwt";
 const mocks = vi.hoisted(() => ({
   resolveTenantMembershipContext: vi.fn(),
   resolveSessionPermissionKeys: vi.fn(),
+  resolveSessionRoleKeys: vi.fn(),
   resolveSessionUserForTenant: vi.fn(),
   userFindUnique: vi.fn(),
   userFindFirst: vi.fn(),
@@ -13,11 +14,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth/session-context", () => ({
   resolveTenantMembershipContext: mocks.resolveTenantMembershipContext,
   resolveSessionPermissionKeys: mocks.resolveSessionPermissionKeys,
+  resolveSessionRoleKeys: mocks.resolveSessionRoleKeys,
   resolveSessionUserForTenant: mocks.resolveSessionUserForTenant,
 }));
 
 import {
   applyTokenToSessionUser,
+  AUTHORIZATION_CONTEXT_VERSION,
+  AUTHORIZATION_CONTEXT_MAX_AGE_MS,
   applyTrustedJwtState,
   issueTrustedSessionUpdateIntent,
   trustedUpdatePayload,
@@ -47,7 +51,8 @@ const actorToken: JWT = {
   activeTenantId: "tenant-a",
   activeMembershipId: "membership-a",
   availableTenants: [{ id: "tenant-a", key: "a", name: "Tenant A" }],
-  authorizationContextVersion: 1,
+  authorizationContextVersion: AUTHORIZATION_CONTEXT_VERSION,
+  authorizationContextRefreshedAt: Date.now(),
 };
 
 function cloneToken(token: JWT = actorToken): JWT {
@@ -81,6 +86,7 @@ beforeEach(() => {
   mocks.resolveSessionPermissionKeys.mockImplementation(
     async (_prisma: unknown, userId: string) => [`permission:${userId}`],
   );
+  mocks.resolveSessionRoleKeys.mockResolvedValue(["member"]);
   mocks.resolveSessionUserForTenant.mockImplementation(
     async (_prisma: unknown, userId: string, tenantId: string) => {
       if (userId === "target-1" && tenantId === "tenant-a") {
@@ -207,7 +213,7 @@ describe("generic client session update trust boundary", () => {
       isImpersonating: false,
       activeTenantId: "tenant-actor-1",
       permissionKeys: ["permission:actor-1"],
-      authorizationContextVersion: 1,
+      authorizationContextVersion: AUTHORIZATION_CONTEXT_VERSION,
     });
   });
 });
@@ -240,7 +246,7 @@ describe("trusted login, session, and refresh behavior", () => {
       actorUserId: "actor-1",
       effectiveUserId: "actor-1",
       isImpersonating: false,
-      authorizationContextVersion: 1,
+      authorizationContextVersion: AUTHORIZATION_CONTEXT_VERSION,
     });
   });
 
@@ -698,5 +704,42 @@ describe("trusted impersonation lifecycle", () => {
       activeTenantId: "tenant-actor-1",
       permissionKeys: ["permission:actor-1"],
     });
+  });
+});
+
+describe("bounded authorization snapshot refresh", () => {
+  it("refreshes old role and permission keys from the immutable actor, not client input", async () => {
+    const token = cloneToken({
+      ...actorToken,
+      authorizationContextRefreshedAt: Date.now() - AUTHORIZATION_CONTEXT_MAX_AGE_MS,
+      roleKeys: ["super_admin"],
+      permissionKeys: ["teams.manage"],
+    });
+    mocks.resolveSessionRoleKeys.mockResolvedValueOnce(["member"]);
+    mocks.resolveSessionPermissionKeys.mockResolvedValueOnce(["teams.view"]);
+    await applyTrustedJwtState({ token, trigger: "update", session: { user: { roleKeys: ["super_admin"], permissionKeys: ["*"], activeTenantId: "foreign" } } }, prisma);
+    expect(token.roleKeys).toEqual(["member"]);
+    expect(token.permissionKeys).toEqual(["teams.view"]);
+    expect(token.authenticatedAt).toBe(actorToken.authenticatedAt);
+    expect(token.authorizationContextRefreshedAt).toBeGreaterThan(Date.now() - AUTHORIZATION_CONTEXT_MAX_AGE_MS);
+    expect(mocks.resolveTenantMembershipContext).toHaveBeenCalledWith(prisma, "actor-1", "tenant-a");
+    expect(mocks.resolveSessionRoleKeys).toHaveBeenCalledWith(prisma, "actor-1", "tenant-actor-1");
+  });
+
+  it("keeps fresh JWT presentation without re-querying the whole profile", async () => {
+    const token = cloneToken({ ...actorToken, authorizationContextRefreshedAt: Date.now() });
+    await applyTrustedJwtState({ token }, prisma);
+    expect(mocks.userFindUnique).toHaveBeenCalledTimes(1); // existing actor security check
+    expect(mocks.resolveSessionRoleKeys).not.toHaveBeenCalled();
+    expect(mocks.resolveSessionPermissionKeys).not.toHaveBeenCalled();
+  });
+
+  it("rebuilds prior-version tokens even if their cached role snapshot looks fresh", async () => {
+    const token = cloneToken({ ...actorToken, authorizationContextVersion: 1, roleKeys: ["super_admin"] });
+    await applyTrustedJwtState({ token }, prisma);
+    expect(token.authorizationContextVersion).toBe(AUTHORIZATION_CONTEXT_VERSION);
+    expect(mocks.resolveTenantMembershipContext).toHaveBeenCalledWith(prisma, "actor-1", "tenant-a");
+    expect(token.roleKeys).toEqual(["member"]);
+    expect(token.authenticatedAt).toBe(actorToken.authenticatedAt);
   });
 });
