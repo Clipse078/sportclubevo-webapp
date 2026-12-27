@@ -50,6 +50,26 @@ beforeEach(() => {
 });
 
 describe("updateTeamSeasonPublication", () => {
+  it("disables standings for one season without changing other settings", async () => {
+    findFirst.mockResolvedValueOnce({ ...teamSeason(), standingsEnabled: true } as never);
+    update.mockResolvedValueOnce({ standingsEnabled: false } as never);
+    const result = await updateTeamSeasonPublication({
+      tenantId: "tenant-a",
+      teamId: "team-a",
+      teamSeasonId: "season-a",
+      standingsEnabled: false,
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      before: { standingsEnabled: true },
+      publication: { standingsEnabled: false },
+    });
+    expect(update).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      where: { id: "season-a", teamId: "team-a", team: { tenantId: "tenant-a" } },
+      data: { standingsEnabled: false },
+    }));
+  });
   it("persists showNextMatch independently and leaves unrelated fields untouched", async () => {
     const result = await updateTeamSeasonPublication({
       tenantId: "tenant-a",
@@ -69,6 +89,7 @@ describe("updateTeamSeasonPublication", () => {
       select: {
         showNextMatch: true,
         showNextTournament: true,
+        standingsEnabled: true,
         squadWebsiteVisible: true,
         trainerTeamWebsiteVisible: true,
         trainingWebsiteVisible: true,
@@ -93,6 +114,7 @@ describe("updateTeamSeasonPublication", () => {
     update.mockResolvedValueOnce({
       showNextMatch: false,
       showNextTournament: true,
+      standingsEnabled: true,
       squadWebsiteVisible: true,
       trainerTeamWebsiteVisible: true,
       trainingWebsiteVisible: true,
@@ -120,6 +142,7 @@ describe("updateTeamSeasonPublication", () => {
       select: {
         showNextMatch: true,
         showNextTournament: true,
+        standingsEnabled: true,
         squadWebsiteVisible: true,
         trainerTeamWebsiteVisible: true,
         trainingWebsiteVisible: true,
@@ -129,6 +152,7 @@ describe("updateTeamSeasonPublication", () => {
       expect(result.publication).toEqual({
         showNextMatch: false,
         showNextTournament: true,
+        standingsEnabled: true,
         squadWebsiteVisible: true,
         trainerTeamWebsiteVisible: true,
         trainingWebsiteVisible: true,

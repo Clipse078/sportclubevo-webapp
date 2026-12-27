@@ -3064,6 +3064,8 @@ model TeamSeason {
   trainingWebsiteVisible    Boolean           @default(true)
   showNextMatch             Boolean           @default(true)
   showNextTournament        Boolean           @default(false)
+  /// A season may suppress league standings even with a valid provider mapping.
+  standingsEnabled          Boolean           @default(true)
   createdAt                 DateTime          @default(now())
   updatedAt                 DateTime          @updatedAt
 

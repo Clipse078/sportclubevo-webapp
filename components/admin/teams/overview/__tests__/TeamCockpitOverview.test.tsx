@@ -292,6 +292,22 @@ describe("TEAM-COCKPIT-PREMIUM-01E — sporting snapshot", () => {
     expect(screen.getByText("JA Promo")).toBeInTheDocument();
   });
 
+  it("hides the standings panel even if rows are present when the setting is off", () => {
+    render(
+      <TeamSportingSnapshot
+        teamId={TEAM_ID}
+        nextMatch={null}
+        latestResult={null}
+        standings={STANDINGS}
+        showStandings={false}
+        formatConfig={FORMAT_CONFIG}
+      />,
+    );
+
+    expect(screen.queryByText("Rangliste")).not.toBeInTheDocument();
+    expect(screen.getByTestId("team-latest-result-empty")).toBeVisible();
+  });
+
   it("F. renders standings unavailable state", () => {
     render(
       <TeamSportingSnapshot

@@ -48,6 +48,19 @@ describe("getPublicTeams — hasStandings", () => {
     mocks.teamExternalMappingFindMany.mockResolvedValue([]);
   });
 
+  it("skips the mapping query when every selected season disables standings", async () => {
+    const team = makeTeamRow();
+    mocks.teamFindMany.mockResolvedValue([
+      { ...team, teamSeasons: [{ ...team.teamSeasons[0], standingsEnabled: false }] },
+    ]);
+
+    const teams = await getPublicTeams({ tenantId: TENANT_ID });
+
+    expect(teams[0]?.hasStandings).toBe(false);
+    expect(teams[0]).not.toHaveProperty("_standingsEnabled");
+    expect(mocks.teamExternalMappingFindMany).not.toHaveBeenCalled();
+  });
+
   it("exposes hasStandings=true for standings-capable TeamSeasons", async () => {
     mocks.teamFindMany.mockResolvedValue([makeTeamRow()]);
     mocks.teamExternalMappingFindMany.mockResolvedValue([

@@ -14,6 +14,9 @@ export default async function TeamRanglistePage({ params }: Props) {
   const activeSeason =
     team.teamSeasons.find((entry) => entry.id === team.currentTeamSeasonId) ?? null;
   const hasProviderMapping = team.currentSeasonSfvMapping != null;
+  if (!activeSeason || activeSeason.standingsEnabled === false || !hasProviderMapping) {
+    return <TeamStandingsView standings={null} hasProviderMapping={false} />;
+  }
 
   const tenantClubCrestUrl = await getTenantClubCrestUrlCached(tenantId);
 

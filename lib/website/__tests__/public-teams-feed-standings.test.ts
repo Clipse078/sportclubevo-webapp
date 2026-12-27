@@ -176,6 +176,22 @@ describe("getPublicTeamDetail — standings", () => {
     });
   });
 
+  it("does not resolve or enrich standings when the selected season disables them", async () => {
+    const baseline = await mocks.teamFindFirst();
+    mocks.teamFindFirst.mockResolvedValueOnce({
+      ...baseline,
+      teamSeasons: [{ ...baseline.teamSeasons[0], standingsEnabled: false }],
+    });
+
+    const detail = await getPublicTeamDetail({ tenantId: TENANT_ID, slug: "e1" });
+
+    expect(detail?.standings).toBeNull();
+    expect(detail?.nextMatches).toEqual([]);
+    expect(detail?.results).toEqual([]);
+    expect(mocks.resolveStandingsForTeamSeason).not.toHaveBeenCalled();
+    expect(mocks.buildStandingsClubEnrichmentByProviderTeamId).not.toHaveBeenCalled();
+  });
+
   it("returns standings null when no mapping exists", async () => {
     mocks.resolveStandingsForTeamSeason.mockResolvedValue(null);
 

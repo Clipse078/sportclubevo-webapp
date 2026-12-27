@@ -26,6 +26,7 @@ import {
 export type TeamSeasonStandingsCapabilityInput = {
   readonly teamSeasonId: string;
   readonly seasonKey: string;
+  readonly standingsEnabled?: boolean;
 };
 
 /**
@@ -40,7 +41,7 @@ export function resolveTeamSeasonHasStandings(
   mapping: EffectiveTeamStandingsMappingRecord | null | undefined,
   input: TeamSeasonStandingsCapabilityInput,
 ): boolean {
-  return isEffectiveMappingStandingsCapable(
+  return input.standingsEnabled !== false && isEffectiveMappingStandingsCapable(
     resolveEffectiveTeamStandingsMapping(mapping, input),
   );
 }
@@ -50,10 +51,13 @@ export function resolveTeamSeasonHasStandings(
  * One DB query for all TeamSeason ids — no live standings fan-out.
  */
 export async function loadTeamSeasonHasStandingsForList(
-  input: LoadCurrentSeasonSfvMappingsForListInput,
+  input: Omit<LoadCurrentSeasonSfvMappingsForListInput, "entries"> & {
+    entries: TeamSeasonStandingsCapabilityInput[];
+  },
 ): Promise<Map<string, boolean>> {
-  const teamSeasonIds = input.entries.map((entry) => entry.teamSeasonId);
-  const result = new Map<string, boolean>();
+  const eligibleEntries = input.entries.filter(entry => entry.standingsEnabled !== false);
+  const teamSeasonIds = eligibleEntries.map(entry => entry.teamSeasonId);
+  const result = new Map(input.entries.map(entry => [entry.teamSeasonId, false]));
 
   if (teamSeasonIds.length === 0) {
     return result;
@@ -78,16 +82,9 @@ export async function loadTeamSeasonHasStandingsForList(
       .map((mapping) => [mapping.teamSeasonId, mapping]),
   );
 
-  for (const entry of input.entries) {
-    const mapping = resolveEffectiveTeamStandingsMapping(
-      mappingsByTeamSeasonId.get(entry.teamSeasonId) ?? null,
-      {
-        teamSeasonId: entry.teamSeasonId,
-        seasonKey: entry.seasonKey,
-      },
-    );
-
-    result.set(entry.teamSeasonId, isEffectiveMappingStandingsCapable(mapping));
+  for (const entry of eligibleEntries) {
+    const mapping = mappingsByTeamSeasonId.get(entry.teamSeasonId);
+    result.set(entry.teamSeasonId, resolveTeamSeasonHasStandings(mapping, entry));
   }
 
   return result;

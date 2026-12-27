@@ -82,6 +82,7 @@ type Props = {
     seasonName: string;
     showNextMatch: boolean;
     showNextTournament: boolean;
+    standingsEnabled?: boolean;
     squadWebsiteVisible: boolean;
     trainerTeamWebsiteVisible: boolean;
     trainingWebsiteVisible: boolean;
@@ -138,6 +139,7 @@ function FormSection({
 type PublicationValues = {
   showNextMatch: boolean;
   showNextTournament: boolean;
+  standingsEnabled: boolean;
   squadWebsiteVisible: boolean;
   trainerTeamWebsiteVisible: boolean;
   trainingWebsiteVisible: boolean;
@@ -155,6 +157,7 @@ function getPublicationValues(
       typeof publication?.showNextTournament === "boolean"
         ? publication.showNextTournament
         : false,
+    standingsEnabled: publication?.standingsEnabled !== false,
     squadWebsiteVisible:
       typeof publication?.squadWebsiteVisible === "boolean"
         ? publication.squadWebsiteVisible
@@ -181,6 +184,7 @@ function parseSavedPublication(
   if (
     typeof record.showNextMatch !== "boolean" ||
     typeof record.showNextTournament !== "boolean" ||
+    typeof record.standingsEnabled !== "boolean" ||
     typeof record.squadWebsiteVisible !== "boolean" ||
     typeof record.trainerTeamWebsiteVisible !== "boolean" ||
     typeof record.trainingWebsiteVisible !== "boolean"
@@ -191,6 +195,7 @@ function parseSavedPublication(
   return {
     showNextMatch: record.showNextMatch,
     showNextTournament: record.showNextTournament,
+    standingsEnabled: record.standingsEnabled,
     squadWebsiteVisible: record.squadWebsiteVisible,
     trainerTeamWebsiteVisible: record.trainerTeamWebsiteVisible,
     trainingWebsiteVisible: record.trainingWebsiteVisible,
@@ -236,6 +241,7 @@ export default function TeamSettingsCard({
 
   const canonicalShowNextMatch = currentSeasonPublication?.showNextMatch;
   const canonicalShowNextTournament = currentSeasonPublication?.showNextTournament;
+  const canonicalStandingsEnabled = currentSeasonPublication?.standingsEnabled;
   const canonicalSquadWebsiteVisible = currentSeasonPublication?.squadWebsiteVisible;
   const canonicalTrainerTeamWebsiteVisible =
     currentSeasonPublication?.trainerTeamWebsiteVisible;
@@ -252,6 +258,7 @@ export default function TeamSettingsCard({
     currentTeamSeasonId,
     canonicalShowNextMatch,
     canonicalShowNextTournament,
+    canonicalStandingsEnabled,
     canonicalSquadWebsiteVisible,
     canonicalTrainerTeamWebsiteVisible,
     canonicalTrainingWebsiteVisible,
@@ -377,12 +384,7 @@ export default function TeamSettingsCard({
   }
 
   function updatePublicationField(
-    field:
-      | "showNextMatch"
-      | "showNextTournament"
-      | "squadWebsiteVisible"
-      | "trainerTeamWebsiteVisible"
-      | "trainingWebsiteVisible",
+    field: keyof PublicationValues,
     nextValue: boolean,
   ) {
     if (!canManage || !currentSeasonPublication) {
@@ -461,13 +463,7 @@ export default function TeamSettingsCard({
       }
 
       if (isPublicationDirty && currentTeamSeasonId && currentSeasonPublication) {
-        const publicationBody: {
-          showNextMatch?: boolean;
-          showNextTournament?: boolean;
-          squadWebsiteVisible?: boolean;
-          trainerTeamWebsiteVisible?: boolean;
-          trainingWebsiteVisible?: boolean;
-        } = {};
+        const publicationBody: Partial<PublicationValues> = {};
 
         if (publicationDraft.showNextMatch !== publicationBaseline.showNextMatch) {
           publicationBody.showNextMatch = publicationDraft.showNextMatch;
@@ -477,6 +473,9 @@ export default function TeamSettingsCard({
           publicationBaseline.showNextTournament
         ) {
           publicationBody.showNextTournament = publicationDraft.showNextTournament;
+        }
+        if (isStandingsDirty) {
+          publicationBody.standingsEnabled = publicationDraft.standingsEnabled;
         }
         if (
           publicationDraft.squadWebsiteVisible !==
@@ -516,10 +515,15 @@ export default function TeamSettingsCard({
           );
         }
 
+        const confirmedPublication = parseSavedPublication(publicationData?.publication);
+        if (isStandingsDirty && confirmedPublication?.standingsEnabled !== publicationDraft.standingsEnabled) {
+          throw new Error("Die Ranglisten-Einstellung wurde nicht bestätigt. Bitte erneut versuchen.");
+        }
         const savedPublication: PublicationValues =
-          parseSavedPublication(publicationData?.publication) ?? {
+          confirmedPublication ?? {
             showNextMatch: publicationDraft.showNextMatch,
             showNextTournament: publicationDraft.showNextTournament,
+            standingsEnabled: publicationDraft.standingsEnabled,
             squadWebsiteVisible: publicationDraft.squadWebsiteVisible,
             trainerTeamWebsiteVisible: publicationDraft.trainerTeamWebsiteVisible,
             trainingWebsiteVisible: publicationDraft.trainingWebsiteVisible,
@@ -532,7 +536,9 @@ export default function TeamSettingsCard({
       router.refresh();
       setMessage(
         isPublicationDirty && !isTeamDirty
-          ? "Website-Veröffentlichung wurde gespeichert."
+          ? isStandingsDirty
+            ? "Saisoneinstellungen wurden gespeichert."
+            : "Website-Veröffentlichung wurde gespeichert."
           : "Team erfolgreich gespeichert.",
       );
     } catch (err) {
@@ -556,10 +562,12 @@ export default function TeamSettingsCard({
     form.genderGroup !== team.genderGroup ||
     form.sortOrder !== team.sortOrder;
 
+  const isStandingsDirty = publicationDraft.standingsEnabled !== publicationBaseline.standingsEnabled;
   const isPublicationDirty =
     currentSeasonPublication !== null &&
     (publicationDraft.showNextMatch !== publicationBaseline.showNextMatch ||
       publicationDraft.showNextTournament !== publicationBaseline.showNextTournament ||
+      isStandingsDirty ||
       publicationDraft.squadWebsiteVisible !== publicationBaseline.squadWebsiteVisible ||
       publicationDraft.trainerTeamWebsiteVisible !==
         publicationBaseline.trainerTeamWebsiteVisible ||
@@ -902,6 +910,23 @@ export default function TeamSettingsCard({
             )}
           </div>
         </FormSection>
+
+        {currentSeasonPublication && (
+          <FormSection title="Sportangebot" description={currentSeasonPublication.seasonName}>
+            <div className="space-y-2 md:col-span-2">
+              <SwitchToggle
+                id="standings-enabled"
+                label="Rangliste zulassen"
+                checked={publicationDraft.standingsEnabled}
+                onChange={(checked) => updatePublicationField("standingsEnabled", checked)}
+                disabled={!canManage || submitting}
+              />
+              <p className="text-xs text-[var(--muted)]">
+                Gilt für das Team-Cockpit und die Teamseite. Eine Rangliste ist nur mit einem passenden Liga-Datenanbieter verfügbar.
+              </p>
+            </div>
+          </FormSection>
+        )}
 
         <FormSection
           title="Website-Veröffentlichung"

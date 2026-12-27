@@ -58,6 +58,7 @@ type Team = {
     seasonName: string;
     showNextMatch: boolean;
     showNextTournament: boolean;
+    standingsEnabled?: boolean;
     squadWebsiteVisible: boolean;
     trainerTeamWebsiteVisible: boolean;
     trainingWebsiteVisible: boolean;
@@ -120,6 +121,7 @@ export default function TeamOverviewSettingsSection({
   function handlePublicationSaved(publication: {
     showNextMatch: boolean;
     showNextTournament: boolean;
+    standingsEnabled: boolean;
     squadWebsiteVisible: boolean;
     trainerTeamWebsiteVisible: boolean;
     trainingWebsiteVisible: boolean;
@@ -132,6 +134,7 @@ export default function TeamOverviewSettingsSection({
               ...current.currentSeasonPublication,
               showNextMatch: publication.showNextMatch,
               showNextTournament: publication.showNextTournament,
+              standingsEnabled: publication.standingsEnabled,
               squadWebsiteVisible: publication.squadWebsiteVisible,
               trainerTeamWebsiteVisible: publication.trainerTeamWebsiteVisible,
               trainingWebsiteVisible: publication.trainingWebsiteVisible,

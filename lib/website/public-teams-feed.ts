@@ -149,6 +149,7 @@ export async function getPublicTeams(
           id: true,
           displayName: true,
           shortName: true,
+          standingsEnabled: true,
           season: { select: { key: true, name: true } },
           // TEAM-CORE-02: canonical OrgUnit grouping via TeamSeasonOrgUnit
           orgUnits: { select: seasonPlacementSelect },
@@ -196,6 +197,7 @@ export async function getPublicTeams(
       orgUnit,
       _teamSeasonId: activeSeason?.id ?? null,
       _seasonKey: activeSeason?.season.key ?? null,
+      _standingsEnabled: activeSeason.standingsEnabled,
       // Keep _sortKey for application-level secondary sort; dropped before return
       _orgUnitSortOrder: orgUnit?.sortOrder ?? Number.MAX_SAFE_INTEGER,
       _teamSortOrder: team.sortOrder,
@@ -206,7 +208,11 @@ export async function getPublicTeams(
     tenantId: input.tenantId,
     entries: mapped.flatMap((team) =>
       team._teamSeasonId && team._seasonKey
-        ? [{ teamSeasonId: team._teamSeasonId, seasonKey: team._seasonKey }]
+        ? [{
+            teamSeasonId: team._teamSeasonId,
+            seasonKey: team._seasonKey,
+            standingsEnabled: team._standingsEnabled,
+          }]
         : [],
     ),
   });
@@ -228,11 +234,13 @@ export async function getPublicTeams(
       _teamSortOrder: _t,
       _teamSeasonId,
       _seasonKey,
+      _standingsEnabled,
       ...item
     }) => {
       void _o;
       void _t;
       void _seasonKey;
+      void _standingsEnabled;
       return {
         ...item,
         hasStandings: _teamSeasonId
@@ -346,6 +354,7 @@ export async function getPublicTeamDetail(
           trainingWebsiteVisible: true,
           showNextMatch: true,
           showNextTournament: true,
+          standingsEnabled: true,
           season: { select: { key: true, name: true } },
         },
       },
@@ -601,11 +610,13 @@ export async function getPublicTeamDetail(
     results = mapPublicTeamResults(completed, identityContext);
 
     // ── Phase 6: Standings (best-effort) ─────────────────────────────────
-    const resolvedStandings = await resolveStandingsForTeamSeason({
-      tenantId: input.tenantId,
-      teamSeasonId: teamSeason.id,
-      seasonKey: teamSeason.season.key,
-    });
+    const resolvedStandings = teamSeason.standingsEnabled === false
+      ? null
+      : await resolveStandingsForTeamSeason({
+          tenantId: input.tenantId,
+          teamSeasonId: teamSeason.id,
+          seasonKey: teamSeason.season.key,
+        });
 
     if (resolvedStandings) {
       const { standings: standingsTable, externalTeamId } = resolvedStandings;

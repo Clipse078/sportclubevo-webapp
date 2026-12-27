@@ -56,6 +56,7 @@ export default async function TeamCockpitLayout({
             teamId={team.id}
             canManage={canManage}
             canDelete={canDelete}
+            showStandings={team.currentSeasonSfvMapping != null && team.currentSeasonPublication?.standingsEnabled !== false}
           />
         }
       >

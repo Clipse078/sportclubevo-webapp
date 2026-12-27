@@ -678,6 +678,7 @@ export type UpdateTeamSeasonPublicationInput = {
   teamSeasonId: string;
   showNextMatch?: boolean;
   showNextTournament?: boolean;
+  standingsEnabled?: boolean;
   squadWebsiteVisible?: boolean;
   trainerTeamWebsiteVisible?: boolean;
   trainingWebsiteVisible?: boolean;
@@ -686,6 +687,7 @@ export type UpdateTeamSeasonPublicationInput = {
 export type TeamSeasonPublicationSettings = {
   showNextMatch: boolean;
   showNextTournament: boolean;
+  standingsEnabled: boolean;
   squadWebsiteVisible: boolean;
   trainerTeamWebsiteVisible: boolean;
   trainingWebsiteVisible: boolean;
@@ -711,8 +713,8 @@ export type UpdateTeamSeasonPublicationResult =
  * Updates only explicitly supplied TeamSeason publication controls.
  *
  * The owning Team and its tenant are validated before writing. These flags
- * affect only the public team page presentation; canonical match, tournament,
- * squad, and trainer records remain untouched.
+ * govern public team presentation and the seasonal standings capability.
+ * Match, tournament, squad and trainer records remain untouched.
  */
 export async function updateTeamSeasonPublication(
   input: UpdateTeamSeasonPublicationInput,
@@ -727,6 +729,7 @@ export async function updateTeamSeasonPublication(
       teamId: true,
       showNextMatch: true,
       showNextTournament: true,
+      standingsEnabled: true,
       squadWebsiteVisible: true,
       trainerTeamWebsiteVisible: true,
       trainingWebsiteVisible: true,
@@ -742,19 +745,16 @@ export async function updateTeamSeasonPublication(
     };
   }
 
-  const data: {
-    showNextMatch?: boolean;
-    showNextTournament?: boolean;
-    squadWebsiteVisible?: boolean;
-    trainerTeamWebsiteVisible?: boolean;
-    trainingWebsiteVisible?: boolean;
-  } = {};
+  const data: Partial<TeamSeasonPublicationSettings> = {};
 
   if (input.showNextMatch !== undefined) {
     data.showNextMatch = input.showNextMatch;
   }
   if (input.showNextTournament !== undefined) {
     data.showNextTournament = input.showNextTournament;
+  }
+  if (input.standingsEnabled !== undefined) {
+    data.standingsEnabled = input.standingsEnabled;
   }
   if (input.squadWebsiteVisible !== undefined) {
     data.squadWebsiteVisible = input.squadWebsiteVisible;
@@ -785,6 +785,7 @@ export async function updateTeamSeasonPublication(
       select: {
         showNextMatch: true,
         showNextTournament: true,
+        standingsEnabled: true,
         squadWebsiteVisible: true,
         trainerTeamWebsiteVisible: true,
         trainingWebsiteVisible: true,
@@ -796,6 +797,7 @@ export async function updateTeamSeasonPublication(
       before: {
         showNextMatch: teamSeason.showNextMatch,
         showNextTournament: teamSeason.showNextTournament,
+        standingsEnabled: teamSeason.standingsEnabled,
         squadWebsiteVisible: teamSeason.squadWebsiteVisible,
         trainerTeamWebsiteVisible: teamSeason.trainerTeamWebsiteVisible,
         trainingWebsiteVisible: teamSeason.trainingWebsiteVisible,

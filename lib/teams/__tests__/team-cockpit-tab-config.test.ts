@@ -7,6 +7,20 @@ import {
 const TEAM_ID = "team-abc";
 
 describe("team cockpit tab config", () => {
+  it("hides standings without affecting the adjacent team sections", () => {
+    const config = buildTeamCockpitTabNavigationConfig({
+      teamId: TEAM_ID,
+      showAdministration: false,
+      showStandings: false,
+    });
+    const visible = config.tabs.map(tab => tab.key);
+
+    expect(visible).not.toContain("rangliste");
+    expect(visible).toEqual(expect.arrayContaining(["programm", "resultate", "kader"]));
+    expect(config.resolveActiveTabFromPathname?.(
+      `${buildTeamBasePath(TEAM_ID)}/rangliste`, visible,
+    )).toBe("uebersicht");
+  });
   it("maps Finance-style route segments for every cockpit tab", () => {
     const config = buildTeamCockpitTabNavigationConfig({
       teamId: TEAM_ID,

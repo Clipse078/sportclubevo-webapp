@@ -13,6 +13,7 @@ type Props = {
   nextMatch: TeamCockpitMatch | null;
   latestResult: TeamCockpitResult | null;
   standings: TeamCockpitStandings | null;
+  showStandings?: boolean;
   formatConfig: TenantFormatConfig;
 };
 
@@ -21,6 +22,7 @@ export default function TeamSportingSnapshot({
   nextMatch,
   latestResult,
   standings,
+  showStandings = true,
   formatConfig,
 }: Props) {
   return (
@@ -29,7 +31,7 @@ export default function TeamSportingSnapshot({
       data-testid="team-sporting-snapshot"
       className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm"
     >
-      <div className="grid divide-y divide-[var(--border)] lg:grid-cols-[1fr_1fr_0.72fr] lg:divide-x lg:divide-y-0">
+      <div className={`grid divide-y divide-[var(--border)] lg:divide-x lg:divide-y-0 ${showStandings ? "lg:grid-cols-[1fr_1fr_0.72fr]" : "lg:grid-cols-2"}`}>
         <TeamNextMatchSummary
           teamId={teamId}
           match={nextMatch}
@@ -40,7 +42,7 @@ export default function TeamSportingSnapshot({
           result={latestResult}
           formatConfig={formatConfig}
         />
-        <TeamStandingsSummary teamId={teamId} standings={standings} />
+        {showStandings && <TeamStandingsSummary teamId={teamId} standings={standings} />}
       </div>
     </section>
   );

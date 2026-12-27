@@ -54,11 +54,12 @@ function buildTeamTabRoutes(teamId: string): Record<TeamCockpitTabId, string> {
 export function buildTeamCockpitTabNavigationConfig(input: {
   teamId: string;
   showAdministration: boolean;
+  showStandings?: boolean;
 }): ContextTabNavigationConfig<TeamCockpitTabId> {
   const tabRoutes = buildTeamTabRoutes(input.teamId);
   const teamBase = buildTeamBasePath(input.teamId);
 
-  const tabs: ContextTabNavigationConfig<TeamCockpitTabId>["tabs"] = [
+  const primaryTabs: ContextTabNavigationConfig<TeamCockpitTabId>["tabs"] = [
     { key: "uebersicht", label: "Übersicht", placement: "primary" },
     { key: "programm", label: "Programm", placement: "primary" },
     { key: "resultate", label: "Resultate", placement: "primary" },
@@ -68,6 +69,8 @@ export function buildTeamCockpitTabNavigationConfig(input: {
     { key: "kommunikation", label: "Kommunikation", placement: "primary" },
     { key: "dokumente", label: "Dokumente", placement: "primary" },
   ];
+
+  const tabs = primaryTabs.filter(tab => tab.key !== "rangliste" || input.showStandings !== false);
 
   if (input.showAdministration) {
     tabs.push({

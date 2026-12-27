@@ -105,6 +105,7 @@ beforeEach(() => {
               typeof body.showNextTournament === "boolean"
                 ? body.showNextTournament
                 : publication.showNextTournament,
+            standingsEnabled: typeof body.standingsEnabled === "boolean" ? body.standingsEnabled : true,
             squadWebsiteVisible:
               typeof body.squadWebsiteVisible === "boolean"
                 ? body.squadWebsiteVisible
@@ -133,6 +134,38 @@ beforeEach(() => {
 });
 
 describe("TeamSettingsCard seasonal next-event controls", () => {
+  it("saves a standings-only opt-out and keeps other publication choices untouched", async () => {
+    renderCard();
+    const toggle = screen.getByRole("switch", { name: "Rangliste zulassen" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+
+    await userEvent.click(toggle);
+    expect(publicationPatchCalls()).toHaveLength(0);
+    await userEvent.click(saveButtons()[0]);
+
+    await waitFor(() => expect(publicationPatchCalls()).toHaveLength(1));
+    const [url, init] = publicationPatchCalls()[0];
+    expect(url).toBe("/api/teams/team-a/team-seasons/season-a/publication");
+    expect(JSON.parse(init.body)).toEqual({ standingsEnabled: false });
+    await screen.findByText("Saisoneinstellungen wurden gespeichert.");
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(saveButtons()[0]).toBeDisabled();
+  });
+  it("keeps the standings change pending if the save response does not confirm it", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ publication: { ...publication, standingsEnabled: true } }),
+    });
+    renderCard();
+
+    await userEvent.click(screen.getByRole("switch", { name: "Rangliste zulassen" }));
+    await userEvent.click(saveButtons()[0]);
+
+    await screen.findByText("Die Ranglisten-Einstellung wurde nicht bestätigt. Bitte erneut versuchen.");
+    expect(saveButtons()[0]).toBeEnabled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("renders persisted state associated with the current season", () => {
     renderCard();
 
@@ -281,6 +314,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
     expect(onPublicationSaved).toHaveBeenCalledWith({
       showNextMatch: false,
       showNextTournament: true,
+      standingsEnabled: true,
       squadWebsiteVisible: true,
       trainerTeamWebsiteVisible: true,
       trainingWebsiteVisible: true,

@@ -52,3 +52,11 @@ jobs:
           lib/people/__tests__/membership-category-assignment.test.ts
           app/api/membership-categories/__tests__/route.test.ts
           'app/api/people/[id]/memberships/__tests__/person-ux-04-membership-route.test.ts'
+      - name: Verify seasonal standings setting and its existing route boundary
+        run: |
+          node --test scripts/stage/team-season-standings.offline.test.mjs
+          npx --no-install vitest run --maxWorkers=2 \
+            lib/teams/__tests__/team-season-publication.test.ts \
+            'app/api/teams/[teamId]/team-seasons/[teamSeasonId]/publication/__tests__/route.test.ts' \
+            lib/website/__tests__/public-teams-feed-has-standings.test.ts \
+            lib/website/__tests__/public-teams-feed-standings.test.ts

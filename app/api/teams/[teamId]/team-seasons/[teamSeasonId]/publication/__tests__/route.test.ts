@@ -73,6 +73,49 @@ beforeEach(() => {
 });
 
 describe("PATCH TeamSeason publication", () => {
+  it("passes an explicit standings opt-out to the tenant-scoped update", async () => {
+    const response = await PATCH(request({ standingsEnabled: false }), context);
+
+    expect(response.status).toBe(200);
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledExactlyOnceWith({
+      tenantId: "tenant-a",
+      teamId: "team-a",
+      teamSeasonId: "season-a",
+      standingsEnabled: false,
+    });
+  });
+
+  it("rejects a forged standings value", async () => {
+    const response = await PATCH(request({ standingsEnabled: "false" }), context);
+
+    expect(response.status).toBe(400);
+    expect(mocks.updateTeamSeasonPublication).not.toHaveBeenCalled();
+  });
+
+  it("denies a standings write while impersonating", async () => {
+    mocks.requireApiPermission.mockResolvedValueOnce({
+      ok: true,
+      session: { user: { id: "operator", activeTenantId: "tenant-a", isImpersonating: true } },
+    });
+
+    const response = await PATCH(request({ standingsEnabled: true }), context);
+
+    expect(response.status).toBe(403);
+    expect(mocks.updateTeamSeasonPublication).not.toHaveBeenCalled();
+  });
+
+  it("requires tenant context before resolving publication settings", async () => {
+    mocks.requireApiPermission.mockResolvedValueOnce({
+      ok: true,
+      session: { user: { id: "operator" } },
+    });
+
+    const response = await PATCH(request({ standingsEnabled: false }), context);
+
+    expect(response.status).toBe(403);
+    expect(mocks.getTenantFromSession).not.toHaveBeenCalled();
+    expect(mocks.updateTeamSeasonPublication).not.toHaveBeenCalled();
+  });
   it("allows teams.manage and derives the tenant server-side", async () => {
     const response = await PATCH(request({ showNextMatch: false }), context);
 

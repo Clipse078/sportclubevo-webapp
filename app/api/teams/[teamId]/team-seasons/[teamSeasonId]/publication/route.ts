@@ -16,6 +16,7 @@ const publicationUpdateSchema = z
   .object({
     showNextMatch: z.boolean().optional(),
     showNextTournament: z.boolean().optional(),
+    standingsEnabled: z.boolean().optional(),
     squadWebsiteVisible: z.boolean().optional(),
     trainerTeamWebsiteVisible: z.boolean().optional(),
     trainingWebsiteVisible: z.boolean().optional(),
@@ -25,6 +26,7 @@ const publicationUpdateSchema = z
     (value) =>
       value.showNextMatch !== undefined ||
       value.showNextTournament !== undefined ||
+      value.standingsEnabled !== undefined ||
       value.squadWebsiteVisible !== undefined ||
       value.trainerTeamWebsiteVisible !== undefined ||
       value.trainingWebsiteVisible !== undefined,
@@ -44,7 +46,7 @@ const ERROR_STATUS: Record<
 /**
  * PATCH /api/teams/[teamId]/team-seasons/[teamSeasonId]/publication
  *
- * Updates only supplied, seasonal public team-page publication controls.
+ * Updates supplied seasonal publication controls and the standings capability.
  * Requires teams.manage and derives the tenant exclusively from the session.
  */
 export async function PATCH(request: NextRequest, { params }: Context) {
@@ -53,8 +55,13 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
-  if (!tenant) {
+  const activeTenantId = access.session.user?.activeTenantId;
+  if (!activeTenantId) {
+    return NextResponse.json({ error: "Kein aktiver Mandant." }, { status: 403 });
+  }
+
+  const tenant = await getTenantFromSession(activeTenantId);
+  if (!tenant || tenant.id !== activeTenantId) {
     return NextResponse.json(
       { error: "Standard-Tenant nicht gefunden." },
       { status: 500 },
@@ -69,6 +76,10 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       { error: parsed.error.issues[0]?.message ?? "Ungültiger Anfragetext." },
       { status: 400 },
     );
+  }
+
+  if (parsed.data.standingsEnabled !== undefined && access.session.user?.isImpersonating) {
+    return NextResponse.json({ error: "Ranglisten-Einstellungen erfordern eine eigene Sitzung." }, { status: 403 });
   }
 
   const { teamId, teamSeasonId } = await params;
@@ -102,10 +113,12 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   });
 
   revalidatePath("/dashboard/teams");
-  revalidatePath(`/dashboard/teams/${teamId}`);
+  revalidatePath(`/dashboard/teams/${teamId}`, "layout");
 
   return NextResponse.json({
-    message: "Website-Veröffentlichung wurde gespeichert.",
+    message: parsed.data.standingsEnabled === undefined
+      ? "Website-Veröffentlichung wurde gespeichert."
+      : "Saisoneinstellungen wurden gespeichert.",
     publication: result.publication,
   });
 }

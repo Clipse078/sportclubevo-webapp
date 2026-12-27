@@ -59,6 +59,7 @@ export default async function TeamOverviewPage({ params }: Props) {
     ));
   }
 
+  const showStandings = team.currentSeasonSfvMapping != null && activeSeason?.standingsEnabled !== false;
   const tenantClubCrestUrlPromise = getTenantClubCrestUrlCached(tenantId);
 
   const [availableOrgUnits, availableCompetitions, trainingSchedule, sportingData] =
@@ -86,6 +87,7 @@ export default async function TeamOverviewPage({ params }: Props) {
                 }
               : null,
             sfvMapping: team.currentSeasonSfvMapping,
+            includeStandings: showStandings,
             limits: { nextMatches: 1, results: 1 },
           }),
           )
@@ -109,6 +111,7 @@ export default async function TeamOverviewPage({ params }: Props) {
       nextMatch={sportingData?.nextMatches[0] ?? null}
       latestResult={sportingData?.results[0] ?? null}
       standings={sportingData?.standings ?? null}
+      showStandings={showStandings}
       trainingSchedule={trainingSchedule}
       composition={{
         seasonLabel: cockpitMetrics.seasonLabel,
