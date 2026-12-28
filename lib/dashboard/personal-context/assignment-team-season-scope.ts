@@ -1,74 +1,16 @@
-import { prisma } from "@/lib/db/prisma";
 import type { PersonalTeamRelationship } from "./types";
-import { resolveSportingKindFromFunctionKey } from "./sporting-assignment";
 
-export type AssignmentTeamSeasonScopeRow = {
+/** The caller selects only live current team seasons and active tenant-owned
+ * rooted placements. Match exact recorded season and org; no season fallback. */
+export function currentAssignmentTeamSeasonId(row: {
   teamId: string | null;
   seasonId: string | null;
-  functionKey: string;
-};
-
-/**
- * Resolves TeamSeason ids for active sporting PersonAssignment rows and merges
- * TRAINER/PLAYER kinds + teamSeasonIds onto existing team relationships.
- */
-export async function mergeSportingAssignmentTeamSeasonScopes(input: {
-  tenantId: string;
-  assignmentRows: readonly AssignmentTeamSeasonScopeRow[];
-  mergeTeamRelationship: (
-    input: {
-      teamId: string;
-      teamName: string;
-      kind: "TRAINER" | "PLAYER";
-      functionKey?: string;
-      teamSeasonId: string;
-    },
-  ) => void;
-  teamNameByTeamId: ReadonlyMap<string, string>;
-}): Promise<void> {
-  const sportingRows = input.assignmentRows.filter(
-    (row): row is AssignmentTeamSeasonScopeRow & { teamId: string } =>
-      Boolean(row.teamId) && resolveSportingKindFromFunctionKey(row.functionKey) != null,
-  );
-  if (sportingRows.length === 0) {
-    return;
-  }
-
-  const teamIds = [...new Set(sportingRows.map((row) => row.teamId))];
-  const teamSeasonRows = await prisma.teamSeason.findMany({
-    where: { teamId: { in: teamIds }, team: { tenantId: input.tenantId } },
-    select: {
-      id: true,
-      teamId: true,
-      seasonId: true,
-      season: { select: { isActive: true } },
-    },
-  });
-
-  for (const row of sportingRows) {
-    const sportingKind = resolveSportingKindFromFunctionKey(row.functionKey);
-    if (!sportingKind) continue;
-
-    const scopedTeamSeasonIds =
-      row.seasonId != null
-        ? teamSeasonRows
-            .filter((ts) => ts.teamId === row.teamId && ts.seasonId === row.seasonId)
-            .map((ts) => ts.id)
-        : teamSeasonRows
-            .filter((ts) => ts.teamId === row.teamId && ts.season.isActive)
-            .map((ts) => ts.id);
-
-    const teamName = input.teamNameByTeamId.get(row.teamId) ?? "Team";
-    for (const teamSeasonId of scopedTeamSeasonIds) {
-      input.mergeTeamRelationship({
-        teamId: row.teamId,
-        teamName,
-        kind: sportingKind,
-        functionKey: row.functionKey,
-        teamSeasonId,
-      });
-    }
-  }
+  orgUnitId: string;
+  team: { teamSeasons: readonly { id: string; seasonId: string; orgUnits: readonly { orgUnitId: string }[] }[] } | null;
+}): string | undefined {
+  if (!row.teamId || !row.seasonId) return undefined;
+  return row.team?.teamSeasons.find(season => season.seasonId === row.seasonId &&
+    season.orgUnits.some(placement => placement.orgUnitId === row.orgUnitId))?.id;
 }
 
 export function collectTeamSeasonIdsFromRelationships(

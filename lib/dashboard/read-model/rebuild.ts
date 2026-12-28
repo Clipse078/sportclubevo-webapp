@@ -20,6 +20,7 @@ import {
   parsePersonalDashboardReadModelPayload,
 } from "./payload-codec";
 import { PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION } from "./constants";
+import { personalScopeFingerprint } from "./personal-scope-fingerprint";
 
 export type RebuildPersonalDashboardReadModelInput = {
   tenantId: string;
@@ -112,6 +113,7 @@ export async function buildPersonalDashboardReadModelPayload(
       requirementRecipientCapable,
       hasLinkedPerson: person != null,
       hasActiveTenantMembership: personalContext.hasActiveTenantMembership,
+      currentScopeFingerprint: personalScopeFingerprint(personalContext, permissionKeys),
     },
     programme: {
       supported: programme.supported,

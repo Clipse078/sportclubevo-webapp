@@ -33,6 +33,8 @@ import {
 } from "@/lib/personal-agenda/tenant-programme-branding";
 import { filterMeetingProgrammeItemsForLiveActor } from "@/lib/personal-agenda/meeting-projection-access";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
+import { resolvePersonalContext } from "@/lib/dashboard/personal-context";
+import { personalScopeFingerprint } from "./personal-scope-fingerprint";
 
 function personalProgrammeItemHasLegacyEnglishMeetingLabel(
   item: PersonalDashboardReadModelPayloadV1["programme"]["items"][number],
@@ -74,7 +76,7 @@ export type PersonalDashboardProjectionReadResult =
       data: PersonalCommandCenterData;
       projectionAgeMs: number;
     }
-  | { status: "miss"; reason: "not_found" | "invalid_payload" | "tenant_mismatch" };
+  | { status: "miss"; reason: "not_found" | "invalid_payload" | "tenant_mismatch" | "scope_changed" | "scope_unverified" };
 
 const emptyPersonalAttention = {
   authorized: false,
@@ -148,13 +150,31 @@ export async function readPersonalDashboardProjection(args: {
       },
     });
 
-    if (!row || row.tenantId !== args.tenantId) {
+    if (!row || row.tenantId !== args.tenantId || row.userId !== args.userId) {
       return { status: "miss", reason: row ? "tenant_mismatch" : "not_found" };
     }
 
     let payload = parsePersonalDashboardReadModelPayload(row.payloadJson);
     if (!payload) {
       return { status: "miss", reason: "invalid_payload" };
+    }
+
+    // Older projections have no verifiable scope. Never expose their stored
+    // content, even when still within the freshness window. The existing miss
+    // path can rebuild; no fallback to the unverified payload.
+    if (payload.v !== PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION || !payload.scopeHints.currentScopeFingerprint) {
+      return { status: "miss", reason: "scope_unverified" };
+    }
+    let currentFingerprint: string;
+    try {
+      const context = await resolvePersonalContext({ tenantId: args.tenantId, userId: args.userId });
+      if (!context.hasActiveTenantMembership) return { status: "miss", reason: "scope_changed" };
+      currentFingerprint = personalScopeFingerprint(context, args.permissionKeys);
+    } catch {
+      return { status: "miss", reason: "scope_unverified" };
+    }
+    if (payload.scopeHints.currentScopeFingerprint !== currentFingerprint) {
+      return { status: "miss", reason: "scope_changed" };
     }
 
     let needsPresentationRefresh = personalDashboardPayloadNeedsPresentationRefresh(payload);
@@ -177,9 +197,15 @@ export async function readPersonalDashboardProjection(args: {
           },
         });
         if (refreshedRow) {
+          if (refreshedRow.tenantId !== args.tenantId || refreshedRow.userId !== args.userId) {
+            return { status: "miss", reason: "tenant_mismatch" };
+          }
           row = refreshedRow;
           const refreshedPayload = parsePersonalDashboardReadModelPayload(row.payloadJson);
           if (refreshedPayload) {
+            if (refreshedPayload.v !== PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION || refreshedPayload.scopeHints.currentScopeFingerprint !== currentFingerprint) {
+              return { status: "miss", reason: "scope_changed" };
+            }
             payload = refreshedPayload;
             needsPresentationRefresh =
               personalDashboardPayloadNeedsPresentationRefresh(payload);

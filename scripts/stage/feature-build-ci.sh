@@ -82,7 +82,10 @@ case "$1" in
     # Self-service tenant/subject/roster boundary uses only the disposable DB.
     safe_env node_modules/.bin/vitest run --maxWorkers=2 \
       lib/participation/__tests__ lib/attendance/__tests__ lib/personal-actions/__tests__ \
-      lib/match-squad/__tests__ \
+      lib/match-squad/__tests__ lib/dashboard/personal-context/__tests__ \
+      lib/dashboard/__tests__/live-dashboard-projection-scope.test.ts \
+      lib/dashboard/__tests__/sce-activity-ux-01r5-read-model-presentation.test.ts \
+      lib/dashboard/__tests__/sce-perf-dashboard-02-read-model.test.ts \
       lib/auth/__tests__/session-context.test.ts lib/auth/__tests__/trusted-session-state.test.ts \
       lib/training/__tests__/sce-activity-create-01d.test.ts
     ;;

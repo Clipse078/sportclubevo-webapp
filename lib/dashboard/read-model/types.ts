@@ -9,6 +9,8 @@ export type PersonalDashboardReadModelScopeHints = {
   requirementRecipientCapable: boolean;
   hasLinkedPerson: boolean;
   hasActiveTenantMembership: boolean;
+  /** Absent on legacy payloads; they must not be served as live scope. */
+  currentScopeFingerprint?: string;
 };
 
 export type PersonalDashboardReadModelPayloadV1 = {

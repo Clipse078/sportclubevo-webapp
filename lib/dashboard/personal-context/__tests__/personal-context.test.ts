@@ -52,7 +52,7 @@ describe("DASHBOARD-01 — resolvePersonalContext", () => {
 
     expect(prisma.person.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenantId: "tenant-b", userId: "user-a" },
+        where: expect.objectContaining({ tenantId: "tenant-b", userId: "user-a", isActive: true }),
       }),
     );
   });
@@ -93,10 +93,10 @@ describe("DASHBOARD-01 — resolvePersonalContext", () => {
         id: "asg-1",
         orgUnitId: "ou-board",
         teamId: "team-f2",
-        seasonId: null,
+        seasonId: "season-current",
         functionKey: "VIZEPRAESIDENT",
         orgUnit: { id: "ou-board", name: "Vorstand" },
-        team: { id: "team-f2", name: "F2", shortName: "F2" },
+        team: { id: "team-f2", name: "F2", shortName: "F2", teamSeasons: [{ id: "ts-f2", seasonId: "season-current", orgUnits: [{ orgUnitId: "ou-board" }] }] },
       },
     ] as never);
 

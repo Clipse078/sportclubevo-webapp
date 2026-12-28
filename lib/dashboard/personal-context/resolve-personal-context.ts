@@ -1,9 +1,13 @@
 import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
-import { PersonAssignmentStatus } from "@prisma/client";
+import { PersonAssignmentStatus, type Prisma } from "@prisma/client";
+import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
+import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
+import { activeTenantMembershipWhere } from "@/lib/auth/active-tenant-membership";
 import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { recordSceHotfixLogin01DuplicateProbe } from "@/lib/incident/sce-hotfix-login-01-trace";
-import { mergeSportingAssignmentTeamSeasonScopes } from "./assignment-team-season-scope";
+import { currentAssignmentTeamSeasonId } from "./assignment-team-season-scope";
+import { resolveSportingKindFromFunctionKey } from "./sporting-assignment";
 import type {
   PersonalAssignmentRelationship,
   PersonalContext,
@@ -91,13 +95,26 @@ async function resolvePersonalContextUncached(
 ): Promise<PersonalContext> {
   recordSceHotfixLogin01DuplicateProbe("resolvePersonalContext");
   const now = new Date();
-  const expiryFilter = { OR: [{ endsAt: null }, { endsAt: { gt: now } }] };
-  const activeOrgFilter = { orgUnit: { status: { not: "ARCHIVED" as const } } };
+  const liveUser = {
+    id: userId, isActive: true,
+    tenantMemberships: { some: { tenantId, isActive: true, tenant: { status: "ACTIVE" } } },
+  } satisfies Prisma.UserWhereInput;
+  const livePerson = { tenantId, userId, isActive: true, user: liveUser } satisfies Prisma.PersonWhereInput;
+  const activeOrg = activeRootedOrgUnitWhere(tenantId);
+  const currentSeason = {
+    status: "ACTIVE", ...currentTeamSeasonWhere(),
+    team: { tenantId, isActive: true, tenant: { status: "ACTIVE" } },
+  } satisfies Prisma.TeamSeasonWhereInput;
+  const orgWindow = [
+    { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+    { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+    { OR: [{ seasonId: null }, { season: { isActive: true } }] },
+  ] satisfies Prisma.OrgUnitMembershipWhereInput[];
 
   const [membership, person] = await Promise.all([
     getActiveRenderMembership(prisma, userId, tenantId),
     prisma.person.findFirst({
-      where: { tenantId, userId },
+      where: livePerson,
       select: { id: true },
     }),
   ]);
@@ -109,8 +126,8 @@ async function resolvePersonalContextUncached(
     return {
       tenantId,
       userId,
-      personId,
-      hasLinkedPerson,
+      personId: null,
+      hasLinkedPerson: false,
       hasActiveTenantMembership: false,
       teams: [],
       orgUnits: [],
@@ -130,7 +147,8 @@ async function resolvePersonalContextUncached(
           where: {
             personId,
             status: "ACTIVE",
-            teamSeason: { team: { tenantId } },
+            person: livePerson,
+            teamSeason: currentSeason,
           },
           select: {
             teamSeason: {
@@ -148,7 +166,8 @@ async function resolvePersonalContextUncached(
           where: {
             personId,
             status: "ACTIVE",
-            teamSeason: { team: { tenantId } },
+            person: livePerson,
+            teamSeason: currentSeason,
           },
           select: {
             teamSeason: {
@@ -167,6 +186,12 @@ async function resolvePersonalContextUncached(
             personId,
             tenantId,
             status: PersonAssignmentStatus.ACTIVE,
+            person: livePerson,
+            orgUnit: activeOrg,
+            AND: [
+              { OR: [{ seasonId: null }, { season: { isActive: true } }] },
+              { OR: [{ teamId: null }, { team: { tenantId, isActive: true, teamSeasons: { some: currentSeason } } }] },
+            ],
           },
           select: {
             id: true,
@@ -175,7 +200,12 @@ async function resolvePersonalContextUncached(
             seasonId: true,
             functionKey: true,
             orgUnit: { select: { id: true, name: true } },
-            team: { select: { id: true, name: true, shortName: true } },
+            team: { select: { id: true, name: true, shortName: true, teamSeasons: {
+              where: currentSeason,
+              select: { id: true, seasonId: true, orgUnits: {
+                where: { tenantId, orgUnit: activeOrg }, select: { orgUnitId: true },
+              } },
+            } } },
           },
         })
       : Promise.resolve([]),
@@ -184,8 +214,12 @@ async function resolvePersonalContextUncached(
         userId,
         tenantId,
         status: "ACTIVE",
-        ...expiryFilter,
-        ...activeOrgFilter,
+        user: liveUser,
+        orgUnit: activeOrg,
+        AND: [
+          ...orgWindow,
+          { OR: [{ personId: null }, ...(personId ? [{ personId, person: livePerson }] : [])] },
+        ],
       },
       select: { orgUnitId: true, orgUnit: { select: { name: true } } },
     }),
@@ -195,8 +229,9 @@ async function resolvePersonalContextUncached(
             personId,
             tenantId,
             status: "ACTIVE",
-            ...expiryFilter,
-            ...activeOrgFilter,
+            person: livePerson,
+            orgUnit: activeOrg,
+            AND: [...orgWindow, { OR: [{ userId: null }, { userId }] }],
           },
           select: { orgUnitId: true, orgUnit: { select: { name: true } } },
         })
@@ -232,6 +267,11 @@ async function resolvePersonalContextUncached(
   }
 
   for (const row of assignmentRows) {
+    const teamSeasonId = currentAssignmentTeamSeasonId(row);
+    // Organisation-only seasonless functions are legitimate. A team function
+    // needs an explicit current season and canonical placement (primary or
+    // secondary); never substitute a new season for a historical label.
+    if (row.teamId && !teamSeasonId) continue;
     assignments.push({
       assignmentId: row.id,
       orgUnitId: row.orgUnitId,
@@ -257,6 +297,13 @@ async function resolvePersonalContextUncached(
         kind: "PERSON_ASSIGNMENT",
         functionKey: row.functionKey,
       });
+      const sportingKind = resolveSportingKindFromFunctionKey(row.functionKey);
+      if (sportingKind && teamSeasonId) {
+        mergeTeamRelationship(teamMap, {
+          teamId: row.teamId, teamName, kind: sportingKind,
+          functionKey: row.functionKey, teamSeasonId,
+        });
+      }
     }
   }
 
@@ -276,20 +323,21 @@ async function resolvePersonalContextUncached(
     });
   }
 
-  const teamNameByTeamId = new Map<string, string>();
-  for (const row of assignmentRows) {
-    if (row.teamId) {
-      const teamName = row.team?.shortName?.trim() || row.team?.name || "Team";
-      teamNameByTeamId.set(row.teamId, teamName);
-    }
-  }
-
-  await mergeSportingAssignmentTeamSeasonScopes({
-    tenantId,
-    assignmentRows,
-    teamNameByTeamId,
-    mergeTeamRelationship: (input) => mergeTeamRelationship(teamMap, input),
+  // Reject identities revoked during the multi-source projection. This
+  // preflight is not transaction-atomic through downstream resource reads.
+  const liveMembership = await prisma.tenantMembership.findFirst({
+    where: { ...activeTenantMembershipWhere(userId, tenantId), id: membership.id },
+    select: { id: true },
   });
+  if (!liveMembership) {
+    return { tenantId, userId, personId: null, hasLinkedPerson: false,
+      hasActiveTenantMembership: false, teams: [], orgUnits: [], assignments: [] };
+  }
+  if (personId && !await prisma.person.findFirst({ where: { ...livePerson, id: personId }, select: { id: true } })) {
+    // A re-linked/disabled person may invalidate mixed role and org projections.
+    return { tenantId, userId, personId: null, hasLinkedPerson: false,
+      hasActiveTenantMembership: true, teams: [], orgUnits: [], assignments: [] };
+  }
 
   const teams = Array.from(teamMap.values()).sort((a, b) =>
     a.teamName.localeCompare(b.teamName),

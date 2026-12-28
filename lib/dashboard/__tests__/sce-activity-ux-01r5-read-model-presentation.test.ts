@@ -10,6 +10,10 @@ import {
   parsePersonalDashboardReadModelPayload,
 } from "@/lib/dashboard/read-model/payload-codec";
 import { personalDashboardPayloadNeedsPresentationRefresh } from "@/lib/dashboard/read-model/read";
+import { personalScopeFingerprint } from "@/lib/dashboard/read-model/personal-scope-fingerprint";
+import type { PersonalContext } from "@/lib/dashboard/personal-context/types";
+import { resolveSceMeetingPresentationFromProgramme } from "@/lib/sporting-activity-presentation/canonical/adapters/meeting-programme";
+import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 
 const prismaMock = vi.hoisted(() => ({
   personalDashboardReadModel: {
@@ -21,6 +25,11 @@ const prismaMock = vi.hoisted(() => ({
 }));
 
 const rebuildMock = vi.hoisted(() => vi.fn());
+const scopeMock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/dashboard/personal-context", () => ({ resolvePersonalContext: scopeMock }));
+const currentScope: PersonalContext = { tenantId: "tenant-a", userId: "user-a", personId: "person-a",
+  hasLinkedPerson: true, hasActiveTenantMembership: true, teams: [], orgUnits: [], assignments: [] };
+const fingerprint = personalScopeFingerprint(currentScope, [PERMISSIONS.TRAININGS_VIEW]);
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: prismaMock,
@@ -41,6 +50,7 @@ vi.mock("@/lib/dashboard/read-model/invalidate", () => ({
 describe("SCE-ACTIVITY-UX-01R5 — personal dashboard presentation refresh", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    scopeMock.mockResolvedValue(currentScope);
     prismaMock.tenant.findUnique.mockResolvedValue({ name: "FC Allschwil" });
   });
 
@@ -61,13 +71,12 @@ describe("SCE-ACTIVITY-UX-01R5 — personal dashboard presentation refresh", () 
             sourceType: "MEETING" as const,
             startsAt: new Date("2026-11-17T18:00:00.000Z"),
             title: "Vorstandssitzung",
+            deepLink: "/vereinsleitung/meetings/m-1",
             typeLabel: "Sitzung",
             ariaLabel: "Sitzung",
-            canonicalPresentation: {
-              kind: "MEETING",
-              typeLabel: "Sitzung",
-              meetingTitle: "Vorstandssitzung",
-            },
+            canonicalPresentation: resolveSceMeetingPresentationFromProgramme({
+              meetingId: "m-1", slug: "m-1", title: "Vorstandssitzung", meetingDate: new Date("2026-11-17T18:00:00.000Z"),
+            }),
           },
         ],
       },
@@ -101,12 +110,14 @@ describe("SCE-ACTIVITY-UX-01R5 — personal dashboard presentation refresh", () 
             sourceType: "MEETING" as const,
             startsAt: new Date("2026-11-17T18:00:00.000Z"),
             title: "Vorstandssitzung",
+            deepLink: "/vereinsleitung/meetings/m-1",
             typeLabel: "Meeting",
             ariaLabel: "Meeting",
             canonicalPresentation: {
-              kind: "MEETING",
-              typeLabel: "Meeting",
-              meetingTitle: "Vorstandssitzung",
+              ...resolveSceMeetingPresentationFromProgramme({
+                meetingId: "m-1", slug: "m-1", title: "Vorstandssitzung", meetingDate: new Date("2026-11-17T18:00:00.000Z"),
+                tenantClub: buildClubIdentity({ displayName: "Synthetic", logoUrl: null }),
+              }), typeLabel: "Meeting",
             },
           },
         ],
@@ -126,7 +137,7 @@ describe("SCE-ACTIVITY-UX-01R5 — personal dashboard presentation refresh", () 
 
   it("detects legacy payloads missing activityPresentation", () => {
     const legacy = {
-      v: 1 as const,
+      v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
       scopeHints: {
         participationNavCapable: true,
         requirementRecipientCapable: false,
@@ -141,6 +152,7 @@ describe("SCE-ACTIVITY-UX-01R5 — personal dashboard presentation refresh", () 
             sourceType: "TRAINING" as const,
             startsAt: new Date("2026-10-05T15:00:00.000Z"),
             title: "Junioren F2 Training",
+            deepLink: "/training/1",
             typeLabel: "Training",
             ariaLabel: "Training",
           },
@@ -156,7 +168,9 @@ describe("SCE-ACTIVITY-UX-01R5 — personal dashboard presentation refresh", () 
       },
     };
 
-    expect(personalDashboardPayloadNeedsPresentationRefresh(legacy)).toBe(true);
+    const decodedLegacy = parsePersonalDashboardReadModelPayload({ ...encodePersonalDashboardReadModelPayload(legacy), v: 1 });
+    expect(decodedLegacy).not.toBeNull();
+    expect(personalDashboardPayloadNeedsPresentationRefresh(decodedLegacy!)).toBe(true);
   });
 
   it("synchronously rebuilds when stored payload lacks activityPresentation", async () => {
@@ -164,22 +178,24 @@ describe("SCE-ACTIVITY-UX-01R5 — personal dashboard presentation refresh", () 
       "@/lib/dashboard/read-model/read"
     );
 
-    const legacyPayload = {
-      v: 1,
+    const oldPresentationPayload = {
+      v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
       scopeHints: {
         participationNavCapable: true,
         requirementRecipientCapable: false,
         hasLinkedPerson: true,
         hasActiveTenantMembership: true,
+        currentScopeFingerprint: fingerprint,
       },
       programme: {
         supported: true,
         items: [
           {
             id: "training:1",
-            sourceType: "TRAINING",
+            sourceType: "TRAINING" as const,
             startsAt: new Date("2026-10-05T15:00:00.000Z"),
             title: "Junioren F2 Training",
+            deepLink: "/training/1",
             typeLabel: "Training",
             ariaLabel: "Training",
           },
@@ -205,30 +221,32 @@ describe("SCE-ACTIVITY-UX-01R5 — personal dashboard presentation refresh", () 
     });
 
     const refreshedPayload = {
-      ...legacyPayload,
+      ...oldPresentationPayload,
       v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
       programme: {
         supported: true,
         items: [
           {
-            ...legacyPayload.programme.items[0],
+            ...oldPresentationPayload.programme.items[0],
             activityPresentation,
           },
         ],
       },
     };
 
-    const encodedLegacy = encodePersonalDashboardReadModelPayload(legacyPayload);
+    const encodedLegacy = encodePersonalDashboardReadModelPayload(oldPresentationPayload);
     const encodedRefreshed = encodePersonalDashboardReadModelPayload(refreshedPayload);
 
     prismaMock.personalDashboardReadModel.findUnique
       .mockResolvedValueOnce({
         tenantId: "tenant-a",
+        userId: "user-a",
         updatedAt: new Date(),
         payloadJson: encodedLegacy,
       })
       .mockResolvedValueOnce({
         tenantId: "tenant-a",
+        userId: "user-a",
         updatedAt: new Date(),
         payloadJson: encodedRefreshed,
       });
@@ -281,6 +299,7 @@ describe("SCE-ACTIVITY-UX-01R5 — personal dashboard presentation refresh", () 
             sourceType: "TOURNAMENT" as const,
             startsAt: new Date("2026-10-10T07:30:00.000Z"),
             title: "PlayMore Turnier",
+            deepLink: "/turniere/t1",
             typeLabel: "Turnier",
             ariaLabel: "Turnier",
             activityPresentation,

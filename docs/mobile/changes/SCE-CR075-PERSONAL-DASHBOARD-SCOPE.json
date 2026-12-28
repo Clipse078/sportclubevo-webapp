@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "schedule", "module-review"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Personal programme scope uses current active linked identity and exact canonical team/org placement; internal dashboard read model v5 carries a current actor-scope comparison token and withholds previous or mismatched snapshots. Installed mobile contracts unchanged.",
+  "access": "No new rights from a person function or roster. Valid current explicit multi-team and independent user/org relationships remain relevant, still requiring domain authorization. Re-check current membership and scope before stored dashboard disclosure. No inferred guardian authority or mobile route access.",
+  "verification": "Disposable database current-scope and cached-row revocation tests, focused programme/read-model tests and previous-tree comparison of broader failures. No native API activation or real tenant data."
+}
