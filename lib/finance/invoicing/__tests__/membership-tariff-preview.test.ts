@@ -6,18 +6,22 @@ import {
 } from "@/app/(admin)/dashboard/finance/invoices/membership-tariff-actions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { accessDatabase } from "../../../../scripts/stage/access-memory.mjs";
-import { calculateMembershipTariffPreview, type MembershipTariffOptions } from "../membership-tariff-preview";
+import { calculateMembershipFamilyReview, calculateMembershipTariffPreview, maxMembershipFamilyLinks, type MembershipTariffOptions } from "../membership-tariff-preview";
 
 const actor = vi.hoisted(() => ({
   tenant: "club-a",
   userId: "synthetic-user",
   people: true,
+  contactView: false,
+  contactManage: false,
   financeView: true,
   financeAdmin: true,
   denied: new Set<string>(),
   impersonating: false,
   transaction: vi.fn(),
   groupBy: vi.fn(),
+  guardianFindMany: vi.fn(),
+  guardianOverride: null as { childPersonId: string; guardianPersonId: string }[] | null,
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: actor.transaction } }));
 vi.mock("@/lib/auth/get-request-auth-session", () => ({
@@ -37,6 +41,8 @@ vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
       ...(actor.financeView ? [PERMISSIONS.FINANCE_VIEW] : []),
       ...(actor.financeAdmin ? [PERMISSIONS.FINANCE_ADMIN] : []),
       ...(actor.people ? [PERMISSIONS.PEOPLE_VIEW] : []),
+      ...(actor.contactView ? [PERMISSIONS.PEOPLE_CONTACT_VIEW] : []),
+      ...(actor.contactManage ? [PERMISSIONS.PEOPLE_CONTACT_MANAGE] : []),
     ],
     denied: actor.denied,
   }),
@@ -85,7 +91,7 @@ beforeAll(async () => {
     { tenantId, issuer: {}, tariffs, updatedBy: "fixture" },
     { tenantId: other, issuer: {}, tariffs: [{ ...tariff, name: "Foreign" }], updatedBy: "fixture" },
   ] });
-  const people = ["p1", "p2", "p3", "p-ending", "p-expired", "p-future", "p-inactive", "p-ended", "p-archive", "p-foreign"];
+  const people = ["p1", "p2", "p3", "p-ending", "p-expired", "p-future", "p-inactive", "p-ended", "p-archive", "p-foreign", "g-local", "g-other", "g-two"];
   await db.person.createMany({ data: people.map(id => ({
     id,
     tenantId: id === "p-foreign" ? other : tenantId,
@@ -93,6 +99,16 @@ beforeAll(async () => {
     lastName: id,
     isActive: id !== "p-inactive",
   })) });
+  await db.guardianRelationship.createMany({ data: [
+    { childPersonId: "p1", guardianPersonId: "g-local" },
+    { childPersonId: "p2", guardianPersonId: "g-local" },
+    { childPersonId: "p3", guardianPersonId: "g-other" },
+    { childPersonId: "p3", guardianPersonId: "g-two" },
+    { childPersonId: "p-ending", guardianPersonId: "p-foreign" },
+    { childPersonId: "p-ending", guardianPersonId: "p-inactive" },
+    { childPersonId: "p-ending", guardianPersonId: "g-other", tenantId: other },
+    { childPersonId: "p-foreign", guardianPersonId: "g-local" },
+  ].map(row => ({ tenantId, ...row })) });
   await db.membershipCategory.createMany({ data: [
     { id: "kids", name: "Kinderfussball", tenantId },
     { id: "sports-school", name: "Sportschule", tenantId },
@@ -121,19 +137,24 @@ beforeAll(async () => {
 afterAll(async () => fixture?.close());
 
 beforeEach(() => {
-  Object.assign(actor, { tenant: tenantId, userId: "synthetic-user", people: true, financeView: true, financeAdmin: true, impersonating: false });
+  Object.assign(actor, { tenant: tenantId, userId: "synthetic-user", people: true, contactView: false, contactManage: false, financeView: true, financeAdmin: true, impersonating: false, guardianOverride: null });
   actor.denied.clear();
   actor.transaction.mockReset().mockImplementation((callback, settings) => fixture.db.$transaction(tx => callback({
     financeConfiguration: { findUnique: tx.financeConfiguration.findUnique.bind(tx.financeConfiguration) },
     clubInvoiceProfile: { findUnique: tx.clubInvoiceProfile.findUnique.bind(tx.clubInvoiceProfile) },
     membershipCategory: { findMany: tx.membershipCategory.findMany.bind(tx.membershipCategory) },
     membershipTariffLink: { findMany: tx.membershipTariffLink.findMany.bind(tx.membershipTariffLink) },
+    guardianRelationship: { findMany: (args: Parameters<typeof tx.guardianRelationship.findMany>[0]) => {
+      actor.guardianFindMany(args);
+      return actor.guardianOverride ?? tx.guardianRelationship.findMany(args);
+    } },
     personMembership: { groupBy: (args: Parameters<typeof tx.personMembership.groupBy>[0]) => {
       actor.groupBy(args);
       return tx.personMembership.groupBy(args);
     } },
   }), settings));
   actor.groupBy.mockClear();
+  actor.guardianFindMany.mockClear();
 });
 
 it("deduplicates same tariff matches and flags conflicting base choices while leaving add-ons distinct", async () => {
@@ -144,7 +165,7 @@ it("deduplicates same tariff matches and flags conflicting base choices while le
   expect(JSON.stringify(available)).not.toMatch(/Foreign|amountMinor|discount|tenantId/);
   const response = await previewMembershipTariffs(tenantId, { revision: available.revision, day, mappings });
   expect(response).toMatchObject({
-    ok: true, data: { people: 4, conflicts: 1, rows: [
+    ok: true, data: { people: 4, conflicts: 1, multiMembershipPeople: 1, duplicateMatchPeople: 1, rows: [
       { name: "Kinder", matches: 3, conflicts: 1, period: year },
       { name: "Passiv", matches: 2, conflicts: 1, period: "2026" },
       { name: "Ausrüstung", matches: 2, conflicts: 0, period: "2026 Q4" },
@@ -153,6 +174,77 @@ it("deduplicates same tariff matches and flags conflicting base choices while le
   expect(JSON.stringify(response)).not.toMatch(/personId|p-ending|p-foreign|p1|amountMinor/);
   expect(actor.transaction).toHaveBeenLastCalledWith(expect.any(Function), { isolationLevel: "RepeatableRead" });
   expect(actor.groupBy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ take: 10_001 }));
+  expect(available.canReviewFamily).toBe(false);
+  expect(actor.guardianFindMany).not.toHaveBeenCalled();
+  expect(response.ok && response.data.familyReview).toBeUndefined();
+});
+
+it.each([
+  { contactView: true }, { contactManage: true },
+])("reads only selected active tenant relationships with %j and returns aggregate counts", async (grant) => {
+  Object.assign(actor, grant);
+  const available = await options();
+  expect(available.canReviewFamily).toBe(true);
+  expect(actor.guardianFindMany).not.toHaveBeenCalled();
+  const response = await previewMembershipTariffs(tenantId, { revision: available.revision, day, mappings, includeFamily: true });
+  expect(response).toMatchObject({ ok: true, data: {
+    people: 4, multiMembershipPeople: 1, duplicateMatchPeople: 1,
+    familyReview: { status: "complete", linkedPeople: 3, multipleContacts: 1, sharedContacts: 1 },
+  } });
+  expect(actor.guardianFindMany).toHaveBeenCalledExactlyOnceWith({
+    where: { tenantId, childPersonId: { in: expect.arrayContaining(["p1", "p2", "p3", "p-ending"]) },
+      childPerson: { tenantId, isActive: true }, guardianPerson: { tenantId, isActive: true } },
+    select: { childPersonId: true, guardianPersonId: true },
+    orderBy: [{ childPersonId: "asc" }, { guardianPersonId: "asc" }],
+    take: maxMembershipFamilyLinks + 1,
+  });
+  expect(JSON.stringify(response)).not.toMatch(/p1|p2|p3|g-local|childPersonId|guardianPersonId|amountMinor|discount/);
+  expect(await fixture.db.clubInvoice.count()).toBe(0);
+});
+
+it.each([
+  {}, { contactManage: true, denied: new Set([PERMISSIONS.PEOPLE_CONTACT_VIEW]) },
+])("requires a separate contact grant before any family query with %j", async (grant) => {
+  Object.assign(actor, grant);
+  const available = await options();
+  expect(available.canReviewFamily).toBe(false);
+  actor.transaction.mockClear();
+  expect(await previewMembershipTariffs(tenantId, { revision: available.revision, day, mappings, includeFamily: true })).toEqual({ ok: false, reason: "denied" });
+  expect(actor.transaction).not.toHaveBeenCalled();
+  expect(actor.guardianFindMany).not.toHaveBeenCalled();
+  expect(await previewMembershipTariffs(tenantId, { revision: available.revision, day, mappings })).toMatchObject({ ok: true, data: { people: 4 } });
+});
+
+it("drops family results on contact revocation during the read", async () => {
+  actor.contactView = true;
+  const available = await options();
+  const transaction = actor.transaction.getMockImplementation()!;
+  actor.transaction.mockImplementationOnce(async (...args) => {
+    const result = await transaction(...args);
+    actor.contactView = false;
+    return result;
+  });
+  expect(await previewMembershipTariffs(tenantId, { revision: available.revision, day, mappings, includeFamily: true })).toEqual({ ok: false, reason: "denied" });
+  expect(actor.guardianFindMany).toHaveBeenCalledOnce();
+});
+
+it("preserves tariff counts but never reports partial family counts when capped", async () => {
+  actor.contactView = true;
+  const available = await options();
+  actor.guardianOverride = Array.from({ length: maxMembershipFamilyLinks + 1 }, (_, i) => ({ childPersonId: "p1", guardianPersonId: "contact-" + i }));
+  expect(await previewMembershipTariffs(tenantId, { revision: available.revision, day, mappings, includeFamily: true })).toMatchObject({
+    ok: true, data: { people: 4, familyReview: { status: "limit" } },
+  });
+});
+
+it("does not merge overlapping family chains, ignores self links and duplicate edges", () => {
+  const selected = new Set(["a", "b", "c", "d", "e"]);
+  const links = [
+    ["a", "b"], ["a", "b"], ["b", "c"], ["d", "e"], ["d", "other"], ["e", "e"], ["outside", "b"],
+  ].map(([childPersonId, guardianPersonId]) => ({ childPersonId, guardianPersonId }));
+  expect(calculateMembershipFamilyReview(selected, links)).toEqual({
+    status: "complete", linkedPeople: 3, multipleContacts: 1, sharedContacts: 2,
+  });
 });
 
 it.each([
@@ -170,7 +262,7 @@ it("forces reloading a changed saved tariff and blocks forged, archived and out-
   const { revision } = await options();
   const preview = (raw: object) => previewMembershipTariffs(tenantId, { revision, day, mappings, ...raw });
   for (const raw of [
-    { day: "2026-02-31" }, { day: "2026-06-30" }, { extra: 1 },
+    { day: "2026-02-31" }, { day: "2026-06-30" }, { extra: 1 }, { includeFamily: "true" },
     { mappings: [{ categoryId: "archived", tariffName: "Kinder" }] },
     { mappings: [{ categoryId: "foreign", tariffName: "Kinder" }] },
     { mappings: [{ categoryId: "kids", tariffName: "Foreign" }] },

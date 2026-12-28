@@ -4,10 +4,12 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { hasFinancePermission } from "@/lib/finance/finance-authorization";
+import { hasFinanceDenial, hasFinancePermission } from "@/lib/finance/finance-authorization";
 import { invoiceContext } from "@/lib/finance/invoicing/access";
 import {
   calculateMembershipTariffPreview,
+  calculateMembershipFamilyReview,
+  maxMembershipFamilyLinks,
   maxMembershipTariffMappings,
   maxMembershipTariffRows,
   membershipTariffPreviewInput,
@@ -24,14 +26,19 @@ type PreviewResponse<T> = { ok: true; data: T } | PreviewError;
 
 async function previewTenant(requestedTenantId: string) {
   const { ctx, tenant } = await invoiceContext();
-  return ctx.tenantId === requestedTenantId && hasFinancePermission(ctx, PERMISSIONS.PEOPLE_VIEW) ? { tenant, userId: ctx.userId } : null;
+  if (ctx.tenantId !== requestedTenantId || !hasFinancePermission(ctx, PERMISSIONS.PEOPLE_VIEW)) return null;
+  // Guardian relations have a separate People contact gate. An explicit view
+  // denial is not overridden by a manage grant or by Finance administration.
+  const canReviewFamily = !hasFinanceDenial(ctx, PERMISSIONS.PEOPLE_CONTACT_VIEW) &&
+    (hasFinancePermission(ctx, PERMISSIONS.PEOPLE_CONTACT_VIEW) || hasFinancePermission(ctx, PERMISSIONS.PEOPLE_CONTACT_MANAGE));
+  return { tenant, userId: ctx.userId, canReviewFamily };
 }
 
 async function readOptions(
   db: Prisma.TransactionClient,
   tenantId: string,
   timeZone: string | null | undefined,
-): Promise<MembershipTariffOptions | null> {
+): Promise<Omit<MembershipTariffOptions, "canReviewFamily"> | null> {
   const configuration = await db.financeConfiguration.findUnique({
     where: { tenantId },
     select: { currentFinanceYear: { select: {
@@ -74,8 +81,9 @@ export async function loadMembershipTariffOptions(tenantId: string): Promise<Pre
   const options = await prisma.$transaction(
     tx => readOptions(tx, tenantId, access.tenant.timezone), { isolationLevel: "RepeatableRead" },
   ).catch(() => null);
-  if ((await previewTenant(tenantId).catch(() => null))?.userId !== access.userId) return { ok: false, reason: "denied" };
-  return options ? { ok: true, data: options } : { ok: false, reason: "unavailable" };
+  const current = await previewTenant(tenantId).catch(() => null);
+  if (current?.userId !== access.userId) return { ok: false, reason: "denied" };
+  return options ? { ok: true, data: { ...options, canReviewFamily: access.canReviewFamily && current.canReviewFamily } } : { ok: false, reason: "unavailable" };
 }
 
 export async function previewMembershipTariffs(tenantId: string, input: unknown): Promise<PreviewResponse<MembershipTariffResult>> {
@@ -83,6 +91,7 @@ export async function previewMembershipTariffs(tenantId: string, input: unknown)
   if (!access) return { ok: false, reason: "denied" };
   const parsed = membershipTariffPreviewInput.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid" };
+  if (parsed.data.includeFamily && !access.canReviewFamily) return { ok: false, reason: "denied" };
 
   const result = await prisma.$transaction(async (tx): Promise<PreviewResponse<MembershipTariffResult>> => {
     const options = await readOptions(tx, tenantId, access.tenant.timezone);
@@ -109,9 +118,27 @@ export async function previewMembershipTariffs(tenantId: string, input: unknown)
     });
     if (rows.length > maxMembershipTariffRows) return { ok: false, reason: "limit" };
 
-    return { ok: true, data: calculateMembershipTariffPreview(rows, mappings, options, day) };
+    const data = calculateMembershipTariffPreview(rows, mappings, options, day);
+    if (parsed.data.includeFamily) {
+      const selected = new Set(rows.map(row => row.personId));
+      const links = selected.size ? await tx.guardianRelationship.findMany({
+        where: {
+          tenantId, childPersonId: { in: [...selected] },
+          childPerson: { tenantId, isActive: true },
+          guardianPerson: { tenantId, isActive: true },
+        },
+        select: { childPersonId: true, guardianPersonId: true },
+        orderBy: [{ childPersonId: "asc" }, { guardianPersonId: "asc" }],
+        take: maxMembershipFamilyLinks + 1,
+      }) : [];
+      data.familyReview = links.length > maxMembershipFamilyLinks
+        ? { status: "limit" }
+        : calculateMembershipFamilyReview(selected, links);
+    }
+    return { ok: true, data };
   }, { isolationLevel: "RepeatableRead" }).catch(() => ({ ok: false as const, reason: "unavailable" as const }));
-  if ((await previewTenant(tenantId).catch(() => null))?.userId !== access.userId) return { ok: false, reason: "denied" };
+  const current = await previewTenant(tenantId).catch(() => null);
+  if (current?.userId !== access.userId || (parsed.data.includeFamily && !current.canReviewFamily)) return { ok: false, reason: "denied" };
   return result;
 }
 

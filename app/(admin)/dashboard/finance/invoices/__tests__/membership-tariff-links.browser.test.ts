@@ -34,7 +34,7 @@ browserTest("save, load into preview and end a membership tariff link in the act
           }
           export async function loadMembershipTariffOptions(tenant) {
             await call("options",tenant);
-            return {ok:true,data:{revision,year:"2026/27",firstDay:"2026-07-01",lastDay:"2027-06-30",defaultDay:day,maxMappings:20,categories,tariffs}};
+            return {ok:true,data:{revision,year:"2026/27",firstDay:"2026-07-01",lastDay:"2027-06-30",defaultDay:day,maxMappings:20,canReviewFamily:true,categories,tariffs}};
           }
           export async function loadMembershipTariffLinkSettings(tenant) {
             await call("settings",tenant);
@@ -57,7 +57,7 @@ browserTest("save, load into preview and end a membership tariff link in the act
           }
           export async function previewMembershipTariffs(tenant,input) {
             await call("preview",tenant,input);
-            return {ok:true,data:{people:3,conflicts:0,rows:[{name:tariffs[0].name,kind:"Grundbeitrag",cycle:"Saison",period:"2026/27",matches:3,conflicts:0}]}};
+            return {ok:true,data:{people:3,conflicts:0,multiMembershipPeople:1,duplicateMatchPeople:1,...(input.includeFamily?{familyReview:{status:"complete",linkedPeople:3,multipleContacts:1,sharedContacts:1}}:{}),rows:[{name:tariffs[0].name,kind:"Grundbeitrag",cycle:"Saison",period:"2026/27",matches:3,conflicts:0}]}};
           }
         ` }));
       },
@@ -113,6 +113,27 @@ browserTest("save, load into preview and end a membership tariff link in the act
     await page.getByText("Gespeicherte Zuordnungen für den Stichtag übernommen.").waitFor();
     await page.getByRole("button", { name: "Vorschau berechnen" }).press("Enter");
     await page.getByText("3 Personen in der Auswahl", { exact: true }).waitFor();
+    const family = page.getByRole("switch", { name: "Familienbeziehungen prüfen" });
+    const callsBeforeFamily = await calls();
+    await family.press("Space");
+    expect(await calls()).toEqual(callsBeforeFamily);
+    expect(await page.getByRole("region", { name: "Tarifvorschau" }).count()).toBe(0);
+    await page.getByRole("button", { name: "Vorschau berechnen" }).press("Enter");
+    await page.getByText("Gemeinsame Bezugspersonen", { exact: true }).waitFor();
+    expect((await calls()).at(-1)?.input).toMatchObject({ includeFamily: true });
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), String(width)).toBe(true);
+      if (width === 390 || width === 1440) {
+        await page.screenshot({ path: "test-results/membership-tariff-links/family-" + width + ".png", fullPage: true });
+      }
+    }
+    await family.press("Space");
+    expect(await page.getByRole("region", { name: "Tarifvorschau" }).count()).toBe(0);
+    await page.getByRole("button", { name: "Vorschau berechnen" }).press("Enter");
+    await page.getByText("3 Personen in der Auswahl", { exact: true }).waitFor();
+    expect((await calls()).at(-1)?.input).toMatchObject({ includeFamily: false });
+    expect(await page.getByText("Gemeinsame Bezugspersonen", { exact: true }).count()).toBe(0);
     await page.getByLabel("Stichtag", { exact: true }).fill("2026-12-29");
     await page.getByText("Gespeicherte Zuordnungen für den Stichtag erneut übernehmen.").waitFor();
     expect(await page.getByLabel("Mitgliedschaftstyp", { exact: true }).inputValue()).toBe("");

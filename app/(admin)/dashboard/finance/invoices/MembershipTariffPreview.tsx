@@ -3,6 +3,7 @@
 import { lazy, Suspense, useCallback, useId, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import type {
   MembershipTariffMapping,
   MembershipTariffOptions,
@@ -35,6 +36,7 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
   const [day, setDay] = useState(defaultDay);
   const [mappings, setMappings] = useState([blankMapping]);
   const [savedSelection, setSavedSelection] = useState(false);
+  const [includeFamily, setIncludeFamily] = useState(false);
 
   const clearDenied = useCallback(() => {
     setShowSettings(false);
@@ -42,6 +44,7 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
     setResult(undefined);
     setMappings([blankMapping]);
     setSavedSelection(false);
+    setIncludeFamily(false);
     setNotice("");
     setError("denied");
   }, []);
@@ -68,6 +71,7 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
     setOptions(undefined);
     setMappings([blankMapping]);
     setSavedSelection(false);
+    setIncludeFamily(false);
     try {
       const response = await loadMembershipTariffOptions(tenantId);
       if (response.ok) {
@@ -94,7 +98,7 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
     setError(undefined);
     setResult(undefined);
     try {
-      const response = await previewMembershipTariffs(tenantId, { revision: options.revision, day, mappings });
+      const response = await previewMembershipTariffs(tenantId, { revision: options.revision, day, mappings, includeFamily });
       if (response.ok) {
         setResult(response.data);
       } else {
@@ -212,6 +216,12 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
                   )}
                 </div>
               ))}
+              {options.canReviewFamily && <SwitchToggle
+                id={`${formId}-family`} label="Familienbeziehungen prüfen"
+                description="Prüft aktuell hinterlegte Bezugspersonen, keine Rechnungsempfänger oder Rabatte."
+                checked={includeFamily} disabled={phase !== "idle"}
+                onChange={checked => { setIncludeFamily(checked); setResult(undefined); setError(undefined); }}
+              />}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" className="min-h-11">Vorschau berechnen</Button>
                 <Button type="button" variant="secondary" className="min-h-11" onClick={() => void loadSaved()}>Gespeicherte übernehmen</Button>
@@ -233,6 +243,10 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
                 {result.conflicts} mit überschneidenden Grund- oder Befreiungstarifen
               </span>
             </p>
+            {result.multiMembershipPeople > 0 && <div className="mt-2 text-[var(--muted)]">
+              {result.multiMembershipPeople} mit mehreren Mitgliedschaftstypen
+              {result.duplicateMatchPeople > 0 && ` · ${result.duplicateMatchPeople} mit mehrfach passendem Tarif (einmal gezählt)`}
+            </div>}
             <ul className="mt-2 divide-y divide-[var(--border)]">
               {result.rows.map((row) => (
                 <li key={row.name} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
@@ -241,6 +255,17 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
                 </li>
               ))}
             </ul>
+            {result.familyReview && <div className="mt-3 border-t border-[var(--border)] pt-3" aria-label="Familienprüfung">
+              <h3 className="font-semibold">Familienbeziehungen</h3>
+              {result.familyReview.status === "limit" ? <p role="status" className="mt-1 text-[var(--sce-color-status-warning)]">Zu viele Beziehungen für eine vollständige Familienprüfung. Engere Auswahl verwenden.</p> : <>
+                <dl className="mt-2 grid gap-x-4 gap-y-2 sm:grid-cols-3">
+                  <div><dt className="text-[var(--muted)]">Mit Bezugsperson</dt><dd className="text-lg font-semibold tabular-nums">{result.familyReview.linkedPeople}</dd></div>
+                  <div><dt className="text-[var(--muted)]">Gemeinsame Bezugspersonen</dt><dd className="text-lg font-semibold tabular-nums">{result.familyReview.sharedContacts}</dd></div>
+                  <div><dt className="text-[var(--muted)]">Mehrere Bezugspersonen</dt><dd className={`text-lg font-semibold tabular-nums ${result.familyReview.multipleContacts > 0 ? "text-[var(--sce-color-status-warning)]" : ""}`}>{result.familyReview.multipleContacts}</dd></div>
+                </dl>
+                <p className="mt-2 text-[var(--muted)]">Gemeinsam: eine eindeutig verknüpfte Bezugsperson mit mindestens zwei ausgewählten Personen (einschliesslich der Bezugsperson, falls ausgewählt). Keine Haushalts- oder Zahlungszuordnung.</p>
+              </>}
+            </div>}
           </section>
         )}
         </>}
