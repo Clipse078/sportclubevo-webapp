@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import TaskDescriptionContent from "@/components/admin/aufgaben/TaskDescriptionContent";
+import { storedTaskDescriptionIsEmpty } from "@/lib/tasks/task-description";
 import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { EditableRecordHeading } from "@/components/sce/workspace/EditableRecordHeading";
@@ -9,6 +12,11 @@ import { formatTargetStatusLabel, TARGET_STATUS_LABELS } from "@/lib/targets/tar
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import s from "./DevelopmentTree.module.css";
+
+const GoalDescriptionEditor = dynamic(
+  () => import("@/components/admin/aufgaben/TaskDescriptionFormField"),
+  { loading: () => <p role="status">Beschreibung wird geladen …</p> },
+);
 
 type Field = "status" | "title" | "description";
 
@@ -104,9 +112,21 @@ export function GoalTextField({ id, field, value, editable }: {
   useEffect(() => setSaved(value), [value]);
   const label = field === "title" ? "Titel" : "Beschreibung";
   function close() { setEditing(false); setError(""); requestAnimationFrame(() => trigger.current?.focus()); }
-  if (!editable) return <p className="whitespace-pre-wrap text-sm">{saved || "Noch keine Beschreibung"}</p>;
+  const description = field === "description";
+  const empty = description ? storedTaskDescriptionIsEmpty(saved) : !saved;
+  const content = description && !empty
+    ? <TaskDescriptionContent description={saved} />
+    : <span className="whitespace-pre-wrap">{saved}</span>;
+  if (!editable) return empty ? <p className="text-sm">Noch keine Beschreibung</p> : content;
+  if (!editing && description && !empty) return <div className="flex min-w-0 items-start gap-2">
+    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">{content}</div>
+    <button ref={trigger} type="button" className="inline-flex size-11 shrink-0 items-center justify-center text-[var(--sce-primary)]"
+      aria-label="Beschreibung bearbeiten" onClick={() => { baseline.current = saved; setDraft(saved ?? ""); setEditing(true); }}>
+      <Pencil size={15} aria-hidden />
+    </button>
+  </div>;
   return editing ? <form className={s.fieldEditor} onSubmit={async event => {
-    event.preventDefault(); if (lock.current) return;
+    event.preventDefault(); if (lock.current || (description && draft.trim().length > 20000)) return;
     lock.current = true; setPending(true); setError("");
     try {
       setSaved(await saveField(id, field, baseline.current, draft.trim() || null));
@@ -115,18 +135,20 @@ export function GoalTextField({ id, field, value, editable }: {
     finally { lock.current = false; setPending(false); }
   }} onKeyDown={event => { if (event.key === "Escape" && !pending) { event.preventDefault(); close(); } }}>
     {field === "description" ?
-      <textarea autoFocus aria-label={label} rows={5} maxLength={20000} disabled={pending}
-        value={draft} onChange={event => setDraft(event.target.value)} /> :
+      <GoalDescriptionEditor label="Beschreibung" optional compact disabled={pending}
+        inputId={"goal-description-" + id} initialStored={baseline.current} placeholder="Ziel beschreiben …"
+        enableMentions mentionScope="tenant" onSerializedChange={setDraft} /> :
       <input autoFocus aria-label={label} maxLength={180} required disabled={pending}
         value={draft} onChange={event => setDraft(event.target.value)} />}
+    {description && draft.trim().length > 20000 && <p role="alert" className={s.inlineError}>Beschreibung inklusive Formatierung zu lang. Bitte kürzen.</p>}
     <div className={s.editorActions}>
-      <button className={s.primary} disabled={pending || (field === "title" && !draft.trim()) || draft.trim() === (baseline.current ?? "")}>Speichern</button>
+      <button className={s.primary} disabled={pending || (description && draft.trim().length > 20000) || (field === "title" && !draft.trim()) || draft.trim() === (baseline.current ?? "")}>Speichern</button>
       <button type="button" disabled={pending} onClick={close}>Abbrechen</button>
     </div>
     {error && <span role="alert" className={s.inlineError}>{error}</span>}
   </form> : <button ref={trigger} className={s.fieldTrigger} type="button"
     aria-label={label + " bearbeiten"} onClick={() => { baseline.current = saved; setDraft(saved ?? ""); setEditing(true); }}>
-    <span className="whitespace-pre-wrap">{saved || label + " hinzufügen"}</span>
+    <span className="whitespace-pre-wrap">{empty ? label + " hinzufügen" : saved}</span>
     <Pencil size={15} aria-hidden />
   </button>;
 }

@@ -4,6 +4,12 @@
 
 All 77 IDs reviewed against the deployed revision. Live means the requested visible change was observed. Verify means implementation found with checks outstanding. Partial means some scope or evidence is missing. Queued and Optional identify planned scope without confirmed delivery. Gate requires explicit checks before the affected rollout. Links include design plans where implementation is pending. This is a source review with selected signed-in checks. No blanket runtime, security or device sign-off.
 
+## Follow-up · Ziel descriptions
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR079 | Inline Ziel description editor parity with Strategie | P1 · Partial | Plain textarea on the Ziel detail page. Support bullet lists, numbered lists and checkboxes with saved checked state. Verify save, cancel, reload, legacy text, read-only display and desktop/mobile layouts. |
+
 ## 1. Vereinsentwicklung, meetings, global visual system (CR001–013)
 
 | CR | Scope | Priority · PROD | Deployed source or plan · finding / remaining work |

@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Use the existing rich description field in the inline goal editor.",
+  "access": "Existing target write checks and read-only display are retained.",
+  "verification": "Check bullet, numbered and checkbox lists after saving and reloading on desktop and mobile."
+}
