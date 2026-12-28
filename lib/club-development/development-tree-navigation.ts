@@ -10,15 +10,11 @@ const base = "/vereinsleitung/club-entwicklung";
 export function developmentTreeNavigation(available: readonly Area[], canSeeMeetings: boolean, orgUnitId?: string) {
   const candidates: { area: Area; label: string }[] = [
     { area: "ziele", label: "Strategie & Ziele" },
-    { area: "uebersicht", label: "Übersicht" },
-    { area: "vorhaben", label: "Prioritäten" },
-    { area: "aufgaben", label: "Aufgaben" },
-    { area: "umsetzungsphasen", label: "Umsetzungsphasen" },
   ];
   const links = candidates.filter(({ area }) => available.includes(area)).map(({ area, label }) => {
-    const query = new URLSearchParams({ ansicht: area });
+    const query = new URLSearchParams();
     if (orgUnitId) query.set("orgEinheit", orgUnitId);
-    return { label, href: base + "?" + query.toString(), current: area === "ziele" };
+    return { label, href: base + (query.size ? "?" + query.toString() : ""), current: area === "ziele" };
   });
   if (canSeeMeetings) links.push({ label: "Sitzungen", href: "/vereinsleitung/meetings", current: false });
   return links;

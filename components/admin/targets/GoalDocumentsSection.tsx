@@ -1,8 +1,8 @@
 "use client";
 
-import { Download } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
+import { Download } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 type DocumentItem = { id: string; title: string; version: number };
 type DocumentResults = { items: DocumentItem[]; more: boolean };
@@ -125,18 +125,12 @@ export default function GoalDocumentsSection({ targetId, canManage }: { targetId
   const endpoint = "/api/targets/" + encodeURIComponent(targetId) + "/documents";
   const panelId = useId();
   const requestRef = useRef<AbortController | null>(null);
-  const openRef = useRef(false);
   const [expanded, setExpanded] = useState(false);
   const [list, setList] = useState<DocumentResults | null>(null);
   const [offset, setOffset] = useState(0);
   const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
 
-  useEffect(() => () => {
-    openRef.current = false;
-    requestRef.current?.abort();
-  }, []);
-
-  async function load(nextOffset = 0) {
+  const load = useCallback(async (nextOffset = 0) => {
     requestRef.current?.abort();
     const request = new AbortController();
     requestRef.current = request;
@@ -157,23 +151,28 @@ export default function GoalDocumentsSection({ targetId, canManage }: { targetId
       setList(null);
       setStatus("failed");
     }
-  }
+  }, [endpoint]);
 
-  return <SceClubDevelopmentContextualCreateCollapsibleShell
-    actionLabel="Dokumente anzeigen" expanded={expanded} panelDomId={panelId}
-    cardTestId="goal-documents" collapseToggleTestId="goal-documents-toggle"
-    onExpandedChange={open => {
-      openRef.current = open;
-      setExpanded(open);
-      if (open) void load();
-      else {
-        requestRef.current?.abort();
-        setList(null);
-        setStatus("idle");
-      }
-    }}>
-    {expanded && <div className="grid min-w-0 gap-4">
-      {canManage && <DocumentPicker endpoint={endpoint} onLinked={() => { if (openRef.current) void load(); }} />}
+  useEffect(() => {
+    void load();
+    return () => requestRef.current?.abort();
+  }, [load]);
+
+  return <div data-testid="goal-documents" className="mt-4 grid min-w-0 gap-2 border-t border-[var(--border)] pt-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h4 className="text-sm font-semibold">Unterlagen</h4>
+      {canManage && <button type="button" aria-expanded={expanded} aria-controls={panelId}
+        className="min-h-11 text-sm text-[var(--sce-primary)] hover:underline"
+        data-testid="goal-documents-toggle" onClick={() => setExpanded(value => !value)}>
+        {expanded ? "Schliessen" : "+ Dokument verknüpfen"}
+      </button>}
+    </div>
+    <SceClubDevelopmentContextualCreateCollapsibleShell
+      actionLabel="Dokument verknüpfen" hideToggle expanded={expanded}
+      onExpandedChange={setExpanded} panelDomId={panelId}
+      cardTestId="goal-document-picker" collapseToggleTestId="goal-document-picker-toggle">
+      {expanded && canManage && <DocumentPicker endpoint={endpoint} onLinked={() => { setExpanded(false); void load(); }} />}
+    </SceClubDevelopmentContextualCreateCollapsibleShell>
       {status === "loading" && <p role="status" className="text-sm">Dokumente werden geladen …</p>}
       {status === "failed" && <div className="grid gap-2">
         <p role="alert" className="text-sm">Dokumente konnten nicht geladen werden.</p>
@@ -196,6 +195,5 @@ export default function GoalDocumentsSection({ targetId, canManage }: { targetId
         </ul>)}
       {list?.more && <button type="button" className={secondaryAction} disabled={status === "loading"}
         onClick={() => void load(offset + pageSize)}>Weitere Dokumente</button>}
-    </div>}
-  </SceClubDevelopmentContextualCreateCollapsibleShell>;
+  </div>;
 }

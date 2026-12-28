@@ -1,3 +1,4 @@
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { NextResponse } from "next/server";
 import { loadStrategyOverview } from "@/lib/club-development/strategy-overview";
@@ -104,4 +105,41 @@ export async function DELETE(req:Request){
      entityId:id,action:"DELETE",beforeJson:{title:row.title,links:row._count}});
    return NextResponse.json({ok:true});
  },{isolationLevel:"Serializable"});
+}
+
+/** Backlog membership is independent of rank, lifecycle and parent links. */
+export async function POST(req:Request){
+  if (!req.headers.get("content-type")?.startsWith("application/json")) return new Response(null,{status:415});
+  const session=await getRequestAuthSession();
+  if (!session?.user || session.user.isImpersonating) return new Response(null,{status:403});
+  const body=await req.json().catch(()=>null);
+  const kind=body?.kind, id=body?.id, parked=body?.parked;
+  if ((kind!=="ClubStrategy" && kind!=="Target" && kind!=="Task") ||
+      typeof id!=="string" || !id || id.length>128 || typeof parked!=="boolean")
+    return new Response(null,{status:400});
+  const permission=kind==="Task"?P.TASKS_MANAGE:P.TARGETS_MANAGE;
+  const access=await requireStrategicApiContext([permission]);
+  if(!access.ok)return access.response;
+  const {actor,tenantId,actorUserId}=access.context;
+  if(tenantId!==session.user.activeTenantId || actorUserId!==session.user.id ||
+     actor.tenantId!==tenantId || !actor.permissionKeys.includes(permission) ||
+     !(actor.permissionKeys.includes(P.TARGETS_VIEW)||actor.permissionKeys.includes(P.TARGETS_MANAGE)))
+    return new Response(null,{status:403});
+  const allowed=kind==="ClubStrategy"
+    ? (await listClubStrategies(actor,{skipDelivery:true})).some(s=>s.id===id)
+    : (await loadStrategyOverview(actor,undefined,{includeStrategyMetadata:false,includeTicketIndex:kind==="Task"}))
+        .targets.some(g=>kind==="Target"?g.id===id:g.indexedTaskIds?.includes(id));
+  if(!allowed)return new Response(null,{status:404});
+  const scope="backlog:"+kind;
+  const changed=await prisma.$transaction(async tx=>{
+    await tx.$executeRaw`INSERT INTO "DevelopmentOrder" ("tenantId","scope","ids") VALUES (${tenantId},${scope},ARRAY[]::text[]) ON CONFLICT DO NOTHING`;
+    const [row]=await tx.$queryRaw<{ids:string[]}[]>`SELECT ids FROM "DevelopmentOrder" WHERE "tenantId"=${tenantId} AND scope=${scope} FOR UPDATE`;
+    if(row.ids.includes(id)===parked)return false;
+    const ids=parked?[...row.ids,id]:row.ids.filter(x=>x!==id);
+    await tx.$executeRaw`UPDATE "DevelopmentOrder" SET ids=${ids}::text[] WHERE "tenantId"=${tenantId} AND scope=${scope}`;
+    await tx.auditLog.create({data:{tenantId,actorUserId,moduleKey:"targets",entityType:kind,
+      entityId:id,action:"BACKLOG_CHANGED",beforeJson:{parked:!parked},afterJson:{parked}}});
+    return true;
+  });
+  return new Response(null,{status:changed?204:409});
 }

@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "membership",
+    "schedule",
+    "privacy",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Unify web strategy and goal detail views and retire four legacy hub panels.",
+  "access": "Keep existing target, task and workspace permissions. No change to native API or grants.",
+  "verification": "Check canonical redirects, read-only users and both details on mobile and desktop."
+}

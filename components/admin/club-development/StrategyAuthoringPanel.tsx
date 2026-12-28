@@ -14,18 +14,13 @@ import {
   type ReactNode,
 } from "react";
 import type { ClubStrategyDocumentReferenceDto } from "@/lib/club-development/club-strategy-service";
-import { strategySupportingMaterialCounts } from "@/lib/club-development/initiative-delivery-progress-presentation";
 import type { ClubStrategyAuthoringDto, ClubStrategyListItemDto } from "@/lib/club-development/club-strategy-service";
 import {
   hasPersistedClubStrategy,
 } from "@/lib/club-development/club-strategy-presentation";
 import { CD_STRATEGY_AUTHORING_COPY } from "@/lib/club-development/product-copy";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
-import StrategyAssociationLinkEditor, {
-  entityRefsFromAuthoring,
-} from "./StrategyAssociationLinkEditor";
 import StrategyDocumentReferencesSection from "./StrategyDocumentReferencesSection";
-import StrategySupportingMaterialsCard from "./StrategySupportingMaterialsCard";
 import TaskDescriptionFormField from "@/components/admin/aufgaben/TaskDescriptionFormField";
 import type { StrategyTargetOverview } from "@/lib/club-development/strategy-overview";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
@@ -87,8 +82,6 @@ export default function StrategyAuthoringPanel({
   initial,
   titleInHeading = false,
   canManage,
-  availableMeetings,
-  availableDecisions,
   orgUnitOptions,
 }: Props) {
   const router = useRouter();
@@ -123,7 +116,6 @@ export default function StrategyAuthoringPanel({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [pendingSave, startSave] = useTransition();
-  const [supportingCounts, setSupportingCounts] = useState(() => strategySupportingMaterialCounts(initial));
   const [documentReferences, setDocumentReferences] = useState(initial.documentReferences);
 
   useEffect(() => {
@@ -150,27 +142,13 @@ export default function StrategyAuthoringPanel({
       );
     }
     if (!editing) {
-      setSupportingCounts(strategySupportingMaterialCounts(initial));
       setDocumentReferences(initial.documentReferences);
     }
   }, [initial, editing]);
 
-  const handleAssociationsSaved = useCallback(
-    (counts: { meetings: number; decisions: number }) => {
-      setSupportingCounts((prev) => ({
-        ...prev,
-        meetings: counts.meetings,
-        decisions: counts.decisions,
-      }));
-    },
-    [],
-  );
-
   const handleDocumentReferencesChanged = useCallback(
     (refs: ClubStrategyDocumentReferenceDto[]) => {
       setDocumentReferences(refs);
-      const accessible = refs.filter((row) => row.presentation.accessible).length;
-      setSupportingCounts((prev) => ({ ...prev, documents: accessible }));
     },
     [],
   );
@@ -384,7 +362,7 @@ export default function StrategyAuthoringPanel({
           </div>
         )}
       </section>
-      <StrategyDocumentReferencesSection
+      <StrategyDocumentReferencesSection compact
         key={strategyId ?? "new-strategy"}
         references={documentReferences}
         clubStrategyId={strategyId}
@@ -392,22 +370,6 @@ export default function StrategyAuthoringPanel({
         editing={canManage}
         onReferencesChanged={handleDocumentReferencesChanged}
       />
-      <StrategySupportingMaterialsCard
-        meetingCount={supportingCounts.meetings}
-        decisionCount={supportingCounts.decisions}
-      >
-        <StrategyAssociationLinkEditor
-          initialMeetingRefs={entityRefsFromAuthoring(initial.meetingRefs)}
-          initialDecisionRefs={entityRefsFromAuthoring(initial.decisionRefs)}
-          availableMeetings={availableMeetings}
-          availableDecisions={availableDecisions}
-          canManage={canManage}
-          clubStrategyId={strategyId}
-          editing={editing && canManage}
-          compact
-          onAssociationsSaved={handleAssociationsSaved}
-        />
-      </StrategySupportingMaterialsCard>
     </div>
   );
 }

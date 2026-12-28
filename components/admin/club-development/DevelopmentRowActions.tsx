@@ -9,14 +9,14 @@ type Kind="Strategie"|"Ziel"|"Aufgabe";
 const club="/api/club-development/";
 const levels={Strategie:0,Ziel:1,Aufgabe:2};
 
-export function InlineAdd({kind,parent,org,refresh,details,existing}:{existing?:ReactNode;kind:Kind;parent?:string;org?:string;refresh?:()=>void;details?:ReactNode}){
+export function InlineAdd({kind,parent,org,refresh,details,existing,autoOpen=false,onClose}:{autoOpen?:boolean;onClose?:()=>void;existing?:ReactNode;kind:Kind;parent?:string;org?:string;refresh?:()=>void;details?:ReactNode}){
  const router=useRouter(),button=useRef<HTMLButtonElement>(null),input=useRef<HTMLInputElement>(null);
- const [open,setOpen]=useState(false),[text,setText]=useState(""),[busy,setBusy]=useState(false);
+ const [open,setOpen]=useState(autoOpen),[text,setText]=useState(""),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[message,announce]=useState(""),[more,showMore]=useState(false);
  const lock=useRef(false),uid=useId();
  function close(){
    if(lock.current)return;
-   setOpen(false);setError("");setText("");showMore(false);
+   onClose?.();setOpen(false);setError("");setText("");showMore(false);
    requestAnimationFrame(()=>button.current?.focus());
  }
  async function save(){
