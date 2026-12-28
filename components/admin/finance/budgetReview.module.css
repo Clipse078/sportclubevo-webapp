@@ -125,3 +125,13 @@
 .teamReviewPager{font-size:13px;color:var(--muted)}
 .teamReviewPager button{color:var(--sce-primary)}
 @container(max-width:480px){.teamReviewList li{grid-template-columns:minmax(0,1fr) auto}.teamReviewStatus{grid-column:1/-1;text-align:left}.teamReviewCounts{display:grid;gap:10px}.teamReviewHeader button{padding-inline:0}}
+
+.seasonFunding h2,.seasonFunding .commit{display:flex;align-items:center;gap:8px}
+.seasonFunding h2 svg{color:var(--sce-primary);flex:none}
+.seasonFunding .teamReviewHeader button{padding-inline:0}
+.fundingFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.fundingFields label{display:grid;gap:6px;font-size:13px;color:var(--muted);min-width:0}
+.fundingFields select,.fundingFields input{min-width:0;width:100%;min-height:44px;border:1px solid var(--border-strong);border-radius:10px;background:var(--surface-2);color:var(--foreground);padding:9px 12px;font-size:16px}
+.fundingReview{margin-top:12px;border-top:1px solid var(--border)}
+@container(max-width:760px){.fundingFields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:480px){.fundingFields{grid-template-columns:minmax(0,1fr)}.seasonFunding .commit{width:100%}}

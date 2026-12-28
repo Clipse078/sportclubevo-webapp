@@ -1932,3 +1932,7 @@ Batch AE now persists tenant-bound category-to-durable-tariff links with inclusi
 ### 28 December 2026 · Family preview and category onboarding
 
 Batch AF reports aggregate multi-membership and same-tariff overlaps; optional family-relationship review counts current recorded guardian links only, with separate contact authority and no inferred payer, household, discount or bill. Batch AG adds explicit custom-category setup to the existing empty tenant catalogue and administration navigation, preserving legacy records and independent grants. Next: governed individual legacy reconciliation and tenant onboarding/competition-profile gaps, then explicit billing eligibility/exception policy and versioned rate history. See [interactive CR batches AF–AG](SCE-INTERACTIVE-CR-20261227.md). Exact hosted build, migration review and authenticated device/user acceptance remain release gates; no automatic deployment.
+
+### 28 December 2026 · Season funding planning (CR058)
+
+Batch AJ adds a read-only, approved-annual-baseline-bound planning preview with canonical team-season and primary organisation review, capped proposals and explicit not-saved state. Full-season committed/actual/remaining figures, persistent funding approvals and trainer spending authority remain open. See [interactive CR batch AJ](SCE-INTERACTIVE-CR-20261227.md).

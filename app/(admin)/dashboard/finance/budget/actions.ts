@@ -23,6 +23,7 @@ import {
   createAnnualBudgetForYear,
   type CreateAnnualBudgetResult,
 } from "@/lib/finance/services/finance-annual-budget-service";
+import { loadSeasonFundingPlanningContext } from "@/lib/finance/budget/season-funding-preview-server";
 import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 
 export type FinanceBudgetActionResult =
@@ -123,6 +124,10 @@ export async function startWorkingRevisionAction(
   return mapResult(() =>
     createWorkingBudgetRevision(prisma, ctx, financeYearId),
   );
+}
+
+export async function readSeasonFundingPlanningContext(financeYearId: string, baselineId: string) {
+  return loadSeasonFundingPlanningContext(prisma, await loadFinanceActionContext(), financeYearId, baselineId);
 }
 
 export async function readPlan(id: string) {
