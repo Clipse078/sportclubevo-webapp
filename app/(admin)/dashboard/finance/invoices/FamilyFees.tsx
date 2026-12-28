@@ -43,7 +43,8 @@ export function FamilyFees({seed=[],tenantId,people,rules,season,due,done,canSav
   try{
    const result=await runInvoiceCommand(tenantId,{kind:"tariffs",rules:next,previous:rules});
    if(result.error)fail(result.error);
-   else{onSaved(next);tell("Vereinsvorlage gespeichert · "+season)}
+   else if(result.tariffs){onSaved(result.tariffs);tell("Vereinsvorlage gespeichert · "+season)}
+   else fail("Speichern nicht bestätigt. Seite neu laden.");
   }catch{fail("Speichern fehlgeschlagen.")}finally{wait(false)}
  }
  async function find(){

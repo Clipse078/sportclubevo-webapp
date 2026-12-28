@@ -42,6 +42,34 @@ export function authorize(ctx: FinanceAuthContext) {
   requireFinanceView(ctx);
   requireFinanceAdmin(ctx);
 }
+/** Assign opaque identities only on an explicitly confirmed catalogue save.
+ * The previous snapshot is compared in the write, so a stale tab or a foreign
+ * catalogue cannot assign, replace or resurrect an identity. */
+export async function saveTariffs(
+  db: PrismaClient,
+  ctx: FinanceAuthContext,
+  raw: unknown,
+  previous: unknown,
+) {
+  authorize(ctx);
+  const current = catalog.parse(previous);
+  const proposed = catalog.parse(raw);
+  const existingIds = new Set(current.flatMap(t => t.id ? [t.id] : []));
+  const identifiedNames = new Set(current.filter(t => t.id).map(t => t.name.toLowerCase()));
+  if (proposed.some(t => t.id ? !existingIds.has(t.id) : identifiedNames.has(t.name.toLowerCase()))) {
+    throw new InvoiceError("Tarif-Identität geändert. Bitte neu laden und erneut prüfen.");
+  }
+  const tariffs = proposed.map(t => ({ ...t, id: t.id ?? randomUUID() }));
+  const updated = await db.clubInvoiceProfile.updateMany({
+    where: { tenantId: ctx.tenantId, tariffs: { equals: current } },
+    data: { tariffs, updatedBy: ctx.userId },
+  });
+  if (!updated.count) throw new InvoiceError(
+    "Vereinsdaten fehlen oder Tarife wurden geändert. Bitte neu laden.",
+  );
+  return tariffs;
+}
+
 export async function saveProducts(
   db: PrismaClient,
   ctx: FinanceAuthContext,

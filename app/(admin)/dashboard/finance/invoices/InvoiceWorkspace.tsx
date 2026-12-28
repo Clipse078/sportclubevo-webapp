@@ -317,13 +317,13 @@ export function InvoiceWorkspace({
         previous: saved,
       });
       if (res.error) fail(res.error);
-      else {
-        setRules(parsed.data);
-        setSaved(parsed.data);
+      else if (res.tariffs) {
+        setRules(res.tariffs);
+        setSaved(res.tariffs);
         setQuick(false);updateEdits(new Map());
-        if(memberSeason && parsed.data.length){membership();showRates(false)}
+        if(memberSeason && res.tariffs.length){membership();showRates(false)}
         notice("Vereinstarife gespeichert.");
-      }
+      } else fail("Speichern nicht bestätigt. Seite neu laden.");
     } catch {
       fail("Speichern nicht bestätigt. Seite neu laden.");
     } finally {

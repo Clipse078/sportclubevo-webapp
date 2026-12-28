@@ -3,7 +3,6 @@ import { controlRun, queueRun, listRuns } from "@/lib/finance/invoicing/runs";
 import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
 
 import {
-  catalog,
   type Product,
   type Tariff,
   type Reviewed,
@@ -20,6 +19,7 @@ import {
   issue,
   operate,
   saveProducts,
+  saveTariffs,
   saveIssuer,
 } from "@/lib/finance/invoicing/service";
 import {
@@ -49,19 +49,8 @@ export async function runInvoiceCommand(tenantId: string, command: Command) {
     return { error: "Verein gewechselt. Seite neu laden." };
   try {
     if (command.kind === "tariffs") {
-      const tariffs = catalog.parse(command.rules);
-      const updated = await prisma.clubInvoiceProfile.updateMany({
-        where: {
-          tenantId,
-          tariffs: { equals: catalog.parse(command.previous) },
-        },
-        data: { tariffs, updatedBy: ctx.userId },
-      });
-      if (!updated.count)
-        throw new InvoiceError(
-          "Vereinsdaten fehlen oder Tarife wurden geändert. Bitte neu laden.",
-        );
-      return { count: updated.count };
+      const tariffs = await saveTariffs(prisma, ctx, command.rules, command.previous);
+      return { count: 1, tariffs };
     }
     if (command.kind === "products") {
       await saveProducts(prisma, ctx, command.products, command.previous);

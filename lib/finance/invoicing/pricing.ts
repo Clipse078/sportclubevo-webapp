@@ -28,6 +28,8 @@ export const cycles=["Saison","Jahr","Quartal","Monat","Einmalig"] as const;
 export type Cycle=typeof cycles[number];
 const tariff = z
   .object({
+    // Existing JSON catalogues remain readable; only an explicit save assigns IDs.
+    id: z.uuid().optional(),
     name,
     amountMinor: cents.or(z.literal(0)),
     group:z.string().trim().min(1).max(100).optional(),
@@ -54,7 +56,11 @@ export const catalog = tariff
   .max(40)
   .refine(
     (ts) => new Set(ts.map((t) => t.name.toLowerCase())).size === ts.length,
-  );
+  )
+  .refine((ts) => {
+    const ids = ts.flatMap(t => t.id ? [t.id.toLowerCase()] : []);
+    return new Set(ids).size === ids.length;
+  }, "Tarif-Identitäten müssen eindeutig sein");
 export type Tariff = z.infer<typeof tariff>;
 export const extrasSchema = z
   .array(

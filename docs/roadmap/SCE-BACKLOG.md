@@ -1920,3 +1920,7 @@ Club administrators can configure sport representation in Darstellung. Unknown a
 ### 27 December 2026 · Private goal documents
 
 The goal detail links eligible exact Workspace versions through existing authorities and a positive clean verdict. The feature uses an additive tenant-bound reference and private on-demand UI. See the [interactive CR evidence](SCE-INTERACTIVE-CR-20261227.md). Pending follow-up includes authenticated mobile and role checks, real workflow latency, and an approved isolated migration/deployment. The private scanner service remains deferred.
+
+### 28 December 2026 · Stable contribution tariff identities
+
+The interactive batch adds durable tariff IDs on explicit catalogue save, preserving identity through renaming and family-template configuration without rebinding legacy invoices. Next implement independently effective-dated category-to-tariff links with tenant/authority constraints, historical identity retention and preview-only reconciliation; then family/multi-membership rules and tenant onboarding. See [interactive CR batch AD](SCE-INTERACTIVE-CR-20261227.md). Exact-hosted gates and actual authenticated/device acceptance remain mandatory.

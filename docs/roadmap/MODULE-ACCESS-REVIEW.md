@@ -1164,3 +1164,7 @@ Disposable Prisma verified changed titles, preserved other record fields and sin
 The task detail loader resolves visible task and goal access before attempting the count. It requires the existing Vereinsleitung workspace authority and limits the projection to the active tenant's goal links and already authorized task rows. A visible task linked to a restricted goal yields no goal count. The response contains two aggregate numbers and omits progress for unrelated contexts. No added route, roles, grants, writes or publication.
 
 A disposable real-schema check verified missing target access and lost Vereinsleitung access cause zero progress queries, while private leaves, foreign rows and mismatched initiative links cannot contribute. Normal status changes are reflected in the next read.
+
+### 28 December 01:23 CET — stable tariff catalogue identity
+
+The existing invoice command retains fresh active-tenant and explicit Finance view/admin requirements; the extracted persistence service repeats both authority checks before the single tenant-scoped compare-and-set. UUID assignment is a catalogue configuration change only, not an entitlement, role, invoice or payment. Local disposable Prisma verifies foreign and retired identities, missing/denied admin, stale snapshots, preserved other-tenant catalogue and zero invoices. Existing history and pricing are unchanged. No new route/permission or deployment; actual authenticated role and mobile acceptance remain open.
