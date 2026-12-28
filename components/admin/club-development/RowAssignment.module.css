@@ -1,0 +1,32 @@
+.editor {
+  margin: auto;
+  width: min(32rem, 94vw);
+  max-height: 90dvh;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: var(--shadow-lg);
+  text-align: left;
+  white-space: normal;
+  overflow: hidden;
+}
+.editor[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.editor::backdrop { background: rgb(0 0 0 / 30%); }
+.content {
+  min-width: 0;
+  padding: clamp(0.875rem, 4vw, 1.25rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.content [role="listbox"],
+.content div:has(> ul[role="listbox"]) {
+  position: static;
+  max-height: none;
+  overflow: visible;
+  box-shadow: none;
+}

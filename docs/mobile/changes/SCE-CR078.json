@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Web assignment dialogs follow the surrounding theme and use inline results.",
+  "access": "No changes to role or assignment checks.",
+  "verification": "Verify all three record types in active and backlog views at 390 and 1440 px."
+}
