@@ -1,3 +1,5 @@
+import DevelopmentSummaryFields from "@/components/admin/club-development/DevelopmentSummaryFields";
+import { resolveTargetCreatorDisplayName } from "@/lib/club-development/target-creator-display";
 import {loadVisibleTaskRows} from "@/lib/club-development/target-connected-tasks";
 import DevelopmentDetail, { developmentHeader } from "@/components/admin/club-development/DevelopmentDetail";
 import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
@@ -100,7 +102,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       const groups=arrange(branches,order.get("root")).filter(b=>!strategyId||strategyId===b.id).map(b=>{
         const s=strategies.find(row=>row.id===b.id)!;
         return {id:b.id,priority:states.get(b.id)?.priority,state:states.get(b.id)?.lifecycle??null,title:b.title,publicReference:s.publicReference,owner:s.responsibleLabel,image:s.responsibleImage,
-          progress:s.goalAchievementCompletedCount+"/"+s.goalAchievementTotalCount+" Ziele",taskProgress:s.deliveryProgressCount,
+          goalProgress:{completed:s.goalAchievementCompletedCount,total:s.goalAchievementTotalCount},progress:s.goalAchievementCompletedCount+"/"+s.goalAchievementTotalCount+" Ziele",taskProgress:s.deliveryProgressCount,
           goals:arrange(b.goals,order.get("strategy:"+b.id))};
       });
       const linkedGoalIds = new Set(groups[0]?.goals.map(goal => goal.id));
@@ -127,6 +129,12 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
           options={orgUnitOptions} zone={common.timeZone} storageKey={tenantId+":"+userId} focus={targetId??query.fokus}/>);
       const group = groups[0];
       if (strategyId && authoring && group) {
+        const record = await prisma.clubStrategy.findFirstOrThrow({
+          where: { tenantId, id: strategyId },
+          select: { createdAt: true, updatedAt: true, createdByUserId: true, scopeType: true,
+            orgUnitAssignments: { select: { orgUnit: { select: { name: true } } } } },
+        });
+        const creator = record.createdByUserId ? await resolveTargetCreatorDisplayName(tenantId, record.createdByUserId) : null;
         const canEditStrategy = common.canManageTargets && !session.user.isImpersonating;
         return <PageShell fullWidth>
           <DetailPagePattern {...developmentHeader("Strategie", org?.id)}
@@ -134,17 +142,22 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
             title={group.title}
             heading={canEditStrategy ? <StrategyHeading key={strategyId} id={strategyId} title={group.title} storedTitle={authoring.title} /> : undefined}
           >
-            <DevelopmentDetail description={
+            <DevelopmentDetail system={{ creator, created: record.createdAt, updated: record.updatedAt }} description={
                   <StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
           canManageTargets={canEditStrategy} titleInHeading={canEditStrategy} authoring={authoring} availableMeetings={[]} availableDecisions={[]} orgUnitOptions={orgUnitOptions}/>
             }
             summary={<>
                     <div><dt>Status</dt><dd><StrategyStatus group={group} manage={common.canManageTargets && !session.user.isImpersonating}/></dd></div>
-                    <div><dt>Priorität</dt><dd><DevelopmentPriority kind="ClubStrategy" id={group.id} label={group.title} value={group.priority} editable={common.canManageTargets && !session.user.isImpersonating}/></dd></div>
-                    <div><dt>Verantwortlich</dt><dd>{authoring.responsibleLabel || "Nicht zugewiesen"}</dd></div>
-                    <div><dt>Zeitraum</dt><dd>{formatStrategyPeriodSummary(authoring) || "Nicht festgelegt"}</dd></div>
+                    <DevelopmentSummaryFields strategy id={strategyId} editable={canEditStrategy}
+                      key={record.updatedAt.toISOString()} updated={record.updatedAt.toISOString()}
+                      owner={authoring.responsibleLabel} personId={authoring.responsiblePersonId}
+                      start={authoring.periodStartsAt?.slice(0,10)} end={authoring.periodEndsAt?.slice(0,10)}
+                      period={formatStrategyPeriodSummary(authoring) || "Nicht festgelegt"}>
+                      <div><dt>Priorität</dt><dd><DevelopmentPriority kind="ClubStrategy" id={group.id} label={group.title} value={group.priority} editable={common.canManageTargets && !session.user.isImpersonating}/></dd></div>
+                    </DevelopmentSummaryFields>
+                    <div><dt>Organisationseinheit</dt><dd>{record.orgUnitAssignments.map(a => a.orgUnit.name).join(", ") || (record.scopeType === "CLUB" ? "Gesamter Verein" : "Organisationseinheit")}</dd></div>
                     {authoring.nextReviewAt && <div><dt>Nächste Überprüfung</dt><dd>{formatStrategyDateLabel(authoring.nextReviewAt)}</dd></div>}
-                    <div><dt>Fortschritt</dt><dd className="space-y-1"><div>{group.progress}</div><CompletionCount count={group.taskProgress}/></dd></div>
+                    <div><dt>Fortschritt</dt><dd className="space-y-1"><CompletionCount count={group.goalProgress} unit="Ziele"/></dd></div>
             </>}>
                 <DetailSection title="Ziele">{hierarchy}</DetailSection>
                 <DetailSection title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={strategyId} strategy/></DetailSection>

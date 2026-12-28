@@ -24,7 +24,7 @@ import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { taskWorkspaceHref } from "@/lib/tasks/task-navigation";
 import s from "./DevelopmentTree.module.css";
 
-type Group={priority?:Goal["priority"];publicReference?:string|null;state:string|null;id:string;title:string;owner:string|null;image?:string|null;progress:string;taskProgress?:{completed:number;total:number};goals:Goal[]};
+type Group={priority?:Goal["priority"];publicReference?:string|null;state:string|null;id:string;title:string;owner:string|null;image?:string|null;progress:string;goalProgress?:{completed:number;total:number};taskProgress?:{completed:number;total:number};goals:Goal[]};
 type Item={id:string;title:string};
 const home="/vereinsleitung/club-entwicklung";
 export { CompletionCount };
@@ -223,7 +223,7 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
  {(!detail||visible.some(group=>group.goals.length>0))&&<ColumnHead/>}
  <List all={groups} rows={visible} scope="root" edit={edit&&!detail} render={(b,h)=>{
  const open=detail||filtered||expanded.includes(b.id)||focus===b.id||b.goals.some(g=>g.id===focus);
- return <>{!detail&&<Line priority={<DevelopmentPriority compact kind="ClubStrategy" label={b.title} value={b.priority} id={b.id} editable={manage&&canAssign}/>} level={0} reference={b.publicReference} remove={<RowMenu row={strategyRow(b)}>{deleteGoals&&manage&&<DeleteRow kind="Strategie" id={b.id} title={b.title}/>}</RowMenu>} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} progress={<span className={s.count}>{b.progress}</span>} status={<StrategyStatus group={b} manage={manage&&canAssign}/>} open={open} toggle={()=>toggle(b.id)}/>}
+ return <>{!detail&&<Line priority={<DevelopmentPriority compact kind="ClubStrategy" label={b.title} value={b.priority} id={b.id} editable={manage&&canAssign}/>} level={0} reference={b.publicReference} remove={<RowMenu row={strategyRow(b)}>{deleteGoals&&manage&&<DeleteRow kind="Strategie" id={b.id} title={b.title}/>}</RowMenu>} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} progress={<CompletionCount count={b.goalProgress} unit="Ziele"/>} status={<StrategyStatus group={b} manage={manage&&canAssign}/>} open={open} toggle={()=>toggle(b.id)}/>}
  {open&&(b.goals.length?goals(b.goals,"strategy:"+b.id):<p>Noch keine Ziele</p>)}{open&&manage&&!filtered&&<InlineAdd kind="Ziel" parent={b.id} existing={detail&&canAssign&&availableGoals ? <ExistingGoalPicker strategyId={b.id} goals={availableGoals}/> : undefined} details={<GoalCreator group={b}/>}/>}</>;
  }}/>
  {!detail&&manage&&canAssign&&!filtered&&<InlineAdd kind="Strategie" org={org}/>}
@@ -247,7 +247,7 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
          image={b?.image??g?.ownerImage??t?.people?.[0]?.imageUrl} date={g?.endsAt??t?.dueAt}
          done={t?.status==="DONE"} open={open} toggle={canExpand?()=>toggle(key):undefined}
          priority={<DevelopmentPriority compact kind={row.kind} id={row.id} label={row.title} value={item.priority} editable={row.edit}/>}
-         progress={b?<span className={s.count}>{b.progress}</span>:g&&readTasks?<CompletionCount count={g.deliveryProgressCount}/>:null}
+         progress={b?<CompletionCount count={b.goalProgress} unit="Ziele"/>:g&&readTasks?<CompletionCount count={g.deliveryProgressCount}/>:null}
          status={b?<StrategyStatus group={b} manage={row.edit}/>:g?<GoalStatus id={g.id} title={g.title} status={g.status} editable={row.edit}/>:t?<span className={s.status} data-sce-status-tone={sceStatusTone(t.status)}>{t.statusLabel}</span>:null}
          remove={<RowMenu parked row={row}/>}/>
        {open&&b&&children?.length?goals(children,"strategy:"+b.id,true,b.goals):null}

@@ -1,7 +1,9 @@
 "use client";
 
+import { RecordDocumentUpload } from "@/components/admin/shared/RecordDocumentUpload";
+
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
-import { Download } from "lucide-react";
+import { Download, Paperclip } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 type DocumentItem = { id: string; title: string; version: number };
@@ -160,7 +162,7 @@ export default function GoalDocumentsSection({ targetId, canManage }: { targetId
 
   return <div data-testid="goal-documents" className="mt-4 grid min-w-0 gap-2 border-t border-[var(--border)] pt-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h4 className="text-sm font-semibold">Unterlagen</h4>
+      <h4 className="flex items-center gap-2 text-sm font-semibold"><Paperclip size={16} aria-hidden/> Dokumente {list && <span className="font-normal">{list.items.length}{list.more ? "+" : ""}</span>}</h4>
       {canManage && <button type="button" aria-expanded={expanded} aria-controls={panelId}
         className="min-h-11 text-sm text-[var(--sce-primary)] hover:underline"
         data-testid="goal-documents-toggle" onClick={() => setExpanded(value => !value)}>
@@ -171,6 +173,14 @@ export default function GoalDocumentsSection({ targetId, canManage }: { targetId
       actionLabel="Dokument verknüpfen" hideToggle expanded={expanded}
       onExpandedChange={setExpanded} panelDomId={panelId}
       cardTestId="goal-document-picker" collapseToggleTestId="goal-document-picker-toggle">
+      {canManage && <RecordDocumentUpload onLink={async input => {
+        const response = await fetch(endpoint, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ versionId: input.workspaceDocumentVersionId }),
+        });
+        if (!response.ok) throw new Error();
+        await load();
+      }}/>}
       {expanded && canManage && <DocumentPicker endpoint={endpoint} onLinked={() => { setExpanded(false); void load(); }} />}
     </SceClubDevelopmentContextualCreateCollapsibleShell>
       {status === "loading" && <p role="status" className="text-sm">Dokumente werden geladen …</p>}

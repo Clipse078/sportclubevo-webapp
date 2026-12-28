@@ -1,3 +1,4 @@
+import DevelopmentSummaryFields from "@/components/admin/club-development/DevelopmentSummaryFields";
 import { DetailPagePattern } from "@/components/ui/patterns";
 import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
 import DevelopmentHistory from "@/components/admin/club-development/DevelopmentHistory";
@@ -75,7 +76,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
   const tenantId = session.user?.activeTenantId;
   const meta = tenantId ? (await prisma.target.findFirst({
     where: { tenantId, id },
-    select: { priority:true, responsiblePerson: { select: { tenantId:true, isActive:true, displayName:true, firstName:true, lastName:true } } },
+    select: { priority:true, updatedAt:true, visibilityScope:true, responsiblePersonId:true, responsiblePerson: { select: { tenantId:true, isActive:true, displayName:true, firstName:true, lastName:true } } },
   })) : null;
   const person = meta?.responsiblePerson;
   const owner = person?.isActive && person.tenantId === tenantId
@@ -154,28 +155,27 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
         </div>
       ) : null}
         <DevelopmentDetail description={<>
-            <GoalTextField id={id} field="description" value={target.description} editable={canManageTarget}/>
-          {canReadGoalDocuments && <GoalDocumentsSection key={id} targetId={id} canManage={canManageTarget} /> }
+            <GoalTextField id={id} field="description" value={target.description} editable={canManageTarget && !session.user.isImpersonating}/>
+          {canReadGoalDocuments && <GoalDocumentsSection key={id} targetId={id} canManage={canManageTarget && !session.user.isImpersonating} /> }
         </>}
+        system={meta ? { creator: creatorDisplayName, created: target.createdAt, updated: meta.updatedAt } : undefined}
         summary={<>
               <div>
                 <dt>Status</dt>
                 <dd>
-                  <GoalStatus id={id} title={target.title} status={target.status} editable={canManageTarget}/>
+                  <GoalStatus id={id} title={target.title} status={target.status} editable={canManageTarget && !session.user.isImpersonating}/>
                 </dd>
               </div>
 
-              <div>
-                <dt>Priorität</dt><dd><DevelopmentPriority kind="Target" id={id} label={target.title} value={meta?.priority} editable={canManageTarget && !session.user.isImpersonating}/></dd>
-              </div>
-          <div><dt>Verantwortlich</dt><dd>{owner || "Nicht zugewiesen"}</dd></div>
-          <div><dt>Zeitraum</dt><dd>{periodDisplay}
-                    {target.startsAt && target.endsAt ? (
-                      <span className="block text-xs font-normal text-[var(--text-2)]">
-                        {formatSwissDate(target.startsAt)} – {formatSwissDate(target.endsAt)}
-                      </span>
-                    ) : null}
-          </dd></div>
+          <DevelopmentSummaryFields id={id} editable={!!meta && canManageTarget && !session.user.isImpersonating}
+            updated={meta?.updatedAt.toISOString() ?? ""} key={meta?.updatedAt.toISOString()}
+            owner={owner} personId={meta?.responsiblePersonId}
+            start={target.startsAt ? new Date(target.startsAt).toISOString().slice(0,10) : null}
+            end={target.endsAt ? new Date(target.endsAt).toISOString().slice(0,10) : null}
+            period={[periodDisplay, target.startsAt && formatSwissDate(target.startsAt), target.endsAt && formatSwissDate(target.endsAt)].filter(Boolean).join(" · ") || "Nicht festgelegt"}>
+            <div><dt>Priorität</dt><dd><DevelopmentPriority kind="Target" id={id} label={target.title} value={meta?.priority} editable={canManageTarget && !session.user.isImpersonating}/></dd></div>
+          </DevelopmentSummaryFields>
+          {meta && <div><dt>Sichtbarkeit</dt><dd>{{ ORGANISATION: "Organisation", RESTRICTED: "Eingeschränkt", PRIVATE: "Privat" }[meta.visibilityScope]}</dd></div>}
           {canReadTargetTasks && <div><dt>Fortschritt</dt><dd><CompletionCount count={{completed:targetDelivery.completedCount,total:targetDelivery.totalCount}}/></dd></div>}
         </>}
         extra={<>
@@ -204,18 +204,6 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                 </div>
               ) : null}
 
-              {creatorDisplayName ? (
-                <div>
-                  <dt className="text-xs text-slate-400 mb-1">{CD_TARGET_COPY.createdByLabel}</dt>
-                  <dd className="text-sm font-medium text-[var(--foreground)]">{creatorDisplayName}</dd>
-                </div>
-              ) : null}
-              <div>
-                <dt className="text-xs text-slate-400 mb-1">Erstellt</dt>
-                <dd className="text-sm font-medium text-[var(--foreground)]">
-                  {formatSwissDate(target.createdAt)}
-                </dd>
-              </div>
             </dl>
             {canManageTarget && <Link
               href={`/vereinsleitung/targets/${id}/edit`}
