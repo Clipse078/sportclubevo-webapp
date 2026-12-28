@@ -1,7 +1,5 @@
 "use client";
 
-import { RecordDocumentUpload } from "@/components/admin/shared/RecordDocumentUpload";
-
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
 import { Download, Paperclip } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -173,14 +171,6 @@ export default function GoalDocumentsSection({ targetId, canManage }: { targetId
       actionLabel="Dokument verknüpfen" hideToggle expanded={expanded}
       onExpandedChange={setExpanded} panelDomId={panelId}
       cardTestId="goal-document-picker" collapseToggleTestId="goal-document-picker-toggle">
-      {canManage && <RecordDocumentUpload onLink={async input => {
-        const response = await fetch(endpoint, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ versionId: input.workspaceDocumentVersionId }),
-        });
-        if (!response.ok) throw new Error();
-        await load();
-      }}/>}
       {expanded && canManage && <DocumentPicker endpoint={endpoint} onLinked={() => { setExpanded(false); void load(); }} />}
     </SceClubDevelopmentContextualCreateCollapsibleShell>
       {status === "loading" && <p role="status" className="text-sm">Dokumente werden geladen …</p>}

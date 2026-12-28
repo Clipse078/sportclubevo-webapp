@@ -8,7 +8,7 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "Web record summaries, goal progress and document uploads with additive target PATCH support.",
+  "reason": "Web record summaries, goal progress and existing document links with additive target PATCH support.",
   "access": "Existing record and Workspace permissions apply to each operation.",
-  "verification": "Check progress, owner, date and file picker at phone and desktop widths."
+  "verification": "Check progress, owner, date and existing version picker at phone and desktop widths."
 }
