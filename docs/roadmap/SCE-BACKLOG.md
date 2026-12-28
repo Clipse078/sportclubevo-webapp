@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## SCE mobile · 28 December 2026
+
+Start an iOS and Android client. Proposed Expo prototype in mobile/ uses synthetic team schedules and in-memory attendance only. No API, role, tenant or production changes. Two schedule tests passed locally. Registry DNS blocked installation. Verify SDK dependencies and commit a lockfile, test both devices and review accessibility before pilot. Confirm first audience and publisher entity before enrolment. Before live data, verify login, active membership, guardian scope, tenant isolation and server-side attendance permissions.
+
 ## Family contributions · Finance draft #1162
 
 Review mixed adult and child discounts independently of grouping. Preview only. Verify separate payer cases, durable seasonal settings, membership dates, cross-tenant denial, QR rendering, duplicate races and responsive performance before release. No grants or migration requested.
