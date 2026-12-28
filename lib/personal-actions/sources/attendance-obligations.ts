@@ -164,7 +164,7 @@ export async function loadAttendanceObligationCandidates(
             OR: [{ teamSeasonId: null }, { teamSeasonId: { in: teamSeasonIds } }] },
           { type: "TOURNAMENT", teamSeasonId: { in: teamSeasonIds } },
         ],
-        status: { not: "CANCELLED" },
+        status: "SCHEDULED",
         startAt: { gte: now, lte: until },
       },
       select: {

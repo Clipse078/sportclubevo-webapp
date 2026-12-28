@@ -94,7 +94,7 @@ export async function resolveAttendanceEventContext(
         tenantId,
         teamSeasonId,
         ...(options?.strictTeamScope
-          ? { trainingSeries: { tenantId, teamSeasonId, ...trainingSeriesPublishedVisibilityWhere() } }
+          ? { status: "SCHEDULED", trainingSeries: { tenantId, teamSeasonId, ...trainingSeriesPublishedVisibilityWhere() } }
           : {}),
       },
       select: {
@@ -135,6 +135,7 @@ export async function resolveAttendanceEventContext(
       type: expectedType,
       teamId: teamSeason.teamId,
       ...teamSeasonConstraint,
+      ...(options?.strictTeamScope ? { status: "SCHEDULED" } : {}),
       ...(options?.strictTeamScope && event.eventKind === "MATCH"
         ? { OR: [{ teamSeasonId: null }, { teamSeasonId }] }
         : {}),

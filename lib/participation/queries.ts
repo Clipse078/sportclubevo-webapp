@@ -187,6 +187,7 @@ export async function listUpcomingParticipationEvents(
         type: { in: ["MATCH", "TOURNAMENT"] },
         startAt: { gte: from },
         ...(options?.selfService ? {
+          status: "SCHEDULED",
           OR: [
             { type: "MATCH", OR: [{ teamSeasonId: null }, { teamSeasonId }] },
             { type: "TOURNAMENT", teamSeasonId },

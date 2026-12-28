@@ -76,3 +76,8 @@ Internal dashboard payload v6 refuses old/mismatched family subject and exact pe
 ## Batch AW · Shared participation response command boundary
 
 All production own-account entry points for canonical team response now supply the exact session membership from the existing authentication gate. The canonical writer re-derives actor/source and verifies subject roster and event context after response lookup and each unique-create retry, not a client label or an old permission cache. Personal action and invitation server actions no longer infer an active tenant from a weaker session. Club-event invitation response stays on its separate audience path with live audience/actor checks, not roster authority. Existing team staff write paths unchanged. Future installed native clients must call the same server command with authenticated server-derived scope; do not send a client membership ID as authority. Explicit event publication/status checks across all participant domains, atomic revocation, verified general guardian authority, API activation and offline/physical phone testing remain mandatory.
+
+
+## Batch AX · Shared actionable sporting activity lifecycle
+
+The participant response list, live personal obligation source and strict canonical response writer now agree on scheduled team sporting occurrences, including cancellation during the write. This is an actionable-participation rule, not a new display/publication grant or staff attendance restriction. Future native actions must honor the same server status; review-stage/source reconciliation, cached row/resource revocation, verified guardian authority and actual offline/device acceptance remain gates.

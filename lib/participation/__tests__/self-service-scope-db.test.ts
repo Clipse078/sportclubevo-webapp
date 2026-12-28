@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import type { PrismaClient, PlayerSquadStatus } from "@prisma/client";
+import type { PrismaClient, PlayerSquadStatus, EventStatus, TrainingSessionStatus } from "@prisma/client";
 import { NextRequest } from "next/server";
 import { accessDatabase } from "../../../scripts/stage/access-memory.mjs";
 import { GET as requestsGet } from "@/app/api/participation/my/requests/route";
 import { POST as responsesPost } from "@/app/api/participation/my/responses/route";
 import { respondToPersonalParticipationAction } from "@/app/(admin)/dashboard/aufgaben/personal-participation-actions";
+import { loadAttendanceObligationCandidates } from "@/lib/personal-actions/sources/attendance-obligations";
 import { buildParticipationPersonalActionId } from "@/lib/personal-actions/identity";
 import {
   assertActorCanRespondForPerson,
@@ -411,7 +412,7 @@ it("rejects a command when its exact membership is revoked after domain authoriz
   }
 });
 
-it.each(["membership", "relationship", "policy", "roster", "publication"] as const)(
+it.each(["membership", "relationship", "policy", "roster", "publication", "match-status", "training-status"] as const)(
   "denies a self-service response after %s revocation at the existing response lookup", async boundary => {
     const db = fixture.db;
     signIn();
@@ -433,11 +434,15 @@ it.each(["membership", "relationship", "policy", "roster", "publication"] as con
     const publication = (planningStage: "APPROVED" | "DRAFT") => db.trainingSeries.update({
       where: { id: "series-one" }, data: { planningStage },
     });
+    const matchStatus = (status: EventStatus) => db.event.update({ where: { id: "event-two" }, data: { status } });
+    const trainingStatus = (status: TrainingSessionStatus) => db.trainingSession.update({ where: { id: "training-own" }, data: { status } });
     const revoke = {
+      "match-status": () => matchStatus("CANCELLED"), "training-status": () => trainingStatus("CANCELLED"),
       membership: () => membership(false), relationship: () => relink("parent", "revoked"),
       policy: () => guardianPolicy(false), roster: () => roster("ARCHIVED"), publication: () => publication("DRAFT"),
     }[boundary];
     const restore = {
+      "match-status": () => matchStatus("SCHEDULED"), "training-status": () => trainingStatus("SCHEDULED"),
       membership: () => membership(true), relationship: () => relink("revoked", "parent"),
       policy: () => guardianPolicy(true), roster: () => roster("ABSENT"), publication: () => publication("APPROVED"),
     }[boundary];
@@ -450,7 +455,7 @@ it.each(["membership", "relationship", "policy", "roster", "publication"] as con
       },
     } } }) as unknown as PrismaClient;
     try {
-      const result = boundary === "publication"
+      const result = boundary === "publication" || boundary === "training-status"
         ? await response("child-one", "one", "training-own", "TRAINING")
         : await response("child-two", "two", "event-two");
       expect(revoked).toBe(true);
@@ -487,6 +492,41 @@ it("binds the personal task action to the exact account and returns a safe stale
   expect(await respondToPersonalParticipationAction(input)).toEqual({ ok: true });
   expect((await db.participationResponse.findFirst({ where: { personId: "child-one", trainingSessionId: "training-own" } }))?.status).toBe("NO");
 });
+
+it.each(["DRAFT", "LIVE", "COMPLETED", "CANCELLED", "POSTPONED", "ARCHIVED"] satisfies EventStatus[])(
+  "does not offer or save self-service participation for a %s match", async status => {
+    const db = fixture.db;
+    signIn();
+    const before = await db.participationResponse.findMany({ orderBy: { id: "asc" } });
+    await db.event.update({ where: { id: "event-one" }, data: { status } });
+    try {
+      expect(JSON.stringify(await (await requestsGet()).json())).not.toContain("event-one");
+      expect((await loadAttendanceObligationCandidates("alpha", ["child-one"])).some(row => row.eventId === "event-one")).toBe(false);
+      expect((await response("child-one", "one", "event-one")).status).toBe(404);
+      expect(await db.participationResponse.findMany({ orderBy: { id: "asc" } })).toEqual(before);
+      // Independent staff operational event resolver remains available.
+      await expect(resolveAttendanceEventContext("alpha", "one", {eventKind:"MATCH",eventId:"event-one"})).resolves.toMatchObject({eventId:"event-one"});
+    } finally {
+      await db.event.update({ where: { id: "event-one" }, data: { status: "SCHEDULED" } });
+    }
+  },
+);
+it.each(["CANCELLED", "POSTPONED", "MOVED", "RECURRENCE_REMOVED"] satisfies TrainingSessionStatus[])(
+  "does not accept a stale %s training-session response", async status => {
+    const db = fixture.db;
+    signIn();
+    const before = await db.participationResponse.findMany({ orderBy: { id: "asc" } });
+    await db.trainingSession.update({ where: { id: "training-own" }, data: { status } });
+    try {
+      expect(JSON.stringify(await (await requestsGet()).json())).not.toContain("training-own");
+      expect((await loadAttendanceObligationCandidates("alpha", ["child-one"])).some(row => row.trainingSessionId === "training-own")).toBe(false);
+      expect((await response("child-one", "one", "training-own", "TRAINING")).status).toBe(404);
+      expect(await db.participationResponse.findMany({ orderBy: { id: "asc" } })).toEqual(before);
+    } finally {
+      await db.trainingSession.update({ where: { id: "training-own" }, data: { status: "SCHEDULED" } });
+    }
+  },
+);
 
 it("revocation takes effect on subsequent requests without a new login", async () => {
   signIn();
