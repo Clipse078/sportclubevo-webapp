@@ -10,6 +10,23 @@ const assert=require('node:assert/strict');
  }
  await run(sql);
  await run(`INSERT INTO "ClubStrategy"(id,lifecycle) VALUES('s','Aktiv'); INSERT INTO "Target"(id,status) VALUES('g','ACTIVE'); INSERT INTO "ClubStrategyFocusTarget"("targetId","clubStrategyId") VALUES('g','s'); INSERT INTO "Task"(id,status,"contextType","contextId") VALUES('t','OPEN','TARGET','g')`);
+ // An unrelated audit entry with a colliding ID must never identify the editor.
+ for (const [kind,expected] of [['Task',null],['Target','u']]) {
+   await run('BEGIN');
+   await run(`INSERT INTO "AuditLog"(id,"tenantId","entityType","entityId","moduleKey",action,"actorUserId")
+     VALUES('probe','x','${kind}','g','targets','UPDATE','u');
+     UPDATE "Target" SET title='Audit test' WHERE id='g';
+     SET CONSTRAINTS sce_dev_journal IMMEDIATE`);
+   const probe=await db.query(`SELECT "actorUserId" FROM "AuditLog" WHERE "moduleKey"='development.lifecycle'
+     AND "entityId"='g' AND action='UPDATE' AND xmin=pg_current_xact_id()::xid`);
+   assert.equal(probe.rows.length,1);
+   assert.equal(probe.rows[0].actorUserId,expected);
+   await run('ROLLBACK');
+ }
+ await run(`INSERT INTO "AuditLog"(id,"tenantId","entityType","entityId","moduleKey",action,"actorUserId","beforeJson","afterJson")
+ VALUES ('order-probe','x','Target','g','targets','ORDER_CHANGED','u','{"position":3}','{"position":1}')`);
+ assert.equal((await db.query(`SELECT id FROM "AuditLog" WHERE "moduleKey"='development.lifecycle' AND action='ORDER_CHANGED'
+   AND "beforeJson"->>'position'='3' AND "afterJson"->>'position'='1' AND "actorUserId"='u'`)).rows.length,1);
  const goal=`UPDATE "Target" SET status='COMPLETED'`, reopen=`UPDATE "Task" SET status='OPEN'`;
  await assert.rejects(run(goal),/OPEN_CHILDREN/);
  const finishStrategy=`UPDATE "ClubStrategy" SET lifecycle='Abgeschlossen' WHERE id='s'`;
@@ -43,7 +60,7 @@ const assert=require('node:assert/strict');
  const unlock=`SELECT set_config('sce.reopen','Task:t',true),set_config('sce.actor','u',true);`;
  await assert.rejects(run(unlock+reopen),/ARCHIVED/);
  await run(unlock+`SELECT set_config('sce.reason','Test',true);`+reopen+'; SET CONSTRAINTS sce_dev_journal IMMEDIATE');
- assert.equal((await db.query(`SELECT * FROM "AuditLog" WHERE action='REOPENED' AND "afterJson"->>'reason'='Test'`)).rows.length,1);
+ assert.equal((await db.query(`SELECT * FROM "AuditLog" WHERE action='REOPENED' AND "actorUserId"='u' AND "entityType"='Task' AND "entityId"='t' AND "afterJson"->>'reason'='Test'`)).rows.length,1);
  await run(`UPDATE "Task" SET status='DONE';`+goal);
  await assert.rejects(run(unlock+`SELECT set_config('sce.reason','Test',true);`+reopen),/ARCHIVED_PARENT/);
  await assert.rejects(run(`INSERT INTO "TargetDocumentReference"("tenantId","targetId") VALUES('x','g')`),/ARCHIVED/);

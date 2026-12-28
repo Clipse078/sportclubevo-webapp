@@ -90,14 +90,18 @@ BEGIN
     WHERE k NOT IN ('updatedAt','createdAt') AND oldrow->k IS DISTINCT FROM newrow->k;
   IF changed IS NULL THEN RETURN; END IF;
   IF actor IS NULL THEN
-    SELECT a."actorUserId" INTO actor FROM "AuditLog" a
+    SELECT min(a."actorUserId") INTO actor FROM "AuditLog" a
       WHERE a."tenantId"=tenant AND a."entityId"=ident AND a."actorUserId" IS NOT NULL
-        AND a.xmin=pg_current_xact_id()::xid ORDER BY a."createdAt" DESC LIMIT 1;
+        AND a."entityType"=kind AND a."moduleKey"<>'development.lifecycle'
+        AND a.xmin=pg_current_xact_id()::xid
+      HAVING count(DISTINCT a."actorUserId")=1;
   END IF;
   INSERT INTO "AuditLog" (id,"tenantId","entityType","entityId","moduleKey",action,"actorUserId","beforeJson","afterJson","metadataJson")
   VALUES(gen_random_uuid()::text,tenant,kind,ident,'development.lifecycle',event,actor,
-    jsonb_build_object('status',coalesce(oldrow->>'status',oldrow->>'lifecycle')),
-    jsonb_build_object('status',coalesce(newrow->>'status',newrow->>'lifecycle'),'source',origin,'fields',changed,
+    jsonb_build_object('position',CASE WHEN event IN ('ORDER_CHANGED','BACKLOG_CHANGED') THEN oldrow->'position' END,
+      'status',coalesce(oldrow->>'status',oldrow->>'lifecycle')),
+    jsonb_build_object('position',CASE WHEN event IN ('ORDER_CHANGED','BACKLOG_CHANGED') THEN newrow->'position' END,
+      'status',coalesce(newrow->>'status',newrow->>'lifecycle'),'source',origin,'fields',changed,
       'reason',CASE WHEN event='REOPENED' THEN current_setting('sce.reason',true) END),
     jsonb_build_object('origin',origin));
 END $$;
