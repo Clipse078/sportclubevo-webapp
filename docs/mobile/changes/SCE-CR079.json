@@ -10,5 +10,5 @@
   "compatibility": "unchanged",
   "reason": "Use the existing rich description field in the inline goal editor.",
   "access": "Existing target write checks and read-only display are retained.",
-  "verification": "Check bullet, numbered and checkbox lists after saving and reloading on desktop and mobile."
+  "verification": "Four list storage and rendering tests passed. Local Chrome at 1440 and 390 px exercised the actual editor with mocked PATCH, router and mention picker. Bullets, numbers and checked items survived remount and edit. Authenticated persistence still requires STAGE."
 }
