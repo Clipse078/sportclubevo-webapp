@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { memberEventReviewStageWhere } from "./member-event-visibility";
 import { batchGetEventAllocationDisplayForTenant } from "@/lib/facilities/display-helpers";
 import { evaluatePublication, INFOBOARD_SUPPORTED_ACTIVITY_TYPES } from "@/lib/publishing/policy/publication-policy";
 import { toLocalDateKey } from "@/lib/publishing/time/temporal-grouping";
@@ -276,7 +277,7 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
   const where: Record<string, unknown> = {
     ...surfaceFilters,
     tenantId: input.tenantId,
-    reviewStage: { in: ["APPROVED", "PUBLISHED"] },
+    ...memberEventReviewStageWhere(),
     // A malformed historical cross-tenant Event → Team relation must not
     // expose the related Team through a tenant-owned Event.
     AND: [

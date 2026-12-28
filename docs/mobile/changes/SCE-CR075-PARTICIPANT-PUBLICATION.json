@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "schedule", "module-review"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "The canonical Event review-state predicate is shared across member participation discovery, strict responses, personal attendance obligations, existing calendar invitations and published event views. Canonical tournament ownership, not a duplicated legacy season ID, controls the self-service list.",
+  "access": "Require scheduled and approved/published team events; source and channel flags confer no independent participant access. Preserve existing active tenant, exact roster, subject and team-season checks, independent authorized planner contexts and explicit review. No new grants or activated native endpoints.",
+  "verification": "Disposable database publication, allowed SFV, tournament-owner and mid-command revocation tests, public/programme and existing participation regression; no actual native build/device or authenticated environment acceptance. Older unapproved import data requires governed review, not automatic approval."
+}

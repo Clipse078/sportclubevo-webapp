@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "schedule", "module-review"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Retrospective record for AV, AW and AX previously documented in the shared native handoff: live family and exact roster-bound dashboard v6, exact account participation command checks after lookup/retry, scheduled-only actionable sporting occurrences.",
+  "access": "Existing guardian subject, exact active tenant and canonical roster rules remain authoritative. No native endpoint, role grant, inferred guardian verification, participant data migration or planning bypass. Future native work must call the canonical commands and apply server-side publication and revocation gates.",
+  "verification": "See respective AV/AW/AX committed evidence in the CR register and shared handoff. This records previously omitted per-batch JSON documentation now; it does not assert the staged-impact checker was run retroactively. Native device, offline, verified authority and transactional revocation remain pending."
+}

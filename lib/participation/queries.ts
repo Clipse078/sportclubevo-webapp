@@ -6,6 +6,7 @@
 
 import type { AttendanceEventKind } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { scheduledMemberEventWhere } from "@/lib/events/member-event-visibility";
 import { trainingSeriesPublishedVisibilityWhere } from "@/lib/training/training-published-visibility";
 import { selfServiceParticipationRosterWhere } from "./self-service-roster-scope";
 import { structuralPlayerSquadMemberWhere } from "@/lib/teams/player-squad-structural-filter";
@@ -183,16 +184,16 @@ export async function listUpcomingParticipationEvents(
       where: {
         tenantId,
         teamId,
-        seasonId: teamSeason.seasonId,
         type: { in: ["MATCH", "TOURNAMENT"] },
         startAt: { gte: from },
         ...(options?.selfService ? {
-          status: "SCHEDULED",
+          ...scheduledMemberEventWhere(),
           OR: [
-            { type: "MATCH", OR: [{ teamSeasonId: null }, { teamSeasonId }] },
+            { type: "MATCH", seasonId: teamSeason.seasonId, OR: [{ teamSeasonId: null }, { teamSeasonId }] },
+            // Canonical tournament ownership does not require a duplicate legacy season ID.
             { type: "TOURNAMENT", teamSeasonId },
           ],
-        } : {}),
+        } : { seasonId: teamSeason.seasonId }),
       },
       select: {
         id: true,

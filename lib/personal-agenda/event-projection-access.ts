@@ -1,4 +1,5 @@
 import type { EventType, ReviewWorkflowStage } from "@prisma/client";
+import { isMemberEventReviewStage } from "@/lib/events/member-event-visibility";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 export type PersonalEventProjectionActor = {
@@ -15,8 +16,6 @@ export type PersonalEventAuthorizationRow = {
   status: string;
   reviewStage: ReviewWorkflowStage;
 };
-
-const VIEWABLE_REVIEW_STAGES = new Set<ReviewWorkflowStage>(["APPROVED", "PUBLISHED"]);
 
 /** Archived events are excluded; cancelled/postponed remain visible in personal programme. */
 const HIDDEN_EVENT_STATUSES = new Set(["ARCHIVED"]);
@@ -69,7 +68,7 @@ export function canActorViewEventReviewStage(
   if (canActorBypassReviewStageGate(actor, type)) {
     return reviewStage !== "REJECTED";
   }
-  return VIEWABLE_REVIEW_STAGES.has(reviewStage);
+  return isMemberEventReviewStage(reviewStage);
 }
 
 /**

@@ -305,7 +305,7 @@ it("only reads obligations from current active rosters and exact event ownership
     { id: "fixture-former", teamId: "old", seasonId: "former", type: "MATCH" as const, teamSeasonId: null },
     { id: "fixture-disabled", teamId: "disabled-team", seasonId: "current", type: "MATCH" as const, teamSeasonId: null },
     { id: "fixture-inactive", teamId: "player", seasonId: "current", type: "MATCH" as const, teamSeasonId: null },
-  ].map(event => ({ ...event, tenantId: "alpha", source: "MANUAL" as const, startAt, title: "Synthetic activity" })) });
+  ].map(event => ({ ...event, tenantId: "alpha", source: "MANUAL" as const, reviewStage: "APPROVED" as const, startAt, title: "Synthetic activity" })) });
   await db.trainingSeries.createMany({ data: [
     { id: "fixture-series-valid", teamSeasonId: "unrelated-season", planningStage: "APPROVED" as const },
     { id: "fixture-series-other-team", teamSeasonId: "player-season", planningStage: "APPROVED" as const },

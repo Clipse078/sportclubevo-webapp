@@ -3,6 +3,7 @@ import "server-only";
 import { accountInitials, resolveAccountIdentityName } from "@/lib/people/identity";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
+import { scheduledMemberEventWhere } from "@/lib/events/member-event-visibility";
 import { sendMail } from "@/lib/email/mailer";
 import { eventInvitationEmail } from "@/lib/email/templates/event-invitation";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
@@ -73,7 +74,7 @@ export async function resolveAudience(tenantId: string, key: string, invited?: s
     });
   } else {
     const event = await prisma.event.findFirst({
-      where: { tenantId, id, status: "SCHEDULED", reviewStage: { in: ["APPROVED", "PUBLISHED"] } },
+      where: { tenantId, id, ...scheduledMemberEventWhere() },
       select: { teamId: true, teamSeasonId: true, startAt: true, type: true },
     });
     if (!event) return null;

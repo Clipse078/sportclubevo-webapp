@@ -4,6 +4,7 @@
 
 import type { AttendanceEventKind, ParticipationResponseStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { scheduledMemberEventWhere } from "@/lib/events/member-event-visibility";
 import { trainingSeriesPublishedVisibilityWhere } from "@/lib/training/training-published-visibility";
 import { selfServiceParticipationRosterWhere } from "@/lib/participation/self-service-roster-scope";
 import {
@@ -164,7 +165,7 @@ export async function loadAttendanceObligationCandidates(
             OR: [{ teamSeasonId: null }, { teamSeasonId: { in: teamSeasonIds } }] },
           { type: "TOURNAMENT", teamSeasonId: { in: teamSeasonIds } },
         ],
-        status: "SCHEDULED",
+        ...scheduledMemberEventWhere(),
         startAt: { gte: now, lte: until },
       },
       select: {

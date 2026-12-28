@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import type { PrismaClient, PlayerSquadStatus, EventStatus, TrainingSessionStatus } from "@prisma/client";
+import type { PrismaClient, PlayerSquadStatus, EventStatus, TrainingSessionStatus, ReviewWorkflowStage, EventSource } from "@prisma/client";
 import { NextRequest } from "next/server";
 import { accessDatabase } from "../../../scripts/stage/access-memory.mjs";
 import { GET as requestsGet } from "@/app/api/participation/my/requests/route";
@@ -151,11 +151,11 @@ beforeAll(async () => {
       id: "event-" + id, tenantId: id === "foreign" ? "beta" : "alpha", seasonId: "season",
       teamId: "team-" + id, type: "MATCH" as const, source: "MANUAL" as const, startAt: future, title: id,
     })),
-    { id: "club-event", tenantId: "alpha", type: "OTHER", source: "MANUAL", startAt: future, title: "Private club event" },
-    { id: "event-old", tenantId: "alpha", teamId: "team-one", seasonId: "old-season", type: "MATCH", source: "MANUAL", startAt: future, title: "Former-season event" },
-    { id: "event-conflicting-anchor", tenantId: "alpha", teamId: "team-one", seasonId: "season", teamSeasonId: "foreign", type: "MATCH", source: "MANUAL", startAt: future, title: "Wrong canonical season" },
-    { id: "event-conflicting-tournament", tenantId: "alpha", teamId: "team-one", seasonId: "season", teamSeasonId: "sibling", type: "TOURNAMENT", source: "MANUAL", startAt: future, title: "Wrong canonical tournament" },
-  ] });
+    { id: "club-event", tenantId: "alpha", type: "OTHER" as const, source: "MANUAL" as const, startAt: future, title: "Private club event" },
+    { id: "event-old", tenantId: "alpha", teamId: "team-one", seasonId: "old-season", type: "MATCH" as const, source: "MANUAL" as const, startAt: future, title: "Former-season event" },
+    { id: "event-conflicting-anchor", tenantId: "alpha", teamId: "team-one", seasonId: "season", teamSeasonId: "foreign", type: "MATCH" as const, source: "MANUAL" as const, startAt: future, title: "Wrong canonical season" },
+    { id: "event-conflicting-tournament", tenantId: "alpha", teamId: "team-one", seasonId: "season", teamSeasonId: "sibling", type: "TOURNAMENT" as const, source: "MANUAL" as const, startAt: future, title: "Wrong canonical tournament" },
+  ].map(event => ({ ...event, reviewStage: "APPROVED" as const })) });
 }, 45_000);
 
 afterAll(async () => { if (fixture) await fixture.close(); });
@@ -201,6 +201,42 @@ it("reads only exact active roster of own two children, including injured/absent
   expect(body.requests.map((row: { event: { eventId?: string; trainingSessionId?: string } }) =>
     row.event.eventId ?? row.event.trainingSessionId).sort()).toEqual(["event-one", "event-two", "training-own"]);
 });
+
+it("measures warm participant reads and strict resolver on the same synthetic two-child workload", async () => {
+  signIn();
+  const db = fixture.db;
+  let operations = 0;
+  holder.db = db.$extends({ query: { $allModels: { async $allOperations({ args, query }) {
+    operations++;
+    return query(args);
+  } } } }) as unknown as PrismaClient;
+  const paths = [
+    ["list", async () => { const result = await requestsGet(); expect(result.status).toBe(200); await result.json(); }],
+    ["obligations", async () => { await loadAttendanceObligationCandidates("alpha", ["child-one", "child-two"]); }],
+    ["strict-resolver", async () => { await resolveAttendanceEventContext("alpha", "one", { eventKind: "MATCH", eventId: "event-one" }, { strictTeamScope: true }); }],
+  ] as const;
+  const samples = Object.fromEntries(paths.map(([name]) => [name, [] as number[]]));
+  const counts = Object.fromEntries(paths.map(([name]) => [name, [] as number[]]));
+  try {
+    for (let i = 0; i < 33; i++) {
+      for (const [name, run] of paths) {
+        const before = operations;
+        const start = performance.now();
+        await run();
+        if (i >= 3) {
+          samples[name].push(performance.now() - start);
+          counts[name].push(operations - before);
+        }
+      }
+    }
+    const summary = Object.fromEntries(paths.map(([name]) => {
+      const ms = samples[name].sort((a, b) => a - b);
+      return [name, { n: ms.length, median: +ms[14].toFixed(2), p75: +ms[22].toFixed(2), worst: +ms[29].toFixed(2), operations: [...new Set(counts[name])] }];
+    }));
+    console.info("AY warm local PGlite evidence", JSON.stringify(summary));
+    for (const [name] of paths) expect(new Set(counts[name]).size).toBe(1);
+  } finally { holder.db = db; }
+}, 45_000);
 
 it("adds four live authorization model operations including policy rather than one recheck per event", async () => {
   signIn();
@@ -412,7 +448,7 @@ it("rejects a command when its exact membership is revoked after domain authoriz
   }
 });
 
-it.each(["membership", "relationship", "policy", "roster", "publication", "match-status", "training-status"] as const)(
+it.each(["membership", "relationship", "policy", "roster", "publication", "match-status", "training-status", "match-review"] as const)(
   "denies a self-service response after %s revocation at the existing response lookup", async boundary => {
     const db = fixture.db;
     signIn();
@@ -434,15 +470,16 @@ it.each(["membership", "relationship", "policy", "roster", "publication", "match
     const publication = (planningStage: "APPROVED" | "DRAFT") => db.trainingSeries.update({
       where: { id: "series-one" }, data: { planningStage },
     });
+    const matchReview = (reviewStage: ReviewWorkflowStage) => db.event.update({ where: { id: "event-two" }, data: { reviewStage } });
     const matchStatus = (status: EventStatus) => db.event.update({ where: { id: "event-two" }, data: { status } });
     const trainingStatus = (status: TrainingSessionStatus) => db.trainingSession.update({ where: { id: "training-own" }, data: { status } });
     const revoke = {
-      "match-status": () => matchStatus("CANCELLED"), "training-status": () => trainingStatus("CANCELLED"),
+      "match-review": () => matchReview("DRAFT"), "match-status": () => matchStatus("CANCELLED"), "training-status": () => trainingStatus("CANCELLED"),
       membership: () => membership(false), relationship: () => relink("parent", "revoked"),
       policy: () => guardianPolicy(false), roster: () => roster("ARCHIVED"), publication: () => publication("DRAFT"),
     }[boundary];
     const restore = {
-      "match-status": () => matchStatus("SCHEDULED"), "training-status": () => trainingStatus("SCHEDULED"),
+      "match-review": () => matchReview("APPROVED"), "match-status": () => matchStatus("SCHEDULED"), "training-status": () => trainingStatus("SCHEDULED"),
       membership: () => membership(true), relationship: () => relink("revoked", "parent"),
       policy: () => guardianPolicy(true), roster: () => roster("ABSENT"), publication: () => publication("APPROVED"),
     }[boundary];
@@ -524,6 +561,72 @@ it.each(["CANCELLED", "POSTPONED", "MOVED", "RECURRENCE_REMOVED"] satisfies Trai
       expect(await db.participationResponse.findMany({ orderBy: { id: "asc" } })).toEqual(before);
     } finally {
       await db.trainingSession.update({ where: { id: "training-own" }, data: { status: "SCHEDULED" } });
+    }
+  },
+);
+
+it.each([
+  ["MATCH", "MANUAL", "DRAFT"],
+  ["MATCH", "MANUAL", "SUBMITTED"],
+  ["MATCH", "MANUAL", "REJECTED"],
+  ["MATCH", "SFV", "DRAFT"],
+  ["MATCH", "CSV_EXCEL_IMPORT", "DRAFT"],
+  ["TOURNAMENT", "MANUAL", "DRAFT"],
+  ["TOURNAMENT", "MANUAL", "SUBMITTED"],
+  ["TOURNAMENT", "MANUAL", "REJECTED"],
+] as Array<["MATCH" | "TOURNAMENT", EventSource, ReviewWorkflowStage]>)(
+  "withholds %s from %s at %s review despite scheduled status and visibility flags",
+  async (eventKind, source, reviewStage) => {
+    signIn();
+    const db = fixture.db;
+    const id = "unpublished-" + eventKind + "-" + source + "-" + reviewStage;
+    const before = await db.participationResponse.findMany({ orderBy: { id: "asc" } });
+    await db.event.create({ data: {
+      id, tenantId: "alpha", teamId: "team-one", seasonId: "season",
+      teamSeasonId: "one", type: eventKind, source, reviewStage, status: "SCHEDULED",
+      title: id, startAt: new Date(Date.now() + 120_000),
+      websiteVisible: true, teamPageVisible: true,
+    } });
+    try {
+      const result = await requestsGet();
+      expect(result.status).toBe(200);
+      expect.soft(JSON.stringify(await result.json())).not.toContain(id);
+      expect.soft((await loadAttendanceObligationCandidates("alpha", ["child-one"])).some(row => row.eventId === id)).toBe(false);
+      expect.soft((await response("child-one", "one", id, eventKind)).status).toBe(404);
+      expect.soft(await db.participationResponse.findMany({ orderBy: { id: "asc" } })).toEqual(before);
+      const staff = await listUpcomingParticipationEvents("alpha", "one", "team-one", { limit: 30 });
+      expect(staff.some(row => row.eventId === id)).toBe(true);
+      await expect(resolveAttendanceEventContext("alpha", "one", { eventKind, eventId: id })).resolves.toMatchObject({ eventId: id });
+    } finally {
+      await db.event.update({ where: { id }, data: { status: "ARCHIVED" } });
+    }
+  },
+);
+
+it.each([
+  ["APPROVED", "SFV", "MATCH", "season"],
+  ["PUBLISHED", "MANUAL", "MATCH", "season"],
+  ["APPROVED", "MANUAL", "TOURNAMENT", null],
+  ["PUBLISHED", "MANUAL", "TOURNAMENT", "season"],
+] as Array<[ReviewWorkflowStage, EventSource, "MATCH" | "TOURNAMENT", string | null]>)(
+  "preserves %s %s %s in all self-service paths, including a canonically owned tournament without legacy season ID",
+  async (reviewStage, source, eventKind, seasonId) => {
+    signIn();
+    const db = fixture.db;
+    const id = "visible-" + eventKind + "-" + reviewStage;
+    await db.event.create({ data: {
+      id, tenantId: "alpha", teamId: "team-one", seasonId, teamSeasonId: eventKind === "TOURNAMENT" ? "one" : null,
+      type: eventKind, source, reviewStage, status: "SCHEDULED",
+      title: id, startAt: new Date(Date.now() + 120_000),
+      websiteVisible: false, teamPageVisible: false,
+    } });
+    try {
+      expect.soft(JSON.stringify(await (await requestsGet()).json())).toContain(id);
+      expect.soft((await loadAttendanceObligationCandidates("alpha", ["child-one"])).some(row => row.eventId === id)).toBe(true);
+      expect((await response("child-one", "one", id, eventKind)).status).toBe(200);
+      expect((await db.participationResponse.findFirst({ where: { eventId: id, personId: "child-one", teamSeasonId: "one" } }))?.status).toBe("YES");
+    } finally {
+      await db.event.update({ where: { id }, data: { status: "ARCHIVED" } });
     }
   },
 );

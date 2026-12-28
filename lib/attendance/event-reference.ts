@@ -6,6 +6,7 @@
 
 import type { AttendanceEventKind, EventType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { scheduledMemberEventWhere } from "@/lib/events/member-event-visibility";
 import { trainingSeriesPublishedVisibilityWhere } from "@/lib/training/training-published-visibility";
 import type { AttendanceEventRef } from "./types";
 import {
@@ -135,7 +136,7 @@ export async function resolveAttendanceEventContext(
       type: expectedType,
       teamId: teamSeason.teamId,
       ...teamSeasonConstraint,
-      ...(options?.strictTeamScope ? { status: "SCHEDULED" } : {}),
+      ...(options?.strictTeamScope ? scheduledMemberEventWhere() : {}),
       ...(options?.strictTeamScope && event.eventKind === "MATCH"
         ? { OR: [{ teamSeasonId: null }, { teamSeasonId }] }
         : {}),
