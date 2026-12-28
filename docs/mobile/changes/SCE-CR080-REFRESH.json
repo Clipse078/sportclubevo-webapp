@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Refresh web bell counts on return, reconnect and tab changes. Periodic refresh off by default.",
+  "access": "Each tab queries the authenticated summary. No personal data is broadcast.",
+  "verification": "Five local tests cover invalidation, cross-tab reads, scheduling and foreground changes."
+}

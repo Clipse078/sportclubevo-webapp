@@ -1,6 +1,7 @@
 "use client";
 
-import { NOTIFICATIONS_CHANGED, updateNotificationReadState } from "./notification-read-state";
+import { watchNotificationSummary } from "./notification-refresh";
+import { updateNotificationReadState } from "./notification-read-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -70,6 +71,10 @@ export default function NotificationBell() {
     setLoading(true);
     try {
       const res = await fetch(badgeOnly ? "/api/notifications/summary?view=badge" : "/api/notifications/summary", { cache: "no-store" });
+      if (res.status === 401 || res.status === 403 || res.redirected) {
+        if (latest.current === request) setSummary({ unreadCount: 0, latest: [] });
+        throw new Error("Session unavailable");
+      }
       if (!res.ok) throw new Error("Summary unavailable");
       const data = (await res.json()) as SummaryResponse;
       if (latest.current !== request) return;
@@ -88,9 +93,10 @@ export default function NotificationBell() {
 
   useEffect(() => {
     if (open) void refresh();
-    const onChange = () => void refresh(!open);
-    window.addEventListener(NOTIFICATIONS_CHANGED, onChange);
-    return () => window.removeEventListener(NOTIFICATIONS_CHANGED, onChange);
+    return watchNotificationSummary(
+      () => refresh(!open),
+      process.env.NEXT_PUBLIC_SCE_NOTIFICATION_REFRESH === "1",
+    );
   }, [open, refresh]);
 
   async function markAllRead() {
