@@ -1,7 +1,5 @@
 "use client";
 
-import { RecordDocumentUpload } from "@/components/admin/shared/RecordDocumentUpload";
-
 import Link from "next/link";
 import { FileText, Paperclip, Plus, X } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
@@ -160,14 +158,6 @@ export default function StrategyDocumentReferencesSection({
         ) : null}
       </div>
 
-      {manageLinks && <RecordDocumentUpload disabled={pending} onLink={async input => {
-        const response = await fetch("/api/club-development/club-strategy/document-references", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...input, kind, clubStrategyId }),
-        });
-        if (!response.ok) throw new Error();
-        await refreshReferencesFromServer();
-      }}/>}
       {error ? (
         <p className="rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-900" role="alert">
           {error}
